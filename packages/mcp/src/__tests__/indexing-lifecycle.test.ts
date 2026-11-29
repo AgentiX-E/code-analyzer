@@ -231,9 +231,21 @@ describe('analyzeRepository', () => {
     const cacheDir = mkdtempSync(join(tmpdir(), 'idx-incremental-'));
     try {
       // Seed the exact state a previous successful incremental index leaves behind: a project in
-      // the store and a content cache committed from the same checkout.
+      // the store with both a node and an edge, and a content cache committed from the checkout.
       const store = new InMemoryGraphStore();
-      store.insertNode({ ...makeNode(), projectId: 'inc' });
+      const a = store.insertNode({
+        ...makeNode(),
+        projectId: 'inc',
+        name: 'a',
+        qualifiedName: 'inc.a',
+      });
+      const b = store.insertNode({
+        ...makeNode(),
+        projectId: 'inc',
+        name: 'b',
+        qualifiedName: 'inc.b',
+      });
+      store.insertEdge(makeEdge({ sourceId: a, targetId: b, projectId: 'inc' }));
       const files = await createFileDiscoverer().discover(srcDir);
       const cache = new ContentCache(10_000, join(cacheDir, 'inc.json'));
       new IncrementalIndexCoordinator(cache).commit(files);
@@ -254,6 +266,9 @@ describe('analyzeRepository', () => {
       expect(data.incremental.decision).toBe('skip');
       expect(pipelineCalls).toBe(0);
       expect(data.persisted.persisted).toBe(false);
+      // A skip reuses the existing graph: it is reported, not recomputed from an empty store.
+      expect(data.nodeCount).toBe(2);
+      expect(data.edgeCount).toBe(1);
     } finally {
       rmSync(cacheDir, { recursive: true, force: true });
     }
