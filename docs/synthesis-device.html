@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>R-180 — the synthesis call, measured and refuted</title>
+<style>
+  :root { color-scheme: light dark; --ink:#111; --muted:#666; --rule:#dcdcdc; --kept:#3b6ea5; --tried:#a5523b; --up:#1f7a44; --down:#b3341f; }
+  @media (prefers-color-scheme: dark) { :root { --ink:#eee; --muted:#9a9a9a; --rule:#333; --kept:#7fa9d4; --tried:#d49a7f; --up:#5ec98b; --down:#ec7361; } }
+  body { margin:0; padding:36px 40px; font:15px/1.55 ui-sans-serif,-apple-system,"Segoe UI",Roboto,sans-serif; color:var(--ink); background:transparent; }
+  h1 { font-size:22px; margin:0 0 4px; font-weight:650; letter-spacing:-0.01em; }
+  p.lede { margin:0 0 18px; color:var(--muted); max-width:80ch; }
+  .tabs { display:flex; gap:6px; margin:0 0 18px; flex-wrap:wrap; }
+  .tabs button { font:inherit; font-size:13px; padding:6px 12px; border:1px solid var(--rule); border-radius:5px; background:transparent; color:var(--ink); cursor:pointer; }
+  .tabs button[aria-selected="true"] { background:var(--kept); color:#fff; border-color:var(--kept); }
+  .panel { display:none; } .panel.on { display:block; }
+  table { border-collapse:collapse; width:100%; max-width:980px; }
+  th, td { text-align:left; padding:9px 12px; border-bottom:1px solid var(--rule); vertical-align:middle; }
+  thead th { font-size:12px; text-transform:uppercase; letter-spacing:0.06em; color:var(--muted); font-weight:600; }
+  td.number { font-variant-numeric:tabular-nums; text-align:right; }
+  .up { color:var(--up); } .down { color:var(--down); } .muted { color:var(--muted); }
+  .bar { height:14px; border-radius:3px; background:var(--kept); min-width:2px; }
+  .bar.tried { background:var(--tried); }
+  .verdict { border-left:4px solid var(--down); padding:8px 14px; margin:14px 0; max-width:80ch; }
+  code { font-size:13px; }
+  footer { margin-top:28px; color:var(--muted); font-size:12.5px; max-width:90ch; }
+</style>
+</head>
+<body>
+  <h1>R-180 — the SWR-Bench synthesis call, measured and refuted</h1>
+  <p class="lede">One further LLM call over the concatenated lane findings decides which survive. Built as a priced device,
+  bought on the Runner, read against a pre-registered rule. Click a tab: the mechanism, the measurement, the price.</p>
+  <div class="tabs" role="tablist">
+    <button role="tab" aria-selected="true" data-t="mechanism">Mechanism</button>
+    <button role="tab" aria-selected="false" data-t="measurement">Measurement</button>
+    <button role="tab" aria-selected="false" data-t="price">Price &amp; verdict</button>
+  </div>
+
+  <section class="panel on" id="mechanism" role="tabpanel">
+    <h2 style="font-size:15px;margin:0 0 8px">What the device actually did on the 50 pull requests</h2>
+    <p class="lede">The call runs after ranking and before judging, so a point it removes never reaches the judge.
+    It selects (names <code>keep</code> refs) and never rewrites a finding's text.</p>
+    <table>
+      <thead><tr><th>Decision path</th><th>Pull requests</th><th>Share</th></tr></thead>
+      <tbody>
+        <tr><th>Within the 12-item budget — no call bought</th><td class="number">41</td><td><div class="bar" style="width:82%"></div></td></tr>
+        <tr><th>Decided by the synthesis model</th><td class="number">8</td><td><div class="bar" style="width:16%"></div></td></tr>
+        <tr><th>Fallback (unparseable answer)</th><td class="number">1</td><td><div class="bar tried" style="width:2%"></div></td></tr>
+      </tbody>
+    </table>
+    <p class="lede" style="margin-top:18px">Of 494 candidates, 323 were kept and 171 dropped:</p>
+    <table>
+      <thead><tr><th>Drop reason</th><th>Count</th></tr></thead>
+      <tbody>
+        <tr><th>Duplicate of a kept point</th><td class="number">68</td></tr>
+        <tr><th>Not supported by the code</th><td class="number">59</td></tr>
+        <tr><th>Over budget after the model's answer</th><td class="number">43</td></tr>
+        <tr><th>Contradicted a kept point</th><td class="number">1</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="panel" id="measurement" role="tabpanel">
+    <h2 style="font-size:15px;margin:0 0 8px">The artifact, audited</h2>
+    <p class="lede">Dispatch <code>46215155917</code> · artifact <code>15293271522</code> ·
+    <code>aacr-bench-audit --check</code> reads <strong>15 checks · all consistent</strong>.</p>
+    <table>
+      <thead><tr><th>Metric</th><th class="number">R-178 reviewer</th><th class="number">R-180 synthesis</th><th class="number">Delta</th></tr></thead>
+      <tbody>
+        <tr><th>Precision</th><td class="number">0.4128</td><td class="number">0.4300</td><td class="number up">+0.0172</td></tr>
+        <tr><th>Recall</th><td class="number">0.2721</td><td class="number">0.2788</td><td class="number up">+0.0067</td></tr>
+        <tr><th>Overall F1</th><td class="number">0.3280</td><td class="number">0.3383</td><td class="number up">+0.0103</td></tr>
+        <tr><th>Reconciled Code Defect TP</th><td class="number">86</td><td class="number">91</td><td class="number up">+5</td></tr>
+        <tr><th>Covered (PR, golden) rows</th><td class="number">123</td><td class="number">126</td><td class="number up">+3</td></tr>
+      </tbody>
+    </table>
+    <p class="lede" style="margin-top:14px">The <code>+5</code> defect credits are the first upward move of any device in this campaign.
+    But the paired test cannot separate it from noise.</p>
+  </section>
+
+  <section class="panel" id="price" role="tabpanel">
+    <div class="verdict">
+      <strong>Refuted by the pre-registered rule.</strong> Credited defect goldens had to rise at <code>p ≤ 0.05</code>
+      with F1 not down more than <code>0.01</code>. McNemar on 92 shared rows reads <code>p = 0.8043</code>, and the
+      <code>+0.0103</code> F1 is a seventh of the campaign's measured <code>0.07</code> cross-dispatch drift.
+      The device is retired as a default and kept as an ablation reference — a weak positive signal, not a gain.
+    </div>
+    <table>
+      <thead><tr><th>Price field</th><th>Value</th></tr></thead>
+      <tbody>
+        <tr><th>Varied key</th><td><code>synthesis</code> (one key; <code>competitorMode</code> declared dispatch-entailed)</td></tr>
+        <tr><th>Pairing</th><td>cross-dispatch, read against 0.07 F1 drift</td></tr>
+        <tr><th>McNemar p</th><td class="number">0.8043</td></tr>
+        <tr><th>Target moved?</th><td>No — overall F1 0.3739, defect recall 0.4641, still the competitor under our DeepSeek</td></tr>
+      </tbody>
+    </table>
+    <p class="lede" style="margin-top:14px">The job's <code>failure</code> is an unrelated <code>competitor-cut</code>
+    guard refusing a stale replayed baseline. The device price is computed from our own two artifacts and is unaffected.</p>
+  </section>
+
+  <footer>
+    Companion to <code>docs/EVAL-CONTRACT.md</code> §183 / §183.1, capability register row 65, and
+    <code>code-analyzer-docs/progress/iteration-176-report.md</code>. Self-contained: the only script is the local tab
+    switch below; no fetch, no CDN, no network call. Every figure above is read from the two published artifacts by
+    <code>scripts/lib/device-price.mjs</code>, never re-typed from a report.
+  </footer>
+  <script>
+    for (const b of document.querySelectorAll('.tabs button')) {
+      b.addEventListener('click', () => {
+        for (const x of document.querySelectorAll('.tabs button')) x.setAttribute('aria-selected', String(x === b));
+        for (const p of document.querySelectorAll('.panel')) p.classList.toggle('on', p.id === b.dataset.t);
+      });
+    }
+  </script>
+</body>
+</html>
