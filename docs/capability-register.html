@@ -57,19 +57,19 @@
   point — a row without one is not accepted, whatever its unit coverage, because the last three defects here were joins
   between components that each passed their own tests.</p>
   <ul class="tiles">
-    <li><b>65</b><span>capabilities</span></li>
+    <li><b>66</b><span>capabilities</span></li>
     <li><b>57</b><span>done</span></li>
-    <li><b>7</b><span>partial</span></li>
+    <li><b>8</b><span>partial</span></li>
     <li><b>1</b><span>not built</span></li>
-    <li><b>57</b><span>with an end-to-end case</span></li>
-    <li><b>51</b><span>ours only</span></li>
+    <li><b>58</b><span>with an end-to-end case</span></li>
+    <li><b>52</b><span>ours only</span></li>
     <li><b>2</b><span>competitor only</span></li>
   </ul>
 </header>
 <nav>
-  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">65</span></button>
+  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">66</span></button>
   <button data-filter="NONE" aria-pressed="false">Not built <span style="opacity:.6">1</span></button>
-  <button data-filter="PART" aria-pressed="false">Partial <span style="opacity:.6">7</span></button>
+  <button data-filter="PART" aria-pressed="false">Partial <span style="opacity:.6">8</span></button>
   <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">57</span></button>
   <button data-filter="C" aria-pressed="false">Competitor only <span style="opacity:.6">2</span></button>
   <button data-filter="no-e2e" aria-pressed="false">No end-to-end case <span style="opacity:.6">8</span></button>
@@ -77,7 +77,7 @@
 </nav>
 <main>
   <section>
-    <h2>developer opening a pull request, I want a review I can act on<span class="count">10</span></h2>
+    <h2>developer opening a pull request, I want a review I can act on<span class="count">11</span></h2>
     <table>
       <thead><tr><th>#</th><th>Capability</th><th>Ships at</th><th>Unit</th><th>End-to-end</th><th>State</th><th>What the state means</th></tr></thead>
       <tbody>
@@ -170,6 +170,15 @@
         <td class="proof"><code>a-lane-pays-for-its-instructions-once</code></td>
         <td><span class="state DONE">DONE</span></td>
         <td class="why">DONE</td>
+      </tr>
+      <tr data-state="PART" data-who="O" data-e2e="true">
+        <td class="id">66</td>
+        <td class="cap">A reviewer remembers a defect across rounds and knows what is still open, fixed or forgotten<span class="surface">GitHub App, CLI</span></td>
+        <td><span class="tag O">ours only</span></td>
+        <td class="proof"><code>cross-turn-state-tracker.test.ts</code></td>
+        <td class="proof"><code>a-reviewer-remembers-a-defect-across-rounds</code></td>
+        <td><span class="state PART">PART</span></td>
+        <td class="why">PART (§186) — R-181. MCR-Bench measured 2,269 real multi-round tasks: state-time misalignment drives 32.5 % of FPs (a fixed defect re-reported) and cross-round defect forgetting 25.1 % of FNs (an open defect lost). The new CrossTurnStateTracker is a pure, exported decision layer over the MCR state machine (NotPresent -&gt; New -&gt; Open -&gt; Resolved): plan classifies each round into introduced / carry-forward / suppress, and checkContinuity names prior-open defects that were continued, closed or forgotten. 21 unit cases, 6 user-story E2E cases on real MCR-Bench py.jsonl defect cards (Apache-2.0, provenance in fixture), 100 % four-dimension coverage, no mock. PART because it is not yet wired into the single-round review pipeline: that needs a multi-round session to feed prior cards, which is the next corpus decision (C21 -&gt; S21b). Off the published figure: no benchmark number moves.</td>
       </tr>
       </tbody>
     </table>

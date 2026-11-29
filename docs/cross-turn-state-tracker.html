@@ -1,0 +1,365 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Iteration 179 — a reviewer remembers a defect across rounds</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --ink: #111;
+        --muted: #666;
+        --rule: #dcdcdc;
+        --new: #3b6ea5;
+        --open: #a5523b;
+        --resolved: #1f7a44;
+        --forgot: #b02a37;
+        --truth: #3b6ea5;
+        --bg: transparent;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --ink: #eee;
+          --muted: #9a9a9a;
+          --rule: #333;
+          --new: #7fa9d4;
+          --open: #d49a7f;
+          --resolved: #5ec98b;
+          --forgot: #f08a92;
+          --truth: #7fa9d4;
+        }
+      }
+      body {
+        margin: 0;
+        padding: 36px 40px;
+        font:
+          15px/1.55 ui-sans-serif,
+          -apple-system,
+          'Segoe UI',
+          Roboto,
+          sans-serif;
+        color: var(--ink);
+        background: var(--bg);
+      }
+      h1 {
+        font-size: 22px;
+        margin: 0 0 4px;
+        font-weight: 650;
+        letter-spacing: -0.01em;
+      }
+      p.lede {
+        margin: 0 0 18px;
+        color: var(--muted);
+        max-width: 88ch;
+      }
+      .tabs {
+        display: flex;
+        gap: 6px;
+        margin: 0 0 18px;
+        flex-wrap: wrap;
+      }
+      .tabs button {
+        font: inherit;
+        font-size: 13px;
+        padding: 6px 12px;
+        border: 1px solid var(--rule);
+        border-radius: 5px;
+        background: transparent;
+        color: var(--ink);
+        cursor: pointer;
+      }
+      .tabs button[aria-selected='true'] {
+        background: var(--truth);
+        color: #fff;
+        border-color: var(--truth);
+      }
+      section {
+        display: none;
+      }
+      section.active {
+        display: block;
+      }
+      h2 {
+        font-size: 16px;
+        margin: 4px 0 10px;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        margin: 8px 0 16px;
+        font-size: 13.5px;
+      }
+      th,
+      td {
+        border: 1px solid var(--rule);
+        padding: 7px 10px;
+        text-align: left;
+        vertical-align: top;
+      }
+      th {
+        font-weight: 600;
+        background: rgba(127, 127, 127, 0.08);
+      }
+      code {
+        font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+        font-size: 12.5px;
+      }
+      .pill {
+        display: inline-block;
+        padding: 1px 8px;
+        border-radius: 10px;
+        font-size: 12px;
+        font-weight: 600;
+        color: #fff;
+      }
+      .p-new {
+        background: var(--new);
+      }
+      .p-open {
+        background: var(--open);
+      }
+      .p-resolved {
+        background: var(--resolved);
+      }
+      .p-forgot {
+        background: var(--forgot);
+      }
+      .box {
+        border: 1px solid var(--rule);
+        border-radius: 6px;
+        padding: 12px 16px;
+        margin: 10px 0;
+      }
+      .kpi {
+        font-size: 13.5px;
+      }
+      .kpi b {
+        font-size: 18px;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+        gap: 10px;
+        margin: 12px 0;
+      }
+      .grid .box {
+        margin: 0;
+      }
+      footer {
+        margin-top: 22px;
+        padding-top: 12px;
+        border-top: 1px solid var(--rule);
+        font-size: 12px;
+        color: var(--muted);
+      }
+      .flow {
+        font-size: 15px;
+        letter-spacing: 0.02em;
+      }
+      .flow span {
+        white-space: nowrap;
+      }
+      .arrow {
+        color: var(--muted);
+        margin: 0 6px;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Iteration 179 — a reviewer remembers a defect across rounds</h1>
+    <p class="lede">
+      C21 confirmed MCR-Bench's multi-round corpus is public; R-181 built the decision layer it
+      needs. Three views: the state machine, a real corpus trajectory, and the corpus/verdict. No
+      network requests — click a tab.
+    </p>
+    <div class="tabs" role="tablist">
+      <button role="tab" aria-selected="true" data-t="machine">State machine</button>
+      <button role="tab" aria-selected="false" data-t="trajectory">Real MCR trajectory</button>
+      <button role="tab" aria-selected="false" data-t="corpus">C21 corpus &amp; verdict</button>
+    </div>
+
+    <section id="machine" class="active">
+      <h2>The state machine MCR-Bench annotates, and what the tracker decides</h2>
+      <p class="flow">
+        <span class="pill p-new">NotPresent</span><span class="arrow">→</span
+        ><span class="pill p-new">New</span><span class="arrow">→</span
+        ><span class="pill p-open">Open</span><span class="arrow">→</span
+        ><span class="pill p-resolved">Resolved</span>
+      </p>
+      <table>
+        <thead>
+          <tr>
+            <th>Current state</th>
+            <th>Tracker action</th>
+            <th>Failure mechanism it blocks</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><span class="pill p-new">New</span></td>
+            <td><code>introduced</code></td>
+            <td>None — a genuinely new finding to show the reader.</td>
+          </tr>
+          <tr>
+            <td><span class="pill p-open">Open</span></td>
+            <td><code>carry-forward</code></td>
+            <td>
+              <b>Cross-round defect forgetting</b> — 25.1 % of false negatives in MCR-Bench: a
+              still-open defect the model has lost.
+            </td>
+          </tr>
+          <tr>
+            <td><span class="pill p-resolved">Resolved</span></td>
+            <td><code>suppress</code></td>
+            <td>
+              <b>State-time misalignment</b> — 32.5 % of false positives: a fixed defect reported
+              again in a later round.
+            </td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="box">
+        <b>Second operation — <code>checkContinuity(prior, current)</code>:</b> for every defect
+        that was <code>Open</code> in the prior round, report <code>continued</code> (still open),
+        <code>closed</code> (became resolved), or
+        <span class="pill p-forgot">forgotten</span> (absent from the next round — the exact
+        signature of the forgetting mechanism). Impossible transitions are named in
+        <code>anomalies</code>, not silently accepted.
+      </div>
+      <p class="kpi">
+        Coverage of the new module: <b>100 %</b> on all four dimensions (statements 40/40, branches
+        28/28, functions 4/4, lines 37/37). Pure decision layer — no model, no diff, no benchmark
+        number moves.
+      </p>
+    </section>
+
+    <section id="trajectory">
+      <h2>A real PR from <code>py.jsonl</code>: huggingface__transformers-10086</h2>
+      <p>
+        Extracted from the public MCR-Bench corpus, not hand-made. Each card is one defect's state
+        in that round.
+      </p>
+      <table>
+        <thead>
+          <tr>
+            <th>Round</th>
+            <th>DEFECT-1</th>
+            <th>DEFECT-2</th>
+            <th>DEFECT-3</th>
+            <th>DEFECT-4</th>
+            <th>Tracker reading</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>round 1</td>
+            <td><span class="pill p-new">New</span></td>
+            <td><span class="pill p-new">New</span></td>
+            <td><span class="pill p-new">New</span></td>
+            <td><span class="pill p-new">New</span></td>
+            <td>all <code>introduced</code></td>
+          </tr>
+          <tr>
+            <td>round 2</td>
+            <td><span class="pill p-open">Open</span></td>
+            <td><span class="pill p-resolved">Resolved</span></td>
+            <td><span class="pill p-open">Open</span></td>
+            <td><span class="pill p-resolved">Resolved</span></td>
+            <td>2 carry-forward, 2 suppress</td>
+          </tr>
+          <tr>
+            <td>round 4</td>
+            <td><span class="pill p-resolved">Resolved</span></td>
+            <td>—</td>
+            <td>—</td>
+            <td>—</td>
+            <td>
+              DEFECT-1 <code>closed</code>, DEFECT-3 <span class="pill p-forgot">forgotten</span>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="box">
+        The E2E drives exactly this through the public
+        <code>@code-analyzer/intelligence</code> entry: at round 2 the two fixed defects are
+        suppressed and the two open ones carried; between round 2 and round 4, DEFECT-1 is
+        <code>closed</code> while DEFECT-3 — open at round 2 and gone at round 4 — is named
+        <span class="pill p-forgot">forgotten</span>. A second PR (transformers-10972) carries
+        DEFECT-3 from New to Resolved with zero forgotten. Zero impossible transitions across the
+        whole real slice.
+      </div>
+    </section>
+
+    <section id="corpus">
+      <h2>C21 — the corpus is public; here is the exact evidence and verdict</h2>
+      <div class="box">
+        <b>Data Availability, arXiv:2608.27442 (ISSTA 2026):</b> "we have released our code and the
+        experimental data at <code>https://github.com/DeepSoftwareAnalytics/MCR-bench</code>".
+        Verified live: Apache-2.0, 23,040 KB, not archived, last push 2026-05-12.
+      </div>
+      <div class="grid">
+        <div class="box"><b>2,269</b><br />real multi-round tasks</div>
+        <div class="box"><b>5</b><br />languages (py/java/js/ts/csharp)</div>
+        <div class="box"><b>32.5 % / 25.1 %</b><br />FP misalignment / FN forgetting</div>
+        <div class="box"><b>7</b><br />public model result sets incl. deepseek-v3.2</div>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>Question</th>
+            <th>Last round</th>
+            <th>This round</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Is the multi-round corpus available?</td>
+            <td>"release unconfirmed" — R-181 unmeasurable</td>
+            <td><b>Yes</b> — public repo + 5 labelled JSONL + public scores</td>
+          </tr>
+          <tr>
+            <td>Does the cross-turn mechanism exist?</td>
+            <td>Not built anywhere in the tree</td>
+            <td><b>Built</b> — exported decision layer, 21 unit + 6 E2E, 100 % coverage</td>
+          </tr>
+          <tr>
+            <td>Did a leaderboard move?</td>
+            <td>—</td>
+            <td>
+              <b>No</b> — honest <code>PART</code>; wiring needs a multi-round session + paired
+              dispatch
+            </td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="box">
+        <b>Targets unchanged:</b> AACR overall F1 <code>0.3739</code>, defect bar
+        <code>96/209</code> (both unmet, competitor under our DeepSeek); Martian Core best cut
+        <code>0.3221</code>. The advance is that the last "unmeasurable" excuse is gone and the
+        mechanism exists, is fully tested and is exported — not a score claim.
+      </div>
+    </section>
+
+    <footer>
+      Source: <code>docs/EVAL-CONTRACT.md §186</code> ·
+      <code>docs/CAPABILITY-REGISTER.md #66</code> ·
+      <code>tests/fixtures/mcr-bench-py-state.json</code> (Apache-2.0, blob 11bb0c9) · iteration 179
+      report.
+    </footer>
+    <script>
+      (function () {
+        var buttons = Array.prototype.slice.call(document.querySelectorAll('.tabs button'));
+        var sections = Array.prototype.slice.call(document.querySelectorAll('section'));
+        buttons.forEach(function (b) {
+          b.addEventListener('click', function () {
+            buttons.forEach(function (x) {
+              x.setAttribute('aria-selected', String(x === b));
+            });
+            sections.forEach(function (s) {
+              s.classList.toggle('active', s.id === b.getAttribute('data-t'));
+            });
+          });
+        });
+      })();
+    </script>
+  </body>
+</html>

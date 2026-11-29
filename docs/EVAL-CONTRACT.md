@@ -20252,3 +20252,65 @@ No F1, recall or precision delta is claimed: this round corrected a statement ab
 decision from published artifacts and the literature. Overall target stays `0.3739`, defect bar `96/209`, both the
 competitor under our DeepSeek and both unmet. `0.3221` on Martian Core stays our measured best cut. The only new
 guarantee is that the register now describes row 32 as the tree actually proves it.
+
+## §186 C21 landed: the multi-round corpus is public, and R-181's decision layer exists
+
+### 186.1 C21 — the corpus that last round called "release unconfirmed" is public, labelled and downloadable
+
+§185.3 deferred R-181 because MCR-Bench's multi-round corpus had no confirmed release. This round verified it from
+the paper itself: the **Data Availability** section of arXiv:2608.27442 (ISSTA 2026) states "we have released our code
+and the experimental data at `https://github.com/DeepSoftwareAnalytics/MCR-bench`", repeated in the §5.3 metric
+footnote. The repository was checked live through the GitHub API: `DeepSoftwareAnalytics/MCR-bench`, default branch
+`main`, Apache-2.0, 23,040 KB, not archived, last pushed 2026-05-12. It ships exactly what R-181 needs:
+
+- **Five annotated language corpora**: `MCR-bench/dataset/{py,java,js,ts,csharp}.jsonl` (py blob
+  `11bb0c9333fc969666087ab752bea159abdddda9`). Each line is one review **round** with keys `task_id`, `pr_title`,
+  `pr_description`, `events_up_to_round`, `code_diff`, `linked_issues`, `ground_truth`.
+- **`ground_truth.defects[]` carries the state machine verbatim**: `defect_id`, `state` ∈ {`New`, `Open`, `Resolved`},
+  `previous_state` ∈ {`NotPresent`, `New`, `Open`}, `taxonomy`, `severity`, `location {file, lines}`. This is the
+  annotation a cross-turn tracker consumes; it is not something we would have to invent.
+- **Public model responses and scores to price against**: `generated_results/{deepseek-v3.2,glm-4.7,gpt-5.2,...}/*`
+  and `evaluation/Metric/LLM_responses/...`, including the competitor-under-our-LLM family. A paired comparison is
+  therefore possible on rows both arms read, without inventing a baseline.
+
+Real state trajectories were extracted from `py.jsonl` (provenance and blob SHA recorded in
+`tests/fixtures/mcr-bench-py-state.json`): `huggingface__transformers-10086` goes `round1` four `New`/`NotPresent`
+→ `round2` two `Open` + two `Resolved` → `round4` the last `Open` becomes `Resolved`;
+`huggingface__transformers-10972` carries `DEFECT-3` from `New` at round 3 to `Resolved` at round 4. These are the
+fixture, not hand-made cases. **C21 is closed**: the corpus is public, so the "unmeasurable claim" objection to
+R-181 no longer holds.
+
+### 186.2 R-181 — the cross-turn decision layer, built red-first
+
+`packages/intelligence/src/review/cross-turn-state-tracker.ts` is a pure, exported decision layer over the state
+machine above, and it is built the way §184 built the index coordinator: 21 red-first unit cases written before the
+module, then the smallest implementation that turns them green. Two operations, each aimed at one measured failure
+mechanism:
+
+- `plan(round, cards)` classifies each card of a round into **`introduced`** (`New`), **`carry-forward`** (`Open`,
+  still owed an answer — the 25.1 % forgetting mechanism) or **`suppress`** (`Resolved`, must not be re-reported — the
+  32.5 % state-time-misalignment mechanism). Impossible transitions (`Resolved`/`Open` with `NotPresent`, `New` after
+  `Resolved`/`Open`) are named in `anomalies` instead of silently accepted, so a corpus can be audited.
+- `checkContinuity(prior, current)` compares two rounds and names the prior-open defects that were **continued**,
+  **closed** or **forgotten** (absent from the next round) — the direct, testable signature of cross-round forgetting.
+
+Six user-story E2E cases in `tests/e2e/a-reviewer-remembers-a-defect-across-rounds.test.ts` load the real MCR fixture
+through the package's public entry (`@code-analyzer/intelligence`) and assert the round-by-round reading a human
+reviewer is owed: all-new at round 1, two suppressed + two carried at round 2, a vanished open defect named
+`forgotten` at round 4, a defect followed to resolution named `closed`, and zero impossible transitions over the
+whole real slice. No mock, no fabricated defect IDs. Four-dimension coverage of the new module is **100 %**
+(statements 40/40, branches 28/28, functions 4/4, lines 37/37), no exclusion; the package typecheck ratchet is 0
+errors, the lint ratchet 5,285 findings / 14 improved with zero new, and the architecture guard accepts the new
+reachable module (intelligence 199 → 200).
+
+### 186.3 What is — and is not — a claim this round
+
+**Not claimed**: no F1, precision or recall delta, and no wiring into the shipped review pipeline. The tracker is a
+decision layer with real-data tests, not a measured device; a capability is `DONE` only when a named user story fails
+without it and the mechanism is reachable from the product, and this one is reachably `PART` because the single-round
+pipeline has no prior-round cards to feed it. `DONE` requires a multi-round session over the now-public MCR corpus
+and a paired Runner dispatch priced against the banked arm on shared rows — the work §185.3 scoped and C21 now
+unblocks. No benchmark target moves: overall F1 `0.3739`, defect bar `96/209`, both the competitor under our
+DeepSeek and both unmet; Martian Core best cut `0.3221` unchanged. The register carries a new ours-only row #66 at
+`PART`, with its unit/E2E cases named and counted. **The honest advance this round is that the last "unmeasurable"
+excuse is gone and the mechanism it needs exists, is fully tested, and is exported — not that a leaderboard moved.**

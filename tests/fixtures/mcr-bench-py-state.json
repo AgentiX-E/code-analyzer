@@ -1,0 +1,271 @@
+{
+  "provenance": {
+    "source": "https://github.com/DeepSoftwareAnalytics/MCR-bench",
+    "file": "MCR-bench/dataset/py.jsonl",
+    "blobSha": "11bb0c9333fc969666087ab752bea159abdddda9",
+    "license": "Apache-2.0",
+    "paper": "arXiv:2608.27442 (ISSTA 2026)",
+    "extractedOn": "2026-11-29",
+    "note": "Defect-card state metadata from real multi-round PRs; diff text and PR prose intentionally omitted to keep the fixture small. Only fields the tracker consumes are retained."
+  },
+  "tasks": [
+    {
+      "pr": "huggingface__transformers-10086",
+      "rounds": [
+        {
+          "taskId": "huggingface__transformers-10086_round1",
+          "round": 1,
+          "eventsUpToRound": 0,
+          "defects": [
+            {
+              "defectId": "DEFECT-1",
+              "state": "New",
+              "previousState": "NotPresent",
+              "severity": "Blocker",
+              "taxonomy": "E.1.1",
+              "location": {
+                "file": "examples/README.md",
+                "lines": "173-211"
+              }
+            },
+            {
+              "defectId": "DEFECT-2",
+              "state": "New",
+              "previousState": "NotPresent",
+              "severity": "Minor",
+              "taxonomy": "E.1.1",
+              "location": {
+                "file": "docs/source/community.md",
+                "lines": "22"
+              }
+            },
+            {
+              "defectId": "DEFECT-3",
+              "state": "New",
+              "previousState": "NotPresent",
+              "severity": "Normal",
+              "taxonomy": "E.1.1",
+              "location": {
+                "file": "examples/README.md",
+                "lines": "unknown"
+              }
+            },
+            {
+              "defectId": "DEFECT-4",
+              "state": "New",
+              "previousState": "NotPresent",
+              "severity": "Minor",
+              "taxonomy": "E.1.1",
+              "location": {
+                "file": "docs/source/community.md",
+                "lines": "unknown"
+              }
+            }
+          ]
+        },
+        {
+          "taskId": "huggingface__transformers-10086_round2",
+          "round": 2,
+          "eventsUpToRound": 13,
+          "defects": [
+            {
+              "defectId": "DEFECT-1",
+              "state": "Open",
+              "previousState": "New",
+              "severity": "Blocker",
+              "taxonomy": "E.1.1",
+              "location": {
+                "file": "examples/README.md",
+                "lines": "unknown"
+              }
+            },
+            {
+              "defectId": "DEFECT-2",
+              "state": "Resolved",
+              "previousState": "New",
+              "severity": "Minor",
+              "taxonomy": "E.1.1",
+              "location": {
+                "file": "docs/source/community.md",
+                "lines": "22"
+              }
+            },
+            {
+              "defectId": "DEFECT-3",
+              "state": "Open",
+              "previousState": "New",
+              "severity": "Normal",
+              "taxonomy": "E.1.1",
+              "location": {
+                "file": "examples/README.md",
+                "lines": "173"
+              }
+            },
+            {
+              "defectId": "DEFECT-4",
+              "state": "Resolved",
+              "previousState": "New",
+              "severity": "Minor",
+              "taxonomy": "E.1.1",
+              "location": {
+                "file": "docs/source/community.md",
+                "lines": "unknown"
+              }
+            }
+          ]
+        },
+        {
+          "taskId": "huggingface__transformers-10086_round4",
+          "round": 4,
+          "eventsUpToRound": 24,
+          "defects": [
+            {
+              "defectId": "DEFECT-1",
+              "state": "Resolved",
+              "previousState": "Open",
+              "severity": "Blocker",
+              "taxonomy": "E.1.1",
+              "location": {
+                "file": "examples/README.md",
+                "lines": "202-206"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "pr": "huggingface__transformers-10972",
+      "rounds": [
+        {
+          "taskId": "huggingface__transformers-10972_round2",
+          "round": 2,
+          "eventsUpToRound": 5,
+          "defects": [
+            {
+              "defectId": "DEFECT-1",
+              "state": "Open",
+              "previousState": "New",
+              "severity": "Minor",
+              "taxonomy": "E.3.1",
+              "location": {
+                "file": ".github/workflows/self-push.yml",
+                "lines": "47"
+              }
+            },
+            {
+              "defectId": "DEFECT-2",
+              "state": "Resolved",
+              "previousState": "New",
+              "severity": "Major",
+              "taxonomy": "F.5",
+              "location": {
+                "file": "src/transformers/file_utils.py",
+                "lines": "1230-1231"
+              }
+            }
+          ]
+        },
+        {
+          "taskId": "huggingface__transformers-10972_round3",
+          "round": 3,
+          "eventsUpToRound": 11,
+          "defects": [
+            {
+              "defectId": "DEFECT-1",
+              "state": "Resolved",
+              "previousState": "Open",
+              "severity": "Minor",
+              "taxonomy": "E.3.1",
+              "location": {
+                "file": ".github/workflows/self-push.yml",
+                "lines": "12"
+              }
+            },
+            {
+              "defectId": "DEFECT-3",
+              "state": "New",
+              "previousState": "NotPresent",
+              "severity": "Minor",
+              "taxonomy": "E.3.1",
+              "location": {
+                "file": "unknown",
+                "lines": "unknown"
+              }
+            }
+          ]
+        },
+        {
+          "taskId": "huggingface__transformers-10972_round4",
+          "round": 4,
+          "eventsUpToRound": 15,
+          "defects": [
+            {
+              "defectId": "DEFECT-3",
+              "state": "Resolved",
+              "previousState": "New",
+              "severity": "Minor",
+              "taxonomy": "E.3.1",
+              "location": {
+                "file": ".circleci/config.yml",
+                "lines": "68-75"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "pr": "huggingface__transformers-15175",
+      "rounds": [
+        {
+          "taskId": "huggingface__transformers-15175_round2",
+          "round": 2,
+          "eventsUpToRound": 18,
+          "defects": [
+            {
+              "defectId": "DEFECT-1",
+              "state": "Resolved",
+              "previousState": "New",
+              "severity": "Minor",
+              "taxonomy": "E.1.1",
+              "location": {
+                "file": "src/transformers/models/encoder_decoder/modeling_tf_encoder_decoder.py",
+                "lines": "48-54"
+              }
+            },
+            {
+              "defectId": "DEFECT-2",
+              "state": "New",
+              "previousState": "NotPresent",
+              "severity": "Minor",
+              "taxonomy": "E.1.1",
+              "location": {
+                "file": "src/transformers/models/vision_encoder_decoder/modeling_tf_vision_encoder_decoder.py",
+                "lines": "152"
+              }
+            }
+          ]
+        },
+        {
+          "taskId": "huggingface__transformers-15175_round3",
+          "round": 3,
+          "eventsUpToRound": 21,
+          "defects": [
+            {
+              "defectId": "DEFECT-2",
+              "state": "Resolved",
+              "previousState": "New",
+              "severity": "Minor",
+              "taxonomy": "E.1.1",
+              "location": {
+                "file": "src/transformers/models/vision_encoder_decoder/modeling_tf_vision_encoder_decoder.py",
+                "lines": "152"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

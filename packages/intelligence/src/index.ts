@@ -656,6 +656,19 @@ export type { PositionedComment, PositionResult } from './review/comment-positio
 export { DelegationManager } from './review/delegation-mode.js';
 export type { DelegatePreview, ResolvedRule } from './review/delegation-mode.js';
 
+// Cross-turn defect state tracking (R-181, MCR-Bench)
+export { CrossTurnStateTracker } from './review/cross-turn-state-tracker.js';
+export type {
+  CrossTurnAction,
+  CrossTurnDecision,
+  CrossTurnReport,
+  ContinuityReport,
+  DefectCard,
+  DefectLocation,
+  DefectState,
+  PriorDefectState,
+} from './review/cross-turn-state-tracker.js';
+
 // Rules Engine
 export { RulesEngine, getFileLanguage, runRules, DEFAULT_RULES } from './rules/rule-runner.js';
 export type {
