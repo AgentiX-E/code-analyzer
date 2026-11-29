@@ -20377,10 +20377,10 @@ idea — not that a board moved.
 
 ### 187.4 Remaining path after this round
 
-| step   | action                                                             | target                         | time | cost          |
-| ------ | ------------------------------------------------------------------ | ------------------------------ | ---- | ------------- |
-| S21b   | buy the AACR-v2 competitor arm and the paired session arm on shared rows | 151-PR comparable corpus   | 2 d  | ≈¥46          |
-| S22    | dead-code precision (row 32)                                       | flask ours 3 → ≥30             | 4 d  | $0            |
-| P1     | ARKTS (#16) + report (#40) E2E                                     | two `PART` rows closed         | 2 d  | $0            |
+| step | action                                                                   | target                   | time | cost |
+| ---- | ------------------------------------------------------------------------ | ------------------------ | ---- | ---- |
+| S21b | buy the AACR-v2 competitor arm and the paired session arm on shared rows | 151-PR comparable corpus | 2 d  | ≈¥46 |
+| S22  | dead-code precision (row 32)                                             | flask ours 3 → ≥30       | 4 d  | $0   |
+| P1   | ARKTS (#16) + report (#40) E2E                                           | two `PART` rows closed   | 2 d  | $0   |
 
 Every target remains ≥ the competitor's score under our LLM, never self-reported or a different-LLM figure.
