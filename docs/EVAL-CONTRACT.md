@@ -20517,3 +20517,71 @@ with no rise in claim count** (flask `0.3333 → 0.5` via reclassification, find
 overall F1 target `0.3739` / defect bar `96/209` and Martian Core best `0.3221` are unchanged. The row-32 status
 changes from a stale precision gap to a corrected one; row 32 stays `PART` because the corrected precision is still a
 measurement of the product against a conservative oracle, not a claim that it matches the reference tools' recall.
+
+## §190 R-184: a defect that comes back must be reportable again — and what the corpus can and cannot prove
+
+### 190.1 Why the planned Runner arm was NOT bought, and why the wiring was NOT added
+
+The previous round named S21b (a ¥46 paired Runner arm) and its prerequisite "wire `MultiRoundReviewSession` into
+`aacr-bench.mjs`" as the next step. Both were rejected on evidence, not deferred. AACR-Bench is a **single-shot**
+corpus: each pull request is reviewed once, so a session folded over it has exactly one round, `forgotten` and
+`reReportRisks` are structurally empty, and the arm would buy a number from a device that cannot move. Wiring a
+multi-round state machine into a single-round harness to justify buying an arm is the sham work this project refuses —
+it would spend ¥46 to measure nothing and then dress the result as comparability.
+
+The honest place to price a multi-round device is MCR-Bench (arXiv:2608.27442), whose py.jsonl carries per-round
+defect **state** cards. The full corpus was fetched at pinned git blob `11bb0c9333fc969666087ab752bea159abdddda9`
+(Apache-2.0, 9,312,606 bytes, SHA verified) — 410 task rows, 98 PRs, 3–9 rounds each, 983 state transitions.
+
+### 190.2 The scientific correction: the paper's error rates are model errors, not corpus facts
+
+The first instinct was a decision-layer "ablation": replay the annotated cards and count cross-round forgetting and
+state-time misalignment. Running it on the **full** corpus falsified the premise. All 407 distinct defects end at
+`Resolved` (closure rate 1.0), no round omits a still-owed defect (0 mid-round forgetting instances), and the only
+"re-report" cards are the 7 genuine `Reopened` transitions. MCR-Bench's `defects` are **annotated ground truth** —
+what a reviewer should have found — so they are closed by construction. The paper's 25.1% forgetting FN and 32.5%
+misalignment FP are errors in **LLM output**, which is not in this file. Any figure claiming to re-measure them from
+these cards would be a category error. The ablation module was therefore re-scoped to a **corpus audit**:
+`benchmarks/mcr-state-ablation.json` records the closure invariant and the transition distribution, and its `scope`
+field states explicitly that it is not an end-to-end F1. A committed fixture (`mcr-bench-py-state.json`) had earlier
+omitted round 3 of `transformers-10086`, manufacturing a "forgetting" case that the full corpus does not contain —
+a concrete lesson in why the pinned whole corpus, not a hand-pruned slice, is the authority.
+
+### 190.3 The real defect the full corpus exposed: `Reopened` was not modeled
+
+The audit found 7 rows with `state: Reopened`, `previous_state: Resolved` — e.g. `fastapi__fastapi-13526` round 3
+reopens DEFECT-1/3/4, and `scikit-learn__scikit-learn-12717` round 3 reopens DEFECT-1. `Reopened` means a defect was
+fixed and then **genuinely came back**: a regression the reviewer must report again. Two product gaps made the system
+suppress it:
+
+- `DefectState` did not include `Reopened`, so the type system did not admit a state the authoritative corpus emits.
+- `MultiRoundReviewSession` added an id to `resolved` on resolution and never removed it. A reopened defect was
+  therefore filed as a `reReportRisks` entry (a reviewer mistake) and excluded from `openNow` forever — a **false
+  negative on a live regression**, the exact failure a review tool must not have.
+
+**Fix.** `DefectState` now admits `Reopened`; `CrossTurnStateTracker.plan` classifies it as `carry-forward` (a live
+obligation, not an anomaly); `MultiRoundReviewSession.record` removes the id from `resolved` on a `Reopened` card so
+it re-enters `openNow` and is not a re-report risk. A bare `New` after `Resolved` (without the explicit state) is
+still a re-report risk — the distinction between "came back" and " reviewer restated a fixed defect" is preserved.
+
+### 190.4 Verification
+
+- 5 red-first unit cases in `a-regression-reopens-a-fixed-defect.test.ts` (4 red before the fix, 1 guard case green).
+- 6 user-story E2E cases in `a-regression-is-reported-again-not-suppressed.test.ts`, driven by a committed fixture
+  extracted from the real `py.jsonl` (5 rounds of `fastapi__fastapi-13526`, provenance + blob SHA in the file): after
+  round 2 all four original defects are resolved; at round 3 the three regressions are live again with no re-report
+  risk; rounds 4–5 close them again.
+- `cross-turn-state-tracker.ts` and `multi-round-review-session.ts` remain 100 % on all four coverage dimensions
+  (40 tests). Decision-layer ablation module `mcr-state-ablation.mjs`: 16 tests, 100 % four-dimension coverage.
+- Corpus audit `benchmarks/mcr-state-ablation.json`: 407/407 closure, 7 `Resolved->Reopened`, transition
+  distribution recorded; `--check` gate recomputes and holds the committed artifact. Workflow
+  `.github/workflows/mcr-state-audit.yml` fetches the pinned corpus from jsDelivr, recomputes its blob SHA, audits,
+  gates, and uploads — fully reproducible on a GitHub Runner, no local state, no LLM, no secrets, $0.
+
+### 190.5 What moves, and what does not
+
+**No leaderboard number moves.** AACR overall F1 target `0.3739` / defect bar `96/209` and Martian Core best
+`0.3221` are untouched: this round fixed a decision-layer correctness bug on R-181b's multi-round capability, which
+is off the single-shot review path those boards score. The remaining path to a comparable multi-round price is C21b
+(a Runner arm on the public MCR-Bench corpus with our LLM), now **unblocked** because the device it would price has a
+real, corpus-backed behavior. Row 66 stays DONE; its note now names the regression case and the corpus audit.

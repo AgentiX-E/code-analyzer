@@ -1,0 +1,93 @@
+name: MCR State Audit
+
+# **A ground-truth audit, not an end-to-end leaderboard score.**
+#
+# MCR-Bench (arXiv:2608.27442, ISSTA 2026) reports 25.1% of false negatives from cross-round forgetting and 32.5% of
+# false positives from state-time misalignment — both measured on MODEL output. This job does not re-measure those and
+# emits no F1. It audits the ANNOTATED defect cards of the real py.jsonl corpus (pinned git blob 11bb0c93) and records
+# two facts a reader can verify: (1) the annotation is a closed lifecycle (every defect's last mention is Resolved),
+# which is exactly why the paper's model-error rates cannot be read out of it; and (2) there are 7 genuine
+# `Resolved -> Reopened` regressions, which drive the R-184 product fix so a fixed-then-broken defect is reported again
+# instead of suppressed forever.
+#
+# **The corpus is fetched at a pinned blob SHA and the SHA is recomputed from the bytes read.** A drift fails the job
+# before any number is written. No invented scenario supplies any figure.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [master]
+    paths:
+      - 'scripts/mcr-state-ablation.mjs'
+      - 'scripts/lib/mcr-state-ablation.mjs'
+      - 'benchmarks/mcr-state-ablation.json'
+      - 'packages/intelligence/src/review/cross-turn-state-tracker.ts'
+      - 'packages/intelligence/src/review/multi-round-review-session.ts'
+      - 'packages/intelligence/src/__tests__/review/a-regression-reopens-a-fixed-defect.test.ts'
+      - 'tests/e2e/a-regression-is-reported-again-not-suppressed.test.ts'
+      - '.github/workflows/mcr-state-audit.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  mcr-state-audit:
+    name: MCR-Bench py.jsonl lifecycle audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version-file: .nvmrc
+
+      # jsDelivr mirrors the pinned git blob at a stable URL. The runner recomputes the git blob SHA-1 of the bytes,
+      # so a mirror drift or a corrupted download cannot silently change the audited numbers.
+      - name: Fetch the pinned MCR-Bench corpus
+        run: |
+          mkdir -p .cache/mcr-bench
+          curl -fsSL --retry 5 --retry-all-errors --retry-delay 2 \
+            "https://cdn.jsdelivr.net/gh/DeepSoftwareAnalytics/MCR-bench@main/MCR-bench/dataset/py.jsonl" \
+            -o .cache/mcr-bench/py.jsonl
+          wc -c .cache/mcr-bench/py.jsonl
+
+      - name: Recompute and audit the corpus
+        run: |
+          node scripts/mcr-state-ablation.mjs \
+            --corpus .cache/mcr-bench/py.jsonl \
+            --out benchmarks/mcr-state-ablation.json
+
+      # The committed artifact is compared, not trusted: a run that computes a different audit than the one in git
+      # means the published figures describe a different corpus or a different decision layer.
+      - name: Hold the committed artifact to the recomputation
+        run: node scripts/mcr-state-ablation.mjs --check --out benchmarks/mcr-state-ablation.json
+
+      - name: Gate the regression fix on real Reopened rows
+        run: |
+          node --input-type=module <<'NODE'
+          import { readFileSync } from 'node:fs';
+          const a = JSON.parse(readFileSync('benchmarks/mcr-state-ablation.json', 'utf8'));
+          if (a.audit.reopenedCount !== 7) {
+            console.error(`expected 7 real Reopened rows, got ${String(a.audit.reopenedCount)}`);
+            process.exit(1);
+          }
+          const transitions = a.audit.transitionDistribution;
+          if (transitions['Resolved->Reopened'] !== 7) {
+            console.error('Resolved->Reopened transition count drifted');
+            process.exit(1);
+          }
+          console.log('7 real regressions confirmed; R-184 fix is exercised by the E2E suite.');
+          NODE
+
+      - name: Upload the audit record
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: mcr-state-audit
+          path: benchmarks/mcr-state-ablation.json
+          if-no-files-found: warn
+          retention-days: 90

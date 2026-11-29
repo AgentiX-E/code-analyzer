@@ -98,7 +98,13 @@ export class MultiRoundReviewSession {
     const classified: CrossTurnReport = this.tracker.plan(round, cards);
     const active = new Set<string>();
     for (const decision of classified.introduced) active.add(decision.defectId);
-    for (const decision of classified.carryForward) active.add(decision.defectId);
+    for (const decision of classified.carryForward) {
+      active.add(decision.defectId);
+      // A `Reopened` card (MCR-Bench, 7 real rows in py.jsonl) is a regression: the defect was fixed earlier and is
+      // now genuinely back. Remove it from `resolved` so it re-enters `openNow` and is NOT filed as a re-report
+      // mistake. Without this, the session silently suppressed every regression it had once seen resolved.
+      if (decision.card.state === 'Reopened') this.resolved.delete(decision.defectId);
+    }
     for (const decision of classified.suppress) this.resolved.add(decision.defectId);
 
     this.activeNow = active;

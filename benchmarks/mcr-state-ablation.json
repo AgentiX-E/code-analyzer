@@ -1,0 +1,87 @@
+{
+  "schemaVersion": 2,
+  "scope": "Ground-truth lifecycle AUDIT of the real MCR-Bench py.jsonl. NOT an end-to-end LLM F1 and NOT a re-measurement of the paper's 25.1% forgetting FN / 32.5% misalignment FP — those are MODEL-output errors and cannot be read from annotated cards, which are closed by construction. The audit records that closure and the 7 real Reopened (regression) rows that drive the R-184 product fix.",
+  "corpus": {
+    "source": "https://github.com/DeepSoftwareAnalytics/MCR-bench",
+    "file": "MCR-bench/dataset/py.jsonl",
+    "blobSha": "11bb0c9333fc969666087ab752bea159abdddda9",
+    "verified": true,
+    "license": "Apache-2.0",
+    "paper": "arXiv:2608.27442 (ISSTA 2026)",
+    "rawRows": 410,
+    "prs": 98
+  },
+  "audit": {
+    "totalDefects": 407,
+    "finalStates": {
+      "Resolved": 407
+    },
+    "closedDefects": 407,
+    "closureRate": 1,
+    "endObligations": 0,
+    "endForgotten": 0,
+    "transitionDistribution": {
+      "New->Open": 103,
+      "New->Resolved": 304,
+      "NotPresent->New": 407,
+      "Open->Open": 49,
+      "Open->Resolved": 106,
+      "Reopened->Open": 3,
+      "Reopened->Resolved": 4,
+      "Resolved->Reopened": 7
+    },
+    "reopenedCount": 7,
+    "reopenedRows": [
+      {
+        "taskId": "huggingface__transformers-7446_round3",
+        "defectId": "DEFECT-1",
+        "previousState": "Resolved"
+      },
+      {
+        "taskId": "huggingface__transformers-8043_round4",
+        "defectId": "DEFECT-3",
+        "previousState": "Resolved"
+      },
+      {
+        "taskId": "fastapi__fastapi-13526_round3",
+        "defectId": "DEFECT-1",
+        "previousState": "Resolved"
+      },
+      {
+        "taskId": "fastapi__fastapi-13526_round3",
+        "defectId": "DEFECT-3",
+        "previousState": "Resolved"
+      },
+      {
+        "taskId": "fastapi__fastapi-13526_round3",
+        "defectId": "DEFECT-4",
+        "previousState": "Resolved"
+      },
+      {
+        "taskId": "scikit-learn__scikit-learn-12717_round3",
+        "defectId": "DEFECT-1",
+        "previousState": "Resolved"
+      },
+      {
+        "taskId": "scikit-learn__scikit-learn-24883_round3",
+        "defectId": "DEFECT-1",
+        "previousState": "Resolved"
+      }
+    ]
+  },
+  "decisionLayer": {
+    "tasks": 98,
+    "rounds": 410,
+    "cards": 983,
+    "obligations": 0,
+    "forgettingFN": 0,
+    "misalignmentFP": 0,
+    "sessionRecovered": 0,
+    "reactivated": 7,
+    "sessionReport": 0,
+    "forgettingRate": null,
+    "sessionRecall": null,
+    "provenance": "DeepSoftwareAnalytics/MCR-bench@11bb0c9333fc969666087ab752bea159abdddda9 dataset/py.jsonl"
+  },
+  "examples": []
+}

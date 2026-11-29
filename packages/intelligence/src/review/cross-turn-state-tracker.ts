@@ -20,8 +20,14 @@
 // discipline of `IncrementalIndexCoordinator`: build the honest, fully tested decision layer first, wire it when the
 // caller that can supply its inputs exists.
 
-/** A defect's status in the current review round (MCR-Bench `state`). */
-export type DefectState = 'New' | 'Open' | 'Resolved';
+/**
+ * A defect's status in the current review round (MCR-Bench `state`).
+ *
+ * `Reopened` is a first-class state in the corpus: py.jsonl contains 7 rows with `state: Reopened` and
+ * `previous_state: Resolved` (e.g. `fastapi__fastapi-13526` round 3). It means the defect was fixed and then genuinely
+ * came back — a regression the reviewer must report again, not a re-report mistake to suppress.
+ */
+export type DefectState = 'New' | 'Open' | 'Resolved' | 'Reopened';
 
 /** A defect's status in the prior round (MCR-Bench `previous_state`). */
 export type PriorDefectState = 'NotPresent' | DefectState;
@@ -120,11 +126,16 @@ export class CrossTurnStateTracker {
           reason: `resolved in round ${String(round)}; do not re-report (state-time misalignment)`,
           card,
         });
-      } else if (card.state === 'Open') {
+      } else if (card.state === 'Open' || card.state === 'Reopened') {
+        // A `Reopened` card is a regression: it was resolved, then came back. It is owed an answer again, so it is
+        // carried forward exactly like an open defect — never suppressed as a stale re-report.
         carryForward.push({
           defectId: card.defectId,
           action: 'carry-forward',
-          reason: `still open since ${card.previousState}; carry forward (cross-round memory)`,
+          reason:
+            card.state === 'Reopened'
+              ? `reopened after ${card.previousState}; carry forward (regression is a live obligation)`
+              : `still open since ${card.previousState}; carry forward (cross-round memory)`,
           card,
         });
       } else {

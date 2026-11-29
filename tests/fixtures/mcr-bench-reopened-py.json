@@ -1,0 +1,297 @@
+{
+  "provenance": {
+    "source": "https://github.com/DeepSoftwareAnalytics/MCR-bench",
+    "file": "MCR-bench/dataset/py.jsonl",
+    "blobSha": "11bb0c9333fc969666087ab752bea159abdddda9",
+    "license": "Apache-2.0",
+    "paper": "arXiv:2608.27442 (ISSTA 2026)",
+    "extractedOn": "2026-11-29",
+    "note": "Real multi-round PR containing Resolved->Reopened transitions (regressions). Only fields the tracker consumes are retained."
+  },
+  "pr": "fastapi__fastapi-13526",
+  "rounds": [
+    {
+      "round": 1,
+      "taskId": "fastapi__fastapi-13526_round1",
+      "defects": [
+        {
+          "defectId": "DEFECT-1",
+          "state": "New",
+          "previousState": "NotPresent",
+          "severity": "Trivial",
+          "taxonomy": "E.1.1",
+          "location": {
+            "file": "docs/ru/docs/tutorial/header-param-models.md",
+            "lines": "5"
+          }
+        },
+        {
+          "defectId": "DEFECT-2",
+          "state": "New",
+          "previousState": "NotPresent",
+          "severity": "Trivial",
+          "taxonomy": "E.1.1",
+          "location": {
+            "file": "docs/ru/docs/tutorial/header-param-models.md",
+            "lines": "19"
+          }
+        },
+        {
+          "defectId": "DEFECT-3",
+          "state": "New",
+          "previousState": "NotPresent",
+          "severity": "Trivial",
+          "taxonomy": "E.1.1",
+          "location": {
+            "file": "docs/ru/docs/tutorial/header-param-models.md",
+            "lines": "21"
+          }
+        },
+        {
+          "defectId": "DEFECT-4",
+          "state": "New",
+          "previousState": "NotPresent",
+          "severity": "Trivial",
+          "taxonomy": "E.1.1",
+          "location": {
+            "file": "docs/ru/docs/tutorial/header-param-models.md",
+            "lines": "30"
+          }
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "taskId": "fastapi__fastapi-13526_round2",
+      "defects": [
+        {
+          "defectId": "DEFECT-1",
+          "state": "Resolved",
+          "previousState": "New",
+          "severity": "Trivial",
+          "taxonomy": "E.1.1",
+          "location": {
+            "file": "docs/ru/docs/tutorial/header-param-models.md",
+            "lines": "5"
+          }
+        },
+        {
+          "defectId": "DEFECT-2",
+          "state": "Resolved",
+          "previousState": "New",
+          "severity": "Trivial",
+          "taxonomy": "E.1.1",
+          "location": {
+            "file": "docs/ru/docs/tutorial/header-param-models.md",
+            "lines": "19"
+          }
+        },
+        {
+          "defectId": "DEFECT-3",
+          "state": "Resolved",
+          "previousState": "New",
+          "severity": "Trivial",
+          "taxonomy": "E.1.1",
+          "location": {
+            "file": "docs/ru/docs/tutorial/header-param-models.md",
+            "lines": "21"
+          }
+        },
+        {
+          "defectId": "DEFECT-4",
+          "state": "Resolved",
+          "previousState": "New",
+          "severity": "Trivial",
+          "taxonomy": "E.1.1",
+          "location": {
+            "file": "docs/ru/docs/tutorial/header-param-models.md",
+            "lines": "30"
+          }
+        },
+        {
+          "defectId": "DEFECT-5",
+          "state": "New",
+          "previousState": "NotPresent",
+          "severity": "Normal",
+          "taxonomy": "E.1.1",
+          "location": {
+            "file": "unknown",
+            "lines": "unknown"
+          }
+        }
+      ]
+    },
+    {
+      "round": 3,
+      "taskId": "fastapi__fastapi-13526_round3",
+      "defects": [
+        {
+          "defectId": "DEFECT-1",
+          "state": "Reopened",
+          "previousState": "Resolved",
+          "severity": "Trivial",
+          "taxonomy": "E.1.1",
+          "location": {
+            "file": "docs/ru/docs/tutorial/header-param-models.md",
+            "lines": "5"
+          }
+        },
+        {
+          "defectId": "DEFECT-3",
+          "state": "Reopened",
+          "previousState": "Resolved",
+          "severity": "Trivial",
+          "taxonomy": "E.1.1",
+          "location": {
+            "file": "docs/ru/docs/tutorial/header-param-models.md",
+            "lines": "21"
+          }
+        },
+        {
+          "defectId": "DEFECT-4",
+          "state": "Reopened",
+          "previousState": "Resolved",
+          "severity": "Trivial",
+          "taxonomy": "E.1.1",
+          "location": {
+            "file": "docs/ru/docs/tutorial/header-param-models.md",
+            "lines": "30"
+          }
+        },
+        {
+          "defectId": "DEFECT-5",
+          "state": "Resolved",
+          "previousState": "New",
+          "severity": "Normal",
+          "taxonomy": "E.1.1",
+          "location": {
+            "file": "docs/ru/docs/tutorial/header-param-models.md",
+            "lines": "55-72"
+          }
+        },
+        {
+          "defectId": "DEFECT-6",
+          "state": "New",
+          "previousState": "NotPresent",
+          "severity": "Trivial",
+          "taxonomy": "E.1.1",
+          "location": {
+            "file": "docs/ru/docs/tutorial/header-param-models.md",
+            "lines": "13"
+          }
+        },
+        {
+          "defectId": "DEFECT-7",
+          "state": "New",
+          "previousState": "NotPresent",
+          "severity": "Trivial",
+          "taxonomy": "E.1.1",
+          "location": {
+            "file": "docs/ru/docs/tutorial/header-param-models.md",
+            "lines": "70"
+          }
+        },
+        {
+          "defectId": "DEFECT-8",
+          "state": "New",
+          "previousState": "NotPresent",
+          "severity": "Trivial",
+          "taxonomy": "E.1.1",
+          "location": {
+            "file": "docs/ru/docs/tutorial/header-param-models.md",
+            "lines": "31"
+          }
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "taskId": "fastapi__fastapi-13526_round4",
+      "defects": [
+        {
+          "defectId": "DEFECT-1",
+          "state": "Resolved",
+          "previousState": "Reopened",
+          "severity": "Trivial",
+          "taxonomy": "E.1.1",
+          "location": {
+            "file": "docs/ru/docs/tutorial/header-param-models.md",
+            "lines": "5"
+          }
+        },
+        {
+          "defectId": "DEFECT-3",
+          "state": "Resolved",
+          "previousState": "Reopened",
+          "severity": "Trivial",
+          "taxonomy": "E.1.1",
+          "location": {
+            "file": "unknown",
+            "lines": "unknown"
+          }
+        },
+        {
+          "defectId": "DEFECT-4",
+          "state": "Open",
+          "previousState": "Reopened",
+          "severity": "Trivial",
+          "taxonomy": "E.1.1",
+          "location": {
+            "file": "docs/ru/docs/tutorial/header-param-models.md",
+            "lines": "30"
+          }
+        },
+        {
+          "defectId": "DEFECT-6",
+          "state": "Resolved",
+          "previousState": "New",
+          "severity": "Trivial",
+          "taxonomy": "E.1.1",
+          "location": {
+            "file": "docs/ru/docs/tutorial/header-param-models.md",
+            "lines": "13"
+          }
+        },
+        {
+          "defectId": "DEFECT-7",
+          "state": "Resolved",
+          "previousState": "New",
+          "severity": "Trivial",
+          "taxonomy": "E.1.1",
+          "location": {
+            "file": "unknown",
+            "lines": "unknown"
+          }
+        },
+        {
+          "defectId": "DEFECT-8",
+          "state": "Resolved",
+          "previousState": "New",
+          "severity": "Trivial",
+          "taxonomy": "E.1.1",
+          "location": {
+            "file": "unknown",
+            "lines": "unknown"
+          }
+        }
+      ]
+    },
+    {
+      "round": 5,
+      "taskId": "fastapi__fastapi-13526_round5",
+      "defects": [
+        {
+          "defectId": "DEFECT-4",
+          "state": "Resolved",
+          "previousState": "Open",
+          "severity": "Trivial",
+          "taxonomy": "E.1.1",
+          "location": {
+            "file": "docs/ru/docs/tutorial/header-param-models.md",
+            "lines": "30"
+          }
+        }
+      ]
+    }
+  ]
+}
