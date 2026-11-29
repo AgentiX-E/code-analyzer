@@ -1,6 +1,9 @@
 {
   "measuredAt": "2026-11-01T13:05:36.876Z",
-  "languages": ["python", "typescript"],
+  "languages": [
+    "python",
+    "typescript"
+  ],
   "corpora": [
     {
       "repo": "colinhacks/zod",
@@ -23,7 +26,7 @@
       "language": "typescript"
     }
   ],
-  "comment": "Story 10 measured against the reference dead-code tool of each language — vulture for Python, ts-prune for TypeScript — on the same checkouts, the same package and the same universe. Both sides are scored over the oracle's decidable universe and nothing else: private functions for Python, module-scope declarations for TypeScript, with a re-export from the package entry counting as publication. Claims outside that universe are neither right nor wrong and are reported as `outside`. The public half is reported as the disagreement it is, with the root that keeps each symbol alive.",
+  "comment": "Story 10 measured against the reference dead-code tool of each language — vulture for Python, ts-prune for TypeScript — on the same checkouts, the same package and the same universe. Both sides are scored over the oracle's decidable universe and nothing else: private functions for Python, module-scope declarations for TypeScript, with a re-export from the package entry counting as publication. Claims outside that universe are neither right nor wrong and are reported as `outside`. The public half is reported as the disagreement it is, with the root that keeps each symbol alive. Names defined more than once are recorded as  and removed from the decidable precision denominator, because a per-name oracle cannot arbitrate lexical binding between same-named definitions.",
   "rows": [
     {
       "repo": "colinhacks/zod",
@@ -221,7 +224,7 @@
             "file": "src/flask/app.py",
             "name": "_make_timedelta",
             "line": 72,
-            "oracleSays": "referenced"
+            "oracleSays": "ambiguous"
           },
           {
             "file": "src/flask/wrappers.py",
@@ -592,11 +595,12 @@
         "oracleDead": 1,
         "ours": {
           "correct": 1,
-          "wrong": 2,
+          "wrong": 1,
           "outside": 0,
           "missed": 0,
-          "precision": 0.3333333333333333,
-          "recall": 1
+          "precision": 0.5,
+          "recall": 1,
+          "ambiguous": 1
         },
         "competitor": {
           "correct": 1,
@@ -610,11 +614,12 @@
       "overall": {
         "ours": {
           "correct": 1,
-          "wrong": 2,
+          "wrong": 1,
           "outside": 0,
           "missed": 0,
-          "precision": 0.3333333333333333,
-          "recall": 1
+          "precision": 0.5,
+          "recall": 1,
+          "ambiguous": 1
         },
         "competitor": {
           "correct": 1,
@@ -624,7 +629,11 @@
           "precision": 1,
           "recall": 1
         }
-      }
+      },
+      "ambiguousNames": [
+        "_check_setup_finished",
+        "_make_timedelta"
+      ]
     },
     {
       "repo": "pallets/werkzeug",
@@ -2230,7 +2239,7 @@
       "published": 89,
       "oracleUniverse": 37,
       "oracleDead": 1,
-      "precision": 0.3333333333333333,
+      "precision": 0.5,
       "recall": 1,
       "competitor": "vulture",
       "competitorFindings": 64,

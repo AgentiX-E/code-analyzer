@@ -168,9 +168,23 @@ function check(artifact) {
         ),
       ),
     );
+    // **A hand-verified finding cannot also be a decidable oracle error.** `VERIFIED` asserts a human read the source
+    // and confirmed the symbol is dead; `oracleSays: 'referenced'` asserts the oracle decisively denies it. Both may
+    // appear under `oursOnly` at once — which would make the gate affirm the finding while the precision denominator
+    // counted it as `wrong`. A name defined more than once is recorded as `ambiguous` instead (the oracle cannot
+    // arbitrate lexical binding), and that is consistent with VERIFIED. Only the decidable denial is a contradiction.
+    const decidableDenials = new Set(
+      (row.rows?.oursOnly ?? [])
+        .filter((finding) => finding.oracleSays === 'referenced')
+        .map((finding) => `${String(finding.file)}::${String(finding.name)}`),
+    );
     for (const expected of VERIFIED[name] ?? []) {
       if (!reported.has(expected)) {
         messages.push(`${name}: ${expected} was verified by hand and is no longer reported`);
+      } else if (decidableDenials.has(expected)) {
+        messages.push(
+          `${name}: ${expected} is verified by hand but recorded as referenced — a hand-verified finding cannot be a decidable oracle error`,
+        );
       }
     }
     const confirmed = verifiedPresent(row, VERIFIED[name] ?? []);

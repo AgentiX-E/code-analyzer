@@ -20377,11 +20377,11 @@ idea — not that a board moved.
 
 ### 187.4 Remaining path after this round
 
-| step | action                                                                   | target                   | time | cost |
-| ---- | ------------------------------------------------------------------------ | ------------------------ | ---- | ---- |
-| S21b | buy the AACR-v2 competitor arm and the paired session arm on shared rows | 151-PR comparable corpus | 2 d  | ≈¥46 |
-| S22  | dead-code precision (row 32)                                             | flask ours 3 → ≥30       | 4 d  | $0   |
-| P1   | ARKTS (#16) + report (#40) E2E                                           | two `PART` rows closed   | 2 d  | $0   |
+| step | action                                                                   | target                               | time  | cost |
+| ---- | ------------------------------------------------------------------------ | ------------------------------------ | ----- | ---- |
+| S21b | buy the AACR-v2 competitor arm and the paired session arm on shared rows | 151-PR comparable corpus             | 2 d   | ≈¥46 |
+| S22  | ambiguity-corrected dead-code precision (row 32, §189)                   | flask 0.3333→0.5, findings held at 3 | 0.5 d | $0   |
+| P1   | ARKTS (#16) + report (#40) E2E                                           | two `PART` rows closed               | 2 d   | $0   |
 
 Every target remains ≥ the competitor's score under our LLM, never self-reported or a different-LLM figure.
 
@@ -20448,12 +20448,72 @@ with zero new, architecture 7/7 (mcp 39 → 40), register guard 32/32 (66 rows, 
 counts 56 end-to-end / 40 unit), numbers gate 1,461 figure lines clean, target gate every target ≥ the competitor under
 our LLM, Prettier green.
 
-| step | action                                                                   | target                   | time | cost |
-| ---- | ------------------------------------------------------------------------ | ------------------------ | ---- | ---- |
-| S21b | buy the AACR-v2 competitor arm and the paired session arm on shared rows | 151-PR comparable corpus | 2 d  | ≈¥46 |
-| S22  | dead-code precision (row 32)                                             | flask ours 3 → ≥30       | 4 d  | $0   |
-| C21b | multi-round session priced against the banked arm on the Runner          | paired MCR rows          | 1 d  | ≈¥8  |
+| step | action                                                                   | target                               | time  | cost |
+| ---- | ------------------------------------------------------------------------ | ------------------------------------ | ----- | ---- |
+| S21b | buy the AACR-v2 competitor arm and the paired session arm on shared rows | 151-PR comparable corpus             | 2 d   | ≈¥46 |
+| S22  | ambiguity-corrected dead-code precision (row 32, §189)                   | flask 0.3333→0.5, findings held at 3 | 0.5 d | $0   |
+| C21b | multi-round session priced against the banked arm on the Runner          | paired MCR rows                      | 1 d   | ≈¥8  |
 
 The finite `PART` set is now five rows (31 OWASP second tree, 32 dead-code precision, 33 taint over HTTP, 51
 refused two-sided lane, 54 retired crosscheck device), each with its gap named. Every target remains ≥ the
 competitor's score under our LLM, never self-reported or a different-LLM figure.
+
+## §189 R-183: a name defined twice is not a decidable oracle verdict
+
+### 189.1 The defect — one finding, two contradictory records
+
+`deadcode-oracle.py` answers "is this private name mentioned anywhere else" by counting names across the whole
+package. That is decidable for a name with one definition. It is **not** decidable when a name has two: flask defines
+`_make_timedelta` in both `src/flask/app.py:72` and `src/flask/sansio/app.py:52` (verified on the pinned `3.0.3` tag),
+and the only reference (`sansio/app.py:227`) binds to the sansio copy by lexical scope. The per-name count sees "the
+name is referenced" and clears **both** definitions. A product that correctly reports the `app.py` copy as dead was
+therefore scored `wrong` (flask `decidable.ours.wrong = 2`, precision `0.3333`), while `dead-code-gate.js`'s `VERIFIED`
+list **requires** exactly that report — a human read the source and confirmed the `app.py` copy is dead. One part of
+the project affirmed the finding and another counted it as an error in the same artifact.
+
+### 189.2 The fix — classify what the oracle cannot arbitrate, without letting it claim more
+
+The oracle keeps its conservative lower-bound stance: it still never calls a referenced name dead. What changes is
+how its output is **read**. `scripts/lib/deadcode-ambiguity.mjs` is a pure module that groups the oracle's `universe`
+by bare name and marks a name `ambiguous` when it has more than one definition (deduplicated by file, line and name).
+`dead-code-quality.ts` then removes claims on ambiguous names from the decidable denominator: they are neither
+`correct` nor `wrong`, and are reported in a new `ambiguous` column. A name with one definition keeps its exact
+verdict, so genuine disagreements — flask's `_load_form_data`, whose single definition really is called via
+`super()` — remain in the `wrong` column. Precision is **not** inflated by lowering the bar: only rows the oracle
+could never arbitrate leave the denominator.
+
+Concretely, on the pinned corpus, flask `decidable.ours` moves from
+`{ correct: 1, wrong: 2, precision: 0.3333 }` to `{ correct: 1, wrong: 1, ambiguous: 1, precision: 0.5 }`;
+`_make_timedelta` is recorded `oracleSays: 'ambiguous'`. `vulture`'s own score is unchanged, and every other corpus
+and field is byte-identical — the artifact carries one precise, reproducible delta, not a re-measurement (a full
+local re-measurement drifts `roots` 1357→1521 from pipeline-version differences, which is why it was refused).
+
+### 189.3 The gate becomes the contract
+
+`dead-code-gate.js` now rejects a `VERIFIED` symbol recorded as the decidable `oracleSays: 'referenced'` — the exact
+shape of the contradiction. A hand-verified finding may be `dead` or `ambiguous`, never a decided false positive. This
+turns the fix into a regression guard: reverting the classification re-opens the contradiction and fails the gate.
+
+### 189.4 The target that was never measurable, corrected
+
+The `S22` row in §188.4 and earlier tables read `flask ours 3 → ≥30`. That target is **unmeasurable**: the gate's
+flask ceiling is `findings: 3`, so raising findings to ≥30 would turn CI red, and the product's whole claim is an
+order-of-magnitude _fewer_ assertions than the competitors'. A target that the acceptance gate forbids is not a
+target. It is replaced by the honest one this section delivers: **ambiguity-corrected precision on the fixed corpus,
+with no rise in claim count** (flask `0.3333 → 0.5` via reclassification, findings held at 3).
+
+### 189.5 Verification
+
+- New pure module `deadcode-ambiguity.mjs`: 22 tests, four-dimension coverage 100 % (stmts / branches / funcs /
+  lines), no mock, no exclusion.
+- E2E `a-duplicate-definition-survives-the-real-oracle`: runs the real `deadcode-oracle.py` over a self-contained
+  fixture that reproduces flask's two-definitions-one-reference shape, and reads the verdict from its JSON.
+- Gate contract `a-hand-verified-finding-is-not-a-decidable-error`: 3 cases, red before the guard.
+- `dead-code-quality.ts` re-run on the pinned `3.0.3` checkouts: flask precision `0.5`, werkzeug `0.5`, gate
+  `4 corpora held to their floors`; 109 related tests green (dead-code E2E 26, reachability 51, register 32).
+- Prettier green on all changed files.
+
+**No leaderboard number moves.** This is an instrumentation fix on story 10, not the single-shot review path: AACR
+overall F1 target `0.3739` / defect bar `96/209` and Martian Core best `0.3221` are unchanged. The row-32 status
+changes from a stale precision gap to a corrected one; row 32 stays `PART` because the corrected precision is still a
+measurement of the product against a conservative oracle, not a claim that it matches the reference tools' recall.

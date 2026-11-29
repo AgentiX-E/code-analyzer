@@ -27,6 +27,8 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, relative, resolve, sep } from 'node:path';
 
+import { ambiguousNamesFromUniverse } from './lib/deadcode-ambiguity.mjs';
+
 import { PipelineOrchestrator, createAllPhases } from '../packages/analyzer/src/index.js';
 import { getDefaultConfig } from '../packages/core/src/index.js';
 import { computeReachability } from '../packages/intelligence/src/impact/reachability.js';
@@ -50,7 +52,9 @@ interface Finding {
 
 interface Comparison {
   agree: Finding[];
-  oursOnly: (Finding & { oracleSays?: 'dead' | 'referenced' | 'not-in-universe' })[];
+  oursOnly: (Finding & {
+    oracleSays?: 'dead' | 'referenced' | 'ambiguous' | 'not-in-universe';
+  })[];
   competitorOnly: (Finding & { ourVerdict: string })[];
   oursDeadTotal: number;
   competitorTotal: number;
@@ -71,6 +75,11 @@ interface Score {
   wrong: number;
   /** Claims outside the universe — neither right nor wrong, and reported rather than hidden. */
   outside: number;
+  /**
+   * Claims on names defined more than once, which a per-name oracle cannot arbitrate. Reported, and removed from the
+   * decidable denominator rather than silently counted as false positives.
+   */
+  ambiguous: number;
   /** Symbols the oracle calls dead that this tool did not report. */
   missed: number;
   precision: number | null;
@@ -257,6 +266,8 @@ async function measure(repo: RepoArgument, language: Lang): Promise<Record<strin
   let competitorVersion: string;
   let oracleDead: Set<string>;
   let oracleUniverse: Set<string>;
+  /** Raw oracle universe entries, kept so a name defined more than once can be marked ambiguous at scoring time. */
+  let oracleUniverseEntries: { file: string; line: number; name: string }[];
 
   if (language === 'python') {
     competitorName = 'vulture';
@@ -287,6 +298,7 @@ async function measure(repo: RepoArgument, language: Lang): Promise<Record<strin
     // claim scores as wrong on both sides — which is exactly what the first run reported.
     oracleDead = new Set(parsed.oracleDead.map((item) => `${pkg}/${item.file}::${item.name}`));
     oracleUniverse = new Set(parsed.universe.map((item) => `${pkg}/${item.file}::${item.name}`));
+    oracleUniverseEntries = parsed.universe;
   } else {
     competitorName = 'ts-prune';
     competitorVersion =
@@ -311,14 +323,23 @@ async function measure(repo: RepoArgument, language: Lang): Promise<Record<strin
     };
     oracleDead = new Set(parsed.oracleDead.map((item) => `${pkg}/${item.file}::${item.name}`));
     oracleUniverse = new Set(parsed.universe.map((item) => `${pkg}/${item.file}::${item.name}`));
+    oracleUniverseEntries = parsed.universe;
   }
+
+  // A per-name oracle cannot arbitrate a name with more than one definition: a reference binds to one of them by
+  // lexical scope, which a whole-package name count cannot see. Those names are reported as `ambiguous` and removed
+  // from the decidable denominator, rather than counted as false positives for a report that is often correct.
+  const ambiguousNames = ambiguousNamesFromUniverse(oracleUniverseEntries);
+  const nameOf = (claim: string): string => claim.slice(claim.lastIndexOf('::') + 2);
 
   const key = (finding: Finding): string => `${finding.file}::${finding.name}`;
   const oursByKey = new Map(ours.map((finding) => [key(finding), finding]));
   const competitorByKey = new Map(competitor.map((finding) => [key(finding), finding]));
 
   const agree: Finding[] = [];
-  const oursOnly: (Finding & { oracleSays?: 'dead' | 'referenced' | 'not-in-universe' })[] = [];
+  const oursOnly: (Finding & {
+    oracleSays?: 'dead' | 'referenced' | 'ambiguous' | 'not-in-universe';
+  })[] = [];
   const competitorOnly: (Finding & { ourVerdict: string })[] = [];
 
   for (const [id, finding] of oursByKey) {
@@ -328,11 +349,13 @@ async function measure(repo: RepoArgument, language: Lang): Promise<Record<strin
     }
     oursOnly.push({
       ...finding,
-      oracleSays: oracleDead.has(id)
-        ? 'dead'
-        : oracleUniverse.has(id)
-          ? 'referenced'
-          : 'not-in-universe',
+      oracleSays: ambiguousNames.has(nameOf(id))
+        ? 'ambiguous'
+        : oracleDead.has(id)
+          ? 'dead'
+          : oracleUniverse.has(id)
+            ? 'referenced'
+            : 'not-in-universe',
     });
   }
   // **A count says a rule changed; it does not say where.** The stored report carries totals so a reader can compare
@@ -367,20 +390,27 @@ async function measure(repo: RepoArgument, language: Lang): Promise<Record<strin
       let correct = 0;
       let wrong = 0;
       let outside = 0;
+      let ambiguous = 0;
       for (const claim of claims) {
         if (!universe.has(claim)) outside++;
+        else if (ambiguousNames.has(nameOf(claim))) ambiguous++;
         else if (oracle.has(claim)) correct++;
         else wrong++;
       }
       const judged = correct + wrong;
-      const missed = [...oracle].filter((item) => !claims.has(item)).length;
+      // `missed` counts oracle-dead symbols no tool reported. An oracle-dead symbol on an ambiguous name would be a
+      // name-count accident, so those are excluded from the recall denominator too — the oracle never had the
+      // resolution to call one definition of a duplicated name dead.
+      const oracleDeadDecidable = [...oracle].filter((item) => !ambiguousNames.has(nameOf(item)));
+      const missed = oracleDeadDecidable.filter((item) => !claims.has(item)).length;
       return {
         correct,
         wrong,
         outside,
+        ambiguous,
         missed,
         precision: judged === 0 ? null : correct / judged,
-        recall: oracle.size === 0 ? null : correct / oracle.size,
+        recall: oracleDeadDecidable.length === 0 ? null : correct / oracleDeadDecidable.length,
       };
     };
     // **The same score over every claim either tool made**, which is the figure a reader can compare without agreeing
