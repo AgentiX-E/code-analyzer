@@ -50,6 +50,15 @@ on:
         # and still not the one anybody selected**.
         options: ['replay', 'record', 'off']
         default: replay
+      synthesis:
+        # **R-180 / SWR-Bench multi-review aggregation (§183).** `off` is the shipped arm every figure was measured
+        # under; `on` concatenates the n lanes' findings and buys one further call that decides which survive. Quoted
+        # because `off` is a boolean in YAML 1.1. The paired confirmation (`pair-synthesis`) lives in the planner: a
+        # device whose price is unknown is bought once, then confirmed after the first artifact is read.
+        description: 'Synthesis call: one further LLM call filters the concatenated lane findings (R-180)'
+        type: choice
+        options: ['off', 'on']
+        default: 'off'
       pair:
         # **Whether this dispatch buys two arms or one, and it is a budget question with a measurement behind it.**
         #
@@ -479,6 +488,9 @@ jobs:
           INPUT_ENSEMBLE: ${{ inputs.ensemble || 'off' }}
           INPUT_SECOND_CONCERN: ${{ inputs.second_concern || 'off' }}
           INPUT_LANE_SET: ${{ inputs.lane_set || 'off' }}
+          # **R-180's planner input.** The workflow input is `off`/`on`; the planner additionally accepts `pair-synthesis`
+          # as a dispatch somebody types after the first artifact has been read - the R-178/R-179 confirmation step.
+          INPUT_SYNTHESIS: ${{ inputs.synthesis || 'off' }}
         run: node .github/scripts/aacr-plan-matrix-cli.mjs >> "$GITHUB_OUTPUT"
 
   aacr-bench:
@@ -486,7 +498,7 @@ jobs:
     # **Both matrix keys are in the job's own name**, because a run page that shows two identical titles for two
     # different arms is a page a reader has to open artifacts to disambiguate - and the whole point of the pair is that
     # the difference is legible before anything is downloaded.
-    name: Our reviews on a direct competitor's corpus (${{ matrix.profile }} profile, code context ${{ matrix.code_context }}, adjudicate ${{ matrix.adjudicate }}, idioms ${{ matrix.idioms }}, agent ${{ matrix.agent }}, remarks ${{ matrix.remarks }}, ensemble ${{ matrix.ensemble }}, second concern ${{ matrix.second_concern }}, lanes ${{ matrix.lane_set }}, change shape ${{ matrix.change_shape }})
+    name: Our reviews on a direct competitor's corpus (${{ matrix.profile }} profile, code context ${{ matrix.code_context }}, adjudicate ${{ matrix.adjudicate }}, idioms ${{ matrix.idioms }}, agent ${{ matrix.agent }}, remarks ${{ matrix.remarks }}, ensemble ${{ matrix.ensemble }}, second concern ${{ matrix.second_concern }}, lanes ${{ matrix.lane_set }}, change shape ${{ matrix.change_shape }}, synthesis ${{ matrix.synthesis }})
     runs-on: ubuntu-latest
     # **Raised from 180 when the corpus went from five pull requests to fourteen**, which is the size at which a 0.04
     # move stops being a coin toss. The previous corpus took 29 minutes; the arithmetic that expects roughly three times
@@ -722,6 +734,10 @@ jobs:
           AACR_REMARKS: ${{ matrix.remarks }}
           AACR_SECOND_CONCERN: ${{ matrix.second_concern }}
           AACR_LANE_SET: ${{ matrix.lane_set }}
+          # **R-180's switch, passed explicitly so the artifact and the dispatch cannot disagree about whether the
+          # synthesis call was bought.** A matrix key would price a device nobody read first; a single input bought
+          # once, then paired in the planner after the artifact is read, is the R-178/R-179 precedent.
+          AACR_SYNTHESIS: ${{ inputs.synthesis || 'off' }}
           # **One call for five questions, or five.** §106.7's ledger is five almost equal lane bills over one diff -
           # 1.46 M, 1.36 M, 1.36 M, 1.34 M and 1.34 M prompt tokens - and the block they all contain is the price this
           # switch removes. **On one 8 000-character diff the five prompts are 68 111 characters and the fused prompt is

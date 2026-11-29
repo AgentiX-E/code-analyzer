@@ -627,6 +627,23 @@ export type {
   MergeRequest,
 } from './review/merge-reviewers.js';
 
+// Synthesising the n lanes' findings into one filtered set by a single further call (§183, R-180, SWR-Bench)
+export {
+  SYNTHESIS_BUDGET_PER_PULL_REQUEST,
+  parseSynthesisAnswer,
+  synthesizeByRule,
+  synthesizeReviews,
+  synthesisPrompt,
+} from './review/synthesize-reviews.js';
+export type {
+  SynthesisAnswer,
+  SynthesisCandidate,
+  SynthesisDropped,
+  SynthesisDropReason,
+  SynthesisOutcome,
+  SynthesisRequest,
+} from './review/synthesize-reviews.js';
+
 // Idiom rules — the remarks a reviewer makes that are not about a defect, each derived from a golden
 export { detectIdioms, IDIOM_RULES } from './review/idiom-rules.js';
 export type { IdiomInput } from './review/idiom-rules.js';

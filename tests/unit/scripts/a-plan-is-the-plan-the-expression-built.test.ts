@@ -61,6 +61,9 @@ describe('a plan is the plan the expression built', () => {
     [{ lane_set: 'wide' }, 1, 'wide'],
     [{ lane_set: 'pair' }, 2, 'behaviour pair'],
     [{ lane_set: 'on' }, 1, 'behaviour'],
+    // §183 / R-180: one further synthesis call, paired against a same-day `reviewer` arm or bought alone.
+    [{ synthesis: 'pair-synthesis' }, 2, 'synthesis pair'],
+    [{ synthesis: 'on' }, 1, 'synthesis alone'],
     [{ window: 'grid' }, 8, 'the grid, which the expression could not express'],
   ];
 
@@ -68,9 +71,9 @@ describe('a plan is the plan the expression built', () => {
     expect(planMatrix(inputs)).toHaveLength(expected);
   });
 
-  it('gives every row all ten keys, because a missing key becomes a variable the matrix never recorded', () => {
+  it('gives every row all eleven keys, because a missing key becomes a variable the matrix never recorded', () => {
     const keys = Object.keys(BASE).sort();
-    expect(keys).toHaveLength(10);
+    expect(keys).toHaveLength(11);
     for (const inputs of CASES.map(([i]) => i)) {
       for (const row of planMatrix(inputs)) {
         expect(Object.keys(row).sort()).toEqual(keys);

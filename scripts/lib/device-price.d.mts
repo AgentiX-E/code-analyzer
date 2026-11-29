@@ -54,4 +54,6 @@ export function priceDevice(options: {
   readonly device: unknown;
   readonly dispatch?: 'same' | 'cross';
   readonly ignoreKeys?: readonly string[];
+  /** The single configuration key the device switches; defaults to `laneSet`. */
+  readonly deviceKey?: string;
 }): DevicePrice;

@@ -38,6 +38,9 @@ export const BASE = Object.freeze({
   second_concern: 'off',
   lane_set: 'shipped',
   change_shape: 'off',
+  // **R-180 / §183: the synthesis call is a switch on the same lane set, not a lane substitution.** It travels in every
+  // row so a pair that turns it on differs from its banked arm in exactly this one key.
+  synthesis: 'off',
 });
 
 /** One row of the matrix: the baseline with some keys overridden. */
@@ -143,6 +146,10 @@ export const ALL_DISPATCHES = Object.freeze([
   // (`crosscheck` -> `state`), so the delta is one question and not a change of bill.
   { lane_set: 'pair-stateful' },
   { lane_set: 'stateful' },
+  // **§183 / R-180's device**: one further synthesis call over the concatenated lane findings. The pair holds the
+  // `reviewer` lane set fixed on both arms so the only varied key is `synthesis` - the device is the call, not a lane.
+  { synthesis: 'pair-synthesis' },
+  { synthesis: 'on' },
   { lane_set: 'pair-lean' },
   { lane_set: 'lean' },
   { lane_set: 'pair-wide' },
@@ -219,6 +226,13 @@ export function planMatrix(inputs = {}) {
   if (is(inputs.lane_set, 'wide')) return [row({ lane_set: 'wide' })];
   if (is(inputs.lane_set, 'pair')) return [row(), row({ lane_set: 'behaviour' })];
   if (is(inputs.lane_set, 'on')) return [row({ lane_set: 'behaviour' })];
+
+  // --- synthesis: `pair-synthesis` holds the lane set fixed so the only varied key is the call itself (§183) ---------
+  if (is(inputs.synthesis, 'pair-synthesis'))
+    return [row({ lane_set: 'reviewer' }), row({ lane_set: 'reviewer', synthesis: 'on' })];
+  // **The single arm holds `reviewer` too**: it is priced cross-dispatch against the banked R-178 `reviewer` artifact,
+  // so a `shipped` five-lane arm would add a second varied key (`laneSet`) and make the device unpriceable (§183).
+  if (is(inputs.synthesis, 'on')) return [row({ lane_set: 'reviewer', synthesis: 'on' })];
 
   // **A dispatch with nothing set buys the baseline, once.** That is the arm `docs/EVAL-CONTRACT.md` calls shipped.
   return [row()];

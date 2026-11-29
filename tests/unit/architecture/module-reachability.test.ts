@@ -490,7 +490,11 @@ describe('every module a package compiles is reachable from an entry its manifes
       // **198 since iteration 162**, which added `review/symbol-crosscheck.ts`: the two-sided verifier §167 registers. It
       // is a module rather than a paragraph in the harness because it may only edit - one comment in, one out, same anchor -
       // and that invariant is a property of a type rather than of a file that promises it.
-      intelligence: 198,
+      // **199 since §183 / R-180**, which added `review/synthesize-reviews.ts`: the single synthesis call that decides
+      // which of the n lanes' findings survive (SWR-Bench's multi-review aggregation). It is exported from the package
+      // entry, not reached only by a test, because it is a product capability the benchmark harness buys as a device -
+      // and a capability that only the benchmark can name is one the product never had.
+      intelligence: 199,
       mcp: 39,
       server: 24,
       // **11 since iteration 121**, which added `utils/type-text.ts`: the depth-counted removal of type arguments and

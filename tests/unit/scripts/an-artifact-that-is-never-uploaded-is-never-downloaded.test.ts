@@ -455,8 +455,12 @@ describe('the matrix is one experiment', () => {
       // **And one single and one pair for the state-lifecycle lane**, which is §181 / R-179's device: `stateful` is
       // the six-call swap of `crosscheck` for `state`, dispatched alone against the pinned R-178 artifact, and
       // `pair-stateful` is the same device priced against a same-day baseline. Both stay in the planner as a budget.
+      // **And one single and one pair for the synthesis call**, which is §183 / R-180's device: `synthesis: on` buys
+      // the one further call over the concatenated lane findings, and `pair-synthesis` prices it against a same-day
+      // `reviewer` arm. Both stay in the planner as a budget, as `stateful` and `pair-stateful` do.
       1,
-      1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 8,
+      1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2,
+      8,
     ]);
   });
 

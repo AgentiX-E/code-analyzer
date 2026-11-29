@@ -69,8 +69,16 @@ export function codeDefectTruePositives(artifact) {
  * @param base    the banked arm (R-178's `reviewer` artifact).
  * @param device  the arm under test (R-179's `stateful` artifact).
  * @param dispatch `same` for a within-dispatch pair, `cross` for two jobs on two days.
+ * @param deviceKey the single configuration key the device switches. Defaults to `laneSet`; R-180's synthesis call
+ *   shares a lane set with its banked arm and differs only in `synthesis`, so it names that key explicitly instead.
  */
-export function priceDevice({ base, device, dispatch = 'cross', ignoreKeys = [] }) {
+export function priceDevice({
+  base,
+  device,
+  dispatch = 'cross',
+  ignoreKeys = [],
+  deviceKey = DEVICE_KEY,
+}) {
   const varied = variedKeys(base, device);
   const unexpected = ignoreKeys.filter((key) => !DISPATCH_ENTAILED_KEYS.includes(key));
   if (unexpected.length > 0) {
@@ -79,9 +87,9 @@ export function priceDevice({ base, device, dispatch = 'cross', ignoreKeys = [] 
     );
   }
   const effective = varied.filter((key) => !ignoreKeys.includes(key));
-  if (effective.length === 0 || effective.some((key) => key !== DEVICE_KEY)) {
+  if (effective.length === 0 || effective.some((key) => key !== deviceKey)) {
     throw new PriceDeviceError(
-      `a priced device must differ from its banked arm only in ${DEVICE_KEY}; received ${JSON.stringify(effective)}` +
+      `a priced device must differ from its banked arm only in ${deviceKey}; received ${JSON.stringify(effective)}` +
         (ignoreKeys.length > 0
           ? ` (ignored dispatch-entailed: ${JSON.stringify(ignoreKeys)})`
           : ''),

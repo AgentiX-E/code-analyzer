@@ -168,4 +168,30 @@ describe('priceDevice', () => {
     expect(verdict.codeDefect.base).toBe(86);
     expect(verdict.codeDefect.delta).toBe(-6);
   });
+
+  // R-180's device is a post-ranking synthesis call, not a lane substitution: the two arms share one lane set and differ
+  // only in `configuration.synthesis`. A price tool hard-wired to `laneSet` would refuse a real device as a run defect.
+  it('prices a device whose one varied field is a named key other than laneSet', () => {
+    const left = base();
+    const right = base();
+    right.configuration.synthesis = 'on';
+    const verdict = priceDevice({
+      base: left,
+      device: right,
+      dispatch: 'same',
+      deviceKey: 'synthesis',
+    });
+    expect(verdict.varied).toEqual(['synthesis']);
+    expect(verdict.pairing).toBe('within-dispatch');
+  });
+
+  it('still refuses a synthesis pair that varies a second field', () => {
+    const left = base();
+    const right = base();
+    right.configuration.synthesis = 'on';
+    right.configuration.promptOrder = 'lane-first';
+    expect(() =>
+      priceDevice({ base: left, device: right, dispatch: 'same', deviceKey: 'synthesis' }),
+    ).toThrow(PriceDeviceError);
+  });
 });

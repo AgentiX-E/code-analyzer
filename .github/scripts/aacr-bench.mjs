@@ -295,6 +295,21 @@ if (ENSEMBLE && !AGENT) {
 }
 
 /**
+ * **ARM EIGHT: the n lanes' findings, synthesised by one further call** (§183, R-180).
+ *
+ * `AACR_SYNTHESIS=on` replicates SWR-Bench's multi-review aggregation (arXiv:2509.01494): the findings from the n
+ * independent lane reviews of one pull request are concatenated and ONE further LLM call decides which survive,
+ * dropping duplicates, contradictions and unsupported points. The paper reports recall rising 13.91% -> 30.44%, a
+ * detection gain - the one gap this campaign still has (§182.2). It differs from §56's merge in what it concatenates:
+ * there two *reviewers* (lanes and reader) are merged; here the n *lanes* of one reviewer are synthesised, so the device
+ * can be priced against the same lane set with the call as the single varied key.
+ *
+ * **The default is `off`** because the device is bought once and read before it is trusted: a run that forgot the switch
+ * must reproduce the figure every earlier artifact was measured under, not half a new number.
+ */
+const SYNTHESIS = String(process.env['AACR_SYNTHESIS'] ?? 'off').toLowerCase() === 'on';
+
+/**
  * **How many findings one file may carry, which §23.7 measured to be a binding cap rather than a safety rail.**
  *
  * On `43176459822` the arm filed 225 drafts and kept 196: **25 were dropped as `over-budget`, every one of them a comment
@@ -2887,6 +2902,30 @@ async function main() {
     fallbackReasons: [],
     firstFailure: null,
   };
+  /**
+   * **What the synthesis decided, per pull request, so the artifact can say which path produced the figure** (§183).
+   * Three paths decide - no call needed, the model's answer, or the fallback - and `reviews` is the number of distinct
+   * lane reviews that contributed: a synthesis of one list is a sort, and `reviews` is what refuses to call it n.
+   */
+  const synthesisCounters = {
+    enabled: SYNTHESIS,
+    pulls: 0,
+    calls: 0,
+    paths: { budget: 0, model: 0, fallback: 0 },
+    kept: 0,
+    candidates: 0,
+    reviews: 0,
+    dropped: {
+      duplicate: 0,
+      contradicted: 0,
+      invalid: 0,
+      'over-budget': 0,
+      'not-kept': 0,
+      'unknown-ref': 0,
+    },
+    fallbackReasons: [],
+    firstFailure: null,
+  };
   const agentCounters = {
     enabled: AGENT,
     pulls: 0,
@@ -4503,6 +4542,61 @@ async function main() {
     // everything**, which means the figures for the rule and the figures for the raw list come from one pass.
     let ranked = rankFindings(located, prFacts);
     /**
+     * **ARM EIGHT (§183 / R-180): the n lanes' findings, synthesised by one further call.**
+     *
+     * After ranking (so the fallback is score-ordered) and before judging (so a point the synthesis removes is a pair
+     * never paid for, exactly as §56's merge). The n lane reviews of this pull request are concatenated into candidate
+     * review pairs and `synthesizeReviews` spends one call deciding which survive. `review` is the lane index, so the
+     * outcome's `reviews` field is the number of independent reviewers that actually contributed - the field that
+     * refuses to call a one-list sort a synthesis of n.
+     */
+    if (synthesisCounters.enabled) {
+      try {
+        const { synthesizeReviews, SYNTHESIS_BUDGET_PER_PULL_REQUEST } =
+          await import('../../packages/intelligence/dist/review/synthesize-reviews.js');
+        const laneOrdinal = new Map();
+        const candidates = ranked.map((entry, at) => {
+          const lane = String(entry.finding.lane ?? 'lane');
+          if (!laneOrdinal.has(lane)) laneOrdinal.set(lane, laneOrdinal.size);
+          return {
+            ref: `s${String(at)}`,
+            review: laneOrdinal.get(lane),
+            path: entry.path,
+            line: entry.finding.startLine ?? 0,
+            category: String(entry.finding.category ?? 'unknown'),
+            score: entry.score.score,
+            text: `${String(entry.finding.title)} :: ${String(entry.finding.description)}`,
+          };
+        });
+        const synthProvider = providerFor();
+        const synthesised = await synthesizeReviews({
+          candidates,
+          provider: synthProvider,
+          budget: SYNTHESIS_BUDGET_PER_PULL_REQUEST,
+          tag: 'aacr-synthesis',
+        });
+        const keep = new Set(synthesised.kept.map((entry) => entry.ref));
+        ranked = ranked.filter((_, at) => keep.has(`s${String(at)}`));
+        synthesisCounters.pulls += 1;
+        synthesisCounters.calls += synthesised.calls;
+        synthesisCounters.kept += synthesised.kept.length;
+        synthesisCounters.candidates += candidates.length;
+        synthesisCounters.reviews += synthesised.reviews.length;
+        synthesisCounters.paths[synthesised.decidedBy] += 1;
+        for (const drop of synthesised.dropped) {
+          synthesisCounters.dropped[drop.reason] =
+            (synthesisCounters.dropped[drop.reason] ?? 0) + 1;
+        }
+        if (synthesised.decidedBy === 'fallback' && synthesisCounters.fallbackReasons.length < 10) {
+          synthesisCounters.fallbackReasons.push(
+            `${String(pr.githubPrUrl).replace('https://github.com/', '')} ${synthesised.detail}`,
+          );
+        }
+      } catch (error) {
+        synthesisCounters.firstFailure = String(error?.message ?? error).slice(0, 300);
+      }
+    }
+    /**
      * **The merge runs after ranking and before judging**, and both halves of that are decisions.
      *
      * After ranking, because the fallback and the over-budget cut are score-ordered and a merge that ran on unscored
@@ -5580,6 +5674,9 @@ async function main() {
       // would report a set with no sentence behind it. Both travel, and `variedField` sees one key because they are one
       // object.
       laneSet: { name: LANE_SET, lanes: [...LANE_SETS[LANE_SET]] },
+      // **R-180's device**: whether the n lanes' findings were concatenated and synthesised by one further call.
+      // It shares the lane set with its banked arm, so this string - not `laneSet` - is the one varied key a price reads.
+      synthesis: SYNTHESIS ? 'on' : 'off',
       // **Whether those questions were asked five times or once.** §106's ledger is five almost equal lane bills over
       // one diff, and a device that removes four of them changes the *price* of a figure rather than its meaning - so
       // the axis travels beside `laneSet` and a comparison between two artifacts read both.
@@ -6061,6 +6158,9 @@ async function main() {
      */
     reach: reachCounters,
     merge: mergeCounters,
+    // **What the one extra synthesis call decided** (§183), beside the figure it may have moved. A run whose synthesis
+    // fell back to the rule and one whose model answered produce the same shape of figure with different causes.
+    synthesis: synthesisCounters,
     skipped: null,
   });
   console.log(
