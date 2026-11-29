@@ -20585,3 +20585,62 @@ still a re-report risk — the distinction between "came back" and " reviewer re
 is off the single-shot review path those boards score. The remaining path to a comparable multi-round price is C21b
 (a Runner arm on the public MCR-Bench corpus with our LLM), now **unblocked** because the device it would price has a
 real, corpus-backed behavior. Row 66 stays DONE; its note now names the regression case and the corpus audit.
+
+## §191 R-185: an ArkTS finding is a source finding, not an `other`
+
+### 191.1 The defect — a language made first-class in four places and forgotten in a fifth
+
+R-182 (§188) made ArkTS a first-class priority language: `.ets` entered the shared language union
+(`LANGUAGE_EXTENSIONS.arkts`), the extension map (`'.ets': 'arkts'`), the provider loader, and the LLM language rules
+(`arkts` with its seven ArkTS idiom rules). The emission-path classifier `reviewPathClass` — exported from the
+`@code-analyzer/intelligence` package entry and applied by the shipped `drop-path-class` emission step on the scored
+path — was not in that list. Its `source` regex named `java|kt|kts|groovy|swift` but not `ets`, so **every ArkTS
+finding fell through to `other`**: a different `drop-path-class` bucket, a wrong `droppedByPathClass` report, and a
+finding that a source-only policy silently dropped. A capability register that said ArkTS was fully covered while
+its findings were priced as `other` is the same internal contradiction §189 refused to leave standing.
+
+### 191.2 The fix — one extension, driven by the real corpus and the public entries
+
+`reviewPathClass`'s `source` regex now includes `ets`. This is deliberately not a broad "config-as-source" change:
+the classifier reads the extension, so a `README.md` under an `ets/` directory is still `docs` and a test under it is
+still `test` — the path rules run first. No threshold, weight, or budget changed; the only behavioral delta is that a
+path ending in `.ets` now answers `source` instead of `other`. The fix is product-reachable: `reviewPathClass` and
+`applyEmissionPolicy` are both public exports, and `applyEmissionPolicy` is what the harness and the `review pr`
+command apply.
+
+### 191.3 Red-first tests on real, provenance-pinned pages
+
+The regression is locked by two new suites, both written and confirmed red before the fix (3 red cases in the unit
+suite: `.ets` → `other`, uppercase `.ETS` → `other`, and a source-only policy dropping the ArkTS finding).
+
+- Unit `an-arkts-finding-is-a-source-path.test.ts` (5 cases): drives the public `reviewPathClass` and
+  `applyEmissionPolicy` over the six real upstream ArkUI paths pinned by commit `a826ab0e` and SHA-256 in
+  `tests/fixtures/corpus/arkts/SOURCES.json`, plus an uppercase-extension case and a docs-under-`ets/` control.
+- E2E `an-arkts-finding-survives-the-emission-policy.test.ts` (4 cases): indexes the real ArkUI pages through the
+  public `analyze_repository` registry, reads the **actual `filePath` values the pipeline recorded** on `arkts` nodes,
+  and drives those real paths through the public emission entries — under both the shipped `SHIPPED_EMISSION_STEPS`
+  and a source-only policy. Before the fix these paths classified as `other` and the source-only policy dropped them.
+
+The changed module `emission-policy.ts` remains at **100 % four-dimension coverage** (statements / branches /
+functions / lines), no mock, no exclusion. The full intelligence review suite (29 files, 515 tests) and the full E2E
+suite (300 passed, 4 skipped files) are green.
+
+### 191.4 What moves, and what does not
+
+**No leaderboard number moves.** AACR overall F1 target `0.3739` / defect bar `96/209` and Martian Core best `0.3221`
+are untouched: this is a path-classification correctness fix on the emission instrument, and the pinned corpus
+contains no ArkTS findings, so no judged verdict changes. Row 16 stays `DONE` and its note now names the emission
+path too: a language claimed as first-class must be first-class in the classifier that prices its findings, not only
+in the scanner that indexes them.
+
+### 191.5 The paid Runner arm that was deliberately NOT bought
+
+The previous round named C21b — a Runner arm pricing `MultiRoundReviewSession` on MCR-Bench with our LLM — as the
+next step. Like S21b before it, it is **not bought**, on evidence rather than deferral: the two devices already
+priced on the scored path this campaign (the state lane R-179 and the synthesis call R-180) were both bought on a
+Runner with our DeepSeek and both **refuted** (p `0.7202` and `0.8043`; neither promoted). Buying a third arm that
+re-measures the same shipped configuration, with no new registered hypothesis to price, would spend ¥46 to produce a
+number nothing can act on — the exact "sham work" this project refuses. The honest advance this round is a real
+correctness fix on a priority language, verified to 100 % coverage and reproducible on the Runner's existing CI.
+The board is moved by a mechanism with a registered hypothesis and a measurable device, not by re-running a refuted
+one.

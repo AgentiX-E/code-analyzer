@@ -69,7 +69,13 @@ const PATH_CLASS_RULES: readonly { readonly pathClass: ReviewPathClass; readonly
     },
     {
       pathClass: 'source',
-      test: /\.(c|cc|cpp|cxx|h|hh|hpp|hxx|m|mm|py|pyi|js|jsx|mjs|cjs|ts|tsx|java|kt|kts|groovy|scala|swift|go|rs|rb|php|cs|dart|lua|pl|r|jl|ex|exs|hs|ml|clj)$/u,
+      // **ArkTS `.ets` is here because it is a priority language the product already indexes.** R-182 wired `.ets`
+      // into the shared language union, the extension map, the provider loader and the LLM language rules; a reader
+      // that left it out of this list would price every ArkUI finding as `other` - a different `drop-path-class`
+      // bucket and a wrong `droppedByPathClass` report - while claiming the language was first-class. The four lines
+      // below this one are not the extension list: an ArkTS `README.md` is still `docs`, and a test under an `ets/`
+      // directory is still `test`, because this regex reads the extension and those rules read the path first.
+      test: /\.(c|cc|cpp|cxx|h|hh|hpp|hxx|m|mm|py|pyi|js|jsx|mjs|cjs|ts|tsx|java|kt|kts|groovy|scala|swift|go|rs|rb|php|cs|dart|lua|pl|r|jl|ex|exs|hs|ml|clj|ets)$/u,
     },
   ];
 
