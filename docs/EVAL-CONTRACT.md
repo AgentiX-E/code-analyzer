@@ -20082,3 +20082,43 @@ does not fall more than `0.01`; otherwise R-180 is retired as a default and kept
 R-179 was. A cross-dispatch F1 movement smaller than the measured `0.07` drift is not a gain even if positive. The arm
 is bought at `competitor=replay` (not R-179's `off`) so the category-gap page step does not exit 2. No target moves:
 overall F1 `0.3739`, `Code Defect` recall `0.4641`, still the competitor under our DeepSeek and still unmet.
+
+### 183.1 The arm was bought and read: R-180 is refuted, with a weak positive signal worth recording
+
+Dispatch `46215155917` (`synthesis=on`, `lane_set=reviewer`, `competitor=replay`, 50 pinned PRs) ran on commit
+`2555c77c` and published artifact `15293271522`. `aacr-bench-audit --bench <artifact> --check` reads
+`15 checks · all consistent`, so the figure is sound. The synthesis module really ran: 50 pulls, **9 calls** bought
+(41 pulls kept within the 12-item budget without a call, 8 decided by the model, 1 fallback), dropping 171 candidates
+(68 duplicates, 59 invalid, 1 contradicted, 43 over-budget). `device-price.mjs` prices it against R-178's banked
+artifact (`15203661416`) on the one declared key `synthesis`, with `competitorMode` declared dispatch-entailed:
+
+| price                             | R-178 `reviewer` | R-180 `synthesis` |        delta |
+| --------------------------------- | ---------------: | ----------------: | -----------: |
+| overall F1                        |           0.3280 |            0.3383 |      +0.0103 |
+| precision                         |           0.4128 |            0.4300 |      +0.0172 |
+| recall                            |           0.2721 |            0.2788 |      +0.0067 |
+| reconciled `Code Defect` (bug) TP |               86 |                91 |       **+5** |
+| covered `(PR, golden)` rows       |              123 |               126 |           +3 |
+| McNemar on the paired rows        |                — |                 — | `p = 0.8043` |
+
+**R-180 is refuted on the claim that was registered.** §183 required credited `Code Defect` goldens to rise with
+`p ≤ 0.05` and F1 not to fall more than `0.01`. Defect TP did rise - by five, the first device in this campaign to move
+that number in the right direction - but McNemar on 92 shared rows is `p = 0.8043`, nowhere near significance, and F1's
+`+0.0103` is a seventh of the measured `0.07` cross-dispatch drift. The `+0.0172` precision and `+0.0067` recall are
+read against that same drift. The honest reading is a **weak positive signal, not a gain**: the call dropped 171
+candidates, including 59 it judged unsupported, and five more code defects survived - but a paired test that cannot
+separate this from noise cannot license a default.
+
+**Decision.** `synthesis` stays switchable as `synthesis=on` and as an ablation reference; it is **not** promoted into
+any shipped set, and no further arm is bought for it - the S63 "refuted, retire and record" branch, as with R-179. The
+direction is kept on the register: unlike the six prior failed devices, this one increased defect credits, so §8's
+optimisation path now has one measured reason to revisit multi-review aggregation with a larger paired sample rather
+than another added lane. No target moved: overall F1 `0.3739`, `Code Defect` recall `0.4641`, still the competitor
+under our DeepSeek and still unmet.
+
+**Process defect this run found.** The job reported `failure` even though the evaluation was `15 checks · all
+consistent`: the `competitor-cut.mjs` guard refused the replayed competitor baseline ("the rows do not rebuild the
+published figure, R=0.3761 against 0.3628, F1=0.3770 against 0.3702"). That is an ours-vs-them decomposition step
+carrying a recorded baseline whose rows predate a later scoring change - the same class as §182.3's auxiliary-step
+failure, on the competitor side this time. The device price is unaffected (it is computed from our own two artifacts),
+and the artifact carries all auxiliary pages. The fix is to re-record the competitor baseline, not to relax the guard.
