@@ -20201,3 +20201,54 @@ Security Audit, Evaluation, Benchmark Regression, Performance Benchmarks, Docker
 OpenSSF Scorecard. The Docs repository's Documentation CI is green on its companion commit. The `5288 / 13 improved`
 figures in §184.3 are the readings on `fd12b82`; `5285 / 14 improved` are the readings on the green tip after the
 two follow-ups — both are stated so neither is mistaken for the other. No benchmark target moved at any point.
+
+## §185 The register lied about its own proof, and what the open path actually needs
+
+### 185.1 A `C` row said it had no E2E and no corpus while both were committed
+
+Capability row 32 — dead code and unreachable functions, `C` (Qodana, Sonar) — read `PART — an engine, no E2E, no
+competitor corpus`. Three files in the tree contradict that sentence: `packages/mcp/src/__tests__/dead-code-e2e.test.ts`
+drives the public `find_dead_code` tool as Story 10 ("what in here can never run?") across nineteen user-facing cases;
+`benchmarks/dead-code.json` scores both sides on four published checkouts against `vulture` 2.16 and `ts-prune` 0.10.3;
+and `.github/workflows/dead-code-quality.yml` re-derives the figures in CI with a floor **and** a ceiling gate. The status
+`PART` was right; the reason was stale. The row now names its unit case (`finds-a-callee-of-dead-code-dead`), its E2E
+(`dead-code-e2e`), and its honest reason: per-checkout precision trails the reference tools (`flask`: ours 3 against
+`vulture` 64; `zod`: ours 0 against `ts-prune` 14, where a re-export is a publication and not dead code). §7's prose said
+"both #32 and #33 have engines and no corpus"; #33 (taint across HTTP links) still does, #32 does not, and the prose now
+says so. A guard in `a-register-page-names-the-case-that-proves-it.test.ts` binds the words to the files so neither can
+drift alone. Counts move from E2E `52 → 53` and unit `37 → 38` under the strict rule; the page's looser rule reads 57/40,
+and §7 states both rules and both numbers rather than one typed by hand.
+
+### 185.2 Why no Runner arm was bought this round
+
+Every downstream device the campaign has priced is closed: the cut, the allocation, the rules and five score terms
+(§147.2), the state lane (R-179, `p = 0.7202`), the synthesis call (R-180, `p = 0.8043`), code context (`−0.0022` F1,
+§78), repository reach (`unreachable`, 6.2 % of files, §101), pool density (S42 folded into S53, §166.7) and the
+symbol cross-check (S53 refused, `SYMBOL_CROSSCHECK=off`, iteration 162). §162.3–162.5 locate what is left: **twenty
+credited goldens are outside our emission pool at any budget**, so the binding gap is discovery, not selection; and at
+an equal budget the competitor is ahead on the claim board (`0.3735` on Martian Core, our `0.3221`). No ninth arm on
+the same devices would be evidence — it would be the blind repair this contract refuses.
+
+### 185.3 The two open paths, and the corpora they actually need
+
+- **S21 — grow the corpus.** The register's `3 d / $0` line understates it. AACR's positive evaluation corpus is
+  finite and public: Alibaba-Aone/aacr-bench v1 holds 196 PRs / 1 506 comments and **v2 holds 151 PRs / 944 comments**
+  (Apache-2.0, verified on the HuggingFace dataset card this round), which would satisfy the `≥150 PR` target and lower
+  MDE from `0.0126` toward `0.007`. But our competitor baseline covers only **95 PRs**, of which 47 overlap the pinned
+  50-PR slice and 48 come from Martian's board on different repositories. Growing to 151 therefore means either (a)
+  buying a competitor arm on the new rows — a real, priced dispatch — or (b) comparing only on the overlap, which does
+  not grow the paired sample. S21 is a corpus-and-baseline engineering task, not a `$0` knob, and it is recorded as such.
+- **R-181 — cross-turn state tracker.** MCR-Bench (arXiv:2608.27442, ISSTA 2026) was verified online this round:
+  2 269 real multi-round review tasks in five languages, with state-time misalignment driving `32.5 %` of false
+  positives and cross-round defect forgetting `25.1 %` of false negatives. The tracker is genuinely unbuilt and
+  addresses the recall gap, **but it consumes prior review rounds and commit history**, which our single-round AACR and
+  Martian artifacts do not carry. It needs the MCR-Bench multi-round corpus (release not yet confirmed) before it can
+  be paid for on a Runner — entering it as a dispatch now would be an unmeasurable claim. Both paths are inputs to the
+  next corpus decision; neither moved a target this round.
+
+### 185.4 Not claimed
+
+No F1, recall or precision delta is claimed: this round corrected a statement about proof and priced the next corpus
+decision from published artifacts and the literature. Overall target stays `0.3739`, defect bar `96/209`, both the
+competitor under our DeepSeek and both unmet. `0.3221` on Martian Core stays our measured best cut. The only new
+guarantee is that the register now describes row 32 as the tree actually proves it.

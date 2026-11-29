@@ -61,7 +61,7 @@
     <li><b>57</b><span>done</span></li>
     <li><b>7</b><span>partial</span></li>
     <li><b>1</b><span>not built</span></li>
-    <li><b>56</b><span>with an end-to-end case</span></li>
+    <li><b>57</b><span>with an end-to-end case</span></li>
     <li><b>51</b><span>ours only</span></li>
     <li><b>2</b><span>competitor only</span></li>
   </ul>
@@ -72,7 +72,7 @@
   <button data-filter="PART" aria-pressed="false">Partial <span style="opacity:.6">7</span></button>
   <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">57</span></button>
   <button data-filter="C" aria-pressed="false">Competitor only <span style="opacity:.6">2</span></button>
-  <button data-filter="no-e2e" aria-pressed="false">No end-to-end case <span style="opacity:.6">9</span></button>
+  <button data-filter="no-e2e" aria-pressed="false">No end-to-end case <span style="opacity:.6">8</span></button>
   <input id="q" type="search" placeholder="filter by capability, file or surface" aria-label="filter">
 </nav>
 <main>
@@ -392,14 +392,14 @@
         <td><span class="state PART">PART</span></td>
         <td class="why">PART — one tree; the second tree is the acceptance</td>
       </tr>
-      <tr data-state="PART" data-who="C" data-e2e="false">
+      <tr data-state="PART" data-who="C" data-e2e="true">
         <td class="id">32</td>
         <td class="cap">Dead code and unreachable functions<span class="surface">MCP</span></td>
         <td><span class="tag C">competitor only</span></td>
-        <td class="proof"><span class="none">no unit case</span></td>
-        <td class="proof"><span class="none">no end-to-end case</span></td>
+        <td class="proof"><code>finds-a-callee-of-dead-code-dead</code></td>
+        <td class="proof"><code>dead-code-e2e</code></td>
         <td><span class="state PART">PART</span></td>
-        <td class="why">PART — an engine, no E2E, no competitor corpus</td>
+        <td class="why">PART — engine, E2E and competitor corpus all exist; per-checkout precision trails vulture/ts-prune (§185)</td>
       </tr>
       <tr data-state="PART" data-who="C" data-e2e="true">
         <td class="id">33</td>

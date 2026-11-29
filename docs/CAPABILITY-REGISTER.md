@@ -70,12 +70,12 @@ a register that only lists what exists cannot be used to decide what to build.**
 
 ## 5. As a security owner, I want to know what the code exposes
 
-| #   | Capability                                            | Surface      | Who                   | Unit | E2E                  | Status                                             |
-| --- | ----------------------------------------------------- | ------------ | --------------------- | ---- | -------------------- | -------------------------------------------------- |
-| 31  | OWASP Benchmark measured, TPR and FPR reported        | CLI, harness | P                     | —    | `owasp-benchmark`    | PART — one tree; the second tree is the acceptance |
-| 32  | **Dead code and unreachable functions**               | MCP          | **C (Qodana, Sonar)** | —    | —                    | **PART — an engine, no E2E, no competitor corpus** |
-| 33  | Taint tracking across HTTP links                      | MCP          | C (Snyk, CodeQL)      | —    | `endpoint-inventory` | PART                                               |
-| 34  | A webhook is verified and answered inside ten seconds | server       | P                     | —    | `webhook-e2e`        | DONE                                               |
+| #   | Capability                                            | Surface      | Who                   | Unit                               | E2E                  | Status                                                                                                        |
+| --- | ----------------------------------------------------- | ------------ | --------------------- | ---------------------------------- | -------------------- | ------------------------------------------------------------------------------------------------------------- |
+| 31  | OWASP Benchmark measured, TPR and FPR reported        | CLI, harness | P                     | —                                  | `owasp-benchmark`    | PART — one tree; the second tree is the acceptance                                                            |
+| 32  | **Dead code and unreachable functions**               | MCP          | **C (Qodana, Sonar)** | `finds-a-callee-of-dead-code-dead` | `dead-code-e2e`      | **PART — engine, E2E and competitor corpus all exist; per-checkout precision trails vulture/ts-prune (§185)** |
+| 33  | Taint tracking across HTTP links                      | MCP          | C (Snyk, CodeQL)      | —                                  | `endpoint-inventory` | PART                                                                                                          |
+| 34  | A webhook is verified and answered inside ten seconds | server       | P                     | —                                  | `webhook-e2e`        | DONE                                                                                                          |
 
 ## 6. As a researcher, I want every number to be reproducible and every difference to be real
 
@@ -122,22 +122,26 @@ a register that only lists what exists cannot be used to decide what to build.**
 | `DONE`                      |   57 |  88 % |
 | `PART`                      |    7 |  11 % |
 | `NONE`                      |    1 |   1 % |
-| **with an end-to-end case** |   52 |  80 % |
-| **with a unit case**        |   37 |  57 % |
+| **with an end-to-end case** |   53 |  82 % |
+| **with a unit case**        |   38 |  58 % |
 | **`O` ours-only**           |   51 |  78 % |
 | **`P` public**              |   12 |  20 % |
 | **`C` competitor-only**     |    2 |   3 % |
 
 **Counted, not estimated**: sixty-five rows, and **the two case rows are counted by the stricter of the two rules** - a
 cell that names a file in backticks, which is the rule the test beside the renderer applies - while the page's tile counts
-every cell that is not `—`. The two numbers differ by three, they are both true, and **writing down which rule produces
+every cell that is not `—` (57 end-to-end, 40 unit). The two rules now differ by four on end-to-end and two on unit,
+they are both true, and **writing down which rule produces
 which is the point**: the previous block said `41` end-to-end and `21` unit cases while the stricter count was `44` and `27`,
 because the prose was typed by hand and drifted every round a row was added. **The interesting number is the last pair**: 51 capabilities no competitor in this register ships, against 2 that only
 a competitor ships.
 
-**One `C` row is a narrowing and one is a defect.** #32 (dead code) and #33 (taint across HTTP links) both have engines
-**and no corpus** - an engine with no number is a feature nobody can rank, so neither is a claim until a benchmark lands
-beside it (S-taint, #33). **The narrowing that used to be here — #30 — is closed (§184)**: incremental re-index is `P`
+**One `C` row is a narrowing and one is a defect.** #32 (dead code) has an engine, a user-story E2E
+(`dead-code-e2e`) and a competitor corpus (`benchmarks/dead-code.json`, vulture on two Python libraries and ts-prune
+on two TypeScript libraries): it is `PART` not for absence of proof but because its per-checkout precision trails the
+reference tools (§185). #33 (taint across HTTP links) has an engine and an E2E (`endpoint-inventory`) but **no
+comparable competitor corpus** - an engine with no number is a feature nobody can rank, so it is not a claim until a
+benchmark lands beside it (S-taint, #33). **The narrowing that used to be here — #30 — is closed (§184)**: incremental re-index is `P`
 because every competitor has it, and it was `NONE` because `ContentCache` and `ParseCache` had zero callers outside
 `packages/infra`. It is now `DONE`: the `incremental-index-coordinator` decision layer is wired into `analyze_repository`,
 a stable checkout is a zero-work `skip`, and a changed file is a `reindex` naming exactly what moved. **The lesson is

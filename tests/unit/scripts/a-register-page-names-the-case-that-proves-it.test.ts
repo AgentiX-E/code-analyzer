@@ -10,7 +10,7 @@
 //      the difference is whether the table format changed under a renderer that did not notice.
 
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
@@ -167,6 +167,29 @@ describe('the page', () => {
     expect(row('P public')).toBe(who['P']);
     expect(row('C competitor-only')).toBe(who['C']);
     expect((tally['DONE'] ?? 0) + (tally['PART'] ?? 0) + (tally['NONE'] ?? 0)).toBe(ROWS.length);
+  });
+
+  it('does not call a competitor-only row unproved when its proof ships', () => {
+    // **A status may be PART because the number trails the competitor; it may not be PART because of a stale claim
+    // that the E2E and the corpus do not exist.** Row 32 once said "no E2E, no competitor corpus" while all three
+    // artefacts were in the tree. The rule binds the words to the files, so neither can drift alone.
+    const row32 = ROWS.find((row) => String(row.id).trim() === '32');
+    expect(row32).toBeDefined();
+    const e2e = String(row32?.e2e ?? '');
+    expect(e2e).toContain('dead-code-e2e');
+    const e2eFile = join(ROOT, 'packages', 'mcp', 'src', '__tests__', 'dead-code-e2e.test.ts');
+    expect(existsSync(e2eFile)).toBe(true);
+    expect(readFileSync(e2eFile, 'utf8')).toContain('Story 10 as a user meets it');
+    const status = String(row32?.status ?? '');
+    expect(status).not.toMatch(/no E2E/i);
+    expect(status).not.toMatch(/no competitor corpus/i);
+    const corpusFile = join(ROOT, 'benchmarks', 'dead-code.json');
+    expect(existsSync(corpusFile)).toBe(true);
+    const corpus = JSON.parse(readFileSync(corpusFile, 'utf8'));
+    expect(corpus.rows.length).toBeGreaterThanOrEqual(4);
+    const workflowFile = join(ROOT, '.github', 'workflows', 'dead-code-quality.yml');
+    expect(existsSync(workflowFile)).toBe(true);
+    expect(readFileSync(workflowFile, 'utf8')).toContain('Dead Code Accuracy');
   });
 
   it('names in prose the count its own table holds', () => {
