@@ -262,7 +262,12 @@ describe('analyzeRepository', () => {
         { path: srcDir, projectId: 'inc', cacheDir, incremental: true },
         ctx,
       );
-      const data = JSON.parse(toolText(result));
+      const data = JSON.parse(toolText(result)) as {
+        incremental: { decision: string };
+        persisted: { persisted: boolean };
+        nodeCount: number;
+        edgeCount: number;
+      };
       expect(data.incremental.decision).toBe('skip');
       expect(pipelineCalls).toBe(0);
       expect(data.persisted.persisted).toBe(false);
