@@ -20045,3 +20045,40 @@ complete and consistent. The device price is unaffected (the competitor arm is a
 but a future paired arm should dispatch `competitor=replay` as R-178 did, so the auxiliary pages are built and the job
 is green. The price tool caught the resulting `competitorMode` difference and required it to be declared rather than
 silently ignored.
+
+### 183. Claim R-180: the SWR-Bench synthesis call is built, dispatchable and priceable - not yet bought
+
+§182.2 named the synthesis call as the public-family gap most likely to attack our binding recall deficit, and R-180
+replicates it: the `n` lanes' findings are concatenated into one prompt and **one further LLM call** decides which
+survive, dropping duplicates, contradictions and unsupported points. SWR-Bench (arXiv:2509.01494) reports this raising
+recall `13.91 % → 30.44 %` (`n = 10`); we do not carry that number over - it is the paper's model and corpus.
+
+**The device is built and measured, and this section claims no F1.** `packages/intelligence/src/review/synthesize-reviews.ts`
+selects and never rewrites: the model names `keep` refs, a kept finding carries the verdict it was already judged with,
+and the prompt says `golden` zero times (a test asserts it). It cannot be worse than the deterministic cut - a list
+within budget buys no call, and an answer that does not parse, keeps nothing or names only imaginary refs falls back to
+the score-ordered cut with its own `detail`. Fifteen red-first cases cover it, including every malformed-reply edge;
+the module is 48/49 branches (97.96 %) and 20/20 functions, above the per-file gate a Runner checkout enforces.
+
+**Wiring, in the order money is spent.** `aacr-bench.mjs` runs the synthesis after ranking and before judging, so a
+point the call removes never reaches the judge. It records one counter block (calls bought, kept, dropped by reason,
+decided-by path) and writes `synthesis` into both the artifact's `configuration` and its output. The planner offers a
+single `synthesis=on` arm and an equipollent `pair-synthesis` (both hold `lane_set=reviewer`); the workflow declares
+`off`/`on` only, so no dispatch uploads a pair nobody downloads - the R-178/R-179 precedent. **A defect this round
+found and fixed before buying:** the single `on` arm defaulted to the five-lane `shipped` set, which differs from the
+banked R-178 `reviewer` artifact in both `laneSet` and `synthesis`; `device-price` refuses a two-key delta, so the arm
+would have been bought unpriceable. The single arm now pins `lane_set=reviewer`.
+
+`device-price.mjs` gains a `deviceKey` option (default `laneSet`), so the same tool that priced R-179's lane
+substitution prices R-180's post-ranking call on `synthesis`. The architecture register moves `intelligence` from 198
+to 199 modules; the module is exported from the package entry, not filed as test-only, because it is a capability the
+benchmark buys rather than a helper a test reaches.
+
+**Pre-registered verdict rule (stated before the arm is read).** The price is read only from the two artifacts'
+declared fields - the reconciled `byCategory` bug TP (`totals.agrees`) and top-level F1 - against R-178's banked
+`reviewer` artifact (`15203661416`), with `competitor=replay` on both sides so no dispatch-entailed field is left
+undeclared. The claim **holds** only if credited `Code Defect` goldens rise with `p ≤ 0.05` on the paired rows and F1
+does not fall more than `0.01`; otherwise R-180 is retired as a default and kept as an ablation reference, exactly as
+R-179 was. A cross-dispatch F1 movement smaller than the measured `0.07` drift is not a gain even if positive. The arm
+is bought at `competitor=replay` (not R-179's `off`) so the category-gap page step does not exit 2. No target moves:
+overall F1 `0.3739`, `Code Defect` recall `0.4641`, still the competitor under our DeepSeek and still unmet.

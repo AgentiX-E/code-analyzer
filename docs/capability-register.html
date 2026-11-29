@@ -57,19 +57,19 @@
   point — a row without one is not accepted, whatever its unit coverage, because the last three defects here were joins
   between components that each passed their own tests.</p>
   <ul class="tiles">
-    <li><b>64</b><span>capabilities</span></li>
+    <li><b>65</b><span>capabilities</span></li>
     <li><b>55</b><span>done</span></li>
-    <li><b>7</b><span>partial</span></li>
+    <li><b>8</b><span>partial</span></li>
     <li><b>2</b><span>not built</span></li>
-    <li><b>54</b><span>with an end-to-end case</span></li>
-    <li><b>50</b><span>ours only</span></li>
+    <li><b>55</b><span>with an end-to-end case</span></li>
+    <li><b>51</b><span>ours only</span></li>
     <li><b>2</b><span>competitor only</span></li>
   </ul>
 </header>
 <nav>
-  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">64</span></button>
+  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">65</span></button>
   <button data-filter="NONE" aria-pressed="false">Not built <span style="opacity:.6">2</span></button>
-  <button data-filter="PART" aria-pressed="false">Partial <span style="opacity:.6">7</span></button>
+  <button data-filter="PART" aria-pressed="false">Partial <span style="opacity:.6">8</span></button>
   <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">55</span></button>
   <button data-filter="C" aria-pressed="false">Competitor only <span style="opacity:.6">2</span></button>
   <button data-filter="no-e2e" aria-pressed="false">No end-to-end case <span style="opacity:.6">10</span></button>
@@ -423,7 +423,7 @@
     </table>
   </section>
   <section>
-    <h2>researcher, I want every number to be reproducible and every difference to be real<span class="count">30</span></h2>
+    <h2>researcher, I want every number to be reproducible and every difference to be real<span class="count">31</span></h2>
     <table>
       <thead><tr><th>#</th><th>Capability</th><th>Ships at</th><th>Unit</th><th>End-to-end</th><th>State</th><th>What the state means</th></tr></thead>
       <tbody>
@@ -696,6 +696,15 @@
         <td class="proof"><code>— (harness, not product)</code></td>
         <td><span class="state DONE">DONE</span></td>
         <td class="why">DONE (§182) — scripts/lib/device-price.mjs reads the reconciled byCategory bug TP (totals.agrees) and top-level F1, refuses a pair that differs in more than laneSet, refuses different PR sets or different corpora, requires the caller to declare dispatch-entailed fields (competitorMode) rather than silently ignoring them, and labels a two-day comparison cross-dispatch with the measured 0.07 F1 drift. It found that the report's &quot;83 credited Code Defect&quot; is not a field of the R-178 artifact (its reconciled bug TP is 86) and that R-179's extra competitorMode difference was a dispatch choice, not the device. 11 cases written red first; §182 also records why MCR-Bench's cross-turn state tracking and SWR-Bench's synthesis call are the next devices, not another lane.</td>
+      </tr>
+      <tr data-state="PART" data-who="O" data-e2e="true">
+        <td class="id">65</td>
+        <td class="cap">The n lanes' findings are synthesised by one further call that decides which survive - a device priced on the same lane set, not another lane<span class="surface">GitHub App, CLI, harness</span></td>
+        <td><span class="tag O">ours only</span></td>
+        <td class="proof"><code>synthesize-reviews, a-synthesis-call-is-dispatchable-and-priced-on-the-same-lane-set</code></td>
+        <td class="proof"><code>— (harness device; Runner arm 46215155917 buys the E2E case)</code></td>
+        <td><span class="state PART">PART</span></td>
+        <td class="why">PART (§183) — R-180 replicates SWR-Bench's multi-review aggregation (arXiv:2509.01494): one call over the concatenated lane findings drops duplicates, contradictions and unsupported points, with recall the paper reports rising 13.91 % → 30.44 %. Built and wired red-first (15 cases, 97.96 % branches), exported from the package entry, running after ranking and before judging with per-PR counters and synthesis in the artifact. The single arm pins lane_set=reviewer so device-price can price it on synthesis alone against banked R-178 - a defect found and fixed before buying. Awaiting the Runner arm: no F1 claimed until the artifact is read against the pre-registered rule (defect credits rise at p ≤ 0.05, F1 not down &gt; 0.01)</td>
       </tr>
       </tbody>
     </table>
