@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Iteration 178 — where the path actually is</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --ink: #111;
+        --muted: #666;
+        --rule: #dcdcdc;
+        --closed: #a5523b;
+        --open: #1f7a44;
+        --truth: #3b6ea5;
+        --bg: transparent;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --ink: #eee;
+          --muted: #9a9a9a;
+          --rule: #333;
+          --closed: #d49a7f;
+          --open: #5ec98b;
+          --truth: #7fa9d4;
+        }
+      }
+      body {
+        margin: 0;
+        padding: 36px 40px;
+        font:
+          15px/1.55 ui-sans-serif,
+          -apple-system,
+          'Segoe UI',
+          Roboto,
+          sans-serif;
+        color: var(--ink);
+        background: var(--bg);
+      }
+      h1 {
+        font-size: 22px;
+        margin: 0 0 4px;
+        font-weight: 650;
+        letter-spacing: -0.01em;
+      }
+      p.lede {
+        margin: 0 0 18px;
+        color: var(--muted);
+        max-width: 82ch;
+      }
+      .tabs {
+        display: flex;
+        gap: 6px;
+        margin: 0 0 18px;
+        flex-wrap: wrap;
+      }
+      .tabs button {
+        font: inherit;
+        font-size: 13px;
+        padding: 6px 12px;
+        border: 1px solid var(--rule);
+        border-radius: 5px;
+        background: transparent;
+        color: var(--ink);
+        cursor: pointer;
+      }
+      .tabs button[aria-selected='true'] {
+        background: var(--truth);
+        color: #fff;
+        border-color: var(--truth);
+      }
+      .panel {
+        display: none;
+      }
+      .panel.on {
+        display: block;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        max-width: 1000px;
+      }
+      th,
+      td {
+        text-align: left;
+        padding: 9px 12px;
+        border-bottom: 1px solid var(--rule);
+        vertical-align: top;
+      }
+      thead th {
+        font-size: 12px;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: var(--muted);
+        font-weight: 600;
+      }
+      code {
+        font-size: 13px;
+      }
+      .closed {
+        color: var(--closed);
+      }
+      .open {
+        color: var(--open);
+      }
+      .muted {
+        color: var(--muted);
+      }
+      .callout {
+        border-left: 4px solid var(--truth);
+        padding: 8px 14px;
+        margin: 14px 0;
+        max-width: 82ch;
+      }
+      ol {
+        max-width: 82ch;
+        padding-left: 22px;
+      }
+      li {
+        margin: 6px 0;
+      }
+      footer {
+        margin-top: 28px;
+        color: var(--muted);
+        font-size: 12.5px;
+        max-width: 90ch;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Iteration 178 — where the path actually is</h1>
+    <p class="lede">
+      Every downstream device is measured and closed. This page shows the evidence, the one register
+      row that misdescribed its own proof, and the two open paths — both of which need a corpus, not
+      another knob. Click a tab.
+    </p>
+    <div class="tabs" role="tablist">
+      <button role="tab" aria-selected="true" data-t="closed">Closed devices</button>
+      <button role="tab" aria-selected="false" data-t="truth">A row that lied</button>
+      <button role="tab" aria-selected="false" data-t="open">The two open paths</button>
+    </div>
+
+    <section class="panel on" data-p="closed">
+      <h2>Nine devices, all priced, none left to buy</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Device</th>
+            <th>Reading</th>
+            <th>Verdict</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Cut / allocation / rules / 5 score terms</td>
+            <td>§147.2</td>
+            <td class="closed">refuted</td>
+          </tr>
+          <tr>
+            <td>State lane (R-179)</td>
+            <td>p = 0.7202</td>
+            <td class="closed">refuted</td>
+          </tr>
+          <tr>
+            <td>Synthesis call (R-180)</td>
+            <td>p = 0.8043</td>
+            <td class="closed">refuted</td>
+          </tr>
+          <tr>
+            <td>codeContext</td>
+            <td>−0.0022 F1 (§78)</td>
+            <td class="closed">refuted</td>
+          </tr>
+          <tr>
+            <td>Repository reach</td>
+            <td>unreachable · 6.2% files (§101)</td>
+            <td class="closed">unreachable</td>
+          </tr>
+          <tr>
+            <td>Pool density (S42 → S53)</td>
+            <td>folded §166.7</td>
+            <td class="closed">closed</td>
+          </tr>
+          <tr>
+            <td>Symbol cross-check (S53)</td>
+            <td>SYMBOL_CROSSCHECK=off</td>
+            <td class="closed">refused</td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="callout">
+        <b>What is left:</b> 20 credited goldens sit outside the emission pool at any budget — the
+        binding gap is <b>discovery</b>, not selection. A ninth arm on a closed device is the blind
+        repair this contract refuses.
+      </div>
+    </section>
+
+    <section class="panel" data-p="truth">
+      <h2>Row 32: PART for the right reason, once</h2>
+      <p>
+        Row 32 (dead code, competitor-only) read
+        <code>PART — an engine, no E2E, no competitor corpus</code>. Three committed files said
+        otherwise:
+      </p>
+      <ol>
+        <li>
+          <code>dead-code-e2e.test.ts</code> — 19 user-facing cases through the public
+          <code>find_dead_code</code> tool.
+        </li>
+        <li>
+          <code>benchmarks/dead-code.json</code> — vulture 2.16 / ts-prune 0.10.3 on four published
+          checkouts.
+        </li>
+        <li>
+          <code>dead-code-quality.yml</code> — CI floor <i>and</i> ceiling gate re-deriving the
+          figures.
+        </li>
+      </ol>
+      <div class="callout">
+        The <code>PART</code> status was correct — precision trails the reference tools (<code
+          >flask</code
+        >
+        ours 3 vs vulture 64; <code>zod</code> ours 0 vs ts-prune 14). The <i>reason</i> was stale.
+        Row, §7 prose and counts (E2E 52→53, unit 37→38 strict) are corrected; a new
+        <code>existsSync</code> guard binds the words to the files so neither can drift alone.
+      </div>
+    </section>
+
+    <section class="panel" data-p="open">
+      <h2>Two paths, one prerequisite each: a corpus</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Path</th>
+            <th>Evidence verified this round</th>
+            <th>Prerequisite</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><b>S21</b> — grow corpus</td>
+            <td>
+              Alibaba-Aone/aacr-bench: v1 196 PRs / 1506 comments; <b>v2 151 PRs / 944 comments</b>,
+              Apache-2.0
+            </td>
+            <td>
+              Competitor baseline covers only 95 PRs (47 overlap the pinned 50). 151 needs a new
+              competitor arm.
+            </td>
+            <td class="open">corpus + baseline task</td>
+          </tr>
+          <tr>
+            <td><b>R-181</b> — cross-turn tracker</td>
+            <td>
+              MCR-Bench, arXiv:2608.27442 (ISSTA 2026): 2269 multi-round tasks, 5 languages; 32.5%
+              FP state-time misalignment, 25.1% FN cross-round forgetting
+            </td>
+            <td>
+              Needs prior rounds + commit history; our AACR/Martian artifacts are single-round.
+              Corpus release unconfirmed.
+            </td>
+            <td class="open">not yet measurable</td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="callout">
+        <b>Next input:</b> verify the MCR-Bench corpus release (C21); if blocked, buy the AACR-v2
+        competitor arm (S21b). No target moved: overall <code>0.3739</code>, defect bar
+        <code>96/209</code>, both unmet.
+      </div>
+    </section>
+
+    <footer>
+      Source: docs/EVAL-CONTRACT.md §185 · docs/CAPABILITY-REGISTER.md row 32 &amp; §7 ·
+      code-analyzer-docs/progress/iteration-178-report.md. Self-contained: no script network, no
+      fetch.
+    </footer>
+
+    <script>
+      const tabs = [...document.querySelectorAll('[role="tab"]')];
+      const panels = [...document.querySelectorAll('[data-p]')];
+      for (const tab of tabs) {
+        tab.addEventListener('click', () => {
+          for (const t of tabs) t.setAttribute('aria-selected', String(t === tab));
+          for (const p of panels) p.classList.toggle('on', p.dataset.p === tab.dataset.t);
+        });
+      }
+    </script>
+  </body>
+</html>
