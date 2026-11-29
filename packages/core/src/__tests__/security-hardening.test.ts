@@ -33,7 +33,7 @@ describe('SecretScanner', () => {
 
     it('should detect GitHub fine-grained PATs', () => {
       const scanner = new SecretScanner();
-      const content = 'PAT=github_pat_11AINQNPI0wAZti6M1c0wu_MLYDhEoyfIhzWXLSRhviDUf';
+      const content = 'PAT=github_pat_11SYNTHETICEXAMPLEONLY0000000000000000000000';
       const results = scanner.scanFile('.env', content);
       expect(results.some((r) => r.type === 'token' && r.severity === 'critical')).toBe(true);
     });
