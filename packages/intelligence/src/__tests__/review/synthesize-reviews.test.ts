@@ -214,4 +214,56 @@ describe('the synthesis call', () => {
     expect(outcome.dropped).toHaveLength(3);
     expect(outcome.dropped.every((entry) => entry.reason === 'over-budget')).toBe(true);
   });
+
+  // The following cases cover the type-guard and fallback edges a real model reply can produce. Each one keeps the
+  // device honest: a malformed field is dropped, not stringified into a fake ref, and a default budget is the shipped
+  // twelve rather than a number smuggled into the prompt.
+  it('refuses a JSON null and keeps only string keep refs', () => {
+    expect(parseSynthesisAnswer('prefix {"keep":["a1"]} null suffix')).not.toBeNull();
+    expect(parseSynthesisAnswer('null')).toBeNull();
+    const parsed = parseSynthesisAnswer('{"keep":["a1", 7, null, {"ref":"x"}],"drop":[]}');
+    expect(parsed!.keep).toEqual(['a1']);
+  });
+
+  it('drops malformed drop entries instead of stringifying an object into a ref', () => {
+    const parsed = parseSynthesisAnswer(
+      '{"keep":["a1"],"drop":[null, 7, {"ref":5,"reason":9,"of":true},{"ref":"a3","reason":"invalid","of":42},{"ref":"a4","reason":"whatever"}]}',
+    );
+    // null and the number are filtered by the object guard; the object with a numeric ref is filtered after mapping;
+    // `of` is only kept when it is a string, so a boolean or number `of` is omitted.
+    expect(parsed!.drop).toEqual([
+      { ref: 'a3', reason: 'invalid' },
+      { ref: 'a4', reason: 'whatever' },
+    ]);
+  });
+
+  it('uses the shipped twelve as the budget when the caller names none', async () => {
+    // Thirteen candidates exceed the default twelve, so the call is bought with the shipped budget and the answer is
+    // cut at twelve - a number that came from the policy rather than from the prompt.
+    const many = [
+      ...reviews,
+      ...Array.from({ length: 8 }, (_, i) => candidate(`b${String(i)}`, 5)),
+    ];
+    const provider = new ScriptedProvider(
+      `{"keep":["${many.map((entry) => entry.ref).join('","')}"],"drop":[]}`,
+    );
+    const outcome = await synthesizeReviews({ candidates: many, provider });
+    expect(outcome.decidedBy).toBe('model');
+    expect(outcome.calls).toBe(1);
+    expect(outcome.kept).toHaveLength(12);
+    expect(provider.prompts[0]).toMatch(/at most 12/i);
+  });
+
+  it('de-duplicates repeated keep refs and states an unrecognised drop reason honestly', async () => {
+    const provider = new ScriptedProvider(
+      '{"keep":["a1","a1","a2","a3"],"drop":[{"ref":"a4","reason":"contradicted","of":"a1"},{"ref":"a5","reason":"unsupported"}]}',
+    );
+    const outcome = await synthesizeReviews({ candidates: reviews, provider, budget: 4 });
+    expect(outcome.decidedBy).toBe('model');
+    // The repeated "a1" names one candidate, not two: de-duplication keeps a1, a2, a3 and cuts at four.
+    expect(outcome.kept.map((entry) => entry.ref)).toEqual(['a1', 'a2', 'a3']);
+    expect(outcome.dropped.find((entry) => entry.ref === 'a4')?.reason).toBe('contradicted');
+    // An unrecognised reason is not invented into one of the three criteria; it is stated as not-kept.
+    expect(outcome.dropped.find((entry) => entry.ref === 'a5')?.reason).toBe('not-kept');
+  });
 });
