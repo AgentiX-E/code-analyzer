@@ -97,10 +97,11 @@ describe('PipelinePhaseId', () => {
 
 describe('SupportedLanguage', () => {
   it('has the expected number of languages', () => {
-    // **Thirty-three**, because `xml` joined the union: `XmlProvider` names itself `xml`, and **a language name that
-    // is not in the union cannot be carried by any file**, so the provider existed but was unreachable from the
-    // pipeline. **The count is the point of this assertion**, so it moves with the union.
-    expect(SUPPORTED_LANGUAGES).toHaveLength(33);
+    // **Thirty-four**, because `arkts` joined the union: `ArkTSProvider` names itself `arkts`, and **a language name
+    // that is not in the union cannot be carried by any file**, so the provider existed but was unreachable from the
+    // pipeline (the same gap `xml` closed before it). **The count is the point of this assertion**, so it moves with
+    // the union.
+    expect(SUPPORTED_LANGUAGES).toHaveLength(34);
   });
 
   // **The invariant that would have caught every dead provider at once.** A language in the union that no filename can

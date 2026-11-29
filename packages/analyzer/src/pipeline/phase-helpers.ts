@@ -884,6 +884,13 @@ export const providerLoaders: Record<string, () => Promise<LanguageProvider>> = 
     const { SvelteProvider } = await import('../languages/svelte.js');
     return new SvelteProvider();
   },
+  // **The provider with a grammar and a unit suite but no reachable loader**: `getOrLoadProvider('arkts')` returned
+  // null, so even a correctly detected `.ets` page would have fallen through to no provider. Now the scan's language
+  // name and this key agree, the way `xml` and `groovy` were reconciled before it.
+  arkts: async () => {
+    const { ArkTSProvider } = await import('../languages/arkts.js');
+    return new ArkTSProvider();
+  },
 };
 
 export const providerCache = new Map<string, LanguageProvider>();

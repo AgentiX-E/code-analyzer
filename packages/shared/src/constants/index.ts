@@ -157,6 +157,9 @@ export const LANGUAGE_EXTENSIONS: Record<SupportedLanguage, string[]> = {
   r: ['.r', '.R'],
   groovy: ['.groovy', '.gvy', '.gy', '.gsh'],
   svelte: ['.svelte'],
+  // ArkTS (HarmonyOS): the extension and glob `ArkTSProvider` declares. Named here so the scanner admits `.ets` and
+  // `EXTENSION_TO_LANGUAGE` round-trips it back to the provider the pipeline can now load.
+  arkts: ['.ets'],
 };
 
 // ---------------------------------------------------------------------------

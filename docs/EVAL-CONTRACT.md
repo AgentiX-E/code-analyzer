@@ -20384,3 +20384,76 @@ idea — not that a board moved.
 | P1   | ARKTS (#16) + report (#40) E2E                                           | two `PART` rows closed   | 2 d  | $0   |
 
 Every target remains ≥ the competitor's score under our LLM, never self-reported or a different-LLM figure.
+
+## §188 R-182: ArkTS becomes reachable, and the report becomes a file you can click
+
+### 188.1 The two gaps this round closed, and why they were invisible
+
+Both gaps are the same shape: a capability that existed in one place and was unreachable from the product, so its tests
+passed while the user could not use it.
+
+**Gap 1 — ArkTS (row #16).** `ArkTSProvider` parsed real HarmonyOS pages in `arkts.test.ts`; a six-page application
+corpus pinned by commit and SHA-256 sat in `tests/fixtures/corpus/arkts/`; the language-support matrix listed ArkTS as
+a column. But `.ets` was absent from `EXTENSION_LANGUAGE_MAP` and `LANGUAGE_EXTENSIONS`, `arkts` was absent from the
+`SUPPORTED_LANGUAGES` union, and `providerLoaders` had no `arkts` key. The scan phase's `if (!language) continue`
+therefore dropped every `.ets` page **before any provider was asked** — a green index of an empty application. No
+provider-level unit test could see this, because the provider was never called. §188 closes all three links: the union
+names `arkts`, the extension map and language table name `.ets`, and the loader map resolves the real provider. The
+exhaustive `Record<SupportedLanguage, …>` made `tsc` the forcing function: every language map had to name the new
+member or fail the build.
+
+**Gap 2 — the single-file report (row #40).** `generateReport`/`exportReport` in `reports.ts` produced a static HTML
+table with no interactivity and carried no tests at all. §188 adds `packages/mcp/src/tools/evidence-graph-report.ts`:
+`generateEvidenceGraphHtml({ title, nodes, edges })` is a pure function over the analyser's own graph that returns one
+self-contained document — inlined CSS and click behaviour, **no CDN and no fetch**, so it opens from disk with the
+network unplugged. Each node carries a `data-node-id` expand control; clicking it reveals what the analyser captured
+(qualified name, language, source span, complexity, signature) and lights the edges whose source or target is that
+node. The graph is embedded as data, so the click needs no second request. Every value is escaped for its context:
+markup text and attributes via HTML escaping, and the embedded script block by neutralising `<`, so a symbol name from
+an analysed repository cannot break out into markup.
+
+### 188.2 The user stories that fail without the fixes — measured on real inputs
+
+- **ArkUI application** (`tests/e2e/an-arkui-page-is-indexed-not-skipped.test.ts`): five real application pages are
+  copied from the pinned corpus and indexed through `analyze_repository`, the same registry the server exposes. The
+  graph is read back from the store: it contains `arkts`-language nodes, the `struct Home` declared in `v1-home.ets`,
+  and its `build` method — all absent before the fix, when every page was skipped. A control asserts no ArkTS page is
+  mislabelled TypeScript.
+- **Reviewer's single file** (`tests/e2e/a-report-is-one-file-you-can-click.test.ts`): a real two-file checkout is
+  indexed, the pipeline's own nodes and edges are read from the store, and the public-entry `generateEvidenceGraphHtml`
+  turns them into an HTML file written to disk and re-read. The file is self-contained (no `http(s)`, no script `src`),
+  states the measured node/edge counts, exposes the expand and highlight hooks, names the real `clamp`/`apply`
+  symbols, and embeds the graph. Nothing is hand-inserted into the store.
+
+Fourteen red-first unit cases lock the ArkTS wiring (4 in the new pipeline test, 10 existing graph/matrix assertions
+updated for the new union member); sixteen red-first unit cases lock the report generator at **100 % four-dimension
+coverage — 27/27 statements, 29/29 branches, 11/11 functions, 25/25 lines — no mock, no exclusion**. Both new E2E
+files pass (5 and 6 cases). The architecture guard accepts the new reachable module (mcp 39 → 40).
+
+### 188.3 What is — and is not — a claim this round
+
+Rows #16 and #40 move `PART` → **`DONE`** by the register's own rule: each has a named user story that fails without
+the mechanism and is reachable from the product, with an E2E case that proves both. Both stay ours-only `O` — no
+competing reviewer ships a clickable evidence-graph single-file report, and the ArkTS application corpus is ours.
+
+**No leaderboard number moves.** Neither fix touches the single-shot review path the AACR and Martian arms exercise,
+so overall F1 `0.3739`, defect bar `96/209`, and Martian Core best cut `0.3221` are unchanged. The honest advance is
+that a priority language the product claimed can now actually index an application, and a generated report a reader
+can click instead of a table they cannot interrogate — not that a board moved.
+
+### 188.4 Verification and the remaining path
+
+Verification this round: typecheck 16/16, typecheck:tests ratchet 0 errors, lint ratchet 5,285 findings / 14 improved
+with zero new, architecture 7/7 (mcp 39 → 40), register guard 32/32 (66 rows, DONE 60 / PART 5 / NONE 1; strict case
+counts 56 end-to-end / 40 unit), numbers gate 1,461 figure lines clean, target gate every target ≥ the competitor under
+our LLM, Prettier green.
+
+| step | action                                                                   | target                   | time | cost |
+| ---- | ------------------------------------------------------------------------ | ------------------------ | ---- | ---- |
+| S21b | buy the AACR-v2 competitor arm and the paired session arm on shared rows | 151-PR comparable corpus | 2 d  | ≈¥46 |
+| S22  | dead-code precision (row 32)                                             | flask ours 3 → ≥30       | 4 d  | $0   |
+| C21b | multi-round session priced against the banked arm on the Runner          | paired MCR rows          | 1 d  | ≈¥8  |
+
+The finite `PART` set is now five rows (31 OWASP second tree, 32 dead-code precision, 33 taint over HTTP, 51
+refused two-sided lane, 54 retired crosscheck device), each with its gap named. Every target remains ≥ the
+competitor's score under our LLM, never self-reported or a different-LLM figure.

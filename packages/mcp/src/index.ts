@@ -16,6 +16,10 @@ export type {
 } from './tools/index.js';
 export { makeSchema } from './tools/registry.js';
 
+// Single-file evidence graph report (#40)
+export { generateEvidenceGraphHtml } from './tools/evidence-graph-report.js';
+export type { EvidenceGraphInput } from './tools/evidence-graph-report.js';
+
 // Cypher Engine
 export {
   tokenize,

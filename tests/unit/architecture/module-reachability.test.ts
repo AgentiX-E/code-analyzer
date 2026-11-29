@@ -503,7 +503,11 @@ describe('every module a package compiles is reachable from an entry its manifes
       // multi-round session will call — and a capability only a test can name is one the product never had.
       // (199 was §183 / R-180, `review/synthesize-reviews.ts`.)
       intelligence: 201,
-      mcp: 39,
+      // **40 since §188 / R-182**, which added `tools/evidence-graph-report.ts`: the single-file, clickable evidence
+      // graph generator for capability #40. It is a module rather than a string in reports.ts because the renderer is
+      // a pure function over real graph nodes and edges, reachable from the package entry — the report a reviewer can
+      // actually open, not a static table of counts.
+      mcp: 40,
       server: 24,
       // **11 since iteration 121**, which added `utils/type-text.ts`: the depth-counted removal of type arguments and
       // the simple name that follows it. It is a module rather than a private function because **five readers across

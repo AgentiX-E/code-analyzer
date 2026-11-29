@@ -58,10 +58,10 @@
   between components that each passed their own tests.</p>
   <ul class="tiles">
     <li><b>66</b><span>capabilities</span></li>
-    <li><b>58</b><span>done</span></li>
-    <li><b>7</b><span>partial</span></li>
+    <li><b>60</b><span>done</span></li>
+    <li><b>5</b><span>partial</span></li>
     <li><b>1</b><span>not built</span></li>
-    <li><b>58</b><span>with an end-to-end case</span></li>
+    <li><b>60</b><span>with an end-to-end case</span></li>
     <li><b>52</b><span>ours only</span></li>
     <li><b>2</b><span>competitor only</span></li>
   </ul>
@@ -69,10 +69,10 @@
 <nav>
   <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">66</span></button>
   <button data-filter="NONE" aria-pressed="false">Not built <span style="opacity:.6">1</span></button>
-  <button data-filter="PART" aria-pressed="false">Partial <span style="opacity:.6">7</span></button>
-  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">58</span></button>
+  <button data-filter="PART" aria-pressed="false">Partial <span style="opacity:.6">5</span></button>
+  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">60</span></button>
   <button data-filter="C" aria-pressed="false">Competitor only <span style="opacity:.6">2</span></button>
-  <button data-filter="no-e2e" aria-pressed="false">No end-to-end case <span style="opacity:.6">8</span></button>
+  <button data-filter="no-e2e" aria-pressed="false">No end-to-end case <span style="opacity:.6">6</span></button>
   <input id="q" type="search" placeholder="filter by capability, file or surface" aria-label="filter">
 </nav>
 <main>
@@ -233,14 +233,14 @@
         <td><span class="state DONE">DONE</span></td>
         <td class="why">DONE</td>
       </tr>
-      <tr data-state="PART" data-who="O" data-e2e="false">
+      <tr data-state="DONE" data-who="O" data-e2e="true">
         <td class="id">16</td>
         <td class="cap">ARKTS and the JVM/Python/TS families the brief prioritises are covered by a corpus in-repo<span class="surface">all</span></td>
         <td><span class="tag O">ours only</span></td>
-        <td class="proof"><code>the-arkts-corpus-the-repository-did-not-have</code></td>
-        <td class="proof"><span class="none">no end-to-end case</span></td>
-        <td><span class="state PART">PART</span></td>
-        <td class="why">PART — no E2E case yet, which under §1's rule means this row is not accepted</td>
+        <td class="proof"><code>the-arkts-corpus-the-repository-did-not-have, arkts-is-reachable-from-the-pipeline</code></td>
+        <td class="proof"><code>an-arkui-page-is-indexed-not-skipped</code></td>
+        <td><span class="state DONE">DONE</span></td>
+        <td class="why">DONE (§188) — R-182. The provider, its real HarmonyOS corpus (six pages pinned by commit and SHA-256) and its unit suite existed, but .ets was absent from the language union, extension map and provider loader, so the scan phase dropped every ArkUI page before any provider was asked — a green but empty index. §188 closes all three links: getLanguageFromFilename now names arkts, providerLoaders loads the real ArkTSProvider, and a user-story E2E indexes real application pages through analyze_repository and reads back struct Home and its build method. Fourteen unit cases and five E2E cases; no mock. Off the published board: no benchmark number moves.</td>
       </tr>
       </tbody>
     </table>
@@ -481,14 +481,14 @@
         <td><span class="state NONE">NONE</span></td>
         <td class="why">NONE — probed, not built</td>
       </tr>
-      <tr data-state="PART" data-who="O" data-e2e="false">
+      <tr data-state="DONE" data-who="O" data-e2e="true">
         <td class="id">40</td>
         <td class="cap">A single-file, clickable report with the evidence graph<span class="surface">CLI</span></td>
         <td><span class="tag O">ours only</span></td>
-        <td class="proof"><span class="none">no unit case</span></td>
-        <td class="proof"><span class="none">no end-to-end case</span></td>
-        <td><span class="state PART">PART</span></td>
-        <td class="why">PART — the generator exists, the SPA does not</td>
+        <td class="proof"><code>evidence-graph-report</code></td>
+        <td class="proof"><code>a-report-is-one-file-you-can-click</code></td>
+        <td><span class="state DONE">DONE</span></td>
+        <td class="why">DONE (§188) — R-182. generateEvidenceGraphHtml is a pure, public-entry generator that turns the analyser's own GraphNode[]/GraphEdge[] into one self-contained HTML file: inlined CSS and click behaviour, no CDN and no fetch, each node expandable and each edge highlighted when the symbol it touches is clicked, with the graph embedded as data. Sixteen red-first unit cases (100 % four-dimension coverage: 27/27 statements, 29/29 branches, 11/11 functions, 25/25 lines, no mock, no exclusion) and six user-story E2E cases that index a real two-file checkout and open the report from disk. XSS-safe: hostile symbol names are escaped in markup and &lt; is neutralised in the script block. Off the published board: no benchmark number moves.</td>
       </tr>
       <tr data-state="DONE" data-who="O" data-e2e="true">
         <td class="id">41</td>

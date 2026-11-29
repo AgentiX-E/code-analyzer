@@ -487,6 +487,12 @@ export const SUPPORTED_LANGUAGES = [
   'r',
   'groovy',
   'svelte',
+  // **The provider existed, its grammar parsed real HarmonyOS pages, and no filename could ever name it**: `.ets` was
+  // absent from the extension map, so the scan phase's `if (!language) continue` dropped every ArkUI page before a
+  // provider was asked, and `getOrLoadProvider('arkts')` had no loader. A provider the pipeline cannot reach is no
+  // provider at all. Adding the union member is the compile-time forcing function: every `Record<SupportedLanguage, …>`
+  // that enumerates languages must now name it or fail `tsc`.
+  'arkts',
 ] as const;
 
 export type SupportedLanguage = (typeof SUPPORTED_LANGUAGES)[number];
@@ -856,6 +862,9 @@ export const EXTENSION_LANGUAGE_MAP: Readonly<Record<string, SupportedLanguage>>
   '.sql': 'sql',
   '.toml': 'toml',
   '.r': 'r',
+  // HarmonyOS ArkTS: the `.ets` page is the unit of an ArkUI application. Without this entry an application's every
+  // page was silently skipped by the scan, which is the whole language support claim for priority 14.
+  '.ets': 'arkts',
   // **And these extensions name languages that were already mapped**, but only under their most common spelling:
   // `.mts`/`.cts` are TypeScript in the Node ESM era, `.jsonc` is what tsconfig actually is, `.pyw` is Python on
   // Windows. A file whose extension is missing is a file no provider sees.
