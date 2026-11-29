@@ -56,6 +56,14 @@ export type {
   ChangeDetectionOptions,
 } from './cache/incremental-indexer.js';
 
+// Incremental Index Coordinator — the decision layer that makes the incremental engines reachable
+export { IncrementalIndexCoordinator } from './cache/incremental-index-coordinator.js';
+export type {
+  IndexDecision,
+  IndexPlanInput,
+  IndexPlan,
+} from './cache/incremental-index-coordinator.js';
+
 // Parallel Indexer
 export { ParallelIndexer } from './workers/parallel-indexer.js';
 export type {

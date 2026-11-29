@@ -373,11 +373,13 @@ describe('every module a package compiles is reachable from an entry its manifes
       // severity bridge they share.)
       cli: 14,
       core: 45,
-      // **30 since iteration 119**, which added `git/assert-git-argument.ts`: the check that a ref reaching git cannot be
-      // read as an option. It is a module rather than three inline `if`s because `git-operations.ts` and
-      // `github/repo-sync.ts` in another package both need it, and a rule copied into a second place is a rule that will
-      // diverge from the first. (29 was iteration 113.)
-      infra: 30,
+      // **31 since iteration 177**, which added `cache/incremental-index-coordinator.ts`: the decision layer that makes
+      // the three existing incremental engines reachable from the indexing lifecycle (capability #30). It is a module
+      // rather than a branch inside the MCP tool because the decision is pure and must be testable without a pipeline —
+      // and a rule copied into a second place is a rule that will diverge from the first.
+      // (30 since iteration 119 added `git/assert-git-argument.ts`: the check that a ref reaching git cannot be read
+      // as an option. 29 was iteration 113.)
+      infra: 31,
       // **159 since iteration 119**, which added `review/category-prior.ts`: **the measured acceptance of each category,
       // and the profile that emits the ones a corpus with an answer key accepted** - data with a provenance rather than
       // a weight in `actionability.ts`, because the table is a measurement and a measurement that lives inside a score

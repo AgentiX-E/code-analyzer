@@ -20122,3 +20122,63 @@ published figure, R=0.3761 against 0.3628, F1=0.3770 against 0.3702"). That is a
 carrying a recorded baseline whose rows predate a later scoring change - the same class as §182.3's auxiliary-step
 failure, on the competitor side this time. The device price is unaffected (it is computed from our own two artifacts),
 and the artifact carries all auxiliary pages. The fix is to re-record the competitor baseline, not to relax the guard.
+
+## §184 Incremental re-index: the "deliberate omission" that was not one (capability #30)
+
+This round did not buy a Runner arm, and the reason is empirical rather than budgetary. §183.1 left exactly one
+forward direction - revisit multi-review aggregation with a **larger paired sample** - and every other device the
+campaign has priced is refuted or unreachable: the cut, the allocation, the rules and five score terms; the state lane
+(R-179, `p = 0.7202`); the synthesis call (R-180, `p = 0.8043`); `codeContext` (§78, `−0.0022` F1) and repository
+`reach` (§101, `unreachable`, and speaking for only 6.2 % of the corpus's files). Buying a ninth downstream arm against
+that record would be the blind repair the campaign's own discipline refuses; the gap is detection (§182.2), and the
+next detection experiment needs a larger paired sample, not a new knob. So the round was spent on the one capability the
+register calls "the only row that makes the product unusable rather than merely narrower" - **user instruction 11's
+"deliberate omission" that an honest audit says we should build**.
+
+### 184.1 What the omission actually was
+
+Capability row #30 (incremental re-index, `P` - every competitor ships it) was `NONE`, with the note that
+`ContentCache` and `ParseCache` had **zero callers outside `packages/infra`**. The audit finds this was half true and
+therefore more damning: the repository ships **three** incremental engines, all fully tested - infra's content-hash
+`IncrementalIndexer` (28 cases), intelligence's git-diff `IncrementalReindexer` (34 cases), and the analyzer's
+fingerprint `ParseCache` inside `UnifiedParser`. `analyze_repository` nevertheless re-ran the entire pipeline on every
+call: its `force` flag only told `persistGraph` whether to clear the store first. There was no engine for us to build;
+there was a wire missing between the engines and the indexing lifecycle. **A feature nobody can reach is not a narrower
+feature - it is the same narrowing as not having one.**
+
+### 184.2 What was built, red first
+
+`packages/infra/src/cache/incremental-index-coordinator.ts` is a pure decision layer with a deliberately narrow seam:
+it takes a persistent `ContentCache`, a fresh scan, and a `projectIndexed` fact, and returns one of `full` / `skip` /
+`reindex` with the changed, unchanged and removed paths and a readable cause. It does **not** run the pipeline - the
+caller does - because infra cannot depend on analyzer without a cycle, and because a decision that constructs no
+pipeline is what makes "skip" testable as zero work. Sixteen cases were written before the implementation, including
+the four outcomes that must not be confused (first index, forced rebuild, idempotent no-op, partial change) and the
+removal case. One-variate rules the cases pin down: a warm cache with no graph in the store is **not** a skip (a skip
+would answer from an empty graph); a `force` ignores the cache; `commit` advances the cache only for a tree the store
+already accepted. The module is 100 % on statements, branches, functions and lines with no exclusion. `ContentCache`
+gains a read-only `paths()` snapshot - asking which files were indexed must not reorder the LRU.
+
+The wire is `analyze_repository` behind an opt-in `incremental` + `cacheDir` pair, both defaulting off so **every
+published figure is unchanged**. At `incremental` on, the gate sits before `getPipeline()`: a stable checkout returns
+`status: 'skipped'` with the decision in the payload and the pipeline never constructed; a change runs the normal
+pipeline and commits the cache only after `persistGraph` succeeds. The cache directory is a caller-supplied path
+outside the checkout - an E2E case found that a cache written inside the indexed tree is itself discovered as a file,
+and its own content changing on every save makes the tree never settle.
+
+### 184.3 Verification actually run, and what is deliberately not claimed
+
+- A true-git-checkout E2E (`tests/e2e/a-push-rescans-only-what-changed.test.ts`) drives first index → no-op → a real
+  `git commit` of one file (only that file named `reindex`) → a real `git rm` (path named `removed`) → `force`.
+- An MCP-level case proves the skip path constructs the pipeline **zero** times, and a second proves the decision
+  object carries all four fields. `analyze_repository`'s existing 37 cases are unchanged.
+- `turbo run typecheck --force`: 16/16 pass, no cache. `lint:ratchet`: 5288 findings, unchanged, 13 improved.
+  Module-reachability: `infra` 30 → 31, registered. Formatting clean.
+
+**Not claimed:** this is the decision + no-op layer, not a file-level graph merge. When files change, the pipeline still
+re-parses the checkout; the fingerprint `ParseCache` skips unchanged files' AST work inside that run, but the store is
+still rewritten. A per-file graph merge - keeping untouched nodes and edges in the store and replacing only the changed
+subgraph - is a larger change that would put a second definition of graph ownership beside `persistGraph`, and this
+campaign registers regressions by reverting them, not by discovering them later. The honest gain delivered here is the
+one that is both real and safe: **an unchanged push costs no pipeline at all**. No benchmark target moves: overall F1
+`0.3739`, defect bar `96/209`, still the competitor under our DeepSeek and still unmet.

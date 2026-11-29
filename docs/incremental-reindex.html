@@ -1,0 +1,420 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Incremental re-index — capability #30, closed</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --ink: #111;
+        --muted: #666;
+        --rule: #dcdcdc;
+        --full: #a5523b;
+        --reindex: #c98a2f;
+        --skip: #1f7a44;
+        --blue: #3b6ea5;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --ink: #eee;
+          --muted: #9a9a9a;
+          --rule: #333;
+          --full: #d49a7f;
+          --reindex: #e0b45f;
+          --skip: #5ec98b;
+          --blue: #7fa9d4;
+        }
+      }
+      body {
+        margin: 0;
+        padding: 36px 40px;
+        font:
+          15px/1.55 ui-sans-serif,
+          -apple-system,
+          'Segoe UI',
+          Roboto,
+          sans-serif;
+        color: var(--ink);
+        background: transparent;
+      }
+      h1 {
+        font-size: 22px;
+        margin: 0 0 4px;
+        font-weight: 650;
+        letter-spacing: -0.01em;
+      }
+      p.lede {
+        margin: 0 0 18px;
+        color: var(--muted);
+        max-width: 82ch;
+      }
+      .tabs {
+        display: flex;
+        gap: 6px;
+        margin: 0 0 18px;
+        flex-wrap: wrap;
+      }
+      .tabs button {
+        font: inherit;
+        font-size: 13px;
+        padding: 6px 12px;
+        border: 1px solid var(--rule);
+        border-radius: 5px;
+        background: transparent;
+        color: var(--ink);
+        cursor: pointer;
+      }
+      .tabs button[aria-selected='true'] {
+        background: var(--blue);
+        color: #fff;
+        border-color: var(--blue);
+      }
+      .panel {
+        display: none;
+      }
+      .panel.on {
+        display: block;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        max-width: 1000px;
+      }
+      th,
+      td {
+        text-align: left;
+        padding: 9px 12px;
+        border-bottom: 1px solid var(--rule);
+        vertical-align: middle;
+      }
+      thead th {
+        font-size: 12px;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: var(--muted);
+        font-weight: 600;
+      }
+      td.number {
+        font-variant-numeric: tabular-nums;
+        text-align: right;
+      }
+      code {
+        font-size: 13px;
+      }
+      .pill {
+        display: inline-block;
+        font-size: 12px;
+        padding: 2px 9px;
+        border-radius: 10px;
+        color: #fff;
+        font-weight: 600;
+      }
+      .p-full {
+        background: var(--full);
+      }
+      .p-reindex {
+        background: var(--reindex);
+      }
+      .p-skip {
+        background: var(--skip);
+      }
+      .note {
+        border-left: 4px solid var(--blue);
+        padding: 8px 14px;
+        margin: 14px 0;
+        max-width: 82ch;
+      }
+      .win {
+        border-left-color: var(--skip);
+      }
+      footer {
+        margin-top: 28px;
+        color: var(--muted);
+        font-size: 12.5px;
+        max-width: 92ch;
+      }
+      .step {
+        display: flex;
+        gap: 12px;
+        align-items: flex-start;
+        margin: 8px 0;
+        max-width: 82ch;
+      }
+      .step .n {
+        flex: 0 0 26px;
+        height: 26px;
+        border-radius: 50%;
+        background: var(--blue);
+        color: #fff;
+        display: grid;
+        place-items: center;
+        font-size: 13px;
+        font-weight: 600;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Incremental re-index — capability #30, closed</h1>
+    <p class="lede">
+      Every competitor re-scans only what a push changed. We shipped three incremental engines and
+      called none of them from the indexing lifecycle — a narrowing the register called "the only
+      row that makes the product unusable". This round wires a pure decision layer into
+      <code>analyze_repository</code>. Click a tab: the mechanism, the proof, the verdict.
+    </p>
+    <div class="tabs" role="tablist">
+      <button role="tab" aria-selected="true" data-t="mechanism">Mechanism</button>
+      <button role="tab" aria-selected="false" data-t="proof">Verification</button>
+      <button role="tab" aria-selected="false" data-t="verdict">Verdict &amp; competitor</button>
+    </div>
+
+    <section class="panel on" id="mechanism" role="tabpanel">
+      <h2 style="font-size: 15px; margin: 0 0 8px">One decision, four causes, three actions</h2>
+      <p class="lede">
+        A persistent content cache plus a fresh scan becomes one of three actions. The gate sits
+        before the pipeline is even constructed, so a skip is genuinely zero work — not a pipeline
+        that runs and discards its result.
+      </p>
+      <table>
+        <thead>
+          <tr>
+            <th>Cause</th>
+            <th>Action</th>
+            <th>Why</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th>First index — no graph in the store</th>
+            <td><span class="pill p-full">full</span></td>
+            <td>
+              A warm cache with no graph cannot be skipped; the store would answer from empty.
+            </td>
+          </tr>
+          <tr>
+            <th>Caller forced a rebuild</th>
+            <td><span class="pill p-full">full</span></td>
+            <td><code>force</code> ignores the cache by contract.</td>
+          </tr>
+          <tr>
+            <th>Nothing changed since the last index</th>
+            <td><span class="pill p-skip">skip</span></td>
+            <td>The existing graph is already the answer; the pipeline is never constructed.</td>
+          </tr>
+          <tr>
+            <th>Some files changed</th>
+            <td><span class="pill p-reindex">reindex</span></td>
+            <td>Only the changed paths are named; vanished paths are reported for pruning.</td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="note win">
+        <strong>The real win is the skip.</strong> A stable checkout — a repeated CI trigger, a
+        docs-only commit, a re-index of an unchanged tree — now costs no pipeline at all. When files
+        do change, the pipeline still runs; the fingerprint <code>ParseCache</code> skips unchanged
+        files' AST work inside that run, but the store is rewritten.
+      </div>
+      <h2 style="font-size: 15px; margin: 18px 0 8px">
+        The wiring, in the order the costs are paid
+      </h2>
+      <div class="step">
+        <span class="n">1</span
+        ><span
+          >Scan the checkout with the product's own file discoverer (no fabricated file
+          lists).</span
+        >
+      </div>
+      <div class="step">
+        <span class="n">2</span
+        ><span
+          >Load the per-project content cache from a caller-supplied directory <em>outside</em> the
+          checkout.</span
+        >
+      </div>
+      <div class="step">
+        <span class="n">3</span
+        ><span
+          >Ask the coordinator for a decision. On <code>skip</code>, return immediately with the
+          decision in the payload.</span
+        >
+      </div>
+      <div class="step">
+        <span class="n">4</span
+        ><span
+          >Otherwise run the normal pipeline, and advance the cache only after the store accepted
+          the graph.</span
+        >
+      </div>
+      <div class="note">
+        Off by default: <code>incremental</code> and <code>cacheDir</code> must both be supplied.
+        Every previously published figure was measured with a full index, and a silent skip would
+        have changed its input.
+      </div>
+    </section>
+
+    <section class="panel" id="proof" role="tabpanel">
+      <h2 style="font-size: 15px; margin: 0 0 8px">What was actually run</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Check</th>
+            <th>Result</th>
+            <th>What it proves</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th>Real-git-checkout E2E</th>
+            <td class="number">6 / 6</td>
+            <td>
+              first index → no-op → a real <code>git commit</code> of one file → a real
+              <code>git rm</code> → <code>force</code>
+            </td>
+          </tr>
+          <tr>
+            <th>Coordinator unit cases</th>
+            <td class="number">16 / 16</td>
+            <td>all four causes, removal detection, git-diff prefilter, cache commit</td>
+          </tr>
+          <tr>
+            <th>Coordinator coverage</th>
+            <td class="number">100 %</td>
+            <td>statements · branches · functions · lines, no exclusion</td>
+          </tr>
+          <tr>
+            <th>MCP skip case</th>
+            <td class="number">0 calls</td>
+            <td>the pipeline is never constructed on a skip</td>
+          </tr>
+          <tr>
+            <th><code>typecheck --force</code></th>
+            <td class="number">16 / 16</td>
+            <td>no cache replay hid a type error</td>
+          </tr>
+          <tr>
+            <th><code>lint:ratchet</code></th>
+            <td class="number">5288</td>
+            <td>unchanged from baseline, 13 files improved</td>
+          </tr>
+          <tr>
+            <th>module-reachability</th>
+            <td class="number">7 / 7</td>
+            <td><code>infra</code> 30 → 31 registered</td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="note">
+        <strong>A defect the E2E caught before shipping:</strong> writing the cache inside the
+        checkout made the discoverer treat it as a source file, and its content changing on every
+        save meant the tree never settled — the indexer chased its own bookkeeping. The cache now
+        lives outside the indexed tree, and a test pins that.
+      </div>
+    </section>
+
+    <section class="panel" id="verdict" role="tabpanel">
+      <h2 style="font-size: 15px; margin: 0 0 8px">Capabilities, counted — and the competition</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Axis</th>
+            <th>Before</th>
+            <th>After</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th>Row #30 status</th>
+            <td>NONE (narrowing)</td>
+            <td class="up">DONE (§184)</td>
+          </tr>
+          <tr>
+            <th>Capabilities DONE</th>
+            <td class="number">56</td>
+            <td class="number">57</td>
+          </tr>
+          <tr>
+            <th>Capabilities NONE</th>
+            <td class="number">2</td>
+            <td class="number">1</td>
+          </tr>
+          <tr>
+            <th>With an end-to-end case</th>
+            <td class="number">51</td>
+            <td class="number">52</td>
+          </tr>
+          <tr>
+            <th>Competitor-only (<code>C</code>) rows</th>
+            <td class="number">2</td>
+            <td class="number">2</td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="note win">
+        <strong>Scope discipline:</strong> #30 is <code>P</code> (public — every competitor ships
+        it), not <code>C</code>. Closing it removes a narrowing, not a competitor-only advantage.
+        The two <code>C</code> rows (#32 dead code, #33 HTTP taint) are engines without a competitor
+        corpus, and stay open until a benchmark lands beside them.
+      </div>
+      <h2 style="font-size: 15px; margin: 18px 0 8px">Benchmark targets — unchanged</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Board</th>
+            <th>Target (competitor under our DeepSeek)</th>
+            <th>Ours</th>
+            <th>Moved?</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th>AACR F1</th>
+            <td class="number">0.3739</td>
+            <td class="number">0.3383 (R-180)</td>
+            <td>No</td>
+          </tr>
+          <tr>
+            <th>Code Defect TP / 209</th>
+            <td class="number">96</td>
+            <td class="number">91</td>
+            <td>No</td>
+          </tr>
+          <tr>
+            <th>Martian F1 @ k=5</th>
+            <td class="number">0.2991</td>
+            <td class="number">0.3221</td>
+            <td>No — already above</td>
+          </tr>
+        </tbody>
+      </table>
+      <p class="lede" style="margin-top: 14px">
+        No Runner arm was bought this round. Every downstream device is refuted or unreachable
+        (§183.1), and the one forward direction — a larger paired sample for multi-review
+        aggregation — needs a bigger corpus, not another knob. Buying a ninth arm against that
+        record would be the blind repair the campaign refuses.
+      </p>
+    </section>
+
+    <footer>
+      Source: <code>docs/EVAL-CONTRACT.md</code> §184 · <code>docs/CAPABILITY-REGISTER.md</code> row
+      30 · <code>packages/infra/src/cache/incremental-index-coordinator.ts</code> ·
+      <code>tests/e2e/a-push-rescans-only-what-changed.test.ts</code>. Self-contained page — no
+      script, no network.
+    </footer>
+
+    <script>
+      (function () {
+        var tabs = document.querySelectorAll('.tabs button');
+        var panels = document.querySelectorAll('.panel');
+        tabs.forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            tabs.forEach(function (b) {
+              b.setAttribute('aria-selected', String(b === btn));
+            });
+            panels.forEach(function (p) {
+              p.classList.toggle('on', p.id === btn.getAttribute('data-t'));
+            });
+          });
+        });
+      })();
+    </script>
+  </body>
+</html>

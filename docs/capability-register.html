@@ -58,21 +58,21 @@
   between components that each passed their own tests.</p>
   <ul class="tiles">
     <li><b>65</b><span>capabilities</span></li>
-    <li><b>56</b><span>done</span></li>
+    <li><b>57</b><span>done</span></li>
     <li><b>7</b><span>partial</span></li>
-    <li><b>2</b><span>not built</span></li>
-    <li><b>55</b><span>with an end-to-end case</span></li>
+    <li><b>1</b><span>not built</span></li>
+    <li><b>56</b><span>with an end-to-end case</span></li>
     <li><b>51</b><span>ours only</span></li>
     <li><b>2</b><span>competitor only</span></li>
   </ul>
 </header>
 <nav>
   <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">65</span></button>
-  <button data-filter="NONE" aria-pressed="false">Not built <span style="opacity:.6">2</span></button>
+  <button data-filter="NONE" aria-pressed="false">Not built <span style="opacity:.6">1</span></button>
   <button data-filter="PART" aria-pressed="false">Partial <span style="opacity:.6">7</span></button>
-  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">56</span></button>
+  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">57</span></button>
   <button data-filter="C" aria-pressed="false">Competitor only <span style="opacity:.6">2</span></button>
-  <button data-filter="no-e2e" aria-pressed="false">No end-to-end case <span style="opacity:.6">10</span></button>
+  <button data-filter="no-e2e" aria-pressed="false">No end-to-end case <span style="opacity:.6">9</span></button>
   <input id="q" type="search" placeholder="filter by capability, file or surface" aria-label="filter">
 </nav>
 <main>
@@ -366,14 +366,14 @@
         <td><span class="state DONE">DONE</span></td>
         <td class="why">DONE</td>
       </tr>
-      <tr data-state="NONE" data-who="P" data-e2e="false">
+      <tr data-state="DONE" data-who="P" data-e2e="true">
         <td class="id">30</td>
-        <td class="cap">Incremental re-index: a push re-scans the files it changed<span class="surface">server, CLI</span></td>
+        <td class="cap">Incremental re-index: a push re-scans the files it changed<span class="surface">MCP, CLI</span></td>
         <td><span class="tag P">public</span></td>
-        <td class="proof"><span class="none">no unit case</span></td>
-        <td class="proof"><span class="none">no end-to-end case</span></td>
-        <td><span class="state NONE">NONE</span></td>
-        <td class="why">NONE — C-class gap, planned (S12)</td>
+        <td class="proof"><code>incremental-index-coordinator</code></td>
+        <td class="proof"><code>a-push-rescans-only-what-changed</code></td>
+        <td><span class="state DONE">DONE</span></td>
+        <td class="why">DONE (§184) — the three engines already shipped (IncrementalIndexer, IncrementalReindexer, ParseCache) had zero callers in the indexing lifecycle; analyze_repository re-ran the whole pipeline on every push. The new incremental-index-coordinator is a pure decision layer (full/skip/reindex, 100 % four-dimension coverage) wired into analyze_repository behind an opt-in incremental + cacheDir. A stable checkout is a zero-work skip (the pipeline is never constructed); a changed file is reindex, a vanished path is removed for pruning. A real-git-checkout E2E drives the full push cycle; a MCP-level case proves the skip never calls the pipeline. Off by default so every published figure is unchanged.</td>
       </tr>
       </tbody>
     </table>

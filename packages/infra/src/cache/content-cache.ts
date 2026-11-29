@@ -185,6 +185,18 @@ export class ContentCache {
     return this.cache.size;
   }
 
+  /**
+   * The file paths the cache currently holds, as a snapshot.
+   *
+   * **Read-only: unlike `get`/`getHash`, this does not `touch()` an entry.** A caller that asks which
+   * files were indexed last time — the incremental coordinator detecting removals — must not reorder
+   * the LRU by asking. The order is insertion order of the underlying map, which is stable for a given
+   * cache state and is why the coordinator sorts before comparing.
+   */
+  paths(): string[] {
+    return [...this.cache.keys()];
+  }
+
   // -----------------------------------------------------------------------
   // Persistence
   // -----------------------------------------------------------------------

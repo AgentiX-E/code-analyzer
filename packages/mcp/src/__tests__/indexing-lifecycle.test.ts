@@ -1,11 +1,18 @@
 // @code-analyzer/mcp — Indexing & Lifecycle Tools Tests
 
-import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { InMemoryGraphStore } from '@code-analyzer/infra';
-import { ToolContextImpl } from '../tools/tool-context.js';
+
+import {
+  ContentCache,
+  IncrementalIndexCoordinator,
+  InMemoryGraphStore,
+  createFileDiscoverer,
+} from '@code-analyzer/infra';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+
+import { toolText } from './test-helpers.js';
 import {
   analyzeRepository,
   analyzeRepositorySchema,
@@ -18,8 +25,9 @@ import {
   autoIndex,
   autoIndexSchema,
 } from '../tools/indexing-lifecycle.js';
+import { ToolContextImpl } from '../tools/tool-context.js';
+
 import type { GraphNode, GraphEdge } from '@code-analyzer/shared';
-import { toolText } from './test-helpers.js';
 
 // ---------------------------------------------------------------------------
 // Fixtures
@@ -213,6 +221,71 @@ describe('analyzeRepository', () => {
     expect(result.isError).toBe(true);
     const data = JSON.parse(toolText(result));
     expect(data.error).toContain('plain failure');
+  });
+
+  // -------------------------------------------------------------------------
+  // Incremental re-index (capability #30): the lifecycle calls the engine
+  // -------------------------------------------------------------------------
+
+  it('skips the pipeline for an unchanged project when incremental state was committed', async () => {
+    const cacheDir = mkdtempSync(join(tmpdir(), 'idx-incremental-'));
+    try {
+      // Seed the exact state a previous successful incremental index leaves behind: a project in
+      // the store and a content cache committed from the same checkout.
+      const store = new InMemoryGraphStore();
+      store.insertNode({ ...makeNode(), projectId: 'inc' });
+      const files = await createFileDiscoverer().discover(srcDir);
+      const cache = new ContentCache(10_000, join(cacheDir, 'inc.json'));
+      new IncrementalIndexCoordinator(cache).commit(files);
+      cache.saveSync();
+
+      const ctx = new ToolContextImpl(store);
+      let pipelineCalls = 0;
+      ctx.getPipeline = () => {
+        pipelineCalls += 1;
+        throw new Error('the pipeline must not run on a skip');
+      };
+
+      const result = await analyzeRepository(
+        { path: srcDir, projectId: 'inc', cacheDir, incremental: true },
+        ctx,
+      );
+      const data = JSON.parse(toolText(result));
+      expect(data.incremental.decision).toBe('skip');
+      expect(pipelineCalls).toBe(0);
+      expect(data.persisted.persisted).toBe(false);
+    } finally {
+      rmSync(cacheDir, { recursive: true, force: true });
+    }
+  });
+
+  it('reports an incremental decision object with the four fields', async () => {
+    const cacheDir = mkdtempSync(join(tmpdir(), 'idx-incremental-'));
+    try {
+      const ctx = new ToolContextImpl(new InMemoryGraphStore());
+      ctx.getPipeline = () =>
+        ({
+          execute: async () => ({
+            status: 'success',
+            graph: { nodes: new Map(), edges: new Map() },
+            phases: [],
+            errors: [],
+            duration: 0,
+          }),
+        }) as never;
+      const result = await analyzeRepository(
+        { path: srcDir, projectId: 'inc2', cacheDir, incremental: true },
+        ctx,
+      );
+      const data = JSON.parse(toolText(result));
+      expect(data.incremental.decision).toMatch(/^(full|skip|reindex)$/);
+      expect(Array.isArray(data.incremental.changed)).toBe(true);
+      expect(Array.isArray(data.incremental.unchanged)).toBe(true);
+      expect(Array.isArray(data.incremental.removed)).toBe(true);
+      expect(data.incremental.reason).toBeTruthy();
+    } finally {
+      rmSync(cacheDir, { recursive: true, force: true });
+    }
   });
 });
 

@@ -1,10 +1,16 @@
 // @code-analyzer/mcp — Indexing & Lifecycle Tools
 
 import { existsSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { join, resolve } from 'node:path';
 
 import { persistGraph, type PersistenceReport } from '@code-analyzer/analyzer';
-import { InMemoryGraphStore } from '@code-analyzer/infra';
+import {
+  ContentCache,
+  IncrementalIndexCoordinator,
+  InMemoryGraphStore,
+  createFileDiscoverer,
+  type IndexPlan,
+} from '@code-analyzer/infra';
 import { analyzeInterproceduralTaint } from '@code-analyzer/intelligence';
 
 import { ToolContextImpl, type ToolContext } from './tool-context.js';
@@ -40,6 +46,16 @@ function nothingStored(reason: string): PersistenceReport {
   return { persisted: false, nodes: 0, edges: 0, duplicateNodes: 0, orphanEdges: 0, reason };
 }
 
+/**
+ * A project id is often a path relative to the working directory, so it can carry separators. The
+ * per-project cache is one file per id, and a separator would turn an id into a directory that does
+ * not exist. Replacing the unsafe characters makes any id a flat filename without changing the id
+ * reported to the caller.
+ */
+function sanitizeProjectId(projectId: string): string {
+  return projectId.replace(/[/\\:*?"<>|]/gu, '_');
+}
+
 // ---------------------------------------------------------------------------
 // analyze_repository
 // ---------------------------------------------------------------------------
@@ -49,6 +65,16 @@ interface AnalyzeRepositoryParams {
   projectId?: string;
   language?: string;
   force?: boolean;
+  /**
+   * Run the incremental decision before the pipeline (capability #30).
+   *
+   * **Off by default**: every published figure was measured with a full index, and a silent skip would
+   * answer those questions from a graph whose freshness nobody measured. A caller opts in by passing a
+   * `cacheDir` outside the checkout and setting this flag; the decision is reported in the result.
+   */
+  incremental?: boolean;
+  /** Where per-project content hashes are persisted. Must be outside the indexed tree. */
+  cacheDir?: string;
 }
 
 export const analyzeRepositorySchema = {
@@ -64,6 +90,15 @@ export const analyzeRepositorySchema = {
       description: 'Programming language (auto-detected if not provided)',
     },
     force: { type: 'boolean', description: 'Force re-index even if already indexed' },
+    incremental: {
+      type: 'boolean',
+      description:
+        'Decide from a content cache whether the pipeline must run at all (off by default)',
+    },
+    cacheDir: {
+      type: 'string',
+      description: 'Directory for per-project content hashes; must be outside the indexed tree',
+    },
   },
   required: ['path'],
 };
@@ -77,6 +112,8 @@ export async function analyzeRepository(
   const projectId = params.projectId ?? `project_${Date.now()}`;
   const language = params.language;
   const force = Boolean(params.force);
+  const incremental = Boolean(params.incremental);
+  const cacheDir = params.cacheDir;
 
   try {
     // Validate path exists
@@ -105,6 +142,56 @@ export async function analyzeRepository(
     const ctx = getToolContext(store);
 
     if (ctx) {
+      // **Incremental gate (capability #30).** Before paying for the pipeline, ask the content cache
+      // whether this checkout changed since the last successful index. An unchanged project with a
+      // committed cache is a no-op: the graph in the store is already the answer, and running the
+      // pipeline again would be the full re-scan every competitor avoids. The gate sits BEFORE
+      // `getPipeline()` so a skip does not even construct the pipeline — the test counts those calls.
+      // It is off unless the caller opts in with a cacheDir, so every published figure is unchanged.
+      let incrementalReport: IndexPlan | null = null;
+      let coordinator: IncrementalIndexCoordinator | null = null;
+      let scannedFiles: Awaited<ReturnType<ReturnType<typeof createFileDiscoverer>['discover']>> =
+        [];
+      if (incremental && cacheDir && !force) {
+        const projectIndexed = ctx.store.getAllNodes().some((node) => node.projectId === projectId);
+        const cachePath = join(cacheDir, `${sanitizeProjectId(projectId)}.json`);
+        const cache = new ContentCache(10_000, cachePath);
+        cache.loadSync();
+        coordinator = new IncrementalIndexCoordinator(cache);
+        scannedFiles = await createFileDiscoverer().discover(path);
+        incrementalReport = coordinator.plan({ files: scannedFiles, projectIndexed, force });
+        if (incrementalReport.decision === 'skip') {
+          return {
+            content: [
+              {
+                type: 'text',
+                text: JSON.stringify(
+                  {
+                    projectId,
+                    path,
+                    language: language ?? 'auto-detected',
+                    status: 'skipped',
+                    force,
+                    incremental: incrementalReport,
+                    nodeCount: ctx.store.getAllNodes().filter((n) => n.projectId === projectId)
+                      .length,
+                    edgeCount: ctx.store.getAllEdges().filter((e) => e.projectId === projectId)
+                      .length,
+                    // The pipeline never ran, so no graph was written this call — the store was read.
+                    persisted: nothingStored(
+                      `incremental decision: ${incrementalReport.reason}; the existing graph was reused`,
+                    ),
+                    message: `Skipped: ${incrementalReport.reason}`,
+                  },
+                  null,
+                  2,
+                ),
+              },
+            ],
+          };
+        }
+      }
+
       const pipeline = await ctx.getPipeline();
 
       const pipelineCtx = {
@@ -167,6 +254,17 @@ export async function analyzeRepository(
       // place that was told it; before this the tool answered "not available in this session" to every caller.
       ctx.setProjectRoot(projectId, resolve(String(path)));
       const persisted = persistGraph(ctx.store, result, projectId, force);
+      // **Advance the cache only after the store accepted the graph.** Committing before this point
+      // would make a failed persist look up to date on the next scan — the cache would claim files
+      // the graph never received, and the following index would skip a project with a stale graph.
+      if (coordinator && incrementalReport && scannedFiles.length > 0) {
+        coordinator.commit(scannedFiles);
+        coordinator.getCache().saveSync();
+        incrementalReport = {
+          ...incrementalReport,
+          decision: incrementalReport.decision === 'full' ? 'full' : 'reindex',
+        };
+      }
       const phaseStatuses = result.phases.map((p) => ({
         phaseId: p.phaseId,
         status: p.status,
@@ -193,6 +291,9 @@ export async function analyzeRepository(
                 // **What the store actually took**, beside what the pipeline computed. The two numbers were one number
                 // until the graph was discarded, and a caller had no way to tell a stored project from a discarded one.
                 persisted,
+                // The incremental decision, when the caller opted in. A full/reindex ran the pipeline;
+                // the skip path returns earlier with its own report.
+                ...(incrementalReport ? { incremental: incrementalReport } : {}),
                 phaseCount: result.phases.length,
                 phases: phaseStatuses,
                 errors: result.errors,
