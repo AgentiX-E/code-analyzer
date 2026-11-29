@@ -20182,3 +20182,22 @@ subgraph - is a larger change that would put a second definition of graph owners
 campaign registers regressions by reverting them, not by discovering them later. The honest gain delivered here is the
 one that is both real and safe: **an unchanged push costs no pipeline at all**. No benchmark target moves: overall F1
 `0.3739`, defect bar `96/209`, still the competitor under our DeepSeek and still unmet.
+
+### 184.4 Post-merge follow-ups, and the green tip
+
+Capability #30 shipped on `master` in three commits, each driven by a CI gate rather than a judgment call:
+
+- `fd12b82748c4` — the coordinator, the opt-in wire, the true-git E2E case, and the docs.
+- `3fd980c5bc15` — Coverage Gate fix. The gate measured `indexing-lifecycle.ts` at 94.44 % funcs: the edge-count
+  filter callback on a skipped project never ran because the seeded store held only a node. Seed a node and an edge
+  for that project and assert both are reported on skip; funcs 94.44 % → 100 %.
+- `bd6d5481f913` — lint-ratchet fix. The two new `nodeCount` / `edgeCount` reads were `no-unsafe-member-access` on
+  a `JSON.parse` result typed `any`, taking `indexing-lifecycle.test.ts` 112 → 114 findings. Give the parsed payload
+  an explicit structural type; the file drops to 109 and the ratchet reads 5285 findings with 14 improved.
+
+A final format-only pass reformats `docs/synthesis-device.html` (an R-180 leftover) — whitespace and CSS expansion
+only, no content change. On the resulting tip every workflow on `master` is `success`: CI, Coverage Gate, CodeQL,
+Security Audit, Evaluation, Benchmark Regression, Performance Benchmarks, Docker Build & Publish, Release Drafter,
+OpenSSF Scorecard. The Docs repository's Documentation CI is green on its companion commit. The `5288 / 13 improved`
+figures in §184.3 are the readings on `fd12b82`; `5285 / 14 improved` are the readings on the green tip after the
+two follow-ups — both are stated so neither is mistaken for the other. No benchmark target moved at any point.
