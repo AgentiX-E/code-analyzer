@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Iteration 180 — a review session recovers a defect a single round forgets</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --ink: #111;
+        --muted: #666;
+        --rule: #dcdcdc;
+        --panel: #f7f7f7;
+        --new: #3b6ea5;
+        --open: #a5523b;
+        --resolved: #1f7a44;
+        --forgot: #b02a37;
+        --rerisk: #8a5a00;
+        --bg: transparent;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --ink: #eee;
+          --muted: #9a9a9a;
+          --rule: #333;
+          --panel: #191919;
+          --new: #7fa9d4;
+          --open: #d49a7f;
+          --resolved: #5ec98b;
+          --forgot: #f08a92;
+          --rerisk: #e0b24a;
+        }
+      }
+      body {
+        margin: 0;
+        padding: 36px 40px;
+        font: 15px/1.55 ui-sans-serif, -apple-system, 'Segoe UI', Roboto, sans-serif;
+        color: var(--ink);
+        background: var(--bg);
+      }
+      h1 { font-size: 22px; margin: 0 0 4px; font-weight: 650; letter-spacing: -0.01em; }
+      p.lede { margin: 0 0 18px; color: var(--muted); max-width: 92ch; }
+      .tabs { display: flex; gap: 6px; margin: 0 0 18px; flex-wrap: wrap; }
+      .tabs button {
+        font: inherit; cursor: pointer; padding: 7px 14px; border-radius: 8px;
+        border: 1px solid var(--rule); background: transparent; color: var(--muted);
+      }
+      .tabs button[aria-selected='true'] { color: var(--ink); border-color: var(--ink); font-weight: 600; }
+      .panel { display: none; }
+      .panel.on { display: block; }
+      table { border-collapse: collapse; width: 100%; margin: 8px 0 16px; font-size: 14px; }
+      th, td { border: 1px solid var(--rule); padding: 7px 10px; text-align: left; vertical-align: top; }
+      th { background: var(--panel); font-weight: 600; }
+      code { font: 13px/1.4 ui-monospace, 'SF Mono', Menlo, Consolas, monospace; }
+      .tag { display: inline-block; padding: 1px 7px; border-radius: 6px; font-size: 12px; font-weight: 600; }
+      .t-new { color: var(--new); border: 1px solid var(--new); }
+      .t-new-s { color: var(--new); }
+      .t-open { color: var(--open); border: 1px solid var(--open); }
+      .t-res { color: var(--resolved); border: 1px solid var(--resolved); }
+      .t-forg { color: var(--forgot); border: 1px solid var(--forgot); }
+      .t-rer { color: var(--rerisk); border: 1px solid var(--rerisk); }
+      .callout { border-left: 3px solid var(--forgot); padding: 8px 14px; margin: 12px 0; background: var(--panel); }
+      .good { border-left-color: var(--resolved); }
+      .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+      @media (max-width: 860px) { .cols { grid-template-columns: 1fr; } }
+      .card { border: 1px solid var(--rule); border-radius: 10px; padding: 14px 16px; }
+      .card h3 { margin: 0 0 8px; font-size: 15px; }
+      .num { font: 600 26px/1 ui-monospace, Menlo, monospace; }
+      .muted { color: var(--muted); }
+      ul { margin: 6px 0 12px; padding-left: 20px; }
+      footer { margin-top: 24px; color: var(--muted); font-size: 12px; border-top: 1px solid var(--rule); padding-top: 10px; }
+    </style>
+  </head>
+  <body>
+    <h1>Iteration 180 — a review session recovers a defect a single round forgets</h1>
+    <p class="lede">
+      R-181b folds the isolated <code>CrossTurnStateTracker</code> (§186) into a public-entry
+      <code>MultiRoundReviewSession</code>, closing capability #66 from <code>PART</code> to <code>DONE</code>.
+      Grounded in real MCR-Bench defect cards (arXiv:2608.27442, Apache-2.0). No leaderboard number moves.
+    </p>
+    <div class="tabs" role="tablist">
+      <button role="tab" aria-selected="true" data-p="fold">The session fold</button>
+      <button role="tab" aria-selected="false" data-p="traj">Real MCR trajectory</button>
+      <button role="tab" aria-selected="false" data-p="proof">Water-fail proof</button>
+    </div>
+
+    <section class="panel on" id="fold">
+      <p>One tracker call classifies one round. A session carries state across rounds. Three sets, four answers:</p>
+      <div class="cols">
+        <div class="card">
+          <h3>State the session keeps</h3>
+          <ul>
+            <li><code>addressed</code> — every defect ever surfaced</li>
+            <li><code>resolved</code> — every defect ever fixed</li>
+            <li><code>active</code> — what the latest round still reports</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>Answers a reader is owed</h3>
+          <ul>
+            <li><span class="tag t-open">openNow</span> active + unresolved — a live obligation</li>
+            <li><span class="tag t-forg">forgotten</span> addressed + unresolved + absent latest — the 25.1% FN</li>
+            <li><span class="tag t-rer">reReportRisks</span> resolved then re-reported — the 32.5% FP</li>
+            <li><span class="tag t-res">resolvedEver</span> must not be re-reported</li>
+          </ul>
+        </div>
+      </div>
+      <div class="callout good">
+        The fold is pure: no model call, no diff parse, no benchmark arithmetic. Same seam as
+        <code>IncrementalIndexCoordinator</code> (§184) and the tracker itself (§186). That is what makes both failure
+        mechanisms testable on real cards <em>without</em> a Runner dispatch.
+      </div>
+      <table>
+        <tr><th>Operation</th><th>Before R-181b</th><th>After R-181b</th></tr>
+        <tr><td>Prior-round cards</td><td>no caller could feed them</td><td>session folds every round in order</td></tr>
+        <tr><td>Vanished open defect</td><td>silently dropped</td><td>named <span class="tag t-forg">forgotten</span></td></tr>
+        <tr><td>Fixed defect re-reported</td><td>trusted as new</td><td>named <span class="tag t-rer">reReportRisks</span></td></tr>
+        <tr><td>Public reachability</td><td>test-only import</td><td>exported from <code>@code-analyzer/intelligence</code></td></tr>
+        <tr><td>Capability #66</td><td><code>PART</code></td><td><code>DONE</code> (§187)</td></tr>
+      </table>
+    </section>
+
+    <section class="panel" id="traj">
+      <p>
+        <code>huggingface__transformers-10086</code> — real state labels from
+        <code>MCR-bench/dataset/py.jsonl</code> (blob <code>11bb0c93…</code>). Round numbers skip 3 in the corpus.
+      </p>
+      <table>
+        <tr><th>Round</th><th>DEFECT-1</th><th>DEFECT-2</th><th>DEFECT-3</th><th>DEFECT-4</th><th>Session state after round</th></tr>
+        <tr>
+          <td>r1</td>
+          <td><span class="tag t-new">New</span></td><td><span class="tag t-new">New</span></td>
+          <td><span class="tag t-new">New</span></td><td><span class="tag t-new">New</span></td>
+          <td>open 1,2,3,4</td>
+        </tr>
+        <tr>
+          <td>r2</td>
+          <td><span class="tag t-open">Open</span></td><td><span class="tag t-res">Resolved</span></td>
+          <td><span class="tag t-open">Open</span></td><td><span class="tag t-res">Resolved</span></td>
+          <td>resolved 2,4</td>
+        </tr>
+        <tr>
+          <td>r4</td>
+          <td><span class="tag t-res">Resolved</span></td><td class="muted">—</td>
+          <td class="muted">absent</td><td class="muted">—</td>
+          <td><span class="tag t-res">closed 1</span> · <span class="tag t-forg">forgotten 3</span></td>
+        </tr>
+      </table>
+      <div class="callout">
+        DEFECT-3 was open at r2, never resolved, and absent at r4. The paper measures this exact shape as 25.1% of
+        false negatives. The final answer: <code>forgotten = [DEFECT-3]</code>,
+        <code>resolvedEver = [DEFECT-1, DEFECT-2, DEFECT-4]</code>, <code>totalCards = 9</code>.
+      </div>
+      <p class="muted">
+        Control — <code>transformers-10972</code> followed to resolution: <code>forgotten = []</code>,
+        <code>resolvedEver = [1, 2, 3]</code>. The device does not cry wolf. Two PR sessions do not leak state.
+      </p>
+    </section>
+
+    <section class="panel" id="proof">
+      <p>The capability is accepted by the register's rule: a named user story fails without it.</p>
+      <div class="cols">
+        <div class="card">
+          <h3>Without the session (fails)</h3>
+          <p><code>CrossTurnStateTracker.plan</code> on round 4 alone:</p>
+          <ul>
+            <li><code>introduced = []</code></li>
+            <li><code>carryForward = []</code></li>
+            <li><code>suppress = [DEFECT-1]</code></li>
+          </ul>
+          <p class="muted">A fresh-diff reader says “clean” and never mentions DEFECT-3 — the false negative.</p>
+        </div>
+        <div class="card">
+          <h3>With the session (passes)</h3>
+          <p>Replay rounds 1/2/4 through the public entry:</p>
+          <ul>
+            <li><span class="tag t-forg">forgotten = [DEFECT-3]</span></li>
+            <li><span class="tag t-res">resolvedEver = [1, 2, 4]</span></li>
+            <li><code>openNow = []</code>, <code>totalCards = 9</code></li>
+          </ul>
+          <p class="muted">The still-open defect is recovered and the fixed ones are protected from re-reporting.</p>
+        </div>
+      </div>
+      <table>
+        <tr><th>Gate</th><th>Result</th></tr>
+        <tr><td>Unit (red-first)</td><td>14/14 — <code>multi-round-review-session.test.ts</code></td></tr>
+        <tr><td>E2E user story</td><td>6/6 — <code>a-review-session-recovers-a-forgotten-defect</code></td></tr>
+        <tr><td>Four-dimension coverage</td><td><span class="num">100%</span> — 44/44 stmts · 7/7 branches · 14/14 funcs · 37/37 lines, no exclusion</td></tr>
+        <tr><td>Architecture guard</td><td>7/7 — intelligence modules 200 → 201</td></tr>
+        <tr><td>Register / numbers / target gates</td><td>32/32 · 1461 figure lines clean · every target ≥ competitor under our LLM</td></tr>
+        <tr><td>typecheck / lint / format ratchets</td><td>0 errors · 5285 findings / 14 improved, zero new · Prettier green</td></tr>
+        <tr><td>Leaderboard delta</td><td>none — AACR 0.3739 · Martian 0.3221 unchanged (session off the single-shot arm)</td></tr>
+      </table>
+    </section>
+
+    <footer>
+      Rendered from the R-181b change set · docs/EVAL-CONTRACT.md §187 · source: MCR-Bench (arXiv:2608.27442,
+      Apache-2.0) · no external network requests · self-contained.
+    </footer>
+    <script>
+      const tabs = [...document.querySelectorAll('.tabs button')];
+      tabs.forEach((b) =>
+        b.addEventListener('click', () => {
+          tabs.forEach((x) => x.setAttribute('aria-selected', String(x === b)));
+          document.querySelectorAll('.panel').forEach((p) => p.classList.toggle('on', p.id === b.dataset.p));
+        }),
+      );
+    </script>
+  </body>
+</html>

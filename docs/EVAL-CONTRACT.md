@@ -20314,3 +20314,73 @@ unblocks. No benchmark target moves: overall F1 `0.3739`, defect bar `96/209`, b
 DeepSeek and both unmet; Martian Core best cut `0.3221` unchanged. The register carries a new ours-only row #66 at
 `PART`, with its unit/E2E cases named and counted. **The honest advance this round is that the last "unmeasurable"
 excuse is gone and the mechanism it needs exists, is fully tested, and is exported — not that a leaderboard moved.**
+
+## §187 R-181b: the cross-turn tracker becomes a product capability, not an orphaned decision layer
+
+### 187.1 What closed, and what the honest standard was
+
+§186 shipped `CrossTurnStateTracker` as a pure, exported decision layer but left capability #66 at `PART`: the
+single-round review pipeline has no prior-round cards to feed it, and a capability only a unit test can name is one
+the product never had. This round closes that gap with `packages/intelligence/src/review/multi-round-review-session.ts`
+— a `MultiRoundReviewSession` exported from `@code-analyzer/intelligence` that folds the tracker's per-round
+classifications into session state. It maintains three things no isolated call can: `addressed` (every defect ever
+surfaced), `resolved` (every defect ever fixed) and `active` (what the latest round still talks about). From those it
+reports, per call:
+
+- `openNow` — active this round and unresolved, a live obligation;
+- `forgotten` — addressed and never resolved, but absent from the latest round; **the 25.1 % cross-round forgetting
+  false negative**, now named instead of silently dropped;
+- `reReportRisks` — resolved in an earlier round, then reported again; **the 32.5 % state-time-misalignment false
+  positive**, now flagged instead of trusted;
+- `resolvedEver` and a per-round digest, so the fold stays re-openable and every figure names its source.
+
+This is the same seam discipline as §184's `IncrementalIndexCoordinator` and §186's tracker: pure, no model call, no
+diff parse, no benchmark arithmetic. The tracker classifies a round; the session folds those classifications. Keeping
+the fold separate is what makes both MCR-Bench failure mechanisms testable on real defect cards without a Runner
+dispatch.
+
+### 187.2 The user story that fails without it — measured on the real corpus
+
+The proof is water-fail, not a coverage number. `tests/e2e/a-review-session-recovers-a-forgotten-defect.test.ts`
+loads the real MCR-Bench `py.jsonl` defect cards (Apache-2.0, blob SHA in the fixture) through the public package
+entry and shows both sides of the gap on `huggingface__transformers-10086`:
+
+- **Without the session**: reading only round 4 (a single `Resolved` DEFECT-1 card) via `CrossTurnStateTracker.plan`
+  yields `introduced = carryForward = []`. A fresh-diff reader concludes the PR is clean and never mentions DEFECT-3
+  — the exact false negative the paper measures.
+- **With the session**: replaying rounds 1/2/4 names DEFECT-3 as `forgotten` (opened at round 2, never resolved,
+  absent at round 4) and DEFECT-1/2/4 as `resolvedEver` (must not be re-reported). `totalCards = 9` over three rounds.
+- A second PR (`transformers-10972`) followed all the way to resolution produces `forgotten = []`, so the device does
+  not cry wolf; two independent PR sessions do not leak state into one another.
+
+14 red-first unit cases (`multi-round-review-session.test.ts`) were written before the module and cover the empty
+session, first-round introduction, carry-forward vs suppress, forgetting, resolution without forgetting, re-report
+risks, impossible-transition propagation, an injected tracker, defensive copies and every branch of the reader digest.
+Six E2E cases drive the public entry on real cards. The new module is **100 % four-dimension coverage — 44/44
+statements, 7/7 branches, 14/14 functions, 37/37 lines — no mock, no exclusion**. The architecture guard accepts the
+new reachable module (intelligence 200 → 201); typecheck ratchet 0 errors, lint ratchet 5,285 findings / 14 improved
+with zero new, Prettier green, register guard 32/32, numbers gate 1,459 figure lines clean, target gate every target
+≥ the competitor under our LLM.
+
+### 187.3 What is — and is not — a claim this round
+
+Capability #66 moves `PART` → **`DONE`** by the register's own rule: a named user story now fails without the
+mechanism (round 4 read alone says clean) and the mechanism is reachable from the product (public package entry), with
+an E2E case that proves both. It is grounded in MCR-Bench (arXiv:2608.27442), but no competing reviewer ships this as
+a feature, so it stays ours-only `O`.
+
+**No leaderboard number moves.** The session is off the single-shot review path that the AACR and Martian arms
+exercise, so overall F1 `0.3739`, defect bar `96/209`, and Martian Core best cut `0.3221` are unchanged; the runner
+price of the session against the banked single-round arm on shared MCR rows is S21b and is not bought this round.
+The honest advance is that cross-round state is now a shipped, reachable, fully tested capability instead of a tested
+idea — not that a board moved.
+
+### 187.4 Remaining path after this round
+
+| step   | action                                                             | target                         | time | cost          |
+| ------ | ------------------------------------------------------------------ | ------------------------------ | ---- | ------------- |
+| S21b   | buy the AACR-v2 competitor arm and the paired session arm on shared rows | 151-PR comparable corpus   | 2 d  | ≈¥46          |
+| S22    | dead-code precision (row 32)                                       | flask ours 3 → ≥30             | 4 d  | $0            |
+| P1     | ARKTS (#16) + report (#40) E2E                                     | two `PART` rows closed         | 2 d  | $0            |
+
+Every target remains ≥ the competitor's score under our LLM, never self-reported or a different-LLM figure.

@@ -492,12 +492,17 @@ describe('every module a package compiles is reachable from an entry its manifes
       // **198 since iteration 162**, which added `review/symbol-crosscheck.ts`: the two-sided verifier §167 registers. It
       // is a module rather than a paragraph in the harness because it may only edit - one comment in, one out, same anchor -
       // and that invariant is a property of a type rather than of a file that promises it.
+      // **201 since §187 / R-181b**, which added `review/multi-round-review-session.ts`: the orchestration seam that
+      // folds the tracker's per-round classifications into session-level state (openNow / forgotten / reReportRisks),
+      // making capability #66 reachable from the package entry rather than an orphaned decision layer. It is a module
+      // rather than a function in the tracker because a fold that carries state across rounds fails independently of
+      // the classification it folds — and a capability only a unit test can name is one the product never had.
       // **200 since §186 / R-181**, which added `review/cross-turn-state-tracker.ts`: the pure decision layer for
       // MCR-Bench's defect state machine (introduced/carry-forward/suppress, plus cross-round forgetting). It is
       // exported from the package entry, not reached only by a test, because it is a product capability a future
       // multi-round session will call — and a capability only a test can name is one the product never had.
       // (199 was §183 / R-180, `review/synthesize-reviews.ts`.)
-      intelligence: 200,
+      intelligence: 201,
       mcp: 39,
       server: 24,
       // **11 since iteration 121**, which added `utils/type-text.ts`: the depth-counted removal of type arguments and

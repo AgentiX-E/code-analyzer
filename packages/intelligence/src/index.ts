@@ -669,6 +669,13 @@ export type {
   PriorDefectState,
 } from './review/cross-turn-state-tracker.js';
 
+// Multi-round review session (R-181b, MCR-Bench)
+export { MultiRoundReviewSession } from './review/multi-round-review-session.js';
+export type {
+  ReviewSessionDigest,
+  SessionRoundDigest,
+} from './review/multi-round-review-session.js';
+
 // Rules Engine
 export { RulesEngine, getFileLanguage, runRules, DEFAULT_RULES } from './rules/rule-runner.js';
 export type {

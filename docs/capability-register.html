@@ -58,8 +58,8 @@
   between components that each passed their own tests.</p>
   <ul class="tiles">
     <li><b>66</b><span>capabilities</span></li>
-    <li><b>57</b><span>done</span></li>
-    <li><b>8</b><span>partial</span></li>
+    <li><b>58</b><span>done</span></li>
+    <li><b>7</b><span>partial</span></li>
     <li><b>1</b><span>not built</span></li>
     <li><b>58</b><span>with an end-to-end case</span></li>
     <li><b>52</b><span>ours only</span></li>
@@ -69,8 +69,8 @@
 <nav>
   <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">66</span></button>
   <button data-filter="NONE" aria-pressed="false">Not built <span style="opacity:.6">1</span></button>
-  <button data-filter="PART" aria-pressed="false">Partial <span style="opacity:.6">8</span></button>
-  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">57</span></button>
+  <button data-filter="PART" aria-pressed="false">Partial <span style="opacity:.6">7</span></button>
+  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">58</span></button>
   <button data-filter="C" aria-pressed="false">Competitor only <span style="opacity:.6">2</span></button>
   <button data-filter="no-e2e" aria-pressed="false">No end-to-end case <span style="opacity:.6">8</span></button>
   <input id="q" type="search" placeholder="filter by capability, file or surface" aria-label="filter">
@@ -171,14 +171,14 @@
         <td><span class="state DONE">DONE</span></td>
         <td class="why">DONE</td>
       </tr>
-      <tr data-state="PART" data-who="O" data-e2e="true">
+      <tr data-state="DONE" data-who="O" data-e2e="true">
         <td class="id">66</td>
         <td class="cap">A reviewer remembers a defect across rounds and knows what is still open, fixed or forgotten<span class="surface">GitHub App, CLI</span></td>
         <td><span class="tag O">ours only</span></td>
-        <td class="proof"><code>cross-turn-state-tracker.test.ts</code></td>
-        <td class="proof"><code>a-reviewer-remembers-a-defect-across-rounds</code></td>
-        <td><span class="state PART">PART</span></td>
-        <td class="why">PART (§186) — R-181. MCR-Bench measured 2,269 real multi-round tasks: state-time misalignment drives 32.5 % of FPs (a fixed defect re-reported) and cross-round defect forgetting 25.1 % of FNs (an open defect lost). The new CrossTurnStateTracker is a pure, exported decision layer over the MCR state machine (NotPresent -&gt; New -&gt; Open -&gt; Resolved): plan classifies each round into introduced / carry-forward / suppress, and checkContinuity names prior-open defects that were continued, closed or forgotten. 21 unit cases, 6 user-story E2E cases on real MCR-Bench py.jsonl defect cards (Apache-2.0, provenance in fixture), 100 % four-dimension coverage, no mock. PART because it is not yet wired into the single-round review pipeline: that needs a multi-round session to feed prior cards, which is the next corpus decision (C21 -&gt; S21b). Off the published figure: no benchmark number moves.</td>
+        <td class="proof"><code>multi-round-review-session.test.ts, cross-turn-state-tracker.test.ts</code></td>
+        <td class="proof"><code>a-review-session-recovers-a-forgotten-defect, a-reviewer-remembers-a-defect-across-rounds</code></td>
+        <td><span class="state DONE">DONE</span></td>
+        <td class="why">DONE (§187) — R-181b. The isolated CrossTurnStateTracker decision layer (§186) is now folded into a public-entry MultiRoundReviewSession that carries state across rounds: addressed, resolved and the latest round's active, from which it reports openNow, forgotten (addressed + unresolved + absent from the latest round — the 25.1 % forgetting FN) and reReportRisks (resolved then re-reported — the 32.5 % state-time-misalignment FP). 14 red-first unit cases and 6 user-story E2E cases drive real MCR-Bench py.jsonl defect cards through @code-analyzer/intelligence; a failing-single-round case proves the capability is water-fail (round 4 alone says clean), and a two-PR case proves sessions do not leak state. New module 100 % four-dimension coverage (44/44 statements, 7/7 branches, 14/14 functions, 37/37 lines), no mock, no exclusion. Off the published figure: no benchmark number moves; the Runner pricing of the session against the banked single-round arm remains S21b.</td>
       </tr>
       </tbody>
     </table>
