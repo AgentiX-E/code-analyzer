@@ -63,7 +63,7 @@ describe('the synthesis call arm', () => {
   });
 
   it('is priced on the `synthesis` key, not on laneSet, and refuses a second varied field', () => {
-    const artifact = (synthesis) => ({
+    const artifact = (synthesis: string | undefined) => ({
       configuration: {
         profile: 'advisory',
         laneSet: {

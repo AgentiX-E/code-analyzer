@@ -45,6 +45,9 @@ function artifact({
       promptOrder: 'boilerplate-first',
       maxPullRequests: 50,
       competitorMode: 'record',
+      // A device may set this to name the post-ranking synthesis call as its one varied key (R-180). It is optional
+      // because the banked reviewer artifact predates the field - which is exactly what makes the delta one key.
+      ...({} as { synthesis?: string }),
     },
     coverage: {
       byPullRequest: covered.map((pr) => ({ pr, covered: [0, 1] })),
