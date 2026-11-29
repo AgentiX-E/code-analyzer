@@ -1,9 +1,6 @@
 {
   "measuredAt": "2026-11-01T13:05:36.876Z",
-  "languages": [
-    "python",
-    "typescript"
-  ],
+  "languages": ["python", "typescript"],
   "corpora": [
     {
       "repo": "colinhacks/zod",
@@ -630,10 +627,7 @@
           "recall": 1
         }
       },
-      "ambiguousNames": [
-        "_check_setup_finished",
-        "_make_timedelta"
-      ]
+      "ambiguousNames": ["_check_setup_finished", "_make_timedelta"]
     },
     {
       "repo": "pallets/werkzeug",
