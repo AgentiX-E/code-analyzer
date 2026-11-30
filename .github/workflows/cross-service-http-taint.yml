@@ -53,6 +53,11 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      # The instrument is imported from source via tsx, but it resolves `@code-analyzer/shared` through that package's
+      # built entry. Build the intelligence dependency chain first so the Runner resolves the same module the CLI does.
+      - name: Build the intelligence dependency chain
+        run: pnpm --filter @code-analyzer/intelligence... build
+
       # Recompute from the real instrument source (single source of truth) and hold the committed artifact to it.
       - name: Recompute the cross-service taint price
         run: pnpm exec tsx scripts/cross-service-http-taint-bench.ts --out benchmarks/cross-service-http-taint.json
