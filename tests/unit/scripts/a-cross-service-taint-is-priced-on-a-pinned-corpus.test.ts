@@ -5,7 +5,7 @@
 // case, and (3) a drift in either the corpus or the numbers fails the job. The competitor reference is a labelled
 // citation, never a claimed F1 parity — MScan's figures are self-reported under a different pipeline and judge.
 
-import { execFileSync } from 'node:child_process';
+import { spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -16,7 +16,15 @@ const BENCH = resolve(ROOT, 'scripts/cross-service-http-taint-bench.ts');
 const TSX = resolve(ROOT, 'node_modules/.bin/tsx');
 
 function run(args: string[]): string {
-  return execFileSync(TSX, [BENCH, ...args], { cwd: ROOT, encoding: 'utf8' });
+  const result = spawnSync(TSX, [BENCH, ...args], { cwd: ROOT, encoding: 'utf8' });
+  const stdout = String(result.stdout ?? '');
+  const stderr = String(result.stderr ?? '');
+  if (result.status !== 0) {
+    // The gate's refusal text goes to the child's stderr. Assembling it here makes the toThrow assertions portable:
+    // `execFileSync` appends stderr to `Error.message` inconsistently across Node versions and runners.
+    throw new Error(`command exited ${result.status}: ${stdout}\n${stderr}`);
+  }
+  return stdout;
 }
 
 describe('cross-service HTTP taint is priced on a pinned corpus', () => {
