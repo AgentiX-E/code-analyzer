@@ -2027,6 +2027,52 @@ export function baseMemberOf(
 }
 
 /**
+ * The base class a bare `super(...)` calls: the nearest ancestor that *declares* a constructor.
+ *
+ * **A constructor is not inherited, and the checker follows the chain to the declaration that runs.** TypeScript
+ * writes `super(...)` in a derived constructor as a bare call named after the keyword, and resolves it to the
+ * constructor of the nearest ancestor that declares one — an intermediate class with no explicit constructor is
+ * skipped. Measured on `redis/ioredis@5.4.2`: `SentinelConnector` and `StandaloneConnector` both extend
+ * `AbstractConnector`, which declares `constructor(disconnectTimeout)`, so the two `super(options.disconnectTimeout)`
+ * calls are decidable internal pairs. Pipeline, `Redis` and `Cluster` extend `Commander`, which declares no
+ * constructor, and the other four sites extend external bases (`Readable`, `EventEmitter`, `RedisError`,
+ * `AbortError`); those seven are `silent` and must not be claimed. Resolving `super` to the direct base regardless
+ * would have been two right edges and seven wrong ones.
+ *
+ * **The answer is the class, not its constructor**, because a call names the declaration that runs and the graph
+ * files a construction under the class (`new X()` reaches `X`, never `X`'s constructor). A base two levels up with
+ * the constructor is returned only when the intervening class declares none — the breadth-first walk stops at the
+ * first ancestor that does.
+ */
+export function baseConstructorClassOf(
+  index: ClassIndex,
+  className: string,
+  origin?: LookupOrigin,
+): LocatedClass | undefined {
+  const start = locateClass(index, className, origin);
+  if (start === undefined) return undefined;
+  // **`constructor` is a member the class declares itself**, read directly from the file's member map rather than
+  // through `classMemberOf`, which would walk the chain and answer with an inherited constructor this rule must skip.
+  const declaresConstructor = (located: LocatedClass): boolean =>
+    index.files.get(located.file)?.members.get(located.name)?.has('constructor') === true;
+  const seen = new Set<string>();
+  let frontier: LocatedClass[] = [start];
+  while (frontier.length > 0) {
+    const next: LocatedClass[] = [];
+    for (const candidate of frontier) {
+      for (const base of basesOf(index, candidate)) {
+        if (seen.has(keyOf(base))) continue;
+        seen.add(keyOf(base));
+        if (declaresConstructor(base)) return base;
+        next.push(base);
+      }
+    }
+    frontier = next;
+  }
+  return undefined;
+}
+
+/**
  * The walk itself: the nearest declaration of a name among a class and its bases, breadth first.
  *
  * **The nearest, because a subclass that overrides a base's method is the method the call runs.** Two bases at one

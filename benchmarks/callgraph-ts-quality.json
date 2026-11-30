@@ -107,16 +107,16 @@
         "graphRecursion": 1
       },
       "expectedPairs": 270,
-      "claimedPairs": 252,
+      "claimedPairs": 254,
       "precision": {
-        "correct": 252,
+        "correct": 254,
         "wrong": 0,
         "value": 1
       },
       "recall": {
-        "found": 252,
-        "missed": 18,
-        "value": 0.9333
+        "found": 254,
+        "missed": 16,
+        "value": 0.9407
       },
       "byArm": {
         "import": {
@@ -150,14 +150,14 @@
           "precision": 1
         },
         "super": {
-          "claimed": 2,
-          "correct": 2,
+          "claimed": 4,
+          "correct": 4,
           "precision": 1
         }
       },
       "callers": {
         "oracle": 127,
-        "graph": 118,
+        "graph": 119,
         "graphOnly": 0,
         "ownersWithAnyCall": 169
       },
@@ -177,11 +177,9 @@
         "cluster/index.ts|getInfoFromNode|utils/RedisCommander.ts|cluster",
         "cluster/index.ts|quit|utils/RedisCommander.ts|quit",
         "cluster/index.ts|tryFirstOne|cluster/index.ts|dnsLookup",
-        "connectors/SentinelConnector/index.ts|constructor|connectors/AbstractConnector.ts|AbstractConnector",
         "connectors/SentinelConnector/index.ts|initFailoverDetector|connectors/SentinelConnector/types.ts|on",
         "connectors/SentinelConnector/index.ts|resolve|connectors/SentinelConnector/types.ts|disconnect",
-        "connectors/SentinelConnector/index.ts|resolve|connectors/SentinelConnector/types.ts|on",
-        "connectors/StandaloneConnector.ts|constructor|connectors/AbstractConnector.ts|AbstractConnector"
+        "connectors/SentinelConnector/index.ts|resolve|connectors/SentinelConnector/types.ts|on"
       ]
     }
   ]

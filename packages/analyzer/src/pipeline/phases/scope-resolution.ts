@@ -18,6 +18,7 @@ import { GraphBuilder } from '../../graph/graph-builder.js';
 import { buildCallSites } from '../../resolution/call-sites.js';
 import {
   admitsArguments,
+  baseConstructorClassOf,
   baseMemberOf,
   buildFileTypes,
   classInPackageOf,
@@ -1223,6 +1224,30 @@ export class ScopeResolutionPhase implements ExecutablePhase {
               | 'namespace'
               | 'package'
               | 'globalUnique' = 'import';
+
+            // **A bare `super(...)` is a call to the base class constructor, not to a name.**
+            //
+            // TypeScript captures a constructor delegation as a bare call whose target name is the keyword `super`;
+            // no declaration is named `super`, so every arm below answers nothing and the call is lost. The checker
+            // resolves it to the constructor of the nearest ancestor that *declares* one, and the graph names a
+            // construction after its class - so the edge reaches that base's class node, arm `super`.
+            //
+            // **The constructor-chain walk is what makes this precise.** `SentinelConnector` and `StandaloneConnector`
+            // on `redis/ioredis@5.4.2` extend `AbstractConnector`, which declares a constructor, and both
+            // `super(options.disconnectTimeout)` sites are scored. `Pipeline`, `Redis` and `Cluster` extend
+            // `Commander`, which declares none, and four others extend external bases - seven `silent` sites that an
+            // unconditional direct-base rule would have made seven wrong edges. Resolving only to a base that actually
+            // declares a constructor is the same answer the checker gives, and it cannot manufacture a finding.
+            if (!target && ref.targetName === 'super' && ref.receiver === undefined) {
+              const ownerClass = enclosingClassOf(ref.sourceLine);
+              if (ownerClass !== undefined) {
+                const base = baseConstructorClassOf(classIndex, ownerClass, origin);
+                if (base !== undefined) {
+                  target = base.declared;
+                  arm = 'super';
+                }
+              }
+            }
 
             // **First, try cross-file resolution via imports - and only for a call that writes no receiver.**
             //

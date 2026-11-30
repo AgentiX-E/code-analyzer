@@ -21107,3 +21107,68 @@ artifact is byte-identical.
   review path. AACR F1 target `0.3739` / defect bar `96/209` and Martian Core best `0.3221` are unchanged; the
   dead-code artifact is unchanged because a reachability edge to a live symbol does not change its liveness verdict.
 - Cost: ¥0. No LLM call, no paid Runner arm, no network; the measurement uses the two tag-locked local checkouts.
+
+## §199 R-193: a bare `super(...)` is a call to the base constructor, not to a name
+
+### 199.1 The debt this round refused, and the scored gap it found instead
+
+R-192 listed "remaining `new X()` misses (super/type-only edge cases)" as a ¥0 next step. The first act of R-193 was
+to verify which of the 18 remaining ioredis `super`/construction misses were real. Reading the independent TS-checker
+oracle (`scripts/callgraph-oracle-ts.mjs`) with its `ORACLE_DEBUG` site dump refuted a blanket "resolve `super` to the
+direct base" rule before any code was written: of the nine bare `super(...)` calls in `redis/ioredis@5.4.2`, exactly
+two are decidable (`SentinelConnector` and `StandaloneConnector`, both `super(options.disconnectTimeout)` extending
+`AbstractConnector`, which declares `constructor(disconnectTimeout)`). The other seven extend `Commander` (declares no
+constructor: `Pipeline`, `Redis`, `Cluster`) or an external base (`Readable`, `EventEmitter`, `RedisError`,
+`AbortError`) and are scored `silent`. A direct-base rule would have been two right edges and seven wrong ones - the
+same precision sink the Java provider's own comment already refuses for TypeScript. The gap is real but conditional.
+
+A three-file fixture settled the exact condition: the checker resolves `super()` to the nearest ancestor that
+*declares* a constructor, skipping an intermediate class with none (`C extends B extends A`, `B` no constructor,
+`A` declares one -> `C|constructor -> A`). That is the rule, and it is what makes the fix precision-safe.
+
+### 199.2 The fix: a constructor-chain walk, answered by the class index
+
+`baseConstructorClassOf` (`packages/analyzer/src/resolution/receiver-types.ts`) does a breadth-first walk of the
+enclosing class's bases and returns the nearest ancestor whose own member map declares `constructor`. Reading the
+member map directly - not through `classMemberOf`, which walks the chain - is what stops the walk at the first real
+declaration rather than following an inherited one. `ScopeResolutionPhase` calls it for a bare call whose target name
+is the keyword `super` and which writes no receiver, emitting a `CALLS` edge to the ancestor's **class** node with arm
+`super`. The class node, not its constructor node, is the target because a call names the declaration that runs and
+the graph files a construction under its class (`new X()` reaches `X`).
+
+Seven `silent` sites stay silent: no ancestor in their chain declares a constructor, so the helper returns undefined
+and no edge is claimed. No finding is manufactured - the arm only adds liveness credit for a call the checker itself
+scores.
+
+### 199.3 Measured delta, read back with the independent oracle
+
+The committed artifact was reproduced on the unchanged tree before the fix (ioredis 252/270, 100% precision; zod
+116/129). After the fix the same instrument measures:
+
+| corpus           |        claimed | precision |               recall | change                    |
+| ---------------- | -------------: | --------: | -------------------: | ------------------------- |
+| `colinhacks/zod` |            116 |     100 % |               89.9 % | byte-identical            |
+| `redis/ioredis`  | 252 -> **254** |     100 % | 92.2 % -> **94.1 %** | +2 correct edges, 0 wrong |
+
+The `super` arm went 2 -> 4, both new edges correct; `callers.graph` went 118 -> 119 (the two derived constructors now
+reach their base, one new distinct caller). The diff of `missedSamples` is exactly the two predicted pairs -
+`SentinelConnector|constructor -> AbstractConnector` and `StandaloneConnector|constructor -> AbstractConnector` -
+and **nothing newly missed**, `wrongSamples` stays empty. The committed artifact received that surgical field-by-field
+delta, asserted against its 252/270 pre-state (11 insertions / 16 deletions), not a wholesale re-measurement. Both
+`callgraph-gate.js` runs pass every precision, recall, arm and claimed floor.
+
+### 199.4 Verification and scope
+
+- Red-first E2E `scope-resolution-super-constructor.test.ts` drives the real `ScopeResolutionPhase`: red with no edge,
+  green with a `CALLS` edge to the base **class** node (arm `super`). Two guards are encoded as tests: a base with no
+  constructor stays unresolved (the seven `silent` sites), and an intermediate class with no constructor is walked
+  past to the ancestor that declares one (the three-level checker fixture). 3/3 in that file; 46/46 across the four
+  related scope/receiver suites.
+- `typecheck:tests`, Prettier, and both `callgraph-gate.js` runs (TS and Python artifacts) are green.
+- No leaderboard number moves: this is a call-graph resolution fix on the reachability substrate, not the single-shot
+  review path. AACR F1 target `0.3739` / defect bar `96/209` and Martian Core best `0.3221` are unchanged; the
+  dead-code artifact is unchanged because an edge to a live constructor does not change any liveness verdict.
+- No capability row moves: the reachability substrate under rows that already ship is more precise; no capability is
+  added, so the register and its counts are unchanged at 67 rows (DONE 62 / PART 4 / NONE 1; ours-only 53 / public 13
+  / competitor-only 0).
+- Cost: ¥0. No LLM call, no paid Runner arm, no network; the measurement uses the tag-locked local checkouts.
