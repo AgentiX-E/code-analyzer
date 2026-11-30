@@ -219,9 +219,7 @@ describe('ScopeResolution — a bare super() reaches the base constructor', () =
     // and the oracle scores `constructor -> AbstractConnector` as a decidable internal pair. Before the fix the bare
     // `super` name matched no declaration, so both edges were misses.
     const { graph, files, baseClassId, subConstructorId } = derivedCheckout(true);
-    await new ScopeResolutionPhase().execute(
-      ctxOf(graph, files) as Parameters<ScopeResolutionPhase['execute']>[0],
-    );
+    await new ScopeResolutionPhase().execute(ctxOf(graph, files));
 
     // The edge reaches the **class** node, as a construction does — the checker names a constructor after its class.
     expect(callEdges(graph)).toEqual([
@@ -263,9 +261,7 @@ describe('ScopeResolution — a bare super() reaches the base constructor', () =
         [],
       ),
     ];
-    await new ScopeResolutionPhase().execute(
-      ctxOf(graph, files) as Parameters<ScopeResolutionPhase['execute']>[0],
-    );
+    await new ScopeResolutionPhase().execute(ctxOf(graph, files));
 
     expect(callEdges(graph)).toEqual([{ sourceId: 2, targetId: 4, resolution: 'super' }]);
   });
@@ -276,9 +272,7 @@ describe('ScopeResolution — a bare super() reaches the base constructor', () =
     // rule that resolved `super` to the base class unconditionally would add seven wrong edges. When no base in the
     // chain declares a constructor, the call stays unresolved.
     const { graph, files } = derivedCheckout(false);
-    await new ScopeResolutionPhase().execute(
-      ctxOf(graph, files) as Parameters<ScopeResolutionPhase['execute']>[0],
-    );
+    await new ScopeResolutionPhase().execute(ctxOf(graph, files));
 
     expect(callEdges(graph)).toEqual([]);
   });
