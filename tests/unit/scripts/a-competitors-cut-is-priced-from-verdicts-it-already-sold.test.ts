@@ -92,13 +92,18 @@ interface Run {
   board: Record<string, unknown> | null;
 }
 
-function run(files: { baseline?: string; corpus?: string } = {}, args: string[] = []): Run {
+function run(
+  files: { baseline?: string; corpus?: string; selection?: string } = {},
+  args: string[] = [],
+): Run {
   const directory = mkdtempSync(join(tmpdir(), 'competitor-cut-'));
   const baselinePath = join(directory, 'baseline.json');
   writeFileSync(baselinePath, files.baseline ?? baseline());
   const corpusPath = join(directory, 'corpus.json');
   writeFileSync(corpusPath, files.corpus ?? JSON.stringify(CORPUS));
   const jsonPath = join(directory, 'out.json');
+  const selectionPath = join(directory, 'selection.json');
+  if (files.selection !== undefined) writeFileSync(selectionPath, files.selection);
   const argv = [
     SCRIPT,
     '--baseline',
@@ -107,6 +112,7 @@ function run(files: { baseline?: string; corpus?: string } = {}, args: string[] 
     corpusPath,
     '--json',
     jsonPath,
+    ...(files.selection !== undefined ? ['--selection', selectionPath] : []),
     ...args,
   ];
   try {
@@ -266,7 +272,12 @@ describe('a competitor’s cut is priced from verdicts it already sold', () => {
 // denominator, and **the hole rule still applies inside it** - narrowing the corpus must not become a way to drop a pull
 // request that was asked about and answered nothing.
 describe('the denominator belongs to the run’s slice, and the hole rule survives inside it', () => {
-  const slice = (coveredKeys: string[], scored: string[], unread: string[] = []): string => {
+  const slice = (
+    coveredKeys: string[],
+    scored: string[],
+    unread: string[] = [],
+    published?: { precision: number; recall: number; f1: number },
+  ): string => {
     const directory = mkdtempSync(join(tmpdir(), 'competitor-cut-slice-'));
     const path = join(directory, 'selection.json');
     writeFileSync(
@@ -275,6 +286,7 @@ describe('the denominator belongs to the run’s slice, and the hole rule surviv
         secondReviewer: {
           coveredKeys,
           unread: unread.map((key) => ({ key, goldens: 1, reason: 'unreachable' })),
+          ...(published ?? {}),
         },
         coverage: { byPullRequest: scored.map((pr) => ({ pr })) },
       }),
@@ -358,5 +370,29 @@ describe('the denominator belongs to the run’s slice, and the hole rule surviv
     const { code, out } = run({}, ['--selection', selection]);
     expect(code).toBe(2);
     expect(out).toContain('named unread and have a baseline row');
+  });
+
+  it('rebuilds the published secondReviewer on its own covered-row denominator when a silent hole is in the slice', () => {
+    // **The defect run 46378548147 exposed.** `C` is in the slice, has no row, and is not named unread - a silent hole.
+    // The harness published `secondReviewer` over the rows it had (`A`+`B`, five goldens: P 0.5000 / R 0.6000 /
+    // F1 0.5455), while the pricing correctly keeps `C`'s golden in the denominator (six goldens: F1 0.5000). Both are
+    // right about different questions. The guard must rebuild the figure the run published on **the run's own covered
+    // denominator**, not demand that the hole-aware pricing reproduce a number that excludes its hole.
+    const published = { precision: 0.5, recall: 0.6, f1: 0.5455 };
+    const selection = slice(
+      ['https://example.test/a/pull/1', 'https://example.test/b/pull/2'],
+      [
+        'https://example.test/a/pull/1',
+        'https://example.test/b/pull/2',
+        'https://example.test/c/pull/3',
+      ],
+      [],
+      published,
+    );
+    const { code, out } = run({}, ['--selection', selection, '--guard-from', selection]);
+    expect(code).toBe(0);
+    expect(out).toContain('the guard rebuilds P/R/F1 exactly');
+    // The main pricing is still the hole-aware one; only the guard is read on the covered denominator.
+    expect(out).toContain('emitted 6  tp 3  P 0.5000  R 0.5000  F1 0.5000');
   });
 });

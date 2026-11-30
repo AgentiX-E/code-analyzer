@@ -292,6 +292,30 @@ else lines.push('  the gate removed nothing, so there is one point and not two')
  * nothing**, because a run that never bought the competitor arm has no figure for this instrument to rebuild.
  */
 let guarded = null;
+/**
+ * **The figure this guard rebuilds, on the denominator the artifact published it on.**
+ *
+ * `shipped` keeps every pull request in the run's slice in the denominator — including a *silent* hole, one the slice
+ * asked about and the arm produced nothing for. The harness that wrote `secondReviewer` did not: its `countsOver` walks
+ * the rows the arm actually had, so a silent hole was absent from that figure's denominator. Both are right about
+ * different questions, and a guard that demanded the hole-aware `shipped` rebuild the hole-free published number would
+ * refuse a pricing of the very rows the artifact published (the defect run `46378548147` surfaced).
+ *
+ * So when the guard comes from an artifact that names the rows its `secondReviewer` covered, the rebuilt figure is
+ * scored over **those rows and their goldens alone**. `--guard P=..,R=..,F1=..` still rebuilds against `shipped`, which
+ * is what a hand-typed guard over the full pricing means. Nothing published changes: this only chooses the denominator
+ * the self-consistency check is read on.
+ */
+const guardPoint = (() => {
+  if (options.guardFrom === null) return shipped;
+  const artifact = JSON.parse(readFileSync(options.guardFrom, 'utf8'));
+  const covered = artifact?.secondReviewer?.coveredKeys;
+  if (!Array.isArray(covered) || covered.length === 0) return shipped;
+  const coveredSet = new Set(covered.filter((key) => typeof key === 'string'));
+  const coveredKeys = keys.filter((key) => coveredSet.has(key));
+  const coveredDenominator = coveredKeys.reduce((count, key) => count + goldensOf(key), 0);
+  return score(restrict(coveredKeys.flatMap(findingsOf)), credit, coveredDenominator);
+})();
 const expected = (() => {
   if (options.guard !== null) {
     return Object.fromEntries(
@@ -315,7 +339,7 @@ const expected = (() => {
 })();
 
 if (expected !== null) {
-  const published = { P: shipped.precision, R: shipped.recall, F1: shipped.f1 };
+  const published = { P: guardPoint.precision, R: guardPoint.recall, F1: guardPoint.f1 };
   const mismatched = Object.entries(expected).filter(
     ([name, value]) => Math.abs((published[name] ?? Number.NaN) - value) > 5e-5,
   );

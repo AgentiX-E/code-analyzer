@@ -20911,14 +20911,55 @@ real. The arm F1 `0.3333` also sits below every competitor figure present in the
 this artifact's `secondReviewer` `0.3770`, and the competitor-cut rebuild `0.3702` — the refutation does not depend on
 which competitor reading one picks. The full, replayable record is `benchmarks/aacr-h188a-arm-189.json`.
 
-**The run is marked `failure` by a side step, and that failure is itself a finding.** `Price the competitor's own cut,
-from the rows it already sold` (`scripts/competitor-cut.mjs`) refused with `R=0.3761 against 0.3628, F1=0.3770 against
-0.3702`. The guard compares this artifact's published `secondReviewer` against the point rebuilt from
-`competitor-baseline.json` rows and refuses to publish a price of different rows. The three competitor figures in play
-disagree — `0.3739` pinned, `0.3770` in this artifact, `0.3702` rebuilt — because the workflow's "Clone the benchmark"
-step uses `git clone --depth 1` with no pinned commit while `competitor-baseline.json` pins
-`corpus.fingerprint sha256:a55b0e4095a4d5558d7997cafcb9f45d`; the unpinned upstream corpus has drifted. The guard did
-its job by refusing a self-inconsistent price. It has **no bearing on the H-188a verdict** — the arm figure was proven
-and uploaded before this side step — and it is filed as the next quality item (pin the competitor corpus clone), not
-papered over with `continue-on-error`. No target moves: the registered bar stays exactly where it was before money was
-spent.
+**The run is marked `failure` by a side step, and that failure is itself a finding — later corrected in §196.**
+`Price the competitor's own cut, from the rows it already sold` (`scripts/competitor-cut.mjs`) refused with
+`R=0.3761 against 0.3628, F1=0.3770 against 0.3702`. The guard compares this artifact's published `secondReviewer`
+against the point rebuilt from `competitor-baseline.json` rows and refuses to publish a price of different rows. It has
+**no bearing on the H-188a verdict** — the arm figure was proven and uploaded before this side step. The original
+diagnosis written here (that the unpinned `git clone --depth 1` had drifted the corpus) was **wrong**: every upstream
+commit from `a34a3e6` (2026-11-11) through `5d8478e` (2026-11-26) carries the same 196-row corpus and the fingerprint
+never moved. §196 records the true root cause and its root-cause fix. No target moves: the registered bar stays exactly
+where it was before money was spent.
+
+## §196 R-190: a guard that demanded one denominator rebuild another, fixed at the rows
+
+### 196.1 The true root cause, and the correction of §195.4
+
+§195.4 attributed run `46378548147`'s `failure` flag to corpus drift from an unpinned `git clone --depth 1`. That was
+wrong, and this section corrects it against the evidence. Computing `corpusFingerprint` on `dataset/v1/positive_samples.json`
+at every upstream `alibaba/aacr-bench` commit from `a34a3e6` (2026-11-11) through `5d8478e` (2026-11-26) yields the same
+196-row corpus; the fingerprint did not move. The three competitor figures in play are not three measurements of a moved
+corpus — they are two measurements of the same rows on **two different denominators**:
+
+- `0.3770` (`secondReviewer`, harness): the harness's `countsOver(competitorPerPr)` walks only the pull requests the arm
+  had a row for — 47 of 50, 436 goldens — so the three _silent_ holes (in the run's slice, no row, not named unread) are
+  absent from that figure's denominator.
+- `0.3702` (`competitor-cut` shipped): since the §177 hole repair, the pricing keeps every pull request in the run's
+  slice in the denominator, so those same three holes contribute their 16 goldens: 452 total.
+- `0.3739` (pinned registration): a separate, earlier `competitor-cut` reading on the pinned slice.
+
+Both `0.3770` and `0.3702` are correct about different questions. The defect was the guard: `--guard-from` read
+`secondReviewer` and demanded that the hole-aware `shipped` point rebuild it, which cannot happen while the denominators
+differ. The guard was over-strict, not the corpus stale.
+
+### 196.2 The fix, red-first
+
+`scripts/competitor-cut.mjs` now, when `--guard-from` reads an artifact whose `secondReviewer.coveredKeys` names the rows
+it published, rebuilds the guard figure on **those covered rows and their goldens alone** (the harness denominator).
+The main `shipped` point stays hole-aware and unchanged — this fix moves no published number. A hand-typed
+`--guard P=..,R=..,F1=..` still rebuilds against `shipped`, which is what such a guard means.
+
+TDD: a red test was added to
+`tests/unit/scripts/a-competitors-cut-is-priced-from-verdicts-it-already-sold.test.ts` — a slice with a silent hole whose
+`secondReviewer` was published on the covered denominator must pass `--guard-from`, while the main pricing remains the
+hole-aware figure. It failed with `expected 2 to be +0` before the fix and passed after. On the real artifact,
+`node scripts/competitor-cut.mjs ... --selection <artifact> --guard-from <artifact>` now prints
+`the guard rebuilds P/R/F1 exactly`, with the covered-only rebuild equal to `P 0.3779 / R 0.3761 / F1 0.3770` and the
+shipped point still `F1 0.3702` over 452 goldens.
+
+### 196.3 Verification and scope
+
+Quality gates all green locally: 16/16 tests in the touched unit file (including the new case), 3/3 in the competitor-cut
+E2E, 1707/1707 across all 177 script unit files, `typecheck:tests`, and Prettier. No published figure, no `targets.json`
+entry, and no capability row changes — the refutation from §195 stands exactly as read. The `failure` flag on the paid
+run was a false red from an over-strict guard; it is fixed at root cause, not bypassed with `continue-on-error` or `|| true`.
