@@ -53,10 +53,18 @@ const FLOORS = {
   // **Two became zero.** Both were `get` and `set`, the accessors of an object literal passed to
   // `Object.defineProperty` — a member of a value nobody can name, which is not a declaration.
   //
-  // **The floor under recall is zero, and that is a debt stated rather than hidden**: the oracle's one dead symbol in
-  // `lib/` is `genDebugFunction`, and this product still misses it because the published surface is the *directory* a
-  // package lives in rather than the names its entry module actually re-exports. Closing that is the next iteration's
-  // first item, and this number has to rise to 1 when it lands.
+  // **The recall debt recorded here was false, and is discharged in R-191.** It read "the oracle's one dead symbol is
+  // `genDebugFunction`; the product misses it; make recall rise to 1." Source check: `genDebugFunction` is the default
+  // export of `lib/utils/debug.ts`, imported as `Debug` by `lib/utils/index.ts` and called eleven times across the
+  // shipped `lib/` (`Debug("redis")`, `Debug("dataHandler")`, ...). The product was right to keep it alive. The oracle
+  // called it dead only because it counted the declaration's own spelling and never followed the import alias — a
+  // violation of its "generous about liveness" contract. `scripts/lib/deadcode-alias.mjs` now resolves default imports,
+  // named imports and re-export chains, so the oracle's decidable dead set here is empty and recall is `null` (no
+  // positive to measure), exactly as on `colinhacks/zod`. Reporting the symbol dead to satisfy the old debt would have
+  // been a false positive; the instrument, not the product, was wrong.
+  //
+  // The floor stays `0` rather than being removed: a future oracle regression that reintroduces a decidable dead
+  // symbol is still held to a zero floor, and the artifact's `recall: null` is checked against `oracleDead: 0` below.
   'redis/ioredis': { findings: 0, recall: 0, confirmed: 0 },
 };
 

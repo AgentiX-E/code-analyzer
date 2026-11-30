@@ -25,13 +25,19 @@
  *      how often this corpus names it. This is resolved by walking the entry's star- and named-re-export graph, which
  *      is exactly what a consumer's `import` would resolve through. **This is the half ts-prune does not model**, and
  *      the reason its findings on a package that publishes everything are structurally wrong.
- *   2. **Does anything name it?** If it is not published through the entry and no file in the corpus names it — as an
- *      identifier, an import specifier, a property name, or a word inside a string literal (`obj['name']`, a DI
- *      token) — then the symbol is unreachable by every route the language offers.
+ *   2. **Is the declaration named by anything that binds to it?** The oracle counts a name's textual occurrences, but
+ *      a rename is how TypeScript most often makes a declaration live: `import Debug from "./debug"` binds the local
+ *      name `Debug` to the default export `genDebugFunction`, and eleven call sites write `Debug(...)`, never
+ *      `genDebugFunction`. A name-count that follows only the declaration's own spelling calls that symbol dead. The
+ *      oracle therefore resolves **import aliases**: a local name imported from a module is counted as an occurrence
+ *      of the declaration it binds to in that module, following re-exports transitively. This is implemented in
+ *      `deadcode-alias.mjs` and applies to *every* declaration under *every* alias in the corpus, so it removes the
+ *      `redis/ioredis` false positive without a special case for any symbol or repository.
  *
- * The reader is deliberately **generous about liveness** — any textual occurrence anywhere keeps a symbol alive — so
- * that it under-reports rather than over-reports. That biases the oracle *against* the side that claims more, which is
- * the property a scorer needs: a false "dead" from the oracle would punish the honest tool.
+ * The reader is deliberately **generous about liveness** — any textual occurrence anywhere, including a bound alias,
+ * keeps a symbol alive — so that it under-reports rather than over-reports. That biases the oracle *against* the side
+ * that claims more: a false "dead" from the oracle would punish the honest tool. The `redis/ioredis` record that
+ * called `genDebugFunction` dead violated this contract; the alias resolution restores it.
  *
  * Usage:
  *   node scripts/deadcode-oracle-ts.mjs --root <dir> [--package <name>] [--json <file>]
@@ -41,6 +47,8 @@
 import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { createRequire } from 'node:module';
+
+import { buildAliasSymbols, countAliasedOccurrences } from './lib/deadcode-alias.mjs';
 
 const require = createRequire(import.meta.url);
 
@@ -96,11 +104,9 @@ function isModuleScope(node) {
 }
 
 /**
- * One declaration's contribution, and the textual occurrences of its name.
- *
- * Occurrence counting is corpus-wide by name rather than scope-resolved, because the question the oracle asks is the
- * question the Python oracle asks: *is this word used anywhere else*. A scope-accurate answer would need the type
- * checker and would then be measuring resolution accuracy, which is the product's job, not the oracle's.
+ * The alias-resolution input, collected from syntax only. `buildAliasSymbols` turns the import/export clauses into
+ * a map of `module -> exported name -> declaration name`, which is what makes a rename countable. Kept here as a
+ * plain object so the pure helper owns no dependency on the TypeScript parser.
  */
 function main() {
   const args = parseArgs(process.argv);
@@ -112,6 +118,13 @@ function main() {
   const moduleExports = new Map();
   /** Module → the modules it re-exports wholesale (`export * from './x'`). */
   const starExports = new Map();
+  /** The syntax handed to the pure alias resolver. */
+  const aliasInput = {
+    defaultExports: new Map(),
+    namedExports: new Map(),
+    reExports: new Map(),
+    imports: new Map(),
+  };
   let declaredExports = 0;
 
   const count = (name) => {
@@ -127,6 +140,9 @@ function main() {
     const rel = relative(root, file).split(sep).join('/');
     const ownExports = new Set();
     const stars = [];
+    const moduleNamed = new Map();
+    const moduleRe = new Map();
+    const moduleImports = new Map();
 
     const visit = (node) => {
       // **Occurrences first**, from every node, so that a name is counted wherever it appears — including inside a
@@ -153,7 +169,37 @@ function main() {
           } else if (ts.isNamespaceExport(node.exportClause)) {
             ownExports.add(node.exportClause.name.text);
           } else {
-            for (const element of node.exportClause.elements) ownExports.add(element.name.text);
+            for (const element of node.exportClause.elements) {
+              const publicName = element.name.text;
+              const localName = element.propertyName?.text ?? publicName;
+              ownExports.add(publicName);
+              if (node.moduleSpecifier !== undefined && ts.isStringLiteral(node.moduleSpecifier)) {
+                // `export { a as b } from './x'`: `b` is published by this module, bound to `a` in './x'.
+                moduleRe.set(publicName, { from: node.moduleSpecifier.text, imported: localName });
+              } else {
+                // `export { a as b }`: `b` is published by this module, bound to local `a`.
+                moduleNamed.set(publicName, localName);
+              }
+            }
+          }
+        } else if (
+          ts.isImportDeclaration(node) &&
+          node.moduleSpecifier !== undefined &&
+          ts.isStringLiteral(node.moduleSpecifier)
+        ) {
+          // `import D from './debug'`, `import { x as y } from './m'`. Record the **local** binding under which the
+          // imported declaration is known here; the alias resolver follows it to the declaring module.
+          const from = node.moduleSpecifier.text;
+          const clause = node.importClause;
+          if (clause?.name !== undefined)
+            moduleImports.set(clause.name.text, { from, imported: 'default' });
+          const named = clause?.namedBindings;
+          if (named !== undefined && ts.isNamedImports(named)) {
+            for (const element of named.elements) {
+              const local = element.name.text;
+              const imported = element.propertyName?.text ?? local;
+              moduleImports.set(local, { from, imported });
+            }
           }
         } else if (exported) {
           if (
@@ -163,15 +209,28 @@ function main() {
           ) {
             if (node.name !== undefined) {
               ownExports.add(node.name.text);
+              moduleNamed.set(node.name.text, node.name.text);
               declaredExports += 1;
+              // `export default function genDebugFunction`: this module's default is that declaration.
+              if (isDefault(node)) aliasInput.defaultExports.set(rel, node.name.text);
             }
           } else if (ts.isVariableStatement(node)) {
             for (const list of node.declarationList.declarations) {
               if (!ts.isIdentifier(list.name)) continue;
               ownExports.add(list.name.text);
+              moduleNamed.set(list.name.text, list.name.text);
               declaredExports += 1;
             }
           }
+        }
+
+        // `export default X;` where X is an identifier binds this module's default to X.
+        if (
+          ts.isExportAssignment(node) &&
+          !node.isExportEquals &&
+          ts.isIdentifier(node.expression)
+        ) {
+          aliasInput.defaultExports.set(rel, node.expression.text);
         }
 
         // **The universe**: module-scope value declarations. Not `declare` — that describes something that exists
@@ -217,6 +276,9 @@ function main() {
     visit(source);
     moduleExports.set(rel, ownExports);
     starExports.set(rel, stars);
+    aliasInput.namedExports.set(rel, moduleNamed);
+    aliasInput.reExports.set(rel, moduleRe);
+    aliasInput.imports.set(rel, moduleImports);
   }
 
   // **The entry surface, resolved the way a consumer resolves it.** Start at the package's entry module and follow
@@ -239,6 +301,11 @@ function main() {
     }
   }
 
+  // Resolve every alias the syntax declared to the name of the declaration it binds to. A rename counted here can
+  // only **add** a liveness occurrence; it can never remove one, so this can never turn a live symbol into a finding.
+  const resolve = (specifier, fromModule) => resolveSpecifier(root, fromModule, specifier);
+  const aliasSymbols = buildAliasSymbols(aliasInput, resolve);
+
   const universe = declarations.filter((declaration) => !isTestPath(declaration.file));
   const oracleDead = universe.filter((declaration) => {
     // **Published through the entry**: reachable from outside the corpus, so no corpus-internal evidence can make it
@@ -246,7 +313,15 @@ function main() {
     if (publishedNames.has(declaration.name)) return false;
     const total = occurrences.get(declaration.name) ?? 0;
     // The declaration name itself is one occurrence; a second declaration of the same name in another file is another.
-    return total - (declared.get(declaration.name) ?? 1) <= 0;
+    // Alias occurrences are the evidence the old name-count missed: `Debug(...)` keeps `genDebugFunction` alive.
+    const aliases = countAliasedOccurrences(
+      declaration.name,
+      declaration.file,
+      aliasSymbols,
+      occurrences,
+      declared,
+    );
+    return total + aliases - (declared.get(declaration.name) ?? 1) <= 0;
   });
 
   const result = {
@@ -264,6 +339,12 @@ function main() {
   const text = JSON.stringify(result, null, 2);
   if (args.json !== null) writeFileSync(args.json, `${text}\n`, 'utf8');
   process.stdout.write(`${text}\n`);
+}
+
+function isDefault(node) {
+  return (ts.getModifiers?.(node) ?? node.modifiers ?? []).some(
+    (modifier) => modifier.kind === ts.SyntaxKind.DefaultKeyword,
+  );
 }
 
 const TEST_PATH = /(^|\/)(__tests__|__mocks__|test|tests|spec|specs)\//;

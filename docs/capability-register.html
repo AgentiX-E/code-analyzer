@@ -63,7 +63,7 @@
     <li><b>1</b><span>not built</span></li>
     <li><b>61</b><span>with an end-to-end case</span></li>
     <li><b>53</b><span>ours only</span></li>
-    <li><b>1</b><span>competitor only</span></li>
+    <li><b>0</b><span>competitor only</span></li>
   </ul>
 </header>
 <nav>
@@ -71,7 +71,7 @@
   <button data-filter="NONE" aria-pressed="false">Not built <span style="opacity:.6">1</span></button>
   <button data-filter="PART" aria-pressed="false">Partial <span style="opacity:.6">4</span></button>
   <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">62</span></button>
-  <button data-filter="C" aria-pressed="false">Competitor only <span style="opacity:.6">1</span></button>
+  <button data-filter="C" aria-pressed="false">Competitor only <span style="opacity:.6">0</span></button>
   <button data-filter="no-e2e" aria-pressed="false">No end-to-end case <span style="opacity:.6">6</span></button>
   <input id="q" type="search" placeholder="filter by capability, file or surface" aria-label="filter">
 </nav>
@@ -401,14 +401,14 @@
         <td><span class="state PART">PART</span></td>
         <td class="why">PART — one tree; the second tree is the acceptance</td>
       </tr>
-      <tr data-state="PART" data-who="C" data-e2e="true">
+      <tr data-state="PART" data-who="P" data-e2e="true">
         <td class="id">32</td>
         <td class="cap">Dead code and unreachable functions<span class="surface">MCP</span></td>
-        <td><span class="tag C">competitor only</span></td>
+        <td><span class="tag P">public</span></td>
         <td class="proof"><code>finds-a-callee-of-dead-code-dead</code></td>
         <td class="proof"><code>dead-code-e2e</code></td>
         <td><span class="state PART">PART</span></td>
-        <td class="why">PART — engine, E2E and competitor corpus all exist; precision is now ambiguity-corrected (flask 0.3333→0.5, §189) but still trails the reference tools' recall</td>
+        <td class="why">PART — engine, E2E and competitor corpus all exist; the oracle is ambiguity-corrected (§189) and now alias-aware (§197). The last stated gap — ioredis recall 0 — was a false oracle positive: genDebugFunction has 11 call sites under the Debug alias; the product was right and the instrument was wrong. ioredis recall is now null (no decidable dead symbol), the same as zod</td>
       </tr>
       <tr data-state="DONE" data-who="P" data-e2e="true">
         <td class="id">33</td>

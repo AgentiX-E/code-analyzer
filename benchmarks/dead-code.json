@@ -23,7 +23,7 @@
       "language": "typescript"
     }
   ],
-  "comment": "Story 10 measured against the reference dead-code tool of each language — vulture for Python, ts-prune for TypeScript — on the same checkouts, the same package and the same universe. Both sides are scored over the oracle's decidable universe and nothing else: private functions for Python, module-scope declarations for TypeScript, with a re-export from the package entry counting as publication. Claims outside that universe are neither right nor wrong and are reported as `outside`. The public half is reported as the disagreement it is, with the root that keeps each symbol alive. Names defined more than once are recorded as  and removed from the decidable precision denominator, because a per-name oracle cannot arbitrate lexical binding between same-named definitions.",
+  "comment": "Story 10 measured against the reference dead-code tool of each language — vulture for Python, ts-prune for TypeScript — on the same checkouts, the same package and the same universe. Both sides are scored over the oracle's decidable universe and nothing else: private functions for Python, module-scope declarations for TypeScript, with a re-export from the package entry counting as publication. Claims outside that universe are neither right nor wrong and are reported as `outside`. The public half is reported as the disagreement it is, with the root that keeps each symbol alive. Names defined more than once are recorded as `ambiguous` and removed from the decidable precision denominator, because a per-name oracle cannot arbitrate lexical binding between same-named definitions.",
   "rows": [
     {
       "repo": "colinhacks/zod",
@@ -2187,22 +2187,22 @@
       },
       "decidable": {
         "universe": 69,
-        "oracleDead": 1,
+        "oracleDead": 0,
         "ours": {
           "correct": 0,
           "wrong": 0,
           "outside": 0,
-          "missed": 1,
+          "missed": 0,
           "precision": null,
-          "recall": 0
+          "recall": null
         },
         "competitor": {
           "correct": 0,
           "wrong": 5,
           "outside": 37,
-          "missed": 1,
+          "missed": 0,
           "precision": 0,
-          "recall": 0
+          "recall": null
         }
       },
       "overall": {
@@ -2210,17 +2210,17 @@
           "correct": 0,
           "wrong": 0,
           "outside": 0,
-          "missed": 1,
+          "missed": 0,
           "precision": null,
-          "recall": 0
+          "recall": null
         },
         "competitor": {
           "correct": 0,
           "wrong": 5,
           "outside": 37,
-          "missed": 1,
+          "missed": 0,
           "precision": 0,
-          "recall": 0
+          "recall": null
         }
       }
     }
@@ -2274,13 +2274,13 @@
       "findings": 0,
       "published": 1763,
       "oracleUniverse": 69,
-      "oracleDead": 1,
+      "oracleDead": 0,
       "precision": null,
-      "recall": 0,
+      "recall": null,
       "competitor": "ts-prune",
       "competitorFindings": 42,
       "competitorPrecision": 0,
-      "competitorRecall": 0
+      "competitorRecall": null
     }
   },
   "assertionLoad": {

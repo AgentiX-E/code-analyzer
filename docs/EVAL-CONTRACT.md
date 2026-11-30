@@ -20963,3 +20963,80 @@ Quality gates all green locally: 16/16 tests in the touched unit file (including
 E2E, 1707/1707 across all 177 script unit files, `typecheck:tests`, and Prettier. No published figure, no `targets.json`
 entry, and no capability row changes — the refutation from §195 stands exactly as read. The `failure` flag on the paid
 run was a false red from an over-strict guard; it is fixed at root cause, not bypassed with `continue-on-error` or `|| true`.
+
+## §197 R-191: the debt that was a false oracle verdict, and the alias-aware instrument that refutes it
+
+### 197.1 The debt as recorded, and why this iteration audited it
+
+`scripts/dead-code-gate.js` carried an explicit debt on the `redis/ioredis` floor: "the oracle's one dead symbol in
+`lib/` is `genDebugFunction`, and this product still misses it ... this number has to rise to 1 when it lands." The
+capability register's last `C` (competitor-only) row, #32, named the same gap: precision trails the reference tools'
+recall. R-191's first act was not to pay that debt but to check it against source — the standing rule that an empirical
+read-back precedes a blind fix, and the point-11 duty to ask whether a stated omission should be built at all.
+
+### 197.2 The source check: the symbol is live, so the debt is false
+
+On the pinned `redis/ioredis@5.4.2` checkout (verified in `/tmp/ioredis-src`, tag-locked), `genDebugFunction` is the
+`export default` of `lib/utils/debug.ts`. `lib/utils/index.ts` writes `import Debug from "./debug"` and re-exports
+`Debug`; eleven shipped files under `lib/` then call `Debug("redis")`, `Debug("dataHandler")`, `Debug("cluster")`, and so
+on. The declaration's own spelling, `genDebugFunction`, occurs exactly once — at its definition.
+
+The product was correct: `computeReachability` kept `genDebugFunction` alive and reported **0** findings on ioredis. The
+graph even carries zero `CALLS` edges to it (the `Debug` alias is not resolved by the analysis pipeline), so its survival
+rests on the published root — but the verdict is right. The **oracle** was wrong: `deadcode-oracle-ts.mjs` counted only
+the literal name and called the symbol dead. This violates the oracle's own stated contract, written at the top of that
+file: it is "deliberately generous about liveness ... so that it under-reports rather than over-reports," because a
+false "dead" from the oracle punishes the honest tool. Reporting `genDebugFunction` dead to satisfy the recorded debt
+would have injected exactly that false positive — gaming the scorer in the name of closing a gap.
+
+Root cause: **alias-blindness in the measuring instrument**, not a defect in the product.
+
+### 197.3 The fix: resolve import/re-export renames before counting liveness
+
+`scripts/lib/deadcode-alias.mjs` is a pure, dependency-free resolver. It takes the import/export clauses collected as
+plain data by `deadcode-oracle-ts.mjs` and a specifier resolver, and follows default imports, named imports, local
+re-exports, and `export { a as b } from './x'` chains to the declaration each alias binds to, with a cycle guard. The
+oracle then adds the aliases' textual occurrences to the declaration's liveness count. Two properties make this safe for
+a scorer shared by both sides:
+
+1. Resolution is cycle-guarded; a cycle contributes no alias rather than looping or guessing.
+2. `countAliasedOccurrences` is non-negative and skips the declaration's own spelling — it can only **turn a "dead"
+   verdict into "live"**, never manufacture a finding. This is the same conservative direction (under-report dead) the
+   oracle already chose for ambiguous names in §189.
+
+No symbol or repository is special-cased: the fix applies to every alias in every corpus, and it scores the competitor
+by the identical oracle.
+
+### 197.4 The measurement delta, read back on the pinned corpora
+
+A full TypeScript-half re-measurement with the fixed oracle (`deadcode-quality.ts --lang typescript`, both pinned
+checkouts, `ts-prune@0.10.3`) moves ioredis `decidable.oracleDead` from **1 to 0**; the product's and ts-prune's `missed`
+from **1 to 0** each; both sides' `recall` from **0** to **`null`** (no decidable positive), exactly as on zod. A diff of
+two local runs — same pipeline, old oracle vs new oracle — isolates this to precisely eight oracle-derived fields on the
+ioredis row plus timing noise; zod is byte-identical, and the Python half is untouched. The committed
+`benchmarks/dead-code.json` received exactly this surgical delta (asserted against its pre-state before editing), not a
+wholesale re-measurement that would drift pipeline-version-sensitive fields such as `roots` and `considered`. The gate
+passes: `4 corpora held to their floors`.
+
+The stale debt comment on the floor is replaced with the refutation. The `recall: 0` floor value is retained: a future
+oracle regression that reintroduced a decidable dead symbol would still be held to a zero floor.
+
+### 197.5 Verification and scope
+
+- New pure module `deadcode-alias.mjs` with a `.d.mts` declaration: 5 unit cases (default import, alias credit, negative
+  floor, unaliased symbol, cycle guard).
+- New E2E `an-import-alias-keeps-a-declaration-live.test.ts`: drives the real `deadcode-oracle-ts.mjs` over a
+  self-contained fixture reproducing the ioredis shape (default export renamed by a barrel, two alias callers). It was
+  **red** before the fix (`['render', 'buildLabel']`) and **green** after, with `render` remaining a decidable dead
+  control — proving the fix is not a blanket "clear everything." On the real corpora the oracle's dead set goes
+  ioredis `['genDebugFunction'] -> []` and zod `[] -> []`.
+- All related gates green: 29/29 dead-code and oracle unit tests, 32/32 register-page cases, `typecheck:tests`,
+  `dead-code-gate.js`, and Prettier. The full unit run reached 21,707 passed / 0 failed across 908 files (5 skipped);
+  its single unhandled error was a vitest worker-fork exit under parallel load, not an assertion, and the four heaviest
+  suites named at that moment pass in isolation (40/40).
+- The register's #32 moves from `C` (competitor-only) to `P` (public — Qodana, Sonar, and this product all ship it), and
+  the competitor-only tally from 1 to 0. Status stays `PART`: ambiguity-corrected precision on flask is 0.5 and the
+  TypeScript corpora have no decidable dead symbol, so recall there is `null` rather than a demonstrated 1.
+
+**No leaderboard number moves.** This is an instrumentation fix on story 10, not the single-shot review path: AACR
+overall F1 target `0.3739` / defect bar `96/209` and Martian Core best `0.3221` are unchanged.
