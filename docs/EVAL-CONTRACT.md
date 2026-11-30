@@ -21040,3 +21040,70 @@ oracle regression that reintroduced a decidable dead symbol would still be held 
 
 **No leaderboard number moves.** This is an instrumentation fix on story 10, not the single-shot review path: AACR
 overall F1 target `0.3739` / defect bar `96/209` and Martian Core best `0.3221` are unchanged.
+
+## §198 R-192: a type namespace is not a second answer to a value question
+
+### 198.1 The path R-191 named, and the evidence that redirected it
+
+R-191 listed "product-side alias call resolution" as a ¥0 next step: `genDebugFunction` had zero `CALLS` edges because
+the pipeline never resolved `import Debug from "./debug"`. R-192's first act was to check what adding that edge would
+score, using the same TS-checker oracle the quality gate runs (`scripts/callgraph-oracle-ts.mjs`). On the tag-locked
+`redis/ioredis@5.4.2` checkout the eleven `Debug(...)` sites are all module-scope initialisers (`const debug =
+Debug("redis")`), which the oracle classifies `unknown` (no owning function) and excludes from `expectedPairs`. None of
+the 34 scored misses on the two pinned corpora is an aliased default-import call. Adding those edges would have risked
+precision for **zero scored gain** - the same category of false debt R-191 refused to pay - so this iteration did not
+build it. The standing rule (an empirical read-back precedes a fix; revert any regression) decided the path, not the
+R-191 note.
+
+### 198.2 The scored gap the read-back found instead
+
+The oracle's `missedSamples` did contain three construction edges the graph never claimed:
+`Redis.ts|createClient|Redis.ts|Redis`, `Redis.ts|duplicate|Redis.ts|Redis` and
+`cluster/index.ts|duplicate|cluster/index.ts|Cluster`. Source check: `lib/Redis.ts` declares `class Redis` at line 64
+and two `interface Redis` at 862 and 907; `lib/cluster/index.ts` declares `class Cluster` at 72 and two
+`interface Cluster` at 1062 and 1066. TypeScript allows the collision because the interfaces live in the **type**
+namespace and the class in the **value** namespace. `ScopeResolutionPhase` filed all three into one module index;
+`keepLast` saw two different labels and marked the name `ambiguous`, so the sameFile arm refused it and the
+construction had no edge.
+
+An interface is erased at runtime and cannot be constructed. It is not a second answer to a value-position question.
+
+### 198.3 The fix, and why it is order-independent and symmetric
+
+`isTypeOnlyLabel` names `Interface` and `TypeAlias` as type-namespace-only labels. In `keepLast`, when a newly filed
+declaration has a different label from the known one, a type-only declaration no longer creates ambiguity with a
+runtime value: whichever arrives last, the runtime value supersedes the type-only name. Two runtime kinds of different
+labels (a class and a function) remain genuinely ambiguous - the existing refusal is untouched. The rule is
+mirror-symmetric, so it does not depend on graph node order, and it applies to every corpus, never to a named symbol.
+
+The change touches only the module **value** index, which has exactly one consumer: the bare-call arm that builds
+`CALLS` edges. Type references use the separate `fileSymbolIndex`/`mentionOf` path and are unaffected, so a class whose
+name is augmented by interfaces still answers type-position mentions exactly as before.
+
+### 198.4 Measured delta, read back with the independent oracle
+
+The committed artifact is reproducible locally: the workflow scores ioredis from the tag's `lib/` (37 files) and zod
+from `src/` (82 files), and an unchanged-tree run reproduced `benchmarks/callgraph-ts-quality.json` byte-for-byte
+(zod 116/129, ioredis 249/270). After the fix, the same run measures:
+
+| corpus           |        claimed | precision |               recall | change                    |
+| ---------------- | -------------: | --------: | -------------------: | ------------------------- |
+| `colinhacks/zod` |            116 |     100 % |               89.9 % | byte-identical            |
+| `redis/ioredis`  | 249 -> **252** |     100 % | 92.2 % -> **93.3 %** | +3 correct edges, 0 wrong |
+
+The `sameFile` arm went 41 -> 44, all three correct; the diff of `missedSamples` is exactly the three predicted pairs
+and **nothing newly missed**. The committed artifact received that surgical field-by-field delta (asserted against its
+249/270 pre-state), not a wholesale re-measurement. `callgraph-gate.js --file benchmarks/callgraph-ts-quality.json`
+passes every precision, recall, arm and claimed floor. The Python half has no `Interface`/`TypeAlias` labels and its
+artifact is byte-identical.
+
+### 198.5 Verification and scope
+
+- Red-first E2E `constructs-a-class-whose-name-is-shared-with-type-only-interfaces` drives the real
+  `ScopeResolutionPhase`: red with no edge, green with a `CALLS` edge to the class (node 1), an interface remaining a
+  non-answer. 22/22 cases in that file, 108/108 across the ten scope/call-graph suites.
+- `typecheck:tests`, Prettier, and both `callgraph-gate.js` runs (TS artifact and Python artifact) are green.
+- No leaderboard number moves: this is a call-graph resolution fix on the reachability substrate, not the single-shot
+  review path. AACR F1 target `0.3739` / defect bar `96/209` and Martian Core best `0.3221` are unchanged; the
+  dead-code artifact is unchanged because a reachability edge to a live symbol does not change its liveness verdict.
+- Cost: ¥0. No LLM call, no paid Runner arm, no network; the measurement uses the two tag-locked local checkouts.

@@ -107,16 +107,16 @@
         "graphRecursion": 1
       },
       "expectedPairs": 270,
-      "claimedPairs": 249,
+      "claimedPairs": 252,
       "precision": {
-        "correct": 249,
+        "correct": 252,
         "wrong": 0,
         "value": 1
       },
       "recall": {
-        "found": 249,
-        "missed": 21,
-        "value": 0.9222
+        "found": 252,
+        "missed": 18,
+        "value": 0.9333
       },
       "byArm": {
         "import": {
@@ -140,8 +140,8 @@
           "precision": 1
         },
         "sameFile": {
-          "claimed": 41,
-          "correct": 41,
+          "claimed": 44,
+          "correct": 44,
           "precision": 1
         },
         "static": {
@@ -157,7 +157,7 @@
       },
       "callers": {
         "oracle": 127,
-        "graph": 115,
+        "graph": 118,
         "graphOnly": 0,
         "ownersWithAnyCall": 169
       },
@@ -168,13 +168,10 @@
         "DataHandler.ts|returnReply|types.ts|resolve",
         "Pipeline.ts|fillResult|cluster/index.ts|handleError",
         "Pipeline.ts|fillResult|cluster/index.ts|refreshSlotsCache",
-        "Redis.ts|createClient|Redis.ts|Redis",
-        "Redis.ts|duplicate|Redis.ts|Redis",
         "Redis.ts|monitor|Redis.ts|once",
         "cluster/ConnectionPool.ts|findOrCreate|utils/RedisCommander.ts|readonly",
         "cluster/ConnectionPool.ts|reset|Redis.ts|disconnect",
         "cluster/index.ts|closeListener|cluster/index.ts|invokeReadyDelayedCallbacks",
-        "cluster/index.ts|duplicate|cluster/index.ts|Cluster",
         "cluster/index.ts|getInfoFromNode|Redis.ts|disconnect",
         "cluster/index.ts|getInfoFromNode|Redis.ts|on",
         "cluster/index.ts|getInfoFromNode|utils/RedisCommander.ts|cluster",

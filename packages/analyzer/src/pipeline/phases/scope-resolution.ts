@@ -78,6 +78,19 @@ function keepUnique(
 }
 
 /**
+ * A label that lives only in the type namespace: it has no runtime value a call can construct.
+ *
+ * **TypeScript permits a class and interfaces to share a name** because they occupy different namespaces - `class
+ * Redis` is a value, the `interface Redis` declarations only augment its type. `redis/ioredis@5.4.2` declares exactly
+ * that in `lib/Redis.ts` (class at 64, interfaces at 862 and 907), and the same in `lib/cluster/index.ts` for
+ * `Cluster`. A construction `new Redis()` can only name the value, so an interface is not a second answer to a
+ * value-position question.
+ */
+function isTypeOnlyLabel(kind: NodeLabel): boolean {
+  return kind === 'Interface' || kind === 'TypeAlias';
+}
+
+/**
  * Record a module-level declaration under a name, **and let the last one of one kind win**.
  *
  * **A call writes a name, not a signature.** `flask/cli.py` declares `def locate_app(...)` three times - two
@@ -88,7 +101,10 @@ function keepUnique(
  *
  * **Two kinds under one name are still two answers.** A `class` and a `def` that share a spelling are different
  * things to call, and a name that is both is a name this resolver has nothing to say about - the same refusal, for
- * the same reason, that `keepUnique` applies to everything.
+ * the same reason, that `keepUnique` applies to everything. **A type-only declaration is the one exception:** an
+ * interface or type alias is erased at runtime and cannot be called or constructed, so when it shares a name with a
+ * runtime value the runtime value is the only answer a call can have. This mirror-symmetric rule does not depend on
+ * declaration order: the class wins whether the interfaces were filed before or after it.
  */
 function keepLast(
   index: Map<string, Resolved | 'ambiguous'>,
@@ -98,7 +114,17 @@ function keepLast(
   const known = index.get(name);
   // **An ambiguity already reached is not undone by a later declaration.** The third declaration of a name that is
   // both a class and a function says nothing about the first two.
-  if (known === 'ambiguous' || (known !== undefined && known.label !== resolved.label)) {
+  if (known === 'ambiguous') return;
+  if (known !== undefined && known.label !== resolved.label) {
+    // A type-only name is not a competing answer to a value-position lookup. Whichever arrives last, the runtime
+    // declaration supersedes it; two runtime kinds (e.g. a class and a function) remain genuinely ambiguous.
+    if (isTypeOnlyLabel(known.label) && !isTypeOnlyLabel(resolved.label)) {
+      index.set(name, resolved);
+      return;
+    }
+    if (!isTypeOnlyLabel(known.label) && isTypeOnlyLabel(resolved.label)) {
+      return;
+    }
     index.set(name, 'ambiguous');
     return;
   }

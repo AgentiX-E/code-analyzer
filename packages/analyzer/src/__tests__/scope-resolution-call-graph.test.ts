@@ -299,6 +299,42 @@ describe('ScopeResolution — a call resolves in the scope the language gives it
     expect(callEdges(graph).map((edge) => edge.targetId)).toEqual([2]);
   });
 
+  it('constructs a class whose name is shared with type-only interfaces', async () => {
+    // **redis/ioredis@5.4.2 declares `class Redis` (lib/Redis.ts:64) and two `interface Redis` (862, 907) in one
+    // file; `class Cluster` and two `interface Cluster` do the same in lib/cluster/index.ts.** TypeScript permits
+    // the collision because an interface occupies the type namespace and a class the value namespace - and a
+    // construction `new Redis()` can only name the value. The module index filed all three under one name and
+    // `keepLast` marked it ambiguous, so `Redis.ts|createClient -> Redis` and `duplicate -> Redis` and
+    // `cluster/index.ts|duplicate -> Cluster` were scored misses in the callgraph-ts oracle. A type-only
+    // declaration is not a second answer to a value-position question: it cannot be called or constructed.
+    const graph = graphOf(
+      [
+        node(1, 'Class', 'Redis', FILE_A, 1, 20),
+        node(2, 'Interface', 'Redis', FILE_A, 22, 24),
+        node(3, 'Interface', 'Redis', FILE_A, 26, 28),
+        node(4, 'Method', 'createClient', FILE_A, 30, 35),
+      ],
+      [FILE_A],
+    );
+    const files = [
+      parsedFile(
+        FILE_A,
+        [
+          symbol('Class', 'Redis', 1, 20),
+          symbol('Interface', 'Redis', 22, 24),
+          symbol('Interface', 'Redis', 26, 28),
+          symbol('Method', 'createClient', 30, 35),
+        ],
+        [reference('Redis', 33)],
+        'typescript',
+      ),
+    ];
+    await new ScopeResolutionPhase().execute(ctxOf(new InMemoryGraphStore(), graph, files));
+
+    // The class is the only runtime value, so the construction reaches it - not an interface, not nothing.
+    expect(callEdges(graph).map((edge) => edge.targetId)).toEqual([1]);
+  });
+
   it('refuses a declaration nested in a function, which belongs to that function alone', async () => {
     // **Measured: 40 of the 43 remaining wrong same-file edges were a bare call from one function to a nested
     // declaration in a different function.** `def test_x(): class MyException(Exception)` is not module level.
