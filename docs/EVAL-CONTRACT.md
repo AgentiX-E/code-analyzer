@@ -20691,6 +20691,20 @@ which the naive reader re-reports). This is the first non-vacuous, Runner-reprod
 decision-layer ablation driven by real model behaviour, **not** an end-to-end F1 and **not** a re-measurement of the
 paper's 25.1 % / 32.5 % (those are model-output error rates under the paper's own judge; we do not claim them).
 
+#### Why 0.7109 is not a contradiction of the paper's 25.1 %
+
+The two numbers are different quantities with different denominators and different judges, and neither challenges the
+other. The paper's `25.1 %` is the share of **all false negatives** (across its full judge-scored evaluation) that it
+attributes to cross-round forgetting — an error taxonomy over judged FN. Our `0.7109` is the share of **still-owed
+obligations** in the model's own state stream that a last-round-only reader fails to carry forward — a decision-layer
+ablation over the model's predicted cards, with no judge and no per-comment semantic matching. A defect that was
+`Open` at round 2 and simply absent from round 4 counts as forgotten by our instrument, whereas the paper's judge may
+score that same round differently or count the defect under another FN family. We report `0.7109` as the price of the
+**device** (what the session recovers by carry-forward), not as an estimate of the paper's FN composition; claiming
+otherwise would compare two different denominators. The honest statement is: on the real deepseek-v3.2 stream, the
+forgetting shape is common enough (91 of 128 obligations) that a state-aware reader is not vacuous, and the paper's
+independent judge-based study motivates why that matters.
+
 ### 192.4 Red-first tests, 100 % coverage, and the Runner gate
 
 `a-real-model-output-prices-the-forgetting-gap.test.ts` was written red before `mcr-model-stream.mjs` existed
