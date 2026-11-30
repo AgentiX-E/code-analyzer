@@ -20852,3 +20852,45 @@ against the competitor-under-our-LLM target P `0.3807` / R `0.3673` / F1 `0.3739
 target, so the remaining gap is accepted findings, exactly the population this diagnosis partitions. The next step is a
 paired, under-our-LLM Runner arm on H-188a with a registered threshold `≥ 0.3739` on AACR; this round delivers the
 reproducible split that makes that arm's hypothesis measurable, not a claim that it already won.
+
+
+## §195 R-189: the registered H-188a device is bought under our LLM, not debated from a drifting table
+
+### 195.1 The decision, and the correction it makes
+
+R-188 ended by registering the next paid device: a paired, under-DeepSeek Runner arm on H-188a — "one site, more than
+one true thing," the 73 rejects where our comment was itself accepted for a *different* golden and the site needed a
+second finding rather than a better one — at a threshold `≥ 0.3739` on AACR overall F1. This round does not re-litigate
+that choice and does not buy a refuted device. It checks that the threshold was registered **before** money was spent,
+finds it in `benchmarks/targets.json` (`aacr.f1.target = 0.3738738738738739`, baseline `0.3274`, competitor replayed
+through our DeepSeek `0.3738738738738739`, enforced by `scripts/target-gate.mjs` in `competitor-matrix.yml`), and buys the
+arm against that bar.
+
+The device under test is the shipped `sameSiteConcerns` switch (`packages/intelligence/src/review/llm/llm-review-engine.ts`,
+`SHIPPED.knobs.sameSiteConcerns = 1`): how many findings one overlapping range may keep. At the shipped cap of 1, a
+`rangeOnly` merge removes the second true thing at 73 measured sites; the arm raises the cap to 3, holding every other
+configuration key fixed. Because R-64 already priced this same field on rows 150–195 (a `+0.01` file-arm gain marked
+`registeredBelowResolution`), the H-188a reading is a **different slice and a different claim** — pinned-50 overall F1
+against the registered `aacr.f1` bar — and is not confused with R-64's pool-recall ceiling by the slice-aware
+`registrationFor` lookup.
+
+### 195.2 The paired run, and the fairness contract
+
+Dispatch `46378548147` on `master` at `9da7f8fc13f9511544155ab30be9ca12afa64783` runs
+`.github/workflows/aacr-bench.yml` with `dataset=aacr`, `max_pull_requests=50`, `lane_set=wide`, `judge_batch=1`,
+`provider=deepseek`, `competitor=replay`, and `same_site_concerns=3`. Its only difference from the banked
+`benchmarks/aacr-bench-pinned-50.json` baseline (`same_site_concerns=1`) is that one field: same 50 pull requests, same
+452 goldens, same DeepSeek reviewer, same DeepSeek judge, same replayed competitor, same dedup threshold `0.8`, same
+wide lane set. `competitor=replay` re-reads the already-published competitor figures, so the arm pays only for our own
+reviewer calls. The dispatch guard (`scripts/dispatch-bench.mjs`) verified the ref was the default branch and the
+run's `head_sha` matched the tip; a run on any other head is cancelled rather than read.
+
+### 195.3 What the reading will decide
+
+The arm's overall F1 is compared to the registered `aacr.f1` target `≥ 0.3738738738738739`. If it clears the bar, the
+`sameSiteConcerns` floor is raised in `review-defaults.json` and the shipped configuration is promoted through the
+workflow's registered `promote` step; the board target moves only on that evidence. If it does not clear, the result is
+recorded as a paid refutation of the last unrefuted root cause, no default is changed, and the next move is an honest
+one — not a re-bought device. Either way the artifact is committed and the comparison is re-runnable on the Runner.
+No number is claimed before the run reads back; this section is written at dispatch time so the bar cannot move after
+the figure arrives.
