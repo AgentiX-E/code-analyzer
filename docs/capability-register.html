@@ -57,20 +57,20 @@
   point — a row without one is not accepted, whatever its unit coverage, because the last three defects here were joins
   between components that each passed their own tests.</p>
   <ul class="tiles">
-    <li><b>66</b><span>capabilities</span></li>
-    <li><b>61</b><span>done</span></li>
+    <li><b>67</b><span>capabilities</span></li>
+    <li><b>62</b><span>done</span></li>
     <li><b>4</b><span>partial</span></li>
     <li><b>1</b><span>not built</span></li>
-    <li><b>60</b><span>with an end-to-end case</span></li>
-    <li><b>52</b><span>ours only</span></li>
+    <li><b>61</b><span>with an end-to-end case</span></li>
+    <li><b>53</b><span>ours only</span></li>
     <li><b>1</b><span>competitor only</span></li>
   </ul>
 </header>
 <nav>
-  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">66</span></button>
+  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">67</span></button>
   <button data-filter="NONE" aria-pressed="false">Not built <span style="opacity:.6">1</span></button>
   <button data-filter="PART" aria-pressed="false">Partial <span style="opacity:.6">4</span></button>
-  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">61</span></button>
+  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">62</span></button>
   <button data-filter="C" aria-pressed="false">Competitor only <span style="opacity:.6">1</span></button>
   <button data-filter="no-e2e" aria-pressed="false">No end-to-end case <span style="opacity:.6">6</span></button>
   <input id="q" type="search" placeholder="filter by capability, file or surface" aria-label="filter">
@@ -432,7 +432,7 @@
     </table>
   </section>
   <section>
-    <h2>researcher, I want every number to be reproducible and every difference to be real<span class="count">31</span></h2>
+    <h2>researcher, I want every number to be reproducible and every difference to be real<span class="count">32</span></h2>
     <table>
       <thead><tr><th>#</th><th>Capability</th><th>Ships at</th><th>Unit</th><th>End-to-end</th><th>State</th><th>What the state means</th></tr></thead>
       <tbody>
@@ -714,6 +714,15 @@
         <td class="proof"><code>a-device-is-priced-on-the-rows-both-arms-read (the Runner arm 46215155917 / artifact 15293271522 buys the E2E case)</code></td>
         <td><span class="state DONE">DONE</span></td>
         <td class="why">DONE (§183.1) — measured and retired, not promoted. R-180 replicates SWR-Bench's multi-review aggregation (arXiv:2509.01494): one call over the concatenated lane findings drops duplicates, contradictions and unsupported points, with recall the paper reports rising 13.91 % → 30.44 %. Built and wired red-first (15 cases, 97.96 % branches), exported from the package entry, running after ranking and before judging with per-PR counters and synthesis in the artifact. The single arm pins lane_set=reviewer so device-price can price it on synthesis alone against banked R-178 - a defect found and fixed before buying. The arm read 15 checks · all consistent and spent 9 synthesis calls over 50 PRs (41 within budget, 8 model, 1 fallback). Reconciled Code Defect TP 86 → 91 (+5, the first device to raise defect credits), F1 0.3280 → 0.3383 (+0.0103, under the 0.07 drift), McNemar p = 0.8043 on 92 shared rows. The registered bar required credits to rise at p ≤ 0.05; it did not, so the device is retired as a default and kept as an ablation reference - a weak positive signal, not a gain</td>
+      </tr>
+      <tr data-state="DONE" data-who="O" data-e2e="true">
+        <td class="id">67</td>
+        <td class="cap">The diagnostic that chooses the next paid device is a committed artifact the Runner recomputes, not a paragraph that drifts between a local read and CI<span class="surface">harness</span></td>
+        <td><span class="tag O">ours only</span></td>
+        <td class="proof"><code>a-miss-diagnosis-is-reproducible-on-the-runner</code></td>
+        <td class="proof"><code>aacr-miss-anatomy.yml recomputes from the pinned artifact</code></td>
+        <td><span class="state DONE">DONE</span></td>
+        <td class="why">DONE (§194) — R-188. scripts/aacr-miss-anatomy.mjs gained --out/--check around the unchanged pure decomposeMisses: 7 red-first cases cover generation (input path + SHA-256, full matrix, neighbourIsAccepted, reproduction command), input-byte drift, a hand-edited matrix/headline/count, a non-reconciling table, a missing input, and the real pinned artifact. benchmarks/aacr-miss-anatomy.json records 206 rejected / 0 unlinked / reconciled, split 73 beside an accepted comment vs 133 beside a rejected one (neighbourIsAccepted 0.354). .github/workflows/aacr-miss-anatomy.yml recomputes on the Runner and holds it to --check — $0, no LLM/network/secrets/API key. Registers H-188a (one site, more than one true thing — 73, untested) ahead of H-188b (the sentence — 133, partially refuted) as the paired-arm input; no board number moves.</td>
       </tr>
       </tbody>
     </table>

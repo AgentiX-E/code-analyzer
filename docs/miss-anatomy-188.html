@@ -1,0 +1,385 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>R-188 — Reproducible Miss Anatomy</title>
+    <style>
+      :root {
+        --bg: #0d1117;
+        --panel: #161b22;
+        --ink: #e6edf3;
+        --muted: #8b949e;
+        --line: #30363d;
+        --accent: #58a6ff;
+        --red: #f85149;
+        --green: #3fb950;
+        --amber: #d29922;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font:
+          14px/1.6 ui-sans-serif,
+          system-ui,
+          -apple-system,
+          'Segoe UI',
+          sans-serif;
+        padding: 28px clamp(16px, 5vw, 64px) 60px;
+      }
+      h1 {
+        font-size: 25px;
+        margin: 0 0 4px;
+      }
+      h2 {
+        font-size: 16px;
+        margin: 26px 0 10px;
+        color: var(--accent);
+      }
+      .sub {
+        color: var(--muted);
+        margin: 0 0 20px;
+      }
+      .tabs {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        margin: 18px 0;
+      }
+      .tab {
+        background: var(--panel);
+        color: var(--muted);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 8px 14px;
+        cursor: pointer;
+        font: inherit;
+      }
+      .tab[aria-selected='true'] {
+        color: var(--ink);
+        border-color: var(--accent);
+        box-shadow: 0 0 0 1px var(--accent) inset;
+      }
+      .panel {
+        display: none;
+      }
+      .panel.on {
+        display: block;
+      }
+      .card {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 18px 20px;
+        margin: 10px 0;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        margin: 8px 0;
+      }
+      th,
+      td {
+        border: 1px solid var(--line);
+        padding: 8px 10px;
+        text-align: left;
+      }
+      th {
+        color: var(--muted);
+        font-weight: 600;
+      }
+      td.n,
+      th.n {
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+      }
+      code {
+        background: #21262d;
+        border-radius: 4px;
+        padding: 1px 5px;
+        color: var(--accent);
+        font-size: 12px;
+      }
+      .big {
+        font-size: 34px;
+        font-weight: 700;
+        color: var(--green);
+      }
+      .kpi {
+        display: flex;
+        gap: 18px;
+        flex-wrap: wrap;
+      }
+      .kpi > div {
+        flex: 1 1 150px;
+      }
+      .kpi .label {
+        color: var(--muted);
+        font-size: 12px;
+      }
+      .bar {
+        height: 12px;
+        border-radius: 6px;
+        background: #21262d;
+        overflow: hidden;
+      }
+      .bar > i {
+        display: block;
+        height: 100%;
+      }
+      .accepted {
+        background: var(--green);
+      }
+      .rejected {
+        background: var(--red);
+      }
+      .tag {
+        font-size: 11px;
+        border-radius: 10px;
+        padding: 2px 8px;
+        border: 1px solid var(--line);
+      }
+      .tag.o {
+        color: var(--accent);
+      }
+      .tag.ref {
+        color: var(--amber);
+      }
+      .note {
+        color: var(--muted);
+        font-size: 12px;
+      }
+      .good {
+        color: var(--green);
+      }
+      .bad {
+        color: var(--red);
+      }
+      ul {
+        margin: 8px 0;
+        padding-left: 20px;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>R-188 — the miss diagnosis becomes reproducible</h1>
+    <p class="sub">
+      AACR board unchanged · AACR F1 0.3274 vs target 0.3739 · Martian 0.3221 vs target 0.3735 ·
+      <span class="good">$0, no LLM / secrets / network</span>
+    </p>
+
+    <div class="tabs" role="tablist">
+      <button class="tab" role="tab" aria-selected="true" data-t="matrix">① The real split</button>
+      <button class="tab" role="tab" aria-selected="false" data-t="hyp">
+        ② Registered hypotheses
+      </button>
+      <button class="tab" role="tab" aria-selected="false" data-t="gate">
+        ③ Reproducible gate
+      </button>
+      <button class="tab" role="tab" aria-selected="false" data-t="board">
+        ④ Board &amp; ranking
+      </button>
+    </div>
+
+    <section class="panel on" id="matrix">
+      <div class="card">
+        <div class="kpi">
+          <div>
+            <div class="big">206</div>
+            <div class="label">findingOnPathRejected (reconciled, 0 unlinked)</div>
+          </div>
+          <div>
+            <div class="big" style="color: var(--green)">73</div>
+            <div class="label">beside an accepted comment</div>
+          </div>
+          <div>
+            <div class="big" style="color: var(--red)">133</div>
+            <div class="label">beside a rejected one</div>
+          </div>
+          <div>
+            <div class="big" style="color: var(--accent)">0.354</div>
+            <div class="label">neighbourIsAccepted</div>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <h2 style="margin-top: 0">The decomposition, from the artifact not from prose</h2>
+        <table>
+          <tr>
+            <th>band</th>
+            <th class="n">beside accepted</th>
+            <th class="n">beside rejected</th>
+            <th class="n">total</th>
+          </tr>
+          <tr>
+            <td>sameLine</td>
+            <td class="n">47</td>
+            <td class="n">88</td>
+            <td class="n">135</td>
+          </tr>
+          <tr>
+            <td>near</td>
+            <td class="n">11</td>
+            <td class="n">21</td>
+            <td class="n">32</td>
+          </tr>
+          <tr>
+            <td>beyond</td>
+            <td class="n">15</td>
+            <td class="n">24</td>
+            <td class="n">39</td>
+          </tr>
+          <tr>
+            <th>total</th>
+            <th class="n">73</th>
+            <th class="n">133</th>
+            <th class="n">206</th>
+          </tr>
+        </table>
+        <div style="margin-top: 12px">
+          <div class="note">73 / 206 share</div>
+          <div class="bar">
+            <i class="accepted" style="width: 35.4%"></i
+            ><i class="rejected" style="width: 64.6%"></i>
+          </div>
+        </div>
+        <p class="note" style="margin-top: 12px">
+          Source: <code>benchmarks/aacr-miss-anatomy.json</code> · input
+          <code>aacr-bench-pinned-50.json</code> SHA-256 <code>0d03c7e3…9be6e</code>.
+        </p>
+      </div>
+    </section>
+
+    <section class="panel" id="hyp">
+      <div class="card">
+        <h2 style="margin-top: 0">
+          H-188a — one site, more than one true thing <span class="tag o">untested · do first</span>
+        </h2>
+        <ul>
+          <li>
+            <b>73 rejects.</b> Our comment at the site was itself accepted for a
+            <i>different</i> golden.
+          </li>
+          <li>Repair: emit a second accepted finding at a site that already has one.</li>
+          <li>
+            Distinct from <code>crosscheck</code> (banked +3, already in the
+            <code>reviewer</code> set).
+          </li>
+          <li>
+            No paid arm has tested this direction. Paired Runner arm, threshold <b>≥ 0.3739</b> AACR
+            F1.
+          </li>
+        </ul>
+      </div>
+      <div class="card">
+        <h2 style="margin-top: 0">
+          H-188b — the sentence <span class="tag ref">partially refuted · second</span>
+        </h2>
+        <ul>
+          <li><b>133 rejects.</b> Our nearest comment was accepted by nothing.</li>
+          <li>Repair: better wording, not a second finding.</li>
+          <li>
+            Against it: <code>idioms</code> lane gained 0.0148 and stayed off (§R-21); scorer
+            rewrites cannot reach the 150 actionable-but-rejected (§180.2).
+          </li>
+        </ul>
+      </div>
+      <div class="card note">
+        The raw counts alone would rank H-188b first (133 &gt; 73). The measured split reverses the
+        ordering — which is the reason the reading had to be reproducible before a ¥46 arm was
+        chosen. Neither is claimed as a gain.
+      </div>
+    </section>
+
+    <section class="panel" id="gate">
+      <div class="card">
+        <h2 style="margin-top: 0">A diagnostic that cannot drift between local and CI</h2>
+        <p>
+          Before R-188: <code>neighbourIsAccepted</code> appeared in no artifact; the decisive table
+          was a hand-written paragraph.
+        </p>
+        <p>
+          After R-188: <code>scripts/aacr-miss-anatomy.mjs</code> gained <code>--out</code> /
+          <code>--check</code>.
+        </p>
+        <ul>
+          <li>
+            7 red-first cases: generation, input-byte drift, hand-edited matrix / headline / count,
+            non-reconciling table, missing input, real artifact.
+          </li>
+          <li>
+            <code>--check</code> verifies the <b>matrix</b>, not only the headline — a reader
+            reconstructs the number.
+          </li>
+          <li>
+            <code>.github/workflows/aacr-miss-anatomy.yml</code> recomputes on the Runner and holds
+            the committed artifact to the gate.
+          </li>
+          <li>
+            The CLI is a dependency-free <code>.mjs</code>: no install, no build, no secret, no API
+            key.
+          </li>
+        </ul>
+        <div class="good" style="font-weight: 600">AACR-MISS-GATE OK neighbourIsAccepted=0.354</div>
+      </div>
+    </section>
+
+    <section class="panel" id="board">
+      <div class="card">
+        <h2 style="margin-top: 0">Why no board number moves, and the honest ranking</h2>
+        <table>
+          <tr>
+            <th>board</th>
+            <th class="n">ours P</th>
+            <th class="n">ours R</th>
+            <th class="n">ours F1</th>
+            <th class="n">target F1 (comp, our LLM)</th>
+          </tr>
+          <tr>
+            <td>AACR</td>
+            <td class="n">0.4270</td>
+            <td class="n">0.2655</td>
+            <td class="n">0.3274</td>
+            <td class="n">0.3739</td>
+          </tr>
+          <tr>
+            <td>Martian (core best)</td>
+            <td class="n">0.2731</td>
+            <td class="n">0.3924</td>
+            <td class="n">0.3221</td>
+            <td class="n">0.3735</td>
+          </tr>
+        </table>
+        <p class="note">
+          Our AACR precision already exceeds the target (0.4270 &gt; 0.3807); the deficit is recall
+          (0.2655 &lt; 0.3673) — exactly the accepted-finding population this diagnosis partitions.
+          R-188 changes no finding and calls no model, so neither F1 can move. The next step is a
+          paired, under-DeepSeek Runner arm on H-188a with a registered threshold ≥ 0.3739.
+        </p>
+      </div>
+      <div class="card note">
+        Register: 67 rows · DONE 62 · PART 4 · NONE 1 · ours-only 53 · public 13 · competitor-only 1
+        (#32 dead-code precision gap). New row 67 is ours-only and DONE.
+      </div>
+    </section>
+
+    <script>
+      document.querySelectorAll('.tab').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          document.querySelectorAll('.tab').forEach(function (b) {
+            b.setAttribute('aria-selected', 'false');
+          });
+          document.querySelectorAll('.panel').forEach(function (p) {
+            p.classList.remove('on');
+          });
+          btn.setAttribute('aria-selected', 'true');
+          document.getElementById(btn.dataset.t).classList.add('on');
+        });
+      });
+    </script>
+  </body>
+</html>

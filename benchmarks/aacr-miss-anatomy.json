@@ -1,0 +1,40 @@
+{
+  "schema": "aacr-miss-anatomy/v1",
+  "input": {
+    "artifact": "benchmarks/aacr-bench-pinned-50.json",
+    "sha256": "0d03c7e383cea431c0f04fe17721e82c342b1891c891ba4670a2be6c8969be6e"
+  },
+  "anatomy": {
+    "goldens": 452,
+    "buckets": {
+      "findingOnPathRejected": 206,
+      "hit": 192,
+      "noFindingOnPath": 31,
+      "pathNotInPull": 23
+    },
+    "rejected": 206,
+    "unlinked": 0,
+    "reconciled": true,
+    "matrix": {
+      "sameLine": {
+        "true-positive": 47,
+        "false-positive": 88
+      },
+      "near": {
+        "true-positive": 11,
+        "false-positive": 21
+      },
+      "beyond": {
+        "true-positive": 15,
+        "false-positive": 24
+      }
+    },
+    "neighbourIsAccepted": 0.354,
+    "silence": {
+      "pathNotInPull": 23,
+      "notReviewed": 0,
+      "noFindingOnPath": 31
+    }
+  },
+  "command": "node scripts/aacr-miss-anatomy.mjs benchmarks/aacr-bench-pinned-50.json --out benchmarks/aacr-miss-anatomy.json --check"
+}

@@ -20785,3 +20785,70 @@ What changes is the register: #33 moves from `C` to `P` and from `PART` toward `
 reproducible number beside its engine and E2E, so the last "competitor-only" capability is no longer a claim nobody can
 rank. The end-to-end, under-our-LLM, paired F1 against MScan on its real corpus remains the next paid step; this round
 delivers the mechanism, the honest price, and the gate that keeps both reproducible.
+
+## §194 R-188: the diagnostic that picks the next paid arm becomes reproducible, and the split is registered
+
+### 194.1 What was replicated, and what was not
+
+No competitor design was replicated this round, and the reason is a measurement one rather than a skipped step. Six paid
+downstream devices and three rule lanes have already been bought and refused
+(§179–§186, §192); the only unrefuted root cause of the board deficit is detection density. The obstacle to attacking it
+was not a missing device but a missing _reading_: the decisive split of the 206 `findingOnPathRejected` goldens was a
+paragraph a person wrote by hand, `neighbourIsAccepted` appeared in no committed artifact, and the same artifact could
+yield a different reading locally and on the Runner. Choosing a ¥46 paid arm from a table that drifts is how the previous
+arms were mis-aimed. R-188 does not buy an arm; it makes the reading reproducible so the next arm is aimed at a number
+the Runner agrees with.
+
+### 194.2 The device, written red-first
+
+`scripts/aacr-miss-anatomy.mjs` gained `--out <path>` and `--check` on top of its read-only console report. Seven cases
+were written first and seen red, then passed: generation records the exact input (`path` + SHA-256 of its bytes), the full
+`decomposeMisses` matrix, the headline `neighbourIsAccepted`, and a one-line reproduction command; `--check` recomputes
+from the input and refuses an input-byte change, a hand-edited matrix, a hand-edited headline, a rejected-count change,
+or a table whose `reconciled` flag is false. The matrix is checked, not just the headline: a reader must reconstruct the
+number from the artifact rather than trust prose. The diagnostics library `scripts/lib/miss-anatomy.mjs` is unchanged —
+this is a reproducibility gate around an existing pure function, not a second implementation of the arithmetic.
+
+The committed artifact `benchmarks/aacr-miss-anatomy.json` is generated from the pinned AACR artifact
+`benchmarks/aacr-bench-pinned-50.json` (SHA-256 `0d03c7e383cea431c0f04fe17721e82c342b1891c891ba4670a2be6c8969be6e`).
+`.github/workflows/aacr-miss-anatomy.yml` recomputes it on the Runner and holds it to `--check`. **$0 cost: no LLM call,
+no model, no network, no secret, no API key.** The CLI is a dependency-free `.mjs`, so the job needs no install or build.
+The script was removed from `gate-wiring-register.json`'s local-tool list because the workflow now names it — the
+wiring gate checks that register in both directions, so leaving the stale entry would fail.
+
+### 194.3 The real split, and the two hypotheses it registers
+
+The diagnosis on the pinned artifact is **206 rejected, reconciled, 0 unlinked**, split as follows:
+
+| band       | beside an accepted comment | beside a rejected one |   total |
+| ---------- | -------------------------: | --------------------: | ------: |
+| `sameLine` |                         47 |                    88 |     135 |
+| `near`     |                         11 |                    21 |      32 |
+| `beyond`   |                         15 |                    24 |      39 |
+| **total**  |                     **73** |               **133** | **206** |
+
+`neighbourIsAccepted = 73 / 206 = 0.354`. These are the two repairs, now with a number instead of a paragraph:
+
+- **H-188a — one site, more than one true thing (73 rejects).** At these sites our comment was itself accepted for a
+  _different_ golden; the site needed a second sentence, not a better one. This is the direction no paid arm has tested:
+  the `crosscheck` lane banked `+3` and is already in the `reviewer` set, but emitting a second accepted finding at a
+  site that already has one is a distinct device.
+- **H-188b — the sentence (133 rejects).** At these sites our nearest comment was accepted by nothing. This direction
+  _has_ partial evidence against it: the `idioms` lane gained `0.0148` and stayed off (§R-21), and rewriting the
+  scorer cannot reach the 150 actionable-but-rejected goldens (§180.2). It is registered as the lower-priority arm.
+
+**Neither hypothesis is claimed as a gain.** Each needs a paired Runner arm under our DeepSeek with a registered
+threshold before anything moves. The honest ordering from the number is H-188a first (untested, 73 sites) and H-188b
+second (partially refuted, 133 sites) — the opposite of how the raw counts alone would rank them, which is why the split
+had to be measured before the arm was chosen.
+
+### 194.4 What moves, and the honest limitation
+
+**No leaderboard number moves.** AACR overall F1 `0.3739` / defect bar `96/209` and Martian Core best `0.3221` are
+unchanged: this round changes no finding and calls no model, so it cannot move precision, recall or F1. What changes is
+the _aiming data_ for the next paid arm: the table that decides which device to buy is now a committed, Runner-checked
+artifact rather than a local paragraph. AACR's deficit is still recall (ours P `0.4270` / R `0.2655` / F1 `0.3274`
+against the competitor-under-our-LLM target P `0.3807` / R `0.3673` / F1 `0.3739`); our precision already exceeds the
+target, so the remaining gap is accepted findings, exactly the population this diagnosis partitions. The next step is a
+paired, under-our-LLM Runner arm on H-188a with a registered threshold `≥ 0.3739` on AACR; this round delivers the
+reproducible split that makes that arm's hypothesis measurable, not a claim that it already won.

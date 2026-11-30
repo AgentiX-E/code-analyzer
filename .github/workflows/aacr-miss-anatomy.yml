@@ -1,0 +1,67 @@
+name: AACR Miss Anatomy
+
+# **R-188 — the diagnostic that chooses the next paid device, made reproducible.**
+#
+# The AACR board has been stuck while six downstream devices and three rule lanes were bought and refused. The one
+# unrefuted root cause is detection density: 206 goldens are `findingOnPathRejected` — we commented on the golden's own
+# path and the judge did not accept it. That single bucket hides two different repairs: at 73 of the sites our comment
+# was itself accepted for a different issue (the site needed a second sentence), at 133 it was accepted by nothing (the
+# sentence was wrong). Until R-188 that split was a paragraph a person wrote by hand; `neighbourIsAccepted` appeared in
+# no artifact and could drift between a local read and a CI read — so the paid arm could be chosen from a stale table.
+#
+# This job recomputes the split from the pinned artifact on the Runner and holds the committed artifact to a `--check`
+# gate. $0 cost: no LLM call, no model, no network, no secret, no API key. The instrument reads only what the artifact
+# carries, and the gate refuses a changed input (SHA-256), a hand-edited matrix, or a table that lost a row.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [master]
+    paths:
+      - 'scripts/aacr-miss-anatomy.mjs'
+      - 'scripts/lib/miss-anatomy.mjs'
+      - 'benchmarks/aacr-miss-anatomy.json'
+      - 'benchmarks/aacr-bench-pinned-50.json'
+      - 'tests/unit/scripts/a-miss-diagnosis-is-reproducible-on-the-runner.test.ts'
+      - 'tests/unit/scripts/what-the-misses-say-about-the-next-device.test.ts'
+      - '.github/workflows/aacr-miss-anatomy.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  miss-anatomy:
+    name: Recompute the miss diagnosis and hold it to the gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      # The CLI is a dependency-free .mjs: no pnpm install, no build, no network, no secret.
+      - name: Recompute the miss diagnosis
+        run: node scripts/aacr-miss-anatomy.mjs benchmarks/aacr-bench-pinned-50.json --out benchmarks/aacr-miss-anatomy.json
+
+      - name: Hold the committed artifact to the recomputation
+        run: node scripts/aacr-miss-anatomy.mjs benchmarks/aacr-bench-pinned-50.json --out benchmarks/aacr-miss-anatomy.json --check
+
+      - name: Assert the diagnosis reconciles and the split is readable
+        run: |
+          node -e "
+          const a=require('./benchmarks/aacr-miss-anatomy.json');
+          if(a.schema!=='aacr-miss-anatomy/v1') throw new Error('wrong schema');
+          if(a.anatomy.reconciled!==true) throw new Error('diagnosis does not reconcile');
+          if(a.anatomy.unlinked!==0) throw new Error('a reject lost its neighbour link');
+          const m=a.anatomy.matrix;
+          const accepted=m.sameLine['true-positive']+m.near['true-positive']+m.beyond['true-positive'];
+          const rejected=m.sameLine['false-positive']+m.near['false-positive']+m.beyond['false-positive'];
+          if(accepted+rejected!==a.anatomy.rejected) throw new Error('split does not add up to rejected');
+          console.log('miss anatomy green: '+accepted+' beside an accepted comment, '+rejected+' beside a rejected one, neighbourIsAccepted='+a.anatomy.neighbourIsAccepted);
+          "
+
+      - name: Upload the diagnosed artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: aacr-miss-anatomy
+          path: benchmarks/aacr-miss-anatomy.json
