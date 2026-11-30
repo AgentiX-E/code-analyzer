@@ -11,8 +11,6 @@
 //
 // Pure and deterministic: the same graph and findings always yield the same report. No I/O, no clock, no network.
 
-import { EDGE_CALLS, EDGE_DATA_FLOWS, EDGE_IMPORTS } from '@code-analyzer/shared';
-
 import type { KnowledgeGraph } from '@code-analyzer/shared';
 
 // The input is a structural subset of the engine's `TaintFinding`, declared here rather than imported from
@@ -38,10 +36,14 @@ export interface HttpTaintInput {
   pathLength?: number;
 }
 
+// Edge types are written as literals rather than imported from `@code-analyzer/shared`: that would make this pure
+// function pull the package's built `dist` at runtime, so a benchmark script importing the instrument over tsx would
+// fail in any job that had not built the workspace first. The literal set matches the linker's own `ServiceEdgeType`
+// and the shared relationship names; the neighbouring `cross-service` modules use the same literal convention.
 /** The edge types an HTTP hop can travel along. */
 const HTTP_EDGES = new Set<string>(['HTTP_CALLS', 'CROSS_HTTP_CALLS']);
 /** The edge types that carry a tainted value forward inside one project. */
-const FLOW_EDGES = new Set<string>([EDGE_DATA_FLOWS, EDGE_CALLS, EDGE_IMPORTS]);
+const FLOW_EDGES = new Set<string>(['DATA_FLOWS', 'CALLS', 'IMPORTS']);
 /** Confidence retained per boundary — a boundary is a place the join can be wrong. */
 const PER_HOP_CONFIDENCE = 0.9;
 
