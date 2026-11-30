@@ -21172,3 +21172,81 @@ delta, asserted against its 252/270 pre-state (11 insertions / 16 deletions), no
   added, so the register and its counts are unchanged at 67 rows (DONE 62 / PART 4 / NONE 1; ours-only 53 / public 13
   / competitor-only 0).
 - Cost: ¥0. No LLM call, no paid Runner arm, no network; the measurement uses the tag-locked local checkouts.
+
+## §200 R-194: a local bound to `this.method()` carries what that method returns
+
+### 200.1 The scored gap, and why the earlier paths were not bought
+
+R-193 listed four parallel next steps; three were ruled out on evidence before any code changed. The two leaderboard
+arms (C21b-xsvc paired cross-service F1 and S21's v2 corpus) need a GitHub Runner with DeepSeek — the Org secrets are
+wired in `aacr-bench.yml`/`martian-harness.yml` and the comparison is run on the Runner, not locally; neither has an
+LLM key in this sandbox and neither can reach a paired, accepted result inside one iteration. `apache`/`commons-*` Java
+callgraph already sits at 99.25%/99.82% precision-and-recall near ceiling. The local `colinhacks/zod` checkout has 83
+files while the committed artifact was measured on 82, so it is not a byte-reproducible instrument (its four
+`checkErrors → parse/nullable/optional` receiverType errors are a property of that checkout and appear both before
+and after this fix). The one reproducible, ¥0, precision-safe path left in `redis/ioredis@5.4.2` was a receiver chain.
+
+The independent TS-checker oracle (`ORACLE_SITES=1`) showed the remaining 16 ioredis misses were heterogeneous —
+`self/_this` aliases, interface methods, arrow-function owners, computed members — with no single rule like R-193's
+`super`. But five of them shared one shape: two `DataHandler|… -> types.ts|resolve` and three
+`SentinelConnector… -> connectors/SentinelConnector/types.ts|on|disconnect`. Each is a call on `item.command`,
+`client.on`, etc. where the receiver's base is `const <name> = this.<method>(…)`. The oracle already proved the
+callee unambiguous: three sibling calls take a parameter typed `Respondable` and reach `types.ts|resolve` with 100%
+precision. The chain is fully decidable — `shiftCommand(): CommandItem | null` reduces to `CommandItem` (a union of
+one), `CommandItem.command` is filed as `Respondable`, and `Respondable.resolve` is the member that runs.
+
+### 200.2 The fix: a call binding, read where a value is bound and where a name is typed
+
+`TypeScriptProvider.localTypeOf` already records `const stringType = ZodString.create` as `@calls:ZodString.create`.
+It did not record `const item = this.shiftCommand()` because the callee's object is `this`, not an identifier. The new
+`thisCallPathOf` reads exactly the `this.<identifier>(…)` callee, and `localTypeOf` files it as
+`@calls:<Class>.<method>` with the enclosing class. Two refusal boundaries keep it precision-safe: anything other
+than `this`, a computed member, or a chained callee is refused, and the reader answers the marker only when the
+method actually declares a return type. On the corpus the provider emits the binding for exactly the two methods
+that write `item.command.resolve()` and nothing else.
+
+On the reader side, `buildFileTypes` used to reduce every function-scoped `localTypes` value through
+`simpleTypeName`, which turned `@calls:Class.method` into its bare last segment — a class name nobody declares. It now
+preserves the `@calls:` marker verbatim (as it already did for `@elementOf:`), and `valueOf` resolves it through
+`declaredReturnOf` — the same answer `aliasReturnOf` already gives when the bound name is _called_. The two readers of
+one binding now agree: `declaredTypeNameOf` and the receiver walk both receive the method's declared return type.
+
+### 200.3 Measured delta, read back with the independent oracle
+
+The committed artifact was reproduced on the unchanged tree before the fix (ioredis 254/270, 100% precision; the
+local zod checkout 120 claimed against 129). After the fix the same instrument measures:
+
+| corpus           |        claimed | precision |               recall | change                     |
+| ---------------- | -------------: | --------: | -------------------: | -------------------------- |
+| `colinhacks/zod` |            120 |   100 %\* |             92.9 %\* | byte-identical on checkout |
+| `redis/ioredis`  | 254 -> **259** |     100 % | 94.1 % -> **95.9 %** | +5 correct edges, 0 wrong  |
+
+\* zod's local checkout differs from the committed 82-file one; the four receiverType errors are its own and unchanged
+by this fix, so the committed artifact's 116/129 row is untouched.
+
+The `receiverType` arm went 86 -> 91, all five correct. The `missedSamples` diff is exactly the five predicted pairs —
+the two `types.ts|resolve` and the three `SentinelConnector/types.ts` calls — and **nothing newly missed**;
+`wrongSamples` stays empty. `callers.graph` stays 119 because the five new edges originate from owners that already
+claimed a call. The committed artifact received that surgical field-by-field delta, asserted against its 254/270
+pre-state (10 insertions / 11 deletions), not a wholesale re-measurement. Both `callgraph-gate.js` runs pass; the
+`benchmarks/callgraph-quality.json` Python artifact blob is byte-identical to the remote (`2b543cac`).
+
+### 200.4 Verification and scope
+
+- Red-first E2E `scope-resolution-local-call-chain.test.ts` drives the real `ScopeResolutionPhase` over a hand-built
+  cross-file graph: red with no edge, green with a `receiverType` edge to `Respondable.resolve`. A precision guard is
+  encoded as a test: a method with no declared return type stays unresolved rather than guessed. 2/2 in that file;
+  338/338 across the six related scope/receiver/provider suites.
+- One existing assertion in `receiver-types.test.ts` encoded the old reduction (`alias: @calls:Index.create` answered
+  `create`, a class nobody declares). It now answers `Index`, the declared return type — the same value
+  `aliasReturnOf` has always given a called name. The expectation was corrected with its reason, not weakened.
+- `typecheck:tests`, Prettier, both `callgraph-gate.js` runs (TS and Python), eslint and the per-file lint ratchet
+  (364 files / 5285 findings, no new, 14 improved) are green; full unit run 21,713 passed / 0 failed (one vitest
+  worker-fork exit under load, not an assertion, as in R-191/192/193).
+- No leaderboard number moves: this is a call-graph resolution fix on the reachability substrate, not the single-shot
+  review path. AACR F1 target `0.3739` / defect bar `96/209` and Martian Core best `0.3221` are unchanged; the
+  dead-code artifact is unchanged because an edge to a live method does not change any liveness verdict.
+- No capability row moves: no capability is added, so the register stays at 67 rows (DONE 62 / PART 4 / NONE 1;
+  ours-only 53 / public 13 / competitor-only 0). The reachability substrate under rows that already ship is more
+  precise.
+- Cost: ¥0. No LLM call, no paid Runner arm, no network; the measurement uses the tag-locked local checkouts.

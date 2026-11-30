@@ -107,16 +107,16 @@
         "graphRecursion": 1
       },
       "expectedPairs": 270,
-      "claimedPairs": 254,
+      "claimedPairs": 259,
       "precision": {
-        "correct": 254,
+        "correct": 259,
         "wrong": 0,
         "value": 1
       },
       "recall": {
-        "found": 254,
-        "missed": 16,
-        "value": 0.9407
+        "found": 259,
+        "missed": 11,
+        "value": 0.9593
       },
       "byArm": {
         "import": {
@@ -135,8 +135,8 @@
           "precision": 1
         },
         "receiverType": {
-          "claimed": 86,
-          "correct": 86,
+          "claimed": 91,
+          "correct": 91,
           "precision": 1
         },
         "sameFile": {
@@ -164,8 +164,6 @@
       "wrongCauses": {},
       "wrongSamples": [],
       "missedSamples": [
-        "DataHandler.ts|handleSubscriberReply|types.ts|resolve",
-        "DataHandler.ts|returnReply|types.ts|resolve",
         "Pipeline.ts|fillResult|cluster/index.ts|handleError",
         "Pipeline.ts|fillResult|cluster/index.ts|refreshSlotsCache",
         "Redis.ts|monitor|Redis.ts|once",
@@ -176,10 +174,7 @@
         "cluster/index.ts|getInfoFromNode|Redis.ts|on",
         "cluster/index.ts|getInfoFromNode|utils/RedisCommander.ts|cluster",
         "cluster/index.ts|quit|utils/RedisCommander.ts|quit",
-        "cluster/index.ts|tryFirstOne|cluster/index.ts|dnsLookup",
-        "connectors/SentinelConnector/index.ts|initFailoverDetector|connectors/SentinelConnector/types.ts|on",
-        "connectors/SentinelConnector/index.ts|resolve|connectors/SentinelConnector/types.ts|disconnect",
-        "connectors/SentinelConnector/index.ts|resolve|connectors/SentinelConnector/types.ts|on"
+        "cluster/index.ts|tryFirstOne|cluster/index.ts|dnsLookup"
       ]
     }
   ]

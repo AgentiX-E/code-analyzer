@@ -696,7 +696,10 @@ export function buildFileTypes(declarations: readonly TypedDeclaration[]): FileT
       for (const [name, type] of stringEntriesOf(declaration.properties['localTypes'])) {
         // **A loop binding records the iterable, not a type**, and the path is kept verbatim for the reader to resolve:
         // reducing it here would file the *last segment* of `this.leaves` as though it were a class.
-        if (type.startsWith(ELEMENT_OF)) {
+        // **A call binding records the member whose return the name holds** (`const item = this.shiftCommand()`),
+        // and is kept verbatim for the same reason: `simpleTypeName` would strip `@calls:Class.method` down to its
+        // last segment and lose the class that decides which method was meant. The reader's `valueOf` answers it.
+        if (type.startsWith(ELEMENT_OF) || type.startsWith(CALLS_OF)) {
           locals.set(`${ownerKey}\u0000${name}`, type);
           continue;
         }
@@ -1284,6 +1287,19 @@ function valueOf(
   recorded: string,
   via: ReceiverType['via'],
 ): ReceiverType | undefined {
+  // **A local bound to a call carries the call's return type, not the marker's spelling.** `const item =
+  // this.shiftCommand()` is filed as `@calls:DataHandler.shiftCommand`, the same binding a module-level
+  // `const stringType = ZodString.create` writes. `aliasReturnOf` already reads that marker when the name is
+  // *called* (`stringType()`); reading it here is what lets the same name be a receiver *base* -
+  // `item.command.resolve()` must reach `CommandItem` before it can take the `command` hop. Without this branch
+  // `valueOf` returned the marker verbatim as a class name, which names no declaration and ended the walk.
+  // A marker whose method declares no return type answers nothing, which is the refusal the call branch makes.
+  if (recorded.startsWith(CALLS_OF)) {
+    const [className, member, ...rest] = recorded.slice(CALLS_OF.length).split('.');
+    if (className === undefined || member === undefined || rest.length > 0) return undefined;
+    const returned = declaredReturnOf(lookup, className, member);
+    return returned === undefined ? undefined : { className: returned, via };
+  }
   if (!recorded.startsWith(ELEMENT_OF)) return { className: recorded, via };
   return elementOfPath(lookup, own, recorded.slice(ELEMENT_OF.length));
 }

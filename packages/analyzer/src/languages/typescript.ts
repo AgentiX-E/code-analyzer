@@ -103,6 +103,27 @@ function memberPathOf(node: TreeSitterSyntaxNode): string | undefined {
 }
 
 /**
+ * The method name a `this.<method>(…)` call writes, or `undefined` for any other callee.
+ *
+ * **`this` rather than an arbitrary object, and a plain property rather than a computed member.** The enclosing
+ * class is the only qualifier the provider can name at this point, and the reader holds the declarations that say
+ * what the method returns. Every other callee - `obj.m()`, `this[m]()`, a bare `m()`, a chained `this.a.b()` - names
+ * no method of the class the local is written in, so it is refused here instead of being guessed.
+ */
+function thisCallPathOf(node: TreeSitterSyntaxNode): string | undefined {
+  const callee = node.childForFieldName('function');
+  if (callee === null || callee === undefined || callee.type !== 'member_expression')
+    return undefined;
+  const object = callee.childForFieldName('object');
+  const property = callee.childForFieldName('property');
+  if (object === null || object === undefined || property === null || property === undefined) {
+    return undefined;
+  }
+  if (object.type !== 'this' || property.type !== 'property_identifier') return undefined;
+  return property.text;
+}
+
+/**
  * The class a field's initialiser constructs, when it constructs one.
  *
  * **`private other = new Box()` is a declaration**, and it names one class the way an annotation does. Anything else
@@ -1138,6 +1159,20 @@ export class TypeScriptProvider extends TreeSitterBaseProvider {
     for (const child of childrenOf(declarator)) {
       if (child.type === 'this') return this.containerNameOf(declarator);
       if (child.type === 'member_expression') return memberPathOf(child);
+      // **A local bound to `this.method()` carries what that method returns, not the call's spelling.**
+      // `const item = this.shiftCommand(reply)` is how `redis/ioredis@5.4.2` types the receiver of
+      // `item.command.resolve(reply)`. Recorded as `@calls:Class.method` - the same binding already written for a
+      // name aliased to a member (`const stringType = ZodString.create`) - so the reader can answer it with the
+      // method's declared return type. Only the `this.<identifier>()` shape with a known enclosing class is read:
+      // a free call, a computed member and a call on another value declare nothing here and are refused, rather
+      // than guessed from the callee's name. Whether the method actually declares a return type is the reader's
+      // question, and its refusal there keeps an untyped method from producing an edge.
+      if (child.type === 'call_expression') {
+        const ownCall = thisCallPathOf(child);
+        if (ownCall === undefined) return undefined;
+        const owner = this.containerNameOf(declarator);
+        return owner === undefined ? undefined : `${CALLS_OF}${owner}.${ownCall}`;
+      }
       if (child.type !== 'new_expression') continue;
       const callee = this.findNamedChild(child, 'identifier');
       return callee === null ? undefined : callee.text;

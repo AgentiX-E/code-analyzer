@@ -2852,7 +2852,10 @@ describe('a lookup whose evidence is thinner than the rule assumes', () => {
   });
 
   it('answers what a name bound to a member returns, and nothing when the member declares no result', () => {
-    expect(declaredTypeNameOf(here(['uses']), 'alias')).toBe('create');
+    // `alias: @calls:Index.create` names the value `Index.create()` returns, which is `Index` - the same answer
+    // `aliasReturnOf` gives a called name. It used to be reduced by `simpleTypeName` to the last segment, `create`,
+    // a class name nobody declares; keeping the call marker makes both readers agree on the declared return type.
+    expect(declaredTypeNameOf(here(['uses']), 'alias')).toBe('Index');
     expect(declaredTypeNameOf(here(['uses']), 'chosen')).toBe('Index');
     expect(declaredTypeNameOf(here(['uses']), 'absent')).toBeUndefined();
   });
