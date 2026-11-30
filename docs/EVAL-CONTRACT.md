@@ -20853,13 +20853,12 @@ target, so the remaining gap is accepted findings, exactly the population this d
 paired, under-our-LLM Runner arm on H-188a with a registered threshold `≥ 0.3739` on AACR; this round delivers the
 reproducible split that makes that arm's hypothesis measurable, not a claim that it already won.
 
-
 ## §195 R-189: the registered H-188a device is bought under our LLM, not debated from a drifting table
 
 ### 195.1 The decision, and the correction it makes
 
 R-188 ended by registering the next paid device: a paired, under-DeepSeek Runner arm on H-188a — "one site, more than
-one true thing," the 73 rejects where our comment was itself accepted for a *different* golden and the site needed a
+one true thing," the 73 rejects where our comment was itself accepted for a _different_ golden and the site needed a
 second finding rather than a better one — at a threshold `≥ 0.3739` on AACR overall F1. This round does not re-litigate
 that choice and does not buy a refuted device. It checks that the threshold was registered **before** money was spent,
 finds it in `benchmarks/targets.json` (`aacr.f1.target = 0.3738738738738739`, baseline `0.3274`, competitor replayed
