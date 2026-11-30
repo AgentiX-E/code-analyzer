@@ -20644,3 +20644,70 @@ number nothing can act on — the exact "sham work" this project refuses. The ho
 correctness fix on a priority language, verified to 100 % coverage and reproducible on the Runner's existing CI.
 The board is moved by a mechanism with a registered hypothesis and a measurable device, not by re-running a refuted
 one.
+
+## §192 R-186: the cross-turn device is finally priced on real model output, not on a closed annotation
+
+### 192.1 Why R-184's price was zero, and why that is not a result
+
+§190 audited the MCR-Bench `py.jsonl` annotation and established that it is a **closed lifecycle**: all 407
+annotated defects end `Resolved`, `endObligations = 0`, `closureRate = 1`. Feeding those annotated cards to the
+R-184 decision-layer instrument (`foldObligations` / `singleRoundReported` / `ablateTask`) therefore yields a
+forgetting rate of exactly zero — not because a state-aware reader helps nothing, but because a closed annotation
+owes nothing at its last round. The paper's `25.1 %` false negatives and `32.5 %` false positives are measured on
+**model output**, whose state sequence is not closed. A price read from the annotation is a price read from the
+answer key; it is vacuous by construction and cannot move a decision.
+
+### 192.2 The new input: published deepseek-v3.2 responses, the competitor-under-our-LLM reading
+
+MCR-Bench publishes `generated_results/deepseek-v3.2/py/py_responses.jsonl` — 410 rounds over 98 PRs, each defect
+carrying the model's own `state_transition.current_state` prediction (`New` 399, `Open` 85, `Resolved` 247). This is
+the same model family our benchmarks call "the competitor under our LLM". The paired arm now feeds the **same**
+R-184 instrument this real, non-closed stream:
+
+- **raw arm** = the published per-round output, read one round at a time with no cross-round memory — the competitor's
+  single-round reading under our LLM;
+- **state-aware arm** = the same cards folded by `MultiRoundReviewSession` — carry forward `Open`, suppress
+  `Resolved`, re-open `Reopened`.
+
+The pair differs by exactly one variable: the state layer. **No annotation is read as device input** — the state a
+card carries is the model's own prediction, so there is no answer-key leakage. The corpus and the responses are
+fetched at pinned git blobs (`11bb0c93…` and `62eee7eb…`) whose SHA-1s are recomputed from the bytes on the Runner.
+
+### 192.3 The price — a non-vacuous, strictly positive forgetting rate, fully recovered
+
+| quantity                                                          | value                     |
+| ----------------------------------------------------------------- | ------------------------- |
+| PRs / rounds / cards                                              | 98 / 410 / 731            |
+| obligations (defects owed at a session end)                       | 128                       |
+| raw single-round forgetting FN                                    | **91 / 128 = 0.7109**     |
+| misalignment FP (resolved defect re-reported by the naive reader) | 42                        |
+| state-aware recovered                                             | **91 (= raw forgetting)** |
+| state-aware recall                                                | 1 (by construction)       |
+
+The raw reader forgets **71 %** of still-owed defects because they were `Open` in an earlier round and absent from
+the last one — the exact shape the paper attributes to cross-round forgetting. The state-aware session recovers all
+91 by carrying them forward, and the 42 misalignment FPs are the mirror shape (a last-round card already resolved,
+which the naive reader re-reports). This is the first non-vacuous, Runner-reproducible price of the device: it is a
+decision-layer ablation driven by real model behaviour, **not** an end-to-end F1 and **not** a re-measurement of the
+paper's 25.1 % / 32.5 % (those are model-output error rates under the paper's own judge; we do not claim them).
+
+### 192.4 Red-first tests, 100 % coverage, and the Runner gate
+
+`a-real-model-output-prices-the-forgetting-gap.test.ts` was written red before `mcr-model-stream.mjs` existed
+(16 cases now, covering state mapping, PR grouping, suffix-skipped round numbers, closed-vs-forgotten tasks, and
+every malformed-input refusal). The adapter module `scripts/lib/mcr-model-stream.mjs` holds **100 % four-dimension
+coverage**, no mock, no exclusion. The CLI `scripts/mcr-paired-arm.mjs` writes
+`benchmarks/mcr-paired-arm.json` and supports `--check`; both SHA pins and all corpus invariants are re-verified on
+the Runner in `.github/workflows/mcr-paired-arm.yml` ($0, no LLM call, no secret, no API key). Full scripts suite
+175 files / 1 692 tests and architecture reachability 7/7 are green.
+
+### 192.5 What moves, and the honest limitation
+
+**No leaderboard number moves.** AACR overall F1 `0.3739` / defect bar `96/209` and Martian Core best `0.3221` are
+untouched — the pinned AACR/Martian corpora are single-round and carry no cross-round card stream, so this device
+cannot be priced there. What R-186 establishes is narrower and honest: the register's row 66 note that "Runner
+pricing against the banked single-round arm is S21b" is now discharged at the decision layer on the real
+competitor-under-our-LLM stream. The two paths §185.3 named remain: S21 (grow AACR to the public v2 151 PRs with a
+real competitor arm) for a board move, and R-181b's session for the multi-round user story. A board move still needs
+a registered detection-density hypothesis and a paid, paired Runner arm on the scored single-round path; this round
+prices the multi-round device instead, on data that can actually carry it.

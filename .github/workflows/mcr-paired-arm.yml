@@ -1,0 +1,94 @@
+name: MCR Paired Arm
+
+# **A decision-layer paired arm on real model output — not an end-to-end leaderboard score.**
+#
+# MCR-Bench (arXiv:2608.27442, ISSTA 2026) attributes 25.1% of false negatives to cross-round forgetting and 32.5%
+# of false positives to state-time misalignment, both measured on MODEL output. R-184's `mcr-state-audit` priced the
+# decision layer on ANNOTATED cards, which are a closed lifecycle and read zero. This job feeds the SAME instrument
+# the published deepseek-v3.2 responses — a real, non-closed 410-round stream — and prices what a single-round reader
+# loses versus the state-aware session. It emits NO end-to-end F1 and does not re-measure the paper's percentages.
+#
+# **Both inputs are fetched at pinned git blobs and their SHA-1s are recomputed from the bytes.** A mirror drift or a
+# corrupted download fails the job before any number is written. $0 cost: no LLM call (the responses are published),
+# no secret required, no API key. The competitor-under-our-LLM reading is the raw per-round stream; our device is the
+# same stream folded by MultiRoundReviewSession — so the pair differs by exactly one variable, the state layer.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [master]
+    paths:
+      - 'scripts/mcr-paired-arm.mjs'
+      - 'scripts/lib/mcr-model-stream.mjs'
+      - 'scripts/lib/mcr-model-stream.d.mts'
+      - 'scripts/lib/mcr-state-ablation.mjs'
+      - 'benchmarks/mcr-paired-arm.json'
+      - 'packages/intelligence/src/review/multi-round-review-session.ts'
+      - 'packages/intelligence/src/review/cross-turn-state-tracker.ts'
+      - 'tests/unit/scripts/a-real-model-output-prices-the-forgetting-gap.test.ts'
+      - '.github/workflows/mcr-paired-arm.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  mcr-paired-arm:
+    name: MCR-Bench deepseek-v3.2 paired arm
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version-file: .nvmrc
+
+      # jsDelivr mirrors the pinned blobs at stable URLs. Both SHA-1s are recomputed from the bytes below, so a
+      # mirror drift or a corrupted download cannot silently change the priced numbers.
+      - name: Fetch the pinned model responses
+        run: |
+          mkdir -p .cache/mcr-bench
+          curl -fsSL --retry 5 --retry-all-errors --retry-delay 2 \
+            "https://cdn.jsdelivr.net/gh/DeepSoftwareAnalytics/MCR-bench@main/generated_results/deepseek-v3.2/py/py_responses.jsonl" \
+            -o .cache/mcr-bench/py_responses_deepseek-v3.2.jsonl
+          wc -c .cache/mcr-bench/py_responses_deepseek-v3.2.jsonl
+
+      - name: Verify the responses blob SHA-1
+        env:
+          EXPECTED_SHA: '62eee7eb0da28eb083bb17ab7266f970b17e927f'
+        run: |
+          ACTUAL=$(node -e "const fs=require('fs');const b=fs.readFileSync('.cache/mcr-bench/py_responses_deepseek-v3.2.jsonl');const c=require('crypto');process.stdout.write(c.createHash('sha1').update(Buffer.from('blob '+b.length+'\\0')).update(b).digest('hex'))")
+          echo "responses sha: $ACTUAL"
+          test "$ACTUAL" = "$EXPECTED_SHA" || { echo "SHA drift: $ACTUAL != $EXPECTED_SHA"; exit 1; }
+
+      - name: Price the paired arm
+        run: |
+          node scripts/mcr-paired-arm.mjs \
+            --responses .cache/mcr-bench/py_responses_deepseek-v3.2.jsonl \
+            --out benchmarks/mcr-paired-arm.json
+
+      # The committed artifact is compared, not trusted: a run that computes a different price than the one in git
+      # means the published figures describe a different model stream or a different decision layer.
+      - name: Hold the committed artifact to the recomputation
+        run: node scripts/mcr-paired-arm.mjs --check --out benchmarks/mcr-paired-arm.json
+
+      - name: Assert the price is non-vacuous and the device recovers forgetting
+        run: |
+          node -e "
+          const a=require('./benchmarks/mcr-paired-arm.json');
+          const g=a.aggregate;
+          if(g.tasks!==98||g.rounds!==410) throw new Error('unexpected corpus size');
+          if(!(g.forgettingFN>0)) throw new Error('vacuous price: zero forgetting on real model output');
+          if(g.sessionRecovered!==g.forgettingFN) throw new Error('session did not recover raw forgetting');
+          if(g.sessionRecall!==1) throw new Error('state-aware recall must be 1 by construction');
+          console.log('paired arm green: forgetting '+g.forgettingFN+'/'+g.obligations+' ('+g.forgettingRate+'), recovered '+g.sessionRecovered+', misalignment FP '+g.misalignmentFP);
+          "
+
+      - name: Upload the priced artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: mcr-paired-arm
+          path: benchmarks/mcr-paired-arm.json

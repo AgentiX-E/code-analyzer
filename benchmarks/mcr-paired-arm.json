@@ -1,0 +1,60 @@
+{
+  "schemaVersion": 1,
+  "scope": "Decision-layer ablation on the PUBLISHED deepseek-v3.2 model output (410 rounds, 98 PRs). NOT an end-to-end LLM F1 and NOT a re-measurement of the paper 25.1% forgetting FN / 32.5% misalignment FP — it prices what a single-round reader loses versus a state-aware session on the model own predicted state sequence. No annotation is read as device input.",
+  "corpus": {
+    "source": "https://github.com/DeepSoftwareAnalytics/MCR-bench",
+    "responsesFile": "generated_results/deepseek-v3.2/py/py_responses.jsonl",
+    "responsesBlobSha": "62eee7eb0da28eb083bb17ab7266f970b17e927f",
+    "pinnedAnnotationBlobSha": "11bb0c9333fc969666087ab752bea159abdddda9",
+    "license": "Apache-2.0",
+    "paper": "arXiv:2608.27442 (ISSTA 2026)"
+  },
+  "reader": {
+    "raw": "single-round: report only the last round non-Resolved cards (the competitor-under-our-LLM reading)",
+    "stateAware": "MultiRoundReviewSession: fold all rounds, carry forward open, suppress resolved, re-open Reopened"
+  },
+  "aggregate": {
+    "tasks": 98,
+    "rounds": 410,
+    "cards": 731,
+    "obligations": 128,
+    "forgettingFN": 91,
+    "misalignmentFP": 42,
+    "sessionRecovered": 91,
+    "reactivated": 0,
+    "sessionReport": 128,
+    "forgettingRate": 0.7109375,
+    "sessionRecall": 1,
+    "provenance": "generated_results/deepseek-v3.2/py/py_responses.jsonl @ 62eee7eb0da28eb083bb17ab7266f970b17e927f — real model output, decision-layer ablation, no end-to-end F1"
+  },
+  "examples": [
+    {
+      "taskId": "huggingface__transformers-10972",
+      "obligations": ["DEFECT-2"],
+      "singleRoundReported": ["DEFECT-1"],
+      "forgettingFN": ["DEFECT-2"],
+      "misalignmentFP": ["DEFECT-1"]
+    },
+    {
+      "taskId": "huggingface__transformers-15854",
+      "obligations": ["DEFECT-2", "DEFECT-3", "DEFECT-4", "DEFECT-5"],
+      "singleRoundReported": ["DEFECT-1", "DEFECT-2"],
+      "forgettingFN": ["DEFECT-3", "DEFECT-4", "DEFECT-5"],
+      "misalignmentFP": ["DEFECT-1"]
+    },
+    {
+      "taskId": "huggingface__transformers-16959",
+      "obligations": ["DEFECT-1", "DEFECT-2", "DEFECT-3", "DEFECT-4", "DEFECT-5"],
+      "singleRoundReported": ["DEFECT-1", "DEFECT-2"],
+      "forgettingFN": ["DEFECT-3", "DEFECT-4", "DEFECT-5"],
+      "misalignmentFP": []
+    },
+    {
+      "taskId": "huggingface__transformers-18473",
+      "obligations": ["DEFECT-3"],
+      "singleRoundReported": [],
+      "forgettingFN": ["DEFECT-3"],
+      "misalignmentFP": []
+    }
+  ]
+}
