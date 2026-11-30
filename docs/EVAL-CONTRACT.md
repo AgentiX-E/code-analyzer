@@ -21123,7 +21123,7 @@ constructor: `Pipeline`, `Redis`, `Cluster`) or an external base (`Readable`, `E
 same precision sink the Java provider's own comment already refuses for TypeScript. The gap is real but conditional.
 
 A three-file fixture settled the exact condition: the checker resolves `super()` to the nearest ancestor that
-*declares* a constructor, skipping an intermediate class with none (`C extends B extends A`, `B` no constructor,
+_declares_ a constructor, skipping an intermediate class with none (`C extends B extends A`, `B` no constructor,
 `A` declares one -> `C|constructor -> A`). That is the rule, and it is what makes the fix precision-safe.
 
 ### 199.2 The fix: a constructor-chain walk, answered by the class index
