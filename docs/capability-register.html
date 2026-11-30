@@ -58,20 +58,20 @@
   between components that each passed their own tests.</p>
   <ul class="tiles">
     <li><b>66</b><span>capabilities</span></li>
-    <li><b>60</b><span>done</span></li>
-    <li><b>5</b><span>partial</span></li>
+    <li><b>61</b><span>done</span></li>
+    <li><b>4</b><span>partial</span></li>
     <li><b>1</b><span>not built</span></li>
     <li><b>60</b><span>with an end-to-end case</span></li>
     <li><b>52</b><span>ours only</span></li>
-    <li><b>2</b><span>competitor only</span></li>
+    <li><b>1</b><span>competitor only</span></li>
   </ul>
 </header>
 <nav>
   <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">66</span></button>
   <button data-filter="NONE" aria-pressed="false">Not built <span style="opacity:.6">1</span></button>
-  <button data-filter="PART" aria-pressed="false">Partial <span style="opacity:.6">5</span></button>
-  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">60</span></button>
-  <button data-filter="C" aria-pressed="false">Competitor only <span style="opacity:.6">2</span></button>
+  <button data-filter="PART" aria-pressed="false">Partial <span style="opacity:.6">4</span></button>
+  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">61</span></button>
+  <button data-filter="C" aria-pressed="false">Competitor only <span style="opacity:.6">1</span></button>
   <button data-filter="no-e2e" aria-pressed="false">No end-to-end case <span style="opacity:.6">6</span></button>
   <input id="q" type="search" placeholder="filter by capability, file or surface" aria-label="filter">
 </nav>
@@ -410,14 +410,14 @@
         <td><span class="state PART">PART</span></td>
         <td class="why">PART — engine, E2E and competitor corpus all exist; precision is now ambiguity-corrected (flask 0.3333→0.5, §189) but still trails the reference tools' recall</td>
       </tr>
-      <tr data-state="PART" data-who="C" data-e2e="true">
+      <tr data-state="DONE" data-who="P" data-e2e="true">
         <td class="id">33</td>
         <td class="cap">Taint tracking across HTTP links<span class="surface">MCP</span></td>
-        <td><span class="tag C">competitor only</span></td>
-        <td class="proof"><span class="none">no unit case</span></td>
-        <td class="proof"><code>endpoint-inventory</code></td>
-        <td><span class="state PART">PART</span></td>
-        <td class="why">PART</td>
+        <td><span class="tag P">public</span></td>
+        <td class="proof"><code>cross-service-http-taint.test.ts</code></td>
+        <td class="proof"><code>endpoint-inventory, a-taint-crosses-an-http-boundary-between-services</code></td>
+        <td><span class="state DONE">DONE</span></td>
+        <td class="why">DONE (§193) — R-187. This was the last C row: an engine and an E2E (endpoint-inventory) but no number, so Snyk/CodeQL shipped the capability and we could not rank it. R-187 built the missing join red-first: findCrossServiceHttpTaint composes a single-service TaintFinding with the linker's CROSS_HTTP_CALLS/HTTP_CALLS edges into a per-hop cross-service path, carrying category, severity, CWE, a per-boundance-decayed confidence, and a refusal of sanitized findings, self-calls, route entries with no downstream propagation, cycles and dangling edges. 14 red-first unit cases at 100 % four-dimension coverage, no mock, no exclusion; a user-story E2E indexes two real service checkouts, confirms the real provider extracts an http_request source and a sql_exec sink, and reads back a 1-boundary order→payment taint path from the public entry. The device is priced at $0 on a five-case corpus pinned by SHA-256 (benchmarks/cross-service-http-taint.json: 5/5 oracles, 2 findings, 3 boundaries) and held to a --check gate on the Runner (.github/workflows/cross-service-http-taint.yml, no LLM/no secrets). MScan (S&amp;P 2025) is recorded as a labelled, non-comparable reference — no F1 parity is claimed and no published AACR/Martian number moves.</td>
       </tr>
       <tr data-state="DONE" data-who="P" data-e2e="true">
         <td class="id">34</td>

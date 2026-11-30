@@ -502,7 +502,12 @@ describe('every module a package compiles is reachable from an entry its manifes
       // exported from the package entry, not reached only by a test, because it is a product capability a future
       // multi-round session will call — and a capability only a test can name is one the product never had.
       // (199 was §183 / R-180, `review/synthesize-reviews.ts`.)
-      intelligence: 201,
+      // **202 since §193 / R-187**, which added `cross-service/http-taint.ts`: the pure join from a single-service
+      // taint finding across an HTTP hop into another service (register #33). It is exported from the package entry
+      // because it is a product capability a caller in the MCP layer will reach, not a module only a test can name.
+      // The engine's `TaintFinding` stays test-only: the join declares a structural input subset instead of importing
+      // the engine's types, so exporting the join does not widen the reachable surface to a benchmark instrument.
+      intelligence: 202,
       // **40 since §188 / R-182**, which added `tools/evidence-graph-report.ts`: the single-file, clickable evidence
       // graph generator for capability #40. It is a module rather than a string in reports.ts because the renderer is
       // a pure function over real graph nodes and edges, reachable from the package entry — the report a reviewer can

@@ -20725,3 +20725,63 @@ competitor-under-our-LLM stream. The two paths §185.3 named remain: S21 (grow A
 real competitor arm) for a board move, and R-181b's session for the multi-round user story. A board move still needs
 a registered detection-density hypothesis and a paid, paired Runner arm on the scored single-round path; this round
 prices the multi-round device instead, on data that can actually carry it.
+
+## §193 R-187: the last competitor-only capability gets a price, and the join is built red-first
+
+### 193.1 What competitor design was replicated, and where it stops
+
+#33 (taint across HTTP links) is the single capability row marked `C`: Snyk and CodeQL follow a value across a service
+boundary, and the register carried an engine plus an E2E but **no number** — "an engine with no number is a feature
+nobody can rank". The design replicated here is the composition MScan (Liu et al., _Detecting Taint-Style
+Vulnerabilities in Microservice-Structured Web Applications_, IEEE S&P 2025, Distinguished Paper) builds on a service
+dependency graph: a value tainted at an HTTP client call in service A is carried across the HTTP edge into service B
+and reported when it reaches a downstream node there. The new pure instrument `findCrossServiceHttpTaint` composes the
+product's own single-service `TaintFinding` with the linker's own `CROSS_HTTP_CALLS` / `HTTP_CALLS` edges; it does not
+re-derive taint inside a service and a taint that only becomes a source _after_ crossing is out of scope. That boundary
+is stated in the module and the E2E rather than implied.
+
+**Where it stops, honestly:** MScan runs a JDK17/JAR/Tai-e pipeline with an LLM gateway-entry parser on 25 real
+applications and reports 59 high-risk 0-days / 31 CVEs under its own judge. This round does **not** reproduce that
+pipeline, does **not** run our LLM or theirs, and claims **no F1 parity**. MScan's published figures are recorded in the
+artifact as a labelled reference with `comparable: false`. A paired, under-our-LLM run on MScan's real corpus is C21b's
+cross-service analogue and is the next paid step, not a claim made here.
+
+### 193.2 The device, written red-first
+
+`packages/intelligence/src/cross-service/http-taint.ts` was written after 10 cases were seen red and now 14 cases pass
+at 100 % four-dimension coverage (statements / branches / functions / lines), no mock, no exclusion. The cases cover:
+the two-service SQLi path with its per-hop repository path; a three-service SSRF path crossing two boundaries; the
+refusal of a sanitized finding; a self-call that is not a boundary; a hop onto a route with no downstream propagation
+(route entry is not a sink); a cycle; a dangling edge; a missing source node; a null `filePath`; the farer-of-two-path
+tie-break; and the vacuous-graph guard that reports `crossServiceEdgeCount: 0` instead of implying a clean analysis.
+The instrument is exported from the `@code-analyzer/intelligence` public entry so the E2E drives the same function the
+product exposes.
+
+### 193.3 The user story, end to end
+
+`tests/e2e/a-taint-crosses-an-http-boundary-between-services.test.ts` asks the question a platform architect actually
+asks — "can untrusted input reaching our order client end up in the payment service's database?" — and starts from two
+real checkouts on disk. It indexes both through the real pipeline, confirms with the real `JavaScriptProvider` that the
+order source extracts as `http_request` and the payment sink as `sql_exec`, and drives the public instrument through a
+federated graph. It reads back a single finding with `originRepo: order-service`, `targetRepo: payment-service`,
+`boundariesCrossed: 1`, the four-hop repository path, and a confidence below the single-service finding. It states
+that the interprocedural solver does not itself carry taint across the HTTP edge: composing them is the capability.
+
+### 193.4 The price that was bought ($0) and the check gate
+
+`scripts/cross-service-http-taint-bench.ts` prices the device on a five-case corpus pinned by a SHA-256 of its
+canonical bytes, modelled on MScan's published vulnerability classes (SQLi, SSRF, command injection) plus three
+negative controls. `benchmarks/cross-service-http-taint.json` records: **5/5 cases met, 2 cross-service findings, 3
+boundaries crossed, oracle precision 1**. The workflow `.github/workflows/cross-service-http-taint.yml` recomputes the
+price from the real instrument source on the Runner and holds the committed artifact to a `--check` gate that fails on
+a corpus digest drift, an aggregate drift, or an unmet oracle. **No LLM call, no model, no network, no secret, no API
+key** — $0. Seven unit cases price the gate itself, including both drift refusals.
+
+### 193.5 What moves, and the honest limitation
+
+**No leaderboard number moves.** AACR overall F1 `0.3739` / defect bar `96/209` and Martian Core best `0.3221` are
+untouched: neither single-round corpus carries a cross-service HTTP card stream, so this device cannot be priced there.
+What changes is the register: #33 moves from `C` to `P` and from `PART` toward `DONE` — it now has a real, Runner-
+reproducible number beside its engine and E2E, so the last "competitor-only" capability is no longer a claim nobody can
+rank. The end-to-end, under-our-LLM, paired F1 against MScan on its real corpus remains the next paid step; this round
+delivers the mechanism, the honest price, and the gate that keeps both reproducible.

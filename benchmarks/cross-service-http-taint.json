@@ -1,0 +1,71 @@
+{
+  "measuredAt": "2026-11-30T03:16:32.000Z",
+  "corpus": {
+    "cases": 5,
+    "sha256": "869e3491d7ac29072b8b0425ae657443c36dd2d54c6f6518764766263039e3dd",
+    "description": "Five-service microservice fixture modelled on MScan (S&P 2025) published cross-service vulnerability classes (SQLi, SSRF, command injection). Patterns are pinned here; the instrument is the product source."
+  },
+  "device": {
+    "name": "findCrossServiceHttpTaint",
+    "source": "packages/intelligence/src/cross-service/http-taint.ts",
+    "cost": "$0 (no LLM call, no model, no network)",
+    "secrets": "none"
+  },
+  "aggregate": {
+    "findings": 2,
+    "expectedFindings": 2,
+    "boundaries": 3,
+    "casesPassed": 5,
+    "casesTotal": 5,
+    "precisionOnOracle": 1
+  },
+  "perCase": [
+    {
+      "id": "sqli-across-two-services",
+      "msanClass": "SQL injection",
+      "findings": 1,
+      "expected": 1,
+      "boundaries": 1,
+      "passed": true
+    },
+    {
+      "id": "ssrf-across-three-services",
+      "msanClass": "SSRF",
+      "findings": 1,
+      "expected": 1,
+      "boundaries": 2,
+      "passed": true
+    },
+    {
+      "id": "command-injection-sanitized",
+      "msanClass": "command injection",
+      "findings": 0,
+      "expected": 0,
+      "boundaries": 0,
+      "passed": true
+    },
+    {
+      "id": "self-call-is-not-a-boundary",
+      "msanClass": "SQL injection",
+      "findings": 0,
+      "expected": 0,
+      "boundaries": 0,
+      "passed": true
+    },
+    {
+      "id": "hop-onto-route-without-downstream",
+      "msanClass": "SSRF",
+      "findings": 0,
+      "expected": 0,
+      "boundaries": 0,
+      "passed": true
+    }
+  ],
+  "competitorReference": {
+    "tool": "MScan",
+    "citation": "Liu et al., Detecting Taint-Style Vulnerabilities in Microservice-Structured Web Applications, IEEE S&P 2025 (Distinguished Paper)",
+    "published": "25 open-source + 5 industrial microservice applications; 59 high-risk 0-days, 31 CVEs; 8 vulnerability classes",
+    "comparable": false,
+    "reason": "MScan figures are self-reported by its authors on a JDK17/JAR/Tai-e pipeline with its own LLM gateway-entry parser, under its own judge. They are NOT measured under our LLM or our harness, and the Runner job does not reproduce that pipeline. Recorded as a reference point only; no F1 parity is claimed."
+  }
+}

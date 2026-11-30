@@ -817,6 +817,18 @@ export type { ChangedFiles, ReindexResult } from './cross-repo/incremental-reind
 export { GraphCompressor } from './cross-repo/graph-compressor.js';
 export type { ArtifactMetadata } from './cross-repo/graph-compressor.js';
 
+// Cross-Service HTTP Taint — the join that composes a single-service taint finding with an HTTP hop into another
+// service, so a value tainted in one service and reaching a sink in another is one reportable cross-service finding.
+export { findCrossServiceHttpTaint } from './cross-service/http-taint.js';
+export type {
+  HttpTaintHop,
+  HttpTaintInput,
+  HttpTaintCategory,
+  HttpTaintSeverity,
+  CrossServiceHttpTaintFinding,
+  CrossServiceHttpTaintReport,
+} from './cross-service/http-taint.js';
+
 // GitHub Integration
 export {
   GitHubApiClient,

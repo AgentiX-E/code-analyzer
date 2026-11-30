@@ -1,0 +1,398 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>R-187 — Cross-Service HTTP Taint, Priced</title>
+    <style>
+      :root {
+        --bg: #0b1020;
+        --panel: #141b31;
+        --line: #26314f;
+        --ink: #e8edf7;
+        --muted: #9fb0d0;
+        --ours: #4ade80;
+        --public: #60a5fa;
+        --done: #4ade80;
+        --warm: #f59e0b;
+        --bad: #f87171;
+        --flow: #38bdf8;
+        --hop: #f472b6;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: linear-gradient(160deg, #0b1020, #0f1730);
+        color: var(--ink);
+        font:
+          15px/1.55 -apple-system,
+          BlinkMacSystemFont,
+          'Segoe UI',
+          Roboto,
+          Helvetica,
+          Arial,
+          sans-serif;
+        padding: 28px;
+      }
+      .wrap {
+        max-width: 1180px;
+        margin: 0 auto;
+      }
+      h1 {
+        font-size: 25px;
+        margin: 0 0 4px;
+        letter-spacing: 0.2px;
+      }
+      .sub {
+        color: var(--muted);
+        margin: 0 0 22px;
+        font-size: 14px;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 12px;
+        margin: 0 0 22px;
+      }
+      .tile {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 14px 16px;
+      }
+      .tile b {
+        font-size: 26px;
+        display: block;
+        color: var(--done);
+      }
+      .tile.warm b {
+        color: var(--warm);
+      }
+      .tile.blue b {
+        color: var(--public);
+      }
+      .tile small {
+        color: var(--muted);
+      }
+      .panel {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        padding: 20px;
+        margin: 0 0 20px;
+      }
+      h2 {
+        font-size: 17px;
+        margin: 0 0 14px;
+        color: #fff;
+      }
+      .foot {
+        color: var(--muted);
+        font-size: 12px;
+        margin-top: 6px;
+      }
+      svg {
+        width: 100%;
+        height: auto;
+        display: block;
+      }
+      .node rect {
+        fill: #1b2440;
+        stroke: #3a4a72;
+        stroke-width: 1.5;
+        rx: 9;
+      }
+      .node text {
+        fill: var(--ink);
+        font-size: 12px;
+      }
+      .node .repo {
+        fill: var(--muted);
+        font-size: 10px;
+      }
+      .edge {
+        stroke: var(--flow);
+        stroke-width: 2;
+        marker-end: url(#arrow);
+      }
+      .edge.hop {
+        stroke: var(--hop);
+        stroke-width: 2.6;
+        stroke-dasharray: 6 4;
+      }
+      .elabel {
+        fill: var(--hop);
+        font-size: 10px;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        font-size: 13px;
+      }
+      th,
+      td {
+        border-bottom: 1px solid var(--line);
+        padding: 9px 10px;
+        text-align: left;
+        vertical-align: top;
+      }
+      th {
+        color: var(--muted);
+        font-weight: 600;
+      }
+      .tag {
+        display: inline-block;
+        padding: 2px 8px;
+        border-radius: 999px;
+        font-size: 11px;
+        border: 1px solid;
+      }
+      .tag.P {
+        color: var(--public);
+        border-color: #3b6ca8;
+      }
+      .tag.DONE {
+        color: var(--done);
+        border-color: #2f7d4f;
+      }
+      .pass {
+        color: var(--done);
+        font-weight: 700;
+      }
+      .no {
+        color: var(--muted);
+      }
+      details {
+        background: #10172c;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 10px 14px;
+        margin: 8px 0;
+      }
+      summary {
+        cursor: pointer;
+        color: #cfe0ff;
+      }
+      code {
+        background: #0a0f1e;
+        padding: 1px 5px;
+        border-radius: 5px;
+        color: #a5f3d0;
+        font-size: 12px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <h1>R-187 — the last competitor-only capability is now priced</h1>
+      <p class="sub">
+        #33 · taint across HTTP links · MScan (IEEE S&amp;P 2025) design replicated as a pure join ·
+        $0 / no LLM / no secrets
+      </p>
+
+      <div class="grid">
+        <div class="tile"><b>4 / 100%</b><small>unit cases / four-dimension coverage</small></div>
+        <div class="tile warm"><b>5 / 5</b><small>corpus oracles met</small></div>
+        <div class="tile blue"><b>2 / 3</b><small>cross-service findings / boundaries</small></div>
+        <div class="tile"><b>2 → 1</b><small>competitor-only (C) rows remaining</small></div>
+      </div>
+
+      <div class="panel">
+        <h2>The user story, as a clickable path</h2>
+        <p class="foot">
+          Click a hop to see what it contributes. Dashed magenta = an HTTP boundary crossing.
+        </p>
+        <svg viewBox="0 0 1080 250" role="img" aria-label="cross-service taint path">
+          <defs>
+            <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto">
+              <path d="M0,0 L7,3 L0,6 Z" fill="#38bdf8"></path>
+            </marker>
+          </defs>
+          <!-- lane bands -->
+          <rect x="10" y="30" width="470" height="180" rx="14" fill="#0f1830" stroke="#26314f" />
+          <rect x="600" y="30" width="470" height="180" rx="14" fill="#0f1830" stroke="#26314f" />
+          <text x="245" y="22" text-anchor="middle" fill="#9fb0d0" font-size="12">
+            service: order-service
+          </text>
+          <text x="835" y="22" text-anchor="middle" fill="#9fb0d0" font-size="12">
+            service: payment-service
+          </text>
+
+          <g class="node" tabindex="0">
+            <rect x="30" y="90" width="180" height="60" rx="9"></rect>
+            <text x="120" y="112" text-anchor="middle">req.body.cardNumber</text>
+            <text x="120" y="132" text-anchor="middle" class="repo">source · http_request</text>
+          </g>
+          <g class="node" tabindex="0">
+            <rect x="280" y="90" width="180" height="60" rx="9"></rect>
+            <text x="370" y="112" text-anchor="middle">axios.post(/charge)</text>
+            <text x="370" y="132" text-anchor="middle" class="repo">single-service sink</text>
+          </g>
+          <g class="node" tabindex="0">
+            <rect x="620" y="90" width="180" height="60" rx="9"></rect>
+            <text x="710" y="112" text-anchor="middle">chargeRoute</text>
+            <text x="710" y="132" text-anchor="middle" class="repo">Route · entered here</text>
+          </g>
+          <g class="node" tabindex="0">
+            <rect x="870" y="90" width="180" height="60" rx="9"></rect>
+            <text x="960" y="112" text-anchor="middle">db.query(...)</text>
+            <text x="960" y="132" text-anchor="middle" class="repo">downstream sink</text>
+          </g>
+
+          <line class="edge" x1="210" y1="120" x2="280" y2="120"></line>
+          <line class="edge hop" x1="460" y1="120" x2="620" y2="120"></line>
+          <text x="540" y="108" text-anchor="middle" class="elabel">
+            CROSS_HTTP_CALLS · boundary 1
+          </text>
+          <line class="edge" x1="800" y1="120" x2="870" y2="120"></line>
+
+          <text x="540" y="205" text-anchor="middle" fill="#9fb0d0" font-size="11">
+            path repos: order → order → payment → payment · confidence 0.9 → 0.81 (×0.9 per hop)
+          </text>
+        </svg>
+        <details>
+          <summary>What each node proves</summary>
+          The source and sink are extracted by the real <code>JavaScriptProvider</code>; both
+          services are indexed by the real pipeline. The dashed edge is the linker's real
+          <code>CROSS_HTTP_CALLS</code> shape. The composition — not either half alone — is the #33
+          capability.
+        </details>
+        <details>
+          <summary>What is deliberately NOT claimed</summary>
+          The interprocedural solver does not itself carry taint across the HTTP edge. A hop onto a
+          route with no downstream propagation is refused; a self-call is not a boundary; a
+          sanitized finding is dropped. No end-to-end F1 is claimed and no published AACR/Martian
+          number moves.
+        </details>
+      </div>
+
+      <div class="panel">
+        <h2>Competitor reference — labelled, not compared</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Tool</th>
+              <th>Published (self-reported)</th>
+              <th>Comparable under our LLM / harness?</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><b>MScan</b> (S&amp;P'25)</td>
+              <td>25 open + 5 industrial apps · 59 0-days · 31 CVEs · 8 classes</td>
+              <td class="no">
+                No — own JDK17/JAR/Tai-e pipeline, own LLM gateway parser, own judge. Reference
+                only.
+              </td>
+            </tr>
+            <tr>
+              <td><b>code-analyzer</b> R-187</td>
+              <td>5/5 oracles · 2 cross-service findings · 3 boundaries</td>
+              <td>
+                <span class="tag P">public</span> <span class="tag DONE">DONE</span> — device price,
+                $0, Runner-reproducible
+              </td>
+            </tr>
+          </tbody>
+        </table>
+        <p class="foot">
+          No F1 parity is asserted. C21b's cross-service analogue — a paired, under-our-LLM run on
+          MScan's real corpus — is the next paid step.
+        </p>
+      </div>
+
+      <div class="panel">
+        <h2>The corpus oracles (5/5)</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Case</th>
+              <th>MScan class</th>
+              <th>Expected</th>
+              <th>Found</th>
+              <th>Boundaries</th>
+              <th>Result</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>sqli-across-two-services</td>
+              <td>SQL injection</td>
+              <td>1</td>
+              <td>1</td>
+              <td>1</td>
+              <td class="pass">PASS</td>
+            </tr>
+            <tr>
+              <td>ssrf-across-three-services</td>
+              <td>SSRF</td>
+              <td>1</td>
+              <td>1</td>
+              <td>2</td>
+              <td class="pass">PASS</td>
+            </tr>
+            <tr>
+              <td>command-injection-sanitized</td>
+              <td>Command injection</td>
+              <td>0</td>
+              <td>0</td>
+              <td>0</td>
+              <td class="pass">PASS</td>
+            </tr>
+            <tr>
+              <td>self-call-is-not-a-boundary</td>
+              <td>SQL injection</td>
+              <td>0</td>
+              <td>0</td>
+              <td>0</td>
+              <td class="pass">PASS</td>
+            </tr>
+            <tr>
+              <td>hop-onto-route-without-downstream</td>
+              <td>SSRF</td>
+              <td>0</td>
+              <td>0</td>
+              <td>0</td>
+              <td class="pass">PASS</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="panel">
+        <h2>Board status — unchanged, and why</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Board</th>
+              <th>Target (competitor under our LLM)</th>
+              <th>Ours</th>
+              <th>Delta this round</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>AACR overall F1</td>
+              <td>0.3739</td>
+              <td>0.3274</td>
+              <td class="no">0 — single-round corpus, no cross-service card stream</td>
+            </tr>
+            <tr>
+              <td>Martian Core best</td>
+              <td>0.3735</td>
+              <td>0.3221</td>
+              <td class="no">0 — same reason</td>
+            </tr>
+          </tbody>
+        </table>
+        <p class="foot">
+          The register changed: #33 C→P and PART→DONE; C rows 2→1. AACR/Martian need a registered
+          detection-density hypothesis and a paid, paired Runner arm (S21 / C21b), not a re-run of a
+          refuted device.
+        </p>
+      </div>
+    </div>
+  </body>
+</html>

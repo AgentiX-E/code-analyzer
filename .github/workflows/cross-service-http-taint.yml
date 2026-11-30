@@ -1,0 +1,72 @@
+name: Cross-Service HTTP Taint
+
+# **R-187 / #33 — the one competitor-only capability row, now priced.**
+#
+# #33 (taint across HTTP links) is the single capability marked `C`: Snyk and CodeQL follow a value across a service
+# boundary; we had an engine and an E2E but no number, so it could not be ranked. This job prices the NEW device —
+# the join from a single-service taint finding across an HTTP hop into another service — on a pinned microservice
+# corpus modelled on MScan's published cross-service vulnerability classes (IEEE S&P 2025, Distinguished Paper).
+#
+# What it does NOT claim: no end-to-end F1, no parity with MScan. MScan's figures are self-reported under a
+# JDK17/JAR/Tai-e pipeline with its own LLM gateway parser and its own judge; this $0 job does not reproduce that
+# pipeline and compares under nobody's LLM. The artifact records MScan as a labelled reference only.
+#
+# $0 cost: no LLM call, no model, no network, no secret, no API key. The corpus digest is recomputed from the bytes
+# and the committed artifact is held to a `--check` gate, so a drift in the corpus or the numbers fails the job.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [master]
+    paths:
+      - 'scripts/cross-service-http-taint-bench.ts'
+      - 'packages/intelligence/src/cross-service/http-taint.ts'
+      - 'tests/unit/scripts/a-cross-service-taint-is-priced-on-a-pinned-corpus.test.ts'
+      - 'tests/e2e/a-taint-crosses-an-http-boundary-between-services.test.ts'
+      - 'benchmarks/cross-service-http-taint.json'
+      - '.github/workflows/cross-service-http-taint.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  cross-service-http-taint:
+    name: Price the cross-service HTTP-taint device
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version-file: .nvmrc
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      # Recompute from the real instrument source (single source of truth) and hold the committed artifact to it.
+      - name: Recompute the cross-service taint price
+        run: pnpm exec tsx scripts/cross-service-http-taint-bench.ts --out benchmarks/cross-service-http-taint.json
+
+      - name: Hold the committed artifact to the recomputation
+        run: pnpm exec tsx scripts/cross-service-http-taint-bench.ts --check --out benchmarks/cross-service-http-taint.json
+
+      - name: Assert the oracle is met and the competitor claim is honest
+        run: |
+          node -e "
+          const a=require('./benchmarks/cross-service-http-taint.json');
+          if(a.aggregate.casesPassed!==a.aggregate.casesTotal) throw new Error('oracle not met');
+          if(a.aggregate.findings!==a.aggregate.expectedFindings) throw new Error('findings disagree with oracle');
+          if(a.competitorReference.comparable!==false) throw new Error('MScan must be recorded as a non-comparable reference');
+          if(a.device.secrets!=='none') throw new Error('device must not require secrets');
+          console.log('cross-service taint green: '+a.aggregate.casesPassed+'/'+a.aggregate.casesTotal+' cases, '+a.aggregate.findings+' cross-service findings, '+a.aggregate.boundaries+' boundaries');
+          "
+
+      - name: Upload the priced artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: cross-service-http-taint
+          path: benchmarks/cross-service-http-taint.json
