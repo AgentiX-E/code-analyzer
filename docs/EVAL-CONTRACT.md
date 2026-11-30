@@ -20893,3 +20893,32 @@ recorded as a paid refutation of the last unrefuted root cause, no default is ch
 one — not a re-bought device. Either way the artifact is committed and the comparison is re-runnable on the Runner.
 No number is claimed before the run reads back; this section is written at dispatch time so the bar cannot move after
 the figure arrives.
+
+### 195.4 The read-back: H-188a is refuted under our LLM, and the default stays at 1
+
+Run `46378548147` read back on 2026-11-30. The arm's own figure passed `Prove the artifact replays to its own figure`
+and `Score this run against the competitor on the rows both of them hold`, and its artifact was uploaded. The
+pinned-50, wide-lane, DeepSeek-judged arm at `sameSiteConcerns=3` scored **P 0.3394 / R 0.3274 / F1 0.3333** over 50
+pull requests — against the registered `aacr.f1` bar of `0.3738738738738739`. It is **0.0406 below the bar**, so
+H-188a is a **paid refutation**, not a promotion: the last unrefuted root cause of the recall deficit is measured and
+does not clear the bar under our own LLM. The shipped `sameSiteConcerns` stays at 1; the device is not re-bought.
+
+The shape of the miss is as informative as the verdict. Recall did move the way H-188a predicted — `0.2655 -> 0.3274`
+(+0.0619), consistent with keeping a second true thing at an overlapping site — but precision fell `0.4270 -> 0.3394`
+(−0.0876), so net F1 rose only `+0.0059`. The Runner measured a paired resolution floor of `0.0108` F1 at 50 pull
+requests (`paired sd 0.0039`); a `+0.0059` move is below that floor, so even as an improvement it could not be shown as
+real. The arm F1 `0.3333` also sits below every competitor figure present in the run: the pinned registration `0.3739`,
+this artifact's `secondReviewer` `0.3770`, and the competitor-cut rebuild `0.3702` — the refutation does not depend on
+which competitor reading one picks. The full, replayable record is `benchmarks/aacr-h188a-arm-189.json`.
+
+**The run is marked `failure` by a side step, and that failure is itself a finding.** `Price the competitor's own cut,
+from the rows it already sold` (`scripts/competitor-cut.mjs`) refused with `R=0.3761 against 0.3628, F1=0.3770 against
+0.3702`. The guard compares this artifact's published `secondReviewer` against the point rebuilt from
+`competitor-baseline.json` rows and refuses to publish a price of different rows. The three competitor figures in play
+disagree — `0.3739` pinned, `0.3770` in this artifact, `0.3702` rebuilt — because the workflow's "Clone the benchmark"
+step uses `git clone --depth 1` with no pinned commit while `competitor-baseline.json` pins
+`corpus.fingerprint sha256:a55b0e4095a4d5558d7997cafcb9f45d`; the unpinned upstream corpus has drifted. The guard did
+its job by refusing a self-inconsistent price. It has **no bearing on the H-188a verdict** — the arm figure was proven
+and uploaded before this side step — and it is filed as the next quality item (pin the competitor corpus clone), not
+papered over with `continue-on-error`. No target moves: the registered bar stays exactly where it was before money was
+spent.
