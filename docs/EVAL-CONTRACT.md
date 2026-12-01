@@ -21343,3 +21343,80 @@ ratchet-baseline bump or skipped assertion. Both fixes are carried in the follow
 **FINAL CI (R-195, terminal code HEAD `b9054399`):** 29 success / 1 skipped / 0 failure after the two transient
 `tree-sitter-cli` download failures were re-run to green (no skip, no `continue-on-error`). `Dependency Audit` passes
 with "No known vulnerabilities found".
+
+## §202 R-196: a stated `self = this` alias survives a rebound function, and a fresh Martian arm is finally bought
+
+### 202.1 Path decision (conclusion first)
+
+Two lines ran in parallel, one local and ¥0 and one a dispatched Runner arm, chosen so neither re-bought a refuted
+device nor deferred a measurement as "unmeasurable" (note 10).
+
+**Local line.** R-195 left nine ioredis scored misses; R-196 took the one that is a stated fact and not an inference.
+`Cluster.resolveSrv` in `redis/ioredis@5.4.2` writes `const self = this` and a nested `function tryFirstOne` calls
+`self.dnsLookup()`; the independent TS-checker oracle scores that as an internal call to the private `Cluster.dnsLookup`.
+The other eight either infer a return (`redis.duplicate()` writes no return type), read a computed member, index a
+collection, or name a loop value — guesses this reader refuses. The `self` alias is the exact class `this` names, stated
+as plainly as a `:` annotation.
+
+**Runner line.** Six-question 3 (Martian) had no fresh under-our-LLM figure: `martian-our-row.json` was a 2026-10-11
+reading of 6 PRs at F1 `0.1081`. The `aacr-bench.yml` workflow already reads the committed Martian corpus (MIT, 50 PRs,
+173 goldens), judges with `deepseek-chat` through `secrets.DEEPSEEK_API_KEY`, and replays the banked competitor-under-
+our-LLM rows — so a `dataset: martian`, `competitor: replay`, `pair: off`, `max_pull_requests: 50` dispatch buys a
+fresh comparable figure without re-buying the competitor. It was dispatched on terminal code HEAD `475fa55e` as run
+`46587228295`.
+
+### 202.2 The fix
+
+The provider already records `const self = this` as a local typed by the enclosing class (verified on the real source:
+`localTypes {"self":"C"}`). The resolver did not use it. `startOf` in `receiver-types.ts` treats `self` as an own-scope
+receiver; in a `function` that rebinds `this`, the phase's own-scope arm correctly withholds the enclosing class, then
+the receiver-type arm reached `startOf` with a bare `self`, whose own-scope branch returned `undefined` after asking only
+for a parameter annotation — the `locals` map was never consulted, so the stated alias was discarded.
+
+The fix reads an explicitly-declared alias local at the top of the own-scope branch, before the generic answers.
+`ALIASABLE_OWN_SCOPE` is `{self, $this}` only: `this`, `super` and `cls` cannot be a declarator name, so a `local` under
+them would be a fact nobody wrote and would turn an unbound `this` into a class. A name with no recorded local still
+answers nothing, so the branch adds a stated binding and guesses nothing. In a method that does not rebind, the phase's
+own-scope arm resolves first and this arm is never reached, so no already-answered call changes.
+
+### 202.3 Measured delta (independent oracle, real pipeline)
+
+`pnpm measure:callgraph:ts` regenerated both artifacts from tag-locked restored sources:
+
+| corpus                                |       claimed | precision | recall              | change              |
+| ------------------------------------- | ------------: | --------: | ------------------- | ------------------- |
+| `colinhacks/zod` (82-file tag source) |           116 |     100 % | 89.9 % (116/129)    | byte-identical      |
+| `redis/ioredis`                       | 261 → **262** |     100 % | 96.7 % → **97.0 %** | +1 correct, 0 wrong |
+
+- `receiverType` arm 93 → 94, correct; `wrongSamples` empty; `callers.graph` stays 119.
+- Pre/post `missedSamples` set difference is exactly the one predicted pair
+  `cluster/index.ts|tryFirstOne|cluster/index.ts|dnsLookup`; nothing newly missed.
+- Both callgraph gates (`callgraph-gate.js`, `callgraph-selfcheck-gate.js`) pass every floor.
+
+### 202.4 Verification
+
+- RED first: `scope-resolution-self-alias-chain.test.ts` (3 cases) — 1 failed / 2 passed before the fix (the two
+  precision guards already held), green 3/3 after. The positive case drives the real `ScopeResolutionPhase` over a
+  hand-built graph where `self` is declared in the enclosing method and the call sits in a rebound nested `function`.
+- Related suites 168/168 across six scope/receiver/provider files. `typecheck:tests`, per-file typecheck ratchet
+  (0 errors, baseline 0), Prettier `format:check` after `--write`, and eslint all green.
+- Definitive maxWorkers=2 unit run **21,724 passed / 0 failed / 43 skipped** across 913 files (one vitest worker-fork
+  exit under load — an infra error, not an assertion, as in R-191–195). No `continue-on-error`, skipped assertion or
+  ratchet-baseline bump.
+- The re-fetched gitignored corpora were removed after measurement; `numbers-gate` green, `numbers-gate.test.ts` 13/13.
+
+### 202.5 Runner readback (six-question 3)
+
+Run `46587228295` finished `success` at `2026-12-01T07:15:30Z`: `Plan the arms` and `Our reviews on a direct competitor's corpus` succeeded; the three promotion/pairing/grid jobs are skipped by design (`competitor: replay`, `pair: off`). Artifact `15462715122` (`aacr-bench-advisory-...-shipped-off`, 593 KB) was downloaded and read back from `benchmarks/martian-profile.json`, `benchmarks/competitor-cut.json` and `benchmarks/competitor-cut-core.json`.
+
+**The arm is the shipped, advisory, `k=12` configuration — not a best-cut arm.** Its numbers may not be compared with the registered target, which is a best-cut bar (§162.4). Read within its own configuration:
+
+| board / profile           | ours P / R / F1              | competitor as-shipped P / R / F1 | competitor at our gate P / R / F1 |
+| ------------------------- | ---------------------------- | -------------------------------- | --------------------------------- |
+| Martian all (173 goldens) | 0.1935 / 0.4509 / **0.2708** | 0.1916 / 0.6821 / **0.2991**     | 0.3238 / 0.3931 / 0.3551          |
+| Martian core (158)        | 0.1811 / 0.4620 / **0.2602** | 0.1769 / 0.6899 / **0.2817**     | 0.3000 / 0.3987 / 0.3424          |
+
+- ours `emitted 403 / TP 78 / FP 325 / FN 95` over 173 goldens; the `full` (uncut) profile reads `0.1020 / 0.5665 / 0.1728` (all) and `0.0957 / 0.5823 / 0.1644` (core) — the same precision-for-recall trade the cut curve has shown since §158.
+- **Honest reading:** on the shipped arm ours F1 `0.2708` / `0.2602` is **below** the competitor's as-shipped `0.2991` / `0.2817`, and below its at-our-gate `0.3551` / `0.3424`. The deficit is recall (`0.4509` / `0.4620` against `0.6821` / `0.6899`), at comparable or better precision. This is a shipped-slice pipeline signal, not a promotion decision: the competitor as-shipped emits `616` comments against our `403`, and the board's own cut study (§161–162) shows twenty goldens are outside our pool at any budget, so an equal-gate ordering needs new recall, not a different slice.
+- The registered target is unchanged: Martian Core F1 `≥ 0.3735` (`k=4`, their best cut) and all `≥ 0.3858` (`k=7`), against our best cut `0.3221` / `0.3150` (§162.4). This shipped arm has no cut tuning and therefore does not bear on that bar; no target is moved down to fit it.
+- Six-question 3 is now answered from a fresh Runner measurement rather than the 2026-10-11 6-PR reading (`martian-our-row.json`, F1 `0.1081`), under the same `deepseek-chat` judge that scored the banked competitor rows. No competitor result was re-bought.
