@@ -23,16 +23,16 @@
         "excludedForDuplicateName": 0
       },
       "expectedPairs": 2260,
-      "claimedPairs": 2243,
+      "claimedPairs": 2244,
       "precision": {
-        "correct": 2243,
+        "correct": 2244,
         "wrong": 0,
         "value": 1
       },
       "recall": {
-        "found": 2243,
-        "missed": 17,
-        "value": 0.9925
+        "found": 2244,
+        "missed": 16,
+        "value": 0.9929
       },
       "byArm": {
         "enclosing": {
@@ -66,8 +66,8 @@
           "precision": 1
         },
         "static": {
-          "claimed": 581,
-          "correct": 581,
+          "claimed": 582,
+          "correct": 582,
           "precision": 1
         },
         "super": {
@@ -85,7 +85,6 @@
       },
       "wrongSamples": [],
       "missedSamples": [
-        "org/apache/commons/lang3/AnnotationUtils.java|appendDetail|org/apache/commons/lang3/builder/ToStringStyle.java|appendDetail",
         "org/apache/commons/lang3/ObjectUtils.java|mode|org/apache/commons/lang3/mutable/MutableInt.java|intValue",
         "org/apache/commons/lang3/builder/DiffBuilder.java|append|org/apache/commons/lang3/builder/Diff.java|getFieldName",
         "org/apache/commons/lang3/builder/DiffBuilder.java|append|org/apache/commons/lang3/tuple/Pair.java|getLeft",

@@ -513,6 +513,27 @@ export class JavaProvider extends TreeSitterBaseProvider {
   }
 
   /**
+   * The base a `super.m()` written inside an anonymous class body names.
+   *
+   * **`new ToStringStyle() { … super.appendDetail(…) }` states its base in the `new`, not in an `extends` clause the
+   * graph can read.** An anonymous body is not a container this package files, so `enclosingClassName` climbs past it
+   * and the super call is attributed to the outer named class - whose base is not the type the anonymous class extends.
+   * The construction is a stated fact: `new ToStringStyle()` names exactly the class whose method `super` reaches, as
+   * plainly as an `extends` clause does for a named class. This walk climbs the node's own parents, stops at the first
+   * `object_creation_expression` carrying a `class_body` - the anonymous class the call is written in - and returns the
+   * type it constructs. A named class's `super` never crosses such a node, so its super arm is untouched.
+   */
+  private anonymousSuperBaseOf(node: TreeSitterSyntaxNode): string | undefined {
+    for (let current = node.parent; current !== null; current = current.parent) {
+      if (current.type !== 'object_creation_expression') continue;
+      if (!namedChildrenOf(current).some((child) => child.type === 'class_body')) continue;
+      const type = current.childForFieldName('type');
+      return type === null ? undefined : this.classNameOfType(type);
+    }
+    return undefined;
+  }
+
+  /**
    * `Strings::isEmpty` is a call that happens later, and the graph had no record of one.
    *
    * **The production is `method_reference`, not `method_invocation` with a receiver**, so every branch of this walk -
@@ -948,9 +969,23 @@ export class JavaProvider extends TreeSitterBaseProvider {
       const nameNode = node.childForFieldName('name')!;
       const receiver = node.childForFieldName('object');
       const methodArguments = this.argumentCountOf(node);
+      // **`super.m()` inside an anonymous class names the constructed type, which is the only base `super` reaches.**
+      // `receiverOf` reads the receiver from the text before the last `.`; writing the stated base there lets the
+      // receiver-type arm find the method the anonymous body inherits. A named class writes no such construction, so
+      // its `super.m()` keeps the keyword and the existing super arm.
+      const anonymousBase =
+        receiver !== null && receiver.text === 'super'
+          ? this.anonymousSuperBaseOf(node)
+          : undefined;
+      const text =
+        anonymousBase !== undefined
+          ? `${anonymousBase}.${nameNode.text}`
+          : receiver !== null
+            ? `${receiver.text}.${nameNode.text}`
+            : nameNode.text;
       captures.push({
         tag: receiver ? CAPTURE_TAGS.METHOD_CALL : CAPTURE_TAGS.FUNCTION_CALL,
-        text: receiver ? `${receiver.text}.${nameNode.text}` : nameNode.text,
+        text,
         startLine: node.startPosition.row + 1,
         endLine: node.endPosition.row + 1,
         startByte: nameNode.startIndex,
