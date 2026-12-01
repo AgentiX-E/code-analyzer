@@ -58,8 +58,8 @@
   between components that each passed their own tests.</p>
   <ul class="tiles">
     <li><b>67</b><span>capabilities</span></li>
-    <li><b>63</b><span>done</span></li>
-    <li><b>4</b><span>partial</span></li>
+    <li><b>64</b><span>done</span></li>
+    <li><b>3</b><span>partial</span></li>
     <li><b>0</b><span>not built</span></li>
     <li><b>62</b><span>with an end-to-end case</span></li>
     <li><b>53</b><span>ours only</span></li>
@@ -69,8 +69,8 @@
 <nav>
   <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">67</span></button>
   <button data-filter="NONE" aria-pressed="false">Not built <span style="opacity:.6">0</span></button>
-  <button data-filter="PART" aria-pressed="false">Partial <span style="opacity:.6">4</span></button>
-  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">63</span></button>
+  <button data-filter="PART" aria-pressed="false">Partial <span style="opacity:.6">3</span></button>
+  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">64</span></button>
   <button data-filter="C" aria-pressed="false">Competitor only <span style="opacity:.6">0</span></button>
   <button data-filter="no-e2e" aria-pressed="false">No end-to-end case <span style="opacity:.6">5</span></button>
   <input id="q" type="search" placeholder="filter by capability, file or surface" aria-label="filter">
@@ -392,14 +392,14 @@
     <table>
       <thead><tr><th>#</th><th>Capability</th><th>Ships at</th><th>Unit</th><th>End-to-end</th><th>State</th><th>What the state means</th></tr></thead>
       <tbody>
-      <tr data-state="PART" data-who="P" data-e2e="true">
+      <tr data-state="DONE" data-who="P" data-e2e="true">
         <td class="id">31</td>
         <td class="cap">OWASP Benchmark measured, TPR and FPR reported<span class="surface">CLI, harness</span></td>
         <td><span class="tag P">public</span></td>
-        <td class="proof"><span class="none">no unit case</span></td>
+        <td class="proof"><code>a-second-owasp-tree-is-a-measurement, a-owasp-floor-belongs-to-its-tree</code></td>
         <td class="proof"><code>owasp-benchmark</code></td>
-        <td><span class="state PART">PART</span></td>
-        <td class="why">PART — one tree; the second tree is the acceptance</td>
+        <td><span class="state DONE">DONE</span></td>
+        <td class="why">DONE (§205) — R-199. TPR and FPR reported on two independently labelled, tag-pinned trees: released v1.2 (f40c618, FPR 0 in all 11 categories) and v1.2beta (2734ae4, TPR 1 in all 11, overall FPR 0.0574). The answer files label both trees identically (0 diffs) and all 2 740 testcode files differ, so the cross-check isolates code. A shared registry names each tree to scorer and gate; the gate refuses a foreign answer-file SHA. The beta precision gap is 76 safe-labelled crypto cases whose beta code hardcodes DESEDE/ECB — a true weak cipher, held at its measured ceiling rather than suppressed. Both artefacts regenerated and gated on the Runner; 5+4 unit and 4 beta E2E cases.</td>
       </tr>
       <tr data-state="PART" data-who="P" data-e2e="true">
         <td class="id">32</td>

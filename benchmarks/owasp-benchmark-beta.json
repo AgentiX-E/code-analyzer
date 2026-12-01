@@ -1,0 +1,169 @@
+{
+  "corpus": {
+    "repository": "OWASP-Benchmark/BenchmarkJava",
+    "tree": "beta",
+    "expectedFile": "expectedresults-1.2beta.csv",
+    "expectedResultsSha256": "ae8e9386b13ec0164500f1a6fa3d0fa981495911a0f29e88a611e9a9df1b4567",
+    "cases": 2740,
+    "vulnerable": 1415
+  },
+  "engine": {
+    "sources": 5062,
+    "sinks": 10449
+  },
+  "overall": {
+    "category": "all",
+    "cases": 2740,
+    "vulnerable": 1415,
+    "truePositives": 1415,
+    "falsePositives": 76,
+    "tpr": 1,
+    "fpr": 0.057358490566037736,
+    "score": 0.9426415094339623
+  },
+  "taintSubset": {
+    "category": "taint-subset",
+    "cases": 1698,
+    "vulnerable": 902,
+    "truePositives": 902,
+    "falsePositives": 0,
+    "tpr": 1,
+    "fpr": 0,
+    "score": 1
+  },
+  "byEngine": {
+    "flows": {
+      "category": "all",
+      "cases": 2740,
+      "vulnerable": 1415,
+      "truePositives": 902,
+      "falsePositives": 0,
+      "tpr": 0.6374558303886926,
+      "fpr": 0,
+      "score": 0.6374558303886926
+    },
+    "rules": {
+      "category": "all",
+      "cases": 2740,
+      "vulnerable": 1415,
+      "truePositives": 513,
+      "falsePositives": 76,
+      "tpr": 0.3625441696113074,
+      "fpr": 0.057358490566037736,
+      "score": 0.30518567904526966
+    }
+  },
+  "categories": [
+    {
+      "category": "cmdi",
+      "cases": 251,
+      "vulnerable": 126,
+      "truePositives": 126,
+      "falsePositives": 0,
+      "tpr": 1,
+      "fpr": 0,
+      "score": 1
+    },
+    {
+      "category": "crypto",
+      "cases": 246,
+      "vulnerable": 130,
+      "truePositives": 130,
+      "falsePositives": 76,
+      "tpr": 1,
+      "fpr": 0.6551724137931034,
+      "score": 0.3448275862068966
+    },
+    {
+      "category": "hash",
+      "cases": 236,
+      "vulnerable": 129,
+      "truePositives": 129,
+      "falsePositives": 0,
+      "tpr": 1,
+      "fpr": 0,
+      "score": 1
+    },
+    {
+      "category": "ldapi",
+      "cases": 59,
+      "vulnerable": 27,
+      "truePositives": 27,
+      "falsePositives": 0,
+      "tpr": 1,
+      "fpr": 0,
+      "score": 1
+    },
+    {
+      "category": "pathtraver",
+      "cases": 268,
+      "vulnerable": 133,
+      "truePositives": 133,
+      "falsePositives": 0,
+      "tpr": 1,
+      "fpr": 0,
+      "score": 1
+    },
+    {
+      "category": "securecookie",
+      "cases": 67,
+      "vulnerable": 36,
+      "truePositives": 36,
+      "falsePositives": 0,
+      "tpr": 1,
+      "fpr": 0,
+      "score": 1
+    },
+    {
+      "category": "sqli",
+      "cases": 504,
+      "vulnerable": 272,
+      "truePositives": 272,
+      "falsePositives": 0,
+      "tpr": 1,
+      "fpr": 0,
+      "score": 1
+    },
+    {
+      "category": "trustbound",
+      "cases": 126,
+      "vulnerable": 83,
+      "truePositives": 83,
+      "falsePositives": 0,
+      "tpr": 1,
+      "fpr": 0,
+      "score": 1
+    },
+    {
+      "category": "weakrand",
+      "cases": 493,
+      "vulnerable": 218,
+      "truePositives": 218,
+      "falsePositives": 0,
+      "tpr": 1,
+      "fpr": 0,
+      "score": 1
+    },
+    {
+      "category": "xpathi",
+      "cases": 35,
+      "vulnerable": 15,
+      "truePositives": 15,
+      "falsePositives": 0,
+      "tpr": 1,
+      "fpr": 0,
+      "score": 1
+    },
+    {
+      "category": "xss",
+      "cases": 455,
+      "vulnerable": 246,
+      "truePositives": 246,
+      "falsePositives": 0,
+      "tpr": 1,
+      "fpr": 0,
+      "score": 1
+    }
+  ],
+  "measuredAt": "2026-12-01T16:13:42.356Z"
+}

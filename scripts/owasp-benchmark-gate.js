@@ -9,9 +9,18 @@
 // The floors are the measured baseline, not an aspiration. They exist to catch regression, and they are raised in the
 // same commit that raises the measurement.
 //
-// Usage: node scripts/owasp-benchmark-gate.js [--file benchmarks/owasp-benchmark.json]
+// **Two trees, one gate (R-199).** The released v1.2 tree and the v1.2beta tag are different checkouts with different
+// answer files and different testcode. Each is held to its own measured floor: the released tree's every figure is
+// exact (TPR 1, FPR 0); the beta tree also has TPR 1 in every category, but flags 76 `crypto` cases its answer file
+// calls safe — the beta testcode hardcodes `DESEDE/ECB` there, a real weak cipher, and reporting the code is correct.
+// The beta precision gap is held at its measured value, not hidden by borrowing the released tree's zero. The gate
+// reads the tree identity from the artifact and checks it against the shared registry, so a score cannot be floored
+// under a tree it was not measured on.
+//
+// Usage: node scripts/owasp-benchmark-gate.js [--file benchmarks/owasp-benchmark[-beta].json]
 
 const { readFileSync } = require('node:fs');
+const { treeFromArtifact } = require('./lib/owasp-trees.mjs');
 
 const FILE = process.argv.includes('--file')
   ? process.argv[process.argv.indexOf('--file') + 1]
@@ -157,6 +166,52 @@ const RULES = [
   ['xss.fpr', (r) => category(r, 'xss')?.fpr, null, 0.0048],
 ];
 
+/**
+ * The beta tree's floors. **TPR is held exactly where the released tree is:** every one of its 1 415 vulnerable cases
+ * is found, every category at 1. The difference is precision, and it is real: the beta answer file calls 76 `crypto`
+ * cases safe while the beta testcode encrypts with `DESEDE/ECB`, which this rule reports. Those are true findings about
+ * the code, so the ceiling is stated at the measured count plus one case of slack — not at zero, and not borrowed from
+ * the released tree. Every non-crypto category still measures FPR 0 and is held there.
+ */
+const BETA_RULES = [
+  ['overall.tpr', (r) => r.overall?.tpr, 1],
+  ['overall.fpr', (r) => r.overall?.fpr, null, 0.058],
+  ['overall.score', (r) => r.overall?.score, 0.9426],
+  ['taintSubset.tpr', (r) => r.taintSubset?.tpr, 1],
+  ['taintSubset.fpr', (r) => r.taintSubset?.fpr, null, 0.0013],
+  ['taintSubset.score', (r) => r.taintSubset?.score, 1],
+  ['crypto.tpr', (r) => category(r, 'crypto')?.tpr, 1],
+  // 76 of 116 safe crypto cases carry DESEDE/ECB; 77/116 = 0.664 is one case of slack above the measurement.
+  ['crypto.fpr', (r) => category(r, 'crypto')?.fpr, null, 0.664],
+  ['hash.tpr', (r) => category(r, 'hash')?.tpr, 1],
+  ['securecookie.tpr', (r) => category(r, 'securecookie')?.tpr, 1],
+  ['weakrand.tpr', (r) => category(r, 'weakrand')?.tpr, 1],
+  ['rules.fpr', (r) => r.byEngine?.rules?.fpr, null, 0.058],
+  ['flows.tpr', (r) => r.byEngine?.flows?.tpr, 0.6374],
+  ['flows.fpr', (r) => r.byEngine?.flows?.fpr, null, 0.0008],
+  ['cmdi.tpr', (r) => category(r, 'cmdi')?.tpr, 1],
+  ['cmdi.fpr', (r) => category(r, 'cmdi')?.fpr, null, 0.008],
+  ['ldapi.tpr', (r) => category(r, 'ldapi')?.tpr, 1],
+  ['ldapi.fpr', (r) => category(r, 'ldapi')?.fpr, null, 0.032],
+  ['pathtraver.tpr', (r) => category(r, 'pathtraver')?.tpr, 1],
+  ['pathtraver.fpr', (r) => category(r, 'pathtraver')?.fpr, null, 0.0074],
+  ['sqli.tpr', (r) => category(r, 'sqli')?.tpr, 1],
+  ['sqli.fpr', (r) => category(r, 'sqli')?.fpr, null, 0.0043],
+  ['trustbound.tpr', (r) => category(r, 'trustbound')?.tpr, 1],
+  ['trustbound.fpr', (r) => category(r, 'trustbound')?.fpr, null, 0.0233],
+  ['xpathi.tpr', (r) => category(r, 'xpathi')?.tpr, 1],
+  ['xpathi.fpr', (r) => category(r, 'xpathi')?.fpr, null, 0.05],
+  ['xss.tpr', (r) => category(r, 'xss')?.tpr, 1],
+  ['xss.fpr', (r) => category(r, 'xss')?.fpr, null, 0.0048],
+];
+
+/** The floors belong to the tree the artifact says it was scored on — never to whichever tree the gate defaults to. */
+function floorsFor(treeName) {
+  if (treeName === 'beta') return BETA_RULES;
+  if (treeName === 'released') return RULES;
+  throw new Error(`no floors for OWASP tree '${String(treeName)}'`);
+}
+
 function category(record, name) {
   return (record.categories ?? []).find((entry) => entry.category === name);
 }
@@ -183,21 +238,32 @@ function main() {
     process.exit(1);
   }
 
+  // **Which tree was scored is a fact the artifact carries, checked against the registry before any figure is read.**
+  // A forged SHA (or one copied from the other tree) is refused here, so a score cannot be floored under a tree it was
+  // not measured on.
+  let tree;
+  try {
+    tree = treeFromArtifact(record);
+  } catch (error) {
+    console.error(`owasp gate: ${error.message}`);
+    process.exit(1);
+  }
+
   // **A record that has lost its corpus is not a passing record.** The score means nothing without the case count it
-  // was computed over, so both are required before any figure is read.
+  // was computed over, so both are required before any figure is read. Both pinned trees have the same shape.
   const cases = record.corpus?.cases;
   const vulnerable = record.corpus?.vulnerable;
-  if (cases !== 2740 || vulnerable !== 1415) {
+  if (cases !== tree.cases || vulnerable !== tree.vulnerable) {
     console.error(
-      `owasp gate: corpus is ${cases} cases / ${vulnerable} vulnerable, expected 2740 / 1415 — the labels and the ` +
-        'testcode directory disagree, or the corpus is not OWASP Benchmark v1.2',
+      `owasp gate: ${tree.name} corpus is ${cases} cases / ${vulnerable} vulnerable, expected ${tree.cases} / ${tree.vulnerable} — ` +
+        'the labels and the testcode directory disagree, or the corpus is not this pinned tree',
     );
     process.exit(1);
   }
 
   const rows = [];
   const failures = [];
-  for (const [name, read, floor, ceiling] of RULES) {
+  for (const [name, read, floor, ceiling] of floorsFor(tree.name)) {
     const { row: line, failure } = row(name, read(record), floor, ceiling);
     rows.push(line);
     if (failure) failures.push(failure);
@@ -208,8 +274,8 @@ function main() {
     '|---|---|---|---|',
     ...rows,
     '',
-    `corpus: ${record.corpus.repository} · ${cases} cases · ${vulnerable} vulnerable · ` +
-      `expected results sha256 ${record.corpus.expectedResultsSha256.slice(0, 16)}…`,
+    `tree: ${tree.name} · ref ${tree.ref} · ${record.corpus.repository} · ${cases} cases · ${vulnerable} vulnerable · ` +
+      `answer file ${tree.expectedFile} sha256 ${record.corpus.expectedResultsSha256.slice(0, 16)}…`,
     `engine: ${record.engine.sources} sources, ${record.engine.sinks} sinks extracted`,
     `measured: ${record.measuredAt}`,
   ].join('\n');

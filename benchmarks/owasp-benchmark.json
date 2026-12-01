@@ -1,6 +1,8 @@
 {
   "corpus": {
     "repository": "OWASP-Benchmark/BenchmarkJava",
+    "tree": "released",
+    "expectedFile": "expectedresults-1.2.csv",
     "expectedResultsSha256": "1809f6a690c6cf7dd6685df6ebe2eef8fe3ca93d19a7ca0ce45987ca4f5d78e1",
     "cases": 2740,
     "vulnerable": 1415
@@ -163,5 +165,5 @@
       "score": 1
     }
   ],
-  "measuredAt": "2026-10-30T01:59:24.978Z"
+  "measuredAt": "2026-12-01T16:16:32.943Z"
 }

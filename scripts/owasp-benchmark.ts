@@ -15,11 +15,19 @@
 // Both halves are reported separately as well as together: a single number cannot say which of the two found a case,
 // and a rule family that silently stopped working would show up as a smaller total and nothing else.
 //
+// **Two trees, one scorer (R-199).** The released v1.2 tree and the v1.2beta tag are separate checkouts with separate
+// answer files and separate configuration. `--tree released|beta` names which one is being scored; the answer file is
+// then taken from the shared registry, not guessed. The default stays `released` so the published released figure is
+// byte-identical to the one before the second tree existed.
+//
 // Usage:
-//   tsx scripts/owasp-benchmark.ts --corpus <BenchmarkJava checkout> --out benchmarks/owasp-benchmark.json
+//   tsx scripts/owasp-benchmark.ts --corpus <BenchmarkJava checkout> [--tree released|beta] \
+//     --out benchmarks/owasp-benchmark[-beta].json
 
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+
+import { treeByName, treeByExpectedFile } from './lib/owasp-trees.mjs';
 
 import { JavaProvider, buildCallSites, groupCaptures } from '@code-analyzer/analyzer';
 
@@ -81,6 +89,9 @@ const TAINT_CATEGORIES = new Set([
 interface Report {
   readonly corpus: {
     readonly repository: string;
+    /** Which pinned tree was scored: `released` or `beta`. The gate selects its floors from this. */
+    readonly tree: string;
+    readonly expectedFile: string;
     readonly expectedResultsSha256: string;
     readonly cases: number;
     readonly vulnerable: number;
@@ -162,18 +173,30 @@ function main(): void {
     throw new Error('--corpus <BenchmarkJava checkout> or OWASP_CORPUS is required');
   }
 
+  const treeIndex = argv.indexOf('--tree');
+  const treeArg = treeIndex >= 0 ? argv[treeIndex + 1] : 'released';
+  const tree = treeByName(treeArg as 'released' | 'beta');
+
   const testcode = join(corpus, 'src/main/java/org/owasp/benchmark/testcode');
-  // **The version is in the file name, and reading any `expectedresults` file was a mistake that silently scored a
-  // different corpus.** The tarball of v1.2 contains a nested `BenchmarkJava-1.2beta/` checkout - 2 740 of its own
-  // cases, its own `expectedresults-1.2beta.csv`, and a `benchmark.properties` whose algorithm differs - and a
-  // `find(startsWith('expectedresults'))` cannot tell the two apart. **Measured: the same engine scored 0.3615 FPR on
-  // the beta tree and 0.3042 on the released one**, from the same command, and the difference is not the engine.
-  const expectedFile = 'expectedresults-1.2.csv';
+  // **The answer file is an explicit input, never a `find(startsWith('expectedresults'))`.** That search once scored
+  // the v1.2beta tree while the report said v1.2 - two checkouts, two answer files, one command - and the difference
+  // was the tree, not the engine. The registry names the file for each tree; a checkout that does not carry that exact
+  // file is refused rather than guessed.
+  const expectedFile = argv.includes('--expected')
+    ? (argv[argv.indexOf('--expected') + 1] ?? tree.expectedFile)
+    : tree.expectedFile;
+  // An explicit answer file still has to belong to a known tree, and to the tree the caller named.
+  const fileTree = treeByExpectedFile(expectedFile);
+  if (fileTree.name !== tree.name) {
+    throw new Error(
+      `--tree ${tree.name} but --expected ${expectedFile} belongs to ${fileTree.name}; the two must name the same tree`,
+    );
+  }
   if (!existsSync(join(corpus, expectedFile))) {
     const found = readdirSync(corpus).filter((name) => name.startsWith('expectedresults'));
     throw new Error(
-      `${corpus} has no ${expectedFile} (found ${found.length > 0 ? found.join(', ') : 'none'}) — this score is ` +
-        'about v1.2, and a beta tree carries its own labels and its own configuration',
+      `${corpus} has no ${expectedFile} (found ${found.length > 0 ? found.join(', ') : 'none'}) — a score is ` +
+        'about one tree and its own answer file; a beta tree carries its own labels and its own configuration',
     );
   }
   const expected = new Map(readExpected(join(corpus, expectedFile)).map((e) => [e.name, e]));
@@ -284,6 +307,8 @@ function main(): void {
   const report: Report = {
     corpus: {
       repository: 'OWASP-Benchmark/BenchmarkJava',
+      tree: tree.name,
+      expectedFile,
       expectedResultsSha256: createHash(join(corpus, expectedFile)),
       cases: cases.length,
       vulnerable: cases.filter((item) => item.vulnerable).length,

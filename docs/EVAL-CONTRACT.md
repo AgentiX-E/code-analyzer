@@ -21596,3 +21596,36 @@ Terminal code HEAD `09fa784a` (with the pnpm-setup fix `331525f9 → 09fa784a`; 
 | Documentation CI `46640994485`     | docs `3fb9bae2` | success                                                                                                                                                                                                                                        |
 
 Seven open Dependabot PRs (#79–#85) are routine dev/deps and action bumps with no security advisory; left to the repository's own CI rather than merged unverified into this iteration. No API key or PAT in any repository; the PAT was used only as an environment variable for Git Data API and Actions API calls. The final `maxWorkers=2` unit run is 21,759 passed / 0 failed / 43 skipped across 917 files; the single worker-fork error is the documented infra artifact under load, and CI's split-by-Node jobs are the authoritative gate.
+
+## §205 R-199: row 31 — one tree is a demonstration, two is a measurement
+
+### 205.1 Why this path, and the note-11 reflection
+
+With row 39 retired in §204, row 31 (OWASP Benchmark measured, TPR and FPR reported) was the last capability whose gap was a _measurement_ and not a design disagreement: it was `PART` because only the released v1.2 tree was gated. The alternative paths carried money or could not converge in one iteration (C21b-xsvc ¥15–25, S21 ¥46, re-export graph 5–7 d, S42/S39 folded or refused). This one is ¥0, uses an authoritative corpus competitors also publish on, has an independent answer key, and closes a row. On note 11: the v1.2beta tree was not "deliberately omitted" — it was _measured by accident_ once (the old `find(startsWith('expectedresults'))` scorer silently scored the beta checkout while the report said v1.2, §E2E comment). What was never built was making both trees explicit, pinned and gated. That is the measurement row 31 asks for.
+
+### 205.2 The two trees are genuinely independent
+
+The released tree is pinned at `f40c618c5a709afce350ef06ed2899c85cf586e9` with `expectedresults-1.2.csv` (SHA `1809f6a6…`); the beta tree is the `1.2beta` tag pinned at `2734ae486356765ea4e45393a28e20bcb5047f8c` with `expectedresults-1.2beta.csv` (SHA `ae8e9386…`). Both have 2 740 cases / 1 415 vulnerable. **The answer files label the two trees identically — 0 label differences** — which makes this a real cross-check: the only variable is the code. All 2 740 testcode files differ, and `benchmark.properties` differs (`cryptoAlg2`: `AES/CCM/NoPadding` released vs `DESede/ECB/PKCS5Padding` beta). Both tarballs are SHA-256-pinned in the Runner summary and never committed.
+
+A single shared module, `scripts/lib/owasp-trees.mjs`, is the only place either tree is described. The scorer (`--tree released|beta`) and the gate both read it, so a tree cannot be scored under one identity and floored under another. The gate refuses an artifact whose answer-file SHA does not match its declared tree.
+
+### 205.3 The measured figures and the honest gap
+
+| figure                  | released v1.2   | beta v1.2beta   |
+| ----------------------- | --------------- | --------------- |
+| cases / vulnerable      | 2740 / 1415     | 2740 / 1415     |
+| overall TPR             | 1.0000          | **1.0000**      |
+| overall FPR             | 0.0000          | **0.0574**      |
+| overall score (TPR−FPR) | 1.0000          | **0.9426**      |
+| taint subset TPR / FPR  | 1.0000 / 0.0000 | 1.0000 / 0.0000 |
+| flows TPR / FPR         | 0.6375 / 0.0000 | 0.6375 / 0.0000 |
+| rules TPR / FPR         | 0.3625 / 0.0000 | 0.3625 / 0.0574 |
+
+**Recall generalizes perfectly**: every one of the 1 415 vulnerable cases is still found on the beta tree, in every category. The only difference is `crypto` precision: 76 of its 116 safe-labelled cases are reported as weak-cipher (FPR 0.6552 in that category). Root cause, verified case by case: the beta testcode _hardcodes_ `Cipher.getInstance("DESEDE/ECB/PKCS5Padding")` in those cases (e.g. `BenchmarkTest00058` uses `AES/CCM/NoPadding` in released but `DESEDE/ECB` in beta, same `false` label in both), which is a genuinely weak cipher. The rule reports the code, not the label. Suppressing the finding to match the beta answer file would create a false negative on a real weak cipher, so the beta gate holds TPR at 1 and states the crypto FPR ceiling at the measured count plus one case (77/116 = 0.664) rather than borrowing the released tree's zero. The gap is _reported_, not hidden and not rationalised away.
+
+### 205.4 Verification
+
+- RED first: the registry test (`a-second-owasp-tree-is-a-measurement`) and the gate test (`a-owasp-floor-belongs-to-its-tree`) were written before the module and gate changes — registry import failed and 3/4 gate tests failed — then went green 5/5 and 4/4. The gate test forges an answer-file SHA and confirms refusal.
+- E2E user story `owasp-benchmark-beta-tree.test.ts` (4/4 on a real beta checkout): refuses a corpus that is not 2 740/1 415, finds every vulnerable case in every category, reproduces the published beta artifact exactly, and names the 76 weak-cipher cases. The released E2E stays byte-identical and green.
+- Definitive `maxWorkers=2` unit run: **21,768 passed / 0 failed / 47 skipped across 919 files** (one `[vitest-pool]: Worker forks emitted error` / `Worker exited unexpectedly` under load — the documented infra artifact, not an assertion, as in R-191–198; CI runs split by Node version as the authoritative gate). The register-page test's §7 recount caught a hand-typed `58 → 59` E2E figure this round; it was corrected from the table, and the final full suite is green.\n- Both artifacts are regenerated from their pinned trees through the real pipeline and both gates pass. `typecheck:tests` 0 errors, lint ratchet 0 new, format/action-pin/gate-wiring/numbers gates green. No corpus, tarball or key is committed. No benchmark target moves (AACR 0.3739 / bar 96/209; Martian Core ≥ 0.3735, best 0.3221) — OWASP is an ours-authored scorer over a competitor corpus, so no leaderboard F1 is claimed from it.
+- Capability row 31 moves `PART → DONE`: the benchmark is now measured, with TPR and FPR reported, on two independently labelled trees.
