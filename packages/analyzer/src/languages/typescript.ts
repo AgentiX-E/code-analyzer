@@ -103,6 +103,24 @@ function memberPathOf(node: TreeSitterSyntaxNode): string | undefined {
 }
 
 /**
+ * The class an explicit `as ClassName` assertion names, or `undefined` for any other assertion.
+ *
+ * **An assertion is a type the source states, as explicit as a `:` annotation.** `const cluster = this.redis as
+ * Cluster` in `redis/ioredis@5.4.2` writes the type of `cluster` directly, so recording it asks the reader no question
+ * it cannot answer from the declarations it already holds. The grammar gives a plain assertion a direct
+ * `type_identifier` child; every form this module must not reduce to a class name gives a different node - `as const`
+ * has no type child at all, `as Array<T>` a `generic_type`, `as pkg.Type` a `nested_type_identifier` and `as string`
+ * a `predefined_type`. Reading only the `type_identifier` refuses those four without guessing what they mean.
+ */
+function asCastTypeOf(node: TreeSitterSyntaxNode): string | undefined {
+  if (node.type !== 'as_expression') return undefined;
+  for (const child of namedChildrenOf(node)) {
+    if (child.type === 'type_identifier') return child.text;
+  }
+  return undefined;
+}
+
+/**
  * The method name a `this.<method>(…)` call writes, or `undefined` for any other callee.
  *
  * **`this` rather than an arbitrary object, and a plain property rather than a computed member.** The enclosing
@@ -1159,6 +1177,14 @@ export class TypeScriptProvider extends TreeSitterBaseProvider {
     for (const child of childrenOf(declarator)) {
       if (child.type === 'this') return this.containerNameOf(declarator);
       if (child.type === 'member_expression') return memberPathOf(child);
+      // **An explicit `as ClassName` assertion states the local's type, the way `:` does.**
+      // `const cluster = this.redis as Cluster` names the class the developer asserted; the reader resolves a call
+      // on `cluster` through the same class chain an annotation would use. Only a plain `type_identifier` is read:
+      // `as const`, `as Array<T>`, `as pkg.Type` and `as string` write another node shape and are refused, not guessed.
+      if (child.type === 'as_expression') {
+        const asserted = asCastTypeOf(child);
+        return asserted;
+      }
       // **A local bound to `this.method()` carries what that method returns, not the call's spelling.**
       // `const item = this.shiftCommand(reply)` is how `redis/ioredis@5.4.2` types the receiver of
       // `item.command.resolve(reply)`. Recorded as `@calls:Class.method` - the same binding already written for a

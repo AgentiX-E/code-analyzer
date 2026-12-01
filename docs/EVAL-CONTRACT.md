@@ -21250,3 +21250,79 @@ pre-state (10 insertions / 11 deletions), not a wholesale re-measurement. Both `
   ours-only 53 / public 13 / competitor-only 0). The reachability substrate under rows that already ship is more
   precise.
 - Cost: ¥0. No LLM call, no paid Runner arm, no network; the measurement uses the tag-locked local checkouts.
+
+## §201 R-195: an explicit `as ClassName` assertion states a local's type
+
+### 201.1 The scored gap and the path decision
+
+R-194 left eleven ioredis scored misses. A diagnostic replay on the restored corpus (all 37 `lib/*.ts` files pinned to
+`v5.4.2`, SHA of the committed graph unchanged) reproduced 259/270 at precision 1.0 — the committed baseline exactly —
+and classified all eleven. Two shared one shape and are decided by the source itself:
+
+- `Pipeline.ts|fillResult|cluster/index.ts|handleError` (line 163)
+- `Pipeline.ts|fillResult|cluster/index.ts|refreshSlotsCache` (line 169)
+
+Both are `cluster.handleError(...)` / `cluster.refreshSlotsCache()` where `cluster` is written as
+`const cluster = this.redis as Cluster`. The independent TS-checker oracle scores both as internal calls to methods of
+the `Cluster` class declared in `cluster/index.ts`. The callee is unambiguous: `Cluster` declares `handleError` and
+`refreshSlotsCache` once each, and no other class in the file declares either name.
+
+The other nine misses were ruled out on evidence: four are `this.method()` calls whose method returns a `new Redis` or
+uses `self`/arrow-receiver aliasing (`Redis.ts|monitor`, the three `getInfoFromNode` targets, `tryFirstOne`), three are
+computed members (`readonly` behind a ternary, `all[key].disconnect`) and two are callbacks crossing a receiver the
+source does not name. Each needs a distinct rule; a blanket rule would move precision. They remain refusals.
+
+This iteration also settled a process question the last eight iterations deferred (note 10). The Runner path was tested,
+not assumed: the stored PAT (401, rotated) was replaced by the current PAT (login `Lambertyan`, 4997/5000 core), a
+`workflow_dispatch` POST to `aacr-bench.yml` returned HTTP 204, and a real run `46576957015` started on terminal code
+HEAD `f06e2160` with the `deepseek-chat` arm executing. Repo/org secret *values* are deliberately not listable by a PAT
+(403) — the Runner injects them from Org config, which is why the workflow references `secrets.DEEPSEEK_API_KEY` and
+`secrets.ZHIPU_API_KEY` rather than assuming a local key. The "cannot test locally, therefore cannot measure" claim is
+empirically false; the paid arm is slow (the prior H-188a arm took 1h42m) and is read back on the "跑完了" ping.
+
+### 201.2 The fix (one file, one behavior)
+
+`packages/analyzer/src/languages/typescript.ts`: a new `asCastTypeOf` reads the asserted type of an `as_expression`
+and `localTypeOf` records it as a plain local type. An `as` assertion is a type the developer wrote as explicitly as a
+`:` annotation, so it belongs in the same `localTypes` map the reader already consults — no inferred-return guess is
+involved. The grammar gives a plain `as ClassName` a direct `type_identifier` child; `as const` has no type child,
+`as Array<T>` a `generic_type`, `as pkg.Type` a `nested_type_identifier`, `as string` a `predefined_type`. Reading only
+the `type_identifier` refuses those four without guessing. An explicit `:` annotation still wins (`declaredTypeOf`
+is read first), and the R-194 `this.method()` binding is untouched for the bare form. The reader needed no change: a
+plain local type already resolves through the class chain.
+
+### 201.3 Measured delta (independent oracle, real pipeline)
+
+`pnpm measure:callgraph:ts` regenerated both artifacts from the restored tag-locked sources:
+
+| corpus                                  |       claimed | precision |            recall | change                    |
+| --------------------------------------- | ------------: | --------: | ----------------: | ------------------------- |
+| `colinhacks/zod` (82-file tag source)   |           116 |     100 % | 89.9 % (116/129)  | byte-identical            |
+| `redis/ioredis`                         | 259 → **261** |     100 % | 95.9 % → **96.7 %** | +2 correct, 0 wrong       |
+
+- `receiverType` arm 91 → 93, both correct; `wrongSamples` stays empty; `callers.graph` stays 119.
+- The pre/post `missedSamples` set difference is **exactly** the two predicted pairs, with **nothing newly missed**.
+- Both `callgraph-gate.js` runs pass all precision/recall/claimed floors (Python flask/werkzeug and TS).
+- No leaderboard move: this is reachability substrate, not the single-shot review path. AACR F1 target `0.3739` /
+  defect bar `96/209`, Martian Core best `0.3221` unchanged. No capability row move: 67 rows (DONE 62 / PART 4 /
+  NONE 1; ours-only 53 / public 13 / competitor-only 0).
+
+### 201.4 Verification
+
+- RED first: `typescript-as-cast-local-type.test.ts` (6 cases) failed 4/6 before the fix (a plain assertion, an
+  arbitrary-expression assertion, annotation precedence and the R-194 coexistence all produced no `localTypes`),
+  green 6/6 after. Refusal cases (`as const`, `as Array<T>`) stayed refused.
+- E2E `scope-resolution-as-cast-chain.test.ts` (2 cases) drives the real `ScopeResolutionPhase` over a hand-built
+  cross-file graph: red with no edge, green with a `receiverType` edge to `Cluster.handleError`, plus a precision
+  guard. 2/2. Related suites 341/341 across seven scope/receiver/provider files.
+- `typecheck:tests`, Prettier `format:check` fully green after `--write`, eslint (one `no-unsafe-return` on the
+  test's `JSON.parse` fixed by typing the parsed value as `unknown` and narrowing), per-file lint ratchet (364 files /
+  5285 findings, no new, 14 improved) all green. The first full unit run reported 2 failures in `numbers-gate.test.ts`
+  — the re-fetched third-party corpora (gitignored, "fetched, never committed") carried upstream READMEs with uncited
+  figures. Root cause, not a skip: the corpus source is removed after measurement, `numbers-gate` is green (1526 figure
+  lines, 22 documents), and `numbers-gate.test.ts` passes 13/13. The definitive maxWorkers=2 run is **21,721 passed /
+  0 failed / 43 skipped** across 912 files, with one vitest worker-fork exit logged under load (an infra error, not an
+  assertion — 0 failed), as in R-191/192/193/194. No `continue-on-error`, skipped assertion or ratchet-baseline bump
+  was used.
+- Cost: ¥0 for the local fix (no LLM call, no paid Runner arm). The Runner replay arm dispatched this iteration is a
+  separate, already-authorised measurement whose readback is pending on the "跑完了" ping.
