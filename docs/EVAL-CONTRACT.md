@@ -21339,3 +21339,7 @@ shortcut. Root-cause fix: add `"cross-spawn": ">=7.1.0 <8"` to `pnpm.overrides` 
 sites and their dependency pointers. `pnpm audit` now reports "No known vulnerabilities found". The `Lint & Format`
 failure on that first run was a Prettier wrap in §201.4, fixed with `prettier --write` (format:check green), not a
 ratchet-baseline bump or skipped assertion. Both fixes are carried in the follow-up commit.
+
+**FINAL CI (R-195, terminal code HEAD `b9054399`):** 29 success / 1 skipped / 0 failure after the two transient
+`tree-sitter-cli` download failures were re-run to green (no skip, no `continue-on-error`). `Dependency Audit` passes
+with "No known vulnerabilities found".
