@@ -995,6 +995,15 @@ export interface ReceiverType {
 const OWN_SCOPE: ReadonlySet<string> = new Set(['this', 'self', 'cls', '$this']);
 
 /**
+ * Own-scope words a source can bind as a local alias with `const <word> = this`. Only these may be answered from a
+ * declared `local` when no enclosing class is available (a rebound function). `this`, `super` and `cls` are keywords
+ * or language-implicit receivers and cannot name a declarator, so a `local` under one of them would be a fact nobody
+ * wrote; reading it would turn an unbound `this` into a class. `self` and `$this` are ordinary identifiers in the
+ * languages this reader handles and are the two a developer actually aliases.
+ */
+const ALIASABLE_OWN_SCOPE: ReadonlySet<string> = new Set(['self', '$this']);
+
+/**
  * Everything a receiver is read against: the file that writes it, and every class the graph knows.
  *
  * **Two sources, because two questions are asked.** The base of a receiver is a name written in this file - `this`, a
@@ -1115,6 +1124,19 @@ function startOf(
     if (named !== undefined) return { className: named.name, via: 'cast' };
   }
   if (OWN_SCOPE.has(base)) {
+    // **An own-scope word the source bound explicitly is read from `locals` before the generic answers.** In a
+    // `function` that rebinds `this`, the enclosing-class answer is (correctly) withheld by the phase's own-scope arm,
+    // yet a `const self = this` written outside it is a fact the source states as plainly as a `:` annotation:
+    // `redis/ioredis@5.4.2` scopes `self.dnsLookup()` through exactly that alias in `Cluster.resolveSrv`. Only the
+    // alias-shaped words are consultable here — `this`, `super` and `cls` cannot be a declarator name — and a name
+    // with no recorded local still answers nothing, so the branch adds a stated binding and never converts an
+    // unbound `this` into a class. Read through `valueOf` so a `@calls:`/element marker filed under the alias keeps
+    // its normal meaning. In a method that does not rebind, the phase's own-scope arm resolves first and this arm is
+    // never reached, so adding the lookup here changes no already-answered call.
+    if (ALIASABLE_OWN_SCOPE.has(base)) {
+      const local = declaredUnder(own?.locals, lookup.owners, base);
+      if (local !== undefined) return valueOf(lookup, own, local, 'local');
+    }
     const enclosing = enclosingClassOf(lookup, own);
     if (enclosing !== undefined) {
       // **`this.m()` is the same-file arm's case and not this module's.** What a bare own-scope receiver names is a

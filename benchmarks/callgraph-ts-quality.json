@@ -107,16 +107,16 @@
         "graphRecursion": 1
       },
       "expectedPairs": 270,
-      "claimedPairs": 261,
+      "claimedPairs": 262,
       "precision": {
-        "correct": 261,
+        "correct": 262,
         "wrong": 0,
         "value": 1
       },
       "recall": {
-        "found": 261,
-        "missed": 9,
-        "value": 0.9667
+        "found": 262,
+        "missed": 8,
+        "value": 0.9704
       },
       "byArm": {
         "import": {
@@ -135,8 +135,8 @@
           "precision": 1
         },
         "receiverType": {
-          "claimed": 93,
-          "correct": 93,
+          "claimed": 94,
+          "correct": 94,
           "precision": 1
         },
         "sameFile": {
@@ -171,8 +171,7 @@
         "cluster/index.ts|getInfoFromNode|Redis.ts|disconnect",
         "cluster/index.ts|getInfoFromNode|Redis.ts|on",
         "cluster/index.ts|getInfoFromNode|utils/RedisCommander.ts|cluster",
-        "cluster/index.ts|quit|utils/RedisCommander.ts|quit",
-        "cluster/index.ts|tryFirstOne|cluster/index.ts|dnsLookup"
+        "cluster/index.ts|quit|utils/RedisCommander.ts|quit"
       ]
     }
   ]
