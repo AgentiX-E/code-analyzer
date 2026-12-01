@@ -21498,3 +21498,13 @@ the fix adding exactly one correct edge and no wrong one, but it is not the repo
 - The re-fetched gitignored corpora were removed after measurement; `numbers-gate` green, `numbers-gate.test.ts` 13/13.
 - No leaderboard target move: AACR F1 `0.3739` / defect bar `96/209`, Martian Core `≥ 0.3735` and best `0.3221`
   unchanged. No capability row move: 67 rows (DONE 62 / PART 4 / NONE 1; ours-only 53 / public 14 / competitor-only 0).
+
+### 203.6 Final CI state
+
+Both workflow runs on the R-197 commits completed `success` on attempt 2 (`46621104965` on code HEAD `d2e6254a`,
+`46621843885` on docs-only HEAD `d0b61581`): 11 success / 1 skipped / 0 failure each. Attempt 1 of each was failed by
+the known `tree-sitter-cli install: Download failed` Runner network flake during `pnpm install` — Unit Tests (Node
+22.14.0) on the code run and Type Check on the docs run — and both failing jobs were re-run, not skipped; no
+`continue-on-error` or weakened assertion. `security-audit.yml` and `codeql.yml` are green, `pnpm audit` reports no
+known vulnerabilities, and the seven open Dependabot PRs are routine dev/deps bumps with no security advisory, left to
+the repository's own CI rather than merged unverified into this iteration.
