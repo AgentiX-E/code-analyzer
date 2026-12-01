@@ -21420,3 +21420,81 @@ Run `46587228295` finished `success` at `2026-12-01T07:15:30Z`: `Plan the arms` 
 - **Honest reading:** on the shipped arm ours F1 `0.2708` / `0.2602` is **below** the competitor's as-shipped `0.2991` / `0.2817`, and below its at-our-gate `0.3551` / `0.3424`. The deficit is recall (`0.4509` / `0.4620` against `0.6821` / `0.6899`), at comparable or better precision. This is a shipped-slice pipeline signal, not a promotion decision: the competitor as-shipped emits `616` comments against our `403`, and the board's own cut study (§161–162) shows twenty goldens are outside our pool at any budget, so an equal-gate ordering needs new recall, not a different slice.
 - The registered target is unchanged: Martian Core F1 `≥ 0.3735` (`k=4`, their best cut) and all `≥ 0.3858` (`k=7`), against our best cut `0.3221` / `0.3150` (§162.4). This shipped arm has no cut tuning and therefore does not bear on that bar; no target is moved down to fit it.
 - Six-question 3 is now answered from a fresh Runner measurement rather than the 2026-10-11 6-PR reading (`martian-our-row.json`, F1 `0.1081`), under the same `deepseek-chat` judge that scored the banked competitor rows. No competitor result was re-bought.
+
+## §203 R-197: an anonymous class's `super.m()` names the type its `new` constructs
+
+### 203.1 Path decision (conclusion first)
+
+R-196 left four paths. Both paid Runner lines were rejected on evidence, not on cost alone: §185.3 prices S21 (the
+151-PR AACR corpus) as a corpus-and-baseline task whose competitor coverage stops at 95 PRs, and C21b-xsvc needs a
+full MScan pipeline (its own judge and key) that cannot close a paired figure in one iteration. The two ¥0 lines were
+a re-export graph and the eight remaining ioredis misses; the latter were each diagnosed in R-196 as an inferred
+return, a computed member, a loop value or an index access — guesses this reader refuses.
+
+**The path taken is a Java call-graph miss with the same shape as R-193/R-194/R-196's stated facts.** It answers note
+14 (Java is a first-priority language), has an independent `javac` oracle, and is decided, not inferred.
+
+### 203.2 The gap, in code evidence
+
+`apache/commons-lang@3.14.0` writes `new ToStringStyle() { @Override protected void appendDetail(...) {
+super.appendDetail(...) } }`. The independent checker scores that as a call to the base `ToStringStyle.appendDetail`;
+the committed artifact lists it as missed. The chain was traced end to end rather than assumed:
+
+- the provider's `method_invocation` handler already writes a `METHOD_CALL` capture with `text = super.appendDetail`,
+  so `receiverOf` correctly returns `super` — the receiver was **not** lost;
+- the resolver's super arm asks `enclosingClassOf(line)` for the class the call sits in. An anonymous body is not a
+  container this provider files (`java.ts:enclosingClassName` climbs past it), so the call is attributed to the outer
+  named class `AnnotationUtils`, whose base is not `ToStringStyle`; `baseMemberOf(AnnotationUtils, appendDetail)`
+  answers nothing. A named `class C extends B { super.m() }` resolves (arm `super`) — measured through the real
+  `PipelineOrchestrator`, producing `Named → foo arm=super` and `Named → bar arm=super` while the anonymous form
+  produced no edge at all.
+
+The base is a stated fact: `new ToStringStyle()` names exactly the class whose method `super` reaches, as plainly as
+an `extends` clause names the base for a named class.
+
+### 203.3 The fix
+
+Two surgical edits in `packages/analyzer/src/languages/java.ts`:
+
+1. `anonymousSuperBaseOf(node)` climbs the node's own parents and stops at the first `object_creation_expression`
+   carrying a `class_body`, returning `classNameOfType(type)` — the type the anonymous class constructs. A named
+   class's `super` crosses no such node, so its super arm is untouched.
+2. In the `method_invocation` handler, when the receiver is `super` and a base is found, the capture's `text` is
+   written as `<ConstructedType>.m` instead of `super.m`. `receiverOf` then reads the stated base as the receiver and
+   the receiver-type arm walks to the method the anonymous body inherits. The name, tag, arity, argument names and
+   every other capture field are unchanged; the only fact added is the one `new` states.
+
+The method's own override is skipped correctly: `classMemberOf(ConstructedType, m)` starts at the base, which is what
+`super` means. Precision guards decide the rule's boundary: a `super` outside an anonymous body, an anonymous body
+whose type is absent, and a method the base does not declare all still answer nothing.
+
+### 203.4 Measured delta (independent javac oracle, real pipeline)
+
+The measurement used the tag-locked sources — `apache/commons-lang@rel/commons-lang-3.14.0` (246 files) and
+`apache/commons-io@rel/commons-io-2.16.1` (253 files), fetched file-by-file through the GitHub API because a shallow
+git clone fails TLS under the sandbox proxy. A first pass against a different checkout (`3.22.1-SNAPSHOT`) was
+discarded when its claimed-edge count disagreed with the committed artifact (2938 vs 2243); that pass still showed
+the fix adding exactly one correct edge and no wrong one, but it is not the reported measurement.
+
+| corpus                |         claimed | precision |                recall | change              |
+| --------------------- | --------------: | --------: | --------------------: | ------------------- |
+| `apache/commons-lang` | 2243 → **2244** |     100 % | 99.25 % → **99.29 %** | +1 correct, 0 wrong |
+| `apache/commons-io`   |            1668 |     100 % |               99.82 % | byte-identical      |
+
+- `wrongSamples` is empty both before and after on both corpora; precision stays exactly 100 %.
+- The pre/post `missedSamples` set difference is exactly the one predicted pair
+  `AnnotationUtils.java|appendDetail|ToStringStyle.java|appendDetail`; nothing is newly missed.
+- The other `appendDetail` miss (`MultilineRecursiveToStringStyle`) is a **named** class's overloaded
+  `super.appendDetail(buffer, fieldName, array)` — an arity/type ambiguity, not an anonymous base. It stays refused.
+- Both callgraph gates (`callgraph-gate.js`, `callgraph-selfcheck-gate.js`) pass every floor.
+
+### 203.5 Verification
+
+- RED first: `java-anonymous-super-method.test.ts` (2 cases) — 2 failed before, 2 passed after. The cases drive the
+  real `PipelineOrchestrator` over a checkout written to disk, in the same harness as `java-receiver-paths`: an
+  anonymous `new ToStringStyle() { … super.appendDetail / super.label … }` must answer with the base's methods.
+- No regression: all Java suites 258/258 (receiver-paths, declared-types, provider, resolver, resolver-fallback and
+  the new file). `typecheck:tests`, Prettier `format:check` after `--write`, and eslint all green.
+- The re-fetched gitignored corpora were removed after measurement; `numbers-gate` green, `numbers-gate.test.ts` 13/13.
+- No leaderboard target move: AACR F1 `0.3739` / defect bar `96/209`, Martian Core `≥ 0.3735` and best `0.3221`
+  unchanged. No capability row move: 67 rows (DONE 62 / PART 4 / NONE 1; ours-only 53 / public 14 / competitor-only 0).
