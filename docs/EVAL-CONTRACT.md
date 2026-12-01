@@ -21580,3 +21580,19 @@ SHA per repository; `action-pin-gate.js` stays green.
   best `0.3221` unchanged — this is an ours-only instrument with no board, so no F1 is claimed.
   Capability row 39 moves `NONE → DONE`, register 67 rows (DONE 63 / PART 4 / NONE 0; ours-only 53 /
   public 13 / competitor-only 0); the unique `NONE` is retired.
+
+### 204.6 Final CI state
+
+Terminal code HEAD `09fa784a` (with the pnpm-setup fix `331525f9 → 09fa784a`; the first push's Formal Cross-Check job exited 127 because `pnpm` was not installed before `setup-node` — root-cause fixed by adding the repository's vetted `pnpm/action-setup` pin, no shortcut). Final state, all green:
+
+| run                                | head            | conclusion                                                                                                                                                                                                                                     |
+| ---------------------------------- | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| main CI `46641744988`              | `09fa784a`      | **success on attempt 2** (attempt 1 failed only on `tree-sitter-cli install: Download failed` during `pnpm install` in Lint & Format and both Unit Tests jobs — Runner network flake; failed jobs re-run, not skipped; no `continue-on-error`) |
+| Formal Cross-Check `46641745101`   | `09fa784a`      | success — the `$0` gate recomputed 5 cases agree / 3 mutations caught                                                                                                                                                                          |
+| CodeQL `46641745038`               | `09fa784a`      | success                                                                                                                                                                                                                                        |
+| Coverage Gate `46641744897`        | `09fa784a`      | success (all four dimensions ≥95%)                                                                                                                                                                                                             |
+| VS Code Extension CI `46640767917` | `331525f9`      | success on attempt 2 (the same `tree-sitter-cli` download flake; failed job re-run)                                                                                                                                                            |
+| Security Audit `46640768351`       | `331525f9`      | success; `pnpm audit` clean                                                                                                                                                                                                                    |
+| Documentation CI `46640994485`     | docs `3fb9bae2` | success                                                                                                                                                                                                                                        |
+
+Seven open Dependabot PRs (#79–#85) are routine dev/deps and action bumps with no security advisory; left to the repository's own CI rather than merged unverified into this iteration. No API key or PAT in any repository; the PAT was used only as an environment variable for Git Data API and Actions API calls. The final `maxWorkers=2` unit run is 21,759 passed / 0 failed / 43 skipped across 917 files; the single worker-fork error is the documented infra artifact under load, and CI's split-by-Node jobs are the authoritative gate.
