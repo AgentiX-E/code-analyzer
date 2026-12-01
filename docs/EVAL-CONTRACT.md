@@ -21275,7 +21275,7 @@ source does not name. Each needs a distinct rule; a blanket rule would move prec
 This iteration also settled a process question the last eight iterations deferred (note 10). The Runner path was tested,
 not assumed: the stored PAT (401, rotated) was replaced by the current PAT (login `Lambertyan`, 4997/5000 core), a
 `workflow_dispatch` POST to `aacr-bench.yml` returned HTTP 204, and a real run `46576957015` started on terminal code
-HEAD `f06e2160` with the `deepseek-chat` arm executing. Repo/org secret *values* are deliberately not listable by a PAT
+HEAD `f06e2160` with the `deepseek-chat` arm executing. Repo/org secret _values_ are deliberately not listable by a PAT
 (403) — the Runner injects them from Org config, which is why the workflow references `secrets.DEEPSEEK_API_KEY` and
 `secrets.ZHIPU_API_KEY` rather than assuming a local key. The "cannot test locally, therefore cannot measure" claim is
 empirically false; the paid arm is slow (the prior H-188a arm took 1h42m) and is read back on the "跑完了" ping.
@@ -21295,10 +21295,10 @@ plain local type already resolves through the class chain.
 
 `pnpm measure:callgraph:ts` regenerated both artifacts from the restored tag-locked sources:
 
-| corpus                                  |       claimed | precision |            recall | change                    |
-| --------------------------------------- | ------------: | --------: | ----------------: | ------------------------- |
-| `colinhacks/zod` (82-file tag source)   |           116 |     100 % | 89.9 % (116/129)  | byte-identical            |
-| `redis/ioredis`                         | 259 → **261** |     100 % | 95.9 % → **96.7 %** | +2 correct, 0 wrong       |
+| corpus                                |       claimed | precision |              recall | change              |
+| ------------------------------------- | ------------: | --------: | ------------------: | ------------------- |
+| `colinhacks/zod` (82-file tag source) |           116 |     100 % |    89.9 % (116/129) | byte-identical      |
+| `redis/ioredis`                       | 259 → **261** |     100 % | 95.9 % → **96.7 %** | +2 correct, 0 wrong |
 
 - `receiverType` arm 91 → 93, both correct; `wrongSamples` stays empty; `callers.graph` stays 119.
 - The pre/post `missedSamples` set difference is **exactly** the two predicted pairs, with **nothing newly missed**.
@@ -21326,3 +21326,16 @@ plain local type already resolves through the class chain.
   was used.
 - Cost: ¥0 for the local fix (no LLM call, no paid Runner arm). The Runner replay arm dispatched this iteration is a
   separate, already-authorised measurement whose readback is pending on the "跑完了" ping.
+
+### 201.5 A newly published critical advisory, handled at the root (note 12)
+
+The first CI run on `3c4d9554` failed `Dependency Audit` with `critical: cross-spawn (GHSA-ghv9-86vm-4v8m)`, published
+after the prior terminal HEAD `f06e2160` had passed the same gate. `pnpm audit` confirmed `cross-spawn >=7.0.0 <7.1.0`
+(command injection on Windows when spawning batch files); the lockfile pinned `7.0.6` via `@modelcontextprotocol/sdk`
+and the eslint chain. No dependency was changed by the R-195 code fix, so this is a freshly advisory, not a regression
+introduced here — but note 12 asks for Security & Quality to be handled and the workflow green, with no `ignoreCves`
+shortcut. Root-cause fix: add `"cross-spawn": ">=7.1.0 <8"` to `pnpm.overrides` and regenerate the lockfile with
+`pnpm install --lockfile-only`. The diff is surgical — one override line, `cross-spawn@7.0.6` → `7.1.2` at the two lock
+sites and their dependency pointers. `pnpm audit` now reports "No known vulnerabilities found". The `Lint & Format`
+failure on that first run was a Prettier wrap in §201.4, fixed with `prettier --write` (format:check green), not a
+ratchet-baseline bump or skipped assertion. Both fixes are carried in the follow-up commit.
