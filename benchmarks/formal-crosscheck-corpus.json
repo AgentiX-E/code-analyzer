@@ -1,0 +1,132 @@
+{
+  "schema": "formal-crosscheck-corpus/v1",
+  "description": "Hand-enumerable finite-state machines for the R-198 formal cross-check gate. Every reachable count and counterexample below is written by hand from the transition table — none is produced by pnueli, tla-checker, TLC or any third-party tool. The gate recomputes them with both engines and refuses a committed artifact that drifts. Mutations flip one edge or one invariant; each must make the two engines disagree, never return a confident verdict.",
+  "cases": [
+    {
+      "id": "linear-three",
+      "note": "A -> B -> C; C is reachable in two steps.",
+      "ir": {
+        "name": "linear-three",
+        "initial": "A",
+        "states": ["A", "B", "C"],
+        "transitions": [
+          { "from": "A", "to": "B", "label": "step" },
+          { "from": "B", "to": "C", "label": "step" }
+        ],
+        "invariants": [{ "id": "neverC", "forbidden": ["C"] }]
+      },
+      "handReachable": 3,
+      "handViolations": [{ "invariantId": "neverC", "counterexample": ["A", "B", "C"] }]
+    },
+    {
+      "id": "branching-five",
+      "note": "A forks to B and C, each leading to a leaf; no forbidden state is reachable.",
+      "ir": {
+        "name": "branching-five",
+        "initial": "A",
+        "states": ["A", "B", "C", "D", "E"],
+        "transitions": [
+          { "from": "A", "to": "B", "label": "left" },
+          { "from": "A", "to": "C", "label": "right" },
+          { "from": "B", "to": "D", "label": "leaf" },
+          { "from": "C", "to": "E", "label": "leaf" }
+        ],
+        "invariants": [{ "id": "neverZ", "forbidden": ["Z"] }]
+      },
+      "handReachable": 5,
+      "handViolations": []
+    },
+    {
+      "id": "payment-double-charge",
+      "note": "The bounded payment flow from formal-probe/probe-bounded.mjs: a callback can charge twice and a timeout can get stuck.",
+      "ir": {
+        "name": "payment-flow",
+        "initial": "New",
+        "states": ["New", "Charging", "Charged", "Stuck", "Done"],
+        "transitions": [
+          { "from": "New", "to": "Charging", "label": "pay" },
+          { "from": "Charging", "to": "Charged", "label": "ok" },
+          { "from": "Charged", "to": "Charging", "label": "callbackAgain" },
+          { "from": "Charging", "to": "Stuck", "label": "timeout" },
+          { "from": "Charged", "to": "Done", "label": "ack" }
+        ],
+        "invariants": [
+          { "id": "NoDoubleCharge", "forbidden": ["Charged"] },
+          { "id": "NoStuck", "forbidden": ["Stuck"] }
+        ]
+      },
+      "handReachable": 5,
+      "handViolations": [
+        { "invariantId": "NoDoubleCharge", "counterexample": ["New", "Charging", "Charged"] },
+        { "invariantId": "NoStuck", "counterexample": ["New", "Charging", "Stuck"] }
+      ]
+    },
+    {
+      "id": "unreachable-state",
+      "note": "A -> B -> C; D is declared but has no incoming edge and must not be counted.",
+      "ir": {
+        "name": "unreachable-state",
+        "initial": "A",
+        "states": ["A", "B", "C", "D"],
+        "transitions": [
+          { "from": "A", "to": "B", "label": "step" },
+          { "from": "B", "to": "C", "label": "step" }
+        ],
+        "invariants": [{ "id": "neverD", "forbidden": ["D"] }]
+      },
+      "handReachable": 3,
+      "handViolations": []
+    },
+    {
+      "id": "cycle-two",
+      "note": "A <-> B loops forever; the reachable set is finite and relaxation must terminate.",
+      "ir": {
+        "name": "cycle-two",
+        "initial": "A",
+        "states": ["A", "B"],
+        "transitions": [
+          { "from": "A", "to": "B", "label": "tick" },
+          { "from": "B", "to": "A", "label": "tick" }
+        ],
+        "invariants": [{ "id": "neverC", "forbidden": ["C"] }]
+      },
+      "handReachable": 2,
+      "handViolations": []
+    }
+  ],
+  "mutations": [
+    {
+      "id": "dropped-state",
+      "note": "Engine B drops a reachable state. The verdict must be disagree with a reachable reason.",
+      "correct": { "engine": "bfs", "reachable": ["A", "B", "C"], "violations": [] },
+      "mutated": { "engine": "fixpoint", "reachable": ["A", "B"], "violations": [] },
+      "expectField": "reachable"
+    },
+    {
+      "id": "flipped-violation",
+      "note": "Engine B hides a violation. The verdict must be disagree with a violations reason.",
+      "correct": {
+        "engine": "bfs",
+        "reachable": ["A", "B", "C"],
+        "violations": [{ "invariantId": "neverC", "counterexample": ["A", "B", "C"] }]
+      },
+      "mutated": { "engine": "fixpoint", "reachable": ["A", "B", "C"], "violations": [] },
+      "expectField": "violations"
+    },
+    {
+      "id": "stretched-trace",
+      "note": "Engine B reports a non-shortest counterexample. Must be disagree on violations.",
+      "correct": {
+        "engine": "bfs",
+        "reachable": ["A", "B", "C"],
+        "violations": [{ "invariantId": "neverC", "counterexample": ["A", "B", "C"] }]
+      },
+      "mutated": {
+        "engine": "fixpoint",
+        "reachable": ["A", "B", "C"],
+        "violations": [{ "invariantId": "neverC", "counterexample": ["A", "B", "A", "B", "C"] }]
+      },
+      "expectField": "violations"
+    }
+  ]
+}

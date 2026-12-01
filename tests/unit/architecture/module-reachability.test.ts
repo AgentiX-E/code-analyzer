@@ -507,7 +507,12 @@ describe('every module a package compiles is reachable from an entry its manifes
       // because it is a product capability a caller in the MCP layer will reach, not a module only a test can name.
       // The engine's `TaintFinding` stays test-only: the join declares a structural input subset instead of importing
       // the engine's types, so exporting the join does not widen the reachable surface to a benchmark instrument.
-      intelligence: 202,
+      // **203 since §204 / R-198**, which added `formal/cross-check.ts`: the pure decision layer that reconciles two
+      // independent reachability engines rule by rule before a state-machine verdict is trusted (register #39, the
+      // last `NONE`, now `DONE`). It is exported from the package entry because it is a product capability a caller
+      // can offer, not a module only a unit test can name — the same reachability discipline as the tracker and the
+      // taint join. Source extraction stays open; this module is the signed core.
+      intelligence: 203,
       // **40 since §188 / R-182**, which added `tools/evidence-graph-report.ts`: the single-file, clickable evidence
       // graph generator for capability #40. It is a module rather than a string in reports.ts because the renderer is
       // a pure function over real graph nodes and edges, reachable from the package entry — the report a reviewer can

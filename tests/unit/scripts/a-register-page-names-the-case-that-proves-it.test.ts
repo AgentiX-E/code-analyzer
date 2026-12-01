@@ -118,7 +118,11 @@ describe('the page', () => {
 
   it('marks each row with its state and its provenance, so a filter is a click', () => {
     expect(html).toContain('data-who="O"');
-    expect(html).toContain('data-state="NONE"');
+    // R-198 / §204 retired the register's only `NONE` row (formal cross-check, now DONE). The filter
+    // axis still exists, but no row may still claim NONE — a stale NONE here would mean the page was
+    // generated from a register older than the one §7 counts.
+    expect(html).toContain('data-state="DONE"');
+    expect(html).not.toContain('data-state="NONE"');
   });
 
   it('recounts §7 from the table, so the summary cannot disagree with the rows it summarises', () => {

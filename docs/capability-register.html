@@ -58,21 +58,21 @@
   between components that each passed their own tests.</p>
   <ul class="tiles">
     <li><b>67</b><span>capabilities</span></li>
-    <li><b>62</b><span>done</span></li>
+    <li><b>63</b><span>done</span></li>
     <li><b>4</b><span>partial</span></li>
-    <li><b>1</b><span>not built</span></li>
-    <li><b>61</b><span>with an end-to-end case</span></li>
+    <li><b>0</b><span>not built</span></li>
+    <li><b>62</b><span>with an end-to-end case</span></li>
     <li><b>53</b><span>ours only</span></li>
     <li><b>0</b><span>competitor only</span></li>
   </ul>
 </header>
 <nav>
   <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">67</span></button>
-  <button data-filter="NONE" aria-pressed="false">Not built <span style="opacity:.6">1</span></button>
+  <button data-filter="NONE" aria-pressed="false">Not built <span style="opacity:.6">0</span></button>
   <button data-filter="PART" aria-pressed="false">Partial <span style="opacity:.6">4</span></button>
-  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">62</span></button>
+  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">63</span></button>
   <button data-filter="C" aria-pressed="false">Competitor only <span style="opacity:.6">0</span></button>
-  <button data-filter="no-e2e" aria-pressed="false">No end-to-end case <span style="opacity:.6">6</span></button>
+  <button data-filter="no-e2e" aria-pressed="false">No end-to-end case <span style="opacity:.6">5</span></button>
   <input id="q" type="search" placeholder="filter by capability, file or surface" aria-label="filter">
 </nav>
 <main>
@@ -472,14 +472,14 @@
         <td><span class="state DONE">DONE</span></td>
         <td class="why">DONE</td>
       </tr>
-      <tr data-state="NONE" data-who="O" data-e2e="false">
+      <tr data-state="DONE" data-who="O" data-e2e="true">
         <td class="id">39</td>
         <td class="cap">Two engines agree on a state machine's reachable states (formal)<span class="surface">harness</span></td>
         <td><span class="tag O">ours only</span></td>
-        <td class="proof"><span class="none">no unit case</span></td>
-        <td class="proof"><span class="none">no end-to-end case</span></td>
-        <td><span class="state NONE">NONE</span></td>
-        <td class="why">NONE — probed, not built</td>
+        <td class="proof"><code>a-formal-verdict-is-reproducible, formal/cross-check</code></td>
+        <td class="proof"><code>a-formal-verdict-is-agreed-by-two-engines</code></td>
+        <td><span class="state DONE">DONE</span></td>
+        <td class="why">DONE (§204) — R-198. The only NONE row, retired at its core: two independent reachability engines (forward BFS; iterative fixpoint) reconcile the reachable set and every invariant's shortest counterexample rule by rule, and crossCheck refuses to speak on any disagreement or past a state budget. Zero dependency (no pnueli/tla-checker/WASM), 100% four-dimension coverage, a hand-enumerable 5-case corpus with 3 caught mutations on a $0 Runner --check gate. The full F1–F9 extraction programme stays deliberately open — its false-positive risk is real — so this is the signed core, not the whole design.</td>
       </tr>
       <tr data-state="DONE" data-who="O" data-e2e="true">
         <td class="id">40</td>

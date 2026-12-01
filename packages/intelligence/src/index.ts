@@ -942,3 +942,23 @@ export type {
   RetrievedCandidate,
   ScopeReport,
 } from './qa/index.js';
+
+// Formal cross-check (R-198, register row 39): a state-machine verdict is emitted only when two
+// independent reachability engines agree on it rule by rule. Pure decision layer — no model, no
+// WASM, no source extraction — exported so a surface can offer it rather than only a test call it.
+export {
+  crossCheck,
+  DEFAULT_STATE_BUDGET,
+  reachableByBfs,
+  reachableByFixpoint,
+  reconcile,
+} from './formal/cross-check.js';
+export type {
+  CrossCheckOutcome,
+  Disagreement,
+  EngineResult,
+  FsmInvariant,
+  FsmIr,
+  FsmTransition,
+  Violation,
+} from './formal/cross-check.js';

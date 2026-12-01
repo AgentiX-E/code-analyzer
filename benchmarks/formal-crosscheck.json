@@ -1,0 +1,65 @@
+{
+  "schema": "formal-crosscheck/v1",
+  "source": {
+    "path": "benchmarks/formal-crosscheck-corpus.json",
+    "sha256": "0094f9224164d2904c303e8e6d122d714affe69d9c89fd84dd03732ee44a34c8"
+  },
+  "cases": [
+    {
+      "id": "linear-three",
+      "reachableCount": 3,
+      "violations": [
+        {
+          "invariantId": "neverC",
+          "counterexample": ["A", "B", "C"]
+        }
+      ]
+    },
+    {
+      "id": "branching-five",
+      "reachableCount": 5,
+      "violations": []
+    },
+    {
+      "id": "payment-double-charge",
+      "reachableCount": 5,
+      "violations": [
+        {
+          "invariantId": "NoDoubleCharge",
+          "counterexample": ["New", "Charging", "Charged"]
+        },
+        {
+          "invariantId": "NoStuck",
+          "counterexample": ["New", "Charging", "Stuck"]
+        }
+      ]
+    },
+    {
+      "id": "unreachable-state",
+      "reachableCount": 3,
+      "violations": []
+    },
+    {
+      "id": "cycle-two",
+      "reachableCount": 2,
+      "violations": []
+    }
+  ],
+  "mutations": [
+    {
+      "id": "dropped-state",
+      "kind": "disagree",
+      "fields": ["reachable"]
+    },
+    {
+      "id": "flipped-violation",
+      "kind": "disagree",
+      "fields": ["violations"]
+    },
+    {
+      "id": "stretched-trace",
+      "kind": "disagree",
+      "fields": ["violations"]
+    }
+  ]
+}

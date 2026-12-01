@@ -1,0 +1,75 @@
+name: Formal Cross-Check
+
+# **R-198 — register row 39, the only `NONE`, becomes a reproducible Runner gate.**
+#
+# A state-machine verdict is a claim two independent engines must sign before the product speaks:
+# a forward BFS and an iterative fixpoint, reconciled rule by rule. The design was probed in
+# `formal-probe/` (PLAN-2026-11-24.md §4.2): two engines on the same model returned the same state
+# count. This job recomputes every hand-enumerable case and every mutation from the committed corpus
+# on the Runner and holds the artifact to `--check`. $0 cost: no LLM, no model, no network, no
+# secret, no API key. It refuses a changed corpus (SHA-256), a hand-edited case, or a mutation that
+# stopped being caught — the same discipline as `aacr-miss-anatomy.yml`.
+#
+# The product logic is TypeScript, so the gate runs through the repository's existing `tsx`
+# devDependency. No new dependency is installed and no third-party model checker's numbers are used.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [master]
+    paths:
+      - 'packages/intelligence/src/formal/cross-check.ts'
+      - 'packages/intelligence/src/index.ts'
+      - 'scripts/formal-crosscheck-gate.mjs'
+      - 'benchmarks/formal-crosscheck-corpus.json'
+      - 'benchmarks/formal-crosscheck.json'
+      - 'tests/unit/scripts/a-formal-verdict-is-reproducible.test.ts'
+      - 'tests/e2e/a-formal-verdict-is-agreed-by-two-engines.test.ts'
+      - '.github/workflows/formal-crosscheck.yml'
+  pull_request:
+    paths:
+      - 'packages/intelligence/src/formal/cross-check.ts'
+      - 'scripts/formal-crosscheck-gate.mjs'
+      - 'benchmarks/formal-crosscheck-corpus.json'
+      - 'benchmarks/formal-crosscheck.json'
+      - '.github/workflows/formal-crosscheck.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  formal-crosscheck:
+    name: Recompute the cross-check verdicts and hold them to the gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: '22.14.0'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Recompute and hold the committed artifact to the gate
+        run: pnpm exec tsx scripts/formal-crosscheck-gate.mjs benchmarks/formal-crosscheck-corpus.json --out benchmarks/formal-crosscheck.json --check
+
+      - name: Assert the artifact reconciles and every mutation is caught
+        run: |
+          node -e "
+          const a=require('./benchmarks/formal-crosscheck.json');
+          if(a.schema!=='formal-crosscheck/v1') throw new Error('wrong schema');
+          if(a.cases.length!==5) throw new Error('expected five cases');
+          if(a.mutations.length!==3) throw new Error('expected three mutations');
+          for(const m of a.mutations) if(m.kind!=='disagree') throw new Error('mutation '+m.id+' was not caught');
+          const payment=a.cases.find(c=>c.id==='payment-double-charge');
+          if(!payment || payment.reachableCount!==5) throw new Error('payment case drifted');
+          console.log('formal cross-check green: '+a.cases.length+' cases agree, '+a.mutations.length+' mutations caught');
+          "
+
+      - name: Run the gate and product tests
+        run: pnpm exec vitest run tests/unit/scripts/a-formal-verdict-is-reproducible.test.ts packages/intelligence/src/__tests__/formal/cross-check.test.ts tests/e2e/a-formal-verdict-is-agreed-by-two-engines.test.ts --config vitest.config.ts

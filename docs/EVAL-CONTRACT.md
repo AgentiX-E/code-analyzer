@@ -21508,3 +21508,75 @@ the known `tree-sitter-cli install: Download failed` Runner network flake during
 `continue-on-error` or weakened assertion. `security-audit.yml` and `codeql.yml` are green, `pnpm audit` reports no
 known vulnerabilities, and the seven open Dependabot PRs are routine dev/deps bumps with no security advisory, left to
 the repository's own CI rather than merged unverified into this iteration.
+
+## §204 R-198: row 39 stops being the only `NONE` — a verdict two engines must sign
+
+### 204.1 The note-11 reflection (conclusion first)
+
+Register row 39 ("two engines agree on a state machine's reachable states") stayed `NONE` because the
+`formal-probe/` evidence for PLAN-2026-11-24.md §4.2 was filed as "probed, not built". Note 11 asks
+whether that deliberate omission was really something we should build. The answer is **yes, at its
+core, and no, at its full scope**. The full F1–F9 programme is 16.5 engineer-days and its risk is
+extraction quality (`FsmEvidence` from real TypeScript): a plausible-but-wrong invariant is a false
+positive, and a false positive in a PR comment costs more than a missed finding — that is why it was
+deferred, and that reason still stands. What was never refuted is the _core promise_: the probe
+measured two independent engines returning the same state count (pnueli `2/4`, tla-checker
+`states_explored 2/4`), and that agreement is the assertion. This iteration builds exactly that core
+as a zero-dependency decision layer, leaves source extraction deliberately open, and retires the
+`NONE` honestly rather than claiming the full programme.
+
+### 204.2 What was built
+
+`packages/intelligence/src/formal/cross-check.ts`, exported from the package public entry so a
+surface can offer it rather than only a test call it. A finite-state IR (`FsmIr`: initial, states,
+transitions, invariants) is explored by two genuinely different algorithms:
+
+- `reachableByBfs` — a forward breadth-first walk with parent pointers and BFS-layer distances;
+- `reachableByFixpoint` — iterative relaxation of a reachable set and a distance map until neither
+  changes, with no queue.
+
+Each engine derives every invariant's shortest counterexample from its own distance/parent maps,
+under one shared, explicit tie-break (sorted-neighbour insertion, lexicographically smallest
+predecessor), so a differing trace is a real divergence rather than an equally valid alternative
+path. `reconcile(a, b)` refuses to emit a verdict unless the reachable sets match and every rule's
+violation and shortest trace match; any difference returns `disagree` with a named `field`
+(`reachable` / `violations`). `crossCheck(ir, cap)` wires the two and degrades to `budget-exceeded`
+past a state cap instead of trusting an unbounded search — the probe's process-level OOM shape.
+
+### 204.3 The golden corpus is hand-enumerable, not borrowed
+
+`benchmarks/formal-crosscheck-corpus.json` holds five machines (linear, branching, the probe's
+payment double-charge flow, an unreachable state, a cycle) whose reachable counts and counterexamples
+are written by hand from the transition tables — none is read from pnueli, tla-checker or TLC. That
+is the probe's F8 constraint: reintroducing a third-party tool's digits would reintroduce the
+dependency the design exists to remove. Three mutations (dropped state, hidden violation, stretched
+trace) must each make `reconcile` answer `disagree` with the expected field; a mutation that is not
+caught is a broken instrument, not a passing case.
+
+`scripts/formal-crosscheck-gate.mjs` (run through the repo's existing `tsx`) recomputes everything
+from the corpus bytes and holds the committed `benchmarks/formal-crosscheck.json` (`schema
+formal-crosscheck/v1`, corpus path + SHA-256) to `--out`/`--check`. It refuses a changed corpus, a
+hand-edited count, a missing violation, or a mutation that stopped being caught. A negative control
+in `tests/unit/scripts/a-formal-verdict-is-reproducible.test.ts` forges a count and confirms the gate
+exits non-zero. `.github/workflows/formal-crosscheck.yml` recomputes it on the Runner: **$0, no LLM,
+no model, no network, no secret, no API key**. Actions are pinned to the repository's single vetted
+SHA per repository; `action-pin-gate.js` stays green.
+
+### 204.4 Verification
+
+- RED first: `formal/cross-check.test.ts` written before the module (import failed / tests failed),
+  then green 24/24; E2E `a-formal-verdict-is-agreed-by-two-engines.test.ts` 4/4 drives the public
+  entry over the real payment flow, reads back both counterexamples, proves the clean-invariant and
+  mutation-refusal and budget-degrade paths.
+- Coverage 100% four dimensions on the new module: 110/110 statements, 53/53 branches, 15/15
+  functions. One dead defensive branch (`parent === undefined`, unreachable because the parent map
+  is total over the distance map with an initial self-sentinel) was **removed by assertion**, not
+  covered by a fabricated test — the de-gamification rule. No `v8 ignore`, no mock, no exclusion.
+- Definitive `maxWorkers=2` unit run: **21,759 passed / 0 failed / 43 skipped across 917 files** (one `[vitest-pool]: Worker forks emitted error` / `Worker exited unexpectedly` under load — an infra artifact, not an assertion, the same shape as R-191–197; CI runs split by Node version as the authoritative gate). No `continue-on-error`, skipped assertion or ratchet-baseline bump.
+- Related suites 59/59; gate unit + new tests 33/33. `typecheck:tests` 0 errors, lint ratchet
+  5,285 findings / 14 improved / **0 new**, `format:check` green after `--write`, `numbers-gate`
+  green, `action-pin-gate` and `gate-wiring` green.
+- No leaderboard target move: AACR F1 `0.3739` / defect bar `96/209`, Martian Core `≥ 0.3735` and
+  best `0.3221` unchanged — this is an ours-only instrument with no board, so no F1 is claimed.
+  Capability row 39 moves `NONE → DONE`, register 67 rows (DONE 63 / PART 4 / NONE 0; ours-only 53 /
+  public 13 / competitor-only 0); the unique `NONE` is retired.
