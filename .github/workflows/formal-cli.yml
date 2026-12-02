@@ -64,7 +64,7 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Recompute and hold the committed artifact to the gate
-        run: pnpm exec tsx scripts/formal-cli-gate.mjs benchmarks/formal-cli-corpus.json --out benchmarks/formal-cli.json --check
+        run: pnpm exec tsx --tsconfig tsconfig.tests.json scripts/formal-cli-gate.mjs benchmarks/formal-cli-corpus.json --out benchmarks/formal-cli.json --check
 
       - name: Assert one REFUTED case and two PROVED downgrades, in every format
         run: |

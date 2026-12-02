@@ -4,6 +4,10 @@
 // text/json/sarif and holds a committed artifact to --out/--check. This test drives the real gate
 // through a child process: it accepts a faithful artifact, refuses a hand-edited one, and refuses a
 // drifted fixture SHA. No mock.
+//
+// The child process runs tsx with `--tsconfig tsconfig.tests.json` so `@code-analyzer/intelligence`
+// resolves to its SOURCE, not `dist/index.js`. A fresh CI checkout has no built dist; without this
+// the gate fails on a MODULE_NOT_FOUND that has nothing to do with the verdict contract.
 
 import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -18,11 +22,15 @@ const ARTIFACT = resolve(ROOT, 'benchmarks/formal-cli.json');
 
 function runGate(args: string[]): { ok: boolean; output: string } {
   try {
-    const stdout = execFileSync('pnpm', ['exec', 'tsx', GATE, ...args], {
-      cwd: ROOT,
-      encoding: 'utf8',
-      stdio: ['ignore', 'pipe', 'pipe'],
-    });
+    const stdout = execFileSync(
+      'pnpm',
+      ['exec', 'tsx', '--tsconfig', resolve(ROOT, 'tsconfig.tests.json'), GATE, ...args],
+      {
+        cwd: ROOT,
+        encoding: 'utf8',
+        stdio: ['ignore', 'pipe', 'pipe'],
+      },
+    );
     return { ok: true, output: stdout };
   } catch (error) {
     const e = error as { stdout?: string; stderr?: string };
