@@ -994,3 +994,9 @@ export type {
 // A suppressed verdict renders no defect in any of the three (anti-fabrication downgrade).
 export { toMermaidChart, toReaderReport, toReplayTest } from './formal/report.js';
 export type { ReportMeta } from './formal/report.js';
+
+// R-203: one public entry that composes the already-gated verdict into all four §5.2.9
+// delivery artefacts from ONE source, so the chart cannot be paired with a drifted IR and a
+// suppressed verdict cannot be rendered as a defect in any artefact. No model, no provider.
+export { deliverFormalVerdict } from './formal/deliver.js';
+export type { FormalDelivery, FormalDeliveryInput } from './formal/deliver.js';

@@ -524,7 +524,11 @@ describe('every module a package compiles is reachable from an entry its manifes
       // **206 since §208 / R-202**, which added `formal/report.ts`: the three §5.2.9 report/test-generation
       // renderers (reader report, Mermaid chart, Vitest replay) over one already-gated verdict. It is exported
       // because a maintainer reading, seeing and re-running a finding is a product surface, not a test-only name.
-      intelligence: 206,
+      // **207 since §209 / R-203**, which added `formal/deliver.ts`: the single public entry that composes the
+      // already-gated verdict into all four §5.2.9 artefacts from ONE source, so a chart cannot be paired with a
+      // drifted IR and a suppressed verdict speaks no defect in any artefact. It is exported because every future
+      // surface (MCP/CLI/PR/Web) reaches the formal capability through this bundle, not a test-only name.
+      intelligence: 207,
       // **40 since §188 / R-182**, which added `tools/evidence-graph-report.ts`: the single-file, clickable evidence
       // graph generator for capability #40. It is a module rather than a string in reports.ts because the renderer is
       // a pure function over real graph nodes and edges, reachable from the package entry — the report a reviewer can

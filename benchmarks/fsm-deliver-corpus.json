@@ -1,0 +1,125 @@
+{
+  "schema": "fsm-deliver-corpus/v1",
+  "note": "R-203 single-bundle delivery corpus. Each case pins a real SHA-256 fixture and declares the invariant sentences and hand-enumerable golden assertions. Every artefact in a bundle must agree on the same source-derived verdict; a downgraded verdict must speak no defect in any of the four artefacts. Nothing is read from a third-party checker.",
+  "fixtures": {
+    "payment": {
+      "path": "benchmarks/formal-fixtures/payment-double-charge.ts",
+      "sha256": "c0ebaeb07e8b9390c1e97030a776ec94a7e0d4c114c77c6a65dd1a056eafd03b"
+    },
+    "clean": {
+      "path": "benchmarks/formal-fixtures/clean-terminal.ts",
+      "sha256": "6a6a20c7af8816fbae37103c6baf57739b16d382f105331eacc47062f780db51"
+    }
+  },
+  "toolName": "code-analyzer",
+  "toolVersion": "1.0.0",
+  "informationUri": "https://github.com/AgentiX-E/code-analyzer",
+  "cases": [
+    {
+      "id": "payment-double-charge",
+      "fixture": "payment",
+      "input": {
+        "machine": "payment-flow",
+        "file": "payment-double-charge.ts",
+        "initial": "idle",
+        "invariants": [{ "id": "NoDoubleCharge", "forbidden": ["done"] }],
+        "invariantSentences": { "NoDoubleCharge": "a second charge must never happen" }
+      },
+      "hand": {
+        "verdict": "confirmed-finding",
+        "hasDefect": true,
+        "sarifResultCount": 1,
+        "ruleId": "NoDoubleCharge",
+        "reportContains": [
+          "a second charge must never happen",
+          "idle → paying → done",
+          "payment-double-charge.ts:11",
+          "payment-double-charge.ts:12"
+        ],
+        "chartContains": [
+          "stateDiagram-v2",
+          "classDef breaks fill:#ffecee,stroke:#e72e3b",
+          "class done breaks"
+        ],
+        "chartAbsent": [],
+        "replayContains": [
+          "visited.push('paying')",
+          "visited.push('done')",
+          "payment-double-charge.ts:12"
+        ],
+        "fingerprintCount": 1
+      }
+    },
+    {
+      "id": "payment-drifted",
+      "fixture": "payment",
+      "replayEdit": {
+        "from": "case 'paying': this.state = 'done'; break;",
+        "to": "case 'paying': this.state = 'idle'; break;"
+      },
+      "input": {
+        "machine": "payment-flow",
+        "file": "payment-double-charge.ts",
+        "initial": "idle",
+        "invariants": [{ "id": "NoDoubleCharge", "forbidden": ["done"] }],
+        "invariantSentences": { "NoDoubleCharge": "a second charge must never happen" }
+      },
+      "hand": {
+        "verdict": "model-false-positive",
+        "hasDefect": false,
+        "sarifResultCount": 0,
+        "ruleId": "",
+        "reportContains": ["No grounded defect was confirmed"],
+        "chartContains": ["stateDiagram-v2"],
+        "chartAbsent": ["class done breaks", "classDef breaks"],
+        "replayContains": ["confirms no grounded defect"],
+        "fingerprintCount": 0
+      }
+    },
+    {
+      "id": "clean-terminal",
+      "fixture": "clean",
+      "input": {
+        "machine": "flow",
+        "file": "clean-terminal.ts",
+        "initial": "idle",
+        "invariants": [{ "id": "NoChargeback", "forbidden": ["chargeback"] }],
+        "invariantSentences": {}
+      },
+      "hand": {
+        "verdict": "holds",
+        "hasDefect": false,
+        "sarifResultCount": 0,
+        "ruleId": "",
+        "reportContains": ["No grounded defect was confirmed"],
+        "chartContains": ["stateDiagram-v2"],
+        "chartAbsent": ["classDef breaks"],
+        "replayContains": ["confirms no grounded defect"],
+        "fingerprintCount": 0
+      }
+    },
+    {
+      "id": "budget-exceeded",
+      "fixture": "payment",
+      "cap": 0,
+      "input": {
+        "machine": "payment-flow",
+        "file": "payment-double-charge.ts",
+        "initial": "idle",
+        "invariants": [{ "id": "NoDoubleCharge", "forbidden": ["done"] }],
+        "invariantSentences": { "NoDoubleCharge": "a second charge must never happen" }
+      },
+      "hand": {
+        "verdict": "budget-exceeded",
+        "hasDefect": false,
+        "sarifResultCount": 0,
+        "ruleId": "",
+        "reportContains": ["No grounded defect was confirmed"],
+        "chartContains": ["stateDiagram-v2"],
+        "chartAbsent": ["class done breaks", "classDef breaks"],
+        "replayContains": ["confirms no grounded defect"],
+        "fingerprintCount": 0
+      }
+    }
+  ]
+}

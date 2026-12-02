@@ -1,0 +1,95 @@
+name: Formal Bundle Delivery
+
+# **R-203 — one gated verdict is composed into all four §5.2.9 artefacts as a single,
+# source-consistent bundle.** The orchestration layer calls the already-gated verdict (R-200) and
+# renders SARIF (R-201), report, state chart and replay test (R-202) from ONE source, so the chart
+# cannot be paired with a drifted IR and a suppressed verdict speaks no defect in any artefact.
+#
+# A committed corpus pins the real source fixtures by SHA-256 and carries hand-enumerable golden
+# assertions plus downgrade controls. This job recomputes every bundle on the Runner and holds the
+# artifact to --check. $0 cost: no LLM, no model, no network, no secret, no API key. A changed
+# artifact, a drifted fixture, a hand-edited bundle or a defect rendered for a suppressed verdict
+# fails the job. Actions are pinned to the repository's single vetted SHA per repository; no skip,
+# no continue-on-error.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [master]
+    paths:
+      - 'packages/intelligence/src/formal/deliver.ts'
+      - 'packages/intelligence/src/formal/fsm-extract.ts'
+      - 'packages/intelligence/src/formal/sarif.ts'
+      - 'packages/intelligence/src/formal/report.ts'
+      - 'packages/intelligence/src/index.ts'
+      - 'scripts/fsm-deliver-gate.mjs'
+      - 'benchmarks/fsm-deliver-corpus.json'
+      - 'benchmarks/fsm-deliver.json'
+      - 'benchmarks/formal-fixtures/payment-double-charge.ts'
+      - 'benchmarks/formal-fixtures/clean-terminal.ts'
+      - 'packages/intelligence/src/__tests__/formal/deliver.test.ts'
+      - 'tests/unit/scripts/a-formal-bundle-is-reproducible.test.ts'
+      - 'tests/e2e/a-formal-finding-is-delivered-as-one-bundle.test.ts'
+      - '.github/workflows/fsm-deliver.yml'
+  pull_request:
+    paths:
+      - 'packages/intelligence/src/formal/deliver.ts'
+      - 'scripts/fsm-deliver-gate.mjs'
+      - 'benchmarks/fsm-deliver-corpus.json'
+      - 'benchmarks/fsm-deliver.json'
+      - '.github/workflows/fsm-deliver.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  fsm-deliver:
+    name: Recompute the four-artefact delivery bundle
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
+        with:
+          version: 9.15.0
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version-file: .nvmrc
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Recompute and hold the committed artifact to the gate
+        run: pnpm exec tsx scripts/fsm-deliver-gate.mjs benchmarks/fsm-deliver-corpus.json --out benchmarks/fsm-deliver.json --check
+
+      - name: Assert one grounded bundle and three downgrades, all source-consistent
+        run: |
+          node -e "
+          const a=require('./benchmarks/fsm-deliver.json');
+          if(a.schema!=='fsm-deliver/v1') throw new Error('wrong schema');
+          if(a.bundles.length!==4) throw new Error('expected four bundles');
+          const payment=a.bundles.find(b=>b.id==='payment-double-charge');
+          if(!payment || !payment.hasDefect) throw new Error('payment is not a grounded defect');
+          if(!payment.report.includes('idle → paying → done')) throw new Error('report lost the path');
+          if(!payment.chart.includes('class done breaks')) throw new Error('chart lost the breaks mark');
+          if(!payment.replay.includes(\"visited.push('done')\")) throw new Error('replay lost the path');
+          if(payment.sarif.runs[0].results.length!==1) throw new Error('sarif lost the result');
+          if(!/^[0-9a-f]{64}$/.test(payment.sourceSha)) throw new Error('source not pinned');
+          const down=a.bundles.filter(b=>!b.hasDefect);
+          if(down.length!==3) throw new Error('expected three downgrades');
+          for(const b of down){
+            if(b.sarif.runs[0].results.length!==0) throw new Error(b.id+' rendered a SARIF result for a suppressed verdict');
+            if(b.chart.includes('class done breaks')) throw new Error(b.id+' rendered a defect for a suppressed verdict');
+          }
+          console.log('fsm-deliver green: '+a.bundles.length+' bundles, 1 grounded defect, '+down.length+' downgrades');
+          "
+
+      - name: Run the gate, unit and end-to-end tests
+        run: pnpm exec vitest run tests/unit/scripts/a-formal-bundle-is-reproducible.test.ts packages/intelligence/src/__tests__/formal/deliver.test.ts tests/e2e/a-formal-finding-is-delivered-as-one-bundle.test.ts --config vitest.config.ts
