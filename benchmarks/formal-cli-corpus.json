@@ -1,0 +1,91 @@
+{
+  "schema": "formal-cli-corpus/v1",
+  "note": "R-204: the CLI surface over the R-203 bundle is held to a hand-enumerated golden. Each case pins a real source fixture by SHA-256, drives the actual `formal verify` command action, and asserts the text/json/sarif contract plus the CI exit code. A downgrade verdict must be PROVED with exit 0 and zero SARIF results in every format. $0, no LLM, no model, no network, no secret, no API key.",
+  "fixtures": {
+    "payment": {
+      "path": "benchmarks/formal-fixtures/payment-double-charge.ts",
+      "sha256": "c0ebaeb07e8b9390c1e97030a776ec94a7e0d4c114c77c6a65dd1a056eafd03b"
+    },
+    "clean": {
+      "path": "benchmarks/formal-fixtures/clean-terminal.ts",
+      "sha256": "6a6a20c7af8816fbae37103c6baf57739b16d382f105331eacc47062f780db51"
+    }
+  },
+  "toolName": "code-analyzer",
+  "toolVersion": "1.0.0",
+  "cases": [
+    {
+      "id": "grounded-refuted",
+      "fixture": "payment",
+      "spec": {
+        "machine": "payment-flow",
+        "file": "payment-double-charge.ts",
+        "initial": "idle",
+        "invariants": [{ "id": "NoDoubleCharge", "forbidden": ["done"] }],
+        "invariantSentences": { "NoDoubleCharge": "a second charge must never happen" }
+      },
+      "hand": {
+        "exitCode": 2,
+        "hasDefect": true,
+        "textContains": [
+          "REFUTED",
+          "[REFUTED] NoDoubleCharge",
+          "a second charge must never happen",
+          "idle → paying → done",
+          "payment-double-charge.ts:11",
+          "fingerprint: da5c4345"
+        ],
+        "textAbsent": ["PROVED", "INVARIANT", "TLCGet"],
+        "sarifResultCount": 1,
+        "ruleId": "NoDoubleCharge",
+        "fingerprint": "da5c4345"
+      }
+    },
+    {
+      "id": "clean-proved",
+      "fixture": "clean",
+      "spec": {
+        "machine": "flow",
+        "file": "clean-terminal.ts",
+        "initial": "idle",
+        "invariants": [{ "id": "NoChargeback", "forbidden": ["chargeback"] }],
+        "invariantSentences": {}
+      },
+      "hand": {
+        "exitCode": 0,
+        "hasDefect": false,
+        "textContains": ["PROVED"],
+        "textAbsent": ["REFUTED", "NoDoubleCharge", "fingerprint:"],
+        "sarifResultCount": 0,
+        "ruleId": "",
+        "fingerprint": ""
+      }
+    },
+    {
+      "id": "drift-proved-downgrade",
+      "fixture": "payment",
+      "replayEdit": {
+        "from": "case 'paying': this.state = 'done'; break;",
+        "to": "case 'paying': this.state = 'idle'; break;"
+      },
+      "spec": {
+        "machine": "payment-flow",
+        "file": "payment-double-charge.ts",
+        "sourcePath": "/source.ts",
+        "replaySourcePath": "/replay.ts",
+        "initial": "idle",
+        "invariants": [{ "id": "NoDoubleCharge", "forbidden": ["done"] }],
+        "invariantSentences": { "NoDoubleCharge": "a second charge must never happen" }
+      },
+      "hand": {
+        "exitCode": 0,
+        "hasDefect": false,
+        "textContains": ["PROVED"],
+        "textAbsent": ["REFUTED", "fingerprint: da5c4345"],
+        "sarifResultCount": 0,
+        "ruleId": "",
+        "fingerprint": ""
+      }
+    }
+  ]
+}

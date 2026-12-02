@@ -366,12 +366,12 @@ describe('every module a package compiles is reachable from an entry its manifes
       // first - which meant the CLI could only index a checkout by depending on the server package, and its image
       // carried a graph server and a transport to answer one question about one directory.
       analyzer: 93,
-      // **14 since iteration 112**, which added `commands/config.ts`: the command that prints the configuration and
-      // where every value in it came from. The register is why it is written down here rather than inferred: a command
-      // surface that grows is a decision, and this is where it is recorded. (13 was iteration 111, which added the three
-      // commands five documents already called — `change-set.ts`, `pr-review.ts`, `standards-check.ts` — and the
-      // severity bridge they share.)
-      cli: 14,
+      // **15 since §210 / R-204**, which added `commands/formal.ts`: the `formal verify` CLI surface over the R-203
+      // delivery bundle, the first surface a maintainer can actually run. It is exported from the CLI entry because a
+      // command anyone can invoke is a product surface, not a test-only name; the register records the decision.
+      // (14 was iteration 112, which added `commands/config.ts`; 13 was iteration 111, which added the three commands
+      // five documents already called — `change-set.ts`, `pr-review.ts`, `standards-check.ts` — and their severity bridge.)
+      cli: 15,
       core: 45,
       // **31 since iteration 177**, which added `cache/incremental-index-coordinator.ts`: the decision layer that makes
       // the three existing incremental engines reachable from the indexing lifecycle (capability #30). It is a module

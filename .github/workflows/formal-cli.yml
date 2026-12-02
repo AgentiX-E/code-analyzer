@@ -1,0 +1,93 @@
+name: Formal Verify CLI
+
+# **R-204 — the `formal verify` CLI surface over the R-203 bundle is held to a hand-enumerated golden.**
+# A maintainer can now verify a real source file from the terminal: one spec in, a minicheck-style
+# PROVED/REFUTED verdict, a shortest trace and a CI-friendly exit code (0 proved, 2 refuted) out, in
+# text/json/sarif. The command drives the already-gated bundle — it re-derives no finding.
+#
+# A committed corpus pins the real source fixtures by SHA-256 and carries hand-enumerable golden
+# assertions across all three formats. This job recomputes every case on the Runner and holds the
+# artifact to --check. $0 cost: no LLM, no model, no network, no secret, no API key. A changed
+# artifact, a drifted fixture, a wrong exit code or a defect rendered for a suppressed verdict in any
+# format fails the job. Actions are pinned to the repository's single vetted SHA per repository; no
+# skip, no continue-on-error.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [master]
+    paths:
+      - 'packages/cli/src/commands/formal.ts'
+      - 'packages/cli/src/index.ts'
+      - 'scripts/formal-cli-gate.mjs'
+      - 'benchmarks/formal-cli-corpus.json'
+      - 'benchmarks/formal-cli.json'
+      - 'benchmarks/formal-fixtures/payment-double-charge.ts'
+      - 'benchmarks/formal-fixtures/clean-terminal.ts'
+      - 'packages/cli/src/__tests__/formal-verify.test.ts'
+      - 'tests/unit/scripts/a-formal-cli-is-reproducible.test.ts'
+      - 'tests/e2e/a-formal-cli-verifies-a-real-source.test.ts'
+      - '.github/workflows/formal-cli.yml'
+  pull_request:
+    paths:
+      - 'packages/cli/src/commands/formal.ts'
+      - 'scripts/formal-cli-gate.mjs'
+      - 'benchmarks/formal-cli-corpus.json'
+      - 'benchmarks/formal-cli.json'
+      - '.github/workflows/formal-cli.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  formal-cli:
+    name: Recompute the formal verify CLI verdicts
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
+        with:
+          version: 9.15.0
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version-file: .nvmrc
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Recompute and hold the committed artifact to the gate
+        run: pnpm exec tsx scripts/formal-cli-gate.mjs benchmarks/formal-cli-corpus.json --out benchmarks/formal-cli.json --check
+
+      - name: Assert one REFUTED case and two PROVED downgrades, in every format
+        run: |
+          node -e "
+          const a=require('./benchmarks/formal-cli.json');
+          if(a.schema!=='formal-cli/v1') throw new Error('wrong schema');
+          if(a.cases.length!==3) throw new Error('expected three cases');
+          const r=a.cases.find(c=>c.id==='grounded-refuted');
+          if(!r || r.exitCode!==2 || !r.hasDefect) throw new Error('grounded case is not REFUTED with exit 2');
+          if(!r.text.includes('REFUTED') || !r.text.includes('fingerprint: da5c4345')) throw new Error('text lost the verdict or fingerprint');
+          if(r.sarif.runs[0].results.length!==1) throw new Error('sarif lost the result');
+          if(r.sarif.runs[0].results[0].partialFingerprints['fsmTrace/v1']!=='da5c4345') throw new Error('sarif lost the fingerprint');
+          if(r.json.delivery.verdict.kind!=='confirmed-finding') throw new Error('json lost the verdict');
+          const down=a.cases.filter(c=>!c.hasDefect);
+          if(down.length!==2) throw new Error('expected two downgrades');
+          for(const c of down){
+            if(c.exitCode!==0) throw new Error(c.id+' did not exit 0');
+            if(c.text.includes('REFUTED')) throw new Error(c.id+' rendered REFUTED for a suppressed verdict');
+            if(c.sarif.runs[0].results.length!==0) throw new Error(c.id+' rendered a SARIF result for a suppressed verdict');
+            if(c.json.delivery.hasDefect) throw new Error(c.id+' JSON claims a defect');
+          }
+          console.log('formal-cli green: '+a.cases.length+' cases, 1 REFUTED, '+down.length+' PROVED, three formats');
+          "
+
+      - name: Run the gate, unit and end-to-end tests
+        run: pnpm exec vitest run tests/unit/scripts/a-formal-cli-is-reproducible.test.ts packages/cli/src/__tests__/formal-verify.test.ts tests/e2e/a-formal-cli-verifies-a-real-source.test.ts --config vitest.config.ts

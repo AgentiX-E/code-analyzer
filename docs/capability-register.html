@@ -57,20 +57,20 @@
   point — a row without one is not accepted, whatever its unit coverage, because the last three defects here were joins
   between components that each passed their own tests.</p>
   <ul class="tiles">
-    <li><b>71</b><span>capabilities</span></li>
-    <li><b>68</b><span>done</span></li>
+    <li><b>72</b><span>capabilities</span></li>
+    <li><b>69</b><span>done</span></li>
     <li><b>3</b><span>partial</span></li>
     <li><b>0</b><span>not built</span></li>
-    <li><b>66</b><span>with an end-to-end case</span></li>
-    <li><b>57</b><span>ours only</span></li>
+    <li><b>67</b><span>with an end-to-end case</span></li>
+    <li><b>58</b><span>ours only</span></li>
     <li><b>0</b><span>competitor only</span></li>
   </ul>
 </header>
 <nav>
-  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">71</span></button>
+  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">72</span></button>
   <button data-filter="NONE" aria-pressed="false">Not built <span style="opacity:.6">0</span></button>
   <button data-filter="PART" aria-pressed="false">Partial <span style="opacity:.6">3</span></button>
-  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">68</span></button>
+  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">69</span></button>
   <button data-filter="C" aria-pressed="false">Competitor only <span style="opacity:.6">0</span></button>
   <button data-filter="no-e2e" aria-pressed="false">No end-to-end case <span style="opacity:.6">5</span></button>
   <input id="q" type="search" placeholder="filter by capability, file or surface" aria-label="filter">
@@ -432,7 +432,7 @@
     </table>
   </section>
   <section>
-    <h2>researcher, I want every number to be reproducible and every difference to be real<span class="count">36</span></h2>
+    <h2>researcher, I want every number to be reproducible and every difference to be real<span class="count">37</span></h2>
     <table>
       <thead><tr><th>#</th><th>Capability</th><th>Ships at</th><th>Unit</th><th>End-to-end</th><th>State</th><th>What the state means</th></tr></thead>
       <tbody>
@@ -759,6 +759,15 @@
         <td class="proof"><code>a-formal-finding-is-delivered-as-one-bundle</code></td>
         <td><span class="state DONE">DONE</span></td>
         <td class="why">DONE (§209) — R-203, the orchestration layer over R-198..202 that note 11 identifies as the missing seam: each renderer was public, but a caller still had to assembleVerifySourceInput+SarifMeta+ReportMeta+FsmIrseparately, four shapes that can drift apart.deliverFormalVerdict(input)derives BOTH the R-200 verdict and the chart IR from ONE source, pins a sha256 of those exact bytes, and emits SARIF + reader report + Mermaid chart + replay test + FNV-1a fingerprints in oneFormalDelivery. A non-confirmed-findingverdict yields a bundle with zero SARIF results, nobreaksmark, no grounded path and a valid no-defect replay in all four artefacts (the bundle-wide anti-fabrication invariant). 8 red-first unit cases at 100% four-dimension coverage, 4 E2E cases over two SHA-pinned fixtures, 4 gate cases; the golden pins one grounded bundle and three downgrades (drift, holds, budget).scripts/fsm-deliver-gate.mjs --out/--checkrebuilds every bundle from the pinned fixtures on a$0 Runner; no LLM/network/secret/API key. Orchestration only — no MCP/CLI/PR/Web surface yet, no WASM, no liveness, no second extraction class (F3–F9 remain); no leaderboard F1 claimed.</td>
+      </tr>
+      <tr data-state="DONE" data-who="O" data-e2e="true">
+        <td class="id">72</td>
+        <td class="cap">A maintainer can verify a real source file from the terminal — one spec in, a minicheck-style PROVED/REFUTED verdict, a shortest trace and a CI-friendly exit code in text/json/sarif — and a suppressed verdict stays PROVED with exit 0 in every format<span class="surface">CLI surface for agents and maintainers, harness</span></td>
+        <td><span class="tag O">ours only</span></td>
+        <td class="proof"><code>formal/verify, a-formal-cli-is-reproducible</code></td>
+        <td class="proof"><code>a-formal-cli-verifies-a-real-source</code></td>
+        <td><span class="state DONE">DONE</span></td>
+        <td class="why">DONE (§210) — R-204, the first runnable surface over the R-203 bundle and note 11's &quot;finding trapped in a library nobody calls&quot; slice. minicheck's check spec.jsonand conftest/cargo-deny's--format sarifare the competitive designs this replicates:code-analyzer formal verify &lt;spec.json&gt;reads acode-analyzer/formal-spec/1spec, callsdeliverFormalVerdict(re-deriving no finding), and emits text (REFUTED +[REFUTED] rule — sentence+ shortest trace +[file:line]hops + fingerprint / PROVED), json (the full self-consistent delivery + exit code) or SARIF 2.1.0. Exit codes mirror minicheck: 0 proved, 2 grounded finding, 1 the command could not run.runFormalVerify/formatFormalResult/executeFormalVerify are pure over injected IO — no process spawn in tests, no mock framework — and the anti-fabrication invariant survives the surface: a non-confirmed-findingverdict is PROVED with exit 0 and zero SARIF results in all three formats. 28 red-first unit cases at 100% four-dimension coverage, 8 E2E user-story cases on real files, 4 gate cases.scripts/formal-cli-gate.mjs --out/--check drives the real command action over two SHA-pinned fixtures and refuses a hand-edited artifact, a drifted fixture or a defect rendered for a suppressed verdict. Orchestration surface only — no MCP tool (51-tool answer key unchanged), PR/Web/WASM surface, liveness or second extraction class (F3–F9 remain); ¥0, no LLM/network/secret/API key, no leaderboard F1 claimed.</td>
       </tr>
       </tbody>
     </table>
