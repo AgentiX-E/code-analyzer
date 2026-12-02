@@ -512,7 +512,12 @@ describe('every module a package compiles is reachable from an entry its manifes
       // last `NONE`, now `DONE`). It is exported from the package entry because it is a product capability a caller
       // can offer, not a module only a unit test can name — the same reachability discipline as the tracker and the
       // taint join. Source extraction stays open; this module is the signed core.
-      intelligence: 203,
+      // **204 since §206 / R-200**, which added `formal/fsm-extract.ts`: the F2 minimum slice that extracts a
+      // state machine from a real TypeScript switch reducer and re-reads the source at every counterexample hop
+      // before a finding is spoken (the false-positive oracle §204 deferred). It is exported from the package entry
+      // because it is a product capability a caller can offer, not a module only a test can name — the same
+      // reachability discipline as the cross-check core it wires to.
+      intelligence: 204,
       // **40 since §188 / R-182**, which added `tools/evidence-graph-report.ts`: the single-file, clickable evidence
       // graph generator for capability #40. It is a module rather than a string in reports.ts because the renderer is
       // a pure function over real graph nodes and edges, reachable from the package entry — the report a reviewer can

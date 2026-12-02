@@ -1,0 +1,75 @@
+{
+  "schema": "fsm-extract/v1",
+  "source": {
+    "path": "benchmarks/fsm-extract-corpus.json",
+    "sha256": "f3e5d6b98fec54cd88f05967e15d6831ae7d9b955612ef9c0059cadb13297756"
+  },
+  "cases": [
+    {
+      "id": "payment-double-charge",
+      "fixtureSha256": "c0ebaeb07e8b9390c1e97030a776ec94a7e0d4c114c77c6a65dd1a056eafd03b",
+      "kind": "confirmed-finding",
+      "reachableCount": 3,
+      "violations": [
+        {
+          "invariantId": "NoDoubleCharge",
+          "counterexample": [
+            "idle",
+            "paying",
+            "done"
+          ],
+          "groundedHops": [
+            {
+              "from": "idle",
+              "to": "paying",
+              "anchor": {
+                "file": "payment-double-charge.ts",
+                "line": 11,
+                "text": "case 'idle': this.state = 'paying'; break;",
+                "from": "idle",
+                "to": "paying"
+              }
+            },
+            {
+              "from": "paying",
+              "to": "done",
+              "anchor": {
+                "file": "payment-double-charge.ts",
+                "line": 12,
+                "text": "case 'paying': this.state = 'done'; break;",
+                "from": "paying",
+                "to": "done"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "clean-terminal",
+      "fixtureSha256": "6a6a20c7af8816fbae37103c6baf57739b16d382f105331eacc47062f780db51",
+      "kind": "holds",
+      "reachableCount": 3
+    }
+  ],
+  "negativeControls": [
+    {
+      "id": "paying-hop-edited-away",
+      "case": "payment-double-charge",
+      "kind": "model-false-positive",
+      "brokenHop": {
+        "from": "paying",
+        "to": "done"
+      }
+    },
+    {
+      "id": "idle-hop-edited-away",
+      "case": "payment-double-charge",
+      "kind": "model-false-positive",
+      "brokenHop": {
+        "from": "idle",
+        "to": "paying"
+      }
+    }
+  ]
+}

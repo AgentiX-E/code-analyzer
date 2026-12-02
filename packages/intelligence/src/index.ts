@@ -962,3 +962,17 @@ export type {
   FsmTransition,
   Violation,
 } from './formal/cross-check.js';
+
+// F2 (R-200): a state machine extracted from real source is only spoken when a replay oracle
+// grounds every counterexample hop in the bytes still on disk. `replaySource` is the verification-
+// time read-back; a drift there downgrades to model-false-positive instead of a stale finding.
+export { extractFsm, replayCounterexample, verifySourceFsm } from './formal/fsm-extract.js';
+export type {
+  ExtractedFsm,
+  GroundedHop,
+  GroundedViolation,
+  ReplayOutcome,
+  SourceAnchor,
+  SourceFsmVerdict,
+  VerifySourceInput,
+} from './formal/fsm-extract.js';

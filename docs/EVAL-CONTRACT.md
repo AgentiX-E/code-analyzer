@@ -21642,3 +21642,31 @@ Terminal code HEAD `43c4b7b4`, docs HEAD `0fee72f0`. On the Runner:
 | docs Documentation CI `46694587293`                                                                                                | success                                                                                                                                                                                                                                                                                               |
 
 Seven open Dependabot PRs (#79–#85) are routine dev/deps and action bumps with no security advisory (0 open advisories); left to the repository CI rather than merged unverified. No API key or PAT in any repository — the PAT was used only as an environment variable for the Git Data and Actions APIs.
+
+## §206 R-200: F2 — a state machine extracted from real source is only spoken when a replay oracle grounds every hop
+
+### 206.1 Path decision (conclusion first)
+
+§204 retired the only `NONE` (row 39, cross-check) and §205 closed the last measurement row (31, OWASP). Both left the same candidate set untouched: C21b-xsvc (Runner, 4–6 d, ¥15–25), S21 v2 151-PR (3–5 d, ¥46), re-export graph (5–7 d, ¥0), and F2 `FsmEvidence` extraction with a false-positive oracle (3 d, ¥0). The two paid lines cannot converge inside one iteration and would move no target we are permitted to write; the re-export graph is a principled published surface but does not address note 11. F2 does. §204 explicitly deferred source extraction for one reason and one reason only: "a plausible-but-wrong invariant is a false positive, and a false positive costs more than a missed finding" — claiming extraction without a false-positive oracle would be the sham work this campaign refuses. R-200 builds that oracle together with the extractor, satisfying the precondition instead of walking around it. ¥0, no LLM arm bought, no leaderboard target moved.
+
+### 206.2 Note-11 reflection: the omitted slice was the oracle, not the extraction
+
+The full F1–F9 programme (16.5 engineer-days, five extraction classes, two WASM engines, SARIF/SPA/MCP/CLI/PR surfaces) remains deliberately out of scope — its risk is extraction quality, not design. What was "deliberately omitted" and should not have been is the **false-positive oracle**: the probe (§4.2) and the integrated spec (§6.5 layer 4) both say the same thing — a counterexample is a `confirmed-finding` only when its trace replays to real source transitions; a step that cannot be replayed is `model-false-positive` and must not become a PR comment. That is a small, zero-dependency, hand-enumerable slice, and it is the gate that makes any later extraction safe to ship. This iteration builds it.
+
+### 206.3 What is built, and its honest boundary
+
+- `packages/intelligence/src/formal/fsm-extract.ts`: `extractFsm` reads a real TypeScript `switch`-on-state reducer and produces an `FsmIr` (R-198's contract) plus a per-transition source anchor (`file`, `line`, `text`). Invariants are **declared by the caller**, never guessed from code — that is the anti-false-positive boundary from §6.3 (`readerSentence` is a business rule).
+- `replayCounterexample` re-reads the source bytes at each anchor and refuses a hop that is no longer literally present. It does **not** trust the IR it is checking: it re-derives each `case`/`return` from the file, so a stale IR or an edited line yields `model-false-positive`, not a finding.
+- `verifySourceFsm` wires `extract → crossCheck → replay` into one public verdict: `holds`, `confirmed-finding`, `model-false-positive`, `disagree`, or `budget-exceeded`.
+- Boundary, stated plainly: one extraction class (`switch`-on-string-literal state) out of the spec's five; no WASM engine, no liveness, no MCP/CLI/PR/SARIF surface. Those remain F3–F9 and are not claimed here.
+
+### 206.4 Golden corpus, negative controls and verification
+
+Fixtures are real `.ts` files under `benchmarks/formal-fixtures/`, SHA-256-pinned in `benchmarks/fsm-extract-corpus.json`. Every reachable count, violation and counterexample is hand-enumerated from the source, never read from a third-party checker. Two negative controls edit a hop **on the signed counterexample's path** (the `paying→done` line, then the `idle→paying` line) and assert the replay **refuses** with that exact broken hop — a control that stops failing means the oracle is broken, not the code safe. `scripts/fsm-extract-gate.mjs --out/--check` recomputes from the fixture bytes on the Runner; $0, no model, no network, no secret.
+
+### 206.5 Verification (local authoritative figures)
+
+- RED first: unit import failed before the module; E2E and gate tests written before implementation. GREEN 14/14 unit + 4/4 E2E + 4/4 gate. **100% four-dimension coverage** on `fsm-extract.ts` (no mock, no `v8 ignore`); the last two gaps were closed with real boundaries — a guard-only case (no assignment) is skipped, and a source truncated below an anchor line is refused.
+- Definitive `maxWorkers=2` unit run: 21,789 passed / 0 assertion failures across 929 files (one worker-fork exit under load — the documented infra artifact, as R-191–199; CI splits by Node version as the authoritative gate). The architecture ratchet moved intelligence `203 → 204` with the new public module recorded.
+- typecheck 16/16, `typecheck:tests` 0, lint ratchet 0 new, format:check green, and the numbers/action-pin/gate-wiring/node-version/permissions/coverage-exclusions/docs:status/target gates all green. The capability register regenerates at 68 rows (DONE 65 / PART 3 / NONE 0; ours-only 54 / public 14 / competitor-only 0). Register-page 32/32.
+- No leaderboard target moved: AACR 0.3739 / bar 96/209; Martian Core ≥ 0.3735, best 0.3221. F2 is an ours-authored instrument over real source — no F1 is claimed from it. Final CI state appended in the iteration-200 report.

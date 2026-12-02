@@ -57,20 +57,20 @@
   point — a row without one is not accepted, whatever its unit coverage, because the last three defects here were joins
   between components that each passed their own tests.</p>
   <ul class="tiles">
-    <li><b>67</b><span>capabilities</span></li>
-    <li><b>64</b><span>done</span></li>
+    <li><b>68</b><span>capabilities</span></li>
+    <li><b>65</b><span>done</span></li>
     <li><b>3</b><span>partial</span></li>
     <li><b>0</b><span>not built</span></li>
-    <li><b>62</b><span>with an end-to-end case</span></li>
-    <li><b>53</b><span>ours only</span></li>
+    <li><b>63</b><span>with an end-to-end case</span></li>
+    <li><b>54</b><span>ours only</span></li>
     <li><b>0</b><span>competitor only</span></li>
   </ul>
 </header>
 <nav>
-  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">67</span></button>
+  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">68</span></button>
   <button data-filter="NONE" aria-pressed="false">Not built <span style="opacity:.6">0</span></button>
   <button data-filter="PART" aria-pressed="false">Partial <span style="opacity:.6">3</span></button>
-  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">64</span></button>
+  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">65</span></button>
   <button data-filter="C" aria-pressed="false">Competitor only <span style="opacity:.6">0</span></button>
   <button data-filter="no-e2e" aria-pressed="false">No end-to-end case <span style="opacity:.6">5</span></button>
   <input id="q" type="search" placeholder="filter by capability, file or surface" aria-label="filter">
@@ -432,7 +432,7 @@
     </table>
   </section>
   <section>
-    <h2>researcher, I want every number to be reproducible and every difference to be real<span class="count">32</span></h2>
+    <h2>researcher, I want every number to be reproducible and every difference to be real<span class="count">33</span></h2>
     <table>
       <thead><tr><th>#</th><th>Capability</th><th>Ships at</th><th>Unit</th><th>End-to-end</th><th>State</th><th>What the state means</th></tr></thead>
       <tbody>
@@ -723,6 +723,15 @@
         <td class="proof"><code>aacr-miss-anatomy.yml recomputes from the pinned artifact</code></td>
         <td><span class="state DONE">DONE</span></td>
         <td class="why">DONE (§194) — R-188. scripts/aacr-miss-anatomy.mjs gained --out/--check around the unchanged pure decomposeMisses: 7 red-first cases cover generation (input path + SHA-256, full matrix, neighbourIsAccepted, reproduction command), input-byte drift, a hand-edited matrix/headline/count, a non-reconciling table, a missing input, and the real pinned artifact. benchmarks/aacr-miss-anatomy.json records 206 rejected / 0 unlinked / reconciled, split 73 beside an accepted comment vs 133 beside a rejected one (neighbourIsAccepted 0.354). .github/workflows/aacr-miss-anatomy.yml recomputes on the Runner and holds it to --check — $0, no LLM/network/secrets/API key. Registers H-188a (one site, more than one true thing — 73, untested) ahead of H-188b (the sentence — 133, partially refuted) as the paired-arm input; no board number moves.</td>
+      </tr>
+      <tr data-state="DONE" data-who="O" data-e2e="true">
+        <td class="id">68</td>
+        <td class="cap">A state machine extracted from real source is only spoken when a replay oracle grounds every counterexample hop in the bytes still on disk<span class="surface">MCP (surface later), harness</span></td>
+        <td><span class="tag O">ours only</span></td>
+        <td class="proof"><code>formal/fsm-extract, a-formal-extract-verdict-is-reproducible</code></td>
+        <td class="proof"><code>a-state-machine-defect-is-grounded-in-real-source</code></td>
+        <td><span class="state DONE">DONE</span></td>
+        <td class="why">DONE (§206) — R-200, the F2 minimum slice and note-11 follow-on. extractFsm reads a real TypeScript switch-on-state reducer into R-198's FsmIr plus a per-transition source anchor; invariants are declared, never guessed. replayCounterexample re-reads source bytes and refuses a hop no longer literally present — the false-positive oracle §204 deferred. verifySourceFsm wires extract → crossCheck → replay; a drifted replaySource downgrades to model-false-positive instead of posting a stale finding. 14 red-first unit cases at 100% four-dimension coverage, 4 E2E cases on a real SHA-pinned fixture, 4 gate cases; two negative controls (an edited paying hop, an edited idle hop) must be refused. scripts/fsm-extract-gate.mjs --out/--check recomputes from fixture bytes on a $0 Runner; no LLM/network/secret/API key. One of five extraction classes — no WASM, liveness, MCP/CLI/PR/SARIF surface (F3–F9 remain); no leaderboard F1 claimed.</td>
       </tr>
       </tbody>
     </table>

@@ -1,0 +1,96 @@
+{
+  "schema": "fsm-extract-corpus/v1",
+  "note": "F2 false-positive oracle corpus. Every verdict is hand-enumerated from the fixture transition tables, never read from a third-party checker. Each source is SHA-256-pinned; a byte drift is refused before any verdict is trusted.",
+  "cases": [
+    {
+      "id": "payment-double-charge",
+      "source": {
+        "path": "benchmarks/formal-fixtures/payment-double-charge.ts",
+        "sha256": "c0ebaeb07e8b9390c1e97030a776ec94a7e0d4c114c77c6a65dd1a056eafd03b"
+      },
+      "input": {
+        "name": "payment-flow",
+        "file": "payment-double-charge.ts",
+        "initial": "idle",
+        "invariants": [{ "id": "NoDoubleCharge", "forbidden": ["done"] }]
+      },
+      "hand": {
+        "kind": "confirmed-finding",
+        "reachableCount": 3,
+        "violations": [
+          {
+            "invariantId": "NoDoubleCharge",
+            "counterexample": ["idle", "paying", "done"],
+            "groundedHops": [
+              {
+                "from": "idle",
+                "to": "paying",
+                "anchor": {
+                  "file": "payment-double-charge.ts",
+                  "line": 11,
+                  "text": "case 'idle': this.state = 'paying'; break;",
+                  "from": "idle",
+                  "to": "paying"
+                }
+              },
+              {
+                "from": "paying",
+                "to": "done",
+                "anchor": {
+                  "file": "payment-double-charge.ts",
+                  "line": 12,
+                  "text": "case 'paying': this.state = 'done'; break;",
+                  "from": "paying",
+                  "to": "done"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "clean-terminal",
+      "source": {
+        "path": "benchmarks/formal-fixtures/clean-terminal.ts",
+        "sha256": "6a6a20c7af8816fbae37103c6baf57739b16d382f105331eacc47062f780db51"
+      },
+      "input": {
+        "name": "clean-flow",
+        "file": "clean-terminal.ts",
+        "initial": "idle",
+        "invariants": [{ "id": "NoRefund", "forbidden": ["refunded"] }]
+      },
+      "hand": {
+        "kind": "holds",
+        "reachableCount": 3
+      }
+    }
+  ],
+  "negativeControls": [
+    {
+      "id": "paying-hop-edited-away",
+      "case": "payment-double-charge",
+      "edit": {
+        "from": "case 'paying': this.state = 'done'; break;",
+        "to": "case 'paying': this.state = 'paying'; break;"
+      },
+      "hand": {
+        "kind": "model-false-positive",
+        "brokenHop": { "from": "paying", "to": "done" }
+      }
+    },
+    {
+      "id": "idle-hop-edited-away",
+      "case": "payment-double-charge",
+      "edit": {
+        "from": "case 'idle': this.state = 'paying'; break;",
+        "to": "case 'idle': this.state = 'idle'; break;"
+      },
+      "hand": {
+        "kind": "model-false-positive",
+        "brokenHop": { "from": "idle", "to": "paying" }
+      }
+    }
+  ]
+}

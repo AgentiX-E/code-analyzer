@@ -179,3 +179,14 @@ docs/lane-budget.html
 # `scripts/corpus-reach.mjs` from a record, and a formatter that reflowed one would be reformatting a measurement.
 docs/corpus-reach.html
 docs/corpus-reach-pinned.html
+
+# **R-200 F2 fixtures are SHA-pinned measurement inputs, not code we maintain.** A formatter that
+# split `case 'idle': this.state = 'paying'; break;` across lines would change the exact source
+# bytes the extractor reads, the line numbers the anchors record, and the SHA-256 the corpus pins —
+# a different corpus than the one whose verdicts were hand-enumerated, for a formatter opinion.
+benchmarks/formal-fixtures/
+
+# **The F2 gate wrote this artifact with JSON.stringify(…, null, 2); it is the bytes CI checks.**
+# A formatter pass would make the committed artifact differ from the gate's own output, so the
+# harness's output is excluded rather than reformatted — the same rule every artifact above states.
+benchmarks/fsm-extract.json
