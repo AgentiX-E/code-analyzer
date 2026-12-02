@@ -988,3 +988,9 @@ export type {
   SarifRule,
   SarifRun,
 } from './formal/sarif.js';
+
+// R-202: the three §5.2.9 report/test-generation artefacts are rendered from one already-gated
+// verdict — a reader-language report, a Mermaid state diagram and a runnable Vitest replay test.
+// A suppressed verdict renders no defect in any of the three (anti-fabrication downgrade).
+export { toMermaidChart, toReaderReport, toReplayTest } from './formal/report.js';
+export type { ReportMeta } from './formal/report.js';

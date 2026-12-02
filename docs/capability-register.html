@@ -57,20 +57,20 @@
   point — a row without one is not accepted, whatever its unit coverage, because the last three defects here were joins
   between components that each passed their own tests.</p>
   <ul class="tiles">
-    <li><b>69</b><span>capabilities</span></li>
-    <li><b>66</b><span>done</span></li>
+    <li><b>70</b><span>capabilities</span></li>
+    <li><b>67</b><span>done</span></li>
     <li><b>3</b><span>partial</span></li>
     <li><b>0</b><span>not built</span></li>
-    <li><b>64</b><span>with an end-to-end case</span></li>
-    <li><b>55</b><span>ours only</span></li>
+    <li><b>65</b><span>with an end-to-end case</span></li>
+    <li><b>56</b><span>ours only</span></li>
     <li><b>0</b><span>competitor only</span></li>
   </ul>
 </header>
 <nav>
-  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">69</span></button>
+  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">70</span></button>
   <button data-filter="NONE" aria-pressed="false">Not built <span style="opacity:.6">0</span></button>
   <button data-filter="PART" aria-pressed="false">Partial <span style="opacity:.6">3</span></button>
-  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">66</span></button>
+  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">67</span></button>
   <button data-filter="C" aria-pressed="false">Competitor only <span style="opacity:.6">0</span></button>
   <button data-filter="no-e2e" aria-pressed="false">No end-to-end case <span style="opacity:.6">5</span></button>
   <input id="q" type="search" placeholder="filter by capability, file or surface" aria-label="filter">
@@ -432,7 +432,7 @@
     </table>
   </section>
   <section>
-    <h2>researcher, I want every number to be reproducible and every difference to be real<span class="count">34</span></h2>
+    <h2>researcher, I want every number to be reproducible and every difference to be real<span class="count">35</span></h2>
     <table>
       <thead><tr><th>#</th><th>Capability</th><th>Ships at</th><th>Unit</th><th>End-to-end</th><th>State</th><th>What the state means</th></tr></thead>
       <tbody>
@@ -741,6 +741,15 @@
         <td class="proof"><code>a-formal-finding-reaches-code-scanning</code></td>
         <td><span class="state DONE">DONE</span></td>
         <td class="why">DONE (§207) — R-201, the M3 reporting slice and note-11 follow-on.toSarifLogconverts only aconfirmed-findinginto a SARIF 2.1.0 log;holds, model-false-positive, disagreeandbudget-exceededeach yield zero results, so a drifted finding cannot be posted.fsmTraceV1 is the spec's FNV-1a over rule + shortest path (da5c4345for the NoDoubleCharge idle→paying→done path), deterministic across runs and sensitive to every hop.physicalLocationnames the real source file and grounded hop line;message.textis a reader sentence with no INVARIANT/PROPERTY/TLCGet jargon. 19 red-first unit cases at 100% four-dimension coverage, 4 E2E cases over a real SHA-pinned fixture, 4 gate cases; the golden pins one fingerprinted result and five zero-result suppressions.scripts/fsm-sarif-gate.mjs --out/--checkrebuilds every log from R-200's SHA-pinned verdict artifact on a$0 Runner; no LLM/network/secret/API key. Reporting only — no MCP/CLI/PR-annotation/Web/WASM surface, no second extraction class (F3–F9 remain); no leaderboard F1 claimed.</td>
+      </tr>
+      <tr data-state="DONE" data-who="O" data-e2e="true">
+        <td class="id">70</td>
+        <td class="cap">A grounded finding is rendered for a human to read, see and re-run — a reader report, a Mermaid state diagram and a runnable replay test — and a suppressed one renders no defect in any of the three<span class="surface">reader report / statechart / CI replay, harness</span></td>
+        <td><span class="tag O">ours only</span></td>
+        <td class="proof"><code>formal/report, a-formal-report-is-reproducible</code></td>
+        <td class="proof"><code>a-grounded-finding-is-readable-visible-and-runnable</code></td>
+        <td><span class="state DONE">DONE</span></td>
+        <td class="why">DONE (§208) — R-202, the three §5.2.9 report/test-generation slices and note-11 follow-on that SARIF (R-201) did not cover. report.ts exports three independent pure functions over ONE already-gated SourceFsmVerdict, so none re-derives a finding: toReaderReport names the declared sentence, replayed path and real [file:line] anchors in reader language with no INVARIANT/PROPERTY/TLCGet jargon; toMermaidChart draws the full IR but marks breaks/mayBreak (spec colours #ffecee/#e72e3b, #fff3e6/#e8730c) and a Legend only for a confirmed-finding, escaping Mermaid-hazard characters; toReplayTest emits a runnable Vitest skeleton with a [file:line] push per grounded hop. 21 red-first unit cases at 100% four-dimension coverage, 4 E2E cases on a real SHA-pinned fixture, 4 gate cases; four downgrade verdicts (drift, holds, disagree, budget) render no defect. scripts/fsm-report-gate.mjs --out/--check rebuilds every rendering from R-200's SHA-pinned verdict artifact on a $0 Runner; no LLM/network/secret/API key. Report/test-generation slice of M3 only — no MCP/CLI/PR-annotation/Web/WASM surface, no liveness, no second extraction class (F3–F9 remain); no leaderboard F1 claimed.</td>
       </tr>
       </tbody>
     </table>

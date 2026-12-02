@@ -1,0 +1,90 @@
+name: Formal Report & Replay
+
+# **R-202 — a grounded finding is rendered as a reader report, a Mermaid chart and a Vitest replay.**
+# §5.2.9 is a four-part deliverable; R-201 delivered SARIF for scanners, and this slice delivers the
+# three human-facing / durable quarters. All three renderers consume ONE already-gated verdict from
+# R-200, so a suppressed or drifted finding renders no defect in any of them (anti-fabrication
+# downgrade).
+#
+# A committed corpus pins R-200's verdict artifact by SHA-256, hand-declares the IR and the reader
+# sentences, and carries hand-enumerable golden substring assertions plus downgrade controls. This
+# job recomputes every rendering from the pinned verdicts on the Runner and holds the artifact to
+# --check. $0 cost: no LLM, no model, no network, no secret, no API key. A changed artifact, a
+# hand-edited rendering, a defect rendered for a suppressed verdict or a missing reader sentence
+# fails the job. Actions are pinned to the repository's single vetted SHA per repository; no skip,
+# no continue-on-error.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [master]
+    paths:
+      - 'packages/intelligence/src/formal/report.ts'
+      - 'packages/intelligence/src/formal/fsm-extract.ts'
+      - 'packages/intelligence/src/index.ts'
+      - 'scripts/fsm-report-gate.mjs'
+      - 'benchmarks/fsm-report-corpus.json'
+      - 'benchmarks/fsm-report.json'
+      - 'benchmarks/fsm-extract.json'
+      - 'packages/intelligence/src/__tests__/formal/report.test.ts'
+      - 'tests/unit/scripts/a-formal-report-is-reproducible.test.ts'
+      - 'tests/e2e/a-grounded-finding-is-readable-visible-and-runnable.test.ts'
+      - '.github/workflows/fsm-report.yml'
+  pull_request:
+    paths:
+      - 'packages/intelligence/src/formal/report.ts'
+      - 'scripts/fsm-report-gate.mjs'
+      - 'benchmarks/fsm-report-corpus.json'
+      - 'benchmarks/fsm-report.json'
+      - 'benchmarks/fsm-extract.json'
+      - '.github/workflows/fsm-report.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  fsm-report:
+    name: Recompute the report, chart and replay renderings
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
+        with:
+          version: 9.15.0
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version-file: .nvmrc
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Recompute and hold the committed artifact to the gate
+        run: pnpm exec tsx scripts/fsm-report-gate.mjs benchmarks/fsm-report-corpus.json --out benchmarks/fsm-report.json --check
+
+      - name: Assert one grounded rendering and four downgrades
+        run: |
+          node -e "
+          const a=require('./benchmarks/fsm-report.json');
+          if(a.schema!=='fsm-report/v1') throw new Error('wrong schema');
+          if(a.renderings.length!==5) throw new Error('expected five renderings');
+          const payment=a.renderings.find(r=>r.id==='payment-double-charge');
+          if(!payment || !payment.hasDefect) throw new Error('payment is not a grounded defect');
+          if(!payment.report.includes('idle → paying → done')) throw new Error('report lost the path');
+          if(!payment.chart.includes('class done breaks')) throw new Error('chart lost the breaks mark');
+          if(!payment.replay.includes(\"expect(visited).toEqual(['paying', 'done'])\")) throw new Error('replay lost the path');
+          const down=a.renderings.filter(r=>!r.hasDefect);
+          if(down.length!==4) throw new Error('expected four downgrades');
+          for(const r of down) if(r.chart.includes('class done breaks')) throw new Error(r.id+' rendered a defect for a suppressed verdict');
+          console.log('fsm-report green: '+a.renderings.length+' renderings, 1 grounded defect, '+down.length+' downgrades');
+          "
+
+      - name: Run the gate, unit and end-to-end tests
+        run: pnpm exec vitest run tests/unit/scripts/a-formal-report-is-reproducible.test.ts packages/intelligence/src/__tests__/formal/report.test.ts tests/e2e/a-grounded-finding-is-readable-visible-and-runnable.test.ts --config vitest.config.ts

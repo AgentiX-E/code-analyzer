@@ -1,0 +1,108 @@
+{
+  "schema": "fsm-report-corpus/v1",
+  "verdictArtifact": {
+    "path": "benchmarks/fsm-extract.json",
+    "sha256": "dd261aec8bf9101d4f7a0b4865b035e2c2f1134d5097316a7577be707126e1aa"
+  },
+  "meta": {
+    "machine": "payment flow",
+    "file": "payment-double-charge.ts",
+    "toolName": "code-analyzer",
+    "toolVersion": "1.0.0",
+    "invariantSentences": {
+      "NoDoubleCharge": "a second charge must never happen"
+    }
+  },
+  "ir": {
+    "name": "payment-flow",
+    "initial": "idle",
+    "states": ["done", "idle", "paying"],
+    "transitions": [
+      { "from": "idle", "to": "paying", "label": "idle->paying" },
+      { "from": "paying", "to": "done", "label": "paying->done" },
+      { "from": "done", "to": "paying", "label": "done->paying" }
+    ],
+    "invariants": [{ "id": "NoDoubleCharge", "forbidden": ["done"] }]
+  },
+  "cases": [
+    {
+      "id": "payment-double-charge",
+      "verdict": { "from": "artifactCase", "case": "payment-double-charge" },
+      "hand": {
+        "hasDefect": true,
+        "reportContains": [
+          "idle → paying → done",
+          "a second charge must never happen",
+          "payment-double-charge.ts:11",
+          "payment-double-charge.ts:12"
+        ],
+        "chartContains": [
+          "classDef breaks fill:#ffecee,stroke:#e72e3b",
+          "class done breaks",
+          "class paying mayBreak",
+          "note right of done",
+          "Legend"
+        ],
+        "replayContains": [
+          "expect(visited).toEqual(['paying', 'done'])",
+          "payment-double-charge.ts:11",
+          "payment-double-charge.ts:12"
+        ],
+        "chartAbsent": []
+      }
+    },
+    {
+      "id": "drifted",
+      "verdict": { "from": "artifactControl", "control": "paying-hop-edited-away" },
+      "hand": {
+        "hasDefect": false,
+        "reportContains": ["no grounded defect"],
+        "chartContains": ["no grounded defect"],
+        "replayContains": ["no grounded defect"],
+        "chartAbsent": ["class done breaks", "note right of"]
+      }
+    },
+    {
+      "id": "clean",
+      "verdict": { "from": "artifactCase", "case": "clean-terminal" },
+      "hand": {
+        "hasDefect": false,
+        "reportContains": ["no grounded defect"],
+        "chartContains": ["no grounded defect"],
+        "replayContains": ["no grounded defect"],
+        "chartAbsent": ["class done breaks"]
+      }
+    },
+    {
+      "id": "disagree",
+      "verdict": {
+        "from": "synthetic",
+        "value": {
+          "kind": "disagree",
+          "reasons": [{ "field": "violations", "detail": "two engines differ" }]
+        }
+      },
+      "hand": {
+        "hasDefect": false,
+        "reportContains": ["no grounded defect"],
+        "chartContains": ["no grounded defect"],
+        "replayContains": ["no grounded defect"],
+        "chartAbsent": ["class done breaks"]
+      }
+    },
+    {
+      "id": "budget",
+      "verdict": {
+        "from": "synthetic",
+        "value": { "kind": "budget-exceeded", "cap": 10000 }
+      },
+      "hand": {
+        "hasDefect": false,
+        "reportContains": ["no grounded defect"],
+        "chartContains": ["no grounded defect"],
+        "replayContains": ["no grounded defect"],
+        "chartAbsent": ["class done breaks"]
+      }
+    }
+  ]
+}

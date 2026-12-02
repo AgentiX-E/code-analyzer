@@ -521,7 +521,10 @@ describe('every module a package compiles is reachable from an entry its manifes
       // finding into a SARIF 2.1.0 log with a stable fsmTrace/v1 fingerprint (the reporting surface §206 deferred).
       // It is exported from the package entry because code scanning and check runs are product surfaces a caller
       // reaches, not a module only a unit test can name; a non-finding verdict yields zero results.
-      intelligence: 205,
+      // **206 since §208 / R-202**, which added `formal/report.ts`: the three §5.2.9 report/test-generation
+      // renderers (reader report, Mermaid chart, Vitest replay) over one already-gated verdict. It is exported
+      // because a maintainer reading, seeing and re-running a finding is a product surface, not a test-only name.
+      intelligence: 206,
       // **40 since §188 / R-182**, which added `tools/evidence-graph-report.ts`: the single-file, clickable evidence
       // graph generator for capability #40. It is a module rather than a string in reports.ts because the renderer is
       // a pure function over real graph nodes and edges, reachable from the package entry — the report a reviewer can
