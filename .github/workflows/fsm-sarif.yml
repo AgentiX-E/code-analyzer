@@ -1,0 +1,88 @@
+name: Formal SARIF Delivery
+
+# **R-201 — a grounded finding is delivered as SARIF 2.1.0 with a stable fsmTrace/v1 fingerprint.**
+# R-200's `confirmed-finding` lived only in a JSON artifact; this slice turns it into a log GitHub
+# code scanning and check runs can consume. The fsmTrace/v1 fingerprint is FNV-1a over rule + path,
+# so the same defect tracks across commits and a drifted path is a new fingerprint.
+#
+# A committed corpus pins R-200's verdict artifact by SHA-256 and carries hand-enumerable golden
+# fingerprints plus suppression controls (holds / model-false-positive / disagree / budget). This
+# job recomputes every SARIF log from the pinned verdicts on the Runner and holds the artifact to
+# --check. $0 cost: no LLM, no model, no network, no secret, no API key. A changed artifact, a
+# hand-edited log, a wrong result count or a fingerprint that no longer matches the rule + path
+# fails the job. Actions are pinned to the repository's single vetted SHA per repository; no skip,
+# no continue-on-error.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [master]
+    paths:
+      - 'packages/intelligence/src/formal/sarif.ts'
+      - 'packages/intelligence/src/formal/fsm-extract.ts'
+      - 'packages/intelligence/src/index.ts'
+      - 'scripts/fsm-sarif-gate.mjs'
+      - 'benchmarks/fsm-sarif-corpus.json'
+      - 'benchmarks/fsm-sarif.json'
+      - 'benchmarks/fsm-extract.json'
+      - 'packages/intelligence/src/__tests__/formal/sarif.test.ts'
+      - 'tests/unit/scripts/a-formal-sarif-is-reproducible.test.ts'
+      - 'tests/e2e/a-formal-finding-reaches-code-scanning.test.ts'
+      - '.github/workflows/fsm-sarif.yml'
+  pull_request:
+    paths:
+      - 'packages/intelligence/src/formal/sarif.ts'
+      - 'scripts/fsm-sarif-gate.mjs'
+      - 'benchmarks/fsm-sarif-corpus.json'
+      - 'benchmarks/fsm-sarif.json'
+      - 'benchmarks/fsm-extract.json'
+      - '.github/workflows/fsm-sarif.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  fsm-sarif:
+    name: Recompute the SARIF logs and their fingerprints
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
+        with:
+          version: 9.15.0
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version-file: .nvmrc
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Recompute and hold the committed artifact to the gate
+        run: pnpm exec tsx scripts/fsm-sarif-gate.mjs benchmarks/fsm-sarif-corpus.json --out benchmarks/fsm-sarif.json --check
+
+      - name: Assert one fingerprinted result and five suppressions
+        run: |
+          node -e "
+          const a=require('./benchmarks/fsm-sarif.json');
+          if(a.schema!=='fsm-sarif/v1') throw new Error('wrong schema');
+          if(a.logs.length!==6) throw new Error('expected six logs');
+          const payment=a.logs.find(l=>l.id==='payment-double-charge');
+          if(!payment || payment.resultCount!==1) throw new Error('payment did not deliver one result');
+          if(payment.fingerprints[0]!=='da5c4345') throw new Error('fingerprint drifted');
+          if(payment.sarif.version!=='2.1.0') throw new Error('wrong SARIF version');
+          const suppressed=a.logs.filter(l=>l.resultCount===0);
+          if(suppressed.length!==5) throw new Error('expected five suppressions');
+          for(const l of a.logs) if(l.sarif.runs[0].results.length!==l.resultCount) throw new Error(l.id+' result count drifted');
+          console.log('fsm-sarif green: '+a.logs.length+' logs, 1 fingerprinted result, '+suppressed.length+' suppressions');
+          "
+
+      - name: Run the gate, unit and end-to-end tests
+        run: pnpm exec vitest run tests/unit/scripts/a-formal-sarif-is-reproducible.test.ts packages/intelligence/src/__tests__/formal/sarif.test.ts tests/e2e/a-formal-finding-reaches-code-scanning.test.ts --config vitest.config.ts

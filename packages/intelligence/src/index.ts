@@ -976,3 +976,15 @@ export type {
   SourceFsmVerdict,
   VerifySourceInput,
 } from './formal/fsm-extract.js';
+
+// R-201: a grounded finding is delivered as SARIF 2.1.0 with a stable fsmTrace/v1 fingerprint,
+// so GitHub code scanning and check runs can consume it. Only confirmed findings yield results.
+export { fsmTraceV1, toSarifLog } from './formal/sarif.js';
+export type {
+  SarifLocation,
+  SarifLog,
+  SarifMeta,
+  SarifResult,
+  SarifRule,
+  SarifRun,
+} from './formal/sarif.js';

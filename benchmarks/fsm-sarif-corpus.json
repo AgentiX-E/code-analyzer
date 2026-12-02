@@ -1,0 +1,51 @@
+{
+  "schema": "fsm-sarif-corpus/v1",
+  "verdictArtifact": {
+    "path": "benchmarks/fsm-extract.json",
+    "sha256": "dd261aec8bf9101d4f7a0b4865b035e2c2f1134d5097316a7577be707126e1aa"
+  },
+  "meta": {
+    "toolName": "code-analyzer",
+    "toolVersion": "1.0.0",
+    "informationUri": "https://github.com/AgentiX-E/code-analyzer"
+  },
+  "cases": [
+    {
+      "id": "payment-double-charge",
+      "from": "artifactCase",
+      "hand": { "resultCount": 1, "fingerprints": ["da5c4345"] }
+    },
+    {
+      "id": "clean-terminal",
+      "from": "artifactCase",
+      "hand": { "resultCount": 0, "fingerprints": [] }
+    },
+    {
+      "id": "drifted",
+      "from": "artifactControl",
+      "control": "paying-hop-edited-away",
+      "hand": { "resultCount": 0, "fingerprints": [] }
+    },
+    {
+      "id": "clean",
+      "from": "synthetic",
+      "verdict": { "kind": "holds", "reachableCount": 3 },
+      "hand": { "resultCount": 0, "fingerprints": [] }
+    },
+    {
+      "id": "disagree",
+      "from": "synthetic",
+      "verdict": {
+        "kind": "disagree",
+        "reasons": [{ "field": "reachable", "detail": "two engines disagree" }]
+      },
+      "hand": { "resultCount": 0, "fingerprints": [] }
+    },
+    {
+      "id": "budget",
+      "from": "synthetic",
+      "verdict": { "kind": "budget-exceeded", "cap": 100 },
+      "hand": { "resultCount": 0, "fingerprints": [] }
+    }
+  ]
+}

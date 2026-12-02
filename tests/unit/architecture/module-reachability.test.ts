@@ -517,7 +517,11 @@ describe('every module a package compiles is reachable from an entry its manifes
       // before a finding is spoken (the false-positive oracle §204 deferred). It is exported from the package entry
       // because it is a product capability a caller can offer, not a module only a test can name — the same
       // reachability discipline as the cross-check core it wires to.
-      intelligence: 204,
+      // **205 since §207 / R-201**, which added `formal/sarif.ts`: the M3 delivery slice that turns a grounded
+      // finding into a SARIF 2.1.0 log with a stable fsmTrace/v1 fingerprint (the reporting surface §206 deferred).
+      // It is exported from the package entry because code scanning and check runs are product surfaces a caller
+      // reaches, not a module only a unit test can name; a non-finding verdict yields zero results.
+      intelligence: 205,
       // **40 since §188 / R-182**, which added `tools/evidence-graph-report.ts`: the single-file, clickable evidence
       // graph generator for capability #40. It is a module rather than a string in reports.ts because the renderer is
       // a pure function over real graph nodes and edges, reachable from the package entry — the report a reviewer can

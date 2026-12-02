@@ -190,3 +190,10 @@ benchmarks/formal-fixtures/
 # A formatter pass would make the committed artifact differ from the gate's own output, so the
 # harness's output is excluded rather than reformatted — the same rule every artifact above states.
 benchmarks/fsm-extract.json
+
+# **R-201 SARIF artifact is written by fsm-sarif-gate.mjs with JSON.stringify(…, null, 2); it is
+# the exact bytes CI checks.** A formatter pass would make the committed artifact differ from the
+# gate's own deterministic output, so the harness's output is excluded rather than reformatted —
+# the same rule benchmarks/fsm-extract.json and every artifact above follows. The corpus and the
+# TypeScript builder are maintained code and stay formatted.
+benchmarks/fsm-sarif.json

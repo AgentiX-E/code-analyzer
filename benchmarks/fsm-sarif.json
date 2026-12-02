@@ -1,0 +1,180 @@
+{
+  "schema": "fsm-sarif/v1",
+  "source": {
+    "path": "benchmarks/fsm-sarif-corpus.json",
+    "sha256": "46cec331ac50928a74c38257e5129a6e8879bf5660ca7108308b527484141d93"
+  },
+  "verdictArtifact": {
+    "path": "benchmarks/fsm-extract.json",
+    "sha256": "dd261aec8bf9101d4f7a0b4865b035e2c2f1134d5097316a7577be707126e1aa"
+  },
+  "logs": [
+    {
+      "id": "payment-double-charge",
+      "resultCount": 1,
+      "fingerprints": [
+        "da5c4345"
+      ],
+      "sarif": {
+        "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+        "version": "2.1.0",
+        "runs": [
+          {
+            "tool": {
+              "driver": {
+                "name": "code-analyzer",
+                "version": "1.0.0",
+                "informationUri": "https://github.com/AgentiX-E/code-analyzer",
+                "rules": [
+                  {
+                    "id": "NoDoubleCharge",
+                    "shortDescription": {
+                      "text": "State machine may reach a condition forbidden by NoDoubleCharge."
+                    }
+                  }
+                ]
+              }
+            },
+            "results": [
+              {
+                "ruleId": "NoDoubleCharge",
+                "level": "error",
+                "message": {
+                  "text": "State 'idle' can reach a forbidden condition through idle → paying → done. This path was replayed against the current source and is still present."
+                },
+                "partialFingerprints": {
+                  "fsmTrace/v1": "da5c4345"
+                },
+                "locations": [
+                  {
+                    "physicalLocation": {
+                      "artifactLocation": {
+                        "uri": "payment-double-charge.ts"
+                      },
+                      "region": {
+                        "startLine": 11,
+                        "snippet": {
+                          "text": "case 'idle': this.state = 'paying'; break;"
+                        }
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "clean-terminal",
+      "resultCount": 0,
+      "fingerprints": [],
+      "sarif": {
+        "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+        "version": "2.1.0",
+        "runs": [
+          {
+            "tool": {
+              "driver": {
+                "name": "code-analyzer",
+                "version": "1.0.0",
+                "informationUri": "https://github.com/AgentiX-E/code-analyzer",
+                "rules": []
+              }
+            },
+            "results": []
+          }
+        ]
+      }
+    },
+    {
+      "id": "drifted",
+      "resultCount": 0,
+      "fingerprints": [],
+      "sarif": {
+        "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+        "version": "2.1.0",
+        "runs": [
+          {
+            "tool": {
+              "driver": {
+                "name": "code-analyzer",
+                "version": "1.0.0",
+                "informationUri": "https://github.com/AgentiX-E/code-analyzer",
+                "rules": []
+              }
+            },
+            "results": []
+          }
+        ]
+      }
+    },
+    {
+      "id": "clean",
+      "resultCount": 0,
+      "fingerprints": [],
+      "sarif": {
+        "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+        "version": "2.1.0",
+        "runs": [
+          {
+            "tool": {
+              "driver": {
+                "name": "code-analyzer",
+                "version": "1.0.0",
+                "informationUri": "https://github.com/AgentiX-E/code-analyzer",
+                "rules": []
+              }
+            },
+            "results": []
+          }
+        ]
+      }
+    },
+    {
+      "id": "disagree",
+      "resultCount": 0,
+      "fingerprints": [],
+      "sarif": {
+        "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+        "version": "2.1.0",
+        "runs": [
+          {
+            "tool": {
+              "driver": {
+                "name": "code-analyzer",
+                "version": "1.0.0",
+                "informationUri": "https://github.com/AgentiX-E/code-analyzer",
+                "rules": []
+              }
+            },
+            "results": []
+          }
+        ]
+      }
+    },
+    {
+      "id": "budget",
+      "resultCount": 0,
+      "fingerprints": [],
+      "sarif": {
+        "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+        "version": "2.1.0",
+        "runs": [
+          {
+            "tool": {
+              "driver": {
+                "name": "code-analyzer",
+                "version": "1.0.0",
+                "informationUri": "https://github.com/AgentiX-E/code-analyzer",
+                "rules": []
+              }
+            },
+            "results": []
+          }
+        ]
+      }
+    }
+  ]
+}

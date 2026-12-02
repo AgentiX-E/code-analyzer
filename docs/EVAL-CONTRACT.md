@@ -21670,3 +21670,24 @@ Fixtures are real `.ts` files under `benchmarks/formal-fixtures/`, SHA-256-pinne
 - Definitive `maxWorkers=2` unit run: 21,789 passed / 0 assertion failures across 929 files (one worker-fork exit under load — the documented infra artifact, as R-191–199; CI splits by Node version as the authoritative gate). The architecture ratchet moved intelligence `203 → 204` with the new public module recorded.
 - typecheck 16/16, `typecheck:tests` 0, lint ratchet 0 new, format:check green, and the numbers/action-pin/gate-wiring/node-version/permissions/coverage-exclusions/docs:status/target gates all green. The capability register regenerates at 68 rows (DONE 65 / PART 3 / NONE 0; ours-only 54 / public 14 / competitor-only 0). Register-page 32/32.
 - No leaderboard target moved: AACR 0.3739 / bar 96/209; Martian Core ≥ 0.3735, best 0.3221. F2 is an ours-authored instrument over real source — no F1 is claimed from it. Final CI state appended in the iteration-200 report.
+
+## §207 R-201: a grounded finding is delivered as SARIF 2.1.0 with a stable fsmTrace/v1 fingerprint
+
+### 207.1 Path decision (conclusion first)
+
+§206 shipped F2 source extraction with a replay oracle, but its `confirmed-finding` still lives only inside a JSON gate artifact — a developer cannot see it in a pull request, and GitHub code scanning cannot ingest it. The integrated spec (§5.2.9, C-08, C-15) is explicit that SARIF 2.1.0 output with `partialFingerprints: {"fsmTrace/v1": …}` is a **net-new capability**: the whole repository has zero `partialFingerprints` occurrences and no SARIF dependency. The candidate set is otherwise unchanged: C21b-xsvc (4–6 d, ¥15–25) and S21 v2 151-PR (3–5 d, ¥46) cannot converge in one iteration and move no admissible target; the re-export graph does not answer note 11. R-201 closes the last mile — the delivery surface that turns a grounded verdict into something a code-scanning client can consume and a check run can track — at ¥0, with no LLM arm bought and no leaderboard target moved.
+
+### 207.2 Note-11 reflection: reporting was the omission, not the verdict
+
+R-198 built the signed decision core, R-199 the two-tree measurement, R-200 the extraction plus oracle. Each refused to build the whole F1–F9 programme for the same stated reason (extraction quality is the false-positive risk). What was genuinely "deliberately omitted" and should not have been is the **reporting surface**: a finding that never leaves a harness artifact is a finding nobody acts on. §6.5 layer 4 and §5.2.9 both require a machine-readable, fingerprinted result for GitHub code scanning / check runs, with the fingerprint derived from the rule and the shortest path so the same defect is tracked across runs and a drifted path is a new fingerprint. That is a small, zero-dependency, hand-enumerable slice, and it is the delivery half of the verdict R-200 already computes. This iteration builds it.
+
+### 207.3 What is built, and its honest boundary
+
+- `packages/intelligence/src/formal/sarif.ts`: `toSarifLog(verdict, meta)` converts only a `confirmed-finding` into a SARIF 2.1.0 log; every other verdict kind (`holds`, `model-false-positive`, `disagree`, `budget-exceeded`) produces **zero results** — a suppressed or drifted finding can never become a code-scanning alert.
+- `fsmTraceV1(invariantId, counterexample)` is the FNV-1a fingerprint named in the spec, computed over the rule id and the shortest path so it is deterministic across runs and sensitive to path drift. `partialFingerprints: { "fsmTrace/v1": … }` lets a check run track the same defect across commits.
+- `physicalLocation` names the real source file and the 1-based line of the grounded hop; `message.text` is a reader sentence with no `INVARIANT`/`PROPERTY`/`TLCGet` jargon (spec §5.2.9).
+- Boundary, stated plainly: this is the SARIF delivery slice of M3 only. No MCP tool, CLI `formal` group, PR check-run annotation, Web view, WASM engine, liveness check, or second extraction class. F3–F9 remain and are not claimed. No leaderboard F1 is derived from it.
+
+### 207.4 Golden corpus, negative controls and verification
+
+The golden is hand-enumerated from R-200's SHA-pinned fixtures: for `payment-double-charge` the expected SARIF has exactly one result, rule `NoDoubleCharge`, fingerprint `fsmTrace/v1` derived by hand from `NoDoubleCharge|idle->paying->done`, one `physicalLocation` at the grounded hop's line, and a reader-language message. Negative controls prove the suppression: a `model-false-positive`, a `holds`, a `disagree` and a `budget-exceeded` verdict each yield **zero** results, and a one-character change to the counterexample path changes the fingerprint. `scripts/fsm-sarif-gate.mjs --out/--check` recomputes from the fixture bytes on the Runner; $0, no model, no network, no secret. Verification detail and final CI state are appended in the iteration-201 report.
