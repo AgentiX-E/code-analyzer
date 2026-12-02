@@ -19,10 +19,27 @@ import {
 } from '../commands/formal-annotate.js';
 
 import type { FormalAnnotationIo } from '../commands/formal-annotate.js';
+import type { FormalSpec } from '../commands/formal.js';
 
 /** Typed JSON.parse — `JSON.parse` returns `any`, which the lint gate refuses to let propagate. */
 function parseJson<T>(text: string): T {
   return JSON.parse(text) as T;
+}
+
+/** A complete, typed spec so an override keeps every required field — no untyped spread. */
+function specObject(overrides: Partial<FormalSpec> = {}): FormalSpec {
+  return {
+    schema: 'code-analyzer/formal-spec/1',
+    machine: 'payment-flow',
+    file: 'payment-double-charge.ts',
+    sourcePath: '/source.ts',
+    initial: 'idle',
+    invariants: [{ id: 'NoDoubleCharge', forbidden: ['done'] }],
+    invariantSentences: { NoDoubleCharge: 'a second charge must never happen' },
+    toolName: 'code-analyzer',
+    toolVersion: '1.0.0',
+    ...overrides,
+  };
 }
 
 interface ChecksResult {
@@ -143,8 +160,8 @@ describe('formal annotate — the action is pure over IO seams', () => {
     expect(parsed.schema).toBe(ANNOTATION_RESULT_SCHEMA);
     expect(parsed.hasDefect).toBe(true);
     expect(parsed.annotations).toHaveLength(1);
-    expect(parsed.annotations[0].start_line).toBe(5);
-    expect(parsed.annotations[0].annotation_level).toBe('error');
+    expect(parsed.annotations[0]!.start_line).toBe(5);
+    expect(parsed.annotations[0]!.annotation_level).toBe('error');
   });
 
   it('emits zero annotations and exit 0 for a clean machine', () => {
@@ -226,12 +243,8 @@ describe('formal annotate — the action is pure over IO seams', () => {
   });
 
   it('annotateSpec downgrades an unsupported spec schema to a failed result', () => {
-    const result = annotateSpec(
-      {
-        ...parseJson<Record<string, unknown>>(specFile()),
-        schema: 'code-analyzer/formal-spec/999',
-      },
-      (path) => (path === '/source.ts' ? DOUBLE_CHARGE_SOURCE : ''),
+    const result = annotateSpec(specObject({ schema: 'code-analyzer/formal-spec/999' }), (path) =>
+      path === '/source.ts' ? DOUBLE_CHARGE_SOURCE : '',
     );
     expect(result.ok).toBe(false);
     expect(result.exitCode).toBe(1);
