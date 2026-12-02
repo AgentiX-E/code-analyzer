@@ -1,0 +1,99 @@
+name: Formal Annotation Gate
+
+# **R-205 — the `formal annotate` PR check-run annotation surface over the R-203 bundle is held to a
+# hand-enumerated golden.** A reviewer can now see a grounded finding on the pull request as a
+# GitHub Actions workflow command (`::error file=,line=,title=::message`, reviewdog's
+# `github-pr-annotations` shape) or as Checks API annotation objects (`--format checks`), both with a
+# CI exit code (0 no defect, 2 grounded finding). The command drives the already-gated bundle — it
+# re-derives no finding — and a suppressed or drifted verdict yields ZERO annotations in both shapes.
+#
+# A committed corpus pins the real source fixtures by SHA-256 and carries hand-enumerable golden
+# assertions. This job recomputes every case on the Runner and holds the artifact to --check. $0 cost:
+# no LLM, no model, no network, no secret, no API key — the command only prints, the caller posts. A
+# changed artifact, a drifted fixture, a wrong exit code or a fabricated annotation on a suppressed
+# verdict fails the job. Actions are pinned to the repository's single vetted SHA per repository; no
+# skip, no continue-on-error.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [master]
+    paths:
+      - 'packages/cli/src/commands/formal-annotate.ts'
+      - 'packages/cli/src/commands/formal.ts'
+      - 'packages/cli/src/index.ts'
+      - 'packages/intelligence/src/formal/annotation.ts'
+      - 'packages/intelligence/src/index.ts'
+      - 'scripts/formal-annotation-gate.mjs'
+      - 'benchmarks/formal-annotation-corpus.json'
+      - 'benchmarks/formal-annotation.json'
+      - 'benchmarks/formal-fixtures/payment-double-charge.ts'
+      - 'benchmarks/formal-fixtures/clean-terminal.ts'
+      - 'packages/cli/src/__tests__/formal-annotate.test.ts'
+      - 'packages/intelligence/src/__tests__/formal/annotation.test.ts'
+      - 'tests/unit/scripts/a-formal-annotation-is-reproducible.test.ts'
+      - 'tests/e2e/a-formal-finding-is-annotated-on-the-pr.test.ts'
+      - '.github/workflows/formal-annotation.yml'
+  pull_request:
+    paths:
+      - 'packages/cli/src/commands/formal-annotate.ts'
+      - 'packages/intelligence/src/formal/annotation.ts'
+      - 'scripts/formal-annotation-gate.mjs'
+      - 'benchmarks/formal-annotation-corpus.json'
+      - 'benchmarks/formal-annotation.json'
+      - '.github/workflows/formal-annotation.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  formal-annotation:
+    name: Recompute the PR annotation golden
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
+        with:
+          version: 9.15.0
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version-file: .nvmrc
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Recompute and hold the committed artifact to the gate
+        run: pnpm exec tsx --tsconfig tsconfig.tests.json scripts/formal-annotation-gate.mjs benchmarks/formal-annotation-corpus.json --out benchmarks/formal-annotation.json --check
+
+      - name: Assert one grounded annotation and two zero-annotation downgrades
+        run: |
+          node -e "
+          const a=require('./benchmarks/formal-annotation.json');
+          if(a.schema!=='formal-annotation/v1') throw new Error('wrong schema');
+          if(a.cases.length!==3) throw new Error('expected three cases');
+          const g=a.cases.find(c=>c.id==='grounded-annotated');
+          if(!g || g.exitCode!==2 || !g.hasDefect) throw new Error('grounded case is not annotated with exit 2');
+          if(g.checks.annotations.length!==1) throw new Error('grounded case lost its annotation');
+          const ann=g.checks.annotations[0];
+          if(ann.path!=='payment-double-charge.ts'||ann.start_line!==11||ann.annotation_level!=='error') throw new Error('annotation lost path/line/level');
+          if(!g.workflow.includes('::error file=payment-double-charge.ts,line=11')) throw new Error('workflow command lost the annotation');
+          const down=a.cases.filter(c=>!c.hasDefect);
+          if(down.length!==2) throw new Error('expected two downgrades');
+          for(const c of down){
+            if(c.exitCode!==0) throw new Error(c.id+' did not exit 0');
+            if(c.checks.annotations.length!==0) throw new Error(c.id+' fabricated a checks annotation');
+            if(c.workflow.trim()!=='') throw new Error(c.id+' fabricated a workflow annotation');
+          }
+          console.log('formal-annotation green: '+a.cases.length+' cases, 1 annotated, '+down.length+' zero-annotation, two shapes');
+          "
+
+      - name: Run the gate, unit and end-to-end tests
+        run: pnpm exec vitest run tests/unit/scripts/a-formal-annotation-is-reproducible.test.ts packages/intelligence/src/__tests__/formal/annotation.test.ts packages/cli/src/__tests__/formal-annotate.test.ts tests/e2e/a-formal-finding-is-annotated-on-the-pr.test.ts --config vitest.config.ts

@@ -1,0 +1,67 @@
+{
+  "schema": "formal-annotation/v1",
+  "source": {
+    "path": "benchmarks/formal-annotation-corpus.json",
+    "sha256": "51a8479b86be7bb2a52e17467e7bfc6977f835b9483519cdfbdfe16bcd123a74"
+  },
+  "fixtures": {
+    "payment": {
+      "path": "benchmarks/formal-fixtures/payment-double-charge.ts",
+      "sha256": "c0ebaeb07e8b9390c1e97030a776ec94a7e0d4c114c77c6a65dd1a056eafd03b"
+    },
+    "clean": {
+      "path": "benchmarks/formal-fixtures/clean-terminal.ts",
+      "sha256": "6a6a20c7af8816fbae37103c6baf57739b16d382f105331eacc47062f780db51"
+    }
+  },
+  "cases": [
+    {
+      "id": "grounded-annotated",
+      "exitCode": 2,
+      "hasDefect": true,
+      "checks": {
+        "schema": "code-analyzer/annotation-result/1",
+        "ok": true,
+        "hasDefect": true,
+        "exitCode": 2,
+        "annotations": [
+          {
+            "path": "payment-double-charge.ts",
+            "start_line": 11,
+            "end_line": 11,
+            "annotation_level": "error",
+            "title": "NoDoubleCharge",
+            "message": "a second charge must never happen: state can reach the forbidden condition through idle → paying → done. Replayed against the current source at payment-double-charge.ts:11. fingerprint da5c4345."
+          }
+        ]
+      },
+      "workflow": "::error file=payment-double-charge.ts,line=11,endLine=11,title=NoDoubleCharge::a second charge must never happen: state can reach the forbidden condition through idle → paying → done. Replayed against the current source at payment-double-charge.ts:11. fingerprint da5c4345."
+    },
+    {
+      "id": "clean-no-annotation",
+      "exitCode": 0,
+      "hasDefect": false,
+      "checks": {
+        "schema": "code-analyzer/annotation-result/1",
+        "ok": true,
+        "hasDefect": false,
+        "exitCode": 0,
+        "annotations": []
+      },
+      "workflow": ""
+    },
+    {
+      "id": "drift-no-annotation",
+      "exitCode": 0,
+      "hasDefect": false,
+      "checks": {
+        "schema": "code-analyzer/annotation-result/1",
+        "ok": true,
+        "hasDefect": false,
+        "exitCode": 0,
+        "annotations": []
+      },
+      "workflow": ""
+    }
+  ]
+}

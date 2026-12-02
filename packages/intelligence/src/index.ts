@@ -1000,3 +1000,12 @@ export type { ReportMeta } from './formal/report.js';
 // suppressed verdict cannot be rendered as a defect in any artefact. No model, no provider.
 export { deliverFormalVerdict } from './formal/deliver.js';
 export type { FormalDelivery, FormalDeliveryInput } from './formal/deliver.js';
+
+// R-205: a grounded formal finding rendered as a GitHub PR check-run annotation (workflow commands
+// and Checks API objects); a suppressed finding yields none. No network, no token, no provider.
+export {
+  toAnnotationWorkflowCommands,
+  toCheckRunAnnotations,
+  toChecksAnnotationsJson,
+} from './formal/annotation.js';
+export type { AnnotationLevel, AnnotationMeta, CheckRunAnnotation } from './formal/annotation.js';

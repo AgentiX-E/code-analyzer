@@ -14,6 +14,7 @@ import { createAgentCommand } from './commands/agent.js';
 import { analyzeRepository, formatAnalyzeResult, type AnalyzeOptions } from './commands/analyze.js';
 import { extensionsForLanguages } from './commands/change-set.js';
 import { runConfigCommand } from './commands/config.js';
+import { createFormalAnnotateCommand } from './commands/formal-annotate.js';
 import { createFormalCommand } from './commands/formal.js';
 import { initProject, type InitOptions } from './commands/init.js';
 import {
@@ -791,9 +792,11 @@ program
   });
 
 // ---------------------------------------------------------------------------
-// Formal verification commands (R-204)
+// Formal verification commands (R-204 verify, R-205 annotate)
 // ---------------------------------------------------------------------------
-program.addCommand(createFormalCommand());
+const formalCommand = createFormalCommand();
+formalCommand.addCommand(createFormalAnnotateCommand());
+program.addCommand(formalCommand);
 
 // ---------------------------------------------------------------------------
 // Agent integration commands

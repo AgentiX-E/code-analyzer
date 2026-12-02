@@ -1,0 +1,94 @@
+{
+  "schema": "formal-annotation-corpus/v1",
+  "note": "R-205: the PR check-run annotation surface is held to a hand-enumerated golden. Each case pins a real source fixture by SHA-256, drives the actual `formal annotate` command action for both workflow and checks formats, and asserts the annotation contract and CI exit code. A downgrade verdict must yield ZERO annotations and exit 0 — a suppressed finding can never become a red annotation on a PR. $0, no LLM, no model, no network, no secret, no API key.",
+  "fixtures": {
+    "payment": {
+      "path": "benchmarks/formal-fixtures/payment-double-charge.ts",
+      "sha256": "c0ebaeb07e8b9390c1e97030a776ec94a7e0d4c114c77c6a65dd1a056eafd03b"
+    },
+    "clean": {
+      "path": "benchmarks/formal-fixtures/clean-terminal.ts",
+      "sha256": "6a6a20c7af8816fbae37103c6baf57739b16d382f105331eacc47062f780db51"
+    }
+  },
+  "toolName": "code-analyzer",
+  "toolVersion": "1.0.0",
+  "cases": [
+    {
+      "id": "grounded-annotated",
+      "fixture": "payment",
+      "spec": {
+        "machine": "payment-flow",
+        "file": "payment-double-charge.ts",
+        "initial": "idle",
+        "invariants": [{ "id": "NoDoubleCharge", "forbidden": ["done"] }],
+        "invariantSentences": { "NoDoubleCharge": "a second charge must never happen" }
+      },
+      "hand": {
+        "exitCode": 2,
+        "hasDefect": true,
+        "annotationCount": 1,
+        "path": "payment-double-charge.ts",
+        "startLine": 11,
+        "endLine": 11,
+        "level": "error",
+        "title": "NoDoubleCharge",
+        "fingerprint": "da5c4345",
+        "messageContains": [
+          "a second charge must never happen",
+          "da5c4345",
+          "payment-double-charge.ts:11"
+        ],
+        "workflowPrefix": "::error ",
+        "workflowContains": [
+          "file=payment-double-charge.ts",
+          "line=11",
+          "endLine=11",
+          "title=NoDoubleCharge"
+        ]
+      }
+    },
+    {
+      "id": "clean-no-annotation",
+      "fixture": "clean",
+      "spec": {
+        "machine": "flow",
+        "file": "clean-terminal.ts",
+        "initial": "idle",
+        "invariants": [{ "id": "NoChargeback", "forbidden": ["chargeback"] }],
+        "invariantSentences": {}
+      },
+      "hand": {
+        "exitCode": 0,
+        "hasDefect": false,
+        "annotationCount": 0,
+        "messageContains": [],
+        "workflowContains": []
+      }
+    },
+    {
+      "id": "drift-no-annotation",
+      "fixture": "payment",
+      "replayEdit": {
+        "from": "case 'paying': this.state = 'done'; break;",
+        "to": "case 'paying': this.state = 'idle'; break;"
+      },
+      "spec": {
+        "machine": "payment-flow",
+        "file": "payment-double-charge.ts",
+        "sourcePath": "/source.ts",
+        "replaySourcePath": "/replay.ts",
+        "initial": "idle",
+        "invariants": [{ "id": "NoDoubleCharge", "forbidden": ["done"] }],
+        "invariantSentences": { "NoDoubleCharge": "a second charge must never happen" }
+      },
+      "hand": {
+        "exitCode": 0,
+        "hasDefect": false,
+        "annotationCount": 0,
+        "messageContains": [],
+        "workflowContains": []
+      }
+    }
+  ]
+}

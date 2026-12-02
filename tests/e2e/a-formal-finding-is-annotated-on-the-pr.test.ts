@@ -1,0 +1,131 @@
+// @code-analyzer/cli E2E — R-205 user story: a reviewer wants a grounded formal defect to appear
+// on the pull request as a check-run annotation, pinned to the line that still carries it — and a
+// finding that drifted from the source must post nothing. This story writes a real spec and a real
+// source file to a temporary checkout, runs `formal annotate` through its real action with captured
+// IO seams, and reads back the workflow commands and Checks API JSON. No mock framework: source and
+// spec are real bytes on disk and the reader is the real readFileSync.
+
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+
+import {
+  executeFormalAnnotate,
+  processIo,
+  type FormalAnnotationIo,
+} from '../../packages/cli/src/commands/formal-annotate.js';
+
+const PAYMENT = [
+  'export class Payment {',
+  '  state = "idle";',
+  '  transition(event: string): void {',
+  '    switch (this.state) {',
+  "      case 'idle': this.state = 'paying'; break;",
+  "      case 'paying': this.state = 'done'; break;",
+  "      case 'done': this.state = 'paying'; break;",
+  '    }',
+  '  }',
+  '}',
+  '',
+].join('\n');
+
+function spec(overrides: Record<string, unknown> = {}, sourcePath = ''): string {
+  return JSON.stringify({
+    schema: 'code-analyzer/formal-spec/1',
+    machine: 'payment-flow',
+    file: 'payment-double-charge.ts',
+    sourcePath,
+    initial: 'idle',
+    invariants: [{ id: 'NoDoubleCharge', forbidden: ['done'] }],
+    invariantSentences: { NoDoubleCharge: 'a second charge must never happen' },
+    toolName: 'code-analyzer',
+    toolVersion: '1.0.0',
+    ...overrides,
+  });
+}
+
+let root: string;
+let state: { stdout: string; stderr: string; exitCode: number | undefined };
+
+function seams(): FormalAnnotationIo {
+  state = { stdout: '', stderr: '', exitCode: undefined };
+  return processIo({
+    stdout: (t) => {
+      state.stdout += t;
+    },
+    stderr: (t) => {
+      state.stderr += t;
+    },
+    exit: (c) => {
+      state.exitCode = c;
+    },
+  });
+}
+
+beforeEach(() => {
+  root = mkdtempSync(join(tmpdir(), 'formal-annotation-e2e-'));
+});
+
+afterEach(() => {
+  rmSync(root, { recursive: true, force: true });
+});
+
+describe('E2E — a reviewer sees a grounded finding annotated on the PR', () => {
+  it('annotates the real line with a reader sentence and a stable fingerprint', () => {
+    const sourcePath = join(root, 'payment-double-charge.ts');
+    const specPath = join(root, 'spec.json');
+    writeFileSync(sourcePath, PAYMENT, 'utf8');
+    writeFileSync(specPath, spec({}, sourcePath), 'utf8');
+
+    executeFormalAnnotate(specPath, { format: 'checks' }, seams());
+
+    expect(state.exitCode).toBe(2);
+    const result = JSON.parse(state.stdout.trim());
+    expect(result.hasDefect).toBe(true);
+    expect(result.annotations).toHaveLength(1);
+    const a = result.annotations[0];
+    expect(a.path).toBe('payment-double-charge.ts');
+    expect(a.start_line).toBe(5);
+    expect(a.annotation_level).toBe('error');
+    expect(a.message.toLowerCase()).toContain('a second charge must never happen');
+    expect(a.message).toContain('da5c4345');
+  });
+
+  it('posts no annotation when the source at verification time drifted off the path', () => {
+    const sourcePath = join(root, 'payment-double-charge.ts');
+    const replayPath = join(root, 'replay.ts');
+    const specPath = join(root, 'spec.json');
+    const drifted = PAYMENT.replace(
+      "case 'paying': this.state = 'done'; break;",
+      "case 'paying': this.state = 'idle'; break;",
+    );
+    writeFileSync(sourcePath, PAYMENT, 'utf8');
+    writeFileSync(replayPath, drifted, 'utf8');
+    writeFileSync(specPath, spec({ replaySourcePath: replayPath }, sourcePath), 'utf8');
+
+    executeFormalAnnotate(specPath, { format: 'checks' }, seams());
+
+    expect(state.exitCode).toBe(0);
+    const result = JSON.parse(state.stdout.trim());
+    expect(result.hasDefect).toBe(false);
+    expect(result.annotations).toEqual([]);
+  });
+
+  it('emits a GitHub Actions workflow command a Runner can post as a PR annotation', () => {
+    const sourcePath = join(root, 'payment-double-charge.ts');
+    const specPath = join(root, 'spec.json');
+    writeFileSync(sourcePath, PAYMENT, 'utf8');
+    writeFileSync(specPath, spec({}, sourcePath), 'utf8');
+
+    executeFormalAnnotate(specPath, { format: 'workflow' }, seams());
+
+    expect(state.exitCode).toBe(2);
+    const lines = state.stdout.trim().split('\n');
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).toContain('::error file=payment-double-charge.ts,line=5');
+    expect(lines[0]).toContain('title=NoDoubleCharge');
+    expect(readFileSync(sourcePath, 'utf8')).toContain("case 'done': this.state = 'paying'");
+  });
+});

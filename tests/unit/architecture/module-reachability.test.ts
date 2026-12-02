@@ -366,12 +366,14 @@ describe('every module a package compiles is reachable from an entry its manifes
       // first - which meant the CLI could only index a checkout by depending on the server package, and its image
       // carried a graph server and a transport to answer one question about one directory.
       analyzer: 93,
-      // **15 since §210 / R-204**, which added `commands/formal.ts`: the `formal verify` CLI surface over the R-203
-      // delivery bundle, the first surface a maintainer can actually run. It is exported from the CLI entry because a
-      // command anyone can invoke is a product surface, not a test-only name; the register records the decision.
-      // (14 was iteration 112, which added `commands/config.ts`; 13 was iteration 111, which added the three commands
+      // **16 since §211 / R-205**, which added `commands/formal-annotate.ts`: the `formal annotate` CLI surface that
+      // renders the R-203 delivery as GitHub Checks/PR annotations, the second runnable surface over the same bundle.
+      // It is exported from the CLI entry because a command anyone can invoke is a product surface, not a test-only
+      // name; the register records the decision. (15 was §210 / R-204, which added `commands/formal.ts`: the
+      // `formal verify` CLI surface over the R-203 delivery bundle, the first surface a maintainer can actually run.
+      // 14 was iteration 112, which added `commands/config.ts`; 13 was iteration 111, which added the three commands
       // five documents already called — `change-set.ts`, `pr-review.ts`, `standards-check.ts` — and their severity bridge.)
-      cli: 15,
+      cli: 16,
       core: 45,
       // **31 since iteration 177**, which added `cache/incremental-index-coordinator.ts`: the decision layer that makes
       // the three existing incremental engines reachable from the indexing lifecycle (capability #30). It is a module
@@ -528,7 +530,11 @@ describe('every module a package compiles is reachable from an entry its manifes
       // already-gated verdict into all four §5.2.9 artefacts from ONE source, so a chart cannot be paired with a
       // drifted IR and a suppressed verdict speaks no defect in any artefact. It is exported because every future
       // surface (MCP/CLI/PR/Web) reaches the formal capability through this bundle, not a test-only name.
-      intelligence: 207,
+      // **208 since §211 / R-205**, which added `formal/annotation.ts`: the pure renderer that turns one grounded
+      // delivery into GitHub Checks annotations and Actions workflow commands, the PR surface `formal annotate`
+      // calls. It is exported because a finding a reviewer sees inline on the diff is a product surface, not a
+      // test-only name; a non-finding verdict yields zero annotations in both formats.
+      intelligence: 208,
       // **40 since §188 / R-182**, which added `tools/evidence-graph-report.ts`: the single-file, clickable evidence
       // graph generator for capability #40. It is a module rather than a string in reports.ts because the renderer is
       // a pure function over real graph nodes and edges, reachable from the package entry — the report a reviewer can
