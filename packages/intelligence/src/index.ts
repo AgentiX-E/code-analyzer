@@ -1043,6 +1043,19 @@ export {
   verifyJavaScriptSourceFsm,
 } from './formal/javascript-fsm-extract.js';
 
+// R-212: the eighth extraction class — an ArkTS / ArkUI `switch` reducer whose machine variable is
+// an `@State`-decorated field of an arbitrary name (`@State currentState: PayState = ...`), inferred
+// from the decorator rather than hardcoded as `state`, read into the same language-neutral oracle.
+// A sixth language (after Python, Groovy, Kotlin, Swift, JavaScript) reuses the R-207 `guard`
+// unchanged, now proven independent of the machine variable's NAME — the field never enters the FSM
+// state set — and of the dot placement (qualifier-first here, shorthand-first in Swift). The single
+// oracle is untouched; only the reader differs.
+export {
+  extractArktsFsm,
+  replayArktsCounterexample,
+  verifyArktsSourceFsm,
+} from './formal/arkts-fsm-extract.js';
+
 // R-201: a grounded finding is delivered as SARIF 2.1.0 with a stable fsmTrace/v1 fingerprint,
 // so GitHub code scanning and check runs can consume it. Only confirmed findings yield results.
 export { fsmTraceV1, toSarifLog } from './formal/sarif.js';

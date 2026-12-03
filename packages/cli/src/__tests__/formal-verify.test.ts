@@ -698,3 +698,65 @@ describe('formal-verify — the JavaScript extraction class (R-211)', () => {
     expect(result.exitCode).toBe(FORMAL_EXIT_OK);
   });
 });
+
+// R-212: the EIGHTH extraction class. An ArkTS / ArkUI reducer whose machine variable is an
+// `@State`-decorated field of an arbitrary name goes through the SAME gated delivery — one table
+// row, never a new command or a second oracle. The field name never enters the FSM state set, and
+// the case guard is enum-qualified UPPER_SNAKE_CASE (`case PayState.PAYING:`).
+describe('formal-verify — the ArkTS extraction class (R-212)', () => {
+  const arkts = [
+    'enum PayState { IDLE, PAYING, DONE }',
+    'struct PaymentView {',
+    '  @State currentState: PayState = PayState.IDLE;',
+    '  transition(event: string): void {',
+    '    switch (this.currentState) {',
+    '      case PayState.IDLE:',
+    '        this.currentState = PayState.PAYING;',
+    '        break;',
+    '      case PayState.PAYING:',
+    '        this.currentState = PayState.DONE;',
+    '        break;',
+    '      case PayState.DONE:',
+    '        this.currentState = PayState.PAYING;',
+    '        break;',
+    '    }',
+    '  }',
+    '}',
+    '',
+  ].join('\n');
+
+  it('verifies an ArkTS @State reducer and prints the trace', () => {
+    const result = runFormalVerify(
+      spec({
+        language: 'arkts',
+        file: 'PaymentView.ets',
+        sourcePath: '/repo/PaymentView.ets',
+        initial: 'IDLE',
+        invariants: [{ id: 'NoDoubleCharge', forbidden: ['DONE'] }],
+      }),
+      reader({ '/repo/PaymentView.ets': arkts }),
+    );
+    expect(result.ok).toBe(true);
+    expect(result.delivery!.verdict.kind).toBe('confirmed-finding');
+    expect(result.exitCode).toBe(FORMAL_EXIT_CONFIRMED);
+    expect(formatFormalResult(result, 'text')).toContain('IDLE → PAYING → DONE');
+  });
+
+  it('downgrades to no defect when the ArkTS case guard drifted at verification time', () => {
+    const drifted = arkts.replace('      case PayState.PAYING:', '      case PayState.OTHER:');
+    const result = runFormalVerify(
+      spec({
+        language: 'arkts',
+        file: 'PaymentView.ets',
+        sourcePath: '/repo/PaymentView.ets',
+        replaySourcePath: '/repo/replay.ets',
+        initial: 'IDLE',
+        invariants: [{ id: 'NoDoubleCharge', forbidden: ['DONE'] }],
+      }),
+      reader({ '/repo/PaymentView.ets': arkts, '/repo/replay.ets': drifted }),
+    );
+    expect(result.ok).toBe(true);
+    expect(result.delivery!.verdict.kind).toBe('model-false-positive');
+    expect(result.exitCode).toBe(FORMAL_EXIT_OK);
+  });
+});

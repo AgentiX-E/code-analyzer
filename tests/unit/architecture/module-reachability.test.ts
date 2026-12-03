@@ -566,7 +566,15 @@ describe('every module a package compiles is reachable from an entry its manifes
       // quote style, and the first with a required statement terminator). A JavaScript finding on a
       // PR is a product surface reached through the package entry; only the reader differs, trust
       // never does.
-      intelligence: 214,
+      // **215 since R-212**: the EIGHTH extraction class (`arkts-fsm-extract.ts`) — an ArkTS / ArkUI
+      // `switch` reducer whose machine variable is an `@State`-decorated field of an arbitrary name
+      // (`@State currentState: PayState = ...`), inferred from the decorator rather than hardcoded as
+      // `state`, read into that same oracle and reusing the R-207 `guard` unchanged (a SIXTH language
+      // proving the guard is independent of the machine variable's NAME — the field never enters the
+      // FSM state set — and of dot placement, qualifier-first here versus shorthand-first in Swift).
+      // An ArkTS finding on a PR is a product surface reached through the package entry; only the
+      // reader differs, trust never does.
+      intelligence: 215,
       // **40 since §188 / R-182**, which added `tools/evidence-graph-report.ts`: the single-file, clickable evidence
       // graph generator for capability #40. It is a module rather than a string in reports.ts because the renderer is
       // a pure function over real graph nodes and edges, reachable from the package entry — the report a reviewer can

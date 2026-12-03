@@ -57,20 +57,20 @@
   point — a row without one is not accepted, whatever its unit coverage, because the last three defects here were joins
   between components that each passed their own tests.</p>
   <ul class="tiles">
-    <li><b>79</b><span>capabilities</span></li>
-    <li><b>76</b><span>done</span></li>
+    <li><b>80</b><span>capabilities</span></li>
+    <li><b>77</b><span>done</span></li>
     <li><b>3</b><span>partial</span></li>
     <li><b>0</b><span>not built</span></li>
-    <li><b>74</b><span>with an end-to-end case</span></li>
-    <li><b>65</b><span>ours only</span></li>
+    <li><b>75</b><span>with an end-to-end case</span></li>
+    <li><b>66</b><span>ours only</span></li>
     <li><b>0</b><span>competitor only</span></li>
   </ul>
 </header>
 <nav>
-  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">79</span></button>
+  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">80</span></button>
   <button data-filter="NONE" aria-pressed="false">Not built <span style="opacity:.6">0</span></button>
   <button data-filter="PART" aria-pressed="false">Partial <span style="opacity:.6">3</span></button>
-  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">76</span></button>
+  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">77</span></button>
   <button data-filter="C" aria-pressed="false">Competitor only <span style="opacity:.6">0</span></button>
   <button data-filter="no-e2e" aria-pressed="false">No end-to-end case <span style="opacity:.6">5</span></button>
   <input id="q" type="search" placeholder="filter by capability, file or surface" aria-label="filter">
@@ -432,7 +432,7 @@
     </table>
   </section>
   <section>
-    <h2>researcher, I want every number to be reproducible and every difference to be real<span class="count">44</span></h2>
+    <h2>researcher, I want every number to be reproducible and every difference to be real<span class="count">45</span></h2>
     <table>
       <thead><tr><th>#</th><th>Capability</th><th>Ships at</th><th>Unit</th><th>End-to-end</th><th>State</th><th>What the state means</th></tr></thead>
       <tbody>
@@ -831,6 +831,15 @@
         <td class="proof"><code>a-finding-is-annotated-on-the-pr</code></td>
         <td><span class="state DONE">DONE</span></td>
         <td class="why">DONE (§217) — R-211, the SEVENTH extraction class (note 14 JavaScript priority; note 11 &quot;deliberately omitted&quot;): extractJavaScriptFsmreads a real JavaScriptswitch reducer whose labels are quoted strings on a SEPARATE line (case 'idle':/case &quot;idle&quot;:), followed by a semicolon-terminated assignment (state = 'paying';/this.state = &quot;paying&quot;;) on the next line plus a break;separator, and the single-linecase 'from': state = 'to';idiom. It is the FIRST reader with a two-line quoted case and the first to REQUIRE the statement terminator — distinct from TypeScript (single-quotecase, one line, no semicolon), Java (bare enum, one line), Python (case …:, enum, two lines), Groovy (case &quot;…&quot;:, two lines, no semicolon), Kotlin (-&gt;arrow clause, nocase, two lines) and Swift (case .idle:, dot-prefixed lowerCamelCase, two lines). The ours-only differentiator: JavaScript reuses the R-207 guardonSourceAnchorUNCHANGED — a FIFTH language proving the guard is label-spelling-neutral and now QUOTE-STYLE-neutral (single quotes here, double in Groovy), and the samecase 'idle':spelling that TypeScript keeps on ONE line is here on TWO, proving the guard keys off a separate label line rather than a spelling. One oracle, seven readers; extraction differs, trust never does. A speclanguage: &quot;javascript&quot;flows through the SAMEformal verify/formal annotatebundle and a JavaScript finding is annotated at the real assignment line. 17 RED-first unit cases at 100% four-dimension coverage on the new module; the shared-oracle refactor leavesfsm-extract.ts, java-fsm-extract.ts, python-fsm-extract.ts, groovy-fsm-extract.ts, kotlin-fsm-extract.ts, swift-fsm-extract.ts, deliver.tsand both CLI modules at 100%; 2 CLI + 2 JavaScript E2E + 4 gate cases.scripts/javascript-fsm-extract-gate.mjs --out/--check recomputes two SHA-pinned JavaScript fixtures and refuses a hand-edited verdict, a forged SHA, an edited assignment or an edited case guard. ¥0, no LLM/network/secret/API key.</td>
+      </tr>
+      <tr data-state="DONE" data-who="O" data-e2e="true">
+        <td class="id">80</td>
+        <td class="cap">A state machine extracted from a real ArkTS / ArkUI switch whose machine variable is an @State-decorated field of arbitrary name is spoken only when the same replay oracle re-reads BOTH the enum-qualified case label and the @State assignment in the ArkTS source bytes<span class="surface">formal engine, CLI, PR surface</span></td>
+        <td><span class="tag O">ours only</span></td>
+        <td class="proof"><code>formal/arkts-fsm-extract, a-arkts-fsm-extract-is-reproducible</code></td>
+        <td class="proof"><code>a-finding-is-annotated-on-the-pr</code></td>
+        <td><span class="state DONE">DONE</span></td>
+        <td class="why">DONE (§218) — R-212, the EIGHTH extraction class (note 14 ArkTS priority; note 11 &quot;deliberately omitted&quot;): extractArktsFsm reads a real ArkUI reducer whose machine variable is declared @State currentState: PayState = ..., INFERS the field name from the @State decorator (never hardcodes state), and reads case PayState.IDLE: / case IDLE: guard lines followed by this.currentState = PayState.PAYING; assignments with a REQUIRED terminating semicolon, plus the single-line case PayState.IDLE: this.currentState = PayState.PAYING; idiom. It is the FIRST reader whose variable name is not the literal state/self.state/this.state and the first with qualifier-first dot placement (case PayState.IDLE: vs Swift's case .idle:). The ours-only differentiator: the field name NEVER enters the FSM state set (only enum constants do) and ArkTS reuses the R-207 guard UNCHANGED — a SIXTH language proving the guard is independent of what the machine variable is CALLED and of dot placement; a drifted case PayState.PAYING: is refused just like a drifted assignment while the seven prior readers' anchors stay byte-for-byte identical. One oracle, eight readers; extraction differs, trust never does. A spec language: &quot;arkts&quot; flows through the SAME formal verify / formal annotate bundle and an ArkTS finding is annotated at the real assignment line. 20 RED-first unit cases at 100% four-dimension coverage on the new module; the shared-oracle refactor leaves the seven prior formal modules and both CLI modules at 100%; 2 CLI + 2 ArkTS E2E + 4 gate cases. scripts/arkts-fsm-extract-gate.mjs --out/--check recomputes two SHA-pinned ArkTS fixtures and refuses a hand-edited verdict, a forged SHA, an edited assignment or an edited case guard. ¥0, no LLM/network/secret/API key.</td>
       </tr>
       </tbody>
     </table>

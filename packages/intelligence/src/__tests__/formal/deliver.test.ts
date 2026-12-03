@@ -455,3 +455,61 @@ describe('R-211 deliverFormalVerdict — the JavaScript extraction class over th
     expect(out.fingerprints).toEqual([]);
   });
 });
+
+const DOUBLE_CHARGE_ARKTS = [
+  'enum PayState { IDLE, PAYING, DONE }',
+  'struct PaymentView {',
+  '  @State currentState: PayState = PayState.IDLE;',
+  '  transition(event: string): void {',
+  '    switch (this.currentState) {',
+  '      case PayState.IDLE:',
+  '        this.currentState = PayState.PAYING;',
+  '        break;',
+  '      case PayState.PAYING:',
+  '        this.currentState = PayState.DONE;',
+  '        break;',
+  '      case PayState.DONE:',
+  '        this.currentState = PayState.PAYING;',
+  '        break;',
+  '    }',
+  '  }',
+  '}',
+  '',
+].join('\n');
+
+describe('R-212 deliverFormalVerdict — the ArkTS extraction class over the same bundle', () => {
+  const arktsInput = (overrides: Partial<FormalDeliveryInput> = {}): FormalDeliveryInput => ({
+    machine: 'payment-flow',
+    file: 'PaymentView.ets',
+    source: DOUBLE_CHARGE_ARKTS,
+    language: 'arkts',
+    initial: 'IDLE',
+    invariants: [{ id: 'NoDoubleCharge', forbidden: ['DONE'] }],
+    toolName: 'code-analyzer',
+    toolVersion: '1.0.0',
+    invariantSentences: { NoDoubleCharge: 'a second charge must never happen' },
+    ...overrides,
+  });
+
+  it('delivers a grounded ArkTS finding as one source-consistent bundle', () => {
+    const out = deliverFormalVerdict(arktsInput());
+    expect(out.verdict.kind).toBe('confirmed-finding');
+    expect(out.hasDefect).toBe(true);
+    expect(out.sarif.runs[0]!.results).toHaveLength(1);
+    expect(out.chart).toContain('IDLE');
+    expect(out.chart).toContain('DONE');
+    expect(out.fingerprints).toHaveLength(1);
+  });
+
+  it('delivers NO defect for an ArkTS source whose case guard drifted at verification time', () => {
+    const drifted = DOUBLE_CHARGE_ARKTS.replace(
+      '      case PayState.PAYING:',
+      '      case PayState.OTHER:',
+    );
+    const out = deliverFormalVerdict(arktsInput({ replaySource: drifted }));
+    expect(out.verdict.kind).toBe('model-false-positive');
+    expect(out.hasDefect).toBe(false);
+    expect(out.sarif.runs[0]!.results).toHaveLength(0);
+    expect(out.fingerprints).toEqual([]);
+  });
+});

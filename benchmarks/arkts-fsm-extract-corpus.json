@@ -1,0 +1,98 @@
+{
+  "schema": "arkts-fsm-extract-corpus/v1",
+  "note": "R-212 eighth extraction class corpus. Every verdict is hand-enumerated from the ArkTS fixture transition tables, never read from a third-party checker. Each source is SHA-256-pinned; a byte drift is refused before any verdict is trusted. The SAME language-neutral replay oracle from R-200 (guarded in R-207) grounds every hop: it re-reads both the enum-qualified case label line and the @State-field assignment line — a SIXTH language proving the guard is independent of the machine variable's NAME (the @State field never enters the FSM state set) and of dot placement (qualifier-first here, shorthand-first in Swift).",
+  "cases": [
+    {
+      "id": "payment-double-charge-arkts",
+      "source": {
+        "path": "benchmarks/formal-fixtures/payment-double-charge.ets",
+        "sha256": "5cf36c528b3ce1b40322f16555ad2491ee14d2c797ad794683beec4cff0e0bab"
+      },
+      "input": {
+        "name": "payment-flow",
+        "file": "benchmarks/formal-fixtures/payment-double-charge.ets",
+        "initial": "IDLE",
+        "invariants": [{ "id": "NoDoubleCharge", "forbidden": ["DONE"] }]
+      },
+      "hand": {
+        "kind": "confirmed-finding",
+        "reachableCount": 3,
+        "violations": [
+          {
+            "invariantId": "NoDoubleCharge",
+            "counterexample": ["IDLE", "PAYING", "DONE"],
+            "groundedHops": [
+              {
+                "from": "IDLE",
+                "to": "PAYING",
+                "anchor": {
+                  "file": "benchmarks/formal-fixtures/payment-double-charge.ets",
+                  "line": 14,
+                  "text": "this.currentState = PayState.PAYING;",
+                  "from": "IDLE",
+                  "to": "PAYING",
+                  "guard": { "line": 13, "text": "case PayState.IDLE:" }
+                }
+              },
+              {
+                "from": "PAYING",
+                "to": "DONE",
+                "anchor": {
+                  "file": "benchmarks/formal-fixtures/payment-double-charge.ets",
+                  "line": 17,
+                  "text": "this.currentState = PayState.DONE;",
+                  "from": "PAYING",
+                  "to": "DONE",
+                  "guard": { "line": 16, "text": "case PayState.PAYING:" }
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "clean-terminal-arkts",
+      "source": {
+        "path": "benchmarks/formal-fixtures/clean-terminal.ets",
+        "sha256": "49cb494b87df0d2a05a51f3602bf84d2a5d8477179d3a06b34c22b8f4edd4c68"
+      },
+      "input": {
+        "name": "clean-flow",
+        "file": "benchmarks/formal-fixtures/clean-terminal.ets",
+        "initial": "IDLE",
+        "invariants": [{ "id": "NoRefund", "forbidden": ["REFUNDED"] }]
+      },
+      "hand": {
+        "kind": "holds",
+        "reachableCount": 3
+      }
+    }
+  ],
+  "negativeControls": [
+    {
+      "id": "paying-assignment-edited-away-arkts",
+      "case": "payment-double-charge-arkts",
+      "edit": {
+        "from": "                this.currentState = PayState.DONE;",
+        "to": "                this.currentState = PayState.PAYING;"
+      },
+      "hand": {
+        "kind": "model-false-positive",
+        "brokenHop": { "from": "PAYING", "to": "DONE" }
+      }
+    },
+    {
+      "id": "paying-case-guard-edited-away-arkts",
+      "case": "payment-double-charge-arkts",
+      "edit": {
+        "from": "            case PayState.PAYING:",
+        "to": "            case PayState.OTHER:"
+      },
+      "hand": {
+        "kind": "model-false-positive",
+        "brokenHop": { "from": "PAYING", "to": "DONE" }
+      }
+    }
+  ]
+}

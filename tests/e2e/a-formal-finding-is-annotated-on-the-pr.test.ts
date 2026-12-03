@@ -688,4 +688,108 @@ describe('E2E — a reviewer sees a grounded finding annotated on the PR', () =>
     expect(result.hasDefect).toBe(false);
     expect(result.annotations).toEqual([]);
   });
+
+  it('annotates a grounded ArkTS @State finding at the real assignment line (R-212)', () => {
+    const arkts = [
+      'enum PayState { IDLE, PAYING, DONE }', // 1
+      'struct PaymentView {', // 2
+      '  @State currentState: PayState = PayState.IDLE;', // 3
+      '  transition(event: string): void {', // 4
+      '    switch (this.currentState) {', // 5
+      '      case PayState.IDLE:', // 6
+      '        this.currentState = PayState.PAYING;', // 7
+      '        break;', // 8
+      '      case PayState.PAYING:', // 9
+      '        this.currentState = PayState.DONE;', // 10
+      '        break;', // 11
+      '      case PayState.DONE:', // 12
+      '        this.currentState = PayState.PAYING;', // 13
+      '        break;', // 14
+      '    }', // 15
+      '  }', // 16
+      '}', // 17
+      '', // 18
+    ].join('\n');
+    const sourcePath = join(root, 'PaymentView.ets');
+    const specPath = join(root, 'spec.json');
+    writeFileSync(sourcePath, arkts, 'utf8');
+    writeFileSync(
+      specPath,
+      spec(
+        {
+          language: 'arkts',
+          file: 'PaymentView.ets',
+          initial: 'IDLE',
+          invariants: [{ id: 'NoDoubleCharge', forbidden: ['DONE'] }],
+          invariantSentences: { NoDoubleCharge: 'a second charge must never happen' },
+        },
+        sourcePath,
+      ),
+      'utf8',
+    );
+
+    executeFormalAnnotate(specPath, { format: 'checks' }, seams());
+
+    expect(state.exitCode).toBe(2);
+    const result = JSON.parse(state.stdout.trim());
+    expect(result.hasDefect).toBe(true);
+    expect(result.annotations).toHaveLength(1);
+    const a = result.annotations[0];
+    expect(a.path).toBe('PaymentView.ets');
+    // The first grounded hop IDLE->PAYING lives on the real ArkTS assignment line 7.
+    expect(a.start_line).toBe(7);
+    expect(a.annotation_level).toBe('error');
+    expect(a.message.toLowerCase()).toContain('a second charge must never happen');
+  });
+
+  it('posts no annotation for an ArkTS source whose case guard drifted at verification time (R-212)', () => {
+    const arkts = [
+      'enum PayState { IDLE, PAYING, DONE }',
+      'struct PaymentView {',
+      '  @State currentState: PayState = PayState.IDLE;',
+      '  transition(event: string): void {',
+      '    switch (this.currentState) {',
+      '      case PayState.IDLE:',
+      '        this.currentState = PayState.PAYING;',
+      '        break;',
+      '      case PayState.PAYING:',
+      '        this.currentState = PayState.DONE;',
+      '        break;',
+      '      case PayState.DONE:',
+      '        this.currentState = PayState.PAYING;',
+      '        break;',
+      '    }',
+      '  }',
+      '}',
+      '',
+    ].join('\n');
+    const drifted = arkts.replace('      case PayState.PAYING:', '      case PayState.OTHER:');
+    const sourcePath = join(root, 'flow.ets');
+    const replayPath = join(root, 'replay.ets');
+    const specPath = join(root, 'spec.json');
+    writeFileSync(sourcePath, arkts, 'utf8');
+    writeFileSync(replayPath, drifted, 'utf8');
+    writeFileSync(
+      specPath,
+      spec(
+        {
+          language: 'arkts',
+          file: 'flow.ets',
+          initial: 'IDLE',
+          invariants: [{ id: 'NoDoubleCharge', forbidden: ['DONE'] }],
+          invariantSentences: { NoDoubleCharge: 'a second charge must never happen' },
+          replaySourcePath: replayPath,
+        },
+        sourcePath,
+      ),
+      'utf8',
+    );
+
+    executeFormalAnnotate(specPath, { format: 'checks' }, seams());
+
+    expect(state.exitCode).toBe(0);
+    const result = JSON.parse(state.stdout.trim());
+    expect(result.hasDefect).toBe(false);
+    expect(result.annotations).toEqual([]);
+  });
 });

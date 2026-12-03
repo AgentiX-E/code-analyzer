@@ -23,6 +23,7 @@
 
 import { createHash } from 'node:crypto';
 
+import { extractArktsFsm, verifyArktsSourceFsm } from './arkts-fsm-extract.js';
 import {
   extractFsm,
   verifySourceFsm,
@@ -49,7 +50,7 @@ import type { SarifLog } from './sarif.js';
  */
 /** Which extraction class reads `source` into the shared language-neutral oracle. */
 export type FormalLanguage =
-  'typescript' | 'java' | 'javascript' | 'python' | 'groovy' | 'kotlin' | 'swift';
+  'typescript' | 'java' | 'javascript' | 'python' | 'groovy' | 'kotlin' | 'swift' | 'arkts';
 
 /**
  * The extraction strategy for one language: one verifier and one IR reader, selected together so a
@@ -69,6 +70,7 @@ const STRATEGIES: Readonly<Record<FormalLanguage, ExtractionStrategy>> = {
   groovy: { verify: verifyGroovySourceFsm, extract: extractGroovyFsm },
   kotlin: { verify: verifyKotlinSourceFsm, extract: extractKotlinFsm },
   swift: { verify: verifySwiftSourceFsm, extract: extractSwiftFsm },
+  arkts: { verify: verifyArktsSourceFsm, extract: extractArktsFsm },
 };
 
 export interface FormalDeliveryInput {

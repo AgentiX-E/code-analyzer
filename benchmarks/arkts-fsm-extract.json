@@ -1,0 +1,79 @@
+{
+  "schema": "arkts-fsm-extract/v1",
+  "source": {
+    "path": "benchmarks/arkts-fsm-extract-corpus.json",
+    "sha256": "ebd7d631b3d3124469c2ae817266a19761a1cae24e5a7b87fc365980192a5cd9"
+  },
+  "cases": [
+    {
+      "id": "payment-double-charge-arkts",
+      "fixtureSha256": "5cf36c528b3ce1b40322f16555ad2491ee14d2c797ad794683beec4cff0e0bab",
+      "kind": "confirmed-finding",
+      "reachableCount": 3,
+      "violations": [
+        {
+          "invariantId": "NoDoubleCharge",
+          "counterexample": ["IDLE", "PAYING", "DONE"],
+          "groundedHops": [
+            {
+              "from": "IDLE",
+              "to": "PAYING",
+              "anchor": {
+                "file": "benchmarks/formal-fixtures/payment-double-charge.ets",
+                "line": 14,
+                "text": "this.currentState = PayState.PAYING;",
+                "from": "IDLE",
+                "to": "PAYING",
+                "guard": {
+                  "line": 13,
+                  "text": "case PayState.IDLE:"
+                }
+              }
+            },
+            {
+              "from": "PAYING",
+              "to": "DONE",
+              "anchor": {
+                "file": "benchmarks/formal-fixtures/payment-double-charge.ets",
+                "line": 17,
+                "text": "this.currentState = PayState.DONE;",
+                "from": "PAYING",
+                "to": "DONE",
+                "guard": {
+                  "line": 16,
+                  "text": "case PayState.PAYING:"
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "clean-terminal-arkts",
+      "fixtureSha256": "49cb494b87df0d2a05a51f3602bf84d2a5d8477179d3a06b34c22b8f4edd4c68",
+      "kind": "holds",
+      "reachableCount": 3
+    }
+  ],
+  "negativeControls": [
+    {
+      "id": "paying-assignment-edited-away-arkts",
+      "case": "payment-double-charge-arkts",
+      "kind": "model-false-positive",
+      "brokenHop": {
+        "from": "PAYING",
+        "to": "DONE"
+      }
+    },
+    {
+      "id": "paying-case-guard-edited-away-arkts",
+      "case": "payment-double-charge-arkts",
+      "kind": "model-false-positive",
+      "brokenHop": {
+        "from": "PAYING",
+        "to": "DONE"
+      }
+    }
+  ]
+}
