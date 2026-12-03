@@ -1,0 +1,75 @@
+{
+  "schema": "java-fsm-extract/v1",
+  "source": {
+    "path": "benchmarks/java-fsm-extract-corpus.json",
+    "sha256": "5dc8597ac5f73a9af20287464193fd96f08b063776453cfd41a3d70f55183913"
+  },
+  "cases": [
+    {
+      "id": "payment-double-charge-java",
+      "fixtureSha256": "ffdf9406291ae0457ffe5328aef11d56361879c2b5a578b8b8ba42b46b99b946",
+      "kind": "confirmed-finding",
+      "reachableCount": 3,
+      "violations": [
+        {
+          "invariantId": "NoDoubleCharge",
+          "counterexample": [
+            "IDLE",
+            "PAYING",
+            "DONE"
+          ],
+          "groundedHops": [
+            {
+              "from": "IDLE",
+              "to": "PAYING",
+              "anchor": {
+                "file": "benchmarks/formal-fixtures/payment-double-charge.java",
+                "line": 8,
+                "text": "case IDLE: state = PayState.PAYING; break;",
+                "from": "IDLE",
+                "to": "PAYING"
+              }
+            },
+            {
+              "from": "PAYING",
+              "to": "DONE",
+              "anchor": {
+                "file": "benchmarks/formal-fixtures/payment-double-charge.java",
+                "line": 9,
+                "text": "case PAYING: state = PayState.DONE; break;",
+                "from": "PAYING",
+                "to": "DONE"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "clean-terminal-java",
+      "fixtureSha256": "6e85ea664d87f185644e7a3639011de571258440a49156b59d107a09fb8a555d",
+      "kind": "holds",
+      "reachableCount": 3
+    }
+  ],
+  "negativeControls": [
+    {
+      "id": "paying-hop-edited-away-java",
+      "case": "payment-double-charge-java",
+      "kind": "model-false-positive",
+      "brokenHop": {
+        "from": "PAYING",
+        "to": "DONE"
+      }
+    },
+    {
+      "id": "idle-hop-edited-away-java",
+      "case": "payment-double-charge-java",
+      "kind": "model-false-positive",
+      "brokenHop": {
+        "from": "IDLE",
+        "to": "PAYING"
+      }
+    }
+  ]
+}

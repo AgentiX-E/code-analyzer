@@ -22,7 +22,11 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { deliverFormalVerdict } from '@code-analyzer/intelligence';
 import { Command } from 'commander';
 
-import type { FormalDelivery, FormalDeliveryInput } from '@code-analyzer/intelligence';
+import type {
+  FormalDelivery,
+  FormalDeliveryInput,
+  FormalLanguage,
+} from '@code-analyzer/intelligence';
 
 /** The only spec version this command accepts; a foreign shape is refused, not guessed at. */
 export const FORMAL_SPEC_SCHEMA = 'code-analyzer/formal-spec/1';
@@ -44,6 +48,8 @@ export interface FormalSpec {
   readonly sourcePath: string;
   /** Optional path to the bytes read at verification time (drift detection); defaults to sourcePath. */
   readonly replaySourcePath?: string;
+  /** Extraction class; defaults to `typescript`. R-206 adds `java` enum/switch state machines. */
+  readonly language?: FormalLanguage;
   readonly initial: string;
   readonly invariants: readonly { readonly id: string; readonly forbidden: readonly string[] }[];
   readonly invariantSentences: Readonly<Record<string, string>>;
@@ -101,6 +107,7 @@ export function runFormalVerify(
     file: spec.file,
     source,
     ...(replaySource === undefined ? {} : { replaySource }),
+    ...(spec.language === undefined ? {} : { language: spec.language }),
     initial: spec.initial,
     invariants: spec.invariants,
     ...(spec.cap === undefined ? {} : { cap: spec.cap }),

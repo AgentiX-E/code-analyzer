@@ -1,0 +1,96 @@
+{
+  "schema": "java-fsm-extract-corpus/v1",
+  "note": "R-206 second extraction class corpus. Every verdict is hand-enumerated from the Java fixture transition tables, never read from a third-party checker. Each source is SHA-256-pinned; a byte drift is refused before any verdict is trusted. The SAME language-neutral replay oracle from R-200 grounds every hop.",
+  "cases": [
+    {
+      "id": "payment-double-charge-java",
+      "source": {
+        "path": "benchmarks/formal-fixtures/payment-double-charge.java",
+        "sha256": "ffdf9406291ae0457ffe5328aef11d56361879c2b5a578b8b8ba42b46b99b946"
+      },
+      "input": {
+        "name": "payment-flow",
+        "file": "benchmarks/formal-fixtures/payment-double-charge.java",
+        "initial": "IDLE",
+        "invariants": [{ "id": "NoDoubleCharge", "forbidden": ["DONE"] }]
+      },
+      "hand": {
+        "kind": "confirmed-finding",
+        "reachableCount": 3,
+        "violations": [
+          {
+            "invariantId": "NoDoubleCharge",
+            "counterexample": ["IDLE", "PAYING", "DONE"],
+            "groundedHops": [
+              {
+                "from": "IDLE",
+                "to": "PAYING",
+                "anchor": {
+                  "file": "benchmarks/formal-fixtures/payment-double-charge.java",
+                  "line": 8,
+                  "text": "case IDLE: state = PayState.PAYING; break;",
+                  "from": "IDLE",
+                  "to": "PAYING"
+                }
+              },
+              {
+                "from": "PAYING",
+                "to": "DONE",
+                "anchor": {
+                  "file": "benchmarks/formal-fixtures/payment-double-charge.java",
+                  "line": 9,
+                  "text": "case PAYING: state = PayState.DONE; break;",
+                  "from": "PAYING",
+                  "to": "DONE"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "clean-terminal-java",
+      "source": {
+        "path": "benchmarks/formal-fixtures/clean-terminal.java",
+        "sha256": "6e85ea664d87f185644e7a3639011de571258440a49156b59d107a09fb8a555d"
+      },
+      "input": {
+        "name": "clean-flow",
+        "file": "benchmarks/formal-fixtures/clean-terminal.java",
+        "initial": "IDLE",
+        "invariants": [{ "id": "NoRefund", "forbidden": ["REFUNDED"] }]
+      },
+      "hand": {
+        "kind": "holds",
+        "reachableCount": 3
+      }
+    }
+  ],
+  "negativeControls": [
+    {
+      "id": "paying-hop-edited-away-java",
+      "case": "payment-double-charge-java",
+      "edit": {
+        "from": "case PAYING: state = PayState.DONE; break;",
+        "to": "case PAYING: state = PayState.PAYING; break;"
+      },
+      "hand": {
+        "kind": "model-false-positive",
+        "brokenHop": { "from": "PAYING", "to": "DONE" }
+      }
+    },
+    {
+      "id": "idle-hop-edited-away-java",
+      "case": "payment-double-charge-java",
+      "edit": {
+        "from": "case IDLE: state = PayState.PAYING; break;",
+        "to": "case IDLE: state = PayState.IDLE; break;"
+      },
+      "hand": {
+        "kind": "model-false-positive",
+        "brokenHop": { "from": "IDLE", "to": "PAYING" }
+      }
+    }
+  ]
+}

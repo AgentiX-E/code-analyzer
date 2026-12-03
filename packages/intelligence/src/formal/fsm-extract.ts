@@ -187,15 +187,19 @@ export function replayCounterexample(
 }
 
 /**
- * The public entry: extract, let the two engines sign the machine, then replay every violation
- * against the bytes read at verification time. A finding is spoken only when all its hops ground.
+ * The language-neutral verification core: given an extracted machine and the bytes read at
+ * verification time, let the two engines sign it and replay every violation against those bytes.
+ * A finding is spoken only when all its hops ground. This is the ONE oracle every extraction class
+ * (TypeScript R-200, Java R-206, ...) delegates to — extraction may differ, trust never does.
  */
-export function verifySourceFsm(input: VerifySourceInput, cap?: number): SourceFsmVerdict {
-  const extracted = extractFsm(input);
+export function verifyExtractedFsm(
+  extracted: ExtractedFsm,
+  replaySource: string,
+  cap?: number,
+): SourceFsmVerdict {
   const signed: CrossCheckOutcome = crossCheck(extracted.ir, cap);
   if (signed.kind !== 'agree') return signed;
 
-  const replaySource = input.replaySource ?? input.source;
   const violations: GroundedViolation[] = [];
   for (const violation of signed.violations) {
     const replay = replayCounterexample(violation.counterexample, extracted, replaySource);
@@ -216,4 +220,12 @@ export function verifySourceFsm(input: VerifySourceInput, cap?: number): SourceF
 
   if (violations.length === 0) return { kind: 'holds', reachableCount: signed.reachableCount };
   return { kind: 'confirmed-finding', reachableCount: signed.reachableCount, violations };
+}
+
+/**
+ * The TypeScript public entry: extract from a switch-on-string-state reducer, then delegate to the
+ * shared oracle at the bytes read at verification time (`replaySource`, defaulting to `source`).
+ */
+export function verifySourceFsm(input: VerifySourceInput, cap?: number): SourceFsmVerdict {
+  return verifyExtractedFsm(extractFsm(input), input.replaySource ?? input.source, cap);
 }

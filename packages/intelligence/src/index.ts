@@ -966,7 +966,12 @@ export type {
 // F2 (R-200): a state machine extracted from real source is only spoken when a replay oracle
 // grounds every counterexample hop in the bytes still on disk. `replaySource` is the verification-
 // time read-back; a drift there downgrades to model-false-positive instead of a stale finding.
-export { extractFsm, replayCounterexample, verifySourceFsm } from './formal/fsm-extract.js';
+export {
+  extractFsm,
+  replayCounterexample,
+  verifyExtractedFsm,
+  verifySourceFsm,
+} from './formal/fsm-extract.js';
 export type {
   ExtractedFsm,
   GroundedHop,
@@ -976,6 +981,14 @@ export type {
   SourceFsmVerdict,
   VerifySourceInput,
 } from './formal/fsm-extract.js';
+
+// R-206: the second extraction class — a Java enum/switch reducer read into the same language-
+// neutral oracle the TypeScript reader uses. Only the reader differs; replay and trust do not.
+export {
+  extractJavaFsm,
+  replayJavaCounterexample,
+  verifyJavaSourceFsm,
+} from './formal/java-fsm-extract.js';
 
 // R-201: a grounded finding is delivered as SARIF 2.1.0 with a stable fsmTrace/v1 fingerprint,
 // so GitHub code scanning and check runs can consume it. Only confirmed findings yield results.
@@ -999,7 +1012,7 @@ export type { ReportMeta } from './formal/report.js';
 // delivery artefacts from ONE source, so the chart cannot be paired with a drifted IR and a
 // suppressed verdict cannot be rendered as a defect in any artefact. No model, no provider.
 export { deliverFormalVerdict } from './formal/deliver.js';
-export type { FormalDelivery, FormalDeliveryInput } from './formal/deliver.js';
+export type { FormalDelivery, FormalDeliveryInput, FormalLanguage } from './formal/deliver.js';
 
 // R-205: a grounded formal finding rendered as a GitHub PR check-run annotation (workflow commands
 // and Checks API objects); a suppressed finding yields none. No network, no token, no provider.

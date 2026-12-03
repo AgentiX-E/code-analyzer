@@ -534,7 +534,11 @@ describe('every module a package compiles is reachable from an entry its manifes
       // delivery into GitHub Checks annotations and Actions workflow commands, the PR surface `formal annotate`
       // calls. It is exported because a finding a reviewer sees inline on the diff is a product surface, not a
       // test-only name; a non-finding verdict yields zero annotations in both formats.
-      intelligence: 208,
+      // **209 since §212 / R-206**, which added `formal/java-fsm-extract.ts`: the second extraction
+      // class, a Java enum/switch reducer read into the SAME language-neutral replay oracle the TS
+      // reader uses. It is exported because a Java finding on a PR is a product surface a caller
+      // reaches through the package entry — only the reader differs, the trust never does.
+      intelligence: 209,
       // **40 since §188 / R-182**, which added `tools/evidence-graph-report.ts`: the single-file, clickable evidence
       // graph generator for capability #40. It is a module rather than a string in reports.ts because the renderer is
       // a pure function over real graph nodes and edges, reachable from the package entry — the report a reviewer can

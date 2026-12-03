@@ -450,3 +450,37 @@ describe('R-204 remaining optional branches', () => {
     expect(text).not.toContain(' — ');
   });
 });
+
+/** R-206: the spec's `language` field selects the Java extraction class end to end. */
+describe('R-206 runFormalVerify — the second extraction class', () => {
+  const java = [
+    'enum S { IDLE, PAYING, DONE }',
+    'class Flow {',
+    '  S state = S.IDLE;',
+    '  void step(String e) {',
+    '    switch (state) {',
+    '      case IDLE: state = S.PAYING; break;',
+    '      case PAYING: state = S.DONE; break;',
+    '      case DONE: state = S.PAYING; break;',
+    '    }',
+    '  }',
+    '}',
+  ].join('\n');
+
+  it('verifies a Java enum switch through the same gated delivery', () => {
+    const result = runFormalVerify(
+      spec({
+        language: 'java',
+        file: 'Flow.java',
+        sourcePath: '/repo/Flow.java',
+        initial: 'IDLE',
+        invariants: [{ id: 'NoDoubleCharge', forbidden: ['DONE'] }],
+      }),
+      reader({ '/repo/Flow.java': java }),
+    );
+    expect(result.ok).toBe(true);
+    expect(result.delivery!.verdict.kind).toBe('confirmed-finding');
+    expect(result.exitCode).toBe(FORMAL_EXIT_CONFIRMED);
+    expect(formatFormalResult(result, 'text')).toContain('IDLE → PAYING → DONE');
+  });
+});

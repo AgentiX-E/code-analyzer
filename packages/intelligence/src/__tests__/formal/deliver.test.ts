@@ -144,3 +144,55 @@ describe('R-203 deliverFormalVerdict — one gated verdict, four §5.2.9 artefac
     expect(out.report).not.toContain('a second charge must never happen');
   });
 });
+
+/** R-206: the second extraction class, selected by `language`, must flow through the SAME bundle. */
+const DOUBLE_CHARGE_JAVA = [
+  'enum PayState { IDLE, PAYING, DONE }',
+  'class Payment {',
+  '  PayState state = PayState.IDLE;',
+  '  void transition(String event) {',
+  '    switch (state) {',
+  '      case IDLE: state = PayState.PAYING; break;',
+  '      case PAYING: state = PayState.DONE; break;',
+  '      case DONE: state = PayState.PAYING; break;',
+  '    }',
+  '  }',
+  '}',
+].join('\n');
+
+describe('R-206 deliverFormalVerdict — the Java extraction class over the same bundle', () => {
+  const javaInput = (overrides: Partial<FormalDeliveryInput> = {}): FormalDeliveryInput => ({
+    machine: 'payment-flow',
+    file: 'Payment.java',
+    source: DOUBLE_CHARGE_JAVA,
+    language: 'java',
+    initial: 'IDLE',
+    invariants: [{ id: 'NoDoubleCharge', forbidden: ['DONE'] }],
+    toolName: 'code-analyzer',
+    toolVersion: '1.0.0',
+    invariantSentences: { NoDoubleCharge: 'a second charge must never happen' },
+    ...overrides,
+  });
+
+  it('delivers a grounded Java finding as one source-consistent bundle', () => {
+    const out = deliverFormalVerdict(javaInput());
+    expect(out.verdict.kind).toBe('confirmed-finding');
+    expect(out.hasDefect).toBe(true);
+    expect(out.sarif.runs[0]!.results).toHaveLength(1);
+    expect(out.chart).toContain('IDLE');
+    expect(out.chart).toContain('DONE');
+    expect(out.fingerprints).toHaveLength(1);
+  });
+
+  it('delivers NO defect for a Java source that drifted at verification time', () => {
+    const drifted = DOUBLE_CHARGE_JAVA.replace(
+      'case PAYING: state = PayState.DONE; break;',
+      'case PAYING: state = PayState.PAYING; break;',
+    );
+    const out = deliverFormalVerdict(javaInput({ replaySource: drifted }));
+    expect(out.verdict.kind).toBe('model-false-positive');
+    expect(out.hasDefect).toBe(false);
+    expect(out.sarif.runs[0]!.results).toHaveLength(0);
+    expect(out.fingerprints).toEqual([]);
+  });
+});

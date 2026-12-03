@@ -128,4 +128,98 @@ describe('E2E — a reviewer sees a grounded finding annotated on the PR', () =>
     expect(lines[0]).toContain('title=NoDoubleCharge');
     expect(readFileSync(sourcePath, 'utf8')).toContain("case 'done': this.state = 'paying'");
   });
+
+  it('annotates a grounded Java enum-switch finding at the real Java line (R-206)', () => {
+    const java = [
+      'enum PayState { IDLE, PAYING, DONE }',
+      'class Payment {',
+      '  PayState state = PayState.IDLE;',
+      '  void transition(String event) {',
+      '    switch (state) {',
+      '      case IDLE: state = PayState.PAYING; break;',
+      '      case PAYING: state = PayState.DONE; break;',
+      '      case DONE: state = PayState.PAYING; break;',
+      '    }',
+      '  }',
+      '}',
+      '',
+    ].join('\n');
+    const sourcePath = join(root, 'Payment.java');
+    const specPath = join(root, 'spec.json');
+    writeFileSync(sourcePath, java, 'utf8');
+    writeFileSync(
+      specPath,
+      spec(
+        {
+          language: 'java',
+          file: 'Payment.java',
+          initial: 'IDLE',
+          invariants: [{ id: 'NoDoubleCharge', forbidden: ['DONE'] }],
+          invariantSentences: { NoDoubleCharge: 'a second charge must never happen' },
+        },
+        sourcePath,
+      ),
+      'utf8',
+    );
+
+    executeFormalAnnotate(specPath, { format: 'checks' }, seams());
+
+    expect(state.exitCode).toBe(2);
+    const result = JSON.parse(state.stdout.trim());
+    expect(result.hasDefect).toBe(true);
+    expect(result.annotations).toHaveLength(1);
+    const a = result.annotations[0];
+    expect(a.path).toBe('Payment.java');
+    // The first grounded hop IDLE->PAYING lives on the real Java line 6.
+    expect(a.start_line).toBe(6);
+    expect(a.annotation_level).toBe('error');
+    expect(a.message.toLowerCase()).toContain('a second charge must never happen');
+  });
+
+  it('posts no annotation for a Java source that drifted at verification time (R-206)', () => {
+    const java = [
+      'enum S { IDLE, PAYING, DONE }',
+      'class Flow {',
+      '  S state = S.IDLE;',
+      '  void step(String e) {',
+      '    switch (state) {',
+      '      case IDLE: state = S.PAYING; break;',
+      '      case PAYING: state = S.DONE; break;',
+      '      case DONE: state = S.PAYING; break;',
+      '    }',
+      '  }',
+      '}',
+    ].join('\n');
+    const drifted = java.replace(
+      'case PAYING: state = S.DONE; break;',
+      'case PAYING: state = S.PAYING; break;',
+    );
+    const sourcePath = join(root, 'Flow.java');
+    const replayPath = join(root, 'replay.java');
+    const specPath = join(root, 'spec.json');
+    writeFileSync(sourcePath, java, 'utf8');
+    writeFileSync(replayPath, drifted, 'utf8');
+    writeFileSync(
+      specPath,
+      spec(
+        {
+          language: 'java',
+          file: 'Flow.java',
+          initial: 'IDLE',
+          invariants: [{ id: 'NoDoubleCharge', forbidden: ['DONE'] }],
+          invariantSentences: { NoDoubleCharge: 'a second charge must never happen' },
+          replaySourcePath: replayPath,
+        },
+        sourcePath,
+      ),
+      'utf8',
+    );
+
+    executeFormalAnnotate(specPath, { format: 'checks' }, seams());
+
+    expect(state.exitCode).toBe(0);
+    const result = JSON.parse(state.stdout.trim());
+    expect(result.hasDefect).toBe(false);
+    expect(result.annotations).toEqual([]);
+  });
 });

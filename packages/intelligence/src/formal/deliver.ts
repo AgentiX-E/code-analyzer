@@ -24,6 +24,7 @@
 import { createHash } from 'node:crypto';
 
 import { extractFsm, verifySourceFsm } from './fsm-extract.js';
+import { extractJavaFsm, verifyJavaSourceFsm } from './java-fsm-extract.js';
 import { toMermaidChart, toReaderReport, toReplayTest } from './report.js';
 import { fsmTraceV1, toSarifLog } from './sarif.js';
 
@@ -36,11 +37,16 @@ import type { SarifLog } from './sarif.js';
  * caller wants stamped on every artefact. `replaySource` and `cap` are the same verification-time
  * levers `verifySourceFsm` already exposes.
  */
+/** Which extraction class reads `source` into the shared language-neutral oracle. */
+export type FormalLanguage = 'typescript' | 'java';
+
 export interface FormalDeliveryInput {
   readonly machine: string;
   readonly file: string;
   readonly source: string;
   readonly replaySource?: string;
+  /** Extraction class; defaults to `typescript` (the switch-on-string-state reader, R-200). */
+  readonly language?: FormalLanguage;
   readonly initial: string;
   readonly invariants: readonly FsmInvariant[];
   readonly cap?: number;
@@ -71,21 +77,24 @@ export interface FormalDelivery {
  * pins the bytes for a downstream artifact to reconcile against.
  */
 export function deliverFormalVerdict(input: FormalDeliveryInput): FormalDelivery {
-  const verdict = verifySourceFsm(
-    {
-      name: input.machine,
-      file: input.file,
-      source: input.source,
-      ...(input.replaySource === undefined ? {} : { replaySource: input.replaySource }),
-      initial: input.initial,
-      invariants: input.invariants,
-    },
-    input.cap,
-  );
+  const sourceInput = {
+    name: input.machine,
+    file: input.file,
+    source: input.source,
+    ...(input.replaySource === undefined ? {} : { replaySource: input.replaySource }),
+    initial: input.initial,
+    invariants: input.invariants,
+  };
+  // One extraction class per delivery: the verdict verifier and the chart's IR reader are selected
+  // together, so a chart can never be drawn from a different language's model than the verdict.
+  const isJava = input.language === 'java';
+  const verdict = isJava
+    ? verifyJavaSourceFsm(sourceInput, input.cap)
+    : verifySourceFsm(sourceInput, input.cap);
 
   // The chart's IR comes from the same source the verdict was computed over — never a caller-
   // supplied IR, which is how a stale model used to render a finding the code no longer carried.
-  const ir = extractFsm({
+  const ir = (isJava ? extractJavaFsm : extractFsm)({
     name: input.machine,
     file: input.file,
     source: input.source,
