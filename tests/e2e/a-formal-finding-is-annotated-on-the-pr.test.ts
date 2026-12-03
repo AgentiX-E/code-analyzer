@@ -313,4 +313,96 @@ describe('E2E — a reviewer sees a grounded finding annotated on the PR', () =>
     expect(result.hasDefect).toBe(false);
     expect(result.annotations).toEqual([]);
   });
+
+  it('annotates a grounded Groovy double-quoted-string finding at the real assignment line (R-208)', () => {
+    const groovy = [
+      'class Flow {',
+      '    void step(event) {',
+      '        switch (state) {',
+      '            case "IDLE":',
+      '                state = "PAYING"',
+      '            case "PAYING":',
+      '                state = "DONE"',
+      '            case "DONE":',
+      '                state = "PAYING"',
+      '        }',
+      '    }',
+      '',
+    ].join('\n');
+    const sourcePath = join(root, 'Flow.groovy');
+    const specPath = join(root, 'spec.json');
+    writeFileSync(sourcePath, groovy, 'utf8');
+    writeFileSync(
+      specPath,
+      spec(
+        {
+          language: 'groovy',
+          file: 'Flow.groovy',
+          initial: 'IDLE',
+          invariants: [{ id: 'NoDoubleCharge', forbidden: ['DONE'] }],
+          invariantSentences: { NoDoubleCharge: 'a second charge must never happen' },
+        },
+        sourcePath,
+      ),
+      'utf8',
+    );
+
+    executeFormalAnnotate(specPath, { format: 'checks' }, seams());
+
+    expect(state.exitCode).toBe(2);
+    const result = JSON.parse(state.stdout.trim());
+    expect(result.hasDefect).toBe(true);
+    expect(result.annotations).toHaveLength(1);
+    const a = result.annotations[0];
+    expect(a.path).toBe('Flow.groovy');
+    // The first grounded hop IDLE->PAYING lives on the real Groovy assignment line 5.
+    expect(a.start_line).toBe(5);
+    expect(a.annotation_level).toBe('error');
+    expect(a.message.toLowerCase()).toContain('a second charge must never happen');
+  });
+
+  it('posts no annotation for a Groovy source whose case guard drifted at verification time (R-208)', () => {
+    const groovy = [
+      'class Flow {',
+      '    void step(event) {',
+      '        switch (state) {',
+      '            case "IDLE":',
+      '                state = "PAYING"',
+      '            case "PAYING":',
+      '                state = "DONE"',
+      '            case "DONE":',
+      '                state = "PAYING"',
+      '        }',
+      '    }',
+      '',
+    ].join('\n');
+    const drifted = groovy.replace('            case "PAYING":', '            case "OTHER":');
+    const sourcePath = join(root, 'flow.groovy');
+    const replayPath = join(root, 'replay.groovy');
+    const specPath = join(root, 'spec.json');
+    writeFileSync(sourcePath, groovy, 'utf8');
+    writeFileSync(replayPath, drifted, 'utf8');
+    writeFileSync(
+      specPath,
+      spec(
+        {
+          language: 'groovy',
+          file: 'flow.groovy',
+          initial: 'IDLE',
+          invariants: [{ id: 'NoDoubleCharge', forbidden: ['DONE'] }],
+          invariantSentences: { NoDoubleCharge: 'a second charge must never happen' },
+          replaySourcePath: replayPath,
+        },
+        sourcePath,
+      ),
+      'utf8',
+    );
+
+    executeFormalAnnotate(specPath, { format: 'checks' }, seams());
+
+    expect(state.exitCode).toBe(0);
+    const result = JSON.parse(state.stdout.trim());
+    expect(result.hasDefect).toBe(false);
+    expect(result.annotations).toEqual([]);
+  });
 });

@@ -517,3 +517,38 @@ describe('R-207 runFormalVerify — the third extraction class', () => {
     expect(formatFormalResult(result, 'text')).toContain('IDLE → PAYING → DONE');
   });
 });
+
+/** R-208: the spec's `language` field selects the Groovy extraction class end to end. */
+describe('R-208 runFormalVerify — the fourth extraction class', () => {
+  const groovy = [
+    'class Flow {',
+    '    void step(event) {',
+    '        switch (state) {',
+    '            case "IDLE":',
+    '                state = "PAYING"',
+    '            case "PAYING":',
+    '                state = "DONE"',
+    '            case "DONE":',
+    '                state = "PAYING"',
+    '        }',
+    '    }',
+    '',
+  ].join('\n');
+
+  it('verifies a Groovy double-quoted-string reducer through the same gated delivery', () => {
+    const result = runFormalVerify(
+      spec({
+        language: 'groovy',
+        file: 'Flow.groovy',
+        sourcePath: '/repo/Flow.groovy',
+        initial: 'IDLE',
+        invariants: [{ id: 'NoDoubleCharge', forbidden: ['DONE'] }],
+      }),
+      reader({ '/repo/Flow.groovy': groovy }),
+    );
+    expect(result.ok).toBe(true);
+    expect(result.delivery!.verdict.kind).toBe('confirmed-finding');
+    expect(result.exitCode).toBe(FORMAL_EXIT_CONFIRMED);
+    expect(formatFormalResult(result, 'text')).toContain('IDLE → PAYING → DONE');
+  });
+});

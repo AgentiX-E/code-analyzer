@@ -1,0 +1,98 @@
+{
+  "schema": "groovy-fsm-extract-corpus/v1",
+  "note": "R-208 fourth extraction class corpus. Every verdict is hand-enumerated from the Groovy fixture transition tables, never read from a third-party checker. Each source is SHA-256-pinned; a byte drift is refused before any verdict is trusted. The SAME language-neutral replay oracle from R-200 (guarded in R-207) grounds every hop: it re-reads both the double-quoted case line and the state assignment line — a SECOND language proving the guard is language-neutral, not Python-specific.",
+  "cases": [
+    {
+      "id": "payment-double-charge-groovy",
+      "source": {
+        "path": "benchmarks/formal-fixtures/payment-double-charge.groovy",
+        "sha256": "aab5d32323c408ebbf6941a40e79ba88d05c256a373a19c8e04771eb23b121b2"
+      },
+      "input": {
+        "name": "payment-flow",
+        "file": "benchmarks/formal-fixtures/payment-double-charge.groovy",
+        "initial": "IDLE",
+        "invariants": [{ "id": "NoDoubleCharge", "forbidden": ["DONE"] }]
+      },
+      "hand": {
+        "kind": "confirmed-finding",
+        "reachableCount": 3,
+        "violations": [
+          {
+            "invariantId": "NoDoubleCharge",
+            "counterexample": ["IDLE", "PAYING", "DONE"],
+            "groundedHops": [
+              {
+                "from": "IDLE",
+                "to": "PAYING",
+                "anchor": {
+                  "file": "benchmarks/formal-fixtures/payment-double-charge.groovy",
+                  "line": 7,
+                  "text": "state = \"PAYING\"",
+                  "from": "IDLE",
+                  "to": "PAYING",
+                  "guard": { "line": 6, "text": "case \"IDLE\":" }
+                }
+              },
+              {
+                "from": "PAYING",
+                "to": "DONE",
+                "anchor": {
+                  "file": "benchmarks/formal-fixtures/payment-double-charge.groovy",
+                  "line": 10,
+                  "text": "state = \"DONE\"",
+                  "from": "PAYING",
+                  "to": "DONE",
+                  "guard": { "line": 9, "text": "case \"PAYING\":" }
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "clean-terminal-groovy",
+      "source": {
+        "path": "benchmarks/formal-fixtures/clean-terminal.groovy",
+        "sha256": "fb51a3556c162a71750608ac6f325e00afc1f19a1585648de069f2a857d58e75"
+      },
+      "input": {
+        "name": "clean-flow",
+        "file": "benchmarks/formal-fixtures/clean-terminal.groovy",
+        "initial": "IDLE",
+        "invariants": [{ "id": "NoRefund", "forbidden": ["REFUNDED"] }]
+      },
+      "hand": {
+        "kind": "holds",
+        "reachableCount": 3
+      }
+    }
+  ],
+  "negativeControls": [
+    {
+      "id": "paying-assignment-edited-away-groovy",
+      "case": "payment-double-charge-groovy",
+      "edit": {
+        "from": "                state = \"DONE\"",
+        "to": "                state = \"PAYING\""
+      },
+      "hand": {
+        "kind": "model-false-positive",
+        "brokenHop": { "from": "PAYING", "to": "DONE" }
+      }
+    },
+    {
+      "id": "paying-case-guard-edited-away-groovy",
+      "case": "payment-double-charge-groovy",
+      "edit": {
+        "from": "            case \"PAYING\":",
+        "to": "            case \"OTHER\":"
+      },
+      "hand": {
+        "kind": "model-false-positive",
+        "brokenHop": { "from": "PAYING", "to": "DONE" }
+      }
+    }
+  ]
+}

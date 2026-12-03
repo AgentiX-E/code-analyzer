@@ -48,7 +48,7 @@ export interface FormalSpec {
   readonly sourcePath: string;
   /** Optional path to the bytes read at verification time (drift detection); defaults to sourcePath. */
   readonly replaySourcePath?: string;
-  /** Extraction class; defaults to `typescript`. R-206 adds `java` enum/switch state machines. */
+  /** Extraction class; defaults to `typescript`. R-206/R-207/R-208 add `java`/`python`/`groovy`. */
   readonly language?: FormalLanguage;
   readonly initial: string;
   readonly invariants: readonly { readonly id: string; readonly forbidden: readonly string[] }[];

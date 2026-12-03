@@ -30,6 +30,7 @@ import {
   type SourceFsmVerdict,
   type VerifySourceInput,
 } from './fsm-extract.js';
+import { extractGroovyFsm, verifyGroovySourceFsm } from './groovy-fsm-extract.js';
 import { extractJavaFsm, verifyJavaSourceFsm } from './java-fsm-extract.js';
 import { extractPythonFsm, verifyPythonSourceFsm } from './python-fsm-extract.js';
 import { toMermaidChart, toReaderReport, toReplayTest } from './report.js';
@@ -44,7 +45,7 @@ import type { SarifLog } from './sarif.js';
  * levers `verifySourceFsm` already exposes.
  */
 /** Which extraction class reads `source` into the shared language-neutral oracle. */
-export type FormalLanguage = 'typescript' | 'java' | 'python';
+export type FormalLanguage = 'typescript' | 'java' | 'python' | 'groovy';
 
 /**
  * The extraction strategy for one language: one verifier and one IR reader, selected together so a
@@ -60,6 +61,7 @@ const STRATEGIES: Readonly<Record<FormalLanguage, ExtractionStrategy>> = {
   typescript: { verify: verifySourceFsm, extract: extractFsm },
   java: { verify: verifyJavaSourceFsm, extract: extractJavaFsm },
   python: { verify: verifyPythonSourceFsm, extract: extractPythonFsm },
+  groovy: { verify: verifyGroovySourceFsm, extract: extractGroovyFsm },
 };
 
 export interface FormalDeliveryInput {

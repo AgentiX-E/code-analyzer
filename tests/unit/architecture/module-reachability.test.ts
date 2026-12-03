@@ -542,7 +542,12 @@ describe('every module a package compiles is reachable from an entry its manifes
       // match/case reducer read into that same oracle, with an optional multi-line `guard` on the
       // anchor so the separate `case` label is re-read too. A Python finding on a PR is a product
       // surface reached through the package entry; extraction differs, trust does not.
-      intelligence: 210,
+      // **211 since R-208**: the FOURTH extraction class (`groovy-fsm-extract.ts`) — a Groovy
+      // switch reducer with double-quoted string labels on a separate line, read into that same
+      // oracle and reusing the R-207 `guard` unchanged (a second language proving the guard is
+      // language-neutral). A Groovy finding on a PR is a product surface reached through the
+      // package entry; only the reader differs, trust does not.
+      intelligence: 211,
       // **40 since §188 / R-182**, which added `tools/evidence-graph-report.ts`: the single-file, clickable evidence
       // graph generator for capability #40. It is a module rather than a string in reports.ts because the renderer is
       // a pure function over real graph nodes and edges, reachable from the package entry — the report a reviewer can

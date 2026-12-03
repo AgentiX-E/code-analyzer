@@ -1,0 +1,79 @@
+{
+  "schema": "groovy-fsm-extract/v1",
+  "source": {
+    "path": "benchmarks/groovy-fsm-extract-corpus.json",
+    "sha256": "446e5f6d1e71ee146b1dcfcab4142c778a6c899c0207bbbcc0e012c005a57ae8"
+  },
+  "cases": [
+    {
+      "id": "payment-double-charge-groovy",
+      "fixtureSha256": "aab5d32323c408ebbf6941a40e79ba88d05c256a373a19c8e04771eb23b121b2",
+      "kind": "confirmed-finding",
+      "reachableCount": 3,
+      "violations": [
+        {
+          "invariantId": "NoDoubleCharge",
+          "counterexample": ["IDLE", "PAYING", "DONE"],
+          "groundedHops": [
+            {
+              "from": "IDLE",
+              "to": "PAYING",
+              "anchor": {
+                "file": "benchmarks/formal-fixtures/payment-double-charge.groovy",
+                "line": 7,
+                "text": "state = \"PAYING\"",
+                "from": "IDLE",
+                "to": "PAYING",
+                "guard": {
+                  "line": 6,
+                  "text": "case \"IDLE\":"
+                }
+              }
+            },
+            {
+              "from": "PAYING",
+              "to": "DONE",
+              "anchor": {
+                "file": "benchmarks/formal-fixtures/payment-double-charge.groovy",
+                "line": 10,
+                "text": "state = \"DONE\"",
+                "from": "PAYING",
+                "to": "DONE",
+                "guard": {
+                  "line": 9,
+                  "text": "case \"PAYING\":"
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "clean-terminal-groovy",
+      "fixtureSha256": "fb51a3556c162a71750608ac6f325e00afc1f19a1585648de069f2a857d58e75",
+      "kind": "holds",
+      "reachableCount": 3
+    }
+  ],
+  "negativeControls": [
+    {
+      "id": "paying-assignment-edited-away-groovy",
+      "case": "payment-double-charge-groovy",
+      "kind": "model-false-positive",
+      "brokenHop": {
+        "from": "PAYING",
+        "to": "DONE"
+      }
+    },
+    {
+      "id": "paying-case-guard-edited-away-groovy",
+      "case": "payment-double-charge-groovy",
+      "kind": "model-false-positive",
+      "brokenHop": {
+        "from": "PAYING",
+        "to": "DONE"
+      }
+    }
+  ]
+}

@@ -247,3 +247,56 @@ describe('R-207 deliverFormalVerdict — the Python extraction class over the sa
     expect(out.fingerprints).toEqual([]);
   });
 });
+
+/** A real Groovy switch reducer with double-quoted labels that double-charges. */
+const DOUBLE_CHARGE_GROOVY = [
+  'class Flow {',
+  '    void step(event) {',
+  '        switch (state) {',
+  '            case "IDLE":',
+  '                state = "PAYING"',
+  '            case "PAYING":',
+  '                state = "DONE"',
+  '            case "DONE":',
+  '                state = "PAYING"',
+  '        }',
+  '    }',
+  '',
+].join('\n');
+
+describe('R-208 deliverFormalVerdict — the Groovy extraction class over the same bundle', () => {
+  const groovyInput = (overrides: Partial<FormalDeliveryInput> = {}): FormalDeliveryInput => ({
+    machine: 'payment-flow',
+    file: 'Flow.groovy',
+    source: DOUBLE_CHARGE_GROOVY,
+    language: 'groovy',
+    initial: 'IDLE',
+    invariants: [{ id: 'NoDoubleCharge', forbidden: ['DONE'] }],
+    toolName: 'code-analyzer',
+    toolVersion: '1.0.0',
+    invariantSentences: { NoDoubleCharge: 'a second charge must never happen' },
+    ...overrides,
+  });
+
+  it('delivers a grounded Groovy finding as one source-consistent bundle', () => {
+    const out = deliverFormalVerdict(groovyInput());
+    expect(out.verdict.kind).toBe('confirmed-finding');
+    expect(out.hasDefect).toBe(true);
+    expect(out.sarif.runs[0]!.results).toHaveLength(1);
+    expect(out.chart).toContain('IDLE');
+    expect(out.chart).toContain('DONE');
+    expect(out.fingerprints).toHaveLength(1);
+  });
+
+  it('delivers NO defect for a Groovy source whose case guard drifted at verification time', () => {
+    const drifted = DOUBLE_CHARGE_GROOVY.replace(
+      '            case "PAYING":',
+      '            case "OTHER":',
+    );
+    const out = deliverFormalVerdict(groovyInput({ replaySource: drifted }));
+    expect(out.verdict.kind).toBe('model-false-positive');
+    expect(out.hasDefect).toBe(false);
+    expect(out.sarif.runs[0]!.results).toHaveLength(0);
+    expect(out.fingerprints).toEqual([]);
+  });
+});

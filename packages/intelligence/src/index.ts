@@ -999,6 +999,16 @@ export {
   verifyPythonSourceFsm,
 } from './formal/python-fsm-extract.js';
 
+// R-208: the fourth extraction class — a Groovy switch reducer with double-quoted string labels on
+// a separate line, read into the same language-neutral oracle. It reuses the R-207 `guard` unchanged
+// (a second language proving the guard is language-neutral): a drifted case label is refused just
+// like a drifted assignment. Only the reader differs; replay and trust do not.
+export {
+  extractGroovyFsm,
+  replayGroovyCounterexample,
+  verifyGroovySourceFsm,
+} from './formal/groovy-fsm-extract.js';
+
 // R-201: a grounded finding is delivered as SARIF 2.1.0 with a stable fsmTrace/v1 fingerprint,
 // so GitHub code scanning and check runs can consume it. Only confirmed findings yield results.
 export { fsmTraceV1, toSarifLog } from './formal/sarif.js';
