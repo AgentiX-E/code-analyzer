@@ -1,0 +1,98 @@
+{
+  "schema": "javascript-fsm-extract-corpus/v1",
+  "note": "R-211 seventh extraction class corpus. Every verdict is hand-enumerated from the JavaScript fixture transition tables, never read from a third-party checker. Each source is SHA-256-pinned; a byte drift is refused before any verdict is trusted. The SAME language-neutral replay oracle from R-200 (guarded in R-207) grounds every hop: it re-reads both the quoted case label line and the state assignment line — a FIFTH language proving the guard is a language-neutral 'separate label line' primitive, now neutral to quote style (single here, double in Groovy), and the first reader with a two-line quoted case and a required terminating semicolon.",
+  "cases": [
+    {
+      "id": "payment-double-charge-javascript",
+      "source": {
+        "path": "benchmarks/formal-fixtures/payment-double-charge.js",
+        "sha256": "ff59c48a69394d6f14965bafdc10278adbdeb6d80d553042538a3105123170cf"
+      },
+      "input": {
+        "name": "payment-flow",
+        "file": "benchmarks/formal-fixtures/payment-double-charge.js",
+        "initial": "idle",
+        "invariants": [{ "id": "NoDoubleCharge", "forbidden": ["done"] }]
+      },
+      "hand": {
+        "kind": "confirmed-finding",
+        "reachableCount": 3,
+        "violations": [
+          {
+            "invariantId": "NoDoubleCharge",
+            "counterexample": ["idle", "paying", "done"],
+            "groundedHops": [
+              {
+                "from": "idle",
+                "to": "paying",
+                "anchor": {
+                  "file": "benchmarks/formal-fixtures/payment-double-charge.js",
+                  "line": 4,
+                  "text": "state = 'paying';",
+                  "from": "idle",
+                  "to": "paying",
+                  "guard": { "line": 3, "text": "case 'idle':" }
+                }
+              },
+              {
+                "from": "paying",
+                "to": "done",
+                "anchor": {
+                  "file": "benchmarks/formal-fixtures/payment-double-charge.js",
+                  "line": 7,
+                  "text": "state = 'done';",
+                  "from": "paying",
+                  "to": "done",
+                  "guard": { "line": 6, "text": "case 'paying':" }
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "clean-terminal-javascript",
+      "source": {
+        "path": "benchmarks/formal-fixtures/clean-terminal.js",
+        "sha256": "0ae42064785fc8b6c67ffef6e213c16911503c8042bb25f4ee0796cd1df46773"
+      },
+      "input": {
+        "name": "clean-flow",
+        "file": "benchmarks/formal-fixtures/clean-terminal.js",
+        "initial": "idle",
+        "invariants": [{ "id": "NoRefund", "forbidden": ["refunded"] }]
+      },
+      "hand": {
+        "kind": "holds",
+        "reachableCount": 3
+      }
+    }
+  ],
+  "negativeControls": [
+    {
+      "id": "paying-assignment-edited-away-javascript",
+      "case": "payment-double-charge-javascript",
+      "edit": {
+        "from": "      state = 'done';",
+        "to": "      state = 'paying';"
+      },
+      "hand": {
+        "kind": "model-false-positive",
+        "brokenHop": { "from": "paying", "to": "done" }
+      }
+    },
+    {
+      "id": "paying-case-guard-edited-away-javascript",
+      "case": "payment-double-charge-javascript",
+      "edit": {
+        "from": "    case 'paying':",
+        "to": "    case 'other':"
+      },
+      "hand": {
+        "kind": "model-false-positive",
+        "brokenHop": { "from": "paying", "to": "done" }
+      }
+    }
+  ]
+}

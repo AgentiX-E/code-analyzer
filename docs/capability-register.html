@@ -57,20 +57,20 @@
   point — a row without one is not accepted, whatever its unit coverage, because the last three defects here were joins
   between components that each passed their own tests.</p>
   <ul class="tiles">
-    <li><b>78</b><span>capabilities</span></li>
-    <li><b>75</b><span>done</span></li>
+    <li><b>79</b><span>capabilities</span></li>
+    <li><b>76</b><span>done</span></li>
     <li><b>3</b><span>partial</span></li>
     <li><b>0</b><span>not built</span></li>
-    <li><b>73</b><span>with an end-to-end case</span></li>
-    <li><b>64</b><span>ours only</span></li>
+    <li><b>74</b><span>with an end-to-end case</span></li>
+    <li><b>65</b><span>ours only</span></li>
     <li><b>0</b><span>competitor only</span></li>
   </ul>
 </header>
 <nav>
-  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">78</span></button>
+  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">79</span></button>
   <button data-filter="NONE" aria-pressed="false">Not built <span style="opacity:.6">0</span></button>
   <button data-filter="PART" aria-pressed="false">Partial <span style="opacity:.6">3</span></button>
-  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">75</span></button>
+  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">76</span></button>
   <button data-filter="C" aria-pressed="false">Competitor only <span style="opacity:.6">0</span></button>
   <button data-filter="no-e2e" aria-pressed="false">No end-to-end case <span style="opacity:.6">5</span></button>
   <input id="q" type="search" placeholder="filter by capability, file or surface" aria-label="filter">
@@ -432,7 +432,7 @@
     </table>
   </section>
   <section>
-    <h2>researcher, I want every number to be reproducible and every difference to be real<span class="count">43</span></h2>
+    <h2>researcher, I want every number to be reproducible and every difference to be real<span class="count">44</span></h2>
     <table>
       <thead><tr><th>#</th><th>Capability</th><th>Ships at</th><th>Unit</th><th>End-to-end</th><th>State</th><th>What the state means</th></tr></thead>
       <tbody>
@@ -821,7 +821,16 @@
         <td class="proof"><code>formal/swift-fsm-extract, a-swift-fsm-extract-is-reproducible</code></td>
         <td class="proof"><code>a-finding-is-annotated-on-the-pr</code></td>
         <td><span class="state DONE">DONE</span></td>
-        <td class="why">DONE (§216) — R-210, the SIXTH extraction class (note 14 Swift priority; note 11 &quot;deliberately omitted&quot;): extractSwiftFsmreads a real Swiftswitch reducer whose labels are dot-prefixed lowerCamelCase enum cases (case .idle:/case PayState.idle:), followed by a state = .paying/self.state = PayState.payingassignment line, plus the single-linecase .idle: state = .payingidiom. It is the FIRST reader with lowercase state names and the first dot-prefixed case label — distinct from TypeScript (single-quotecase, one line), Java (bare-enum case, one line), Python (case …:, enum, two lines), Groovy (case &quot;…&quot;:, two lines) and Kotlin (-&gt;arrow clause, nocase, two lines). The ours-only differentiator: Swift reuses the R-207 guardonSourceAnchor UNCHANGED — a FOURTH language proving the guard is label-spelling-neutral (case .idle:HAS both acasekeyword and a colon, unlike Kotlin's arrow clause which has neither), and the first with lowercase state names, proving the single R-200crossCheck+replayCounterexamplenever assumed an uppercase alphabet; a driftedcase .paying:is refused just like a drifted assignment while the five prior readers' anchors stay byte-for-byte identical. One oracle, six readers; extraction differs, trust never does. A speclanguage: &quot;swift&quot;flows through the SAMEformal verify/formal annotatebundle and a Swift finding is annotated at the real assignment line. 17 red-first unit cases at 100% four-dimension coverage on the new module; the shared-oracle refactor leavesfsm-extract.ts, java-fsm-extract.ts, python-fsm-extract.ts, groovy-fsm-extract.ts, kotlin-fsm-extract.ts, deliver.tsand both CLI modules at 100%; 2 CLI + 2 Swift E2E + 4 gate cases.scripts/swift-fsm-extract-gate.mjs --out/--check recomputes two SHA-pinned Swift fixtures and refuses a hand-edited verdict, a forged SHA, an edited assignment or an edited case guard. ¥0, no LLM/network/secret/API key.</td>
+        <td class="why">DONE (§216) — R-210, the SIXTH extraction class (note 14 Swift priority; note 11 &quot;deliberately omitted&quot;): extractSwiftFsmreads a real Swiftswitch reducer whose labels are dot-prefixed lowerCamelCase enum cases (case .idle:/case PayState.idle:), followed by a state = .paying/self.state = PayState.payingassignment line, plus the single-linecase .idle: state = .payingidiom. It is the FIRST reader with lowercase state names and the first dot-prefixed case label — distinct from TypeScript (single-quotecase, one line), Java (bare-enum case, one line), Python (case …:, enum, two lines), Groovy (case &quot;…&quot;:, two lines) and Kotlin (-&gt;arrow clause, nocase, two lines). The ours-only differentiator: Swift reuses the R-207 guardonSourceAnchor UNCHANGED — a FOURTH language proving the guard is label-spelling-neutral (case .idle:HAS both acasekeyword and a colon, unlike Kotlin's arrow clause which has neither), and the first with lowercase state names, proving the single R-200crossCheck+replayCounterexamplenever assumed an uppercase alphabet; a driftedcase .paying:is refused just like a drifted assignment while the five prior readers' anchors stay byte-for-byte identical. One oracle, six readers; extraction differs, trust never does. A speclanguage: &quot;swift&quot;flows through the SAMEformal verify/formal annotatebundle and a Swift finding is annotated at the real assignment line. 17 red-first unit cases at 100% four-dimension coverage on the new module; the shared-oracle refactor leavesfsm-extract.ts, java-fsm-extract.ts, python-fsm-extract.ts, groovy-fsm-extract.ts, kotlin-fsm-extract.ts, deliver.tsand both CLI modules at 100%; 2 CLI + 2 Swift E2E + 4 gate cases.scripts/swift-fsm-extract-gate.mjs --out/--checkrecomputes two SHA-pinned Swift fixtures and refuses a hand-edited verdict, a forged SHA, an edited assignment or an edited case guard. ¥0, no LLM/network/secret/API key.</td>
+      </tr>
+      <tr data-state="DONE" data-who="O" data-e2e="true">
+        <td class="id">79</td>
+        <td class="cap">A state machine extracted from a real JavaScriptswitchwith quoted-string cases is spoken only when the same replay oracle re-reads BOTH thecase 'from': label and the semicolon-terminated assignment in the JavaScript source bytes<span class="surface">formal engine, CLI, PR surface</span></td>
+        <td><span class="tag O">ours only</span></td>
+        <td class="proof"><code>formal/javascript-fsm-extract, a-javascript-fsm-extract-is-reproducible</code></td>
+        <td class="proof"><code>a-finding-is-annotated-on-the-pr</code></td>
+        <td><span class="state DONE">DONE</span></td>
+        <td class="why">DONE (§217) — R-211, the SEVENTH extraction class (note 14 JavaScript priority; note 11 &quot;deliberately omitted&quot;): extractJavaScriptFsmreads a real JavaScriptswitch reducer whose labels are quoted strings on a SEPARATE line (case 'idle':/case &quot;idle&quot;:), followed by a semicolon-terminated assignment (state = 'paying';/this.state = &quot;paying&quot;;) on the next line plus a break;separator, and the single-linecase 'from': state = 'to';idiom. It is the FIRST reader with a two-line quoted case and the first to REQUIRE the statement terminator — distinct from TypeScript (single-quotecase, one line, no semicolon), Java (bare enum, one line), Python (case …:, enum, two lines), Groovy (case &quot;…&quot;:, two lines, no semicolon), Kotlin (-&gt;arrow clause, nocase, two lines) and Swift (case .idle:, dot-prefixed lowerCamelCase, two lines). The ours-only differentiator: JavaScript reuses the R-207 guardonSourceAnchorUNCHANGED — a FIFTH language proving the guard is label-spelling-neutral and now QUOTE-STYLE-neutral (single quotes here, double in Groovy), and the samecase 'idle':spelling that TypeScript keeps on ONE line is here on TWO, proving the guard keys off a separate label line rather than a spelling. One oracle, seven readers; extraction differs, trust never does. A speclanguage: &quot;javascript&quot;flows through the SAMEformal verify/formal annotatebundle and a JavaScript finding is annotated at the real assignment line. 17 RED-first unit cases at 100% four-dimension coverage on the new module; the shared-oracle refactor leavesfsm-extract.ts, java-fsm-extract.ts, python-fsm-extract.ts, groovy-fsm-extract.ts, kotlin-fsm-extract.ts, swift-fsm-extract.ts, deliver.tsand both CLI modules at 100%; 2 CLI + 2 JavaScript E2E + 4 gate cases.scripts/javascript-fsm-extract-gate.mjs --out/--check recomputes two SHA-pinned JavaScript fixtures and refuses a hand-edited verdict, a forged SHA, an edited assignment or an edited case guard. ¥0, no LLM/network/secret/API key.</td>
       </tr>
       </tbody>
     </table>

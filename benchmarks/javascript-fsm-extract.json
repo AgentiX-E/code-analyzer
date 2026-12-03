@@ -1,0 +1,79 @@
+{
+  "schema": "javascript-fsm-extract/v1",
+  "source": {
+    "path": "benchmarks/javascript-fsm-extract-corpus.json",
+    "sha256": "f5369c147f446c5bcd6c643316daf92c08775b691032a6d1bfab9892781ae6b2"
+  },
+  "cases": [
+    {
+      "id": "payment-double-charge-javascript",
+      "fixtureSha256": "ff59c48a69394d6f14965bafdc10278adbdeb6d80d553042538a3105123170cf",
+      "kind": "confirmed-finding",
+      "reachableCount": 3,
+      "violations": [
+        {
+          "invariantId": "NoDoubleCharge",
+          "counterexample": ["idle", "paying", "done"],
+          "groundedHops": [
+            {
+              "from": "idle",
+              "to": "paying",
+              "anchor": {
+                "file": "benchmarks/formal-fixtures/payment-double-charge.js",
+                "line": 4,
+                "text": "state = 'paying';",
+                "from": "idle",
+                "to": "paying",
+                "guard": {
+                  "line": 3,
+                  "text": "case 'idle':"
+                }
+              }
+            },
+            {
+              "from": "paying",
+              "to": "done",
+              "anchor": {
+                "file": "benchmarks/formal-fixtures/payment-double-charge.js",
+                "line": 7,
+                "text": "state = 'done';",
+                "from": "paying",
+                "to": "done",
+                "guard": {
+                  "line": 6,
+                  "text": "case 'paying':"
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "clean-terminal-javascript",
+      "fixtureSha256": "0ae42064785fc8b6c67ffef6e213c16911503c8042bb25f4ee0796cd1df46773",
+      "kind": "holds",
+      "reachableCount": 3
+    }
+  ],
+  "negativeControls": [
+    {
+      "id": "paying-assignment-edited-away-javascript",
+      "case": "payment-double-charge-javascript",
+      "kind": "model-false-positive",
+      "brokenHop": {
+        "from": "paying",
+        "to": "done"
+      }
+    },
+    {
+      "id": "paying-case-guard-edited-away-javascript",
+      "case": "payment-double-charge-javascript",
+      "kind": "model-false-positive",
+      "brokenHop": {
+        "from": "paying",
+        "to": "done"
+      }
+    }
+  ]
+}

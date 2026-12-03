@@ -559,7 +559,14 @@ describe('every module a package compiles is reachable from an entry its manifes
       // the guard is label-spelling-neutral, and the first with lowercase state names — proving the
       // R-200 oracle never assumed an uppercase alphabet). A Swift finding on a PR is a product
       // surface reached through the package entry; only the reader differs, trust never does.
-      intelligence: 213,
+      // **214 since R-211**: the SEVENTH extraction class (`javascript-fsm-extract.ts`) — a JavaScript
+      // `switch` reducer whose labels are quoted strings on a separate line with a terminating
+      // semicolon on the assignment (`case 'idle':` / `state = 'paying';`), read into that same oracle
+      // and reusing the R-207 `guard` unchanged (a FIFTH language proving the guard is neutral to
+      // quote style, and the first with a required statement terminator). A JavaScript finding on a
+      // PR is a product surface reached through the package entry; only the reader differs, trust
+      // never does.
+      intelligence: 214,
       // **40 since §188 / R-182**, which added `tools/evidence-graph-report.ts`: the single-file, clickable evidence
       // graph generator for capability #40. It is a module rather than a string in reports.ts because the renderer is
       // a pure function over real graph nodes and edges, reachable from the package entry — the report a reviewer can

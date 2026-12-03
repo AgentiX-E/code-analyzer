@@ -403,3 +403,55 @@ describe('R-210 deliverFormalVerdict — the Swift extraction class over the sam
     expect(out.fingerprints).toEqual([]);
   });
 });
+
+/** A real JavaScript `switch` reducer with two-line quoted string cases that double-charges. */
+const DOUBLE_CHARGE_JAVASCRIPT = [
+  'function transition(event) {',
+  '  switch (state) {',
+  "    case 'idle':",
+  "      state = 'paying';",
+  '      break;',
+  "    case 'paying':",
+  "      state = 'done';",
+  '      break;',
+  "    case 'done':",
+  "      state = 'paying';",
+  '      break;',
+  '  }',
+  '}',
+  '',
+].join('\n');
+
+describe('R-211 deliverFormalVerdict — the JavaScript extraction class over the same bundle', () => {
+  const javascriptInput = (overrides: Partial<FormalDeliveryInput> = {}): FormalDeliveryInput => ({
+    machine: 'payment-flow',
+    file: 'Flow.js',
+    source: DOUBLE_CHARGE_JAVASCRIPT,
+    language: 'javascript',
+    initial: 'idle',
+    invariants: [{ id: 'NoDoubleCharge', forbidden: ['done'] }],
+    toolName: 'code-analyzer',
+    toolVersion: '1.0.0',
+    invariantSentences: { NoDoubleCharge: 'a second charge must never happen' },
+    ...overrides,
+  });
+
+  it('delivers a grounded JavaScript finding as one source-consistent bundle', () => {
+    const out = deliverFormalVerdict(javascriptInput());
+    expect(out.verdict.kind).toBe('confirmed-finding');
+    expect(out.hasDefect).toBe(true);
+    expect(out.sarif.runs[0]!.results).toHaveLength(1);
+    expect(out.chart).toContain('idle');
+    expect(out.chart).toContain('done');
+    expect(out.fingerprints).toHaveLength(1);
+  });
+
+  it('delivers NO defect for a JavaScript source whose case guard drifted at verification time', () => {
+    const drifted = DOUBLE_CHARGE_JAVASCRIPT.replace("    case 'paying':", "    case 'other':");
+    const out = deliverFormalVerdict(javascriptInput({ replaySource: drifted }));
+    expect(out.verdict.kind).toBe('model-false-positive');
+    expect(out.hasDefect).toBe(false);
+    expect(out.sarif.runs[0]!.results).toHaveLength(0);
+    expect(out.fingerprints).toEqual([]);
+  });
+});

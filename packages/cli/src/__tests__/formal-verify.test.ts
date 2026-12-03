@@ -641,3 +641,60 @@ describe('formal-verify — the Swift extraction class (R-210)', () => {
     expect(result.exitCode).toBe(FORMAL_EXIT_OK);
   });
 });
+
+// R-211: the SEVENTH extraction class. JavaScript two-line quoted-string switch cases with a
+// terminating semicolon go through the SAME gated delivery — one table row, never a new command
+// or a second oracle. This is the fifth language relying on the R-207 guard (single-quoted here).
+describe('formal-verify — the JavaScript extraction class (R-211)', () => {
+  const javascript = [
+    'function transition(event) {',
+    '  switch (state) {',
+    "    case 'idle':",
+    "      state = 'paying';",
+    '      break;',
+    "    case 'paying':",
+    "      state = 'done';",
+    '      break;',
+    "    case 'done':",
+    "      state = 'paying';",
+    '      break;',
+    '  }',
+    '}',
+    '',
+  ].join('\n');
+
+  it('verifies a JavaScript quoted-string reducer and prints the trace', () => {
+    const result = runFormalVerify(
+      spec({
+        language: 'javascript',
+        file: 'Flow.js',
+        sourcePath: '/repo/Flow.js',
+        initial: 'idle',
+        invariants: [{ id: 'NoDoubleCharge', forbidden: ['done'] }],
+      }),
+      reader({ '/repo/Flow.js': javascript }),
+    );
+    expect(result.ok).toBe(true);
+    expect(result.delivery!.verdict.kind).toBe('confirmed-finding');
+    expect(result.exitCode).toBe(FORMAL_EXIT_CONFIRMED);
+    expect(formatFormalResult(result, 'text')).toContain('idle → paying → done');
+  });
+
+  it('downgrades to no defect when the JavaScript case guard drifted at verification time', () => {
+    const drifted = javascript.replace("    case 'paying':", "    case 'other':");
+    const result = runFormalVerify(
+      spec({
+        language: 'javascript',
+        file: 'Flow.js',
+        sourcePath: '/repo/Flow.js',
+        replaySourcePath: '/repo/replay.js',
+        initial: 'idle',
+        invariants: [{ id: 'NoDoubleCharge', forbidden: ['done'] }],
+      }),
+      reader({ '/repo/Flow.js': javascript, '/repo/replay.js': drifted }),
+    );
+    expect(result.ok).toBe(true);
+    expect(result.delivery!.verdict.kind).toBe('model-false-positive');
+    expect(result.exitCode).toBe(FORMAL_EXIT_OK);
+  });
+});

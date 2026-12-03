@@ -1031,6 +1031,18 @@ export {
   verifySwiftSourceFsm,
 } from './formal/swift-fsm-extract.js';
 
+// R-211: the seventh extraction class — a JavaScript `switch` reducer with quoted string labels on
+// a separate line and a terminating semicolon on the assignment (`case 'idle':` / `state =
+// 'paying';`), read into the same language-neutral oracle. A fifth language (after Python, Groovy,
+// Kotlin, Swift) reuses the R-207 `guard` unchanged, now proven neutral to quote style (single here,
+// double in Groovy); the first reader with a two-line quoted case and a required semicolon. The
+// single oracle is untouched; only the reader differs.
+export {
+  extractJavaScriptFsm,
+  replayJavaScriptCounterexample,
+  verifyJavaScriptSourceFsm,
+} from './formal/javascript-fsm-extract.js';
+
 // R-201: a grounded finding is delivered as SARIF 2.1.0 with a stable fsmTrace/v1 fingerprint,
 // so GitHub code scanning and check runs can consume it. Only confirmed findings yield results.
 export { fsmTraceV1, toSarifLog } from './formal/sarif.js';

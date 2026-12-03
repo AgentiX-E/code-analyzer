@@ -592,4 +592,100 @@ describe('E2E — a reviewer sees a grounded finding annotated on the PR', () =>
     expect(result.hasDefect).toBe(false);
     expect(result.annotations).toEqual([]);
   });
+
+  it('annotates a grounded JavaScript quoted-string finding at the real assignment line (R-211)', () => {
+    const javascript = [
+      'function transition(event) {',
+      '  switch (state) {',
+      "    case 'idle':",
+      "      state = 'paying';",
+      '      break;',
+      "    case 'paying':",
+      "      state = 'done';",
+      '      break;',
+      "    case 'done':",
+      "      state = 'paying';",
+      '      break;',
+      '  }',
+      '}',
+      '',
+    ].join('\n');
+    const sourcePath = join(root, 'Flow.js');
+    const specPath = join(root, 'spec.json');
+    writeFileSync(sourcePath, javascript, 'utf8');
+    writeFileSync(
+      specPath,
+      spec(
+        {
+          language: 'javascript',
+          file: 'Flow.js',
+          initial: 'idle',
+          invariants: [{ id: 'NoDoubleCharge', forbidden: ['done'] }],
+          invariantSentences: { NoDoubleCharge: 'a second charge must never happen' },
+        },
+        sourcePath,
+      ),
+      'utf8',
+    );
+
+    executeFormalAnnotate(specPath, { format: 'checks' }, seams());
+
+    expect(state.exitCode).toBe(2);
+    const result = JSON.parse(state.stdout.trim());
+    expect(result.hasDefect).toBe(true);
+    expect(result.annotations).toHaveLength(1);
+    const a = result.annotations[0];
+    expect(a.path).toBe('Flow.js');
+    // The first grounded hop idle->paying lives on the real JavaScript assignment line 4.
+    expect(a.start_line).toBe(4);
+    expect(a.annotation_level).toBe('error');
+    expect(a.message.toLowerCase()).toContain('a second charge must never happen');
+  });
+
+  it('posts no annotation for a JavaScript source whose case guard drifted at verification time (R-211)', () => {
+    const javascript = [
+      'function transition(event) {',
+      '  switch (state) {',
+      "    case 'idle':",
+      "      state = 'paying';",
+      '      break;',
+      "    case 'paying':",
+      "      state = 'done';",
+      '      break;',
+      "    case 'done':",
+      "      state = 'paying';",
+      '      break;',
+      '  }',
+      '}',
+      '',
+    ].join('\n');
+    const drifted = javascript.replace("    case 'paying':", "    case 'other':");
+    const sourcePath = join(root, 'flow.js');
+    const replayPath = join(root, 'replay.js');
+    const specPath = join(root, 'spec.json');
+    writeFileSync(sourcePath, javascript, 'utf8');
+    writeFileSync(replayPath, drifted, 'utf8');
+    writeFileSync(
+      specPath,
+      spec(
+        {
+          language: 'javascript',
+          file: 'flow.js',
+          initial: 'idle',
+          invariants: [{ id: 'NoDoubleCharge', forbidden: ['done'] }],
+          invariantSentences: { NoDoubleCharge: 'a second charge must never happen' },
+          replaySourcePath: replayPath,
+        },
+        sourcePath,
+      ),
+      'utf8',
+    );
+
+    executeFormalAnnotate(specPath, { format: 'checks' }, seams());
+
+    expect(state.exitCode).toBe(0);
+    const result = JSON.parse(state.stdout.trim());
+    expect(result.hasDefect).toBe(false);
+    expect(result.annotations).toEqual([]);
+  });
 });
