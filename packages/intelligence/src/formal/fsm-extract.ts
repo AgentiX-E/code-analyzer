@@ -34,13 +34,24 @@ import {
 
 export type { FsmInvariant } from './cross-check.js';
 
-/** A transition's anchor into the source it was extracted from. */
+/**
+ * A transition's anchor into the source it was extracted from.
+ *
+ * `line`/`text` name the primary line that carries the state assignment. Some languages put the
+ * `case` label and the assignment on DIFFERENT lines (Python `match`/`case`, R-207); for those the
+ * anchor carries an optional `guard` — an earlier line that must also still carry its text. The
+ * shared replay oracle verifies the guard as well, so a drifted label is refused just like a
+ * drifted assignment. Single-line languages (TypeScript R-200, Java R-206) leave `guard` unset and
+ * behave exactly as before.
+ */
 export interface SourceAnchor {
   readonly file: string;
   readonly line: number; // 1-based
   readonly text: string; // trimmed source line at extraction time
   readonly from: string;
   readonly to: string;
+  /** Optional earlier line (1-based) + its text that grounds the `case` label on a separate line. */
+  readonly guard?: { readonly line: number; readonly text: string };
 }
 
 /** The IR plus the anchors that let a reader replay it back to source bytes. */
@@ -180,6 +191,19 @@ export function replayCounterexample(
         brokenHop: { from, to },
         reason: `hop ${from}->${to} no longer appears at source line ${anchor.line}`,
       };
+    }
+    // Language-neutral multi-line grounding: when the extractor declared a separate `case` line,
+    // re-read it too. A `guard` line always precedes the assignment line, so if the primary line
+    // existed the guard line exists — a non-null assertion, never an unreachable fallback.
+    if (anchor.guard !== undefined) {
+      const guardLine = lines[anchor.guard.line - 1]!;
+      if (!guardLine.includes(anchor.guard.text)) {
+        return {
+          kind: 'model-false-positive',
+          brokenHop: { from, to },
+          reason: `hop ${from}->${to} guard no longer appears at source line ${anchor.guard.line}`,
+        };
+      }
     }
     hops.push({ from, to, anchor });
   }

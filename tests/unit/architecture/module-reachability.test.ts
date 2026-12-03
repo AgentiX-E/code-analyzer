@@ -538,7 +538,11 @@ describe('every module a package compiles is reachable from an entry its manifes
       // class, a Java enum/switch reducer read into the SAME language-neutral replay oracle the TS
       // reader uses. It is exported because a Java finding on a PR is a product surface a caller
       // reaches through the package entry — only the reader differs, the trust never does.
-      intelligence: 209,
+      // **210 since R-207**: the THIRD extraction class (`python-fsm-extract.ts`) — a Python
+      // match/case reducer read into that same oracle, with an optional multi-line `guard` on the
+      // anchor so the separate `case` label is re-read too. A Python finding on a PR is a product
+      // surface reached through the package entry; extraction differs, trust does not.
+      intelligence: 210,
       // **40 since §188 / R-182**, which added `tools/evidence-graph-report.ts`: the single-file, clickable evidence
       // graph generator for capability #40. It is a module rather than a string in reports.ts because the renderer is
       // a pure function over real graph nodes and edges, reachable from the package entry — the report a reviewer can

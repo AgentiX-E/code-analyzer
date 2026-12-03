@@ -222,4 +222,95 @@ describe('E2E — a reviewer sees a grounded finding annotated on the PR', () =>
     expect(result.hasDefect).toBe(false);
     expect(result.annotations).toEqual([]);
   });
+
+  it('annotates a grounded Python match/case finding at the real assignment line (R-207)', () => {
+    const python = [
+      'class Payment:',
+      '    def transition(self, event):',
+      '        match self.state:',
+      '            case PayState.IDLE:',
+      '                self.state = PayState.PAYING',
+      '            case PayState.PAYING:',
+      '                self.state = PayState.DONE',
+      '            case PayState.DONE:',
+      '                self.state = PayState.PAYING',
+      '',
+    ].join('\n');
+    const sourcePath = join(root, 'payment.py');
+    const specPath = join(root, 'spec.json');
+    writeFileSync(sourcePath, python, 'utf8');
+    writeFileSync(
+      specPath,
+      spec(
+        {
+          language: 'python',
+          file: 'payment.py',
+          initial: 'IDLE',
+          invariants: [{ id: 'NoDoubleCharge', forbidden: ['DONE'] }],
+          invariantSentences: { NoDoubleCharge: 'a second charge must never happen' },
+        },
+        sourcePath,
+      ),
+      'utf8',
+    );
+
+    executeFormalAnnotate(specPath, { format: 'checks' }, seams());
+
+    expect(state.exitCode).toBe(2);
+    const result = JSON.parse(state.stdout.trim());
+    expect(result.hasDefect).toBe(true);
+    expect(result.annotations).toHaveLength(1);
+    const a = result.annotations[0];
+    expect(a.path).toBe('payment.py');
+    // The first grounded hop IDLE->PAYING lives on the real Python assignment line 5.
+    expect(a.start_line).toBe(5);
+    expect(a.annotation_level).toBe('error');
+    expect(a.message.toLowerCase()).toContain('a second charge must never happen');
+  });
+
+  it('posts no annotation for a Python source whose case guard drifted at verification time (R-207)', () => {
+    const python = [
+      'class Flow:',
+      '    def step(self, event):',
+      '        match self.state:',
+      '            case PayState.IDLE:',
+      '                self.state = PayState.PAYING',
+      '            case PayState.PAYING:',
+      '                self.state = PayState.DONE',
+      '            case PayState.DONE:',
+      '                self.state = PayState.PAYING',
+      '',
+    ].join('\n');
+    const drifted = python.replace(
+      '            case PayState.PAYING:',
+      '            case PayState.OTHER:',
+    );
+    const sourcePath = join(root, 'flow.py');
+    const replayPath = join(root, 'replay.py');
+    const specPath = join(root, 'spec.json');
+    writeFileSync(sourcePath, python, 'utf8');
+    writeFileSync(replayPath, drifted, 'utf8');
+    writeFileSync(
+      specPath,
+      spec(
+        {
+          language: 'python',
+          file: 'flow.py',
+          initial: 'IDLE',
+          invariants: [{ id: 'NoDoubleCharge', forbidden: ['DONE'] }],
+          invariantSentences: { NoDoubleCharge: 'a second charge must never happen' },
+          replaySourcePath: replayPath,
+        },
+        sourcePath,
+      ),
+      'utf8',
+    );
+
+    executeFormalAnnotate(specPath, { format: 'checks' }, seams());
+
+    expect(state.exitCode).toBe(0);
+    const result = JSON.parse(state.stdout.trim());
+    expect(result.hasDefect).toBe(false);
+    expect(result.annotations).toEqual([]);
+  });
 });

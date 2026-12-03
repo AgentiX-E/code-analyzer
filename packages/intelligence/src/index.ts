@@ -990,6 +990,15 @@ export {
   verifyJavaSourceFsm,
 } from './formal/java-fsm-extract.js';
 
+// R-207: the third extraction class — a Python 3.10+ match/case reducer read into the same language-
+// neutral oracle. Its anchors carry an optional `guard` for the separate `case` line; the shared
+// replay oracle re-reads both lines, so a drifted label is refused just like a drifted assignment.
+export {
+  extractPythonFsm,
+  replayPythonCounterexample,
+  verifyPythonSourceFsm,
+} from './formal/python-fsm-extract.js';
+
 // R-201: a grounded finding is delivered as SARIF 2.1.0 with a stable fsmTrace/v1 fingerprint,
 // so GitHub code scanning and check runs can consume it. Only confirmed findings yield results.
 export { fsmTraceV1, toSarifLog } from './formal/sarif.js';

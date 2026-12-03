@@ -484,3 +484,36 @@ describe('R-206 runFormalVerify — the second extraction class', () => {
     expect(formatFormalResult(result, 'text')).toContain('IDLE → PAYING → DONE');
   });
 });
+
+/** R-207: the spec's `language` field selects the Python extraction class end to end. */
+describe('R-207 runFormalVerify — the third extraction class', () => {
+  const python = [
+    'class Flow:',
+    '    def step(self, event):',
+    '        match self.state:',
+    '            case PayState.IDLE:',
+    '                self.state = PayState.PAYING',
+    '            case PayState.PAYING:',
+    '                self.state = PayState.DONE',
+    '            case PayState.DONE:',
+    '                self.state = PayState.PAYING',
+    '',
+  ].join('\n');
+
+  it('verifies a Python match/case reducer through the same gated delivery', () => {
+    const result = runFormalVerify(
+      spec({
+        language: 'python',
+        file: 'flow.py',
+        sourcePath: '/repo/flow.py',
+        initial: 'IDLE',
+        invariants: [{ id: 'NoDoubleCharge', forbidden: ['DONE'] }],
+      }),
+      reader({ '/repo/flow.py': python }),
+    );
+    expect(result.ok).toBe(true);
+    expect(result.delivery!.verdict.kind).toBe('confirmed-finding');
+    expect(result.exitCode).toBe(FORMAL_EXIT_CONFIRMED);
+    expect(formatFormalResult(result, 'text')).toContain('IDLE → PAYING → DONE');
+  });
+});

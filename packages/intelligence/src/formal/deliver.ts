@@ -23,13 +23,19 @@
 
 import { createHash } from 'node:crypto';
 
-import { extractFsm, verifySourceFsm } from './fsm-extract.js';
+import {
+  extractFsm,
+  verifySourceFsm,
+  type ExtractedFsm,
+  type SourceFsmVerdict,
+  type VerifySourceInput,
+} from './fsm-extract.js';
 import { extractJavaFsm, verifyJavaSourceFsm } from './java-fsm-extract.js';
+import { extractPythonFsm, verifyPythonSourceFsm } from './python-fsm-extract.js';
 import { toMermaidChart, toReaderReport, toReplayTest } from './report.js';
 import { fsmTraceV1, toSarifLog } from './sarif.js';
 
 import type { FsmInvariant } from './cross-check.js';
-import type { SourceFsmVerdict } from './fsm-extract.js';
 import type { SarifLog } from './sarif.js';
 
 /**
@@ -38,7 +44,23 @@ import type { SarifLog } from './sarif.js';
  * levers `verifySourceFsm` already exposes.
  */
 /** Which extraction class reads `source` into the shared language-neutral oracle. */
-export type FormalLanguage = 'typescript' | 'java';
+export type FormalLanguage = 'typescript' | 'java' | 'python';
+
+/**
+ * The extraction strategy for one language: one verifier and one IR reader, selected together so a
+ * chart can never be drawn from a different language's model than the verdict. Adding a class is a
+ * single table row here — the R-200 oracle (crossCheck/replay) stays language-neutral.
+ */
+interface ExtractionStrategy {
+  readonly verify: (input: VerifySourceInput, cap?: number) => SourceFsmVerdict;
+  readonly extract: (input: VerifySourceInput) => ExtractedFsm;
+}
+
+const STRATEGIES: Readonly<Record<FormalLanguage, ExtractionStrategy>> = {
+  typescript: { verify: verifySourceFsm, extract: extractFsm },
+  java: { verify: verifyJavaSourceFsm, extract: extractJavaFsm },
+  python: { verify: verifyPythonSourceFsm, extract: extractPythonFsm },
+};
 
 export interface FormalDeliveryInput {
   readonly machine: string;
@@ -87,14 +109,12 @@ export function deliverFormalVerdict(input: FormalDeliveryInput): FormalDelivery
   };
   // One extraction class per delivery: the verdict verifier and the chart's IR reader are selected
   // together, so a chart can never be drawn from a different language's model than the verdict.
-  const isJava = input.language === 'java';
-  const verdict = isJava
-    ? verifyJavaSourceFsm(sourceInput, input.cap)
-    : verifySourceFsm(sourceInput, input.cap);
+  const strategy = STRATEGIES[input.language ?? 'typescript'];
+  const verdict = strategy.verify(sourceInput, input.cap);
 
   // The chart's IR comes from the same source the verdict was computed over — never a caller-
   // supplied IR, which is how a stale model used to render a finding the code no longer carried.
-  const ir = (isJava ? extractJavaFsm : extractFsm)({
+  const ir = strategy.extract({
     name: input.machine,
     file: input.file,
     source: input.source,

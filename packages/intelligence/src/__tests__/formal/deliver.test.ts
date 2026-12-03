@@ -196,3 +196,54 @@ describe('R-206 deliverFormalVerdict — the Java extraction class over the same
     expect(out.fingerprints).toEqual([]);
   });
 });
+
+/** A real Python match/case reducer that double-charges (guard line + assignment line). */
+const DOUBLE_CHARGE_PYTHON = [
+  'class Payment:',
+  '    def transition(self, event):',
+  '        match self.state:',
+  '            case PayState.IDLE:',
+  '                self.state = PayState.PAYING',
+  '            case PayState.PAYING:',
+  '                self.state = PayState.DONE',
+  '            case PayState.DONE:',
+  '                self.state = PayState.PAYING',
+  '',
+].join('\n');
+
+describe('R-207 deliverFormalVerdict — the Python extraction class over the same bundle', () => {
+  const pythonInput = (overrides: Partial<FormalDeliveryInput> = {}): FormalDeliveryInput => ({
+    machine: 'payment-flow',
+    file: 'payment.py',
+    source: DOUBLE_CHARGE_PYTHON,
+    language: 'python',
+    initial: 'IDLE',
+    invariants: [{ id: 'NoDoubleCharge', forbidden: ['DONE'] }],
+    toolName: 'code-analyzer',
+    toolVersion: '1.0.0',
+    invariantSentences: { NoDoubleCharge: 'a second charge must never happen' },
+    ...overrides,
+  });
+
+  it('delivers a grounded Python finding as one source-consistent bundle', () => {
+    const out = deliverFormalVerdict(pythonInput());
+    expect(out.verdict.kind).toBe('confirmed-finding');
+    expect(out.hasDefect).toBe(true);
+    expect(out.sarif.runs[0]!.results).toHaveLength(1);
+    expect(out.chart).toContain('IDLE');
+    expect(out.chart).toContain('DONE');
+    expect(out.fingerprints).toHaveLength(1);
+  });
+
+  it('delivers NO defect for a Python source whose case guard drifted at verification time', () => {
+    const drifted = DOUBLE_CHARGE_PYTHON.replace(
+      '            case PayState.PAYING:',
+      '            case PayState.OTHER:',
+    );
+    const out = deliverFormalVerdict(pythonInput({ replaySource: drifted }));
+    expect(out.verdict.kind).toBe('model-false-positive');
+    expect(out.hasDefect).toBe(false);
+    expect(out.sarif.runs[0]!.results).toHaveLength(0);
+    expect(out.fingerprints).toEqual([]);
+  });
+});

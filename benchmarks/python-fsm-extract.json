@@ -1,0 +1,79 @@
+{
+  "schema": "python-fsm-extract/v1",
+  "source": {
+    "path": "benchmarks/python-fsm-extract-corpus.json",
+    "sha256": "2020b80beed9694a894dfafd3eecebbacd68fcc1a7c6486636653c7822ddd0ff"
+  },
+  "cases": [
+    {
+      "id": "payment-double-charge-python",
+      "fixtureSha256": "422bcd629d3b54f219eaeaf5db1de64defc5c5b1f0490205ed0847233e849bdb",
+      "kind": "confirmed-finding",
+      "reachableCount": 3,
+      "violations": [
+        {
+          "invariantId": "NoDoubleCharge",
+          "counterexample": ["IDLE", "PAYING", "DONE"],
+          "groundedHops": [
+            {
+              "from": "IDLE",
+              "to": "PAYING",
+              "anchor": {
+                "file": "benchmarks/formal-fixtures/payment-double-charge.py",
+                "line": 17,
+                "text": "self.state = PayState.PAYING",
+                "from": "IDLE",
+                "to": "PAYING",
+                "guard": {
+                  "line": 16,
+                  "text": "case PayState.IDLE:"
+                }
+              }
+            },
+            {
+              "from": "PAYING",
+              "to": "DONE",
+              "anchor": {
+                "file": "benchmarks/formal-fixtures/payment-double-charge.py",
+                "line": 19,
+                "text": "self.state = PayState.DONE",
+                "from": "PAYING",
+                "to": "DONE",
+                "guard": {
+                  "line": 18,
+                  "text": "case PayState.PAYING:"
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "clean-terminal-python",
+      "fixtureSha256": "ec3e57452452e29d8a23e23313a6180229b1fc97990d26a13a2c1121174654fa",
+      "kind": "holds",
+      "reachableCount": 3
+    }
+  ],
+  "negativeControls": [
+    {
+      "id": "paying-assignment-edited-away-python",
+      "case": "payment-double-charge-python",
+      "kind": "model-false-positive",
+      "brokenHop": {
+        "from": "PAYING",
+        "to": "DONE"
+      }
+    },
+    {
+      "id": "paying-case-guard-edited-away-python",
+      "case": "payment-double-charge-python",
+      "kind": "model-false-positive",
+      "brokenHop": {
+        "from": "PAYING",
+        "to": "DONE"
+      }
+    }
+  ]
+}

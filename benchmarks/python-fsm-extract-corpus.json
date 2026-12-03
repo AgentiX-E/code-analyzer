@@ -1,0 +1,98 @@
+{
+  "schema": "python-fsm-extract-corpus/v1",
+  "note": "R-207 third extraction class corpus. Every verdict is hand-enumerated from the Python fixture transition tables, never read from a third-party checker. Each source is SHA-256-pinned; a byte drift is refused before any verdict is trusted. The SAME language-neutral replay oracle from R-200 (extended with a multi-line guard in R-207) grounds every hop: it re-reads both the assignment line and the case label line.",
+  "cases": [
+    {
+      "id": "payment-double-charge-python",
+      "source": {
+        "path": "benchmarks/formal-fixtures/payment-double-charge.py",
+        "sha256": "422bcd629d3b54f219eaeaf5db1de64defc5c5b1f0490205ed0847233e849bdb"
+      },
+      "input": {
+        "name": "payment-flow",
+        "file": "benchmarks/formal-fixtures/payment-double-charge.py",
+        "initial": "IDLE",
+        "invariants": [{ "id": "NoDoubleCharge", "forbidden": ["DONE"] }]
+      },
+      "hand": {
+        "kind": "confirmed-finding",
+        "reachableCount": 3,
+        "violations": [
+          {
+            "invariantId": "NoDoubleCharge",
+            "counterexample": ["IDLE", "PAYING", "DONE"],
+            "groundedHops": [
+              {
+                "from": "IDLE",
+                "to": "PAYING",
+                "anchor": {
+                  "file": "benchmarks/formal-fixtures/payment-double-charge.py",
+                  "line": 17,
+                  "text": "self.state = PayState.PAYING",
+                  "from": "IDLE",
+                  "to": "PAYING",
+                  "guard": { "line": 16, "text": "case PayState.IDLE:" }
+                }
+              },
+              {
+                "from": "PAYING",
+                "to": "DONE",
+                "anchor": {
+                  "file": "benchmarks/formal-fixtures/payment-double-charge.py",
+                  "line": 19,
+                  "text": "self.state = PayState.DONE",
+                  "from": "PAYING",
+                  "to": "DONE",
+                  "guard": { "line": 18, "text": "case PayState.PAYING:" }
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "clean-terminal-python",
+      "source": {
+        "path": "benchmarks/formal-fixtures/clean-terminal.py",
+        "sha256": "ec3e57452452e29d8a23e23313a6180229b1fc97990d26a13a2c1121174654fa"
+      },
+      "input": {
+        "name": "clean-flow",
+        "file": "benchmarks/formal-fixtures/clean-terminal.py",
+        "initial": "IDLE",
+        "invariants": [{ "id": "NoRefund", "forbidden": ["REFUNDED"] }]
+      },
+      "hand": {
+        "kind": "holds",
+        "reachableCount": 3
+      }
+    }
+  ],
+  "negativeControls": [
+    {
+      "id": "paying-assignment-edited-away-python",
+      "case": "payment-double-charge-python",
+      "edit": {
+        "from": "                self.state = PayState.DONE",
+        "to": "                self.state = PayState.PAYING"
+      },
+      "hand": {
+        "kind": "model-false-positive",
+        "brokenHop": { "from": "PAYING", "to": "DONE" }
+      }
+    },
+    {
+      "id": "paying-case-guard-edited-away-python",
+      "case": "payment-double-charge-python",
+      "edit": {
+        "from": "            case PayState.PAYING:",
+        "to": "            case PayState.OTHER:"
+      },
+      "hand": {
+        "kind": "model-false-positive",
+        "brokenHop": { "from": "PAYING", "to": "DONE" }
+      }
+    }
+  ]
+}
