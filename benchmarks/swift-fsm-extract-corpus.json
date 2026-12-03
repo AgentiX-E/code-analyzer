@@ -1,0 +1,98 @@
+{
+  "schema": "swift-fsm-extract-corpus/v1",
+  "note": "R-210 sixth extraction class corpus. Every verdict is hand-enumerated from the Swift fixture transition tables, never read from a third-party checker. Each source is SHA-256-pinned; a byte drift is refused before any verdict is trusted. The SAME language-neutral replay oracle from R-200 (guarded in R-207) grounds every hop: it re-reads both the dot-prefixed case label line and the state assignment line — a FOURTH language proving the guard is a language-neutral 'separate label line' primitive, and the first with lowerCamelCase state names, proving the oracle never assumed an uppercase alphabet.",
+  "cases": [
+    {
+      "id": "payment-double-charge-swift",
+      "source": {
+        "path": "benchmarks/formal-fixtures/payment-double-charge.swift",
+        "sha256": "dce29d705c4afe58c6e4399229f472dda72b30ebfbbb4ceece4a89f7caf6261e"
+      },
+      "input": {
+        "name": "payment-flow",
+        "file": "benchmarks/formal-fixtures/payment-double-charge.swift",
+        "initial": "idle",
+        "invariants": [{ "id": "NoDoubleCharge", "forbidden": ["done"] }]
+      },
+      "hand": {
+        "kind": "confirmed-finding",
+        "reachableCount": 3,
+        "violations": [
+          {
+            "invariantId": "NoDoubleCharge",
+            "counterexample": ["idle", "paying", "done"],
+            "groundedHops": [
+              {
+                "from": "idle",
+                "to": "paying",
+                "anchor": {
+                  "file": "benchmarks/formal-fixtures/payment-double-charge.swift",
+                  "line": 10,
+                  "text": "state = .paying",
+                  "from": "idle",
+                  "to": "paying",
+                  "guard": { "line": 9, "text": "case .idle:" }
+                }
+              },
+              {
+                "from": "paying",
+                "to": "done",
+                "anchor": {
+                  "file": "benchmarks/formal-fixtures/payment-double-charge.swift",
+                  "line": 12,
+                  "text": "state = .done",
+                  "from": "paying",
+                  "to": "done",
+                  "guard": { "line": 11, "text": "case .paying:" }
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "clean-terminal-swift",
+      "source": {
+        "path": "benchmarks/formal-fixtures/clean-terminal.swift",
+        "sha256": "08a4303532941cd28dc5c3e44b4fdf7d52d1b08919d666c86795a81cf5d426ff"
+      },
+      "input": {
+        "name": "clean-flow",
+        "file": "benchmarks/formal-fixtures/clean-terminal.swift",
+        "initial": "idle",
+        "invariants": [{ "id": "NoRefund", "forbidden": ["refunded"] }]
+      },
+      "hand": {
+        "kind": "holds",
+        "reachableCount": 3
+      }
+    }
+  ],
+  "negativeControls": [
+    {
+      "id": "paying-assignment-edited-away-swift",
+      "case": "payment-double-charge-swift",
+      "edit": {
+        "from": "            state = .done",
+        "to": "            state = .paying"
+      },
+      "hand": {
+        "kind": "model-false-positive",
+        "brokenHop": { "from": "paying", "to": "done" }
+      }
+    },
+    {
+      "id": "paying-case-guard-edited-away-swift",
+      "case": "payment-double-charge-swift",
+      "edit": {
+        "from": "        case .paying:",
+        "to": "        case .other:"
+      },
+      "hand": {
+        "kind": "model-false-positive",
+        "brokenHop": { "from": "paying", "to": "done" }
+      }
+    }
+  ]
+}

@@ -587,3 +587,57 @@ describe('R-209 runFormalVerify — the fifth extraction class', () => {
     expect(formatFormalResult(result, 'text')).toContain('IDLE → PAYING → DONE');
   });
 });
+
+// R-210: the SIXTH extraction class. Swift dot-prefixed lowerCamelCase switch cases go through the
+// SAME gated delivery — the language is one table row, never a new command or a second oracle.
+describe('formal-verify — the Swift extraction class (R-210)', () => {
+  const swift = [
+    'class Flow {',
+    '    func step(_ event: String) {',
+    '        switch state {',
+    '        case .idle:',
+    '            state = .paying',
+    '        case .paying:',
+    '            state = .done',
+    '        case .done:',
+    '            state = .paying',
+    '        }',
+    '    }',
+    '',
+  ].join('\n');
+
+  it('verifies a Swift dot-case reducer and prints the lowerCamelCase trace', () => {
+    const result = runFormalVerify(
+      spec({
+        language: 'swift',
+        file: 'Flow.swift',
+        sourcePath: '/repo/Flow.swift',
+        initial: 'idle',
+        invariants: [{ id: 'NoDoubleCharge', forbidden: ['done'] }],
+      }),
+      reader({ '/repo/Flow.swift': swift }),
+    );
+    expect(result.ok).toBe(true);
+    expect(result.delivery!.verdict.kind).toBe('confirmed-finding');
+    expect(result.exitCode).toBe(FORMAL_EXIT_CONFIRMED);
+    expect(formatFormalResult(result, 'text')).toContain('idle → paying → done');
+  });
+
+  it('downgrades to no defect when the Swift case guard drifted at verification time', () => {
+    const drifted = swift.replace('        case .paying:', '        case .other:');
+    const result = runFormalVerify(
+      spec({
+        language: 'swift',
+        file: 'Flow.swift',
+        sourcePath: '/repo/Flow.swift',
+        replaySourcePath: '/repo/replay.swift',
+        initial: 'idle',
+        invariants: [{ id: 'NoDoubleCharge', forbidden: ['done'] }],
+      }),
+      reader({ '/repo/Flow.swift': swift, '/repo/replay.swift': drifted }),
+    );
+    expect(result.ok).toBe(true);
+    expect(result.delivery!.verdict.kind).toBe('model-false-positive');
+    expect(result.exitCode).toBe(FORMAL_EXIT_OK);
+  });
+});

@@ -1,0 +1,94 @@
+name: Swift Formal Source Extraction
+
+# **R-210 — the SIXTH extraction class: a Swift state-machine finding is only spoken when every
+# counterexample hop replays to real Swift source bytes.** The Swift `switch` case reader adds only
+# a parser; it delegates to the SAME language-neutral R-200 replay oracle (guarded in R-207) the
+# TypeScript/Java/Python/Groovy/Kotlin readers use, re-reading BOTH the dot-prefixed case label line
+# and the assignment line — so extraction may differ and trust never does. A plausible-but-wrong
+# invariant is refused. Swift is the first reader with lowerCamelCase state names, proving the oracle
+# never assumed uppercase states, and the guard keys off a separate line regardless of spelling.
+#
+# A committed corpus pins two Swift fixtures by SHA-256 and carries hand-enumerable verdicts plus two
+# negative controls that MUST downgrade to model-false-positive. This job recomputes everything from
+# the fixture bytes on the Runner and holds the artifact to --check. $0 cost: no LLM, no model, no
+# network, no secret, no API key. A changed fixture, a hand-edited verdict, a stale finding or a
+# control that stopped being refused fails the job. Actions are pinned to the repository's single
+# vetted SHA per repository; no skip, no continue-on-error.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [master]
+    paths:
+      - 'packages/intelligence/src/formal/swift-fsm-extract.ts'
+      - 'packages/intelligence/src/formal/fsm-extract.ts'
+      - 'packages/intelligence/src/formal/cross-check.ts'
+      - 'packages/intelligence/src/formal/deliver.ts'
+      - 'packages/intelligence/src/index.ts'
+      - 'packages/cli/src/commands/formal.ts'
+      - 'scripts/swift-fsm-extract-gate.mjs'
+      - 'benchmarks/swift-fsm-extract-corpus.json'
+      - 'benchmarks/swift-fsm-extract.json'
+      - 'benchmarks/formal-fixtures/payment-double-charge.swift'
+      - 'benchmarks/formal-fixtures/clean-terminal.swift'
+      - 'packages/intelligence/src/__tests__/formal/swift-fsm-extract.test.ts'
+      - 'tests/unit/scripts/a-swift-fsm-extract-is-reproducible.test.ts'
+      - 'tests/e2e/a-formal-finding-is-annotated-on-the-pr.test.ts'
+      - '.github/workflows/swift-fsm-extract.yml'
+  pull_request:
+    paths:
+      - 'packages/intelligence/src/formal/swift-fsm-extract.ts'
+      - 'packages/intelligence/src/formal/deliver.ts'
+      - 'scripts/swift-fsm-extract-gate.mjs'
+      - 'benchmarks/swift-fsm-extract-corpus.json'
+      - 'benchmarks/swift-fsm-extract.json'
+      - 'benchmarks/formal-fixtures/payment-double-charge.swift'
+      - '.github/workflows/swift-fsm-extract.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  swift-fsm-extract:
+    name: Recompute the Swift grounded verdicts and refused controls
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
+        with:
+          version: 9.15.0
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version-file: .nvmrc
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Recompute and hold the committed artifact to the gate
+        run: pnpm exec tsx --tsconfig tsconfig.tests.json scripts/swift-fsm-extract-gate.mjs benchmarks/swift-fsm-extract-corpus.json --out benchmarks/swift-fsm-extract.json --check
+
+      - name: Assert the artifact reconciles and every negative control is refused
+        run: |
+          node -e "
+          const a=require('./benchmarks/swift-fsm-extract.json');
+          if(a.schema!=='swift-fsm-extract/v1') throw new Error('wrong schema');
+          if(a.cases.length!==2) throw new Error('expected two cases');
+          if(a.negativeControls.length!==2) throw new Error('expected two negative controls');
+          for(const c of a.negativeControls) if(c.kind!=='model-false-positive') throw new Error('control '+c.id+' was not refused');
+          const payment=a.cases.find(c=>c.id==='payment-double-charge-swift');
+          if(!payment || payment.kind!=='confirmed-finding') throw new Error('payment case drifted');
+          const clean=a.cases.find(c=>c.id==='clean-terminal-swift');
+          if(!clean || clean.kind!=='holds') throw new Error('clean case drifted');
+          console.log('swift-fsm-extract green: '+a.cases.length+' grounded cases, '+a.negativeControls.length+' controls refused');
+          "
+
+      - name: Run the gate, unit and end-to-end tests
+        run: pnpm exec vitest run tests/unit/scripts/a-swift-fsm-extract-is-reproducible.test.ts packages/intelligence/src/__tests__/formal/swift-fsm-extract.test.ts tests/e2e/a-formal-finding-is-annotated-on-the-pr.test.ts --config vitest.config.ts

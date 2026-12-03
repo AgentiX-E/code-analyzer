@@ -1020,6 +1020,17 @@ export {
   verifyKotlinSourceFsm,
 } from './formal/kotlin-fsm-extract.js';
 
+// R-210: the sixth extraction class — a Swift `switch` reducer whose labels are dot-prefixed
+// lowerCamelCase enum cases (`case .idle:` / `state = .paying`), read into the same language-neutral
+// oracle. A fourth language (after Python, Groovy, Kotlin) reuses the R-207 `guard` unchanged, and
+// the first with lowercase state names — proving the R-200 oracle never assumed uppercase states.
+// The single oracle is untouched; only the reader differs.
+export {
+  extractSwiftFsm,
+  replaySwiftCounterexample,
+  verifySwiftSourceFsm,
+} from './formal/swift-fsm-extract.js';
+
 // R-201: a grounded finding is delivered as SARIF 2.1.0 with a stable fsmTrace/v1 fingerprint,
 // so GitHub code scanning and check runs can consume it. Only confirmed findings yield results.
 export { fsmTraceV1, toSarifLog } from './formal/sarif.js';

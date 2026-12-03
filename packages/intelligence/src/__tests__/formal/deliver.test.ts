@@ -353,3 +353,53 @@ describe('R-209 deliverFormalVerdict — the Kotlin extraction class over the sa
     expect(out.fingerprints).toEqual([]);
   });
 });
+
+/** A real Swift `switch` reducer with dot-prefixed lowerCamelCase cases that double-charges. */
+const DOUBLE_CHARGE_SWIFT = [
+  'class Flow {',
+  '    func step(_ event: String) {',
+  '        switch state {',
+  '        case .idle:',
+  '            state = .paying',
+  '        case .paying:',
+  '            state = .done',
+  '        case .done:',
+  '            state = .paying',
+  '        }',
+  '    }',
+  '',
+].join('\n');
+
+describe('R-210 deliverFormalVerdict — the Swift extraction class over the same bundle', () => {
+  const swiftInput = (overrides: Partial<FormalDeliveryInput> = {}): FormalDeliveryInput => ({
+    machine: 'payment-flow',
+    file: 'Flow.swift',
+    source: DOUBLE_CHARGE_SWIFT,
+    language: 'swift',
+    initial: 'idle',
+    invariants: [{ id: 'NoDoubleCharge', forbidden: ['done'] }],
+    toolName: 'code-analyzer',
+    toolVersion: '1.0.0',
+    invariantSentences: { NoDoubleCharge: 'a second charge must never happen' },
+    ...overrides,
+  });
+
+  it('delivers a grounded Swift finding as one source-consistent bundle', () => {
+    const out = deliverFormalVerdict(swiftInput());
+    expect(out.verdict.kind).toBe('confirmed-finding');
+    expect(out.hasDefect).toBe(true);
+    expect(out.sarif.runs[0]!.results).toHaveLength(1);
+    expect(out.chart).toContain('idle');
+    expect(out.chart).toContain('done');
+    expect(out.fingerprints).toHaveLength(1);
+  });
+
+  it('delivers NO defect for a Swift source whose case guard drifted at verification time', () => {
+    const drifted = DOUBLE_CHARGE_SWIFT.replace('        case .paying:', '        case .other:');
+    const out = deliverFormalVerdict(swiftInput({ replaySource: drifted }));
+    expect(out.verdict.kind).toBe('model-false-positive');
+    expect(out.hasDefect).toBe(false);
+    expect(out.sarif.runs[0]!.results).toHaveLength(0);
+    expect(out.fingerprints).toEqual([]);
+  });
+});

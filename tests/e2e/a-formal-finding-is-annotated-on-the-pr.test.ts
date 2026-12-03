@@ -500,4 +500,96 @@ describe('E2E — a reviewer sees a grounded finding annotated on the PR', () =>
     expect(result.hasDefect).toBe(false);
     expect(result.annotations).toEqual([]);
   });
+
+  it('annotates a grounded Swift dot-case finding at the real assignment line (R-210)', () => {
+    const swift = [
+      'class Flow {',
+      '    func step(_ event: String) {',
+      '        switch state {',
+      '        case .idle:',
+      '            state = .paying',
+      '        case .paying:',
+      '            state = .done',
+      '        case .done:',
+      '            state = .paying',
+      '        }',
+      '    }',
+      '',
+    ].join('\n');
+    const sourcePath = join(root, 'Flow.swift');
+    const specPath = join(root, 'spec.json');
+    writeFileSync(sourcePath, swift, 'utf8');
+    writeFileSync(
+      specPath,
+      spec(
+        {
+          language: 'swift',
+          file: 'Flow.swift',
+          initial: 'idle',
+          invariants: [{ id: 'NoDoubleCharge', forbidden: ['done'] }],
+          invariantSentences: { NoDoubleCharge: 'a second charge must never happen' },
+        },
+        sourcePath,
+      ),
+      'utf8',
+    );
+
+    executeFormalAnnotate(specPath, { format: 'checks' }, seams());
+
+    expect(state.exitCode).toBe(2);
+    const result = JSON.parse(state.stdout.trim());
+    expect(result.hasDefect).toBe(true);
+    expect(result.annotations).toHaveLength(1);
+    const a = result.annotations[0];
+    expect(a.path).toBe('Flow.swift');
+    // The first grounded hop idle->paying lives on the real Swift assignment line 5.
+    expect(a.start_line).toBe(5);
+    expect(a.annotation_level).toBe('error');
+    expect(a.message.toLowerCase()).toContain('a second charge must never happen');
+  });
+
+  it('posts no annotation for a Swift source whose case guard drifted at verification time (R-210)', () => {
+    const swift = [
+      'class Flow {',
+      '    func step(_ event: String) {',
+      '        switch state {',
+      '        case .idle:',
+      '            state = .paying',
+      '        case .paying:',
+      '            state = .done',
+      '        case .done:',
+      '            state = .paying',
+      '        }',
+      '    }',
+      '',
+    ].join('\n');
+    const drifted = swift.replace('        case .paying:', '        case .other:');
+    const sourcePath = join(root, 'flow.swift');
+    const replayPath = join(root, 'replay.swift');
+    const specPath = join(root, 'spec.json');
+    writeFileSync(sourcePath, swift, 'utf8');
+    writeFileSync(replayPath, drifted, 'utf8');
+    writeFileSync(
+      specPath,
+      spec(
+        {
+          language: 'swift',
+          file: 'flow.swift',
+          initial: 'idle',
+          invariants: [{ id: 'NoDoubleCharge', forbidden: ['done'] }],
+          invariantSentences: { NoDoubleCharge: 'a second charge must never happen' },
+          replaySourcePath: replayPath,
+        },
+        sourcePath,
+      ),
+      'utf8',
+    );
+
+    executeFormalAnnotate(specPath, { format: 'checks' }, seams());
+
+    expect(state.exitCode).toBe(0);
+    const result = JSON.parse(state.stdout.trim());
+    expect(result.hasDefect).toBe(false);
+    expect(result.annotations).toEqual([]);
+  });
 });

@@ -1,0 +1,79 @@
+{
+  "schema": "swift-fsm-extract/v1",
+  "source": {
+    "path": "benchmarks/swift-fsm-extract-corpus.json",
+    "sha256": "66698ddafb17fe6146bf35d49c024a937c53a0f3e378f02b43423a5a5518b2d0"
+  },
+  "cases": [
+    {
+      "id": "payment-double-charge-swift",
+      "fixtureSha256": "dce29d705c4afe58c6e4399229f472dda72b30ebfbbb4ceece4a89f7caf6261e",
+      "kind": "confirmed-finding",
+      "reachableCount": 3,
+      "violations": [
+        {
+          "invariantId": "NoDoubleCharge",
+          "counterexample": ["idle", "paying", "done"],
+          "groundedHops": [
+            {
+              "from": "idle",
+              "to": "paying",
+              "anchor": {
+                "file": "benchmarks/formal-fixtures/payment-double-charge.swift",
+                "line": 10,
+                "text": "state = .paying",
+                "from": "idle",
+                "to": "paying",
+                "guard": {
+                  "line": 9,
+                  "text": "case .idle:"
+                }
+              }
+            },
+            {
+              "from": "paying",
+              "to": "done",
+              "anchor": {
+                "file": "benchmarks/formal-fixtures/payment-double-charge.swift",
+                "line": 12,
+                "text": "state = .done",
+                "from": "paying",
+                "to": "done",
+                "guard": {
+                  "line": 11,
+                  "text": "case .paying:"
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "clean-terminal-swift",
+      "fixtureSha256": "08a4303532941cd28dc5c3e44b4fdf7d52d1b08919d666c86795a81cf5d426ff",
+      "kind": "holds",
+      "reachableCount": 3
+    }
+  ],
+  "negativeControls": [
+    {
+      "id": "paying-assignment-edited-away-swift",
+      "case": "payment-double-charge-swift",
+      "kind": "model-false-positive",
+      "brokenHop": {
+        "from": "paying",
+        "to": "done"
+      }
+    },
+    {
+      "id": "paying-case-guard-edited-away-swift",
+      "case": "payment-double-charge-swift",
+      "kind": "model-false-positive",
+      "brokenHop": {
+        "from": "paying",
+        "to": "done"
+      }
+    }
+  ]
+}
