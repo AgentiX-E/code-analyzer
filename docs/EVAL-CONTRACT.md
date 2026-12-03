@@ -6252,7 +6252,7 @@ Both are arguments for de-duplication, and neither is an argument for collapsing
 **And the location-level agreement the range rule assumes does not exist in the field's own measurements.** An engineer
 ran four reviewers over 146 pull requests and 679 findings: of **617 distinct flagged locations, 93.4 % were flagged by
 exactly one tool, 6 % by two, none by all four, and the four never once flagged the same line**
-([Agentic Code Review](https://click-buy-ship.com/agentic-code-review-oreilly)). A rule that merges everything inside an
+([Agentic Code Review](https://addyosmani.com/blog/agentic-code-review/)). A rule that merges everything inside an
 overlapping range is therefore a rule about a coincidence - **and the only place the coincidence is systematic is inside
 one reviewer, where five lanes read the same diff and mark the same block.**
 
