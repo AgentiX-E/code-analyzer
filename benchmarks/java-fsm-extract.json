@@ -13,11 +13,7 @@
       "violations": [
         {
           "invariantId": "NoDoubleCharge",
-          "counterexample": [
-            "IDLE",
-            "PAYING",
-            "DONE"
-          ],
+          "counterexample": ["IDLE", "PAYING", "DONE"],
           "groundedHops": [
             {
               "from": "IDLE",
