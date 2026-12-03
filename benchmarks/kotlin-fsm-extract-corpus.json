@@ -1,0 +1,98 @@
+{
+  "schema": "kotlin-fsm-extract-corpus/v1",
+  "note": "R-209 fifth extraction class corpus. Every verdict is hand-enumerated from the Kotlin fixture transition tables, never read from a third-party checker. Each source is SHA-256-pinned; a byte drift is refused before any verdict is trusted. The SAME language-neutral replay oracle from R-200 (guarded in R-207) grounds every hop: it re-reads both the arrow-clause label line and the state assignment line — a THIRD language proving the guard is a language-neutral 'separate label line' primitive, not tied to the case spelling.",
+  "cases": [
+    {
+      "id": "payment-double-charge-kotlin",
+      "source": {
+        "path": "benchmarks/formal-fixtures/payment-double-charge.kt",
+        "sha256": "4ddaed3a2fa4f8f599669a54549d9a46ece00a560d1457abe4bec9ed18acbe7c"
+      },
+      "input": {
+        "name": "payment-flow",
+        "file": "benchmarks/formal-fixtures/payment-double-charge.kt",
+        "initial": "IDLE",
+        "invariants": [{ "id": "NoDoubleCharge", "forbidden": ["DONE"] }]
+      },
+      "hand": {
+        "kind": "confirmed-finding",
+        "reachableCount": 3,
+        "violations": [
+          {
+            "invariantId": "NoDoubleCharge",
+            "counterexample": ["IDLE", "PAYING", "DONE"],
+            "groundedHops": [
+              {
+                "from": "IDLE",
+                "to": "PAYING",
+                "anchor": {
+                  "file": "benchmarks/formal-fixtures/payment-double-charge.kt",
+                  "line": 7,
+                  "text": "state = PayState.PAYING",
+                  "from": "IDLE",
+                  "to": "PAYING",
+                  "guard": { "line": 6, "text": "PayState.IDLE ->" }
+                }
+              },
+              {
+                "from": "PAYING",
+                "to": "DONE",
+                "anchor": {
+                  "file": "benchmarks/formal-fixtures/payment-double-charge.kt",
+                  "line": 9,
+                  "text": "state = PayState.DONE",
+                  "from": "PAYING",
+                  "to": "DONE",
+                  "guard": { "line": 8, "text": "PayState.PAYING ->" }
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "clean-terminal-kotlin",
+      "source": {
+        "path": "benchmarks/formal-fixtures/clean-terminal.kt",
+        "sha256": "779dc0a7fdafd345aa32922be127502741451bd87a013ad9c1190df227ecdda1"
+      },
+      "input": {
+        "name": "clean-flow",
+        "file": "benchmarks/formal-fixtures/clean-terminal.kt",
+        "initial": "IDLE",
+        "invariants": [{ "id": "NoRefund", "forbidden": ["REFUNDED"] }]
+      },
+      "hand": {
+        "kind": "holds",
+        "reachableCount": 3
+      }
+    }
+  ],
+  "negativeControls": [
+    {
+      "id": "paying-assignment-edited-away-kotlin",
+      "case": "payment-double-charge-kotlin",
+      "edit": {
+        "from": "                state = PayState.DONE",
+        "to": "                state = PayState.PAYING"
+      },
+      "hand": {
+        "kind": "model-false-positive",
+        "brokenHop": { "from": "PAYING", "to": "DONE" }
+      }
+    },
+    {
+      "id": "paying-arrow-guard-edited-away-kotlin",
+      "case": "payment-double-charge-kotlin",
+      "edit": {
+        "from": "            PayState.PAYING ->",
+        "to": "            PayState.OTHER ->"
+      },
+      "hand": {
+        "kind": "model-false-positive",
+        "brokenHop": { "from": "PAYING", "to": "DONE" }
+      }
+    }
+  ]
+}

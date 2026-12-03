@@ -547,7 +547,13 @@ describe('every module a package compiles is reachable from an entry its manifes
       // oracle and reusing the R-207 `guard` unchanged (a second language proving the guard is
       // language-neutral). A Groovy finding on a PR is a product surface reached through the
       // package entry; only the reader differs, trust does not.
-      intelligence: 211,
+      // **212 since R-209**: the FIFTH extraction class (`kotlin-fsm-extract.ts`) — a Kotlin `when`
+      // reducer whose branches are ARROW clauses (`PayState.IDLE ->`) with no `case` keyword, read
+      // into that same oracle and reusing the R-207 `guard` unchanged (a third language proving the
+      // guard is a "separate label line" primitive, not a `case …:` spelling). A Kotlin finding on a
+      // PR is a product surface reached through the package entry; only the reader differs, trust
+      // never does.
+      intelligence: 212,
       // **40 since §188 / R-182**, which added `tools/evidence-graph-report.ts`: the single-file, clickable evidence
       // graph generator for capability #40. It is a module rather than a string in reports.ts because the renderer is
       // a pure function over real graph nodes and edges, reachable from the package entry — the report a reviewer can

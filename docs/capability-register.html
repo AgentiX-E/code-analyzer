@@ -57,20 +57,20 @@
   point — a row without one is not accepted, whatever its unit coverage, because the last three defects here were joins
   between components that each passed their own tests.</p>
   <ul class="tiles">
-    <li><b>76</b><span>capabilities</span></li>
-    <li><b>73</b><span>done</span></li>
+    <li><b>77</b><span>capabilities</span></li>
+    <li><b>74</b><span>done</span></li>
     <li><b>3</b><span>partial</span></li>
     <li><b>0</b><span>not built</span></li>
-    <li><b>71</b><span>with an end-to-end case</span></li>
-    <li><b>62</b><span>ours only</span></li>
+    <li><b>72</b><span>with an end-to-end case</span></li>
+    <li><b>63</b><span>ours only</span></li>
     <li><b>0</b><span>competitor only</span></li>
   </ul>
 </header>
 <nav>
-  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">76</span></button>
+  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">77</span></button>
   <button data-filter="NONE" aria-pressed="false">Not built <span style="opacity:.6">0</span></button>
   <button data-filter="PART" aria-pressed="false">Partial <span style="opacity:.6">3</span></button>
-  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">73</span></button>
+  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">74</span></button>
   <button data-filter="C" aria-pressed="false">Competitor only <span style="opacity:.6">0</span></button>
   <button data-filter="no-e2e" aria-pressed="false">No end-to-end case <span style="opacity:.6">5</span></button>
   <input id="q" type="search" placeholder="filter by capability, file or surface" aria-label="filter">
@@ -432,7 +432,7 @@
     </table>
   </section>
   <section>
-    <h2>researcher, I want every number to be reproducible and every difference to be real<span class="count">41</span></h2>
+    <h2>researcher, I want every number to be reproducible and every difference to be real<span class="count">42</span></h2>
     <table>
       <thead><tr><th>#</th><th>Capability</th><th>Ships at</th><th>Unit</th><th>End-to-end</th><th>State</th><th>What the state means</th></tr></thead>
       <tbody>
@@ -803,7 +803,16 @@
         <td class="proof"><code>formal/groovy-fsm-extract, a-groovy-fsm-extract-is-reproducible</code></td>
         <td class="proof"><code>a-finding-is-annotated-on-the-pr</code></td>
         <td><span class="state DONE">DONE</span></td>
-        <td class="why">DONE (§214) — R-208, the FOURTH extraction class (note 14 Groovy priority; note 11 &quot;deliberately omitted&quot;): extractGroovyFsmreads a real Groovy case &quot;LABEL&quot;:guard line followed by astate = &quot;TO&quot;/this.state = &quot;TO&quot;assignment line — the first DOUBLE-quoted, two-line reader, a real Gradle/Jenkins idiom distinct from TypeScript (single-quote, one line), Java (bare enum, one line) and Python (enum, two lines). The ours-only differentiator: Groovy reuses the R-207guardonSourceAnchorUNCHANGED — a SECOND language proving the multi-line guard is language-neutral, not a Python-only accommodation — and delegates to the single R-200crossCheck+replayCounterexample, so a drifted case &quot;IDLE&quot;:is refused just like a drifted assignment while TypeScript/Java anchors stay byte-for-byte identical. One oracle, four readers; extraction differs, trust never does. A speclanguage: &quot;groovy&quot;flows through the SAMEformal verify/formal annotatebundle and a Groovy finding is annotated at the real assignment line. 16 red-first unit cases at 100% four-dimension coverage on the new module; the shared-oracle refactor leavesfsm-extract.ts, java-fsm-extract.ts, python-fsm-extract.ts, deliver.tsand both CLI modules at 100%; 2 CLI + 2 Groovy E2E + 4 gate cases.scripts/groovy-fsm-extract-gate.mjs --out/--check recomputes two SHA-pinned Groovy fixtures and refuses a hand-edited verdict, a forged SHA, an edited assignment or an edited case guard. ¥0, no LLM/network/secret/API key.</td>
+        <td class="why">DONE (§214) — R-208, the FOURTH extraction class (note 14 Groovy priority; note 11 &quot;deliberately omitted&quot;): extractGroovyFsmreads a real Groovy case &quot;LABEL&quot;:guard line followed by astate = &quot;TO&quot;/this.state = &quot;TO&quot;assignment line — the first DOUBLE-quoted, two-line reader, a real Gradle/Jenkins idiom distinct from TypeScript (single-quote, one line), Java (bare enum, one line) and Python (enum, two lines). The ours-only differentiator: Groovy reuses the R-207guardonSourceAnchorUNCHANGED — a SECOND language proving the multi-line guard is language-neutral, not a Python-only accommodation — and delegates to the single R-200crossCheck+replayCounterexample, so a drifted case &quot;IDLE&quot;:is refused just like a drifted assignment while TypeScript/Java anchors stay byte-for-byte identical. One oracle, four readers; extraction differs, trust never does. A speclanguage: &quot;groovy&quot;flows through the SAMEformal verify/formal annotatebundle and a Groovy finding is annotated at the real assignment line. 16 red-first unit cases at 100% four-dimension coverage on the new module; the shared-oracle refactor leavesfsm-extract.ts, java-fsm-extract.ts, python-fsm-extract.ts, deliver.tsand both CLI modules at 100%; 2 CLI + 2 Groovy E2E + 4 gate cases.scripts/groovy-fsm-extract-gate.mjs --out/--checkrecomputes two SHA-pinned Groovy fixtures and refuses a hand-edited verdict, a forged SHA, an edited assignment or an edited case guard. ¥0, no LLM/network/secret/API key.</td>
+      </tr>
+      <tr data-state="DONE" data-who="O" data-e2e="true">
+        <td class="id">77</td>
+        <td class="cap">A state machine extracted from a real Kotlinwhen reducer is spoken only when the same replay oracle re-reads BOTH the arrow-clause label and the state assignment in the Kotlin source bytes<span class="surface">formal engine, CLI, PR surface</span></td>
+        <td><span class="tag O">ours only</span></td>
+        <td class="proof"><code>formal/kotlin-fsm-extract, a-kotlin-fsm-extract-is-reproducible</code></td>
+        <td class="proof"><code>a-finding-is-annotated-on-the-pr</code></td>
+        <td><span class="state DONE">DONE</span></td>
+        <td class="why">DONE (§215) — R-209, the FIFTH extraction class (note 14 Kotlin priority; note 11 &quot;deliberately omitted&quot;): extractKotlinFsmreads a real Kotlin when reducer whose branches are ARROW clauses (PayState.IDLE -&gt;) with NO casekeyword and NO colon — enum-qualified or bare — followed by astate = TO/this.state = TOassignment line, plus the single-lineLABEL -&gt; state = TOidiom. It is the first arrow-clause reader, distinct from TypeScript (single-quotecase, one line), Java (bare-enum case, one line), Python (case …:, enum, two lines) and Groovy (case &quot;…&quot;:, two lines). The ours-only differentiator: Kotlin reuses the R-207guardonSourceAnchorUNCHANGED — a THIRD language proving the guard is a language-neutral &quot;separate label line&quot; primitive, not tied to the case …: spelling — and delegates to the single R-200crossCheck+replayCounterexample, so a drifted PayState.IDLE -&gt;is refused just like a drifted assignment while TS/Java/Python/Groovy anchors stay byte-for-byte identical. One oracle, five readers; extraction differs, trust never does. A speclanguage: &quot;kotlin&quot;flows through the SAMEformal verify/formal annotatebundle and a Kotlin finding is annotated at the real assignment line. 17 red-first unit cases at 100% four-dimension coverage on the new module; the shared-oracle refactor leavesfsm-extract.ts, java-fsm-extract.ts, python-fsm-extract.ts, groovy-fsm-extract.ts, deliver.tsand both CLI modules at 100%; 2 CLI + 2 Kotlin E2E + 4 gate cases.scripts/kotlin-fsm-extract-gate.mjs --out/--check recomputes two SHA-pinned Kotlin fixtures and refuses a hand-edited verdict, a forged SHA, an edited assignment or an edited arrow guard. ¥0, no LLM/network/secret/API key.</td>
       </tr>
       </tbody>
     </table>

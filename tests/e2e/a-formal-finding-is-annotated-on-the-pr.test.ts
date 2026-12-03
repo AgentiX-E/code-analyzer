@@ -405,4 +405,99 @@ describe('E2E — a reviewer sees a grounded finding annotated on the PR', () =>
     expect(result.hasDefect).toBe(false);
     expect(result.annotations).toEqual([]);
   });
+
+  it('annotates a grounded Kotlin when-arrow finding at the real assignment line (R-209)', () => {
+    const kotlin = [
+      'class Flow {',
+      '    fun step(event: String) {',
+      '        when (state) {',
+      '            PayState.IDLE ->',
+      '                state = PayState.PAYING',
+      '            PayState.PAYING ->',
+      '                state = PayState.DONE',
+      '            PayState.DONE ->',
+      '                state = PayState.PAYING',
+      '        }',
+      '    }',
+      '',
+    ].join('\n');
+    const sourcePath = join(root, 'Flow.kt');
+    const specPath = join(root, 'spec.json');
+    writeFileSync(sourcePath, kotlin, 'utf8');
+    writeFileSync(
+      specPath,
+      spec(
+        {
+          language: 'kotlin',
+          file: 'Flow.kt',
+          initial: 'IDLE',
+          invariants: [{ id: 'NoDoubleCharge', forbidden: ['DONE'] }],
+          invariantSentences: { NoDoubleCharge: 'a second charge must never happen' },
+        },
+        sourcePath,
+      ),
+      'utf8',
+    );
+
+    executeFormalAnnotate(specPath, { format: 'checks' }, seams());
+
+    expect(state.exitCode).toBe(2);
+    const result = JSON.parse(state.stdout.trim());
+    expect(result.hasDefect).toBe(true);
+    expect(result.annotations).toHaveLength(1);
+    const a = result.annotations[0];
+    expect(a.path).toBe('Flow.kt');
+    // The first grounded hop IDLE->PAYING lives on the real Kotlin assignment line 5.
+    expect(a.start_line).toBe(5);
+    expect(a.annotation_level).toBe('error');
+    expect(a.message.toLowerCase()).toContain('a second charge must never happen');
+  });
+
+  it('posts no annotation for a Kotlin source whose arrow guard drifted at verification time (R-209)', () => {
+    const kotlin = [
+      'class Flow {',
+      '    fun step(event: String) {',
+      '        when (state) {',
+      '            PayState.IDLE ->',
+      '                state = PayState.PAYING',
+      '            PayState.PAYING ->',
+      '                state = PayState.DONE',
+      '            PayState.DONE ->',
+      '                state = PayState.PAYING',
+      '        }',
+      '    }',
+      '',
+    ].join('\n');
+    const drifted = kotlin.replace(
+      '            PayState.PAYING ->',
+      '            PayState.OTHER ->',
+    );
+    const sourcePath = join(root, 'flow.kt');
+    const replayPath = join(root, 'replay.kt');
+    const specPath = join(root, 'spec.json');
+    writeFileSync(sourcePath, kotlin, 'utf8');
+    writeFileSync(replayPath, drifted, 'utf8');
+    writeFileSync(
+      specPath,
+      spec(
+        {
+          language: 'kotlin',
+          file: 'flow.kt',
+          initial: 'IDLE',
+          invariants: [{ id: 'NoDoubleCharge', forbidden: ['DONE'] }],
+          invariantSentences: { NoDoubleCharge: 'a second charge must never happen' },
+          replaySourcePath: replayPath,
+        },
+        sourcePath,
+      ),
+      'utf8',
+    );
+
+    executeFormalAnnotate(specPath, { format: 'checks' }, seams());
+
+    expect(state.exitCode).toBe(0);
+    const result = JSON.parse(state.stdout.trim());
+    expect(result.hasDefect).toBe(false);
+    expect(result.annotations).toEqual([]);
+  });
 });

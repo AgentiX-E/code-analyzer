@@ -1009,6 +1009,17 @@ export {
   verifyGroovySourceFsm,
 } from './formal/groovy-fsm-extract.js';
 
+// R-209: the fifth extraction class — a Kotlin `when` reducer whose branches are ARROW clauses
+// (`PayState.IDLE ->`) with no `case` keyword, read into the same language-neutral oracle. A
+// third language (after Python, Groovy) reuses the R-207 `guard` unchanged, proving the guard is a
+// language-neutral "separate label line" primitive, not tied to the `case …:` spelling. The single
+// oracle is untouched; only the reader differs.
+export {
+  extractKotlinFsm,
+  replayKotlinCounterexample,
+  verifyKotlinSourceFsm,
+} from './formal/kotlin-fsm-extract.js';
+
 // R-201: a grounded finding is delivered as SARIF 2.1.0 with a stable fsmTrace/v1 fingerprint,
 // so GitHub code scanning and check runs can consume it. Only confirmed findings yield results.
 export { fsmTraceV1, toSarifLog } from './formal/sarif.js';

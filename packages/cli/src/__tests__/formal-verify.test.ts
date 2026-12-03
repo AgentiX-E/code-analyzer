@@ -552,3 +552,38 @@ describe('R-208 runFormalVerify — the fourth extraction class', () => {
     expect(formatFormalResult(result, 'text')).toContain('IDLE → PAYING → DONE');
   });
 });
+
+/** R-209: the spec's `language` field selects the Kotlin arrow-clause extraction class end to end. */
+describe('R-209 runFormalVerify — the fifth extraction class', () => {
+  const kotlin = [
+    'class Flow {',
+    '    fun step(event: String) {',
+    '        when (state) {',
+    '            PayState.IDLE ->',
+    '                state = PayState.PAYING',
+    '            PayState.PAYING ->',
+    '                state = PayState.DONE',
+    '            PayState.DONE ->',
+    '                state = PayState.PAYING',
+    '        }',
+    '    }',
+    '',
+  ].join('\n');
+
+  it('verifies a Kotlin when-arrow reducer through the same gated delivery', () => {
+    const result = runFormalVerify(
+      spec({
+        language: 'kotlin',
+        file: 'Flow.kt',
+        sourcePath: '/repo/Flow.kt',
+        initial: 'IDLE',
+        invariants: [{ id: 'NoDoubleCharge', forbidden: ['DONE'] }],
+      }),
+      reader({ '/repo/Flow.kt': kotlin }),
+    );
+    expect(result.ok).toBe(true);
+    expect(result.delivery!.verdict.kind).toBe('confirmed-finding');
+    expect(result.exitCode).toBe(FORMAL_EXIT_CONFIRMED);
+    expect(formatFormalResult(result, 'text')).toContain('IDLE → PAYING → DONE');
+  });
+});

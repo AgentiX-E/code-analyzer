@@ -300,3 +300,56 @@ describe('R-208 deliverFormalVerdict — the Groovy extraction class over the sa
     expect(out.fingerprints).toEqual([]);
   });
 });
+
+/** A real Kotlin `when` reducer with arrow clauses that double-charges. */
+const DOUBLE_CHARGE_KOTLIN = [
+  'class Flow {',
+  '    fun step(event: String) {',
+  '        when (state) {',
+  '            PayState.IDLE ->',
+  '                state = PayState.PAYING',
+  '            PayState.PAYING ->',
+  '                state = PayState.DONE',
+  '            PayState.DONE ->',
+  '                state = PayState.PAYING',
+  '        }',
+  '    }',
+  '',
+].join('\n');
+
+describe('R-209 deliverFormalVerdict — the Kotlin extraction class over the same bundle', () => {
+  const kotlinInput = (overrides: Partial<FormalDeliveryInput> = {}): FormalDeliveryInput => ({
+    machine: 'payment-flow',
+    file: 'Flow.kt',
+    source: DOUBLE_CHARGE_KOTLIN,
+    language: 'kotlin',
+    initial: 'IDLE',
+    invariants: [{ id: 'NoDoubleCharge', forbidden: ['DONE'] }],
+    toolName: 'code-analyzer',
+    toolVersion: '1.0.0',
+    invariantSentences: { NoDoubleCharge: 'a second charge must never happen' },
+    ...overrides,
+  });
+
+  it('delivers a grounded Kotlin finding as one source-consistent bundle', () => {
+    const out = deliverFormalVerdict(kotlinInput());
+    expect(out.verdict.kind).toBe('confirmed-finding');
+    expect(out.hasDefect).toBe(true);
+    expect(out.sarif.runs[0]!.results).toHaveLength(1);
+    expect(out.chart).toContain('IDLE');
+    expect(out.chart).toContain('DONE');
+    expect(out.fingerprints).toHaveLength(1);
+  });
+
+  it('delivers NO defect for a Kotlin source whose arrow guard drifted at verification time', () => {
+    const drifted = DOUBLE_CHARGE_KOTLIN.replace(
+      '            PayState.PAYING ->',
+      '            PayState.OTHER ->',
+    );
+    const out = deliverFormalVerdict(kotlinInput({ replaySource: drifted }));
+    expect(out.verdict.kind).toBe('model-false-positive');
+    expect(out.hasDefect).toBe(false);
+    expect(out.sarif.runs[0]!.results).toHaveLength(0);
+    expect(out.fingerprints).toEqual([]);
+  });
+});
