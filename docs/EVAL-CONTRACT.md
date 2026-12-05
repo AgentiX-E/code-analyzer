@@ -21966,3 +21966,41 @@ Verification: RED first — the unit import failed before the module, and both C
 4. **Remaining optimal path**: MCP tool wiring with a paid 51→52 answer-key repair (C21b-xsvc ¥15–25, S21 v2 ¥46), F3–F9's Web/WASM surfaces and liveness. Each independent; data-format readers (XML/YAML/JSON) are intentionally not FSM extraction classes.
 5. **Target discipline**: no target moved; only a competitor figure under our LLM is admissible, never self-reported or different-LLM, never a target below one.
 6. **Visualisation**: R-212 SPA with clickable tabs, a real artefact browser (2 cases, two guarded hops, two refused controls) and embedded self-check, plus a full-page PNG; E2E 17/17 on real spec/source files.
+
+---
+
+## §219 R-213: the C21b-xsvc paired arm — MScan's gateway-entry stage under our DeepSeek
+
+### 219.1 Path decision (conclusion first)
+
+R-212 covered the last language on note 14's list. The user then approved **investing** the ¥15–25 C21b-xsvc line that every report from §186 to §218 had deferred. Before spending, the honest move was to **go and look at what "MScan's real corpus" actually is** — not to assume it. Three facts, all sourced, changed the plan:
+
+1. MScan's ground truth is **not public**: paper E.3 states "the submitted version does not include a link to a public repository"; the ground truth is a combined MScan∪CodeQL set verified by PoC, which makes the paper's recall 100% a _construction artifact_ (MScan TP 59 = ground truth 59). A full JDK17/Tai-e/JAR reproduction (−Xmx40g, 8.45 h on the paper's 64-core/256 GB server) therefore cannot produce a comparable F1 under our LLM, and is not what ¥15–25 buys.
+2. The one stage we CAN run under our own LLM, with the instrument published verbatim, is the **LLM gateway-entry reader** (Appendix B, Figure 11). The paper's Table 4 ablation shows it is the single largest precision lever: MScan 71.95% prec / 23 FP vs MScan-NoEntry 39.86% prec / 89 FP.
+3. The Org secrets are demonstrably present: `secret-probe.yml` returned `DEEPSEEK_API_KEY=present`, `ZHIPU_API_KEY=present` (note 6's "do not assume" satisfied by measurement).
+
+So R-213 does **not** fake an end-to-end cross-service F1. It prices the gateway-entry stage — the exact Figure 11 task — under our `deepseek-chat` against the routing-rule cases MScan itself publishes (Figure 11 K-shot + actual query, Appendix D.1 yudao-cloud CVE-2024-36686, D.2 mogu blog v2 CVE-2024-35597), paired against the paper's gpt-4o reader. ¥0 actual spend beyond $0.00047 of DeepSeek calls, hard-bounded by a $1 ceiling; no leaderboard target moved, MCP tool count unchanged (51).
+
+### 219.2 The instrument and the honest scope
+
+- `scripts/mscan-gateway-entry-paired-arm.mjs`: `FIG11_SYSTEM_PROMPT` is the paper's Figure 11 reader, verbatim, plus one deny-filter clarification drawn from the same worked example. `--record` calls DeepSeek once per case (temperature 0, `max_tokens` 160) with a hard USD ceiling; `--out/--check` recompute set-based precision/recall/F1 from a SHA-pinned corpus (`adf4f7ade023…`) plus pinned responses and refuse a hand-edited F1, a forged corpus SHA, a response/case count mismatch or a non-JSON answer. `parseForwardingSet` accepts a bare or fenced JSON array of strings and refuses prose — a wrong answer is a miss, not a guess.
+- Corpus `benchmarks/mscan-gateway-entry-corpus.json`: 8 cases, each's expected forwarding set derived from Figure 11's own worked examples (add-route forwards; log-route with `Status=403` is refused; portal-route forwards; util-route with `filter: deny` is refused) and the same deny-filter semantics, extended only by renaming paths and reordering. No new routing semantics are invented; the corpus records its provenance, licence note and ground-truth basis in-file.
+- Artifact `benchmarks/mscan-gateway-entry-paired-arm.json`: `scope` states in one line that this is **NOT** an end-to-end MScan F1 and **NOT** a re-measurement of the paper's 59-vulnerability / 71.95% figure. It prices "which routing rules forward requests", which is what Figure 11 asks.
+- Boundary: one extraction task (gateway entry), one LLM call per case, no JDK17/Tai-e/JAR pipeline, no claim on the paper's 59 vulnerabilities. The remaining F3–F9 surfaces (Web/WASM, liveness, further extraction classes) and the 51→52 answer-key repair stay open.
+
+### 219.3 Result, ceiling effect and verification
+
+The paid Runner run (`workflow_dispatch` 47527808791) called DeepSeek live on all 8 cases: **8/8 cases, TP 9 / FP 0 / FN 0, precision 1.0 / recall 1.0 / F1 1.0, spend $0.00047** (ceiling $1). Each of the 8 responses is a clean JSON array matching the expected forwarding set exactly; the artifact was checked by a second, free `push` replay (47529119847) and by `--check` locally.
+
+**The ceiling effect is stated, not hidden.** F1 1.0 on 8 cases drawn from the paper's own worked examples is a _fidelity/interface proof_ — it shows our DeepSeek reproduces the competitor-published task byte-for-byte — **not** evidence of superiority and **not** a SOTA claim. A ceiling F1 has no discriminating power, so no AACR/Martian target is moved and no ranking is claimed from it. The honest next step to obtain a discriminating paired F1 is to run the same reader on the paper's 25 real gateway configurations, which are not published; that remains blocked by the competitor, not by us.
+
+Verification: RED first — the 5 reproducible-gate cases failed with `Cannot find module` before the script existed and passed 5/5 after it, including a hand-edited-F1 refusal and a forged-corpus-SHA refusal. `format:check` green (Prettier applied to the artifact and script; the gate re-derives from corpus+responses so formatting the artifact does not change any number), lint ratchet 0 new (5,285 findings / 14 improved), `typecheck:tests` 0 errors, mscan workflow push replay success, all static gates green. No mock, no `v8 ignore`, no skip, no `continue-on-error`. Architecture ratchet unchanged. Capability row 81 moves the register to 81 rows (DONE 78 / PART 3 / NONE 0; ours-only 67 / public 14 / competitor-only 0; E2E 72, unit 58 by the stricter rule). No API key or PAT in any repository.
+
+### 219.4 Six questions
+
+1. **Replicated design**: MScan's LLM gateway-entry reader (IEEE S&P 2025, Figure 11) — the stage its own ablation names as the largest precision lever. The ours-only differentiator is that the competitor-published task is re-run under OUR LLM on a Runner with a bounded cost and a `--check` gate, without the JDK17/Tai-e/JAR pipeline; a hand-edited F1 or forged corpus is refused.
+2. **AACR**: target F1 `0.3739` / defect bar `96/209`; competitor under our DeepSeek `0.3770`; ours `0.2612` (R-195 14-PR replay). Unchanged — the paired arm prices a different task (gateway entry), not the AACR review F1, and a ceiling F1 cannot support a ranking.
+3. **Martian**: target Core `≥ 0.3735` / all `≥ 0.3858`; competitor best under our LLM `0.3221` Core; ours best `0.3221` Core. Unchanged — same reason.
+4. **Remaining optimal path**: a discriminating paired F1 needs the paper's 25 real gateway configs (not published) — blocked by the competitor, not by us. Independent ¥0 lines: MCP 51→52 answer-key repair, F3–F9 Web/WASM surfaces and liveness. Each independently scoped.
+5. **Target discipline**: no target moved; only a competitor figure under our LLM is admissible, and a ceiling F1 on the competitor's own worked examples is not a figure that may be compared. We do not lower or raise a target on this evidence.
+6. **Visualisation**: R-213 SPA with clickable tabs, a real artefact browser (8 cases, per-case hit flags, 2 refused controls) and embedded self-check plus a full-page PNG; the paired-run check-run and the free push replay are both shown.

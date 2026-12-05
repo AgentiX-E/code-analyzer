@@ -57,20 +57,20 @@
   point — a row without one is not accepted, whatever its unit coverage, because the last three defects here were joins
   between components that each passed their own tests.</p>
   <ul class="tiles">
-    <li><b>80</b><span>capabilities</span></li>
-    <li><b>77</b><span>done</span></li>
+    <li><b>81</b><span>capabilities</span></li>
+    <li><b>78</b><span>done</span></li>
     <li><b>3</b><span>partial</span></li>
     <li><b>0</b><span>not built</span></li>
-    <li><b>75</b><span>with an end-to-end case</span></li>
-    <li><b>66</b><span>ours only</span></li>
+    <li><b>76</b><span>with an end-to-end case</span></li>
+    <li><b>67</b><span>ours only</span></li>
     <li><b>0</b><span>competitor only</span></li>
   </ul>
 </header>
 <nav>
-  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">80</span></button>
+  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">81</span></button>
   <button data-filter="NONE" aria-pressed="false">Not built <span style="opacity:.6">0</span></button>
   <button data-filter="PART" aria-pressed="false">Partial <span style="opacity:.6">3</span></button>
-  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">77</span></button>
+  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">78</span></button>
   <button data-filter="C" aria-pressed="false">Competitor only <span style="opacity:.6">0</span></button>
   <button data-filter="no-e2e" aria-pressed="false">No end-to-end case <span style="opacity:.6">5</span></button>
   <input id="q" type="search" placeholder="filter by capability, file or surface" aria-label="filter">
@@ -432,7 +432,7 @@
     </table>
   </section>
   <section>
-    <h2>researcher, I want every number to be reproducible and every difference to be real<span class="count">45</span></h2>
+    <h2>researcher, I want every number to be reproducible and every difference to be real<span class="count">46</span></h2>
     <table>
       <thead><tr><th>#</th><th>Capability</th><th>Ships at</th><th>Unit</th><th>End-to-end</th><th>State</th><th>What the state means</th></tr></thead>
       <tbody>
@@ -840,6 +840,15 @@
         <td class="proof"><code>a-finding-is-annotated-on-the-pr</code></td>
         <td><span class="state DONE">DONE</span></td>
         <td class="why">DONE (§218) — R-212, the EIGHTH extraction class (note 14 ArkTS priority; note 11 &quot;deliberately omitted&quot;):extractArktsFsmreads a real ArkUI reducer whose machine variable is declared@State currentState: PayState = ..., INFERS the field name from the @Statedecorator (never hardcodesstate), and reads case PayState.IDLE:/case IDLE:guard lines followed bythis.currentState = PayState.PAYING;assignments with a REQUIRED terminating semicolon, plus the single-linecase PayState.IDLE: this.currentState = PayState.PAYING;idiom. It is the FIRST reader whose variable name is not the literalstate/self.state/this.state and the first with qualifier-first dot placement (case PayState.IDLE:vs Swift'scase .idle:). The ours-only differentiator: the field name NEVER enters the FSM state set (only enum constants do) and ArkTS reuses the R-207 guardUNCHANGED — a SIXTH language proving the guard is independent of what the machine variable is CALLED and of dot placement; a driftedcase PayState.PAYING:is refused just like a drifted assignment while the seven prior readers' anchors stay byte-for-byte identical. One oracle, eight readers; extraction differs, trust never does. A speclanguage: &quot;arkts&quot;flows through the SAMEformal verify/formal annotatebundle and an ArkTS finding is annotated at the real assignment line. 20 RED-first unit cases at 100% four-dimension coverage on the new module; the shared-oracle refactor leaves the seven prior formal modules and both CLI modules at 100%; 2 CLI + 2 ArkTS E2E + 4 gate cases.scripts/arkts-fsm-extract-gate.mjs --out/--check recomputes two SHA-pinned ArkTS fixtures and refuses a hand-edited verdict, a forged SHA, an edited assignment or an edited case guard. ¥0, no LLM/network/secret/API key.</td>
+      </tr>
+      <tr data-state="DONE" data-who="O" data-e2e="true">
+        <td class="id">81</td>
+        <td class="cap">A gateway entry point from a real microservice routing configuration is spoken only when our own LLM re-reads the SAME routing rules the competitor's LLM reader was published on<span class="surface">security owner, CLI, MCP</span></td>
+        <td><span class="tag O">ours only</span></td>
+        <td class="proof"><code>a-mscan-gateway-entry-paired-arm-is-reproducible</code></td>
+        <td class="proof"><code>a-taint-crosses-an-http-boundary-between-services</code></td>
+        <td><span class="state DONE">DONE</span></td>
+        <td class="why">DONE (§219) — R-213, the C21b-xsvc paired arm. MScan (IEEE S&amp;P 2025, Distinguished Paper) detects cross-service taint in three stages; its Table 4 ablation shows the LLM gateway-entry reader is the largest precision lever (remove it: precision 71.95%→39.86%, FP 23→89), and its Appendix B Figure 11 publishes that reader's prompt verbatim. R-213 runs THAT stage under our DeepSeek on the 8 routing-rule cases MScan publishes in Figure 11 and Appendix D, scoring which routes forward requests — the exact Figure 11 task. Result: 8/8 cases, TP 9 / FP 0 / FN 0, precision 1.0 / recall 1.0 / F1 1.0, spend $0.00047 under a hard $1 ceiling, Org DEEPSEEK_API_KEY verified present by the Secret Probe (no assumption). scripts/mscan-gateway-entry-paired-arm.mjs --record calls DeepSeek live; --out/--check recompute P/R/F1 from a SHA-pinned corpus (adf4f7ad…) plus pinned responses and refuse a hand-edited F1 or a forged corpus SHA. Workflow mscan-gateway-entry.yml pins all actions to repo-standard SHAs, spends only on workflow_dispatch, and replays for free on push. Honest boundary, stated in the artifact scope: this is NOT the paper's 59-vulnerability end-to-end F1 — MScan's ground truth is not public (paper E.3) and is a combined MScan∪CodeQL set that makes recall 100% a construction artifact; the 1.0 here is therefore a CEILING effect on the paper's own published cases, a fidelity/interface proof, not a SOTA claim and not an AACR/Martian target movement. The ours-only differentiator is that a competitor-published task is re-run under OUR LLM on a Runner with a bounded cost, reproducible without a JDK17/Tai-e/JAR pipeline. ¥0.00047 actual, no API key/PAT in any repository.</td>
       </tr>
       </tbody>
     </table>

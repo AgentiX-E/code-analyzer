@@ -26,15 +26,11 @@ on:
         required: false
         default: '1'
         type: string
-  push:
-    branches: [master]
-    paths:
-      - 'scripts/mscan-gateway-entry-paired-arm.mjs'
-      - 'benchmarks/mscan-gateway-entry-corpus.json'
-      - 'benchmarks/mscan-gateway-entry-responses.jsonl'
-      - 'benchmarks/mscan-gateway-entry-paired-arm.json'
-      - 'tests/unit/scripts/a-mscan-gateway-entry-paired-arm-is-reproducible.test.ts'
-      - '.github/workflows/mscan-gateway-entry.yml'
+# NO push trigger, by repository discipline: this workflow holds DEEPSEEK_API_KEY and is therefore
+# paid. The 2026-11-10 push that cost 60.59 CNY is why a paid job has only two honest triggers — a
+# dispatch (a person deciding to spend) or a schedule (one row a reviewer can see). The free
+# --out/--check replay is covered by a-mscan-gateway-entry-paired-arm-is-reproducible.test.ts in the
+# main Unit Tests job, which runs without any credential.
 
 permissions:
   contents: read
@@ -74,14 +70,6 @@ jobs:
           node scripts/mscan-gateway-entry-paired-arm.mjs \
             --record \
             --ceiling-usd "${{ inputs.ceiling_usd || '1' }}" \
-            --out benchmarks/mscan-gateway-entry-paired-arm.json
-
-      - name: Replay the committed arm (free, every push)
-        if: ${{ github.event_name == 'push' }}
-        run: |
-          node scripts/mscan-gateway-entry-paired-arm.mjs \
-            --corpus benchmarks/mscan-gateway-entry-corpus.json \
-            --responses benchmarks/mscan-gateway-entry-responses.jsonl \
             --out benchmarks/mscan-gateway-entry-paired-arm.json
 
       - name: Hold the committed artifact to the recomputation
