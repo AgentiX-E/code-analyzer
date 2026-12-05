@@ -1,9 +1,10 @@
 // @code-analyzer/mcp — Tools Index
-// Registers all 50 MCP tools into the ToolRegistry.
+// Registers all 52 MCP tools into the ToolRegistry.
 
 // **The question-answering surface**, first in the local group because that is where its path sorts.
 import { askCodebaseSchema, askCodebaseTool } from './ask.js';
 import { deadCodeDetectionTool } from './dead-code-detection.js';
+import { verifyFsmTool } from './formal-verify.js';
 import { ToolRegistry } from './registry.js';
 
 export { ToolRegistry };
@@ -132,7 +133,7 @@ import { hallucinationDetectionTool } from './hallucination-detection.js';
 // Register All Tools
 // ---------------------------------------------------------------------------
 
-/** Create and configure a ToolRegistry with all 50 tools. */
+/** Create and configure a ToolRegistry with all 52 tools. */
 export function createToolRegistry(): ToolRegistry {
   const registry = new ToolRegistry();
 
@@ -581,6 +582,19 @@ export function createToolRegistry(): ToolRegistry {
     deadCodeDetectionTool.description,
     deadCodeDetectionTool.inputSchema,
     deadCodeDetectionTool.handler,
+    'analysis',
+    'read',
+  );
+
+  // **R-214: the grounded formal verdict, registered last because it composes the R-198/R-200 gate.**
+  // The 52nd tool and the first that lets an agent verify a state machine against caller-declared
+  // rules from inside its tool surface. It wraps `deliverFormalVerdict` — no second analysis — so
+  // a refusal the gate made cannot be promoted into a finding by the surface.
+  registry.register(
+    verifyFsmTool.name,
+    verifyFsmTool.description,
+    verifyFsmTool.inputSchema,
+    verifyFsmTool.handler,
     'analysis',
     'read',
   );

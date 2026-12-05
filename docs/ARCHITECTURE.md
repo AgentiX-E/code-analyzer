@@ -979,7 +979,7 @@ AI Agent (Claude, Cursor, Codex, etc.)
 
 ### Server Capabilities
 
-- **Tools**: 51 tools with list-changed notifications
+- **Tools**: 52 tools with list-changed notifications
 - **Resources**: 15 resources with subscribe and list-changed support
 - **Prompts**: 5 reusable prompt templates with list-changed notifications
 - **Logging**: Structured request logging with duration tracking
@@ -997,7 +997,7 @@ AI Agent (Claude, Cursor, Codex, etc.)
 
 Tools can be filtered by profile to limit exposure:
 
-- **all**: All 51 tools (default)
+- **all**: All 52 tools (default)
 - **analysis**: 28 query, review, and impact tools
 - **scout**: Discovery-focused tools only
 
@@ -1219,5 +1219,5 @@ Source Files (*.ts, *.py, *.go, ...)
     �?
     ├──�? [Standards Engine] (regex + metric + ast-pattern checks)
     �?
-    └──�? [MCP Server] (51 tools exposed to AI agents)
+    └──�? [MCP Server] (52 tools exposed to AI agents)
 ```

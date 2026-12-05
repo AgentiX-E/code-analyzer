@@ -235,7 +235,7 @@ code-analyzer agent configure
 **Expected output:**
 
 ```
-✓ Configured Claude Desktop (51 tools)
+✓ Configured Claude Desktop (52 tools)
 ✓ Configured Cursor (28 tools, analysis profile)
 ✓ Configured Windsurf (28 tools, analysis profile)
 

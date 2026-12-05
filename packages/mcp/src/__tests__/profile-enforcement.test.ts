@@ -43,10 +43,10 @@ function registry(): ToolRegistry {
 }
 
 describe('the advertised set and the callable set are the same set', () => {
-  it('**holds for all 51 tools under all three profiles**', () => {
+  it('**holds for all 52 tools under all three profiles**', () => {
     const tools = registry();
     const all = tools.list();
-    expect(all).toHaveLength(51);
+    expect(all).toHaveLength(52);
 
     const mismatches: string[] = [];
     for (const profile of PROFILES) {
@@ -77,10 +77,11 @@ describe('the advertised set and the callable set are the same set', () => {
 
     // Before this change `callable` was all fifty-one and `visible` was this list, so the gap and the leak were the
     // same number. `analyze_repository` and `delete_project` then left `all` as well, because a profile every client
-    // inherits must not carry the two tools that change the store: the number is 43 now, not 41.
+    // inherits must not carry the two tools that change the store: the number is 44 now, not 41 (R-214 added the
+    // 52nd tool, `verify_fsm`, to `analysis`).
     expect(visible).toHaveLength(9);
     expect(callable.sort()).toEqual([...visible].sort());
-    expect(51 - visible.length).toBe(42);
+    expect(52 - visible.length).toBe(43);
   });
 
   it('**a name that does not exist is refused for a different reason than a name that is not yours**', () => {

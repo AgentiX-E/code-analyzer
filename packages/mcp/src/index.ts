@@ -16,6 +16,10 @@ export type {
 } from './tools/index.js';
 export { makeSchema } from './tools/registry.js';
 
+// R-214: the 52nd tool, the agent-facing surface for the grounded formal verdict.
+export { verifyFsmTool, formalVerifySchema } from './tools/formal-verify.js';
+export type { VerifyFsmResponse, GroundedHopView } from './tools/formal-verify.js';
+
 // Single-file evidence graph report (#40)
 export { generateEvidenceGraphHtml } from './tools/evidence-graph-report.js';
 export type { EvidenceGraphInput } from './tools/evidence-graph-report.js';

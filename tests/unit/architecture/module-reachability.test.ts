@@ -575,11 +575,11 @@ describe('every module a package compiles is reachable from an entry its manifes
       // An ArkTS finding on a PR is a product surface reached through the package entry; only the
       // reader differs, trust never does.
       intelligence: 215,
-      // **40 since §188 / R-182**, which added `tools/evidence-graph-report.ts`: the single-file, clickable evidence
-      // graph generator for capability #40. It is a module rather than a string in reports.ts because the renderer is
-      // a pure function over real graph nodes and edges, reachable from the package entry — the report a reviewer can
-      // actually open, not a static table of counts.
-      mcp: 40,
+      // **41 since R-214**, which added `tools/formal-verify.ts`: the 52nd MCP tool, the agent-facing surface for the
+      // grounded formal verdict. It is a module rather than a handler inside index.ts because it wraps the single
+      // `deliverFormalVerdict` gate and must be unit-tested on its own — the surface an agent calls is the one place a
+      // gate refusal could be promoted into a finding by a sloppy mapper. (40 was §188 / R-182's evidence-graph renderer.)
+      mcp: 41,
       server: 24,
       // **11 since iteration 121**, which added `utils/type-text.ts`: the depth-counted removal of type arguments and
       // the simple name that follows it. It is a module rather than a private function because **five readers across

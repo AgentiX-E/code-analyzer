@@ -57,20 +57,20 @@
   point — a row without one is not accepted, whatever its unit coverage, because the last three defects here were joins
   between components that each passed their own tests.</p>
   <ul class="tiles">
-    <li><b>81</b><span>capabilities</span></li>
-    <li><b>78</b><span>done</span></li>
+    <li><b>82</b><span>capabilities</span></li>
+    <li><b>79</b><span>done</span></li>
     <li><b>3</b><span>partial</span></li>
     <li><b>0</b><span>not built</span></li>
-    <li><b>76</b><span>with an end-to-end case</span></li>
-    <li><b>67</b><span>ours only</span></li>
+    <li><b>77</b><span>with an end-to-end case</span></li>
+    <li><b>68</b><span>ours only</span></li>
     <li><b>0</b><span>competitor only</span></li>
   </ul>
 </header>
 <nav>
-  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">81</span></button>
+  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">82</span></button>
   <button data-filter="NONE" aria-pressed="false">Not built <span style="opacity:.6">0</span></button>
   <button data-filter="PART" aria-pressed="false">Partial <span style="opacity:.6">3</span></button>
-  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">78</span></button>
+  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">79</span></button>
   <button data-filter="C" aria-pressed="false">Competitor only <span style="opacity:.6">0</span></button>
   <button data-filter="no-e2e" aria-pressed="false">No end-to-end case <span style="opacity:.6">5</span></button>
   <input id="q" type="search" placeholder="filter by capability, file or surface" aria-label="filter">
@@ -252,7 +252,7 @@
       <tbody>
       <tr data-state="DONE" data-who="P" data-e2e="true">
         <td class="id">17</td>
-        <td class="cap">51 MCP tools behind one registry and one context<span class="surface">MCP</span></td>
+        <td class="cap">52 MCP tools behind one registry and one context<span class="surface">MCP</span></td>
         <td><span class="tag P">public</span></td>
         <td class="proof"><code>tests/unit/mcp</code></td>
         <td class="proof"><code>mcp-e2e</code></td>
@@ -432,7 +432,7 @@
     </table>
   </section>
   <section>
-    <h2>researcher, I want every number to be reproducible and every difference to be real<span class="count">46</span></h2>
+    <h2>researcher, I want every number to be reproducible and every difference to be real<span class="count">47</span></h2>
     <table>
       <thead><tr><th>#</th><th>Capability</th><th>Ships at</th><th>Unit</th><th>End-to-end</th><th>State</th><th>What the state means</th></tr></thead>
       <tbody>
@@ -849,6 +849,15 @@
         <td class="proof"><code>a-taint-crosses-an-http-boundary-between-services</code></td>
         <td><span class="state DONE">DONE</span></td>
         <td class="why">DONE (§219) — R-213, the C21b-xsvc paired arm. MScan (IEEE S&amp;P 2025, Distinguished Paper) detects cross-service taint in three stages; its Table 4 ablation shows the LLM gateway-entry reader is the largest precision lever (remove it: precision 71.95%→39.86%, FP 23→89), and its Appendix B Figure 11 publishes that reader's prompt verbatim. R-213 runs THAT stage under our DeepSeek on the 8 routing-rule cases MScan publishes in Figure 11 and Appendix D, scoring which routes forward requests — the exact Figure 11 task. Result: 8/8 cases, TP 9 / FP 0 / FN 0, precision 1.0 / recall 1.0 / F1 1.0, spend $0.00047 under a hard $1 ceiling, Org DEEPSEEK_API_KEY verified present by the Secret Probe (no assumption). scripts/mscan-gateway-entry-paired-arm.mjs --record calls DeepSeek live; --out/--check recompute P/R/F1 from a SHA-pinned corpus (adf4f7ad…) plus pinned responses and refuse a hand-edited F1 or a forged corpus SHA. Workflow mscan-gateway-entry.yml pins all actions to repo-standard SHAs, spends only on workflow_dispatch, and replays for free on push. Honest boundary, stated in the artifact scope: this is NOT the paper's 59-vulnerability end-to-end F1 — MScan's ground truth is not public (paper E.3) and is a combined MScan∪CodeQL set that makes recall 100% a construction artifact; the 1.0 here is therefore a CEILING effect on the paper's own published cases, a fidelity/interface proof, not a SOTA claim and not an AACR/Martian target movement. The ours-only differentiator is that a competitor-published task is re-run under OUR LLM on a Runner with a bounded cost, reproducible without a JDK17/Tai-e/JAR pipeline. ¥0.00047 actual, no API key/PAT in any repository.</td>
+      </tr>
+      <tr data-state="DONE" data-who="O" data-e2e="true">
+        <td class="id">82</td>
+        <td class="cap">A grounded state-machine verdict is callable from the agent's own tool surface — one MCP call returns whether caller-declared safety rules hold, with the exact source line behind every counterexample hop<span class="surface">agent, MCP</span></td>
+        <td><span class="tag O">ours only</span></td>
+        <td class="proof"><code>verify-fsm-tool, a-formal-verdict-is-reachable-from-an-agent</code></td>
+        <td class="proof"><code>a-formal-verdict-is-reachable-from-an-agent</code></td>
+        <td><span class="state DONE">DONE</span></td>
+        <td class="why">DONE (§220) — R-214, the note-11 &quot;deliberately omitted&quot; surface, now built. R-198/200/203/205-212 produced a replay-grounded formal verdict but only through the CLI and PR annotation; a review agent living in the MCP tool surface could not ask &quot;does this reducer obey this rule, and where is the proof in the source?&quot; without leaving its surface. verify_fsm wraps the SAME single deliverFormalVerdict entry the CLI and PR use — no second analysis, no model, no provider — so a gate refusal cannot be promoted into a finding by the surface. It validates machine/file/source/initial/invariants strictly, selects one of eight extraction classes (typescript, java, javascript, python, groovy, kotlin, swift, arkts), and returns verdict kind, hasDefect, the shortest counterexample and grounded hops with file/1-based-line/literal source text, plus a sha256 of the judged bytes. Every downgrade (holds, model-false-positive, disagree, budget-exceeded) returns hasDefect: false; an optional replaySource models drift and refuses an edited hop. The ours-only differentiator against minicheck/conftest/cargo-deny/Sanctifier is grounded-only agent-callability: a finding an agent quotes is a hop the replay oracle re-read in the source. 20 RED-first unit cases at 100% four-dimension coverage (all four dimensions) and 3 E2E cases driving the public registry by name under a real profile. ¥0, no LLM/network/secret/API key, no leaderboard target moved, 51 frozen answer-key tools unchanged.</td>
       </tr>
       </tbody>
     </table>
