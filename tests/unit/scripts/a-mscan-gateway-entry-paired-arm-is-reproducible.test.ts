@@ -78,7 +78,7 @@ describe('mscan-gateway-entry-paired-arm — a Reader can reconstruct every R-21
     const forged = join(dir, 'artifact.json');
     copyFileSync(ARTIFACT, forged);
     const a = JSON.parse(readFileSync(forged, 'utf8'));
-    a.aggregate.f1 = 1;
+    a.aggregate.f1 = 0; // the committed F1 is 1.0; forge it to a different value
     writeFileSync(forged, `${JSON.stringify(a, null, 2)}\n`);
     const r = runGate(['--check', '--out', forged]);
     expect(r.ok).toBe(false);

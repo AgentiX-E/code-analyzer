@@ -26,6 +26,15 @@ on:
         required: false
         default: '1'
         type: string
+  push:
+    branches: [master]
+    paths:
+      - 'scripts/mscan-gateway-entry-paired-arm.mjs'
+      - 'benchmarks/mscan-gateway-entry-corpus.json'
+      - 'benchmarks/mscan-gateway-entry-responses.jsonl'
+      - 'benchmarks/mscan-gateway-entry-paired-arm.json'
+      - 'tests/unit/scripts/a-mscan-gateway-entry-paired-arm-is-reproducible.test.ts'
+      - '.github/workflows/mscan-gateway-entry.yml'
 
 permissions:
   contents: read
@@ -49,13 +58,11 @@ jobs:
       # hand-edit to the expected forwarding sets fails before any number is written.
       - name: Verify the committed corpus SHA
         env:
-          EXPECTED_SHA: 'PLACEHOLDER_SET_ON_FIRST_RECORD'
+          EXPECTED_SHA: 'adf4f7ade02395a3a2f8636ca33b60089a4ba44a36ac12b4cbb51f9bdb10d47c'
         run: |
           ACTUAL=$(node -e "const fs=require('fs');const c=require('crypto');const b=fs.readFileSync('benchmarks/mscan-gateway-entry-corpus.json');process.stdout.write(c.createHash('sha256').update(b).digest('hex'))")
           echo "corpus sha256: $ACTUAL"
-          if [ "$EXPECTED_SHA" != "PLACEHOLDER_SET_ON_FIRST_RECORD" ]; then
-            test "$ACTUAL" = "$EXPECTED_SHA" || { echo "SHA drift: $ACTUAL != $EXPECTED_SHA"; exit 1; }
-          fi
+          test "$ACTUAL" = "$EXPECTED_SHA" || { echo "SHA drift: $ACTUAL != $EXPECTED_SHA"; exit 1; }
 
       # A dispatch with `record: true` buys a fresh arm. The default push path only replays the
       # committed responses and holds the artifact to them — a push never spends money.

@@ -108,7 +108,7 @@ export function score(predictions, cases) {
   for (let i = 0; i < cases.length; i += 1) {
     const expected = new Set(cases[i].expectForwarding);
     const got = new Set(predictions[i] ?? []);
-    for (const p of got) (expected.has(p) ? tp++ : fp++);
+    for (const p of got) expected.has(p) ? tp++ : fp++;
     for (const e of expected) if (!got.has(e)) fn++;
   }
   const precision = tp + fp === 0 ? 0 : tp / (tp + fp);
@@ -195,7 +195,8 @@ export function measure(corpusBytes, responsesBytes) {
     id: c.id,
     expected: c.expectForwarding,
     predicted: predictions[i],
-    hit: predictions[i].length === c.expectForwarding.length &&
+    hit:
+      predictions[i].length === c.expectForwarding.length &&
       c.expectForwarding.every((p) => predictions[i].includes(p)),
   }));
   const model = lines[0]?.model ?? 'deepseek-chat';
@@ -249,6 +250,17 @@ export function checkArtifact(artifact, corpusBytes, responsesBytes) {
   return problems;
 }
 
+// The corpus SHA is pinned on first record and held constant. A --out run that recomputes from a
+// hand-edited corpus fails here before any number is written — the corpus is part of the figure.
+const PINNED_CORPUS_SHA = 'adf4f7ade02395a3a2f8636ca33b60089a4ba44a36ac12b4cbb51f9bdb10d47c';
+
+function assertCorpusPinned(corpusBytes) {
+  const actual = sha256(corpusBytes);
+  if (actual !== PINNED_CORPUS_SHA) {
+    throw new Error(`corpus SHA drift: ${actual} != ${PINNED_CORPUS_SHA}`);
+  }
+}
+
 async function main() {
   const o = argv(process.argv.slice(2));
   if (o.check) {
@@ -274,17 +286,21 @@ async function main() {
   if (o.record) {
     if (o.out === null) throw new Error('--record requires --out');
     corpusBytes = readFileSync(resolve(o.corpus ?? DEFAULT_CORPUS));
+    assertCorpusPinned(corpusBytes);
     const corpus = JSON.parse(corpusBytes.toString('utf8'));
     const { lines } = await record(corpus, o.ceilingUsd);
     responsesBytes = Buffer.from(`${lines.join('\n')}\n`, 'utf8');
     const responsesOut = resolve(o.responsesOut ?? DEFAULT_RESPONSES);
     writeFileSync(responsesOut, responsesBytes);
-    console.log(`mscan-gateway-entry-paired-arm: recorded ${lines.length} DeepSeek responses to ${responsesOut}`);
+    console.log(
+      `mscan-gateway-entry-paired-arm: recorded ${lines.length} DeepSeek responses to ${responsesOut}`,
+    );
   } else {
     if (o.corpus === null || o.responses === null || o.out === null) {
       throw new Error('expected --corpus <c> --responses <r> --out <a>, or --record --out <a>');
     }
     corpusBytes = readFileSync(resolve(o.corpus));
+    assertCorpusPinned(corpusBytes);
     responsesBytes = readFileSync(resolve(o.responses));
   }
   const artifact = measure(corpusBytes, responsesBytes);
@@ -300,7 +316,9 @@ async function main() {
 
 if (process.argv[1] && resolve(process.argv[1]) === resolve(fileURLToPath(import.meta.url))) {
   main().catch((error) => {
-    console.error(`mscan-gateway-entry-paired-arm: ${error instanceof Error ? error.message : String(error)}`);
+    console.error(
+      `mscan-gateway-entry-paired-arm: ${error instanceof Error ? error.message : String(error)}`,
+    );
     process.exitCode = 1;
   });
 }

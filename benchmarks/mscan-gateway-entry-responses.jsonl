@@ -1,0 +1,8 @@
+{"id":"fig11-kshot-add-and-log","text":"[\"/add/**\"]","model":"deepseek-chat","usage":{"promptTokens":186,"completionTokens":5},"costUsd":0.0000588}
+{"id":"fig11-actual-portal-and-util","text":"[\"/portal/**\"]","model":"deepseek-chat","usage":{"promptTokens":167,"completionTokens":5},"costUsd":0.0000531}
+{"id":"fig11-kshot-rename-order-pay","text":"[\"/order/**\"]","model":"deepseek-chat","usage":{"promptTokens":186,"completionTokens":5},"costUsd":0.0000588}
+{"id":"fig11-actual-rename-user-admin","text":"[\"/user/**\"]","model":"deepseek-chat","usage":{"promptTokens":167,"completionTokens":5},"costUsd":0.0000531}
+{"id":"d1-yudao-upload-material","text":"[\"/upload-material\"]","model":"deepseek-chat","usage":{"promptTokens":187,"completionTokens":5},"costUsd":0.0000591}
+{"id":"d2-mogu-wechat-check-and-upload","text":"[\"/wechatCheck\", \"/uploadPicsByUrl\"]","model":"deepseek-chat","usage":{"promptTokens":191,"completionTokens":13},"costUsd":0.0000651}
+{"id":"fig11-deny-first-order","text":"[\"/open/{id}\"]","model":"deepseek-chat","usage":{"promptTokens":186,"completionTokens":7},"costUsd":0.00006}
+{"id":"fig11-regex-retained","text":"[\"/api/v[0-9]+/item/**\"]","model":"deepseek-chat","usage":{"promptTokens":181,"completionTokens":13},"costUsd":0.00006209999999999999}

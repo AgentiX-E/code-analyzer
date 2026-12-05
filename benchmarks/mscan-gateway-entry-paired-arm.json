@@ -1,0 +1,77 @@
+{
+  "schema": "mscan-gateway-entry-paired-arm/v1",
+  "scope": "Paired signal on MScan IEEE S&P 2025 Figure 11 gateway-entry stage ONLY. NOT an end-to-end MScan F1 and NOT a re-measurement of the paper 59-vulnerability / 71.95% figure — that ground truth is not public (paper E.3). Prices which routing rules forward requests, the exact Figure 11 task, under our deepseek-chat versus the paper gpt-4o reader.",
+  "corpus": {
+    "source": "Liu et al., Detecting Taint-Style Vulnerabilities in Microservice-Structured Web Applications, IEEE S&P 2025, pp. 972-990, DOI 10.1109/SP54263.2025.00025",
+    "url": "https://yuanxzhang.github.io/paper/mscan-oakland25.pdf",
+    "code": "https://github.com/LFYSec/MScan (LGPL-3.0 / GPL-3.0)",
+    "task": "Appendix B, Figure 11: 'You are a gateway routing rule reader. Read the following routing rules of a microservice application and list all that forward requests.'",
+    "sha256": "adf4f7ade02395a3a2f8636ca33b60089a4ba44a36ac12b4cbb51f9bdb10d47c",
+    "cases": 8
+  },
+  "reader": {
+    "model": "deepseek-chat",
+    "prompt": "Figure 11 system prompt, verbatim + deny-filter clarification",
+    "competitorModel": "gpt-4o (MScan paper §5.1, ~47k tokens)"
+  },
+  "aggregate": {
+    "cases": 8,
+    "tp": 9,
+    "fp": 0,
+    "fn": 0,
+    "precision": 1,
+    "recall": 1,
+    "f1": 1,
+    "spendUsd": 0.0004701
+  },
+  "perCase": [
+    {
+      "id": "fig11-kshot-add-and-log",
+      "expected": ["/add/**"],
+      "predicted": ["/add/**"],
+      "hit": true
+    },
+    {
+      "id": "fig11-actual-portal-and-util",
+      "expected": ["/portal/**"],
+      "predicted": ["/portal/**"],
+      "hit": true
+    },
+    {
+      "id": "fig11-kshot-rename-order-pay",
+      "expected": ["/order/**"],
+      "predicted": ["/order/**"],
+      "hit": true
+    },
+    {
+      "id": "fig11-actual-rename-user-admin",
+      "expected": ["/user/**"],
+      "predicted": ["/user/**"],
+      "hit": true
+    },
+    {
+      "id": "d1-yudao-upload-material",
+      "expected": ["/upload-material"],
+      "predicted": ["/upload-material"],
+      "hit": true
+    },
+    {
+      "id": "d2-mogu-wechat-check-and-upload",
+      "expected": ["/wechatCheck", "/uploadPicsByUrl"],
+      "predicted": ["/wechatCheck", "/uploadPicsByUrl"],
+      "hit": true
+    },
+    {
+      "id": "fig11-deny-first-order",
+      "expected": ["/open/{id}"],
+      "predicted": ["/open/{id}"],
+      "hit": true
+    },
+    {
+      "id": "fig11-regex-retained",
+      "expected": ["/api/v[0-9]+/item/**"],
+      "predicted": ["/api/v[0-9]+/item/**"],
+      "hit": true
+    }
+  ]
+}
