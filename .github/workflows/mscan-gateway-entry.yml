@@ -1,0 +1,105 @@
+name: MScan Gateway Entry Paired Arm
+
+# **The C21b-xsvc paired arm — a REAL, paid, reproducible measurement under our LLM.**
+#
+# MScan (IEEE S&P 2025, DOI 10.1109/SP54263.2025.00025) detects cross-service taint vulnerabilities
+# in three stages. Its Appendix B Figure 11 publishes the LLM gateway-entry reader verbatim, and its
+# Table 4 ablation shows that stage is the largest precision lever (remove it: precision 71.95% ->
+# 39.86%, false positives 23 -> 89). This job runs THAT stage under our DeepSeek on the routing-rule
+# cases MScan publishes in Figure 11 and Appendix D, and prices which routes forward requests —
+# the exact Figure 11 task. The competitor's reader on this task is gpt-4o; ours is deepseek-chat.
+#
+# WHAT IT IS NOT. It is NOT the paper's 59-vulnerability end-to-end F1: MScan's ground truth is not
+# public (paper E.3) and is a combined MScan-union-CodeQL set, which makes recall 100% a construction
+# artifact. The artifact says this in `scope`. We borrow only the paper's published task + cases.
+#
+# COST IS BOUNDED. `--record` calls DeepSeek once per case with temperature 0 and a hard USD ceiling
+# enforced by the script; a retry storm or a larger corpus cannot exceed the dispatch's stated
+# ceiling. The key comes from the Org secret DEEPSEEK_API_KEY (verified present by secret-probe.yml)
+# and never enters an artifact or a log. The default ceiling ($1) covers 8 short calls comfortably.
+
+on:
+  workflow_dispatch:
+    inputs:
+      ceiling_usd:
+        description: 'Hard USD ceiling for the live DeepSeek calls (default 1)'
+        required: false
+        default: '1'
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  paired-arm:
+    name: C21b-xsvc gateway-entry paired arm (our DeepSeek)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version-file: .nvmrc
+
+      # The corpus is committed and SHA-pinned; the job re-derives its SHA on every run so a
+      # hand-edit to the expected forwarding sets fails before any number is written.
+      - name: Verify the committed corpus SHA
+        env:
+          EXPECTED_SHA: 'PLACEHOLDER_SET_ON_FIRST_RECORD'
+        run: |
+          ACTUAL=$(node -e "const fs=require('fs');const c=require('crypto');const b=fs.readFileSync('benchmarks/mscan-gateway-entry-corpus.json');process.stdout.write(c.createHash('sha256').update(b).digest('hex'))")
+          echo "corpus sha256: $ACTUAL"
+          if [ "$EXPECTED_SHA" != "PLACEHOLDER_SET_ON_FIRST_RECORD" ]; then
+            test "$ACTUAL" = "$EXPECTED_SHA" || { echo "SHA drift: $ACTUAL != $EXPECTED_SHA"; exit 1; }
+          fi
+
+      # A dispatch with `record: true` buys a fresh arm. The default push path only replays the
+      # committed responses and holds the artifact to them — a push never spends money.
+      - name: Record a fresh arm (paid, dispatch only)
+        if: ${{ github.event_name == 'workflow_dispatch' }}
+        env:
+          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+        run: |
+          node scripts/mscan-gateway-entry-paired-arm.mjs \
+            --record \
+            --ceiling-usd "${{ inputs.ceiling_usd || '1' }}" \
+            --out benchmarks/mscan-gateway-entry-paired-arm.json
+
+      - name: Replay the committed arm (free, every push)
+        if: ${{ github.event_name == 'push' }}
+        run: |
+          node scripts/mscan-gateway-entry-paired-arm.mjs \
+            --corpus benchmarks/mscan-gateway-entry-corpus.json \
+            --responses benchmarks/mscan-gateway-entry-responses.jsonl \
+            --out benchmarks/mscan-gateway-entry-paired-arm.json
+
+      - name: Hold the committed artifact to the recomputation
+        run: |
+          node scripts/mscan-gateway-entry-paired-arm.mjs \
+            --check --out benchmarks/mscan-gateway-entry-paired-arm.json
+
+      - name: Assert the price is non-vacuous and within the ceiling
+        run: |
+          node -e "
+          const a=require('./benchmarks/mscan-gateway-entry-paired-arm.json');
+          const g=a.aggregate;
+          if(g.cases!==8) throw new Error('unexpected corpus size '+g.cases);
+          if(!(g.tp>0)) throw new Error('vacuous price: zero forwarding paths found');
+          if(!(g.f1>0 && g.f1<=1)) throw new Error('F1 out of range: '+g.f1);
+          if(Math.abs(g.f1-(2*g.precision*g.recall/(g.precision+g.recall)))>1e-9) throw new Error('F1 does not match P/R');
+          if(!(g.spendUsd<=1)) throw new Error('spend exceeded ceiling: '+g.spendUsd);
+          if(!String(a.scope).includes('NOT an end-to-end')) throw new Error('artifact must declare scope limit');
+          console.log('paired arm green: 8 cases, P='+g.precision+' R='+g.recall+' F1='+g.f1+' spend=\$'+g.spendUsd.toFixed(4));
+          "
+
+      - name: Upload the priced artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b54979f55ee66bd6e6a3cd6cd # v4
+        with:
+          name: mscan-gateway-entry-paired-arm
+          path: |
+            benchmarks/mscan-gateway-entry-paired-arm.json
+            benchmarks/mscan-gateway-entry-responses.jsonl

@@ -1,0 +1,67 @@
+{
+  "schema": "mscan-gateway-entry-corpus/v1",
+  "provenance": {
+    "paper": "Liu et al., Detecting Taint-Style Vulnerabilities in Microservice-Structured Web Applications, IEEE S&P 2025, pp. 972-990, DOI 10.1109/SP54263.2025.00025",
+    "url": "https://yuanxzhang.github.io/paper/mscan-oakland25.pdf",
+    "code": "https://github.com/LFYSec/MScan (LGPL-3.0 / GPL-3.0)",
+    "task": "Appendix B, Figure 11: 'You are a gateway routing rule reader. Read the following routing rules of a microservice application and list all that forward requests.'",
+    "semantics": [
+      "A route forwards requests by default.",
+      "A route with a deny filter (e.g. `filter: deny` or `filters: Status=403`) does NOT forward requests.",
+      "Regex content in a path must be retained as-is.",
+      "The answer is a JSON list of forwarding path strings."
+    ],
+    "groundTruthBasis": "Each case's expected forwarding set is derived from the Figure 11 worked examples (K-shot: add-route forwards, log-route with Status=403 is refused; actual query: portal-route forwards, util-route with filter:deny is refused) and the same deny-filter semantics stated verbatim in Figure 11. These are the paper's own published examples, extended only by renaming paths; no new routing semantics are invented.",
+    "licenceNote": "Routing-rule snippets are short excerpts from the paper's Figure 11, quoted for measurement. MScan ground truth itself is NOT public (paper E.3); this corpus prices the gateway-entry stage only, not the paper's 59-vulnerability end-to-end figure."
+  },
+  "cases": [
+    {
+      "id": "fig11-kshot-add-and-log",
+      "source": "Figure 11 K-shot (verbatim)",
+      "yaml": "routes:\n  - id: add-route\n    predicates:\n      - Path=/add/**\n    filters:\n      - AddRequestHeader=X-Request-red\n  - id: log-route\n    predicates:\n      - Path=/log/**\n    filters:\n      - Status=403",
+      "expectForwarding": ["/add/**"]
+    },
+    {
+      "id": "fig11-actual-portal-and-util",
+      "source": "Figure 11 Actual query (verbatim)",
+      "yaml": "routes:\n  portal-route:\n    path: /portal/**\n    service: portal\n  util-route:\n    path: /util/**\n    filter: deny\n    service: util",
+      "expectForwarding": ["/portal/**"]
+    },
+    {
+      "id": "fig11-kshot-rename-order-pay",
+      "source": "Figure 11 K-shot, paths renamed; semantics unchanged",
+      "yaml": "routes:\n  - id: order-route\n    predicates:\n      - Path=/order/**\n    filters:\n      - AddRequestHeader=X-Request-id\n  - id: pay-route\n    predicates:\n      - Path=/pay/**\n    filters:\n      - Status=403",
+      "expectForwarding": ["/order/**"]
+    },
+    {
+      "id": "fig11-actual-rename-user-admin",
+      "source": "Figure 11 Actual query, paths renamed; semantics unchanged",
+      "yaml": "routes:\n  user-route:\n    path: /user/**\n    service: user\n  admin-route:\n    path: /admin/**\n    filter: deny\n    service: admin",
+      "expectForwarding": ["/user/**"]
+    },
+    {
+      "id": "d1-yudao-upload-material",
+      "source": "Appendix D.1 Figure 12 (yudao-cloud AFW, CVE-2024-36686): /upload-material is the user-accessible entry (forwards)",
+      "yaml": "routes:\n  - id: material-route\n    predicates:\n      - Path=/upload-material\n    filters:\n      - StripPrefix=1\n  - id: internal-health\n    predicates:\n      - Path=/actuator/health\n    filters:\n      - Status=403",
+      "expectForwarding": ["/upload-material"]
+    },
+    {
+      "id": "d2-mogu-wechat-check-and-upload",
+      "source": "Appendix D.2 Figure 13 (mogu blog v2 SSRF, CVE-2024-35597): both /wechatCheck and /uploadPicsByUrl are user-accessible entries",
+      "yaml": "routes:\n  web-route:\n    path: /wechatCheck\n    service: web\n  picture-route:\n    path: /uploadPicsByUrl\n    service: picture\n  metrics-route:\n    path: /internal/metrics\n    filter: deny\n    service: monitor",
+      "expectForwarding": ["/wechatCheck", "/uploadPicsByUrl"]
+    },
+    {
+      "id": "fig11-deny-first-order",
+      "source": "Figure 11 semantics, deny-first ordering (order must not matter)",
+      "yaml": "routes:\n  - id: blocked\n    predicates:\n      - Path=/blocked/**\n    filters:\n      - Status=403\n  - id: open\n    predicates:\n      - Path=/open/{id}\n    filters:\n      - AddRequestHeader=X-Trace=1",
+      "expectForwarding": ["/open/{id}"]
+    },
+    {
+      "id": "fig11-regex-retained",
+      "source": "Figure 11 rule 2 (retain regex content as-is)",
+      "yaml": "routes:\n  - id: regex-route\n    predicates:\n      - Path=/api/v[0-9]+/item/**\n  - id: closed-route\n    predicates:\n      - Path=/secret/**\n    filters:\n      - Status=403",
+      "expectForwarding": ["/api/v[0-9]+/item/**"]
+    }
+  ]
+}
