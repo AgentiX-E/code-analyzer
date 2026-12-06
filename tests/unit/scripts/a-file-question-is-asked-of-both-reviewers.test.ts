@@ -102,4 +102,15 @@ describe('the file-level question is asked of both reviewers', () => {
     );
     expect(BENCH).toMatch(/competitorFileLevelMatches === null\s*\?\s*null\s*:\s*fileSemanticOf/);
   });
+
+  it('refuses a delta against a degenerate competitor arm that emitted no findings', () => {
+    // **The paid R-217 run is the cautionary case.** `competitor=record` replayed 47 of 50 pull requests from a
+    // baseline that stores no finding text; the single live-recorded pull request had a dead git range. The
+    // competitor's file-shaped arm came back with 0 findings and 5 goldens, and the harness still published a
+    // `0.3748` F1 delta against that empty opponent - a number that reads as a win and is a verdict about nobody.
+    // A paired figure needs both arms to have spoken, so the delta carries a reason instead.
+    expect(BENCH).toContain('const competitorFileLevelDegenerate =');
+    expect(BENCH).toMatch(/fileSemanticFileLevelCompetitor\.findings === 0/);
+    expect(BENCH).toContain('degenerateReason:');
+  });
 });

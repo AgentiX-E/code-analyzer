@@ -5081,6 +5081,16 @@ async function main() {
           fileSemanticPulls.competitor,
           (pull, index) => competitorFileLevelMatches[index] ?? pull.matches,
         );
+  // **A paired figure needs both arms to have spoken.** `competitor=record` replaying rows that carry no finding text
+  // (the paid R-217 run replayed 47 of 50 and the one live row had a dead git range) leaves an arm with 0 findings and
+  // a handful of goldens. Subtracting that empty arm from ours produced a `0.3748` delta that reads as a win and is a
+  // verdict about nobody - the same false-oracle defect class as a missing row counted as zero. Name it degenerate and
+  // withhold the delta with the reason, rather than letting a reader quote a comparison no competitor ever entered.
+  const competitorFileLevelDegenerate =
+    fileSemanticFileLevelCompetitor !== null && fileSemanticFileLevelCompetitor.findings === 0;
+  const competitorFileLevelDegenerateReason = competitorFileLevelDegenerate
+    ? 'the competitor file-level arm emitted no findings, so there is no opponent to compare against'
+    : null;
 
   /**
    * **The second instrument's verdicts, filed on the findings they are about, so a cut of this run can be priced under
@@ -5589,6 +5599,7 @@ async function main() {
         // when no competitor arm ran. This is the field R-216 could not publish; a non-null value with a spend to match
         // is what makes the two file-level figures one paired comparison rather than one figure beside a hole.
         fileLevelCompetitor: fileSemanticFileLevelCompetitor,
+        degenerateReason: competitorFileLevelDegenerateReason,
         fileLevelCompetitorJudge:
           competitorFileLevelMatches === null
             ? null
@@ -5601,7 +5612,9 @@ async function main() {
         // **The paired distance at the corpus's own protocol**, on the pull requests both arms read. Positive f1 means
         // ours leads under the instrument the corpus publishes; it is a delta on this run, not a leaderboard rank.
         fileLevelCompetitorDelta:
-          fileSemanticFileLevel === null || fileSemanticFileLevelCompetitor === null
+          fileSemanticFileLevel === null ||
+          fileSemanticFileLevelCompetitor === null ||
+          competitorFileLevelDegenerate
             ? null
             : {
                 precision:
