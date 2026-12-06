@@ -86,11 +86,34 @@ function loadArtifact(path) {
   if (!Array.isArray(findings) || findings.length === 0)
     throw new Error(`${path} carries no rankedFindings, so no cut of it can be scored`);
   const carried = findings.filter((entry) => Array.isArray(entry?.fileLevelGoldens)).length;
-  if (carried === 0)
+  if (carried === 0) {
+    // **A corpus the instrument cannot score is not an artifact that predates it.** The Martian dispatch of R-218
+    // asked for `file_semantic_judge=on` and the core benchmark published a genuine competitor file arm, but every
+    // Martian golden carries `path: null`: the file-level planner grouped no files, asked the judge nothing, and filed
+    // no verdicts. Throwing here took a successful benchmark run red over a derived table. **When the instrument ran
+    // and filed nothing, say so by name** - a `notApplicable` result with `rows: []` keeps the workflow green without
+    // printing pairwise verdicts under the file-shaped protocol's name. An artifact that never asked for the
+    // instrument still throws below, because scoring it would be exactly that mislabelling.
+    const asked =
+      artifact?.configuration?.fileSemanticJudge === true ||
+      Number(artifact?.scoring?.fileSemantic?.fileLevelJudge?.calls ?? 0) > 0 ||
+      Number(artifact?.scoring?.fileSemantic?.fileSemanticJudge?.calls ?? 0) > 0;
+    if (asked) {
+      return {
+        artifact,
+        findings,
+        goldens: 0,
+        carried: 0,
+        notApplicable:
+          'the file-level judge was requested but filed no verdicts on this corpus (e.g. reference comments carry no ' +
+          'file path, so no file groups were planned); no cut can be priced under the corpus arithmetic',
+      };
+    }
     throw new Error(
       `${path} carries no fileLevelGoldens on any finding, so it cannot be scored under the corpus's ` +
         'arithmetic: dispatch the bench with file_semantic_judge=on, which now files those verdicts',
     );
+  }
   const published = artifact?.['fullEmission'] ?? artifact;
   const goldens =
     Number(published?.['truePositives'] ?? 0) + Number(published?.['falseNegatives'] ?? 0);
@@ -198,7 +221,29 @@ function main() {
     console.log('  predicates: grounded, quotes-diff, names-symbol, proposes-change, not-hedged');
     return;
   }
-  const { findings: all, goldens, carried } = loadArtifact(options.bench);
+  const loaded = loadArtifact(options.bench);
+  if (loaded.notApplicable) {
+    // A named non-applicability is a result, not a failure: the workflow stays green and the artifact says exactly
+    // why no cut was priced. `rows: []` keeps a downstream `for (const r of t.rows)` a safe no-op.
+    if (options.json) {
+      console.log(
+        JSON.stringify(
+          {
+            benchmark: options.bench,
+            notApplicable: loaded.notApplicable,
+            filed: 0,
+            rows: [],
+          },
+          null,
+          2,
+        ),
+      );
+    } else {
+      console.log(`${options.bench}: not applicable - ${loaded.notApplicable}`);
+    }
+    return;
+  }
+  const { findings: all, goldens, carried } = loaded;
   const findings = all.filter((finding) =>
     keepByPredicates(finding, options.gate, options.agreement),
   );
