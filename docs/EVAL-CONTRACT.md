@@ -22401,11 +22401,11 @@ Run `47700728738` on `master` `9561cb1`, 30 pull requests / 239 goldens on a sli
 (`aacr-bench-audit.mjs --check`: published = recomputed from TP/FP/FN). Figures read from the audit-checked job logs
 because the sandbox proxy blocks the artifact blob host.
 
-| shipped gate arm                 | emit | TP | FP | FN |     P |     R |     F1 |
-| -------------------------------- | ---: | -: | -: | -: | ----: | ----: | -----: |
-| baseline (`quote_grounding=off`) |  148 | 66 | 82 | 173 | 0.4459 | 0.2762 | 0.3411 |
-| device (`quote_grounding=on`)    |  155 | 70 | 85 | 169 | 0.4516 | 0.2929 | **0.3553** |
-| **delta**                        |   +7 | +4 | +3 | −4 | +0.0057 | +0.0167 | **+0.0142** |
+| shipped gate arm                 | emit |  TP |  FP |  FN |       P |       R |          F1 |
+| -------------------------------- | ---: | --: | --: | --: | ------: | ------: | ----------: |
+| baseline (`quote_grounding=off`) |  148 |  66 |  82 | 173 |  0.4459 |  0.2762 |      0.3411 |
+| device (`quote_grounding=on`)    |  155 |  70 |  85 | 169 |  0.4516 |  0.2929 |  **0.3553** |
+| **delta**                        |   +7 |  +4 |  +3 |  −4 | +0.0057 | +0.0167 | **+0.0142** |
 
 **The sign survives on independent rows** — P and R both rise, four more goldens are credited — and the confirmation
 instrument's own resolution is **MDE 0.0062** (paired sd 0.0022), so **+0.0142 is statistically resolvable**, not a
@@ -22414,14 +22414,14 @@ noise draw. But the effect **attenuates by half** from discovery's +0.0281 to +0
 is 239, also below the `minimumSample.goldens 300` floor; only pull requests (30) and the two guards (P 0.4516 ≥ 0.2,
 R 0.2929 ≥ 0.15) clear.
 
-| rule gate (`promotion-rule.json` v1) | required | confirmation | verdict |
-| --- | --- | --- | --- |
-| `pullRequestArm.f1` delta | ≥ 0.0281 | +0.0142 | **fail** |
-| minimumSample.pullRequests | ≥ 30 | 30 | pass |
-| minimumSample.goldens | ≥ 300 | 239 | **fail** |
-| guards.precision | ≥ 0.2 | 0.4516 | pass |
-| guards.recall | ≥ 0.15 | 0.2929 | pass |
-| requirePaired | true | one-key paired | pass |
+| rule gate (`promotion-rule.json` v1) | required | confirmation   | verdict  |
+| ------------------------------------ | -------- | -------------- | -------- |
+| `pullRequestArm.f1` delta            | ≥ 0.0281 | +0.0142        | **fail** |
+| minimumSample.pullRequests           | ≥ 30     | 30             | pass     |
+| minimumSample.goldens                | ≥ 300    | 239            | **fail** |
+| guards.precision                     | ≥ 0.2    | 0.4516         | pass     |
+| guards.recall                        | ≥ 0.15   | 0.2929         | pass     |
+| requirePaired                        | true     | one-key paired | pass     |
 
 **Decision: refuse promotion.** The device stays off in the shipped reviewer and remains a switchable, publishable
 ablation reference. This is the pre-registered rule applied to its own confirmation artifact, not a post-hoc target
@@ -22430,3 +22430,58 @@ shipped default is unchanged because the challenger did not clear the bar it was
 $0.4706 on the device arm against $0.2904 on the baseline (both under the $4.50 ceiling), 1230 calls, 0 failures.
 Next lever stays finding-semantic-quality (terse findings, symbol naming) that the same-LLM feature table points at;
 no target was lowered to accommodate the result.
+
+## 228. R-222 — the omitted lever is speculative wording, not terse findings or symbol naming
+
+### 228.1 Conclusion first
+
+R-221 left two "obvious" generation-end levers in its feature table: terse findings (competitor 316 vs our 601 characters)
+and symbol naming (competitor 0.3005 vs our 0.1571 credited). Reading the verdicts rather than the table falsifies both.
+Shorter findings are **worse** on our side (300–450 char bucket credited 0.1163 against 600–900 char 0.1989); symbol
+naming is already saturated (904/935 = 96.7%). The lever the table hid, and that R-221 did not build, is **speculative
+wording**: a finding phrased "if the value were a proxy it might unwrap" was credited 0.1205 against 0.1838 for a
+finding that states the failure as a fact about the change, on **both** sides of the same-LLM paired comparison
+(competitor 0.1951 vs 0.3205). Our findings carried speculative language 440/935 = 47% of the time against the
+competitor's 123/616 = 20%, and 387 of our 791 wasted emissions (49%) are speculative. The shipped `hedged` feature
+flag did not see it (0.1678 hedged vs 0.1515 not), so no ranker, gate, weight or cut built on that flag could price it.
+Built: a switchable `determinism` prompt device, off by default byte-identical, that asks the model to state the failure
+the actual change causes under the inputs the diff shows — and explicitly forbids reporting fewer findings (the §17
+lesson: a licence to omit cost 86→76 hits on 582→460 findings). Priced as a one-key paired dispatch arm.
+
+### 228.2 The ¥0 measurements (exact artifact arithmetic)
+
+All figures are recomputed from the committed `benchmarks/aacr-file-replay-47649765884.json` (same LLM `deepseek-chat`,
+same judge, 935 ours / 616 competitor findings), credited = `matchedGoldens.length > 0`.
+
+| lens                | ours n | ours credited | competitor n | competitor credited | reading                                       |
+| ------------------- | -----: | ------------: | -----------: | ------------------: | --------------------------------------------- |
+| text < 450 chars    |    136 |        0.1184 |          616 |              0.3023 | short is not the cause; on ours it is worse   |
+| text ≥ 600 chars    |    412 |        0.1941 |            0 |                   — | our long findings credit best                 |
+| namesSymbol true    |    904 |        0.1571 |          599 |              0.3005 | saturated on our side (96.7%)                 |
+| speculative wording |    440 |        0.1205 |          123 |              0.1951 | cross-side deficit, invisible to `hedged`     |
+| definite wording    |    495 |        0.1838 |          493 |              0.3205 | the same gap persists within definite wording |
+
+Speculative wording is detected by an explicit open-class marker set (`if`, `might`, `could`, `may`, `possibly`,
+`in case`, `would`) over the finding text — a deliberately cheap proxy, not a claim about the model's intent. Its value
+is that it separates credited from wasted **within both reviewers**, which no shipped feature does. On the 791 wasted
+findings, 387 (48.9%) are speculative.
+
+### 228.3 The ¥0 counterfactual, and why it is only an upper bound
+
+If the 440 speculative findings were credited at the definite rate instead (0.1205 → 0.1838), that is +27.9 TPs. On
+the shipped cut (80/328/93, P 0.1961 / R 0.4624 / F1 0.2754) that upper bound would be F1 0.3714 (+0.0960); at half
+realisation it is 0.3234 (+0.0480). Both exceed the `minimumDelta 0.0281`. But this is the same class of argument R-220
+refuted: a flag relabelled on unchanged text is a correlate, not a cause. The device changes the text the judge reads,
+so only a paid paired run can price it; the counterfactual sets the ceiling, not the claim.
+
+### 228.4 What was built and how it is priced
+
+`PromptContext` and `LLMReviewOptions` gained `determinism?: boolean`; off/undefined leaves every prompt byte-identical,
+on adds exactly one `DETERMINISM` instruction to every lane and both selection contracts. The instruction names the
+failure under the actual change, forbids hypothetical phrasings, and forbids emitting fewer findings (§17). Six
+device-level RED-first cases (byte-identical off, one marker on, marker-line removal restores off, wording names the
+actual change and the no-silence rule, both scopes, engine passes the option) and five dispatch/planner cases are
+green. The planner's `BASE` gained `determinism: 'off'` (13 keys/row), `pair`/`on` branches, the workflow input/env/matrix
+wiring, the harness env → engine → artifact field, a dedicated device download, and every hardcoded artifact name
+gained the segment; the planner (49 cases), the artifact guard and the lane-set switch suites stay green. The paired run
+is dispatched with one key varied so the subtraction is clean. No default, weight, cut, target or gate was changed.

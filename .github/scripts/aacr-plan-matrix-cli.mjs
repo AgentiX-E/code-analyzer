@@ -22,6 +22,7 @@ export const INPUT_VARS = Object.freeze([
   'ensemble',
   'second_concern',
   'quote_grounding',
+  'determinism',
   'lane_set',
   'synthesis',
 ]);

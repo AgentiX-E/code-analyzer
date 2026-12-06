@@ -165,6 +165,13 @@ const PROMPT_ORDER = String(process.env['AACR_PROMPT_ORDER'] ?? 'boilerplate-fir
 const QUOTE_GROUNDING = String(process.env['AACR_QUOTE_GROUNDING'] ?? 'off').toLowerCase() === 'on';
 
 /**
+ * **R-222's generation-side device: ask each lane to state the failure the actual change causes, not a hypothesis.**
+ * Off by default, so a run that does not ask for it is byte-identical to every figure already published. The artifact
+ * records the value below, which is what makes a `pair` a one-key subtraction rather than an argument about wording.
+ */
+const DETERMINISM = String(process.env['AACR_DETERMINISM'] ?? 'off').toLowerCase() === 'on';
+
+/**
  * **What the run emits: every category, or only the ones a corpus with an answer key accepted.**
  *
  * `category-prior.ts` carries the measurement - on this corpus, `test` findings were accepted 11 times out of 95 and
@@ -2583,6 +2590,7 @@ async function main() {
     languageChecklist: CHECKLIST,
     promptOrder: PROMPT_ORDER,
     quoteGrounding: QUOTE_GROUNDING,
+    determinism: DETERMINISM,
     adjudicate: ADJUDICATE,
     falsify: FALSIFY,
     // **Only `v3` reads this**, and it returns `undefined` for every other contract - so a file fetched for the code
@@ -5751,6 +5759,9 @@ async function main() {
       // R-221: whether the generation-side quote-grounding instruction was in the lane prompts. A paired run varies
       // this field and nothing else, so the artifact itself names which side of the device produced each figure.
       quoteGrounding: QUOTE_GROUNDING,
+      // R-222: whether the generation-side determinism instruction was in the lane prompts. Paired runs vary this
+      // field and nothing else, so the artifact names which side of the device produced each figure.
+      determinism: DETERMINISM,
       // **Which categories this run emitted**, because two runs of the same corpus differing in this field are two
       // reviewers and not one: `defect` drops the categories measured below the floor in `category-prior.ts`, and
       // **`advisory` is what makes the drop measurable** - the same findings, one switch, one artifact each.

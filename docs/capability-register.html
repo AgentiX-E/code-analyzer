@@ -57,20 +57,20 @@
   point — a row without one is not accepted, whatever its unit coverage, because the last three defects here were joins
   between components that each passed their own tests.</p>
   <ul class="tiles">
-    <li><b>90</b><span>capabilities</span></li>
-    <li><b>87</b><span>done</span></li>
+    <li><b>91</b><span>capabilities</span></li>
+    <li><b>88</b><span>done</span></li>
     <li><b>3</b><span>partial</span></li>
     <li><b>0</b><span>not built</span></li>
-    <li><b>85</b><span>with an end-to-end case</span></li>
-    <li><b>76</b><span>ours only</span></li>
+    <li><b>86</b><span>with an end-to-end case</span></li>
+    <li><b>77</b><span>ours only</span></li>
     <li><b>0</b><span>competitor only</span></li>
   </ul>
 </header>
 <nav>
-  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">90</span></button>
+  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">91</span></button>
   <button data-filter="NONE" aria-pressed="false">Not built <span style="opacity:.6">0</span></button>
   <button data-filter="PART" aria-pressed="false">Partial <span style="opacity:.6">3</span></button>
-  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">87</span></button>
+  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">88</span></button>
   <button data-filter="C" aria-pressed="false">Competitor only <span style="opacity:.6">0</span></button>
   <button data-filter="no-e2e" aria-pressed="false">No end-to-end case <span style="opacity:.6">5</span></button>
   <input id="q" type="search" placeholder="filter by capability, file or surface" aria-label="filter">
@@ -432,7 +432,7 @@
     </table>
   </section>
   <section>
-    <h2>researcher, I want every number to be reproducible and every difference to be real<span class="count">55</span></h2>
+    <h2>researcher, I want every number to be reproducible and every difference to be real<span class="count">56</span></h2>
     <table>
       <thead><tr><th>#</th><th>Capability</th><th>Ships at</th><th>Unit</th><th>End-to-end</th><th>State</th><th>What the state means</th></tr></thead>
       <tbody>
@@ -930,6 +930,15 @@
         <td class="proof"><code>a-quote-grounding-arm-is-dispatchable-and-priced-on-one-key</code></td>
         <td><span class="state DONE">DONE</span></td>
         <td class="why">DONE (§227) — R-221. Under one LLM and one judge the competitor's findings were credited 0.2955 against our 0.1540, quoting an added line in 33.9 % of findings against our 9.5 %; but forcing the quotesDiff flag on an unchanged finding lowers F1 0.2754→0.2685 (0 reproduction mismatches over 935 rows), so quoting is a correlate, not a cause. Built quoteGrounding?: boolean on PromptContext and LLMReviewOptions, off by default: on, it adds exactly one verbatim-quote instruction to every lane and to both selection contracts — a change to the text the judge reads, which is the only way to price the causal claim. Wired as a one-key paired dispatch arm (quote_grounding: pair), with the matrix key, the artifact field, every download name and a dedicated device-side download all locked by RED-first tests so a paid arm cannot go unread. Six device cases plus five dispatch/planner cases RED-first; the planner's 47-case and the artifact-guard's 16-case suites stay green after adding the twelfth matrix key. No emission rule, weight or default changed; no bar lowered. The bounded paired pricing run is §227.5 (discovery, 14 PR/170 goldens, ΔF1 +0.0281 resolvable above MDE 0.0175–0.0187) and its disjoint confirmation is §227.6 (30 PR/239 goldens, ΔF1 +0.0142 &gt; MDE 0.0062 but below minimumDelta 0.0281 and the 300-golden floor) — the registered rule refuses promotion, so the device stays off as a switchable ablation reference.</td>
+      </tr>
+      <tr data-state="DONE" data-who="O" data-e2e="true">
+        <td class="id">91</td>
+        <td class="cap">A reviewer can be asked, as a switch, to state the failure the actual change causes rather than a hypothesis — priced on one key<span class="surface">LLM review, CLI, GitHub Actions</span></td>
+        <td><span class="tag O">ours only</span></td>
+        <td class="proof"><code>a-determinism-device-states-the-change-not-a-hypothesis</code></td>
+        <td class="proof"><code>a-determinism-arm-is-dispatchable-on-one-key</code></td>
+        <td><span class="state DONE">DONE</span></td>
+        <td class="why">DONE (§228) — R-222. Reading the same-LLM verdicts rather than the aggregate feature table falsified R-221's two obvious levers: terse findings (ours &lt;450 chars credited 0.1184 vs ≥600 chars 0.1941) and symbol naming (ours 904/935 = 96.7% saturated). The omitted lever was speculative wording: credited 0.1205 speculative vs 0.1838 definite on ours, 0.1951 vs 0.3205 on the competitor, yet the shipped hedged flag did not separate them (0.168 vs 0.152). Built determinism?: boolean on PromptContext/LLMReviewOptions, off by default byte-identical; on, one DETERMINISM instruction per lane/scope asks for the failure the change causes under the diff's actual inputs and explicitly forbids reporting fewer findings (the §17 silence lesson). 6 device + 5 dispatch RED-first cases; the ¥0 counterfactual bounds the gain at +0.0960 (F1 0.2754→0.3714) with half-realisation +0.0480 — an upper bound only, since a flag flip on unchanged text was already refuted in R-220. A paired Runner arm prices the causal claim. No default, weight, cut, target or gate changed.</td>
       </tr>
       </tbody>
     </table>

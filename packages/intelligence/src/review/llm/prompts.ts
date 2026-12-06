@@ -173,6 +173,21 @@ export interface PromptContext {
    */
   quoteGrounding?: boolean;
   /**
+   * **Whether a finding must state the failure the actual change causes, rather than a failure under hypothetical
+   * states.**
+   *
+   * Undefined and `false` leave every shipped prompt byte-identical; `true` adds exactly one instruction. The device
+   * exists because R-222 measured, on the same verdicts under one LLM and one judge, that findings written in
+   * speculative language ("if the value is a proxy", "might unwrap it") were credited 0.1205 of the time against
+   * 0.1838 for definite findings — on both sides of the paired comparison — and that the existing `hedged` feature
+   * flag did not separate them (0.168 vs 0.152), so the lever was invisible to the ranker. It asks the model to state
+   * the concrete failure the change causes under the inputs the diff actually shows. Crucially it does **not** ask the
+   * model to report fewer findings: §17 proved that a licence to omit costs recall (582→460 findings, 86→76 hits).
+   * Generation-side and off by default for the same reason every measured device is: an on default would silently
+   * re-price every published figure.
+   */
+  determinism?: boolean;
+  /**
    * **What this file's names reach, rendered by the caller from the repository index.**
    *
    * **The one fact a diff cannot carry.** A lane reads one file's change and the caller that still passes the old
@@ -271,6 +286,26 @@ const QUOTE_GROUNDING_RULE =
 /** The quote-grounding instruction, or the empty string - off leaves the shipped prompt byte-identical. */
 function quoteGroundingRule(ctx: PromptContext): string {
   return ctx.quoteGrounding === true ? `${QUOTE_GROUNDING_RULE}\n` : '';
+}
+
+/**
+ * **The one instruction the determinism device adds, and nothing else.**
+ *
+ * A single line: off restores the shipped prompt byte-for-byte. It asks for the failure the actual change causes,
+ * stated as a fact about the code as changed, not as a possibility under hypothetical states. It carries the §17
+ * lesson explicitly — a rule that licences silence costs recall — so the device changes how a finding is written,
+ * never how many are returned. The marker makes the device auditable in a recorded prompt and lets its price be
+ * measured in a paired Runner run rather than assumed from a flag flip.
+ */
+const DETERMINISM_RULE =
+  '**DETERMINISM:** State the concrete failure the actual change causes under the inputs and states the diff shows - ' +
+  'what now goes wrong, with the failure as a fact about the code as changed, not "if X were the case" or "it might / ' +
+  'could fail". Do not report fewer findings because of this rule: keep every defect you found, only phrase the one ' +
+  'you keep as a definite failure rather than a hypothesis.';
+
+/** The determinism instruction, or the empty string - off leaves the shipped prompt byte-identical. */
+function determinismRule(ctx: PromptContext): string {
+  return ctx.determinism === true ? `${DETERMINISM_RULE}\n` : '';
 }
 
 const SELECTION_RULES = `
@@ -384,10 +419,11 @@ const PULL_REQUEST_SCHEMA = `{
  * with the others'.**
  */
 export function selectionContract(ctx: PromptContext): string {
+  const determinism = determinismRule(ctx);
   const grounding = quoteGroundingRule(ctx);
   return ctx.scope === 'pull-request'
-    ? `${grounding}${pullRequestRules(ctx)}${PULL_REQUEST_SCHEMA}`
-    : `${grounding}${SELECTION_RULES}${OUTPUT_SCHEMA}`;
+    ? `${determinism}${grounding}${pullRequestRules(ctx)}${PULL_REQUEST_SCHEMA}`
+    : `${determinism}${grounding}${SELECTION_RULES}${OUTPUT_SCHEMA}`;
 }
 
 /**
@@ -398,8 +434,9 @@ export function selectionContract(ctx: PromptContext): string {
  * the category vocabulary the corpus is written in, and the rule about how many findings a window is worth.
  */
 export function selectionRulesOnly(ctx: PromptContext): string {
+  const determinism = determinismRule(ctx);
   const grounding = quoteGroundingRule(ctx);
-  return `${grounding}${ctx.scope === 'pull-request' ? pullRequestRules(ctx) : SELECTION_RULES}`;
+  return `${determinism}${grounding}${ctx.scope === 'pull-request' ? pullRequestRules(ctx) : SELECTION_RULES}`;
 }
 
 /**

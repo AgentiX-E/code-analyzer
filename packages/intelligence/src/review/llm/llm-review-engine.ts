@@ -206,6 +206,13 @@ export interface LLMReviewOptions {
    */
   quoteGrounding?: boolean;
   /**
+   * **Whether every lane prompt must state the failure the actual change causes, not a hypothetical one.** Defaults
+   * to false, the byte-identical shipped prompt; `true` adds the single `DETERMINISM` instruction. See R-222 in
+   * `docs/EVAL-CONTRACT.md`: speculative findings were credited 0.1205 against 0.1838 for definite ones under one
+   * judge, so the device is a priced experiment, off by default for the same reason quote-grounding is.
+   */
+  determinism?: boolean;
+  /**
    * **How many rounds of lane calls are sent. Defaults to one, and the reason it is not two is the whole of §10.**
    *
    * A cache entry is created by a request and reused by a *later* one, so **a device whose shared block is
@@ -471,6 +478,7 @@ const DEFAULT_OPTIONS: Required<LLMReviewOptions> = {
   falsify: false,
   promptOrder: 'boilerplate-first',
   quoteGrounding: false,
+  determinism: false,
   laneWaves: 1,
   laneMode: 'separate',
   codeContext: REVIEW_DEFAULTS.knobs.codeContext,
@@ -636,6 +644,7 @@ export class LLMReviewEngine {
       languageChecklist: this.options.languageChecklist,
       promptOrder: this.options.promptOrder,
       quoteGrounding: this.options.quoteGrounding,
+      determinism: this.options.determinism,
     };
 
     const lanes = this.options.lanes;
@@ -713,6 +722,7 @@ export class LLMReviewEngine {
       languageChecklist: this.options.languageChecklist,
       promptOrder: this.options.promptOrder,
       quoteGrounding: this.options.quoteGrounding,
+      determinism: this.options.determinism,
     };
     try {
       const result = await this.provider.complete(remarkPrompt(ctx), {
@@ -1435,6 +1445,7 @@ export class LLMReviewEngine {
       languageChecklist: this.options.languageChecklist,
       promptOrder: this.options.promptOrder,
       quoteGrounding: this.options.quoteGrounding,
+      determinism: this.options.determinism,
       ...(codeContext.length > 0 ? { fileContext: codeContext } : {}),
     };
 
