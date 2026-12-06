@@ -57,20 +57,20 @@
   point — a row without one is not accepted, whatever its unit coverage, because the last three defects here were joins
   between components that each passed their own tests.</p>
   <ul class="tiles">
-    <li><b>85</b><span>capabilities</span></li>
-    <li><b>82</b><span>done</span></li>
+    <li><b>86</b><span>capabilities</span></li>
+    <li><b>83</b><span>done</span></li>
     <li><b>3</b><span>partial</span></li>
     <li><b>0</b><span>not built</span></li>
-    <li><b>80</b><span>with an end-to-end case</span></li>
-    <li><b>71</b><span>ours only</span></li>
+    <li><b>81</b><span>with an end-to-end case</span></li>
+    <li><b>72</b><span>ours only</span></li>
     <li><b>0</b><span>competitor only</span></li>
   </ul>
 </header>
 <nav>
-  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">85</span></button>
+  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">86</span></button>
   <button data-filter="NONE" aria-pressed="false">Not built <span style="opacity:.6">0</span></button>
   <button data-filter="PART" aria-pressed="false">Partial <span style="opacity:.6">3</span></button>
-  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">82</span></button>
+  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">83</span></button>
   <button data-filter="C" aria-pressed="false">Competitor only <span style="opacity:.6">0</span></button>
   <button data-filter="no-e2e" aria-pressed="false">No end-to-end case <span style="opacity:.6">5</span></button>
   <input id="q" type="search" placeholder="filter by capability, file or surface" aria-label="filter">
@@ -432,7 +432,7 @@
     </table>
   </section>
   <section>
-    <h2>researcher, I want every number to be reproducible and every difference to be real<span class="count">50</span></h2>
+    <h2>researcher, I want every number to be reproducible and every difference to be real<span class="count">51</span></h2>
     <table>
       <thead><tr><th>#</th><th>Capability</th><th>Ships at</th><th>Unit</th><th>End-to-end</th><th>State</th><th>What the state means</th></tr></thead>
       <tbody>
@@ -885,6 +885,15 @@
         <td class="proof"><code>a-deadlocking-reducer-is-reported-but-a-suppressed-one-is-not</code></td>
         <td><span class="state DONE">DONE</span></td>
         <td class="why">DONE (§222) — R-216 paid paired re-record, run 47609599420 (file_semantic_judge=on, competitor=replay, 50 PR, $0.5274/$7.50 ceiling). The artifact aacr-paired-rerecord-47609599420.json (sha256 8444a1050577f174…) is the first record of the competitor's arm under our DeepSeek at the SAME judge/goldens/job (the prior run's fileSemantic.competitor was null). Honest two-basis result: on the 47-PR registered actionability gate ours F1 0.3287 beats theirs 0.2125 (McNemar oursOnly 89 / theirsOnly 30, p=0, significant); on everything emission theirs 0.3770 beats ours 0.3087 — the gap's root cause is emission discipline, not recall. True file-level judge reads 161 files with 0 fallbacks (ours F1 0.3471, competitor still null, so no SOTA claim). Names the registered gate as the comparison basis and the competitor file-shaped arm as the remaining paired step. No target moved; no API key/PAT in any repository.</td>
+      </tr>
+      <tr data-state="DONE" data-who="O" data-e2e="true">
+        <td class="id">86</td>
+        <td class="cap">The corpus's own file-level judge is asked of both reviewers, and a delta against an empty opponent is withheld rather than quoted as a win<span class="surface">research, CLI, reviewer</span></td>
+        <td><span class="tag O">ours only</span></td>
+        <td class="proof"><code>a-file-question-is-asked-of-both-reviewers, a-paired-file-level-reading-names-both-reviewers-under-one-instrument</code></td>
+        <td class="proof"><code>a-paired-file-level-reading-names-both-reviewers-under-one-instrument</code></td>
+        <td><span class="state DONE">DONE</span></td>
+        <td class="why">DONE (§223) — R-217, the repair of R-216 §6(a)'s false &quot;one dispatch&quot; premise. Source showed the file judge was called on ours only, the competitor's file findings carried text: '', and the baseline stores no finding text. The harness now carries a real title :: description on the competitor arm, calls judgeFileSemanticPulls on both arms behind the same file_semantic_judge switch, attributes each arm's judge spend with spendSnapshot/spendSince, and publishes fileLevelCompetitor/fileLevelCompetitorJudge/fileLevelCompetitorDelta. Paid run 47634147866 (competitor=record, 50 PR, $0.5260/$12, 2905 calls, 0 failures) recorded artifact aacr-file-paired-47634147866.json (sha256 33ac6dadbae1…). Honest result: competitor=record replayed 47 of 50 rows from a text-less baseline and the one live row had a dead git range, so the competitor file arm has 0 findings - the first version published a 0.3748 F1 delta against that empty arm, a false oracle. A RED-first guard now names it with degenerateReason and withholds the delta. Genuine quoteable result: registered actionability gate, ours wins (McNemar oursOnly 89 / theirsOnly 35, p=0, 48 PR), replicating R-216. No SOTA claim, no target moved. 7 unit cases + 1 E2E user story at full gates; full scripts suite 199 files / 1796 cases green. No API key/PAT in either repository.</td>
       </tr>
       </tbody>
     </table>
