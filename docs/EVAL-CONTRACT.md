@@ -22222,3 +22222,85 @@ RED first: the protocol assertion failed with a wrong expectation (1 failed / 30
 4. **Remaining optimal path**: (a) attack finding semantic quality on the file reading — reproduce the competitor's `quote-must-match-diff` at the prompt/falsifier layer and validate on a bounded Runner run, ≈1 iteration, ~$1.6 double-arm or ~$0.8 single-arm if a contract is registered; (b) carry file paths through the _tool-comment_ side of the Martian corpus without inventing goldens, only if an upstream path-bearing revision exists, ≈1 iteration, ¥0 if found; (c) keep publishing the AACR registered gate where we already lead. None lowers a bar.
 5. **Target discipline**: no target moved. The Martian loss and the 0.3141 ceiling are published as measured; the falsifier non-dispatch is stated as a cost/evidence decision, not hidden.
 6. **Visualisation**: the R-219 SPA (`r219-cut-ceiling.html` + PNG) renders the 32-cut curve, the 0.3141 ceiling against the 0.3659 competitor arm, the protocol-correction note, the no-dispatch rationale, and the feature-coverage matrix, with an embedded self-check and a clickable tab per question.
+
+## §226 R-220: the LOPO-optimal agreement gate is priced, refused cross-board, and the gap is confirmed generation-end
+
+### 226.1 Conclusion first
+
+R-219 named finding semantic quality as the remaining lever after the 32-cut ceiling (0.3141) failed to reach the
+competitor's 0.3659. The strongest unspent signal in the paid artifact is **agreement** — how many independent lanes
+corroborated a finding. This round priced it three ways at ¥0 and reached one honest conclusion: **no agreement-based
+reordering or filtering closes the precision gap without losing credited goldens**, so the gap is confirmed to be a
+finding-quality problem, not a ranking problem. No bar was lowered and no dispatch was bought.
+
+### 226.2 The three measurements
+
+1. **Agreement is the strongest single predictor, and the in-tree ranker flattens it.** Over the 935 paid Martian
+   findings, the share credited by a judge rises monotonically from 0.080 at `agreement = 1` to 0.471 at
+   `agreement = 7`; the group `agreement <= 2` holds 434 findings at 0.06–0.08 precision. Yet `weighFinding` scores
+   agreement as `w.agreement * min(agreement, 3) / 3` — every finding from three lanes upward receives the same term.
+2. **A hard `agreement >= 3` gate wins on Martian and loses on AACR.** Under the R-219 best cut (drop test, drop path
+   test, budget 6) it raises Martian F1 from 0.3141 to **0.3232** (P 0.287 / R 0.370), and a leave-one-pull-request-out
+   sweep chooses 3 in **49 of 50 folds** (the fiftieth chooses the stricter 5) — so the threshold is a corpus property,
+   not a fold accident. On the independent AACR corpus the same threshold lowers F1 from 0.2102 to 0.1767 (drop-test/drop-path/budget-6, the same cut shape). The gate is
+   corpus-conditional; there is no threshold that helps everywhere.
+3. **Raising the score cap from 3 to 4 is not free either.** Recomputing the in-tree score with `min(agreement, 4) / 4`
+   strictly reproduces the artifact at cap 3 (0 mismatches) and gains one golden on Martian at budget 12 — but it
+   **loses a credited golden** on Martian budget 6 and two on AACR budget 6, violating the same cross-board rule that
+   governs every shipped cut step (`a-cut-step-is-not-shipped-until-it-holds-on-every-board`). It is not shipped.
+
+### 226.3 What was built
+
+- **`agreement:3` added as a priced control candidate** in `scripts/cut-candidates.mjs` beside `agreement:2`, with the
+  reason recorded in the code: the LOPO-optimal threshold must be priced on every board before anyone can claim it.
+  The instrument prices all 5 boards × 3 budgets and **REFUSES** it — 15/15 cells lose credited goldens, worst AACR k=12
+  (−0.0398, 24 lost against 1 gained). `benchmarks/cut-candidates.json` and `docs/cut-candidates.html` regenerated.
+- **One RED-first test group** (`an-agreement-gate-is-priced-not-assumed.test.ts`, 3 cases) reading real committed
+  artifacts: (i) the LOPO fold majority for threshold 3, (ii) the Martian gain / AACR loss pair, (iii) the priced
+  `agreement:3` row is `refused`. RED verified: 2 measurement cases passed, the pricing case failed with
+  `expected undefined to be defined` until the candidate was written; GREEN after (3/3).
+- **Two count assertions updated** in `the-cut-a-step-is-worth-is-priced-on-every-board.test.ts` (5→6 candidates,
+  10→12 page badges) so the family cannot grow without meeting the refuse-everywhere rule.
+- No product emission rule, no workflow change, no dispatch, no spend.
+
+### 226.4 What the evidence says about the leaderboard
+
+- **AACR** targets unchanged: F1 `0.3739` (published, 452 goldens) / paired bar `0.3770`. The R-218 registered gate
+  (ours-only 88 / theirs-only 31, p=0) stands; `0.3770` remains unmet. Root cause is emission precision, and §226.2
+  now adds that none of it is recoverable by an agreement gate without recall loss.
+- **Martian** targets unchanged: Core `≥ 0.3735` / all `≥ 0.3858`; competitor under our LLM `0.3221` Core; ours
+  `0.3221`. The paired file-arm reading (different protocol) stays ours `0.2718` vs competitor `0.3659`, Δ `−0.0941`,
+  published as a loss. The 32-cut ceiling 0.3141 and the 0.3232 LOPO-gated point are both **below** 0.3659, and both
+  now have the stricter reason: the gate that reaches the higher number drops goldens on the other corpus.
+- **Remaining lever**: the semantic quality of the finding itself — the thing the competitor's `quote-must-match-diff`
+  attacks. On the paid pool only 89 of 935 findings quote an added line, and those are credited 0.2022 of the time
+  against 0.1489 for the rest (§226 evidence field). Raising that density is a generation-side change and costs a
+  bounded single-arm run to price; it is the next iteration's input, not a hidden repair here.
+
+### 226.5 Verification
+
+RED first: the pricing case failed before `agreement:3` existed and passed after. Full `pnpm test:unit` at default
+parallelism: 22205 passed / 47 skipped with one known worker-fork exit under load (infra, not assertion); the definitive
+`--maxWorkers=2` run is recorded in the R-220 report. `typecheck:tests` 0 errors, `format:check` green, the 25 affected
+unit + E2E cases green, `cut-candidates.mjs --check` byte-identical. No `continue-on-error`, no `|| true`, no ratchet
+bump, no API key or PAT in either repository.
+
+### 226.6 Six questions
+
+1. **Replicated design**: none newly bought. The agreement score term and the cut-candidate instrument are ours-only;
+   the LOPO protocol and the strict cross-board refusal rule were already in the repository and were used, not changed.
+2. **AACR**: target F1 `0.3739` / bar `0.3770`; competitor-under-our-LLM P/R/F1 `0.3779 / 0.3761 / 0.3770`; ours wins
+   the registered gate (McNemar 88/31, p=0). Bar unmet; §226.2 proves an agreement gate cannot close it without recall
+   loss.
+3. **Martian**: target Core `≥ 0.3735` / all `≥ 0.3858`; competitor-under-our-LLM `0.3221` Core; ours `0.3221`. Paired
+   file arm competitor `0.3143 / 0.4379 / 0.3659` vs ours `0.1887 / 0.4855 / 0.2718`, Δ `−0.0941`, a published loss.
+   The LOPO-best gate reaches 0.3232, still 0.0518 short, and is refused cross-board — it cannot be used to claim a beat.
+4. **Remaining optimal path**: (a) raise the density of diff-quoting findings at generation time and price a bounded
+   single-arm Runner run (~1 iteration, ~$0.8), the one lever the evidence supports; (b) keep publishing the AACR
+   registered gate where we lead; (c) revisit an agreement term only if a threshold is found that holds on all five
+   boards, which §226.2 shows none of 3–5 does. No bar lowered.
+5. **Target discipline**: no target moved. The LOPO gain, the cross-board refusal and the cap non-dominance are all
+   published as measured; the refusal is stated as an evidence decision, not hidden.
+6. **Visualisation**: the R-220 SPA (`r220-agreement-pricing.html` + PNG) renders the agreement→precision curve, the
+   49/50 LOPO fold distribution, the Martian-gain/AACR-loss pair, the six-candidate refusal table, and the feature
+   coverage matrix, with an embedded self-check and clickable tabs.

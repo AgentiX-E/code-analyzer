@@ -57,20 +57,20 @@
   point — a row without one is not accepted, whatever its unit coverage, because the last three defects here were joins
   between components that each passed their own tests.</p>
   <ul class="tiles">
-    <li><b>88</b><span>capabilities</span></li>
-    <li><b>85</b><span>done</span></li>
+    <li><b>89</b><span>capabilities</span></li>
+    <li><b>86</b><span>done</span></li>
     <li><b>3</b><span>partial</span></li>
     <li><b>0</b><span>not built</span></li>
-    <li><b>83</b><span>with an end-to-end case</span></li>
-    <li><b>74</b><span>ours only</span></li>
+    <li><b>84</b><span>with an end-to-end case</span></li>
+    <li><b>75</b><span>ours only</span></li>
     <li><b>0</b><span>competitor only</span></li>
   </ul>
 </header>
 <nav>
-  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">88</span></button>
+  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">89</span></button>
   <button data-filter="NONE" aria-pressed="false">Not built <span style="opacity:.6">0</span></button>
   <button data-filter="PART" aria-pressed="false">Partial <span style="opacity:.6">3</span></button>
-  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">85</span></button>
+  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">86</span></button>
   <button data-filter="C" aria-pressed="false">Competitor only <span style="opacity:.6">0</span></button>
   <button data-filter="no-e2e" aria-pressed="false">No end-to-end case <span style="opacity:.6">5</span></button>
   <input id="q" type="search" placeholder="filter by capability, file or surface" aria-label="filter">
@@ -432,7 +432,7 @@
     </table>
   </section>
   <section>
-    <h2>researcher, I want every number to be reproducible and every difference to be real<span class="count">53</span></h2>
+    <h2>researcher, I want every number to be reproducible and every difference to be real<span class="count">54</span></h2>
     <table>
       <thead><tr><th>#</th><th>Capability</th><th>Ships at</th><th>Unit</th><th>End-to-end</th><th>State</th><th>What the state means</th></tr></thead>
       <tbody>
@@ -912,6 +912,15 @@
         <td class="proof"><code>a-replay-rebuilds-the-competitors-file-reading-from-what-was-paid</code></td>
         <td><span class="state DONE">DONE</span></td>
         <td class="why">DONE (§225) — R-219, ¥0. Cross-checked withmartian/code-review-benchmark (pinned e616e84, three reproducers): goldens ship with path/from_line/to_line = null by design and its scorer step3_judge_comments.py is semantic pairwise, so our judge: pairwise-over-numbered-list with 0 file-judge calls is the corpus's protocol done right, not a failed instrument — §224.3's wording corrected. RED-first +2 cases in an-operating-point-is-arithmetic-over-verdicts read the real Martian artifact: best of 32 priced cuts (drop test, drop path test, budget 6) F1 0.3141 &lt; competitor 0.3659 (gap 0.0518), so no emission cut closes the loss; and the protocol/call-count fact is pinned (RED by mutating the expectation, 1 fail/30 pass, restored 31 green). Falsifier (--deep's quote-match-diff, our quoted-falsifier-v1) is the only untested lever but is double-arm (~$1.6) and already falsified on AACR (§74: 69/277 removals were TP) — not dispatched by note 6/16 evidence-over-gamble. Next iteration targets finding semantic quality, not the gate. Full tests/unit/scripts/ green; typecheck/lint/format green; no API key/PAT in either repository.</td>
+      </tr>
+      <tr data-state="DONE" data-who="O" data-e2e="true">
+        <td class="id">89</td>
+        <td class="cap">A corroboration gate is priced against every board, and the LOPO-optimal threshold is refused rather than shipped<span class="surface">research, CLI</span></td>
+        <td><span class="tag O">ours only</span></td>
+        <td class="proof"><code>an-agreement-gate-is-priced-not-assumed</code></td>
+        <td class="proof"><code>the-cut-a-step-is-worth-is-priced-on-every-board</code></td>
+        <td><span class="state DONE">DONE</span></td>
+        <td class="why">DONE (§226) — R-220, ¥0. Agreement is the strongest predictor in the paid Martian pool (credited 0.080 at agreement 1 to 0.471 at 7) yet the ranker flattens it at 3. A hard agreement &gt;= 3 gate lifts Martian F1 0.3141 to 0.3232 under the R-219 best cut and is chosen by LOPO in 49/50 folds, but lowers AACR F1 0.2102 to 0.1767; raising the score cap 3 to 4 loses goldens on both boards' budget-6 cuts. Added agreement:3 as a priced control candidate; the instrument REFUSES it (15/15 cells lose goldens, worst AACR k=12 -0.0398, 24 lost / 1 gained). RED-first 3-case test (pricing case RED until the candidate existed) plus two count assertions updated so the family cannot grow without the refuse-everywhere rule. 25 affected unit+E2E cases green; full scripts suite green; typecheck/lint/format green; no target moved, no API key/PAT.</td>
       </tr>
       </tbody>
     </table>

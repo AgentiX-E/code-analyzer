@@ -110,6 +110,28 @@
         },
         {
           "budget": 4,
+          "candidate": "agreement:3",
+          "incumbent": {
+            "emitted": 187,
+            "truePositives": 54,
+            "f1": 0.3130434782608696
+          },
+          "candidatePoint": {
+            "emitted": 172,
+            "truePositives": 54,
+            "f1": 0.32727272727272727
+          },
+          "coverage": {
+            "kept": 54,
+            "lost": 4,
+            "gained": 4
+          },
+          "deltaF1": 0.014229249011857681,
+          "mcnemar": 1,
+          "verdict": "loses"
+        },
+        {
+          "budget": 4,
           "candidate": "severity:medium+distinct:overlap",
           "incumbent": {
             "emitted": 187,
@@ -220,6 +242,28 @@
         },
         {
           "budget": 5,
+          "candidate": "agreement:3",
+          "incumbent": {
+            "emitted": 227,
+            "truePositives": 62,
+            "f1": 0.3220779220779221
+          },
+          "candidatePoint": {
+            "emitted": 201,
+            "truePositives": 60,
+            "f1": 0.3342618384401114
+          },
+          "coverage": {
+            "kept": 60,
+            "lost": 5,
+            "gained": 3
+          },
+          "deltaF1": 0.012183916362189351,
+          "mcnemar": 0.7265625,
+          "verdict": "loses"
+        },
+        {
+          "budget": 5,
           "candidate": "severity:medium+distinct:overlap",
           "incumbent": {
             "emitted": 227,
@@ -326,6 +370,28 @@
           },
           "deltaF1": 0.012096332785987984,
           "mcnemar": 0.5,
+          "verdict": "loses"
+        },
+        {
+          "budget": 12,
+          "candidate": "agreement:3",
+          "incumbent": {
+            "emitted": 402,
+            "truePositives": 76,
+            "f1": 0.2714285714285714
+          },
+          "candidatePoint": {
+            "emitted": 317,
+            "truePositives": 72,
+            "f1": 0.3031578947368421
+          },
+          "coverage": {
+            "kept": 72,
+            "lost": 6,
+            "gained": 2
+          },
+          "deltaF1": 0.03172932330827072,
+          "mcnemar": 0.2890625,
           "verdict": "loses"
         },
         {
@@ -455,6 +521,28 @@
         },
         {
           "budget": 4,
+          "candidate": "agreement:3",
+          "incumbent": {
+            "emitted": 187,
+            "truePositives": 55,
+            "f1": 0.3055555555555556
+          },
+          "candidatePoint": {
+            "emitted": 172,
+            "truePositives": 55,
+            "f1": 0.3188405797101449
+          },
+          "coverage": {
+            "kept": 55,
+            "lost": 5,
+            "gained": 5
+          },
+          "deltaF1": 0.01328502415458932,
+          "mcnemar": 1,
+          "verdict": "loses"
+        },
+        {
+          "budget": 4,
           "candidate": "severity:medium+distinct:overlap",
           "incumbent": {
             "emitted": 187,
@@ -560,6 +648,28 @@
             "gained": 1
           },
           "deltaF1": 0.005413436692506435,
+          "mcnemar": 1,
+          "verdict": "loses"
+        },
+        {
+          "budget": 5,
+          "candidate": "agreement:3",
+          "incumbent": {
+            "emitted": 227,
+            "truePositives": 63,
+            "f1": 0.315
+          },
+          "candidatePoint": {
+            "emitted": 201,
+            "truePositives": 62,
+            "f1": 0.3315508021390374
+          },
+          "coverage": {
+            "kept": 62,
+            "lost": 6,
+            "gained": 5
+          },
+          "deltaF1": 0.016550802139037424,
           "mcnemar": 1,
           "verdict": "loses"
         },
@@ -671,6 +781,28 @@
           },
           "deltaF1": 0.015966318516719313,
           "mcnemar": 1,
+          "verdict": "loses"
+        },
+        {
+          "budget": 12,
+          "candidate": "agreement:3",
+          "incumbent": {
+            "emitted": 402,
+            "truePositives": 80,
+            "f1": 0.2782608695652174
+          },
+          "candidatePoint": {
+            "emitted": 317,
+            "truePositives": 76,
+            "f1": 0.31020408163265306
+          },
+          "coverage": {
+            "kept": 76,
+            "lost": 7,
+            "gained": 3
+          },
+          "deltaF1": 0.03194321206743567,
+          "mcnemar": 0.34375,
           "verdict": "loses"
         },
         {
@@ -800,6 +932,28 @@
         },
         {
           "budget": 4,
+          "candidate": "agreement:3",
+          "incumbent": {
+            "emitted": 188,
+            "truePositives": 46,
+            "f1": 0.2658959537572254
+          },
+          "candidatePoint": {
+            "emitted": 174,
+            "truePositives": 43,
+            "f1": 0.25903614457831325
+          },
+          "coverage": {
+            "kept": 43,
+            "lost": 6,
+            "gained": 3
+          },
+          "deltaF1": -0.006859809178912157,
+          "mcnemar": 0.5078125,
+          "verdict": "loses"
+        },
+        {
+          "budget": 4,
           "candidate": "severity:medium+distinct:overlap",
           "incumbent": {
             "emitted": 188,
@@ -910,6 +1064,28 @@
         },
         {
           "budget": 5,
+          "candidate": "agreement:3",
+          "incumbent": {
+            "emitted": 230,
+            "truePositives": 53,
+            "f1": 0.27319587628865977
+          },
+          "candidatePoint": {
+            "emitted": 206,
+            "truePositives": 48,
+            "f1": 0.26373626373626374
+          },
+          "coverage": {
+            "kept": 48,
+            "lost": 7,
+            "gained": 2
+          },
+          "deltaF1": -0.009459612552396024,
+          "mcnemar": 0.1796875,
+          "verdict": "loses"
+        },
+        {
+          "budget": 5,
           "candidate": "severity:medium+distinct:overlap",
           "incumbent": {
             "emitted": 230,
@@ -1016,6 +1192,28 @@
           },
           "deltaF1": 0.006629967708306872,
           "mcnemar": 0.0625,
+          "verdict": "loses"
+        },
+        {
+          "budget": 12,
+          "candidate": "agreement:3",
+          "incumbent": {
+            "emitted": 429,
+            "truePositives": 78,
+            "f1": 0.2657580919931857
+          },
+          "candidatePoint": {
+            "emitted": 330,
+            "truePositives": 68,
+            "f1": 0.2786885245901639
+          },
+          "coverage": {
+            "kept": 68,
+            "lost": 11,
+            "gained": 1
+          },
+          "deltaF1": 0.012930432596978236,
+          "mcnemar": 0.00634765625,
           "verdict": "loses"
         },
         {
@@ -1145,6 +1343,28 @@
         },
         {
           "budget": 4,
+          "candidate": "agreement:3",
+          "incumbent": {
+            "emitted": 188,
+            "truePositives": 49,
+            "f1": 0.27146814404432135
+          },
+          "candidatePoint": {
+            "emitted": 174,
+            "truePositives": 47,
+            "f1": 0.27089337175792505
+          },
+          "coverage": {
+            "kept": 47,
+            "lost": 6,
+            "gained": 4
+          },
+          "deltaF1": -0.0005747722863962967,
+          "mcnemar": 0.75390625,
+          "verdict": "loses"
+        },
+        {
+          "budget": 4,
           "candidate": "severity:medium+distinct:overlap",
           "incumbent": {
             "emitted": 188,
@@ -1255,6 +1475,28 @@
         },
         {
           "budget": 5,
+          "candidate": "agreement:3",
+          "incumbent": {
+            "emitted": 230,
+            "truePositives": 56,
+            "f1": 0.27791563275434245
+          },
+          "candidatePoint": {
+            "emitted": 206,
+            "truePositives": 52,
+            "f1": 0.27440633245382584
+          },
+          "coverage": {
+            "kept": 52,
+            "lost": 7,
+            "gained": 3
+          },
+          "deltaF1": -0.0035093003005166046,
+          "mcnemar": 0.34375,
+          "verdict": "loses"
+        },
+        {
+          "budget": 5,
           "candidate": "severity:medium+distinct:overlap",
           "incumbent": {
             "emitted": 230,
@@ -1361,6 +1603,28 @@
           },
           "deltaF1": 0.007374088790540911,
           "mcnemar": 0.0625,
+          "verdict": "loses"
+        },
+        {
+          "budget": 12,
+          "candidate": "agreement:3",
+          "incumbent": {
+            "emitted": 429,
+            "truePositives": 83,
+            "f1": 0.2757475083056478
+          },
+          "candidatePoint": {
+            "emitted": 330,
+            "truePositives": 74,
+            "f1": 0.294234592445328
+          },
+          "coverage": {
+            "kept": 74,
+            "lost": 11,
+            "gained": 2
+          },
+          "deltaF1": 0.0184870841396802,
+          "mcnemar": 0.0224609375,
           "verdict": "loses"
         },
         {
@@ -1490,6 +1754,28 @@
         },
         {
           "budget": 4,
+          "candidate": "agreement:3",
+          "incumbent": {
+            "emitted": 157,
+            "truePositives": 50,
+            "f1": 0.16420361247947454
+          },
+          "candidatePoint": {
+            "emitted": 118,
+            "truePositives": 38,
+            "f1": 0.13333333333333333
+          },
+          "coverage": {
+            "kept": 38,
+            "lost": 18,
+            "gained": 6
+          },
+          "deltaF1": -0.03087027914614121,
+          "mcnemar": 0.022655844688415527,
+          "verdict": "loses"
+        },
+        {
+          "budget": 4,
           "candidate": "severity:medium+distinct:overlap",
           "incumbent": {
             "emitted": 157,
@@ -1596,6 +1882,28 @@
           },
           "deltaF1": -0.015168438119257804,
           "mcnemar": 0.11846923828125,
+          "verdict": "loses"
+        },
+        {
+          "budget": 5,
+          "candidate": "agreement:3",
+          "incumbent": {
+            "emitted": 185,
+            "truePositives": 56,
+            "f1": 0.17582417582417584
+          },
+          "candidatePoint": {
+            "emitted": 132,
+            "truePositives": 42,
+            "f1": 0.14383561643835616
+          },
+          "coverage": {
+            "kept": 42,
+            "lost": 21,
+            "gained": 7
+          },
+          "deltaF1": -0.03198855938581968,
+          "mcnemar": 0.012540951371192932,
           "verdict": "loses"
         },
         {
@@ -1710,6 +2018,28 @@
         },
         {
           "budget": 12,
+          "candidate": "agreement:3",
+          "incumbent": {
+            "emitted": 273,
+            "truePositives": 76,
+            "f1": 0.2096551724137931
+          },
+          "candidatePoint": {
+            "emitted": 172,
+            "truePositives": 53,
+            "f1": 0.16987179487179488
+          },
+          "coverage": {
+            "kept": 53,
+            "lost": 24,
+            "gained": 1
+          },
+          "deltaF1": -0.03978337754199823,
+          "mcnemar": 0.0000015497207641601562,
+          "verdict": "loses"
+        },
+        {
+          "budget": 12,
           "candidate": "severity:medium+distinct:overlap",
           "incumbent": {
             "emitted": 273,
@@ -1784,6 +2114,19 @@
         "losing": 15,
         "dominating": 0,
         "belowResolution": 14
+      }
+    },
+    {
+      "candidate": "agreement:3",
+      "label": "drop findings fewer than three lanes saw",
+      "note": "the LOPO-optimal corroboration threshold, priced as a control to record why it is not promoted",
+      "verdict": "refused",
+      "reason": "15 of 15 cells lose credited goldens, worst aacr k=12 (-0.0398, 24 lost against 1 gained), and 8 cells sit below their board's resolution",
+      "cells": {
+        "total": 15,
+        "losing": 15,
+        "dominating": 0,
+        "belowResolution": 8
       }
     },
     {

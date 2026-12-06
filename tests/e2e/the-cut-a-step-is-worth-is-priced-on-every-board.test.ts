@@ -142,7 +142,10 @@ describe('a cut step is priced on every board before it ships', () => {
   });
 
   it('refuses every candidate in the family, and says what each one costs', () => {
-    expect(record.verdicts).toHaveLength(5);
+    // **Six, not five**: R-220 added `agreement:3` as a control - the LOPO-optimal corroboration threshold on the paid
+    // Martian arm - to record that even the best-looking gate is refused cross-board. The count is pinned so a future
+    // reader cannot add a candidate without also meeting this same refuse-everywhere rule.
+    expect(record.verdicts).toHaveLength(6);
     for (const verdict of record.verdicts) {
       expect(verdict.verdict).toBe('refused');
       expect(verdict.reason.length).toBeGreaterThan(40);
@@ -178,9 +181,9 @@ describe('a cut step is priced on every board before it ships', () => {
     // **The badge is upper-cased by the stylesheet rather than by the record**, so the assertion counts what the page
     // writes and not what a browser would paint - a page whose markup said `REFUSED` and whose verdict said `trades` is
     // the disagreement this test is for.
-    // **Ten and not five**: every refusal is said twice on purpose - once as the badge over its own grid and once in the
-    // verdict table - and a page that only did one of the two would leave a reader who scrolled to the table without the
-    // grids, or the other way round, with half the finding.
-    expect(page.match(/>refused</gu) ?? []).toHaveLength(10);
+    // **Twelve and not six**: every refusal is said twice on purpose - once as the badge over its own grid and once in
+    // the verdict table - and a page that only did one of the two would leave a reader who scrolled to the table without
+    // the grids, or the other way round, with half the finding. With R-220's sixth candidate the family prints twelve.
+    expect(page.match(/>refused</gu) ?? []).toHaveLength(12);
   });
 });

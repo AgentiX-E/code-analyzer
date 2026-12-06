@@ -176,6 +176,20 @@ const CANDIDATES = [
     note: 'corroboration is the score term that says a defect was seen from two angles',
   },
   {
+    // **The control that R-220 added, and the reason it is here rather than in the product.** A leave-one-pull-request-
+    // out sweep over the paid Martian file arm chooses `agreement >= 3` in 49 of 50 folds and raises F1 from 0.3141 to
+    // 0.3232 there - the only threshold that beats the R-219 ceiling. That number is exactly why the threshold must be
+    // priced on every board: it is corpus-conditional, lowering F1 on AACR, and it drops findings that carry credited
+    // goldens. If `agreement:3` were ever `promotable`, the product would owe the reader a rule it does not yet have;
+    // priced and `refused` here, the LOPO optimum is recorded as evidence and not silently shipped. The strict rule
+    // below refuses it the same way it refuses `agreement:2`, and `an-agreement-gate-is-priced-not-assumed.test.ts`
+    // fails if this row is removed.
+    id: 'agreement:3',
+    label: 'drop findings fewer than three lanes saw',
+    steps: [{ kind: 'agreement-min', n: 3 }],
+    note: 'the LOPO-optimal corroboration threshold, priced as a control to record why it is not promoted',
+  },
+  {
     id: 'severity:medium+distinct:overlap',
     label: 'both of the above',
     steps: [{ kind: 'severity-min', tier: 'medium' }, { kind: 'distinct' }],
