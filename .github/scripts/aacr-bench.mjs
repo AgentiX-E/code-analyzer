@@ -3808,8 +3808,16 @@ async function main() {
           // **The same coordinates we keep for ourselves**, because a comparison scored by two arithmetics is the defect
           // this field exists to remove: their rows carry `matches` and a path per comment, and the goldens are the same
           // list we already hold with their paths attached.
+          // **Real finding text, in the same `title :: description` shape ours carries.** The first version pushed
+          // `text: ''`, so a file-shaped judge asked of this arm would have been shown blank comments and asked
+          // whether they cover the file's reference comments - a verdict about the judge's imagination rather than
+          // about the competitor. A paired file-level figure needs the same substance on both arms, not just the
+          // same coordinates.
           fileSemanticPulls.competitor.push({
-            findings: competitorRanked.map((entry) => ({ path: entry.path, text: '' })),
+            findings: competitorRanked.map((entry) => ({
+              path: entry.path,
+              text: `${String(entry.finding.title)} :: ${String(entry.finding.description)}`,
+            })),
             goldens,
             matches: competitorMatrix.matches,
             keep: keepFlags,
@@ -5019,12 +5027,30 @@ async function main() {
         };
       }),
     });
+  // **Per-arm accounting for a spend object two arms write to.** `judgeFileSemanticPulls` increments one shared
+  // counter; a snapshot before each call and a delta after keeps a figure attributed to the arm that bought it, rather
+  // than publishing the first arm's calls under the second arm's name (or doubling the first arm's).
+  const spendSnapshot = () => ({
+    calls: fileSemanticJudgeSpend.calls,
+    files: fileSemanticJudgeSpend.files,
+    fallbacks: fileSemanticJudgeSpend.fallbacks,
+    failures: [...fileSemanticJudgeSpend.failures],
+  });
+  const spendSince = (before) => ({
+    calls: fileSemanticJudgeSpend.calls - before.calls,
+    files: fileSemanticJudgeSpend.files - before.files,
+    fallbacks: fileSemanticJudgeSpend.fallbacks - before.fallbacks,
+    failures: fileSemanticJudgeSpend.failures.slice(before.failures.length),
+  });
+
   // **The second instrument, bought in the same run or not bought at all.** `null` rather than a zero, because a figure
   // of zero for an arm that was switched off is a comparison with an instrument nobody used.
+  const ourFileJudgeBefore = spendSnapshot();
   const fileLevelMatches =
     FILE_SEMANTIC_JUDGE && fileSemanticPulls.our.length > 0
       ? await judgeFileSemanticPulls(fileSemanticPulls.our)
       : null;
+  const ourFileJudgeSpend = spendSince(ourFileJudgeBefore);
   const fileSemanticOur = fileSemanticOf(fileSemanticPulls.our);
   const fileSemanticFileLevel =
     fileLevelMatches === null
@@ -5037,6 +5063,24 @@ async function main() {
   // comparison with a competitor who said nothing - and that is the same defect as a missing row counted as a zero.
   const fileSemanticCompetitor =
     fileSemanticPulls.competitor.length === 0 ? null : fileSemanticOf(fileSemanticPulls.competitor);
+
+  // **The same corpus question, asked of the competitor's own findings in the same run.** The two file-shaped reading
+  // have to be bought under one instrument before either can be called a paired figure: R-216 read `0.3471` beside a
+  // `null` and made no SOTA claim, and the reason was this call, which did not exist. The competitor's real finding
+  // text is now carried into the judge (see the push above), so a `record` run produces both arms at one denominator.
+  const competitorFileJudgeBefore = spendSnapshot();
+  const competitorFileLevelMatches =
+    FILE_SEMANTIC_JUDGE && fileSemanticPulls.competitor.length > 0
+      ? await judgeFileSemanticPulls(fileSemanticPulls.competitor)
+      : null;
+  const competitorFileJudgeSpend = spendSince(competitorFileJudgeBefore);
+  const fileSemanticFileLevelCompetitor =
+    competitorFileLevelMatches === null
+      ? null
+      : fileSemanticOf(
+          fileSemanticPulls.competitor,
+          (pull, index) => competitorFileLevelMatches[index] ?? pull.matches,
+        );
 
   /**
    * **The second instrument's verdicts, filed on the findings they are about, so a cut of this run can be priced under
@@ -5529,7 +5573,7 @@ async function main() {
                 protocol: 'file-level-semantic-v1',
                 question:
                   'one call per file, every reference comment of that file in a numbered list, one coverage list per finding',
-                ...fileSemanticJudgeSpend,
+                ...ourFileJudgeSpend,
               },
         // **What the second question moved, on this run.** Positive means the corpus's own walk credits more than the
         // pairwise one did, which is the size of the defect §136 recorded rather than a claim about the reviewer.
@@ -5540,6 +5584,30 @@ async function main() {
                 precision: fileSemanticFileLevel.precision - fileSemanticOur.precision,
                 recall: fileSemanticFileLevel.recall - fileSemanticOur.recall,
                 f1: fileSemanticFileLevel.f1 - fileSemanticOur.f1,
+              },
+        // **The competitor's true file-shaped reading, bought under the same instrument on this run** - or `null`
+        // when no competitor arm ran. This is the field R-216 could not publish; a non-null value with a spend to match
+        // is what makes the two file-level figures one paired comparison rather than one figure beside a hole.
+        fileLevelCompetitor: fileSemanticFileLevelCompetitor,
+        fileLevelCompetitorJudge:
+          competitorFileLevelMatches === null
+            ? null
+            : {
+                protocol: 'file-level-semantic-v1',
+                question:
+                  'one call per file, every reference comment of that file in a numbered list, one coverage list per finding',
+                ...competitorFileJudgeSpend,
+              },
+        // **The paired distance at the corpus's own protocol**, on the pull requests both arms read. Positive f1 means
+        // ours leads under the instrument the corpus publishes; it is a delta on this run, not a leaderboard rank.
+        fileLevelCompetitorDelta:
+          fileSemanticFileLevel === null || fileSemanticFileLevelCompetitor === null
+            ? null
+            : {
+                precision:
+                  fileSemanticFileLevel.precision - fileSemanticFileLevelCompetitor.precision,
+                recall: fileSemanticFileLevel.recall - fileSemanticFileLevelCompetitor.recall,
+                f1: fileSemanticFileLevel.f1 - fileSemanticFileLevelCompetitor.f1,
               },
         // **The distance between the two arithmetics on this very run**, which is the only honest way to say how much of
         // a previously published figure was the protocol rather than the reviewer.
