@@ -22393,3 +22393,40 @@ R≥0.15 (met: 0.2118), a paired applied run (met), **and ≥30 pull requests / 
 device stays off in the shipped reviewer. A confirmation slice on disjoint rows (`skip_pull_requests=14`,
 `max_pull_requests=30`, run `47700728738`) was dispatched to decide the promotion on a sample that meets the floor;
 its readback is recorded below when it lands. No target moved, no default changed, no figure claimed beyond the pair.
+
+### 227.6 The confirmation run — a positive sign that fails the registered bar, so the device stays off
+
+Run `47700728738` on `master` `9561cb1`, 30 pull requests / 239 goldens on a slice disjoint from discovery
+(`skip_pull_requests=14`, `max_pull_requests=30`), same judge, one key differs, both arms' audit checks green
+(`aacr-bench-audit.mjs --check`: published = recomputed from TP/FP/FN). Figures read from the audit-checked job logs
+because the sandbox proxy blocks the artifact blob host.
+
+| shipped gate arm                 | emit | TP | FP | FN |     P |     R |     F1 |
+| -------------------------------- | ---: | -: | -: | -: | ----: | ----: | -----: |
+| baseline (`quote_grounding=off`) |  148 | 66 | 82 | 173 | 0.4459 | 0.2762 | 0.3411 |
+| device (`quote_grounding=on`)    |  155 | 70 | 85 | 169 | 0.4516 | 0.2929 | **0.3553** |
+| **delta**                        |   +7 | +4 | +3 | −4 | +0.0057 | +0.0167 | **+0.0142** |
+
+**The sign survives on independent rows** — P and R both rise, four more goldens are credited — and the confirmation
+instrument's own resolution is **MDE 0.0062** (paired sd 0.0022), so **+0.0142 is statistically resolvable**, not a
+noise draw. But the effect **attenuates by half** from discovery's +0.0281 to +0.0142, i.e. below the instrument's
+`minimumDelta 0.0281`, which `promotion-rule.json` (version 1) treats as a noise draw by definition. The goldens count
+is 239, also below the `minimumSample.goldens 300` floor; only pull requests (30) and the two guards (P 0.4516 ≥ 0.2,
+R 0.2929 ≥ 0.15) clear.
+
+| rule gate (`promotion-rule.json` v1) | required | confirmation | verdict |
+| --- | --- | --- | --- |
+| `pullRequestArm.f1` delta | ≥ 0.0281 | +0.0142 | **fail** |
+| minimumSample.pullRequests | ≥ 30 | 30 | pass |
+| minimumSample.goldens | ≥ 300 | 239 | **fail** |
+| guards.precision | ≥ 0.2 | 0.4516 | pass |
+| guards.recall | ≥ 0.15 | 0.2929 | pass |
+| requirePaired | true | one-key paired | pass |
+
+**Decision: refuse promotion.** The device stays off in the shipped reviewer and remains a switchable, publishable
+ablation reference. This is the pre-registered rule applied to its own confirmation artifact, not a post-hoc target
+move: the discovery figure is reported as measured, its attenuation on held-out rows is reported as measured, and the
+shipped default is unchanged because the challenger did not clear the bar it was priced against. Reviewer spend was
+$0.4706 on the device arm against $0.2904 on the baseline (both under the $4.50 ceiling), 1230 calls, 0 failures.
+Next lever stays finding-semantic-quality (terse findings, symbol naming) that the same-LLM feature table points at;
+no target was lowered to accommodate the result.
