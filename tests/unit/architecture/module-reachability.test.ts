@@ -578,7 +578,12 @@ describe('every module a package compiles is reachable from an entry its manifes
       // HTML view of the same already-gated FormalDelivery. It is a module rather than a string in report.ts
       // because it is a pure renderer over the gated verdict, reachable from the package entry, with its own
       // 100% four-dimension coverage and a Runner gate. It adds no extraction class, scoring or model.
-      intelligence: 216,
+      // **217 since R-216**: `formal/liveness.ts` — the complementary liveness verdict over the same
+      // extracted machine. It asks whether every reachable state can reach a caller-declared terminal,
+      // reports the sink SCC of the deadlock region, and grounds the counterexample with the SAME R-200
+      // replay oracle. A module rather than a function in fsm-extract.ts because it is a distinct decision
+      // (liveness, not safety) with its own 100% four-dimension coverage, E2E story and Runner gate.
+      intelligence: 217,
       // **41 since R-214**, which added `tools/formal-verify.ts`: the 52nd MCP tool, the agent-facing surface for the
       // grounded formal verdict. It is a module rather than a handler inside index.ts because it wraps the single
       // `deliverFormalVerdict` gate and must be unit-tested on its own — the surface an agent calls is the one place a

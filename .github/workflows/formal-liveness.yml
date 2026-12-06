@@ -1,0 +1,79 @@
+name: Formal Liveness
+
+# **R-216 — liveness over the already-verified extracted machine.** A safety verdict asks whether a
+# forbidden state is reachable; liveness asks the complementary question whether every reachable state
+# can still reach a terminal. A reachable deadlock sink is a real defect a safety-only verdict passes as
+# `holds`. This job recomputes the committed liveness artifact from SHA-pinned fixtures through the real
+# extractor and holds it to --check: a hand-edited artifact, a drifted fixture or a verdict that disagrees
+# with the hand reading fails. $0 cost: no LLM, no model, no provider, no secret, no API key. Actions are
+# pinned to the repository's vetted SHAs; no skip, no continue-on-error.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [master]
+    paths:
+      - 'packages/intelligence/src/formal/liveness.ts'
+      - 'packages/intelligence/src/formal/fsm-extract.ts'
+      - 'packages/intelligence/src/index.ts'
+      - 'scripts/liveness-gate.mjs'
+      - 'benchmarks/liveness-corpus.json'
+      - 'benchmarks/formal-fixtures/deadlock-sink.ts'
+      - 'benchmarks/formal-fixtures/live-terminal.ts'
+      - 'docs/formal-liveness.json'
+      - 'packages/intelligence/src/__tests__/formal/liveness.test.ts'
+      - 'tests/unit/scripts/a-liveness-artifact-is-reproducible.test.ts'
+      - 'tests/e2e/a-deadlocking-reducer-is-reported-but-a-suppressed-one-is-not.test.ts'
+      - '.github/workflows/formal-liveness.yml'
+  pull_request:
+    paths:
+      - 'packages/intelligence/src/formal/liveness.ts'
+      - 'scripts/liveness-gate.mjs'
+      - 'benchmarks/liveness-corpus.json'
+      - 'docs/formal-liveness.json'
+      - '.github/workflows/formal-liveness.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  formal-liveness:
+    name: Recompute the grounded liveness artifact
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
+        with:
+          version: 9.15.0
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version-file: .nvmrc
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Recompute and hold the committed artifact to the gate
+        run: pnpm exec tsx scripts/liveness-gate.mjs --out docs/formal-liveness.json --check
+
+      - name: Assert the three verdict kinds are present
+        run: |
+          node -e "
+          const fs=require('node:fs');
+          const a=JSON.parse(fs.readFileSync('docs/formal-liveness.json','utf8'));
+          const kinds=a.cases.map(c=>c.kind).sort();
+          for(const k of ['confirmed-liveness-finding','holds','model-false-positive']){
+            if(!kinds.includes(k)) throw new Error('missing verdict kind '+k);
+          }
+          console.log('formal-liveness green:', kinds.join(', '));
+          "
+
+      - name: Run the gate, unit and end-to-end tests
+        run: pnpm exec vitest run tests/unit/scripts/a-liveness-artifact-is-reproducible.test.ts packages/intelligence/src/__tests__/formal/liveness.test.ts tests/e2e/a-deadlocking-reducer-is-reported-but-a-suppressed-one-is-not.test.ts --config vitest.config.ts

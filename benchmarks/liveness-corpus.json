@@ -1,0 +1,57 @@
+{
+  "schema": "liveness-corpus/v1",
+  "note": "SHA-pinned, hand-enumerable liveness cases over the real TypeScript extractFsm. A deadlock sink is a confirmed grounded finding; a clean terminal reducer holds. Drift on the counterexample hop is a model-false-positive. No model, provider, network or key.",
+  "toolName": "code-analyzer",
+  "toolVersion": "formal-liveness-v1",
+  "fixtures": {
+    "deadlock": {
+      "path": "benchmarks/formal-fixtures/deadlock-sink.ts",
+      "sha256": "07b553d301a83c3fa3f40875e7845b273eddc7f44658c61841f118ed93e676f4"
+    },
+    "live": {
+      "path": "benchmarks/formal-fixtures/live-terminal.ts",
+      "sha256": "830165f011fb3163f949d2d5d38467a12d8eb282adbc96dbf8f3538a19ce8f67"
+    }
+  },
+  "cases": [
+    {
+      "id": "deadlock-sink-is-a-grounded-finding",
+      "fixture": "deadlock",
+      "input": {
+        "machine": "Checkout",
+        "file": "deadlock-sink.ts",
+        "initial": "idle",
+        "terminals": ["done"]
+      },
+      "hand": {
+        "kind": "confirmed-liveness-finding",
+        "trap": "stuck",
+        "counterexample": ["idle", "stuck"],
+        "replayContains": "case 'idle': this.state = 'stuck';"
+      }
+    },
+    {
+      "id": "live-terminal-reducer-holds",
+      "fixture": "live",
+      "input": {
+        "machine": "Checkout",
+        "file": "live-terminal.ts",
+        "initial": "idle",
+        "terminals": ["done"]
+      },
+      "hand": { "kind": "holds", "reachableCount": 3 }
+    },
+    {
+      "id": "drift-on-the-counterexample-hop-is-refused",
+      "fixture": "deadlock",
+      "replayEdit": { "from": "this.state = 'stuck'", "to": "this.state = 'paying'" },
+      "input": {
+        "machine": "Checkout",
+        "file": "deadlock-sink.ts",
+        "initial": "idle",
+        "terminals": ["done"]
+      },
+      "hand": { "kind": "model-false-positive", "brokenHop": ["idle", "stuck"] }
+    }
+  ]
+}

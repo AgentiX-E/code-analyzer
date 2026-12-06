@@ -1086,6 +1086,12 @@ export type { FormalDelivery, FormalDeliveryInput, FormalLanguage } from './form
 export { toFormalWebView } from './formal/web-view.js';
 export type { WebViewMeta } from './formal/web-view.js';
 
+// R-216: liveness over the extracted machine — a reachable state with no path to a declared
+// terminal is a deadlock trap. Reuses the ONE safety oracle's two engines and replay grounding;
+// terminals are caller-declared, never guessed. No model, no provider, no network, no new analysis.
+export { verifyLiveness } from './formal/liveness.js';
+export type { LivenessInput, LivenessVerdict } from './formal/liveness.js';
+
 // R-205: a grounded formal finding rendered as a GitHub PR check-run annotation (workflow commands
 // and Checks API objects); a suppressed finding yields none. No network, no token, no provider.
 export {

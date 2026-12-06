@@ -1,0 +1,54 @@
+{
+  "schema": "formal-liveness/v1",
+  "corpusSha": "d6ca96fb162b6cf219039230976674c1066ee06721754008cebc137f811332bd",
+  "toolName": "code-analyzer",
+  "toolVersion": "formal-liveness-v1",
+  "cases": [
+    {
+      "id": "deadlock-sink-is-a-grounded-finding",
+      "kind": "confirmed-liveness-finding",
+      "verdict": {
+        "kind": "confirmed-liveness-finding",
+        "reachableCount": 2,
+        "trap": "stuck",
+        "counterexample": [
+          "idle",
+          "stuck"
+        ],
+        "groundedHops": [
+          {
+            "from": "idle",
+            "to": "stuck",
+            "anchor": {
+              "file": "deadlock-sink.ts",
+              "line": 12,
+              "text": "case 'idle': this.state = 'stuck'; break;",
+              "from": "idle",
+              "to": "stuck"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "live-terminal-reducer-holds",
+      "kind": "holds",
+      "verdict": {
+        "kind": "holds",
+        "reachableCount": 3
+      }
+    },
+    {
+      "id": "drift-on-the-counterexample-hop-is-refused",
+      "kind": "model-false-positive",
+      "verdict": {
+        "kind": "model-false-positive",
+        "brokenHop": {
+          "from": "idle",
+          "to": "stuck"
+        },
+        "reason": "hop idle->stuck no longer appears at source line 12"
+      }
+    }
+  ]
+}

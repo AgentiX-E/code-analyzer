@@ -57,20 +57,20 @@
   point — a row without one is not accepted, whatever its unit coverage, because the last three defects here were joins
   between components that each passed their own tests.</p>
   <ul class="tiles">
-    <li><b>83</b><span>capabilities</span></li>
-    <li><b>80</b><span>done</span></li>
+    <li><b>85</b><span>capabilities</span></li>
+    <li><b>82</b><span>done</span></li>
     <li><b>3</b><span>partial</span></li>
     <li><b>0</b><span>not built</span></li>
-    <li><b>78</b><span>with an end-to-end case</span></li>
-    <li><b>69</b><span>ours only</span></li>
+    <li><b>80</b><span>with an end-to-end case</span></li>
+    <li><b>71</b><span>ours only</span></li>
     <li><b>0</b><span>competitor only</span></li>
   </ul>
 </header>
 <nav>
-  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">83</span></button>
+  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">85</span></button>
   <button data-filter="NONE" aria-pressed="false">Not built <span style="opacity:.6">0</span></button>
   <button data-filter="PART" aria-pressed="false">Partial <span style="opacity:.6">3</span></button>
-  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">80</span></button>
+  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">82</span></button>
   <button data-filter="C" aria-pressed="false">Competitor only <span style="opacity:.6">0</span></button>
   <button data-filter="no-e2e" aria-pressed="false">No end-to-end case <span style="opacity:.6">5</span></button>
   <input id="q" type="search" placeholder="filter by capability, file or surface" aria-label="filter">
@@ -432,7 +432,7 @@
     </table>
   </section>
   <section>
-    <h2>researcher, I want every number to be reproducible and every difference to be real<span class="count">48</span></h2>
+    <h2>researcher, I want every number to be reproducible and every difference to be real<span class="count">50</span></h2>
     <table>
       <thead><tr><th>#</th><th>Capability</th><th>Ships at</th><th>Unit</th><th>End-to-end</th><th>State</th><th>What the state means</th></tr></thead>
       <tbody>
@@ -867,6 +867,24 @@
         <td class="proof"><code>a-formal-finding-is-visible-on-the-web</code></td>
         <td><span class="state DONE">DONE</span></td>
         <td class="why">DONE (§221) — R-215, the F3 Web surface. R-202/203 gave a Markdown report, Mermaid chart, replay test and SARIF; R-214 put the verdict on the agent tool surface. None is a file a reviewer can open from file:// and click through from the verdict to the literal source line. toFormalWebView is the fifth surface over the SAME gated FormalDelivery — no second analysis, no model, no provider, no clock. Five CSS-:target tabs (verdict / grounded evidence / diagram / replay / SARIF), inline style only: no &lt;script&gt;, no src=, no fetch, so the page survives email and offline review. Every dynamic string is HTML-escaped; a downgraded verdict (holds, model-false-positive, disagree, budget-exceeded) renders &quot;no grounded defect&quot; and never a finding. scripts/formal-web-view-gate.mjs rebuilds the committed docs/formal-verdict.html from the SHA-pinned R-203 corpus and holds it to --check. 14 RED-first unit cases at 100% four-dimension coverage, 2 E2E user-story cases, 3 gate reproducibility cases. ¥0, no LLM/network/secret/API key, no leaderboard target moved.</td>
+      </tr>
+      <tr data-state="DONE" data-who="O" data-e2e="true">
+        <td class="id">84</td>
+        <td class="cap">A reducer that can deadlock forever is reported — a safety-only verdict that returns holds on a sink state is no longer a false negative<span class="surface">formal engine, reviewer</span></td>
+        <td><span class="tag O">ours only</span></td>
+        <td class="proof"><code>liveness, a-liveness-artifact-is-reproducible</code></td>
+        <td class="proof"><code>a-deadlocking-reducer-is-reported-but-a-suppressed-one-is-not</code></td>
+        <td><span class="state DONE">DONE</span></td>
+        <td class="why">DONE (§222) — R-216, note 11's &quot;deliberately omitted&quot; safety/liveness duality settled with evidence. verifyLiveness({ extracted, replaySource, terminals, cap? }) asks the dual question over the same gated FSM: from the two-engine-signed reachable set R and the reverse-reachable set C seeded by the caller's terminals, a sink SCC of bad = R \ C is a deadlock/livelock trap (a state whose every bad-reachable successor reaches it back), which distinguishes the trapped core LOOP from the entry state IDLE that merely leads to it. The shortest signed path from initial to the trap is replayed against source by the SAME replayCounterexample oracle; a finding exists only if all three agree, and holds/model-false-positive/disagree/budget-exceeded return none. The sixth surface over the single verdict, no extraction class/score/model. 10 RED-first unit cases at 100% four-dimension coverage (no mock, no v8 ignore), 1 E2E user story, 3 gate cases; formal-liveness.yml recomputes the SHA-pinned artifact on the Runner; architecture ratchet intelligence 216→217. ¥0, no LLM/network/secret/API key, no leaderboard target moved.</td>
+      </tr>
+      <tr data-state="DONE" data-who="O" data-e2e="true">
+        <td class="id">85</td>
+        <td class="cap">Both review arms are re-recorded under our LLM at one denominator so the paired verdict is a McNemar test, not two self-reported numbers<span class="surface">research, CLI</span></td>
+        <td><span class="tag O">ours only</span></td>
+        <td class="proof"><code>a-liveness-artifact-is-reproducible</code></td>
+        <td class="proof"><code>a-deadlocking-reducer-is-reported-but-a-suppressed-one-is-not</code></td>
+        <td><span class="state DONE">DONE</span></td>
+        <td class="why">DONE (§222) — R-216 paid paired re-record, run 47609599420 (file_semantic_judge=on, competitor=replay, 50 PR, $0.5274/$7.50 ceiling). The artifact aacr-paired-rerecord-47609599420.json (sha256 8444a1050577f174…) is the first record of the competitor's arm under our DeepSeek at the SAME judge/goldens/job (the prior run's fileSemantic.competitor was null). Honest two-basis result: on the 47-PR registered actionability gate ours F1 0.3287 beats theirs 0.2125 (McNemar oursOnly 89 / theirsOnly 30, p=0, significant); on everything emission theirs 0.3770 beats ours 0.3087 — the gap's root cause is emission discipline, not recall. True file-level judge reads 161 files with 0 fallbacks (ours F1 0.3471, competitor still null, so no SOTA claim). Names the registered gate as the comparison basis and the competitor file-shaped arm as the remaining paired step. No target moved; no API key/PAT in any repository.</td>
       </tr>
       </tbody>
     </table>

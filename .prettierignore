@@ -210,3 +210,10 @@ benchmarks/fsm-report.json
 # reformatted — the same rule docs/capability-register.html and every generated page above follows.
 # The TypeScript renderer and its tests stay formatted.
 docs/formal-verdict.html
+
+# **R-216 liveness artifact is written by liveness-gate.mjs with JSON.stringify(…, null, 2); it is
+# the exact bytes CI holds to --check.** A formatter pass would make the committed artifact differ
+# from the gate's own deterministic output, so the harness's output is excluded rather than
+# reformatted — the same rule benchmarks/fsm-extract.json and every generated artifact above follows.
+# The corpus, fixtures, renderer and tests stay formatted.
+docs/formal-liveness.json
