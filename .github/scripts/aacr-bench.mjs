@@ -158,6 +158,13 @@ const CHECKLIST =
 const PROMPT_ORDER = String(process.env['AACR_PROMPT_ORDER'] ?? 'boilerplate-first');
 
 /**
+ * **R-221's generation-side device: ask each lane to quote the added line it describes.**
+ * Off by default, so a run that does not ask for it is byte-identical to every figure already published. The artifact
+ * records the value below, which is what makes a `pair` a one-key subtraction rather than an argument about wording.
+ */
+const QUOTE_GROUNDING = String(process.env['AACR_QUOTE_GROUNDING'] ?? 'off').toLowerCase() === 'on';
+
+/**
  * **What the run emits: every category, or only the ones a corpus with an answer key accepted.**
  *
  * `category-prior.ts` carries the measurement - on this corpus, `test` findings were accepted 11 times out of 95 and
@@ -2575,6 +2582,7 @@ async function main() {
     dedupThreshold: DEDUP_THRESHOLD,
     languageChecklist: CHECKLIST,
     promptOrder: PROMPT_ORDER,
+    quoteGrounding: QUOTE_GROUNDING,
     adjudicate: ADJUDICATE,
     falsify: FALSIFY,
     // **Only `v3` reads this**, and it returns `undefined` for every other contract - so a file fetched for the code
@@ -5740,6 +5748,9 @@ async function main() {
       // claims about one file and an artifact that does not say which side it came from is a figure without a
       // coordinate.
       promptOrder: PROMPT_ORDER,
+      // R-221: whether the generation-side quote-grounding instruction was in the lane prompts. A paired run varies
+      // this field and nothing else, so the artifact itself names which side of the device produced each figure.
+      quoteGrounding: QUOTE_GROUNDING,
       // **Which categories this run emitted**, because two runs of the same corpus differing in this field are two
       // reviewers and not one: `defect` drops the categories measured below the floor in `category-prior.ts`, and
       // **`advisory` is what makes the drop measurable** - the same findings, one switch, one artifact each.

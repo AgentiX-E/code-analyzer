@@ -36,6 +36,9 @@ export const BASE = Object.freeze({
   remarks: 'off',
   ensemble: 'off',
   second_concern: 'off',
+  // R-221: the generation-side quote-grounding switch. It travels in every row so a pair that turns it on differs
+  // from the banked arm in exactly this one key, which is the condition `variedField` places on a price.
+  quote_grounding: 'off',
   lane_set: 'shipped',
   change_shape: 'off',
   // **R-180 / §183: the synthesis call is a switch on the same lane set, not a lane substitution.** It travels in every
@@ -140,6 +143,9 @@ export const ALL_DISPATCHES = Object.freeze([
   { ensemble: 'on' },
   { second_concern: 'pair' },
   { second_concern: 'on' },
+  // R-221: the generation-side quote-grounding device, priced as a one-key pair.
+  { quote_grounding: 'pair' },
+  { quote_grounding: 'on' },
   { lane_set: 'pair-reviewer' },
   { lane_set: 'reviewer' },
   // **§181 / R-179's device**: an equipollent pair of the two six-call sets, differing in exactly one lane
@@ -211,6 +217,10 @@ export function planMatrix(inputs = {}) {
   // --- second concern ---------------------------------------------------------------------------------------------
   if (is(inputs.second_concern, 'pair')) return [row(), row({ second_concern: 'on' })];
   if (is(inputs.second_concern, 'on')) return [row({ second_concern: 'on' })];
+
+  // --- quote grounding (R-221): a generation-side device, priced on one key ---------------------------------------
+  if (is(inputs.quote_grounding, 'pair')) return [row(), row({ quote_grounding: 'on' })];
+  if (is(inputs.quote_grounding, 'on')) return [row({ quote_grounding: 'on' })];
 
   // --- lane set: `on` means the behaviour lanes, which is a historical name the dispatch cannot change -------------
   if (is(inputs.lane_set, 'pair-reviewer')) return [row(), row({ lane_set: 'reviewer' })];

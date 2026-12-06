@@ -162,6 +162,17 @@ export interface PromptContext {
    */
   promptOrder?: PromptOrder;
   /**
+   * **Whether the finding's description must quote, verbatim, the added line it is about.**
+   *
+   * Undefined and `false` leave every shipped prompt byte-identical; `true` adds exactly one instruction. The device
+   * exists because R-221 measured, under one LLM and one judge, that the competitor quoted an added line in 33.9 % of
+   * its findings against our 9.5 %, and quoted findings were credited roughly twice as often - but R-220 also proved
+   * that flipping the `quotesDiff` flag on an unchanged finding lowers F1. Only a change to the text the judge reads
+   * can test whether the quote is a cause or a correlate, so this is a generation-side switch, off by default for the
+   * same reason every other measured device is: a default that was on would silently re-price every published figure.
+   */
+  quoteGrounding?: boolean;
+  /**
    * **What this file's names reach, rendered by the caller from the repository index.**
    *
    * **The one fact a diff cannot carry.** A lane reads one file's change and the caller that still passes the old
@@ -244,6 +255,23 @@ const DESCRIBE_THE_FAILURE = `**The description names the failure, not the fix.*
    corpus's dominant loss. **A suggestion that names no failure has not been finished** - rewrite it until it does.
    **Do not report fewer findings because of this rule**: a defect you found and could not phrase is one this reviewer
    exists to phrase, not one to leave out.`;
+
+/**
+ * **The one instruction the quote-grounding device adds, and nothing else.**
+ *
+ * A single line, so the device is a switch rather than a rewrite: turning it off restores the shipped prompt
+ * byte-for-byte. It asks for a verbatim quote of an added line in the description - the thing `weighFinding` later
+ * reads as `quotesDiff`, and the thing the semantic judge can verify against the diff. The marker makes the device
+ * auditable in a recorded prompt and lets the price of the device be measured, not assumed.
+ */
+const QUOTE_GROUNDING_RULE =
+  '**QUOTE-GROUNDING:** In the description, quote verbatim at least one added line the finding is about, copied ' +
+  'character for character from the diff, so the quote can be checked against the change.';
+
+/** The quote-grounding instruction, or the empty string - off leaves the shipped prompt byte-identical. */
+function quoteGroundingRule(ctx: PromptContext): string {
+  return ctx.quoteGrounding === true ? `${QUOTE_GROUNDING_RULE}\n` : '';
+}
 
 const SELECTION_RULES = `
 How to choose and how many to return - this is part of the contract, not advice:
@@ -356,9 +384,10 @@ const PULL_REQUEST_SCHEMA = `{
  * with the others'.**
  */
 export function selectionContract(ctx: PromptContext): string {
+  const grounding = quoteGroundingRule(ctx);
   return ctx.scope === 'pull-request'
-    ? `${pullRequestRules(ctx)}${PULL_REQUEST_SCHEMA}`
-    : `${SELECTION_RULES}${OUTPUT_SCHEMA}`;
+    ? `${grounding}${pullRequestRules(ctx)}${PULL_REQUEST_SCHEMA}`
+    : `${grounding}${SELECTION_RULES}${OUTPUT_SCHEMA}`;
 }
 
 /**
@@ -369,7 +398,8 @@ export function selectionContract(ctx: PromptContext): string {
  * the category vocabulary the corpus is written in, and the rule about how many findings a window is worth.
  */
 export function selectionRulesOnly(ctx: PromptContext): string {
-  return ctx.scope === 'pull-request' ? pullRequestRules(ctx) : SELECTION_RULES;
+  const grounding = quoteGroundingRule(ctx);
+  return `${grounding}${ctx.scope === 'pull-request' ? pullRequestRules(ctx) : SELECTION_RULES}`;
 }
 
 /**

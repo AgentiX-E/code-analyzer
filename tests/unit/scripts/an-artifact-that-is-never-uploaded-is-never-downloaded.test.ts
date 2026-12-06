@@ -45,7 +45,8 @@ type ArmKey =
   | 'ensemble'
   | 'second_concern'
   | 'lane_set'
-  | 'change_shape';
+  | 'change_shape'
+  | 'quote_grounding';
 
 // **`armOf` was deleted with the parser it served.** It read one inline mapping out of the workflow's literal `include:`
 // block; §129 moved the rows into `aacr-plan-matrix.mjs`, where they are already objects, so the function had no caller
@@ -202,6 +203,7 @@ describe('the artifact names of the benchmark workflow', () => {
       second_concern: 'off',
       lane_set: 'shipped',
       change_shape: 'off',
+      quote_grounding: 'off',
     };
     const expected = new Set([
       expand(uploaded[0]!, baseline),
@@ -319,6 +321,12 @@ describe('the artifact names of the benchmark workflow', () => {
       expand(
         uploaded[0]!,
         pair('adjudicate', 'falsifier-v4').find((arm) => arm['adjudicate'] === 'falsifier-v4')!,
+      ),
+      // **And R-221's generation-side device arm.** A `quote_grounding: pair` dispatch downloads the device side by
+      // name; an arm paid for and never read is the failure this file exists for.
+      expand(
+        uploaded[0]!,
+        pair('quote_grounding', 'on').find((arm) => arm['quote_grounding'] === 'on')!,
       ),
     ]);
     /**
@@ -458,9 +466,11 @@ describe('the matrix is one experiment', () => {
       // **And one single and one pair for the synthesis call**, which is §183 / R-180's device: `synthesis: on` buys
       // the one further call over the concatenated lane findings, and `pair-synthesis` prices it against a same-day
       // `reviewer` arm. Both stay in the planner as a budget, as `stateful` and `pair-stateful` do.
+      // **R-221 added quote_grounding pair (2 rows) and on (1 row) after second_concern** — the two `2, 1` in the
+      // middle of the run below. The array is enumerated so an accidental extra dispatch fails here.
       1,
-      1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2,
-      8,
+      1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2,
+      2, 2, 8,
     ]);
   });
 
@@ -689,6 +699,7 @@ describe('a download guard that the next device forgets to extend', () => {
       second_concern: 'off',
       lane_set: 'shipped',
       change_shape: 'off',
+      quote_grounding: 'off',
     };
 
     // **The input, the value a dispatch gives it, and the value the matrix then writes into the row** - three columns
@@ -700,6 +711,8 @@ describe('a download guard that the next device forgets to extend', () => {
       { input: 'idioms', value: 'pair', varied: 'idioms', armValue: 'on' },
       { input: 'remarks', value: 'pair', varied: 'remarks', armValue: 'on' },
       { input: 'second_concern', value: 'pair', varied: 'second_concern', armValue: 'on' },
+      // R-221's generation-side device, paired on one key.
+      { input: 'quote_grounding', value: 'pair', varied: 'quote_grounding', armValue: 'on' },
       { input: 'ensemble', value: 'pair', varied: 'ensemble', armValue: 'on' },
       { input: 'ensemble', value: 'pair-reader', varied: 'ensemble', armValue: 'reader' },
       { input: 'lane_set', value: 'pair', varied: 'lane_set', armValue: 'behaviour' },

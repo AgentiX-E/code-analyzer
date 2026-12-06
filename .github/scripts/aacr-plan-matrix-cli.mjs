@@ -21,6 +21,7 @@ export const INPUT_VARS = Object.freeze([
   'pair',
   'ensemble',
   'second_concern',
+  'quote_grounding',
   'lane_set',
   'synthesis',
 ]);

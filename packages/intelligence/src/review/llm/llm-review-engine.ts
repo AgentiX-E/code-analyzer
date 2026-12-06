@@ -199,6 +199,13 @@ export interface LLMReviewOptions {
    */
   promptOrder?: PromptOrder;
   /**
+   * **Whether every lane prompt must ask the model to quote the added line it describes.** Defaults to false, which is
+   * the byte-identical shipped prompt; `true` adds the single `QUOTE-GROUNDING` instruction. See R-221 in
+   * `docs/EVAL-CONTRACT.md`: the device is off by default so turning it on is a priced experiment, not a silent re-price
+   * of every published figure.
+   */
+  quoteGrounding?: boolean;
+  /**
    * **How many rounds of lane calls are sent. Defaults to one, and the reason it is not two is the whole of §10.**
    *
    * A cache entry is created by a request and reused by a *later* one, so **a device whose shared block is
@@ -463,6 +470,7 @@ const DEFAULT_OPTIONS: Required<LLMReviewOptions> = {
   adjudicateConcurrency: 4,
   falsify: false,
   promptOrder: 'boilerplate-first',
+  quoteGrounding: false,
   laneWaves: 1,
   laneMode: 'separate',
   codeContext: REVIEW_DEFAULTS.knobs.codeContext,
@@ -627,6 +635,7 @@ export class LLMReviewEngine {
       fileContext,
       languageChecklist: this.options.languageChecklist,
       promptOrder: this.options.promptOrder,
+      quoteGrounding: this.options.quoteGrounding,
     };
 
     const lanes = this.options.lanes;
@@ -703,6 +712,7 @@ export class LLMReviewEngine {
       fileContext,
       languageChecklist: this.options.languageChecklist,
       promptOrder: this.options.promptOrder,
+      quoteGrounding: this.options.quoteGrounding,
     };
     try {
       const result = await this.provider.complete(remarkPrompt(ctx), {
@@ -1424,6 +1434,7 @@ export class LLMReviewEngine {
       scope: 'pull-request',
       languageChecklist: this.options.languageChecklist,
       promptOrder: this.options.promptOrder,
+      quoteGrounding: this.options.quoteGrounding,
       ...(codeContext.length > 0 ? { fileContext: codeContext } : {}),
     };
 

@@ -252,6 +252,18 @@ on:
         options: ['off', 'on', 'pair']
         default: 'off'
 
+      quote_grounding:
+        # **R-221's generation-side device, exposed so it can be priced and not assumed.** Under one LLM and one judge
+        # the competitor quoted an added line in 33.9 % of its findings against our 9.5 %, and quoted findings were
+        # credited about twice as often - but R-220 proved that flipping the `quotesDiff` flag on an unchanged finding
+        # lowers F1. Only a change to the text the judge reads can settle whether the quote is a cause or a correlate.
+        # `pair` buys both sides over the same rows, goldens and judge; `on` buys one arm for a cross-dispatch reading.
+        # Off is the default because every figure already published was measured without this instruction.
+        description: 'Quote grounding: ask lanes to quote the added line (off, on, or both arms pair)'
+        type: choice
+        options: ['off', 'on', 'pair']
+        default: 'off'
+
       lane_set:
         # **The arm R-35 registers: the same diff, a different question asked of it.**
         #
@@ -487,6 +499,7 @@ jobs:
           INPUT_PAIR: ${{ inputs.pair || 'off' }}
           INPUT_ENSEMBLE: ${{ inputs.ensemble || 'off' }}
           INPUT_SECOND_CONCERN: ${{ inputs.second_concern || 'off' }}
+          INPUT_QUOTE_GROUNDING: ${{ inputs.quote_grounding || 'off' }}
           INPUT_LANE_SET: ${{ inputs.lane_set || 'off' }}
           # **R-180's planner input.** The workflow input is `off`/`on`; the planner additionally accepts `pair-synthesis`
           # as a dispatch somebody types after the first artifact has been read - the R-178/R-179 confirmation step.
@@ -498,7 +511,7 @@ jobs:
     # **Both matrix keys are in the job's own name**, because a run page that shows two identical titles for two
     # different arms is a page a reader has to open artifacts to disambiguate - and the whole point of the pair is that
     # the difference is legible before anything is downloaded.
-    name: Our reviews on a direct competitor's corpus (${{ matrix.profile }} profile, code context ${{ matrix.code_context }}, adjudicate ${{ matrix.adjudicate }}, idioms ${{ matrix.idioms }}, agent ${{ matrix.agent }}, remarks ${{ matrix.remarks }}, ensemble ${{ matrix.ensemble }}, second concern ${{ matrix.second_concern }}, lanes ${{ matrix.lane_set }}, change shape ${{ matrix.change_shape }}, synthesis ${{ matrix.synthesis }})
+    name: Our reviews on a direct competitor's corpus (${{ matrix.profile }} profile, code context ${{ matrix.code_context }}, adjudicate ${{ matrix.adjudicate }}, idioms ${{ matrix.idioms }}, agent ${{ matrix.agent }}, remarks ${{ matrix.remarks }}, ensemble ${{ matrix.ensemble }}, second concern ${{ matrix.second_concern }}, quote grounding ${{ matrix.quote_grounding }}, lanes ${{ matrix.lane_set }}, change shape ${{ matrix.change_shape }}, synthesis ${{ matrix.synthesis }})
     runs-on: ubuntu-latest
     # **Raised from 180 when the corpus went from five pull requests to fourteen**, which is the size at which a 0.04
     # move stops being a coin toss. The previous corpus took 29 minutes; the arithmetic that expects roughly three times
@@ -733,6 +746,9 @@ jobs:
           # arm is, so the artifact and the workflow cannot disagree about which reviewer produced the figure.
           AACR_REMARKS: ${{ matrix.remarks }}
           AACR_SECOND_CONCERN: ${{ matrix.second_concern }}
+          # R-221: the generation-side switch, read from the matrix so both arms of the pair share one corpus, one
+          # judge and one reviewer; an input would give both arms the same value and price nothing.
+          AACR_QUOTE_GROUNDING: ${{ matrix.quote_grounding }}
           AACR_LANE_SET: ${{ matrix.lane_set }}
           # **R-180's switch, passed explicitly so the artifact and the dispatch cannot disagree about whether the
           # synthesis call was bought.** A matrix key would price a device nobody read first; a single input bought
@@ -1101,7 +1117,7 @@ jobs:
           # **Every matrix key is in the name**, because a pair of artifacts whose names differ in one segment is a pair
           # a reader can match to the arms without opening either - and because `an-artifact-that-is-never-uploaded-is-
           # never-downloaded.test.ts` expands this name from the matrix and refuses a download nothing uploads.
-          name: aacr-bench-${{ matrix.profile }}-${{ matrix.code_context }}-${{ matrix.adjudicate }}-${{ matrix.idioms }}-${{ matrix.agent }}-${{ matrix.ensemble }}-${{ matrix.remarks }}-${{ matrix.second_concern }}-${{ matrix.lane_set }}-${{ matrix.change_shape }}
+          name: aacr-bench-${{ matrix.profile }}-${{ matrix.code_context }}-${{ matrix.adjudicate }}-${{ matrix.idioms }}-${{ matrix.agent }}-${{ matrix.ensemble }}-${{ matrix.remarks }}-${{ matrix.second_concern }}-${{ matrix.quote_grounding }}-${{ matrix.lane_set }}-${{ matrix.change_shape }}
           # **The figure, the competitor's whole output, and the cut table when the second instrument was bought.**
           # That output's format is what the next iteration has to read and **a field cannot hold a document**; the
           # table is a *file* for the same reason, and `if-no-files-found: warn` covers the arm that never asked.
@@ -1207,10 +1223,10 @@ jobs:
         # **The list is checked by evaluation rather than by reading it** (`fires, on every pair dispatch, only the
         # downloads that dispatch uploaded`), because a guard written by extension is a guard that will be extended
         # wrong again.
-        if: (inputs.idioms || 'off') != 'pair' && (inputs.agent || 'off') != 'pair' && (inputs.window || 'off') != 'pair' && (inputs.remarks || 'off') != 'pair' && (inputs.ensemble || 'off') != 'pair' && (inputs.ensemble || 'off') != 'pair-reader' && (inputs.second_concern || 'off') != 'pair' && (inputs.lane_set || 'off') != 'pair' && (inputs.lane_set || 'off') != 'pair-wide' && (inputs.lane_set || 'off') != 'pair-lean' && (inputs.pair || 'off') != 'falsifier' && (inputs.pair || 'off') != 'falsifier-v2' && (inputs.pair || 'off') != 'falsifier-v3' && (inputs.pair || 'off') != 'change-shape' && (inputs.pair || 'off') != 'falsifier-v4'
+        if: (inputs.idioms || 'off') != 'pair' && (inputs.agent || 'off') != 'pair' && (inputs.window || 'off') != 'pair' && (inputs.remarks || 'off') != 'pair' && (inputs.ensemble || 'off') != 'pair' && (inputs.ensemble || 'off') != 'pair-reader' && (inputs.second_concern || 'off') != 'pair' && (inputs.quote_grounding || 'off') != 'pair' && (inputs.lane_set || 'off') != 'pair' && (inputs.lane_set || 'off') != 'pair-wide' && (inputs.lane_set || 'off') != 'pair-lean' && (inputs.pair || 'off') != 'falsifier' && (inputs.pair || 'off') != 'falsifier-v2' && (inputs.pair || 'off') != 'falsifier-v3' && (inputs.pair || 'off') != 'change-shape' && (inputs.pair || 'off') != 'falsifier-v4'
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
-          name: aacr-bench-advisory-off-on-off-off-off-off-off-shipped-off
+          name: aacr-bench-advisory-off-on-off-off-off-off-off-off-shipped-off
           path: /tmp/with
 
       # **And the keep-by-default gate's arm, which is R-36's device side.** A `pair: falsifier` dispatch uploads the
@@ -1222,7 +1238,7 @@ jobs:
         if: (inputs.pair || 'off') == 'falsifier'
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
-          name: aacr-bench-advisory-off-falsifier-off-off-off-off-off-shipped-off
+          name: aacr-bench-advisory-off-falsifier-off-off-off-off-off-off-shipped-off
           path: /tmp/with
 
       # **And the second contract's arm.** §74 falsified the first one on its own evidence: of 277 removals that could
@@ -1234,7 +1250,7 @@ jobs:
         if: (inputs.pair || 'off') == 'falsifier-v2'
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
-          name: aacr-bench-advisory-off-falsifier-v2-off-off-off-off-off-shipped-off
+          name: aacr-bench-advisory-off-falsifier-v2-off-off-off-off-off-off-shipped-off
           path: /tmp/with
 
       # **And the arm whose gate is told which lines the change actually wrote** (§79). `pair: change-shape` buys the
@@ -1246,7 +1262,7 @@ jobs:
         if: (inputs.pair || 'off') == 'change-shape'
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
-          name: aacr-bench-advisory-off-falsifier-v2-off-off-off-off-off-shipped-on
+          name: aacr-bench-advisory-off-falsifier-v2-off-off-off-off-off-off-shipped-on
           path: /tmp/with
 
       # **The third contract, and the one that has somewhere else to look.** `v2` removed 169 claims on 146 pull requests
@@ -1257,7 +1273,7 @@ jobs:
         if: (inputs.pair || 'off') == 'falsifier-v3'
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
-          name: aacr-bench-advisory-off-falsifier-v3-off-off-off-off-off-shipped-off
+          name: aacr-bench-advisory-off-falsifier-v3-off-off-off-off-off-off-shipped-off
           path: /tmp/with
 
       # **And the contract whose second block is an index rather than a window** (§80). §78 bought 6 000 characters of
@@ -1269,14 +1285,14 @@ jobs:
         if: (inputs.pair || 'off') == 'falsifier-v4'
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
-          name: aacr-bench-advisory-off-falsifier-v4-off-off-off-off-off-shipped-off
+          name: aacr-bench-advisory-off-falsifier-v4-off-off-off-off-off-off-shipped-off
           path: /tmp/with
 
       - name: Download the run with the idiom lane
         if: (inputs.idioms || 'off') == 'pair'
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
-          name: aacr-bench-advisory-off-off-on-off-off-off-off-shipped-off
+          name: aacr-bench-advisory-off-off-on-off-off-off-off-off-shipped-off
           path: /tmp/with
 
       # **Every artifact name here is produced by the matrix above, and a job that downloads a name the matrix does not
@@ -1291,14 +1307,14 @@ jobs:
         if: (inputs.window || 'off') == 'pair'
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
-          name: aacr-bench-advisory-on-off-off-off-off-off-off-shipped-off
+          name: aacr-bench-advisory-on-off-off-off-off-off-off-off-shipped-off
           path: /tmp/with
 
       - name: Download the reading agent's run
         if: (inputs.agent || 'off') == 'pair'
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
-          name: aacr-bench-advisory-off-off-off-on-off-off-off-shipped-off
+          name: aacr-bench-advisory-off-off-off-on-off-off-off-off-shipped-off
           path: /tmp/with
 
       # **And the remark pass's own arm, R-25's device side.** It is the arm that answers §47.1's bucket - 386 of 724
@@ -1308,7 +1324,7 @@ jobs:
         if: (inputs.remarks || 'off') == 'pair'
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
-          name: aacr-bench-advisory-off-off-off-off-off-on-off-shipped-off
+          name: aacr-bench-advisory-off-off-off-off-off-on-off-off-shipped-off
           path: /tmp/with
 
       # **And the second-concern arm, which is §59's device side and the only arm whose two sides differ in one key.**
@@ -1319,7 +1335,7 @@ jobs:
         if: (inputs.second_concern || 'off') == 'pair'
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
-          name: aacr-bench-advisory-off-off-off-off-off-off-on-shipped-off
+          name: aacr-bench-advisory-off-off-off-off-off-off-on-off-shipped-off
           path: /tmp/with
 
       # **And the behaviour lane's arm, which is R-35's device side and the only arm whose two sides ask a different
@@ -1339,21 +1355,21 @@ jobs:
         if: (inputs.lane_set || 'off') == 'pair-lean'
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
-          name: aacr-bench-advisory-off-off-off-off-off-off-off-lean-off
+          name: aacr-bench-advisory-off-off-off-off-off-off-off-off-lean-off
           path: /tmp/with
 
       - name: Download the run with the wide lane set
         if: (inputs.lane_set || 'off') == 'pair-wide'
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
-          name: aacr-bench-advisory-off-off-off-off-off-off-off-wide-off
+          name: aacr-bench-advisory-off-off-off-off-off-off-off-off-wide-off
           path: /tmp/with
 
       - name: Download the run with the behaviour lane
         if: (inputs.lane_set || 'off') == 'pair'
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
-          name: aacr-bench-advisory-off-off-off-off-off-off-off-behaviour-off
+          name: aacr-bench-advisory-off-off-off-off-off-off-off-off-behaviour-off
           path: /tmp/with
 
       # **The arm without the device, and for one pair it is not the arm without a gate.**
@@ -1364,11 +1380,22 @@ jobs:
       # 2026-11-18 ended red at this step, after both arms had been paid for, because the job asked the matrix for an
       # artifact the matrix never built. **The comparison the run was dispatched for was the only thing it did not
       # produce.**
+      # **R-221's generation-side device arm.** A `quote_grounding: pair` dispatch uploads the shipped lanes and
+      # the same lanes asked to quote the added line; this step takes the device side so the subtraction answers
+      # whether asking for the quote changed what the judge credited. Literal name, as every arm here is, so the
+      # download-guard test can expand it against the matrix.
+      - name: Download the run with quote grounding
+        if: (inputs.quote_grounding || 'off') == 'pair'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: aacr-bench-advisory-off-off-off-off-off-off-off-on-shipped-off
+          path: /tmp/with
+
       - name: Download the run without it
         if: (inputs.pair || 'off') != 'change-shape'
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
-          name: aacr-bench-advisory-off-off-off-off-off-off-off-shipped-off
+          name: aacr-bench-advisory-off-off-off-off-off-off-off-off-shipped-off
           path: /tmp/without
 
       # **And for `change-shape`, the same gate on both sides, differing only in whether the diff was read first.**
@@ -1376,7 +1403,7 @@ jobs:
         if: (inputs.pair || 'off') == 'change-shape'
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
-          name: aacr-bench-advisory-off-falsifier-v2-off-off-off-off-off-shipped-off
+          name: aacr-bench-advisory-off-falsifier-v2-off-off-off-off-off-off-shipped-off
           path: /tmp/without
 
       # **And the merge's own arm, which is the one R-29 could not be.** The registration named a merge of the five lanes
@@ -1392,7 +1419,7 @@ jobs:
         if: (inputs.ensemble || 'off') == 'pair'
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
-          name: aacr-bench-advisory-off-off-off-on-on-off-off-shipped-off
+          name: aacr-bench-advisory-off-off-off-on-on-off-off-off-shipped-off
           path: /tmp/with
 
       # **And the reader's own arm for `pair-reader`**, which is the one-sided device with its own name. The lanes side is
@@ -1401,7 +1428,7 @@ jobs:
         if: (inputs.ensemble || 'off') == 'pair-reader'
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
-          name: aacr-bench-advisory-off-off-off-on-reader-off-off-shipped-off
+          name: aacr-bench-advisory-off-off-off-on-reader-off-off-off-shipped-off
           path: /tmp/with
 
       # **No `|| true` and no fallback**: the script refuses to compare two artifacts that are not the same experiment,
