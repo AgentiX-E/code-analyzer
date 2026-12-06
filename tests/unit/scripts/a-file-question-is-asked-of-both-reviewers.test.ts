@@ -47,12 +47,14 @@ describe('the file-level question is asked of both reviewers', () => {
     // **An empty comment is a verdict about nothing.** The judge is shown `1. ${finding.text}`; with `text: ''` it
     // is asked whether a blank line covers the reference comments, which measures the judge's imagination, not the
     // competitor. The arm must carry the same `title :: description` shape ours carries a few hundred lines below.
-    const push = BENCH.slice(
-      BENCH.indexOf('fileSemanticPulls.competitor.push({'),
-      BENCH.indexOf('fileSemanticPulls.competitor.push({') + 500,
+    // **Two pushes now build this arm** - the replay branch (text from the paid baseline) and the record branch
+    // (text from the live output). Both must carry real words; target the record one by its `entry.finding` shape.
+    const recordPush = BENCH.slice(
+      BENCH.lastIndexOf('fileSemanticPulls.competitor.push({'),
+      BENCH.lastIndexOf('fileSemanticPulls.competitor.push({') + 500,
     );
-    expect(push).not.toContain("text: ''");
-    expect(push).toContain(
+    expect(recordPush).not.toContain("text: ''");
+    expect(recordPush).toContain(
       'text: `${String(entry.finding.title)} :: ${String(entry.finding.description)}`',
     );
   });
@@ -112,5 +114,26 @@ describe('the file-level question is asked of both reviewers', () => {
     expect(BENCH).toContain('const competitorFileLevelDegenerate =');
     expect(BENCH).toMatch(/fileSemanticFileLevelCompetitor\.findings === 0/);
     expect(BENCH).toContain('degenerateReason:');
+  });
+
+  it('rebuilds the competitor file arm from the text the baseline already paid for, on replay', () => {
+    // **The words were bought once and are already on disk.** 49 of the recorded rows carry `title :: description`
+    // text on every detail line, aligned index-for-index with `matches` and `keep`. The `replay` branch used to push
+    // only `competitorDetail`; it never fed `fileSemanticPulls.competitor`, so a replay could not reconstruct the arm
+    // that `record` builds a few hundred lines below. That is why R-217's default-ish `record` run replayed 47 of 50
+    // rows and still came back with an empty file arm. The two branches must build the same shape from the same words:
+    // a replay whose detail is fully text-bearing must hand those findings to the same file judge, at zero new spend.
+    const replay = BENCH.slice(
+      BENCH.indexOf("competitorDecision.kind === 'replay'"),
+      BENCH.indexOf("competitorDecision.kind === 'missing'"),
+    );
+    expect(replay).toContain('fileSemanticPulls.competitor.push({');
+    // **Guard the alignment, not just the presence.** `fileSemanticOf` indexes `findings[i]` against `keep[i]` and
+    // `matches[i]`; a partial-text row would silently misalign a verdict. So the replay only reconstructs when every
+    // detail row carries text, and it keeps that text verbatim rather than substituting an empty string.
+    expect(replay).toMatch(
+      /\.every\(\(row\) => typeof row\.text === 'string' && row\.text !== ''\)/,
+    );
+    expect(replay).toMatch(/detail\.map\(\(row\) => \(\{ path: row\.path, text: row\.text \}\)\)/);
   });
 });

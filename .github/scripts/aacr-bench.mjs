@@ -3509,8 +3509,29 @@ async function main() {
     } else if (competitorDecision.kind === 'replay') {
       competitor.verifiedBy[competitorDecision.verified === 'count' ? 'count' : 'fingerprint'] += 1;
       competitorPerPr.push(replayedPull(competitorKey, competitorDecision.pull));
-      for (const row of competitorDecision.pull.detail ?? []) {
+      const detail = competitorDecision.pull.detail ?? [];
+      for (const row of detail) {
         competitorDetail.push({ ...row, pr: competitorKey, which: 'competitor' });
+      }
+      // **The file-shaped arm is rebuilt from the words the baseline already paid for, at zero new spend.** A record
+      // run stores `title :: description` on each detail row, aligned index-for-index with `matches` and `keep`; the
+      // live branch below pushes those findings straight to `fileSemanticPulls.competitor`. A replay that pushes only
+      // `competitorDetail` reconstructs the pairwise arm but leaves the file arm empty, which is why R-217's `record`
+      // run - 47 of 50 rows replayed from a text-bearing baseline - still published a 0-finding file arm. **The two
+      // branches must build the same shape from the same words.** Reconstruct only when every detail row carries text:
+      // a partial-text row would silently misalign `findings[i]` against `keep[i]` and `matches[i]` in `fileSemanticOf`,
+      // turning a verdict about one finding into a verdict about another. Rows without text (transcribed before the
+      // field existed) are left in `competitorDetail` for the pairwise arm and simply do not join the file arm.
+      if (
+        detail.length > 0 &&
+        detail.every((row) => typeof row.text === 'string' && row.text !== '')
+      ) {
+        fileSemanticPulls.competitor.push({
+          findings: detail.map((row) => ({ path: row.path, text: row.text })),
+          goldens,
+          matches: competitorDecision.pull.matches,
+          keep: competitorDecision.pull.keep,
+        });
       }
       competitor.findings += Number(competitorDecision.pull.findings ?? 0);
       competitor.judgeUnanswered += Number(competitorDecision.pull.unanswered ?? 0);
