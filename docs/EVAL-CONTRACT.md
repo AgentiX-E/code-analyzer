@@ -22304,3 +22304,92 @@ bump, no API key or PAT in either repository.
 6. **Visualisation**: the R-220 SPA (`r220-agreement-pricing.html` + PNG) renders the agreement→precision curve, the
    49/50 LOPO fold distribution, the Martian-gain/AACR-loss pair, the six-candidate refusal table, and the feature
    coverage matrix, with an embedded self-check and clickable tabs.
+
+## §227 R-221: the generation-end gap is measured under one LLM, and a quote-grounding device is built and priced
+
+### 227.1 Conclusion first
+
+R-220 named finding semantic quality as the remaining lever and suggested raising the density of findings that quote an
+added line. This round measured that suggestion three ways at ¥0 and reached a sharper conclusion: **quoting is a
+correlate of a good finding, not a cause, and flipping it on an unchanged finding lowers F1**; the real gap is that,
+under the same LLM and the same judge, the competitor's findings are credited almost twice as often as ours across
+every structural feature. The lever is therefore a generation-side change to the text the judge reads, not a flag. A
+toggleable `quoteGrounding` prompt device was built (off by default, byte-identical when off), wired as a one-key
+paired dispatch arm, and a bounded paired Runner run was bought to price it. No bar was lowered; the device is off in
+the shipped reviewer until the pair says it earns a place.
+
+### 227.2 The ¥0 measurements (exact artifact arithmetic, 0 reproduction mismatches)
+
+1. **Flag-flip is falsified.** Recomputing the shipped score with `recomputeScore` reproduces all 935 paid Martian
+   rows (0 mismatches). Forcing `quotesDiff=true` on every grounded non-quoting finding under the shipped cut
+   (`drop:test+drop-path:test+budget:12`) moves F1 from **0.2754 to 0.2685 (−0.0069)**, emit unchanged at 408. The
+   799 grounded non-quoting findings already quote text of similar length (626 vs 601 characters); the flag carries no
+   new evidence, so a ranker or emission change cannot manufacture the gain.
+2. **The same-LLM generation gap is real and structural.** Under `deepseek-chat` and one judge, the competitor's
+   `open-code-review` findings (n=616) are credited **0.2955** of the time against our 0.1540 (n=935). The gap holds in
+   every slice: competitor `quotesDiff=true` 0.4211 vs ours 0.2022; `namesSymbol=true` 0.3005 vs 0.1571; and even
+   `proposesChange=false` 0.2281 vs our best feature. The competitor quotes an added line in **209/616 (33.9%)**
+   findings against our **89/935 (9.5%)** and writes half as much text (316 vs 601 characters). This is a finding
+   _quality_ difference, not a budget, gate, or weight difference.
+3. **No weight or gate lever ships.** A ¥0 sweep of every score weight (0.5×…3×, six terms) found only
+   `agreement × 1.25/1.5` improve F1 at the shipped cut (+0.0034), and those lose a credited golden on AACR at budget
+   10 — violating the same cross-board rule that governs every shipped cut — and are an order of magnitude below the
+   promotion resolution 0.0281. The LOPO-optimal agreement hard gate was already refused in §226. Ranker fitting was
+   already falsified in the R-220 replay (fitted 0.2719 < shipped 0.2754).
+
+### 227.3 What was built
+
+- **`quoteGrounding?: boolean`** on `PromptContext` and `LLMReviewOptions`, defaulting to `false`. When true it adds
+  exactly one `QUOTE-GROUNDING` instruction to every lane prompt and to both selection contracts, asking the model to
+  quote verbatim an added line it is about — the text the semantic judge can verify, and the thing `weighFinding`
+  later reads as `quotesDiff`. Off, every shipped prompt is byte-identical (a 6-case RED-first unit test asserts
+  equality across all five lanes and both scopes, the byte-restore property, the engine passthrough, and that the
+  marker appears exactly once).
+- **A one-key paired dispatch arm.** The planner's `BASE` gained `quote_grounding: 'off'` (12 keys in every row);
+  `quote_grounding: pair` buys the shipped lanes and the same lanes with the device on over one corpus, one judge and
+  one golden set; `on` buys one diagnostic arm. The workflow declares the input, maps it into the matrix, and exports
+  `AACR_QUOTE_GROUNDING` to the harness; the harness passes the switch to the engine and records it in the artifact.
+  Every hardcoded artifact download name gained the new segment, and a dedicated device-side download step was added —
+  the two RED-first dispatch tests (11 cases with the planner set) lock the one-key subtraction and the upload/
+  download pairing, so an arm nobody reads fails before money is spent rather than after.
+- No emission rule, no weight change, no default changed; `promote` left off on the pricing run.
+
+### 227.4 The paired run (bought, bounded, reproducible)
+
+- **Dispatch** `47698066593` on `master` `4ee7af0`: `dataset=aacr`, `competitor=replay`, `quote_grounding=pair`,
+  `file_semantic_judge=off`, `max_pull_requests=14`, `promote=off`. Same runner, same goldens, same judge; the `compare`
+  job (no credentials) subtracts the two arms. Cost ceiling from the workflow's own `spendCeilingUsd` for 14 pull
+  requests in replay mode; the prior 50-pull-request replay spent $0.84 with a 91% cache-hit ratio, so this bounded
+  pair is under two dollars. The artifact records `configuration.quoteGrounding` on each arm.
+- **Readback**: written in §227.5 once the paired artifact lands. The verdict is decided by the pre-registered
+  `promotion-rule.json` (`minimumDelta 0.0281` on `pullRequestArm.f1`, guards P≥0.2/R≥0.15, paired, ≥30 PRs/≥300
+  goldens); a 14-PR pair prices a sign, it does not clear a promotion floor, so this run is a **pricing** run and any
+  promotion waits for a confirmation slice. No figure is claimed before the artifact is read.
+
+### 227.5 The discovery paired run — a resolvable positive that is not yet a promotion
+
+Run `47698066593` (`master` `4ee7af0`, dispatch 2026-12-06) completed **success**; both arms reviewed the same 14 pull
+requests and 170 goldens under the same judge, and the two matrix rows differed in `quote_grounding` alone. The paired
+comparison job (`promote` off) was correctly skipped — this was a pricing run, not a promotion — so the figures below
+were read from the two arms' audit-checked job logs, each of which recomputes P/R/F1 from its own TP/FP/FN
+(`aacr-bench-audit.mjs --check` green on both).
+
+| shipped gate arm                 | emit |     TP |  FP |  FN |           P |           R |          F1 |
+| -------------------------------- | ---: | -----: | --: | --: | ----------: | ----------: | ----------: |
+| baseline (`quote_grounding=off`) |  102 |     33 |  69 | 137 |      0.3235 |      0.1941 |  **0.2426** |
+| device (`quote_grounding=on`)    |   96 |     36 |  60 | 134 |      0.3750 |      0.2118 |  **0.2707** |
+| **delta**                        |   −6 | **+3** |  −9 |  −3 | **+0.0515** | **+0.0177** | **+0.0281** |
+
+**The device improves precision and recall together**, emitting six _fewer_ findings while crediting three _more_
+goldens — the opposite of a curve trade. The device arm's score ablation shows the `quotesDiff` term firing on 35 rows
+against the baseline's 32 on the same pool, consistent with the instruction changing the text the judge read. The
+instrument's own resolution at 14 pull requests is **MDE 0.0175–0.0187 F1** (paired sd 0.0063–0.0067); **+0.0281
+exceeds it**, so the sign is resolvable, not a noise draw. Reviewer spend was $0.3433 on the device arm against $0.1885
+on the baseline (cache-hit ratio 0.553 vs 0.899 — the new instruction changed the prompt prefix and so bought fewer
+cache hits), judge $0.2015, both under the $2.10 ceiling.
+
+**Why this is not a promotion.** `promotion-rule.json` requires `minimumDelta 0.0281` (met exactly), P≥0.2 (met: 0.3750),
+R≥0.15 (met: 0.2118), a paired applied run (met), **and ≥30 pull requests / ≥300 goldens** (not met: 14 / 170). The
+device stays off in the shipped reviewer. A confirmation slice on disjoint rows (`skip_pull_requests=14`,
+`max_pull_requests=30`, run `47700728738`) was dispatched to decide the promotion on a sample that meets the floor;
+its readback is recorded below when it lands. No target moved, no default changed, no figure claimed beyond the pair.

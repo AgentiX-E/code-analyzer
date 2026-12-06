@@ -15,6 +15,7 @@
 
 import { describe, expect, it } from 'vitest';
 
+import { LLMReviewEngine } from '../llm-review-engine.js';
 import {
   ARCHITECTURE_REVIEW_PROMPT,
   LANE_PROMPTS,
@@ -27,6 +28,9 @@ import {
   type PromptContext,
   type ReviewLane,
 } from '../prompts.js';
+
+import type { CompletionOptions, CompletionResult, LLMProvider } from '../provider.js';
+import type { GitDiff } from '@code-analyzer/shared';
 
 const DIFF = [
   'diff --git a/src/retry.py b/src/retry.py',
@@ -118,10 +122,6 @@ describe('quoteGrounding is a switch over the shipped prompt', () => {
 // ---------------------------------------------------------------------------
 // The engine must carry the switch to the provider - a prompt-level device the engine drops is not a device.
 // ---------------------------------------------------------------------------
-
-import { LLMReviewEngine } from '../llm-review-engine.js';
-import type { CompletionOptions, CompletionResult, LLMProvider } from '../provider.js';
-import type { GitDiff } from '@code-analyzer/shared';
 
 class RecordingProvider implements LLMProvider {
   readonly name = 'recording';
