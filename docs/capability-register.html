@@ -57,20 +57,20 @@
   point — a row without one is not accepted, whatever its unit coverage, because the last three defects here were joins
   between components that each passed their own tests.</p>
   <ul class="tiles">
-    <li><b>87</b><span>capabilities</span></li>
-    <li><b>84</b><span>done</span></li>
+    <li><b>88</b><span>capabilities</span></li>
+    <li><b>85</b><span>done</span></li>
     <li><b>3</b><span>partial</span></li>
     <li><b>0</b><span>not built</span></li>
-    <li><b>82</b><span>with an end-to-end case</span></li>
-    <li><b>73</b><span>ours only</span></li>
+    <li><b>83</b><span>with an end-to-end case</span></li>
+    <li><b>74</b><span>ours only</span></li>
     <li><b>0</b><span>competitor only</span></li>
   </ul>
 </header>
 <nav>
-  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">87</span></button>
+  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">88</span></button>
   <button data-filter="NONE" aria-pressed="false">Not built <span style="opacity:.6">0</span></button>
   <button data-filter="PART" aria-pressed="false">Partial <span style="opacity:.6">3</span></button>
-  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">84</span></button>
+  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">85</span></button>
   <button data-filter="C" aria-pressed="false">Competitor only <span style="opacity:.6">0</span></button>
   <button data-filter="no-e2e" aria-pressed="false">No end-to-end case <span style="opacity:.6">5</span></button>
   <input id="q" type="search" placeholder="filter by capability, file or surface" aria-label="filter">
@@ -432,7 +432,7 @@
     </table>
   </section>
   <section>
-    <h2>researcher, I want every number to be reproducible and every difference to be real<span class="count">52</span></h2>
+    <h2>researcher, I want every number to be reproducible and every difference to be real<span class="count">53</span></h2>
     <table>
       <thead><tr><th>#</th><th>Capability</th><th>Ships at</th><th>Unit</th><th>End-to-end</th><th>State</th><th>What the state means</th></tr></thead>
       <tbody>
@@ -903,6 +903,15 @@
         <td class="proof"><code>a-replay-rebuilds-the-competitors-file-reading-from-what-was-paid</code></td>
         <td><span class="state DONE">DONE</span></td>
         <td class="why">DONE (§224) — R-218, the ¥0 root-cause fix of R-217 path (a). The words were already on 49 all-text baseline rows aligned to matches/keep; the replay branch fed competitorDetail but never fileSemanticPulls.competitor. It now rebuilds the arm from fully-text-bearing detail (partial text would misalign findings[i] against keep[i]). RED-first: 8 wiring cases, 2 cut-table cases, 5 E2E user-story cases. Two bounded replay+file_semantic_judge=on runs ($0.5306 + $0.8390 of a $7.50 ceiling each): AACR 47644097597 still degenerate (46/47 rows no text, delta withheld); Martian 47649765884 produced the first genuine paired file arm — competitor 210 findings / 169 goldens / F1 0.3659 across 48 PR, ours 0.2718, delta −0.0941 (competitor leads, no beat claim), with fileSemantic.judge naming pairwise-over-numbered-list because all 173 Martian goldens have path: null so the file judge filed 0 calls. The aacr-file-cut-table step now emits a named notApplicable with rows: [] for such a corpus instead of throwing, while still refusing an artifact that predates the instrument. Two high ReDoS alerts were probed on the exact adversarial strings and measured linear (0.2–0.46 ms at 100k chars) — false positives, code untouched. Full tests/unit/scripts/ 200 files / 1800 cases green; no API key/PAT in either repository.</td>
+      </tr>
+      <tr data-state="DONE" data-who="O" data-e2e="true">
+        <td class="id">88</td>
+        <td class="cap">The corpus's own protocol is named correctly, and its CUT table proves the precision gap is not gate-tunable<span class="surface">research, CLI</span></td>
+        <td><span class="tag O">ours only</span></td>
+        <td class="proof"><code>an-operating-point-is-arithmetic-over-verdicts</code></td>
+        <td class="proof"><code>a-replay-rebuilds-the-competitors-file-reading-from-what-was-paid</code></td>
+        <td><span class="state DONE">DONE</span></td>
+        <td class="why">DONE (§225) — R-219, ¥0. Cross-checked withmartian/code-review-benchmark (pinned e616e84, three reproducers): goldens ship with path/from_line/to_line = null by design and its scorer step3_judge_comments.py is semantic pairwise, so our judge: pairwise-over-numbered-list with 0 file-judge calls is the corpus's protocol done right, not a failed instrument — §224.3's wording corrected. RED-first +2 cases in an-operating-point-is-arithmetic-over-verdicts read the real Martian artifact: best of 32 priced cuts (drop test, drop path test, budget 6) F1 0.3141 &lt; competitor 0.3659 (gap 0.0518), so no emission cut closes the loss; and the protocol/call-count fact is pinned (RED by mutating the expectation, 1 fail/30 pass, restored 31 green). Falsifier (--deep's quote-match-diff, our quoted-falsifier-v1) is the only untested lever but is double-arm (~$1.6) and already falsified on AACR (§74: 69/277 removals were TP) — not dispatched by note 6/16 evidence-over-gamble. Next iteration targets finding semantic quality, not the gate. Full tests/unit/scripts/ green; typecheck/lint/format green; no API key/PAT in either repository.</td>
       </tr>
       </tbody>
     </table>

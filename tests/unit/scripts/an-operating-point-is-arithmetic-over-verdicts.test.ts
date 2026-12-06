@@ -341,6 +341,58 @@ describe('the artifact carries the table, not only the cut it was dispatched at'
  * not be the last - so the reader below is exhaustive over `CutStep` and the round-trip is asserted for each kind. A new
  * kind on the union without a spelling here is a type error in this test rather than a red job in fourteen minutes.
  */
+/**
+ * **R-219's question, answered from the verdicts the Martian run already paid for.**
+ *
+ * The paired file reading on `withmartian/code-review-benchmark` came back with ours F1 0.2718 against a rebuilt
+ * competitor arm at 0.3659. The tempting next move is to say the gap is a gate choice and re-dispatch with a tighter
+ * budget. The artifact already carries 32 priced cuts of the very same judged matrix, so the question is free: can any
+ * emission cut reach the competitor's figure? This test reads those rows rather than repeating a number in prose, and
+ * records the finding that shapes the next iteration - if the best cut still sits below the competitor, the gap is a
+ * finding-quality problem and no amount of "emit less" closes it.
+ *
+ * The second assertion is a correctness point about what the paired figure *is*. Martian's own scorer
+ * (`step3_judge_comments.py`) is a semantic comparison of each comment against a numbered reference list; it does not
+ * use file paths, and the upstream golden comments carry none. The artifact labels this honestly as
+ * `judge: pairwise-over-numbered-list` with zero file-level-judge calls. That is the protocol implemented correctly on
+ * a pathless corpus, **not** a broken instrument - a claim earlier prose got wrong and this test keeps wrong no more.
+ */
+describe('the Martian verdicts price the precision gap without another dispatch', () => {
+  const martian = JSON.parse(
+    readFileSync(
+      new URL('../../../benchmarks/aacr-file-replay-47649765884.json', import.meta.url),
+      'utf8',
+    ),
+  ) as {
+    scoring: {
+      fileSemantic: {
+        judge: string;
+        our: { f1: number };
+        fileLevelJudge: { calls: number };
+        fileLevelCompetitor: { f1: number };
+      };
+    };
+    operatingPoints: readonly { cut: string; f1: number }[];
+  };
+
+  it('finds that no emission cut reaches the competitor, so the gap is not gate-tunable', () => {
+    const best = Math.max(...martian.operatingPoints.map((row) => row.f1));
+    const competitor = martian.scoring.fileSemantic.fileLevelCompetitor.f1;
+    // The ceiling over every cut the artifact priced is strictly below the competitor arm. A reader who tries to
+    // close this gap with a budget change is spending a dispatch to re-measure what the artifact already says.
+    expect(best).toBeLessThan(competitor);
+    // And the table is genuinely populated, so this is a comparison over real rows, not an empty max that throws.
+    expect(martian.operatingPoints.length).toBeGreaterThan(20);
+  });
+
+  it('names the pairwise reading as the protocol done right on a pathless corpus', () => {
+    // Martian's upstream golden comments carry no file path and its own scorer is semantic pairwise. Zero file-judge
+    // calls under `pairwise-over-numbered-list` is therefore the correct implementation of this corpus, not a defect.
+    expect(martian.scoring.fileSemantic.judge).toBe('pairwise-over-numbered-list');
+    expect(martian.scoring.fileSemantic.fileLevelJudge.calls).toBe(0);
+  });
+});
+
 describe('a cut read off the steps an artifact records', () => {
   it('spells the policy the run that failed actually shipped, and parses back to the same steps', () => {
     // The three steps are copied out of `45514219220`'s `emissionRules.shipped.steps`, not invented for the test.
