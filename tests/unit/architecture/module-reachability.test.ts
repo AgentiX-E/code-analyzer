@@ -574,7 +574,11 @@ describe('every module a package compiles is reachable from an entry its manifes
       // FSM state set — and of dot placement, qualifier-first here versus shorthand-first in Swift).
       // An ArkTS finding on a PR is a product surface reached through the package entry; only the
       // reader differs, trust never does.
-      intelligence: 215,
+      // **216 since R-215**: the FIFTH delivery surface (`formal/web-view.ts`) — a self-contained, clickable
+      // HTML view of the same already-gated FormalDelivery. It is a module rather than a string in report.ts
+      // because it is a pure renderer over the gated verdict, reachable from the package entry, with its own
+      // 100% four-dimension coverage and a Runner gate. It adds no extraction class, scoring or model.
+      intelligence: 216,
       // **41 since R-214**, which added `tools/formal-verify.ts`: the 52nd MCP tool, the agent-facing surface for the
       // grounded formal verdict. It is a module rather than a handler inside index.ts because it wraps the single
       // `deliverFormalVerdict` gate and must be unit-tested on its own — the surface an agent calls is the one place a

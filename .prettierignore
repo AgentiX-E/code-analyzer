@@ -203,3 +203,10 @@ benchmarks/fsm-sarif.json
 # gate's own deterministic output, so the harness's output is excluded rather than reformatted —
 # the same rule every artifact above follows. The corpus and the TypeScript renderer stay formatted.
 benchmarks/fsm-report.json
+
+# **R-215 Web-view page is written by formal-web-view-gate.mjs from the SHA-pinned R-203 corpus;
+# it is the exact bytes CI holds to --check.** A formatter pass would make the committed page differ
+# from the gate's own deterministic output, so the harness's output is excluded rather than
+# reformatted — the same rule docs/capability-register.html and every generated page above follows.
+# The TypeScript renderer and its tests stay formatted.
+docs/formal-verdict.html

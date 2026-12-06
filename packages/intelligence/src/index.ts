@@ -1080,6 +1080,12 @@ export type { ReportMeta } from './formal/report.js';
 export { deliverFormalVerdict } from './formal/deliver.js';
 export type { FormalDelivery, FormalDeliveryInput, FormalLanguage } from './formal/deliver.js';
 
+// R-215: the fifth surface of the single gated delivery — a self-contained, clickable Web view.
+// It consumes an already-gated FormalDelivery and never re-derives a finding; a downgraded verdict
+// renders no grounded evidence. No script src, no link href, no fetch, no clock, no model.
+export { toFormalWebView } from './formal/web-view.js';
+export type { WebViewMeta } from './formal/web-view.js';
+
 // R-205: a grounded formal finding rendered as a GitHub PR check-run annotation (workflow commands
 // and Checks API objects); a suppressed finding yields none. No network, no token, no provider.
 export {

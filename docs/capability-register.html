@@ -57,20 +57,20 @@
   point — a row without one is not accepted, whatever its unit coverage, because the last three defects here were joins
   between components that each passed their own tests.</p>
   <ul class="tiles">
-    <li><b>82</b><span>capabilities</span></li>
-    <li><b>79</b><span>done</span></li>
+    <li><b>83</b><span>capabilities</span></li>
+    <li><b>80</b><span>done</span></li>
     <li><b>3</b><span>partial</span></li>
     <li><b>0</b><span>not built</span></li>
-    <li><b>77</b><span>with an end-to-end case</span></li>
-    <li><b>68</b><span>ours only</span></li>
+    <li><b>78</b><span>with an end-to-end case</span></li>
+    <li><b>69</b><span>ours only</span></li>
     <li><b>0</b><span>competitor only</span></li>
   </ul>
 </header>
 <nav>
-  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">82</span></button>
+  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">83</span></button>
   <button data-filter="NONE" aria-pressed="false">Not built <span style="opacity:.6">0</span></button>
   <button data-filter="PART" aria-pressed="false">Partial <span style="opacity:.6">3</span></button>
-  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">79</span></button>
+  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">80</span></button>
   <button data-filter="C" aria-pressed="false">Competitor only <span style="opacity:.6">0</span></button>
   <button data-filter="no-e2e" aria-pressed="false">No end-to-end case <span style="opacity:.6">5</span></button>
   <input id="q" type="search" placeholder="filter by capability, file or surface" aria-label="filter">
@@ -432,7 +432,7 @@
     </table>
   </section>
   <section>
-    <h2>researcher, I want every number to be reproducible and every difference to be real<span class="count">47</span></h2>
+    <h2>researcher, I want every number to be reproducible and every difference to be real<span class="count">48</span></h2>
     <table>
       <thead><tr><th>#</th><th>Capability</th><th>Ships at</th><th>Unit</th><th>End-to-end</th><th>State</th><th>What the state means</th></tr></thead>
       <tbody>
@@ -858,6 +858,15 @@
         <td class="proof"><code>a-formal-verdict-is-reachable-from-an-agent</code></td>
         <td><span class="state DONE">DONE</span></td>
         <td class="why">DONE (§220) — R-214, the note-11 &quot;deliberately omitted&quot; surface, now built. R-198/200/203/205-212 produced a replay-grounded formal verdict but only through the CLI and PR annotation; a review agent living in the MCP tool surface could not ask &quot;does this reducer obey this rule, and where is the proof in the source?&quot; without leaving its surface. verify_fsm wraps the SAME single deliverFormalVerdict entry the CLI and PR use — no second analysis, no model, no provider — so a gate refusal cannot be promoted into a finding by the surface. It validates machine/file/source/initial/invariants strictly, selects one of eight extraction classes (typescript, java, javascript, python, groovy, kotlin, swift, arkts), and returns verdict kind, hasDefect, the shortest counterexample and grounded hops with file/1-based-line/literal source text, plus a sha256 of the judged bytes. Every downgrade (holds, model-false-positive, disagree, budget-exceeded) returns hasDefect: false; an optional replaySource models drift and refuses an edited hop. The ours-only differentiator against minicheck/conftest/cargo-deny/Sanctifier is grounded-only agent-callability: a finding an agent quotes is a hop the replay oracle re-read in the source. 20 RED-first unit cases at 100% four-dimension coverage (all four dimensions) and 3 E2E cases driving the public registry by name under a real profile. ¥0, no LLM/network/secret/API key, no leaderboard target moved, 51 frozen answer-key tools unchanged.</td>
+      </tr>
+      <tr data-state="DONE" data-who="O" data-e2e="true">
+        <td class="id">83</td>
+        <td class="cap">A grounded verdict is one self-contained page a reviewer can open from disk and click to the exact source line that grounds it<span class="surface">reviewer, F3 web surface</span></td>
+        <td><span class="tag O">ours only</span></td>
+        <td class="proof"><code>formal-web-view, a-formal-finding-is-visible-on-the-web, a-formal-web-view-is-reproducible</code></td>
+        <td class="proof"><code>a-formal-finding-is-visible-on-the-web</code></td>
+        <td><span class="state DONE">DONE</span></td>
+        <td class="why">DONE (§221) — R-215, the F3 Web surface. R-202/203 gave a Markdown report, Mermaid chart, replay test and SARIF; R-214 put the verdict on the agent tool surface. None is a file a reviewer can open from file:// and click through from the verdict to the literal source line. toFormalWebView is the fifth surface over the SAME gated FormalDelivery — no second analysis, no model, no provider, no clock. Five CSS-:target tabs (verdict / grounded evidence / diagram / replay / SARIF), inline style only: no &lt;script&gt;, no src=, no fetch, so the page survives email and offline review. Every dynamic string is HTML-escaped; a downgraded verdict (holds, model-false-positive, disagree, budget-exceeded) renders &quot;no grounded defect&quot; and never a finding. scripts/formal-web-view-gate.mjs rebuilds the committed docs/formal-verdict.html from the SHA-pinned R-203 corpus and holds it to --check. 14 RED-first unit cases at 100% four-dimension coverage, 2 E2E user-story cases, 3 gate reproducibility cases. ¥0, no LLM/network/secret/API key, no leaderboard target moved.</td>
       </tr>
       </tbody>
     </table>

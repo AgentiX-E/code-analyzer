@@ -1,0 +1,79 @@
+name: Formal Web View
+
+# **R-215 — the fifth surface of the single gated delivery, rendered as one self-contained page a
+# reviewer can open from disk.** The Web view consumes the same SHA-pinned R-203 delivery corpus the
+# bundle gate uses and renders every page from the already-gated `FormalDelivery`; no second analysis,
+# no model, no provider, no network. This job recomputes the committed page on the Runner and holds it
+# to --check: a hand-edited page, a drifted fixture or a defect rendered for a suppressed verdict fails.
+# $0 cost: no LLM, no secret, no API key. Actions are pinned to the repository's vetted SHAs; no skip,
+# no continue-on-error.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [master]
+    paths:
+      - 'packages/intelligence/src/formal/web-view.ts'
+      - 'packages/intelligence/src/formal/deliver.ts'
+      - 'packages/intelligence/src/index.ts'
+      - 'scripts/formal-web-view-gate.mjs'
+      - 'benchmarks/fsm-deliver-corpus.json'
+      - 'docs/formal-verdict.html'
+      - 'packages/intelligence/src/__tests__/formal/web-view.test.ts'
+      - 'tests/unit/scripts/a-formal-web-view-is-reproducible.test.ts'
+      - 'tests/e2e/a-formal-finding-is-visible-on-the-web.test.ts'
+      - '.github/workflows/formal-web-view.yml'
+  pull_request:
+    paths:
+      - 'packages/intelligence/src/formal/web-view.ts'
+      - 'scripts/formal-web-view-gate.mjs'
+      - 'docs/formal-verdict.html'
+      - '.github/workflows/formal-web-view.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  formal-web-view:
+    name: Recompute the self-contained grounded verdict page
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
+        with:
+          version: 9.15.0
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version-file: .nvmrc
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Recompute and hold the committed page to the gate
+        run: pnpm exec tsx scripts/formal-web-view-gate.mjs --out docs/formal-verdict.html --check
+
+      - name: Assert the page is self-contained with all four verdict kinds
+        run: |
+          node -e "
+          const fs=require('node:fs');
+          const h=fs.readFileSync('docs/formal-verdict.html','utf8');
+          if(!h.startsWith('<!DOCTYPE html>')) throw new Error('not an HTML document');
+          if(/<script\b/i.test(h)) throw new Error('external script');
+          if(/\bsrc\s*=/i.test(h)) throw new Error('external source');
+          if(/fetch\s*\(/.test(h)) throw new Error('network fetch');
+          for(const k of ['confirmed-finding','model-false-positive','budget-exceeded','holds']){
+            if(!h.includes('verdict kind '+k)) throw new Error('missing verdict kind '+k);
+          }
+          console.log('formal-web-view green: self-contained, four verdict kinds');
+          "
+
+      - name: Run the gate, unit and end-to-end tests
+        run: pnpm exec vitest run tests/unit/scripts/a-formal-web-view-is-reproducible.test.ts packages/intelligence/src/__tests__/formal/web-view.test.ts tests/e2e/a-formal-finding-is-visible-on-the-web.test.ts --config vitest.config.ts
