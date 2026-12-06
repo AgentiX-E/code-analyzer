@@ -129,7 +129,9 @@ describe('the lane-set switch is wired end to end', () => {
   });
 
   it('publishes as an arm the workflow uploads and the comparison downloads', () => {
-    expect(WORKFLOW).toContain('aacr-bench-advisory-off-off-off-off-off-off-off-behaviour');
+    // R-221 inserted the `quote_grounding` segment between `second_concern` and `lane_set`, so the behaviour arm's
+    // literal name carries one more `off` than when this assertion was first written.
+    expect(WORKFLOW).toContain('aacr-bench-advisory-off-off-off-off-off-off-off-off-behaviour');
   });
 });
 
