@@ -22466,6 +22466,13 @@ Speculative wording is detected by an explicit open-class marker set (`if`, `mig
 is that it separates credited from wasted **within both reviewers**, which no shipped feature does. On the 791 wasted
 findings, 387 (48.9%) are speculative.
 
+**The effect is not a category confound — it concentrates in defects, which is where the device aims.** Controlling for
+category on our side: `bug` speculative 0.1693 vs definite 0.3386 (gap **+0.1693**, 189/189 rows), `security` 0.3636 vs
+0.3556 (−0.0081), `architecture` 0.0732 vs 0.0490 (−0.0242), `test` 0.0458 vs 0.0000 (−0.0458), `maintainability`
+0.0417 vs 0.0213 (−0.0204). The aggregate +0.063 is driven by the `bug` class, not by speculative findings merely
+appearing in low-value categories; the non-defect classes show no positive effect and are the classes the shipped cut
+already drops. So the device is expected to move defect findings only, which is the honest scope of its claim.
+
 ### 228.3 The ¥0 counterfactual, and why it is only an upper bound
 
 If the 440 speculative findings were credited at the definite rate instead (0.1205 → 0.1838), that is +27.9 TPs. On
