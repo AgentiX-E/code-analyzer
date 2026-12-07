@@ -28,15 +28,21 @@ describe('the figure a run publishes', () => {
     // **`force: true`, because absent is the normal case** - the file only exists in a checkout, and a run whose first
     // act is a crash on a missing file would fail for the wrong reason.
     expect(BENCH).toContain(
-      "rmSync(resolve(process.cwd(), 'benchmarks', 'aacr-bench.json'), { force: true });",
+      "rmSync(resolve(process.cwd(), 'benchmarks', FIGURE_FILE), { force: true });",
     );
     // **And it happens after the dry run**, which is a local arithmetic check that must not delete a published figure,
-    // and before the corpus is read, which is the first thing that can fail for a reason worth a rerun.
+    // **and after the two guards that decide whether this run will measure anything** (§231 - before the repair, a run
+    // with no credential deleted the figure and then wrote a marker in its place), and before the first request, which
+    // is the thing the position is for.
     const dryRunReturn = BENCH.indexOf('await dryRun();');
-    const clear = BENCH.indexOf("rmSync(resolve(process.cwd(), 'benchmarks', 'aacr-bench.json')");
-    const firstCorpusRead = BENCH.indexOf('const positive = findSamples(');
+    const datasetGuard = BENCH.indexOf('if (!positive) {');
+    const credentialGuard = BENCH.indexOf('if (!KEY) {');
+    const clear = BENCH.indexOf("rmSync(resolve(process.cwd(), 'benchmarks', FIGURE_FILE)");
+    const firstCorpusRead = BENCH.indexOf('await fetchPullPaths(');
     expect(dryRunReturn).toBeGreaterThan(0);
     expect(clear).toBeGreaterThan(dryRunReturn);
+    expect(clear).toBeGreaterThan(datasetGuard);
+    expect(clear).toBeGreaterThan(credentialGuard);
     expect(firstCorpusRead).toBeGreaterThan(clear);
   });
 

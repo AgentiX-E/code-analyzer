@@ -1,0 +1,78 @@
+{
+  "version": 1,
+  "corpus": 4,
+  "model": {
+    "elements": [
+      {
+        "fqn": "packages.analyzer",
+        "kind": "package",
+        "name": "packages.analyzer",
+        "parent": null,
+        "evidence": []
+      },
+      {
+        "fqn": "packages.analyzer.src.a.ts",
+        "kind": "file",
+        "name": "a.ts",
+        "parent": "packages.analyzer",
+        "evidence": [
+          {
+            "path": "/repo/packages/analyzer/src/a.ts",
+            "line": null
+          }
+        ]
+      },
+      {
+        "fqn": "packages.mcp",
+        "kind": "package",
+        "name": "packages.mcp",
+        "parent": null,
+        "evidence": []
+      },
+      {
+        "fqn": "packages.mcp.src.b.ts",
+        "kind": "file",
+        "name": "b.ts",
+        "parent": "packages.mcp",
+        "evidence": [
+          {
+            "path": "/repo/packages/mcp/src/b.ts",
+            "line": null
+          }
+        ]
+      }
+    ],
+    "relationships": [
+      {
+        "id": "c8172431",
+        "source": "packages.analyzer",
+        "target": "packages.mcp",
+        "kind": "IMPORTS",
+        "evidence": [
+          {
+            "path": "/repo/packages/analyzer/src/a.ts",
+            "line": 6
+          }
+        ]
+      },
+      {
+        "id": "f18b1b9b",
+        "source": "packages.mcp",
+        "target": "packages.analyzer",
+        "kind": "IMPORTS",
+        "evidence": [
+          {
+            "path": "/repo/packages/mcp/src/b.ts",
+            "line": 12
+          }
+        ]
+      }
+    ],
+    "specification": {
+      "elements": ["file", "package"],
+      "relationships": ["IMPORTS"]
+    },
+    "rootPath": "/repo"
+  },
+  "issues": []
+}

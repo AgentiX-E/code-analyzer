@@ -22676,3 +22676,146 @@ correlate". That measurement needed a run because the emission could not be re-s
 selection device - whatever it is - is priced from one artifact plus a script, at ¥0, and only a device that survives that
 arithmetic is worth a run. No target, default, weight, cut or gate changed; no confirmation slice is owed, because nothing
 was promoted.
+
+## 231. R-225 — a run that measured nothing wrote over the figure a run that measured everything had published
+
+### 231.1 The incident, which happened while this round was being written
+
+`aacr-bench.mjs` had two rules about the file `benchmarks/aacr-bench.json`, and both of them were right:
+
+1. **a stale figure must not outlive its run.** The path is a tracked file, so a run that dies before `write()` leaves the
+   _previous_ run's number there, and the `always()` upload publishes it under the new arm's name (§58.1, R-30);
+2. **a run that measured nothing must still say so.** A dispatch with no corpus or no credential exits zero and writes a
+   `skipped` payload, which is what the always-on upload was kept for.
+
+**They were implemented at one path, so honouring one destroyed the other.** A harness invocation on a checkout with no
+judge credential cleared the figure and then wrote a 1.4 KB marker where a 950 KB figure had been. The only way back was
+`git checkout --`. Nothing in either rule was wrong; **one name was carrying two claims**.
+
+### 231.2 The repair is a name
+
+`.github/scripts/lib/figure-target.mjs` answers one question - _which file does this payload belong in_ - and the harness
+asks it instead of choosing:
+
+- `aacr-bench.json` for a payload with no `skipped` (absent and `null` both mean a result, because `null` is the field's
+  documented "measured something" value);
+- `aacr-bench.skipped.json` for a skip. Adjacent, same prefix, one suffix - a person looking for the run's output finds
+  both, and a reader that asks for the figure cannot be handed the marker by name matching.
+
+And the deletion moved **below** the corpus and credential guards. It still runs before the first network request, which
+is the property its original position was chosen for; what changed is that the path which deletes the figure is now the
+path that will write one.
+
+### 231.3 Verification
+
+Six cases. One pins the decision (result, `null`, absent, `undefined`, two skip reasons, determinism, two different
+names); one reads `write()` and asserts it asks the function and contains no `'aacr-bench.json'` literal; one asserts the
+deletion sits after `if (!positive)` and `if (!KEY)` and before the first `fetchPullPaths`; one asserts the workflow
+carries `benchmarks/aacr-bench.skipped.json`. The pre-existing suite
+`a-cancelled-run-publishes-no-figure.test.ts` was updated where its positional assertion became false - the deletion is
+no longer before the corpus is read - and **every other assertion in it stands**, including the one that keeps the
+marker publishable. `lint:ratchet` 5285 / 14 improved, `typecheck:tests:ratchet` 0 errors, `format:check` clean.
+
+## 232. R-225 — the artifact records the two facts a rule reads, not only the coordinate
+
+§230 gave every row a coordinate. **A coordinate is not a decision.** The shipped cut's first step is a category step
+(`drop` / `keep-category`, §106), and the published figure is computed over the rows the rule kept - 408 of 935 on run
+`47649765884` - while `scoring.verdictLedger` holds all 935. So two of the questions a re-cut asks had no answer in the
+file:
+
+| question                      | needs           | v1 record | v2 record          |
+| ----------------------------- | --------------- | --------- | ------------------ |
+| which rows did the rule post? | the keep bitmap | absent    | `kept` per row     |
+| which rows are a category?    | the category    | absent    | `category` per row |
+
+**The bitmap is stored rather than recomputed from the facts, and that is deliberate.** Replaying the cut from
+`category` + `path` + `inDiff` is possible once the facts are here, and it is the _second opinion_: the bitmap is what the
+run did, a replay is what the rule says, and a re-cut that checks one against the other catches the drift a single record
+cannot. Storing only the replay-able facts would let a rule change silently re-price history.
+
+**A bitmap that is the wrong length is not a bitmap.** `emissionRecord` writes `kept` only for the rows the array
+reaches; the row it does not reach is unlabelled rather than `false`, which is the same asymmetry §230 applies to a
+coordinate the engine could not resolve.
+
+Verification: eleven cases over the pure function (two new: category and bitmap carried; bitmap omitted when no rule was
+applied, and a ragged bitmap leaving the unreached row unlabelled) and the `.d.mts` bumped to v2 so the ratchet types the
+new members rather than reading them as `any`.
+
+## 233. R-225 — one artifact, every hypothesis; and a model that cannot drift
+
+### 233.1 The re-cut
+
+`lib/recut.mjs` + `aacr-recut.mjs`. The score is `scoreCorpusFileSemantic`, **imported** - a re-cut that re-implemented the
+corpus's arithmetic would be a second implementation of the thing being measured. What the module owns is choosing rows:
+`all-emission`, `cap`, `identity`, `only-in-diff`, `drop-path-class`, over the row facts the artifact recorded.
+
+**A fact the artifact never recorded is a refusal, by name.** The failure mode being refused is quiet: `drop-path-class:
+test` over an artifact with no labels drops nothing and reports the full emission under the name of a cut. That number is
+indistinguishable from a result, and it would enter the plan as evidence.
+
+**The classifier is an argument, never a copy.** The product ships one path classifier (`reviewPathClass`, §106); a second
+regex here would price a different rule from the one the command applies, and the difference would be invisible.
+
+**What it produced, at ¥0, from the committed replay of run `47649765884`** - no dispatch, no model, no network:
+
+| rule                      | findings | covered goldens | precision |  recall |          F1 |
+| ------------------------- | -------: | --------------: | --------: | ------: | ----------: |
+| whole emission            |      935 |             101 |    9.95 % | 58.38 % | **17.00 %** |
+| `cap:12` per pull request |      476 |              88 |   16.81 % | 50.87 % | **25.27 %** |
+| the registered cut (§230) |      408 |              84 |   18.87 % | 48.55 % | **27.18 %** |
+
+Three conclusions, and none of them costs a run:
+
+1. **The emission rule is worth +10.18 F1 points.** Before this round the only statement the repository could make about
+   the cut was that it emitted fewer comments; the delta between _all 935_ and _the 408 the rule posts_ had never been
+   computed.
+2. **`cap:12` loses.** It was one of the devices waiting for a paired confirmation; it is now retired by arithmetic,
+   before a dispatch was spent on it. **This is the first hypothesis the project has killed for ¥0.**
+3. **Three rules still need the v2 record.** `identity`, `only-in-diff` and `drop-path-class` are refused with
+   `needs-field` and the missing field named - so the next artifact answers them without a run as well.
+
+### 233.2 The conformance corpus
+
+`conformance/architecture/corpus.json` is an input on disk; `conformance/architecture/expected.v1.json` is an output on
+disk; `pnpm arch:conformance` recomputes the second from the first and is a step in the CI coverage job. **The unit suite
+had an inline fixture, and a fixture and a projector can change in one commit without anyone noticing** - the assertion
+moves with the behaviour. The corpus cannot: it is a file, and the expectation is a file, and a diff between them is the
+report.
+
+`scripts/architecture-conformance.ts` keeps the projection where it lives (`packages/mcp/src/tools/architecture-view.ts`,
+imported) and owns only the corpus's node shape: `GraphNode` carries eighteen fields and the projector reads five, so the
+corpus writes five and `materialise` fixes the rest. A checker that always agrees is not a check, so a case perturbs
+`elements[0].parent` and asserts the report names `elements[0].parent`; four more pin the length change, the
+absent-in-both-directions case, the array-versus-object case and the eight-problem ceiling. Twelve cases, ¥0.
+
+### 233.3 One type member removed, because the product never returned it
+
+`ArchitectureElement.kind` declared `'package' | 'file' | 'symbol'` and the projector writes two of the three. **No code
+path could produce a `'symbol'` element** - "roll up" means the symbol's line becomes the file's evidence, which is what
+the model does - so the member was a promise the type made and nothing kept. It is removed, the header comment says two
+levels with the symbol's line kept as evidence, and the symbol-level view is named for what it is: the evidence report
+the architecture section is embedded in. This is the same correction §230 applied to a gate: **before documenting a
+capability, check whether the code produces it.**
+
+### 233.4 Verification
+
+| suite                                                          | cases | result                                                                                                           |
+| -------------------------------------------------------------- | ----: | ---------------------------------------------------------------------------------------------------------------- |
+| `a-recut-is-the-same-arithmetic-on-fewer-rows`                 |    16 | green, 100 % on statements, branches, functions and lines of `lib/recut.mjs`                                     |
+| `a-real-artifact-can-be-recut-without-a-run`                   |     6 | green over the committed 2.4 MB artifact: 50 pull requests, 935 rows, 4 279 pairs, and the three F1 values above |
+| `architecture-conformance-corpus`                              |    12 | green; the corpus reproduces the expectation and the checker names a perturbation                                |
+| `a-skipped-run-publishes-a-marker-not-a-figure`                |     6 | green (§231)                                                                                                     |
+| `an-emission-record-labels-every-row-the-matrix-was-scored-on` |    11 | green, two of them new for v2 (§232)                                                                             |
+| `architecture-view`                                            |    30 | green after `'symbol'` was removed, which is the check that nothing depended on it                               |
+
+`pnpm arch:conformance` prints `ok · 4 nodes · 4 elements · 2 relationships · 0 issues · v1`. `typecheck:tests:ratchet`
+0 errors, `lint:ratchet` 5285 findings / 14 improved, `format:check` clean, `docs:register` 96 capabilities.
+
+### 233.5 What this changes about the plan
+
+**The bottleneck is no longer "we cannot price a cut without a run".** It is "the cuts we can price are the ones whose
+facts we already record", and the next run records the rest. The order from here is therefore forced: one run at the new
+record, then every rule in `priceEveryRule` is answerable for ¥0 - including the three carrying a `needs-field` refusal
+today - and only a rule that beats 27.18 % on that arithmetic is worth the paired confirmation. **No target moved, no
+default changed, no gate was added**, and no AACR or Martian figure in this contract changed: this round bought no
+verdict.

@@ -2,7 +2,7 @@
   "name": "code-analyzer",
   "private": true,
   "version": "0.1.0",
-  "description": "Code intelligence platform \u2014 knowledge graph analysis, PR review, and cross-repo intelligence for AI agents",
+  "description": "Code intelligence platform — knowledge graph analysis, PR review, and cross-repo intelligence for AI agents",
   "author": "Lambertyan",
   "license": "MIT",
   "keywords": [
@@ -123,7 +123,10 @@
     "bench:symbol-crosscheck:record": "node scripts/symbol-crosscheck.mjs --arm benchmarks/martian-wide-bench.json --corpus benchmarks/martian/positive_samples.json --profile core --budget 5 --mode record --out benchmarks/symbol-crosscheck.json",
     "bench:symbol-crosscheck": "node scripts/symbol-crosscheck.mjs --arm benchmarks/martian-wide-bench.json --corpus benchmarks/martian/positive_samples.json --profile core --budget 5 --mode replay --out benchmarks/symbol-crosscheck.json",
     "docs:symbol-crosscheck": "node scripts/symbol-crosscheck-page.mjs --record benchmarks/symbol-crosscheck.json --target 0.3735 --out docs/symbol-crosscheck.html",
-    "docs:symbol-adjacency": "node scripts/symbol-adjacency-page.mjs --bar 0.3735"
+    "docs:symbol-adjacency": "node scripts/symbol-adjacency-page.mjs --bar 0.3735",
+    "arch:conformance": "TSX_TSCONFIG_PATH=tsconfig.tests.json tsx scripts/architecture-conformance.ts",
+    "arch:conformance:write": "TSX_TSCONFIG_PATH=tsconfig.tests.json tsx scripts/architecture-conformance.ts --write",
+    "aacr:recut": "node .github/scripts/aacr-recut.mjs"
   },
   "devDependencies": {
     "@types/node": "^26.6.6",

@@ -318,6 +318,14 @@ jobs:
       - name: Enforce that every published number is cited
         run: npm run docs:numbers
 
+      # **The architecture model is recomputed from a committed corpus on every push**, the discipline TokenWise applies
+      # to its own projection (§233). `conformance/architecture/corpus.json` is the input and `expected.v1.json` is the
+      # output; this step fails when the two disagree, which is the only way a projection this structural can be said to
+      # be stable. It is ¥0 - two file reads and a pure function - and it is a *command* rather than only a unit case so
+      # a reader outside this repository can reproduce the check without knowing the test runner.
+      - name: Enforce that the architecture model still matches its committed corpus
+        run: npm run arch:conformance
+
       # **The figures a reader quotes are rendered from the artifact, not typed beside it.** The Long Code Arena tables
       # in `docs/BENCHMARK_REPORT.md` sit between markers and are written by `scripts/lca-report.js`; this step fails when
       # the report and `benchmarks/lca-bug-localization.json` disagree, which is the only version of that section that

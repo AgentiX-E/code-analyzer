@@ -6,9 +6,18 @@
 // list at twelve, drop the ones whose path the change never showed, dedup by title - was a question the artifact could
 // not answer, and answering it cost another run.
 //
-// **This file adds the row labels and nothing else.** It carries no text: the finding's words are not needed to decide
-// whether it was inside the diff, and copying them would multiply the artifact by the length of a review. What a re-cut
-// needs is exactly four facts per row - which pull request, which path, which lines, and whether the change showed them.
+// **v1 added the coordinate. v2 adds the two facts a rule actually reads** (§232):
+//
+//   - `category`, because the shipped cut's first step is `drop`/`keep-category` and a re-cut that cannot see the
+//     category cannot price either;
+//   - `kept`, the bitmap of what the registered rule posted, because **the published figure is over the kept rows and
+//     the ledger is over every row** - 408 of 935 on run 47649765884. Without the bitmap, identity is not a check; it is
+//     a rerun.
+//
+// **Why a bitmap and not a rule replayed from the facts.** Replaying is possible once `category` is here, and it is the
+// second opinion this file wants rather than a replacement: the bitmap is what the run *did*, a replay is what the rule
+// *says*, and a re-cut that checks one against the other catches the drift a single record cannot. Storing only the
+// replay-able facts would make a rule change silently re-price history.
 //
 // **Why not a new field on the ledger.** The ledger is a string of cells with a declared order and a declared pair count;
 // changing its shape would invalidate every artifact already on disk, including the ones this repository's published
@@ -16,7 +25,7 @@
 // its rows*, which is a different sentence from *the run had no rows*.
 
 /** Bumped when the shape changes, so a reader can refuse a record it does not understand rather than misread it. */
-export const EMISSION_RECORD_VERSION = 1;
+export const EMISSION_RECORD_VERSION = 2;
 
 /** The order the rows are written in, declared in the artifact rather than assumed by the reader. */
 export const EMISSION_RECORD_ORDER = 'per pull request, in emission order';
@@ -28,11 +37,16 @@ export const EMISSION_RECORD_ORDER = 'per pull request, in emission order';
  * writing `0` there would let a later re-cut treat "unknown" as "line zero", which is exactly the silent repair that makes
  * two components disagree about how many findings were malformed.
  */
-function rowOf(finding) {
+function rowOf(finding, kept) {
   const row = { path: typeof finding.path === 'string' ? finding.path : '' };
   if (Number.isInteger(finding.startLine)) row.startLine = finding.startLine;
   if (Number.isInteger(finding.endLine)) row.endLine = finding.endLine;
   if (typeof finding.inDiff === 'boolean') row.inDiff = finding.inDiff;
+  if (typeof finding.category === 'string') row.category = finding.category;
+  // **`kept` is written only when the run knew it.** A pull request scored without a keep bitmap (the whole-pull-request
+  // arm, a competitor's replay) has no rule of ours applied to it, and inventing `true` would describe that arm as the
+  // shipped point.
+  if (typeof kept === 'boolean') row.kept = kept;
   return row;
 }
 
@@ -58,7 +72,9 @@ export function emissionRecord(pulls) {
       'emission can be scored without buying a verdict again',
     pulls: pulls.map((pull, at) => ({
       pr: pull.pr ?? `pull-${String(at)}`,
-      findings: (pull.findings ?? []).map(rowOf),
+      findings: (pull.findings ?? []).map((finding, row) =>
+        rowOf(finding, Array.isArray(pull.keep) ? pull.keep[row] : undefined),
+      ),
       goldens: (pull.goldens ?? []).length,
     })),
   };

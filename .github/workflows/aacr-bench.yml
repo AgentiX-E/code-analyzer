@@ -1138,6 +1138,7 @@ jobs:
           # table is a *file* for the same reason, and `if-no-files-found: warn` covers the arm that never asked.
           path: |
             benchmarks/aacr-bench.json
+            benchmarks/aacr-bench.skipped.json
             benchmarks/aacr-file-cut-table.json
             benchmarks/aacr-like-for-like.json
             benchmarks/aacr-selection-ceiling.json

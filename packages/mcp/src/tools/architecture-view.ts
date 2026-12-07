@@ -6,7 +6,7 @@
 // a `.partial()` schema that prints a model referencing kinds it never declared (its own source says it is "less strict,
 // as the generator should be able to handle missing fields") — the lesson is not "print a diagram", it is "generate, then
 // validate". birdview enforces the same rule with `evidence/source-required` and `activity/outside-scope`; FastCode v1's
-// shipped retriever even comments out its graph re-ranking. So: stable FQN, containment kept (package ⊃ file ⊃ symbol),
+// shipped retriever even comments out its graph re-ranking. So: stable FQN, containment kept (package ⊃ file, with each symbol's line kept as evidence),
 // evidence carried as `file:line`, and a validator that refuses a model with a dangling edge or an undeclared kind.
 //
 // This is a pure function: no store, no clock, no I/O. The renderer returns a section that is embedded inside the
@@ -24,7 +24,15 @@ export interface ArchitectureEvidence {
 export interface ArchitectureElement {
   /** Stable fully-qualified name matching `^[A-Za-z0-9_.-]+$`. */
   readonly fqn: string;
-  readonly kind: 'package' | 'file' | 'symbol';
+  /**
+   * Two levels, and the type says two levels because the projector produces two.
+   *
+   * **A `'symbol'` member lived here for one round and was never written by anything** (§233): the model aggregates
+   * symbols into their file - which is what "roll up" means - and a member no code path can produce is a promise the
+   * type makes and the product does not keep. The symbol-level view is the evidence report the architecture section is
+   * embedded in, not a third node kind here.
+   */
+  readonly kind: 'package' | 'file';
   readonly name: string;
   /** FQN of the containing element, or null for a package root. */
   readonly parent: string | null;

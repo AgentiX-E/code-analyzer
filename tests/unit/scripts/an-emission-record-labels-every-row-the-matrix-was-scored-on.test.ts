@@ -72,7 +72,7 @@ describe('R-224 — an emission record labels every row the matrix was scored on
     expect(record.pulls[0]?.findings.map((row: Row) => row.startLine)).toEqual([10, 40]);
   });
 
-  it('carries the four facts a selection rule reads, and nothing else', () => {
+  it('carries the facts a selection rule reads, and nothing else', () => {
     const record = emissionRecord(pulls());
     expect(record.pulls[0]?.findings[1]).toEqual({
       path: 'src/a.ts',
@@ -85,6 +85,45 @@ describe('R-224 — an emission record labels every row the matrix was scored on
     const serialised = JSON.stringify(record);
     expect(serialised).not.toContain('text');
     expect(serialised).not.toContain('description');
+  });
+
+  it('carries the category and the keep bitmap when the run knew them, because a rule reads those too', () => {
+    // **§232.** The published figure is over the kept rows; the ledger is over every row. Without the bitmap a re-cut can
+    // read the verdicts and not reproduce the number, which makes identity a rerun instead of a check.
+    const record = emissionRecord([
+      {
+        pr: 'p',
+        findings: [
+          { path: 'src/a.ts', startLine: 3, category: 'bug', inDiff: true },
+          { path: 'src/a.test.ts', startLine: 9, category: 'maintainability', inDiff: false },
+        ],
+        keep: [true, false],
+        goldens: ['g'],
+      },
+    ]);
+    expect(record.pulls[0]?.findings).toEqual([
+      { path: 'src/a.ts', startLine: 3, inDiff: true, category: 'bug', kept: true },
+      {
+        path: 'src/a.test.ts',
+        startLine: 9,
+        inDiff: false,
+        category: 'maintainability',
+        kept: false,
+      },
+    ]);
+  });
+
+  it('omits the bitmap when no rule was applied, rather than describing an arm as the shipped point', () => {
+    // **A competitor replay and the whole-pull-request arm have no keep bitmap of ours.** Writing `true` for every row
+    // would say those arms are the shipped cut, which is a claim about a run that never happened.
+    const record = emissionRecord([{ pr: 'p', findings: [{ path: 'src/a.ts' }], goldens: [] }]);
+    const row = record.pulls[0]?.findings[0] as Row;
+    expect('kept' in row).toBe(false);
+    // And a bitmap of the wrong length is not a bitmap: the row it does not reach is unlabelled, not `false`.
+    const ragged = emissionRecord([
+      { pr: 'q', findings: [{ path: 'a.ts' }, { path: 'b.ts' }], keep: [true], goldens: [] },
+    ]);
+    expect(ragged.pulls[0]?.findings[1]).toEqual({ path: 'b.ts' });
   });
 
   it('omits a coordinate it does not have rather than inventing one', () => {

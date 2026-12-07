@@ -6,17 +6,22 @@
 // test's assertion about a row mean something.
 
 /** The version this shape describes. A reader must refuse a record it does not understand rather than misread it. */
-export declare const EMISSION_RECORD_VERSION: 1;
+export declare const EMISSION_RECORD_VERSION: 2;
 
 /** The order the rows are written in, declared in the artifact rather than assumed by the reader. */
 export declare const EMISSION_RECORD_ORDER: string;
 
-/** One finding's coordinate: the four facts a selection rule reads, with absent facts omitted rather than invented. */
+/**
+ * One finding's coordinate and the two facts a rule reads: the four positional facts of v1, plus the category the cut's
+ * first step tests and the keep bitmap that makes identity a check rather than a rerun. Absent facts are omitted.
+ */
 export interface EmissionRow {
   path: string;
   startLine?: number;
   endLine?: number;
   inDiff?: boolean;
+  category?: string;
+  kept?: boolean;
 }
 
 /** The rows of one pull request, and the golden count the matrix was paired against. */
@@ -45,6 +50,8 @@ export interface EmissionMismatch {
 export interface EmissionPullInput {
   pr?: string;
   findings?: ReadonlyArray<Partial<EmissionRow>>;
+  /** The registered rule's per-row verdict, index-aligned with `findings`; absent means the run applied no rule. */
+  keep?: readonly boolean[];
   /** Read only for its length; the goldens themselves are never copied into the record. */
   goldens?: readonly unknown[];
 }
@@ -52,8 +59,8 @@ export interface EmissionPullInput {
 /**
  * The row labels for a matrix, in the order the scoring walks it.
  *
- * `pull.findings` is read for `path`, `startLine`, `endLine` and `inDiff`; any other field on a finding is ignored, so a
- * caller cannot accidentally publish a finding's text through this function.
+ * `pull.findings` is read for `path`, `startLine`, `endLine`, `inDiff` and `category`, and `pull.keep` for the bitmap;
+ * any other field on a finding is ignored, so a caller cannot accidentally publish a finding's text through this function.
  */
 export declare function emissionRecord(pulls: ReadonlyArray<EmissionPullInput>): EmissionRecord;
 

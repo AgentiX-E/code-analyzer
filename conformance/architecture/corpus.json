@@ -1,0 +1,63 @@
+{
+  "$comment": "A committed architecture input, not a fixture: the graph shapes that R-223's projector and validator are defined over, small enough to read and complete enough that a change to either function moves the expected model.",
+  "version": 1,
+  "rootPath": "/repo",
+  "packageDepth": 2,
+  "nodes": [
+    {
+      "id": 1,
+      "label": "Function",
+      "name": "scan",
+      "qualifiedName": "analyzer.scan",
+      "filePath": "/repo/packages/analyzer/src/a.ts",
+      "startLine": 4
+    },
+    {
+      "id": 2,
+      "label": "Function",
+      "name": "parse",
+      "qualifiedName": "analyzer.parse",
+      "filePath": "/repo/packages/analyzer/src/a.ts",
+      "startLine": 30
+    },
+    {
+      "id": 3,
+      "label": "Function",
+      "name": "index",
+      "qualifiedName": "mcp.index",
+      "filePath": "/repo/packages/mcp/src/b.ts",
+      "startLine": 7
+    },
+    {
+      "id": 4,
+      "label": "Folder",
+      "name": "src",
+      "qualifiedName": "analyzer/src",
+      "filePath": "/repo/packages/analyzer/src",
+      "startLine": null
+    }
+  ],
+  "edges": [
+    {
+      "id": 1,
+      "sourceId": 1,
+      "targetId": 3,
+      "type": "IMPORTS",
+      "line": 6
+    },
+    {
+      "id": 2,
+      "sourceId": 1,
+      "targetId": 2,
+      "type": "CALLS",
+      "line": 9
+    },
+    {
+      "id": 3,
+      "sourceId": 3,
+      "targetId": 1,
+      "type": "IMPORTS",
+      "line": 12
+    }
+  ]
+}

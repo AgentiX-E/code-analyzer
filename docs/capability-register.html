@@ -57,20 +57,20 @@
   point — a row without one is not accepted, whatever its unit coverage, because the last three defects here were joins
   between components that each passed their own tests.</p>
   <ul class="tiles">
-    <li><b>93</b><span>capabilities</span></li>
-    <li><b>90</b><span>done</span></li>
+    <li><b>96</b><span>capabilities</span></li>
+    <li><b>93</b><span>done</span></li>
     <li><b>3</b><span>partial</span></li>
     <li><b>0</b><span>not built</span></li>
-    <li><b>87</b><span>with an end-to-end case</span></li>
-    <li><b>79</b><span>ours only</span></li>
+    <li><b>90</b><span>with an end-to-end case</span></li>
+    <li><b>82</b><span>ours only</span></li>
     <li><b>0</b><span>competitor only</span></li>
   </ul>
 </header>
 <nav>
-  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">93</span></button>
+  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">96</span></button>
   <button data-filter="NONE" aria-pressed="false">Not built <span style="opacity:.6">0</span></button>
   <button data-filter="PART" aria-pressed="false">Partial <span style="opacity:.6">3</span></button>
-  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">90</span></button>
+  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">93</span></button>
   <button data-filter="C" aria-pressed="false">Competitor only <span style="opacity:.6">0</span></button>
   <button data-filter="no-e2e" aria-pressed="false">No end-to-end case <span style="opacity:.6">6</span></button>
   <input id="q" type="search" placeholder="filter by capability, file or surface" aria-label="filter">
@@ -432,7 +432,7 @@
     </table>
   </section>
   <section>
-    <h2>researcher, I want every number to be reproducible and every difference to be real<span class="count">58</span></h2>
+    <h2>researcher, I want every number to be reproducible and every difference to be real<span class="count">61</span></h2>
     <table>
       <thead><tr><th>#</th><th>Capability</th><th>Ships at</th><th>Unit</th><th>End-to-end</th><th>State</th><th>What the state means</th></tr></thead>
       <tbody>
@@ -949,14 +949,41 @@
         <td><span class="state DONE">DONE</span></td>
         <td class="why">DONE (§229) — R-223. Source-audited at the code level, not from prose: likec4's @likec4/generators 1.61.1 builds likec4data with .partial() and its own comment says &quot;less strict, as the generator should be able to handle missing fields&quot;, so generate prints kinds it never declared and only validate catches them; birdview's validate.mjs really enforces evidence/source-required, evidence/question-required and activity/outside-scope; FastCode v1's shipped retriever defaults are 0.6/0.3/0.1 and its graph expansion is commented out (the attachments' 0.5/0.5/1 is wrong); TokenWise's eight invariants and expected.static-v12…v18 conformance corpus exist. Built projectArchitecture (symbol→file→package roll-up, stable FQN in ^[A-Za-z0-9_.-]+$, relationship id = a stable hash of the source, target and kind, cross-package edges only, file:line evidence, container nodes skipped), validateArchitectureModel (7 issue codes: invalid-fqn, duplicate-fqn, undeclared-element-kind, undeclared-relationship-kind, dangling-reference, containment-cycle, missing-evidence) and renderArchitectureSection (deterministic inline SVG + evidence table, fully escaped). Per the user's note it is a section inside generateEvidenceGraphHtml, never a second HTML file. 30 unit cases at 100 % four-dimension coverage (no mock, no exclusion) + 4 user-story E2E that index a real two-package checkout; 1857 mcp tests green. ¥0, no LLM/network; no benchmark number moves and no target changed.</td>
       </tr>
-      <tr data-state="DONE" data-who="O" data-e2e="false">
+      <tr data-state="DONE" data-who="O" data-e2e="true">
         <td class="id">93</td>
         <td class="cap">An artifact names the rows its verdict matrix was scored on, so a new selection rule is scored from the file instead of bought again<span class="surface">AACR harness, GitHub Actions</span></td>
         <td><span class="tag O">ours only</span></td>
         <td class="proof"><code>an-emission-record-labels-every-row-the-matrix-was-scored-on</code></td>
-        <td class="proof"><span class="none">no end-to-end case</span></td>
+        <td class="proof"><code>a-real-artifact-can-be-recut-without-a-run</code></td>
         <td><span class="state DONE">DONE</span></td>
         <td class="why">DONE (§230) — R-224. scoring.verdictLedger keeps one character per (finding, golden) pair so a question about the _same_ verdicts is free (§226), but it does not say what a row was: the ledger says row 7 matched golden 3, and nothing on disk said what row 7 was. Every question about a different selection — drop the test-file findings, drop the paths the change never showed, cap the list at twelve — was therefore a question the artifact could not answer, and answering it cost a run. The record carries exactly the four facts a selection rule reads per row (which pull request, path, line range, whether the change showed it), carries no text, and declares its own version and row order. emissionRecordMismatches names the pull requests where the labels and the cells would disagree, because a re-cut that reads the wrong row is a number about nothing. 9 unit cases; absently-recorded coordinates are omitted rather than written as zero, so &quot;unknown&quot; never becomes &quot;line 0&quot;.</td>
+      </tr>
+      <tr data-state="DONE" data-who="O" data-e2e="true">
+        <td class="id">94</td>
+        <td class="cap">A selection rule is priced from one artifact at ¥0 — the corpus's own arithmetic over fewer rows, refusing any rule whose fact the artifact never recorded<span class="surface">AACR harness, GitHub Actions</span></td>
+        <td><span class="tag O">ours only</span></td>
+        <td class="proof"><code>a-recut-is-the-same-arithmetic-on-fewer-rows</code></td>
+        <td class="proof"><code>a-real-artifact-can-be-recut-without-a-run</code></td>
+        <td><span class="state DONE">DONE</span></td>
+        <td class="why">DONE (§233) — R-225. aacr-recut.mjs reads scoring.verdictLedger and scoring.emission, applies a rule and prints the corpus's file-level rates; the score is scoreCorpusFileSemantic, imported rather than re-implemented. The first numbers it produced came from the committed replay of run 47649765884 and no run was bought for them: the whole emission (935 findings) is P 9.95 % · R 58.38 % · F1 17.00 %; a twelve-per-pull-request cap (476 findings) is P 16.81 % · R 50.87 % · F1 25.27 %; the registered cut (408 findings) is F1 27.18 %. So the emission rule is worth +10.18 F1 points over the whole emission, and the cap is a hypothesis that loses — the arithmetic retired it before a dispatch could be spent on it. Three rules are refused by name because a v1 record carries neither the keep bitmap nor the coordinate: identity, only-in-diff, drop-path-class (§232 records both on the next run). Sixteen unit cases plus six over the real artifact, 100 % on all four dimensions of the module.</td>
+      </tr>
+      <tr data-state="DONE" data-who="O" data-e2e="true">
+        <td class="id">95</td>
+        <td class="cap">The architecture model is checked against a committed corpus and a versioned expectation, so a projection that moves is a failure and not a memory<span class="surface">MCP, CLI, CI</span></td>
+        <td><span class="tag O">ours only</span></td>
+        <td class="proof"><code>architecture-conformance-corpus</code></td>
+        <td class="proof"><code>architecture-conformance-corpus</code></td>
+        <td><span class="state DONE">DONE</span></td>
+        <td class="why">DONE (§233) — R-225. The discipline is TokenWise's (source-audited in R-223) applied where this repository had only an inline fixture: conformance/architecture/corpus.json is the input, expected.v1.json is the output, and pnpm arch:conformance recomputes the second from the first in the CI coverage job. A checker that always agrees is not a check, so a case perturbs elements[0].parent and asserts the report names elements[0].parent; four more pin the length, the absent-in-both-directions, the array-versus-object and the eight-problem ceiling. The corpus exercises the four shapes the projector is defined over — cross-package edge, two symbols in one file, same-package edge dropped, Folder never becoming a file — and the expectation records 0 validator issues. Twelve cases, ¥0, no model and no network. The same round removed 'symbol' from ArchitectureElement.kind: no code path produced it, and a type member nothing can return is a promise the product does not keep.</td>
+      </tr>
+      <tr data-state="DONE" data-who="O" data-e2e="false">
+        <td class="id">96</td>
+        <td class="cap">A run that measured nothing leaves its marker at its own name, and cannot destroy the figure a run that measured everything published<span class="surface">AACR harness, GitHub Actions</span></td>
+        <td><span class="tag O">ours only</span></td>
+        <td class="proof"><code>a-skipped-run-publishes-a-marker-not-a-figure</code></td>
+        <td class="proof"><span class="none">no end-to-end case</span></td>
+        <td><span class="state DONE">DONE</span></td>
+        <td class="why">DONE (§231) — R-225. The incident is not hypothetical: a harness invocation on a checkout with no judge credential wrote a 1.4 KB skipped marker over a 950 KB figure, and the only way back was git checkout --. Both rules were correct and they were implemented at one path — _a stale figure must not outlive its run_ (the path is cleared before the first request) and _a run that measured nothing must still say so_ (the marker is the always-on upload's payload). The repair is a name: lib/figure-target.mjs answers aacr-bench.skipped.json for a skip and aacr-bench.json for a result, write() asks it instead of choosing, and the deletion moved below the corpus and credential guards — still before the first request, which is what the original position was for. Six cases, and the second one is the pair of names being different files rather than a comment saying so.</td>
       </tr>
       </tbody>
     </table>

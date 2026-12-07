@@ -73,6 +73,7 @@ import { evidenceSummary, quotationOf } from './lib/published-evidence.mjs';
 import { isTransientStatus, withRetry } from '../../scripts/lib/transient-fetch.mjs';
 import { readReviewDefaults } from './lib/review-defaults.mjs';
 import { emissionRecord } from './lib/emission-record.mjs';
+import { FIGURE_FILE, figureFileFor } from './lib/figure-target.mjs';
 import { parseProseReport, reviewRange } from '../../scripts/lib/ocr-arm.mjs';
 
 /**
@@ -2054,9 +2055,15 @@ async function main() {
    * stood in the checkout, **a figure from 2026-11-10 with F1 0.2026 that had been judged under a different device.**
    * Nothing in the pipeline could tell it apart from a result: the name matched, the schema matched, the numbers added
    * up. **A cancelled run publishing a number is worse than a cancelled run publishing nothing**, so the path is
-   * cleared here, before the first request, and an upload that finds no file is the honest report.
+   * cleared before the first request, and an upload that finds no file is the honest report.
+   *
+   * **The deletion is below the two guards, not here** (§231). It used to sit at this point - before the corpus and
+   * credential checks - which meant a run with no credential deleted the published figure and then wrote a `skipped`
+   * marker where it had been. Two rules, both correct, implemented at one path: *a stale figure must not outlive its
+   * run* and *a run that measured nothing must still say so*. The marker now lives at its own name
+   * (`lib/figure-target.mjs`), and the deletion happens only on the path that is going to write a figure - still
+   * before the first request, which is the property the original position was chosen for.
    */
-  rmSync(resolve(process.cwd(), 'benchmarks', 'aacr-bench.json'), { force: true });
   // **The arm's definition, loaded once for the whole run.** The reviewer is built from these and the artifact records
   // them, so two separate loads could only ever disagree by being two - and a figure whose configuration was resolved
   // twice is a figure that can name a configuration it did not run. Loaded after the dry-run return on purpose: the dry
@@ -2121,6 +2128,12 @@ async function main() {
     console.log('AACR-BENCH skipped: no judge credential');
     return;
   }
+
+  // **Now that this run is going to measure, the previous figure must not survive it** (§58.1, §231). The deletion is
+  // here rather than above the guards because a run that skips writes a marker at its own name and never touches this
+  // path - which is the whole repair in one line of position. Still before the first request, so a run that dies during
+  // the review leaves no figure behind to be uploaded as its own.
+  rmSync(resolve(process.cwd(), 'benchmarks', FIGURE_FILE), { force: true });
 
   // **Their real schema, read from `claude-code-demo/utils/model.py` rather than guessed.** `PRDataItem` carries
   // `githubPrUrl`, `source_commit`, `target_commit` and `comments[]`; a `Comment` carries `note` (the text), `path`,
@@ -4760,6 +4773,9 @@ async function main() {
         startLine: entry.finding.startLine,
         endLine: entry.finding.endLine,
         ...(typeof entry.finding.inDiff === 'boolean' ? { inDiff: entry.finding.inDiff } : {}),
+        // **The category, because the shipped cut's first step is a category step** (§232). Without it a re-cut can price
+        // the budget and the path rules and not the one rule the product actually runs first.
+        ...(typeof entry.finding.category === 'string' ? { category: entry.finding.category } : {}),
       })),
       goldens,
       matches: ourMatrix.matches,
@@ -6351,8 +6367,10 @@ function write(payload) {
     ...payload,
     provenance: { ...(payload.provenance ?? {}), finishedAt: new Date().toISOString() },
   };
+  // **The name is asked for, not chosen here** (§231). A skip is a marker and a result is the figure; one path carrying
+  // both claims is how a run that measured nothing destroyed the number a run that measured everything had published.
   writeFileSync(
-    resolve(process.cwd(), 'benchmarks', 'aacr-bench.json'),
+    resolve(process.cwd(), 'benchmarks', figureFileFor(payload)),
     JSON.stringify(stamped, null, 2) + '\n',
   );
 }
