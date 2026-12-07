@@ -22492,3 +22492,47 @@ green. The planner's `BASE` gained `determinism: 'off'` (13 keys/row), `pair`/`o
 wiring, the harness env → engine → artifact field, a dedicated device download, and every hardcoded artifact name
 gained the segment; the planner (49 cases), the artifact guard and the lane-set switch suites stay green. The paired run
 is dispatched with one key varied so the subtraction is clean. No default, weight, cut, target or gate was changed.
+
+### 228.5 The paired readback — the sign is negative twice, so the device is falsified
+
+Two independent one-key paired runs priced the device on the discovery slice (14 pull requests / 170 goldens, same
+`deepseek-chat` reviewer, same judge, `determinism` off vs on, both arms' audit checks green). Figures are read from the
+audit-checked job logs because the sandbox proxy blocks the artifact blob host; `aacr-bench-audit.mjs --check` rebuilt
+published P/R/F1 from TP/FP/FN exactly on every arm (103 = 39+64, 105 = 37+68).
+
+**First run — `47719421657` on `master` `6047aae`** (`determinism=pair`, `competitor=off`, `promote=off`). The workflow
+step `aacr-category-gap.mjs` exited 2 only because `competitor=off` publishes no competitor emission for that non-core
+comparison; the two benchmark arms completed and their audit checks passed, so their figures are complete.
+
+| arm                        | emit |  TP |  FP |  FN |       P |       R |          F1 |
+| -------------------------- | ---: | --: | --: | --: | ------: | ------: | ----------: |
+| baseline (determinism=off) |  102 |  36 |  66 | 134 |  0.3529 |  0.2118 |      0.2647 |
+| device (determinism=on)    |   99 |  34 |  65 | 136 |  0.3434 |  0.2000 |      0.2528 |
+| **delta**                  |   −3 |  −2 |  −1 |  +2 | −0.0095 | −0.0118 | **−0.0119** |
+
+**Green rerun — `47722049236` on `master` `3b50e8e`** (`competitor=replay`, workflow conclusion `success`, all six
+jobs accounted for). Same slice, one key differs.
+
+| arm                        | emit |  TP |  FP |  FN |       P |       R |          F1 |
+| -------------------------- | ---: | --: | --: | --: | ------: | ------: | ----------: |
+| baseline (determinism=off) |  103 |  39 |  64 | 131 |  0.3786 |  0.2294 |      0.2857 |
+| device (determinism=on)    |  105 |  37 |  68 | 133 |  0.3524 |  0.2176 |      0.2691 |
+| **delta**                  |   +2 |  −2 |  +4 |  +2 | −0.0262 | −0.0118 | **−0.0166** |
+
+**Decision: falsified, device stays off.** The sign is negative in both independent runs, and in both it is _below_ the
+instrument's own resolution: first run MDE 0.0174–0.0192 against |ΔF1| 0.0119; green rerun MDE 0.0172 against |ΔF1|
+0.0166. So the device is not even resolvable as a change, and where the sign can be read it points the wrong way —
+precision falls twice (0.3529→0.3434, 0.3786→0.3524), recall falls twice (0.2118→0.2000, 0.2294→0.2176) and credited
+goldens fall twice (36→34, 39→37). The explicit no-silence instruction did not protect against this: the device emitted
+_fewer_ findings on the first run and _more_ on the rerun, and credited fewer either way. The negative sign reproducing
+twice is the evidence; no confirmation slice is bought for a challenger that already loses in the direction it was
+priced for, since that would spend budget on a device the pre-registered rule could never promote.
+
+**What this corrects.** The ¥0 speculative-wording gap is a _correlate inside frozen verdicts_, not a cause a prompt can
+switch on: asking for definite wording changed the text the judge read but did not move credited defect findings up on
+either run. This is the same outcome class as R-220's agreement gate (a strong correlate that loses the paired price)
+and R-221's flag-flip (relabelling unchanged text). The +0.0960 counterfactual stands only as the ceiling it was labelled.
+`promotion-rule.json` v1 was never triggered — the challenger did not clear `minimumDelta`, so no gate gate was relaxed,
+no default was changed, no weight, cut or target moved. The device remains a switchable, publishable ablation reference;
+`determinism` stays `false` in the shipped reviewer. Next lever must again be a same-LLM measurement that separates
+cause from correlate before it is built — the generation-end gap itself stays open and is not claimed closed.
