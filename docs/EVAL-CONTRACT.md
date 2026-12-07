@@ -23582,3 +23582,119 @@ goldens) and the reading (file-semantic, both keys declared) are in place and we
 F1 24.14 % and 17.39 %. The difference is **not** the reviewer: the second ran out of balance at 62 of its 71 findings,
 and the three silent rows account for the gap. **A run whose account emptied is not a sample of the arm**, and a round that
 read the two numbers as noise would have concluded the wrong thing about a device it had not measured.
+
+## 245. R-230 — the policy is not the lever, and the corpus cannot see the effect it was bought to see
+
+This round bought the device §244 unblocked. **Before quoting its result, two things had to be established that the round
+could have assumed instead**: that the _cut_ is not where the recall gap lives, and that the instrument is able to resolve
+the effect the device is supposed to produce. Both are arithmetic over artifacts already committed, so both cost nothing.
+
+### 245.1 Every cut of the fifty-pull-request run, priced on the same verdicts
+
+`node scripts/aacr-operating-point.mjs --bench benchmarks/aacr-run-47816716133-window-off.json` re-scores forty cuts of
+one run's judged matrix. Six of them are the ones a reader would argue about:
+
+| cut                                                  | findings |      P |      R |         F1 |
+| ---------------------------------------------------- | -------: | -----: | -----: | ---------: |
+| no rule (the full pool)                              |      515 | 0.3010 | 0.3429 |     0.3206 |
+| drop test                                            |      439 | 0.3349 | 0.3252 |     0.3300 |
+| actionability gate                                   |      376 | 0.3351 | 0.2788 |     0.3043 |
+| **drop test + drop path test + budget 12** (shipped) |      272 | 0.4596 | 0.2765 | **0.3453** |
+| drop test + drop path test + budget 20               |      328 | 0.4116 | 0.2987 |     0.3462 |
+| drop test + drop path test + budget 24               |      347 | 0.4035 | 0.3097 | **0.3504** |
+
+**The shipped cut is 0.51 points below the curve's own maximum, and 0.51 is 3.25 points inside the instrument's
+resolution of 3.76.** So the honest reading is not "budget 24 is better" - that number is the argmax of a curve selected
+on the same 452 goldens that produced it, which is the fitting `§17`/`§183` exist to refuse - **it is that F1 is flat from
+budget 12 to budget 24.** The cut trades recall for precision along a frontier whose peak is indistinguishable from the
+shipped point.
+
+**And that is what makes the gap diagnosable rather than a matter of taste.** Doubling the budget buys **3.32** recall
+points and pays **5.61** precision points, netting half a point: the trade is nearly worthless at every setting. A
+frontier that flat says the _pool_ is the binding constraint - the comments that would raise recall are not in it, so no
+rule over it can find them. This is `§177.1`'s conclusion ("the next step is a pool step and not a ranking step")
+re-derived on a later run with a different arm configuration - **two independent readings of the same structural fact**,
+which is worth more than either alone.
+
+### 245.2 The instrument's resolution, at every corpus size the corpus has
+
+`resolutionAt` prices the smallest difference the paired test can call significant at a given number of discordant pairs.
+The fifty-pull-request pair observed 67 discordant pairs over 452 goldens - a rate of 14.8 % - and holding that rate fixed:
+
+| pull requests | goldens | discordant |  resolution | smallest split that is significant |
+| ------------: | ------: | ---------: | ----------: | ---------------------------------: |
+|            50 |     452 |         67 | **3.76 pt** |                42 / 25, p = 0.0498 |
+|           100 |     904 |        134 |     2.65 pt |                94 / 55, p = 0.0465 |
+|           150 |   1 356 |        201 |     2.14 pt |               143 / 86, p = 0.0480 |
+|           200 |   1 808 |        268 |     1.88 pt |              184 / 117, p = 0.0436 |
+
+**Two consequences, and the second is the one that changes a decision.**
+
+1. **The code window can never be confirmed on this corpus.** Its point estimate was -1.34 points; the best resolution the
+   whole 200-pull-request corpus offers is 1.88. A device whose true effect is smaller than the corpus's floor is not
+   "unresolved" - it is **unresolvable**, and buying 150 more pull requests to look for it would spend about $4.8 to fail at
+   higher resolution. §243.4 handed the window's question to the reading agent; this table says the window is retired on
+   arithmetic rather than on a preference.
+2. **The target is visible at fifty pull requests.** §245.3 shows the bar is +5.06 F1 points, which is above 3.76. So the
+   instrument can see the thing this project is trying to do, and could not see the thing it was asked to confirm. **That
+   asymmetry is the reason the next purchase is the agent pair and not an extension of the window's.**
+
+### 245.3 The target, in goldens
+
+F1 0.3739 is the competitor's figure under our LLM on this corpus (`§177.1`: 436 comments, 166 goldens, 452 in the key).
+On our own registered protocol the shipped cut covers **130 of 452** with 272 findings, which is P 0.3713 / R 0.2876 /
+F1 0.3241. Holding precision where it is:
+
+| covered goldens | recall |     F1 | against today |
+| --------------: | -----: | -----: | ------------: |
+|             130 | 0.2876 | 0.3241 |               |
+|             166 | 0.3673 | 0.3693 |      +4.51 pt |
+|         **170** | 0.3762 | 0.3739 |  **+5.06 pt** |
+|             175 | 0.3872 | 0.3791 |      +5.49 pt |
+
+**The bar is forty more credited goldens, not "more F1".** That is the sentence an engineer can act on: eight working facts
+per ten pull requests, at the precision the product already has. And it explains why the two devices that were tried
+instead - a second reader on the same files, and a check on the other side of the patch - could not move it: neither adds
+facts to the pool, and the pool is where the forty are missing.
+
+### 245.4 The column that read as a judgment: 20 of 56 against 5 of 50
+
+Before quoting the pair, this round went looking for the recall gap in the artifact's own diagnosis block — and found a
+field whose name promised something its derivation does not deliver.
+
+`rejectedGoldens` samples the goldens a run missed **where it had a comment on the golden's own path**, and each row
+carries the corpus's sentence beside our nearest comment, so a reader can tell _we looked for the wrong thing_ from _we
+said the right thing in words the judge would not call the same defect_. Two of those rows, from run `47816716133`:
+
+> golden `DimensionValidators.h:83` — _"Typo in parameter name: 'minimumCouts' should be 'minimumCounts'"_ — our nearest
+> comment 41 lines away: _"Breaking change: public enum converted to scoped enum class"_.
+
+The block carries a boolean per row, and it was called `accepted`. Read at face value it says _a judge accepted that these
+are the same concern_, and on that reading **20 of 56 sampled rows = 36 %, which extrapolates to ~80 of the 224 sampled
+population — 17.7 recall points, three times the distance to the target.** That reading is wrong, and it is wrong in the
+one direction that would have made this round claim a gain it had not earned:
+
+```
+accepted: nearest.at !== undefined && ourMatrix.matches[nearest.at].length > 0
+```
+
+`covered` — the union of every credited golden — has already excluded this row's golden two lines above, so a non-empty
+match set means the nearest comment earned credit for **a different golden**. The flag says _we were standing on the file
+and right about something else_. It is a **targeting** fact, not a wording one, and the same distinction the block's own
+comment draws is the one the flag collapsed.
+
+**The calibration.** The hand-sorted reading of fifty rows from an earlier run of the same block (§177's sample, which
+bought the idiom lane) found **five** that were _the same concern in other words_, four that aimed at the same function
+with a different focus, and forty-one that described something else entirely. So the flag **overstates** _same concern_ by
+roughly a factor of three: 20 of 56 is not ~80 recoverable goldens, it is ~22 rows that might be a wording defect and ~58
+that are a targeting one — and the second number is not a gain at all, it is a description of where our comments land.
+
+**What the artifact says now.** The column is `creditedElsewhere`, and the block carries a `derivation` sentence stating
+the meaning, because **an artifact is the claim and a reader may have the JSON without this repository**. A test asserts
+the rename, that no half-renamed `accepted` survives, that the derivation is published, and that the contract records the
+calibration beside it — so the factor of three cannot be dropped from one place and left standing in the other.
+
+**What this changes, and what it does not.** It removes a hypothesis rather than a candidate: _attribution is worth 17
+points_ was arithmetic over a misread column, and the honest version is that attribution is worth a wording repair on
+about one golden in twenty. **The pool step stands** (§177.1, §245.1), and the forty goldens the target needs are not
+hiding in this block.
