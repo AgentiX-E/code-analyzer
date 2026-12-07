@@ -23424,3 +23424,87 @@ about $2.94 on two artifacts that fail the check R-226 built, and the first hone
 refusal. The order therefore changes, and only in its first step: **make the agent arm's emission record replay — or name,
 in the record, which arm its `fullEmission` describes — then buy the pair with $2.94 known in advance.** The probe paid
 for itself by refusing a purchase, which is the only kind of measurement that can be cheaper than the mistake.
+
+## 244. R-229 — the record names the arm its figure is, and the name is read from the rows
+
+§243.5 left a device blocked by its own record rather than by its price. This section closes that, and the closing is
+smaller than the diagnosis: **the artifact's headline was correct all along and the field that says which arm it belongs
+to was a guess about the configuration.**
+
+### 244.1 Three facts on one artifact, and only two of them can be true
+
+Run `47836668369`, ten pull requests, `agent: on`. The numbers below are all from the same artifact:
+
+| what                                          | value                       |
+| --------------------------------------------- | --------------------------- |
+| published `precision` / `recall` / `f1`       | 36.84 % · 17.95 % · 24.14 % |
+| the same figures recomputed from its own rows | 36.62 % · 22.22 % · 27.66 % |
+| the arm the artifact declares                 | `everything`                |
+
+The published triple is `21 / 36 / 96` — **21 goldens covered by 57 posted comments, against 117 goldens** — and that is
+`emissionRules.shipped.point` to four decimals. The replay's `everything` is `26 / 45 / 91` over **71 emitted findings**.
+So the artifact published the **policy's** point, named the **list before the policy**, and the two differ by 41 findings
+that the reading arm's filing rule refused. **No pair of those three facts is a repair**: correcting the figure would
+have thrown away the run's real result, and correcting the rows would have invented comments nobody posted. Only the
+name was wrong.
+
+### 244.2 Why the name was wrong, and why the reason matters more than the value
+
+The field was a three-branch ternary:
+
+```
+ENSEMBLE || !AGENT ? 'shipped' : PROFILE === 'defect' ? 'everything-filtered' : 'everything'
+```
+
+The branch it chose for the reading arm rested on a sentence in a comment rather than on a measurement — _"the
+single-pass reader's own filing check keeps everything it can locate"_. **The probe is ten pull requests of evidence
+that it does not.** But the deeper defect is the input: **`configuration` describes the arm that was asked for, and the
+headline is made of the arm that posted.** A name derived from the request cannot describe the work, and a derivation
+that reads `agent` can only ever be a second guess about a fact the rows already carry.
+
+This is the third time this one field has been wrong, and the three failures have one shape:
+
+| round | what the field said | what the artifact published | why it was believed                       |
+| ----- | ------------------- | --------------------------- | ----------------------------------------- |
+| §54   | `gate`              | the shipped policy's point  | the headline moved and the label did not  |
+| §229  | derived from shape  | the reader's own rule       | a derivation cannot know a new arm        |
+| §243  | `everything`        | the shipped policy's point  | the configuration cannot know what posted |
+
+### 244.3 The repair: one literal, and a derivation bounded by what the rows can witness
+
+1. **`scoring.publishedArm` is now the literal `'shipped'`, unconditionally.** The three figures at the top of the
+   artifact are `gated` — `scoreSubset(matches, keep, goldens)` — and `gated` _is_ `emissionRules.shipped.point`. **The
+   headline is the policy's point under every configuration**, so `shipped` is the only name that can be true, and the
+   branch that tried to be clever about it was the entire defect.
+2. **The checker's derivation is bounded by the rows rather than by the configuration.** `publishedArmOf` now returns
+   `shipped` exactly when `coverage.byPullRequest[].shippedEmitted` is present on every row — the one field that says
+   what the policy _posted_ — and falls back to `gate`/`profile` only for artifacts written before that field existed.
+   **An artifact whose rows cannot witness a policy is refused, not guessed at**: a reading arm without posted counts now
+   fails the check, which is the correct answer to a figure its own rows cannot produce.
+3. **The tests encode the falsification rather than the implementation.** `the-arm-an-artifact-names-is-the-arm-its-
+figure-is` builds an artifact where the policy keeps three of five findings, asserts that `shipped` reproduces the
+   published triple, and asserts that `everything` **does not** — so a future label that drifts to the full emission
+   fails on the same fixture the probe failed on. The older test that asserted `'everything'` for a reading arm is
+   rewritten: **it was asserting the defect**, and a green suite over a wrong expectation is how a wrong expectation
+   survives a round.
+4. **The pair is now read on the registered figure for `agent: pair` as well.** §243.4 handed the window's refusal to
+   the reading agent; a pair bought to answer that and printed by the legacy subtraction would be §243's defect one
+   device later. The step fires for both devices and **states the keys each may differ in** — `agent: on` entails
+   `codeContext` by construction (`CODE_CONTEXT = AGENT || …`), so an agent pair differs in two keys and is still one
+   device, while the window pair differs in one. A pair with an undeclared third key is refused before any arithmetic.
+
+### 244.4 What this unblocks, and what it does not
+
+The agent pair is now blocked by nothing this repository can measure without buying it. Its price is $2.94 for fifty
+pull requests, known from §243.5 rather than bounded by a ceiling, and the bar is unchanged: **at the corpus's 67
+discordant pairs the instrument resolves 3.76 points**, so a device that gains less cannot be confirmed however true its
+mechanism.
+
+**What must be read beside that number.** The agent arm's headline is the _filing rule's_ point — 57 of 71 findings on
+the probe — so it is not the same arm as the window's `everything` reading, and the window's −1.34 does not transfer to
+it. A pair run to answer §243.4's successor therefore answers **"does the reader, with its own filing rule, beat the
+lanes at their own policy"**, which is the question the competitor comparison is actually about, and not "does a
+reviewer that reads files beat one that does not".
+
+**And the record's own cost is now zero to check**: the artifact that this round's repair produces is replayable from the
+rows it ships, so the first pair that passes the check is also the first pair whose artifacts may be quoted.

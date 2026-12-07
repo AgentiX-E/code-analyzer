@@ -1491,14 +1491,26 @@ jobs:
       # reads `scoring.fileSemantic.our` from the same two artifacts and is the only place the iteration's verdict is
       # quoted from. Its refusals exit non-zero: a pair that is not one experiment ends the job rather than becoming a
       # number, because a plausible figure about a question the artifacts cannot answer is worse than a refusal.
-      - name: Read the window pair on the figure it was registered against
-        if: (inputs.window || 'off') == 'pair'
+      #
+      # **It fires for the reading agent's pair too, because that registration is on the same figure.** §243.4 handed
+      # the window's refusal to `agent: pair` as the next arm on the same population; a pair bought to answer that and
+      # printed by the legacy subtraction would be the same defect one device later. **The keys each device may differ in
+      # are stated here rather than assumed by the tool**: `agent: on` entails `codeContext` by construction
+      # (`CODE_CONTEXT = AGENT || …`), so an agent pair differs in two keys and is still one device, while the window
+      # pair differs in one. A pair with an undeclared third key is refused, which is §243.1's first refusal.
+      - name: Read the pair on the figure it was registered against
+        if: (inputs.window || 'off') == 'pair' || (inputs.agent || 'off') == 'pair'
         run: |
           set -e
           node .github/scripts/aacr-file-semantic-pair.mjs --self-test
+          VARIED="--varied-field codeContext"
+          if [ "${{ inputs.agent || 'off' }}" = "pair" ]; then
+            VARIED="--varied-field agent --varied-field codeContext"
+          fi
           node .github/scripts/aacr-file-semantic-pair.mjs \
             --with /tmp/with/benchmarks/aacr-bench.json \
             --without /tmp/without/benchmarks/aacr-bench.json \
+            $VARIED \
             --json benchmarks/aacr-file-semantic-pair.json \
             --markdown benchmarks/aacr-file-semantic-pair.md
 

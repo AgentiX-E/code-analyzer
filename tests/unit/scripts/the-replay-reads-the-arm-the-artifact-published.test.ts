@@ -39,9 +39,15 @@ const FAILED = { everything: { precision: 0.187, recall: 0.203, f1: 0.1947 } };
 const FAILED_GATE = { gate: { precision: 0.2752, recall: 0.0414, f1: 0.072 } };
 
 describe('the arm a published figure is checked against', () => {
-  it('is `everything` for the reading reviewer, which is what its 0.1947 was', () => {
-    // **The shape that failed.** `configuration.agent` was true and no arm name had been recorded, which is every
-    // artifact written between the reading arm shipping and this fix.
+  it('refuses a reading arm whose rows do not record what it posted', () => {
+    // **This case used to assert `everything`, and that expectation was the defect.** The reader's headline is what its
+    // filing rule kept; `everything` is the list before the rule. Believing `everything` made the checker agree with the
+    // artifact about an arm neither of them had measured - and it is what run `47836668369` was refused for.
+    //
+    // **What the derivation may say now is bounded by the rows.** Without `coverage.byPullRequest[].shippedEmitted`
+    // there is no witness that a policy ran, so the only arms left are the ones a predicate can recompute - and the
+    // check must then **fail**, because an artifact whose rows cannot produce its headline is exactly what this gate is
+    // for. A fallback that agreed would be the rubber stamp this file warns about.
     const bench = {
       precision: 0.187,
       recall: 0.203,
@@ -49,14 +55,16 @@ describe('the arm a published figure is checked against', () => {
       configuration: { agent: true, emissionProfile: 'advisory' },
     };
     const verdict = compareReplayToArtifact(replayWith({ ...FAILED, ...FAILED_GATE }), bench);
-    expect(verdict.arm).toBe('everything');
-    expect(verdict.ok).toBe(true);
-    expect(verdict.mismatches).toEqual([]);
+    expect(verdict.arm).toBe('gate');
+    expect(verdict.ok).toBe(false);
+    expect(verdict.mismatches.map((m: { field: string }) => m.field)).toEqual([
+      'precision',
+      'recall',
+      'f1',
+    ]);
   });
 
-  it('is `everything-filtered` for the reading reviewer under a category profile', () => {
-    // The reading arm files what it can locate; the profile floor is the only thing on top of that. **It does not
-    // require actionability**, which is exactly what separates it from `profile`.
+  it('refuses a reading arm under a category profile for the same reason', () => {
     const bench = {
       precision: 0.19,
       recall: 0.21,
@@ -70,8 +78,8 @@ describe('the arm a published figure is checked against', () => {
       }),
       bench,
     );
-    expect(verdict.arm).toBe('everything-filtered');
-    expect(verdict.ok).toBe(true);
+    expect(verdict.arm).toBe('profile');
+    expect(verdict.ok).toBe(false);
   });
 
   it('is `gate` for the five lanes, which is what a lane figure always was', () => {
@@ -140,12 +148,19 @@ describe('the arm a published figure is checked against', () => {
 });
 
 describe('the artifact names the arm it published', () => {
-  it('records `publishedArm` in the scoring block, derived from the same two switches the figure is', () => {
+  it('records `publishedArm` in the scoring block as the policy, because the headline is the policy point', () => {
     // **A source-level assertion, because the value is computed inside a hundred-pull-request job.** The field has to be
     // there or the checker falls back to the derivation this file exists to retire.
+    //
+    // **And it has to say `shipped` unconditionally.** The field used to be a three-branch ternary over
+    // `AGENT`/`ENSEMBLE`/`PROFILE` that answered `everything` for the reading arm; run `47836668369` published the
+    // policy's point and named the list before the policy, so the artifact could not reproduce its own figure. **The
+    // assertion below is the regression**: no branch of this file may name any other arm for the headline, which is why
+    // it checks that the literal is the whole value and that the two arm names the guess used are gone from the file.
     const source = readFileSync('.github/scripts/aacr-bench.mjs', 'utf8');
-    expect(source).toContain('publishedArm:');
-    expect(source).toContain("'everything-filtered'");
+    expect(source).toContain("publishedArm: 'shipped'");
+    expect(source).not.toContain("'everything-filtered'");
+    expect(source).not.toContain("? 'everything'");
     const script = readFileSync('scripts/aacr-paired-replay.mjs', 'utf8');
     // **`shipped` first, because since §54 that is the arm the lanes publish**: `drop test, budget 12`, which is not a
     // predicate over one finding and therefore is not one of the four below. A printer that still led with `everything`

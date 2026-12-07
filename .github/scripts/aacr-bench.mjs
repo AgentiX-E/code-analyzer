@@ -5727,15 +5727,19 @@ async function main() {
        * which is exactly the defect the field exists to prevent: a reader who cannot reproduce a figure from the rows
        * beside it has no reason to believe the figure.
        */
-      // **`shipped` whenever a rule with a budget decided what was posted** - which is the lanes and the merge, and not
-      // the single-pass reader, whose own filing check keeps everything it can locate. An ensemble arm that recorded
-      // `everything` would be replayed against 1 920 comments it never posted.
-      publishedArm:
-        ENSEMBLE || !AGENT
-          ? 'shipped'
-          : PROFILE === 'defect'
-            ? 'everything-filtered'
-            : 'everything',
+      // **`shipped`, and it is a reading rather than a guess about the configuration.**
+      //
+      // The three figures at the top of this file are `gated` - `scoreSubset(matches, keep, goldens)` - and `gated` is
+      // also `emissionRules.shipped.point`. **The headline is the emission policy's point under every configuration**,
+      // which makes `shipped` the only name that can be true. This field was a three-branch ternary over
+      // `AGENT` / `ENSEMBLE` / `PROFILE` and it chose `everything` for the reading arm, on the belief that the reader's
+      // filing check keeps everything it can locate; run `47836668369` measured **57 posted of 71 emitted**, so the
+      // artifact published the policy's triple and named the list before the policy, and its own rows could not produce
+      // its own figure.
+      //
+      // **The branch is gone rather than corrected**, because a name derived from what was *asked for* cannot describe
+      // what was *posted* - the same mistake this field was created to prevent, one level up.
+      publishedArm: 'shipped',
       judgeConcurrency: JUDGE_CONCURRENCY,
       /**
        * **Two arms of this engine, one judge, one set of goldens, one job.**

@@ -427,17 +427,26 @@ export function compareReplayToArtifact(replay, bench) {
  * was replayed against the actionability gate's 0.072 and the job failed for a disagreement that existed only in the
  * reader. **An artifact that records two arms and a checker that reads a third is the defect, not the figure.**
  *
- * `everything-filtered` is the arm the reading reviewer publishes under a category profile: it files what it can locate
- * and the profile floor then drops categories, so it is neither `everything` (which keeps every category) nor `profile`
- * (which also requires the actionability gate).
+ * **The derivation went wrong a second time, from the other end.** It answered `everything` for every reading arm, so
+ * the artifact that named `everything` was believed and its (correct) headline was refused - the label and the checker
+ * agreed with each other and disagreed with the rows. The lesson is not which branch to pick but **what the derivation
+ * is allowed to read**: the configuration says what was asked for, and only the rows say what was posted.
  */
 function publishedArmOf(bench) {
   const recorded = bench?.scoring?.publishedArm;
   if (typeof recorded === 'string') return recorded;
-  // **The derivation kept for artifacts written before the field existed**, with the reading arm's own rule restored:
-  // `configuration.agent` was in every one of those artifacts even when the arm name was not.
-  const profileOn = bench?.configuration?.emissionProfile === 'defect';
-  const reading = bench?.configuration?.agent === true;
-  if (reading) return profileOn ? 'everything-filtered' : 'everything';
-  return profileOn ? 'profile' : 'gate';
+  /**
+   * **A row that says how many comments the policy posted is a witness of the policy, and it outranks the
+   * configuration.**
+   *
+   * `configuration` describes the arm that was *asked for*; `coverage.byPullRequest[].shippedEmitted` says what the arm
+   * *did*, which is the thing the headline is made of. **The configuration led this function wrong once**: it answered
+   * `everything` for every reading arm, on the belief that the reader's filing check keeps everything it can locate, and
+   * run `47836668369` measured 57 posted of 71 emitted - so the checker was asked to reproduce a gated triple from an
+   * ungated list and refused a figure that was correct.
+   */
+  if (shippedArmOf(bench) !== null) return 'shipped';
+  // **What is left is the artifacts written before the posted count existed**, where the only rule the rows can support
+  // is the one the profile and the gate recompute.
+  return bench?.configuration?.emissionProfile === 'defect' ? 'profile' : 'gate';
 }
