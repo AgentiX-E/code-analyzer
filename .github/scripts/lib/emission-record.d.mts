@@ -1,0 +1,67 @@
+// Types for `emission-record.mjs`.
+//
+// **The record is read by a re-cut that will not read this comment**, and `any` would let a renamed field pass the type
+// check and then read `undefined` as a coordinate — which is precisely the failure the record exists to prevent. The
+// module stays `.mjs` because the harness imports it and the harness is not compiled; this declaration is what makes a
+// test's assertion about a row mean something.
+
+/** The version this shape describes. A reader must refuse a record it does not understand rather than misread it. */
+export declare const EMISSION_RECORD_VERSION: 1;
+
+/** The order the rows are written in, declared in the artifact rather than assumed by the reader. */
+export declare const EMISSION_RECORD_ORDER: string;
+
+/** One finding's coordinate: the four facts a selection rule reads, with absent facts omitted rather than invented. */
+export interface EmissionRow {
+  path: string;
+  startLine?: number;
+  endLine?: number;
+  inDiff?: boolean;
+}
+
+/** The rows of one pull request, and the golden count the matrix was paired against. */
+export interface EmissionPull {
+  pr: string;
+  findings: EmissionRow[];
+  goldens: number;
+}
+
+/** The block published beside `scoring.verdictLedger`. */
+export interface EmissionRecord {
+  version: number;
+  order: string;
+  why: string;
+  pulls: EmissionPull[];
+}
+
+/** One pull request where the labels and the cells disagree. */
+export interface EmissionMismatch {
+  pr: string;
+  rows: number;
+  cells: number;
+}
+
+/** What the function reads off a pull request. Anything else on the caller's objects is ignored rather than copied. */
+export interface EmissionPullInput {
+  pr?: string;
+  findings?: ReadonlyArray<Partial<EmissionRow>>;
+  /** Read only for its length; the goldens themselves are never copied into the record. */
+  goldens?: readonly unknown[];
+}
+
+/**
+ * The row labels for a matrix, in the order the scoring walks it.
+ *
+ * `pull.findings` is read for `path`, `startLine`, `endLine` and `inDiff`; any other field on a finding is ignored, so a
+ * caller cannot accidentally publish a finding's text through this function.
+ */
+export declare function emissionRecord(pulls: ReadonlyArray<EmissionPullInput>): EmissionRecord;
+
+/**
+ * The pull requests whose row count disagrees with the count the ledger declared. Empty means the labels and the cells
+ * describe the same matrix; a pull request the ledger did not declare is not a mismatch.
+ */
+export declare function emissionRecordMismatches(
+  record: EmissionRecord,
+  counts: ReadonlyMap<string, number>,
+): EmissionMismatch[];
