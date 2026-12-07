@@ -4825,7 +4825,12 @@ async function main() {
         ours: String(nearest.entry.finding.title).slice(0, 200),
         oursStartLine: nearest.entry.finding.startLine ?? null,
         distance: Number.isFinite(nearest.distance) ? nearest.distance : null,
-        accepted: nearest.at !== undefined && ourMatrix.matches[nearest.at].length > 0,
+        // **Named for what it derives, because the name it had (`accepted`) was read as a judgment and is not one.**
+        // `matches[nearest.at]` is non-empty exactly when the nearest comment of ours on this golden's path earned credit
+        // for a **different** golden - `covered` already excludes this one two lines above. So this column says *we were
+        // on the file and right about something else*, which is a targeting fact and not a wording one, and the manual
+        // reading of fifty samples put *same concern in other words* at 5 of 50 against this column's 20 of 56.
+        creditedElsewhere: nearest.at !== undefined && ourMatrix.matches[nearest.at].length > 0,
       });
     });
     ranked.forEach((entry, at) => {
@@ -6238,6 +6243,12 @@ async function main() {
      */
     rejectedGoldens: {
       protocol: 'the corpus note beside the nearest comment of ours on the same path',
+      // **Because a column that reads as a judgment will be quoted as one.** `creditedElsewhere` is a targeting fact: the
+      // nearest comment of ours earned credit for a different golden, so we were standing on the file and right about
+      // something else. **It is not *the same concern*, and the difference is a factor of three** - the hand-sorted
+      // reading of fifty samples found five such rows against this column's twenty of fifty-six.
+      derivation:
+        'creditedElsewhere: the nearest comment of ours on this golden path earned credit for a different golden',
       sampled: {
         drawn: goldenDiagnosis.length,
         from: rejectedGoldens.length,
