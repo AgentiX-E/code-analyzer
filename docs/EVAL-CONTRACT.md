@@ -23529,3 +23529,56 @@ The four Scorecard repository checks (`BranchProtection`, `CodeReview`, `Fuzzing
 findings: they describe repository settings. Two of them — required reviews and branch protection — would refuse the
 direct-to-`master` push path this project's release process uses, so closing them is a policy change with a cost that has
 not been priced, not a fix.
+
+### 244.6 The probe that succeeded, and the figure it must not be quoted for
+
+Run `47855340485` did what the repair was for: **`Prove the artifact replays to its own figure` passed**, the artifact was
+stored, and `scoring.publishedArm` reads `shipped` with the headline equal to `emissionRules.shipped.point` to four
+decimals. Seven of the nine committed artifacts replay under `shipped` and the 2026-11-10 one under `gate`, which is now a
+test that walks the directory rather than a claim about one file.
+
+**And its figure may not be quoted.**
+
+| what                             | value                                                    |
+| -------------------------------- | -------------------------------------------------------- |
+| published                        | P 31.82 % · R 11.97 % · F1 17.39 % (44 of 62)            |
+| pull requests with zero findings | **3 of 10**, carrying **53 of 117 goldens**              |
+| `agent.pulls` / `prsReviewed`    | **7 / 10**                                               |
+| `credit.before` → `credit.after` | **6.68 → −0.13 CNY**                                     |
+| `spend.failures` / `calls`       | 72 / 325                                                 |
+| `agent.firstFailure`             | `DeepSeek API returned status 402: Insufficient Balance` |
+
+**The provider's account ran out of balance in the middle of the run**, so three pull requests — a third of the corpus and
+45 % of its goldens — were never shown to a model and the headline counted them as misses. **Every fact needed to see
+that was already in the artifact, in three blocks, and none of them said what to do with it**: `agent.firstFailure` is one
+string among forty, `credit.after.isAvailable` says _the account has no money_ rather than _this run is incomplete_, and a
+zero-finding row is indistinguishable from a quiet reviewer — which is exactly the case the lanes arm reports honestly.
+
+`scripts/lib/completeness.mjs` refuses two facts, both exact:
+
+1. **`credit-exhausted`** — the account is unavailable after the run (`probed` must be true, so a provider with no balance
+   API is never refused for the absence of one). A balance that was already empty before the run is refused too.
+2. **`unreviewed-pulls`** — an arm that reports how many pull requests it actually reviewed reported fewer than the corpus
+   scored. **Only for the reading arm**, because a lane arm that was silent on a row is the honest case and there is no
+   field that separates the two.
+
+**What it deliberately does not refuse.** The failure _rate_: 72 of 325 calls failed here, and with the balance intact that
+is a description rather than a defect — a retry that succeeded is not a failure, and a threshold on the rate would be a
+number picked to fit one artifact. Its own test asserts that the same 72 failures pass when the account kept its balance,
+so the guard cannot silently become "refuse every run that logs an error".
+
+The step runs **after** the upload (§155's order): the artifact lands first so the facts survive, the verdict is pronounced
+on them, and a red job means _the number is not quotable_ — a different sentence from _the number is zero_.
+
+### 244.7 Where this leaves the device
+
+**The agent pair is now blocked by credit rather than by its record.** The run consumed ¥6.81 in 10 pull requests and
+ended negative, so a fifty-pull-request pair at $1.70–$2.94 per arm would exhaust the account before its second half — and
+would then publish two artifacts whose every refusal this section has just made explicit. **The order is therefore: fund
+the account, then buy the pair.** Nothing about the design needs to change; the instrument, the bar (3.76 points at 452
+goldens) and the reading (file-semantic, both keys declared) are in place and were exercised end to end this round.
+
+**And one number that must not be misread as device variance.** Two ten-pull-request probes of the same configuration read
+F1 24.14 % and 17.39 %. The difference is **not** the reviewer: the second ran out of balance at 62 of its 71 findings,
+and the three silent rows account for the gap. **A run whose account emptied is not a sample of the arm**, and a round that
+read the two numbers as noise would have concluded the wrong thing about a device it had not measured.

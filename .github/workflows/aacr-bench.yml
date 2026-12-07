@@ -1184,6 +1184,24 @@ jobs:
           set -e
           node scripts/aacr-bench-audit.mjs --check
 
+      # **A figure the model was never asked for is not a figure about the reviewer** (§244.6).
+      #
+      # Run 47855340485 reviewed ten pull requests and published F1 17.39 %; three of them produced zero findings because
+      # the provider answered `402 Insufficient Balance` from the middle of the run, so **53 of the 117 goldens were never
+      # shown to a model and the headline counted them as misses**. Every fact needed to see that was in the artifact -
+      # `credit` moving `6.68 → -0.13`, `agent.pulls` 7 of `prsReviewed` 10, `spend.failures` 72 of 325 - and none of the
+      # three said *so do not quote this*.
+      #
+      # **It runs after the upload, and that order is the point** (§155): an audit that destroys its evidence leaves
+      # nothing to be judged. The artifact lands first so the facts survive, this step pronounces the verdict on them, and
+      # a red job means the number is not quotable - which is a different sentence from "the number is zero".
+      - name: Refuse a figure over rows the model never saw
+        id: complete
+        if: always() && steps.replay.outcome == 'success'
+        run: |
+          set -e
+          node scripts/aacr-completeness.mjs --bench benchmarks/aacr-bench.json
+
   # **The comparison, computed where no model can be called.**
   #
   # This job downloads the two artifacts and does arithmetic on them. It has no `secrets.`, no provider endpoint and no
