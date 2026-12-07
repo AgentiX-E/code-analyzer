@@ -57,20 +57,20 @@
   point — a row without one is not accepted, whatever its unit coverage, because the last three defects here were joins
   between components that each passed their own tests.</p>
   <ul class="tiles">
-    <li><b>100</b><span>capabilities</span></li>
-    <li><b>97</b><span>done</span></li>
+    <li><b>101</b><span>capabilities</span></li>
+    <li><b>98</b><span>done</span></li>
     <li><b>3</b><span>partial</span></li>
     <li><b>0</b><span>not built</span></li>
-    <li><b>94</b><span>with an end-to-end case</span></li>
-    <li><b>86</b><span>ours only</span></li>
+    <li><b>95</b><span>with an end-to-end case</span></li>
+    <li><b>87</b><span>ours only</span></li>
     <li><b>0</b><span>competitor only</span></li>
   </ul>
 </header>
 <nav>
-  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">100</span></button>
+  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">101</span></button>
   <button data-filter="NONE" aria-pressed="false">Not built <span style="opacity:.6">0</span></button>
   <button data-filter="PART" aria-pressed="false">Partial <span style="opacity:.6">3</span></button>
-  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">97</span></button>
+  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">98</span></button>
   <button data-filter="C" aria-pressed="false">Competitor only <span style="opacity:.6">0</span></button>
   <button data-filter="no-e2e" aria-pressed="false">No end-to-end case <span style="opacity:.6">6</span></button>
   <input id="q" type="search" placeholder="filter by capability, file or surface" aria-label="filter">
@@ -432,7 +432,7 @@
     </table>
   </section>
   <section>
-    <h2>researcher, I want every number to be reproducible and every difference to be real<span class="count">65</span></h2>
+    <h2>researcher, I want every number to be reproducible and every difference to be real<span class="count">66</span></h2>
     <table>
       <thead><tr><th>#</th><th>Capability</th><th>Ships at</th><th>Unit</th><th>End-to-end</th><th>State</th><th>What the state means</th></tr></thead>
       <tbody>
@@ -1020,6 +1020,15 @@
         <td class="proof"><code>aacr-record-audit.yml</code></td>
         <td><span class="state DONE">DONE</span></td>
         <td class="why">DONE (§239) — R-227. --check existed for one round and was deliberately unwired, with the reason written into scripts/gate-wiring-register.json: every artifact in the tree was a v2 record, the replay could not refuse a cross-file verdict, and a gate that always exits non-zero is not a gate. R-227 produced the v3 record that retires the reason, so the register entry is deleted in the same commit that adds the workflow - the wiring gate checks the register in both directions, and an entry that has since become wired is exactly the stale record it exists to catch. The job installs the workspace, builds the policy the replay imports (a missing dist turns chain into a needs-policy refusal, which would make red mean &quot;you forgot to build&quot;), runs --check, and then asserts the _shape_ of the report: two comparisons named, no refusal, no drift. A green exit code is a claim about comparisons; the receipt is the difference between green and green for the stated reason.</td>
+      </tr>
+      <tr data-state="DONE" data-who="O" data-e2e="true">
+        <td class="id">101</td>
+        <td class="cap">A two-arm dispatch is read on the figure its registration names, and a pair that is not one experiment is refused before any arithmetic runs<span class="surface">AACR harness, CLI, CI</span></td>
+        <td><span class="tag O">ours only</span></td>
+        <td class="proof"><code>a-window-pair-is-read-on-the-metric-it-was-registered-against</code></td>
+        <td class="proof"><code>aacr-bench.yml</code></td>
+        <td><span class="state DONE">DONE</span></td>
+        <td class="why">DONE (§243) — R-228. The comparison job's registrations are stated on the artifact's top-level f1, and §240 established that this is the legacy arithmetic — the one that credits the cross-file verdicts scoreFileSemantic refuses — so the same run reads 34.62 % there and 32.62 % on scoring.fileSemantic.our. §242.4 registered the code window on the second figure, so a pair bought to answer it would have produced a verdict about a different question. lib/file-semantic-pair.mjs reads the pair on the registered figure and refuses three classes of artifact before any arithmetic: not one experiment (a second slice, a different row count, or any configuration key other than the device, the failure §44 hit on a paid run), a missing coverage table ('no coverage recorded' is not 'nothing reached'), and a missing file-semantic reading (a silent fallback to the legacy headline is the defect, not the repair). The statistic is the shared pairedComparison, over the same ${pullRequestKey}#${goldenIndex} keys, and resolutionAt computes the paired test's own resolution at the run's own discordance — 7 goldens at 7 discordant pairs and 22 at 100, so resolution _grows_ with disagreement and cannot be quoted from another corpus's table. 21 unit cases; the CLI refuses two identical artifacts and two records that differ in a second key, and the workflow runs its self-test before reading a paid pair. On run 47816716133 the window read 31.07 % against 32.41 % over 452 goldens (90 both, 32 with-only, 35 without-only, exact p = 0.807): refused under the 3.76 points that 67 discordant pairs resolve, with the point estimate already on the wrong side — and the same pair exposed a comparison job reading /tmp/with/aacr-bench.json where the upload had been landing benchmarks/aacr-bench.json since docs/*.html joined the upload list, a defect no single-arm dispatch can see because it skips that job.</td>
       </tr>
       </tbody>
     </table>

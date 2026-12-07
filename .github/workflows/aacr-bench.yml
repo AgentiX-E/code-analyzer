@@ -1461,10 +1461,46 @@ jobs:
       # **No `|| true` and no fallback**: the script refuses to compare two artifacts that are not the same experiment,
       # and a refusal is written into the artifact rather than swallowed. A missing artifact fails the job here, which
       # is the correct outcome - **a comparison of one run is not a comparison.**
+      # **The path the upload actually produces, named before it is used.** `actions/upload-artifact` stores each file at
+      # its path relative to the upload's least common ancestor, and that ancestor moved from `benchmarks/` to the
+      # repository root when `docs/*.html` joined the list - so the arms now land at `benchmarks/aacr-bench.json` inside
+      # the archive. **The comparison kept reading `/tmp/with/aacr-bench.json`, and nothing could see it**: a single-arm
+      # dispatch skips this job, so every run since that change was green, and the first pair to run since it failed with
+      # `ENOENT` at the step whose output is the only reason a pair is dispatched. The guard below names the layout rather
+      # than letting a missing file become a stack trace three steps later.
+      - name: Name the file the artifact carries before reading it
+        run: |
+          set -e
+          for arm in with without; do
+            if [ ! -f "/tmp/$arm/benchmarks/aacr-bench.json" ]; then
+              echo "the $arm arm carries no benchmarks/aacr-bench.json; it holds:"
+              find "/tmp/$arm" -maxdepth 3 -type f | sort
+              exit 1
+            fi
+          done
+
       - name: Compare them, paired
         run: |
           set -e
-          node .github/scripts/aacr-ablation-compare.mjs /tmp/with/aacr-bench.json /tmp/without/aacr-bench.json
+          node .github/scripts/aacr-ablation-compare.mjs /tmp/with/benchmarks/aacr-bench.json /tmp/without/benchmarks/aacr-bench.json
+
+      # **And the same pair read on the figure its registration names.** §242.4 registered the code window on
+      # file-semantic F1 with a refusal condition written before the run; the step above reads the artifact's top-level
+      # `f1`, which §240 established is the *legacy* arithmetic - the one that credits cross-file verdicts the product's
+      # own scorer refuses. **A verdict about the wrong number is a verdict about a different question**, so this step
+      # reads `scoring.fileSemantic.our` from the same two artifacts and is the only place the iteration's verdict is
+      # quoted from. Its refusals exit non-zero: a pair that is not one experiment ends the job rather than becoming a
+      # number, because a plausible figure about a question the artifacts cannot answer is worse than a refusal.
+      - name: Read the window pair on the figure it was registered against
+        if: (inputs.window || 'off') == 'pair'
+        run: |
+          set -e
+          node .github/scripts/aacr-file-semantic-pair.mjs --self-test
+          node .github/scripts/aacr-file-semantic-pair.mjs \
+            --with /tmp/with/benchmarks/aacr-bench.json \
+            --without /tmp/without/benchmarks/aacr-bench.json \
+            --json benchmarks/aacr-file-semantic-pair.json \
+            --markdown benchmarks/aacr-file-semantic-pair.md
 
       # **A cut is arithmetic over verdicts the artifacts already carry, so it costs nothing to print here.** The pair
       # above answers "did the arm move the run"; this answers "how much of what the run said survives each registered
@@ -1473,15 +1509,21 @@ jobs:
       - name: What does each registered cut score on these verdicts?
         run: |
           set -e
-          node scripts/aacr-operating-point.mjs --bench /tmp/with/aacr-bench.json
-          node scripts/aacr-operating-point.mjs --bench /tmp/without/aacr-bench.json
+          node scripts/aacr-operating-point.mjs --bench /tmp/with/benchmarks/aacr-bench.json
+          node scripts/aacr-operating-point.mjs --bench /tmp/without/benchmarks/aacr-bench.json
 
       - name: Upload the comparison
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: aacr-ablation-paired
-          path: benchmarks/aacr-ablation-paired.json
+          # **Three files, because one of them is the reading the verdict is quoted from.** The subtraction is the
+          # legacy figure; the pair reading is the registered one; and the markdown is the table a report reproduces,
+          # so a quoted number and its resolution travel together instead of being re-rendered by hand.
+          path: |
+            benchmarks/aacr-ablation-paired.json
+            benchmarks/aacr-file-semantic-pair.json
+            benchmarks/aacr-file-semantic-pair.md
           if-no-files-found: warn
           retention-days: 90
 

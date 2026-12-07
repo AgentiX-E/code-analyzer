@@ -764,3 +764,55 @@ describe('a download guard that the next device forgets to extend', () => {
     }
   });
 });
+
+/**
+ * **A name that exists is not a path that exists.**
+ *
+ * `actions/upload-artifact` stores each file relative to the *least common ancestor* of the upload's `path:` list, so
+ * adding one file outside `benchmarks/` moved every arm inside the archive from `aacr-bench.json` to
+ * `benchmarks/aacr-bench.json`. **The comparison job kept reading the old path and every single-arm dispatch stayed
+ * green**, because a one-arm run skips that job entirely; the first pair to run since the change spent both arms and then
+ * failed with `ENOENT` at the step whose output is the only reason a pair is bought.
+ *
+ * The check is the same kind as the name check above, one level down: **the file a job reads out of an arm must be a file
+ * the upload packages**, and that is a fact about two strings, so a test can hold it.
+ */
+describe('the comparison job reads files the upload packages', () => {
+  /** The paths the bench job's upload step packages, as they appear inside the archive. */
+  function uploadedPaths(): Set<string> {
+    const start = WORKFLOW.indexOf('- name: Upload the figure');
+    expect(start).toBeGreaterThan(-1);
+    const end = WORKFLOW.indexOf('retention-days', start);
+    const block = WORKFLOW.slice(start, end);
+    const paths = new Set<string>();
+    for (const line of block.split('\n')) {
+      const match = /^\s{10,}(\S+\.(?:json|html))\s*$/.exec(line);
+      const path = match?.[1];
+      if (path !== undefined) paths.add(path);
+    }
+    return paths;
+  }
+
+  it('finds the upload list rather than an empty set', () => {
+    // A parser that silently matches nothing would make every assertion below vacuously true - the defect this whole
+    // file is about, one level up.
+    expect(uploadedPaths().size).toBeGreaterThan(5);
+  });
+
+  it('reads every arm file at a path the upload produces', () => {
+    const uploaded = uploadedPaths();
+    const referenced = new Set<string>();
+    // **Comments are read as prose, not as commands.** The file explains this defect by quoting the path that was wrong,
+    // and a scan that counted the quotation would demand the upload package a file nothing reads.
+    const code = WORKFLOW.split('\n')
+      .filter((line) => !line.trimStart().startsWith('#'))
+      .join('\n');
+    for (const match of code.matchAll(/\/tmp\/(?:with|without)\/([\w./-]+\.json)/g)) {
+      const path = match[1];
+      if (path !== undefined) referenced.add(path);
+    }
+    expect(referenced.size).toBeGreaterThan(0);
+    const missing = [...referenced].filter((path) => !uploaded.has(path));
+    expect(missing).toEqual([]);
+  });
+});

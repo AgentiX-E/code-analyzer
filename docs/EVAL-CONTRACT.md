@@ -23292,3 +23292,107 @@ enclosing hunk's code, both arms over the same 50 pull requests inside one dispa
   window is refused on this corpus and the next arm is the reading agent (`agent: pair`), whose difference is a different
   question about the same population.
 - **Price**: two arms over 50 pull requests, bounded by the same ceiling that produced 0.5585 USD for one.
+
+## 243. R-228 — a pair is read on the figure its registration names, or it is not read at all
+
+§242.4 registered the code window on **file-semantic F1** and wrote its refusal condition before the run. The job that
+compares two arms could not read that sentence, and the reason is not a gap in that job: **its registrations are stated on
+the artifact's top-level `f1`**, and §240 established that this is the _legacy_ arithmetic - the one that credits the 92
+cross-file verdicts `scoreFileSemantic` refuses. On one run the two figures are 34.62 % and 32.62 %, **2.00 points apart
+on the same rows**. A pair bought to answer §242.4 and printed by `aacr-ablation-compare.mjs` would therefore have produced
+a verdict about a different question, and the artifact would have looked complete while doing it.
+
+### 243.1 The reading, and the three refusals that run before it
+
+`aacr-file-semantic-pair.mjs` reads the pair on `scoring.fileSemantic.our` from both artifacts and nothing else - no model,
+no network, no credential, so it runs in the `compare` job that deliberately has none. Three classes of artifact are
+refused **before any arithmetic**:
+
+1. **Not one experiment.** A different `corpusSlice`, a different `prsReviewed`, or any configuration key outside the
+   declared set. §44 refused a paid run with _the two artifacts are not the same experiment_ after both arms had been
+   bought; §241 priced a cross-dispatch comparison at 1.62 points. The declared set is an argument, because **a device may
+   entail a second key**: `agent: on` carries `codeContext: true` by construction, so an `agent: pair` differs in two keys
+   and is still one device. A key that is declared but does not differ is refused too - a pair with a silent third key is
+   as unreadable as one with an undeclared second.
+2. **No coverage table.** `coverage.byPullRequest` is where the pairing's rows come from. Missing it is a refusal, not a
+   zero: _"no coverage recorded"_ and _"nothing reached a golden"_ are different claims, and the second would invent a
+   denominator.
+3. **No file-semantic reading.** Falling back to the top-level `f1` would be the defect rather than the repair.
+
+The statistic is the shared `pairedComparison` over `${pullRequestKey}#${goldenIndex}` keys, so the p-value is the one the
+Martian arm and the fourteen earlier pairs used, not a second implementation of McNemar.
+
+### 243.2 The test's own resolution, computed where it is used
+
+The refusal condition says _under the paired test's own resolution_. That is a condition only if the resolution is a
+number, and it is: at `n` discordant pairs, the smallest split that clears a two-sided exact p of 0.05. Computed at several
+counts over the same 452-golden corpus:
+
+| discordant pairs | smallest significant split | as a share of 452 goldens |
+| ---------------: | -------------------------: | ------------------------: |
+|                7 |                          7 |                    1.55 % |
+|               10 |                          8 |                    1.77 % |
+|               23 |                         11 |                    2.43 % |
+|               50 |                         16 |                    3.54 % |
+|              100 |                         22 |                    4.87 % |
+
+**The resolution grows with disagreement**, which is the opposite of the intuition it replaces: more discordant pairs is
+more noise to clear, not more power. A corpus whose arms disagree more often therefore resolves _less_ in absolute terms,
+so the resolution cannot be quoted from another corpus's table or from an earlier round's - it has to be computed at the
+run's own discordance, and the reading carries it beside the verdict.
+
+### 243.3 The window, measured: the point estimate is on the wrong side, and the instrument cannot certify even that
+
+Run **47816716133**, one dispatch, both arms, 50 pull requests, 452 goldens, the same model, judge and ceiling.
+
+| arm                  | findings | precision |   recall |       F1 |
+| -------------------- | -------: | --------: | -------: | -------: |
+| code context **on**  |      282 |   34.75 % |  28.10 % |  31.07 % |
+| code context **off** |      272 |   37.13 % |  28.76 % |  32.41 % |
+| **difference**       |      +10 |  −2.38 pt | −0.66 pt | −1.34 pt |
+
+Paired over the same 452 goldens: 90 reached by both arms, **32 only with the window, 35 only without it**, exact
+p = 0.807. The smallest difference this test resolves at 67 discordant pairs is **17 goldens, 3.76 points**, and the
+observed coverage difference is **−0.66 points**. So the registered verdict is **refused under the test's own
+resolution**, and the honest reading has two halves that must be stated together: **the point estimate is negative**
+(−1.34 F1, −0.66 coverage) and **the instrument cannot certify even that**. A refusal is not a reprieve; it says the
+window did not buy a gain and this corpus cannot prove it cost one either.
+
+**The metric choice did not decide this verdict, and that had to be checked rather than assumed.** On the legacy
+arithmetic - the artifact's top-level `f1` - the same two arms read 33.24 % against 34.53 %, a −1.29 difference with the
+same sign and almost the same size. §243.1's argument is that a registration on file-semantic F1 cannot be answered by the
+legacy figure; this run is the case where both agree, which is evidence about the device and not about the argument.
+
+**What the window costs.** $0.6735 with the window against $0.5272 without - the same 2 905 calls each, and the cache hit
+falls from 90.7 % to 78.5 %. Showing each lane the block its hunk sits in changes the shared prefix, so the arm pays for
+the window twice: once in tokens and once in reuse.
+
+**And the baseline is another sample of §241's distribution.** This arm published 34.53 % where the R-227 record published
+34.62 % on the same fifty pull requests under the same configuration - 0.09 apart, in the same direction as the 1.62-point
+spread §241 priced. The comparison this round is a pair for exactly that reason.
+
+**The pair also found a defect no single-arm dispatch can see.** The comparison job read `/tmp/with/aacr-bench.json` and
+the arm had landed at `/tmp/with/benchmarks/aacr-bench.json`: `actions/upload-artifact` stores each file relative to the
+upload list's **least common ancestor**, and that ancestor moved from `benchmarks/` to the repository root when
+`docs/*.html` joined the list. **A one-arm dispatch skips the comparison job entirely**, so every run since that change was
+green; the first pair to run since it spent both arms - $1.2007 - and then failed with `ENOENT` at the step whose output is
+the only reason a pair is dispatched. The paths are corrected, a guard step now names the layout before anything reads it,
+and a test scans the workflow for every `/tmp/(with|without)/…` path and refuses one the upload step does not package.
+
+### 243.4 What the refusal hands to the next arm, and the omission it closes
+
+§242.4 wrote the successor before the run: if the window is refused, **the next arm is the reading agent** (`agent: pair`),
+whose difference is a different question about the same population. That is now the plan, with one precondition.
+
+**The omission this round has to name.** The agent arm has been the registered successor since R-22 and has never been
+priced: the artifact tree holds **zero** runs with `agent.enabled`, so its cost per pull request is unknown, and an unknown
+price has been the reason not to buy it for several rounds. **"We cannot predict the cost" is not a finding about the
+device, it is an absent measurement** - and it is cheap to take: one arm, ten pull requests, `agent: on`, whose only
+product is dollars per request. Then the paired arm is dispatched with its price known in advance instead of bounded by a
+ceiling that may be wrong by a factor of three.
+
+**And the bar the agent arm must clear is a number.** At this corpus's 67 discordant pairs the test resolves 3.76 points;
+a device that gains less than that on 452 goldens cannot be confirmed however true its mechanism. The corpus holds 200
+pull requests - about 1 800 goldens - where a fourfold discordance (270 pairs) resolves **1.89 points** (34 goldens), at
+roughly four times this pair's $1.2007. **So the order is: price the agent on ten requests, then read it on fifty, and if
+its gain is real but inside 3.76 points, the corpus grows rather than the claim shrinking.**
