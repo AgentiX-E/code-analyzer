@@ -57,20 +57,20 @@
   point — a row without one is not accepted, whatever its unit coverage, because the last three defects here were joins
   between components that each passed their own tests.</p>
   <ul class="tiles">
-    <li><b>99</b><span>capabilities</span></li>
-    <li><b>96</b><span>done</span></li>
+    <li><b>100</b><span>capabilities</span></li>
+    <li><b>97</b><span>done</span></li>
     <li><b>3</b><span>partial</span></li>
     <li><b>0</b><span>not built</span></li>
-    <li><b>93</b><span>with an end-to-end case</span></li>
-    <li><b>85</b><span>ours only</span></li>
+    <li><b>94</b><span>with an end-to-end case</span></li>
+    <li><b>86</b><span>ours only</span></li>
     <li><b>0</b><span>competitor only</span></li>
   </ul>
 </header>
 <nav>
-  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">99</span></button>
+  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">100</span></button>
   <button data-filter="NONE" aria-pressed="false">Not built <span style="opacity:.6">0</span></button>
   <button data-filter="PART" aria-pressed="false">Partial <span style="opacity:.6">3</span></button>
-  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">96</span></button>
+  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">97</span></button>
   <button data-filter="C" aria-pressed="false">Competitor only <span style="opacity:.6">0</span></button>
   <button data-filter="no-e2e" aria-pressed="false">No end-to-end case <span style="opacity:.6">6</span></button>
   <input id="q" type="search" placeholder="filter by capability, file or surface" aria-label="filter">
@@ -432,7 +432,7 @@
     </table>
   </section>
   <section>
-    <h2>researcher, I want every number to be reproducible and every difference to be real<span class="count">64</span></h2>
+    <h2>researcher, I want every number to be reproducible and every difference to be real<span class="count">65</span></h2>
     <table>
       <thead><tr><th>#</th><th>Capability</th><th>Ships at</th><th>Unit</th><th>End-to-end</th><th>State</th><th>What the state means</th></tr></thead>
       <tbody>
@@ -1011,6 +1011,15 @@
         <td class="proof"><code>the-record-replays-the-shipped-rule-and-names-its-drift</code></td>
         <td><span class="state DONE">DONE</span></td>
         <td class="why">DONE (§237) — R-226. The first audit over a real artifact reported a +4.40 F1 drift inside one file - the kept rows score 35.40 % and the file publishes 31.00 % - and the wrong reading is that the published figure is refuted. scoreFileSemantic refuses a verdict across files; a re-cut built from a _count_ of goldens has no paths, so it banked the 30 verdicts the walk refuses (fileSemantic.our.crossFileVerdicts is 87). A tool that fails by beating the thing it recomputes is worse than one that fails by refusing. EMISSION_RECORD_VERSION is now 3 and each pull request carries goldenPaths - paths only, never text, per §232 - and recordAgrees compares bitmap-vs-published only when every golden on both sides has one, refusing needs-field otherwise. Two cases hold the same rows with and without a path and assert 1 covered against 0, so the refusal is proven by a measurement rather than by reading the harness. The record module is at 100 % on all four dimensions.</td>
+      </tr>
+      <tr data-state="DONE" data-who="O" data-e2e="true">
+        <td class="id">100</td>
+        <td class="cap">The audit runs on every push that could falsify it, so a record that stops agreeing with itself fails a check instead of waiting for a reader<span class="surface">AACR harness</span></td>
+        <td><span class="tag O">ours only</span></td>
+        <td class="proof"><code>a-register-page-names-the-case-that-proves-it</code></td>
+        <td class="proof"><code>aacr-record-audit.yml</code></td>
+        <td><span class="state DONE">DONE</span></td>
+        <td class="why">DONE (§239) — R-227. --check existed for one round and was deliberately unwired, with the reason written into scripts/gate-wiring-register.json: every artifact in the tree was a v2 record, the replay could not refuse a cross-file verdict, and a gate that always exits non-zero is not a gate. R-227 produced the v3 record that retires the reason, so the register entry is deleted in the same commit that adds the workflow - the wiring gate checks the register in both directions, and an entry that has since become wired is exactly the stale record it exists to catch. The job installs the workspace, builds the policy the replay imports (a missing dist turns chain into a needs-policy refusal, which would make red mean &quot;you forgot to build&quot;), runs --check, and then asserts the _shape_ of the report: two comparisons named, no refusal, no drift. A green exit code is a claim about comparisons; the receipt is the difference between green and green for the stated reason.</td>
       </tr>
       </tbody>
     </table>

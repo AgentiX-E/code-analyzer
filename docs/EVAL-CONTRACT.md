@@ -23079,3 +23079,216 @@ disjoint slice (~~¥16) before a shipped policy changes - the same two-step disc
 legacy headline the artifact also records). Even the relaxed `37.24 %` is under both, and its true-metric value is
 estimated at `32.1 %`. **The remaining gap is finding semantic quality, not a selection rule** - the conclusion §225
 reached on Martian and this round re-derives on AACR from the other direction.
+
+## 239. R-227 — the audit became a gate, and the reason it was not one expired
+
+`aacr-recut --check` was written in R-226 and **deliberately left unwired**, with its reason written into
+`scripts/gate-wiring-register.json`: every artifact in the tree was a v2 record, a re-cut holding only a _count_ of
+goldens cannot refuse a cross-file verdict, and a check that reports a +4.40 F1 drift because its own side was built with
+a weaker rule is not something a job can go red on. **A gate that always exits non-zero is not a gate, and a register
+entry is the right place for that sentence because a register entry can expire.**
+
+R-227 produced the record that retires it. Run `47794625583` (50 pull requests, 504 rows, **0.5585 USD of a 7.50
+ceiling**) writes `scoring.emission.version = 3` with `goldenPaths` on every pull request, and the check answers:
+
+```
+AACR-RECUT check
+the run kept            276 findings   133 goldens  f1 32.62%
+its rule keeps          276 findings   133 goldens  f1 32.62%
+the artifact publishes                    f1 32.62%
+AACR-RECUT agrees bitmap-vs-replay
+AACR-RECUT agrees bitmap-vs-published
+exit 0
+```
+
+**Three statements, two comparisons, one row set, and no refusal.** The register entry is deleted in the same commit that
+adds `.github/workflows/aacr-record-audit.yml`, because the wiring gate reads the register in both directions and an entry
+that has since become wired is exactly the stale record that gate exists to catch.
+
+### 239.1 What the workflow asserts, and the failure it would otherwise misreport
+
+The job installs the workspace, **builds `@code-analyzer/intelligence` before running the check**, then asserts the
+report's _shape_ and not only its exit code. The build is not decoration: `productPolicy()` imports
+`packages/intelligence/dist/review/emission-policy.js` and returns a `null` policy when that file is absent, which turns
+`chain` into a `needs-policy` **refusal** - so without the build step a red job would mean _you forgot to build_, and a
+gate whose red means something other than the claim it guards teaches people to ignore red.
+
+The shape step exists for the symmetric reason. A report that agreed on `bitmap-vs-replay` and refused
+`bitmap-vs-published` also exits non-zero, so the exit code alone cannot distinguish **"the record is inconsistent"** from
+**"the second comparison did not run"**. The assertion names both comparisons, requires zero refusals, requires zero
+drift, and prints the two figures it compared - **a green exit code is a claim about comparisons; the receipt is the
+difference between green and green for the stated reason.**
+
+### 239.2 What a v3 record still cannot answer
+
+| question                                         | answerable from the record | why                                                                                                                       |
+| ------------------------------------------------ | -------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| which rows the run kept                          | yes                        | `kept`                                                                                                                    |
+| whether its own rule keeps the same rows         | yes                        | `chain` replays the recorded steps (§234.1)                                                                               |
+| whether those rows score what the file publishes | **yes, since v3**          | `goldenPaths` (§237)                                                                                                      |
+| what a different cut would have scored           | yes                        | `--steps` at ¥0                                                                                                           |
+| whether a row is inside the diff                 | **no**                     | `inDiff` is written only where the engine resolved the line, so `only-in-diff` refuses `needs-field` rather than guessing |
+| the goldens' lines                               | no                         | the record carries paths and never coordinates or text                                                                    |
+| the run's emission rank                          | yes, implicitly            | the recorded order _is_ the ranked order (§238)                                                                           |
+
+The last two refusals are the same discipline: a field the record does not carry is a **refusal naming the field**, not a
+column of `(unknown)`.
+
+## 240. R-227 — the cut that looked like a win does not survive its own metric
+
+R-226 priced `drop architecture` at **F1 37.24 %** against the shipped cut's 35.40 % and **refused to adopt it**, because
+those numbers came from the relaxed arithmetic where a re-cut built from a count of goldens banks cross-file verdicts
+(§237). It also stated the reason the sign might not survive: _the offset is not constant, because dropping rows drops
+some of the banked verdicts with them_. R-227 measured it.
+
+| rule, priced on `47794625583`         | findings | covered | precision |  recall |          F1 |
+| ------------------------------------- | -------: | ------: | --------: | ------: | ----------: |
+| the whole emission                    |      504 |     150 |   23.41 % | 33.19 % |     27.46 % |
+| `budget 12` alone                     |      320 |     132 |   31.56 % | 29.20 % |     30.34 % |
+| **the shipped cut**                   |      276 |     133 |   36.59 % | 29.42 % | **32.62 %** |
+| `drop architecture`, then `budget 12` |      224 |     119 |   38.84 % | 26.33 % | **31.38 %** |
+| `budget 12`, then `drop architecture` |      206 |     118 |   41.75 % | 26.11 % |     32.12 % |
+
+**The hypothesis loses 1.24 points on the metric it would have shipped under**, and the reordered form loses 0.50. The
+relaxed measurement said +1.84; the true one says −1.24, a swing of **3.08 points** - which is what a 4.40-point
+optimistic metric does to a rule whose effect is the removal of rows that carried banked verdicts. **A device refused on
+an argument is a device that was never confirmed; this one was refused on an argument and is now refused on a
+measurement.**
+
+### 240.1 The shipped cut is the best point in its own family, measured
+
+Thirty-five cuts were priced at ¥0 from the same record - five category-drop variants crossed with seven budget values,
+under the corpus's own arithmetic:
+
+| cut                                                 |          F1 |
+| --------------------------------------------------- | ----------: |
+| **budget 12, drop test, drop test paths (shipped)** | **32.62 %** |
+| budget 16, same drops                               |     32.56 % |
+| budget 10, same drops                               |     32.45 % |
+| budget 20, same drops                               |     32.18 % |
+| best `drop architecture` variant (budget 10)        |     31.46 % |
+| best `drop documentation` variant                   |     31.10 % |
+| best `drop performance` variant                     |     31.48 % |
+
+**Nothing in the family beats the registered point, and the nearest competitor is 0.06 behind.** That is a stronger
+sentence than "we did not find a better cut": the budget curve is a dome with its maximum at the value the rule already
+uses, so the remaining gap is not a knob. §238 reached that conclusion from the category profile; this table reaches it
+from the whole knobs-by-drop grid, and the two agree.
+
+### 240.2 Where the rows actually are
+
+`--profile` over the same record, on **all 504 emitted rows** (the pool, not the kept rows):
+
+| category        | rows | reaching | goldens | upper bound |
+| --------------- | ---: | -------: | ------: | ----------: |
+| bug             |  220 |      112 |     122 |     50.91 % |
+| architecture    |  137 |       38 |      54 |     27.74 % |
+| test            |   71 |        6 |       7 |      8.45 % |
+| maintainability |   41 |        9 |      11 |     21.95 % |
+| documentation   |   20 |        9 |      14 |     45.00 % |
+| security        |    8 |        4 |       6 |     50.00 % |
+| style           |    4 |        2 |       6 |     50.00 % |
+| performance     |    3 |        2 |       7 |     66.67 % |
+
+By path class: `source` 410 rows / 167 reaching (40.73 %), **`test` 60 rows / 0 reaching**, `other` 28 / 14, `docs` 5 /
+1, `fixture` 1 / 0. **Sixty emitted comments sit on test files and not one of them reaches a reference comment** - which
+is why `drop-path-class: test` is the first step of the shipped rule and why the rule is worth what it costs.
+
+## 241. R-227 — the same dispatch twice is worth 1.6 points, and that number governs every future device
+
+Runs `47766601703` and `47794625583` were **the same 50 pull requests, the same model, the same configuration and the same
+ceiling**. They emitted 517 and 504 rows, and published **F1 31.00 % and 32.62 %**:
+
+| run           | rows | covered | precision |  recall |          F1 |
+| ------------- | ---: | ------: | --------: | ------: | ----------: |
+| `47766601703` |  517 |     123 |   36.00 % | 27.21 % |     31.00 % |
+| `47794625583` |  504 |     133 |   36.59 % | 29.42 % | **32.62 %** |
+
+**A 1.62-point spread between two draws of the same experiment.** The model is not seeded, the lanes sample, and the
+number of findings a file yields changes which rows exist at all. Three consequences, in order of how much they cost to
+learn:
+
+1. **No cross-dispatch comparison can read an effect below ~1.6 points.** Every device this repository prices across two
+   dispatches - and several were - carries an error bar as large as the effect it claimed. **This is the strongest
+   argument yet for the paired design** (`pair`, `pair-reader`, `window: pair`), where both arms run inside one dispatch
+   over the same rows and the difference is between two lists produced minutes apart.
+2. **The stored history of small deltas has to be read as a distribution, not as a sequence.** The contract's older
+   sections report movements of +0.02 and −0.03 as if they were measurements; at this variance they are **draws**, and
+   §228.5's demand for a paired confirmation is the only discipline that survives this number.
+3. **The next device must be paired, and the claim must be larger than 1.6 points.** A code-window arm measured at
+   +0.0240 (§20.5, 36 pull requests) is a third of the instrument's own noise on the corpus used here; running it unpaired
+   again would produce a number that cannot be distinguished from a different random draw.
+
+**Neither figure replaces the other.** `47766601703` is the run the pricing in §238 was done on and stays quoted with
+its metric; `47794625583` is the v3 record and is the one the audit holds. The two together are the reason this section
+exists: **a repository that reports one run's F1 as "the" F1 is reporting a sample as a population.**
+
+## 242. R-227 — three devices refused at ¥0, and the property that does not separate the misses
+
+A round that buys one run should refuse as much as it can before spending. Three hypotheses were priced against the
+record already on disk, and **all three were refused for nothing**.
+
+### 242.1 A restatement merge has almost no population
+
+The 92 cross-file verdicts invited an obvious device: if a finding was judged to address a reference comment on _another
+file_, dropping it would cost nothing under this protocol (a cross-file verdict covers no golden) and would raise
+precision from `101/276` to as much as `101/184`. **The device assumes restatements exist as text**, so the assumption
+was measured first: every pair of kept rows inside one pull request, token-set Jaccard on the finding's own sentence.
+
+| population      | pairs | pairs at ≥ 0.60 | highest |
+| --------------- | ----: | --------------: | ------: |
+| same file       |   161 |               1 |   0.727 |
+| different files |   813 |               0 |   0.576 |
+
+**One pair out of 974 reaches 0.60, and it is a same-file pair.** A merge keyed on wording would delete one finding and
+leave the other 91 cross-file verdicts untouched - so those verdicts are _not_ a redundancy the product can see, and the
+device is refused for the price of a script.
+
+### 242.2 The misses look like the hits, and slightly more so
+
+Why do 206 of 452 reference comments sit on a path we commented on and still get rejected? The artifact carries five text
+features per finding and the lanes' agreement count, so the nearest comment at each rejected site can be asked whether it
+_looks_ different from a comment that worked:
+
+| property                             | beside an accepted comment (n = 26) | beside a rejected one (n = 25) |
+| ------------------------------------ | ----------------------------------: | -----------------------------: |
+| proposes a change                    |                                65 % |                       **88 %** |
+| grounded (names a symbol and a line) |                               100 % |                          100 % |
+| quotes the diff                      |                                15 % |                            8 % |
+| hedged                               |                                23 % |                           12 % |
+| at least four lanes agree            |                                73 % |                       **80 %** |
+
+**The two populations are the same population, and the rejected one is marginally the better-formed.** At the sites we
+miss, the comment already proposes a change and already has four lanes behind it - _more_ often than at the sites we hit.
+This is the measurement that explains a year of failed devices in one table: **quote-grounding (§221), determinism (§222)
+and the falsifier all changed the form of the sentence, and the form was never the difference.** What separates a hit from
+a miss is what the sentence says about the code - a question about **what the model was shown**, not about how it was
+asked to format the answer.
+
+### 242.3 Every form-implied filter loses, on the true metric
+
+| filter                              | findings | covered | precision |  recall |          F1 |
+| ----------------------------------- | -------: | ------: | --------: | ------: | ----------: |
+| the shipped cut                     |      276 |     133 |   36.59 % | 29.42 % | **32.62 %** |
+| drop the performance lane           |      267 |     126 |   36.70 % | 27.88 % |     31.69 % |
+| drop hedged findings                |      237 |     108 |   35.44 % | 23.89 % |     28.54 % |
+| only findings that propose a change |      210 |     110 |   38.10 % | 24.34 % |     29.70 % |
+| only four-lane agreement            |      127 |      81 |   48.82 % | 17.92 % |     26.22 % |
+
+Every filter buys precision and pays more recall; F1 falls in all five. **The deficit is recall - 29.42 % against a paired
+bar of 37.61 % - so a device that sharpens the list cannot be the next one.**
+
+### 242.4 The next device, registered before it is bought
+
+The measurement above fixes the _kind_ of device: it must change what the model is shown. The cheapest arm of that kind is
+already in the workflow and has never been run on this corpus - `window: pair`, the same five lanes with and without the
+enclosing hunk's code, both arms over the same 50 pull requests inside one dispatch.
+
+- **Claim**: the window raises file-semantic F1 on the same rows, because the misses are content and the content is what a
+  window changes.
+- **Design**: paired, one dispatch, two artifacts that differ in `configuration.codeContext` and in nothing else, so
+  §241's 1.62-point cross-dispatch spread cannot enter the comparison.
+- **Refusal condition, stated before the run**: if the paired difference is under the paired test's own resolution, the
+  window is refused on this corpus and the next arm is the reading agent (`agent: pair`), whose difference is a different
+  question about the same population.
+- **Price**: two arms over 50 pull requests, bounded by the same ceiling that produced 0.5585 USD for one.

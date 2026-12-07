@@ -1,0 +1,110 @@
+name: AACR Record Audit
+
+# **The one workflow that reads an artifact against itself, and the reason it could not exist until record v3.**
+#
+# `aacr-recut --check` replays the emission steps a run recorded through the product's own `applyEmissionPolicy` and holds
+# three statements about one row set against each other: what the run kept (the bitmap), what its own rule keeps (the
+# replay), and what the file publishes (`scoring.fileSemantic.our`). It was written in R-226 and **deliberately not
+# wired**, because every artifact the repository had was a **v2** record - a record that carries a count of goldens and
+# no paths, so a re-cut cannot refuse a verdict that crosses a file boundary and *banks* thirty of them. On v2 the check
+# reports a **+4.40 F1 drift that is the instrument's fault**, and a gate that always exits non-zero is not a gate. That
+# argument was written into `scripts/gate-wiring-register.json`, where it could expire: the register keeps the reason, not
+# a permanent exemption.
+#
+# **R-227 produced the v3 record that retires the reason.** Each pull request now carries `goldenPaths`, so
+# `bitmap-vs-published` is computable and the three sides agree. The register entry is deleted in the same commit that
+# adds this file - **the wiring gate checks the register in both directions, and an entry that has since become wired is
+# the exact stale record that gate exists to catch.**
+#
+# **What this gate would catch.** A future change to `applyEmissionPolicy`, to the emission record's writer, or to the
+# scoring walk that produces `fileSemantic.our` without a matching change to the other two. That defect has a price this
+# repository has already paid once: R-226's audit found the tool, not the run, and only because the comparison existed.
+# **The comparison is worth more as a gate than as a paragraph.**
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [master]
+    paths:
+      - '.github/scripts/aacr-recut.mjs'
+      - '.github/scripts/lib/recut.mjs'
+      - '.github/scripts/lib/emission-record.mjs'
+      - '.github/scripts/aacr-verdict-ledger.mjs'
+      - 'packages/intelligence/src/review/emission-policy.ts'
+      - '.github/workflows/aacr-record-audit.yml'
+      # **The pinned artifact is named, not globbed.** A glob would let a new artifact arrive and silently become the
+      # thing under audit - and the audit is about *this* record. Appending an artifact is a commit that changes this
+      # list, which is a person deciding that the new one is the one to hold.
+      - 'benchmarks/aacr-run-47794625583.json'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: aacr-record-audit-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  audit:
+    name: Hold the pinned record to its own three statements
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
+        with:
+          version: 9.15.0
+
+      - name: Set up Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version-file: .nvmrc
+          cache: 'pnpm'
+
+      # **`--frozen-lockfile`, because the audit is about a record and a lockfile that moved is a second variable.**
+      # The workspace install is what makes `@code-analyzer/intelligence` resolvable at all.
+      - name: Install the workspace
+        run: pnpm install --frozen-lockfile
+
+      # **The build is not optional and the CLI says so rather than guessing.** `productPolicy()` imports
+      # `packages/intelligence/dist/review/emission-policy.js` and returns a `null` policy when that file is absent -
+      # which turns `chain` into a `needs-policy` **refusal**, and the check then exits 1 for a reason that is about the
+      # runner rather than the record. A gate whose red means "you forgot to build" teaches people to ignore red.
+      - name: Build the policy the replay uses
+        run: pnpm --filter @code-analyzer/intelligence build
+
+      # **The exit code is the gate.** `--check` sets 1 for a drift *or* a refusal, because the two are the same answer
+      # to a reader who asked whether the record agrees with itself: *no, and here is the field that would make it*.
+      - name: Replay the recorded rule and hold the three statements together
+        run: node .github/scripts/aacr-recut.mjs --artifact benchmarks/aacr-run-47794625583.json --check
+
+      # **And the shape is asserted separately, because a green exit code is a claim about three comparisons and a
+      # reader should be able to see that all three ran.** A report that agreed on one and refused the other two also
+      # exits non-zero, so this step is not redundant - it is the difference between `green` and `green for the reason
+      # the file names`.
+      - name: Assert that both comparisons ran and agreed
+        run: |
+          node .github/scripts/aacr-recut.mjs --artifact benchmarks/aacr-run-47794625583.json --check --json > /tmp/audit.json || true
+          node -e "
+          const a = require('/tmp/audit.json');
+          const r = a.check;
+          // **Three statements, two comparisons.** The bitmap and the replay are one question (does the rule the record
+          // names keep the rows the record kept); the published figure is the other. A run that agreed on the cheap one
+          // and refused the expensive one exits non-zero, so the count is not the gate - it is the receipt.
+          const want = ['bitmap-vs-replay', 'bitmap-vs-published'];
+          for (const name of want) {
+            if (!r.agreements.includes(name)) {
+              throw new Error('the audit did not agree on ' + name + '; it agreed on ' + JSON.stringify(r.agreements));
+            }
+          }
+          if (r.refused.length !== 0) throw new Error('a comparison was refused: ' + JSON.stringify(r.refused));
+          if (r.drift.length !== 0) throw new Error('a comparison drifted: ' + JSON.stringify(r.drift));
+          const pct = (x) => (100 * x).toFixed(2) + '%';
+          console.log('record audit green: ' + r.agreements.join(', '));
+          console.log('  bitmap   ' + r.bitmap.findings + ' findings / ' + r.bitmap.coveredGoldens + ' covered / F1 ' + pct(r.bitmap.f1));
+          console.log('  published ' + r.published.findings + ' findings / ' + r.published.coveredGoldens + ' covered / F1 ' + pct(r.published.f1));
+          "
