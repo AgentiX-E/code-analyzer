@@ -23396,3 +23396,31 @@ a device that gains less than that on 452 goldens cannot be confirmed however tr
 pull requests - about 1 800 goldens - where a fourfold discordance (270 pairs) resolves **1.89 points** (34 goldens), at
 roughly four times this pair's $1.2007. **So the order is: price the agent on ten requests, then read it on fifty, and if
 its gain is real but inside 3.76 points, the corpus grows rather than the claim shrinking.**
+
+### 243.5 The price probe ran, and its finding was not the price
+
+The omission §243.4 named was closed in the same round, because the measurement it needed was smaller than the argument
+for deferring it. **One arm, ten pull requests, `agent: on`** (run 47836668369):
+
+| what                   |                       value |
+| ---------------------- | --------------------------: |
+| reviewer calls / spend |           412 / **$0.1992** |
+| judge calls / spend    |         2 351 / **$0.0946** |
+| **total**              | **$0.2938** (ceiling $3.50) |
+| **per pull request**   |         **$0.0294** per arm |
+
+So an `agent: pair` over fifty pull requests prices at about **$2.94** — 2.4× the window pair's $1.2007, and now a known
+number rather than a ceiling. **That is what the probe was bought for, and it is not what the probe found.**
+
+**The agent arm's artifact does not replay from its own rows.** The job's `Prove the artifact replays to its own figure`
+step refused it: the published `everything` arm reads **P 36.84 % · R 17.95 % · F1 24.14 %** while the same artifact's
+rows replay **P 36.62 % · R 22.22 % · F1 27.66 %**. The published triple is, to four decimal places, the **shipped cut's**
+own point (21 / 36 / 96) — so the record does not distinguish the two arms it claims to describe, and **every figure the
+arm publishes is a figure its own rows cannot produce**. The upload is conditioned on that step, so the run stored no
+artifact: the numbers above are the log's, and no figure from this dispatch may be quoted as a score.
+
+**So the next device is not blocked by its price any more; it is blocked by its record.** Buying the pair now would spend
+about $2.94 on two artifacts that fail the check R-226 built, and the first honest reading of that pair would be this same
+refusal. The order therefore changes, and only in its first step: **make the agent arm's emission record replay — or name,
+in the record, which arm its `fullEmission` describes — then buy the pair with $2.94 known in advance.** The probe paid
+for itself by refusing a purchase, which is the only kind of measurement that can be cheaper than the mistake.
