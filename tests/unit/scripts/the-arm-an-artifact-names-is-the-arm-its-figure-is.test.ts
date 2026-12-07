@@ -16,7 +16,7 @@
 // Both halves are asserted, because a test that only checked "the named arm reproduces the figure" would pass on the
 // old artifact too if the two arms happened to agree.
 
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
@@ -137,4 +137,50 @@ describe('the arm an artifact names is the arm its figure is', () => {
     expect(verdict.arm).toBe('gate');
     expect(verdict.ok).toBe(true);
   });
+});
+
+describe('every artifact the repository commits replays to the figure it publishes', () => {
+  // **A round that only tested the artifact it had in hand would have caught this defect and not the next one.** The
+  // repository commits thirteen benchmark artifacts; eight of them publish a triple and a coverage table, and each one
+  // is a claim that its rows produce its number. The list is walked rather than named, so an artifact added next round is
+  // checked without anyone remembering to add it.
+  const dir = resolve(REPO, 'benchmarks');
+  const committed = readdirSync(dir)
+    .filter((name) => name.startsWith('aacr-') && name.endsWith('.json'))
+    .map((name) => resolve(dir, name))
+    .map((path) => {
+      try {
+        return { path, bench: JSON.parse(readFileSync(path, 'utf8')) as Record<string, unknown> };
+      } catch {
+        return null;
+      }
+    })
+    .filter(
+      (entry): entry is { path: string; bench: Record<string, unknown> } =>
+        entry !== null &&
+        typeof entry.bench['precision'] === 'number' &&
+        Array.isArray((entry.bench['coverage'] as { byPullRequest?: unknown })?.byPullRequest),
+    );
+
+  it('finds the artifacts that publish a figure', () => {
+    // A silent skip is the failure mode of a test that walks a directory: if the filter stopped matching, every case
+    // below would pass vacuously.
+    expect(committed.length).toBeGreaterThanOrEqual(8);
+  });
+
+  for (const { path, bench } of committed) {
+    it(`replays ${path.split('/').pop() ?? path}`, () => {
+      const verdict = compareReplayToArtifact(
+        replayHeadToHead({
+          bench,
+          baseline: JSON.parse(
+            readFileSync(resolve(REPO, 'benchmarks/aacr/competitor-baseline.json'), 'utf8'),
+          ),
+        }),
+        bench,
+      );
+      expect(verdict.mismatches).toEqual([]);
+      expect(verdict.ok).toBe(true);
+    });
+  }
 });
