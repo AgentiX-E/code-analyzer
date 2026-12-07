@@ -588,7 +588,11 @@ describe('every module a package compiles is reachable from an entry its manifes
       // grounded formal verdict. It is a module rather than a handler inside index.ts because it wraps the single
       // `deliverFormalVerdict` gate and must be unit-tested on its own — the surface an agent calls is the one place a
       // gate refusal could be promoted into a finding by a sloppy mapper. (40 was §188 / R-182's evidence-graph renderer.)
-      mcp: 41,
+      // **42 since R-223**, which added `tools/architecture-view.ts`: the package-view projector, its second validation
+      // pass and its section renderer. A module rather than helpers inside the evidence report because the projector and
+      // the validator are pure decisions over `GraphNode`/`GraphEdge` that must be tested without a store, and because
+      // the same model is what a later evidence/scope gate will read. (41 since R-214's `tools/formal-verify.ts`.)
+      mcp: 42,
       server: 24,
       // **11 since iteration 121**, which added `utils/type-text.ts`: the depth-counted removal of type arguments and
       // the simple name that follows it. It is a module rather than a private function because **five readers across

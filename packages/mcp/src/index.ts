@@ -23,6 +23,20 @@ export type { VerifyFsmResponse, GroundedHopView } from './tools/formal-verify.j
 // Single-file evidence graph report (#40)
 export { generateEvidenceGraphHtml } from './tools/evidence-graph-report.js';
 export type { EvidenceGraphInput } from './tools/evidence-graph-report.js';
+export {
+  projectArchitecture,
+  renderArchitectureSection,
+  validateArchitectureModel,
+} from './tools/architecture-view.js';
+export type {
+  ArchitectureElement,
+  ArchitectureEvidence,
+  ArchitectureIssue,
+  ArchitectureIssueCode,
+  ArchitectureModel,
+  ArchitectureRelationship,
+  ProjectArchitectureOptions,
+} from './tools/architecture-view.js';
 
 // Cypher Engine
 export {

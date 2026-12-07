@@ -57,20 +57,20 @@
   point — a row without one is not accepted, whatever its unit coverage, because the last three defects here were joins
   between components that each passed their own tests.</p>
   <ul class="tiles">
-    <li><b>91</b><span>capabilities</span></li>
-    <li><b>88</b><span>done</span></li>
+    <li><b>92</b><span>capabilities</span></li>
+    <li><b>89</b><span>done</span></li>
     <li><b>3</b><span>partial</span></li>
     <li><b>0</b><span>not built</span></li>
-    <li><b>86</b><span>with an end-to-end case</span></li>
-    <li><b>77</b><span>ours only</span></li>
+    <li><b>87</b><span>with an end-to-end case</span></li>
+    <li><b>78</b><span>ours only</span></li>
     <li><b>0</b><span>competitor only</span></li>
   </ul>
 </header>
 <nav>
-  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">91</span></button>
+  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">92</span></button>
   <button data-filter="NONE" aria-pressed="false">Not built <span style="opacity:.6">0</span></button>
   <button data-filter="PART" aria-pressed="false">Partial <span style="opacity:.6">3</span></button>
-  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">88</span></button>
+  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">89</span></button>
   <button data-filter="C" aria-pressed="false">Competitor only <span style="opacity:.6">0</span></button>
   <button data-filter="no-e2e" aria-pressed="false">No end-to-end case <span style="opacity:.6">5</span></button>
   <input id="q" type="search" placeholder="filter by capability, file or surface" aria-label="filter">
@@ -432,7 +432,7 @@
     </table>
   </section>
   <section>
-    <h2>researcher, I want every number to be reproducible and every difference to be real<span class="count">56</span></h2>
+    <h2>researcher, I want every number to be reproducible and every difference to be real<span class="count">57</span></h2>
     <table>
       <thead><tr><th>#</th><th>Capability</th><th>Ships at</th><th>Unit</th><th>End-to-end</th><th>State</th><th>What the state means</th></tr></thead>
       <tbody>
@@ -939,6 +939,15 @@
         <td class="proof"><code>a-determinism-arm-is-dispatchable-on-one-key</code></td>
         <td><span class="state DONE">DONE</span></td>
         <td class="why">DONE (§228) — R-222. Reading the same-LLM verdicts rather than the aggregate feature table falsified R-221's two obvious levers: terse findings (ours &lt;450 chars credited 0.1184 vs ≥600 chars 0.1941) and symbol naming (ours 904/935 = 96.7% saturated). The omitted lever was speculative wording: credited 0.1205 speculative vs 0.1838 definite on ours, 0.1951 vs 0.3205 on the competitor, yet the shipped hedged flag did not separate them (0.168 vs 0.152). Built determinism?: boolean on PromptContext/LLMReviewOptions, off by default byte-identical; on, one DETERMINISM instruction per lane/scope asks for the failure the change causes under the diff's actual inputs and explicitly forbids reporting fewer findings (the §17 silence lesson). 6 device + 5 dispatch RED-first cases; the ¥0 counterfactual bounds the gain at +0.0960 (F1 0.2754→0.3714) with half-realisation +0.0480 — an upper bound only, since a flag flip on unchanged text was already refuted in R-220. A paired Runner arm prices the causal claim. No default, weight, cut, target or gate changed.</td>
+      </tr>
+      <tr data-state="DONE" data-who="O" data-e2e="true">
+        <td class="id">92</td>
+        <td class="cap">An architecture view is projected from the analyser's own graph and rendered inside the existing one-file report — stable FQN, auto-completed specification, and a second validation pass<span class="surface">MCP, CLI</span></td>
+        <td><span class="tag O">ours only</span></td>
+        <td class="proof"><code>projectArchitecture, validateArchitectureModel</code></td>
+        <td class="proof"><code>a-architecture-view-is-a-tab-in-the-one-report</code></td>
+        <td><span class="state DONE">DONE</span></td>
+        <td class="why">DONE (§229) — R-223. Source-audited at the code level, not from prose: likec4's @likec4/generators 1.61.1 builds likec4data with .partial() and its own comment says &quot;less strict, as the generator should be able to handle missing fields&quot;, so generate prints kinds it never declared and only validate catches them; birdview's validate.mjs really enforces evidence/source-required, evidence/question-required and activity/outside-scope; FastCode v1's shipped retriever defaults are 0.6/0.3/0.1 and its graph expansion is commented out (the attachments' 0.5/0.5/1 is wrong); TokenWise's eight invariants and expected.static-v12…v18 conformance corpus exist. Built projectArchitecture (symbol→file→package roll-up, stable FQN in ^[A-Za-z0-9_.-]+$, relationship id = a stable hash of the source, target and kind, cross-package edges only, file:line evidence, container nodes skipped), validateArchitectureModel (7 issue codes: invalid-fqn, duplicate-fqn, undeclared-element-kind, undeclared-relationship-kind, dangling-reference, containment-cycle, missing-evidence) and renderArchitectureSection (deterministic inline SVG + evidence table, fully escaped). Per the user's note it is a section inside generateEvidenceGraphHtml, never a second HTML file. 30 unit cases at 100 % four-dimension coverage (no mock, no exclusion) + 4 user-story E2E that index a real two-package checkout; 1857 mcp tests green. ¥0, no LLM/network; no benchmark number moves and no target changed.</td>
       </tr>
       </tbody>
     </table>

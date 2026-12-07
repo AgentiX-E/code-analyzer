@@ -22536,3 +22536,66 @@ and R-221's flag-flip (relabelling unchanged text). The +0.0960 counterfactual s
 no default was changed, no weight, cut or target moved. The device remains a switchable, publishable ablation reference;
 `determinism` stays `false` in the shipped reviewer. Next lever must again be a same-LLM measurement that separates
 cause from correlate before it is built — the generation-end gap itself stays open and is not claimed closed.
+
+## 229. R-223 — the architecture view is a section of the one report, built on a stable FQN and a second validation pass
+
+### 229.1 What was audited, and at what level
+
+Two attached proposals (a LikeC4/Archify integration experiment and a FastCode/TokenWise/birdview plan) were checked
+against **downloaded source**, not their own prose. `Qiuner/birdview` main (220 files, v0.5.0, MIT) was fetched as a
+tarball; `HKUDS/FastCode` main was enumerated through the GitHub tree API (649 blobs) and its cited files fetched by path;
+`@likec4/generators` and `@likec4/core` 1.61.1 were fetched from the npm registry (the shipped source). Archify is not a
+public npm package and had no identifiable public repository here, so no Archify-specific fact is relied on; its
+borrowable discipline (schema + evidence-gated delivery) is verified in birdview instead.
+
+**Verified at source.** birdview `scripts/validate.mjs` really rejects `evidence/source-required`,
+`evidence/question-required`, `evidence/line-order` and `activity/outside-scope`
+(`event.targets.some(id => !event.scope.includes(id))`), and `deliver.mjs` records `visualReview: 'not-performed'`; its
+`docs/public-benchmark.md` prints `Pending / 20` and says it is not an official certification. TokenWise
+`docs/architecture.md` lists the eight invariants and `conformance/economy/` carries `expected.static-v12 … v18.json`
+plus `packages/core/test/conformance.spec.ts`. likec4 `schemas/likec4data.mjs` builds `likec4data` with `.partial()` and
+`schemas/specification.mjs` says its schemas are "less strict, as the generator should be able to handle missing fields".
+
+**Corrected at source.** FastCode v1's `retriever.py` defaults are `semantic_weight 0.6 / keyword_weight 0.3 /
+graph_weight 0.1`, not the attachments' `0.5 / 0.5 / 1`, and its Stage-4 graph expansion is **commented out** in the
+shipped path. The attachment's "do not let graph neighbours re-rank" conclusion is therefore even stronger than stated:
+the shipped retriever does not re-rank on the graph at all.
+
+### 229.2 What was built
+
+`packages/mcp/src/tools/architecture-view.ts`, a pure module with three public functions:
+
+- `projectArchitecture(nodes, edges, { rootPath, packageDepth })` rolls symbols up to files and files up to packages,
+  gives every element a stable fully-qualified name matching `^[A-Za-z0-9_.-]+$`, keys a relationship by a deterministic
+  hash of `source|target|kind` (never an array index or the drifting numeric `GraphNode.id`), keeps only cross-package
+  edges folded onto the package pair, carries `file:line` evidence, and skips structural container labels so a directory
+  never becomes a file.
+- `validateArchitectureModel(model)` is the second pass the likec4 lesson requires, returning seven issue codes:
+  `invalid-fqn`, `duplicate-fqn`, `undeclared-element-kind`, `undeclared-relationship-kind`, `dangling-reference`,
+  `containment-cycle`, `missing-evidence`.
+- `renderArchitectureSection(model)` renders a deterministic inline SVG plus an evidence table, fully escaped, with no
+  external asset and no `http(s)://`.
+
+It is embedded as a **section inside `generateEvidenceGraphHtml`** through a new optional `architecture` field, so the
+package view and the symbol view are one click surface in one file — the user's explicit requirement that a new view must
+not be split from the existing one as a separate HTML.
+
+### 229.3 Verification
+
+30 unit cases (projection, containment, FQN stability, specification auto-completion, cross-package folding, evidence,
+all seven validator codes, escaping, empty/bare/orphan cases, merge and de-duplication, and the one-file integration)
+reach **100 % on statements, branches, functions and lines**, no mock and no exclusion. Four user-story E2E cases index a
+real two-package checkout through `analyze_repository`, project the architecture from the graph the pipeline produced,
+assert the model passes validation, and open the single report from disk to find both the symbol view and the architecture
+section. The existing 1857 mcp tests stay green; `typecheck`, `lint:ratchet` (5285 findings, 14 improved), `format:check`
+and `docs:numbers` are green. All of this is ¥0: no LLM, no network, no paid arm, so no AACR or Martian figure moves and
+no target changes. Register row 92 records the capability; the deeper audit and the deferred plan are
+`code-analyzer-docs/audits/2026-12-07-r223-source-audit-and-plan.md`.
+
+### 229.4 What is deferred, and why
+
+Evidence-chain + declared-scope gate on review findings (birdview), a versioned conformance corpus for this model
+(TokenWise), and symbol-level context economy (FastCode) are priced in the audit's advancement table. Context economy is
+deferred because it needs an external harness and a paid embedding arm and cannot be verified at ¥0; the architecture
+view is the first slice because it is verifiable at ¥0 and the user's note points at it first. No target is lowered on
+this basis.

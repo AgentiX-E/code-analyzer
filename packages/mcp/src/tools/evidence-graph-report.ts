@@ -10,12 +10,19 @@
 // This is a pure function: no store, no clock, no I/O. The caller owns the data and the path; the module owns only
 // the rendering, which is what makes the whole surface testable without a fixture server.
 
+import { renderArchitectureSection, type ArchitectureModel } from './architecture-view.js';
+
 import type { GraphEdge, GraphNode } from '@code-analyzer/shared';
 
 export interface EvidenceGraphInput {
   readonly title: string;
   readonly nodes: readonly GraphNode[];
   readonly edges: readonly GraphEdge[];
+  /**
+   * Optional architecture projection (R-223). When present it is rendered as a section of this same document, so the
+   * package view and the symbol view are one click surface — never a second file.
+   */
+  readonly architecture?: ArchitectureModel;
 }
 
 /** Escape a value that is placed in text or an attribute between quotes. */
@@ -41,7 +48,7 @@ function endpointNames(edge: GraphEdge, names: Map<number, string>): string {
 }
 
 export function generateEvidenceGraphHtml(input: EvidenceGraphInput): string {
-  const { title, nodes, edges } = input;
+  const { title, nodes, edges, architecture } = input;
   const names = new Map<number, string>(nodes.map((n) => [n.id, n.name]));
 
   // The label distribution is measured from the nodes passed in, not declared by the caller.
@@ -109,6 +116,14 @@ h1{font-size:1.4rem}.summary{display:flex;gap:1.5rem;list-style:none;padding:0}
 .detail{margin-top:.35rem;font-size:.85rem;color:#333}code{background:#f5f5f5;padding:.1rem .3rem}
 .edge .rel{color:#8a3ffc;font-weight:600}.edge.dim{opacity:.25}.edge.lit{background:#fff3cd}
 .empty{color:#888;font-style:italic}
+.architecture{margin-top:2rem;border-top:2px solid #e2e2e2;padding-top:1rem}
+.arch-rel{width:100%;border-collapse:collapse;margin-top:.75rem;font-size:.85rem}
+.arch-rel th,.arch-rel td{text-align:left;padding:.3rem .5rem;border-bottom:1px solid #eee}
+.architecture svg{max-width:100%;height:auto;background:#fafafa;border:1px solid #eee;border-radius:6px}
+.pkg circle{fill:#e8e0ff;stroke:#8a3ffc;stroke-width:2}
+.pkg text{font-size:10px;fill:#333}
+line.rel{stroke:#8a3ffc;stroke-width:2}
+.muted{color:#888}.ok{color:#1a7f37}.issues{color:#b42318}
 </style></head>
 <body>
 <h1>${escapeHtml(title)}</h1>
@@ -119,6 +134,7 @@ h1{font-size:1.4rem}.summary{display:flex;gap:1.5rem;list-style:none;padding:0}
 <ul class="edges">${edgeHtml}</ul>
 <h2>Label distribution</h2>
 <ul class="distribution">${distributionHtml}</ul>
+${architecture === undefined ? '' : renderArchitectureSection(architecture)}
 <script>
 const graph = ${embedded};
 for (const button of document.querySelectorAll('.toggle')) {
