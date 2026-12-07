@@ -74,8 +74,13 @@ jobs:
       # `packages/intelligence/dist/review/emission-policy.js` and returns a `null` policy when that file is absent -
       # which turns `chain` into a `needs-policy` **refusal**, and the check then exits 1 for a reason that is about the
       # runner rather than the record. A gate whose red means "you forgot to build" teaches people to ignore red.
+      # **The `...` is the step, not a typo.** `@code-analyzer/intelligence` imports `@code-analyzer/shared`,
+      # `@code-analyzer/infra` and `@code-analyzer/analyzer` through their `dist` outputs, so building the package alone
+      # fails with a page of `TS2307: Cannot find module '@code-analyzer/shared'` - which is how this workflow's first
+      # run failed, and the failure was in the *build* rather than the check. `pnpm --filter "<pkg>..."` is the form
+      # `ci.yml` already uses for the same package and the same reason.
       - name: Build the policy the replay uses
-        run: pnpm --filter @code-analyzer/intelligence build
+        run: pnpm --filter "@code-analyzer/intelligence..." build
 
       # **The exit code is the gate.** `--check` sets 1 for a drift *or* a refusal, because the two are the same answer
       # to a reader who asked whether the record agrees with itself: *no, and here is the field that would make it*.
