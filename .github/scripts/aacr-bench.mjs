@@ -72,6 +72,7 @@ import { classifyCompetitorFailure, failureReason } from '../../scripts/lib/comp
 import { evidenceSummary, quotationOf } from './lib/published-evidence.mjs';
 import { isTransientStatus, withRetry } from '../../scripts/lib/transient-fetch.mjs';
 import { readReviewDefaults } from './lib/review-defaults.mjs';
+import { emissionRecord } from './lib/emission-record.mjs';
 import { parseProseReport, reviewRange } from '../../scripts/lib/ocr-arm.mjs';
 
 /**
@@ -4751,7 +4752,15 @@ async function main() {
     // **Both arms, in the shape the corpus's arithmetic reads**, so the figure beside the headline is about the same
     // comments rather than about a second review nobody ran.
     fileSemanticPulls.our.push({
-      findings: ranked.map((entry) => ({ path: entry.path, text: String(entry.finding.title) })),
+      findings: ranked.map((entry) => ({
+        path: entry.path,
+        text: String(entry.finding.title),
+        // **The row's coordinate, kept beside the words** so a selection rule can be re-scored from the artifact without a
+        // run (§230). Absent rather than invented when the engine did not resolve a line - see `lib/emission-record.mjs`.
+        startLine: entry.finding.startLine,
+        endLine: entry.finding.endLine,
+        ...(typeof entry.finding.inDiff === 'boolean' ? { inDiff: entry.finding.inDiff } : {}),
+      })),
       goldens,
       matches: ourMatrix.matches,
       keep: shippedKeepFlags,
@@ -5587,6 +5596,15 @@ async function main() {
         file: fileSemanticPulls.our.map((pull) => ledgerRow(pull.pr, pull.verdictLedger)),
         pullRequest: prArmPerPr.map((entry) => ledgerRow(entry.key, entry.verdictLedger)),
       },
+      /**
+       * **The row labels for that ledger, kept for the same reason the cells are** (§230).
+       *
+       * The ledger says row 7 matched golden 3; this says what row 7 was - which pull request, which path, which lines, and
+       * whether the change showed them. **A question about a different selection** (drop the test files, drop the paths the
+       * change never showed, cap the list at twelve) **is a function of these four fields and of no model at all**, so it
+       * can be scored from this file instead of bought again.
+       */
+      emission: emissionRecord(fileSemanticPulls.our),
       /**
        * **The corpus's own arithmetic, beside the one this job shipped, over the same verdicts.**
        *

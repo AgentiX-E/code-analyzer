@@ -1,0 +1,129 @@
+// @code-analyzer — the artifact has to name the rows its matrix was scored on
+//
+// **What was missing, precisely.** `scoring.verdictLedger` keeps one character per (finding, golden) pair so a question
+// about the *same* verdicts is free (§226). It does not keep what a row was. So a question about a *different selection* -
+// drop the test-file findings, drop the ones the change never showed, cap the list at twelve - could not be answered from
+// the artifact at all, and every one of those questions cost a run.
+//
+// **This suite pins the record, not the harness.** The harness is expensive to run and its output is a 3 MB file; the
+// record is a pure function of the same `pulls` array the scoring walks. Testing the function is testing the only part a
+// re-cut will read.
+
+import { describe, expect, it } from 'vitest';
+
+import {
+  EMISSION_RECORD_ORDER,
+  EMISSION_RECORD_VERSION,
+  emissionRecord,
+  emissionRecordMismatches,
+} from '../../../.github/scripts/lib/emission-record.mjs';
+
+interface Row {
+  path: string;
+  startLine?: number;
+  endLine?: number;
+  inDiff?: boolean;
+}
+
+interface Pull {
+  pr?: string;
+  findings: Row[];
+  goldens: string[];
+}
+
+function pulls(): Pull[] {
+  return [
+    {
+      pr: 'https://github.com/o/r/pull/1',
+      findings: [
+        { path: 'src/a.ts', startLine: 10, endLine: 10, inDiff: true },
+        { path: 'src/a.ts', startLine: 40, endLine: 42, inDiff: false },
+      ],
+      goldens: ['g1', 'g2', 'g3'],
+    },
+    {
+      pr: 'https://github.com/o/r/pull/2',
+      findings: [{ path: 'docs/readme.md', startLine: 1, endLine: 1, inDiff: false }],
+      goldens: ['g4'],
+    },
+  ];
+}
+
+describe('R-224 — an emission record labels every row the matrix was scored on', () => {
+  it('declares its own version and the order its rows are in', () => {
+    const record = emissionRecord(pulls());
+    expect(record.version).toBe(EMISSION_RECORD_VERSION);
+    expect(record.order).toBe(EMISSION_RECORD_ORDER);
+    expect(record.order.length).toBeGreaterThan(0);
+  });
+
+  it('labels one entry per pull request, in the order the scoring walks them', () => {
+    const record = emissionRecord(pulls());
+    expect(record.pulls.map((pull) => pull.pr)).toEqual([
+      'https://github.com/o/r/pull/1',
+      'https://github.com/o/r/pull/2',
+    ]);
+    expect(record.pulls.map((pull) => pull.findings.length)).toEqual([2, 1]);
+    expect(record.pulls.map((pull) => pull.goldens)).toEqual([3, 1]);
+  });
+
+  it('keeps the emission order rather than sorting, so a row index means the same thing twice', () => {
+    const record = emissionRecord(pulls());
+    expect(record.pulls[0]?.findings.map((row: Row) => row.startLine)).toEqual([10, 40]);
+  });
+
+  it('carries the four facts a selection rule reads, and nothing else', () => {
+    const record = emissionRecord(pulls());
+    expect(record.pulls[0]?.findings[1]).toEqual({
+      path: 'src/a.ts',
+      startLine: 40,
+      endLine: 42,
+      inDiff: false,
+    });
+    // **No text, no title, no description.** A record that copied the words would grow with the length of a review and
+    // would tempt a later reader into scoring prose from a field that was never meant to be a corpus.
+    const serialised = JSON.stringify(record);
+    expect(serialised).not.toContain('text');
+    expect(serialised).not.toContain('description');
+  });
+
+  it('omits a coordinate it does not have rather than inventing one', () => {
+    const record = emissionRecord([
+      { pr: 'p', findings: [{ path: 'only/a/path.ts' }], goldens: [] },
+    ]);
+    const row = record.pulls[0]?.findings[0] as Row;
+    expect(row).toEqual({ path: 'only/a/path.ts' });
+    expect('startLine' in row).toBe(false);
+  });
+
+  it('gives a pull request with no id a stable positional label instead of dropping it', () => {
+    const record = emissionRecord([{ findings: [], goldens: [] }]);
+    expect(record.pulls[0]?.pr).toBe('pull-0');
+  });
+
+  it('is a function of its input, so two runs of the same emission produce the same record', () => {
+    expect(emissionRecord(pulls())).toEqual(emissionRecord(pulls()));
+  });
+
+  it('names the pull requests where the labels and the cells disagree', () => {
+    const record = emissionRecord(pulls());
+    const agreed = new Map([
+      ['https://github.com/o/r/pull/1', 2],
+      ['https://github.com/o/r/pull/2', 1],
+    ]);
+    expect(emissionRecordMismatches(record, agreed)).toEqual([]);
+
+    const shortened = new Map([
+      ['https://github.com/o/r/pull/1', 1],
+      ['https://github.com/o/r/pull/2', 1],
+    ]);
+    expect(emissionRecordMismatches(record, shortened)).toEqual([
+      { pr: 'https://github.com/o/r/pull/1', rows: 2, cells: 1 },
+    ]);
+  });
+
+  it('stays silent about a pull request the ledger did not declare, rather than calling it a mismatch', () => {
+    const record = emissionRecord(pulls());
+    expect(emissionRecordMismatches(record, new Map())).toEqual([]);
+  });
+});

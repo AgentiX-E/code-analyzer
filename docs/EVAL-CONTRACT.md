@@ -22599,3 +22599,80 @@ Evidence-chain + declared-scope gate on review findings (birdview), a versioned 
 deferred because it needs an external harness and a paid embedding arm and cannot be verified at ¥0; the architecture
 view is the first slice because it is verifiable at ¥0 and the user's note points at it first. No target is lowered on
 this basis.
+
+## 230. R-224 — a scope gate was read out of the source and refused; the artifact learned to name its own rows
+
+### 230.1 The proposal, and the reading that killed it
+
+The R-223 audit ranked "evidence chain + declared-scope gate on review findings" as the next slice, borrowed from
+`Qiuner/birdview`, whose `validate.mjs` rejects `activity/outside-scope` when `event.targets.some(id => !event.scope.includes(id))`.
+The gate was built to that shape - `declaredScope`, `classifyFinding`, `applyScopeGate`, 12 RED-first cases, 100 % on
+statements, branches, functions and lines, a report sentence, and a wiring into `review pr` - and then the wiring was read
+against this repository's own source before it was pushed. **Three facts in the source refuse it.**
+
+1. `packages/intelligence/src/review/agent/review-agent.ts` declares `allowOffDiff` and the two named arms differ in it
+   and in nothing else: `BASELINE_AGENT_OPTIONS.allowOffDiff = false` - **the arm every AACR figure in this contract was
+   measured on** - and `SHIPPED_AGENT_OPTIONS.allowOffDiff = true`, with the comment _"a change can break an untouched
+   caller, and refusing to say so is the recall this repository exists to keep"_.
+2. The finding already carries the fact: `PrReviewFinding.inDiff`, computed by `diffMembership(change)` where the hunks
+   are, and counted per report as `summary.outsideDiff`.
+3. The posting path already acts on it: `.github/workflows/pr-review.yml` skips `finding.inDiff === false` with the
+   comment _"kept for the summary"_, precisely to avoid the 422 that loses the whole review.
+
+**So the hypothesis the gate was built on was false.** There is no unpostable comment reaching GitHub, the measured arm
+already emits no off-diff finding, and the product arm emits them _on purpose_. A gate that quarantines by path would not
+have fixed a defect - it would have deleted a documented product decision, moved the product arm onto the measured arm's
+behaviour and called the difference precision. **Refused, and the code reverted**: no `scope-gate.ts`, no report field, no
+`outOfScope`, `pr-review.ts` byte-identical to `40d09a339`. The 12 cases were deleted with the module rather than kept
+green against nothing.
+
+**What the refusal is worth.** It is the fourth candidate in three rounds whose mechanism was a _correlate_ in frozen
+verdicts rather than a cause a product switch can move (R-220's agreement gate, R-221's flag flip, R-222's determinism),
+and the first one stopped by reading our own source instead of by buying a run. The rule it reinforces is the one this
+contract keeps re-learning: **before pricing a competitor's rule, check whether the rule is already shipped under a
+different name - and if it is, the honest move is to name it, not to re-implement it.**
+
+### 230.2 What was built instead: the row labels the matrix was missing
+
+`scoring.verdictLedger` (§226) keeps one character per (finding, golden) pair so a question about the _same_ verdicts costs
+no model call. It never said what a row was: the ledger records _row 7 matched golden 3_ and the artifact carried no
+coordinate for row 7. **Every question about a different selection** - drop the test-file findings, drop the paths the
+change never showed, cap the list at twelve, de-duplicate by title - was therefore a question the artifact could not
+answer, which is exactly why each of the last three rounds ended with "this needs a paired run".
+
+`.github/scripts/lib/emission-record.mjs` adds the labels and nothing else:
+
+- `emissionRecord(pulls)` writes, per pull request and in emission order, `{path, startLine, endLine, inDiff}` per finding,
+  plus the golden count. **No text is copied**: the words are not needed to decide whether a finding was inside the change,
+  and copying them would grow the artifact by the length of a review.
+- `EMISSION_RECORD_VERSION` and `EMISSION_RECORD_ORDER` are declared, so a reader can refuse a record it does not
+  understand rather than misread one that changed shape.
+- A coordinate the engine did not resolve is **omitted, never written as `0`** - "unknown" must not become "line zero",
+  which is the same silent-repair asymmetry `evidence.ts` refuses.
+- `emissionRecordMismatches(record, counts)` names the pull requests where the labels and the cells disagree, because a
+  re-cut that reads the wrong row is a number about nothing.
+
+`aacr-bench.mjs` carries the coordinate onto the our-arm findings and publishes the block beside the ledger as
+`scoring.emission`. The verdict matrix and the labels are now written by the same walk, so label _i_ describes row _i_.
+
+### 230.3 Verification
+
+Nine unit cases over the pure function: version and order declared; one entry per pull request in scoring order; emission
+order preserved rather than sorted; exactly the four facts carried and no `text`/`description` key anywhere in the
+serialised record; an absent coordinate omitted; a pull request with no id given a stable positional label rather than
+dropped; determinism across two builds; the mismatch check naming a short row and staying silent about a pull request the
+ledger never declared. `node --check` on both files, `format:check`, `lint:ratchet` (5285 findings, 14 improved, no new),
+and the two harness-reading suites (50 cases) stay green. The harness `--dry-run` needs a judge credential and is
+therefore exercised in CI, not here; **no figure in this contract moves**, because nothing about the emission changed -
+only what the artifact records about it.
+
+**The gate's revert is verified the same way**: `git diff` on `packages/cli/src/commands/pr-review.ts` is empty, `tsc`
+over `tsconfig.tests.json` is clean, and the 55 `pr-review` cases stay green.
+
+### 230.4 What this changes about the plan
+
+The bottleneck named at the end of §229 was "the next lever must be a same-LLM measurement that separates cause from
+correlate". That measurement needed a run because the emission could not be re-selected offline. **It can now.** The next
+selection device - whatever it is - is priced from one artifact plus a script, at ¥0, and only a device that survives that
+arithmetic is worth a run. No target, default, weight, cut or gate changed; no confirmation slice is owed, because nothing
+was promoted.

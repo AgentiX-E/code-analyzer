@@ -57,22 +57,22 @@
   point — a row without one is not accepted, whatever its unit coverage, because the last three defects here were joins
   between components that each passed their own tests.</p>
   <ul class="tiles">
-    <li><b>92</b><span>capabilities</span></li>
-    <li><b>89</b><span>done</span></li>
+    <li><b>93</b><span>capabilities</span></li>
+    <li><b>90</b><span>done</span></li>
     <li><b>3</b><span>partial</span></li>
     <li><b>0</b><span>not built</span></li>
     <li><b>87</b><span>with an end-to-end case</span></li>
-    <li><b>78</b><span>ours only</span></li>
+    <li><b>79</b><span>ours only</span></li>
     <li><b>0</b><span>competitor only</span></li>
   </ul>
 </header>
 <nav>
-  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">92</span></button>
+  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">93</span></button>
   <button data-filter="NONE" aria-pressed="false">Not built <span style="opacity:.6">0</span></button>
   <button data-filter="PART" aria-pressed="false">Partial <span style="opacity:.6">3</span></button>
-  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">89</span></button>
+  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">90</span></button>
   <button data-filter="C" aria-pressed="false">Competitor only <span style="opacity:.6">0</span></button>
-  <button data-filter="no-e2e" aria-pressed="false">No end-to-end case <span style="opacity:.6">5</span></button>
+  <button data-filter="no-e2e" aria-pressed="false">No end-to-end case <span style="opacity:.6">6</span></button>
   <input id="q" type="search" placeholder="filter by capability, file or surface" aria-label="filter">
 </nav>
 <main>
@@ -432,7 +432,7 @@
     </table>
   </section>
   <section>
-    <h2>researcher, I want every number to be reproducible and every difference to be real<span class="count">57</span></h2>
+    <h2>researcher, I want every number to be reproducible and every difference to be real<span class="count">58</span></h2>
     <table>
       <thead><tr><th>#</th><th>Capability</th><th>Ships at</th><th>Unit</th><th>End-to-end</th><th>State</th><th>What the state means</th></tr></thead>
       <tbody>
@@ -948,6 +948,15 @@
         <td class="proof"><code>a-architecture-view-is-a-tab-in-the-one-report</code></td>
         <td><span class="state DONE">DONE</span></td>
         <td class="why">DONE (§229) — R-223. Source-audited at the code level, not from prose: likec4's @likec4/generators 1.61.1 builds likec4data with .partial() and its own comment says &quot;less strict, as the generator should be able to handle missing fields&quot;, so generate prints kinds it never declared and only validate catches them; birdview's validate.mjs really enforces evidence/source-required, evidence/question-required and activity/outside-scope; FastCode v1's shipped retriever defaults are 0.6/0.3/0.1 and its graph expansion is commented out (the attachments' 0.5/0.5/1 is wrong); TokenWise's eight invariants and expected.static-v12…v18 conformance corpus exist. Built projectArchitecture (symbol→file→package roll-up, stable FQN in ^[A-Za-z0-9_.-]+$, relationship id = a stable hash of the source, target and kind, cross-package edges only, file:line evidence, container nodes skipped), validateArchitectureModel (7 issue codes: invalid-fqn, duplicate-fqn, undeclared-element-kind, undeclared-relationship-kind, dangling-reference, containment-cycle, missing-evidence) and renderArchitectureSection (deterministic inline SVG + evidence table, fully escaped). Per the user's note it is a section inside generateEvidenceGraphHtml, never a second HTML file. 30 unit cases at 100 % four-dimension coverage (no mock, no exclusion) + 4 user-story E2E that index a real two-package checkout; 1857 mcp tests green. ¥0, no LLM/network; no benchmark number moves and no target changed.</td>
+      </tr>
+      <tr data-state="DONE" data-who="O" data-e2e="false">
+        <td class="id">93</td>
+        <td class="cap">An artifact names the rows its verdict matrix was scored on, so a new selection rule is scored from the file instead of bought again<span class="surface">AACR harness, GitHub Actions</span></td>
+        <td><span class="tag O">ours only</span></td>
+        <td class="proof"><code>an-emission-record-labels-every-row-the-matrix-was-scored-on</code></td>
+        <td class="proof"><span class="none">no end-to-end case</span></td>
+        <td><span class="state DONE">DONE</span></td>
+        <td class="why">DONE (§230) — R-224. scoring.verdictLedger keeps one character per (finding, golden) pair so a question about the _same_ verdicts is free (§226), but it does not say what a row was: the ledger says row 7 matched golden 3, and nothing on disk said what row 7 was. Every question about a different selection — drop the test-file findings, drop the paths the change never showed, cap the list at twelve — was therefore a question the artifact could not answer, and answering it cost a run. The record carries exactly the four facts a selection rule reads per row (which pull request, path, line range, whether the change showed it), carries no text, and declares its own version and row order. emissionRecordMismatches names the pull requests where the labels and the cells would disagree, because a re-cut that reads the wrong row is a number about nothing. 9 unit cases; absently-recorded coordinates are omitted rather than written as zero, so &quot;unknown&quot; never becomes &quot;line 0&quot;.</td>
       </tr>
       </tbody>
     </table>
