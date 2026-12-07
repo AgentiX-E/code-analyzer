@@ -22819,3 +22819,263 @@ record, then every rule in `priceEveryRule` is answerable for ¥0 - including th
 today - and only a rule that beats 27.18 % on that arithmetic is worth the paired confirmation. **No target moved, no
 default changed, no gate was added**, and no AACR or Martian figure in this contract changed: this round bought no
 verdict.
+
+## 234. R-226 — the record is read against itself, because a record that can only be re-read cannot be audited
+
+§232 kept the keep bitmap _and_ the facts it was computed from, and gave the reason: the bitmap is what the run did, a
+replay is what the rule says, and checking one against the other catches the drift a single record cannot. **That reason
+had no implementation.** `recut` could price `identity` (the bitmap) and it could price `drop`/`cap`/`path` cuts, but
+nothing compared the bitmap with the artifact's own recorded `emissionRules.shipped.steps` - so the argument was a
+sentence about a check that did not exist.
+
+### 234.1 `chain`: the artifact's own steps, through the product's own policy
+
+`recut(artifact, { id: 'chain' }, { applyPolicy })` replays `emissionRules.shipped.steps` - the steps the artifact says
+it ran - over the recorded rows. **The applier is the product's `applyEmissionPolicy`, handed in**, exactly as
+`drop-path-class` takes the product's `reviewPathClass`: a re-cut with its own implementation would price a rule nobody
+runs, and the difference between two implementations of a five-step cut is invisible in a table.
+
+Three refusals, each naming a different absence:
+
+| situation                                              | code           | why it is not a default                                                                                                                                          |
+| ------------------------------------------------------ | -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| the artifact records no `emissionRules.shipped.steps`  | `needs-field`  | the replay would have to invent a rule                                                                                                                           |
+| the artifact has no emission record for a pull request | `needs-field`  | `retable` fills the gap with unlocated placeholders; replaying over them keeps the first _k_ placeholders and reports a figure about comments nothing wrote down |
+| no `applyPolicy` was handed in                         | `needs-policy` | substituting "keep everything" makes the check agree with a bitmap that kept everything and disagree with every other one - a verdict about the caller           |
+
+**The budget step sorts by score, and the record does not carry a score.** So a chain replay keeps the first _k_
+survivors **in emission order**, which is the order the run emitted them. That is stated in the code and it is measured
+rather than assumed: if the run's own ranking had not already been descending by score, `bitmap-vs-replay` would
+disagree on this round's artifact and the disagreement would name the field. **A finding either way** - agreement says
+the recorded order is the ranked order, disagreement says the record needs a `score` column (v3).
+
+### 234.2 `recordAgrees`: three statements about one set of rows
+
+| comparison            | recorded          | computed                                  | what a disagreement means                                                                            |
+| --------------------- | ----------------- | ----------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `bitmap-vs-replay`    | what the run kept | what its own rule keeps                   | the rule changed after the figure was bought, or the record's rows are not the rows that were scored |
+| `bitmap-vs-published` | what the run kept | what `scoring.fileSemantic.our` publishes | the published figure is about a different set of rows than the one the file carries (§58)            |
+
+Only counts and rates are compared, and every field is checked with a tolerance of 1e-9 rather than `===`: a float
+division is not an identity. **A side that cannot be computed is a refusal, not a pass** - the expensive version of this
+defect is a check that reports agreement because the thing it compares against was never built, which is why
+`aacr-recut --check` exits non-zero when `drift` is non-empty **or when either side of a comparison could not be
+computed** - a partial audit is not a pass, and the command's exit code is the only part of it a workflow reads.
+
+### 234.2b What already carried the name "replay", checked before building a second one
+
+`aacr-bench.yml` has a step called **"Prove the artifact replays to its own figure"**, and the §230 rule is to look for
+one before writing another. It runs `scripts/aacr-paired-replay.mjs --check`, which recomputes the **pairwise headline**
+from `scoring.verdictLedger` plus the competitor baseline and compares it with the artifact's own precision, recall and
+F1. **It does not read `scoring.fileSemantic.our`, it does not read the keep bitmap, and it does not replay the emission
+steps** - the three things this section is about. So the capability is adjacent rather than duplicated, and the honest
+statement of what changed is: _the pairwise figure was already proven from its rows; the file-level figure and the rule
+behind it were not, and are now._ The existing step is untouched, and the new check is a separate command rather than a
+second mode of that one, because the two read different blocks of the same file.
+
+### 234.3 Verification
+
+`tests/unit/scripts/the-record-replays-the-shipped-rule-and-names-its-drift.test.ts`: 24 cases. Six over the audit (both
+sides agree; a flipped bitmap row names `findings` 4 vs 3; a published figure that disagrees is named; an absent replay is
+a refusal and not an agreement; steps that are missing are refused by field; step order changes the surviving set).
+Three over a hypothesis the caller supplies, five over the profile (per category; per path class only when the classifier
+is handed in; per in-diff; a fact the record does not carry is omitted and named; an empty artifact is refused), seven
+over what a partial record refuses (an unlabelled pull request; no `goldenPaths`; a cross-file verdict once the golden is
+located; no published figure; a cap of zero; a failing policy that propagates; `inDiff` absent from a v2 record), two over
+a malformed field, and one over the sweep pricing five rules from a v2 record.
+
+**100 % of statements, functions and lines, 98.1 % of branches** on `lib/recut.mjs`. The three uncovered arms are kept
+deliberately and named: a non-`Error` thrown by the ledger decoder, `pull.pr ?? ''` for a labelled pull request whose
+recorded key is `null` (which `emissionRecord` cannot write), and `pull.matches[at] ?? []` (the decoder builds one match
+list per finding). **Deleting a defensive guard to reach 100 % is the shape of the practice this campaign is removing**,
+so the guards stay and the number is reported as it is.
+
+### 234.4 Two branches removed rather than covered
+
+Three arms that a bug would have made reachable were **unreachable by construction**, and they were deleted:
+
+- the `default` of the rule switch - `recut` admits `KNOWN_RULES` and nothing else before the switch is reached, so no
+  artifact could take it. A rule added to the set without a case now returns `undefined` and fails at the first
+  `keep.has`, which is loud; the alternative was a branch no test can honestly reach.
+- `group.rows === 0 ? 0 :` in the profile's hit rate - a group exists only once it holds a row, so the divisor is at
+  least one.
+- `declared?.version` / `declared?.order` in `retable` - the block was already dereferenced for its rows, which is the
+  guard.
+
+This is §233.3's correction (`'symbol'` in a union no code path produced) applied to control flow: **a branch nothing can
+take is a claim nothing keeps.**
+
+## 235. R-226 — the population each recorded fact carries, because a precision gap is a statement about rows
+
+The gap this project is closing is one number: on run `47649765884` the registered cut emits 408 comments, 84 of them
+reach a reference comment, and the other 324 reach nothing. **So the next rule has to be a statement about which rows to
+drop, and the input to that statement is a table nobody had printed**: for each value of each recorded fact, how many
+rows carry it and how many of those reach anything.
+
+`rowProfile(artifact, { pathClass })` is that table, grouped by `category`, by `pathClass` (when the product's classifier
+is handed in) and by `inDiff` (when the record carries it). Three properties are deliberate:
+
+- **`reaching` is not a precision, and the file says so.** The corpus's precision walk is greedy - the second comment to
+  reach a reference comment already covered is a `duplicateHit` and counts against us - so a group whose every row
+  reaches something still scores below its own hit rate once two of them point at one reference. The number is an
+  **upper bound on what keeping that group alone would buy**, labelled `hitRate` rather than `precision`.
+- **A fact the record does not carry is omitted, not filled in.** A v1 artifact has no `category`; reporting its rows
+  under a value named `(unknown)` would put them in a population that was never measured. `missing` names the facts that
+  were left out, so a reader cannot mistake a two-column table for a three-column one.
+- **Goldens are counted per pull request.** A golden's index is local to the walk that scored it, so two pull requests'
+  first golden are two goldens; a set of bare indices would collapse them into one and report a corpus smaller than the
+  ledger.
+
+`aacr-recut --profile` prints it; `--json` writes it. **Cost ¥0**, and the command is the same command that prices a cut,
+because a reader who has to learn a second tool to see the rows stops looking at the rows.
+
+## 236. R-226 — three code-scanning alerts fixed at the root, two recorded as exceptions
+
+The repository carried five open code-scanning alerts and one open Dependabot advisory. Three were defects and were
+fixed; two are not fixable by editing code and are recorded as such rather than dismissed in silence.
+
+### 236.1 The two `js/polynomial-redos` alerts (high)
+
+`packages/intelligence/src/formal/fsm-extract.ts` and `java-fsm-extract.ts` both read a `case` line with a pattern ending
+`\s*(...)\s*(.*)$`. **The trailing whitespace run and the body capture compete for the same characters**: on a line that
+begins `case 'a'` and then carries fifty thousand spaces with no colon, the engine tries every split, and the work is
+quadratic in a line length the _source under analysis_ controls. That is the textbook shape CodeQL reports, and it was
+true: a hostile repository could stall a scan.
+
+The repair removes the competition rather than bounding it: the pattern now **ends at the colon** and the body is
+`line.slice(match[0].length)`. A slice cannot backtrack, the two whitespace runs that remain are separated by a required
+identifier, and the body is byte-identical to the old group 2 (the assignment matcher is unanchored, so leading spaces it
+used to strip do not matter). Both extractors keep their existing 16 cases and gain two each: one asserts a
+50 000-space line yields no transition **and completes under 1 500 ms** (the old pattern takes seconds; the new one
+takes under a millisecond), and one asserts a spaced body still yields its hop, so the pattern change is proven not to be
+a behaviour change.
+
+### 236.2 The `js/comparison-between-incompatible-types` alert
+
+`scripts/mcr-paired-arm.mjs` guarded its pinned blob with `PINNED_RESPONSES_SHA !== null`, where the value is a `string`.
+**A check that can never be false is a check that is not there**, and that guard was the only thing standing between a
+drifted artifact and a silent pass. It is now `typeof PINNED_RESPONSES_SHA === 'string'`, which is the condition the
+author meant.
+
+### 236.3 The two `PinnedDependenciesID` alerts, recorded and not fixed
+
+- `vscode-ci.yml:151` runs `npm install --omit=dev --ignore-scripts --no-package-lock` for the extension's generated
+  production tree. There is no committed production lockfile to install from, so pinning it would mean committing one for
+  a tree that is assembled at build time. **Recorded as a follow-up with a cost**: a production lockfile is a real change
+  to the packaging pipeline, not a line in a workflow.
+- `runnable-competitors.yml:102` runs `curl -fsSL https://cubic.dev/install | bash`, because `cubic` ships no versioned
+  artifact at all. The file already says so beside the line, and a hash of the script would be a hash of whatever the
+  vendor deploys next.
+
+**Neither is dismissed with a shrug.** Both are dismissed with the reason above, which is the difference between a
+recorded exception and an alert nobody looked at - and the honest half of a security pass is saying which findings you
+did not close.
+
+### 236.4 Verification
+
+Whole-repository unit run after the three fixes: **978 files, 22 338 passed, 0 failed, 47 skipped**, with the known
+`Worker forks emitted error` infrastructure notice that predates this round. The three fixed alerts close on the next
+CodeQL run over the commit; the two exceptions stay open with their reasons attached in the alert thread. `lint:ratchet`
+5 285 findings / 14 improved / no new, `typecheck:tests:ratchet` 0.
+
+## 237. R-226 — a golden the record does not locate is a verdict the re-cut cannot re-derive
+
+The first time `recordAgrees` ran over a real artifact (run `47766601703`) it reported a **+4.40 F1 drift inside one
+file**: the rows the run kept score `153` covered / `35.40 %`, and the same file's `scoring.fileSemantic.our` publishes
+`123` covered / `31.00 %`. The tempting reading is that the published figure is wrong and the record refutes it. **It is
+the other way round**, and the direction of that mistake is the reason this section exists: a tool whose whole claim is
+_the corpus's own arithmetic over fewer rows_ (§233) must fail by refusing, never by beating the thing it recomputes.
+
+`scoreFileSemantic` walks goldens **per file**: a finding may not claim a golden whose path differs from its own.
+`recut` re-tabled the goldens from `coveredGoldens` - a count per pull request - so its re-scoring had no paths at all,
+and every finding could claim every golden in its pull request. Thirty verdicts the corpus walk refuses were banked, and
+they are worth exactly the 4.40 points. The artifact already counted them: `fileSemantic.our.crossFileVerdicts` is `87`
+on this run.
+
+### 237.1 `goldenPaths`, and why only paths
+
+`EMISSION_RECORD_VERSION` is now **3**. Each pull request in `scoring.emission.pulls` carries `goldenPaths`: one entry per
+located golden, in the ledger's own order, `''` where the walk did not locate it. **Paths, not text.** §232's rule for
+the record is that it carries coordinates and never prose - a golden's _text_ would put corpus content into every
+benchmark artifact - and the path is exactly what the cross-file refusal reads and exactly what a finding already
+carries.
+
+`recordAgrees` compares `bitmap-vs-published` **only when every golden on both sides has a path**; otherwise it returns a
+`needs-field` refusal naming `goldenPaths`. **A refusal is not a pass** (§234.2): a reader who sees one comparison agree
+and one refused knows the second did not run, and `aacr-recut --check` exits 1 for either. The defect this guards against
+is the cheap version - a check that reports agreement because the side it compares against was never built - and its
+expensive version, which is this one: a check that reports _disagreement_ because the side it computes was built with a
+weaker rule.
+
+### 237.2 What a v2 artifact can and cannot answer
+
+| question                                     | v2 artifact                                          | v3 artifact                   |
+| -------------------------------------------- | ---------------------------------------------------- | ----------------------------- |
+| which rows did the run keep                  | yes                                                  | yes                           |
+| does its own shipped rule keep the same rows | yes - `chain` replays the recorded steps (§234.1)    | yes                           |
+| do those rows score what the file publishes  | **refused** (`needs-field goldenPaths`)              | yes                           |
+| what would a different cut have scored       | yes, **at the relaxed cross-file rule** (+4.40 here) | yes, at the corpus's own rule |
+
+The last row is the price of not having recorded paths earlier: the committed artifact of this round keeps its pricing
+power but loses its audit, and **the pricing it produces is a delta under a metric whose absolute level is 4.40 points
+optimistic**. §238 states that limit at the point of use rather than in a footnote.
+
+### 237.3 Verification
+
+Two cases in `the-record-replays-the-shipped-rule-and-names-its-drift` hold the same rows, one with a golden path and one
+without, and assert `1` covered against `0` - so the cross-file refusal is proven by a measurement rather than by reading
+the harness. Three more pin the refusals (a pull request absent from the record, a non-string path, an artifact predating
+`goldenPaths`). `lib/emission-record.mjs` is at **100 % statements, branches, functions and lines**; the record's shape is
+also asserted by 14 cases in `an-emission-record-labels-every-row-the-matrix-was-scored-on`, three of which write a pull
+request with no path, a golden with no path, and a non-string path.
+
+## 238. R-226 — the first hypothesis that beats the registered cut, and the order that decides by how much
+
+`aacr-recut` prices a sequence of steps from the artifact, at ¥0. Run `47766601703` (50 pull requests, 517 emitted rows)
+answers six of them:
+
+| rule                                                             | findings | covered |   precision |  recall |          F1 |
+| ---------------------------------------------------------------- | -------: | ------: | ----------: | ------: | ----------: |
+| the whole emission                                               |      517 |     193 |     25.15 % | 42.70 % |     31.65 % |
+| `budget 12` alone                                                |      319 |     161 |     32.29 % | 35.62 % |     33.87 % |
+| `drop path test` alone                                           |      454 |     189 |     28.19 % | 41.81 % |     33.68 % |
+| **the shipped cut** (`drop test`, `drop path test`, `budget 12`) |      275 |     153 |     37.09 % | 33.85 % | **35.40 %** |
+| `chain` - the artifact's own steps, replayed                     |      275 |     153 |     37.09 % | 33.85 % |     35.40 % |
+| **`drop architecture`, then `budget 12`**                        |  **225** | **147** | **43.56 %** | 32.52 % | **37.24 %** |
+| `budget 12`, then `drop architecture`                            |      209 |     140 |     43.54 % | 30.97 % |     36.20 % |
+
+Three statements, in order of how much they cost to learn:
+
+1. **`chain` reproduces `identity` row for row** (275 / 153 / 35.40 %). The recorded order of the rows _is_ the run's
+   ranked order, which is what makes §234.1's "keep the first _k_ survivors" a measurement and not an assumption. A
+   `score` column is therefore not needed in v3.
+2. **`architecture` is the densest thing to lose**: 143 rows at a `19.58 %` upper bound against the pool's `34.43 %`
+   (`178 / 517`). Dropping it before the budget buys **+1.84 F1** and 6.47 precision points, at the cost of 6 covered
+   rows.
+3. **Order is not a detail.** The same two steps the other way round lose 13 covered rows and **1.04 F1**: a budget is
+   spent when it is applied, so dropping a category _after_ it only shrinks the list, while dropping it _before_ lets the
+   budget refill with rows that convert. §234's `steps` array is ordered because the product's policy is ordered, and
+   this is the first measurement that prices the order.
+
+### 238.1 Why this is priced and not adopted
+
+Two limits, both of them measured rather than assumed:
+
+- **The metric is §237's relaxed one.** `35.40 %` here is `31.00 %` published; the offset is 4.40 points and it is not a
+  constant, because dropping rows drops some of the 30 banked cross-file verdicts with them. Carrying the dropped rows'
+  own shares (`4` of `102` new hits, `6` of `153` covered) onto the published figures gives P `42.2 %` / R `25.9 %` /
+  F1 `32.1 %` - **an estimate, labelled as one**, and still 5.6 points under the paired bar `0.3770`.
+- **A precision-for-recall trade is not a win while the deficit is recall.** Ours reads `0.3600 / 0.2721` against the
+  competitor's `0.3779 / 0.3761` under the same LLM (§221): precision is 1.8 points behind, recall is 10.4. A cut that
+  buys 6.5 precision points at 1.3 recall points can still raise F1 under a harmonic mean, which is why §238's table is
+  not the last word - but it moves the shipped cut further into the axis that is already deep.
+
+So `drop architecture` is **not** the new default this round. The deciding measurement costs one dispatch of the same 50
+pull requests (~~1.06 USD, ceiling 7.50) and produces a **v3** artifact, at which point `--check` must agree on all three
+comparisons and the hypothesis is re-priced on the corpus's own rule. If it still wins there, it is confirmed on a
+disjoint slice (~~¥16) before a shipped policy changes - the same two-step discipline §228.5 demanded of a device.
+
+**The bar does not move.** AACR F1 `0.3739` published / `0.3770` paired bar, ours `0.3100` this run (`0.3274` on the
+legacy headline the artifact also records). Even the relaxed `37.24 %` is under both, and its true-metric value is
+estimated at `32.1 %`. **The remaining gap is finding semantic quality, not a selection rule** - the conclusion §225
+reached on Martian and this round re-derives on AACR from the other direction.

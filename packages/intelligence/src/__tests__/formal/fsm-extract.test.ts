@@ -47,6 +47,48 @@ export class Flow {
 
 const noDoubleCharge: FsmInvariant[] = [{ id: 'NoDoubleCharge', forbidden: ['done'] }];
 
+describe('extractFsm — the case prefix is a slice, not a capture that competes with whitespace', () => {
+  it('rejects a case line that never closes without going quadratic in the line length', () => {
+    // **The defect this case pins, and it was reported rather than imagined**: `CASE_LINE` ended `\\s*:\\s*(.*)$`, whose
+    // trailing whitespace run and body capture consumed the same characters, so a half-written `case 'a'` followed by
+    // fifty thousand spaces made the engine try every split - CodeQL alert 1724, `js/polynomial-redos`, on a line the
+    // source controls. **A slice cannot backtrack**, and the bound is 1 500 ms against an instantaneous parse: a
+    // reintroduced trailing capture takes seconds and fails here instead of timing out a CI job ten minutes later.
+    const pathological = `  case 'a'${' '.repeat(50_000)}`;
+    const started = performance.now();
+    const extracted = extractFsm({
+      name: 'truncated',
+      source: pathological,
+      file: 'Truncated.ts',
+      initial: 'a',
+      invariants: [],
+    });
+    const elapsed = performance.now() - started;
+    // Nothing was extracted, because the line has no colon: the honest answer, not a guess.
+    expect(extracted.ir.transitions).toEqual([]);
+    expect(extracted.anchors).toEqual([]);
+    expect(elapsed).toBeLessThan(1_500);
+  });
+
+  it('keeps the body readable after the slice, so the pattern change is not a behaviour change', () => {
+    // The body used to be group 2 of the line pattern and is now what follows the matched prefix. **The assignment is
+    // still found at the start of the body and after a `break;`**, which is the shape the extraction has always read.
+    const extracted = extractFsm({
+      name: 'spaced',
+      source: ["      case 'a':    this.state = 'b'; break;", "      case 'b': state = 'c';"].join(
+        '\n',
+      ),
+      file: 'Spaced.ts',
+      initial: 'a',
+      invariants: [],
+    });
+    expect(extracted.ir.transitions.map((hop) => `${hop.from}->${hop.to}`)).toEqual([
+      'a->b',
+      'b->c',
+    ]);
+  });
+});
+
 describe('extractFsm — a real switch reducer becomes an FsmIr with source anchors', () => {
   it('extracts states and transitions from a real TypeScript reducer', () => {
     const extracted = extractFsm({

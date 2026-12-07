@@ -28,7 +28,8 @@ interface Row {
 interface Pull {
   pr?: string;
   findings: Row[];
-  goldens: string[];
+  /** Goldens carry a path in the harness; **the record copies the path and never the text** (§237). */
+  goldens: { path: string }[];
 }
 
 function pulls(): Pull[] {
@@ -39,15 +40,43 @@ function pulls(): Pull[] {
         { path: 'src/a.ts', startLine: 10, endLine: 10, inDiff: true },
         { path: 'src/a.ts', startLine: 40, endLine: 42, inDiff: false },
       ],
-      goldens: ['g1', 'g2', 'g3'],
+      goldens: [{ path: 'src/a.ts' }, { path: 'src/a.ts' }, { path: 'src/a.ts' }],
     },
     {
       pr: 'https://github.com/o/r/pull/2',
       findings: [{ path: 'docs/readme.md', startLine: 1, endLine: 1, inDiff: false }],
-      goldens: ['g4'],
+      goldens: [{ path: 'docs/readme.md' }],
     },
   ];
 }
+
+describe('a record of a pull request that carried less than it should have', () => {
+  it('writes the empty record rather than omitting the pull request', () => {
+    // **A pull request with no rows is a row of the record with no rows**, not a missing row: the ledger says how many
+    // cells it declared, and a record that dropped it would be shorter than the matrix it labels.
+    const record = emissionRecord([{ pr: 'p' }]);
+    expect(record.pulls[0]).toEqual({ pr: 'p', findings: [], goldens: 0, goldenPaths: [] });
+  });
+
+  it('carries a golden with no path as the empty string, which is the corpus own noPath value', () => {
+    const record = emissionRecord([
+      { pr: 'p', findings: [], goldens: [{ path: 'a.ts' }, {} as { path?: string }] },
+    ]);
+    expect(record.pulls[0]?.goldenPaths).toEqual(['a.ts', '']);
+  });
+
+  it('treats a finding whose path is not a string as unlocated instead of stringifying it', () => {
+    // `String(42)` would name a file called `42`; the row is unlocated and the corpus's walk counts it under `noPath`.
+    const record = emissionRecord([
+      {
+        pr: 'p',
+        findings: [{ path: 42 } as unknown as { path: string }],
+        goldens: [],
+      },
+    ]);
+    expect(record.pulls[0]?.findings[0]?.path).toBe('');
+  });
+});
 
 describe('R-224 — an emission record labels every row the matrix was scored on', () => {
   it('declares its own version and the order its rows are in', () => {
@@ -65,6 +94,10 @@ describe('R-224 — an emission record labels every row the matrix was scored on
     ]);
     expect(record.pulls.map((pull) => pull.findings.length)).toEqual([2, 1]);
     expect(record.pulls.map((pull) => pull.goldens)).toEqual([3, 1]);
+    // **v3 carries the goldens' paths and nothing else about them** (§237): the protocol refuses a cross-file verdict and
+    // a count cannot say which file a reference comment is on, so a reader holding only a count banks those verdicts.
+    expect(record.pulls[0]?.goldenPaths).toEqual(['src/a.ts', 'src/a.ts', 'src/a.ts']);
+    expect(record.pulls[1]?.goldenPaths).toEqual(['docs/readme.md']);
   });
 
   it('keeps the emission order rather than sorting, so a row index means the same thing twice', () => {
@@ -98,7 +131,7 @@ describe('R-224 — an emission record labels every row the matrix was scored on
           { path: 'src/a.test.ts', startLine: 9, category: 'maintainability', inDiff: false },
         ],
         keep: [true, false],
-        goldens: ['g'],
+        goldens: [{ path: 'src/a.ts' }],
       },
     ]);
     expect(record.pulls[0]?.findings).toEqual([

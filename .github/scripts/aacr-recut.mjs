@@ -8,24 +8,41 @@
 // alternative - keep every row and report a cut that changed nothing - produces a number a reader cannot distinguish
 // from a real result, and that number would enter the plan as evidence.
 //
+// **Three readings, one command.** `--check` audits the artifact against itself - the keep bitmap the run wrote, the
+// emission steps the artifact says it ran, and the figure it published - and exits non-zero when they disagree, because a
+// record that can only be re-read cannot be audited. `--profile` prints the population each recorded fact carries, which
+// is the table a precision hypothesis is read from. Neither takes a rule; both are about the artifact.
+//
 // **Usage**
 //
 //     node .github/scripts/aacr-recut.mjs --artifact benchmarks/aacr-bench.json
-//     node .github/scripts/aacr-recut.mjs --rule all-emission --rule cap:12
+//     node .github/scripts/aacr-recut.mjs --rule all-emission --rule cap:12 --rule chain
+//     node .github/scripts/aacr-recut.mjs --steps '[{"kind":"drop","categories":["test","architecture"]}]'
+//     node .github/scripts/aacr-recut.mjs --check
+//     node .github/scripts/aacr-recut.mjs --profile
 //     node .github/scripts/aacr-recut.mjs --json > benchmarks/aacr-recut.json
 
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-import { RetableRefusal, priceEveryRule, recut } from './lib/recut.mjs';
+import { RetableRefusal, priceEveryRule, recut, recordAgrees, rowProfile } from './lib/recut.mjs';
 
-/** The product's own classifier, loaded from the build so this script cannot own a second copy of it. */
-async function productClassifier() {
+/**
+ * **The product's own policy, loaded from the build so this script cannot own a second copy of it.**
+ *
+ * Both halves are the shipped ones: `reviewPathClass` decides the classes a path rule tests, and `applyEmissionPolicy`
+ * applies the steps a chain replays. **A re-cut carrying its own copy of either would price a rule nobody runs.**
+ */
+async function productPolicy() {
   try {
     const module = await import('../../packages/intelligence/dist/review/emission-policy.js');
-    return typeof module.reviewPathClass === 'function' ? module.reviewPathClass : null;
+    return {
+      pathClass: typeof module.reviewPathClass === 'function' ? module.reviewPathClass : null,
+      applyPolicy:
+        typeof module.applyEmissionPolicy === 'function' ? module.applyEmissionPolicy : null,
+    };
   } catch {
-    return null;
+    return { pathClass: null, applyPolicy: null };
   }
 }
 
@@ -74,11 +91,115 @@ function printTable(rows) {
   }
 }
 
+/** The audit: three statements about one set of rows, and the differences between them. */
+function printCheck(report) {
+  const line = (label, score) =>
+    score === null
+      ? `${label.padEnd(18)}  (not computable)`
+      : `${label.padEnd(18)}  ${String(score.findings).padStart(5)} findings  ` +
+        `${String(score.coveredGoldens).padStart(4)} goldens  f1 ${percent(score.f1)}`;
+  console.log('AACR-RECUT check');
+  console.log(line('the run kept', report.bitmap));
+  console.log(line('its rule keeps', report.replay));
+  console.log(
+    `the artifact publishes  ${report.published === null ? '(no figure)' : `f1 ${percent(report.published.f1)}`}`,
+  );
+  for (const refusal of report.refused) {
+    console.log(`AACR-RECUT refused ${refusal.rule} · ${refusal.code} · ${refusal.message}`);
+  }
+  for (const agreement of report.agreements) console.log(`AACR-RECUT agrees ${agreement}`);
+  for (const entry of report.drift) {
+    console.log(
+      `AACR-RECUT DRIFT ${entry.against} · ${entry.field} · recorded ${String(entry.recorded)} · ` +
+        `computed ${String(entry.computed)}`,
+    );
+  }
+}
+
+/** Where the matches are, by the facts the record carries. */
+function printProfile(profile) {
+  console.log(
+    `AACR-RECUT profile · ${profile.rows} rows · ${profile.reaching} reach a reference comment`,
+  );
+  for (const field of ['category', 'pathClass', 'inDiff']) {
+    const groups = profile.groups[field];
+    if (groups.length === 0) {
+      console.log(`  ${field}: not recorded`);
+      continue;
+    }
+    console.log(`  ${field}`);
+    for (const group of groups) {
+      console.log(
+        `    ${group.value.padEnd(14)} ${String(group.rows).padStart(4)} rows  ` +
+          `${String(group.reaching).padStart(4)} reach  ${String(group.goldens).padStart(4)} goldens  ` +
+          `upper bound ${percent(group.hitRate)}`,
+      );
+    }
+  }
+  if (profile.missing.length > 0) console.log(`  not recorded: ${profile.missing.join(', ')}`);
+}
+
 async function main() {
   const artifactPath = resolve(process.cwd(), argument('artifact', 'benchmarks/aacr-bench.json'));
   const artifact = JSON.parse(readFileSync(artifactPath, 'utf8'));
-  const pathClass = await productClassifier();
-  const options = pathClass ? { pathClass } : {};
+  const { pathClass, applyPolicy } = await productPolicy();
+  const options = {
+    ...(pathClass === null ? {} : { pathClass }),
+    ...(applyPolicy === null ? {} : { applyPolicy }),
+  };
+
+  if (process.argv.includes('--check')) {
+    const report = recordAgrees(artifact, options);
+    if (process.argv.includes('--json')) {
+      console.log(JSON.stringify({ artifact: artifactPath, check: report }, null, 2));
+    } else printCheck(report);
+    // **A drift is a failure a workflow can act on.** The exit code is the only part of a report a job reads.
+    if (report.drift.length > 0 || report.refused.length > 0) process.exitCode = 1;
+    return;
+  }
+
+  if (process.argv.includes('--profile')) {
+    const profile = rowProfile(artifact, options);
+    if (process.argv.includes('--json')) {
+      console.log(JSON.stringify({ artifact: artifactPath, profile }, null, 2));
+    } else printProfile(profile);
+    return;
+  }
+
+  /**
+   * **A hypothesis, stated as the product's own steps.**
+   *
+   * `--steps` is what turns the profile's diagnostic into a price: the same rows, the same verdicts, one step changed,
+   * and the answer at ¥0. The JSON is the `emissionRules.shipped.steps` vocabulary - `drop`, `keep-category`,
+   * `drop-path-class`, `budget` - because a hypothesis in another vocabulary would price a rule the command cannot run.
+   */
+  const stepsJson = argument('steps', null);
+  if (stepsJson !== null) {
+    let steps;
+    try {
+      steps = JSON.parse(stepsJson);
+    } catch (error) {
+      console.error(`AACR-RECUT failed: --steps is not JSON: ${String(error)}`);
+      process.exit(1);
+    }
+    let score;
+    try {
+      score = recut(artifact, { id: 'chain', steps }, options);
+    } catch (error) {
+      if (!(error instanceof RetableRefusal)) throw error;
+      console.error(`AACR-RECUT refused chain · ${error.code} · ${error.message}`);
+      process.exit(1);
+    }
+    if (process.argv.includes('--json')) {
+      console.log(JSON.stringify({ artifact: artifactPath, steps, scored: [score] }, null, 2));
+    } else {
+      // **The steps are printed above the figure**, because a number without the rule that produced it is a number a
+      // reader has to take on trust.
+      console.log(`AACR-RECUT hypothesis · ${JSON.stringify(steps)}`);
+      printTable([score]);
+    }
+    return;
+  }
 
   const wanted = repeated('rule');
   if (wanted.length === 0) {
@@ -96,6 +217,12 @@ async function main() {
       console.log(
         'AACR-RECUT drop-path-class not priced: the build of packages/intelligence is absent, and this script will ' +
           'not carry a second classifier',
+      );
+    }
+    if (!applyPolicy) {
+      console.log(
+        'AACR-RECUT chain not priced: the build of packages/intelligence is absent, and this script will not carry a ' +
+          'second implementation of the emission policy',
       );
     }
     return;

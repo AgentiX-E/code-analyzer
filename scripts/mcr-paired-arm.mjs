@@ -101,7 +101,13 @@ export function measure(responsesText, responsesSha, pinnedCorpusSha) {
 /** Consistency invariants a committed artifact must satisfy. */
 export function checkArtifact(artifact) {
   const problems = [];
-  if (artifact.corpus?.responsesBlobSha !== PINNED_RESPONSES_SHA && PINNED_RESPONSES_SHA !== null) {
+  // **The guard tests the type, not `null`.** `PINNED_RESPONSES_SHA` is a string, and comparing a `string | undefined`
+  // to `null` is the comparison CodeQL reports as `js/comparison-between-incompatible-types` - a check that could never
+  // be false is a check that is not there, and the pin would be skipped in silence.
+  if (
+    typeof PINNED_RESPONSES_SHA === 'string' &&
+    artifact.corpus?.responsesBlobSha !== PINNED_RESPONSES_SHA
+  ) {
     problems.push(
       `responsesBlobSha ${String(artifact.corpus?.responsesBlobSha)} != pinned ${PINNED_RESPONSES_SHA}`,
     );

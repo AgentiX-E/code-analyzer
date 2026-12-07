@@ -6,6 +6,12 @@
 // list at twelve, drop the ones whose path the change never showed, dedup by title - was a question the artifact could
 // not answer, and answering it cost another run.
 //
+// **v3 adds the goldens' paths, because the first audit run proved the record was one field short** (§237). The
+// file-level protocol refuses a verdict that matches a comment on one file against a reference comment on another; a
+// re-cut that holds only the *count* of goldens cannot tell a located golden from an unlocated one, so it banks every
+// cross-file verdict and reports a figure 4.4 points above the one the artifact publishes. **The count was not enough,
+// and the difference was measured rather than feared.**
+//
 // **v1 added the coordinate. v2 adds the two facts a rule actually reads** (§232):
 //
 //   - `category`, because the shipped cut's first step is `drop`/`keep-category` and a re-cut that cannot see the
@@ -25,7 +31,7 @@
 // its rows*, which is a different sentence from *the run had no rows*.
 
 /** Bumped when the shape changes, so a reader can refuse a record it does not understand rather than misread it. */
-export const EMISSION_RECORD_VERSION = 2;
+export const EMISSION_RECORD_VERSION = 3;
 
 /** The order the rows are written in, declared in the artifact rather than assumed by the reader. */
 export const EMISSION_RECORD_ORDER = 'per pull request, in emission order';
@@ -76,6 +82,17 @@ export function emissionRecord(pulls) {
         rowOf(finding, Array.isArray(pull.keep) ? pull.keep[row] : undefined),
       ),
       goldens: (pull.goldens ?? []).length,
+      /**
+       * **The goldens' paths, and only their paths.**
+       *
+       * The corpus's protocol refuses a cross-file verdict, and a refusal needs to know which file a reference comment
+       * is on. A count cannot say, so a reader holding only a count banks those verdicts - which is what the first audit
+       * run measured: 153 covered goldens where the artifact publishes 123, and 37.09 % precision where it publishes
+       * 36.00 %. **The text of a golden is still never copied**, because nothing in the walk reads it.
+       */
+      goldenPaths: (pull.goldens ?? []).map((golden) =>
+        typeof golden?.path === 'string' ? golden.path : '',
+      ),
     })),
   };
 }

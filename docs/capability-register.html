@@ -57,20 +57,20 @@
   point — a row without one is not accepted, whatever its unit coverage, because the last three defects here were joins
   between components that each passed their own tests.</p>
   <ul class="tiles">
-    <li><b>96</b><span>capabilities</span></li>
-    <li><b>93</b><span>done</span></li>
+    <li><b>99</b><span>capabilities</span></li>
+    <li><b>96</b><span>done</span></li>
     <li><b>3</b><span>partial</span></li>
     <li><b>0</b><span>not built</span></li>
-    <li><b>90</b><span>with an end-to-end case</span></li>
-    <li><b>82</b><span>ours only</span></li>
+    <li><b>93</b><span>with an end-to-end case</span></li>
+    <li><b>85</b><span>ours only</span></li>
     <li><b>0</b><span>competitor only</span></li>
   </ul>
 </header>
 <nav>
-  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">96</span></button>
+  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">99</span></button>
   <button data-filter="NONE" aria-pressed="false">Not built <span style="opacity:.6">0</span></button>
   <button data-filter="PART" aria-pressed="false">Partial <span style="opacity:.6">3</span></button>
-  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">93</span></button>
+  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">96</span></button>
   <button data-filter="C" aria-pressed="false">Competitor only <span style="opacity:.6">0</span></button>
   <button data-filter="no-e2e" aria-pressed="false">No end-to-end case <span style="opacity:.6">6</span></button>
   <input id="q" type="search" placeholder="filter by capability, file or surface" aria-label="filter">
@@ -432,7 +432,7 @@
     </table>
   </section>
   <section>
-    <h2>researcher, I want every number to be reproducible and every difference to be real<span class="count">61</span></h2>
+    <h2>researcher, I want every number to be reproducible and every difference to be real<span class="count">64</span></h2>
     <table>
       <thead><tr><th>#</th><th>Capability</th><th>Ships at</th><th>Unit</th><th>End-to-end</th><th>State</th><th>What the state means</th></tr></thead>
       <tbody>
@@ -984,6 +984,33 @@
         <td class="proof"><span class="none">no end-to-end case</span></td>
         <td><span class="state DONE">DONE</span></td>
         <td class="why">DONE (§231) — R-225. The incident is not hypothetical: a harness invocation on a checkout with no judge credential wrote a 1.4 KB skipped marker over a 950 KB figure, and the only way back was git checkout --. Both rules were correct and they were implemented at one path — _a stale figure must not outlive its run_ (the path is cleared before the first request) and _a run that measured nothing must still say so_ (the marker is the always-on upload's payload). The repair is a name: lib/figure-target.mjs answers aacr-bench.skipped.json for a skip and aacr-bench.json for a result, write() asks it instead of choosing, and the deletion moved below the corpus and credential guards — still before the first request, which is what the original position was for. Six cases, and the second one is the pair of names being different files rather than a comment saying so.</td>
+      </tr>
+      <tr data-state="DONE" data-who="O" data-e2e="true">
+        <td class="id">97</td>
+        <td class="cap">A record is audited against itself: the artifact's own shipped rule is replayed over the recorded rows, and a disagreement is named as drift instead of being silently re-priced<span class="surface">AACR harness, CLI</span></td>
+        <td><span class="tag O">ours only</span></td>
+        <td class="proof"><code>the-record-replays-the-shipped-rule-and-names-its-drift</code></td>
+        <td class="proof"><code>the-rounds-artifact-prices-a-hypothesis-without-another-run</code></td>
+        <td><span class="state DONE">DONE</span></td>
+        <td class="why">DONE (§234) — R-226. §232 recorded both the keep bitmap and the rule that produced it and argued that checking one against the other catches the drift a single record cannot; that argument had no implementation - recut could price identity and every cut, and nothing compared the bitmap with emissionRules.shipped.steps. chain replays those steps through the product's own applyEmissionPolicy, handed in exactly as drop-path-class takes reviewPathClass, because a re-cut with its own implementation prices a rule nobody runs. recordAgrees then holds three statements about one row set against each other (bitmap-vs-replay, bitmap-vs-published) at a 1e-9 tolerance, and a side that cannot be computed is a refusal, not a pass - aacr-recut --check exits 1 for drift _or_ for a missing side, because the exit code is the only part a workflow reads. On the committed run 47766601703 the replay reproduces the bitmap row for row (275 / 153 / 35.40 %), which is what proves the record's order is the run's ranked order. Three refusals by name: no recorded steps, no record for a pull request, no applyPolicy handed in. 24 unit cases, 5 over the real artifact.</td>
+      </tr>
+      <tr data-state="DONE" data-who="O" data-e2e="true">
+        <td class="id">98</td>
+        <td class="cap">Every recorded fact carries the population that answers it: per category, per path class, per in-diff, how many rows and how many of them reach anything<span class="surface">CLI, AACR harness</span></td>
+        <td><span class="tag O">ours only</span></td>
+        <td class="proof"><code>the-record-replays-the-shipped-rule-and-names-its-drift</code></td>
+        <td class="proof"><code>the-rounds-artifact-prices-a-hypothesis-without-another-run</code></td>
+        <td><span class="state DONE">DONE</span></td>
+        <td class="why">DONE (§235) — R-226. The gap is one sentence - the registered cut emits 275 comments and 152 reach nothing - and the input to closing it is a table nobody had printed: for each value of each recorded fact, how many rows carry it and how many reach. rowProfile prints it from the artifact at ¥0, on the same command that prices a cut, because a reader who must learn a second tool to see the rows stops looking at the rows. Three properties are deliberate and stated in the file: reaching is not a precision (the corpus's walk is greedy, so a duplicate hit counts against us) and is labelled an upper bound; a fact the record does not carry is omitted and named in missing, never filled with (unknown) rows that were never measured; goldens are counted per pull request because a golden's index is local to the walk that scored it. First reading: architecture 143 rows / 28 reaching / 19.58 % against the pool's 34.43 %, which is what made §238's hypothesis a measurement.</td>
+      </tr>
+      <tr data-state="DONE" data-who="O" data-e2e="true">
+        <td class="id">99</td>
+        <td class="cap">A golden's location is recorded, so a re-cut reproduces the published figure instead of beating it<span class="surface">AACR harness</span></td>
+        <td><span class="tag O">ours only</span></td>
+        <td class="proof"><code>an-emission-record-labels-every-row-the-matrix-was-scored-on</code></td>
+        <td class="proof"><code>the-record-replays-the-shipped-rule-and-names-its-drift</code></td>
+        <td><span class="state DONE">DONE</span></td>
+        <td class="why">DONE (§237) — R-226. The first audit over a real artifact reported a +4.40 F1 drift inside one file - the kept rows score 35.40 % and the file publishes 31.00 % - and the wrong reading is that the published figure is refuted. scoreFileSemantic refuses a verdict across files; a re-cut built from a _count_ of goldens has no paths, so it banked the 30 verdicts the walk refuses (fileSemantic.our.crossFileVerdicts is 87). A tool that fails by beating the thing it recomputes is worse than one that fails by refusing. EMISSION_RECORD_VERSION is now 3 and each pull request carries goldenPaths - paths only, never text, per §232 - and recordAgrees compares bitmap-vs-published only when every golden on both sides has one, refusing needs-field otherwise. Two cases hold the same rows with and without a path and assert 1 covered against 0, so the refusal is proven by a measurement rather than by reading the harness. The record module is at 100 % on all four dimensions.</td>
       </tr>
       </tbody>
     </table>

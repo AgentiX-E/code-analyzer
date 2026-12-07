@@ -87,8 +87,10 @@ describe('the committed replay artifact, re-cut without a run', () => {
     });
     // Two rules are answerable from a v1 record: the whole emission, and a cap.
     expect(scored.map((row) => row.rule).sort()).toEqual(['all-emission', 'cap']);
-    // Three are not, and the refusal reason is the missing field rather than a generic failure.
+    // **Four are not, and the refusal reason is the missing field rather than a generic failure.** The chain is the
+    // fourth as of §235: it replays the artifact's own recorded steps, and a v1 artifact has no rows to replay them over.
     expect(refused.map((row) => row.rule).sort()).toEqual([
+      'chain',
       'drop-path-class',
       'identity',
       'only-in-diff',

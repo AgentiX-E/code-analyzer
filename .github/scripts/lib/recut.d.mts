@@ -13,6 +13,7 @@ export declare const RECUT_REFUSALS: {
   readonly NEEDS_FIELD: 'needs-field';
   readonly UNKNOWN_RULE: 'unknown-rule';
   readonly NEEDS_CLASSIFIER: 'needs-classifier';
+  readonly NEEDS_POLICY: 'needs-policy';
   readonly INVALID_ARGUMENT: 'invalid-argument';
 };
 
@@ -43,7 +44,7 @@ export interface RecutPull {
 
 /** The rules this file implements. Named for discoverability; the runtime refuses anything else by name (see below). */
 export type KnownRecutRule =
-  'all-emission' | 'identity' | 'only-in-diff' | 'cap' | 'drop-path-class';
+  'all-emission' | 'identity' | 'only-in-diff' | 'cap' | 'drop-path-class' | 'chain';
 
 /**
  * A selection rule.
@@ -56,6 +57,15 @@ export interface RecutRule {
   readonly id: string;
   readonly k?: number;
   readonly pathClass?: string;
+  /**
+   * **The steps a `chain` should replay, when the caller is pricing a hypothesis rather than the run's own rule.**
+   *
+   * Typed `unknown` rather than as the product's step list, for the same reason `applyPolicy` is typed structurally: the
+   * step type belongs to another module. And it must stay open, because a value that is present and **not** an array is
+   * refused with `invalid-argument` rather than ignored - a caller has to be able to construct the bad value to see the
+   * refusal, exactly as with `id`.
+   */
+  readonly steps?: unknown;
 }
 
 /** The four rates the corpus's protocol reports, plus its counts. */
@@ -78,20 +88,108 @@ export interface RecutScore {
 /** Read the artifact's rows. Refuses an artifact with no ledger. */
 export declare function retable(artifact: unknown): RecutPull[];
 
+/**
+ * The product's policy, as the script reaches it through the build.
+ *
+ * **`applyPolicy` is the shipped `applyEmissionPolicy`**, typed structurally here rather than imported, because this
+ * declaration file exists so a test can import a `.mjs` module and the product's types are not visible from it.
+ */
+export interface RecutOptions {
+  readonly pathClass?: (path: string) => string;
+  /**
+   * **The product's `applyEmissionPolicy`, typed so the real function is assignable without a cast at the call site.**
+   * `steps` is `readonly never[]` because the step type belongs to the product module and this file is a declaration for
+   * a `.mjs`; `never` accepts every step list and nothing here constructs one.
+   */
+  readonly applyPolicy?: (
+    items: readonly RecutSubject[],
+    steps: readonly never[],
+  ) => { readonly kept: readonly unknown[] };
+}
+
+/** One item handed to the product's policy: a row's position and the three facts the steps read. */
+export interface RecutSubject {
+  entry: number;
+  path: string;
+  category?: string;
+  pr: string;
+}
+
 /** Score one rule over the artifact's own rows. */
 export declare function recut(
   artifact: unknown,
   rule: RecutRule,
-  options?: { readonly pathClass?: (path: string) => string },
+  options?: RecutOptions,
 ): RecutScore;
 
 /** Every rule this artifact can score, and a named refusal for each one it cannot. */
 export declare function priceEveryRule(
   artifact: unknown,
-  options?: { readonly pathClass?: (path: string) => string },
+  options?: RecutOptions,
 ): {
   scored: RecutScore[];
   refused: { rule: string; code: string; message: string }[];
+};
+
+/** One field's disagreement between two statements about the same rows. */
+export interface RecordDrift {
+  readonly against: 'bitmap-vs-replay' | 'bitmap-vs-published';
+  readonly field: string;
+  readonly recorded: number;
+  readonly computed: number;
+}
+
+/**
+ * The figure the artifact publishes for our arm (`scoring.fileSemantic.our`).
+ *
+ * **Named fields for the two counts a comparison reads, and an index signature for the rest.** The published block is
+ * written by the harness rather than by this module, so it carries the corpus's own protocol fields beside the counts -
+ * and a reader checking `published.coveredGoldens` should not have to index a bag of `unknown`.
+ */
+export interface PublishedFigure {
+  readonly findings?: number;
+  readonly goldens?: number;
+  readonly hitNewGt?: number;
+  readonly coveredGoldens?: number;
+  readonly crossFileVerdicts?: number;
+  readonly precision?: number;
+  readonly recall?: number;
+  readonly f1?: number;
+  readonly [field: string]: unknown;
+}
+
+/** The artifact read against itself: what the run kept, what its rule keeps, and what it published. */
+export declare function recordAgrees(
+  artifact: unknown,
+  options?: RecutOptions,
+): {
+  bitmap: RecutScore | null;
+  replay: RecutScore | null;
+  published: PublishedFigure | null;
+  agreements: string[];
+  drift: RecordDrift[];
+  refused: { rule: string; code: string; message: string }[];
+};
+
+/** One value's population: rows, how many of them reach anything, and how many goldens that is. */
+export interface RowProfileGroup {
+  readonly value: string;
+  readonly rows: number;
+  readonly reaching: number;
+  readonly goldens: number;
+  /** An upper bound on what keeping this group alone would buy, not the corpus's precision. */
+  readonly hitRate: number;
+}
+
+/** Which population each recorded fact carries, and which facts the record does not carry. */
+export declare function rowProfile(
+  artifact: unknown,
+  options?: RecutOptions,
+): {
+  rows: number;
+  reaching: number;
+  groups: { category: RowProfileGroup[]; pathClass: RowProfileGroup[]; inDiff: RowProfileGroup[] };
+  missing: string[];
 };
 
 /** The fields a record must carry for every rule above to be scorable. */

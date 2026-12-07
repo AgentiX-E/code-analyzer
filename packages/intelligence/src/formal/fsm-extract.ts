@@ -110,8 +110,15 @@ export type SourceFsmVerdict =
   | { readonly kind: 'disagree'; readonly reasons: readonly Disagreement[] }
   | { readonly kind: 'budget-exceeded'; readonly cap: number };
 
-/** `case 'X':` at the start of a line; the rest of the line is the case body. */
-const CASE_LINE = /^\s*case\s+'([^']+)'\s*:\s*(.*)$/;
+/**
+ * `case 'X':` at the start of a line.
+ *
+ * **The body is the slice after the prefix, and the pattern ends at the colon.** `\s*(.*)$` made the trailing
+ * whitespace run and the body capture compete for the same characters, so a `case 'a'` followed by ten thousand spaces
+ * and no colon was quadratic in the line length - `js/polynomial-redos`, on a line the source controls. A slice cannot
+ * backtrack.
+ */
+const CASE_PREFIX = /^\s*case[ \t]+'([^']+)'[ \t]*:/u;
 /** The state assignment in a case body: `this.state = 'Y'` or `state = 'Y'`. */
 const STATE_ASSIGN = /(?:this\.)?state\s*=\s*'([^']+)'/;
 
@@ -130,10 +137,10 @@ export function extractFsm(input: VerifySourceInput): ExtractedFsm {
   const states = new Set<string>([input.initial]);
 
   lines.forEach((rawLine, index) => {
-    const caseMatch = CASE_LINE.exec(rawLine);
+    const caseMatch = CASE_PREFIX.exec(rawLine);
     if (caseMatch === null) return;
     const from = caseMatch[1]!;
-    const assign = STATE_ASSIGN.exec(caseMatch[2]!);
+    const assign = STATE_ASSIGN.exec(rawLine.slice(caseMatch[0].length));
     if (assign === null) return;
     const to = assign[1]!;
     states.add(from);

@@ -74,6 +74,27 @@ const CLEAN_JAVA = [
 
 const noDoubleCharge: FsmInvariant[] = [{ id: 'NoDoubleCharge', forbidden: ['DONE'] }];
 
+describe('extractJavaFsm — the case prefix is a slice, not a capture that competes with whitespace', () => {
+  it('rejects a case line that never closes without going quadratic in the line length', () => {
+    // **CodeQL alert 1725 is this line's prior art.** `JAVA_CASE_LINE` ended `\\s*(?::|->)\\s*(.*)$`: with a `case IDLE`
+    // followed by fifty thousand spaces and no colon, both whitespace runs could give characters back to the other and
+    // the work was quadratic. The prefix pattern ends at the colon and the body is a slice, so the only runs left are
+    // separated by a required identifier.
+    const pathological = `      case IDLE${' '.repeat(50_000)}`;
+    const started = performance.now();
+    const extracted = extractJavaFsm({
+      name: 'truncated',
+      source: pathological,
+      file: 'Truncated.java',
+      initial: 'IDLE',
+      invariants: [],
+    });
+    const elapsed = performance.now() - started;
+    expect(extracted.ir.transitions).toEqual([]);
+    expect(elapsed).toBeLessThan(1_500);
+  });
+});
+
 describe('extractJavaFsm — a real Java enum switch becomes an FsmIr with source anchors', () => {
   it('extracts states, transitions and anchors from a colon-form Java reducer', () => {
     const extracted = extractJavaFsm({

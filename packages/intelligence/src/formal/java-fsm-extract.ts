@@ -33,10 +33,16 @@ import type {
 export type { FsmInvariant, SourceFsmVerdict, VerifySourceInput } from './fsm-extract.js';
 
 /**
- * A Java `case LABEL:` or `case LABEL ->` at the start of a line; group 1 is the enum constant, the
- * rest is the case body. `case 'label':` (the TypeScript spelling) does not match — honest boundary.
+ * A Java `case LABEL:` or `case LABEL ->` at the start of a line; group 1 is the enum constant.
+ * `case 'label':` (the TypeScript spelling) does not match — honest boundary.
+ *
+ * **The body is the slice after the prefix, not a capture, and the pattern ends at the colon.** The previous form ended
+ * `\s*(.*)$`, so the trailing `\s*` and the `.*` consumed the same characters: a line of `case IDLE` followed by ten
+ * thousand spaces and no colon made the engine try every split, which CodeQL reports as `js/polynomial-redos` -
+ * quadratic work on a line length the source controls. **A slice cannot backtrack**, and the two whitespace runs that
+ * remain are separated by a required identifier, so neither can give characters back to the other.
  */
-const JAVA_CASE_LINE = /^\s*case\s+([A-Za-z_$][A-Za-z0-9_$]*)\s*(?::|->)\s*(.*)$/;
+const JAVA_CASE_PREFIX = /^\s*case[ \t]+([A-Za-z_$][A-Za-z0-9_$]*)[ \t]*(?::|->)/u;
 /**
  * The state assignment in a Java case body: `state = PAYING`, `this.state = PayState.PAYING`, etc.
  * Group 1 is the destination enum constant; an optional `EnumName.` qualifier is skipped.
@@ -58,10 +64,10 @@ export function extractJavaFsm(input: VerifySourceInput): ExtractedFsm {
   const states = new Set<string>([input.initial]);
 
   lines.forEach((rawLine, index) => {
-    const caseMatch = JAVA_CASE_LINE.exec(rawLine);
+    const caseMatch = JAVA_CASE_PREFIX.exec(rawLine);
     if (caseMatch === null) return;
     const from = caseMatch[1]!;
-    const assign = JAVA_STATE_ASSIGN.exec(caseMatch[2]!);
+    const assign = JAVA_STATE_ASSIGN.exec(rawLine.slice(caseMatch[0].length));
     if (assign === null) return;
     const to = assign[1]!;
     states.add(from);
