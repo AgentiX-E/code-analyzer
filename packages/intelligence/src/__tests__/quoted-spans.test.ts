@@ -77,20 +77,25 @@ describe('replaceQuotedBodies', () => {
 
 describe('the cost of reading a line of escapes', () => {
   it('is linear rather than exponential', () => {
-    // **Two spells of this pattern cost seconds here.** At four kilobytes the unrolled form measured 29 ms and the
-    // alternation 17 ms; at forty they measured **3 045 ms and 1 654 ms**, which is the signature of an exponential and
-    // not of a slow constant. The assertion is a ceiling well above the scan's own cost and far below either.
+    // **The instrument used to be a millisecond ceiling, and a ceiling measures the machine rather than the algorithm.**
+    // It read 50 ms, and the honest-coverage job - which runs the whole suite under v8 instrumentation on a shared
+    // runner - reported 78 ms for work this machine does in a fifth of that. The regression the test exists for is not
+    // a factor of two: the unrolled form of this pattern measured **3 045 ms at forty kilobytes**, one tenth of the size
+    // below. So the assertion is a **shape**: ten times the input may cost ten times the work, and thirty is the
+    // allowance for a branch per escape. Machine speed cancels because both readings come from the same run.
+    const line = (characters: number): string => `const a = "${'\\"'.repeat(characters / 2)}";`;
     const read = (characters: number): number => {
-      const line = `const a = "${'\\"'.repeat(characters / 2)}";`;
+      const text = line(characters);
       const started = performance.now();
-      readQuotedSpans(line, '"');
+      readQuotedSpans(text, '"');
       return performance.now() - started;
     };
-    read(40_000);
-    const elapsed = read(400_000);
+    read(40_000); // warm the same code path, so the small reading is not the interpreter's first pass
+    const small = read(40_000);
+    const large = read(400_000);
     expect(
-      elapsed,
-      `reading 400 000 characters of escapes took ${String(Math.round(elapsed))} ms`,
-    ).toBeLessThan(50);
+      large,
+      `reading 400 000 escape characters took ${String(Math.round(large))} ms against ${String(Math.round(small))} ms at a tenth of the size`,
+    ).toBeLessThan(Math.max(small * 30, 200));
   });
 });
