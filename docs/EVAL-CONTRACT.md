@@ -23508,3 +23508,24 @@ reviewer that reads files beat one that does not".
 
 **And the record's own cost is now zero to check**: the artifact that this round's repair produces is replayable from the
 rows it ships, so the first pair that passes the check is also the first pair whose artifacts may be quoted.
+
+### 244.5 The security pass, and the one thing this round could not do
+
+Re-checked on 2026-12-07: **0 open pull requests, 0 open Dependabot alerts, 6 open code-scanning alerts** — two
+`PinnedDependenciesID` and four Scorecard repository checks. The two pinned-dependency alerts are §236.3's recorded
+exceptions and nothing about them has changed: there is still no committed production lockfile for the extension tree
+that `vscode-ci.yml:151` assembles, and `cubic` still publishes an installer and no versioned artifact. **Both would be
+closed by a change that satisfies the checker without changing the risk** — generating a lockfile in the same step and
+installing from it pins the registry state to itself — and this repository refuses that trade, which is the whole subject
+of the de-gamification work.
+
+**What this round could not do, said plainly.** §236.3 says those two findings are _dismissed with the reason above_. The
+alerts are still open, because posting a dismissal needs `security_events: write` and the automation token carries none
+(the API answers `403`). **So the record was ahead of the state for a round**: the reasons exist in this document and in
+the alert threads' history, and the alert _state_ does not reflect them. That is a smaller defect than a finding nobody
+looked at and a larger one than the sentence in §236.3 claims, and the sentence is the thing that was wrong.
+
+The four Scorecard repository checks (`BranchProtection`, `CodeReview`, `Fuzzing`, `CIIBestPractices`) are not code
+findings: they describe repository settings. Two of them — required reviews and branch protection — would refuse the
+direct-to-`master` push path this project's release process uses, so closing them is a policy change with a cost that has
+not been priced, not a fix.
