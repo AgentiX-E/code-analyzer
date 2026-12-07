@@ -69,7 +69,10 @@ export declare function coverageKey(pullRequestKey: string, goldenIndex: number)
 export declare function coverageSetOf(artifact: unknown): Set<string>;
 
 /** One arm's `scoring.fileSemantic.our`, refused rather than defaulted when absent. */
-export declare function fileSemanticOf(artifact: unknown, side: string): ArmScore & Record<string, unknown>;
+export declare function fileSemanticOf(
+  artifact: unknown,
+  side: string,
+): ArmScore & Record<string, unknown>;
 
 /** The smallest significant difference at this many discordant pairs, as a coverage figure. */
 export declare function resolutionAt(
