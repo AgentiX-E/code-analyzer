@@ -1,0 +1,51 @@
+{
+  "variedField": "laneContract",
+  "verdict": "refused-under-resolution",
+  "with": {
+    "precision": 0.3515358361774744,
+    "recall": 0.3030973451327434,
+    "f1": 0.3255245279536778,
+    "findings": 293,
+    "coveredGoldens": 137
+  },
+  "without": {
+    "precision": 0.4095940959409594,
+    "recall": 0.3163716814159292,
+    "f1": 0.3569974697779027,
+    "findings": 271,
+    "coveredGoldens": 143
+  },
+  "delta": {
+    "precision": -0.058058259763485,
+    "recall": -0.013274336283185806,
+    "f1": -0.03147294182422489,
+    "coverage": -0.015486725663716814
+  },
+  "paired": {
+    "both": 87,
+    "withOnly": 38,
+    "withoutOnly": 45,
+    "discordant": 83,
+    "pValue": 0.5104099416812347,
+    "testVerdict": "not significant at 0.05"
+  },
+  "resolution": {
+    "goldens": 452,
+    "coverage": 0.0420353982300885,
+    "splitDifference": 19,
+    "atSmallerArm": 32,
+    "alpha": 0.05
+  },
+  "slices": {
+    "with": {
+      "skip": 0,
+      "requested": 50
+    },
+    "without": {
+      "skip": 0,
+      "requested": 50
+    },
+    "pullRequests": 50,
+    "corpus": "Alibaba-Aone/aacr-bench (Apache-2.0, public on Hugging Face)"
+  }
+}

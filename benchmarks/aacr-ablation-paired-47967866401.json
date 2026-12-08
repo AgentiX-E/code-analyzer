@@ -1,0 +1,169 @@
+{
+  "measuredAt": "2026-12-08",
+  "where": "github-actions",
+  "compared": true,
+  "protocol": "two runs of the same job over the same pull requests, the same goldens and the same judge, differing in laneContract",
+  "variedField": "laneContract",
+  "arms": {
+    "with": "own",
+    "without": "shared"
+  },
+  "registration": {
+    "section": "§246 (R-231)",
+    "claim": "a maintainability lane asked its own question - no defect required, the change named rather than a failure - raises the file arm F1 by at least 0.02 on the same fifty pull requests, and does not lower recall",
+    "arm": "file",
+    "registeredGain": 0.02,
+    "mechanism": "recall rises because the lane emits the remarks its own paragraph names, and precision holds because the remarks are the ones the corpus writes",
+    "mechanismRule": "recall-rises",
+    "guard": {
+      "arm": "file",
+      "notLoweredBy": 0
+    },
+    "confirmation": []
+  },
+  "registrationReadIn": null,
+  "registeredArm": "file",
+  "corpus": "Alibaba-Aone/aacr-bench (Apache-2.0, public on Hugging Face)",
+  "pullRequests": 50,
+  "corpusSlice": {
+    "skip": 0,
+    "requested": 50
+  },
+  "goldens": 452,
+  "resolution": 0.024,
+  "resolvable": false,
+  "byArm": {
+    "file": {
+      "with": {
+        "precision": 0.4266,
+        "recall": 0.2765,
+        "f1": 0.3356,
+        "truePositives": 125,
+        "falsePositives": 168,
+        "falseNegatives": 327,
+        "findings": 529
+      },
+      "without": {
+        "precision": 0.4871,
+        "recall": 0.292,
+        "f1": 0.3651,
+        "truePositives": 132,
+        "falsePositives": 139,
+        "falseNegatives": 320,
+        "findings": 504
+      },
+      "delta": {
+        "precision": -0.0605,
+        "recall": -0.0155,
+        "f1": -0.0295
+      }
+    },
+    "pullRequest": {
+      "with": {
+        "precision": 0.3439,
+        "recall": 0.2389,
+        "f1": 0.282,
+        "truePositives": 108,
+        "falsePositives": 206,
+        "falseNegatives": 344,
+        "findings": 314
+      },
+      "without": {
+        "precision": 0.3312,
+        "recall": 0.2301,
+        "f1": 0.2715,
+        "truePositives": 104,
+        "falsePositives": 210,
+        "falseNegatives": 348,
+        "findings": 314
+      },
+      "delta": {
+        "precision": 0.0127,
+        "recall": 0.0088,
+        "f1": 0.0105
+      }
+    }
+  },
+  "withDevice": {
+    "precision": 0.4266,
+    "recall": 0.2765,
+    "f1": 0.3356,
+    "truePositives": 125,
+    "falsePositives": 168,
+    "falseNegatives": 327,
+    "findings": 529
+  },
+  "withoutDevice": {
+    "precision": 0.4871,
+    "recall": 0.292,
+    "f1": 0.3651,
+    "truePositives": 132,
+    "falsePositives": 139,
+    "falseNegatives": 320,
+    "findings": 504
+  },
+  "removalPool": {
+    "removed": 0,
+    "truePositivesRemoved": 0,
+    "share": null,
+    "target": 0.04,
+    "withinTarget": null
+  },
+  "delta": {
+    "precision": -0.0605,
+    "recall": -0.0155,
+    "f1": -0.0295,
+    "truePositives": -7,
+    "falsePositives": 29,
+    "findings": 25
+  },
+  "pairedTest": {
+    "view": "the registered operating point of each run, paired on pull request and golden index",
+    "both": 87,
+    "withOnly": 38,
+    "withoutOnly": 45,
+    "pValue": 0.5104,
+    "verdict": "not significant at 0.05"
+  },
+  "significance": {
+    "unit": "pull request",
+    "view": "the paired difference in file-arm F1, resampled over the pull requests both arms read",
+    "resamples": 4000,
+    "pullRequests": 50,
+    "mean": -0.029,
+    "sd": 0.0192,
+    "lower": -0.0665,
+    "upper": 0.009,
+    "positiveRate": 0.068,
+    "z": -1.5365,
+    "pValue": 0.1244,
+    "inconsistent": false,
+    "rowsWithDevice": 50,
+    "rowsWithoutDevice": 50
+  },
+  "verdict": {
+    "registeredGain": 0.02,
+    "registeredArm": "file",
+    "observedGain": -0.0295,
+    "magnitudeMet": false,
+    "mechanismMet": false,
+    "sliceMatches": null,
+    "activity": null,
+    "reach": null,
+    "deviceInputs": null,
+    "guard": {
+      "arm": "file",
+      "gain": -0.0295,
+      "met": false
+    },
+    "confirmable": {
+      "bar": 0.02,
+      "needs": 0.0376,
+      "confirmed": false
+    },
+    "signed": false,
+    "confirms": false,
+    "outcome": "unfalsifiable: the registered gain 0.02 sits under the 0.024 a second corpus of 452 goldens moves the figure by, so the registration asks for less than the instrument resolves",
+    "insideResolution": false
+  }
+}

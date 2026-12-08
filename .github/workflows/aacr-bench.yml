@@ -1545,7 +1545,14 @@ jobs:
           set -e
           node .github/scripts/aacr-file-semantic-pair.mjs --self-test
           VARIED="--varied-field codeContext"
-          if [ "${{ inputs.agent || 'off' }}" = "pair" ]; then
+          # **And each device states the key it varies, here rather than in the tool.** §246's lane-contract pair differs
+          # in `laneContract` and in nothing else, so the declared set is one key - and it was missing, which cost the
+          # run `47967866401` its job *after* both arms had been paid for: the reader refused the pair as
+          # `extra-varied-field` and exited 2, one step after the comparison it was meant to annotate had printed its
+          # delta. **The refusal was correct and the wiring was not**, which is why the pairing is asserted per value.
+          if [ "${{ inputs.pair || 'off' }}" = "contract" ]; then
+            VARIED="--varied-field laneContract"
+          elif [ "${{ inputs.agent || 'off' }}" = "pair" ]; then
             VARIED="--varied-field agent --varied-field codeContext"
           fi
           node .github/scripts/aacr-file-semantic-pair.mjs \

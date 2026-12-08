@@ -217,8 +217,19 @@ export interface LLMReviewOptions {
    *
    * Defaults to false, which is the byte-identical prompt every published figure was measured on. `true` swaps rule 1
    * and rule 6 of that one lane's selection contract and leaves the other four lanes untouched, so a paired run varies
-   * one key. See `EVAL-CONTRACT.md` §246: the lane emitted 15 of the run's 515 findings against an answer key that is
-   * 42 % maintainability, and credited ten of the fifteen.
+   * one key.
+   *
+   * **It is falsified, and the number is in the docstring rather than in a commit nobody reads.** The pair
+   * (`47967866401`, 50 pull requests, two arms differing in this flag) moved file F1 from **0.3651 to 0.3356**
+   * (−0.0295 legacy, −0.0315 on the registered reading), with the bootstrap interval's upper end at +0.009 against a
+   * bar of +0.02. **The device did what it was built to do** - maintainability emission doubled, 16 to 32, and three
+   * more goldens were credited - and lost anyway, because the substituted rule also relabelled defects as improvements
+   * and ten credited goldens moved out of the four defect-shaped categories. **The added remarks were credited at
+   * 0.1875 against a break-even of F1/2 = 0.1826**, so the volume itself was worth five hundredths of a point. See
+   * `EVAL-CONTRACT.md` §247.
+   *
+   * **What it is for now**: an ablation reference. A reviewer that ships it emits more remarks and scores lower, and a
+   * reader who doubts that can buy the pair rather than the sentence.
    */
   improvementContract?: boolean;
   /**

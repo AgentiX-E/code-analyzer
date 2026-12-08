@@ -23889,3 +23889,151 @@ comparison job. `a-switch-that-reaches-the-engine-reaches-the-artifact.test.ts` 
 - **That the 114 figure is exact.** It counts a golden reachable when any added line falls inside the span its author
   selected, on the harness's own diff - the same document `idiom-reach.mjs` reads. A pin-versus-live difference would move
   it by the handful `§175.8` already measured, not by the order of magnitude the argument needs.
+
+## 247. R-231 — the lane was asked its own question, spoke twice as often, and lost
+
+§246 registered a device and bought it. This is the reading, and it is a falsification with an exact decomposition: **the
+maintainability lane did exactly what the contract asked - it doubled its emission - and the run lost 2.95 points of F1,
+because the same two substituted rules moved ten goldens out of the four defect-shaped categories.** The remark volume
+itself was worth **+0.0008**, which is to say nothing.
+
+### 247.1 The pair, read on both figures
+
+Run `47967866401`, `pair: contract`, 50 pull requests, 452 goldens, one dispatch, two arms differing in `laneContract`
+only (`configuration` blocks identical field for field, `agentOptions` included):
+
+| figure                                   | arm       |   precision |      recall |          F1 | findings |     TP |      FP |
+| ---------------------------------------- | --------- | ----------: | ----------: | ----------: | -------: | -----: | ------: |
+| **legacy** (artifact's top-level)        | own       |      0.4266 |      0.2765 |      0.3356 |      529 |    125 |     168 |
+|                                          | shared    |      0.4871 |      0.2920 |      0.3651 |      504 |    132 |     139 |
+|                                          | **delta** | **−0.0605** | **−0.0155** | **−0.0295** |  **+25** | **−7** | **+29** |
+| **file-semantic** (§240, the registered) | own       |     35.15 % |     30.31 % |     32.55 % |      293 |    125 |     168 |
+|                                          | shared    |     40.96 % |     31.64 % |     35.70 % |      271 |    132 |     139 |
+|                                          | **delta** |   **−5.81** |   **−1.33** |   **−3.15** |  **+22** | **−7** | **+29** |
+
+**Both readings agree in sign and in size**, which is the first thing to check and the reason the second reading exists:
+the legacy subtraction and the registered one are 2.00 points apart in absolute level (§240) and 0.20 points apart in
+their difference, so the verdict is not an artefact of which arithmetic printed it.
+
+The paired test over the 452 goldens is **87 both, 38 with-only, 45 without-only, exact p = 0.5104**; the smallest
+difference 83 discordant pairs resolve is **4.20 points**, and the observed coverage difference is **−1.55**. The
+pull-request bootstrap (4 000 resamples) gives **mean −0.0290, sd 0.0192, 95 % CI [−0.0665, +0.0090], z = −1.54,
+P(positive) = 0.068**. **The upper end of the interval is 0.9 points, against a registered bar of 2.0**, so the device
+is not merely unconfirmed: its best case is below the bar.
+
+### 247.2 What it did: the lane spoke twice as often, and its marginal remark was worth a fifth of its average
+
+`byCategory` is the operating point - the 271 findings the registered figures are computed over - so these are the
+counts the verdict is made of:
+
+| category              | emitted shared → own | TP shared → own | precision shared → own |
+| --------------------- | -------------------: | --------------: | ---------------------: |
+| Code Defect (`bug`)   |            160 → 153 |         85 → 80 |        0.5313 → 0.5229 |
+| `architecture`        |              61 → 69 |         17 → 13 |        0.2787 → 0.1884 |
+| **`maintainability`** |          **16 → 32** |      **9 → 12** |    **0.5625 → 0.3750** |
+| `documentation`       |              12 → 17 |           7 → 9 |        0.5833 → 0.5294 |
+| `security`            |               12 → 9 |           7 → 4 |        0.5833 → 0.4444 |
+| `style`               |                6 → 6 |           4 → 4 |                 0.6667 |
+| `performance`         |                4 → 7 |           3 → 3 |        0.7500 → 0.4286 |
+
+**The device worked.** Emission in the lane it was aimed at doubled, and three more of its remarks were credited. **The
+marginal remark is what failed**: the sixteen added findings returned three goldens, **0.1875** - against **0.5625** for
+the sixteen the lane already emitted. The lane's judgement is good where it speaks; the seventeen-to-thirty-second
+remarks are a different and much weaker population.
+
+**And the loss is not in that lane.** Bug lost five credited goldens on seven fewer emissions, security lost three on
+three fewer, architecture lost four **on eight more**. Ten of the twelve losses are on the defect side of the table, and
+the mechanism is written in the rule that was substituted: _"a defect on the same line is reported as the improvable
+thing it is rather than as a separate bug."_ **That sentence relabels.** A defect that is relabelled into
+`maintainability` is credited as a remark 3 times in 8 - and the eight defect goldens it moved were credited 8 in 12.
+
+### 247.3 The arithmetic that decides the family: volume was worth nothing
+
+At the shipped operating point the marginal finding breaks even at **F1 / 2 = 0.1826**. The sixteen added remarks ran at
+**0.1875**. So the volume _should_ have been worth roughly nothing, and it was: holding every other category at its shared
+count and adding only the maintainability delta gives TP 135 / FP 152 → F1 **0.3643** against **0.3651**, i.e.
+**+0.0008** - five hundredths of a point on a bar of two. **The −2.95 is almost entirely the ten goldens the same
+substitution removed from categories that were working.**
+
+This is the number the next device has to beat, and it is a hard one: _any_ emission device whose marginal finding is
+credited at less than **0.18** costs F1 at this operating point, no matter how many goldens it reaches. The reading
+agent measured −6.97 (§245.5), the remark pass 0.088 (§53), this contract 0.1875. **Three devices, three marginal
+precisions, all at or under the break-even.**
+
+### 247.4 Reach was never the constraint, and the reach table says what is
+
+Every one of the 452 goldens classified by what the run did with the file it lives in (`coverage.byPullRequest` crossed
+with `rankedFindings[].path`):
+
+| what happened to the golden                             | goldens |      share |
+| ------------------------------------------------------- | ------: | ---------: |
+| credited                                                |     132 |     29.2 % |
+| **its file carried a finding of ours, at another line** | **282** | **62.4 %** |
+| its file never carried a finding of ours                |      38 |      8.4 % |
+
+**91.6 % of the goldens live in a file this run already commented on.** That closes the family the last three rounds
+were buying from: a device that widens reach - a reading agent, a bigger window, more files - is spending money on the
+8.4 %, and the reading agent's −6.97 is what spending money on 8.4 % looks like.
+
+By category, the same table:
+
+| category               | goldens | credited | file reviewed, line missed | file never carried a finding |
+| ---------------------- | ------: | -------: | -------------------------: | ---------------------------: |
+| Code Defect            |     209 |       87 |                        119 |                            3 |
+| **Maintainability**    | **191** |   **27** |                    **133** |                       **31** |
+| Performance            |      37 |        9 |                         24 |                            4 |
+| Security Vulnerability |      15 |        9 |                          6 |                            0 |
+
+**The 133 maintainability goldens in files we already review are the single largest bucket in the corpus** - 29.4 % of
+all goldens - and they are the bucket this round tried to buy with a contract and could not.
+
+### 247.5 The cap's own ceiling, so the next round knows what it can and cannot ask for
+
+193 files carry the 452 goldens. With three findings per file the maximum creditable is
+`Σ min(3, goldens in file) = 349` goldens, **77.2 % recall**; at six per file it is **93.6 %**; at eight, **97.1 %**.
+
+**So the cap costs 103 goldens at worst, and is not the constraint on the 320 this run missed.** A cap raise is a real
+device with a real ceiling and an expected value near zero (§247.3), and it is the last volume device left in the tree.
+
+### 247.6 Three dispatches of one configuration, and the variance is larger than the bar
+
+| run           |  TP |  FP |      P |      R |     F1 |
+| ------------- | --: | --: | -----: | -----: | -----: |
+| `47941764064` | 121 | 149 | 0.4482 | 0.2677 | 0.3355 |
+| `47816716133` | 125 | 147 | 0.4596 | 0.2765 | 0.3452 |
+| `47967866401` | 132 | 139 | 0.4871 | 0.2920 | 0.3651 |
+
+Same shipped configuration, same 50 pull requests, same corpus slice, same judge, `configuration` blocks identical.
+**Mean 0.3486, sd 0.0151** - so §245.7's 1.22 points, measured from two dispatches, understated the spread by a quarter.
+**The 2.0-point bar is 1.3 sd of the instrument that is supposed to resolve it**, which is the cleanest statement yet of
+why a device at +2.0 would have been a coin flip.
+
+### 247.7 What was built, and what the run exposed about the wiring
+
+The device is kept, off by default, as an ablation reference: `improvementContract` (engine option), `AACR_LANE_CONTRACT`
+(script), `configuration.laneContract` (artifact), `lane_contract` (matrix row), `pair: contract` (dispatch value).
+
+**The run found a wiring defect of the exact class §58.1 exists for.** Both arms were downloaded, compared, and the delta
+printed - and then the job failed, one step later, because `aacr-file-semantic-pair.mjs` was still told the arms differ in
+`codeContext`: `refused (extra-varied-field) ... the arms differ in laneContract where the experiment declares codeContext`.
+The primary comparison had already succeeded, so the science survived; the _registered_ reading did not run. **A pair
+whose second reading is skipped after both arms are paid for is a pair that bought half an answer**, so the declared field
+is now selected by the input value rather than hard-coded, and
+`every-paired-device-is-read-on-the-figure-it-was-registered-against.test.ts` asserts the `contract` case the way it
+already asserted the `agent` one. The registered figures in §247.1 were then computed from the same two committed
+artifacts by the same script - deterministic over JSON, which is why they could be recovered without a second dispatch.
+
+### 247.8 Decision
+
+1. **The device is rejected**: `improvementContract` stays `false`, the prompt every published figure was measured on is
+   unchanged, and the verdict is written into the option's docstring so the next reader finds it before the diff.
+2. **The family is rejected on arithmetic, not on this run**: any emission device whose marginal finding is credited at
+   under **0.18** costs F1 here. That is now a measured constant, not an opinion, and it is what the reading agent, the
+   remark pass and this contract each ran into.
+3. **The next device must target lines inside files already reviewed**, because 62.4 % of the goldens are there and only
+   8.4 % are anywhere else. The largest single bucket is 133 maintainability goldens in files we comment on.
+4. **The cap is the last volume device** (ceiling 93.6 % at six per file) and its expected value is near zero: the
+   marginal remark is 0.1875 against a break-even of 0.1826. It is worth one pair only if a device first raises marginal
+   precision above the break-even, and not before.
+5. **Nothing in the target set moved.** Four target figures, one cut, one lane set, one judge; the bar for this
+   registration was written in §246.5 and is quoted here rather than restated.

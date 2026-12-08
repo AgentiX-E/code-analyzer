@@ -78,3 +78,38 @@ describe('every paired device is read on the figure it was registered against', 
     expect(occurrences).toBeGreaterThanOrEqual(2);
   });
 });
+
+describe('the declared field follows the input value, because a hard-coded one refuses the pair it was meant to read', () => {
+  // **Run `47967866401` bought a lane-contract pair and lost its second reading to this.** Both arms downloaded, both
+  // compared, the delta printed - and then `aacr-file-semantic-pair.mjs` refused with `extra-varied-field` because the
+  // step still declared `codeContext` for a pair that varies `laneContract`, exiting 2 and failing the job one step after
+  // the comparison it was annotating had succeeded. **The refusal was correct; the declaration was not.** The registered
+  // figures were recovered from the same two artifacts by the same script, which is how the hole is known to be
+  // recoverable rather than fatal - but a pair whose second reading is skipped after both arms are paid for has bought
+  // half an answer, so the mapping is asserted per value rather than left to the next reader.
+
+  it('fires for the lane-contract pair, which registered on the same figure (§246.5)', () => {
+    const step = readFileSync(resolve(REPO, '.github/workflows/aacr-bench.yml'), 'utf8');
+    const at = step.indexOf('- name: Read the pair on the figure it was registered against');
+    const block = step.slice(at, step.indexOf('\n      - name: ', at));
+    expect(block).toContain("(inputs.pair || 'off') == 'contract'");
+  });
+
+  it('names `laneContract` as the key that pair varies, and not `codeContext`', () => {
+    const workflow = readFileSync(resolve(REPO, '.github/workflows/aacr-bench.yml'), 'utf8');
+    const at = workflow.indexOf('- name: Read the pair on the figure it was registered against');
+    const block = workflow.slice(at, workflow.indexOf('\n      - name: ', at));
+    expect(block).toContain('VARIED="--varied-field laneContract"');
+    // **And the branch is selected by the input rather than appended**, because the agent pair varies two keys and a
+    // declaration that accumulated both would be refused for the third.
+    expect(block).toContain(`if [ "\${{ inputs.pair || 'off' }}" = "contract" ]; then`);
+  });
+
+  it('leaves the window and agent declarations intact, since a substitution that loses a case loses the one it replaced', () => {
+    const workflow = readFileSync(resolve(REPO, '.github/workflows/aacr-bench.yml'), 'utf8');
+    const at = workflow.indexOf('- name: Read the pair on the figure it was registered against');
+    const block = workflow.slice(at, workflow.indexOf('\n      - name: ', at));
+    expect(block).toContain('VARIED="--varied-field codeContext"');
+    expect(block).toContain('VARIED="--varied-field agent --varied-field codeContext"');
+  });
+});
