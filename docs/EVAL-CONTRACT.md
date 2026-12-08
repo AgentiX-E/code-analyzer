@@ -23635,27 +23635,35 @@ The fifty-pull-request pair observed 67 discordant pairs over 452 goldens - a ra
    "unresolved" - it is **unresolvable**, and buying 150 more pull requests to look for it would spend about $4.8 to fail at
    higher resolution. §243.4 handed the window's question to the reading agent; this table says the window is retired on
    arithmetic rather than on a preference.
-2. **The target is visible at fifty pull requests.** §245.3 shows the bar is +5.06 F1 points, which is above 3.76. So the
-   instrument can see the thing this project is trying to do, and could not see the thing it was asked to confirm. **That
-   asymmetry is the reason the next purchase is the agent pair and not an extension of the window's.**
+2. **The target is visible at fifty pull requests, and only just.** §245.3 shows the bar from this round's baseline is
+   **+3.84** F1 points against a 3.76-point floor - eight hundredths above it. So the instrument can see the thing this
+   project is trying to do, and could not see the thing it was asked to confirm, **which is the reason the next purchase
+   is the agent pair and not an extension of the window's**; and the margin is thin enough that a confirmation at fifty
+   should be read as a first reading, which §245.3 says in the same breath.
 
 ### 245.3 The target, in goldens
 
 F1 0.3739 is the competitor's figure under our LLM on this corpus (`§177.1`: 436 comments, 166 goldens, 452 in the key).
-On our own registered protocol the shipped cut covers **130 of 452** with 272 findings, which is P 0.3713 / R 0.2876 /
-F1 0.3241. Holding precision where it is:
+On our own registered protocol **this round's lanes arm** covers **137 of 452** with 270 findings — P 0.3778 / R 0.3031 /
+F1 0.3363. Holding precision where it is:
 
 | covered goldens | recall |     F1 | against today |
 | --------------: | -----: | -----: | ------------: |
-|             130 | 0.2876 | 0.3241 |               |
-|             166 | 0.3673 | 0.3693 |      +4.51 pt |
-|         **171** | 0.3783 | 0.3748 |  **+5.06 pt** |
-|             175 | 0.3872 | 0.3791 |      +5.49 pt |
+|             137 | 0.3031 | 0.3363 |               |
+|             166 | 0.3673 | 0.3724 |      +3.61 pt |
+|         **168** | 0.3717 | 0.3748 |  **+3.84 pt** |
+|             175 | 0.3872 | 0.3824 |      +4.61 pt |
 
-**The bar is forty-one more credited goldens, not "more F1".** That is the sentence an engineer can act on: eight working facts
-per ten pull requests, at the precision the product already has. And it explains why the two devices that were tried
-instead - a second reader on the same files, and a check on the other side of the patch - could not move it: neither adds
-facts to the pool, and the pool is where the forty-one are missing.
+**The bar is thirty-one more credited goldens at the precision the product already has** — and it is **3.84 points**,
+which is the 50-pull-request instrument's resolution of 3.76 plus a rounding up to the next whole golden. **So the target
+is only just visible**: a device that reached it exactly would sit at the smallest difference this corpus can call
+significant, which is a reason to read any confirmation at 50 pull requests as a first reading rather than a proof.
+
+**And the bar moved because the baseline did, which is §245.7 in one table.** The same arithmetic on R-228's artifact —
+130 covered at P 0.3713, F1 0.3241 — needs **171** goldens and **+5.06** points. One point two two points of
+dispatch-to-dispatch variance between two readings of the same configuration moved the bar by **ten goldens and 1.2
+points**. A project that quoted the bar once and never re-derived it would be quoting a number about a run it no longer
+has.
 
 ### 245.4 The column that read as a judgment: 20 of 56 against 5 of 50
 
@@ -23732,7 +23740,7 @@ re-ranking of what it looked at can close that.
 ### 245.6 What the pair does to the plan, stated as a number
 
 The pair was bought to answer one question — _is the reading reviewer the pool step §177.1 asked for_ — and the answer is
-no, by 6.97 points against a bar of +5.06. **That is a 12.03-point miss on the wrong side**, and it is the third device
+no, by 6.97 points against a bar of +3.84. **That is a 10.81-point miss on the wrong side**, and it is the third device
 this campaign has priced and declined:
 
 | device                          | point estimate | verdict                       | what it could not do |
@@ -23741,10 +23749,12 @@ this campaign has priced and declined:
 | other-side check (§165)         |       +0.15 pt | refused, pool ceiling +3      | add facts            |
 | **reading reviewer (this run)** |   **−6.97 pt** | refused, ceiling −42 goldens  | **add facts**        |
 
-**And the pool arithmetic says where the facts have to come from.** On this dispatch the lanes' entire uncut pool is
-154 credited goldens, while the target needs 171 at the precision the shipped cut already has. So the emission must grow
-by at least 17 goldens _before any cut_, and the cut must then stop costing the 17 it costs today (154 → 137). **No
-re-ranking, no gate, and no second reader on the same diff can produce that** — every one of them is a selection over an
+**And the pool arithmetic says where the facts have to come from**, read in one metric so the two halves cannot be
+confused: the lanes' **entire uncut pool** is 513 findings and **154 true positives**, which is already **twelve short of
+the 166 the competitor credits** on the same key; the shipped cut then keeps **121** of them, so the cut costs another
+**33**. The semantic protocol recovers part of that second loss (121 legacy → 137 covered), which is why the registered
+metric's gap to 168 is thirty-one rather than forty-five. **So the emission must grow before any cut _and_ the cut must
+stop throwing away a third of it** - and no re-ranking, no gate and no second reader on the same diff can produce that — every one of them is a selection over an
 emission that is already too narrow, which is what three negative prices now say in one voice.
 
 **What is left is a different kind of finding, or a different amount of work per finding.** The two candidates with
