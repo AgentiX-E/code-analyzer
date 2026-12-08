@@ -79,10 +79,22 @@ on:
         # added lines, and refused if the quote is not one of them. The field is shared because the question is shared
         # (*does a second reader agree with this sentence*) and only the contract differs; a run that could not say
         # which contract produced its pool would be the §44 artifact defect, one device later.
-        description: 'Buy both arms (a registered device under test) or one arm (a diagnostic run); falsifier buys the keep-by-default gate'
+        description: 'Buy both arms (a registered device under test) or one arm (a diagnostic run); contract buys the lane-contract pair'
         type: choice
+        # **`contract` is §246's device**, and it rides on this input because `workflow_dispatch` refuses a twenty-sixth
+        # input: the pair varies the maintainability lane's selection contract and nothing else, which is the same shape
+        # every other value here has - only the key it varies is the contract rather than the adjudicator.
         options:
-          ['off', 'on', 'falsifier', 'falsifier-v2', 'falsifier-v3', 'falsifier-v4', 'change-shape']
+          [
+            'off',
+            'on',
+            'contract',
+            'falsifier',
+            'falsifier-v2',
+            'falsifier-v3',
+            'falsifier-v4',
+            'change-shape',
+          ]
         # **Quoted, for the reason the `competitor` input above spells out.** An unquoted `off` is a YAML boolean, and a
         # dispatch that omits this input fails with 422 *"Provided value 'false' for input 'pair' not in the list of
         # allowed values"* - **the workflow could not be dispatched with its own defaults**, which is how the R-30
