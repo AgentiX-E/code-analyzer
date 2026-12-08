@@ -951,6 +951,37 @@ export const REGISTRATIONS = Object.freeze({
    * this one. What survives is the classifier, not the filter: **a finding rarely stands off the change**, and the filter
    * that acts on the rare case removes ten findings and costs a pair.
    */
+  /**
+   * **§246's registration (R-231): the maintainability lane, asked its own question.**
+   *
+   * The run this entry was written against emitted **15 maintainability findings out of 515** and **credited ten of
+   * them** (0.6667, the joint-highest precision of any category), against an answer key that is **191 maintainability
+   * goldens of 452**. The lane was not wrong when it spoke; it was nearly silent, and the contract it reads explains
+   * why: rule 1 says a review reporting only improvements "has missed the point", and rule 6 says a suggestion that
+   * names no failure "has not been finished". **A designer's remark has no failure to name.**
+   *
+   * **This is not R-25 again, and the difference is the family list rather than the volume.** R-25 bought 91 comments at
+   * 0.088 precision from eight *syntactic* families against goldens that are *judgements about design intent*. Here the
+   * families stay in the lane's own prompt and the only thing substituted is the contract's first and last rule, with
+   * rules 2-5 held byte-for-byte by a test - so the comparison is one variable wide.
+   *
+   * **The bar is the house 0.02 and the mechanism is `recall-rises`**, because the claim is that the lane answers a
+   * question it was already being asked rather than that it becomes more careful. **The guard is recall**, written as a
+   * field rather than as a sentence: a contract that raised precision by making the lane quieter would be the failure
+   * this device is most exposed to, since silence is exactly what it was built to remove.
+   */
+  laneContract: {
+    section: '§246 (R-231)',
+    claim:
+      'a maintainability lane asked its own question - no defect required, the change named rather than a failure - raises the file arm F1 by at least 0.02 on the same fifty pull requests, and does not lower recall',
+    arm: 'file',
+    registeredGain: 0.02,
+    mechanism:
+      'recall rises because the lane emits the remarks its own paragraph names, and precision holds because the remarks are the ones the corpus writes',
+    mechanismRule: 'recall-rises',
+    guard: { arm: 'file', notLoweredBy: 0 },
+    confirmation: [],
+  },
 });
 
 /**

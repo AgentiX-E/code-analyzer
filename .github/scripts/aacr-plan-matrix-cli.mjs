@@ -23,6 +23,7 @@ export const INPUT_VARS = Object.freeze([
   'second_concern',
   'quote_grounding',
   'determinism',
+  'lane_contract',
   'lane_set',
   'synthesis',
 ]);

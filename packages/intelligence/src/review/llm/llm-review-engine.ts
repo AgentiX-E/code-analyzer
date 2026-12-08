@@ -213,6 +213,15 @@ export interface LLMReviewOptions {
    */
   determinism?: boolean;
   /**
+   * **Whether the maintainability lane is asked for the remark its question names rather than for a defect.**
+   *
+   * Defaults to false, which is the byte-identical prompt every published figure was measured on. `true` swaps rule 1
+   * and rule 6 of that one lane's selection contract and leaves the other four lanes untouched, so a paired run varies
+   * one key. See `EVAL-CONTRACT.md` §246: the lane emitted 15 of the run's 515 findings against an answer key that is
+   * 42 % maintainability, and credited ten of the fifteen.
+   */
+  improvementContract?: boolean;
+  /**
    * **How many rounds of lane calls are sent. Defaults to one, and the reason it is not two is the whole of §10.**
    *
    * A cache entry is created by a request and reused by a *later* one, so **a device whose shared block is
@@ -479,6 +488,7 @@ const DEFAULT_OPTIONS: Required<LLMReviewOptions> = {
   promptOrder: 'boilerplate-first',
   quoteGrounding: false,
   determinism: false,
+  improvementContract: false,
   laneWaves: 1,
   laneMode: 'separate',
   codeContext: REVIEW_DEFAULTS.knobs.codeContext,
@@ -645,6 +655,7 @@ export class LLMReviewEngine {
       promptOrder: this.options.promptOrder,
       quoteGrounding: this.options.quoteGrounding,
       determinism: this.options.determinism,
+      improvementContract: this.options.improvementContract,
     };
 
     const lanes = this.options.lanes;
@@ -723,6 +734,7 @@ export class LLMReviewEngine {
       promptOrder: this.options.promptOrder,
       quoteGrounding: this.options.quoteGrounding,
       determinism: this.options.determinism,
+      improvementContract: this.options.improvementContract,
     };
     try {
       const result = await this.provider.complete(remarkPrompt(ctx), {
@@ -1446,6 +1458,9 @@ export class LLMReviewEngine {
       promptOrder: this.options.promptOrder,
       quoteGrounding: this.options.quoteGrounding,
       determinism: this.options.determinism,
+      // **Carried into the pull-request scope and read only by the file contract.** The pair is bought on the file arm,
+      // and a field that vanished in one of three call sites would be a device measured on the wrong one.
+      improvementContract: this.options.improvementContract,
       ...(codeContext.length > 0 ? { fileContext: codeContext } : {}),
     };
 

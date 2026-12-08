@@ -2507,6 +2507,20 @@ async function main() {
   const REMARKS =
     String(process.env['AACR_REMARKS'] ?? onOff(SHIPPED.knobs.remarks)).toLowerCase() === 'on';
   /**
+   * **Whether the maintainability lane is asked for the remark its question names rather than for a defect.**
+   *
+   * The five lanes share one selection contract, and its first rule - *a review that reports only improvements has
+   * missed the point* - is right for the four that hunt defects and wrong for the one whose question is maintainability.
+   * Run `47816716133` emitted **15 maintainability findings out of 515** against an answer key of **191 maintainability
+   * goldens of 452**, and **credited ten of the fifteen** (0.6667): the lane is not inaccurate, it is nearly silent, and
+   * it is silent in the direction its contract pushes it.
+   *
+   * **Off by default**, because every published figure was measured on the shared contract - and the artifact records
+   * which side of the switch produced its numbers. `on` substitutes rule 1 and rule 6 of that one lane's contract and
+   * leaves rules 2-5, the checklist and the four other lanes byte-identical, so a paired run varies one key.
+   */
+  const LANE_CONTRACT = String(process.env['AACR_LANE_CONTRACT'] ?? 'off').toLowerCase() === 'on';
+  /**
    * **Whether a finding of a different category is a second concern at a site rather than a duplicate of it (§59).**
    *
    * The run of 2026-11-16 merged **2 273 of its 2 295 removals under the range rule alone** - overlapping ranges with no
@@ -2605,6 +2619,7 @@ async function main() {
     promptOrder: PROMPT_ORDER,
     quoteGrounding: QUOTE_GROUNDING,
     determinism: DETERMINISM,
+    improvementContract: LANE_CONTRACT,
     adjudicate: ADJUDICATE,
     falsify: FALSIFY,
     // **Only `v3` reads this**, and it returns `undefined` for every other contract - so a file fetched for the code
@@ -2658,7 +2673,7 @@ async function main() {
     judgeBatch: JUDGE_BATCH,
   });
   console.log(
-    `AACR-BENCH dedup threshold ${DEDUP_THRESHOLD} · prompt order ${PROMPT_ORDER} · adjudicate ${ADJUDICATE} · idioms ${IDIOMS} · remarks ${REMARKS} · second concern ${SECOND_CONCERN} · same-site concerns ${SAME_SITE_CONCERNS} · lanes ${LANE_SET} (${LANE_MODE}) · judge batch ${JUDGE_BATCH}`,
+    `AACR-BENCH dedup threshold ${DEDUP_THRESHOLD} · prompt order ${PROMPT_ORDER} · adjudicate ${ADJUDICATE} · idioms ${IDIOMS} · remarks ${REMARKS} · second concern ${SECOND_CONCERN} · same-site concerns ${SAME_SITE_CONCERNS} · lanes ${LANE_SET} (${LANE_MODE}) · lane contract ${LANE_CONTRACT ? 'own' : 'shared'} · judge batch ${JUDGE_BATCH}`,
   );
 
   /**
@@ -5805,6 +5820,11 @@ async function main() {
       // R-222: whether the generation-side determinism instruction was in the lane prompts. Paired runs vary this
       // field and nothing else, so the artifact names which side of the device produced each figure.
       determinism: DETERMINISM,
+      // **Which contract the maintainability lane read** (§246). `shared` is the selection contract every lane reads -
+      // rule 1 asks for a defect first and rule 6 asks for the failure it causes - and `own` is the same prompt with
+      // those two rules replaced by the lane's own question. **A figure whose artifact does not say which one it came
+      // from is a figure about a reviewer nobody can run**, so the field is written even when the switch is off.
+      laneContract: LANE_CONTRACT ? 'own' : 'shared',
       // **Which categories this run emitted**, because two runs of the same corpus differing in this field are two
       // reviewers and not one: `defect` drops the categories measured below the floor in `category-prior.ts`, and
       // **`advisory` is what makes the drop measurable** - the same findings, one switch, one artifact each.

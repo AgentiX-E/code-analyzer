@@ -47,7 +47,8 @@ type ArmKey =
   | 'lane_set'
   | 'change_shape'
   | 'quote_grounding'
-  | 'determinism';
+  | 'determinism'
+  | 'lane_contract';
 
 // **`armOf` was deleted with the parser it served.** It read one inline mapping out of the workflow's literal `include:`
 // block; §129 moved the rows into `aacr-plan-matrix.mjs`, where they are already objects, so the function had no caller
@@ -206,6 +207,7 @@ describe('the artifact names of the benchmark workflow', () => {
       change_shape: 'off',
       quote_grounding: 'off',
       determinism: 'off',
+      lane_contract: 'off',
     };
     const expected = new Set([
       expand(uploaded[0]!, baseline),
@@ -334,6 +336,13 @@ describe('the artifact names of the benchmark workflow', () => {
       expand(
         uploaded[0]!,
         pair('determinism', 'on').find((arm) => arm['determinism'] === 'on')!,
+      ),
+      // **And §246's lane-contract arm**, the maintainability lane asked the question its own paragraph names. It is
+      // downloaded by name for the reason every arm here is: an arm paid for and never read is the failure this file
+      // exists for.
+      expand(
+        uploaded[0]!,
+        pair('lane_contract', 'on').find((arm) => arm['lane_contract'] === 'on')!,
       ),
     ]);
     /**
@@ -476,9 +485,11 @@ describe('the matrix is one experiment', () => {
       // **R-221 added quote_grounding pair (2 rows) and on (1 row) after second_concern**, and **R-222 added the
       // determinism pair (2) and on (1)** beside it — the `2, 1` pairs in the middle of the run below. The array is
       // enumerated so an accidental extra dispatch fails here.
+      // **§246 added `lane_contract` pair (2 rows) and on (1 row) after `second_concern`**, which is the `2, 1`
+      // between the second-concern pair and the quote-grounding pair below.
       1,
-      1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2,
-      2, 2, 2, 2, 8,
+      1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2,
+      2, 2, 2, 2, 2, 2, 8,
     ]);
   });
 
@@ -709,6 +720,7 @@ describe('a download guard that the next device forgets to extend', () => {
       change_shape: 'off',
       quote_grounding: 'off',
       determinism: 'off',
+      lane_contract: 'off',
     };
 
     // **The input, the value a dispatch gives it, and the value the matrix then writes into the row** - three columns
@@ -724,6 +736,8 @@ describe('a download guard that the next device forgets to extend', () => {
       { input: 'quote_grounding', value: 'pair', varied: 'quote_grounding', armValue: 'on' },
       // R-222's generation-side determinism device, paired on one key.
       { input: 'determinism', value: 'pair', varied: 'determinism', armValue: 'on' },
+      // §246's lane-contract device, paired on one key.
+      { input: 'lane_contract', value: 'pair', varied: 'lane_contract', armValue: 'on' },
       { input: 'ensemble', value: 'pair', varied: 'ensemble', armValue: 'on' },
       { input: 'ensemble', value: 'pair-reader', varied: 'ensemble', armValue: 'reader' },
       { input: 'lane_set', value: 'pair', varied: 'lane_set', armValue: 'behaviour' },
@@ -748,6 +762,7 @@ describe('a download guard that the next device forgets to extend', () => {
         ensemble: 'off',
         lane_set: 'off',
         pair: 'off',
+        lane_contract: 'off',
       };
       inputs[input] = value;
       const produced = new Set([

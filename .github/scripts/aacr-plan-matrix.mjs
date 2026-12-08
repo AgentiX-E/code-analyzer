@@ -44,6 +44,10 @@ export const BASE = Object.freeze({
   determinism: 'off',
   lane_set: 'shipped',
   change_shape: 'off',
+  // **§246: the contract the maintainability lane reads.** `shared` is the selection contract every lane reads; `own`
+  // replaces its first and sixth rule with the lane's own question and leaves the rest of the prompt byte-for-byte. It
+  // travels in every row so the pair that turns it on differs from its banked arm in exactly this one key.
+  lane_contract: 'off',
   // **R-180 / §183: the synthesis call is a switch on the same lane set, not a lane substitution.** It travels in every
   // row so a pair that turns it on differs from its banked arm in exactly this one key.
   synthesis: 'off',
@@ -146,6 +150,9 @@ export const ALL_DISPATCHES = Object.freeze([
   { ensemble: 'on' },
   { second_concern: 'pair' },
   { second_concern: 'on' },
+  // §246: the maintainability lane's contract, priced as a one-key pair.
+  { lane_contract: 'pair' },
+  { lane_contract: 'on' },
   // R-221: the generation-side quote-grounding device, priced as a one-key pair.
   { quote_grounding: 'pair' },
   { quote_grounding: 'on' },
@@ -175,8 +182,8 @@ export const ALL_DISPATCHES = Object.freeze([
  *
  * **`window` is consulted first and wins over everything**, which is the order the `||` chain evaluated in. Every
  * subsequent branch is that chain's branch, in that chain's order - `agent` before `idioms` before `remarks` before
- * `pair` before `ensemble` before `second_concern` before `lane_set` - because reordering them would change which arm a
- * dispatch with two inputs set buys.
+ * `pair` before `ensemble` before `second_concern` before `lane_contract` before `lane_set` - because reordering them
+ * would change which arm a dispatch with two inputs set buys.
  *
  * @param {Record<string, string | undefined>} inputs The `workflow_dispatch` inputs, as strings.
  * @returns {Array<Record<string, string>>} The rows, baseline row included.
@@ -223,6 +230,10 @@ export function planMatrix(inputs = {}) {
   // --- second concern ---------------------------------------------------------------------------------------------
   if (is(inputs.second_concern, 'pair')) return [row(), row({ second_concern: 'on' })];
   if (is(inputs.second_concern, 'on')) return [row({ second_concern: 'on' })];
+
+  // --- lane contract (§246) ---------------------------------------------------------------------------------------
+  if (is(inputs.lane_contract, 'pair')) return [row(), row({ lane_contract: 'on' })];
+  if (is(inputs.lane_contract, 'on')) return [row({ lane_contract: 'on' })];
 
   // --- quote grounding (R-221): a generation-side device, priced on one key ---------------------------------------
   if (is(inputs.quote_grounding, 'pair')) return [row(), row({ quote_grounding: 'on' })];

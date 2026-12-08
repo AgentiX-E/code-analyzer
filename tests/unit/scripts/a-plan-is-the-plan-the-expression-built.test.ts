@@ -61,6 +61,9 @@ describe('a plan is the plan the expression built', () => {
     // R-222: the generation-side determinism device, paired on one key.
     [{ determinism: 'pair' }, 2, 'determinism pair'],
     [{ determinism: 'on' }, 1, 'determinism alone'],
+    // §246: the maintainability lane's contract, paired on one key.
+    [{ lane_contract: 'pair' }, 2, 'lane contract pair'],
+    [{ lane_contract: 'on' }, 1, 'lane contract alone'],
     [{ lane_set: 'pair-lean' }, 2, 'lean pair'],
     [{ lane_set: 'lean' }, 1, 'lean'],
     [{ lane_set: 'pair-wide' }, 2, 'wide pair'],
@@ -77,9 +80,9 @@ describe('a plan is the plan the expression built', () => {
     expect(planMatrix(inputs)).toHaveLength(expected);
   });
 
-  it('gives every row all thirteen keys, because a missing key becomes a variable the matrix never recorded', () => {
+  it('gives every row all fourteen keys, because a missing key becomes a variable the matrix never recorded', () => {
     const keys = Object.keys(BASE).sort();
-    expect(keys).toHaveLength(13);
+    expect(keys).toHaveLength(14);
     for (const inputs of CASES.map(([i]) => i)) {
       for (const row of planMatrix(inputs)) {
         expect(Object.keys(row).sort()).toEqual(keys);

@@ -287,3 +287,44 @@ describe('the emission budget reaches one arm and the artifact says which', () =
     expect(configuration).toContain('pullRequestArmBudget: PR_BUDGET');
   });
 });
+
+describe('the lane contract reaches the engine, the artifact and the matrix', () => {
+  // **§246's device, and the reason it is checked as five connections rather than as one.** The switch is a prompt
+  // substitution: a run whose artifact says `own` while the engine read the shared contract would publish a figure
+  // about a reviewer nobody can dispatch, which is the §58.1 shape one device over.
+
+  it('is read from the environment the workflow sets', () => {
+    expect(BENCH).toContain("process.env['AACR_LANE_CONTRACT']");
+    expect(WORKFLOW).toContain('AACR_LANE_CONTRACT: ${{ matrix.lane_contract }}');
+    expect(WORKFLOW).toContain('INPUT_LANE_CONTRACT: ${{ inputs.lane_contract');
+  });
+
+  it('reaches the engine as an option, which is what makes it a device', () => {
+    const start = BENCH.indexOf('new LLMReviewEngine(');
+    const options = BENCH.slice(start, BENCH.indexOf('\n  });', start));
+    expect(options).toContain('improvementContract: LANE_CONTRACT');
+  });
+
+  it('is recorded in the artifact, because that is what the comparison sees', () => {
+    expect(
+      configurationBlock(BENCH),
+      'the artifact does not carry the key the comparison prices',
+    ).toContain("laneContract: LANE_CONTRACT ? 'own' : 'shared'");
+  });
+
+  it('travels in every matrix row, so a pair that turns it on differs in exactly this key', () => {
+    const planner = readFileSync(join(ROOT, '.github', 'scripts', 'aacr-plan-matrix.mjs'), 'utf8');
+    expect(planner).toContain("lane_contract: 'off',");
+    expect(planner).toContain("is(inputs.lane_contract, 'pair')");
+    expect(planner).toContain("row({ lane_contract: 'on' })");
+  });
+
+  it('is off by default in the shipped contract, which is the prompt every figure was measured on', () => {
+    // The engine's default, read where it is declared rather than inferred from a run.
+    const engine = readFileSync(
+      join(ROOT, 'packages', 'intelligence', 'src', 'review', 'llm', 'llm-review-engine.ts'),
+      'utf8',
+    );
+    expect(engine).toContain('improvementContract: false,');
+  });
+});

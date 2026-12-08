@@ -199,6 +199,21 @@ export interface PromptContext {
    * every prompt this repository has measured stays byte-identical.
    */
   reach?: string;
+  /**
+   * **Whether an improvement lane is asked for an improvement rather than for a defect, and why the switch is a field
+   * rather than a rewrite of the prompt.**
+   *
+   * Five lanes share one selection contract, and its first rule - *"a review that reports only improvements has missed
+   * the point of the exercise"* - is right for the four that hunt defects and **wrong for the one whose question is
+   * maintainability**. The run this device was registered after emitted **15 maintainability findings out of 515** on a
+   * corpus whose answer key is **191 maintainability goldens of 452**, and credited **ten of the fifteen**. The lane is
+   * not inaccurate; it is nearly silent, and it is silent in the direction its contract pushes it.
+   *
+   * **Undefined and `false` leave every shipped prompt byte-identical**, which is the property every measured device in
+   * this file holds: a default that was on would silently re-price every published figure. `true` substitutes two rules
+   * (the first and the sixth) and leaves rules 2-5 byte-for-byte, so the comparison is one variable wide.
+   */
+  improvementContract?: boolean;
 }
 
 // ---------------------------------------------------------------------------
@@ -308,14 +323,50 @@ function determinismRule(ctx: PromptContext): string {
   return ctx.determinism === true ? `${DETERMINISM_RULE}\n` : '';
 }
 
-const SELECTION_RULES = `
+const SELECTION_HEADER = `
 How to choose and how many to return - this is part of the contract, not advice:
 
-1. **A defect first.** A finding whose category is "bug" or "security" is a defect: the code does something other
+`;
+
+/** Rule 1 as the four defect-shaped lanes read it, and the sentence the improvement contract replaces. */
+const RULE_ONE_DEFECT = `1. **A defect first.** A finding whose category is "bug" or "security" is a defect: the code does something other
    than what it was meant to do. "maintainability", "style", "test", "documentation" and "architecture" are
    improvements, and a review that reports only improvements has missed the point of the exercise. If you can see a
    defect, report it as "bug" or "security" rather than as the improvement it also happens to be.
-2. **One finding per defect, not one per observation.** Four style problems in one function are at most one finding
+`;
+
+/**
+ * **The first rule a lane reads when its question is an improvement rather than a defect, and the measurement that
+ * says the shared rule was suppressing it.**
+ *
+ * `AACR` run `47816716133` emitted **515 findings, of which 15 were `maintainability`** - and **ten of those fifteen
+ * were credited** (0.6667), the joint-highest precision of any category in the run. The corpus's own answer key is
+ * **191 maintainability goldens of 452**, so the lane that exists to answer them was not wrong when it spoke; **it was
+ * almost always silent**, and the contract it was reading is why: rule 1 tells it that a review reporting improvements
+ * "has missed the point", and rule 6 tells it that "a suggestion that names no failure has not been finished". A
+ * designer's remark - *extract the duplicated setup*, *this name contradicts its unit*, *the doc names the old
+ * parameter* - **has no failure to name**, so a lane that follows both rules can only stay quiet or change the subject
+ * to a bug it was not asked about.
+ *
+ * **This is not the remark pass §53 falsified, and the difference is the family list rather than the volume.** R-25
+ * bought 91 comments at 0.088 precision from eight *syntactic* families (`const auto&`, `2.0f`, doubled words) against
+ * goldens that are *judgements about design intent*. Here the families stay in the lane's own prompt - SOLID, magic
+ * numbers, naming, duplication - and the only thing that changes is the contract's first and last rule, so **the
+ * device under test is the contract rather than a second question.**
+ *
+ * **Rules 2 to 5 are shared byte-for-byte**, because a lane that also changed its cap or its line contract would make
+ * a one-variable comparison into a rewrite of the prompt.
+ */
+const RULE_ONE_IMPROVEMENT = `1. **The question is the one this call was asked.** This call reviews a change for the property named in the
+   paragraph above it, and a finding is an answer to that question. A remark a senior reviewer would leave - a
+   duplicated block, a magic number, a name that contradicts its type, a doc comment that no longer describes the
+   code - **is a finding even when nothing breaks**, because the question was never "what will fail". If the same
+   line also carries a defect, report the defect as the improveable thing it is rather than as a separate bug you
+   were not asked for.
+`;
+
+/** Rules 2 to 5, shared by both contracts so a one-variable comparison stays one variable. */
+const RULES_TWO_TO_FIVE = `2. **One finding per defect, not one per observation.** Four style problems in one function are at most one finding
    about its style. Reporting each as its own finding is not thoroughness; it is a list nobody can act on.
 3. **At most 3 findings per file.** If you can see more than three defects, return the three most likely to break and
    say so in the first one's description. An empty findings array is a valid and useful answer. **Three, and it was
@@ -334,7 +385,38 @@ How to choose and how many to return - this is part of the contract, not advice:
    is an improvement. **"info" is not a defect**, so **do not use it for one** - and **when you are unsure between two
    levels, choose the lower one**, because **a severity that is claimed and not justified costs precision on every
    row of the measurement that filters by it.**
-6. ${DESCRIBE_THE_FAILURE}
+`;
+
+/**
+ * **The last rule an improvement lane reads instead of `DESCRIBE_THE_FAILURE`, and why the substitution is the device.**
+ *
+ * The defect contract's sixth rule is the strongest sentence this repository has measured: it raised the share of
+ * findings that name a concrete failure, and §17 records what happens when the same rule is allowed to licence silence.
+ * **An improvement lane cannot satisfy it**, and a lane that tries produces the shape §53 measured - remarks written as
+ * defects ("this could fail if the value were null"), which the judge credits at 0.088 because the golden says
+ * *extract the duplicate*. **So the sixth rule asks for the change instead of the failure**, and keeps the part that
+ * carried the effect: the sentence has to name something concrete in the added lines.
+ */
+const NAME_THE_CHANGE = `**The description names the change, not a hypothetical failure.** Say what the code does now and what the
+   reviewer would have it do - "the same four lines build the request in both branches, so the second copy silently
+   drifts when one is fixed" rather than "this could be a problem if the branches diverge". **A remark that could be
+   pasted onto any file is not about this diff** and will be discarded; name the identifier, the literal or the
+   comment the added line carries. **Do not report fewer findings because of this rule**: an improvement you saw and
+   could not phrase is one this lane exists to phrase.`;
+
+const SELECTION_RULES = `${SELECTION_HEADER}${RULE_ONE_DEFECT}${RULES_TWO_TO_FIVE}6. ${DESCRIBE_THE_FAILURE}
+`;
+
+/**
+ * **The same contract for a lane whose question is an improvement**, selected by `improvementContract` on the context.
+ *
+ * **Why a context field rather than a second prompt module.** The switch has to be reachable from the harness as one
+ * environment variable and recorded in the artifact, and the engine already carries four devices that work exactly this
+ * way (`quoteGrounding`, `determinism`, `languageChecklist`, `promptOrder`). **Undefined means the shipped contract**,
+ * so every published figure keeps the prompt it was measured on, and a run that turned it on says so in
+ * `configuration.laneContract`.
+ */
+const IMPROVEMENT_RULES = `${SELECTION_HEADER}${RULE_ONE_IMPROVEMENT}${RULES_TWO_TO_FIVE}6. ${NAME_THE_CHANGE}
 `;
 
 // ---------------------------------------------------------------------------
@@ -418,12 +500,19 @@ const PULL_REQUEST_SCHEMA = `{
  * output shape, and a lane that stated either of them differently would be a lane whose numbers could not be compared
  * with the others'.**
  */
-export function selectionContract(ctx: PromptContext): string {
+export function selectionContract(
+  ctx: PromptContext,
+  question: 'defect' | 'improvement' = 'defect',
+): string {
   const determinism = determinismRule(ctx);
   const grounding = quoteGroundingRule(ctx);
-  return ctx.scope === 'pull-request'
-    ? `${determinism}${grounding}${pullRequestRules(ctx)}${PULL_REQUEST_SCHEMA}`
-    : `${determinism}${grounding}${SELECTION_RULES}${OUTPUT_SCHEMA}`;
+  if (ctx.scope === 'pull-request')
+    return `${determinism}${grounding}${pullRequestRules(ctx)}${PULL_REQUEST_SCHEMA}`;
+  const rules =
+    question === 'improvement' && ctx.improvementContract === true
+      ? IMPROVEMENT_RULES
+      : SELECTION_RULES;
+  return `${determinism}${grounding}${rules}${OUTPUT_SCHEMA}`;
 }
 
 /**
@@ -702,7 +791,7 @@ Review the following code diff and identify maintainability issues. Pay attentio
 
 `;
   const tail = `Return a JSON object with this exact structure:
-${defectChecklist(ctx)}${selectionContract(ctx)}
+${defectChecklist(ctx)}${selectionContract(ctx, 'improvement')}
 
 Few-shot example — magic number:
 Input: diff showing \`if (items.length > 100) { ... }\`

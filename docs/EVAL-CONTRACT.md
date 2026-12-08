@@ -23776,3 +23776,116 @@ unchanged in kind. The two `PinnedDependenciesID` findings are §236.3's recorde
 repository settings (`BranchProtection`, `CodeReview`, `Fuzzing`, `CIIBestPractices`) rather than code. **The dismissals
 were attempted again and answered `403` for the same reason** — the automation token carries no `security_events: write` —
 so §244.5's correction stands and the record does not claim a state it cannot set.
+
+## 246. R-231 — the lane was asked a different question from the one it answers
+
+`§245.6` left two candidates with evidence behind them, and the first was the deterministic lane. **This round priced that
+lane before buying it and found its ceiling inside the noise**, then found the device the same arithmetic points at: **the
+maintainability lane is not inaccurate, it is nearly silent, and the selection contract every lane shares is why.**
+
+### 246.1 The gap is one category, and inside it the lane is silent
+
+`aacr-run-47816716133-window-off.json`, 50 pull requests, 452 goldens, the shipped cut:
+
+| category        | goldens | covered |  recall | findings emitted | true positives |  precision |
+| --------------- | ------: | ------: | ------: | ---------------: | -------------: | ---------: |
+| Code Defect     |     209 |      82 |  0.3923 |              150 |             76 |     0.5067 |
+| **Maintainab.** | **191** |  **27** | **14%** |           **15** |         **10** | **0.6667** |
+| Performance     |      37 |       8 |  0.2162 |                3 |              2 |     0.6667 |
+| Security        |      15 |       8 |  0.5333 |               12 |              8 |     0.6667 |
+
+**The last three columns are the finding.** Fifteen maintainability findings out of 515 in the whole run - and ten of those
+fifteen were credited, the joint-highest precision of any category. **The lane is not wrong when it speaks; it almost never
+speaks.** The corpus's own mix (`§53.2`: 325 maintainability of 724 on the wide slice) is roughly a third of the answer
+key, and our emission gives it 2.9 % of its comments.
+
+### 246.2 The deterministic lane's ceiling, priced at zero and refused
+
+`§177`'s 41-of-50 sample left the deterministic lane as the only evidence-backed emission device, and R-21 measured it at
++0.0148 against a +0.02 bar. **This round asked what the lane could reach if it were as good as its own sample suggests**,
+by classifying every maintainability golden the run missed:
+
+| question                                                                                           |  answer |
+| -------------------------------------------------------------------------------------------------- | ------: |
+| maintainability goldens the run missed                                                             |     164 |
+| ...and that have at least one **added** line inside the span the corpus selected                   | **114** |
+| ...of those, whose note names a construct a rule could compare (const, literal, comment, `@param`) |     ~29 |
+| ...whose note is a judgement about design intent ("extract the duplicate", "this name misleads")   |     ~85 |
+
+**A line-anchored deterministic lane can only fire where the change wrote a line**, so its whole headroom on this category
+is 114 goldens - and 85 of them are sentences no rule can decide. The two richest syntactic families are already in the
+tree (`commented-out-code`, `const`-correctness via `parameter-by-value`/`enum-by-const-reference`), and the one family
+not yet covered - **doc-tag integrity** (`@param` naming a parameter the signature does not have, `{Boolean}` where the
+primitive is meant, `@abstract` missing) - was prototyped against the corpus before a line was written:
+
+| prototype                                       | emitted | distinct goldens reached |
+| ----------------------------------------------- | ------: | -----------------------: |
+| `@param` names a parameter the signature lacks  |      20 |                   **~2** |
+| primitive wrapper where the primitive is meant  |      14 |                    **2** |
+| both, against the twelve rules already shipping |      46 |      **8 existing + ~4** |
+
+**Twelve goldens is +2.7 recall points and about +1.6 F1** - inside the 3.76-point resolution `§245.2` measured, and
+against a bar of +3.84. **So the lane is refused on arithmetic rather than on a paid run**, which is the same discipline
+`§17` and `§183` exist to enforce: a device whose ceiling cannot reach the bar is not an experiment, it is a bill.
+
+### 246.3 Why the lane is silent: the contract asks five questions and forbids four of them
+
+Every lane reads one selection contract, and two of its six rules are written for a defect hunt:
+
+> 1. **A defect first.** ... "maintainability", "style", "test", "documentation" and "architecture" are improvements, and
+>    a review that reports only improvements has missed the point of the exercise.
+> 2. **The description names the failure, not the fix.** ... **A suggestion that names no failure has not been finished.**
+
+**A designer's remark has no failure to name.** _Extract the duplicated setup_, _this name contradicts its unit_, _the doc
+comment names the old parameter_ - each is a sentence about the code as written, not about what will break. A lane that
+follows both rules can only stay quiet or change the subject to a bug it was not asked about, **and the emission above is
+what that looks like from the outside**: 15 findings, 0.67 precision, one third of the answer key untouched.
+
+**And this is not the remark pass `§53` falsified.** R-25 bought 91 comments at 0.088 precision from eight _syntactic_
+families against goldens that are _judgements about design intent_; its lanes were asked the right question with the wrong
+vocabulary. Here the vocabulary stays where it is - SOLID, magic numbers, naming, duplication, commented-out code are
+already in the maintainability lane's own prompt - and **the only thing substituted is the contract's first and last
+rule.**
+
+### 246.4 The device: two rules, one lane, and rules 2-5 held byte-for-byte
+
+`PromptContext.improvementContract` (undefined and `false` are the shipped prompt; `true` substitutes two rules):
+
+- **Rule 1 becomes the lane's own question**: a remark a senior reviewer would leave "is a finding even when nothing
+  breaks", and a defect on the same line is reported as the improvable thing it is rather than as a separate bug.
+- **Rule 6 becomes the change rather than the failure**: say what the code does now and what the reviewer would have it do,
+  and name the identifier, the literal or the comment the added line carries - **the concrete-subject requirement that
+  carried the effect stays**, only the "failure" framing goes.
+- **Rules 2 to 5, the language checklist and the four other lanes are untouched**, and
+  `tests/unit/.../the-lane-asked-for-a-remark-is-not-asked-for-a-failure.test.ts` asserts the shared rules are byte-equal
+  between the two contracts, that the four defect-shaped lanes are byte-identical with the switch on, and that the
+  pull-request scope (which has its own contract) does not move at all.
+
+**The switch is wired the five ways `§58.1` requires**: `AACR_LANE_CONTRACT` in the script, `improvementContract` on the
+engine, `configuration.laneContract` in the artifact, `lane_contract` in every matrix row, and the arm's name in the
+comparison job. `a-switch-that-reaches-the-engine-reaches-the-artifact.test.ts` asserts all five.
+
+### 246.5 R-231, registered before the dispatch
+
+> **A maintainability lane asked its own question - no defect required, the change named rather than a failure - raises
+> the file arm F1 by at least 0.02 on the same fifty pull requests, and does not lower recall.**
+
+- **The bar is the house 0.02**, the number R-21, R-25 and R-26 were all read against, so four devices for one bucket are
+  compared on one number rather than on four narratives.
+- **The mechanism is `recall-rises` and the guard is recall**, written as fields: a contract that bought precision by
+  making the lane quieter would be the failure this device is most exposed to, **since silence is exactly what it was
+  built to remove.**
+- **The pair is inside one dispatch** (`lane_contract: pair`), because `§245.7` measured 1.22 points of dispatch-to-
+  dispatch variance for one configuration - a third of the resolution, and larger than most devices this campaign prices.
+- **`shared` stays the default**, and the artifact records which side produced each figure.
+
+### 246.6 What this section does not establish
+
+- **That the lane will speak more.** The contract removes two reasons to be silent; it cannot add knowledge. **A run that
+  emits forty more remarks at 0.15 precision would move F1 backwards**, and that is a possible outcome rather than a
+  failed run.
+- **That the deterministic lane is worthless.** It reaches twelve goldens for nothing, and a reviewer that ships it pays no
+  model call for them. **It is refused as the device that closes a 31-golden gap, not as a device.**
+- **That the 114 figure is exact.** It counts a golden reachable when any added line falls inside the span its author
+  selected, on the harness's own diff - the same document `idiom-reach.mjs` reads. A pin-versus-live difference would move
+  it by the handful `§175.8` already measured, not by the order of magnitude the argument needs.
