@@ -150,9 +150,8 @@ export const ALL_DISPATCHES = Object.freeze([
   { ensemble: 'on' },
   { second_concern: 'pair' },
   { second_concern: 'on' },
-  // §246: the maintainability lane's contract, priced as a one-key pair.
-  { lane_contract: 'pair' },
-  { lane_contract: 'on' },
+  // §246: the maintainability lane's contract, priced as a one-key pair on the `pair` input.
+  { pair: 'contract' },
   // R-221: the generation-side quote-grounding device, priced as a one-key pair.
   { quote_grounding: 'pair' },
   { quote_grounding: 'on' },
@@ -208,6 +207,11 @@ export function planMatrix(inputs = {}) {
 
   // --- `pair` names the contract of the device under test, and its half is always the baseline --------------------
   if (is(inputs.pair, 'falsifier-v4')) return [row({ adjudicate: 'falsifier-v4' }), row()];
+  // **§246's device rides on this input because the workflow has a hard limit of twenty-five `inputs`**, and the
+  // twenty-sixth was refused by the dispatch API with `failed to parse workflow`. It is a pair of two arms differing in
+  // one key, which is the same shape every other value here has - only the key it varies is the lane contract rather
+  // than the adjudicator.
+  if (is(inputs.pair, 'contract')) return [row(), row({ lane_contract: 'on' })];
   // **`change-shape` is the one pair that keeps its second key on both rows**, because the device is only meaningful
   // under the contract it was registered against: a `change-shape` arm compared to a no-contract baseline would be a
   // pair that differs in two keys, which `variedField` refuses for the right reason.
@@ -230,10 +234,6 @@ export function planMatrix(inputs = {}) {
   // --- second concern ---------------------------------------------------------------------------------------------
   if (is(inputs.second_concern, 'pair')) return [row(), row({ second_concern: 'on' })];
   if (is(inputs.second_concern, 'on')) return [row({ second_concern: 'on' })];
-
-  // --- lane contract (§246) ---------------------------------------------------------------------------------------
-  if (is(inputs.lane_contract, 'pair')) return [row(), row({ lane_contract: 'on' })];
-  if (is(inputs.lane_contract, 'on')) return [row({ lane_contract: 'on' })];
 
   // --- quote grounding (R-221): a generation-side device, priced on one key ---------------------------------------
   if (is(inputs.quote_grounding, 'pair')) return [row(), row({ quote_grounding: 'on' })];

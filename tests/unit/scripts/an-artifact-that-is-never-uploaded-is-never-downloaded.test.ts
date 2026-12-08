@@ -485,11 +485,11 @@ describe('the matrix is one experiment', () => {
       // **R-221 added quote_grounding pair (2 rows) and on (1 row) after second_concern**, and **R-222 added the
       // determinism pair (2) and on (1)** beside it — the `2, 1` pairs in the middle of the run below. The array is
       // enumerated so an accidental extra dispatch fails here.
-      // **§246 added `lane_contract` pair (2 rows) and on (1 row) after `second_concern`**, which is the `2, 1`
-      // between the second-concern pair and the quote-grounding pair below.
+      // **§246 added one pair for the lane contract**, which rides on the `pair` input because the workflow is capped at
+      // twenty-five dispatch inputs - so the count grew by one two-row alternative rather than by a pair and a single.
       1,
-      1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2,
-      2, 2, 2, 2, 2, 2, 8,
+      1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2,
+      2, 2, 2, 2, 2, 8,
     ]);
   });
 
@@ -736,8 +736,8 @@ describe('a download guard that the next device forgets to extend', () => {
       { input: 'quote_grounding', value: 'pair', varied: 'quote_grounding', armValue: 'on' },
       // R-222's generation-side determinism device, paired on one key.
       { input: 'determinism', value: 'pair', varied: 'determinism', armValue: 'on' },
-      // §246's lane-contract device, paired on one key.
-      { input: 'lane_contract', value: 'pair', varied: 'lane_contract', armValue: 'on' },
+      // §246's lane-contract device, paired on one key through the `pair` input.
+      { input: 'pair', value: 'contract', varied: 'lane_contract', armValue: 'on' },
       { input: 'ensemble', value: 'pair', varied: 'ensemble', armValue: 'on' },
       { input: 'ensemble', value: 'pair-reader', varied: 'ensemble', armValue: 'reader' },
       { input: 'lane_set', value: 'pair', varied: 'lane_set', armValue: 'behaviour' },

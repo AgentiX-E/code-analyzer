@@ -61,9 +61,9 @@ describe('a plan is the plan the expression built', () => {
     // R-222: the generation-side determinism device, paired on one key.
     [{ determinism: 'pair' }, 2, 'determinism pair'],
     [{ determinism: 'on' }, 1, 'determinism alone'],
-    // §246: the maintainability lane's contract, paired on one key.
-    [{ lane_contract: 'pair' }, 2, 'lane contract pair'],
-    [{ lane_contract: 'on' }, 1, 'lane contract alone'],
+    // §246: the maintainability lane's contract, paired on one key through the `pair` input, because the workflow is
+    // capped at twenty-five dispatch inputs and this device was the twenty-sixth.
+    [{ pair: 'contract' }, 2, 'lane contract pair'],
     [{ lane_set: 'pair-lean' }, 2, 'lean pair'],
     [{ lane_set: 'lean' }, 1, 'lean'],
     [{ lane_set: 'pair-wide' }, 2, 'wide pair'],

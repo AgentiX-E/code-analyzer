@@ -296,7 +296,9 @@ describe('the lane contract reaches the engine, the artifact and the matrix', ()
   it('is read from the environment the workflow sets', () => {
     expect(BENCH).toContain("process.env['AACR_LANE_CONTRACT']");
     expect(WORKFLOW).toContain('AACR_LANE_CONTRACT: ${{ matrix.lane_contract }}');
-    expect(WORKFLOW).toContain('INPUT_LANE_CONTRACT: ${{ inputs.lane_contract');
+    // **The device rides on the `pair` input**, because `workflow_dispatch` refuses a twenty-sixth input and this
+    // device was the one that asked. The planner is where the value becomes a row.
+    expect(WORKFLOW).toContain("(inputs.pair || 'off') == 'contract'");
   });
 
   it('reaches the engine as an option, which is what makes it a device', () => {
@@ -315,7 +317,7 @@ describe('the lane contract reaches the engine, the artifact and the matrix', ()
   it('travels in every matrix row, so a pair that turns it on differs in exactly this key', () => {
     const planner = readFileSync(join(ROOT, '.github', 'scripts', 'aacr-plan-matrix.mjs'), 'utf8');
     expect(planner).toContain("lane_contract: 'off',");
-    expect(planner).toContain("is(inputs.lane_contract, 'pair')");
+    expect(planner).toContain("is(inputs.pair, 'contract')");
     expect(planner).toContain("row({ lane_contract: 'on' })");
   });
 

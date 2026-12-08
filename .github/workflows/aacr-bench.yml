@@ -251,23 +251,6 @@ on:
         type: choice
         options: ['off', 'on', 'pair']
         default: 'off'
-      lane_contract:
-        # **§246: whether the maintainability lane is asked the question its own paragraph names.**
-        #
-        # Five lanes share one selection contract, and rule 1 - *a review that reports only improvements has missed the
-        # point of the exercise* - is right for the four that hunt defects and wrong for the one whose question is
-        # maintainability. Run `47816716133` emitted **15 maintainability findings out of 515** against an answer key of
-        # **191 maintainability goldens of 452**, and **credited ten of the fifteen**: the lane is not inaccurate, it is
-        # nearly silent, and it is silent in the direction its contract pushes it.
-        #
-        # **`shared` is the default**, because every figure this repository has published was measured on it. **`pair`
-        # is how the device is priced**: the same fifty pull requests reviewed twice inside one dispatch, differing in
-        # this line and in nothing else - not the lane set, not the checklist, not rules 2 to 5.
-        description: 'Lane contract: shared by five lanes (off), the maintainability lane asked its own question (on), or both arms (pair)'
-        type: choice
-        options: ['off', 'on', 'pair']
-        default: 'off'
-
       quote_grounding:
         # **R-221's generation-side device, exposed so it can be priced and not assumed.** Under one LLM and one judge
         # the competitor quoted an added line in 33.9 % of its findings against our 9.5 %, and quoted findings were
@@ -526,7 +509,6 @@ jobs:
           INPUT_PAIR: ${{ inputs.pair || 'off' }}
           INPUT_ENSEMBLE: ${{ inputs.ensemble || 'off' }}
           INPUT_SECOND_CONCERN: ${{ inputs.second_concern || 'off' }}
-          INPUT_LANE_CONTRACT: ${{ inputs.lane_contract || 'off' }}
           INPUT_QUOTE_GROUNDING: ${{ inputs.quote_grounding || 'off' }}
           INPUT_DETERMINISM: ${{ inputs.determinism || 'off' }}
           INPUT_LANE_SET: ${{ inputs.lane_set || 'off' }}
@@ -1239,7 +1221,7 @@ jobs:
     # **And it must fire for the merge arms, which it did not.** The gate listed four inputs and `ensemble` was not one
     # of them, so R-30's dispatch bought two arms and would have ended without a comparison - **the job whose output is
     # the thing the run was dispatched for was skipped, and the run still looked complete.**
-    if: (inputs.window || 'off') == 'pair' || (inputs.lane_contract || 'off') == 'pair' || (inputs.agent || 'off') == 'pair' || (inputs.remarks || 'off') == 'pair' || (inputs.ensemble || 'off') == 'pair' || (inputs.ensemble || 'off') == 'pair-reader' || (inputs.second_concern || 'off') == 'pair' || (inputs.lane_set || 'off') == 'pair' || (inputs.lane_set || 'off') == 'pair-wide' || (inputs.lane_set || 'off') == 'pair-lean' || ((inputs.agent || 'off') != 'on' && ((inputs.pair || 'off') == 'on' || (inputs.pair || 'off') == 'falsifier' || (inputs.pair || 'off') == 'falsifier-v2' || (inputs.pair || 'off') == 'falsifier-v3' || (inputs.pair || 'off') == 'change-shape' || (inputs.pair || 'off') == 'falsifier-v4' || (inputs.idioms || 'off') == 'pair'))
+    if: (inputs.window || 'off') == 'pair' || (inputs.pair || 'off') == 'contract' || (inputs.agent || 'off') == 'pair' || (inputs.remarks || 'off') == 'pair' || (inputs.ensemble || 'off') == 'pair' || (inputs.ensemble || 'off') == 'pair-reader' || (inputs.second_concern || 'off') == 'pair' || (inputs.lane_set || 'off') == 'pair' || (inputs.lane_set || 'off') == 'pair-wide' || (inputs.lane_set || 'off') == 'pair-lean' || ((inputs.agent || 'off') != 'on' && ((inputs.pair || 'off') == 'on' || (inputs.pair || 'off') == 'falsifier' || (inputs.pair || 'off') == 'falsifier-v2' || (inputs.pair || 'off') == 'falsifier-v3' || (inputs.pair || 'off') == 'change-shape' || (inputs.pair || 'off') == 'falsifier-v4' || (inputs.idioms || 'off') == 'pair'))
     timeout-minutes: 10
     steps:
       - name: Checkout
@@ -1275,7 +1257,7 @@ jobs:
         # **The list is checked by evaluation rather than by reading it** (`fires, on every pair dispatch, only the
         # downloads that dispatch uploaded`), because a guard written by extension is a guard that will be extended
         # wrong again.
-        if: (inputs.lane_contract || 'off') != 'pair' && (inputs.idioms || 'off') != 'pair' && (inputs.agent || 'off') != 'pair' && (inputs.window || 'off') != 'pair' && (inputs.remarks || 'off') != 'pair' && (inputs.ensemble || 'off') != 'pair' && (inputs.ensemble || 'off') != 'pair-reader' && (inputs.second_concern || 'off') != 'pair' && (inputs.quote_grounding || 'off') != 'pair' && (inputs.determinism || 'off') != 'pair' && (inputs.lane_set || 'off') != 'pair' && (inputs.lane_set || 'off') != 'pair-wide' && (inputs.lane_set || 'off') != 'pair-lean' && (inputs.pair || 'off') != 'falsifier' && (inputs.pair || 'off') != 'falsifier-v2' && (inputs.pair || 'off') != 'falsifier-v3' && (inputs.pair || 'off') != 'change-shape' && (inputs.pair || 'off') != 'falsifier-v4'
+        if: (inputs.pair || 'off') != 'contract' && (inputs.idioms || 'off') != 'pair' && (inputs.agent || 'off') != 'pair' && (inputs.window || 'off') != 'pair' && (inputs.remarks || 'off') != 'pair' && (inputs.ensemble || 'off') != 'pair' && (inputs.ensemble || 'off') != 'pair-reader' && (inputs.second_concern || 'off') != 'pair' && (inputs.quote_grounding || 'off') != 'pair' && (inputs.determinism || 'off') != 'pair' && (inputs.lane_set || 'off') != 'pair' && (inputs.lane_set || 'off') != 'pair-wide' && (inputs.lane_set || 'off') != 'pair-lean' && (inputs.pair || 'off') != 'falsifier' && (inputs.pair || 'off') != 'falsifier-v2' && (inputs.pair || 'off') != 'falsifier-v3' && (inputs.pair || 'off') != 'change-shape' && (inputs.pair || 'off') != 'falsifier-v4'
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: aacr-bench-advisory-off-on-off-off-off-off-off-off-off-shipped-off-off
@@ -1374,7 +1356,7 @@ jobs:
       # same rules 2 to 5 of the selection contract. Rule 1 (a defect first) and rule 6 (name the failure) are the two
       # sentences replaced, which is the claim the comparison prices.
       - name: Download the run with the lane asked its own question
-        if: (inputs.lane_contract || 'off') == 'pair'
+        if: (inputs.pair || 'off') == 'contract'
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: aacr-bench-advisory-off-off-off-off-off-off-off-off-off-shipped-off-on
@@ -1546,7 +1528,7 @@ jobs:
       # (`CODE_CONTEXT = AGENT || …`), so an agent pair differs in two keys and is still one device, while the window
       # pair differs in one. A pair with an undeclared third key is refused, which is §243.1's first refusal.
       - name: Read the pair on the figure it was registered against
-        if: (inputs.window || 'off') == 'pair' || (inputs.lane_contract || 'off') == 'pair' || (inputs.agent || 'off') == 'pair'
+        if: (inputs.window || 'off') == 'pair' || (inputs.pair || 'off') == 'contract' || (inputs.agent || 'off') == 'pair'
         run: |
           set -e
           node .github/scripts/aacr-file-semantic-pair.mjs --self-test
