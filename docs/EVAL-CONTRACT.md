@@ -23649,13 +23649,13 @@ F1 0.3241. Holding precision where it is:
 | --------------: | -----: | -----: | ------------: |
 |             130 | 0.2876 | 0.3241 |               |
 |             166 | 0.3673 | 0.3693 |      +4.51 pt |
-|         **170** | 0.3762 | 0.3739 |  **+5.06 pt** |
+|         **171** | 0.3783 | 0.3748 |  **+5.06 pt** |
 |             175 | 0.3872 | 0.3791 |      +5.49 pt |
 
-**The bar is forty more credited goldens, not "more F1".** That is the sentence an engineer can act on: eight working facts
+**The bar is forty-one more credited goldens, not "more F1".** That is the sentence an engineer can act on: eight working facts
 per ten pull requests, at the precision the product already has. And it explains why the two devices that were tried
 instead - a second reader on the same files, and a check on the other side of the patch - could not move it: neither adds
-facts to the pool, and the pool is where the forty are missing.
+facts to the pool, and the pool is where the forty-one are missing.
 
 ### 245.4 The column that read as a judgment: 20 of 56 against 5 of 50
 
@@ -23698,3 +23698,71 @@ calibration beside it — so the factor of three cannot be dropped from one plac
 points_ was arithmetic over a misread column, and the honest version is that attribution is worth a wording repair on
 about one golden in twenty. **The pool step stands** (§177.1, §245.1), and the forty goldens the target needs are not
 hiding in this block.
+
+### 245.5 The pair, read on the figure it was registered against
+
+Run `47941764064`, fifty pull requests, 452 goldens, two arms in one dispatch, **$1.97** and 1 369 + 2 905 calls with
+zero failures on either side. Both artifacts passed `Prove the artifact replays to its own figure` and
+`Refuse a figure over rows the model never saw`, so neither number is a partial run wearing a denominator.
+
+| arm                                      | findings | covered |      P |      R |         F1 |
+| ---------------------------------------- | -------: | ------: | -----: | -----: | ---------: |
+| `agent off` — the five single-shot lanes |      270 |     137 | 0.3778 | 0.3031 | **0.3363** |
+| `agent on` — the reading reviewer        |      251 |     101 | 0.3307 | 0.2235 | **0.2667** |
+| difference                               |      −19 |     −36 |  −4.71 |  −7.96 |  **−6.97** |
+
+Paired over the same 452 goldens: **52 both, 50 agent-only, 69 lanes-only**, exact p = **0.0985**. The smallest difference
+this test resolves at 119 discordant pairs is **5.09 points**, so the verdict the workflow printed is
+`refused-under-resolution` — and that verdict is the least interesting true thing about the run.
+
+**The interesting thing is the ceiling, not the cut.** Reading each arm's _uncut_ pool:
+
+| arm        | pool findings | pool true positives | pool P | pool R |
+| ---------- | ------------: | ------------------: | -----: | -----: |
+| lanes      |           513 |                 154 | 0.3002 | 0.3407 |
+| **reader** |       **328** |             **112** | 0.3415 | 0.2478 |
+
+**The reader's uncut pool is 42 goldens narrower than the lanes'**, and its own filing rule then drops another 11
+(112 → 101 covered). Its drafts — 448 of them, more than the lanes emit — collapse through `over-budget` 61,
+`filtered` 40, `duplicate` 10 and `snippet-not-found` 9, and what survives is a _narrower_ set than five single-shot
+lanes produced from the same diff. **So this is not a filter that is too strict**: a filter repair can recover at most
+the 11 the filing rule cost, and the gap is 36. The device looks at fewer distinct facts than the lanes do, and no
+re-ranking of what it looked at can close that.
+
+### 245.6 What the pair does to the plan, stated as a number
+
+The pair was bought to answer one question — _is the reading reviewer the pool step §177.1 asked for_ — and the answer is
+no, by 6.97 points against a bar of +5.06. **That is a 12.03-point miss on the wrong side**, and it is the third device
+this campaign has priced and declined:
+
+| device                          | point estimate | verdict                       | what it could not do |
+| ------------------------------- | -------------: | ----------------------------- | -------------------- |
+| code window (R-228)             |       −1.34 pt | unresolvable at 1.88 pt floor | add facts            |
+| other-side check (§165)         |       +0.15 pt | refused, pool ceiling +3      | add facts            |
+| **reading reviewer (this run)** |   **−6.97 pt** | refused, ceiling −42 goldens  | **add facts**        |
+
+**And the pool arithmetic says where the facts have to come from.** On this dispatch the lanes' entire uncut pool is
+154 credited goldens, while the target needs 171 at the precision the shipped cut already has. So the emission must grow
+by at least 17 goldens _before any cut_, and the cut must then stop costing the 17 it costs today (154 → 137). **No
+re-ranking, no gate, and no second reader on the same diff can produce that** — every one of them is a selection over an
+emission that is already too narrow, which is what three negative prices now say in one voice.
+
+**What is left is a different kind of finding, or a different amount of work per finding.** The two candidates with
+evidence behind them: the deterministic idiom lane (§177's 41-of-50 sample: remarks the model lanes never attempt), and
+a reviewer asked for more per file at a higher price — both of which change the _emission_ rather than its ordering.
+
+### 245.7 One number that must not be read as device variance
+
+The lanes arm scored **F1 0.3241 in R-228** (`47816716133`, same 50 rows, same configuration, same judge) and **0.3363
+here** — **+1.22 points for the same arm on the same rows**. That is dispatch-to-dispatch variance in the judge and the
+model, and it is 32 % of the 3.76-point resolution the last round paid to establish. **It is the reason the pair is bought
+in one dispatch**, and it is the reason a cross-dispatch comparison of two arms a point or two apart is not a measurement:
+the variance is the size of the effects being claimed.
+
+### 245.8 The security pass, re-confirmed
+
+2026-12-08: **0 open pull requests, 0 open Dependabot alerts, 6 open code-scanning alerts** — the same six as §244.5, and
+unchanged in kind. The two `PinnedDependenciesID` findings are §236.3's recorded exceptions; the four Scorecard checks are
+repository settings (`BranchProtection`, `CodeReview`, `Fuzzing`, `CIIBestPractices`) rather than code. **The dismissals
+were attempted again and answered `403` for the same reason** — the automation token carries no `security_events: write` —
+so §244.5's correction stands and the record does not claim a state it cannot set.

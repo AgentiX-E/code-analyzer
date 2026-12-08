@@ -1,0 +1,51 @@
+{
+  "variedField": "agent + codeContext",
+  "verdict": "refused-under-resolution",
+  "with": {
+    "precision": 0.33067729083665337,
+    "recall": 0.2234513274336283,
+    "f1": 0.26668999634148277,
+    "findings": 251,
+    "coveredGoldens": 101
+  },
+  "without": {
+    "precision": 0.37777777777777777,
+    "recall": 0.3030973451327434,
+    "f1": 0.3363419741497581,
+    "findings": 270,
+    "coveredGoldens": 137
+  },
+  "delta": {
+    "precision": -0.0471004869411244,
+    "recall": -0.07964601769911508,
+    "f1": -0.06965197780827531,
+    "coverage": -0.0420353982300885
+  },
+  "paired": {
+    "both": 52,
+    "withOnly": 50,
+    "withoutOnly": 69,
+    "discordant": 119,
+    "pValue": 0.09852362740225748,
+    "testVerdict": "not significant at 0.05"
+  },
+  "resolution": {
+    "goldens": 452,
+    "coverage": 0.05088495575221239,
+    "splitDifference": 23,
+    "atSmallerArm": 48,
+    "alpha": 0.05
+  },
+  "slices": {
+    "with": {
+      "skip": 0,
+      "requested": 50
+    },
+    "without": {
+      "skip": 0,
+      "requested": 50
+    },
+    "pullRequests": 50,
+    "corpus": "Alibaba-Aone/aacr-bench (Apache-2.0, public on Hugging Face)"
+  }
+}
