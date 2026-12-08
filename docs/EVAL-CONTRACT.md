@@ -23907,9 +23907,14 @@ only (`configuration` blocks identical field for field, `agentOptions` included)
 | **legacy** (artifact's top-level)        | own       |      0.4266 |      0.2765 |      0.3356 |      529 |    125 |     168 |
 |                                          | shared    |      0.4871 |      0.2920 |      0.3651 |      504 |    132 |     139 |
 |                                          | **delta** | **−0.0605** | **−0.0155** | **−0.0295** |  **+25** | **−7** | **+29** |
-| **file-semantic** (§240, the registered) | own       |     35.15 % |     30.31 % |     32.55 % |      293 |    125 |     168 |
-|                                          | shared    |     40.96 % |     31.64 % |     35.70 % |      271 |    132 |     139 |
-|                                          | **delta** |   **−5.81** |   **−1.33** |   **−3.15** |  **+22** | **−7** | **+29** |
+| **file-semantic** (§240, the registered) | own       |     35.15 % |     30.31 % |     32.55 % |      293 |    137 |     103 |
+|                                          | shared    |     40.96 % |     31.64 % |     35.70 % |      271 |    143 |     111 |
+|                                          | **delta** |   **−5.81** |   **−1.33** |   **−3.15** |  **+22** | **−6** |  **−8** |
+
+The last two columns are not the same quantity in the two rows, and printing both is the point: the top-level row credits
+by the artifact's own rule (125 of 271 findings, 132 goldens), the registered row credits by `file-level-semantic-v1`
+(**103** findings credited, **137** goldens covered, 34 of them hit twice - the same 34 in both arms, so the duplicate
+structure did not move with the device).
 
 **Both readings agree in sign and in size**, which is the first thing to check and the reason the second reading exists:
 the legacy subtraction and the registered one are 2.00 points apart in absolute level (§240) and 0.20 points apart in
