@@ -1,3 +1,21 @@
+import type {
+  EmissionOutcome,
+  EmissionStep,
+  EmissionSubject,
+} from '../../packages/intelligence/src/review/emission-policy.js';
+
+/**
+ * **The cut, supplied by the caller rather than imported by the module.**
+ *
+ * Typed as the product's own signature rather than as a looser function type: a sweep whose `applyPolicy` had a shape the
+ * engine does not have would compile and then price a different cut. The command line passes `applyEmissionPolicy` from
+ * `dist/`; a test passes the same function from source, and neither needs a cast.
+ */
+export type ApplyPolicy = <T extends EmissionSubject>(
+  items: readonly T[],
+  steps?: readonly EmissionStep[],
+) => EmissionOutcome<T>;
+
 /** A bench artifact, as far as the sweep reads it: the findings in rank order, the goldens per pull request, the steps. */
 export interface SweepFinding {
   readonly pr: string;
@@ -78,7 +96,7 @@ export declare function scorePolicy(input: {
   pulls: readonly SweepPull[];
   policy: { steps: readonly Record<string, unknown>[]; allow: (finding: SweepFinding) => boolean };
   /** The cut itself, supplied rather than imported: the product's engine at the command line, its source in a test. */
-  applyPolicy: <T>(items: readonly T[], steps: readonly Record<string, unknown>[]) => { kept: T[] };
+  applyPolicy: ApplyPolicy;
   pullFilter?: (pull: SweepPull) => boolean;
 }): SweepPoint;
 export declare function halfOf(url: string): 'calibration' | 'holdout';
@@ -87,14 +105,7 @@ export declare function stepsFrom(
   key: string,
 ): Record<string, unknown>[] | null;
 export declare function readArtifact(path: string): SweepArtifact;
-export declare function sweep(
-  artifact: SweepArtifact & {
-    applyPolicy: <T>(
-      items: readonly T[],
-      steps: readonly Record<string, unknown>[],
-    ) => { kept: T[] };
-  },
-): SweepResult;
+export declare function sweep(artifact: SweepArtifact & { applyPolicy: ApplyPolicy }): SweepResult;
 export declare function markdownTable(result: SweepResult): string;
 /** The competitor's per-category volume and precision, read from a recorded baseline on the artifact's own pull requests. */
 export declare function competitorProfile(

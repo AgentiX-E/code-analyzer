@@ -27,7 +27,7 @@ import {
 // **The cut, from the source rather than from `dist/`.** The command line imports the built module; this test imports the
 // file that compiles into it, because the unit-test job does not build anything and a test that needs a build to run is a
 // test that runs in one job out of five. **The arithmetic under test is the same arithmetic** - the build is a copy.
-import { applyEmissionPolicy } from '../../../packages/intelligence/src/review/emission-policy.ts';
+import { applyEmissionPolicy } from '../../../packages/intelligence/src/review/emission-policy';
 
 /** Both corpora, because a matcher that agrees on one and not the other is a matcher that agrees by luck. */
 const CORPORA = [
