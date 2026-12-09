@@ -57,20 +57,20 @@
   point — a row without one is not accepted, whatever its unit coverage, because the last three defects here were joins
   between components that each passed their own tests.</p>
   <ul class="tiles">
-    <li><b>102</b><span>capabilities</span></li>
-    <li><b>99</b><span>done</span></li>
+    <li><b>103</b><span>capabilities</span></li>
+    <li><b>100</b><span>done</span></li>
     <li><b>3</b><span>partial</span></li>
     <li><b>0</b><span>not built</span></li>
-    <li><b>96</b><span>with an end-to-end case</span></li>
-    <li><b>88</b><span>ours only</span></li>
+    <li><b>97</b><span>with an end-to-end case</span></li>
+    <li><b>89</b><span>ours only</span></li>
     <li><b>0</b><span>competitor only</span></li>
   </ul>
 </header>
 <nav>
-  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">102</span></button>
+  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">103</span></button>
   <button data-filter="NONE" aria-pressed="false">Not built <span style="opacity:.6">0</span></button>
   <button data-filter="PART" aria-pressed="false">Partial <span style="opacity:.6">3</span></button>
-  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">99</span></button>
+  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">100</span></button>
   <button data-filter="C" aria-pressed="false">Competitor only <span style="opacity:.6">0</span></button>
   <button data-filter="no-e2e" aria-pressed="false">No end-to-end case <span style="opacity:.6">6</span></button>
   <input id="q" type="search" placeholder="filter by capability, file or surface" aria-label="filter">
@@ -432,7 +432,7 @@
     </table>
   </section>
   <section>
-    <h2>researcher, I want every number to be reproducible and every difference to be real<span class="count">67</span></h2>
+    <h2>researcher, I want every number to be reproducible and every difference to be real<span class="count">68</span></h2>
     <table>
       <thead><tr><th>#</th><th>Capability</th><th>Ships at</th><th>Unit</th><th>End-to-end</th><th>State</th><th>What the state means</th></tr></thead>
       <tbody>
@@ -1038,6 +1038,15 @@
         <td class="proof"><code>aacr-policy-sweep.mjs replays both corpora's published operating points, and §248 reads the table</code></td>
         <td><span class="state DONE">DONE</span></td>
         <td class="why">DONE (§248: the sweep reproduces every published point exactly, finds the shipped AACR cut a local optimum, and finds Martian's 4.8 points below its own under a narrower policy)</td>
+      </tr>
+      <tr data-state="DONE" data-who="O" data-e2e="true">
+        <td class="id">103</td>
+        <td class="cap">A policy the sweep priced is a policy a caller can select: focused keeps the categories above the prior's floor and caps a pull request at eight comments<span class="surface">Product presets, harness</span></td>
+        <td><span class="tag O">ours only</span></td>
+        <td class="proof"><code>a-team-that-wants-only-defects-gets-the-policy-the-corpus-priced</code></td>
+        <td class="proof"><code>FOCUSED_EMISSION_STEPS in emission-policy.ts, resolved into the sweep as focused (product preset) so the table and the product cannot drift; E2E drives the artifacts' own 504 and 943 judged findings through the public entry and lands on 189 / 103 and 263 / 64</code></td>
+        <td><span class="state DONE">DONE</span></td>
+        <td class="why">DONE (§250)</td>
       </tr>
       </tbody>
     </table>

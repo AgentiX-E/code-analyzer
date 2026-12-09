@@ -4884,6 +4884,16 @@ async function main() {
          */
         ...quotationOf(entry.finding),
         matchedGoldens: ourMatrix.matches[at],
+        /**
+         * **Where the finding stood at its site, so one run can be scored as two arms.**
+         *
+         * Every published figure was measured at `sameSiteConcerns: 1`, where this is 0 for every row and changes
+         * nothing. **A run at a higher cap is a superset**: the rank-0 rows are byte-for-byte the survivors the shipped
+         * cap would have kept, because the merge is a deterministic greedy pass in severity-then-lane order. So the
+         * artifact carries both arms inside it, and `aacr-policy-sweep.mjs` prints both - **which is a paired contrast
+         * with no generation noise at all, better than two dispatches of the same code.**
+         */
+        sameSiteRank: entry.finding.sameSiteRank ?? 0,
       });
     });
     perPr.push({

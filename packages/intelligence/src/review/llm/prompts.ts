@@ -103,6 +103,22 @@ export interface LLMFinding {
    */
   agreement?: number;
   /**
+   * **Where this finding stood at its site, set by `deduplicateAcrossLanes`: 0 for the first thing said about a range,
+   * 1 for the first second concern, 2 for the next.**
+   *
+   * **Why the rank rather than a flag.** `sameSiteConcerns` is how many findings one overlapping range may keep, and
+   * **every published figure was measured at 1** - so the findings a higher cap keeps have never been judged, and the
+   * question *was the merged one true, or was it the duplicate the rule assumed?* has no answer in any artifact. **A
+   * rank makes the cap a subset rather than a different run**: at a cap of 3 the rank-0 rows are byte-for-byte the
+   * survivors a cap of 1 would have produced, so one paid run gives both arms with no generation noise between them,
+   * and the sweep in `.github/scripts/aacr-policy-sweep.mjs` can score *both* from one file.
+   *
+   * **Inert at the shipped cap.** Every survivor of a cap-1 run carries 0, so the field changes no number this
+   * repository has published; it is written on every survivor rather than only on second concerns because a field that
+   * is absent for most rows is a field every reader has to default.
+   */
+  sameSiteRank?: number;
+  /**
    * **Set when the claim-checking pass rewrote this finding rather than accepting it**, and the reason it is a field
    * rather than a comparison against the original.
    *

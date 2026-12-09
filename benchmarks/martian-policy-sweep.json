@@ -438,6 +438,37 @@
       }
     },
     {
+      "policy": "focused (product preset)",
+      "steps": "drop test+architecture+performance+style, drop paths test, budget 8",
+      "full": {
+        "emitted": 263,
+        "truePositives": 64,
+        "falsePositives": 199,
+        "falseNegatives": 109,
+        "precision": 0.24334600760456274,
+        "recall": 0.3699421965317919,
+        "f1": 0.2935779816513761
+      },
+      "calibration": {
+        "emitted": 128,
+        "truePositives": 31,
+        "falsePositives": 97,
+        "falseNegatives": 56,
+        "precision": 0.2421875,
+        "recall": 0.3563218390804598,
+        "f1": 0.28837209302325584
+      },
+      "holdout": {
+        "emitted": 135,
+        "truePositives": 33,
+        "falsePositives": 102,
+        "falseNegatives": 53,
+        "precision": 0.24444444444444444,
+        "recall": 0.38372093023255816,
+        "f1": 0.2986425339366516
+      }
+    },
+    {
       "policy": "named symbol",
       "steps": "drop test, budget 12",
       "full": {

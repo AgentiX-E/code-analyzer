@@ -1212,7 +1212,9 @@ export class LLMReviewEngine {
      * an object every survivor points at removes both lookups: there is nothing to be absent.
      */
     type Site = { kept: number };
-    const survivors: Array<Entry & { absorbed: number; secondKept?: boolean; site: Site }> = [];
+    const survivors: Array<
+      Entry & { absorbed: number; secondKept?: boolean; site: Site; sameSiteRank: number }
+    > = [];
     const mergedBy = { rangeAndWords: 0, rangeOnly: 0, wordsNearby: 0 };
     let keptAsSecondConcern = 0;
     const droppedFindings: DroppedFinding[] = [];
@@ -1259,7 +1261,9 @@ export class LLMReviewEngine {
       const duplicateAt = sameLocation !== -1 ? sameLocation : nearLocation;
       const survivor = duplicateAt === -1 ? undefined : survivors[duplicateAt];
       if (survivor === undefined) {
-        survivors.push({ ...entry, absorbed: 1, site: { kept: 1 } });
+        // **The first thing said about a site is rank 0**, and a cap-1 run produces nothing else - which is what makes
+        // this field inert on every figure already published and load-bearing on the arm that raises the cap.
+        survivors.push({ ...entry, absorbed: 1, site: { kept: 1 }, sameSiteRank: 0 });
         continue;
       }
       // **A finding in the same range whose sentence differs is a second concern at the site, up to the site's cap.**
@@ -1291,7 +1295,10 @@ export class LLMReviewEngine {
         // **The site is counted rather than the new finding**, because the count says *this site has kept three of its
         // four findings*, which is a fact about the site and not about the sentence that filled the last slot.
         site.kept = keptHere + 1;
-        survivors.push({ ...entry, absorbed: 1, secondKept: true, site });
+        // **`keptHere` is the rank of the finding that just arrived**, read before the increment: the site held that
+        // many findings, so this one is the next. **A rank derived after the increment would be off by one in a way no
+        // assertion would catch**, because both numbers are small integers and both are "the count at the site".
+        survivors.push({ ...entry, absorbed: 1, secondKept: true, site, sameSiteRank: keptHere });
         keptAsSecondConcern += 1;
         continue;
       }
@@ -1325,6 +1332,9 @@ export class LLMReviewEngine {
 
     for (const survivor of survivors) {
       if (survivor.absorbed > 1) survivor.finding.agreement = survivor.absorbed;
+      // **Written on every survivor, including the rank-0 rows**, so a reader never has to treat an absent field as a
+      // zero: `sameSiteRank === 0` is the shipped pool and `undefined` would be a row whose provenance is unknown.
+      survivor.finding.sameSiteRank = survivor.sameSiteRank;
     }
 
     const keep = new Set(survivors.map((e) => e.finding));

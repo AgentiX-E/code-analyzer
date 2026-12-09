@@ -24278,3 +24278,95 @@ guard is the sentence that refuses it before the run rather than after.
 file arm and its per-comment density (goldens covered per comment) is not higher, then the unit is not the missing
 variable, **the two corpora's difference is generation quality that neither unit reaches**, and the next registration owes
 an account of why before it names a device.
+
+## 250. R-233 — §249 is refused by measurement, and the pool is the thing that was never counted
+
+**§249 registered a device and wrote its bar before building it.** This section does not build it: it **prices the
+premise first**, with two measurements that cost nothing, and the premise does not survive.
+
+### 250.1 The file window is already a hunk, so narrowing it cannot widen anything
+
+§249.1's statement was that _"a file-level call over a 400-line diff has to choose three lines out of everything the diff
+did"_. Two independent readings say there is no 400-line diff on this corpus.
+
+**The artifact's own token arithmetic.** The contract run made **581 calls per lane**, each with **2 030 to 2 215 prompt
+tokens**, of which **1 870 to 2 025 were cache hits** - the lane's shared prefix. **A file's diff is therefore about 200
+tokens, or twenty-five lines.** A serialisation that small is a window the hunk device would split into one or two
+pieces.
+
+**The corpus's own diffs**, read through the API for eight of its fifty pull requests:
+
+| pull request  | files | changed lines | hunks | changed lines per file | largest file        |
+| ------------- | ----: | ------------: | ----: | ---------------------: | ------------------- |
+| FreeCAD#19411 |    36 |           862 |   114 |                   23.9 | 239 lines, 25 hunks |
+| FreeCAD#21257 |    52 |           672 |   140 |                   12.9 | 186, 25             |
+| FreeCAD#22744 |     2 |            41 |     4 |                   20.5 | 40, 3               |
+| FreeCAD#20612 |     5 |            80 |     5 |                   16.0 | 34, 1               |
+| FreeCAD#18688 |   104 |           297 |   133 |                    2.9 | 12, 6               |
+| FreeCAD#22235 |    10 |            85 |    30 |                    8.5 | 53, 15              |
+| FreeCAD#20336 |    16 |            98 |    20 |                    6.1 | 18, 3               |
+| FreeCAD#20825 |    14 |           776 |    50 |                   55.4 | 204, 9              |
+
+**The median file changes fifteen lines and holds one to three hunks.** The dilution §249 named is real, and it is at the
+**pull request** - thirty-six files and 114 hunks behind a twelve-comment budget - not at the file. **A hunk-level call
+would ask the same question about the same twenty lines, three times, for three times the calls.** Refused, at ¥0.
+
+### 250.2 What the refusals have in common, now that the window is excluded
+
+The 222 goldens a run refuses on files it did comment are sampled at 56 in `rejectedGoldens`, and **the samples are
+mostly not far from a comment of ours**:
+
+| distance from the nearest comment of ours | goldens | share |
+| ----------------------------------------- | ------: | ----: |
+| same line                                 |       6 | 10.7% |
+| 1 to 3 lines                              |      15 | 26.8% |
+| 4 to 10 lines                             |      13 | 23.2% |
+| 11 to 30 lines                            |      16 | 28.6% |
+| 31 to 100 lines                           |       4 |  7.1% |
+| over 100 lines                            |       2 |  3.6% |
+
+**Median 7.5 lines, and 37.5 % within three.** Read by hand, the near ones are **a different claim about the same code**,
+not a misplaced one:
+
+> `DrawViewPart.cpp:1502` - golden: _"`isCosmeticVertex` should take `const std::string&`"_; ours, one line above:
+> _"dereferences null vertex without checking"_.
+> `responder.go:31` - golden: _"`Response.SetCustomHeaders()` exists for this"_; ours, same line: _"ignores error and
+> always emits errorObj"_.
+> `ExtrudeGeometry.js:406` - golden: _"use `===`"_; ours, two lines up: _"bevel-contracted vertices change face
+> topology"_.
+
+**This is the class R-189 bought**, and it is the class `sameSiteConcerns` exists for: the merge removes **1 089 of
+1 617 findings under the range rule alone**, with `keptAsSecondConcern: 0` because the cap is 1. R-189 raised the cap to
+3 and read: **recall +6.19, precision −8.76, net +0.59, below the paired floor of 1.08**. The right second concern was
+worth less than the wrong ones beside it cost.
+
+### 250.3 Why R-189 does not close it: it priced a point, not a pool
+
+R-189 scored the cap-3 arm **at the cut the run shipped**. The findings that arm kept were never separated from the ones
+it did not, so the artifact cannot say whether a _different_ cut - tighter, or ranked on the agreement that a second
+concern changes - would have paid for them. **A pool with verdicts is a frontier; a single operating point is one
+number**, and §248 spent a whole round learning the difference.
+
+**The merge is a deterministic greedy pass in severity-then-lane order**, so the first thing said about a range is the
+same finding whatever the cap is. `sameSiteRank` records that: 0 for the first, 1 for the first second concern, and so
+on. **A cap-3 run therefore carries both arms inside one artifact** - filter to rank 0 and you have the shipped pool, byte
+for byte; take everything and you have the pool the cap paid for. That is a paired contrast with **no generation noise in
+it at all**, which is better than two dispatches: the instrument's own variance (1.51 points, §247.6) is the reason the
+last three bars were 2.0.
+
+### 250.4 The registration
+
+> **R-233 is confirmed when, on one run over the 50-pull-request corpus at `same_site_concerns: 3`, some cut of the
+> enlarged pool reaches a file-semantic F1 at least 2.0 points above the best cut of its own rank-0 subset** - the subset
+> being scored from the same artifact, at the same policy, by `aacr-policy-sweep.mjs --pool`.
+
+**What it costs.** Generation is unchanged: the same five lanes over the same diffs produce the same ~1 600 candidates
+whatever the cap is, because the merge runs after generation - the two contract arms produced 1 617 and 1 625. What changes is **how many of them the judge reads** - 504
+in the shipped arm, roughly 1 100 here - so the bill is the contract run's **$1.05** plus a judge pass scaled from
+$0.48 to about $1.05. **Ceiling $2.30**, one run, no second arm.
+
+**What falsifies the device rather than the wording.** If the best cut over the enlarged pool lands within a point of the
+best cut over the rank-0 subset, then **the merge rule is not a recall bottleneck at any cut**, the near-miss class is
+closed as a class, and the next registration owes an account of the _pool's_ density - how many goldens each generated
+candidate carries - before it names another device. That is the number §248.5 says the competitor has and we do not:
+0.196 a comment against 0.0625.

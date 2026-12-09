@@ -20,6 +20,7 @@ import {
   POLICIES,
   halfOf,
   maximumMatching,
+  rankSplitOf,
   readArtifact,
   ratios,
   sweep,
@@ -134,5 +135,88 @@ describe('the split is stable and the policies are named', () => {
     const loaded = readArtifact('benchmarks/aacr-run-47967866401-contract-shared.json');
     expect(loaded.shippedSteps.length).toBeGreaterThan(0);
     expect(loaded.shippedSteps.some((step) => step['kind'] === 'budget')).toBe(true);
+  });
+});
+
+describe('one artifact can be two arms when the merge rule is a rank', () => {
+  /** Two findings at one site, then a third that a different pull request owns. */
+  const pulls = [
+    {
+      pr: 'https://example.test/a/pull/1',
+      goldens: 2,
+      findings: [
+        {
+          pr: 'https://example.test/a/pull/1',
+          a: 0,
+          matchedGoldens: [0],
+          sameSiteRank: 0,
+          category: 'bug',
+          severity: 'high',
+        },
+        {
+          pr: 'https://example.test/a/pull/1',
+          a: 0,
+          matchedGoldens: [1],
+          sameSiteRank: 1,
+          category: 'bug',
+          severity: 'low',
+        },
+      ],
+    },
+    {
+      pr: 'https://example.test/b/pull/2',
+      goldens: 1,
+      findings: [
+        {
+          pr: 'https://example.test/b/pull/2',
+          a: 0,
+          matchedGoldens: [0],
+          sameSiteRank: 0,
+          category: 'bug',
+          severity: 'high',
+        },
+      ],
+    },
+  ];
+
+  it('counts the pool and the subset that the shipped cap would have kept', () => {
+    const split = rankSplitOf(pulls);
+    expect(split.kept).toBe(3);
+    expect(split.firstKept).toBe(2);
+    expect(split.split).toBe(1);
+    // **The subset keeps the pull requests**, not only the findings: a policy is scored per pull request, and a subset
+    // that dropped an empty one would change the recall denominator.
+    expect(split.pulls.map((pull) => pull.pr)).toEqual(pulls.map((pull) => pull.pr));
+    expect(split.pulls[0]?.findings).toHaveLength(1);
+  });
+
+  it('prints the subset beside the pool only when the artifact carries a rank above zero', () => {
+    const shipped = [{ kind: 'budget', k: 12 }];
+    const withRanks = sweep({
+      artifact: {},
+      pulls,
+      shippedSteps: shipped,
+      previousSteps: [],
+      applyPolicy: applyEmissionPolicy,
+      splitPool: true,
+    });
+    expect(withRanks.pool).toEqual({ kept: 3, firstAtSite: 2, split: 1 });
+    expect(withRanks.rows[0]?.firstAtSite?.emitted).toBe(2);
+
+    // **A cap-1 artifact has no split and must not print one.** Every published artifact this repository owns is in this
+    // state, and two identical columns under two names is a table inviting a reader to subtract them.
+    const flat = sweep({
+      artifact: {},
+      pulls: pulls.map((pull) => ({
+        ...pull,
+        findings: pull.findings.map((finding) => ({ ...finding, sameSiteRank: 0 })),
+      })),
+      shippedSteps: shipped,
+      previousSteps: [],
+      applyPolicy: applyEmissionPolicy,
+      splitPool: true,
+    });
+    expect(flat.pool).toBeUndefined();
+    expect(flat.rows[0]?.firstAtSite).toBeUndefined();
   });
 });

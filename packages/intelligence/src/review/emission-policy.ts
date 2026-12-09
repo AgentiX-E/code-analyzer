@@ -130,6 +130,34 @@ export const PREVIOUS_EMISSION_STEPS: readonly EmissionStep[] = Object.freeze([
   Object.freeze({ kind: 'budget', k: 12 } satisfies EmissionStep),
 ]);
 
+/**
+ * **A named policy for a reader who wants defects and nothing else, and the two corpora that disagree about it.**
+ *
+ * `focused` keeps the categories `category-prior.ts` measures above its floor and drops the three it measures below -
+ * `architecture` 0.201, `performance` 0.214, `style` 0 - and caps a pull request at eight comments instead of twelve.
+ * **Every number in that sentence was already in this repository**; what was missing was a name a caller could ask for,
+ * because §248's sweep could price a policy but the product had no way to be *told* one.
+ *
+ * **It is a preset rather than a default because the two published corpora disagree by ten points about whether it is
+ * any good**, and that disagreement is a fact about answer keys rather than about reviewers: on AACR, whose key is
+ * made of reviewer remarks, dropping the remark categories costs **36.51 → 31.29**; on Martian, whose key is made of
+ * defects, the same policy gains **27.57 → 30.17** and gains on both halves of the split (28.19 on the half that chose
+ * it, 32.07 on the half that did not). **A policy that is a device on one corpus and a defect on the other is a choice
+ * the caller makes, not a default this file imposes** - which is why `defect` and `advisory` remain the profiles and
+ * this is a third named policy beside them.
+ */
+export const FOCUSED_EMISSION_STEPS: readonly EmissionStep[] = Object.freeze([
+  Object.freeze({
+    kind: 'drop',
+    categories: Object.freeze(['test', 'architecture', 'performance', 'style']),
+  } satisfies EmissionStep),
+  Object.freeze({
+    kind: 'drop-path-class',
+    classes: Object.freeze(['test']),
+  } satisfies EmissionStep),
+  Object.freeze({ kind: 'budget', k: 8 } satisfies EmissionStep),
+]);
+
 /** Anything the policy can order: a category, a score, and the pull request the finding belongs to. */
 export interface EmissionSubject {
   readonly category?: string | null;

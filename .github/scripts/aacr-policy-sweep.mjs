@@ -169,6 +169,11 @@ export const POLICIES = Object.freeze([
       f.severity !== 'low' &&
       !['architecture', 'performance', 'style', 'test'].includes(f.category),
   },
+  // **The preset the product ships, read from the product rather than restated here.** `defect profile, budget 8` is the
+  // *same intent* expressed as a pre-filter, and the two are not the same policy: the filter keeps a `bug` finding that
+  // stands on a test path, and `FOCUSED_EMISSION_STEPS` drops it. A sweep that only had the restatement would be pricing
+  // a policy nobody can select.
+  { name: 'focused (product preset)', steps: 'focused', allow: none },
   { name: 'named symbol', steps: 'shipped', allow: (f) => f.features?.namesSymbol === true },
   {
     name: 'defect profile + named symbol, budget 8',
@@ -179,12 +184,21 @@ export const POLICIES = Object.freeze([
   },
 ]);
 
-/** The steps by name, resolved once, so a policy row cannot name a shape the product does not have. */
-function resolveSteps(steps) {
+/**
+ * **The steps by name, resolved once, so a policy row cannot name a shape the product does not have.**
+ *
+ * `presets` is supplied by the caller for the same reason the cut is: the product's constants are imported by the command
+ * line from `dist/` and by a test from source, and a library that imported them would be unloadable in a job that has not
+ * built the packages. **A preset is passed in, never restated** - that is the whole point of the row.
+ */
+function resolveSteps(steps, presets) {
   if (Array.isArray(steps)) return steps;
-  throw new Error(
-    'a sweep policy names its steps inline; the shipped pairs come from `artifactSteps`',
-  );
+  if (steps === 'focused') {
+    const preset = presets.focused;
+    if (preset === undefined) return null;
+    return preset;
+  }
+  throw new Error(`a sweep policy named "${String(steps)}" that resolves to nothing`);
 }
 
 /**
@@ -243,9 +257,43 @@ function readShape(artifact) {
 }
 
 /** Every policy, scored on the whole corpus and on both halves, with the two published points resolved from the artifact. */
-export function sweep({ pulls, shippedSteps, previousSteps, applyPolicy }) {
+/**
+ * **One run, two arms: the pool the shipped cap keeps, and the pool a higher cap keeps.**
+ *
+ * `sameSiteConcerns` is how many findings one overlapping range may keep, and **every published figure was measured at
+ * 1**, so the findings a higher cap keeps have never been judged. The merge is a deterministic greedy pass in
+ * severity-then-lane order, so **the rank-0 rows of a cap-3 run are byte-for-byte the survivors a cap-1 run would have
+ * produced** - which makes `sameSiteRank` a subset key rather than a separate run, and makes this split a **paired
+ * contrast with no generation noise at all**: the same candidates, the same judge, one file.
+ *
+ * **Why a split and not a second dispatch.** A pair of dispatches varies the model's own sampling as well as the device,
+ * and this repository has measured that noise at 1.51 points (§247.6) against bars of 2.0. Reading both arms out of one
+ * artifact removes that term entirely, and it costs nothing: the verdicts are already paid for.
+ */
+export function rankSplitOf(pulls) {
+  const first = pulls.map((pull) => ({
+    ...pull,
+    findings: pull.findings.filter((finding) => (finding.sameSiteRank ?? 0) === 0),
+  }));
+  const kept = pulls.reduce((total, pull) => total + pull.findings.length, 0);
+  const firstKept = first.reduce((total, pull) => total + pull.findings.length, 0);
+  return { pulls: first, kept, firstKept, split: kept - firstKept };
+}
+
+export function sweep({
+  pulls,
+  shippedSteps,
+  previousSteps,
+  applyPolicy,
+  splitPool = false,
+  presets = {},
+}) {
   const calibrationPulls = pulls.filter((pull) => halfOf(pull.pr) === 'calibration');
   const holdoutPulls = pulls.filter((pull) => halfOf(pull.pr) === 'holdout');
+  const rankSplit = rankSplitOf(pulls);
+  // **Only when the artifact carries ranks.** A cap-1 run has every row at 0, so the split is the identity and printing
+  // it twice would be a table with two identical columns under two names.
+  const split = splitPool && rankSplit.split > 0;
   const scored = [];
   for (const policy of POLICIES) {
     const steps =
@@ -253,7 +301,7 @@ export function sweep({ pulls, shippedSteps, previousSteps, applyPolicy }) {
         ? shippedSteps
         : policy.steps === 'previous'
           ? previousSteps
-          : resolveSteps(policy.steps);
+          : resolveSteps(policy.steps, presets);
     if (steps === null) continue;
     const row = { policy: policy.name, steps: describe(steps) };
     for (const [label, subset] of [
@@ -267,12 +315,34 @@ export function sweep({ pulls, shippedSteps, previousSteps, applyPolicy }) {
         applyPolicy,
       });
     }
+    if (split) {
+      // **The same policy, the same cut, the smaller pool** - so a difference between `full` and `firstAtSite` is the
+      // price of the merge rule and nothing else.
+      row['firstAtSite'] = scorePolicy({
+        pulls: rankSplit.pulls,
+        policy: { steps, allow: policy.allow },
+        applyPolicy,
+      });
+      row['firstAtSiteCalibration'] = scorePolicy({
+        pulls: rankSplit.pulls.filter((pull) => halfOf(pull.pr) === 'calibration'),
+        policy: { steps, allow: policy.allow },
+        applyPolicy,
+      });
+      row['firstAtSiteHoldout'] = scorePolicy({
+        pulls: rankSplit.pulls.filter((pull) => halfOf(pull.pr) === 'holdout'),
+        policy: { steps, allow: policy.allow },
+        applyPolicy,
+      });
+    }
     scored.push(row);
   }
   return {
     pulls: pulls.length,
     goldens: pulls.reduce((total, pull) => total + pull.goldens, 0),
     findings: pulls.reduce((total, pull) => total + pull.findings.length, 0),
+    ...(split
+      ? { pool: { kept: rankSplit.kept, firstAtSite: rankSplit.firstKept, split: rankSplit.split } }
+      : {}),
     rows: scored,
   };
 }
@@ -329,14 +399,21 @@ export function competitorProfile(baseline, pulls) {
 /** The markdown row a document quotes, so a table in `EVAL-CONTRACT.md` and this artifact cannot drift apart. */
 export function markdownTable(result) {
   const pct = (x) => (x * 100).toFixed(2);
-  const lines = [
-    '| policy | emitted | TP | P | R | F1 | F1 (calibration) | F1 (holdout) |',
-    '| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |',
-  ];
+  const split = result.rows.some((row) => row.firstAtSite !== undefined);
+  const lines = split
+    ? [
+        '| policy | emitted | TP | P | R | F1 | F1 (first at site) | F1 (calibration) | F1 (holdout) |',
+        '| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |',
+      ]
+    : [
+        '| policy | emitted | TP | P | R | F1 | F1 (calibration) | F1 (holdout) |',
+        '| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |',
+      ];
   for (const row of result.rows) {
     lines.push(
-      `| ${row.policy} | ${String(row.full.emitted)} | ${String(row.full.truePositives)} | ` +
+      `| ${row.policy} | ${String(row.full.emitted)} | ${String(row.full.truePositions ?? row.full.truePositives)} | ` +
         `${pct(row.full.precision)} | ${pct(row.full.recall)} | ${pct(row.full.f1)} | ` +
+        (split ? `${pct(row.firstAtSite.f1)} | ` : '') +
         `${pct(row.calibration.f1)} | ${pct(row.holdout.f1)} |`,
     );
   }
@@ -359,7 +436,17 @@ if (isCli) {
   const { applyEmissionPolicy } =
     await import('../../packages/intelligence/dist/review/emission-policy.js');
   const loaded = readArtifact(artifactPath);
-  const result = sweep({ ...loaded, applyPolicy: applyEmissionPolicy });
+  // **The pool split is on by default and inert on every artifact that has no ranks**, which is every artifact this
+  // repository published before §250: a cap-1 run has every row at 0, and a table that printed two identical columns
+  // under two names would be a table inviting a reader to subtract them.
+  const { FOCUSED_EMISSION_STEPS } =
+    await import('../../packages/intelligence/dist/review/emission-policy.js');
+  const result = sweep({
+    ...loaded,
+    applyPolicy: applyEmissionPolicy,
+    splitPool: true,
+    presets: { focused: FOCUSED_EMISSION_STEPS },
+  });
   const competitorPath = process.argv.includes('--competitor')
     ? process.argv[process.argv.indexOf('--competitor') + 1]
     : undefined;

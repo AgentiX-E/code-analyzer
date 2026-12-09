@@ -24,6 +24,8 @@ export interface SweepFinding {
   readonly severity: string;
   readonly score?: number;
   readonly features?: { readonly namesSymbol?: boolean; readonly agreement?: number | null };
+  /** Where the finding stood at its site: 0 for the first thing said about a range, 1 for the first second concern. */
+  readonly sameSiteRank?: number;
   readonly matchedGoldens: readonly number[];
 }
 
@@ -50,12 +52,18 @@ export interface SweepRow {
   readonly full: SweepPoint;
   readonly calibration: SweepPoint;
   readonly holdout: SweepPoint;
+  /** Present only when the artifact carries a rank above zero: the same policy over the shipped pool alone. */
+  readonly firstAtSite?: SweepPoint;
+  readonly firstAtSiteCalibration?: SweepPoint;
+  readonly firstAtSiteHoldout?: SweepPoint;
 }
 
 export interface SweepResult {
   readonly pulls: number;
   readonly goldens: number;
   readonly findings: number;
+  /** Present only when the split is live, so a cap-1 artifact's file has no pool block to misread. */
+  readonly pool?: { readonly kept: number; readonly firstAtSite: number; readonly split: number };
   readonly rows: readonly SweepRow[];
 }
 
@@ -105,7 +113,23 @@ export declare function stepsFrom(
   key: string,
 ): Record<string, unknown>[] | null;
 export declare function readArtifact(path: string): SweepArtifact;
-export declare function sweep(artifact: SweepArtifact & { applyPolicy: ApplyPolicy }): SweepResult;
+export declare function sweep(
+  artifact: SweepArtifact & {
+    applyPolicy: ApplyPolicy;
+    /** The pool split: when true, every row is also scored over the rank-0 findings alone. */
+    splitPool?: boolean;
+    /** The product's own named step lists, so a preset row prices the policy the product ships. */
+    presets?: { readonly focused?: readonly EmissionStep[] };
+  },
+): SweepResult;
+
+/** One artifact read as two arms: the findings the shipped cap keeps, and the ones a higher cap kept. */
+export declare function rankSplitOf(pulls: readonly SweepPull[]): {
+  readonly pulls: readonly SweepPull[];
+  readonly kept: number;
+  readonly firstKept: number;
+  readonly split: number;
+};
 export declare function markdownTable(result: SweepResult): string;
 /** The competitor's per-category volume and precision, read from a recorded baseline on the artifact's own pull requests. */
 export declare function competitorProfile(
