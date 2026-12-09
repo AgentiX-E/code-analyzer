@@ -24,6 +24,10 @@ import {
   ratios,
   sweep,
 } from '../../../.github/scripts/aacr-policy-sweep.mjs';
+// **The cut, from the source rather than from `dist/`.** The command line imports the built module; this test imports the
+// file that compiles into it, because the unit-test job does not build anything and a test that needs a build to run is a
+// test that runs in one job out of five. **The arithmetic under test is the same arithmetic** - the build is a copy.
+import { applyEmissionPolicy } from '../../../packages/intelligence/src/review/emission-policy.ts';
 
 /** Both corpora, because a matcher that agrees on one and not the other is a matcher that agrees by luck. */
 const CORPORA = [
@@ -37,7 +41,7 @@ describe('the sweep reproduces every published operating point it claims to repl
       const loaded = readArtifact(corpus.path);
       const published = loaded.artifact.emissionRules?.['shipped']?.['point'];
       expect(published).toBeDefined();
-      const row = sweep(loaded).rows[0];
+      const row = sweep({ ...loaded, applyPolicy: applyEmissionPolicy }).rows[0];
       expect(row).toBeDefined();
       if (published === undefined) return;
       expect(row?.full.emitted).toBe(published.k);
@@ -53,10 +57,14 @@ describe('the sweep reproduces every published operating point it claims to repl
       // **A corpus that never published a previous point gets no previous row**, and asserting the absence is the point:
       // a sweep that invented one would print the full emission under a name that means "before §106".
       if (published === undefined) {
-        expect(sweep(loaded).rows.some((row) => row.policy.startsWith('previous'))).toBe(false);
+        expect(
+          sweep({ ...loaded, applyPolicy: applyEmissionPolicy }).rows.some((row) =>
+            row.policy.startsWith('previous'),
+          ),
+        ).toBe(false);
         return;
       }
-      const row = sweep(loaded).rows[1];
+      const row = sweep({ ...loaded, applyPolicy: applyEmissionPolicy }).rows[1];
       expect(row?.full.emitted).toBe(published.k);
       expect(row?.full.truePositives).toBe(published.truePositives);
       expect(row?.full.f1).toBeCloseTo(published.f1, 4);

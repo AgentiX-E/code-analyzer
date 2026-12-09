@@ -217,3 +217,11 @@ docs/formal-verdict.html
 # reformatted — the same rule benchmarks/fsm-extract.json and every generated artifact above follows.
 # The corpus, fixtures, renderer and tests stay formatted.
 docs/formal-liveness.json
+
+# **A generated page is not formatted by hand, and this one is not formatted at all.** `docs/aacr-policy-sweep.html`
+# is written by `gen_r232_spa.py` from two committed artifacts: every figure in it is a value read out of
+# `benchmarks/*policy-sweep.json`, and the page asserts at load that the numbers it printed are the numbers the files
+# carry. **Prettier's opinion here would be a second author of a rendering whose whole claim is that it has none** - and
+# running `--write` would make the committed page differ from the generator's output, which is the drift the page's own
+# assertions exist to catch. Excluded for the reason `benchmarks/agentic-tools.json` is.
+docs/aacr-policy-sweep.html

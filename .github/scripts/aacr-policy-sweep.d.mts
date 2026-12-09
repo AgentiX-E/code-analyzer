@@ -77,6 +77,8 @@ export declare function ratios(input: {
 export declare function scorePolicy(input: {
   pulls: readonly SweepPull[];
   policy: { steps: readonly Record<string, unknown>[]; allow: (finding: SweepFinding) => boolean };
+  /** The cut itself, supplied rather than imported: the product's engine at the command line, its source in a test. */
+  applyPolicy: <T>(items: readonly T[], steps: readonly Record<string, unknown>[]) => { kept: T[] };
   pullFilter?: (pull: SweepPull) => boolean;
 }): SweepPoint;
 export declare function halfOf(url: string): 'calibration' | 'holdout';
@@ -85,11 +87,20 @@ export declare function stepsFrom(
   key: string,
 ): Record<string, unknown>[] | null;
 export declare function readArtifact(path: string): SweepArtifact;
-export declare function sweep(artifact: SweepArtifact): SweepResult;
+export declare function sweep(
+  artifact: SweepArtifact & {
+    applyPolicy: <T>(
+      items: readonly T[],
+      steps: readonly Record<string, unknown>[],
+    ) => { kept: T[] };
+  },
+): SweepResult;
 export declare function markdownTable(result: SweepResult): string;
 /** The competitor's per-category volume and precision, read from a recorded baseline on the artifact's own pull requests. */
 export declare function competitorProfile(
-  baseline: { readonly pulls?: Record<string, { readonly detail?: readonly Record<string, unknown>[] }> },
+  baseline: {
+    readonly pulls?: Record<string, { readonly detail?: readonly Record<string, unknown>[] }>;
+  },
   pulls: readonly SweepPull[],
 ): {
   readonly pullsInBaseline: number;

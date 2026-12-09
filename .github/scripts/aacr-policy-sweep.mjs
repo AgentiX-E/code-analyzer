@@ -36,8 +36,6 @@
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 
-import { applyEmissionPolicy } from '../../packages/intelligence/dist/review/emission-policy.js';
-
 /**
  * **The maximum matching, in the one place this repository now has a second copy of it.**
  *
@@ -92,14 +90,14 @@ export function ratios({ emitted, truePositives, goldens }) {
  * applied before the policy's own steps so the budget spends its slots on survivors, which is the behaviour the shipped
  * policy already has for the `test` category.
  */
-export function scorePolicy({ pulls, policy, pullFilter = () => true }) {
+export function scorePolicy({ pulls, policy, applyPolicy, pullFilter = () => true }) {
   let emitted = 0;
   let truePositives = 0;
   let goldens = 0;
   for (const pull of pulls) {
     if (!pullFilter(pull)) continue;
     const kept = pull.findings.filter((finding) => policy.allow(finding));
-    const cut = applyEmissionPolicy(kept, policy.steps);
+    const cut = applyPolicy(kept, policy.steps);
     emitted += cut.kept.length;
     truePositives += maximumMatching(cut.kept.map((finding) => finding.matchedGoldens));
     goldens += pull.goldens;
@@ -245,7 +243,7 @@ function readShape(artifact) {
 }
 
 /** Every policy, scored on the whole corpus and on both halves, with the two published points resolved from the artifact. */
-export function sweep({ pulls, shippedSteps, previousSteps }) {
+export function sweep({ pulls, shippedSteps, previousSteps, applyPolicy }) {
   const calibrationPulls = pulls.filter((pull) => halfOf(pull.pr) === 'calibration');
   const holdoutPulls = pulls.filter((pull) => halfOf(pull.pr) === 'holdout');
   const scored = [];
@@ -263,7 +261,11 @@ export function sweep({ pulls, shippedSteps, previousSteps }) {
       ['calibration', calibrationPulls],
       ['holdout', holdoutPulls],
     ]) {
-      row[label] = scorePolicy({ pulls: subset, policy: { steps, allow: policy.allow } });
+      row[label] = scorePolicy({
+        pulls: subset,
+        policy: { steps, allow: policy.allow },
+        applyPolicy,
+      });
     }
     scored.push(row);
   }
@@ -350,8 +352,14 @@ if (isCli) {
     );
     process.exit(2);
   }
+  // **The cut is the product's own function, and it is imported here rather than at the top of the file.** A module-level
+  // import of `dist/` would make this file unloadable in any job that has not built the packages first - which is the
+  // unit-test job - and a script that can only be tested after a build is a script whose arithmetic has no test. **The
+  // library takes the cut as an argument; the command line resolves it, and the test passes the source.**
+  const { applyEmissionPolicy } =
+    await import('../../packages/intelligence/dist/review/emission-policy.js');
   const loaded = readArtifact(artifactPath);
-  const result = sweep(loaded);
+  const result = sweep({ ...loaded, applyPolicy: applyEmissionPolicy });
   const competitorPath = process.argv.includes('--competitor')
     ? process.argv[process.argv.indexOf('--competitor') + 1]
     : undefined;
