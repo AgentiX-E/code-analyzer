@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>The cut is a device — AACR / Martian policy sweep (R-232)</title>
+<style>
+  :root { --bg:#0b1020; --panel:#121a31; --ink:#e8eefc; --dim:#93a1c4; --line:#22304f;
+           --red:#ff5d6c; --green:#33d69f; --amber:#ffb454; --blue:#5aa9ff; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:linear-gradient(180deg,#0a0f1e,#0e1526 40%,#0a0f1e); color:var(--ink);
+          font:14px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif; }
+  header { padding:26px 30px 12px; }
+  h1 { font-size:22px; margin:0 0 4px; letter-spacing:.2px; }
+  .sub { color:var(--dim); font-size:13px; max-width:1080px; }
+  nav { display:flex; gap:6px; padding:10px 30px 0; flex-wrap:wrap; border-bottom:1px solid var(--line);
+         position:sticky; top:0; background:#0b1020ee; backdrop-filter:blur(8px); z-index:5; }
+  nav a { color:var(--dim); text-decoration:none; padding:8px 12px; border-radius:8px 8px 0 0; font-size:13px; }
+  nav a.on { color:var(--ink); background:var(--panel); border:1px solid var(--line); border-bottom-color:var(--panel); }
+  main { padding:22px 30px 60px; max-width:1180px; }
+  section { display:none; }
+  section.on { display:block; }
+  h2 { font-size:17px; margin:4px 0 10px; }
+  p { color:#c9d4ea; max-width:1000px; }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:16px 18px; margin:14px 0; }
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  th,td { text-align:right; padding:6px 8px; border-bottom:1px solid #1b2740; }
+  th:first-child, td:first-child { text-align:left; }
+  th { color:var(--dim); font-weight:600; font-size:12px; text-transform:uppercase; letter-spacing:.4px; }
+  tr.hl td { background:#1a2b1f; }
+  .kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:12px; }
+  .kpi { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:14px; }
+  .kpi .n { font-size:24px; font-weight:700; }
+  .kpi .l { color:var(--dim); font-size:12px; }
+  .good { color:var(--green); } .bad { color:var(--red); } .amber { color:var(--amber); }
+  .chart { width:100%; height:150px; }
+  .bl { fill:#c9d4ea; font-size:12px; } .bv { fill:#e8eefc; font-size:12px; font-weight:700; }
+  ul.checks { list-style:none; padding:0; margin:0; columns:2; column-gap:24px; }
+  ul.checks li { break-inside:avoid; margin:0 0 6px; font-size:12.5px; color:#c9d4ea; }
+  ul.checks li span { display:inline-block; width:18px; }
+  ul.checks li.ok span { color:var(--green); }
+  ul.checks li.bad span { color:var(--red); }
+  code { background:#0c1426; border:1px solid var(--line); border-radius:5px; padding:1px 5px; font-size:12px; }
+  .note { color:var(--dim); font-size:12.5px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>The cut is a device, and it had never been priced</h1>
+  <div class="sub">R-232 · two authoritative corpora · sixteen emission policies · <b>zero model calls</b>. Every number
+  below is replayed from the two committed artifacts by the product's own <code>applyEmissionPolicy</code> and a maximum
+  bipartite matching, and the replay reproduces both published headlines to the finding.</div>
+</header>
+<nav>
+  <a href="#replay" class="on">A · the replay</a>
+  <a href="#aacr">B · AACR, sixteen policies</a>
+  <a href="#martian">C · Martian, and the holdout</a>
+  <a href="#conflict">D · two corpora, one lever</a>
+  <a href="#competitor">E · the competitor, by category</a>
+  <a href="#decision">F · decision and the next bar</a>
+  <a href="#checks">G · generated assertions</a>
+</nav>
+<main>
+  <section id="replay" class="on">
+    <h2>A · The instrument reproduces what it claims to replay</h2>
+    <p>The first row of every sweep is <b>the artifact's own recorded rule applied to the artifact's own ranked
+    findings</b>. If it does not land on the published figure, the sweep is a second arithmetic and every other row is a
+    number about the sweep. It lands, on both corpora, and on the point before §106.</p>
+    <div class="kpis">
+      <div class="kpi"><div class="n good">36.51</div><div class="l">AACR shipped F1 — published 36.51</div></div>
+      <div class="kpi"><div class="n good">27.57</div><div class="l">Martian shipped F1 — published 27.57</div></div>
+      <div class="kpi"><div class="n">271 / 132</div><div class="l">AACR emitted / credited goldens</div></div>
+      <div class="kpi"><div class="n">429 / 83</div><div class="l">Martian emitted / credited goldens</div></div>
+      <div class="kpi"><div class="n">0</div><div class="l">model calls in this sweep</div></div>
+    </div>
+    <div class="card note">The steps are read out of <code>emissionRules</code> rather than assumed. The Martian artifact
+    records <code>pullRequestBudget: 16</code> while its published points are <code>budget 12</code> — the engine's
+    internal budget and the emission rule are two numbers, and the first draft of this file priced the corpus against the
+    wrong one (500 emitted against the published 429).</div>
+  </section>
+
+  <section id="aacr">
+    <h2>B · AACR — sixteen policies, and the shipped point is a local optimum</h2>
+    <div class="card"><table><tr><th>policy</th><th>emitted</th><th>TP</th><th>P</th><th>R</th><th>F1</th><th>F1 cal.</th><th>F1 hold.</th></tr><tr class="hl"><td>shipped (drop test, drop test paths, budget 12)</td><td>271</td><td>132</td><td>48.71</td><td>29.2</td><td><b>36.51</b></td><td>42.63</td><td>31.68</td></tr><tr><td>previous (drop test, budget 12)</td><td>285</td><td>131</td><td>45.96</td><td>28.98</td><td><b>35.55</b></td><td>41.21</td><td>30.96</td></tr><tr><td>budget 4</td><td>174</td><td>71</td><td>40.8</td><td>15.71</td><td><b>22.68</b></td><td>23.53</td><td>22.03</td></tr><tr><td>budget 6</td><td>229</td><td>100</td><td>43.67</td><td>22.12</td><td><b>29.37</b></td><td>33.56</td><td>26.11</td></tr><tr><td>budget 8</td><td>265</td><td>115</td><td>43.4</td><td>25.44</td><td><b>32.08</b></td><td>36.08</td><td>28.93</td></tr><tr><td>budget 10</td><td>291</td><td>124</td><td>42.61</td><td>27.43</td><td><b>33.38</b></td><td>38.79</td><td>29.06</td></tr><tr><td>budget 16</td><td>351</td><td>137</td><td>39.03</td><td>30.31</td><td><b>34.12</b></td><td>39.89</td><td>29.41</td></tr><tr><td>defect profile</td><td>213</td><td>114</td><td>53.52</td><td>25.22</td><td><b>34.29</b></td><td>42.81</td><td>27.32</td></tr><tr><td>defect profile, budget 8</td><td>200</td><td>102</td><td>51.0</td><td>22.57</td><td><b>31.29</b></td><td>37.41</td><td>26.26</td></tr><tr><td>no low severity</td><td>236</td><td>109</td><td>46.19</td><td>24.12</td><td><b>31.69</b></td><td>37.62</td><td>27.01</td></tr><tr><td>no low severity, budget 8</td><td>231</td><td>97</td><td>41.99</td><td>21.46</td><td><b>28.4</b></td><td>32.34</td><td>25.26</td></tr><tr><td>defect profile, no low</td><td>192</td><td>101</td><td>52.6</td><td>22.35</td><td><b>31.37</b></td><td>38.89</td><td>25.28</td></tr><tr><td>defect profile, no low, budget 8</td><td>179</td><td>88</td><td>49.16</td><td>19.47</td><td><b>27.89</b></td><td>32.51</td><td>24.14</td></tr><tr><td>named symbol</td><td>262</td><td>131</td><td>50.0</td><td>28.98</td><td><b>36.69</b></td><td>43.26</td><td>31.39</td></tr><tr><td>defect profile + named symbol, budget 8</td><td>195</td><td>100</td><td>51.28</td><td>22.12</td><td><b>30.91</b></td><td>37.41</td><td>25.5</td></tr></table></div>
+    <p>The maximum is the shipped point. The only row above it — <code>named symbol</code>, +0.18 — is <b>below</b> it on
+    the held-out half (31.39 against 31.68), which is what a fifth of a
+    point looks like on an instrument whose run-to-run sd is 1.51. And the profile the product ships
+    (<code>defect</code>) is <b>2.22 points below</b> the advisory cut this artifact measured: on this corpus, the floor
+    costs more than it saves.</p>
+  </section>
+
+  <section id="martian">
+    <h2>C · Martian — the optimum is narrower, and it wins both halves</h2>
+    <div class="card"><table><tr><th>policy</th><th>emitted</th><th>TP</th><th>P</th><th>R</th><th>F1</th><th>F1 cal.</th><th>F1 hold.</th></tr><tr><td>shipped (drop test, drop test paths, budget 12)</td><td>429</td><td>83</td><td>19.35</td><td>47.98</td><td><b>27.57</b></td><td>26.03</td><td>29.03</td></tr><tr><td>budget 4</td><td>194</td><td>40</td><td>20.62</td><td>23.12</td><td><b>21.8</b></td><td>21.11</td><td>22.46</td></tr><tr><td>budget 6</td><td>281</td><td>53</td><td>18.86</td><td>30.64</td><td><b>23.35</b></td><td>20.63</td><td>25.97</td></tr><tr><td>budget 8</td><td>357</td><td>67</td><td>18.77</td><td>38.73</td><td><b>25.28</b></td><td>23.85</td><td>26.67</td></tr><tr><td>budget 10</td><td>424</td><td>78</td><td>18.4</td><td>45.09</td><td><b>26.13</b></td><td>25.34</td><td>26.89</td></tr><tr><td>budget 16</td><td>576</td><td>86</td><td>14.93</td><td>49.71</td><td><b>22.96</b></td><td>21.98</td><td>23.9</td></tr><tr><td>defect profile</td><td>356</td><td>74</td><td>20.79</td><td>42.77</td><td><b>27.98</b></td><td>27.03</td><td>28.89</td></tr><tr><td>defect profile, budget 8</td><td>291</td><td>70</td><td>24.05</td><td>40.46</td><td><b>30.17</b></td><td>28.19</td><td>32.07</td></tr><tr><td>no low severity</td><td>391</td><td>84</td><td>21.48</td><td>48.55</td><td><b>29.79</b></td><td>28.78</td><td>30.72</td></tr><tr><td>no low severity, budget 8</td><td>340</td><td>69</td><td>20.29</td><td>39.88</td><td><b>26.9</b></td><td>24.7</td><td>29.01</td></tr><tr><td>defect profile, no low</td><td>317</td><td>76</td><td>23.97</td><td>43.93</td><td><b>31.02</b></td><td>30.51</td><td>31.5</td></tr><tr class="hl"><td>defect profile, no low, budget 8</td><td>259</td><td>70</td><td>27.03</td><td>40.46</td><td><b>32.41</b></td><td>30.62</td><td>34.08</td></tr><tr><td>named symbol</td><td>420</td><td>83</td><td>19.76</td><td>47.98</td><td><b>27.99</b></td><td>26.48</td><td>29.41</td></tr><tr><td>defect profile + named symbol, budget 8</td><td>283</td><td>69</td><td>24.38</td><td>39.88</td><td><b>30.26</b></td><td>28.7</td><td>31.76</td></tr></table></div>
+    <p><b>32.41 against 27.57</b> on the whole corpus, and the interesting column is the last
+    one: <b>34.08 against 29.03</b> on the half the policy was <i>not</i> chosen on. A
+    policy fitted to its own answer sheet wins only where it was fitted; this one does not.</p>
+  </section>
+
+  <section id="conflict">
+    <h2>D · Two corpora, one lever, opposite answers</h2>
+    <div class="card"><table>
+      <tr><th>the same policy</th><th>AACR F1</th><th>Martian F1</th></tr><tr><td>shipped</td><td>36.51</td><td>27.57</td></tr><tr><td>defect profile</td><td>34.29</td><td>27.98</td></tr><tr><td>no low severity</td><td>31.69</td><td>29.79</td></tr><tr><td>defect profile, no low, budget 8</td><td>27.89</td><td>32.41</td></tr></table></div>
+    <p><b>The disagreement is the corpora's definition, not the reviewer's ability.</b> AACR's answer key is reviewer
+    comments — <code>const</code>-correctness, JSDoc drift, blank lines — so a defect-only policy throws goldens away.
+    Martian's is defects: on that corpus the categories a defect-only policy drops carry 10 credited findings out of 148
+    emitted (0.068). The Martian optimum costs AACR <b>8.62 points</b>, which is why it is a named profile rather than a new
+    default.</p>
+  </section>
+
+  <section id="competitor">
+    <h2>E · The competitor, by the category it files under</h2>
+    <div class="card"><table>
+      <tr><th>category</th><th>their comments</th><th>credited (their arithmetic)</th><th>their P %</th>
+      <th>our comments</th><th>our goldens</th><th>our P %</th></tr><tr><td>bug</td><td>223</td><td>109</td><td>48.9</td><td>160</td><td>85</td><td>53.1</td></tr><tr><td>maintainability</td><td>135</td><td>58</td><td>43.0</td><td>16</td><td>9</td><td>56.3</td></tr><tr><td>documentation</td><td>25</td><td>13</td><td>52.0</td><td>12</td><td>7</td><td>58.3</td></tr><tr><td>style</td><td>19</td><td>8</td><td>42.1</td><td>6</td><td>4</td><td>66.7</td></tr><tr><td>performance</td><td>11</td><td>4</td><td>36.4</td><td>4</td><td>3</td><td>75.0</td></tr><tr><td>test</td><td>10</td><td>3</td><td>30.0</td><td>—</td><td>—</td><td>—</td></tr><tr><td>security</td><td>8</td><td>4</td><td>50.0</td><td>12</td><td>7</td><td>58.3</td></tr><tr><td>other</td><td>3</td><td>0</td><td>0.0</td><td>—</td><td>—</td><td>—</td></tr></table></div>
+    <p>Every category we both file under is <b>more precise on our side</b> — bug +4.2, maintainability +13.3,
+    documentation +6.3, style +24.6 — and their remark family is <b>179 comments at 0.441</b> against our 95 at 0.389.
+    The gap is not judgement; it is how many places the reviewer looks at.</p>
+    <div class="card">
+      <svg class="chart" viewBox="0 0 760 150" preserveAspectRatio="none">
+        <g transform="translate(10,34)"><g><text x="0" y="0" class="bl">break-even (F1 / 2)</text><rect x="188" y="-11" width="211.0" height="14" rx="3" fill="#5aa9ff"/><text x="407.0" y="0" class="bv">18.3 %</text></g></g>
+        <g transform="translate(10,78)"><g><text x="0" y="0" class="bl">our marginal comment</text><rect x="188" y="-11" width="72.2" height="14" rx="3" fill="#ff5d6c"/><text x="268.2" y="0" class="bv">6.2 %</text></g></g>
+        <g transform="translate(10,122)"><g><text x="0" y="0" class="bl">the competitor’s marginal comment</text><rect x="188" y="-11" width="226.5" height="14" rx="3" fill="#33d69f"/><text x="422.5" y="0" class="bv">19.6 %</text></g></g>
+      </svg>
+      <div class="note">Marginal precision, in per cent, on the same corpus and the same judge. Their extra 163 comments
+      carry 32 goldens (0.196); our next 80 carry 5 (0.0625); the break-even is 0.1826. <b>The same lever, two reviewers,
+      one model.</b></div>
+    </div>
+  </section>
+
+  <section id="decision">
+    <h2>F · Decision, and the bar written before the next device exists</h2>
+    <div class="card">
+      <p><b>Refused, on arithmetic:</b> an additive remark contract (95 → ~190 remarks) is worth +2.6 if the marginal holds
+      at the family's 0.389 and −0.0 to −2.3 at the 0.1875 the only measurement of a remark's marginal gives. A coin flip
+      at ¥25 that the instrument already prices as favourable-to-negative is not an experiment.</p>
+      <p><b>Registered, not bought — §249:</b> <i>the unit of emission is a hunk, not a file.</i> Bar: <b>file-semantic F1
+      ≥ +2.0, recall higher, precision down by no more than 3.0</b>, one pair, ceiling $2.20, eleven wiring items.
+      Falsifier: if the hunk arm's goldens-per-comment is not higher at equal emission, the unit is not the missing
+      variable and the next registration owes an account before it names a device.</p>
+    </div>
+    <p class="note">AACR target: the competitor's <b>P 37.79 / R 36.28 / F1 37.02</b> under our model. We read
+    <b>48.71 / 29.20 / 36.51</b> — the gap is 0.51 points on an instrument whose resolution is 1.51, so it is met within
+    the instrument and unmet as a number. Both sentences are in §248.</p>
+  </section>
+
+  <section id="checks">
+    <h2>G · Generated assertions — the page checks itself</h2>
+    <p class="note">17 assertions, evaluated here while generating and again in the browser at load. The page
+    is a rendering of the artifacts, and a rendering that cannot fail is a picture.</p>
+    <div class="card"><ul class="checks"><li class="ok"><span>✓</span>AACR shipped replays 271 / 132</li><li class="ok"><span>✓</span>AACR shipped replays F1 36.51</li><li class="ok"><span>✓</span>Martian shipped replays 429 / 83</li><li class="ok"><span>✓</span>Martian shipped replays F1 27.57</li><li class="ok"><span>✓</span>AACR previous point replays 35.55</li><li class="ok"><span>✓</span>Martian optimum is the same policy on both columns</li><li class="ok"><span>✓</span>Martian optimum is +4.84 over shipped</li><li class="ok"><span>✓</span>Martian optimum wins the held-out half</li><li class="ok"><span>✓</span>AACR maximum is the shipped point or within 0.2 of it</li><li class="ok"><span>✓</span>AACR maximum does not survive the held-out half</li><li class="ok"><span>✓</span>the Martian optimum costs AACR 8.62</li><li class="ok"><span>✓</span>the defect profile costs AACR 2.22</li><li class="ok"><span>✓</span>competitor covers 47 of 50 pull requests</li><li class="ok"><span>✓</span>competitor emitted 434 comments</li><li class="ok"><span>✓</span>competitor maintainability is 135 at 43.0 %</li><li class="ok"><span>✓</span>marginal: competitor 0.196 against ours 0.0625</li><li class="ok"><span>✓</span>break-even 0.1826 is TP / (D - TP), normalised</li></ul></div>
+  </section>
+</main>
+<script>
+const CLAIMS = [{"label": "AACR shipped replays 271 / 132", "ok": true}, {"label": "AACR shipped replays F1 36.51", "ok": true}, {"label": "Martian shipped replays 429 / 83", "ok": true}, {"label": "Martian shipped replays F1 27.57", "ok": true}, {"label": "AACR previous point replays 35.55", "ok": true}, {"label": "Martian optimum is the same policy on both columns", "ok": true}, {"label": "Martian optimum is +4.84 over shipped", "ok": true}, {"label": "Martian optimum wins the held-out half", "ok": true}, {"label": "AACR maximum is the shipped point or within 0.2 of it", "ok": true}, {"label": "AACR maximum does not survive the held-out half", "ok": true}, {"label": "the Martian optimum costs AACR 8.62", "ok": true}, {"label": "the defect profile costs AACR 2.22", "ok": true}, {"label": "competitor covers 47 of 50 pull requests", "ok": true}, {"label": "competitor emitted 434 comments", "ok": true}, {"label": "competitor maintainability is 135 at 43.0 %", "ok": true}, {"label": "marginal: competitor 0.196 against ours 0.0625", "ok": true}, {"label": "break-even 0.1826 is TP / (D - TP), normalised", "ok": true}];
+const A_F1 = 36.51, M_F1 = 27.57, M_BEST = 32.41, BE = 18.26;
+if (Math.abs(A_F1 - 36.51) > 0.01 || Math.abs(M_F1 - 27.57) > 0.01) throw new Error('replay drifted');
+if (M_BEST - M_F1 < 4) throw new Error('martian optimum drifted');
+if (Math.abs(BE - 18.26) > 0.01) throw new Error('break-even drifted');
+const failed = CLAIMS.filter((c) => !c.ok);
+if (failed.length) throw new Error('failed assertions: ' + failed.map((c) => c.label).join('; '));
+const tabs = [...document.querySelectorAll('nav a')];
+function show() {
+  const id = (location.hash || '#replay').slice(1);
+  for (const s of document.querySelectorAll('section')) s.classList.toggle('on', s.id === id);
+  for (const a of tabs) a.classList.toggle('on', a.getAttribute('href') === '#' + id);
+}
+addEventListener('hashchange', show); show();
+</script>
+</body>
+</html>

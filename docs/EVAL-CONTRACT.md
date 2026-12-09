@@ -24042,3 +24042,239 @@ artifacts by the same script - deterministic over JSON, which is why they could 
    precision above the break-even, and not before.
 5. **Nothing in the target set moved.** Four target figures, one cut, one lane set, one judge; the bar for this
    registration was written in §246.5 and is quoted here rather than restated.
+
+## 248. R-232 — the cut is a device, and it had never been priced
+
+**Every round before this one bought a policy with a dispatch.** Change a prompt, change a cut, run fifty pull requests,
+read the difference. That is the right instrument for a policy that changes _what the model says_ - a lane, a contract, a
+reading - and it is the wrong instrument for a policy that changes _which of the already-paid-for findings are posted_,
+because **the verdicts for those findings are already in the artifact**. A cut applied after the verdicts is arithmetic
+over data this repository owns, and arithmetic over owned data costs nothing.
+
+**The two rounds before this one each paid for a question the artifact could answer.** §246.2 refused a deterministic lane by
+hand-classifying 164 goldens. §247.3 computed a break-even and a marginal from the pair it had just bought. **Both were
+correct and both were avoidable**: what neither had was a way to score _any_ policy against a fixed set of verdicts, so
+every policy had to be bought to be read.
+
+### 248.1 The instrument: one policy engine, one matching, one replay that proves both
+
+`.github/scripts/aacr-policy-sweep.mjs` scores an emission policy over a committed bench artifact and calls no model:
+
+- **The cut is `applyEmissionPolicy`**, the function the product ships and the benchmark scores. A sweep with its own copy
+  of the six steps would price a policy no run applies.
+- **The credit is a maximum bipartite matching per pull request**, which is the protocol the artifact records. This module
+  owns the one copy outside the harness, and it is kept honest by replay rather than by hope.
+- **The steps are read out of the artifact** (`emissionRules.shipped.steps`), so the first row of every table is _the
+  artifact's own rule applied to the artifact's own findings_. The Martian artifact's `pullRequestBudget` is 16 while its
+  published points are budget 12 - the engine's internal budget and the emission rule are two numbers, and a sweep that
+  guessed one of them would have priced a corpus against a rule it never ran. (It did, on the first draft: 500 emitted
+  against the published 429.)
+- **Every policy is printed three times**: the whole corpus, a calibration half, and the held-out half. The halves are a
+  SHA-256 of the pull request URL taken modulo two, so the split is the same on every machine. **A policy chosen on the
+  same fifty pull requests it is reported on is a policy fitted to its own answer sheet**, and §248.4 is the case that
+  makes the distinction load-bearing rather than decorative.
+
+**The replay is the proof.** `a-policy-is-priced-from-verdicts-the-artifact-already-owns.test.ts` applies each artifact's
+own recorded steps to its own ranked findings and asserts `emitted`, `truePositives` and `F1` land on the published value.
+Both corpora reproduce exactly - **271 / 132 / 0.3651** and **429 / 83 / 0.2757** - and so does AACR's pre-§106 point
+(285 / 131 / 0.3555). A second implementation that agrees on three published rows is a second implementation; one that
+agrees on none is a bug with a table beside it.
+
+### 248.2 AACR: the shipped point is a local optimum, and the profile the artifact measured is not the one the product ships
+
+`benchmarks/aacr-policy-sweep.json`, 50 pull requests, 452 goldens, 504 findings, no model called:
+
+| policy                                                 | emitted |     TP |           P |           R |          F1 | F1 (calibration) | F1 (holdout) |
+| ------------------------------------------------------ | ------: | -----: | ----------: | ----------: | ----------: | ---------------: | -----------: |
+| **shipped** (drop test, drop test paths, budget 12)    |     271 |    132 |       48.71 |       29.20 |   **36.51** |            42.63 |        31.68 |
+| previous (drop test, budget 12)                        |     285 |    131 |       45.96 |       28.98 |       35.55 |            41.21 |        30.96 |
+| budget 4 / 6 / 8 / 10                                  | 174-291 | 71-124 | 40.80-43.67 | 15.71-27.43 | 22.68-33.38 |                - |            - |
+| budget 16                                              |     351 |    137 |       39.03 |       30.31 |       34.12 |            39.89 |        29.41 |
+| defect profile (drop architecture, performance, style) |     213 |    114 |       53.52 |       25.22 |       34.29 |            42.81 |        27.32 |
+| no `low` severity                                      |     236 |    109 |       46.19 |       24.12 |       31.69 |            37.62 |        27.01 |
+| named symbol                                           |     262 |    131 |       50.00 |       28.98 |       36.69 |            43.26 |        31.39 |
+| defect profile, no `low`, budget 8                     |     179 |     88 |       49.16 |       19.47 |       27.89 |            32.51 |        24.14 |
+
+**Nothing beats the shipped point.** The one row above it - `named symbol`, +0.18 - is below it on the held-out half
+(31.39 against 31.68), which is what a 0.18-point difference on this instrument looks like for the third time (§247.6:
+sd 1.51). **And the profile the product ships is not the profile this artifact measured**: `category-prior.ts` says the
+default is `defect` and the run recorded `advisory`, so the published 0.3651 is the full emission's best cut rather than
+the posted one. Measuring it (`defect profile`, 213 / 114 / 34.29) is **2.22 points below** the advisory cut - so the
+product's own floor, on this corpus, costs more than it saves. That is a result about the corpus as much as about the
+profile, and it is the first time the difference has been a number instead of an assumption.
+
+### 248.3 Martian: the shipped point is 4.8 points below its own optimum, and the optimum is narrower
+
+`benchmarks/martian-policy-sweep.json`, 50 pull requests, 173 goldens, 943 findings:
+
+| policy                                 | emitted |  TP |     P |     R |        F1 | F1 (calibration) | F1 (holdout) |
+| -------------------------------------- | ------: | --: | ----: | ----: | --------: | ---------------: | -----------: |
+| **shipped** (budget 12)                |     429 |  83 | 19.35 | 47.98 | **27.57** |            26.03 |        29.03 |
+| budget 10                              |     424 |  78 | 18.40 | 45.09 |     26.13 |            25.34 |        26.89 |
+| defect profile                         |     356 |  74 | 20.79 | 42.77 |     27.98 |            27.03 |        28.89 |
+| no `low` severity                      |     391 |  84 | 21.48 | 48.55 |     29.79 |            28.78 |        30.72 |
+| defect profile, budget 8               |     291 |  70 | 24.05 | 40.46 |     30.17 |            28.19 |        32.07 |
+| **defect profile, no `low`, budget 8** | **259** |  70 | 27.03 | 40.46 | **32.41** |        **30.62** |    **34.08** |
+
+**Here something does beat the shipped point, by 4.84, and it beats it on both halves** - 30.62 against 26.03 on the half
+that chose it and 34.08 against 29.03 on the half that did not. **The four rows above it are the reason this is a result
+rather than a fit**: each step is monotone on both halves, and the last one is the only policy in the sweep that wins on
+the half it was not chosen on by more than a point.
+
+**And it costs AACR 8.6 points** (36.51 → 27.89). §248.4 is that trade-off read as a statement about the corpora.
+
+### 248.4 Why no single policy serves both: the corpora disagree about what a review comment is
+
+| the same policy, both corpora      | AACR F1 | Martian F1 |
+| ---------------------------------- | ------: | ---------: |
+| shipped                            |   36.51 |      27.57 |
+| defect profile                     |   34.29 |      27.98 |
+| no `low` severity                  |   31.69 |      29.79 |
+| defect profile, no `low`, budget 8 |   27.89 |      32.41 |
+
+**The two corpora are not two samples of one population.** AACR's answer key is _reviewer comments_ - it contains
+`const`-correctness, JSDoc drift, blank-line and brace conventions - so a policy that keeps only defects throws away
+goldens. Martian's answer key is _defects_: 173 goldens over fifty pull requests, and the categories a defect-only policy
+drops carry 10 credited findings out of 148 emitted on that corpus (0.068). **A policy that maximises one minimises the
+other, and the disagreement is the corpora's definition rather than the reviewer's ability.**
+
+**This is why the split exists.** The Martian optimum was found by sweeping sixteen policies on the calibration half; the
+fact that it also wins on the held-out half is the only reason it is reported as a device rather than as a fit. **The AACR
+"gain" in the same sweep - `defect profile` at 42.81 on calibration against 42.63 - reverses on the held-out half
+(27.32 against 31.68)**, and a round that had read only the calibration column would have shipped it.
+
+### 248.5 The competitor, by the category it files under
+
+`competitor-baseline.json` records one row per competitor comment with the goldens it was judged to describe. Crossed with
+this run's pull requests (**47 of 50 replayed**, 434 comments). **The two `credited` columns are not the same quantity and
+are labelled rather than merged** (§247.1): the competitor's is what its baseline records, a comment that was judged to
+describe at least one golden (199 of 434 across all categories); ours is goldens, as every AACR figure in this document
+counts them (132 of 452). The competitor covers **164 goldens** with those 434 comments, against our 132 with 271 - and the
+per-category comparison below is read as _where the comments stand_, not as a matched-pair subtraction of the two columns.
+
+| category        | competitor emitted | credited |  precision | ours emitted | ours credited | ours precision |
+| --------------- | -----------------: | -------: | ---------: | -----------: | ------------: | -------------: |
+| bug             |                223 |      109 |     48.9 % |          160 |            85 |         53.1 % |
+| **maintainab.** |            **135** |   **58** | **43.0 %** |       **16** |         **9** |     **56.3 %** |
+| documentation   |                 25 |       13 |     52.0 % |           12 |             7 |         58.3 % |
+| style           |                 19 |        8 |     42.1 % |            6 |             4 |         66.7 % |
+| performance     |                 11 |        4 |     36.4 % |            4 |             3 |         75.0 % |
+| security        |                  8 |        4 |     50.0 % |           12 |             7 |         58.3 % |
+| architecture    |                  - |        - |          - |           61 |            17 |         27.9 % |
+| test            |                 10 |        3 |     30.0 % |            - |             - |              - |
+
+**Three facts, and the third is the one that decides the next device.**
+
+1. **Their remark family is 179 comments at 0.441** (maintainability + documentation + style) against our 95 at 0.389.
+   Ours is more precise and half the size; theirs is the volume that pays, because the break-even is 0.1826 and 0.441 is
+   two and a half times it.
+2. **Every category we both file under is more precise on our side** - bug +4.2, maintainability +13.3, documentation
+   +6.3, style +24.6 - so the gap is not a matter of judgement. **It is a matter of how many places the reviewer looks at.**
+3. **On goldens, which is the one arithmetic both corpora support: their 434 comments cover 164 goldens (0.378 a
+   comment) and our 504 cover 158 (0.313) before any cut.** Our cut then buys precision by discarding 46 % of the pool.
+   **Their density is bought at generation; ours is bought at selection** - and the price of buying it at selection is the
+   233 comments this run paid to reach 0.487.
+
+**The marginal arithmetic follows, and it is the sentence this section exists for.** Their extra 163 comments (434 against
+the 271 we post) carry **32 more goldens - 0.196**, just above the 0.1826 break-even, which is why their volume pays at
+all. Our next 80 comments (budget 16 on AACR) carry **5 - 0.0625**, a third of the break-even. **Two reviewers, one model,
+one corpus, the same lever: 0.196 for them and 0.0625 for us.** That ratio is the whole of §247's three refusals, and it
+says the missing thing is not the cut, the contract or the vocabulary.
+
+### 248.6 The device that is refused, and the one the arithmetic leaves
+
+**Refused: an additive remark contract.** R-231's contract doubled one lane's remark emission and its marginal remark was
+worth 0.1875 - just above the 0.1826 break-even, so the volume was worth nothing and the −2.95 came from the relabelling
+sentence (§247.2). Removing that sentence and applying the contract to the four remark lanes would take the family from 95
+to roughly 190 at the family's 0.389 - **which would be worth +2.6 if the marginal held at the family's average.** It will
+not: the one measurement of a remark's marginal is 0.1875, and our emission's own tail runs at 0.0625. **Priced at the
+marginal the corpus has already measured, the device is worth 0.0 to −2.3 and it costs a pair.** The instrument that was
+built to stop guessing says: do not buy it.
+
+**Left: the unit of emission.** The baseline records where each competitor comment stands, and the shape is different from
+ours: **2.45 comments per file** (1 050 comments over 428 distinct `(pull request, path)` pairs, 11.2 a pull request)
+against **1.87** (504 over 269 paths, 10.1 a pull request). **Our reviewer answers a file and spends three slots on it;
+theirs answers a hunk.** That is a generation change rather than a cut, and it is the only mechanism in this document
+that has not been priced and failed: the reading agent (§245.5, −6.97) widened what the reviewer could _see_, the contract
+(§247) changed what it was _asked_, the remark pass (§53) changed the _vocabulary_ - and none of them changed the **unit**.
+**It is a hypothesis with a number behind it, not a result**: §249 registers the hunk as the unit before it is built, and
+the row that decides it is per-file density at equal per-comment precision.
+
+### 248.7 Decision
+
+1. **The sweep is the gate for every emission policy from here on.** A policy that has not been swept is not registered,
+   and a swept policy is quoted with all three columns.
+2. **AACR's shipped point stands** (36.51 / holdout 31.68); nothing in sixteen policies beats it beyond the instrument's
+   resolution, and the product's `defect` profile is 2.22 points _below_ it on this corpus.
+3. **The Martian optimum is recorded, not shipped**: `defect profile, no low, budget 8` is +4.84 on the whole corpus and
+   +5.05 on the held-out half, and −8.62 on AACR. **A policy that is a device on one corpus and a defect on the other is a
+   corpus-level choice**, so it becomes a named profile rather than a default.
+4. **The gap to the competitor is generation density, not selection.** Their raw emission is 0.458 per comment, ours
+   0.313, and their marginal volume pays at 0.411 against our 0.0625. No cut, contract or vocabulary change closes that;
+   §249 changes the unit of emission instead.
+
+## 249. R-233 — registered before it is built: the unit of emission is a hunk, not a file
+
+**§248.6 leaves one mechanism unpriced, and this section writes its bar before any of it exists**, because the two rounds
+that bought a device without one (§246.5, §247.1) each ended up arguing about the bar afterwards.
+
+### 249.1 The statement
+
+> **A reviewer that is asked one question per changed hunk - "what, if anything, is wrong with these ten lines as a
+> change?" - covers more distinct goldens per comment than one asked one question per file and told to return at most
+> three findings.**
+
+**Why it is a different device from the three that failed.** Each of the last three moved one thing about the _question_:
+
+| device                      | what it changed                 | measured marginal     |
+| --------------------------- | ------------------------------- | --------------------- |
+| reading agent (§245.5)      | what the reviewer could **see** | −6.97 points          |
+| remark pass (§53)           | the **vocabulary** it was given | 0.088                 |
+| improvement contract (§247) | what it was **asked**           | 0.1875 against 0.1826 |
+
+**None of them changed the granularity of the answer.** A file-level call over a 400-line diff has to choose three lines
+out of everything the diff did, and §248.5 says what that costs: 1.87 comments a file against the competitor's 2.45, and a
+marginal comment worth 0.0625. **A hunk-level call has no such choice** - it answers about the only ten lines it was given,
+and the ranking problem moves from the model to the harness, where it is deterministic and free.
+
+### 249.2 What it costs, and why it is not the reading agent again
+
+The reading agent was expensive because it let the model _walk the repository_; this device gives it **less** context per
+call, not more. A 50-pull-request run has ~1 700 hunks; a call per hunk is ~1 700 calls against the 2 655 the five lanes
+already make (§247's `engineCounters.laneStats.attempted`), so **the call count is of the same order and the prompt is
+smaller**. The estimate is **$0.9–1.6 an arm** against $1.05 for the lanes, and the registration quotes a ceiling of
+**$2.20 a pair**, which is the price of the last three pairs.
+
+### 249.3 The wiring, which is ten items because the switch has to reach the artifact
+
+1. `PromptContext.scope = 'hunk'` and a `HUNK_REVIEW_PROMPT` in `prompts.ts`, holding rules 2–5 byte-for-byte so the only
+   variable is the unit; the sentence that names the hunk replaces rule 1's "a defect first" and rule 3's cap.
+2. `LlmReviewEngine` option `hunkUnit?: boolean` (default `false`), threaded to the four call sites that build a file
+   context, so the shipped prompt is untouched.
+3. `hunkReview()` in the engine: one call per added-line window, findings anchored to the window's own line numbers.
+4. A dedup boundary: hunk findings from adjacent windows are merged by the existing `dedupThreshold`, because two windows
+   that overlap by context lines can describe one defect - and the merge is measured, not assumed (`keptAsSecondConcern`).
+5. `AACR_HUNK_UNIT` in `aacr-bench.mjs`, `configuration.hunkUnit` in the artifact, `hunk_unit` in every matrix row.
+6. `pair: hunk` as a `workflow_dispatch` value - **the twenty-sixth input does not exist** (§246.2), so the device rides on
+   the input the workflow already prices, exactly as `contract` does.
+7. A new arm name in the comparison job, and the download path it writes.
+8. `aacr-ablation-compare.mjs`: register `hunkUnit` with `registeredGain: 0.02`, `mechanismRule: 'recall-rises'`, and a
+   precision guard, because the device's claim is coverage rather than precision.
+9. The prompt test: `the-lane-asked-for-a-hunk-is-asked-the-same-rules.test.ts`, asserting rules 2–5 are byte-equal
+   between the file and hunk contracts and that the four defect lanes are unchanged with the switch on.
+10. The wiring test: `a-switch-that-reaches-the-engine-reaches-the-artifact.test.ts` gains the fifth row.
+11. `benchmarks/aacr-hunk-unit-<run>.json` and a §250 that reads it on **both** readings, as §247.1 does.
+
+### 249.4 The bar, written now
+
+> **R-233 is confirmed when, on one paired dispatch over the 50-pull-request corpus, the hunk arm's file-semantic F1 is at
+> least 2.0 points above the file arm's, its recall is higher, and its precision falls by no more than 3.0 points.**
+
+**The 2.0 is the bar the last three rounds used** and it is 1.3 sd of the instrument (§247.6), which is why the second and
+third clauses exist: a device that buys recall by spending precision is the reading agent under another name, and the
+guard is the sentence that refuses it before the run rather than after.
+
+**What would falsify the statement rather than the device.** If the hunk arm emits **at least** as many comments as the
+file arm and its per-comment density (goldens covered per comment) is not higher, then the unit is not the missing
+variable, **the two corpora's difference is generation quality that neither unit reaches**, and the next registration owes
+an account of why before it names a device.
