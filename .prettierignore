@@ -250,3 +250,7 @@ docs/aacr-fold.html
 # window is a product of two lychee flags and its verdict is `promote()` called on R-235's pair. A formatter pass would be a
 # third author of a page whose only claim is that everything on it was computed — the same rule as the five pages above.
 docs/aacr-r239.html
+
+# **Generated, not written.** `docs/oracle-frontier.html` is emitted by `scripts/oracle-frontier-page.mjs` from the
+# recomputed frontier, and CI regenerates it and fails on a diff — the same rule as the round pages above.
+docs/oracle-frontier.html
