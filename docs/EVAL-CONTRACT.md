@@ -25160,3 +25160,76 @@ over the same rows:
 - **That the Martian board is a second judge of the same rows.** It is a second corpus of fifty pull requests with its own
   94 goldens, and 94 is below the rule's 300-golden sample floor — **promotion is decided on AACR; Martian is the guard
   that says the change did not buy one board at another's expense.**
+
+## 256. R-238 — the confirmation is dispatched, and the promoter learns to tell a fold from a flag
+
+**Two things had to be true before a confirmation could mean anything.** The first is that the pair be bought rather than
+remembered: §255 read a discovery off two artifacts that were already in the tree, and a promotion decided on a discovery
+is a promotion decided on the run that chose the device. The second is that the promoter be able to tell a **fold that
+happened** from a **flag that said it did** — and it could not, which is the R-67 defect one device later.
+
+### 256.1 The evidence the promoter accepted, and the one it now demands
+
+`KNOB_EVIDENCE.foldSameSite.applied` was `typeof value === 'boolean'`. That accepts an artifact which says
+`foldSameSite: true` and folded nothing, and §255.3 names the exact arm that produces one: **a fold over a cap of one**,
+where every site keeps a single concern and the arm is the reviewer that ships under the fold's name. The harness now
+derives the cap from the mode so a dispatch cannot ask for that — but the promoter is what decides a promotion, and **a
+promoter trusting a guard it does not run is the defect `KNOB_EVIDENCE` exists to end.**
+
+**The proof was in the artifact all along**, and three numbers say so:
+
+| artifact                                     | `foldSameSite` | findings | `foldedConcerns` = 1 | = 2 | = 3 | comments naming ≥ 2 |
+| -------------------------------------------- | -------------- | -------: | -------------------: | --: | --: | ------------------: |
+| `aacr-run-48485564269-fold.json`             | `true`         |      480 |                  131 |  89 | 260 |             **349** |
+| `aacr-run-47967866401-contract-shared.json`  | `false`        |      504 |                    — |   — |   — |               **0** |
+
+- Every ranked finding carries `foldedConcerns`, the number of concerns the comment it survived names.
+- **A folded arm has 349 of them; a shipped arm has `undefined` on all 504 of its own.** So the field separates a device
+  that ran from one that was requested, and the cost of asking is one pass over findings already in the artifact.
+- **A reviewer with the fold off is not asked to prove anything**, which keeps every figure this repository has already
+  published promotable: before R-235 there was no fold to have folded.
+
+**What this round found while writing the guard is worth more than the guard.** §254.8 said `promotion-rule.json`
+"promotes one knob at a time", and that sentence was an inference from the promoter's shape rather than a reading of it:
+`promote()` compares knob objects and has **no multi-key refusal at all** — a champion may differ from the baseline in
+every knob the spec names, as long as one run measured both and the pairing, the bar and the guards hold. **The fold does
+not need a `pair-fold` promotion rule; it needed a promoter that could see it fold.** The fifth matrix value §255 added
+is still the right dispatch — two arms, one key — but the reason is that a fold is one device, not that the rule would
+refuse two keys.
+
+### 256.2 The two dispatches, and why the Martian arm is bought rather than reused
+
+Both arms ride the same workflow at the same commit, differing only in `dataset`, so **no figure below is compared across
+two versions of the harness**:
+
+| dispatch | dataset | rows                | `second_concern` | budget | `promote` | arms                      |
+| -------- | ------- | ------------------- | ---------------- | -----: | --------- | ------------------------- |
+| `48602671595` | `aacr`   | **50–100** (skip 50) | `pair-fold`      |     12 | `on`      | shipped · cap 3 + fold    |
+| `48602753727` | `martian` | 0–50 (all fifty)     | `pair-fold`      |     12 | `on`      | shipped · cap 3 + fold    |
+
+**Why rows 50–100 rather than rows 0–50 again.** The discovery read rows 0–50, and the three folded pools of §254.6 moved
+1.7 points between runs of one configuration. **A confirmation on the rows that produced the hypothesis is a second draw
+of the same coins**; rows 50–100 are rows neither arm of the discovery has read, which is the only part of this corpus
+that can still surprise the device.
+
+**Why the Martian arm is a purchase and not a subtraction.** The shipped Martian artifact was measured at a budget of
+sixteen and the folded one at twelve, and it carries no `coveredGoldens`. Pairing them would compare a fold **and** a cut
+that runs against the fold, on a set that does not exist. The dispatch buys both arms at twelve, in one run, with the
+coverage table the paired test needs.
+
+**Why `promote: on` on a board the rule will refuse.** The promoter's sample floor is 30 pull requests and **300 goldens**;
+Martian has fifty pull requests and 94 goldens, so the Martian run is expected to come back `hold` /
+`incomplete-sample`. **That refusal is the correct behaviour and the reason the flag is on**: a promoter that silently
+promoted on a board below its own floor would be the thing the floor exists to prevent, and a round that turned the flag
+off to avoid a red-looking line would be hiding the rule working. AACR is the board a promotion is decided on; Martian is
+the guard that says the change did not buy one board at another's expense (§255.6).
+
+| item    | value                                                                                       |
+| ------- | ------------------------------------------------------------------------------------------- |
+| spend   | **≈ $5.50** — two arms on AACR (≈ $2.10) and two on Martian (≈ $3.40), priced off R-235's own arms |
+| verdict | AACR decides; Martian guards; `aacr-promote.mjs --write` runs only if the rule says `promote` |
+| wall clock | **serial, not parallel** — `concurrency: {group: aacr-bench, cancel-in-progress: false}` is one queue for this workflow, so the second dispatch waits for the first. Two boards cost two waits; the budget is unchanged and the corpus cache is protected, which is why the group is not widened for this round |
+
+**The queue is a fact worth writing down rather than working around**: a round that planned "two boards in parallel" and
+read the wall clock would find twice the time it priced, and the fix is not a second concurrency group — it is pricing the
+wait when the plan is written.

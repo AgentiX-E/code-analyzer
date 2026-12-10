@@ -170,6 +170,29 @@ a register that only lists what exists cannot be used to decide what to build.**
 | **`P` public**              |   14 |  13 % |
 | **`C` competitor-only**     |    0 |   0 % |
 
+**And the same count by the user story the row belongs to**, because the totals hide where the gaps are: three of the six
+stories are complete, and the two `PART` rows that are actually open sit in stories 5 and 6.
+
+| story                                                                                      | rows | DONE | PART |   O |   P |   C | e2e | unit |
+| ------------------------------------------------------------------------------------------ | ---: | ---: | ---: | --: | --: | --: | --: | ---: |
+| 1. As a developer opening a pull request, I want a review I can act on                     |   11 |   11 |    0 |   7 |   4 |   0 |  11 |    7 |
+| 2. As a maintainer, I want the review to be right about my language                        |    6 |    6 |    0 |   5 |   1 |   0 |   6 |    2 |
+| 3. As an agent, I want one answer from whichever surface I ask                             |    9 |    9 |    0 |   6 |   3 |   0 |   9 |    2 |
+| 4. As a platform owner, I want several repositories and several languages                  |    5 |    5 |    0 |   4 |   1 |   0 |   5 |    1 |
+| 5. As a security owner, I want to know what the code exposes                               |    4 |    3 |    1 |   0 |   4 |   0 |   4 |    3 |
+| 6. As a researcher, I want every number to be reproducible and every difference to be real |   70 |   68 |    2 |  69 |   1 |   0 |  64 |   69 |
+| **total**                                                                                  |  105 |  102 |    3 |  91 |  14 |   0 |  99 |   84 |
+
+**The three open rows are named rather than counted**: #32 (dead-code precision, green under the corrected oracle and still
+`PART` because flask's ambiguity-corrected precision is 0.5 and the TypeScript corpora have no decidable dead symbol), #51
+(the reviewer lane, built and dispatched and **refused as a default** in §165 because it did not clear its own bar), and
+#54 (the two-sides contract, `PART` at S53/S54 because the second contract moved the figure by less than the corpus
+resolves). **Six rows carry no end-to-end case** — 36, 37, 42, 43, 60, 96 — and every one of them is a research
+instrument whose entry point is the harness rather than the product, which is stated on the row rather than excused here.
+**Story 5 is the only story with no ours-only capability at all**, and that is a fact about the field rather than about
+this repository: static application-security testing is the one area where every serious competitor ships the same
+promise. It is recorded so the next round does not read 91 ours-only as "nothing is left".
+
 **Counted, not estimated**: one hundred and five rows, and **the two case rows are counted by the stricter of the two rules** - a
 cell that names a file in backticks, which is the rule the test beside the renderer applies - while the page's tile counts
 every cell that is not `—` (99 end-to-end, 84 unit). The two rules now differ by four on end-to-end and two on unit,

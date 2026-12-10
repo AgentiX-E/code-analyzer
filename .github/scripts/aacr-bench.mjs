@@ -67,6 +67,10 @@ import {
   withRecord,
   writeBaseline,
 } from './lib/competitor-baseline.mjs';
+import {
+  assertCompetitorCoversSlice,
+  resolveCompetitorMode,
+} from './lib/competitor-coverage.mjs';
 import { operatingPointTable } from '../../scripts/lib/operating-point.mjs';
 import { locateLaneFindings } from '../../scripts/lib/lane-attribution.mjs';
 import { commitsOf, fetchPinnedDiff } from '../../scripts/lib/pinned-diff.mjs';
@@ -127,13 +131,27 @@ const MAX_PRS = requestedPullRequests(process.env['MAX_PRS']);
 const SKIP_PRS = skippedPullRequests(process.env['AACR_SKIP_PRS']);
 
 /**
+ * **Which board this run is on**, read from the corpus label the workflow sets from `dataset`.
+ *
+ * Two boards, two corpora, and one of them has no competitor arm to replay: a name is enough to tell them apart, and a
+ * name the workflow already writes is better than a second environment variable that can disagree with the first.
+ */
+const BOARD = (process.env['AACR_CORPUS_LABEL'] ?? '').startsWith('withmartian')
+  ? 'martian'
+  : 'aacr';
+
+/**
  * **The competitor arm, parsed once.**
  *
  * The spend ceiling depends on it - a recording run buys the competitor's own result and a replaying one does not - and
  * **two independent reads of the same variable are two chances to disagree about what was bought.** Parsed here, used
  * by the ceiling and by the arm itself, and reported by the artifact.
  */
-const COMPETITOR_CHOICE = parseCompetitorMode(process.env['AACR_COMPETITOR']);
+const COMPETITOR_CHOICE = resolveCompetitorMode({
+  board: BOARD,
+  raw: process.env['AACR_COMPETITOR'],
+  parse: parseCompetitorMode,
+});
 
 /**
  * **The one switch the paired experiment turns.** `AACR_CHECKLIST=on` puts the per-language defect checklist into every
@@ -3071,6 +3089,21 @@ async function main() {
   // **A file of another version throws here rather than being read as if the shape had not changed**, which is the
   // one failure this run should not paper over: every row below it is only meaningful under the shape it was written in.
   const existingBaseline = readBaseline(COMPETITOR_BASELINE_PATH);
+  /**
+   * **And it is asked before the first token is spent.**
+   *
+   * Run 48602671595 is the price of asking it late: two arms over rows 50-100, both sound, both paid for, and a job that
+   * ended in `likeForLike`'s refusal because the record covers the corpus's first fifty pull requests and the slice
+   * started at fifty. The refusal was right - an empty intersection is the absence of a comparison rather than a
+   * comparison of zero against zero - and it arrived **after the money**. So the same question is asked here, where an
+   * unanswered arm costs nothing to refuse.
+   */
+  assertCompetitorCoversSlice({
+    mode: competitorChoice.mode,
+    rows,
+    baseline: existingBaseline,
+    slice: { skip: SKIP_PRS, requested: MAX_PRS },
+  });
   let competitorBaseline =
     competitorChoice.mode === 'record'
       ? startRecording({
