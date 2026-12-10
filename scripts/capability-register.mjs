@@ -120,8 +120,20 @@ export function page(rows) {
         <td class="why">${escape(plain(row.status))}</td>
       </tr>`,
       );
+      // **The mix of one story, on the story itself**, because the page's tiles are totals and a total hides where the
+      // gaps are: five of the six stories are complete and the two open rows sit in two of them. The line is derived
+      // from the same rows the table is, so it cannot disagree with what a reader counts by scrolling.
+      const mix = (key) => own.filter((row) => provenance(row.who) === key).length;
+      const noCase = own.filter((row) => row.e2e === '—').length;
       return `  <section>
     <h2>${escape(section)}<span class="count">${own.length}</span></h2>
+    <p class="mix">
+      <span class="mine">ours-only ${String(mix('O'))}</span>
+      <span class="public">public ${String(mix('P'))}</span>
+      <span class="rival">competitor-only ${String(mix('C'))}</span>
+      <span class="${noCase === 0 ? 'ok' : 'gap'}">${noCase === 0 ? 'every row has an end-to-end case' : `${String(noCase)} without an end-to-end case`}</span>
+      <span>${String(own.length - own.filter((row) => row.status.startsWith('DONE')).length)} partial</span>
+    </p>
     <table>
       <thead><tr><th>#</th><th>Capability</th><th>Ships at</th><th>Unit</th><th>End-to-end</th><th>State</th><th>What the state means</th></tr></thead>
       <tbody>
@@ -153,6 +165,11 @@ ${lines.join('\n')}
   .tiles li { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; min-width: 118px; }
   .tiles b { display: block; font-size: 20px; font-variant-numeric: tabular-nums; }
   .tiles span { color: var(--dim); font-size: 12px; }
+  .mix { display: flex; flex-wrap: wrap; gap: 14px; margin: 6px 0 14px; color: var(--dim); font-size: 12px; }
+  .mix .mine { color: var(--good); }
+  .mix .rival { color: var(--warn); }
+  .mix .ok { color: var(--good); }
+  .mix .gap { color: var(--warn); }
   nav { display: flex; flex-wrap: wrap; gap: 8px; padding: 14px 32px; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: var(--bg); z-index: 2; }
   nav button { background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: 999px;
                 padding: 6px 13px; font: inherit; cursor: pointer; }
