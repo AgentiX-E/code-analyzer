@@ -396,6 +396,22 @@ jobs:
       - name: Enforce that the round's page is what the files say
         run: git diff --exit-code -- docs/aacr-r239.html
 
+      # **The bound on what a ranker can buy is arithmetic over two committed files, so it is recomputed rather than
+      # trusted.** The pool, the cut and the perfect selector come from `benchmarks/martian-bench.json`; the competitor's
+      # row comes from `benchmarks/same-cut-all.json`. A figure that a round quotes without regenerating it is a figure
+      # that can survive the artifact it came from, which is how §161's density comparison outlived its own basis.
+      - name: Recompute the oracle frontier
+        run: npm run bench:oracle-frontier
+
+      - name: Enforce that the frontier is what the two files say
+        run: git diff --exit-code -- benchmarks/oracle-frontier-martian.json
+
+      - name: Render the frontier as one page
+        run: npm run docs:oracle-frontier
+
+      - name: Enforce that the frontier page is what the frontier says
+        run: git diff --exit-code -- docs/oracle-frontier.html
+
       # **The pool's density is a reading of the committed artifact, so it is re-read here rather than trusted.** §161's
       # numbers come from `benchmarks/martian-bench.json` and the corpus beside it by arithmetic, which makes them free to
       # reproduce and worth a gate: **a section that quotes a rate over a pool is wrong the moment the pool is replaced**,

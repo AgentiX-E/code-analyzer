@@ -68,6 +68,8 @@
     "coverage:exclusions": "node scripts/coverage-exclusions-gate.js",
     "docs:numbers": "node scripts/numbers-gate.js",
     "docs:register": "node scripts/capability-register.mjs",
+    "docs:oracle-frontier": "node scripts/oracle-frontier-page.mjs",
+    "bench:oracle-frontier": "node scripts/oracle-frontier.mjs benchmarks/martian-bench.json --competitor benchmarks/same-cut-all.json --json benchmarks/oracle-frontier-martian.json",
     "docs:r239": "node scripts/aacr-r239-page.mjs",
     "docs:decomposition": "node scripts/martian-decomposition.mjs --check",
     "docs:competitor-board": "node scripts/competitor-board.mjs --check",
