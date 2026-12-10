@@ -111,6 +111,67 @@ describe('a figure may not be quoted when its rows were not reachable', () => {
     expect(verdict.reasons[0]?.detail).toContain('-0.01 → -0.20');
   });
 
+  it('refuses a run whose lanes went unanswered, and says how many', () => {
+    // **Run `48471659927`, the fold arm, in the only field that decides this.** The account was topped up mid-run
+    // (`credit` moves -0.01 -> 90.42), so the credit rule above is silent; the lane ledger is not: 1 040 of 2 655 calls
+    // came back `402 Insufficient Balance` and nine of fifty pull requests produced no findings at all. The artifact
+    // published F1 37.75 over that, and **no row of it said the model had not been asked**.
+    const verdict = completenessOf({
+      prsReviewed: 50,
+      configuration: { agent: false },
+      spend: { calls: 1820, failures: 4350 },
+      engineCounters: {
+        laneStats: {
+          attempted: 2655,
+          succeeded: 1615,
+          failed: 1040,
+          firstError:
+            'DeepSeek API returned status 402: {"error":{"message":"Insufficient Balance"}}',
+        },
+      },
+      coverage: {
+        byPullRequest: [
+          { pr: 'a', goldens: 19, emitted: 0, covered: [] },
+          { pr: 'b', goldens: 19, emitted: 12, covered: [0, 1] },
+        ],
+      },
+    });
+    expect(verdict.complete).toBe(false);
+    expect(verdict.reasons.map((reason: { code: string }) => reason.code)).toEqual([
+      COMPLETENESS_REFUSALS.UNANSWERED_CALLS,
+    ]);
+    expect(verdict.reasons[0]?.detail).toContain('1040 of 2655');
+    expect(verdict.reasons[0]?.detail).toContain('Insufficient Balance');
+    expect(verdict.facts.unansweredShare).toBeCloseTo(1040 / 2655, 6);
+    expect(verdict.facts.unansweredCalls).toBe(1040);
+  });
+
+  it('leaves a retried call alone, because a retry that succeeded is a lane the model answered', () => {
+    // **The two counters are not the same, which is why one is gated and the other is not.** `spend.failures` counts
+    // attempts; `laneStats.failed` counts calls with no answer. A run with 72 retried attempts and no unanswered lane is
+    // a run that was asked everything, and refusing it would make the gate report the network instead of the reviewer.
+    const verdict = completenessOf({
+      ...FUNDED,
+      spend: { calls: 325, failures: 72, retries: 54 },
+      engineCounters: { laneStats: { attempted: 325, succeeded: 325, failed: 0 } },
+    });
+    expect(verdict.complete).toBe(true);
+    expect(verdict.facts.unansweredShare).toBe(0);
+  });
+
+  it('says nothing about lanes in an artifact that predates the ledger', () => {
+    // **Absent is not sound**, but it is also not a refusal: every figure published before the ledger existed has no
+    // such field, and refusing all of them would rewrite the history rather than protect it. `reviewIntegrity` in a new
+    // artifact carries `sound: false` for the same reason - the artifact says what it cannot prove.
+    const verdict = completenessOf({
+      prsReviewed: 50,
+      configuration: { agent: false },
+      coverage: { byPullRequest: [] },
+    });
+    expect(verdict.complete).toBe(true);
+    expect(verdict.facts.unansweredShare).toBeNull();
+  });
+
   it('leaves a high failure rate alone, because a retry that succeeded is not a defect', () => {
     // 72 of 325 is the measured run's rate; with the balance intact it is a description, not a refusal. A threshold here
     // would be a number picked to fit one artifact.

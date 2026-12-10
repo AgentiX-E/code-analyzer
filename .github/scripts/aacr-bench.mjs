@@ -70,6 +70,7 @@ import { locateLaneFindings } from '../../scripts/lib/lane-attribution.mjs';
 import { commitsOf, fetchPinnedDiff } from '../../scripts/lib/pinned-diff.mjs';
 import { classifyCompetitorFailure, failureReason } from '../../scripts/lib/competitor-failure.mjs';
 import { evidenceSummary, quotationOf } from './lib/published-evidence.mjs';
+import { integrityOf } from '../../scripts/lib/completeness.mjs';
 import { isTransientStatus, withRetry } from '../../scripts/lib/transient-fetch.mjs';
 import { readReviewDefaults } from './lib/review-defaults.mjs';
 import { emissionRecord } from './lib/emission-record.mjs';
@@ -6340,6 +6341,13 @@ async function main() {
     // **And the reading after the loop**, so **what the run spent is derivable** and **a draw taken on an empty
     // account is labelled rather than reported as a reviewer's result.**
     credit: { before: creditBefore, after: await creditPosition() },
+    /**
+     * **Whether this figure had a model behind it**, computed from the lane ledger the run wrote while it was paying for
+     * the calls - and published rather than only gated, so a reader of the artifact meets the question before the
+     * headline. The computation is `integrityOf` from the same module the completeness gate reads, so the artifact and
+     * the gate cannot disagree about it.
+     */
+    reviewIntegrity: integrityOf(engineCounters.laneStats),
     // **And what the reviewer itself spent, decomposed by lane**, which is the figure the credit pair cannot produce:
     // a balance delta attributes nothing, and **a bill whose largest line nobody can name is a bill nobody can reduce.**
     // `unpricedCalls` travels with the total because a total containing one is a lower bound.
