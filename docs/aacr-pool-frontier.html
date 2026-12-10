@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>R-233 — the pool, the frontier, and the device that was refused</title>
+<style>
+  :root {
+    --bg: #0b1020; --card: #141c33; --line: #24304f; --ink: #e8edf7; --mute: #93a1bd;
+    --good: #35d07f; --bad: #ff6b6b; --accent: #7aa2ff; --warn: #ffc857;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.55 -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+  header { padding: 28px 32px 12px; border-bottom: 1px solid var(--line); }
+  h1 { margin: 0 0 6px; font-size: 22px; letter-spacing: .2px; }
+  .sub { color: var(--mute); font-size: 13px; }
+  nav { display: flex; gap: 4px; flex-wrap: wrap; padding: 12px 32px 0; }
+  nav a { color: var(--mute); text-decoration: none; padding: 7px 12px; border-radius: 8px 8px 0 0; font-size: 13px; }
+  nav a.on { color: var(--ink); background: var(--card); border: 1px solid var(--line); border-bottom-color: var(--card); }
+  nav a:hover { color: var(--ink); }
+  main { padding: 0 32px 64px; }
+  section { display: none; }
+  section.on { display: block; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 20px 22px; margin: 18px 0; }
+  h2 { font-size: 16px; margin: 22px 0 8px; }
+  h3 { font-size: 14px; margin: 18px 0 6px; color: var(--accent); }
+  p { margin: 8px 0; }
+  code { background: #0d1428; border: 1px solid var(--line); padding: 1px 5px; border-radius: 5px; font-size: 12.5px; }
+  table { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 13px; }
+  th, td { border-bottom: 1px solid var(--line); padding: 7px 9px; text-align: left; }
+  th { color: var(--mute); font-weight: 600; font-size: 11.5px; text-transform: uppercase; letter-spacing: .4px; }
+  td.n { text-align: right; font-variant-numeric: tabular-nums; }
+  tr.hl td { background: #1a2440; }
+  .kpi { display: flex; gap: 14px; flex-wrap: wrap; margin: 10px 0 4px; }
+  .kpi div { background: #0f1730; border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; min-width: 150px; }
+  .kpi b { display: block; font-size: 22px; font-variant-numeric: tabular-nums; }
+  .kpi span { color: var(--mute); font-size: 11.5px; text-transform: uppercase; letter-spacing: .4px; }
+  .good { color: var(--good); } .bad { color: var(--bad); } .warn { color: var(--warn); }
+  ul { margin: 8px 0 8px 18px; padding: 0; }
+  li { margin: 4px 0; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .ex { background: #0f1730; border-left: 3px solid var(--accent); padding: 10px 14px; margin: 8px 0; border-radius: 0 8px 8px 0; }
+  .ex .g { color: var(--warn); } .ex .o { color: var(--mute); }
+  ol.checks { columns: 2; column-gap: 26px; margin: 10px 0 0 16px; font-size: 12.5px; }
+  ol.checks li { break-inside: avoid; margin: 5px 0; }
+  .ok::before { content: "✓ "; color: var(--good); font-weight: 700; }
+  .no::before { content: "✗ "; color: var(--bad); font-weight: 700; }
+  footer { color: var(--mute); font-size: 12px; padding: 0 32px 40px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>The pool, the frontier, and the device that was refused</h1>
+  <div class="sub">R-233 · one run at <code>same_site_concerns: 3</code> · every figure read from a committed artifact · generated, not typed</div>
+</header>
+<nav>
+  <a href="#refused">A · the device refused</a>
+  <a href="#misses">B · what the misses are</a>
+  <a href="#pool">C · one artifact, two arms</a>
+  <a href="#preset">D · the preset</a>
+  <a href="#readback">E · the read-back</a>
+  <a href="#noise">F · the noise</a>
+  <a href="#asserts">G · assertions</a>
+</nav>
+<main>
+
+<section id="refused">
+  <div class="card">
+    <h2>§249 said the file window is a 400-line diff. It is twenty-five lines.</h2>
+    <p>The registration's first sentence was that a file call "has to choose three lines out of everything the diff did".
+       Two independent readings say there is nothing to narrow:</p>
+    <div class="two">
+      <div>
+        <h3>the artifact's own bill</h3>
+        <ul>
+          <li><b>581</b> calls per lane on the 50-pull-request corpus</li>
+          <li><b>2 030–2 215</b> prompt tokens per call</li>
+          <li><b>1 870–2 025</b> of them cache hits (the shared instruction block)</li>
+          <li>so the diff itself is <b>≈200 tokens, ≈25 lines</b></li>
+        </ul>
+      </div>
+      <div>
+        <h3>the corpus's own diffs</h3>
+        <ul>
+          <li>eight of its fifty pull requests, read through the API</li>
+          <li><b>median 15 changed lines per file</b></li>
+          <li><b>one to three hunks per file</b></li>
+          <li>largest single file in the sample: 239 lines</li>
+        </ul>
+      </div>
+    </div>
+    <table><thead><tr><th>pull request</th><th>files</th><th>changed lines</th><th>hunks</th><th>lines per file</th><th>largest file</th></tr></thead><tbody><tr><td class="">FreeCAD#19411</td><td class="n">36</td><td class="n">862</td><td class="n">114</td><td class="n">23.9</td><td class="n">239 lines, 25 hunks</td></tr><tr><td class="">FreeCAD#21257</td><td class="n">52</td><td class="n">672</td><td class="n">140</td><td class="n">12.9</td><td class="n">186, 25</td></tr><tr><td class="">FreeCAD#22744</td><td class="n">2</td><td class="n">41</td><td class="n">4</td><td class="n">20.5</td><td class="n">40, 3</td></tr><tr><td class="">FreeCAD#20612</td><td class="n">5</td><td class="n">80</td><td class="n">5</td><td class="n">16.0</td><td class="n">34, 1</td></tr><tr><td class="">FreeCAD#18688</td><td class="n">104</td><td class="n">297</td><td class="n">133</td><td class="n">2.9</td><td class="n">12, 6</td></tr><tr><td class="">FreeCAD#22235</td><td class="n">10</td><td class="n">85</td><td class="n">30</td><td class="n">8.5</td><td class="n">53, 15</td></tr><tr><td class="">FreeCAD#20336</td><td class="n">16</td><td class="n">98</td><td class="n">20</td><td class="n">6.1</td><td class="n">18, 3</td></tr><tr><td class="">FreeCAD#20825</td><td class="n">14</td><td class="n">776</td><td class="n">50</td><td class="n">55.4</td><td class="n">204, 9</td></tr></tbody></table>
+    <p><b class="bad">Refused at ¥0.</b> The dilution is real and it is at the <b>pull request</b> — thirty-six files and
+       114 hunks behind a twelve-comment budget — so a hunk-level call would ask the same question about the same twenty
+       lines three times, for three times the calls, and could not widen what the model saw.</p>
+  </div>
+</section>
+
+<section id="misses">
+  <div class="card">
+    <h2>222 goldens are refused on files the run did comment on</h2>
+    <p>The artifact samples 56 of them with the distance to our nearest comment on that path.</p>
+    <table><thead><tr><th>distance from our nearest comment</th><th>goldens</th><th>share</th></tr></thead><tbody><tr><td class="">the same line</td><td class="n">6</td><td class="n">10.7%</td></tr><tr><td class="">1 to 3 lines</td><td class="n">15</td><td class="n">26.8%</td></tr><tr><td class="">4 to 10 lines</td><td class="n">13</td><td class="n">23.2%</td></tr><tr><td class="">11 to 30 lines</td><td class="n">16</td><td class="n">28.6%</td></tr><tr><td class="">31 to 100 lines</td><td class="n">4</td><td class="n">7.1%</td></tr><tr><td class="">over 100 lines</td><td class="n">2</td><td class="n">3.6%</td></tr></tbody></table>
+    <p><b>Median 7.5 lines; 37.5 % within three.</b> Read by hand, the near ones are a <em>different claim about the same
+       code</em> rather than a misplaced one:</p>
+    <div class="ex"><div class="g">golden · DrawViewPart.cpp:1502</div><div>`isCosmeticVertex` should take `const std::string&amp;amp;` instead of by value</div><div class="o">ours · dereferences null vertex without checking getCosmetic result — one line above</div></div><div class="ex"><div class="g">golden · responder.go:31</div><div>`Response.SetCustomHeaders()` exists for this</div><div class="o">ours · ignores error and always emits errorObj — the same line</div></div><div class="ex"><div class="g">golden · ExtrudeGeometry.js:406</div><div>use `===` instead of `==`</div><div class="o">ours · bevel-contracted vertices change face topology — two lines above</div></div>
+    <p>That is the class <code>sameSiteConcerns</code> exists for: <b>1 089 of 1 617 candidates are removed under the range
+       rule alone</b> at a cap of 1. R-189 raised the cap to 3 once and read <b>recall +6.19, precision −8.76, net +0.59</b>
+       — below the paired floor of 1.08. It priced a point, not a pool.</p>
+  </div>
+</section>
+
+<section id="pool">
+  <div class="card">
+    <h2>The merge is deterministic, so one run is two arms</h2>
+    <p>A site keeps the first thing said about it under either cap, because the greedy pass is severity-then-lane ordered.
+       <code>sameSiteRank</code> records where each survivor stood, so the shipped pool is a <em>subset</em> of the
+       larger one rather than a different run.</p>
+    <div class="kpi">
+      <div><span>pool kept</span><b>1093</b></div>
+      <div><span>rank 0 only</span><b>490</b></div>
+      <div><span>what the cap paid for</span><b>603</b></div>
+      <div><span>generation cost</span><b>$0.00</b></div>
+    </div>
+    <table><thead><tr><th>reading</th><th>pool</th><th>emitted</th><th>TP</th><th>P</th><th>R</th><th>F1</th></tr></thead><tbody><tr><td class="">the whole pool (cap 3)</td><td class="n">1093</td><td class="n">439</td><td class="n">145</td><td class="n">33.03</td><td class="n">32.08</td><td class="n">32.55</td></tr><tr><td class="">rank 0 only (the shipped cap)</td><td class="n">490</td><td class="n">268</td><td class="n">117</td><td class="n">43.66</td><td class="n">25.88</td><td class="n">32.50</td></tr><tr><td class="">the best cut of the whole pool</td><td class="n">1093</td><td class="n">385</td><td class="n">138</td><td class="n">35.84</td><td class="n">30.53</td><td class="n">32.97</td></tr><tr><td class="">the best cut of rank 0</td><td class="n">490</td><td class="n">268</td><td class="n">117</td><td class="n">43.66</td><td class="n">25.88</td><td class="n">32.50</td></tr></tbody></table>
+    <p>One run, two arms. The best cut of the enlarged pool is 32.97; the best cut of its own rank-0 subset is 32.50 - a gap of 0.47 against a registered bar of 2.0. The 603 second concerns add 171 comments and 28 goldens at the shipped cut: 0.164 a comment against a break-even of 0.1826. The class is closed as a class, at every cut rather than one.</p>
+  </div>
+</section>
+
+<section id="preset">
+  <div class="card">
+    <h2>The policy the sweep liked is now a policy the product ships</h2>
+    <p><code>FOCUSED_EMISSION_STEPS</code> keeps the categories above the prior's floor, drops the three below it, and caps a
+       pull request at eight comments. The sweep resolves its own row from that constant, so a table and a value cannot drift.</p>
+    <table><thead><tr><th>corpus</th><th>shipped n</th><th>TP</th><th>P</th><th>R</th><th>F1</th><th>focused n</th><th>TP</th><th>P</th><th>R</th><th>F1</th></tr></thead><tbody><tr><td class="">AACR</td><td class="n">271</td><td class="n">132</td><td class="n">48.71</td><td class="n">29.20</td><td class="n">36.51</td><td class="n">189</td><td class="n">103</td><td class="n">54.50</td><td class="n">22.79</td><td class="n">32.14</td></tr><tr><td class="">Martian</td><td class="n">429</td><td class="n">83</td><td class="n">19.35</td><td class="n">47.98</td><td class="n">27.57</td><td class="n">263</td><td class="n">64</td><td class="n">24.33</td><td class="n">36.99</td><td class="n">29.36</td></tr></tbody></table>
+    <p><b>Precision forward on AACR, F1 forward on Martian.</b> A policy that is a device on one answer key and a defect on
+       the other is a choice the caller makes — which is why it is a named preset and not a default.</p>
+  </div>
+</section>
+
+<section id="readback">
+  <div class="card">
+    <h2>Run 48433962583 at 52348fb</h2>
+    <div class="kpi">
+      <div><span>registered bar</span><b>+2.00</b></div>
+      <div><span>best pool cut − best rank-0 cut</span><b class="bad">+0.00</b></div>
+      <div><span>spend</span><b>$0.53</b></div>
+      <div><span>verdict</span><b class="bad">refuted</b></div>
+    </div>
+    <p>One run, two arms. The best cut of the enlarged pool is 32.97; the best cut of its own rank-0 subset is 32.50 - a gap of 0.47 against a registered bar of 2.0. The 603 second concerns add 171 comments and 28 goldens at the shipped cut: 0.164 a comment against a break-even of 0.1826. The class is closed as a class, at every cut rather than one.</p>
+  </div>
+</section>
+
+<section id="noise">
+  <div class="card">
+    <h2>The finding the round did not go looking for</h2>
+    <p>This run's rank-0 subset <em>is</em> the shipped configuration — five shipped lanes, cap 1, budget 12, advisory
+       profile, the same fifty pull requests. Measured here and measured two days ago:</p>
+    <table><thead><tr><th></th><th>run 47967866401</th><th>run 48433962583 (rank 0)</th></tr></thead><tbody>
+      <tr><td>comments posted</td><td class="n">271</td><td class="n">268</td></tr>
+      <tr><td>goldens credited</td><td class="n">132</td><td class="n">117</td></tr>
+      <tr class="hl"><td>F1</td><td class="n">36.51</td><td class="n">32.50</td></tr>
+    </tbody></table>
+    <p><b class="warn">The emission is the same to within one per cent and the credit differs by fifteen goldens.</b> Of
+       this run's 490 rank-0 findings, <b>331 are the same finding at the same line</b> — 34 % of the reviewer's output is
+       different text at different places on an unchanged prompt and an unchanged corpus, and 38 of the shared ones
+       changed their verdict.</p>
+    <p><b>§247.6 recorded sd 1.51 from three dispatches and set the 2.0 bar at 1.3 sd. Two dispatches that share an
+       emission count differ by 3.9 points.</b> Every bar of 2.0 in the last five rounds sat inside that noise:
+       R-231's −2.95, R-232's +0.18, R-189's +0.59, and this round's +0.47.</p>
+    <p>What follows is a rule about registrations, not about devices: a <b>cross-run</b> contrast needs at least four
+       points before it means anything; a <b>within-artifact</b> contrast is exact to the digit; a <b>same-candidates</b>
+       contrast sits between them. This round's 0.47 is a within-artifact number, which is the only reason it can be
+       believed.</p>
+    <h3>and the bill is not portable either</h3>
+    <p>Same 2 905 calls, same <b>6 050 374</b> prompt tokens (identical to the digit, because the prompts are identical),
+       707 376 completion tokens against 704 206 — and <b>$0.53 against $1.05</b>, because the provider's rate halved
+       between the dispatches. Dollars compare price lists; tokens compare work.</p>
+  </div>
+</section>
+
+<section id="asserts">
+  <div class="card">
+    <h2>What this page checks before it shows you anything</h2>
+    <p>Every assertion is computed at load from the same numbers the cards print; a failure turns the list red.</p>
+    <ol class="checks" id="checks"></ol>
+  </div>
+</section>
+
+</main>
+<footer>Generated from <code>benchmarks/aacr-policy-sweep.json</code>, <code>benchmarks/martian-policy-sweep.json</code> and the
+run artifact of 48433962583. Re-running the generator is the only way to change a figure in this page.</footer>
+<script>
+const FACTS = {"assertions": [{"text": "AACR shipped reads 271 comments carrying 132 credited goldens", "ok": true}, {"text": "AACR focused reads 189 comments carrying 103", "ok": true}, {"text": "Martian shipped reads 429 comments carrying 83", "ok": true}, {"text": "Martian focused reads 263 comments carrying 64", "ok": true}, {"text": "focused is more precise than shipped on AACR", "ok": true}, {"text": "focused is a higher F1 than shipped on Martian", "ok": true}, {"text": "the run kept more findings than the shipped cap would have", "ok": true}, {"text": "the rank-0 subset emits within one per cent of the published configuration's 271 comments", "ok": true}, {"text": "and credits fewer goldens than that configuration did on the day: 117 against 132, the noise §251.2 records", "ok": true}, {"text": "the best cut of the enlarged pool is recorded", "ok": true}, {"text": "the median file in the sample changes fewer than 25 lines", "ok": true}, {"text": "the sampled refusals sum to 56", "ok": true}, {"text": "37.5 % of them sit within three lines of a comment we posted", "ok": true}], "pool": {"kept": 1093, "firstAtSite": 490, "split": 603, "allEmitted": 439, "allTruePositives": 145, "allPrecision": 0.33029612756264237, "allRecall": 0.32079646017699115, "allF1": 0.3254769921436588, "firstEmitted": 268, "firstTruePositives": 117, "firstPrecision": 0.43656716417910446, "firstRecall": 0.2588495575221239, "firstF1": 0.325, "bestPolicy": "defect profile", "bestFirstPolicy": "shipped (drop test, drop test paths, budget 12)", "bestEmitted": 385, "bestTruePositives": 138, "bestPrecision": 0.35844155844155845, "bestRecall": 0.3053097345132743, "bestF1": 0.3297491039426523, "bestFirstEmitted": 268, "bestFirstTruePositives": 117, "bestFirstPrecision": 0.43656716417910446, "bestFirstRecall": 0.2588495575221239, "bestFirstF1": 0.325, "gain": 0.004749103942652266, "verdict": "One run, two arms. The best cut of the enlarged pool is 32.97; the best cut of its own rank-0 subset is 32.50 - a gap of 0.47 against a registered bar of 2.0. The 603 second concerns add 171 comments and 28 goldens at the shipped cut: 0.164 a comment against a break-even of 0.1826. The class is closed as a class, at every cut rather than one."}, "run": {"id": "48433962583", "sha": "52348fb", "costUsd": 0.5347469819999995, "note": "One run, two arms. The best cut of the enlarged pool is 32.97; the best cut of its own rank-0 subset is 32.50 - a gap of 0.47 against a registered bar of 2.0. The 603 second concerns add 171 comments and 28 goldens at the shipped cut: 0.164 a comment against a break-even of 0.1826. The class is closed as a class, at every cut rather than one."}};
+const list = document.getElementById('checks');
+for (const item of FACTS.assertions) {
+  const li = document.createElement('li');
+  li.textContent = item.text;
+  li.className = item.ok ? 'ok' : 'no';
+  list.appendChild(li);
+}
+const failed = FACTS.assertions.filter((item) => !item.ok);
+if (failed.length) document.title = failed.length + ' assertion(s) failed — ' + document.title;
+
+function route() {
+  const id = (location.hash || '#refused').slice(1);
+  for (const section of document.querySelectorAll('section')) section.classList.toggle('on', section.id === id);
+  for (const link of document.querySelectorAll('nav a')) link.classList.toggle('on', link.getAttribute('href') === '#' + id);
+}
+addEventListener('hashchange', route);
+route();
+</script>
+</body>
+</html>

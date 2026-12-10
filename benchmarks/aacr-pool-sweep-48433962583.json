@@ -1,0 +1,1037 @@
+{
+  "comment": [
+    "A policy is a decision, and this file is the price of every one of them at the verdicts the artifact already owns.",
+    "No model was called to produce it: the cuts come from the product engine and the credit from a maximum matching",
+    "replayed against every published operating point."
+  ],
+  "measuredAt": "2026-12-10",
+  "where": "local-replay",
+  "corpus": "aacr",
+  "source": "/tmp/r233/benchmarks/aacr-bench.json",
+  "published": {
+    "shipped": {
+      "cut": "actionability gate",
+      "steps": [
+        {
+          "kind": "gate"
+        }
+      ],
+      "emitted": 813,
+      "truePositives": 190,
+      "falsePositives": 623,
+      "falseNegatives": 262,
+      "precision": 0.23370233702337023,
+      "recall": 0.42035398230088494,
+      "f1": 0.30039525691699603
+    },
+    "emissionRules": {
+      "shipped": {
+        "rule": "drop test, drop path test, budget 12 (the policy packages/intelligence applies to the comments it posts)",
+        "steps": [
+          {
+            "kind": "drop",
+            "categories": [
+              "test"
+            ]
+          },
+          {
+            "kind": "drop-path-class",
+            "classes": [
+              "test"
+            ]
+          },
+          {
+            "kind": "budget",
+            "k": 12
+          }
+        ],
+        "point": {
+          "k": 439,
+          "truePositives": 145,
+          "falsePositives": 294,
+          "falseNegatives": 307,
+          "precision": 0.3303,
+          "recall": 0.3208,
+          "f1": 0.3255
+        }
+      },
+      "laneGate": {
+        "rule": "actionability gate (the range covers an added line AND (a suggestion names an action OR the finding quotes added code)) AND the profile floor",
+        "point": {
+          "k": 813,
+          "truePositives": 190,
+          "falsePositives": 623,
+          "falseNegatives": 262,
+          "precision": 0.2337,
+          "recall": 0.4204,
+          "f1": 0.3004
+        }
+      },
+      "previousShipped": {
+        "rule": "drop test, budget 12 (the policy §106 replaced)",
+        "steps": [
+          {
+            "kind": "drop",
+            "categories": [
+              "test"
+            ]
+          },
+          {
+            "kind": "budget",
+            "k": 12
+          }
+        ],
+        "point": {
+          "k": 452,
+          "truePositives": 143,
+          "falsePositives": 309,
+          "falseNegatives": 309,
+          "precision": 0.3164,
+          "recall": 0.3164,
+          "f1": 0.3164
+        }
+      },
+      "droppedByPathClass": {
+        "test": 58
+      }
+    }
+  },
+  "pulls": 50,
+  "goldens": 452,
+  "findings": 1093,
+  "pool": {
+    "kept": 1093,
+    "firstAtSite": 490,
+    "split": 603
+  },
+  "rows": [
+    {
+      "policy": "shipped (drop test, drop test paths, budget 12)",
+      "steps": "drop test, drop paths test, budget 12",
+      "full": {
+        "emitted": 439,
+        "truePositives": 145,
+        "falsePositives": 294,
+        "falseNegatives": 307,
+        "precision": 0.33029612756264237,
+        "recall": 0.32079646017699115,
+        "f1": 0.3254769921436588
+      },
+      "calibration": {
+        "emitted": 203,
+        "truePositives": 69,
+        "falsePositives": 134,
+        "falseNegatives": 125,
+        "precision": 0.3399014778325123,
+        "recall": 0.3556701030927835,
+        "f1": 0.34760705289672544
+      },
+      "holdout": {
+        "emitted": 236,
+        "truePositives": 76,
+        "falsePositives": 160,
+        "falseNegatives": 182,
+        "precision": 0.3220338983050847,
+        "recall": 0.29457364341085274,
+        "f1": 0.3076923076923077
+      },
+      "firstAtSite": {
+        "emitted": 268,
+        "truePositives": 117,
+        "falsePositives": 151,
+        "falseNegatives": 335,
+        "precision": 0.43656716417910446,
+        "recall": 0.2588495575221239,
+        "f1": 0.325
+      },
+      "firstAtSiteCalibration": {
+        "emitted": 123,
+        "truePositives": 65,
+        "falsePositives": 58,
+        "falseNegatives": 129,
+        "precision": 0.5284552845528455,
+        "recall": 0.33505154639175255,
+        "f1": 0.4100946372239747
+      },
+      "firstAtSiteHoldout": {
+        "emitted": 145,
+        "truePositives": 52,
+        "falsePositives": 93,
+        "falseNegatives": 206,
+        "precision": 0.3586206896551724,
+        "recall": 0.20155038759689922,
+        "f1": 0.25806451612903225
+      }
+    },
+    {
+      "policy": "previous (drop test, budget 12)",
+      "steps": "drop test, budget 12",
+      "full": {
+        "emitted": 452,
+        "truePositives": 143,
+        "falsePositives": 309,
+        "falseNegatives": 309,
+        "precision": 0.3163716814159292,
+        "recall": 0.3163716814159292,
+        "f1": 0.3163716814159292
+      },
+      "calibration": {
+        "emitted": 209,
+        "truePositives": 68,
+        "falsePositives": 141,
+        "falseNegatives": 126,
+        "precision": 0.3253588516746411,
+        "recall": 0.35051546391752575,
+        "f1": 0.3374689826302729
+      },
+      "holdout": {
+        "emitted": 243,
+        "truePositives": 75,
+        "falsePositives": 168,
+        "falseNegatives": 183,
+        "precision": 0.30864197530864196,
+        "recall": 0.29069767441860467,
+        "f1": 0.2994011976047904
+      },
+      "firstAtSite": {
+        "emitted": 283,
+        "truePositives": 116,
+        "falsePositives": 167,
+        "falseNegatives": 336,
+        "precision": 0.4098939929328622,
+        "recall": 0.25663716814159293,
+        "f1": 0.3156462585034014
+      },
+      "firstAtSiteCalibration": {
+        "emitted": 134,
+        "truePositives": 64,
+        "falsePositives": 70,
+        "falseNegatives": 130,
+        "precision": 0.47761194029850745,
+        "recall": 0.32989690721649484,
+        "f1": 0.3902439024390244
+      },
+      "firstAtSiteHoldout": {
+        "emitted": 149,
+        "truePositives": 52,
+        "falsePositives": 97,
+        "falseNegatives": 206,
+        "precision": 0.348993288590604,
+        "recall": 0.20155038759689922,
+        "f1": 0.25552825552825553
+      }
+    },
+    {
+      "policy": "budget 4",
+      "steps": "budget 4",
+      "full": {
+        "emitted": 195,
+        "truePositives": 61,
+        "falsePositives": 134,
+        "falseNegatives": 391,
+        "precision": 0.3128205128205128,
+        "recall": 0.13495575221238937,
+        "f1": 0.18856259659969085
+      },
+      "calibration": {
+        "emitted": 86,
+        "truePositives": 31,
+        "falsePositives": 55,
+        "falseNegatives": 163,
+        "precision": 0.36046511627906974,
+        "recall": 0.15979381443298968,
+        "f1": 0.2214285714285714
+      },
+      "holdout": {
+        "emitted": 109,
+        "truePositives": 30,
+        "falsePositives": 79,
+        "falseNegatives": 228,
+        "precision": 0.27522935779816515,
+        "recall": 0.11627906976744186,
+        "f1": 0.16348773841961853
+      },
+      "firstAtSite": {
+        "emitted": 174,
+        "truePositives": 67,
+        "falsePositives": 107,
+        "falseNegatives": 385,
+        "precision": 0.3850574712643678,
+        "recall": 0.14823008849557523,
+        "f1": 0.21405750798722045
+      },
+      "firstAtSiteCalibration": {
+        "emitted": 76,
+        "truePositives": 34,
+        "falsePositives": 42,
+        "falseNegatives": 160,
+        "precision": 0.4473684210526316,
+        "recall": 0.17525773195876287,
+        "f1": 0.2518518518518518
+      },
+      "firstAtSiteHoldout": {
+        "emitted": 98,
+        "truePositives": 33,
+        "falsePositives": 65,
+        "falseNegatives": 225,
+        "precision": 0.336734693877551,
+        "recall": 0.12790697674418605,
+        "f1": 0.18539325842696627
+      }
+    },
+    {
+      "policy": "budget 6",
+      "steps": "budget 6",
+      "full": {
+        "emitted": 282,
+        "truePositives": 82,
+        "falsePositives": 200,
+        "falseNegatives": 370,
+        "precision": 0.2907801418439716,
+        "recall": 0.18141592920353983,
+        "f1": 0.22343324250681199
+      },
+      "calibration": {
+        "emitted": 124,
+        "truePositives": 43,
+        "falsePositives": 81,
+        "falseNegatives": 151,
+        "precision": 0.3467741935483871,
+        "recall": 0.22164948453608246,
+        "f1": 0.27044025157232704
+      },
+      "holdout": {
+        "emitted": 158,
+        "truePositives": 39,
+        "falsePositives": 119,
+        "falseNegatives": 219,
+        "precision": 0.2468354430379747,
+        "recall": 0.1511627906976744,
+        "f1": 0.1875
+      },
+      "firstAtSite": {
+        "emitted": 228,
+        "truePositives": 90,
+        "falsePositives": 138,
+        "falseNegatives": 362,
+        "precision": 0.39473684210526316,
+        "recall": 0.19911504424778761,
+        "f1": 0.2647058823529412
+      },
+      "firstAtSiteCalibration": {
+        "emitted": 101,
+        "truePositives": 42,
+        "falsePositives": 59,
+        "falseNegatives": 152,
+        "precision": 0.4158415841584158,
+        "recall": 0.21649484536082475,
+        "f1": 0.2847457627118644
+      },
+      "firstAtSiteHoldout": {
+        "emitted": 127,
+        "truePositives": 48,
+        "falsePositives": 79,
+        "falseNegatives": 210,
+        "precision": 0.3779527559055118,
+        "recall": 0.18604651162790697,
+        "f1": 0.24935064935064935
+      }
+    },
+    {
+      "policy": "budget 8",
+      "steps": "budget 8",
+      "full": {
+        "emitted": 362,
+        "truePositives": 100,
+        "falsePositives": 262,
+        "falseNegatives": 352,
+        "precision": 0.27624309392265195,
+        "recall": 0.22123893805309736,
+        "f1": 0.2457002457002457
+      },
+      "calibration": {
+        "emitted": 160,
+        "truePositives": 52,
+        "falsePositives": 108,
+        "falseNegatives": 142,
+        "precision": 0.325,
+        "recall": 0.26804123711340205,
+        "f1": 0.29378531073446323
+      },
+      "holdout": {
+        "emitted": 202,
+        "truePositives": 48,
+        "falsePositives": 154,
+        "falseNegatives": 210,
+        "precision": 0.2376237623762376,
+        "recall": 0.18604651162790697,
+        "f1": 0.20869565217391306
+      },
+      "firstAtSite": {
+        "emitted": 261,
+        "truePositives": 102,
+        "falsePositives": 159,
+        "falseNegatives": 350,
+        "precision": 0.39080459770114945,
+        "recall": 0.22566371681415928,
+        "f1": 0.2861150070126227
+      },
+      "firstAtSiteCalibration": {
+        "emitted": 118,
+        "truePositives": 50,
+        "falsePositives": 68,
+        "falseNegatives": 144,
+        "precision": 0.423728813559322,
+        "recall": 0.25773195876288657,
+        "f1": 0.3205128205128205
+      },
+      "firstAtSiteHoldout": {
+        "emitted": 143,
+        "truePositives": 52,
+        "falsePositives": 91,
+        "falseNegatives": 206,
+        "precision": 0.36363636363636365,
+        "recall": 0.20155038759689922,
+        "f1": 0.2593516209476309
+      }
+    },
+    {
+      "policy": "budget 10",
+      "steps": "budget 10",
+      "full": {
+        "emitted": 432,
+        "truePositives": 122,
+        "falsePositives": 310,
+        "falseNegatives": 330,
+        "precision": 0.2824074074074074,
+        "recall": 0.26991150442477874,
+        "f1": 0.27601809954751133
+      },
+      "calibration": {
+        "emitted": 193,
+        "truePositives": 60,
+        "falsePositives": 133,
+        "falseNegatives": 134,
+        "precision": 0.31088082901554404,
+        "recall": 0.30927835051546393,
+        "f1": 0.31007751937984496
+      },
+      "holdout": {
+        "emitted": 239,
+        "truePositives": 62,
+        "falsePositives": 177,
+        "falseNegatives": 196,
+        "precision": 0.2594142259414226,
+        "recall": 0.24031007751937986,
+        "f1": 0.2494969818913481
+      },
+      "firstAtSite": {
+        "emitted": 289,
+        "truePositives": 113,
+        "falsePositives": 176,
+        "falseNegatives": 339,
+        "precision": 0.39100346020761245,
+        "recall": 0.25,
+        "f1": 0.3049932523616734
+      },
+      "firstAtSiteCalibration": {
+        "emitted": 134,
+        "truePositives": 58,
+        "falsePositives": 76,
+        "falseNegatives": 136,
+        "precision": 0.43283582089552236,
+        "recall": 0.29896907216494845,
+        "f1": 0.3536585365853659
+      },
+      "firstAtSiteHoldout": {
+        "emitted": 155,
+        "truePositives": 55,
+        "falsePositives": 100,
+        "falseNegatives": 203,
+        "precision": 0.3548387096774194,
+        "recall": 0.2131782945736434,
+        "f1": 0.2663438256658595
+      }
+    },
+    {
+      "policy": "budget 16",
+      "steps": "budget 16",
+      "full": {
+        "emitted": 587,
+        "truePositives": 161,
+        "falsePositives": 426,
+        "falseNegatives": 291,
+        "precision": 0.27427597955706984,
+        "recall": 0.3561946902654867,
+        "f1": 0.30991337824831566
+      },
+      "calibration": {
+        "emitted": 270,
+        "truePositives": 80,
+        "falsePositives": 190,
+        "falseNegatives": 114,
+        "precision": 0.2962962962962963,
+        "recall": 0.41237113402061853,
+        "f1": 0.3448275862068965
+      },
+      "holdout": {
+        "emitted": 317,
+        "truePositives": 81,
+        "falsePositives": 236,
+        "falseNegatives": 177,
+        "precision": 0.2555205047318612,
+        "recall": 0.313953488372093,
+        "f1": 0.2817391304347826
+      },
+      "firstAtSite": {
+        "emitted": 351,
+        "truePositives": 126,
+        "falsePositives": 225,
+        "falseNegatives": 326,
+        "precision": 0.358974358974359,
+        "recall": 0.27876106194690264,
+        "f1": 0.31382316313823166
+      },
+      "firstAtSiteCalibration": {
+        "emitted": 164,
+        "truePositives": 68,
+        "falsePositives": 96,
+        "falseNegatives": 126,
+        "precision": 0.4146341463414634,
+        "recall": 0.35051546391752575,
+        "f1": 0.3798882681564245
+      },
+      "firstAtSiteHoldout": {
+        "emitted": 187,
+        "truePositives": 58,
+        "falsePositives": 129,
+        "falseNegatives": 200,
+        "precision": 0.31016042780748665,
+        "recall": 0.2248062015503876,
+        "f1": 0.26067415730337073
+      }
+    },
+    {
+      "policy": "defect profile",
+      "steps": "drop test, drop paths test, budget 12",
+      "full": {
+        "emitted": 385,
+        "truePositives": 138,
+        "falsePositives": 247,
+        "falseNegatives": 314,
+        "precision": 0.35844155844155845,
+        "recall": 0.3053097345132743,
+        "f1": 0.3297491039426523
+      },
+      "calibration": {
+        "emitted": 187,
+        "truePositives": 71,
+        "falsePositives": 116,
+        "falseNegatives": 123,
+        "precision": 0.37967914438502676,
+        "recall": 0.36597938144329895,
+        "f1": 0.37270341207349084
+      },
+      "holdout": {
+        "emitted": 198,
+        "truePositives": 67,
+        "falsePositives": 131,
+        "falseNegatives": 191,
+        "precision": 0.3383838383838384,
+        "recall": 0.2596899224806202,
+        "f1": 0.293859649122807
+      },
+      "firstAtSite": {
+        "emitted": 206,
+        "truePositives": 101,
+        "falsePositives": 105,
+        "falseNegatives": 351,
+        "precision": 0.49029126213592233,
+        "recall": 0.2234513274336283,
+        "f1": 0.3069908814589666
+      },
+      "firstAtSiteCalibration": {
+        "emitted": 109,
+        "truePositives": 62,
+        "falsePositives": 47,
+        "falseNegatives": 132,
+        "precision": 0.5688073394495413,
+        "recall": 0.31958762886597936,
+        "f1": 0.4092409240924092
+      },
+      "firstAtSiteHoldout": {
+        "emitted": 97,
+        "truePositives": 39,
+        "falsePositives": 58,
+        "falseNegatives": 219,
+        "precision": 0.4020618556701031,
+        "recall": 0.1511627906976744,
+        "f1": 0.21971830985915494
+      }
+    },
+    {
+      "policy": "defect profile, budget 8",
+      "steps": "budget 8",
+      "full": {
+        "emitted": 312,
+        "truePositives": 108,
+        "falsePositives": 204,
+        "falseNegatives": 344,
+        "precision": 0.34615384615384615,
+        "recall": 0.23893805309734514,
+        "f1": 0.2827225130890052
+      },
+      "calibration": {
+        "emitted": 145,
+        "truePositives": 55,
+        "falsePositives": 90,
+        "falseNegatives": 139,
+        "precision": 0.3793103448275862,
+        "recall": 0.28350515463917525,
+        "f1": 0.32448377581120946
+      },
+      "holdout": {
+        "emitted": 167,
+        "truePositives": 53,
+        "falsePositives": 114,
+        "falseNegatives": 205,
+        "precision": 0.31736526946107785,
+        "recall": 0.2054263565891473,
+        "f1": 0.24941176470588236
+      },
+      "firstAtSite": {
+        "emitted": 187,
+        "truePositives": 90,
+        "falsePositives": 97,
+        "falseNegatives": 362,
+        "precision": 0.48128342245989303,
+        "recall": 0.19911504424778761,
+        "f1": 0.28169014084507044
+      },
+      "firstAtSiteCalibration": {
+        "emitted": 97,
+        "truePositives": 54,
+        "falsePositives": 43,
+        "falseNegatives": 140,
+        "precision": 0.5567010309278351,
+        "recall": 0.27835051546391754,
+        "f1": 0.3711340206185567
+      },
+      "firstAtSiteHoldout": {
+        "emitted": 90,
+        "truePositives": 36,
+        "falsePositives": 54,
+        "falseNegatives": 222,
+        "precision": 0.4,
+        "recall": 0.13953488372093023,
+        "f1": 0.2068965517241379
+      }
+    },
+    {
+      "policy": "no low severity",
+      "steps": "drop test, drop paths test, budget 12",
+      "full": {
+        "emitted": 379,
+        "truePositives": 118,
+        "falsePositives": 261,
+        "falseNegatives": 334,
+        "precision": 0.3113456464379947,
+        "recall": 0.2610619469026549,
+        "f1": 0.28399518652226236
+      },
+      "calibration": {
+        "emitted": 186,
+        "truePositives": 59,
+        "falsePositives": 127,
+        "falseNegatives": 135,
+        "precision": 0.3172043010752688,
+        "recall": 0.30412371134020616,
+        "f1": 0.31052631578947365
+      },
+      "holdout": {
+        "emitted": 193,
+        "truePositives": 59,
+        "falsePositives": 134,
+        "falseNegatives": 199,
+        "precision": 0.30569948186528495,
+        "recall": 0.22868217054263565,
+        "f1": 0.26164079822616404
+      },
+      "firstAtSite": {
+        "emitted": 220,
+        "truePositives": 97,
+        "falsePositives": 123,
+        "falseNegatives": 355,
+        "precision": 0.4409090909090909,
+        "recall": 0.21460176991150443,
+        "f1": 0.2886904761904762
+      },
+      "firstAtSiteCalibration": {
+        "emitted": 102,
+        "truePositives": 54,
+        "falsePositives": 48,
+        "falseNegatives": 140,
+        "precision": 0.5294117647058824,
+        "recall": 0.27835051546391754,
+        "f1": 0.36486486486486486
+      },
+      "firstAtSiteHoldout": {
+        "emitted": 118,
+        "truePositives": 43,
+        "falsePositives": 75,
+        "falseNegatives": 215,
+        "precision": 0.3644067796610169,
+        "recall": 0.16666666666666666,
+        "f1": 0.22872340425531915
+      }
+    },
+    {
+      "policy": "no low severity, budget 8",
+      "steps": "budget 8",
+      "full": {
+        "emitted": 330,
+        "truePositives": 91,
+        "falsePositives": 239,
+        "falseNegatives": 361,
+        "precision": 0.27575757575757576,
+        "recall": 0.2013274336283186,
+        "f1": 0.23273657289002558
+      },
+      "calibration": {
+        "emitted": 149,
+        "truePositives": 45,
+        "falsePositives": 104,
+        "falseNegatives": 149,
+        "precision": 0.30201342281879195,
+        "recall": 0.23195876288659795,
+        "f1": 0.2623906705539359
+      },
+      "holdout": {
+        "emitted": 181,
+        "truePositives": 46,
+        "falsePositives": 135,
+        "falseNegatives": 212,
+        "precision": 0.2541436464088398,
+        "recall": 0.17829457364341086,
+        "f1": 0.20956719817767655
+      },
+      "firstAtSite": {
+        "emitted": 222,
+        "truePositives": 89,
+        "falsePositives": 133,
+        "falseNegatives": 363,
+        "precision": 0.4009009009009009,
+        "recall": 0.19690265486725664,
+        "f1": 0.2640949554896142
+      },
+      "firstAtSiteCalibration": {
+        "emitted": 103,
+        "truePositives": 45,
+        "falsePositives": 58,
+        "falseNegatives": 149,
+        "precision": 0.4368932038834951,
+        "recall": 0.23195876288659795,
+        "f1": 0.30303030303030304
+      },
+      "firstAtSiteHoldout": {
+        "emitted": 119,
+        "truePositives": 44,
+        "falsePositives": 75,
+        "falseNegatives": 214,
+        "precision": 0.3697478991596639,
+        "recall": 0.17054263565891473,
+        "f1": 0.23342175066313
+      }
+    },
+    {
+      "policy": "defect profile, no low",
+      "steps": "drop test, drop paths test, budget 12",
+      "full": {
+        "emitted": 337,
+        "truePositives": 115,
+        "falsePositives": 222,
+        "falseNegatives": 337,
+        "precision": 0.34124629080118696,
+        "recall": 0.25442477876106195,
+        "f1": 0.2915082382762991
+      },
+      "calibration": {
+        "emitted": 171,
+        "truePositives": 59,
+        "falsePositives": 112,
+        "falseNegatives": 135,
+        "precision": 0.34502923976608185,
+        "recall": 0.30412371134020616,
+        "f1": 0.32328767123287666
+      },
+      "holdout": {
+        "emitted": 166,
+        "truePositives": 56,
+        "falsePositives": 110,
+        "falseNegatives": 202,
+        "precision": 0.3373493975903614,
+        "recall": 0.21705426356589147,
+        "f1": 0.2641509433962264
+      },
+      "firstAtSite": {
+        "emitted": 174,
+        "truePositives": 85,
+        "falsePositives": 89,
+        "falseNegatives": 367,
+        "precision": 0.4885057471264368,
+        "recall": 0.18805309734513273,
+        "f1": 0.2715654952076677
+      },
+      "firstAtSiteCalibration": {
+        "emitted": 94,
+        "truePositives": 52,
+        "falsePositives": 42,
+        "falseNegatives": 142,
+        "precision": 0.5531914893617021,
+        "recall": 0.26804123711340205,
+        "f1": 0.3611111111111111
+      },
+      "firstAtSiteHoldout": {
+        "emitted": 80,
+        "truePositives": 33,
+        "falsePositives": 47,
+        "falseNegatives": 225,
+        "precision": 0.4125,
+        "recall": 0.12790697674418605,
+        "f1": 0.1952662721893491
+      }
+    },
+    {
+      "policy": "defect profile, no low, budget 8",
+      "steps": "budget 8",
+      "full": {
+        "emitted": 281,
+        "truePositives": 94,
+        "falsePositives": 187,
+        "falseNegatives": 358,
+        "precision": 0.33451957295373663,
+        "recall": 0.2079646017699115,
+        "f1": 0.2564802182810368
+      },
+      "calibration": {
+        "emitted": 136,
+        "truePositives": 47,
+        "falsePositives": 89,
+        "falseNegatives": 147,
+        "precision": 0.34558823529411764,
+        "recall": 0.2422680412371134,
+        "f1": 0.2848484848484848
+      },
+      "holdout": {
+        "emitted": 145,
+        "truePositives": 47,
+        "falsePositives": 98,
+        "falseNegatives": 211,
+        "precision": 0.32413793103448274,
+        "recall": 0.1821705426356589,
+        "f1": 0.23325062034739452
+      },
+      "firstAtSite": {
+        "emitted": 162,
+        "truePositives": 78,
+        "falsePositives": 84,
+        "falseNegatives": 374,
+        "precision": 0.48148148148148145,
+        "recall": 0.17256637168141592,
+        "f1": 0.254071661237785
+      },
+      "firstAtSiteCalibration": {
+        "emitted": 87,
+        "truePositives": 46,
+        "falsePositives": 41,
+        "falseNegatives": 148,
+        "precision": 0.5287356321839081,
+        "recall": 0.23711340206185566,
+        "f1": 0.32740213523131667
+      },
+      "firstAtSiteHoldout": {
+        "emitted": 75,
+        "truePositives": 32,
+        "falsePositives": 43,
+        "falseNegatives": 226,
+        "precision": 0.4266666666666667,
+        "recall": 0.12403100775193798,
+        "f1": 0.1921921921921922
+      }
+    },
+    {
+      "policy": "focused (product preset)",
+      "steps": "drop test+architecture+performance+style, drop paths test, budget 8",
+      "full": {
+        "emitted": 305,
+        "truePositives": 112,
+        "falsePositives": 193,
+        "falseNegatives": 340,
+        "precision": 0.36721311475409835,
+        "recall": 0.24778761061946902,
+        "f1": 0.2959048877146631
+      },
+      "calibration": {
+        "emitted": 143,
+        "truePositives": 58,
+        "falsePositives": 85,
+        "falseNegatives": 136,
+        "precision": 0.40559440559440557,
+        "recall": 0.29896907216494845,
+        "f1": 0.34421364985163205
+      },
+      "holdout": {
+        "emitted": 162,
+        "truePositives": 54,
+        "falsePositives": 108,
+        "falseNegatives": 204,
+        "precision": 0.3333333333333333,
+        "recall": 0.20930232558139536,
+        "f1": 0.2571428571428572
+      },
+      "firstAtSite": {
+        "emitted": 178,
+        "truePositives": 91,
+        "falsePositives": 87,
+        "falseNegatives": 361,
+        "precision": 0.5112359550561798,
+        "recall": 0.2013274336283186,
+        "f1": 0.2888888888888889
+      },
+      "firstAtSiteCalibration": {
+        "emitted": 91,
+        "truePositives": 55,
+        "falsePositives": 36,
+        "falseNegatives": 139,
+        "precision": 0.6043956043956044,
+        "recall": 0.28350515463917525,
+        "f1": 0.38596491228070173
+      },
+      "firstAtSiteHoldout": {
+        "emitted": 87,
+        "truePositives": 36,
+        "falsePositives": 51,
+        "falseNegatives": 222,
+        "precision": 0.41379310344827586,
+        "recall": 0.13953488372093023,
+        "f1": 0.20869565217391306
+      }
+    },
+    {
+      "policy": "named symbol",
+      "steps": "drop test, drop paths test, budget 12",
+      "full": {
+        "emitted": 429,
+        "truePositives": 141,
+        "falsePositives": 288,
+        "falseNegatives": 311,
+        "precision": 0.32867132867132864,
+        "recall": 0.31194690265486724,
+        "f1": 0.3200908059023836
+      },
+      "calibration": {
+        "emitted": 203,
+        "truePositives": 69,
+        "falsePositives": 134,
+        "falseNegatives": 125,
+        "precision": 0.3399014778325123,
+        "recall": 0.3556701030927835,
+        "f1": 0.34760705289672544
+      },
+      "holdout": {
+        "emitted": 226,
+        "truePositives": 72,
+        "falsePositives": 154,
+        "falseNegatives": 186,
+        "precision": 0.3185840707964602,
+        "recall": 0.27906976744186046,
+        "f1": 0.2975206611570248
+      },
+      "firstAtSite": {
+        "emitted": 258,
+        "truePositives": 113,
+        "falsePositives": 145,
+        "falseNegatives": 339,
+        "precision": 0.437984496124031,
+        "recall": 0.25,
+        "f1": 0.3183098591549296
+      },
+      "firstAtSiteCalibration": {
+        "emitted": 123,
+        "truePositives": 65,
+        "falsePositives": 58,
+        "falseNegatives": 129,
+        "precision": 0.5284552845528455,
+        "recall": 0.33505154639175255,
+        "f1": 0.4100946372239747
+      },
+      "firstAtSiteHoldout": {
+        "emitted": 135,
+        "truePositives": 48,
+        "falsePositives": 87,
+        "falseNegatives": 210,
+        "precision": 0.35555555555555557,
+        "recall": 0.18604651162790697,
+        "f1": 0.2442748091603054
+      }
+    },
+    {
+      "policy": "defect profile + named symbol, budget 8",
+      "steps": "budget 8",
+      "full": {
+        "emitted": 309,
+        "truePositives": 106,
+        "falsePositives": 203,
+        "falseNegatives": 346,
+        "precision": 0.343042071197411,
+        "recall": 0.2345132743362832,
+        "f1": 0.27858081471747703
+      },
+      "calibration": {
+        "emitted": 145,
+        "truePositives": 55,
+        "falsePositives": 90,
+        "falseNegatives": 139,
+        "precision": 0.3793103448275862,
+        "recall": 0.28350515463917525,
+        "f1": 0.32448377581120946
+      },
+      "holdout": {
+        "emitted": 164,
+        "truePositives": 51,
+        "falsePositives": 113,
+        "falseNegatives": 207,
+        "precision": 0.31097560975609756,
+        "recall": 0.19767441860465115,
+        "f1": 0.24170616113744076
+      },
+      "firstAtSite": {
+        "emitted": 182,
+        "truePositives": 86,
+        "falsePositives": 96,
+        "falseNegatives": 366,
+        "precision": 0.4725274725274725,
+        "recall": 0.1902654867256637,
+        "f1": 0.27129337539432175
+      },
+      "firstAtSiteCalibration": {
+        "emitted": 97,
+        "truePositives": 54,
+        "falsePositives": 43,
+        "falseNegatives": 140,
+        "precision": 0.5567010309278351,
+        "recall": 0.27835051546391754,
+        "f1": 0.3711340206185567
+      },
+      "firstAtSiteHoldout": {
+        "emitted": 85,
+        "truePositives": 32,
+        "falsePositives": 53,
+        "falseNegatives": 226,
+        "precision": 0.3764705882352941,
+        "recall": 0.12403100775193798,
+        "f1": 0.18658892128279883
+      }
+    }
+  ]
+}

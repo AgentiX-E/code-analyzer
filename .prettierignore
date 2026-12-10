@@ -225,3 +225,9 @@ docs/formal-liveness.json
 # running `--write` would make the committed page differ from the generator's output, which is the drift the page's own
 # assertions exist to catch. Excluded for the reason `benchmarks/agentic-tools.json` is.
 docs/aacr-policy-sweep.html
+
+# **Generated, not written.** `docs/aacr-pool-frontier.html` is emitted by a generator from three committed artifacts, and
+# every figure in it is a value read out of one of them; the page asserts the same values at load. Excluded for the same
+# reason as `docs/aacr-policy-sweep.html`: a formatter would become a second author of a rendering whose claim is that it
+# has none.
+docs/aacr-pool-frontier.html

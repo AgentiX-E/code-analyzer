@@ -24370,3 +24370,86 @@ best cut over the rank-0 subset, then **the merge rule is not a recall bottlenec
 closed as a class, and the next registration owes an account of the _pool's_ density - how many goldens each generated
 candidate carries - before it names another device. That is the number §248.5 says the competitor has and we do not:
 0.196 a comment against 0.0625.
+
+## 251. R-233 read back: the cap is worth 0.47 of the 2.0 it was registered for, and the instrument is noisier than the bar
+
+**Run `48433962583`**, `master` at `52348fb`, fifty pull requests, 452 goldens, `same_site_concerns: 3`, DeepSeek
+reviewer and judge, competitor replayed. **1 655 candidates became 1 093 survivors, of which 603 are second concerns and
+490 are rank 0.** The run cost **$0.53**.
+
+### 251.1 Both arms, and the gap
+
+`benchmarks/aacr-pool-48433962583.json`, produced by `aacr-policy-sweep.mjs` over this artifact alone. Every row is the
+same policy applied to both pools, so the columns differ by the merge rule and nothing else:
+
+| policy                   | pool: comments |  TP |    P |    R |        F1 | rank 0: comments |  TP |    P |    R |        F1 |
+| ------------------------ | -------------: | --: | ---: | ---: | --------: | ---------------: | --: | ---: | ---: | --------: |
+| **shipped**              |            439 | 145 | 33.0 | 32.1 | **32.55** |              268 | 117 | 43.7 | 25.9 | **32.50** |
+| budget 10                |            432 | 122 | 28.2 | 27.0 |     27.60 |              289 | 113 | 39.1 | 25.0 |     30.50 |
+| budget 16                |            587 | 161 | 27.4 | 35.6 |     30.99 |              351 | 126 | 35.9 | 27.9 |     31.38 |
+| **defect profile**       |            385 | 138 | 35.8 | 30.5 | **32.97** |              206 | 101 | 49.0 | 22.3 |     30.70 |
+| focused (product preset) |            305 | 112 | 36.7 | 24.8 |     29.59 |              178 |  91 | 51.1 | 20.1 |     28.89 |
+
+**The best cut of the enlarged pool is 32.97; the best cut of its own rank-0 subset is 32.50. The gap is 0.47 against a
+registered bar of 2.0.** R-233 is refuted, and — unlike R-189 — it is refuted at _every_ cut the sweep prices, not at the
+one the run happened to ship.
+
+**The arithmetic of the 603 second concerns, at the shipped cut**: they add **171 comments and 28 goldens**, which is
+**0.164 a comment** against the break-even of **0.1826** §247 measured. Below break-even means the volume _loses_ F1 as
+soon as it displaces anything, and the table shows exactly that: at budgets 6, 8 and 10 the enlarged pool is **worse**
+than the same policy on rank 0, because a second concern spends a slot a first concern would have used.
+
+**So the near-miss class is closed as a class.** 37.5 % of the refusals sit within three lines of a comment we posted,
+and naming the second thing at those sites is worth **0.164 a comment** — 10 % under break-even and identical to the
+tail's own 0.0625 in the one respect that matters: it does not pay.
+
+### 251.2 The finding this round did not go looking for: the instrument is noisier than the bar
+
+The rank-0 subset of this artifact **is the shipped configuration**: five shipped lanes, cap 1, budget 12, advisory
+profile, the same fifty pull requests. Measured here it reads **268 comments, 117 goldens, F1 32.50**. The contract run
+`47967866401` measured the same configuration at **271 comments, 132 goldens, F1 36.51**.
+
+|                  | run 47967866401 | run 48433962583 (rank 0) |
+| ---------------- | --------------: | -----------------------: |
+| comments posted  |             271 |                      268 |
+| goldens credited |         **132** |                  **117** |
+| F1               |       **36.51** |                **32.50** |
+
+**The emission is the same to within one per cent and the credit differs by fifteen goldens.** The pool is not the same
+pool either: of this run's 490 rank-0 findings, **331 are the same finding at the same line** as in the earlier run —
+**34 % of the reviewer's output is different text at different places** on an unchanged prompt and an unchanged corpus.
+And of those 331 shared findings, **38 changed their verdict**, credited in one run and not in the other.
+
+**This is the round's most consequential number, and it is not a device result.** §247.6 recorded sd 1.51 from three
+dispatches of one configuration and set the 2.0 bar at 1.3 sd. **Two dispatches that share an emission count differ by
+3.9 points**, which is 2.6 of those sds — so the variance was understated by a factor of at least two, and **every bar of
+2.0 in the last five rounds sat inside the noise it was meant to resolve**:
+
+| round | device                | reading                      | inside this noise? |
+| ----- | --------------------- | ---------------------------- | ------------------ |
+| R-231 | remark contract       | −2.95                        | yes                |
+| R-232 | `named symbol` policy | +0.18 (and −0.29 on holdout) | yes                |
+| R-189 | cap 3 at one cut      | +0.59                        | yes                |
+| R-233 | cap 3 at its best cut | +0.47                        | yes                |
+
+**What follows, and it changes how the next device is specified.** A contrast between two dispatches cannot resolve
+anything below four points on this corpus, and no device in this document has claimed more than three. **The only
+contrasts that can be resolved are the ones that do not re-sample**: policies over one artifact's verdicts (§248), the
+two arms of one merge (§251.1), and — if it is ever built — a device whose effect is measured on the _same candidates_
+with two treatments, the way §249 was going to.
+
+**Cost is not a portable unit either.** This run made the same **2 905 calls** and the same **6 050 374 prompt tokens** as
+the contract run — identical to the digit, because the prompts are identical — with 707 376 completion tokens against
+704 206. It cost **$0.53 against $1.05**, because the provider's rate halved between the two dispatches. **A cost
+comparison across rounds in dollars is a comparison across a price list**; from here the artifacts' spend blocks are
+quoted in tokens, with dollars beside them and dated.
+
+### 251.3 Decision
+
+1. **The shipped cap stays at 1.** Three refutations now (R-64, R-189, R-233) from three different readings, the last one
+   over the whole frontier of cuts.
+2. **The near-miss class is closed**, with the number that closes it: 0.164 a comment against a break-even of 0.1826.
+3. **Every future registration states the contrast type**: `within-artifact` (resolvable to the digit), `same-candidates`
+   (two treatments of one pool), or `cross-run` (needs ≥ four points before it means anything). A cross-run bar of 2.0
+   is no longer an acceptable registration.
+4. **Spend is recorded in tokens as well as dollars**, and the dated rate is quoted with it.
