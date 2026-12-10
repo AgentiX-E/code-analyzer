@@ -376,16 +376,6 @@ const {
 } = await import('../../packages/intelligence/dist/review/emission-policy.js');
 
 /**
- * **The policy this run applies, at the budget this dispatch asked for.**
- *
- * `SHIPPED_EMISSION_STEPS` is the product's own table and it is frozen at twelve. **A dispatch that asks for a different
- * budget used to reach the engine's pull-request arm and never the policy**, so run `48540900587` published a
- * twelve-cut under a `configuration` that said twenty (§254.5). The constant is still the product's default; this
- * binding is what makes the input an experiment instead of a decoration.
- */
-const POLICY_STEPS = emissionStepsWithBudget(PR_BUDGET);
-
-/**
  * **One pull request's findings under a named policy, with the counts the policy refused them on.**
  *
  * The steps are an argument rather than a constant because §106 has to print two rows - the cut that ships and the cut
@@ -548,6 +538,15 @@ const PR_BUDGET = (() => {
     throw new Error(`PR_BUDGET must be an integer in 1..64, not "${raw}"`);
   return parsed;
 })();
+/**
+ * **The policy this run applies, at the budget this dispatch asked for.**
+ *
+ * `SHIPPED_EMISSION_STEPS` is the product's own table and it is frozen at twelve. **A dispatch that asks for a different
+ * budget used to reach the engine's pull-request arm and never the policy**, so run `48540900587` published a
+ * twelve-cut under a `configuration` that said twenty (§254.5). The constant is still the product's default; this
+ * binding is what makes the input an experiment instead of a decoration.
+ */
+const POLICY_STEPS = emissionStepsWithBudget(PR_BUDGET);
 
 /**
  * **Which model family reviews the corpus, and why the arm exists.**
@@ -1601,14 +1600,16 @@ async function dryRun() {
     3,
     'the lane rule keeps three of the fixture\u2019s six findings, whichever arm is under test',
   );
+  // **The fixture is six findings and the policy keeps all six while the budget is at least six**; above that the two
+  // numbers are equal and the assertion says why, and below it the dry run is checking the cut rather than the keeper.
   assert.equal(
     shipped.filter(Boolean).length,
-    ranked.length,
-    'the policy keeps the fixture whole: it carries no test finding and six is under the budget of twelve',
+    Math.min(ranked.length, PR_BUDGET),
+    `the policy keeps the fixture whole up to the budget of ${String(PR_BUDGET)}: it carries no test finding`,
   );
   assert.equal(
     describeEmissionSteps(POLICY_STEPS),
-    'drop test, drop path test, budget 12',
+    `drop test, drop path test, budget ${String(PR_BUDGET)}`,
     'and the rule it applies is the row of the table the headline is filed under',
   );
   // **§106's step is about the file, and this fixture has no test file** - so the two policies must agree here, and a

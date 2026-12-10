@@ -57,20 +57,20 @@
   point — a row without one is not accepted, whatever its unit coverage, because the last three defects here were joins
   between components that each passed their own tests.</p>
   <ul class="tiles">
-    <li><b>104</b><span>capabilities</span></li>
-    <li><b>101</b><span>done</span></li>
+    <li><b>105</b><span>capabilities</span></li>
+    <li><b>102</b><span>done</span></li>
     <li><b>3</b><span>partial</span></li>
     <li><b>0</b><span>not built</span></li>
-    <li><b>98</b><span>with an end-to-end case</span></li>
-    <li><b>90</b><span>ours only</span></li>
+    <li><b>99</b><span>with an end-to-end case</span></li>
+    <li><b>91</b><span>ours only</span></li>
     <li><b>0</b><span>competitor only</span></li>
   </ul>
 </header>
 <nav>
-  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">104</span></button>
+  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">105</span></button>
   <button data-filter="NONE" aria-pressed="false">Not built <span style="opacity:.6">0</span></button>
   <button data-filter="PART" aria-pressed="false">Partial <span style="opacity:.6">3</span></button>
-  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">101</span></button>
+  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">102</span></button>
   <button data-filter="C" aria-pressed="false">Competitor only <span style="opacity:.6">0</span></button>
   <button data-filter="no-e2e" aria-pressed="false">No end-to-end case <span style="opacity:.6">6</span></button>
   <input id="q" type="search" placeholder="filter by capability, file or surface" aria-label="filter">
@@ -432,7 +432,7 @@
     </table>
   </section>
   <section>
-    <h2>researcher, I want every number to be reproducible and every difference to be real<span class="count">69</span></h2>
+    <h2>researcher, I want every number to be reproducible and every difference to be real<span class="count">70</span></h2>
     <table>
       <thead><tr><th>#</th><th>Capability</th><th>Ships at</th><th>Unit</th><th>End-to-end</th><th>State</th><th>What the state means</th></tr></thead>
       <tbody>
@@ -1056,6 +1056,15 @@
         <td class="proof"><code>a-team-that-wants-one-comment-per-site-gets-every-concern-at-that-site — five lanes answer over HTTP at one range, the folded arm posts one comment naming three concerns, the control posts three, and both arms make the same five calls</code></td>
         <td><span class="state DONE">DONE</span></td>
         <td class="why">DONE (§253) — R-235. foldSameSite (default off) folds what the merge kept at a site into one comment: worst severity, the primary's category, rank and agreement, a numbered list of every concern. Measured on 48485564269 (50 PRs, cap 3, fold on, lane ledger 2 655/2 655): 271 comments / 146 goldens / P 53.87 / R 32.30 / F1 40.39 against the same candidates' control at 439 / 145 / 33.03 / 32.08 / 32.55 — −168 comments, +1 golden, +20.84 precision, +7.84 F1, and a paired golden set of 103 shared / 43 fold-only / 42 control-only (exact McNemar p ≈ 1.00), so the second concern is worth zero goldens as a comment and zero as a fold-in: the §252 upper bound of 188 is refuted. The device's payoff is the budget: with comments free it costs 30 goldens (184 against 214), at one comment a pull request it finds 11 more (+4.38 F1), at twelve +9.81. The registered refusal (a judge credits ≥2 goldens on ≥90 % of folds) was withdrawn as an instrument — it reads the matching's assignment, not the judge — and replaced by the paired credit set and the budget curve. 12 unit + 6 wiring + 4 page-refusal cases and 2 E2E; 100 % four-dimension coverage on the new module; $1.0537 for the arm, $0.5347 for the control, same 2 905 calls.</td>
+      </tr>
+      <tr data-state="DONE" data-who="O" data-e2e="true">
+        <td class="id">105</td>
+        <td class="cap">A team that ships a review budget gets one derived from the pool it cuts, not one inherited from a pool that no longer exists<span class="surface">Benchmark, CI</span></td>
+        <td><span class="tag O">ours only</span></td>
+        <td class="proof"><code>a-budget-that-wins-on-one-board-and-loses-on-the-other-is-a-board-parameter</code></td>
+        <td class="proof"><code>— (the evidence is a re-cut over verdicts two runs already paid for; no dispatch is bought and no user story crosses HTTP)</code></td>
+        <td><span class="state DONE">DONE</span></td>
+        <td class="why">DONE (§254) — R-236. cut-curve.mjs --split-half re-cuts a committed artifact and chooses the budget on one half of the pull requests, reporting on the other. On the four pools this corpus has produced the shipped twelve is below the maximum on every one: cap 1 33.56 → 34.74 at 32 (held out +1.65), cap 3 32.55 → 35.36 at 32 (+2.81), cap 3 + fold 40.39 → 42.94 at 32 with the split half choosing 20 (+2.17), Martian cap 3 + fold 33.45 → 36.85 at 8 (+0.69). The two boards disagree in opposite directions (twenty is +2.49 on AACR and −2.34 on Martian; summed, twelve 73.84 against twenty 73.99), so promotion-rule.json refuses the move on its own minimumDelta: 0.0281 against a gain of 0.0249 — the constant stays and the finding is that the budget is a board parameter, held by four assertions over two committed artifacts rather than by a table.</td>
       </tr>
       </tbody>
     </table>

@@ -153,6 +153,7 @@ a register that only lists what exists cannot be used to decide what to build.**
 | 102 | **An emission policy is a decision, and it is priced from the verdicts the artifact already owns — on a calibration half and a held-out half, so a policy fitted to its own answer sheet is reported as such** | AACR harness, CLI, CI | O | `a-policy-is-priced-from-verdicts-the-artifact-already-owns` | `aacr-policy-sweep.mjs` replays both corpora's published operating points, and §248 reads the table | DONE (§248: the sweep reproduces every published point exactly, finds the shipped AACR cut a local optimum, and finds Martian's 4.8 points below its own under a narrower policy) |
 | 103 | **A policy the sweep priced is a policy a caller can select: `focused` keeps the categories above the prior's floor and caps a pull request at eight comments** | Product presets, harness | O | `a-team-that-wants-only-defects-gets-the-policy-the-corpus-priced` | `FOCUSED_EMISSION_STEPS` in `emission-policy.ts`, resolved into the sweep as `focused (product preset)` so the table and the product cannot drift; E2E drives the artifacts' own 504 and 943 judged findings through the public entry and lands on 189 / 103 and 263 / 64 | DONE (§250) |
 | 104 | **A team that wants one comment per location gets one comment that names every concern there, and the run says how many it folded** | Engine option, harness, CI | O | `a-folded-comment-carries-every-concern-at-the-site` | `a-team-that-wants-one-comment-per-site-gets-every-concern-at-that-site` — five lanes answer over HTTP at one range, the folded arm posts **one comment naming three concerns**, the control posts three, and **both arms make the same five calls** | DONE (§253) — R-235. `foldSameSite` (default **off**) folds what the merge kept at a site into one comment: worst severity, the primary's category, rank and agreement, a numbered list of every concern. **Measured on `48485564269`** (50 PRs, cap 3, fold on, lane ledger 2 655/2 655): **271 comments / 146 goldens / P 53.87 / R 32.30 / F1 40.39** against the same candidates' control at **439 / 145 / 33.03 / 32.08 / 32.55** — **−168 comments, +1 golden, +20.84 precision, +7.84 F1**, and a paired golden set of 103 shared / 43 fold-only / 42 control-only (exact McNemar p ≈ 1.00), so the second concern is worth zero goldens as a comment and zero as a fold-in: **the §252 upper bound of 188 is refuted**. **The device's payoff is the budget**: with comments free it costs 30 goldens (184 against 214), at one comment a pull request it finds 11 more (+4.38 F1), at twelve +9.81. The registered refusal (a judge credits ≥2 goldens on ≥90 % of folds) was **withdrawn as an instrument** — it reads the matching's assignment, not the judge — and replaced by the paired credit set and the budget curve. 12 unit + 6 wiring + 4 page-refusal cases and 2 E2E; 100 % four-dimension coverage on the new module; $1.0537 for the arm, $0.5347 for the control, same 2 905 calls. |
+| 105 | **A team that ships a review budget gets one derived from the pool it cuts, not one inherited from a pool that no longer exists** | Benchmark, CI | O | `a-budget-that-wins-on-one-board-and-loses-on-the-other-is-a-board-parameter` | — (the evidence is a re-cut over verdicts two runs already paid for; no dispatch is bought and no user story crosses HTTP) | DONE (§254) — R-236. `cut-curve.mjs --split-half` re-cuts a committed artifact and chooses the budget on one half of the pull requests, reporting on the other. **On the four pools this corpus has produced the shipped twelve is below the maximum on every one**: cap 1 33.56 → 34.74 at 32 (held out +1.65), cap 3 32.55 → 35.36 at 32 (+2.81), cap 3 + fold 40.39 → 42.94 at 32 with the split half choosing **20** (+2.17), Martian cap 3 + fold 33.45 → 36.85 at 8 (+0.69). **The two boards disagree in opposite directions** (twenty is +2.49 on AACR and −2.34 on Martian; summed, twelve 73.84 against twenty 73.99), so `promotion-rule.json` refuses the move on its own `minimumDelta: 0.0281` against a gain of 0.0249 — **the constant stays and the finding is that the budget is a board parameter**, held by four assertions over two committed artifacts rather than by a table. |
 
 ---
 
@@ -160,21 +161,21 @@ a register that only lists what exists cannot be used to decide what to build.**
 
 |                             | rows | share |
 | --------------------------- | ---: | ----: |
-| `DONE`                      |  101 |  97 % |
+| `DONE`                      |  102 |  97 % |
 | `PART`                      |    3 |   3 % |
 | `NONE`                      |    0 |   0 % |
 | **with an end-to-end case** |   94 |  90 % |
-| **with a unit case**        |   81 |  78 % |
-| **`O` ours-only**           |   90 |  87 % |
+| **with a unit case**        |   82 |  78 % |
+| **`O` ours-only**           |   91 |  87 % |
 | **`P` public**              |   14 |  13 % |
 | **`C` competitor-only**     |    0 |   0 % |
 
-**Counted, not estimated**: one hundred and four rows, and **the two case rows are counted by the stricter of the two rules** - a
+**Counted, not estimated**: one hundred and five rows, and **the two case rows are counted by the stricter of the two rules** - a
 cell that names a file in backticks, which is the rule the test beside the renderer applies - while the page's tile counts
-every cell that is not `—` (98 end-to-end, 83 unit). The two rules now differ by four on end-to-end and two on unit,
+every cell that is not `—` (99 end-to-end, 84 unit). The two rules now differ by four on end-to-end and two on unit,
 they are both true, and **writing down which rule produces
 which is the point**: the previous block said `41` end-to-end and `21` unit cases while the stricter count was `44` and `27`,
-because the prose was typed by hand and drifted every round a row was added. **The interesting number is the last pair**: 90 capabilities no competitor in this register ships, against 0 that only
+because the prose was typed by hand and drifted every round a row was added. **The interesting number is the last pair**: 91 capabilities no competitor in this register ships, against 0 that only
 a competitor ships (down from 1 — R-191/§197 moved #32 from `C` to `P`: the last "competitor-only" row was dead-code
 precision, whose sole stated gap — ioredis recall 0 — was a false oracle positive, not a product gap; R-187/§193 had
 earlier moved #33 from `C` to `P` by pricing the cross-service HTTP-taint join).

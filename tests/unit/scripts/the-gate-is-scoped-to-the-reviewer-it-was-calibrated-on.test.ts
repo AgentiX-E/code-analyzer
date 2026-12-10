@@ -57,7 +57,11 @@ describe('the emission rule, per reviewer', () => {
     // **And the path travels with the finding**, because §106's step classifies it: a policy handed no path reads every
     // finding as `other` and would price a step that never fires.
     expect(rule).toContain('path: entry.path');
-    expect(definition('shippedRuleKeep')).toContain('keepUnder(SHIPPED_EMISSION_STEPS');
+    expect(definition('shippedRuleKeep')).toContain('keepUnder(POLICY_STEPS');
+    // **And the policy is the shipped table at the budget the dispatch asked for** (§254.5). A harness that read the
+    // frozen constant here is what published a twelve-cut under a configuration that said twenty, so the derivation is
+    // asserted rather than assumed.
+    expect(SOURCE).toContain('const POLICY_STEPS = emissionStepsWithBudget(PR_BUDGET);');
     // **And the arm special case is gone**, because a rule both reviewers lost to is not a rule for either; the branch
     // that shipped everything the reader filed is what made that arm's emission unbounded.
     expect(rule).not.toContain('AGENT ?');
@@ -92,13 +96,11 @@ describe('the emission rule, per reviewer', () => {
     // profile dropped. The advisory profile removes nothing, which is why the excursion was invisible in every dispatch
     // so far and is fixed here instead of after a `defect` run had quoted a figure about two rules.
     const declared = [
-      ...SOURCE.matchAll(
-        /keepUnder\(SHIPPED_EMISSION_STEPS, ranked, competitorKey, profileKept\)/g,
-      ),
+      ...SOURCE.matchAll(/keepUnder\(POLICY_STEPS, ranked, competitorKey, profileKept\)/g),
     ];
     expect(declared).toHaveLength(1);
     const declarationAt = SOURCE.indexOf(
-      'const shippedCut = keepUnder(SHIPPED_EMISSION_STEPS, ranked, competitorKey, profileKept)',
+      'const shippedCut = keepUnder(POLICY_STEPS, ranked, competitorKey, profileKept)',
     );
     expect(declarationAt).toBeGreaterThan(-1);
     const uses = [...SOURCE.matchAll(/keep: shippedKeepFlags/g)];
@@ -115,7 +117,7 @@ describe('the emission rule, per reviewer', () => {
     expect(rules).toContain('shipped: {');
     // **The label is derived from the steps rather than typed beside them**, so a figure filed under it is the price of
     // the row with that label and not of a sentence this file wrote down.
-    expect(rules).toContain('describeEmissionSteps(SHIPPED_EMISSION_STEPS)');
+    expect(rules).toContain('describeEmissionSteps(POLICY_STEPS)');
     expect(rules).toContain('point: gated');
     expect(rules).toContain('laneGate: {');
     expect(rules).toContain('point: laneGate');
@@ -125,9 +127,16 @@ describe('the emission rule, per reviewer', () => {
     expect(SOURCE).toContain('assert.equal(\n    laneRule.filter(Boolean).length,\n    3,');
     // **The shipped vector is asserted on the policy, not on the arm**: six findings, none of them a test finding, and
     // six is under the budget - so a fixture that keeps all six is the policy working rather than the policy absent.
-    expect(SOURCE).toContain('shipped.filter(Boolean).length,\n    ranked.length,');
+    // **And it is the dispatched budget that decides how much the fixture keeps**, so a dry run at twenty proves the
+    // derivation rather than a constant it was written beside.
     expect(SOURCE).toContain(
-      "describeEmissionSteps(SHIPPED_EMISSION_STEPS),\n    'drop test, drop path test, budget 12',",
+      'shipped.filter(Boolean).length,\n    Math.min(ranked.length, PR_BUDGET),',
+    );
+    // **The expected label carries the dispatched budget**, because the policy is derived from it: a dry run at twenty
+    // that asserted the label of a twelve-cut would fail on every dispatch that varied the budget, and a dry run held at
+    // twelve would pass a harness that ignored the input.
+    expect(SOURCE).toContain(
+      'describeEmissionSteps(POLICY_STEPS),\n    `drop test, drop path test, budget ${String(PR_BUDGET)}`,',
     );
     expect(SOURCE).toContain('shipped F1 ${shippedPoint.f1}');
   });
