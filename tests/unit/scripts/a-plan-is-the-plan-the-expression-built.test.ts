@@ -55,6 +55,8 @@ describe('a plan is the plan the expression built', () => {
     [{ ensemble: 'on' }, 1, 'full ensemble'],
     [{ second_concern: 'pair' }, 2, 'second concern pair'],
     [{ second_concern: 'on' }, 1, 'second concern'],
+    // R-237: the fold beside the reviewer that ships, which is the pair the promotion rule can read.
+    [{ second_concern: 'pair-fold' }, 2, 'the fold against the shipped reviewer'],
     // R-221: the generation-side quote-grounding device, paired on one key.
     [{ quote_grounding: 'pair' }, 2, 'quote grounding pair'],
     [{ quote_grounding: 'on' }, 1, 'quote grounding alone'],

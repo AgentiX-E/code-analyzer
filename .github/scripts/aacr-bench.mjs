@@ -2566,6 +2566,16 @@ async function main() {
    */
   const FOLD_SAME_SITE = SECOND_CONCERN_MODE === 'fold';
   /**
+   * **The cap a fold folds, named once.**
+   *
+   * Three, because that is R-64's registered cap (§124.3) and the pool the fold was bounded on: R-234 read 313 comments
+   * for 188 goldens against 439 for 145 by merging the concerns a cap of three kept. A fold over a different cap is a
+   * different device and would need its own registration, so the number is a constant beside the switch rather than a
+   * second input a dispatch can turn - **an arm whose cap and whose fold can be set independently is an arm whose
+   * artifact can describe a fold that provably did nothing.**
+   */
+  const FOLDED_SITE_CAP = 3;
+  /**
    * **How many findings one site may keep, and the device R-64 registers (§124.3).**
    *
    * The arm every figure in this repository was measured under keeps **one remark per range**. `dedup.mergedBy.rangeOnly`
@@ -2584,7 +2594,18 @@ async function main() {
     const parsed = Number(raw);
     if (!Number.isInteger(parsed) || parsed < 1 || parsed > 8)
       throw new Error(`AACR_SAME_SITE_CONCERNS must be an integer in 1..8, not "${raw}"`);
-    return parsed;
+    // **A fold with nothing to fold is inert, and that makes the cap part of the fold rather than a second switch.**
+    // `foldSites` reports `sites` as the number of sites that carried more than one kept concern; at a cap of one every
+    // site carries exactly one, so a fold dispatch that left the cap at its default would run the shipped arm under the
+    // fold's name - the §128 defect with the sign flipped: a device recorded and never reached.
+    // **`1` is read as "not set"** because it is the input's default and a fold dispatch has no reason to name it, and
+    // **any other number is refused** rather than overridden: a run asked for a cap of four and run at three is a
+    // figure whose dispatch and artifact disagree, which is the one thing this campaign has paid for twice.
+    if (FOLD_SAME_SITE && parsed !== 1 && parsed !== FOLDED_SITE_CAP)
+      throw new Error(
+        `AACR_SECOND_CONCERN=fold folds a cap of ${String(FOLDED_SITE_CAP)}; AACR_SAME_SITE_CONCERNS=${raw} asks for a different cap`,
+      );
+    return FOLD_SAME_SITE ? FOLDED_SITE_CAP : parsed;
   })();
   /**
    * **Which question the lanes put to a diff, and the device R-35 registers (§69.5).**

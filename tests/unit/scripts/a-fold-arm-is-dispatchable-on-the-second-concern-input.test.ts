@@ -52,7 +52,7 @@ describe('the fold arm can be bought on the input that already exists', () => {
   it('is a declared choice of the existing input, so a dispatch can name it', () => {
     expect(INPUT_VARS).toContain('second_concern');
     const block = WORKFLOW.slice(WORKFLOW.indexOf('second_concern:'));
-    expect(block).toMatch(/options: \['off', 'on', 'pair', 'fold'\]/u);
+    expect(block).toMatch(/options: \['off', 'on', 'pair', 'fold', 'pair-fold'\]/u);
     expect(block).toMatch(/AACR_SECOND_CONCERN:/u);
   });
 

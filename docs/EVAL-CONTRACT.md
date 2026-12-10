@@ -25048,3 +25048,114 @@ points of summed F1 and a second axis of configuration that every future figure 
 and the reason is arithmetic rather than taste.** What does _not_ stay omitted is the test: the derivation is now
 re-run on every build, so the next time the emission changes the curve will disagree with the constant in CI rather than
 in a document three rounds later.
+
+## 255. R-237 — the fold already has a paired reading on one board, and the wiring that lets the other board answer
+
+**The round was registered as a dispatch and starts with a measurement that cost nothing.** R-236 priced the two halves of
+the folded reviewer in two dispatches; §254.8 then registered the promotion of the package, because
+`promotion-rule.json` promotes one knob at a time against the configuration that ships and the cap alone loses 3.96 points
+on both boards. What §254.8 assumed was that the package's price had to be bought. **It did not: two artifacts already in
+the tree are the same slice, the same judge, the same budget and the same lane contract, and they differ in exactly the
+keys the fold means.**
+
+### 255.1 The pair that was already paid for, and the near-pair that is refused
+
+| artifact                                    | configuration                                        | comments |  TP |  FP | goldens |     P |     R | PR-arm F1 |
+| ------------------------------------------- | ---------------------------------------------------- | -------: | --: | --: | ------: | ----: | ----: | --------: |
+| `aacr-run-47967866401-contract-shared.json` | cap **1**, no fold, budget 12, contract `shared`     |      314 | 104 | 210 |     452 | 33.12 | 23.01 |     27.15 |
+| `aacr-run-48485564269-fold.json`            | cap **3**, fold **on**, budget 12, contract `shared` |      287 | 123 | 164 |     452 | 42.86 | 27.21 |     33.29 |
+| `aacr-run-47941764064-agent-off.json`       | cap 1, no fold, budget 12, **`laneContract` absent** |      302 | 103 | 199 |     452 | 34.11 | 22.79 |     27.32 |
+
+- **The first two are one experiment.** `variedField` resolves them to `foldSameSite` with `secondConcern` and
+  `sameSiteConcerns` entailed, and `confoundsBetween` returns **empty** — which is the condition the comparison job refuses
+  a pair on, so the pair is publishable as it stands.
+- **The delta is +0.0614 of pull-request F1**, against the rule's own resolution of 0.0281.
+- **The paired set is 88 shared / 35 fold-only / 16 shipped-only**, exact McNemar **p = 0.0110**. Precision rises 9.74
+  points and recall 4.20, so this is not a move along the curve.
+- **And the mechanism is visible in the confusion matrix rather than inferred from the F1**: 27 fewer comments carry **19
+  more true positives and 46 fewer false ones**. A change that bought recall by posting more would have moved FP up; this
+  one moved it down, which is what a comment that names every concern at a site should do — **the judge credits the site
+  once instead of three times, and the budget spends the difference on sites it could not reach before.**
+- **The third row is why the first two are believable.** It scores within 0.0017 of the shared arm — the same reviewer,
+  the same day, 302 comments against 314 — and it is **refused**: it was measured before `laneContract` was recorded, so
+  against the folded artifact it differs in that key as well, and a comparison that read it anyway would report a fold and
+  a contract at once. **A pair that looks right and is refused is the guard working**, and it is the same guard that would
+  have caught this round if the entailment had been written to accept any number of keys.
+
+**What this is not**: a paired _dispatch_. Both artifacts exist, both are sound, and the fold arm was bought for a
+question about comment boundaries rather than for this one — so the reading is a discovery, and the registration below
+confirms it on rows neither arm has seen.
+
+### 255.2 Why the Martian board cannot be paired, and why that is the dispatch
+
+| artifact                             | cap | fold | budget | `coveredGoldens` | PR-arm F1 |
+| ------------------------------------ | --: | ---- | -----: | ---------------- | --------: |
+| `benchmarks/martian-bench.json`      |   1 | no   | **16** | **absent**       |     18.22 |
+| `benchmarks/martian-run-…-fold.json` |   3 | yes  |     12 | present          |     25.48 |
+
+**Two defects and neither is a fold.** The shipped Martian arm was measured at a budget of **sixteen** and the folded one
+at twelve, so the +7.26 points between them is a fold _and_ a cut — and the cut runs **against** the fold, which makes the
+figure a lower bound rather than a price. And the older artifact carries no `coveredGoldens`, so `pairedComparison` has
+nothing to pair: a count is not a set, and a promoter that guessed the set would be promoting an unpaired difference.
+
+**So the Martian arm is bought, not inferred.** The same dispatch that re-reads the fold on AACR buys the Martian
+reviewer that ships at the same budget, in the same run, with the coverage table the comparison needs.
+
+### 255.3 The wiring: one matrix key, and the cap inside the fold
+
+`second_concern` gains a **fifth value, `pair-fold`**, which dispatches the reviewer that ships and the folded reviewer
+over the same rows:
+
+| piece                       | what it does                                                                                                                                                                                                                                    |
+| --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `aacr-plan-matrix.mjs`      | `pair-fold` → `[baseline, { second_concern: 'fold' }]`. **One matrix key differs**, so the grid, the `variedField` guard and the artifact names all keep their shape — and the twenty-sixth input still does not exist (§246.2).                |
+| `aacr-bench.mjs`            | `FOLDED_SITE_CAP = 3`, and the cap is **derived from the mode**: `return FOLD_SAME_SITE ? FOLDED_SITE_CAP : parsed`. A fold dispatch that names another cap **throws** rather than being overridden.                                            |
+| `aacr-ablation-compare.mjs` | `ENTAILED_BY.foldSameSite` names `secondConcern` and `sameSiteConcerns`, so the three-key artifact is read as **one switch and what the switch means** — the same shape `agent` and `ensemble` already use.                                     |
+| `aacr-bench.yml`            | the comparison downloads the folded arm **by the name the single `fold` arm already uploads**, because it is the same configuration; the one-key download step is excluded by name so it cannot fetch an artifact this dispatch never produces. |
+
+**Three shapes were rejected, and the reasons are the interesting part.**
+
+1. **A second dispatch input for the cap** — refused by GitHub: twenty-five inputs exist and the twenty-sixth does not parse
+   (§246.2). The fold therefore rides on the input it belongs to, exactly as `contract` rides on `pair`.
+2. **The cap as a fourteenth matrix key** — refused by the artifact names. Every arm is named by its matrix, and a key that
+   can differ between two arms of one dispatch has to appear in the name or the two uploads collide. Threading it through
+   the template means rewriting twenty-one hardcoded download names, and none of them is a name this round needs.
+3. **A fold switch that can be turned without a cap** — refused by the arithmetic. At a cap of one every site keeps one
+   concern, `folded.sites` is zero, and the arm is the shipped reviewer under the fold's name: **a device recorded and
+   never reached**, which is §128's defect with the sign flipped. The cap of three is now what `fold` _means_, and a
+   dispatch that asks for another number is told so.
+
+### 255.4 Registered: the bar, the guards and the refusal
+
+| item               | value                                                                                                                                                                                            |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| registration       | `REGISTRATIONS.foldSameSite`, §255 (R-237)                                                                                                                                                       |
+| claim              | **pull-request arm F1 ≥ shipped + 0.0281** on each board, with recall rising and precision not falling                                                                                           |
+| why that arm       | the budget cuts comments per pull request, so a comment carrying three concerns is a site the budget can still afford. **The file arm has no budget in front of it and cannot show the device.** |
+| bar                | `promotion-rule.json`'s own `minimumDelta` (0.0281) — a lower bar asks for a confirmation the rule would then refuse to act on                                                                   |
+| guards             | the rule's precision 0.20 and recall 0.15 floors; on this pair they read 42.86 / 27.21 against 33.12 / 23.01                                                                                     |
+| confirmation slice | **rows 50–100** of AACR — rows neither arm of the discovery has read — plus the Martian board at the shipped budget                                                                              |
+| refused if         | either board misses 0.0281, the paired McNemar is above 0.05, or the folded arm costs more than 60 % more per posted comment                                                                     |
+| cost               | two arms on AACR (≈ $2.10) and two on Martian (≈ $3.40), **≈ $5.50** — unchanged from §254.8, because the pair is one dispatch instead of two                                                    |
+
+### 255.5 Standards and acceptance
+
+| gate                                                             | result                                                                                                                                                                                                                                                                                                                                  |
+| ---------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `the-fold-is-one-device-and-the-cap-is-what-it-folds`            | **12 cases green** — the two rows and the one key, the declared option, the download name, the excluded one-key step, the derived cap, the refusal, the entailment, both real artifacts, and the refused near-pair                                                                                                                      |
+| `an-artifact-that-is-never-uploaded-is-never-downloaded`         | 18 cases green, the row-count array and the download set extended in the same edit                                                                                                                                                                                                                                                      |
+| `a-plan-is-the-plan-the-expression-built`, `a-fold-arm-…`        | green, with the new value in the case table and the option list                                                                                                                                                                                                                                                                         |
+| `aacr-ablation-compare --self-test` / `aacr-promote --self-test` | green — 8 assertions on the rule                                                                                                                                                                                                                                                                                                        |
+| `tests/unit/scripts`                                             | **2 029 tests in 222 files green**, `packages/intelligence` 1 159 in 42, `tsc -p tsconfig.tests.json` clean                                                                                                                                                                                                                             |
+| the fixture the lint gate reads                                  | run `48582805603` failed `prettier --check .` on the 3.8 MB fold artifact: the blob committed with `949157a` was the same document and not the same formatting, and the gate reads the tree rather than the working copy. `405f024` re-uploads it — **CI, Coverage Gate, CodeQL, Evaluation, Documentation CI and Scorecard all green** |
+| spend                                                            | **$0** — the pair this round reads was already in the tree                                                                                                                                                                                                                                                                              |
+
+### 255.6 What this round does not claim
+
+- **That the fold wins on both boards.** One board is read and the other is not pairable; the claim is registered, not
+  confirmed.
+- **That +0.0614 will hold at rows 50–100.** The three folded pools of §254.6 moved 1.7 points between runs of one
+  configuration, so a confirmation that lands within that band of the discovery is a confirmation of the _direction_.
+- **That the Martian board is a second judge of the same rows.** It is a second corpus of fifty pull requests with its own
+  94 goldens, and 94 is below the rule's 300-golden sample floor — **promotion is decided on AACR; Martian is the guard
+  that says the change did not buy one board at another's expense.**

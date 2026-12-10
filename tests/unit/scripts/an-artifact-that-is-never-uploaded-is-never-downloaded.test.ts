@@ -264,6 +264,14 @@ describe('the artifact names of the benchmark workflow', () => {
         uploaded[0]!,
         pair('second_concern', 'on').find((arm) => arm['second_concern'] === 'on')!,
       ),
+      // **And the folded reviewer's arm**, which is R-237's side of the only pair here whose device is a comment
+      // boundary: `pair-fold` buys the reviewer that ships and the same reviewer folding the cap of three, and the
+      // comparison downloads the second by name. §480's defect is exactly this arm one device earlier - an arm paid for
+      // and never read - and a fold whose artifact nobody downloads is a run that bought a verdict and threw it away.
+      expand(
+        uploaded[0]!,
+        pair('second_concern', 'fold').find((arm) => arm['second_concern'] === 'fold')!,
+      ),
       // **And the behaviour lane's arm**, which is R-35's device side and the first arm in this file whose two sides ask
       // a different *question* of the same diff rather than a different switch of one reviewer. The comparison job
       // downloads it by name; an arm paid for and never downloaded is the failure this file exists for, one device later.
@@ -489,7 +497,7 @@ describe('the matrix is one experiment', () => {
       // twenty-five dispatch inputs - so the count grew by one two-row alternative rather than by a pair and a single.
       1,
       1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2,
-      2, 2, 2, 2, 2, 8,
+      2, 2, 2, 2, 2, 2, 8,
     ]);
   });
 

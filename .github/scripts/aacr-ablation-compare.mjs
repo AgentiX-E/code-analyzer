@@ -488,6 +488,44 @@ export const REGISTRATIONS = Object.freeze({
     confirmation: [{ skip: 150, max: 46 }],
   },
   /**
+   * **§255's registration (R-237): the folded cap of three, priced against the reviewer that ships.**
+   *
+   * R-235 registered the fold and R-236 priced its two halves separately: **the cap alone loses 3.96 points of
+   * pull-request F1 on both boards**, and the fold gains 7.84 on AACR and 9.84 on Martian *against its own cap control*.
+   * Two runs, two subtractions, and the number a promotion needs - the package against the reviewer that ships - was in
+   * neither. **A figure that has to be assembled from two dispatches is a figure the promotion rule cannot read**, and
+   * the rule is what decides whether a device reaches the product.
+   *
+   * **The claim is on the pull-request arm** because that is where the fold acts: the budget cuts comments per pull
+   * request, so a comment that carries three concerns instead of one is a site the budget can still afford. The file arm
+   * has no budget in front of it and cannot show the device.
+   *
+   * **0.0281 is the instrument's own resolution** (§129), which is the bar `packages/intelligence/config/promotion-rule.json`
+   * applies to every challenger - registering a lower one would be a claim the rule refuses to promote even when it is
+   * confirmed.
+   *
+   * **What the first board already says is written here rather than saved for the report.** The pair of 2026-12-10 -
+   * `47967866401`'s `contract-shared` arm against `48485564269`'s folded arm, both on the fifty-pull-request slice, the
+   * same judge, the same budget of twelve, the same lane contract - reads **0.2715 against 0.3329, +0.0614**, a paired
+   * set of **88 shared / 35 fold-only / 16 shipped-only**, exact McNemar **p = 0.0110**, and `confoundsBetween` returns
+   * empty. **The near-identical arm that does not pair is the reason this is believable**: `47941764064`'s shipped arm
+   * scores 0.2732 and differs from the folded artifact in `laneContract` as well - an artifact from before that field was
+   * recorded against one that carries it - so the pair is refused rather than read as a fold. The discovery is one board
+   * and it is not a paired dispatch; **the confirmation is rows fifty to a hundred**, rows no arm of this device has
+   * read, which is the only part of this corpus that can still surprise it.
+   */
+  foldSameSite: {
+    section: '§255 (R-237)',
+    claim:
+      'posting the concerns a site keeps as one comment raises the pull-request arm F1 by at least 0.0281 against the shipped reviewer, on both boards, with recall rising and precision not falling',
+    arm: 'pullRequest',
+    registeredGain: 0.0281,
+    mechanism:
+      'recall rises and precision does not fall, because one comment names every concern at the site and the budget therefore admits more sites',
+    mechanismRule: 'recall-rises',
+    confirmation: [{ skip: 50, max: 50 }],
+  },
+  /**
    * **§125's registration (R-65): a second reviewer from a different model family.**
    *
    * *A Single LLM Is an Incomplete Code Reviewer* (Zenodo 20519584, 2026) measured fifteen model versions across eight
@@ -1419,6 +1457,23 @@ const ENTAILED_BY = {
   ensemble: [
     { key: 'agent', whenOn: true, whenOff: false },
     { key: 'codeContext', whenOn: true, whenOff: false },
+  ],
+  /**
+   * **A folded comment needs concerns to fold, and the fold is registered over the cap of three.**
+   *
+   * The pair R-237 dispatches is the shipped reviewer against the folded one, and the two artifacts differ in three
+   * configuration keys: `foldSameSite` (off/on), `secondConcern` (off/on) and `sameSiteConcerns` (1/3). **Two of those
+   * are what the switch means rather than two more devices**: the fold reports the concerns a *cap* kept, so an arm with
+   * the fold on and the second concern off cannot exist, and an arm folding a cap of one keeps one concern per site -
+   * `folded.sites` would be 0 and the "device" would be the shipped arm under another name.
+   *
+   * **The cap is stated as an equality rather than as a range**, because 3 is the cap R-64 registered and the one R-234
+   * bounded the fold against (`313 comments for 188 goldens against 439 for 145`). A fold over a different cap is a
+   * different device, and a pair whose arms carry it is refused here rather than priced as if it were this one.
+   */
+  foldSameSite: [
+    { key: 'secondConcern', whenOn: true, whenOff: false },
+    { key: 'sameSiteConcerns', whenOn: 3, whenOff: 1 },
   ],
 };
 

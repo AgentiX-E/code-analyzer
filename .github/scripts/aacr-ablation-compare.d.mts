@@ -81,6 +81,7 @@ export declare const REGISTRATIONS: Readonly<
     | 'emissionProfile'
     | 'ensemble'
     | 'ensemble:reader'
+    | 'foldSameSite'
     | 'falsifier'
     | 'falsifier:independent-evidence-v2'
     | 'falsifier:independent-evidence-v3'

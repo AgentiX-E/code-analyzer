@@ -150,6 +150,8 @@ export const ALL_DISPATCHES = Object.freeze([
   { ensemble: 'on' },
   { second_concern: 'pair' },
   { second_concern: 'on' },
+  // R-237: the fold priced against the reviewer that ships, in one dispatch - the pair a promotion needs.
+  { second_concern: 'pair-fold' },
   // §246: the maintainability lane's contract, priced as a one-key pair on the `pair` input.
   { pair: 'contract' },
   // R-221: the generation-side quote-grounding device, priced as a one-key pair.
@@ -237,6 +239,23 @@ export function planMatrix(inputs = {}) {
   // **R-235's fold is a third arm, not a pair**: it changes the comment boundaries of the same candidates, and the arm
   // it is compared against is the cap it folds, which is why `same_site_concerns` travels beside it as its own input.
   if (is(inputs.second_concern, 'fold')) return [row({ second_concern: 'fold' })];
+  /**
+   * **R-237's pair: the folded reviewer against the reviewer that ships, over the same rows.**
+   *
+   * The single `fold` arm above answers "what does a folded cap of three score", and its control is a *different
+   * dispatch* - which is why R-236 could only read the fold as a difference of differences (cap alone −3.96 on both
+   * boards, fold +7.84 and +9.84 against its own cap control). **A promotion cannot be assembled from two runs**: the
+   * rule in `packages/intelligence/config/promotion-rule.json` requires the baseline arm to be in the same artifact set,
+   * and `pairedComparison` needs the per-golden coverage of both sides.
+   *
+   * **So the two arms differ in one matrix key and in the keys that key means.** `fold` sets `secondConcern` and
+   * `foldSameSite`, and a fold with nothing to fold is inert - the cap of one keeps a single concern per site, so
+   * `folded.sites` would be 0 and the arm would be the shipped arm under a different name. The cap of three therefore
+   * travels inside the fold (see `SAME_SITE_CONCERNS` in `.github/scripts/aacr-bench.mjs`, which refuses a dispatch that
+   * asks the fold for a different cap), and `ENTAILED_BY` in `aacr-ablation-compare.mjs` states the same three facts to
+   * the comparison rather than leaving it to infer them.
+   */
+  if (is(inputs.second_concern, 'pair-fold')) return [row(), row({ second_concern: 'fold' })];
 
   // --- quote grounding (R-221): a generation-side device, priced on one key ---------------------------------------
   if (is(inputs.quote_grounding, 'pair')) return [row(), row({ quote_grounding: 'on' })];

@@ -263,9 +263,17 @@ on:
         # twenty-sixth input and because the fold is the same decision as the cap seen from the other end: the cap says
         # how many concerns a site keeps, the fold says how many comments they cost. `fold` turns the cap on exactly as
         # `on` does and posts every concern at a site as one comment whose text names all of them.
-        description: 'Second concern at a site: merge overlaps (off), keep one (on), both arms (pair), or keep and fold into one comment (fold)'
+        #
+        # **`pair-fold` is that arm beside the reviewer that ships, which is the pair a promotion needs.** R-236 priced
+        # the two halves in two dispatches - the cap alone −3.96 points of pull-request F1 on both boards, the fold
+        # +7.84 on AACR and +9.84 on Martian against its own cap control - and a package assembled from two runs is a
+        # number `promotion-rule.json` cannot read, because its baseline arm has to be in the same artifact set and
+        # `pairedComparison` needs both arms' per-golden coverage. **The cap of three is not a second switch in this
+        # pair**: the harness refuses a fold dispatch that names another cap, and `ENTAILED_BY` states the same three
+        # keys to the comparison.
+        description: 'Second concern at a site: merge overlaps (off), keep one (on), both arms (pair), keep and fold into one comment (fold), or the fold against the shipped reviewer (pair-fold)'
         type: choice
-        options: ['off', 'on', 'pair', 'fold']
+        options: ['off', 'on', 'pair', 'fold', 'pair-fold']
         default: 'off'
       quote_grounding:
         # **R-221's generation-side device, exposed so it can be priced and not assumed.** Under one LLM and one judge
@@ -1237,7 +1245,7 @@ jobs:
     # **And it must fire for the merge arms, which it did not.** The gate listed four inputs and `ensemble` was not one
     # of them, so R-30's dispatch bought two arms and would have ended without a comparison - **the job whose output is
     # the thing the run was dispatched for was skipped, and the run still looked complete.**
-    if: (inputs.window || 'off') == 'pair' || (inputs.pair || 'off') == 'contract' || (inputs.agent || 'off') == 'pair' || (inputs.remarks || 'off') == 'pair' || (inputs.ensemble || 'off') == 'pair' || (inputs.ensemble || 'off') == 'pair-reader' || (inputs.second_concern || 'off') == 'pair' || (inputs.lane_set || 'off') == 'pair' || (inputs.lane_set || 'off') == 'pair-wide' || (inputs.lane_set || 'off') == 'pair-lean' || ((inputs.agent || 'off') != 'on' && ((inputs.pair || 'off') == 'on' || (inputs.pair || 'off') == 'falsifier' || (inputs.pair || 'off') == 'falsifier-v2' || (inputs.pair || 'off') == 'falsifier-v3' || (inputs.pair || 'off') == 'change-shape' || (inputs.pair || 'off') == 'falsifier-v4' || (inputs.idioms || 'off') == 'pair'))
+    if: (inputs.window || 'off') == 'pair' || (inputs.pair || 'off') == 'contract' || (inputs.agent || 'off') == 'pair' || (inputs.remarks || 'off') == 'pair' || (inputs.ensemble || 'off') == 'pair' || (inputs.ensemble || 'off') == 'pair-reader' || (inputs.second_concern || 'off') == 'pair' || (inputs.second_concern || 'off') == 'pair-fold' || (inputs.lane_set || 'off') == 'pair' || (inputs.lane_set || 'off') == 'pair-wide' || (inputs.lane_set || 'off') == 'pair-lean' || ((inputs.agent || 'off') != 'on' && ((inputs.pair || 'off') == 'on' || (inputs.pair || 'off') == 'falsifier' || (inputs.pair || 'off') == 'falsifier-v2' || (inputs.pair || 'off') == 'falsifier-v3' || (inputs.pair || 'off') == 'change-shape' || (inputs.pair || 'off') == 'falsifier-v4' || (inputs.idioms || 'off') == 'pair'))
     timeout-minutes: 10
     steps:
       - name: Checkout
@@ -1273,7 +1281,7 @@ jobs:
         # **The list is checked by evaluation rather than by reading it** (`fires, on every pair dispatch, only the
         # downloads that dispatch uploaded`), because a guard written by extension is a guard that will be extended
         # wrong again.
-        if: (inputs.pair || 'off') != 'contract' && (inputs.idioms || 'off') != 'pair' && (inputs.agent || 'off') != 'pair' && (inputs.window || 'off') != 'pair' && (inputs.remarks || 'off') != 'pair' && (inputs.ensemble || 'off') != 'pair' && (inputs.ensemble || 'off') != 'pair-reader' && (inputs.second_concern || 'off') != 'pair' && (inputs.quote_grounding || 'off') != 'pair' && (inputs.determinism || 'off') != 'pair' && (inputs.lane_set || 'off') != 'pair' && (inputs.lane_set || 'off') != 'pair-wide' && (inputs.lane_set || 'off') != 'pair-lean' && (inputs.pair || 'off') != 'falsifier' && (inputs.pair || 'off') != 'falsifier-v2' && (inputs.pair || 'off') != 'falsifier-v3' && (inputs.pair || 'off') != 'change-shape' && (inputs.pair || 'off') != 'falsifier-v4'
+        if: (inputs.pair || 'off') != 'contract' && (inputs.idioms || 'off') != 'pair' && (inputs.agent || 'off') != 'pair' && (inputs.window || 'off') != 'pair' && (inputs.remarks || 'off') != 'pair' && (inputs.ensemble || 'off') != 'pair' && (inputs.ensemble || 'off') != 'pair-reader' && (inputs.second_concern || 'off') != 'pair' && (inputs.second_concern || 'off') != 'pair-fold' && (inputs.quote_grounding || 'off') != 'pair' && (inputs.determinism || 'off') != 'pair' && (inputs.lane_set || 'off') != 'pair' && (inputs.lane_set || 'off') != 'pair-wide' && (inputs.lane_set || 'off') != 'pair-lean' && (inputs.pair || 'off') != 'falsifier' && (inputs.pair || 'off') != 'falsifier-v2' && (inputs.pair || 'off') != 'falsifier-v3' && (inputs.pair || 'off') != 'change-shape' && (inputs.pair || 'off') != 'falsifier-v4'
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: aacr-bench-advisory-off-on-off-off-off-off-off-off-off-shipped-off-off
@@ -1397,6 +1405,20 @@ jobs:
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: aacr-bench-advisory-off-off-off-off-off-off-on-off-off-shipped-off-off
+          path: /tmp/with
+
+      # **And the folded reviewer's arm, which is R-235's device side and R-237's challenger.**
+      # A `second_concern: pair-fold` dispatch uploads the reviewer that ships and the same reviewer folding the cap of
+      # three into one comment per site; this step takes the second as the device side, so the comparison's sign is the
+      # one §255's registration states - **the pull-request arm F1 has to rise**. **The name is the one the single `fold`
+      # arm already uploads**, because the arm is the same arm: `pair-fold` buys it beside its baseline, `fold` buys it
+      # alone against a banked baseline, and two names for one configuration would be two artifacts a reader has to
+      # reconcile by hand.
+      - name: Download the run with the fold
+        if: (inputs.second_concern || 'off') == 'pair-fold'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: aacr-bench-advisory-off-off-off-off-off-off-fold-off-off-shipped-off-off
           path: /tmp/with
 
       # **And the behaviour lane's arm, which is R-35's device side and the only arm whose two sides ask a different
