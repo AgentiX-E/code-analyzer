@@ -24453,3 +24453,135 @@ quoted in tokens, with dollars beside them and dated.
    (two treatments of one pool), or `cross-run` (needs ≥ four points before it means anything). A cross-run bar of 2.0
    is no longer an acceptable registration.
 4. **Spend is recorded in tokens as well as dollars**, and the dated rate is quoted with it.
+
+## 252. R-234 — a precision/recall pair is a location, not a score, and this round reads the map
+
+**The question that started this round was the right one and it had been answerable for two rounds.** Our AACR point is
+**P 48.71 / R 29.20 / F1 36.51**; the competitor under our own LLM reads **P 37.79 / R 36.28 / F1 37.02**. R-233 called
+that "0.51 short and inside the noise". **A 10.9-point precision lead beside a 7.1-point recall deficit is not a tie**, and
+the harmonic mean is the one statistic that cannot tell the two apart, because it is symmetric in the exactly wrong way: it
+prices a golden lost the same as a comment wasted, and a review product does not.
+
+**What a pair does tell you, if you ask it a set question.** With the corpus's golden count `G` and the two ratios, both
+systems have a _location_: `TP = P·E` comments for `R·G` goldens. Ours is 271 comments for 132 goldens. Theirs is
+**434 comments for 164**. **That is not a shape difference, it is a supply difference, and supply is countable** — which
+means it can be split into three terms that each have a different fix:
+
+```
+goldens = posted + in-the-pool-but-not-posted + never-generated
+```
+
+### 252.1 The split, on both pools, from artifacts already paid for
+
+`aacr-recall-decomposition.mjs` computes it with no model call. Every figure below is a maximum bipartite matching over the
+verdicts the runs already own, and the module reproduces each artifact's published point exactly (the test asserts
+271 / 132 / 48.71 / 29.20 / 36.51 on `47967866401` to four decimals).
+
+| artifact                       | pool  | goldens | **posted** | **in pool, not posted** | **never generated** | pool ceiling R | saturation |
+| ------------------------------ | ----- | ------: | ---------: | ----------------------: | ------------------: | -------------: | ---------: |
+| `47967866401` (shipped, cap 1) | 504   |     452 |    **132** |                  **26** |             **294** |        34.96 % | **83.5 %** |
+| `48433962583` (cap 3)          | 1 093 |     452 |    **145** |                  **69** |             **238** |        47.35 % |     67.8 % |
+| `martian-bench`                | 943   |     173 |     **83** |                  **13** |              **77** |        55.49 % |     86.5 % |
+
+**Three sentences follow, and each one kills a plan somebody was about to make.**
+
+1. **On the pool we published, the competitor's recall is arithmetically unreachable.** The pool's ceiling is **158**
+   goldens; the oracle — the most any selector could credit under the product's own twelve-comments-a-pull-request budget
+   — is **156**. The competitor credited **164**. **No ranker, no prompt and no budget reaches 36.28 % from these 504
+   candidates**, so the seven-point recall deficit was never a ranking problem and the last five rounds of policy work
+   could not have moved it. `benchmarks/aacr-recall-decomposition.json`, `oracle.truePositives: 156`.
+2. **The shipped cut is saturated**: 132 of 158 is **83.5 %** of what the pool contains. There are 26 goldens left in the
+   pool and they cost **233 comments** to append — **0.112 a comment** against the 0.1826 break-even of §247. **So the
+   omission is correct at F1**, which is the answer §249's question deserves: the omitted candidates are not a mistake, they
+   are a purchase nobody should make at that price.
+3. **The cap that §251 closed is the only thing that lifts the ceiling above the competitor.** Cap 3 takes the pool from
+   158 to **214** goldens and the oracle from 156 to **203**, which clears 164 with room. **§251 measured the cap as an
+   F1 device at a fixed cut and found 0.47; this round measures it as a supply device and finds +56 goldens of headroom.**
+   Both are true and they are different questions. R-233 was right to refuse the cap _as volume_ and wrong to close the
+   class.
+
+### 252.2 What the pair cost at matched precision, which is the number F1 was hiding
+
+At the competitor's precision the pool offers **4.42 % recall**: twenty goldens, at budget 1, on the whole cap-3 pool.
+**The F1 gap was 0.51 points; the gap at matched precision is 44 goldens.** A table that reports only F1 reports the one
+number that cannot see this, and the fix is a publication rule rather than a better estimator:
+
+> **A comparison is published as a pair plus its decomposition. F1 is printed beside them and is never used alone to
+> declare a winner.**
+
+### 252.3 The device the split points at: one comment per site, not one per concern
+
+The cap-3 run keeps up to three findings per site and **posts each as its own comment**, so the second concern at a site
+costs a comment and earns its goldens separately — 0.164 a comment, §251's own figure, below break-even. **A reviewer
+writing those two concerns writes one comment.** `foldBound` clusters the pool by the merge's own rule (same file,
+overlapping ranges), keeps the clusters the shipped pool would have posted, and credits each cluster with the union of its
+members' verdicts: **same candidates, same verdicts, same budget, different comment boundaries.**
+
+| point, cap-3 pool                  | comments |      TP |         P |         R |        F1 |
+| ---------------------------------- | -------: | ------: | --------: | --------: | --------: |
+| posted, as-is                      |      439 |     145 |     33.03 |     32.08 |     32.55 |
+| **folded, one comment per site**   |  **313** | **188** | **60.06** | **41.59** | **49.15** |
+| oracle @ 12 (needs the answer key) |      203 |     203 |       100 |     44.91 |     61.98 |
+| competitor under our LLM           |      434 |     164 |     37.79 |     36.28 |     37.02 |
+
+**Fewer comments and more goldens**, which is the only direction a review product wants both axes to move. **It is an upper
+bound and it is labelled one**: it assumes a judge re-reading a merged comment credits every concern the comment contains.
+The floor is the rank-0 pool's own credit — 117 to 120 goldens at ≤ 490 comments, i.e. **what the shipped configuration
+already posts** — because folding cannot remove a concern the comment already names. **So the device's risk is bounded
+below by the current point and above by 188 goldens**, and that asymmetry is the whole argument for spending a run on it.
+
+**And the price of the omitted goldens changes sign.** As an append they cost **0.105 a comment** (654 comments for 69
+goldens, above the 0.0625 §248 attributed to our tail and still under break-even); **as a fold they cost no comment at
+all.** That is the priced refutation of "the second concern does not pay": it does not pay _as a comment_.
+
+### 252.4 The obvious next sentence, and why it is false
+
+The oracle says a perfect selector would take 203 goldens from this pool, so the natural next step is "improve the
+ranker". **It is false on this artifact, and that was measured rather than assumed.** A pointwise logistic fit on the
+eighteen features the artifact already records — score, the five prompt features, agreement, text length, category,
+severity — is deterministic, is fitted on the calibration half only, and **does not generalise**: holdout ΔF1 **+0.38**
+on the cap-3 pool, **+0.47** on the contract pool, **−0.59** on Martian. Three corpora, both directions, all inside a
+point. **The headroom is real and it is not in the record**; recovering it needs information the artifact does not carry,
+which is a model call and therefore a priced device, not a knob.
+
+### 252.5 Standards and acceptance
+
+| gate                                                                  | result                                                                                                                                                                                                                                                                                                                 |
+| --------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `a-recall-deficit-is-located-before-it-is-attacked`                   | 8 cases: the published point to 4 dp, the three terms summing to 452, the 26 in-pool goldens, ceiling 158 / oracle 156 < 164, cap-3 ceiling 214 / oracle 203 > 164, fold 188 at 313 comments, fold inert on a cap-1 pool, the 4.42 % at matched precision, determinism of the selector and its ≤ 2-point holdout delta |
+| `a-policy-is-priced-from-verdicts-the-artifact-already-owns`          | unchanged, 8 cases green (the sweep is imported, not copied, by the new module)                                                                                                                                                                                                                                        |
+| `tests/unit/scripts`                                                  | 217 files, 1 992 tests green                                                                                                                                                                                                                                                                                           |
+| `typecheck:tests`, prettier, wiring gate, numbers gate, doc-code-sync | green                                                                                                                                                                                                                                                                                                                  |
+| spend                                                                 | **$0** — 0 model calls, 0 dispatches                                                                                                                                                                                                                                                                                   |
+
+### 252.6 Registered: R-235 — fold, do not append
+
+| item          | value                                                                                                                                                                           |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| device        | `foldSameSite`: when the merge keeps more than one finding at a site, emit **one** finding whose text is every concern at that site, instead of N findings posted as N comments |
+| where         | `LlmReviewEngine.merge`, behind a knob that defaults off; `sameSiteRank` keeps recording provenance                                                                             |
+| contrast type | **cross-run** (the judge re-reads merged text), so the bar is set above four points                                                                                             |
+| bar           | **F1 ≥ 39.0** (target 37.02 + 2.0, and above the 3.9-point run-to-run noise) **and goldens ≥ 175** (132 today) **and comments ≤ 350** (271 today)                               |
+| predicted     | F1 49.15 upper bound, floor = today's point; the honest interval is wide and the run is what narrows it                                                                         |
+| corpus / cost | AACR, 50 pull requests, one dispatch, ≈ $0.6 (the judge reads 313 comments where the cap-3 run's judge read 439)                                                                |
+| refused if    | the judge does not credit a merged comment with more than one golden on ≥ 90 % of the folds — that is a measurable rate, and it is the first thing the artifact will report     |
+
+### 252.7 Security and quality, reviewed as part of this round
+
+Two code-scanning alerts are open on this commit, both from Scorecard's pinned-dependency check, and **neither can be
+closed by pinning anything** — which is why they are recorded here rather than silenced:
+
+| alert | check             | where                                        | why a pin does not exist                                                                                                                                                                                                                                                                                                                                                                                                                |
+| ----- | ----------------- | -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1711  | `downloadThenRun` | `.github/workflows/runnable-competitors.yml` | `cubic` publishes an unversioned `curl \| bash` installer and nothing else: no commit, no package, no artefact. A hash of the script would be a hash of whatever the vendor deploys next, so a pinned hash would fail on every vendor update and the probe would record "cannot run" for a tool that runs. **The line stays, and the finding — "a competitor ships an installer nobody can pin" — is what the probe artifact records.** |
+| 1712  | `npmCommand`      | `.github/workflows/vscode-ci.yml`            | `packages/vscode` cannot have an npm lockfile: its `devDependencies` use pnpm's `workspace:*` protocol, which npm refuses with `EUNSUPPORTEDPROTOCOL`, and `scripts/prepare-prod.mjs` strips that block so a flat production tree can be produced for `vsce`. The install is `--omit=dev --ignore-scripts --no-package-lock` from a committed `package.json`.                                                                           |
+
+**The second one carries a residual risk and the risk is named**: two builds of the same commit can resolve one
+production range to different versions, because the production tree is re-resolved at release time while the workspace
+tree is resolved by the frozen lockfile. **R-238 is registered for it**: derive an npm lockfile from `pnpm-lock.yaml` at
+build time, install with `npm ci`, and refuse the release when the derived lock is older than the manifest. Until then the
+release is reproducible to the version ranges, not to the bytes, and that sentence is the honest one.
+
+**The token used this round has no `security_events` write scope**, so both alerts were left open with this disposition
+rather than dismissed from the API. A dismissal is a click somebody with the right scope makes; the reason is the part
+that has to be written down, and it is above.

@@ -231,3 +231,9 @@ docs/aacr-policy-sweep.html
 # reason as `docs/aacr-policy-sweep.html`: a formatter would become a second author of a rendering whose claim is that it
 # has none.
 docs/aacr-pool-frontier.html
+
+# **Generated, not written, and the generator checks itself.** `docs/aacr-recall-decomposition.html` is emitted by
+# `scripts/aacr-recall-page.mjs` from three committed artifacts, every figure in it is a value read out of one of them,
+# and `--check` re-derives the page and fails on a byte difference. A formatter pass would be a third author of a
+# rendering whose only claim is that it has none - the same rule as the two pages above.
+docs/aacr-recall-decomposition.html

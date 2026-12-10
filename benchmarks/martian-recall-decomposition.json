@@ -1,0 +1,417 @@
+{
+  "comment": [
+    "A precision/recall pair is a location, not a score: this file splits it into posted, in-pool and never-generated,",
+    "prices the oracle the pool already contains, and measures what one comment per site would have scored.",
+    "No model was called; every figure is a maximum matching over verdicts the run already paid for."
+  ],
+  "measuredAt": "2026-12-10",
+  "where": "local-replay",
+  "corpus": "martian",
+  "source": "benchmarks/martian-bench.json",
+  "published": {
+    "shipped": {
+      "cut": "actionability gate",
+      "steps": [
+        {
+          "kind": "gate"
+        }
+      ],
+      "emitted": 745,
+      "truePositives": 81,
+      "falsePositives": 664,
+      "falseNegatives": 92,
+      "precision": 0.1087248322147651,
+      "recall": 0.4682080924855491,
+      "f1": 0.17647058823529413
+    },
+    "rules": {
+      "rule": "drop test, budget 12 (the policy packages/intelligence applies to the comments it posts)",
+      "steps": [
+        {
+          "kind": "drop",
+          "categories": ["test"]
+        },
+        {
+          "kind": "budget",
+          "k": 12
+        }
+      ],
+      "point": {
+        "k": 429,
+        "truePositives": 83,
+        "falsePositives": 346,
+        "falseNegatives": 90,
+        "precision": 0.1935,
+        "recall": 0.4798,
+        "f1": 0.2757
+      }
+    }
+  },
+  "pulls": 50,
+  "decomposition": {
+    "goldens": 173,
+    "pool": {
+      "emitted": 943,
+      "truePositives": 96,
+      "precision": 0.10180275715800637,
+      "recall": 0.5549132947976878,
+      "f1": 0.17204301075268819,
+      "falsePositives": 847,
+      "falseNegatives": 77
+    },
+    "posted": {
+      "emitted": 429,
+      "truePositives": 83,
+      "precision": 0.19347319347319347,
+      "recall": 0.4797687861271676,
+      "f1": 0.27574750830564787,
+      "falsePositives": 346,
+      "falseNegatives": 90
+    },
+    "inPool": {
+      "truePositives": 13
+    },
+    "absent": {
+      "truePositives": 77
+    },
+    "share": {
+      "posted": 0.4797687861271676,
+      "inPool": 0.07514450867052024,
+      "absent": 0.44508670520231214
+    },
+    "saturation": 0.8645833333333334
+  },
+  "ceiling": {
+    "emitted": 943,
+    "truePositives": 96,
+    "falsePositives": 847,
+    "falseNegatives": 77,
+    "precision": 0.10180275715800637,
+    "recall": 0.5549132947976878,
+    "f1": 0.17204301075268819
+  },
+  "frontier": [
+    {
+      "k": 1,
+      "emitted": 50,
+      "truePositives": 20,
+      "falsePositives": 30,
+      "falseNegatives": 153,
+      "precision": 0.4,
+      "recall": 0.11560693641618497,
+      "f1": 0.17937219730941703
+    },
+    {
+      "k": 2,
+      "emitted": 99,
+      "truePositives": 27,
+      "falsePositives": 72,
+      "falseNegatives": 146,
+      "precision": 0.2727272727272727,
+      "recall": 0.15606936416184972,
+      "f1": 0.19852941176470587
+    },
+    {
+      "k": 3,
+      "emitted": 147,
+      "truePositives": 34,
+      "falsePositives": 113,
+      "falseNegatives": 139,
+      "precision": 0.23129251700680273,
+      "recall": 0.19653179190751446,
+      "f1": 0.21249999999999997
+    },
+    {
+      "k": 4,
+      "emitted": 194,
+      "truePositives": 40,
+      "falsePositives": 154,
+      "falseNegatives": 133,
+      "precision": 0.20618556701030927,
+      "recall": 0.23121387283236994,
+      "f1": 0.21798365122615804
+    },
+    {
+      "k": 5,
+      "emitted": 239,
+      "truePositives": 49,
+      "falsePositives": 190,
+      "falseNegatives": 124,
+      "precision": 0.20502092050209206,
+      "recall": 0.2832369942196532,
+      "f1": 0.23786407766990292
+    },
+    {
+      "k": 6,
+      "emitted": 281,
+      "truePositives": 53,
+      "falsePositives": 228,
+      "falseNegatives": 120,
+      "precision": 0.18861209964412812,
+      "recall": 0.3063583815028902,
+      "f1": 0.23348017621145375
+    },
+    {
+      "k": 7,
+      "emitted": 320,
+      "truePositives": 62,
+      "falsePositives": 258,
+      "falseNegatives": 111,
+      "precision": 0.19375,
+      "recall": 0.3583815028901734,
+      "f1": 0.2515212981744422
+    },
+    {
+      "k": 8,
+      "emitted": 357,
+      "truePositives": 67,
+      "falsePositives": 290,
+      "falseNegatives": 106,
+      "precision": 0.1876750700280112,
+      "recall": 0.3872832369942196,
+      "f1": 0.2528301886792453
+    },
+    {
+      "k": 9,
+      "emitted": 391,
+      "truePositives": 74,
+      "falsePositives": 317,
+      "falseNegatives": 99,
+      "precision": 0.18925831202046037,
+      "recall": 0.4277456647398844,
+      "f1": 0.2624113475177305
+    },
+    {
+      "k": 10,
+      "emitted": 424,
+      "truePositives": 78,
+      "falsePositives": 346,
+      "falseNegatives": 95,
+      "precision": 0.18396226415094338,
+      "recall": 0.4508670520231214,
+      "f1": 0.26130653266331655
+    },
+    {
+      "k": 11,
+      "emitted": 455,
+      "truePositives": 82,
+      "falsePositives": 373,
+      "falseNegatives": 91,
+      "precision": 0.18021978021978022,
+      "recall": 0.47398843930635837,
+      "f1": 0.26114649681528657
+    },
+    {
+      "k": 12,
+      "emitted": 484,
+      "truePositives": 84,
+      "falsePositives": 400,
+      "falseNegatives": 89,
+      "precision": 0.17355371900826447,
+      "recall": 0.48554913294797686,
+      "f1": 0.2557077625570776
+    },
+    {
+      "k": 13,
+      "emitted": 509,
+      "truePositives": 85,
+      "falsePositives": 424,
+      "falseNegatives": 88,
+      "precision": 0.16699410609037327,
+      "recall": 0.4913294797687861,
+      "f1": 0.24926686217008795
+    },
+    {
+      "k": 14,
+      "emitted": 534,
+      "truePositives": 85,
+      "falsePositives": 449,
+      "falseNegatives": 88,
+      "precision": 0.15917602996254682,
+      "recall": 0.4913294797687861,
+      "f1": 0.24045261669024046
+    },
+    {
+      "k": 15,
+      "emitted": 556,
+      "truePositives": 86,
+      "falsePositives": 470,
+      "falseNegatives": 87,
+      "precision": 0.15467625899280577,
+      "recall": 0.49710982658959535,
+      "f1": 0.23593964334705075
+    },
+    {
+      "k": 16,
+      "emitted": 576,
+      "truePositives": 86,
+      "falsePositives": 490,
+      "falseNegatives": 87,
+      "precision": 0.14930555555555555,
+      "recall": 0.49710982658959535,
+      "f1": 0.22963951935914553
+    },
+    {
+      "k": 17,
+      "emitted": 596,
+      "truePositives": 87,
+      "falsePositives": 509,
+      "falseNegatives": 86,
+      "precision": 0.14597315436241612,
+      "recall": 0.5028901734104047,
+      "f1": 0.22626788036410925
+    },
+    {
+      "k": 18,
+      "emitted": 615,
+      "truePositives": 88,
+      "falsePositives": 527,
+      "falseNegatives": 85,
+      "precision": 0.14308943089430895,
+      "recall": 0.5086705202312138,
+      "f1": 0.22335025380710663
+    },
+    {
+      "k": 19,
+      "emitted": 634,
+      "truePositives": 88,
+      "falsePositives": 546,
+      "falseNegatives": 85,
+      "precision": 0.138801261829653,
+      "recall": 0.5086705202312138,
+      "f1": 0.21809169764560096
+    },
+    {
+      "k": 20,
+      "emitted": 652,
+      "truePositives": 88,
+      "falsePositives": 564,
+      "falseNegatives": 85,
+      "precision": 0.13496932515337423,
+      "recall": 0.5086705202312138,
+      "f1": 0.21333333333333332
+    }
+  ],
+  "oracle": {
+    "budget": 12,
+    "needed": 96,
+    "fullBudget": 484,
+    "emitted": 96,
+    "truePositives": 96,
+    "falsePositives": 0,
+    "falseNegatives": 77,
+    "precision": 1,
+    "recall": 0.5549132947976878,
+    "f1": 0.7137546468401487,
+    "ifFullBudget": {
+      "precision": 0.19834710743801653,
+      "recall": 0.5549132947976878,
+      "f1": 0.2922374429223744,
+      "falsePositives": 388,
+      "falseNegatives": 77,
+      "emitted": 484
+    }
+  },
+  "fold": {
+    "budget": 12,
+    "absorbed": 0,
+    "emitted": 484,
+    "truePositives": 84,
+    "falsePositives": 400,
+    "falseNegatives": 89,
+    "precision": 0.17355371900826447,
+    "recall": 0.48554913294797686,
+    "f1": 0.2557077625570776
+  },
+  "atSameBudget": {
+    "k": 12,
+    "emitted": 484,
+    "truePositives": 84,
+    "falsePositives": 400,
+    "falseNegatives": 89,
+    "precision": 0.17355371900826447,
+    "recall": 0.48554913294797686,
+    "f1": 0.2557077625570776
+  },
+  "selector": {
+    "budget": 12,
+    "iterations": 3000,
+    "weights": [
+      -1.777905026331923, -0.012017429108013416, 0.05604979861599166, 0.003168179710247126,
+      -0.36653219028976813, 0.2639827351264846, -0.015468599835879907, 0.8554824695128675,
+      -0.8917177314577084, 0.5996429090336836, -0.05710554840967805, 0.19921881274819334,
+      -0.7036706120889916, -0.35256380727509506, 0.7170796907702829, -1.199920203583359
+    ],
+    "halves": {
+      "calibration": {
+        "learned": {
+          "precision": 0.16738197424892703,
+          "recall": 0.4482758620689655,
+          "f1": 0.24374999999999997,
+          "falsePositives": 194,
+          "falseNegatives": 48
+        },
+        "baseline": {
+          "precision": 0.16738197424892703,
+          "recall": 0.4482758620689655,
+          "f1": 0.24374999999999997,
+          "falsePositives": 194,
+          "falseNegatives": 48
+        },
+        "delta": 0
+      },
+      "holdout": {
+        "learned": {
+          "precision": 0.1752988047808765,
+          "recall": 0.5116279069767442,
+          "f1": 0.2611275964391691,
+          "falsePositives": 207,
+          "falseNegatives": 42
+        },
+        "baseline": {
+          "precision": 0.17928286852589642,
+          "recall": 0.5232558139534884,
+          "f1": 0.26706231454005935,
+          "falsePositives": 206,
+          "falseNegatives": 41
+        },
+        "delta": -0.005934718100890246
+      }
+    }
+  },
+  "target": {
+    "precision": 0.2,
+    "recall": 0.34,
+    "f1": 0.3659
+  },
+  "dominance": [
+    {
+      "name": "posted (shipped)",
+      "dominates": false,
+      "precisionDelta": -0.006526806526806539,
+      "recallDelta": 0.1397687861271676,
+      "f1Delta": -0.09015249169435213
+    },
+    {
+      "name": "pool ceiling",
+      "dominates": false,
+      "precisionDelta": -0.09819724284199365,
+      "recallDelta": 0.21491329479768778,
+      "f1Delta": -0.19385698924731182
+    },
+    {
+      "name": "oracle @12",
+      "dominates": true,
+      "precisionDelta": 0.8,
+      "recallDelta": 0.21491329479768778,
+      "f1Delta": 0.34785464684014866
+    },
+    {
+      "name": "fold @12",
+      "dominates": false,
+      "precisionDelta": -0.026446280991735543,
+      "recallDelta": 0.14554913294797683,
+      "f1Delta": -0.11019223744292239
+    }
+  ]
+}
