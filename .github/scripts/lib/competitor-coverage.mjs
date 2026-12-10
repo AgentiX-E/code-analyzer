@@ -93,7 +93,6 @@ export function assertCompetitorCoversSlice(input) {
   return decision;
 }
 
-
 /**
  * The competitor mode a board actually runs, from the mode it asked for.
  *

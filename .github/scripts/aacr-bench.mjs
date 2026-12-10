@@ -67,10 +67,7 @@ import {
   withRecord,
   writeBaseline,
 } from './lib/competitor-baseline.mjs';
-import {
-  assertCompetitorCoversSlice,
-  resolveCompetitorMode,
-} from './lib/competitor-coverage.mjs';
+import { assertCompetitorCoversSlice, resolveCompetitorMode } from './lib/competitor-coverage.mjs';
 import { operatingPointTable } from '../../scripts/lib/operating-point.mjs';
 import { locateLaneFindings } from '../../scripts/lib/lane-attribution.mjs';
 import { commitsOf, fetchPinnedDiff } from '../../scripts/lib/pinned-diff.mjs';

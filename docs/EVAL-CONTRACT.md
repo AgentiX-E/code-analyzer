@@ -25178,10 +25178,10 @@ promoter trusting a guard it does not run is the defect `KNOB_EVIDENCE` exists t
 
 **The proof was in the artifact all along**, and three numbers say so:
 
-| artifact                                     | `foldSameSite` | findings | `foldedConcerns` = 1 | = 2 | = 3 | comments naming ≥ 2 |
-| -------------------------------------------- | -------------- | -------: | -------------------: | --: | --: | ------------------: |
-| `aacr-run-48485564269-fold.json`             | `true`         |      480 |                  131 |  89 | 260 |             **349** |
-| `aacr-run-47967866401-contract-shared.json`  | `false`        |      504 |                    — |   — |   — |               **0** |
+| artifact                                    | `foldSameSite` | findings | `foldedConcerns` = 1 | = 2 | = 3 | comments naming ≥ 2 |
+| ------------------------------------------- | -------------- | -------: | -------------------: | --: | --: | ------------------: |
+| `aacr-run-48485564269-fold.json`            | `true`         |      480 |                  131 |  89 | 260 |             **349** |
+| `aacr-run-47967866401-contract-shared.json` | `false`        |      504 |                    — |   — |   — |               **0** |
 
 - Every ranked finding carries `foldedConcerns`, the number of concerns the comment it survived names.
 - **A folded arm has 349 of them; a shipped arm has `undefined` on all 504 of its own.** So the field separates a device
@@ -25202,10 +25202,10 @@ refuse two keys.
 Both arms ride the same workflow at the same commit, differing only in `dataset`, so **no figure below is compared across
 two versions of the harness**:
 
-| dispatch | dataset | rows                | `second_concern` | budget | `promote` | arms                      |
-| -------- | ------- | ------------------- | ---------------- | -----: | --------- | ------------------------- |
-| `48602671595` | `aacr`   | **50–100** (skip 50) | `pair-fold`      |     12 | `on`      | shipped · cap 3 + fold    |
-| `48602753727` | `martian` | 0–50 (all fifty)     | `pair-fold`      |     12 | `on`      | shipped · cap 3 + fold    |
+| dispatch      | dataset   | rows                 | `second_concern` | budget | `promote` | arms                   |
+| ------------- | --------- | -------------------- | ---------------- | -----: | --------- | ---------------------- |
+| `48602671595` | `aacr`    | **50–100** (skip 50) | `pair-fold`      |     12 | `on`      | shipped · cap 3 + fold |
+| `48602753727` | `martian` | 0–50 (all fifty)     | `pair-fold`      |     12 | `on`      | shipped · cap 3 + fold |
 
 **Why rows 50–100 rather than rows 0–50 again.** The discovery read rows 0–50, and the three folded pools of §254.6 moved
 1.7 points between runs of one configuration. **A confirmation on the rows that produced the hypothesis is a second draw
@@ -25224,12 +25224,104 @@ promoted on a board below its own floor would be the thing the floor exists to p
 off to avoid a red-looking line would be hiding the rule working. AACR is the board a promotion is decided on; Martian is
 the guard that says the change did not buy one board at another's expense (§255.6).
 
-| item    | value                                                                                       |
-| ------- | ------------------------------------------------------------------------------------------- |
-| spend   | **≈ $5.50** — two arms on AACR (≈ $2.10) and two on Martian (≈ $3.40), priced off R-235's own arms |
-| verdict | AACR decides; Martian guards; `aacr-promote.mjs --write` runs only if the rule says `promote` |
+| item       | value                                                                                                                                                                                                                                                                                                           |
+| ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| spend      | **≈ $5.50** — two arms on AACR (≈ $2.10) and two on Martian (≈ $3.40), priced off R-235's own arms                                                                                                                                                                                                              |
+| verdict    | AACR decides; Martian guards; `aacr-promote.mjs --write` runs only if the rule says `promote`                                                                                                                                                                                                                   |
 | wall clock | **serial, not parallel** — `concurrency: {group: aacr-bench, cancel-in-progress: false}` is one queue for this workflow, so the second dispatch waits for the first. Two boards cost two waits; the budget is unchanged and the corpus cache is protected, which is why the group is not widened for this round |
 
 **The queue is a fact worth writing down rather than working around**: a round that planned "two boards in parallel" and
 read the wall clock would find twice the time it priced, and the fix is not a second concurrency group — it is pricing the
 wait when the plan is written.
+
+### 256.3 The first confirmation bought fifty pull requests and threw the result away
+
+Run `48602671595` is the case, and it is worth more than the figure it failed to produce. Two arms over **rows 50-100**,
+both ran to completion, both were sound, and the job died at its last step:
+
+```
+the two artifacts share no pull request, so there is no row set to compare them on
+```
+
+`likeForLike` was **right** — an empty intersection is the absence of a comparison rather than a comparison of zero
+against zero — and it arrived **after the money**. The competitor arm's record is a file of pull requests this repository
+bought once; it covers the corpus's **first** fifty and nothing else:
+
+| slice      | rows | in the record | verdict                         |
+| ---------- | ---: | ------------: | ------------------------------- |
+| 0–50       |   50 |        **47** | replay, with three stated holes |
+| **50–100** |   50 |         **0** | **no comparison to make**       |
+
+**The geometry is not a bug and the fix is not to widen the record.** A recorded competitor result is a _prefix_: it was
+bought on the rows being measured then, and asking it to answer for a window nobody reviewed with that tool is asking a
+file to contain what it does not. What was wrong was the **order of the two facts** — the run learned that its arm had no
+rows for this slice after it had paid for both arms. So the same question is now asked before the first pull request is
+reviewed, by `assertCompetitorCoversSlice`, which returns one of four decisions rather than a boolean:
+
+| decision     | when                                           | what the caller does                   |
+| ------------ | ---------------------------------------------- | -------------------------------------- |
+| `off`        | the arm was not asked for                      | nothing                                |
+| `record`     | the run is buying the rows it lacks            | nothing — an empty record is its input |
+| `replay`     | at least one row of the slice is in the record | compare, and report the holes          |
+| `unanswered` | a replay over a slice the record does not hold | **refuse, before spending**            |
+
+**And the Martian board turns a replayed arm off by geometry rather than by preference.** Its competitor figure is the
+competitor's _published_ number (§ the `comparisonBasis` of `benchmarks/martian-bench.json`), so the AACR record can never
+answer for it: a default of `replay` there is a default that cannot be satisfied. Run `48602753727` was dispatched without
+naming a mode and would have reviewed fifty pull requests twice to say so — **it was cancelled mid-run rather than allowed
+to reach the refusal**, and the dispatches of §256.4 name `competitor: off` explicitly, because a default that is right by
+coincidence is not the same thing as a switch that was set.
+
+### 256.4 The confirmation, redispatched
+
+| dispatch      | dataset   | rows   | arms                                             | `competitor` | commit    |
+| ------------- | --------- | ------ | ------------------------------------------------ | ------------ | --------- |
+| `48614372339` | `aacr`    | 50–100 | shipped · cap 3 + fold, budget 12, `promote: on` | **`off`**    | `ed773b4` |
+| `48614413403` | `martian` | 0–50   | shipped · cap 3 + fold, budget 12, `promote: on` | **`off`**    | `ed773b4` |
+
+**Both are on the commit that carries the guard**, so a third defect of the same family would be refused before the first
+token rather than after the last one. The spend is the same ≈ $5.50 as §256.2 priced: the failed attempt cost one arm's
+review of fifty pull requests and produced no figure, and the cancellation of the Martian attempt stopped it before its
+second arm.
+
+**What the failure bought, stated as a product change rather than as a lesson**: a round can no longer spend money on a
+competitor arm that cannot answer for the rows it was given. That is the same class of defect as §128 (a knob recorded and
+never applied) and §254.5 (a budget that reached the artifact and not the arm) — **a figure whose parts were never
+co-located** — and it is the third one this campaign has found by running the thing rather than by reading it.
+
+### 256.5 The deliberate omission this round re-examined, and the one it registered
+
+**The standing instruction is to ask whether an omission that was called deliberate should have been built.** This round
+found one that should have been, one that should not, and one that must wait for a field that does not exist yet.
+
+**Built, because the omission was the defect.** `foldSameSite`'s evidence was the recording of the knob itself (§256.1).
+The omission was not "we chose not to check"; it was "the check would have required reading the findings, and the knob
+looked done". **It cost one line of arithmetic and closed a hole §255.3 had already described in prose** — a device whose
+described failure mode was unrepresentable to the machine that promotes it. An omission that a document already names as a
+failure mode is not a deliberate one.
+
+**Not built, because the promise is smaller than the mechanism.** The competitor arm could be made to work on any slice by
+_recording_ the rows it lacks — a purchase of fifty competitor reviews to enable a comparison the round does not need. The
+round is a comparison of this repository with itself; the competitor's figure is a _target_, and a target bought to sit
+beside an arm it does not enter is a figure nobody reads. **The register's rule applies unchanged**: refused when the
+cheapest testable mechanism is more expensive than the promise it keeps.
+
+**Registered rather than built, and the reason is ordering.** `secondConcern` has the same weakness as `foldSameSite` had:
+`typeof value === 'boolean'` proves the flag was written down and nothing proves the merge happened. The field that would
+prove it does not exist — `foldedConcerns` is about comments, not about merges — so the proof has to be added to the
+engine, written into the artifact, and _then_ demanded by the promoter. **Demanding it in the same round that introduces
+the field would make every artifact this repository has published unreadable**, which is the opposite of what a guard is
+for. R-239 carries it, with the cost and the shape:
+
+| item               | value                                                                                                                              |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------- |
+| field              | `engineCounters.pullRequestArm.sameSiteMerged`, the number of overlapping findings a site collapsed                                |
+| where it is proved | the promoter's `KNOB_EVIDENCE.secondConcern.applied` reads it, and a `secondConcern: true` artifact with no merge is refused       |
+| why it waits       | the field has to exist in a published artifact before a rule can demand it; making it a requirement first would refuse the history |
+| cost               | one engine change, one harness field, one paired run to publish it — **≈ $1.10**, no new corpus                                    |
+
+**And the pattern behind all three is named here so the next round can look for it.** §128 was a knob recorded and never
+applied; §254.5 was a budget that reached the artifact and not the arm; §256.3 is an arm switched on over rows it cannot
+answer for. **Three times, the artifact and the arm were two places and a number in one of them was read as a statement
+about the other.** The countermeasure is the same each time and it is not a convention: **the field a reader sees is the
+field the machine reads**, and where they differ, a `KNOB_EVIDENCE`-shaped entry is what joins them.
