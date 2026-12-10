@@ -96,8 +96,29 @@ export const KNOB_EVIDENCE = Object.freeze({
   foldSameSite: {
     read: (c) =>
       c?.configuration?.foldSameSite ?? (c?.configuration === undefined ? undefined : false),
-    applied: (_c, value) => typeof value === 'boolean',
-    where: 'configuration.foldSameSite (absent means a run that predates the fold)',
+    /**
+     * **A fold is proven by a comment that names more than one concern, not by the flag that asked for it.**
+     *
+     * The flag alone is the R-67 shape one device later: §255.3 names a fold over a cap of one, where every site keeps a
+     * single concern and the arm is the reviewer that ships under the fold's name. The harness now derives the cap from
+     * the mode so a dispatch cannot ask for that, but **this file is what decides a promotion**, and a promoter that
+     * accepted the flag would be trusting a guard it does not run.
+     *
+     * Every ranked finding carries `foldedConcerns`, the number of concerns the comment it survived names. R-235's
+     * folded artifact reads 131 / 89 / 260 over 480 findings - **349 comments naming two or three concerns** - and the
+     * shipped artifact reads `undefined` on all 504 of its own. So the field distinguishes a fold that happened from one
+     * that was requested, and the cost of asking is one pass over findings already in the artifact.
+     *
+     * **A reviewer with the fold off is not asked to prove anything**, which keeps every figure this repository has
+     * already published promotable: before R-235 there was no fold to have folded.
+     */
+    applied: (artifact, value) => {
+      if (typeof value !== 'boolean') return false;
+      if (!value) return true;
+      return (artifact?.rankedFindings ?? []).some((finding) => (finding?.foldedConcerns ?? 0) > 1);
+    },
+    where:
+      'configuration.foldSameSite, proven by a ranked finding whose foldedConcerns is above one',
   },
 });
 

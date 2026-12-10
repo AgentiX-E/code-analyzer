@@ -44,7 +44,14 @@ export function metricAt(artifact: unknown, path: string): number | null;
 export function promote(input: {
   arms: readonly PromotionArm[];
   defaults: { knobs: Record<string, unknown> };
-  rule: Record<string, unknown>;
+  rule: {
+    readonly version: number;
+    readonly metric: string;
+    readonly minimumDelta: number;
+    readonly requirePaired: boolean;
+    readonly guards: { readonly precision: number; readonly recall: number };
+    readonly minimumSample: { readonly pullRequests: number; readonly goldens: number };
+  };
 }): PromotionDecision;
 
 /** The configuration file a promotion produces, with its provenance. */
