@@ -111,6 +111,9 @@ jobs:
       # which makes the window twenty seconds: long enough to cross a rotation, short enough that a genuinely dead
       # host still fails inside the job's fifteen-minute budget. **Nothing is excluded and nothing is allowed to pass
       # on error** — the link must answer 2xx, it is now asked often enough for the answer to mean something.
+      - name: Refuse a retry window shorter than the outage it retries
+        run: node scripts/link-retry-window.mjs
+
       - name: Check all links in markdown files
         uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2
         env:

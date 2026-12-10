@@ -15,19 +15,12 @@ import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_RETRY_WAIT_SECONDS,
   MINIMUM_WINDOW_SECONDS,
+  checkWorkflow,
+  lycheeArgs,
   retryWindow,
 } from '../../../scripts/link-retry-window.mjs';
 
 const WORKFLOW = readFileSync(join(process.cwd(), '.github/workflows/docs.yml'), 'utf-8');
-
-/** The scalar lychee is handed, lifted out of the workflow the way YAML would deliver it. */
-function lycheeArgs(text: string): string {
-  const start = text.indexOf('          args: >');
-  expect(start, 'docs.yml must still hand lychee an args scalar').toBeGreaterThan(-1);
-  const rest = text.slice(start + '          args: >'.length);
-  const end = rest.indexOf('failIfEmpty:');
-  return rest.slice(0, end === -1 ? undefined : end);
-}
 
 describe('retryWindow — what the flags actually buy', () => {
   it('reports the three second window that three retries and no wait is worth', () => {
@@ -61,7 +54,7 @@ describe('retryWindow — what the flags actually buy', () => {
 
 describe('the documentation job — the window it ships', () => {
   const args = lycheeArgs(WORKFLOW);
-  const window = retryWindow(args);
+  const window = retryWindow(args ?? '');
 
   it('gives lychee a retry count at all', () => {
     expect(window).not.toBeNull();
@@ -76,7 +69,7 @@ describe('the documentation job — the window it ships', () => {
     // A widened `--accept` would make the window irrelevant: a `500` accepted on the first ask is never retried, and
     // the job would go green while measuring nothing. The retry budget is the only permitted compensation.
     for (const code of ['500', '502', '503', '504']) {
-      expect(new RegExp(`--accept[^\\n]*\\b${code}\\b`).test(args)).toBe(false);
+      expect(new RegExp(`--accept[^\\n]*\\b${code}\\b`).test(args ?? '')).toBe(false);
     }
   });
 
@@ -84,5 +77,38 @@ describe('the documentation job — the window it ships', () => {
     const step = WORKFLOW.slice(WORKFLOW.indexOf('- name: Check all links in markdown files'));
     const body = step.slice(0, step.indexOf('- name: Upload link check report'));
     expect(body).not.toContain('continue-on-error');
+  });
+
+  it('runs the arithmetic as a step, so a shortened window fails before lychee spends its requests', () => {
+    const gate = WORKFLOW.indexOf('node scripts/link-retry-window.mjs');
+    expect(gate).toBeGreaterThan(-1);
+    expect(gate).toBeLessThan(WORKFLOW.indexOf('- name: Check all links in markdown files'));
+  });
+});
+
+describe('checkWorkflow — the gate the job runs on its own arguments', () => {
+  const workflowWith = (args: string) =>
+    `      - name: Check all links in markdown files\n        with:\n          args: >\n${args}\n          failIfEmpty: false\n`;
+
+  it('passes the window this repository ships', () => {
+    const result = checkWorkflow(WORKFLOW);
+    expect(result.ok).toBe(true);
+    expect(result.detail).toContain('20s window');
+  });
+
+  it('refuses the three second window the job carried for months', () => {
+    const result = checkWorkflow(
+      workflowWith('            --max-retries 3\n            --timeout 30'),
+    );
+    expect(result.ok).toBe(false);
+    expect(result.detail).toContain('3s window');
+  });
+
+  it('refuses a scalar with no retry count rather than reading it as a pass', () => {
+    expect(checkWorkflow(workflowWith('            --timeout 30')).ok).toBe(false);
+  });
+
+  it('refuses a workflow that no longer hands lychee a scalar at all', () => {
+    expect(checkWorkflow('name: docs\non: push\n').detail).toContain('args: >');
   });
 });
