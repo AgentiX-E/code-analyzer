@@ -387,6 +387,15 @@ jobs:
       - name: Enforce that the cut page is what the curves say
         run: git diff --exit-code -- docs/cut-curve.html
 
+      # **The round's page is arithmetic over three artifacts and one workflow file, so it can be regenerated.**
+      # Its window is the product of two lychee flags, its table is a count over committed findings, and its verdict is
+      # `promote()` called on R-235's pair. A page that a person typed would be a second source of truth for all three.
+      - name: Render the retry-window and merge-signature page
+        run: npm run docs:r239
+
+      - name: Enforce that the round's page is what the files say
+        run: git diff --exit-code -- docs/aacr-r239.html
+
       # **The pool's density is a reading of the committed artifact, so it is re-read here rather than trusted.** §161's
       # numbers come from `benchmarks/martian-bench.json` and the corpus beside it by arithmetic, which makes them free to
       # reproduce and worth a gate: **a section that quotes a rate over a pool is wrong the moment the pool is replaced**,

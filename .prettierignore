@@ -244,3 +244,9 @@ docs/aacr-recall-decomposition.html
 # difference. **A formatter pass would be a third author of a page whose only claim is that it has none** — and the last
 # generated page that failed `--check` failed because a formatter had rewritten it after generation.
 docs/aacr-fold.html
+
+# **Generated, not written, and CI regenerates it and fails on a diff.** `docs/aacr-r239.html` is emitted by
+# `scripts/aacr-r239-page.mjs` from `.github/workflows/docs.yml`, the promotion rule and three committed artifacts; its
+# window is a product of two lychee flags and its verdict is `promote()` called on R-235's pair. A formatter pass would be a
+# third author of a page whose only claim is that everything on it was computed — the same rule as the five pages above.
+docs/aacr-r239.html
