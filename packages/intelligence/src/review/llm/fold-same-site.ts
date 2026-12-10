@@ -91,7 +91,10 @@ export function foldConcerns(primary: LLMFinding, extras: readonly LLMFinding[])
 export function foldSites<T extends { site: object; finding: LLMFinding }>(
   survivors: readonly T[],
 ): { kept: T[]; sites: number; concerns: number; removed: number } {
-  const groups = new Map<object, T[]>();
+  // **A non-empty tuple rather than an array**, so the primary of every group is a value instead of a `T | undefined`
+  // that a guard would have to narrow: a site group cannot exist with no member, and a type that says it can is a
+  // branch nobody can reach - which this repository counts as dead code rather than as coverage.
+  const groups = new Map<object, [T, ...T[]]>();
   for (const survivor of survivors) {
     const group = groups.get(survivor.site);
     if (group === undefined) groups.set(survivor.site, [survivor]);
@@ -103,7 +106,6 @@ export function foldSites<T extends { site: object; finding: LLMFinding }>(
   let removed = 0;
   for (const group of groups.values()) {
     const [primary, ...extras] = group;
-    if (primary === undefined) continue;
     const folded = foldConcerns(
       primary.finding,
       extras.map((extra) => extra.finding),

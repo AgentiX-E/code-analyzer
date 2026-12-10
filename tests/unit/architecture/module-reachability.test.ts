@@ -583,7 +583,11 @@ describe('every module a package compiles is reachable from an entry its manifes
       // reports the sink SCC of the deadlock region, and grounds the counterexample with the SAME R-200
       // replay oracle. A module rather than a function in fsm-extract.ts because it is a distinct decision
       // (liveness, not safety) with its own 100% four-dimension coverage, E2E story and Runner gate.
-      intelligence: 217,
+      // **218 since R-235**: `review/llm/fold-same-site.ts` - the fold that reports every concern the cap kept at a
+      // site as one comment. A module rather than a branch inside `deduplicateAcrossLanes` because the text it composes
+      // is the only part of the device a judge ever reads, so it has to be testable without a provider, a diff or a
+      // merge; and because the engine's own merge is already the longest function in the file.
+      intelligence: 218,
       // **41 since R-214**, which added `tools/formal-verify.ts`: the 52nd MCP tool, the agent-facing surface for the
       // grounded formal verdict. It is a module rather than a handler inside index.ts because it wraps the single
       // `deliverFormalVerdict` gate and must be unit-tested on its own — the surface an agent calls is the one place a

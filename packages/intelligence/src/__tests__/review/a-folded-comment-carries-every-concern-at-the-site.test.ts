@@ -13,15 +13,15 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { LLMReviewEngine } from '../../review/llm/llm-review-engine.js';
 import { foldConcerns } from '../../review/llm/fold-same-site.js';
+import { LLMReviewEngine } from '../../review/llm/llm-review-engine.js';
 
+import type { LLMFinding } from '../../review/llm/prompts.js';
 import type {
   CompletionOptions,
   CompletionResult,
   LLMProvider,
 } from '../../review/llm/provider.js';
-import type { LLMFinding } from '../../review/llm/prompts.js';
 import type { GitDiff } from '@code-analyzer/shared';
 
 /** A provider whose security lane returns a fixed list and whose every other lane returns nothing. */
@@ -221,6 +221,19 @@ describe('the text a fold composes', () => {
       asFinding({ suggestion: 'bounds-check the index', title: 'third', description: 'a third' }),
     ]);
     expect(folded.suggestion).toBe('bounds-check the index');
+  });
+
+  it('carries a concern that is only a title or only a sentence, which is what a terse lane emits', () => {
+    // **A lane that writes a title and no sentence is a lane whose finding is still a finding**, and a fold that
+    // dropped the empty half rather than printing "title — " is the difference between a list and a malformed one.
+    const titled = foldConcerns(asFinding({ title: 'only a title', description: '   ' }), [
+      asFinding({ title: 'second', description: 'the second thing' }),
+    ]);
+    expect(titled.description).toContain('1. only a title\n');
+    const untitled = foldConcerns(asFinding({ title: '  ', description: 'only a sentence' }), [
+      asFinding({ title: 'second', description: 'the second thing' }),
+    ]);
+    expect(untitled.description).toContain('1. only a sentence\n');
   });
 
   it('does not repeat a sentence two lanes already agreed on', () => {
