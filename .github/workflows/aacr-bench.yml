@@ -1789,6 +1789,16 @@ jobs:
 
           The configuration file carries the whole record in its provenance block: the incumbent, the challenger,
           the discordance, the p-value and the artifact this figure came from."
+          # **The rebase, because this arm runs for hours and the branch does not stop.**
+          #
+          # The run checks out its own commit and then reviews fifty pull requests; any commit that lands in that window
+          # leaves `HEAD` behind the remote, and the push is refused for a reason that has nothing to do with the
+          # promotion - a two-hour job failing because a document was pushed while it worked. The promotion touches two
+          # files no other commit touches, so **rebasing onto the branch is a statement that is true here and not a
+          # general licence**: a genuine conflict still stops the step, which is the behaviour a conflicting promotion
+          # should have.
+          git fetch origin "${{ github.event.repository.default_branch }}"
+          git rebase "origin/${{ github.event.repository.default_branch }}"
           git push origin "HEAD:${{ github.event.repository.default_branch }}"
 
       - name: Say what happened
