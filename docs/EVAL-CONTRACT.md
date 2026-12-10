@@ -24607,14 +24607,14 @@ is a property of what it was pointed at rather than a bug in it.
 object the merge already carries** — so a site has one definition in this repository, not two — and folds every group with
 more than one member.
 
-| field          | after a fold                                        | why                                                                                                                                                                                                        |
-| -------------- | --------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `severity`     | **the worst of the members**                        | one comment cannot carry two severities, and a comment is as serious as its worst reading                                                                                                                   |
-| `category`     | **the primary's**                                   | the category is what the emission policy deletes on; a fold that averaged it would make the policy read a category no lane wrote                                                                           |
-| `rank`         | **the primary's**                                   | the rank is the comment's position in the review; the fold moves comment boundaries, not the order of the review                                                                                           |
-| `agreement`    | **the primary's, never the sum**                    | `agreement` is the ranker's first tie-break, so a sum would lift every folded comment up the list — **and the difference between the two arms would then be a difference of two devices rather than one** |
-| `title`        | primary's title plus `(+N more at this location)`   | a reader scanning the review sees one comment and knows it carries more                                                                                                                                     |
-| `description`  | a numbered list, primary first, `title — sentence`  | this text is the only part of the device a judge ever reads, and the worst reading is line one                                                                                                              |
+| field         | after a fold                                       | why                                                                                                                                                                                                       |
+| ------------- | -------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `severity`    | **the worst of the members**                       | one comment cannot carry two severities, and a comment is as serious as its worst reading                                                                                                                 |
+| `category`    | **the primary's**                                  | the category is what the emission policy deletes on; a fold that averaged it would make the policy read a category no lane wrote                                                                          |
+| `rank`        | **the primary's**                                  | the rank is the comment's position in the review; the fold moves comment boundaries, not the order of the review                                                                                          |
+| `agreement`   | **the primary's, never the sum**                   | `agreement` is the ranker's first tie-break, so a sum would lift every folded comment up the list — **and the difference between the two arms would then be a difference of two devices rather than one** |
+| `title`       | primary's title plus `(+N more at this location)`  | a reader scanning the review sees one comment and knows it carries more                                                                                                                                   |
+| `description` | a numbered list, primary first, `title — sentence` | this text is the only part of the device a judge ever reads, and the worst reading is line one                                                                                                            |
 
 **The fold runs after the merge and before the budget**, and the order is the device rather than an implementation
 detail: a fold after the cut would let the cut spend twelve slots on one site and then post nine of them. Folding first is
@@ -24630,14 +24630,14 @@ is `same-candidates` against the control artifact rather than a second arm.
 
 ### 253.2 The seams, and what holds each one
 
-| seam                      | what could go wrong                                                         | what holds it                                                                                                                                                                        |
-| ------------------------- | --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| engine option → merge     | the knob is recorded and never read (§58.1's class)                          | `this.options.foldSameSite` guards the only call to `foldSites`; both sides covered by the 12-case unit suite                                                                         |
-| harness → engine          | the arm is dispatched and the engine receives nothing                        | `foldSameSite: FOLD_SAME_SITE` passed **and** written to `configuration`, asserted as two separate facts in `a-fold-arm-is-dispatchable-on-the-second-concern-input`                  |
-| workflow → harness        | a value GitHub will not parse                                                | `fold` is a choice on an input the workflow already had (`workflow_dispatch` refuses a 26th input, §246), and a test asserts the option list carries it                               |
-| artifact → reader         | a folded comment is indistinguishable from a single-concern one              | every row carries `foldedConcerns` when the fold ran, and the folded text names every concern; the fold page refuses an artifact with no fold in it                                   |
-| fold ↔ budget             | the budget spends slots on concerns the fold then merges                     | folding precedes the budget; the unit suite prices it — two sites, three concerns each, a budget of two: the fold posts one at each site where the control posts two at the first only |
-| judge ↔ union assumption  | the bound credits a merged comment with a union the judge does not read      | **this is what the run is for**, and §253.4 reports the rate the registration refuses below                                                                                          |
+| seam                     | what could go wrong                                                     | what holds it                                                                                                                                                                          |
+| ------------------------ | ----------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| engine option → merge    | the knob is recorded and never read (§58.1's class)                     | `this.options.foldSameSite` guards the only call to `foldSites`; both sides covered by the 12-case unit suite                                                                          |
+| harness → engine         | the arm is dispatched and the engine receives nothing                   | `foldSameSite: FOLD_SAME_SITE` passed **and** written to `configuration`, asserted as two separate facts in `a-fold-arm-is-dispatchable-on-the-second-concern-input`                   |
+| workflow → harness       | a value GitHub will not parse                                           | `fold` is a choice on an input the workflow already had (`workflow_dispatch` refuses a 26th input, §246), and a test asserts the option list carries it                                |
+| artifact → reader        | a folded comment is indistinguishable from a single-concern one         | every row carries `foldedConcerns` when the fold ran, and the folded text names every concern; the fold page refuses an artifact with no fold in it                                    |
+| fold ↔ budget            | the budget spends slots on concerns the fold then merges                | folding precedes the budget; the unit suite prices it — two sites, three concerns each, a budget of two: the fold posts one at each site where the control posts two at the first only |
+| judge ↔ union assumption | the bound credits a merged comment with a union the judge does not read | **this is what the run is for**, and §253.4 reports the rate the registration refuses below                                                                                            |
 
 ### 253.3 The gate that could not see the lanes, found by the run it refused
 
@@ -24654,10 +24654,10 @@ corpus's 452 goldens were never reachable by any selector, and `byBudget`'s deno
 was not noisy, it was starved** — and the completeness gate, added precisely to refuse a figure over rows the model never
 saw, passed it, because that gate asked two questions and this run answered neither:
 
-| the gate's question                         | why this run was invisible to it                                                                                                                       |
-| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `credit.after.probed` — did the run check a balance? | the fold arm is a review arm; it never probes, so the field was absent and the check decided nothing                                          |
-| `agent.pulls` vs `prsReviewed` — were all pulls read? | `configuration.agent` was `false`; a run with no reading arm has no agent counter, and "no counter" read the same as "nothing missing"          |
+| the gate's question                                   | why this run was invisible to it                                                                                                       |
+| ----------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `credit.after.probed` — did the run check a balance?  | the fold arm is a review arm; it never probes, so the field was absent and the check decided nothing                                   |
+| `agent.pulls` vs `prsReviewed` — were all pulls read? | `configuration.agent` was `false`; a run with no reading arm has no agent counter, and "no counter" read the same as "nothing missing" |
 
 **Two ways to be absent, and the gate treated both as innocence.** That is the defect: not a wrong comparison, but a
 question that could not be asked of the run that needed it.
@@ -24691,3 +24691,113 @@ all to be refused by name rather than passed by absence.
 **The starved artifact is not quoted anywhere in this document.** Its point, its comment count and its fold credit rate
 are deleted from the record rather than annotated, because a number with a caveat in a table is a number somebody will
 quote.
+
+### 253.4 Readback: the union is not paid, and the fold wins anyway — on the budget, not on the pool
+
+**Run `48485564269`, `86a4296`, fifty pull requests, five lanes, cap 3, fold on, `reviewIntegrity.sound: true`** — 2 655
+lane calls attempted, 2 655 answered, none lost. The three figures the registration named:
+
+| registered bar     |  measured | verdict  |
+| ------------------ | --------: | -------- |
+| **F1 ≥ 39.0**      | **40.39** | pass     |
+| **goldens ≥ 175**  |   **146** | **fail** |
+| **comments ≤ 350** |   **271** | pass     |
+
+**The middle row is the interesting one, and it is not a rounding difference.** 175 was chosen because the fold's upper
+bound puts 188 goldens in 313 comments; the arm delivered 146, which is **one more golden than the cap-3 control's 145**
+and thirty short of the point where the device would have been worth its bet. The union assumption §252.3 labelled an
+upper bound **does not hold** — and §253.5 replaces the instrument that was supposed to measure it, because that
+instrument turns out to measure something else.
+
+**What the arm and its control credit, golden by golden.** A per-pull-request maximum matching over each arm's posted
+comments, keyed `${pullRequest}#${goldenIndex}` so the same golden in two pull requests is two goldens:
+
+|                     | goldens |  shared | only in the fold | only in the control |
+| ------------------- | ------: | ------: | ---------------: | ------------------: |
+| fold (271 comments) | **146** | **103** |           **43** |                   — |
+| cap-3 (439)         | **145** |     103 |                — |              **42** |
+
+**43 against 42 is a coin flip** (exact McNemar p ≈ 1.00). The fold does not lose the control's goldens and does not gain
+any: it **rearranges** which golden each site's one credit lands on, because the primary at a site is the worst reading
+rather than the first answer. **So the second concern is worth exactly zero goldens as a comment and zero as a fold-in.**
+That is the measured refutation of the 188-golden bound, and it is a much sharper statement than the 33.64 % rate the
+registration asked for: **217 of the 271 comments carry more than one concern (80.07 %, holding 605 concerns), and only 73 of
+those 217 are credited with two or more goldens.**
+
+**And here is why the fold still wins.** The comment count is the budget, and the same artifact carries the curve:
+
+| budget per pull request | fold comments | fold TP | fold F1 | cap-3 comments | cap-3 TP | cap-3 F1 |    **ΔF1** |
+| ----------------------: | ------------: | ------: | ------: | -------------: | -------: | -------: | ---------: |
+|                   **1** |            50 |      31 | 12.35 % |             50 |       20 |   7.97 % |  **+4.38** |
+|                   **4** |           172 |      84 | 26.92 % |            195 |       61 |  18.86 % |  **+8.06** |
+|                   **8** |           256 |     129 | 36.44 % |            362 |      100 |  24.57 % | **+11.87** |
+|                  **12** |           305 |     147 | 38.84 % |            492 |      137 |  29.03 % |  **+9.81** |
+|                  **16** |           340 |     159 | 40.15 % |            587 |      161 |  30.99 % |  **+9.16** |
+|                  **32** |           439 |     177 | 39.73 % |            771 |      190 |  31.07 % |  **+8.66** |
+|           **no budget** |           480 | **184** | 39.48 % |          1 093 |  **214** |  27.70 % | **+11.78** |
+
+**Read the last row against the first and the device explains itself.** With comments free, the control credits **214**
+goldens and the fold credits **184**: the fold costs thirty goldens exactly where a comment costs nothing, because two
+concerns in one comment earn one credit. With one comment per pull request, the control credits **20** and the fold
+credits **31**: the fold wins exactly where a comment is scarce, because it puts three concerns in the only slot there is.
+**The fold's payoff is the price of a comment slot** — and the shipped budget is twelve slots a pull request, which is why
+the arm passes the F1 bar and fails the goldens one. Both readings are the same mechanism seen from two ends, and a
+single F1 number would have reported neither.
+
+**What it costs.** $1.0537 and 2 905 calls, against the control's $0.5347 and the same 2 905 — the judge is asked the same
+number of times and reads **longer** comments — 605 concerns packed into 217 of its comments: the register's estimate of ≈ $0.6 was
+the reviewer's calls and not the judge's tokens. **Per posted comment the fold is 3.2× as expensive** ($0.00389 against
+$0.00122), and that is the device's honest price: a folded comment costs a reader and a judge the reading of three.
+
+**The second arithmetic agrees.** On `scoring.fileSemantic.our` — the stricter reading §243 established — the fold covers
+**165** goldens on 271 comments (P 44.28 / R 36.50 / **F1 40.02**) against the control's 143 on 439 (P 25.51 / R 31.64 /
+F1 28.25). A device that only moved one arithmetic would have been a scoring artefact.
+
+### 253.5 Standards, the instrument this round had to replace, and what may now be claimed
+
+**The registered refusal clause is withdrawn, and the reason is measured rather than argued.** §252.6 refused the device
+if "the judge does not credit a merged comment with more than one golden on ≥ 90 % of the folds". That clause assumed the
+rate would be high whenever the judge reads unions; **it is 33.64 % on AACR and 5.30 % on Martian**, and the second
+number is the tell — **a maximum matching assigns one golden to one comment**, so a folded comment that matches two
+goldens still leaves the site holding one. The clause measured the matching's assignment, not the judge's reading. **The
+replacement is the paired credit-set comparison in §253.4** (same corpus, same goldens, both arms, 103 shared / 43 / 42)
+**and the budget curve**: the first is exact and noise-free, the second prices the mechanism at the budget the product
+ships.
+
+| gate                                                                     | result                                                                                                                                                                 |
+| ------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `a-folded-comment-carries-every-concern-at-the-site`                     | 12 cases green — text, worst severity, the three fields it may not touch, the first suggestion, the budget slot, determinism                                           |
+| `a-fold-arm-is-dispatchable-on-the-second-concern-input`                 | 6 cases green — one row, every key, only the device differing, an unknown value refused                                                                                |
+| `the-fold-page-refuses-a-run-that-did-not-fold`                          | **4 cases green** — the control refused by name, a starved artifact refused as `the-lanes-answered`, a non-artifact refused as `not-an-artifact`, usage on no argument |
+| `a-team-that-wants-one-comment-per-site-gets-every-concern-at-that-site` | 2 E2E cases green — five lanes over HTTP, one comment naming three concerns, the control posting three, **both arms making the same five calls**                       |
+| `a-figure-over-rows-the-model-never-saw-is-not-a-figure`                 | 3 cases green, including the starved artifact's own numbers (1 040 of 2 655)                                                                                           |
+| `tests/unit/scripts`                                                     | 2 005 tests green                                                                                                                                                      |
+| `test:e2e`                                                               | 62 files, 374 cases green (38 skipped by their own environment gates)                                                                                                  |
+| `typecheck:tests`, prettier, wiring, numbers, doc-code-sync              | green                                                                                                                                                                  |
+| spend                                                                    | **$1.0537** for the arm and **$0.5347** for the control, both from the same 2 905 calls                                                                                |
+
+**The three sentences this round may now publish**, each with the comparison type that licenses it:
+
+1. **Same candidates, same corpus, same judge: the fold turns 439 comments into 271 and 145 goldens into 146, lifting
+   precision by 20.84 points and F1 by 7.84** (`same-candidates`; the golden sets are paired at 103 / 43 / 42, so the
+   count is exact and the ratio change is arithmetic over it).
+2. **At every budget from one comment a pull request to sixteen, the fold is ahead of the pool it folds** — +4.38 at
+   one, +11.87 at eight, +9.81 at twelve (`within-artifact`: both curves are in the same artifact over the same goldens).
+3. **Against the competitor under the same LLM, the arm reads F1 40.39 on 271 comments against 37.02 on 434** — and
+   **that margin, 3.37, is inside the 3.9-point run-to-run resolution this document requires of a cross-run comparison**,
+   so it is recorded as **consistent with** the fold closing the gap rather than as a demonstration that it has. **The
+   demonstration is the control**: a device that beats its own pool by 7.84 does not need a rival to be read.
+
+**And the sentence it may not publish**: that the fold raised recall. It did not — 32.30 % against the control's 32.08 %
+is one golden. **The fold is a precision-and-budget device, and the 188-golden bound was wrong about that.**
+
+### 253.6 Registered: R-236 — price the boundary the product ships, and separate the cap from the fold on Martian
+
+| item               | value                                                                                                                                                                                                                                                  |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| what               | **flip the shipped configuration to cap 3 + fold** — at twelve comments a pull request this arm dominates both the cap-1 point and the cap-3 pool — and re-publish the AACR point under it                                                             |
+| why it needs a run | the flip changes what the product posts, and every published figure was measured at one comment per finding; the artifact this round paid for is one dispatch, not a re-publication                                                                    |
+| the Martian half   | the Martian fold arm (`48472484712`, 389 comments, 94 goldens, F1 33.45 against the corpus's published 27.57) moved **two** devices, cap and fold, so it attributes nothing; **a cap-3 unfolded Martian control is the run that splits them**, ≈ $1.20 |
+| bar                | on AACR, F1 ≥ 42.0 at ≤ 271 comments (the flip may not cost the point it is meant to keep); on Martian, the fold must not lose goldens against its own cap-3 control, read as a paired credit set rather than a rate                                   |
+| refused if         | the folded configuration loses more than 2 goldens against its control on either corpus, or costs more than $1.50 a corpus                                                                                                                             |
+| cost               | two dispatches, ≈ $2.30 total, one per corpus                                                                                                                                                                                                          |

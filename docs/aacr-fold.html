@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>R-235 — one comment per site</title>
+<style>
+  :root { color-scheme: light dark; --ink:#14181f; --muted:#5d6875; --line:#d8dee6; --paper:#fbfcfd;
+          --accent:#1f6feb; --good:#1a7f37; --bad:#b42318; --warn:#9a6700; --fold:#6f42c1; }
+  @media (prefers-color-scheme: dark) {
+    :root { --ink:#e8edf4; --muted:#9aa7b6; --line:#2b3440; --paper:#0e1319; --accent:#6ea8ff;
+            --good:#4ac26b; --bad:#ff7b72; --warn:#d29922; --fold:#b392f0; }
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--paper); color:var(--ink);
+         font:15px/1.55 ui-sans-serif,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; }
+  header { padding:28px 32px 10px; }
+  h1 { margin:0 0 6px; font-size:24px; letter-spacing:-.01em; }
+  .lede { margin:0; color:var(--muted); max-width:78ch; }
+  nav { display:flex; gap:4px; padding:14px 32px 0; border-bottom:1px solid var(--line); flex-wrap:wrap; }
+  nav button { appearance:none; background:none; border:0; border-bottom:2px solid transparent;
+               padding:9px 12px; color:var(--muted); font:inherit; cursor:pointer; }
+  nav button[aria-selected="true"] { color:var(--ink); border-bottom-color:var(--accent); }
+  main { padding:22px 32px 60px; }
+  section { display:none; }
+  section.on { display:block; }
+  h2 { font-size:17px; margin:18px 0 8px; }
+  p { max-width:88ch; }
+  table { border-collapse:collapse; margin:10px 0 18px; font-variant-numeric:tabular-nums; }
+  th, td { border-bottom:1px solid var(--line); padding:6px 14px 6px 0; text-align:left; }
+  th { color:var(--muted); font-weight:600; font-size:13px; }
+  td.n, th.n { text-align:right; padding-right:22px; }
+  .cards { display:flex; gap:16px; flex-wrap:wrap; margin:6px 0 22px; }
+  .card { border:1px solid var(--line); border-radius:10px; padding:14px 16px; min-width:210px; }
+  .card .k { color:var(--muted); font-size:13px; }
+  .card .v { font-size:26px; font-weight:650; letter-spacing:-.02em; }
+  .card .t { color:var(--muted); font-size:12.5px; }
+  .card.ok { border-color:color-mix(in srgb, var(--good) 55%, var(--line)); }
+  .card.no { border-color:color-mix(in srgb, var(--bad) 55%, var(--line)); }
+  .chip { display:inline-block; border-radius:999px; padding:2px 9px; font-size:12.5px; font-weight:600; }
+  .chip.ok { background:color-mix(in srgb, var(--good) 16%, transparent); color:var(--good); }
+  .chip.no { background:color-mix(in srgb, var(--bad) 16%, transparent); color:var(--bad); }
+  .bar { display:grid; gap:8px; max-width:760px; }
+  .bar .row { display:grid; grid-template-columns:190px 1fr 78px; align-items:center; gap:12px; }
+  .bar .track { background:color-mix(in srgb, var(--line) 70%, transparent); border-radius:6px; height:20px; position:relative; }
+  .bar .fill { height:100%; border-radius:6px; }
+  .bar .row.fold .fill { background:var(--fold); }
+  .bar .row.control .fill { background:var(--accent); }
+  .bar .row.bound .fill { background:var(--muted); }
+  .bar .row.rival .fill { background:var(--warn); }
+  .bar .label { color:var(--muted); font-size:13px; }
+  .note { border-left:3px solid var(--accent); padding:8px 14px; margin:16px 0; color:var(--ink);
+          background:color-mix(in srgb, var(--accent) 6%, transparent); max-width:88ch; }
+  .note.warn { border-left-color:var(--warn); background:color-mix(in srgb, var(--warn) 8%, transparent); }
+  code { font:13px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace; }
+  .ok { color:var(--good); }
+</style>
+</head>
+<body data-assertions="14">
+<header>
+  <h1>R-235 — one comment per site rather than one per concern</h1>
+  <p class="lede">The cap-3 pool holds the same candidates either way. The fold changes only how many comments they cost:
+     one per site, whose text names every concern the merge kept there. This is the run that says what a judge pays for
+     that, against the interval §252 bounded between 145 goldens (the control) and 188 (the union, free).</p>
+</header>
+<nav>
+  <button data-tab="verdict" aria-selected="true">Verdict</button>
+  <button data-tab="folds" aria-selected="false">What was folded</button>
+  <button data-tab="compare" aria-selected="false">The points</button>
+  <button data-tab="cost" aria-selected="false">What it cost</button>
+  <button data-tab="asserts" aria-selected="false">Assertions</button>
+</nav>
+<main>
+  <section id="verdict" class="on">
+    <h2>Pre-registered bar (§252.6)</h2>
+    <div class="cards">
+      <div class="card ok">
+        <div class="k">F1</div>
+        <div class="v">40.39 %</div>
+        <div class="t">bar ≥ 39.00 % · control 32.55 %</div>
+      </div>
+      <div class="card no">
+        <div class="k">goldens credited</div>
+        <div class="v">146</div>
+        <div class="t">bar ≥ 175 · control 145</div>
+      </div>
+      <div class="card ok">
+        <div class="k">comments posted</div>
+        <div class="v">271</div>
+        <div class="t">bar ≤ 350 · control 439</div>
+      </div>
+    </div>
+    <p><span class="chip no">at least one condition failed</span></p>
+    <div class="note">A cross-run comparison carries the instrument's own noise: two dispatches of <em>one</em> configuration
+      differed by 3.9 F1 points (§251). The bar was set above that, which is why it is 39.0 and not 37.5.</div>
+    <h2>The points this round is decided between</h2>
+    <p>Bar length is F1, on an axis that runs to 55.05 % — a little above the highest point, so a gap of two
+       points is visible as a gap rather than as a rounding.</p>
+    <div class="bar">
+      <div class="row fold">
+        <div class="label">fold run</div>
+        <div class="track"><div class="fill" style="width:73.37%"></div></div>
+        <div>40.39 %</div>
+      </div>
+      <div class="row rival">
+        <div class="label">competitor (our LLM)</div>
+        <div class="track"><div class="fill" style="width:67.25%"></div></div>
+        <div>37.02 %</div>
+      </div>
+      <div class="row control">
+        <div class="label">cap-3 control</div>
+        <div class="track"><div class="fill" style="width:59.13%"></div></div>
+        <div>32.55 %</div>
+      </div>
+      <div class="row bound">
+        <div class="label">union bound (§252)</div>
+        <div class="track"><div class="fill" style="width:89.29%"></div></div>
+        <div>49.15 %</div>
+      </div>
+    </div>
+  </section>
+
+  <section id="folds">
+    <h2>How many comments carried more than one concern</h2>
+    <p><strong>217</strong> of the <strong>271</strong>
+       comments the run posted carry more than one concern, holding
+       <strong>605</strong> concerns between them. This is the device firing, counted rather
+       than asserted.</p>
+    <table>
+      <thead><tr><th>concerns in one comment</th><th class="n">comments</th></tr></thead>
+      <tbody>
+        <tr><td>2</td><td class="n">46</td></tr>
+        <tr><td>3</td><td class="n">171</td></tr>
+      </tbody>
+    </table>
+    <h2>The assumption §252 could not test</h2>
+    <p>A folded comment is credited with the <em>union</em> of its members' goldens only if the judge finds more than one
+       concern in it. <strong>73</strong> of
+       <strong>217</strong> folded comments were credited with two or more goldens —
+       <strong>33.64 %</strong>. That rate is the first thing this artifact was built to report, and
+       §252.6 said the device is refused if it falls below 90 %.</p>
+    <p>324 goldens sit in folded comments, against
+       146 credited by the run in total.</p>
+  </section>
+
+  <section id="compare">
+    <h2>Four points, one corpus, one judge, one LLM</h2>
+    <p>The competitor's row is the same judge reading a different reviewer's comments, so the only difference between it
+       and the fold run is the reviewer — and between the fold run and the cap-3 control, only the comment boundaries.</p>
+    <table>
+      <thead><tr><th>point</th><th class="n">comments</th><th class="n">goldens</th><th class="n">P</th><th class="n">R</th><th class="n">F1</th></tr></thead>
+      <tbody>
+        <tr><td>fold run (R-235)</td><td class="n">271</td><td class="n">146</td><td class="n">53.87 %</td><td class="n">32.30 %</td><td class="n">40.39 %</td></tr>
+        <tr><td>competitor under our LLM (§248, counts derived)</td><td class="n">434</td><td class="n">164</td><td class="n">37.79 %</td><td class="n">36.28 %</td><td class="n">37.02 %</td></tr>
+        <tr><td>cap-3 control, one comment each</td><td class="n">439</td><td class="n">145</td><td class="n">33.03 %</td><td class="n">32.08 %</td><td class="n">32.55 %</td></tr>
+        <tr><td>union bound, free (needs a perfect judge)</td><td class="n">313</td><td class="n">188</td><td class="n">60.06 %</td><td class="n">41.59 %</td><td class="n">49.15 %</td></tr>
+      </tbody>
+    </table>
+    <p>The control and the bound are both read from artifacts this repository already owns: the control is the cap-3 run,
+       the bound is its replay under the merge's own clustering. <strong>The fold run is the only new figure</strong>,
+       and it is the only one that has a judge in it.</p>
+    <div class="note warn">Precision is not a guard here in the way it is for a cut. A folded comment that is wrong is one
+      wrong comment carrying several claims, so a fall in precision would mean the merged text reads as less specific —
+      which is a real risk of the device, not a rounding error.</div>
+  </section>
+
+  <section id="cost">
+    <h2>What the arm cost</h2>
+    <table>
+      <thead><tr><th></th><th class="n">fold run</th><th class="n">cap-3 control</th></tr></thead>
+      <tbody>
+        <tr><td>calls</td><td class="n">2,905</td><td class="n">2,905</td></tr>
+        <tr><td>prompt tokens</td><td class="n">6,050,374</td><td class="n">6,050,374</td></tr>
+        <tr><td>completion tokens</td><td class="n">710,411</td><td class="n">707,376</td></tr>
+        <tr><td>USD, as recorded</td><td class="n">1.05</td><td class="n">0.53</td></tr>
+      </tbody>
+    </table>
+    <p><strong>Fewer judge calls, longer judge prompts.</strong> The fold removes comments, and every removed comment is a
+       judgement not bought; the comments that remain are longer, so each costs more tokens. The two move in opposite
+       directions and the artifact carries both, which is why the cost column is calls and tokens rather than dollars — the
+       rate is not a constant of this instrument (§251).</p>
+  </section>
+
+  <section id="asserts">
+    <h2>What this page asserts of the files it read</h2>
+    <p>Each row was evaluated when the page was generated. A false row is a refusal to write the page, not a red cell
+       below: a rendering about a run that did not happen is worse than no rendering.</p>
+    <table>
+      <thead><tr><th>#</th><th>artifact</th><th>sentence</th><th>at generation</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td><code>the-lanes-answered</code></td><td>the artifact’s own lane ledger says the model answered every call it was asked, so the figure is over the rows it claims to have read</td><td class="ok">held</td></tr>
+        <tr><td>2</td><td><code>the-arm</code></td><td>the artifact records the fold as on and the cap at three</td><td class="ok">held</td></tr>
+        <tr><td>3</td><td><code>the-control-is-unfolded</code></td><td>the cap-3 control records the fold as off, so the two artifacts are two arms</td><td class="ok">held</td></tr>
+        <tr><td>4</td><td><code>the-emitted-set-replays</code></td><td>the shipped cut replayed over the ranked rows is the artifact’s own comment count, so the set every figure below counts is the set the run posted</td><td class="ok">held</td></tr>
+        <tr><td>5</td><td><code>every-row-says-how-many</code></td><td>every emitted comment says how many concerns it carries, which is how the fold is counted</td><td class="ok">held</td></tr>
+        <tr><td>6</td><td><code>f1-adds-up</code></td><td>F1 is the harmonic mean of the two ratios it prints, to three decimals</td><td class="ok">held</td></tr>
+        <tr><td>7</td><td><code>the-fold-fired</code></td><td>at least one comment carries more than one concern, so the arm is not the control under another name</td><td class="ok">held</td></tr>
+        <tr><td>8</td><td><code>the-sizes-sum</code></td><td>the distribution by size accounts for every folded comment</td><td class="ok">held</td></tr>
+        <tr><td>9</td><td><code>the-concerns-sum</code></td><td>the concerns inside folded comments are the sum the rows report</td><td class="ok">held</td></tr>
+        <tr><td>10</td><td><code>the-control-is-the-published-cap</code></td><td>the control is the cap-3 artifact this repository already published: 439 comments, 145 goldens</td><td class="ok">held</td></tr>
+        <tr><td>11</td><td><code>the-bound-is-the-registered-one</code></td><td>the upper bound is the one §252 registered: 313 comments, 188 goldens</td><td class="ok">held</td></tr>
+        <tr><td>12</td><td><code>the-corpus-is-the-same</code></td><td>both artifacts are scored on the same 452 goldens</td><td class="ok">held</td></tr>
+        <tr><td>13</td><td><code>the-competitor-recovers</code></td><td>the competitor’s recorded ratios recover the counts §248 quotes: 164 goldens on 434 comments</td><td class="ok">held</td></tr>
+        <tr><td>14</td><td><code>the-spend-is-recorded</code></td><td>the run records what it cost, so the device has a price and not only a score</td><td class="ok">held</td></tr>
+      </tbody>
+    </table>
+  </section>
+</main>
+<script>
+  // **One assertion is evaluated in the browser**, because it is the one a stale page can break without the generator
+  // noticing: every F1 bar must be as long as the figure printed beside it, on the axis the page declares. A page whose
+  // bar and label disagree is a page whose numbers were edited after generation.
+  const SCALE = 0.550484;
+  document.querySelectorAll('#verdict .bar .row').forEach((row) => {
+    const track = row.querySelector('.track');
+    const fill = row.querySelector('.fill');
+    const label = row.lastElementChild.textContent.trim();
+    const width = Number.parseFloat(fill.style.width);
+    if (!Number.isFinite(width) || Math.abs((width / 100) * SCALE * 100 - Number.parseFloat(label)) > 0.5) {
+      track.style.outline = '2px solid #b42318';
+      document.body.dataset.assertion = 'failed';
+    }
+  });
+  document.querySelectorAll('nav button').forEach((button) => {
+    button.addEventListener('click', () => {
+      document.querySelectorAll('nav button').forEach((other) =>
+        other.setAttribute('aria-selected', String(other === button)));
+      document.querySelectorAll('section').forEach((section) =>
+        section.classList.toggle('on', section.id === button.dataset.tab));
+    });
+  });
+</script>
+</body>
+</html>
