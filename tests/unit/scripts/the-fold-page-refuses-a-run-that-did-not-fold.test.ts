@@ -9,6 +9,8 @@
 // on the right file would be testing that the file exists.
 
 import { spawnSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
@@ -39,6 +41,23 @@ describe('the fold page', () => {
     const { status, stderr } = render('benchmarks/aacr-cap3-recall-decomposition.json');
     expect(status).toBe(1);
     expect(stderr).toContain('the page refuses to render');
+  });
+
+  it('refuses a run whose lanes went unanswered, by the name of the check', () => {
+    // **The failure §253.3 found**: the first fold dispatch lost 1 040 of its 2 655 lane calls to `402 Insufficient
+    // Balance` and still published a point, because every gate in the tree asked a question that arm could not answer.
+    // The artifact below is the real control with the knob flipped on and no `reviewIntegrity` block, which is exactly
+    // what a run dispatched before the gate existed produces.
+    const artifact = JSON.parse(readFileSync(join(ROOT, CAP3), 'utf8')) as Record<string, unknown>;
+    artifact['configuration'] = { ...(artifact['configuration'] as object), foldSameSite: true };
+    delete artifact['reviewIntegrity'];
+    const path = join(mkdtempSync(join(tmpdir(), 'fold-page-')), 'aacr-bench.json');
+    writeFileSync(path, JSON.stringify(artifact));
+
+    const { status, stderr } = render(path);
+    expect(status).toBe(1);
+    expect(stderr).toContain('the page refuses to render');
+    expect(stderr).toContain('the-lanes-answered');
   });
 
   it('prints its usage rather than guessing a run', () => {

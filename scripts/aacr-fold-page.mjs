@@ -11,6 +11,8 @@
 
 import { readFileSync, writeFileSync } from 'node:fs';
 
+import { applyCut } from './lib/operating-point.mjs';
+
 const RUN = process.argv.find((arg) => arg.startsWith('--run='))?.slice(6) ?? null;
 const CHECK = process.argv.includes('--check');
 const OUT = 'docs/aacr-fold.html';
@@ -73,7 +75,21 @@ const pointOf = (artifact) => ({
 });
 
 const rows = run.rankedFindings;
-const folded = rows.filter((row) => (row.foldedConcerns ?? 1) > 1);
+/**
+ * **The comments, which is not the same set as the rows.**
+ *
+ * `rankedFindings` is the ranked list the run judged, and the judge reads every candidate because the curve is scored
+ * over the full emission. **A fold only matters for a comment that is posted**, so every count on this page — how many
+ * comments carry more than one concern, how many of those were credited with two goldens — is over the set the shipped
+ * policy actually emits. On Martian that is 389 comments out of 903 rows; counting rows would have described a review
+ * nobody received.
+ *
+ * The replay is `scripts/lib/operating-point.mjs`'s, the same one the policy sweep prices with, and the assertion below
+ * requires it to reproduce the artifact's own comment count before any other figure is read.
+ */
+const steps = run.emissionRules?.shipped?.steps ?? null;
+const emitted = Array.isArray(steps) ? applyCut(rows, steps) : null;
+const folded = emitted === null ? [] : emitted.filter((row) => (row.foldedConcerns ?? 1) > 1);
 const bySize = new Map();
 for (const row of folded) bySize.set(row.foldedConcerns, (bySize.get(row.foldedConcerns) ?? 0) + 1);
 const multiCredited = folded.filter((row) => (row.matchedGoldens ?? []).length > 1);
@@ -100,6 +116,15 @@ const passed = Object.values(verdict).every(Boolean);
  */
 const ASSERTIONS = [
   [
+    'the-lanes-answered',
+    'the artifact’s own lane ledger says the model answered every call it was asked, so the figure is over the rows it claims to have read',
+    // **Asked before any figure is read**, because a starved run is arithmetic over a denominator the corpus does not
+    // have: the first fold dispatch lost 1 040 of 2 655 lane calls to `402 Insufficient Balance` and still produced a
+    // point (§253.3). The count and the provider's own words are in `reviewIntegrity`; a page drawn over that artifact
+    // would be a page about a review nobody received.
+    () => run.reviewIntegrity?.sound === true,
+  ],
+  [
     'the-arm',
     'the artifact records the fold as on and the cap at three',
     () => run.configuration.foldSameSite === true && run.configuration.sameSiteConcerns === 3,
@@ -110,14 +135,14 @@ const ASSERTIONS = [
     () => cap3.configuration.foldSameSite !== true,
   ],
   [
-    'every-row-says-how-many',
-    'every row says how many concerns its comment carries, which is how the fold is counted',
-    () => rows.every((row) => Number.isInteger(row.foldedConcerns ?? 1)),
+    'the-emitted-set-replays',
+    'the shipped cut replayed over the ranked rows is the artifact’s own comment count, so the set every figure below counts is the set the run posted',
+    () => emitted !== null && emitted.length === run.truePositives + run.falsePositives,
   ],
   [
-    'emitted-adds-up',
-    'comments + false positives is the comment count, on both artifacts',
-    () => emittedOf(run) === run.truePositives + run.falsePositives,
+    'every-row-says-how-many',
+    'every emitted comment says how many concerns it carries, which is how the fold is counted',
+    () => emitted !== null && emitted.every((row) => Number.isInteger(row.foldedConcerns ?? 1)),
   ],
   [
     'f1-adds-up',
@@ -197,7 +222,8 @@ const DATA = {
     id: run.provenance?.runId ?? null,
     spend: { costUsd: spend.costUsd, calls: spend.calls },
     folds: {
-      comments: folded.length,
+      comments: emitted === null ? 0 : emitted.length,
+      foldedComments: folded.length,
       concerns: folded.reduce((sum, row) => sum + row.foldedConcerns, 0),
       creditedAtLeastTwo: multiCredited.length,
       rate: folded.length === 0 ? 0 : multiCredited.length / folded.length,
@@ -331,7 +357,8 @@ const html = `<!doctype html>
 
   <section id="folds">
     <h2>How many comments carried more than one concern</h2>
-    <p><strong>${num(DATA.run.folds.comments)}</strong> comments carry more than one concern, holding
+    <p><strong>${num(DATA.run.folds.foldedComments)}</strong> of the <strong>${num(DATA.run.folds.comments)}</strong>
+       comments the run posted carry more than one concern, holding
        <strong>${num(DATA.run.folds.concerns)}</strong> concerns between them. This is the device firing, counted rather
        than asserted.</p>
     <table>
@@ -343,7 +370,7 @@ const html = `<!doctype html>
     <h2>The assumption §252 could not test</h2>
     <p>A folded comment is credited with the <em>union</em> of its members' goldens only if the judge finds more than one
        concern in it. <strong>${num(DATA.run.folds.creditedAtLeastTwo)}</strong> of
-       <strong>${num(DATA.run.folds.comments)}</strong> folded comments were credited with two or more goldens —
+       <strong>${num(DATA.run.folds.foldedComments)}</strong> folded comments were credited with two or more goldens —
        <strong>${pct(DATA.run.folds.rate)}</strong>. That rate is the first thing this artifact was built to report, and
        §252.6 said the device is refused if it falls below 90 %.</p>
     <p>${num(DATA.run.folds.goldensInFolded)} goldens sit in folded comments, against

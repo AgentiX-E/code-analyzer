@@ -24585,3 +24585,109 @@ release is reproducible to the version ranges, not to the bytes, and that senten
 **The token used this round has no `security_events` write scope**, so both alerts were left open with this disposition
 rather than dismissed from the API. A dismissal is a click somebody with the right scope makes; the reason is the part
 that has to be written down, and it is above.
+
+## 253. R-235 — the comment boundary is a device, and the first dispatch of it proved a gate blind
+
+**§252.6 registered the fold with a bar and a refusal, in the same sentence, and this round is the run that reads them
+back**: F1 ≥ 39.0 (target 37.02 + 2.0, above the instrument's 3.9-point noise), goldens ≥ 175 (132 at the shipped point),
+comments ≤ 350 (271 today), **and the figure is refused if the judge does not credit a merged comment with more than one
+golden on at least 90 % of the folds.** That last clause is the one that decides whether this device exists at all: the
+fold's upper bound of 49.15 assumes a judge reads a merged sentence as the sum of its parts, and an assumption about how
+a judge reads is exactly what a run is for.
+
+**The device was built, wired to a dispatch, and dispatched twice. The first dispatch produced no figure** — 1 040 of its
+2 655 lane calls came back `402 Insufficient Balance`, nine pull requests filed nothing, and **every gate in this
+repository stayed green over it**. That failure is recorded in §253.3 rather than in a commit message, because the gate
+that could not see it was the one written three rounds earlier to catch exactly this shape, and the reason it could not
+is a property of what it was pointed at rather than a bug in it.
+
+### 253.1 The device: one comment per site, and the four fields it may not touch
+
+`foldConcerns(primary, extras)` composes the comment; `foldSites(survivors)` groups what the merge kept by **the site
+object the merge already carries** — so a site has one definition in this repository, not two — and folds every group with
+more than one member.
+
+| field          | after a fold                                        | why                                                                                                                                                                                                        |
+| -------------- | --------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `severity`     | **the worst of the members**                        | one comment cannot carry two severities, and a comment is as serious as its worst reading                                                                                                                   |
+| `category`     | **the primary's**                                   | the category is what the emission policy deletes on; a fold that averaged it would make the policy read a category no lane wrote                                                                           |
+| `rank`         | **the primary's**                                   | the rank is the comment's position in the review; the fold moves comment boundaries, not the order of the review                                                                                           |
+| `agreement`    | **the primary's, never the sum**                    | `agreement` is the ranker's first tie-break, so a sum would lift every folded comment up the list — **and the difference between the two arms would then be a difference of two devices rather than one** |
+| `title`        | primary's title plus `(+N more at this location)`   | a reader scanning the review sees one comment and knows it carries more                                                                                                                                     |
+| `description`  | a numbered list, primary first, `title — sentence`  | this text is the only part of the device a judge ever reads, and the worst reading is line one                                                                                                              |
+
+**The fold runs after the merge and before the budget**, and the order is the device rather than an implementation
+detail: a fold after the cut would let the cut spend twelve slots on one site and then post nine of them. Folding first is
+what turns twelve comment slots into twelve **sites**.
+
+**A site with one concern is returned byte-identical**, carrying `foldedConcerns: 1`, so a run can say the fold ran and
+found nothing to fold rather than leave a reader to infer it from an absent field.
+
+**And the arm is one row, not a pair.** The control is the cap the fold folds — the cap-3 artifact `48433962583`, already
+paid for — and that cap travels as its own input. **A pair of `off` and `fold` would compare a cap-1 pool against a cap-3
+pool and call the difference the fold**; the planner therefore buys one row when `second_concern=fold`, and the comparison
+is `same-candidates` against the control artifact rather than a second arm.
+
+### 253.2 The seams, and what holds each one
+
+| seam                      | what could go wrong                                                         | what holds it                                                                                                                                                                        |
+| ------------------------- | --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| engine option → merge     | the knob is recorded and never read (§58.1's class)                          | `this.options.foldSameSite` guards the only call to `foldSites`; both sides covered by the 12-case unit suite                                                                         |
+| harness → engine          | the arm is dispatched and the engine receives nothing                        | `foldSameSite: FOLD_SAME_SITE` passed **and** written to `configuration`, asserted as two separate facts in `a-fold-arm-is-dispatchable-on-the-second-concern-input`                  |
+| workflow → harness        | a value GitHub will not parse                                                | `fold` is a choice on an input the workflow already had (`workflow_dispatch` refuses a 26th input, §246), and a test asserts the option list carries it                               |
+| artifact → reader         | a folded comment is indistinguishable from a single-concern one              | every row carries `foldedConcerns` when the fold ran, and the folded text names every concern; the fold page refuses an artifact with no fold in it                                   |
+| fold ↔ budget             | the budget spends slots on concerns the fold then merges                     | folding precedes the budget; the unit suite prices it — two sites, three concerns each, a budget of two: the fold posts one at each site where the control posts two at the first only |
+| judge ↔ union assumption  | the bound credits a merged comment with a union the judge does not read      | **this is what the run is for**, and §253.4 reports the rate the registration refuses below                                                                                          |
+
+### 253.3 The gate that could not see the lanes, found by the run it refused
+
+**The first dispatch (`48471659927`, `d64d061`) reported 205 comments, 124 goldens and F1 37.75 — and it had no right to
+report anything.** Its own counters said why, in a block no gate read:
+
+```
+engineCounters.laneStats = { attempted: 2655, succeeded: 1615, failed: 1040, findings: 322,
+                             firstError: "DeepSeek API returned status 402: Insufficient Balance" }
+```
+
+**39.17 % of the lane calls were never answered.** Nine of the fifty pull requests filed nothing at all, 101 of the
+corpus's 452 goldens were never reachable by any selector, and `byBudget`'s denominator silently became 351. **The figure
+was not noisy, it was starved** — and the completeness gate, added precisely to refuse a figure over rows the model never
+saw, passed it, because that gate asked two questions and this run answered neither:
+
+| the gate's question                         | why this run was invisible to it                                                                                                                       |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `credit.after.probed` — did the run check a balance? | the fold arm is a review arm; it never probes, so the field was absent and the check decided nothing                                          |
+| `agent.pulls` vs `prsReviewed` — were all pulls read? | `configuration.agent` was `false`; a run with no reading arm has no agent counter, and "no counter" read the same as "nothing missing"          |
+
+**Two ways to be absent, and the gate treated both as innocence.** That is the defect: not a wrong comparison, but a
+question that could not be asked of the run that needed it.
+
+**The repair is a third question, asked of a counter every review run has.** `integrityOf(laneStats)` turns the lane
+ledger into a verdict — attempted, succeeded, failed, the share that went unanswered, and the first error — and the
+artifact now publishes it as `reviewIntegrity`. **A run whose lanes went unanswered by more than 2 % is refused, and the
+refusal names the count and the provider's own words**:
+
+```
+AACR-COMPLETENESS INCOMPLETE · pull requests 50 · silent rows 9 · calls 1820 (4350 failed)
+  unanswered-calls: the model did not answer 1040 of 2655 lane calls (39.17 %), above the 2 % ceiling;
+  the findings those calls would have produced do not exist, so the goldens they might have named are
+  counted as misses (first error: DeepSeek API returned status 402: {"error":{"message":"Insufficient Balance …)
+The figure in this artifact may not be quoted.
+```
+
+**Why 2 % and not zero.** `spend.failures` counts attempts, and a retry that succeeds is not a defect: 3 265 retries
+against 4 350 failed attempts in that run is a provider under load, not a silent corpus. **The ledger's `attempted`,
+`succeeded` and `failed` are the per-call outcome after retries**, so the ceiling is set on what the model actually
+answered. Two per cent is the point where a missing lane is indistinguishable from a lane that found nothing — the
+smallest share that can hide a whole pull request's goldens at this corpus's density — and it is a **refusal**, not a
+warning, because a starved denominator makes every ratio in the artifact a ratio over the wrong corpus.
+
+**The test that holds it reproduces the failure rather than describing it**: `a-figure-over-rows-the-model-never-saw-is-
+not-a-figure` feeds the artifact's own numbers (1 040 of 2 655, first error `Insufficient Balance`) and requires the
+refusal to name `unanswered-calls`; a second case gives the same artifact 40 failures with 40 retries and requires the
+figure to stand, so the gate cannot be satisfied by refusing everything; a third requires an artifact with no ledger at
+all to be refused by name rather than passed by absence.
+
+**The starved artifact is not quoted anywhere in this document.** Its point, its comment count and its fold credit rate
+are deleted from the record rather than annotated, because a number with a caveat in a table is a number somebody will
+quote.
