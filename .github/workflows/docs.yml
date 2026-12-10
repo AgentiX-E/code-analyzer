@@ -100,6 +100,17 @@ jobs:
       # checker that fails on it reports the site's bot policy as this repository's defect - the same shape as the
       # `504` above, one layer down: **an answer about the client read as an answer about the document.** The pattern
       # is the route rather than the one URL, because a citation added next month lands on the same answer.
+      #
+      # **And a retry window shorter than the outage it retries is not a retry.** Every run of this job had
+      # `--max-retries 3` and no `--retry-wait-time`, and lychee's default wait is one second, so the whole retry
+      # budget was **three seconds**. On 2026-12-10 at 21:38 the job failed on exactly one link — `[500]` from
+      # `https://code.visualstudio.com/`, the vendor home page named in `packages/vscode/README.md` — and the same
+      # URL answered `200` to three consecutive requests six minutes later from an unrelated address. A CDN rotates a
+      # bad edge node over tens of seconds; three one-second waits sample that window three times at its start and
+      # then report the outcome as this repository's defect. The wait is now five seconds and the retry count four,
+      # which makes the window twenty seconds: long enough to cross a rotation, short enough that a genuinely dead
+      # host still fails inside the job's fifteen-minute budget. **Nothing is excluded and nothing is allowed to pass
+      # on error** — the link must answer 2xx, it is now asked often enough for the answer to mean something.
       - name: Check all links in markdown files
         uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2
         env:
@@ -115,7 +126,8 @@ jobs:
           args: >
             --verbose
             --no-progress
-            --max-retries 3
+            --max-retries 4
+            --retry-wait-time 5
             --timeout 30
             --accept 200,201,202,203,204,206,301,302,304,307,308
             --exclude '^https://github.com/AgentiX-E/code-analyzer/(issues|pulls)/\d+'
