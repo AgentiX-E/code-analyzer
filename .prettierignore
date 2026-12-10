@@ -237,3 +237,10 @@ docs/aacr-pool-frontier.html
 # and `--check` re-derives the page and fails on a byte difference. A formatter pass would be a third author of a
 # rendering whose only claim is that it has none - the same rule as the two pages above.
 docs/aacr-recall-decomposition.html
+
+# **Generated, not written, and the generator refuses more than the formatter would.** `docs/aacr-fold.html` is emitted by
+# `scripts/aacr-fold-page.mjs` from the fold artifact, the cap-3 control and the recall decomposition; it refuses to be
+# written at all if any of its fifteen assertions is false of those files, and `--check` re-derives it and fails on a byte
+# difference. **A formatter pass would be a third author of a page whose only claim is that it has none** — and the last
+# generated page that failed `--check` failed because a formatter had rewritten it after generation.
+docs/aacr-fold.html
