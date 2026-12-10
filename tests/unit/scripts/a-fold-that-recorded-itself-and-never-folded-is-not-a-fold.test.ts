@@ -18,11 +18,12 @@
 // - and the shipped artifact reads `undefined` on all 504 of its own, which is what a reviewer with no fold looks like.
 // A fold that claims to be on and has no comment naming two concerns is therefore visible, and this file refuses it.
 //
-// **What is deliberately not widened here.** `secondConcern` has the same weakness in the same form - a boolean that
-// says the device was asked for and no field that says it merged anything - and it is left alone rather than fixed by
-// the same stroke: the field that would prove it (`foldedConcerns` is about comments, not about merges) does not exist
-// yet, and inventing a proof for it in the round that needed one for the fold is how a guard becomes decoration.
-// R-239 carries it.
+// **What is deliberately not widened here.** `secondConcern` had the same weakness in the same form - a boolean that
+// says the device was asked for and no field that says it merged anything - and it was left alone in this round rather
+// than fixed by the same stroke: the field that would prove it (`foldedConcerns` is about comments, not about merges)
+// does not exist yet, and inventing a proof for it in the round that needed one for the fold is how a guard becomes
+// decoration. **R-239 built it** with two fields the merge already writes, and
+// `a-merge-that-recorded-itself-and-never-merged-is-not-a-merge.test.ts` is where that is tested.
 
 import { describe, expect, it } from 'vitest';
 

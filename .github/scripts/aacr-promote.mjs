@@ -68,10 +68,44 @@ export const KNOB_EVIDENCE = Object.freeze({
     applied: (c) => typeof c?.configuration?.remarks?.enabled === 'boolean',
     where: 'configuration.remarks.enabled',
   },
+  /**
+   * **A merge proves itself by merging, and a boolean proves only that somebody wrote a boolean.**
+   *
+   * This knob's evidence was `typeof … === 'boolean'` until R-239, which is the R-67 shape one device further along: the
+   * harness writes `secondConcern` from the switch it read, so the field proves the *switch was recorded* and nothing
+   * about the pass that spends it. §255.3 had already found the vacuous case one level up — a fold over a cap of one —
+   * and the same arithmetic applies here: **at `sameSiteConcerns: 1` a site keeps one finding, so `secondConcern: true`
+   * is a reviewer that cannot merge and an arm that is the shipped one under the merge's name.**
+   *
+   * So the evidence reads the published comments, which is the same instrument the fold is proved with: `sameSiteRank`
+   * is written on every survivor by the merge that kept it, `0` is the finding the site kept first, and **a row above
+   * zero is a comment that exists only because the merge kept a second concern at that site.** The field is written for
+   * every row precisely so that its value is a fact about the run rather than about the shape of the artifact.
+   *
+   * **And a folded arm names the same fact in the other shape, which is why the test is a disjunction.** The fold
+   * replaces a site's members with the one comment that names them all, so a folded run **removes exactly the rows that
+   * would have carried a rank above zero** — asking only for `sameSiteRank > 0` would refuse the arm that proves the
+   * merge most completely. `foldedConcerns` above one is the same sentence: this comment exists because its site kept
+   * more than one concern. Either field is the merge's own writing, and neither is the switch.
+   *
+   * **A run that merges nowhere is refused rather than trusted**, and that is deliberate: `keptAsSecondConcern: 0` is
+   * what an honest run with nothing to merge reports *and* what a run whose pass never executed reports, so accepting it
+   * would be accepting the ambiguity. The cost of the strictness is one refusal a round can read; the cost of the
+   * alternative is a promotion of nothing.
+   */
   secondConcern: {
     read: (c) => c?.configuration?.secondConcern,
-    applied: (c) => typeof c?.configuration?.secondConcern === 'boolean',
-    where: 'configuration.secondConcern',
+    applied: (artifact, value) => {
+      if (typeof value !== 'boolean') return false;
+      if (!value) return true;
+      const cap = artifact?.configuration?.sameSiteConcerns;
+      if (!Number.isInteger(cap) || cap < 2) return false;
+      return (artifact?.rankedFindings ?? []).some(
+        (finding) => (finding?.sameSiteRank ?? 0) > 0 || (finding?.foldedConcerns ?? 0) > 1,
+      );
+    },
+    where:
+      'configuration.secondConcern at a sameSiteConcerns above one, proven by a ranked finding that kept a second concern at its site (sameSiteRank above zero, or a foldedConcerns above one)',
   },
   sameSiteConcerns: {
     read: (c) => c?.configuration?.sameSiteConcerns,
