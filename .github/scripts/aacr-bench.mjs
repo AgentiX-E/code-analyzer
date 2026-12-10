@@ -43,6 +43,7 @@ import {
   describeComparison,
 } from './lib/competitor-comparison.mjs';
 import { goldenDiscordance, pairedCorpus } from './lib/paired-corpus.mjs';
+import { creditRefusal, creditRefusalMessage } from './lib/credit-preflight.mjs';
 import { scoreCorpusFileSemantic, scoreFileSemantic } from './lib/file-semantic.mjs';
 import { fileLevelOnFindings, verdictsByPull } from './lib/file-level-placement.mjs';
 import {
@@ -2789,6 +2790,25 @@ async function main() {
 
   const creditBefore = await creditPosition();
   console.log(`AACR-BENCH credit before: ${JSON.stringify(creditBefore).slice(0, 200)}`);
+
+  /**
+   * **The reading that makes the run impossible, acted on before the first pull request rather than after the last.**
+   *
+   * Run `48651093610` printed `totalBalance: -0.05` at 21:26 and reviewed fifty pull requests anyway: **4 950 calls
+   * returned `402 Insufficient Balance`**, a third of the lane calls went unanswered, and the completeness gate refused
+   * the artifact at 22:21 — correctly, and an hour late. **The completeness gate asks whether the calls answered; this
+   * asks whether they could.** It is the same shape as the competitor-coverage guard (§256.3): a fact that makes a
+   * measurement impossible is checked before the spend, not after it.
+   *
+   * **And it refuses on a reading rather than on a guess.** A probe that could not run says nothing, a key the balance
+   * endpoint rejects says nothing, and a positive balance says nothing about whether it is enough — **only a balance at
+   * or below zero is a fact about the account rather than about the run**, and it is the one this refuses on.
+   */
+  const creditRefusalHere = creditRefusal(creditBefore);
+  if (creditRefusalHere !== null) {
+    console.error(creditRefusalMessage(creditRefusalHere, MAX_PRS));
+    process.exit(2);
+  }
 
   // **The engine's counters belong to the engine.** **The first version wrote them onto `competitor`, which is the
   // other reviewer's record, so the artifact reported 199 files under the competitor's name** - **a unit-of-attribution
