@@ -579,6 +579,13 @@ jobs:
       # **Both arms are information.** A run that dies takes its half of the comparison with it, and `compare` has to
       # report that rather than a one-sided figure.
       fail-fast: false
+      # **One arm at a time, even when the matrix holds two.** A paired dispatch runs both arms against the same provider
+      # key, and two arms in flight is twice the request rate against a ceiling that is per-key rather than per-run: the
+      # dispatch of 2026-12-11 lost 2 076 of 3 260 lane calls to Rate limit exceeded for provider DeepSeek (63.68 %
+      # against a 2 % ceiling), spent two and a half hours retrying, and published nothing. **Serialising costs wall
+      # clock and nothing else** - the spend is identical because a rate-limited call is not billed, and the pairing is
+      # identical because both arms are still one dispatch. A single-arm dispatch has one matrix row and is unaffected.
+      max-parallel: 1
       # **The two arms of the hypothesis currently registered, written as `include` so that a difference between them is a
       # variable somebody chose rather than a cross product of everything on the list.**
       #

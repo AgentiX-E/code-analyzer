@@ -25325,3 +25325,46 @@ applied; §254.5 was a budget that reached the artifact and not the arm; §256.3
 answer for. **Three times, the artifact and the arm were two places and a number in one of them was read as a statement
 about the other.** The countermeasure is the same each time and it is not a convention: **the field a reader sees is the
 field the machine reads**, and where they differ, a `KNOB_EVIDENCE`-shaped entry is what joins them.
+
+### 256.6 The second dispatch was rate-limited, and the fix is at the matrix rather than in the budget
+
+Run `48614372339` ran two hours and twenty-five minutes and published nothing:
+
+```
+the model did not answer 2076 of 3260 lane calls (63.68 %), above the 2 % ceiling
+(first error: Rate limit exceeded for provider "DeepSeek")
+```
+
+**The two arms were not sharing a ceiling; they were racing for it.** A paired dispatch is one run with two matrix rows,
+and both rows call the same provider key at the same time — **twice the request rate against a limit that is per-key rather
+than per-run**. The harness's own completeness gate caught it correctly and refused the figure: 63.68 % of the calls that
+would have produced findings produced nothing, and a corpus scored over a third of its calls is not a smaller measurement,
+it is a different one. **Refusing was right; arriving there cost two and a half hours.**
+
+| fact                          | value                                      |
+| ----------------------------- | ------------------------------------------ |
+| lane calls the run attempted  | 3 260                                      |
+| calls the provider refused    | **2 076 (63.68 %)**                        |
+| completeness ceiling          | 2 %                                        |
+| wall clock before the refusal | 2 h 25 m                                   |
+| spend on the refused calls    | **$0** — a rate-limited call is not billed |
+| spend on the run              | the arms' completed portion, no figure     |
+
+**So the matrix runs one arm at a time.** `max-parallel: 1` costs wall clock and nothing else: the spend is identical
+because a refused call is free, the pairing is identical because both arms are still one dispatch over one slice, and **a
+figure that takes twice as long is worth more than two figures that never arrive**. A single-arm dispatch has one matrix
+row and is unaffected, which is why the setting lives on the job rather than on the plan.
+
+**Three things this round did not do, and the reasons are the interesting part.**
+
+1. **It did not lower the lane count or the budget to fit the ceiling.** That would have been a run that measures a
+   different reviewer: the fold's gain was measured at the shipped lane set and a budget of twelve, and a figure bought by
+   quietly shrinking the device is not a figure about the device.
+2. **It did not retry the same dispatch in the hope of a quieter hour.** The ceiling is a property of the key and the
+   hour, and a round that retried until it passed would be selecting its measurement window after seeing the failures —
+   the same defect as choosing the slice after seeing the result.
+3. **It did not record the competitor arm to fill the wait.** The arm is not the device under test; §256.5 already says why
+   buying it to sit beside an arm it does not enter is a figure nobody reads.
+
+**What this costs the plan**: the confirmation is now two waits rather than one, and the second one is behind the first
+because the queue is the workflow's own. That is written into §256.4's table rather than discovered by the next round.
