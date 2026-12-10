@@ -131,6 +131,33 @@ export const PREVIOUS_EMISSION_STEPS: readonly EmissionStep[] = Object.freeze([
 ]);
 
 /**
+ * **The shipped policy at a budget other than the shipped one**, so that a dispatch which asks for a different budget
+ * asks the policy rather than a second arm.
+ *
+ * **The defect this exists to make impossible.** Run `48540900587` was dispatched at `pull_request_budget: 20`. The
+ * engine's pull-request arm received twenty (`pullRequestArm.budgetPerPullRequest: 20`), the artifact's `configuration`
+ * received twenty, and **the headline was cut at twelve** — because the point every figure is published at is
+ * `SHIPPED_EMISSION_STEPS`, a frozen constant, and the input only ever reached a *different* arm. The artifact therefore
+ * looked like a run at twenty and was a run at twelve: **270 comments, which is exactly the twelve-cut of its own 477-row
+ * pool, where the twenty-cut is 326.** §128 found the same class once (`the budget it dispatched never reached the arm it
+ * measured`); the repair then was to pass the option to the engine, and the input still never reached the policy.
+ *
+ * **Why a function rather than a second constant.** A second frozen table would be a second place a budget lives, and the
+ * first thing to drift. This one derives from `SHIPPED_EMISSION_STEPS`, so the steps that are not the budget stay
+ * byte-identical and the only field that moves is the one the caller asked to move.
+ */
+export function emissionStepsWithBudget(budget: number): readonly EmissionStep[] {
+  if (!Number.isInteger(budget) || budget < 1 || budget > 64) {
+    throw new RangeError(`a budget is an integer in 1..64, not ${JSON.stringify(budget)}`);
+  }
+  return Object.freeze(
+    SHIPPED_EMISSION_STEPS.map((step) =>
+      step.kind === 'budget' ? Object.freeze({ kind: 'budget', k: budget } as const) : step,
+    ),
+  );
+}
+
+/**
  * **A named policy for a reader who wants defects and nothing else, and the two corpora that disagree about it.**
  *
  * `focused` keeps the categories `category-prior.ts` measures above its floor and drops the three it measures below -

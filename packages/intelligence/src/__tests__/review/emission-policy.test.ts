@@ -24,6 +24,7 @@ import {
   SHIPPED_EMISSION_STEPS,
   applyEmissionPolicy,
   describeEmissionSteps,
+  emissionStepsWithBudget,
   reviewPathClass,
 } from '../../review/emission-policy.js';
 
@@ -360,5 +361,33 @@ describe('the path-class step §106 ships', () => {
     // **And an empty policy has a name too**, because a table row for "we applied nothing" has to print something and
     // the alternative is a row whose cut column is empty.
     expect(describeEmissionSteps([])).toBe('no rule');
+  });
+});
+
+describe('the same policy at a budget a dispatch asked for', () => {
+  it('moves the budget and nothing else, and leaves the shipped table alone', () => {
+    const atTwenty = emissionStepsWithBudget(20);
+    // **The steps that are not the budget are the same objects**, so a run at twenty cannot differ from the shipped
+    // policy in a way nobody asked for.
+    expect(atTwenty.slice(0, -1)).toEqual(SHIPPED_EMISSION_STEPS.slice(0, -1));
+    expect(atTwenty.at(-1)).toEqual({ kind: 'budget', k: 20 });
+    // **And the constant is still twelve**, because it is the product's default and a caller's request is not an edit.
+    expect(SHIPPED_EMISSION_STEPS.at(-1)).toEqual({ kind: 'budget', k: 12 });
+    expect(Object.isFrozen(atTwenty)).toBe(true);
+  });
+
+  it('refuses a budget that is not one', () => {
+    for (const value of [0, 65, 2.5, Number.NaN]) {
+      expect(() => emissionStepsWithBudget(value)).toThrow(/integer in 1\.\.64/u);
+    }
+  });
+
+  it('spends more slots at twenty than at twelve on a pool that has twenty to spend', () => {
+    // **The point of the whole function**: a pool with twenty findings on one pull request keeps twenty under the
+    // derived steps and twelve under the shipped ones, so an artifact that claims the former and shows the latter is
+    // visibly wrong rather than quietly wrong.
+    const pool = bullets(20);
+    expect(applyEmissionPolicy(pool, emissionStepsWithBudget(20)).kept).toHaveLength(20);
+    expect(applyEmissionPolicy(pool, SHIPPED_EMISSION_STEPS).kept).toHaveLength(12);
   });
 });

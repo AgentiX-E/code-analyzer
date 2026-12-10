@@ -19,6 +19,8 @@
 // third column and not a re-run of theirs**, and **the artifact says which columns were produced here.**
 
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+
+import { assertEmissionOfRecord } from '../../scripts/lib/emission-of-record.mjs';
 import { join, resolve } from 'node:path';
 
 import {
@@ -368,9 +370,20 @@ const laneRuleKeep = (entries, profileKept) =>
 const {
   applyEmissionPolicy,
   describeEmissionSteps,
+  emissionStepsWithBudget,
   PREVIOUS_EMISSION_STEPS,
   SHIPPED_EMISSION_STEPS,
 } = await import('../../packages/intelligence/dist/review/emission-policy.js');
+
+/**
+ * **The policy this run applies, at the budget this dispatch asked for.**
+ *
+ * `SHIPPED_EMISSION_STEPS` is the product's own table and it is frozen at twelve. **A dispatch that asks for a different
+ * budget used to reach the engine's pull-request arm and never the policy**, so run `48540900587` published a
+ * twelve-cut under a `configuration` that said twenty (§254.5). The constant is still the product's default; this
+ * binding is what makes the input an experiment instead of a decoration.
+ */
+const POLICY_STEPS = emissionStepsWithBudget(PR_BUDGET);
 
 /**
  * **One pull request's findings under a named policy, with the counts the policy refused them on.**
@@ -420,7 +433,7 @@ const keepUnder = (steps, entries, pullRequest, profileKept) => {
  * prints the gate beside the headline.
  */
 const shippedRuleKeep = (entries, pullRequest, profileKept) =>
-  keepUnder(SHIPPED_EMISSION_STEPS, entries, pullRequest, profileKept).keep;
+  keepUnder(POLICY_STEPS, entries, pullRequest, profileKept).keep;
 
 /** **The point every figure before §106 was filed under**, so the artifact holds the comparison rather than a changelog. */
 const previousRuleKeep = (entries, pullRequest, profileKept) =>
@@ -1594,7 +1607,7 @@ async function dryRun() {
     'the policy keeps the fixture whole: it carries no test finding and six is under the budget of twelve',
   );
   assert.equal(
-    describeEmissionSteps(SHIPPED_EMISSION_STEPS),
+    describeEmissionSteps(POLICY_STEPS),
     'drop test, drop path test, budget 12',
     'and the rule it applies is the row of the table the headline is filed under',
   );
@@ -1612,7 +1625,7 @@ async function dryRun() {
     { path: 'tests/a.test.ts', finding: { category: 'bug' }, score: { score: 9 } },
     { path: 'src/a.ts', finding: { category: 'bug' }, score: { score: 1 } },
   ];
-  const underShipped = keepUnder(SHIPPED_EMISSION_STEPS, pathPair, 'p1', undefined);
+  const underShipped = keepUnder(POLICY_STEPS, pathPair, 'p1', undefined);
   assert.deepEqual(
     underShipped.keep,
     [false, true],
@@ -4768,7 +4781,7 @@ async function main() {
     // second call to `shippedRuleKeep` would be a second rule, and two figures about two rules is how a run reports a
     // comparison between itself and itself. **The pull-request key is passed rather than implied**, because the budget
     // counts twelve per pull request and a run-wide count would be a different rule with a better score.
-    const shippedCut = keepUnder(SHIPPED_EMISSION_STEPS, ranked, competitorKey, profileKept);
+    const shippedCut = keepUnder(POLICY_STEPS, ranked, competitorKey, profileKept);
     const shippedKeepFlags = shippedCut.keep;
     for (const entry of shippedCut.droppedByPathClass) {
       engineCounters.emissionPathDrops[entry.pathClass] =
@@ -6078,8 +6091,8 @@ async function main() {
       shipped: {
         // **The label is derived from the steps the product applies**, so a figure filed under it is the price of the
         // row with that label rather than of a rule this file wrote down beside the arithmetic.
-        rule: `${describeEmissionSteps(SHIPPED_EMISSION_STEPS)} (the policy packages/intelligence applies to the comments it posts)`,
-        steps: SHIPPED_EMISSION_STEPS,
+        rule: `${describeEmissionSteps(POLICY_STEPS)} (the policy packages/intelligence applies to the comments it posts)`,
+        steps: POLICY_STEPS,
         point: gated,
       },
       laneGate: {
@@ -6442,6 +6455,10 @@ async function main() {
 
 function write(payload) {
   mkdirSync(join(process.cwd(), 'benchmarks'), { recursive: true });
+  // **The one field pair that would otherwise be published disagreeing** (§254.5): the budget the artifact records
+  // against the budget the policy it published was cut with. A skip marker has no policy and is not checked; a figure
+  // whose two halves disagree throws here, before the write, because the alternative is a number somebody quotes.
+  if (payload.emissionRules !== undefined) assertEmissionOfRecord(payload);
   // **`finishedAt` is added here rather than at the call sites**, so that every path out of this script - a result, a
   // skip, a shutout - carries the stamp, and a file without one is a file this script did not finish writing.
   const stamped = {
