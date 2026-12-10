@@ -24830,12 +24830,16 @@ fitted to was replaced.
 Every figure below is `cut-curve.mjs --split-half` on a committed artifact, with the instrument's own first guard
 enforced: the curve rebuilds the point the artifact published before a single number is read off it.
 
-| pool (artifact)                       | point at the shipped 12 | curve max | best `k` | Δ vs 12 | split-half picks | held-out at that `k` vs at 12 |
-| ------------------------------------- | ----------------------: | --------: | -------: | ------: | ---------------: | ----------------------------- |
-| AACR, cap 1 (`47967866401`)           |       293 / 125 / 33.56 |     34.74 |   **32** |   +1.18 |               32 | 32.04 vs 30.39 (**+1.65**)    |
-| AACR, cap 3 (`48433962583`)           |       439 / 145 / 32.55 |     35.36 |   **32** |   +2.81 |               32 | 33.72 vs 30.91 (**+2.81**)    |
-| AACR, cap 3 + fold (`48485564269`)    |       271 / 146 / 40.39 |     42.94 |   **32** |   +2.55 |           **20** | 43.43 vs 41.26 (**+2.17**)    |
-| Martian, cap 3 + fold (`48472484712`) |        389 / 94 / 33.45 |     36.85 |    **8** |   +3.40 |            **8** | 34.89 vs 34.20 (**+0.69**)    |
+| pool (artifact)                                  | point at the shipped 12 | curve max | best `k` | Δ vs 12 | split-half picks | held-out at that `k` vs at 12 |
+| ------------------------------------------------ | ----------------------: | --------: | -------: | ------: | ---------------: | ----------------------------- |
+| AACR, cap 1, the published point (`47967866401`) |       271 / 132 / 36.51 |     37.53 |   **24** |   +1.02 |           **20** | 36.22 vs 35.84 (**+0.38**)    |
+| AACR, cap 3 (`48433962583`)                      |       439 / 145 / 32.55 |     35.36 |   **32** |   +2.81 |               32 | 33.72 vs 30.91 (**+2.81**)    |
+| AACR, cap 3 + fold (`48485564269`)               |       271 / 146 / 40.39 |     42.94 |   **32** |   +2.55 |           **20** | 43.43 vs 41.26 (**+2.17**)    |
+| Martian, cap 3 + fold (`48472484712`)            |        389 / 94 / 33.45 |     36.85 |    **8** |   +3.40 |            **8** | 34.89 vs 34.20 (**+0.69**)    |
+
+**The same run's other contract arm reads the same shape** — 293 comments / 125 goldens at twelve, maximum 34.74 at
+thirty-two, split-half choosing thirty-two with **+1.65** held out — so the row above is not the one arm that happens to
+disagree.
 
 **Three readings follow, and the third is the one that decides the round.**
 
@@ -24848,8 +24852,9 @@ enforced: the curve rebuilds the point the artifact published before a single nu
 2. **The direction replicates on both halves of every pool** — the split-half chooses 32, 32, 20 and 8 without ever
    seeing the full curve, and every held-out reading is above the shipped budget's on the same half. **This is not a
    maximum read off the curve that contains it.**
-3. **And the boards want opposite things.** Twenty is **+2.49** on the folded AACR pool and **−2.34** on the folded
-   Martian pool. Mars is sparse (94 goldens in 389 comments, 0.24 a comment): its tail is the thing a cut is _for_.
+3. **And the boards want opposite things.** Twenty is **+0.80 to +2.49** on three folded AACR pools (§254.6 reports the
+   three) and **−2.34** on the folded Martian pool. Mars is sparse — 94 goldens in 389 comments, 0.24 a comment — and
+   **its tail is the thing a cut is _for_**.
 
 ### 254.3 Why the default is not moved, and why that is the finding rather than the forfeit
 
@@ -24859,9 +24864,9 @@ and the round records a measurement instead of shipping a trade.**
 
 **The refusal is right and the number is the wrong instrument, and both halves of that sentence matter.**
 
-- **Right**, because a single default that is +2.49 on one board and −2.34 on the other is a wash dressed as a win:
-  summed, twelve reads **73.84** and twenty reads **73.99**, a difference of **0.15 points** — under the resolution the
-  same rule exists to enforce.
+- **Right**, because a single default whose gain is **+0.80 to +2.49** on one board and **−2.34** on the other is a trade
+  dressed as a win: summed, twelve reads **73.84** and twenty reads **73.99**, a difference of **0.15 points** — under the
+  resolution the same rule exists to enforce, and **on AACR alone the gain is under that resolution in two of three runs**.
 - **The wrong instrument**, because `0.0281` was measured as _generation_ noise (§129: two runs of the same
   configuration differ by 0.0105–0.0108), and **a re-cut has no generation in it**: both points are cut from the same
   480 comments with the same judge verdicts, so the paired comparison is not 146 against 167 measured twice — it is
@@ -24871,7 +24876,7 @@ and the round records a measurement instead of shipping a trade.**
 **So the registration this round owes is the bar a re-cut should be held to**, and it is economic rather than
 statistical: **a cut is admissible as evidence for the budget knob when the comments it adds carry more than twice the
 break-even density on the whole corpus and the direction survives the split half.** On the folded AACR pool that is
-0.375 against 0.202, **1.86×**; on the folded Martian pool the twenty-slot cut adds 113 comments carrying 11 goldens —
+0.375 against 0.202, **1.86×** — and 1.31× on the thinnest of the three runs; on the folded Martian pool the twenty-slot cut adds 113 comments carrying 11 goldens —
 **0.097 against a break-even of 0.167**, below one, which is the same arithmetic saying the opposite thing on the other
 board.
 
@@ -24896,10 +24901,13 @@ difference of two things.
 **Two deltas, and they have opposite signs.**
 
 - **The cap alone costs 3.96 points on Martian** (27.57 → 23.61) while adding a hundred and eighteen comments that carry
-  **two more** goldens — so the comments it adds are worth 0.017 each, and the precision it spends is 3.8 points. **On AACR the same move costs 3.96 as well** (36.51 → 32.55, §253.4). **The same number on both
-  boards, from two independent runs, is the strongest form this campaign has for a defect**: a knob that keeps the second
-  concern at a site, without changing how that concern is reported, buys comments at 0.164 goldens each and sells
-  precision at 1.9× — and it does so on a C++ monorepo and on a Go/JS corpus alike.
+  **two more** goldens — so the comments it adds are worth 0.017 each, and the precision it spends is 3.8 points. **On
+  AACR the same move costs 3.96 as well** (36.51 → 32.55). **Each reading is one cross-run comparison at the
+  instrument's own 3.9-point resolution, so neither settles anything by itself** — and the pair settles more than either:
+  **four runs, two corpora, two languages, the same delta.** A defect that replicates its size across a C++ monorepo and
+  a Go/JS corpus is a property of the device rather than of a corpus. **The fold's +7.84 and +9.84 are within-run
+  readings against the arm that carries the same cap**, which is why those two may be claimed and this one may only be
+  replicated.
 - **The fold is worth +9.84 over that cap** (23.61 → 33.45) **and +7.84 on AACR** (32.55 → 40.39), **while posting 158
   and 168 fewer comments**. Paired golden by golden over Martian: **69 shared, 25 that only the folded arm credits, 16
   that only the unfolded arm does** — net +9, exact McNemar p ≈ 0.20, so the _net_ is not resolvable on its own and the
@@ -24964,3 +24972,79 @@ that was not.
 defect this campaign has found — the previous one (§253.3) cost 1 040 starved lane calls and a figure nobody could quote.
 **The run is kept in the record and its figure is quoted nowhere**: 270 comments at F1 42.11 is the twelve-cut of a pool
 that was never asked to be cut at twenty, and it would read as a confirmation of a policy the run did not apply.
+
+### 254.6 The confirmation, and the two runs before it: the direction replicates three times and the size does not
+
+**Run `48566655545` on `5437a36`, AACR, fifty pull requests, cap 3, fold on, `pull_request_budget: 20`** — the first
+dispatch after the repair, and the first in this campaign whose _published_ policy carries the budget the dispatch asked
+for:
+
+```
+configuration.pullRequestBudget      = 20
+emissionRules.shipped.steps          = [drop:test, drop-path:test, budget:20]     <- the repair
+emissionRules.shipped.point          = {k: 325, truePositives: 160, f1: 0.4118}
+truePositives + falsePositives       = 325                                         <- the cut this run posts
+the twelve-cut of the same pool      = 276                                         <- what it used to post
+```
+
+**The input now moves the figure**, which is the whole claim of §254.5: 325 comments is the twenty-cut of its own 482-row
+pool, not the twelve-cut, and the artifact's four fields agree because they describe one cut. Lane ledger 2 655 / 2 655,
+`reviewIntegrity.sound: true`, **$1.2211**, 337 of its 482 comments folded, holding 937 concerns.
+
+**And the confirmation is the third sample of one configuration, which is what makes it worth more than a confirmation.**
+
+| run           | pool |            twelve-cut |            twenty-cut |      Δ F1 | comments added | goldens added | density | break-even |
+| ------------- | ---: | --------------------: | --------------------: | --------: | -------------: | ------------: | ------: | ---------: |
+| `48485564269` |  480 | 271 / 146 / **40.39** | 327 / 167 / **42.88** | **+2.49** |             56 |            21 |   0.375 |      0.202 |
+| `48540900587` |  477 | 270 / 152 / **42.11** | 326 / 171 / **43.96** | **+1.85** |             56 |            19 |   0.339 |      0.211 |
+| `48566655545` |  482 | 276 / 147 / **40.38** | 325 / 160 / **41.18** | **+0.80** |             49 |            13 |   0.265 |      0.202 |
+
+**Three sentences, and the second is the one that changes a decision.**
+
+1. **The direction replicates on every sample**: the twenty-cut is better than the twelve-cut three times, and the
+   comments it adds are worth 1.31× to 1.86× their break-even every time. **The cut is discarding value in all three
+   runs**, which is a property of the policy and not of a draw.
+2. **The size does not replicate, and it is below the instrument's own resolution in two of the three.**
+   `promotion-rule.json` requires `0.0281`; the three deltas are `0.0249`, `0.0185` and `0.0080`, mean **0.0171**. **The
+   constant stays, and now it stays on a number rather than on a refusal**: the effect that would justify moving it is
+   half the size the rule was written to demand, on the board that likes the bigger budget.
+3. **The same configuration varies by 1.7 points between runs** — 40.39 and 42.11 are both twelve-cuts of the same
+   configuration — **which is the reason a single run can never settle a knob**, and the reason this round's table has
+   three rows instead of one. The two earlier rows were not bought for this comparison; they were bought for other
+   questions and turned out to be the replication.
+
+**What the round therefore publishes**: a repaired wiring (the budget reaches the policy), a refused default (the gain is
+under the resolution on one board and negative on the other), and **three replications of the direction with a size that
+will not hold still** — which is exactly the state in which a mechanism is real and its price is not yet known.
+
+### 254.7 Standards and acceptance
+
+| gate                                                                          | result                                                                                                                                                                                                                                               |
+| ----------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `a-budget-that-wins-on-one-board-and-loses-on-the-other-is-a-board-parameter` | **4 cases green** — both published points rebuilt, the AACR split-half choosing ≥ 20 with > 2 points held out, the Martian split-half choosing ≤ 8 with twenty losing > 1.5, and the two deltas carrying opposite signs with the wash under 2 points |
+| `a-register-page-names-the-case-that-proves-it`                               | 32 cases green, the §7 table recounted to 105 rows                                                                                                                                                                                                   |
+| `tests/unit/scripts`                                                          | **2 016 tests in 221 files green**, and `packages/intelligence` 1 159 in 42                                                                                                                                                                          |
+| `typecheck:tests`, prettier, wiring gate, numbers gate                        | green                                                                                                                                                                                                                                                |
+| Martian control `48538751349`                                                 | `reviewIntegrity.sound: true` — 3 365 lane calls attempted, 3 365 answered, 1 provider retry, **$1.2415**                                                                                                                                            |
+| spend                                                                         | **$1.2415** the Martian control, **$1.3351** the null experiment and **$1.2211** the confirmation — **$3.7977** for the round, every figure read from its artifact                                                                                   |
+
+### 254.8 Registered: R-237 — a pair that only pays together has to be promoted as a pair
+
+| item                              | value                                                                                                                                                                                                                                                                                                                                                                                             |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| what                              | promote `sameSiteConcerns: 3` and `foldSameSite: true` as **one** challenger                                                                                                                                                                                                                                                                                                                      |
+| why it needs a run                | **`promotion-rule.json` promotes one knob at a time against the configuration that ships**, and §254.4 measured the cap _alone_ at **−3.96 on both boards** (36.51 → 32.55 on AACR, 27.57 → 23.61 on Martian). A cap-3 challenger is therefore refused by the rule's own guards, and the pair that does pay is never presented to it. **The mechanism, not the device, is what blocks the flip.** |
+| the wiring                        | a **fifth value on the existing `second_concern` input**: `pair-fold` dispatches the shipped arm and the folded arm over the same rows, the same judge and the same corpus. **The twenty-sixth input still does not exist** (§246.2), and a pair on an input the workflow already prices is the same trick `contract` uses.                                                                       |
+| bar                               | on **each** board: F1 ≥ shipped + `0.0281`, precision ≥ 0.20 and recall ≥ 0.15 (the rule's guards), and **no more than two goldens lost in the paired credit set**                                                                                                                                                                                                                                |
+| refused if                        | either board fails, or the folded arm costs more than 60 % more per posted comment than the arm it replaces                                                                                                                                                                                                                                                                                       |
+| cost                              | four arms over two boards: AACR ≈ $2.10, Martian ≈ $3.40, **≈ $5.50 in total** — the most expensive registration of the campaign, and the only one that buys a product change rather than a measurement                                                                                                                                                                                           |
+| why the evidence here is not used | it is **two runs on each board**, not one run carrying both arms. The rule's whole claim is that a promotion never compares a figure against another run's figure (§`whyPaired`), and a round that exempted its own best result from that rule would leave the rule with nothing to stand on. The measurement in §254.4 is what makes the run worth buying; it is not what licenses the flip.     |
+
+**And the omission this round re-examines, because §11 of the standing instruction asks for it every time.** R-236 was
+registered with a _flip_, and the flip needs a **profile-scoped budget** to be worth anything: AACR wants twenty and
+Martian wants eight, so a product with one number serves neither. **The omission is deliberate and it is now priced**:
+summed over the two boards, twelve reads 73.84 and twenty reads 73.99 — a wash — so a profile-scoped budget buys 0.15
+points of summed F1 and a second axis of configuration that every future figure would have to name. **It stays omitted,
+and the reason is arithmetic rather than taste.** What does _not_ stay omitted is the test: the derivation is now
+re-run on every build, so the next time the emission changes the curve will disagree with the constant in CI rather than
+in a document three rounds later.

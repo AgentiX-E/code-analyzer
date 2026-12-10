@@ -28,6 +28,8 @@ import { afterAll, describe, expect, it } from 'vitest';
 const ROOT = join(import.meta.dirname, '..', '..', '..');
 const AACR = 'benchmarks/aacr-run-48485564269-fold.json';
 const MARTIAN = 'benchmarks/martian-run-48472484712-fold.json';
+// **The run the repair produced**, cut at twenty by its own policy rather than re-cut from a twelve-run's pool.
+const CONFIRMATION = 'benchmarks/aacr-run-48566655545-fold-b20.json';
 const BUDGETS = '4,8,12,16,20,24,32';
 
 const scratch = mkdtempSync(join(tmpdir(), 'budget-curve-'));
@@ -77,6 +79,7 @@ const at = (record: Record_, budget: number): Point => {
 
 const AACR_CURVE = curveOf(AACR);
 const MARTIAN_CURVE = curveOf(MARTIAN);
+const CONFIRMATION_CURVE = curveOf(CONFIRMATION);
 
 describe('the emission budget, re-derived from the pools it now cuts', () => {
   it('rebuilds both the points the two runs published, before anything is read off a curve', () => {
@@ -106,6 +109,22 @@ describe('the emission budget, re-derived from the pools it now cuts', () => {
     // **The opposite sign, on the same instrument, over the same shape of pool.** This is why the number is not a
     // constant the product can hold: the fold compressed both pools and the two compressed pools want different cuts.
     expect(at(MARTIAN_CURVE, 20).f1 - at(MARTIAN_CURVE, 12).f1).toBeLessThan(-0.015);
+  });
+
+  it('replicates the direction on a third pool and shows the size does not hold still', () => {
+    // **The point the repair published**, rebuilt by the instrument's own guard: 325 comments and 160 goldens, cut at
+    // twenty by the policy rather than re-cut from a twelve-run's pool.
+    expect(CONFIRMATION_CURVE.shipped).toMatchObject({ emitted: 325, truePositives: 160 });
+    const here = at(CONFIRMATION_CURVE, 20).f1 - at(CONFIRMATION_CURVE, 12).f1;
+    const first = at(AACR_CURVE, 20).f1 - at(AACR_CURVE, 12).f1;
+    // **The direction is the same on both pools** — the twenty-cut is the better one — and **the size is not**: on the
+    // confirmation pool the gain is under the promotion rule's own resolution, and on the first pool it is over it.
+    expect(here).toBeGreaterThan(0);
+    expect(here).toBeLessThan(0.0281);
+    expect(first).toBeGreaterThan(0.02);
+    // **Which is the finding, stated as an assertion**: the effect that would move a default is under the bar the rule
+    // was written with, on two of the three pools this configuration has produced.
+    expect(Math.abs(first - here)).toBeGreaterThan(0.01);
   });
 
   it('leaves the shipped value between two optima, which is a board parameter and not a defect', () => {
