@@ -60,6 +60,11 @@ const rows = ARTIFACTS.map((entry) => {
 });
 
 const pair = (file) => JSON.parse(readFileSync(join(ROOT, 'benchmarks', file), 'utf-8'));
+
+/** The artifact of the run that could not be funded: kept as a record of a refusal, not as a figure. */
+const refusal = JSON.parse(
+  readFileSync(join(ROOT, 'benchmarks/aacr-refusal-48651093610.json'), 'utf-8'),
+);
 const decision = promote({
   arms: [
     { label: 'shipped', artifact: pair('aacr-run-47967866401-contract-shared.json') },
@@ -107,7 +112,7 @@ const html = `<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>R-239 — three repairs that cost nothing</title>
+<title>R-239 — four repairs that cost nothing</title>
 <style>
   :root {
     --bg: #0f1216; --panel: #161b22; --line: #232b36; --ink: #e6edf3; --muted: #8b97a6;
@@ -155,7 +160,7 @@ const html = `<!doctype html>
 </head>
 <body>
 <header>
-  <h1>R-239 — three repairs that cost nothing, and the evidence they read</h1>
+  <h1>R-239 — four repairs that cost nothing, and the evidence they read</h1>
   <p class="sub">Every figure on this page is computed from a file in the tree when the page is rendered, and CI refuses a
   page that has drifted from those files. The tab labelled <em>Verdict</em> is the promoter's own function — the one the
   workflow runs — called on R-235's pair under this round's evidence.</p>
@@ -165,6 +170,7 @@ const html = `<!doctype html>
   <button role="tab" aria-selected="true" data-tab="window">Retry window</button>
   <button role="tab" aria-selected="false" data-tab="merge">Merge signature</button>
   <button role="tab" aria-selected="false" data-tab="verdict">Verdict</button>
+  <button role="tab" aria-selected="false" data-tab="preflight">Preflight</button>
   <button role="tab" aria-selected="false" data-tab="gates">Gates and spend</button>
 </nav>
 
@@ -228,12 +234,50 @@ const html = `<!doctype html>
   costing a product change. ${decision.rejections.length === 0 ? 'No arm was rejected.' : `Rejections: ${esc(decision.rejections.map((r) => r.reason).join(', '))}`}</p>
 </section>
 
+<section id="preflight" hidden>
+  <h2>A run that could not be funded, and the guard that reads the balance</h2>
+  <p class="lead">The confirmation reviewed fifty pull requests for fifty-six minutes with an empty account: 1 055 of
+  3 260 lane calls came back <code>402 Insufficient Balance</code>, and the completeness gate refused the artifact — an
+  hour after the run's own first line had already answered the question.</p>
+  <table>
+    <thead><tr><th>probe</th><th>isAvailable</th><th>totalBalance</th><th>when</th></tr></thead>
+    <tbody>
+      <tr><td>before the loop</td><td class="zero">${String(refusal.credit.before.isAvailable)}</td>
+        <td class="num hit">${esc(refusal.credit.before.totalBalance)} ${esc(refusal.credit.before.currency)}</td>
+        <td>${esc(refusal.provenance.startedAt)}</td></tr>
+      <tr><td>after the loop</td><td>${String(refusal.credit.after.isAvailable)}</td>
+        <td class="num">${esc(refusal.credit.after.totalBalance)} ${esc(refusal.credit.after.currency)}</td>
+        <td>${esc(refusal.provenance.finishedAt)}</td></tr>
+    </tbody>
+  </table>
+  <div class="verdict" style="margin-top:18px">
+    <span class="pill bad">sound: ${String(refusal.reviewIntegrity.sound)}</span>
+    <span class="muted">${esc(refusal.reviewIntegrity.why)}</span>
+  </div>
+  <table>
+    <thead><tr><th>what the refusal cost and produced</th><th>value</th></tr></thead>
+    <tbody>
+      <tr><td>pull-request arm, over two thirds of its calls</td>
+        <td>${String(refusal.pullRequestArm.findings)} findings · ${String(refusal.pullRequestArm.truePositives)} TP ·
+        ${String(refusal.pullRequestArm.falsePositives)} FP · <b>${String(refusal.pullRequestArm.falseNegatives)} FN</b> ·
+        F1 <b>${(refusal.pullRequestArm.f1 * 100).toFixed(2)} %</b></td></tr>
+      <tr><td>charged</td><td>$${refusal.spend.costUsd.toFixed(4)} of a $${String(refusal.spend.ceilingUsd)} ceiling ·
+        ${String(refusal.spend.failures)} failed calls, ${String(refusal.spend.retries)} retries</td></tr>
+      <tr><td>what the figure is not</td><td class="muted">${esc(refusal.whatThisIsNot)}</td></tr>
+    </tbody>
+  </table>
+  <p class="muted" style="margin-top:14px"><code>.github/scripts/lib/credit-preflight.mjs</code> refuses on exactly two
+  readings — an account the provider calls unavailable, and a balance at or below zero — and stays silent on a probe that
+  failed and on a balance that is merely small. A threshold invented there would have refused the redispatch, which was
+  funded at 97.71 CNY.</p>
+</section>
+
 <section id="gates" hidden>
   <h2>What the round spent, and what stands behind each claim</h2>
   <table>
     <thead><tr><th>item</th><th>value</th></tr></thead>
     <tbody>
-      <tr><td>spend on the three repairs</td><td><b>$0</b> — reads of files already in the tree</td></tr>
+      <tr><td>spend on the four repairs</td><td><b>$0</b> — reads of files already in the tree</td></tr>
       <tr><td>new tests</td><td>25 cases in two files — 14 on the window, 11 on the merge’s signature</td></tr>
       <tr><td>unit suite</td><td>2 066 tests in 227 files, <code>tsc</code> clean, prettier clean</td></tr>
       <tr><td>Documentation CI</td><td>green on <code>80fe697</code>, with the link check passing over the tree that failed four hours earlier</td></tr>
@@ -258,7 +302,12 @@ const html = `<!doctype html>
   };
   for (const tab of tabs) tab.addEventListener('click', () => show(tab.dataset.tab));
   const initial = location.hash.slice(1);
-  if (initial && document.getElementById(initial)) show(initial);
+  if (initial && document.getElementById(initial)) {
+    show(initial);
+    // **A hash is a tab, not a position.** Restoring the tab must not scroll the header out of the picture: a screenshot
+    // taken from a link is the picture a reader sees first.
+    scrollTo(0, 0);
+  }
 </script>
 </body>
 </html>

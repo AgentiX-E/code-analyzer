@@ -1,0 +1,76 @@
+{
+  "comment": [
+    "The artifact of a run that could not be funded, kept as a record of the refusal rather than as a figure.",
+    "Run 48651093610 reviewed 50 pull requests on AACR rows 50-100 with a DeepSeek balance of -0.05 CNY.",
+    "1055 of 3260 lane calls came back 402 Insufficient Balance (32.36% against a 2% ceiling), the completeness",
+    "gate refused the artifact, and the promotion job never ran. The account was topped up during the run: the",
+    "same artifact's closing probe reads 97.71 CNY and isAvailable true, which is why the redispatch of this pair",
+    "is funded and this one was not. No figure in this file describes the reviewer."
+  ],
+  "measuredAt": "2026-12-10",
+  "provenance": {
+    "runId": "48651093610",
+    "runAttempt": "1",
+    "sha": "aecbd8720212f05fd71ec4c5f510104ad165c252",
+    "startedAt": "2026-12-10T21:26:23.125Z",
+    "finishedAt": "2026-12-10T22:20:58.325Z"
+  },
+  "where": "github-actions",
+  "corpus": "Alibaba-Aone/aacr-bench (Apache-2.0, public on Hugging Face)",
+  "corpusSlice": {
+    "skip": 50,
+    "requested": 50
+  },
+  "prsReviewed": 50,
+  "datasetRows": 196,
+  "credit": {
+    "before": {
+      "probed": true,
+      "ok": true,
+      "isAvailable": false,
+      "currency": "CNY",
+      "totalBalance": "-0.05",
+      "grantedBalance": "0.00",
+      "toppedUpBalance": "-0.05"
+    },
+    "after": {
+      "probed": true,
+      "ok": true,
+      "isAvailable": true,
+      "currency": "CNY",
+      "totalBalance": "97.71",
+      "grantedBalance": "0.00",
+      "toppedUpBalance": "97.71"
+    }
+  },
+  "reviewIntegrity": {
+    "attempted": 3260,
+    "succeeded": 2205,
+    "failed": 1055,
+    "unansweredShare": 0.3236196319018405,
+    "firstError": "DeepSeek API returned status 402: {\"error\":{\"message\":\"Insufficient Balance (request_id: bcfbec0f-5811-47f2-977b-cb59a06a99f9)\",\"type\":\"insufficient_balance_error\",\"param\":null,\"code\":\"insufficient_balance_error\"}}",
+    "sound": false,
+    "why": "the model did not answer 1055 of 3260 lane calls (32.36 %), above the 2 % ceiling"
+  },
+  "spend": {
+    "ceilingUsd": 7.5,
+    "calls": 2275,
+    "failures": 4950,
+    "retries": 3715,
+    "costUsd": 0.23474897999999897,
+    "cacheNeutralUsd": 0.8031333000000012
+  },
+  "pullRequestArm": {
+    "budgetPerPullRequest": 12,
+    "filesPerArm": 652,
+    "findings": 89,
+    "truePositives": 18,
+    "falsePositives": 71,
+    "falseNegatives": 344,
+    "judgeUnanswered": 0,
+    "precision": 0.2022,
+    "recall": 0.0497,
+    "f1": 0.0798
+  },
+  "whatThisIsNot": "not a measurement of the reviewer: a third of the lane calls never ran, so 344 goldens are counted as misses for want of an answer rather than for want of a finding"
+}

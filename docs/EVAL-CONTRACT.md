@@ -25520,3 +25520,75 @@ runs against a branch that does not stop moving.
 | wiring gate             | `scripts/link-retry-window.mjs` is named by a workflow step, so it is a gate rather than a local tool                                                                         |
 | the pair, re-judged     | the promoter reads `promote` / `beats-baseline` on R-235's pair at Δ **+0.0614**, p **0.0110** — **under the new evidence**, which is what says R-239 did not narrow the rule |
 | what is still in flight | `48651093610` — the pair-fold confirmation on AACR rows 50–100, budget 12, `promote: on`                                                                                      |
+
+---
+
+## 258. The confirmation was not refused by the rule — it was refused by the account
+
+**Written 2026-12-11 from the failed run's own artifact.** `48651093610` was the pair-fold confirmation of §256.4: AACR
+rows 50–100, budget 12, `promote: on`, competitor off. It did not produce a figure, and the reason is not the device under
+test.
+
+### 258.1 What the run produced, and why none of it is a measurement
+
+| field                           | value                                                                                               |
+| ------------------------------- | --------------------------------------------------------------------------------------------------- |
+| lane calls attempted / answered | **3 260 / 2 205** — 1 055 unanswered, **32.36 %** against a 2 % ceiling                             |
+| first error                     | `DeepSeek API returned status 402: {"error":{"message":"Insufficient Balance"…}}`                   |
+| pull-request arm                | 89 findings, 18 TP, 71 FP, **344 FN** — P 0.2022 / R 0.0497 / **F1 0.0798**                         |
+| judge                           | 2 881 calls, **0 unanswered**, $0.1136                                                              |
+| spend                           | **$0.2347** charged (cold-cache $0.8031) against a $7.50 ceiling, 3 715 retries, 4 950 failed calls |
+| completeness                    | `sound: false` — **the gate refused the artifact**, and the promotion job never ran                 |
+| artifact                        | `benchmarks/aacr-refusal-48651093610.json` — the readback, committed as a record of the refusal     |
+
+**The 0.0798 is not a worse reviewer; it is a reviewer that was not asked.** 344 goldens are counted as misses because the
+calls that would have named them returned `402`, and the harness's own completeness gate says so in the artifact rather
+than in a log line. **A figure produced over two thirds of its calls is a different measurement, not a smaller one** —
+the same sentence this document has used since the 63.68 % rate-limit failure of §256.6.
+
+### 258.2 The line that was printed at 21:26 and read at 22:21
+
+The harness takes the provider's own balance before the loop and after it, and stores both. On this run they read:
+
+| probe           | `isAvailable` | `totalBalance` | when     |
+| --------------- | ------------- | -------------- | -------- |
+| before the loop | **false**     | **−0.05 CNY**  | 21:26:23 |
+| after the loop  | true          | **97.71 CNY**  | 22:20:58 |
+
+**The account was topped up while the run was failing**, which is why the same artifact holds both readings — and why the
+redispatch of this pair (§258.4) is funded while this one was not. **The reading that made every call impossible was the
+first line the run printed**, and nothing acted on it: the harness recorded it, and then spent fifty-six minutes
+discovering it seven thousand times.
+
+### 258.3 The guard, and why it refuses on a reading rather than on an estimate
+
+`.github/scripts/lib/credit-preflight.mjs` answers one question: **does this balance reading make every call in the run
+impossible?** It refuses in exactly two cases — `isAvailable === false`, and a numeric `totalBalance` at or below zero —
+and stays silent on everything else:
+
+| reading                               | outcome    | why                                                                                    |
+| ------------------------------------- | ---------- | -------------------------------------------------------------------------------------- |
+| `isAvailable: false`                  | **refuse** | the provider says the account cannot spend; no call can succeed                        |
+| `totalBalance: "-0.05"`               | **refuse** | below zero, and named with its currency in the message                                 |
+| `totalBalance: "0.00"`                | **refuse** | exactly zero funds nothing, whatever the availability flag says                        |
+| `totalBalance: "97.71"`               | pass       | a positive balance says nothing about sufficiency, and that is the point               |
+| `probed: false` / `ok: false` / `401` | pass       | a probe failure is a fact about the probe, not about the account                       |
+| `""`, `null`, `"unknown"`             | pass       | **`Number(null)` is `0`**, so an absent field would otherwise read as an empty account |
+
+**A threshold invented here would have refused the redispatch.** The run ended with 97.71 CNY and the pair of arms this
+round dispatched cost about $1.50; a preflight that priced fifty pull requests from a probe would be inventing a number
+nobody measured, and the first thing anyone does with a guard like that is turn it off. **So the guard refuses
+impossibility and says nothing about sufficiency** — the completeness gate still owns the second question, after the
+spend.
+
+**And it is placed where the money is**, above the loop that reviews the first pull request, asserted by a test that reads
+the harness's own text: a guard above a function definition buys nothing, which is the trap §256.3 was moved for.
+
+### 258.4 What the round does about it
+
+| item         | value                                                                                                                      |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------- |
+| redispatch   | `48661820314` — the same pair and the same slice, queued behind the fold arm already running                               |
+| spend        | the failed run charged **$0.2347**; the redispatch is expected to cost the ≈ $2.10 R-235's arms cost                       |
+| what it buys | the confirmation the round was waiting for, plus a guard that turns an hour of `402`s into one line                        |
+| still open   | the Martian guard arm (§256.2) — never dispatched, because a board below the rule's sample floor cannot decide a promotion |
