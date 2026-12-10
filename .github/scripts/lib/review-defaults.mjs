@@ -64,6 +64,9 @@ export const KNOB_SPEC = Object.freeze({
   adjudicate: Object.freeze({ kind: 'boolean' }),
   remarks: Object.freeze({ kind: 'boolean' }),
   languageChecklist: Object.freeze({ kind: 'boolean' }),
+  // **The only knob whose reader is new in R-235**, and the reason the spec is a closed set: before the fold there was
+  // no way for this file to name a setting the engine did not read, and a knob nobody reads is a config that lies.
+  foldSameSite: Object.freeze({ kind: 'boolean' }),
 });
 
 export const KNOB_NAMES = Object.freeze(Object.keys(KNOB_SPEC));

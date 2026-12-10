@@ -2531,10 +2531,25 @@ async function main() {
    * **Off by default**, because every published lane figure was measured with the range rule merging unconditionally -
    * and **a device that cannot be switched off cannot be compared with them.**
    */
-  const SECOND_CONCERN =
-    String(
-      process.env['AACR_SECOND_CONCERN'] ?? onOff(SHIPPED.knobs.secondConcern),
-    ).toLowerCase() === 'on';
+  const SECOND_CONCERN_MODE = String(
+    process.env['AACR_SECOND_CONCERN'] ?? onOff(SHIPPED.knobs.secondConcern),
+  ).toLowerCase();
+  if (!['on', 'off', 'fold'].includes(SECOND_CONCERN_MODE))
+    throw new Error(`AACR_SECOND_CONCERN must be on, off or fold, not "${SECOND_CONCERN_MODE}"`);
+  const SECOND_CONCERN = SECOND_CONCERN_MODE === 'on' || SECOND_CONCERN_MODE === 'fold';
+  /**
+   * **One comment per site rather than one comment per concern**, and the device R-235 registers (§253).
+   *
+   * `AACR_SECOND_CONCERN=fold` is the arm: it turns the cap on exactly as `on` does and then reports every concern the
+   * cap kept at a site as one comment whose text names all of them. **The value is a third mode of an existing input
+   * rather than a twenty-sixth input**, because `workflow_dispatch` refuses more than twenty-five - and the two are one
+   * decision about how a site's second concern is reported, not two independent switches.
+   *
+   * **What the fold cannot be measured from a replay.** R-234 bounded it at 313 comments for 188 goldens against 439 for
+   * 145, but that bound assumes a judge re-reading merged text credits every concern in it. **Only a run whose judge
+   * reads folded text can say what the assumption is worth**, which is why this is an arm and not a post-processing step.
+   */
+  const FOLD_SAME_SITE = SECOND_CONCERN_MODE === 'fold';
   /**
    * **How many findings one site may keep, and the device R-64 registers (§124.3).**
    *
@@ -2655,6 +2670,9 @@ async function main() {
     idioms: IDIOMS,
     remarks: REMARKS,
     secondConcern: SECOND_CONCERN,
+    // **The fold**, passed to the engine that will merge and recorded in the artifact below: a run whose line said
+    // `fold` while the engine emitted three comments would be §58.1 again, one device later.
+    foldSameSite: FOLD_SAME_SITE,
     // **The cap on findings per site**, and it is passed here as well as recorded in the artifact: a run whose
     // configuration line said three while the engine merged at one would be the §58.1 shape - an artifact internally
     // consistent and about a different reviewer.
@@ -2673,7 +2691,7 @@ async function main() {
     judgeBatch: JUDGE_BATCH,
   });
   console.log(
-    `AACR-BENCH dedup threshold ${DEDUP_THRESHOLD} · prompt order ${PROMPT_ORDER} · adjudicate ${ADJUDICATE} · idioms ${IDIOMS} · remarks ${REMARKS} · second concern ${SECOND_CONCERN} · same-site concerns ${SAME_SITE_CONCERNS} · lanes ${LANE_SET} (${LANE_MODE}) · lane contract ${LANE_CONTRACT ? 'own' : 'shared'} · judge batch ${JUDGE_BATCH}`,
+    `AACR-BENCH dedup threshold ${DEDUP_THRESHOLD} · prompt order ${PROMPT_ORDER} · adjudicate ${ADJUDICATE} · idioms ${IDIOMS} · remarks ${REMARKS} · second concern ${SECOND_CONCERN} · same-site concerns ${SAME_SITE_CONCERNS}${FOLD_SAME_SITE ? ' (folded per site)' : ''} · lanes ${LANE_SET} (${LANE_MODE}) · lane contract ${LANE_CONTRACT ? 'own' : 'shared'} · judge batch ${JUDGE_BATCH}`,
   );
 
   /**
@@ -4894,6 +4912,12 @@ async function main() {
          * with no generation noise at all, better than two dispatches of the same code.**
          */
         sameSiteRank: entry.finding.sameSiteRank ?? 0,
+        // **How many concerns the comment carries, when the fold ran.** Absent on every arm already published and on the
+        // unfolded side of this one, so `undefined` is a comment about one thing and a number is a folded comment - the
+        // two are distinguishable without knowing which knob the run had.
+        ...(entry.finding.foldedConcerns === undefined
+          ? {}
+          : { foldedConcerns: entry.finding.foldedConcerns }),
       });
     });
     perPr.push({
@@ -5895,6 +5919,10 @@ async function main() {
       // reviewers**: the second keeps a finding whose category differs from the survivor's at the same range, and the
       // arm that publishes reviews differs from the arm behind every earlier figure in exactly this key.
       secondConcern: SECOND_CONCERN,
+      // **Whether the run posted one comment per site or one per concern**, and the artifact has to say so: the two arms
+      // emit different comment counts from the same candidates, so a reader comparing two runs without this key would be
+      // comparing two reviewers and calling it a ranking difference.
+      foldSameSite: FOLD_SAME_SITE,
       // **The cap, beside the switch**, because `keptAsSecondConcern` without it cannot be read: 7 kept at a cap of 8 is
       // a device that rarely fired and 7 at a cap of 2 is one that saturated.
       sameSiteConcerns: SAME_SITE_CONCERNS,

@@ -119,6 +119,18 @@ export interface LLMFinding {
    */
   sameSiteRank?: number;
   /**
+   * **How many distinct concerns this one comment carries, when the reviewer folds a site into a single comment.**
+   *
+   * `1` is a comment about one thing, which is what every figure before R-235 was measured on. **A number above one is
+   * the fold** (`review/llm/fold-same-site.ts`): the merge kept N findings at one site and the reviewer reported them as
+   * one comment whose text names all N, because a comment at a site costs a slot of the pull request's budget and a
+   * second concern at a site costs 0.164 of a golden per slot when it is appended as its own comment.
+   *
+   * **Written only when the fold is on**, so an artifact from the arms already published has no such field and no reader
+   * can mistake a fold-1 comment for a remark that was folded into nothing.
+   */
+  foldedConcerns?: number;
+  /**
    * **Set when the claim-checking pass rewrote this finding rather than accepting it**, and the reason it is a field
    * rather than a comparison against the original.
    *

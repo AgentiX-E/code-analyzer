@@ -21,6 +21,7 @@ import { detectIdioms } from '../idiom-rules.js';
 import { reachLine, type ReachNote } from '../index/cross-file.js';
 import { remarkPrompt, selectRemarks, type RemarkSelection } from '../remark-lane.js';
 import { codeContextForSections, type CodeContextLimits } from './code-context.js';
+import { foldSites } from './fold-same-site.js';
 import {
   ClaimAdjudicator,
   oneLine,
@@ -110,6 +111,27 @@ export interface LLMReviewOptions {
    * (R-64) runs at 3 and reports F1 as a guard rail rather than as its claim.
    */
   sameSiteConcerns?: number;
+  /**
+   * **Whether one site's concerns are reported as one comment or as one comment each.** Defaults to **false**, which is
+   * the arm every published figure was measured on.
+   *
+   * **The device and the number that argues for it.** `sameSiteConcerns` raises how many findings one site may keep, and
+   * each of those findings is currently posted as its own comment - so the second concern at a site costs a slot of the
+   * pull request's twelve and earns 0.164 of a golden in return (§251), under the 0.1826 break-even of §247. **A
+   * reviewer writing two concerns on one range writes one comment.** Folding keeps the same candidates and the same
+   * verdicts and changes only the comment boundaries: R-234's replay of the cap-3 pool reads **313 comments for 188
+   * goldens where the same pool posted separately reads 439 for 145**.
+   *
+   * **Why the default is off rather than on.** That replay is an *upper bound*: it credits a merged comment with the
+   * union of its members' goldens and assumes a judge re-reading the merged text finds every concern in it. **Only a run
+   * whose judge reads folded text can price that assumption**, and R-235 is that run: F1 ≥ 39.0, goldens ≥ 175, comments
+   * ≤ 350. Until it lands, a default of on would re-price every figure in this tree by a device nobody has measured.
+   *
+   * **What it does not change.** Severity becomes the worst of the concerns; category, co-ordinates, rank and agreement
+   * stay the primary's. **Agreement is what the ranker reads**, so a fold that summed it would move every folded comment
+   * up the list, and the difference between the two arms would be a difference of two devices rather than one.
+   */
+  foldSameSite?: boolean;
   /**
    * **Whether every lane prompt carries the per-language defect checklist.** Defaults to **false**, on measurement.
    *
@@ -518,6 +540,9 @@ const DEFAULT_OPTIONS: Required<LLMReviewOptions> = {
   // **One, because the history is one.** R-55 removed 1 112 findings under the range rule and kept no second concern
   // anywhere; a default of two would silently re-price every figure in the tree by a cap nobody registered.
   sameSiteConcerns: REVIEW_DEFAULTS.knobs.sameSiteConcerns,
+  // **Off, because the fold is a priced device and not yet a measured one**: R-234's replay bounds it between today's
+  // point and 188 goldens for 313 comments, and only R-235's folded judge can say where in that interval it lands.
+  foldSameSite: REVIEW_DEFAULTS.knobs.foldSameSite,
   // **The default is a function that has nothing to give**, not a missing key: `v3` then degrades to `v2` rather than
   // reading an absent option as an empty file.
   surroundingOf: () => undefined,
@@ -1086,6 +1111,22 @@ export class LLMReviewEngine {
     droppedFindings: readonly DroppedFinding[];
     /** How many were removed past the recording ceiling, so a truncated list is not read as a complete one. */
     droppedFindingsBeyondCeiling: number;
+    /**
+     * **What the fold did, when the fold ran.** Zeroes when it did not, rather than `null`: a report whose shape depends
+     * on a boolean is a report two consumers have to branch on.
+     *
+     * `sites` is how many sites held more than one concern, `concerns` how many findings those sites held, and `removed`
+     * how many comments the fold did not post - which is the number a budget compares, because a slot is a comment.
+     */
+    folded: { sites: number; concerns: number; removed: number };
+    /**
+     * **How many comments this review would post**, after the merge and after the fold.
+     *
+     * **`after` is the merge's count and this is the comment count**, and the two differ only when the fold is on. The
+     * distinction is deliberate: every published figure reads `after` as the deduplication outcome, and a device that
+     * quietly re-priced that column would re-price the history. `emitted === after - folded.removed`.
+     */
+    emitted: number;
   } | null = null;
 
   /**
@@ -1337,7 +1378,14 @@ export class LLMReviewEngine {
       survivor.finding.sameSiteRank = survivor.sameSiteRank;
     }
 
-    const keep = new Set(survivors.map((e) => e.finding));
+    // **The fold, after the merge and before the budget**, because a fold is a change of comment boundaries and the
+    // budget spends comments: folding after the cut would have let the cut spend twelve slots on one site and then
+    // post nine of them. Only the sites the merge kept are folded - a finding the cap absorbed is not resurrected.
+    const folded = this.options.foldSameSite
+      ? foldSites(survivors)
+      : { kept: survivors, sites: 0, concerns: 0, removed: 0 };
+
+    const keep = new Set(folded.kept.map((e) => e.finding));
     for (const result of results) {
       result.findings = result.findings.filter((f) => keep.has(f));
     }
@@ -1352,6 +1400,8 @@ export class LLMReviewEngine {
       sameSiteConcerns: this.options.sameSiteConcerns,
       droppedFindings,
       droppedFindingsBeyondCeiling,
+      folded: { sites: folded.sites, concerns: folded.concerns, removed: folded.removed },
+      emitted: folded.kept.length,
     };
     return results;
   }

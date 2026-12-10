@@ -404,7 +404,12 @@ export interface RankedFinding extends LocatedFinding {
   index: number;
 }
 
-const SEVERITY_ORDER: Record<Severity, number> = {
+/**
+ * **Which severity is worse, as a total order**, exported because a second reader needs the same answer: the fold
+ * (`review/llm/fold-same-site.ts`) reports the worst severity of the concerns it merges, and two tables saying how
+ * `critical` compares with `high` would be two places to disagree about it.
+ */
+export const SEVERITY_ORDER: Record<Severity, number> = {
   critical: 4,
   high: 3,
   medium: 2,

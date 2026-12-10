@@ -259,9 +259,13 @@ on:
         # existing artifact can price it - `aacr-operating-point.mjs` prices cuts, and a device needs a run. `pair`
         # dispatches both sides over the same rows, the same judge and the same corpus, so the difference between the two
         # artifacts is the device and nothing else.
-        description: 'Second concern at a site: merge cross-category overlaps (off), keep one (on), or both arms (pair)'
+        # **R-235's third mode rides here rather than on an input of its own**, because `workflow_dispatch` refuses a
+        # twenty-sixth input and because the fold is the same decision as the cap seen from the other end: the cap says
+        # how many concerns a site keeps, the fold says how many comments they cost. `fold` turns the cap on exactly as
+        # `on` does and posts every concern at a site as one comment whose text names all of them.
+        description: 'Second concern at a site: merge overlaps (off), keep one (on), both arms (pair), or keep and fold into one comment (fold)'
         type: choice
-        options: ['off', 'on', 'pair']
+        options: ['off', 'on', 'pair', 'fold']
         default: 'off'
       quote_grounding:
         # **R-221's generation-side device, exposed so it can be priced and not assumed.** Under one LLM and one judge

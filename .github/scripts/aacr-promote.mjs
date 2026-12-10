@@ -83,6 +83,22 @@ export const KNOB_EVIDENCE = Object.freeze({
     applied: (c) => typeof c?.configuration?.languageChecklist === 'boolean',
     where: 'configuration.languageChecklist',
   },
+  /**
+   * **The one knob whose absence reads as `false`, and the reason that is an inference rather than a guess.**
+   *
+   * `foldSameSite` and the artifact field that records it shipped in the same commit (R-235), so an artifact that carries
+   * a `configuration` block but no `foldSameSite` was produced by an engine that had no fold to turn on - **false is
+   * what it ran, not what it might have run.** Reading absence as `undefined` instead would refuse every figure this
+   * repository has published as an unnamed reviewer, which would make the history unpromotable to protect a distinction
+   * nothing can act on. **An artifact with no `configuration` block at all is still refused**, because then there is no
+   * evidence about which release produced it.
+   */
+  foldSameSite: {
+    read: (c) =>
+      c?.configuration?.foldSameSite ?? (c?.configuration === undefined ? undefined : false),
+    applied: (_c, value) => typeof value === 'boolean',
+    where: 'configuration.foldSameSite (absent means a run that predates the fold)',
+  },
 });
 
 /** The knobs an artifact actually describes, with the evidence that the run read them. */
@@ -395,6 +411,7 @@ export function selfTest() {
     adjudicate: false,
     remarks: false,
     languageChecklist: false,
+    foldSameSite: false,
   };
   const fixture = (
     label,
@@ -410,6 +427,7 @@ export function selfTest() {
         remarks: { enabled: false },
         secondConcern: false,
         sameSiteConcerns: 1,
+        foldSameSite: false,
         pullRequestArmBudget: knobs.maxFindingsPerPullRequest,
         ...overrides,
       },

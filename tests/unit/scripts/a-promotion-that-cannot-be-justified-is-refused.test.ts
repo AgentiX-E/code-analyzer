@@ -29,6 +29,7 @@ const KNOBS = {
   adjudicate: false,
   remarks: false,
   languageChecklist: false,
+  foldSameSite: false,
 };
 
 const RULE = {
@@ -82,6 +83,7 @@ function arm(label: string, overrides: Record<string, unknown>, options: Options
     remarks: { enabled: false },
     secondConcern: false,
     sameSiteConcerns: 1,
+    foldSameSite: false,
     pullRequestArmBudget: 12,
     ...overrides,
   };

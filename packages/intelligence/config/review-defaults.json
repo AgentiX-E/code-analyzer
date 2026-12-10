@@ -18,7 +18,8 @@
     "codeContext": false,
     "adjudicate": false,
     "remarks": false,
-    "languageChecklist": false
+    "languageChecklist": false,
+    "foldSameSite": false
   },
   "provenance": {
     "decision": "held",

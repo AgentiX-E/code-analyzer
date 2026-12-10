@@ -234,6 +234,9 @@ export function planMatrix(inputs = {}) {
   // --- second concern ---------------------------------------------------------------------------------------------
   if (is(inputs.second_concern, 'pair')) return [row(), row({ second_concern: 'on' })];
   if (is(inputs.second_concern, 'on')) return [row({ second_concern: 'on' })];
+  // **R-235's fold is a third arm, not a pair**: it changes the comment boundaries of the same candidates, and the arm
+  // it is compared against is the cap it folds, which is why `same_site_concerns` travels beside it as its own input.
+  if (is(inputs.second_concern, 'fold')) return [row({ second_concern: 'fold' })];
 
   // --- quote grounding (R-221): a generation-side device, priced on one key ---------------------------------------
   if (is(inputs.quote_grounding, 'pair')) return [row(), row({ quote_grounding: 'on' })];

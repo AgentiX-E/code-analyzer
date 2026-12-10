@@ -21,6 +21,7 @@ export const REVIEW_DEFAULTS = {
     adjudicate: false,
     remarks: false,
     languageChecklist: false,
+    foldSameSite: false,
   },
   provenance: {
     "decision": "held",
