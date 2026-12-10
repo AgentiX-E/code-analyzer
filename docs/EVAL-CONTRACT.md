@@ -25368,3 +25368,33 @@ row and is unaffected, which is why the setting lives on the job rather than on 
 
 **What this costs the plan**: the confirmation is now two waits rather than one, and the second one is behind the first
 because the queue is the workflow's own. That is written into §256.4's table rather than discovered by the next round.
+
+### 256.7 While the confirmation waits in the queue, a split-half of the discovery
+
+**The dispatch is queued behind a runner shortage and this section buys nothing.** It asks the discovery's own two
+artifacts a question they can answer: **is the +0.0614 of §255.1 carried by a few pull requests, or does it hold in both
+halves of the fifty?** Each artifact carries a row per pull request, so the two halves are two independent scorings of
+disjoint rows under the same reviewer configuration.
+
+| half          | PRs | shipped P / R / F1      | folded P / R / F1       |      Δ F1 | shared / fold-only / shipped-only |    exact p |
+| ------------- | --: | ----------------------- | ----------------------- | --------: | --------------------------------- | ---------: |
+| even rows     |  25 | 30.0 / 22.0 / **25.07** | 37.0 / 25.0 / **30.00** | **+4.93** | 38 / 13 / 6                       |     0.1671 |
+| odd rows      |  25 | 36.0 / 24.0 / **28.92** | 48.0 / 29.0 / **36.09** | **+7.17** | 50 / 22 / 10                      |     0.0501 |
+| **all fifty** |  50 | 33.1 / 23.0 / 27.15     | 42.9 / 27.2 / 33.29     | **+6.13** | 88 / 35 / 16                      | **0.0110** |
+
+**What this shows.** Both halves reproduce the direction, and both clear the rule's own resolution of 0.0281 —
+**+0.0493 and +0.0717, whose mean (0.0605) is the whole-sample figure (0.0613) to two decimals**. So the gain is not one
+cluster of pull requests: a device that helped only on the rows it was tuned against would split into a large half and a
+flat one.
+
+**What it does not show, and the distinction is the point.**
+
+- **A half is not a significant half.** At 25 pull requests the exact McNemar reads 0.1671 and 0.0501 — **neither is a
+  result on its own**, and quoting either as one would be the sample-size error this campaign has refused since §129.
+  The whole sample is significant (0.0110) precisely because it is the whole sample.
+- **Halves of one slice are not a second slice.** Both halves share the corpus's repositories, its languages and its
+  judging run, so this is a statement about **which rows carry the gain**, not about whether other rows would show it.
+  **That is what rows 50-100 are for**, and this section does not substitute for them.
+- **It is not a confirmation of the registration**, which names a bar, a precision floor and a recall floor on a slice
+  neither arm has read. It is the strongest statement available from the discovery without spending anything, and it is
+  labelled as such.
