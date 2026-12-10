@@ -24724,7 +24724,9 @@ That is the measured refutation of the 188-golden bound, and it is a much sharpe
 registration asked for: **217 of the 271 comments carry more than one concern (80.07 %, holding 605 concerns), and only 73 of
 those 217 are credited with two or more goldens.**
 
-**And here is why the fold still wins.** The comment count is the budget, and the same artifact carries the curve:
+**And here is why the fold still wins.** The comment count is the budget, and the same artifact carries the curve — the
+budget step alone, before the drop-test rules, which is why its twelve-slot row reads 305 and 492 rather than the
+published 271 and 439:
 
 | budget per pull request | fold comments | fold TP | fold F1 | cap-3 comments | cap-3 TP | cap-3 F1 |    **ΔF1** |
 | ----------------------: | ------------: | ------: | ------: | -------------: | -------: | -------: | ---------: |
