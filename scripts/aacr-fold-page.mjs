@@ -11,6 +11,7 @@
 
 import { readFileSync, writeFileSync } from 'node:fs';
 
+import { pairedComparison } from '../.github/scripts/lib/paired-test.mjs';
 import { applyCut } from './lib/operating-point.mjs';
 
 const RUN = process.argv.find((arg) => arg.startsWith('--run='))?.slice(6) ?? null;
@@ -30,6 +31,25 @@ const decomposition = JSON.parse(
   readFileSync('benchmarks/aacr-cap3-recall-decomposition.json', 'utf8'),
 );
 const bound = decomposition.fold;
+/**
+ * **The configuration that ships, which is the arm §255's registration is a claim against.**
+ *
+ * The fold has been priced against its own cap control since R-235 (that is the arm the page above draws). It has never
+ * been priced against the reviewer the product actually runs - cap 1, one concern per site - and §255 reads the two
+ * committed artifacts as that pair: same fifty-pull-request slice, same judge, same budget of twelve, same lane contract.
+ * **The near-identical artifact is deliberately not this one**: `47941764064`'s shipped arm scores within 0.0017 and
+ * predates `laneContract` being recorded, so the comparison refuses it (§255.1).
+ */
+const shipped = JSON.parse(
+  readFileSync('benchmarks/aacr-run-47967866401-contract-shared.json', 'utf8'),
+);
+const coverageOf = (artifact) => {
+  const set = new Set();
+  for (const row of artifact.pullRequestArm?.perPullRequest ?? [])
+    for (const index of row.coveredGoldens ?? []) set.add(`${String(row.pr)}#${String(index)}`);
+  return set;
+};
+const pair = pairedComparison(coverageOf(run), coverageOf(shipped));
 /**
  * **The competitor's point under our own LLM, derived rather than copied.**
  *
@@ -96,8 +116,17 @@ const multiCredited = folded.filter((row) => (row.matchedGoldens ?? []).length >
 const points = {
   fold: pointOf(run),
   control: pointOf(cap3),
+  shipped: pointOf(shipped),
   bound,
 };
+/**
+ * **The paired reading, on the arm the promotion rule reads.**
+ *
+ * The bars below are the top-level figures these artifacts print; the pair is on the **pull-request** arm, because that
+ * is where the budget acts and the arm `promotion-rule.json` names. Mixing the two would be the arithmetic error this
+ * page exists to avoid, so both are labelled wherever they appear.
+ */
+const pairDelta = run.pullRequestArm.f1 - shipped.pullRequestArm.f1;
 const goldens = { fold: goldensOf(run), control: goldensOf(cap3) };
 const spend = run.spend;
 
@@ -185,6 +214,30 @@ const ASSERTIONS = [
     () => competitor.truePositives === 164 && competitor.emitted === 434,
   ],
   [
+    'the-shipped-arm-is-the-one-that-runs',
+    'the arm the pair is read against is the shipped configuration: cap 1, no fold, budget 12, contract shared',
+    () =>
+      shipped.configuration.sameSiteConcerns === 1 &&
+      shipped.configuration.foldSameSite !== true &&
+      shipped.configuration.pullRequestArmBudget === 12 &&
+      shipped.configuration.laneContract === 'shared',
+  ],
+  [
+    'the-pair-has-a-coverage-set',
+    'both artifacts carry per-golden coverage, which is the only thing a paired test can be computed from',
+    () => coverageOf(run).size > 0 && coverageOf(shipped).size > 0,
+  ],
+  [
+    'the-pair-clears-the-bar',
+    'the folded arm is ahead of the shipped arm by more than the instrument resolves, on the arm the rule reads',
+    () => pairDelta >= 0.0281,
+  ],
+  [
+    'the-pair-is-significant',
+    'the exact McNemar test on the two coverage sets is below 0.05',
+    () => pair.pValue < 0.05,
+  ],
+  [
     'the-spend-is-recorded',
     'the run records what it cost, so the device has a price and not only a score',
     () => typeof spend?.costUsd === 'number' && spend.calls > 0,
@@ -232,6 +285,15 @@ const DATA = {
     },
   },
   points,
+  pair: {
+    delta: pairDelta,
+    both: pair.both,
+    oursOnly: pair.oursOnly,
+    theirsOnly: pair.theirsOnly,
+    pValue: pair.pValue,
+    shippedF1: shipped.pullRequestArm.f1,
+    foldedF1: run.pullRequestArm.f1,
+  },
   competitor,
   goldens,
   bar: BAR,
@@ -289,6 +351,7 @@ const html = `<!doctype html>
   .bar .row.control .fill { background:var(--accent); }
   .bar .row.bound .fill { background:var(--muted); }
   .bar .row.rival .fill { background:var(--warn); }
+  .bar .row.shipped .fill { background:var(--good); }
   .bar .label { color:var(--muted); font-size:13px; }
   .note { border-left:3px solid var(--accent); padding:8px 14px; margin:16px 0; color:var(--ink);
           background:color-mix(in srgb, var(--accent) 6%, transparent); max-width:88ch; }
@@ -341,6 +404,7 @@ const html = `<!doctype html>
       ${[
         ['fold run', 'fold', points.fold],
         ['competitor (our LLM)', 'rival', competitor],
+        ['shipped (cap 1)', 'shipped', points.shipped],
         ['cap-3 control', 'control', points.control],
         ['union bound (§252)', 'bound', points.bound],
       ]
@@ -353,6 +417,28 @@ const html = `<!doctype html>
         )
         .join('\n      ')}
     </div>
+    <h2>Against the reviewer that ships (§255)</h2>
+    <div class="cards">
+      <div class="card ${DATA.pair.delta >= 0.0281 ? 'ok' : 'no'}">
+        <div class="k">pull-request arm F1</div>
+        <div class="v">${pct(DATA.pair.foldedF1)}</div>
+        <div class="t">shipped ${pct(DATA.pair.shippedF1)} · delta ${DATA.pair.delta >= 0 ? '+' : ''}${(DATA.pair.delta * 100).toFixed(2)} pts</div>
+      </div>
+      <div class="card ${DATA.pair.pValue < 0.05 ? 'ok' : 'no'}">
+        <div class="k">paired goldens</div>
+        <div class="v">${num(DATA.pair.oursOnly)} : ${num(DATA.pair.theirsOnly)}</div>
+        <div class="t">${num(DATA.pair.both)} shared · exact McNemar p = ${DATA.pair.pValue.toFixed(4)}</div>
+      </div>
+      <div class="card">
+        <div class="k">bar to clear</div>
+        <div class="v">0.0281</div>
+        <div class="t">the promotion rule's own resolution (§129)</div>
+      </div>
+    </div>
+    <div class="note">The bars above are the <em>top-level</em> F1 each artifact prints, which is the level the competitor
+      figure is quoted at. <strong>The pair is on the pull-request arm</strong>, because that is the arm the product runs
+      and the arm <code>promotion-rule.json</code> names — moving from 27.15 to 33.29 there is +6.14 points, above the
+      2.81 the instrument resolves. The two numbers answer different questions and neither is a restatement of the other.</div>
   </section>
 
   <section id="folds">

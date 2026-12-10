@@ -48,6 +48,7 @@
   .bar .row.control .fill { background:var(--accent); }
   .bar .row.bound .fill { background:var(--muted); }
   .bar .row.rival .fill { background:var(--warn); }
+  .bar .row.shipped .fill { background:var(--good); }
   .bar .label { color:var(--muted); font-size:13px; }
   .note { border-left:3px solid var(--accent); padding:8px 14px; margin:16px 0; color:var(--ink);
           background:color-mix(in srgb, var(--accent) 6%, transparent); max-width:88ch; }
@@ -56,7 +57,7 @@
   .ok { color:var(--good); }
 </style>
 </head>
-<body data-assertions="14">
+<body data-assertions="18">
 <header>
   <h1>R-235 — one comment per site rather than one per concern</h1>
   <p class="lede">The cap-3 pool holds the same candidates either way. The fold changes only how many comments they cost:
@@ -107,6 +108,11 @@
         <div class="track"><div class="fill" style="width:67.25%"></div></div>
         <div>37.02 %</div>
       </div>
+      <div class="row shipped">
+        <div class="label">shipped (cap 1)</div>
+        <div class="track"><div class="fill" style="width:66.32%"></div></div>
+        <div>36.51 %</div>
+      </div>
       <div class="row control">
         <div class="label">cap-3 control</div>
         <div class="track"><div class="fill" style="width:59.13%"></div></div>
@@ -118,6 +124,28 @@
         <div>49.15 %</div>
       </div>
     </div>
+    <h2>Against the reviewer that ships (§255)</h2>
+    <div class="cards">
+      <div class="card ok">
+        <div class="k">pull-request arm F1</div>
+        <div class="v">33.29 %</div>
+        <div class="t">shipped 27.15 % · delta +6.14 pts</div>
+      </div>
+      <div class="card ok">
+        <div class="k">paired goldens</div>
+        <div class="v">35 : 16</div>
+        <div class="t">88 shared · exact McNemar p = 0.0110</div>
+      </div>
+      <div class="card">
+        <div class="k">bar to clear</div>
+        <div class="v">0.0281</div>
+        <div class="t">the promotion rule's own resolution (§129)</div>
+      </div>
+    </div>
+    <div class="note">The bars above are the <em>top-level</em> F1 each artifact prints, which is the level the competitor
+      figure is quoted at. <strong>The pair is on the pull-request arm</strong>, because that is the arm the product runs
+      and the arm <code>promotion-rule.json</code> names — moving from 27.15 to 33.29 there is +6.14 points, above the
+      2.81 the instrument resolves. The two numbers answer different questions and neither is a restatement of the other.</div>
   </section>
 
   <section id="folds">
@@ -201,7 +229,11 @@
         <tr><td>11</td><td><code>the-bound-is-the-registered-one</code></td><td>the upper bound is the one §252 registered: 313 comments, 188 goldens</td><td class="ok">held</td></tr>
         <tr><td>12</td><td><code>the-corpus-is-the-same</code></td><td>both artifacts are scored on the same 452 goldens</td><td class="ok">held</td></tr>
         <tr><td>13</td><td><code>the-competitor-recovers</code></td><td>the competitor’s recorded ratios recover the counts §248 quotes: 164 goldens on 434 comments</td><td class="ok">held</td></tr>
-        <tr><td>14</td><td><code>the-spend-is-recorded</code></td><td>the run records what it cost, so the device has a price and not only a score</td><td class="ok">held</td></tr>
+        <tr><td>14</td><td><code>the-shipped-arm-is-the-one-that-runs</code></td><td>the arm the pair is read against is the shipped configuration: cap 1, no fold, budget 12, contract shared</td><td class="ok">held</td></tr>
+        <tr><td>15</td><td><code>the-pair-has-a-coverage-set</code></td><td>both artifacts carry per-golden coverage, which is the only thing a paired test can be computed from</td><td class="ok">held</td></tr>
+        <tr><td>16</td><td><code>the-pair-clears-the-bar</code></td><td>the folded arm is ahead of the shipped arm by more than the instrument resolves, on the arm the rule reads</td><td class="ok">held</td></tr>
+        <tr><td>17</td><td><code>the-pair-is-significant</code></td><td>the exact McNemar test on the two coverage sets is below 0.05</td><td class="ok">held</td></tr>
+        <tr><td>18</td><td><code>the-spend-is-recorded</code></td><td>the run records what it cost, so the device has a price and not only a score</td><td class="ok">held</td></tr>
       </tbody>
     </table>
   </section>
