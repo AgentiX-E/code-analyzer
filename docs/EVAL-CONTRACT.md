@@ -25398,3 +25398,125 @@ flat one.
 - **It is not a confirmation of the registration**, which names a bar, a precision floor and a recall floor on a slice
   neither arm has read. It is the strongest statement available from the discovery without spending anything, and it is
   labelled as such.
+
+---
+
+## 257. The round that read its own job, and the signature a merge already writes
+
+**Written 2026-12-11, while `48651093610` sits in the runner queue.** A round whose measurement is in flight is not a
+round with nothing to do: this one read the two things that were failing quietly — **a documentation job that reported a
+vendor's bad edge node as this repository's defect**, and **a knob that passed its own evidence check by being a
+boolean** — and fixed both, for nothing, while the paid confirmation waited.
+
+### 257.1 A retry window shorter than the outage it retries is not a retry
+
+**The failure.** `Documentation CI` went red on `415671d` at 21:38 UTC on exactly one link — `[500]` from
+`https://code.visualstudio.com/`, the vendor home page named in `packages/vscode/README.md`. **Six minutes later that URL
+answered `200` to three consecutive requests from an unrelated address**, which is what a transient edge error looks like
+from the outside.
+
+**Why three retries did not save it.** The job carried `--max-retries 3` and no `--retry-wait-time`, and **lychee's
+documented default wait is one second** (`lychee --help`: `-r, --retry-wait-time … [default: 1]`). So the retry budget was
+**three seconds**, spent at the beginning of the outage: a CDN rotates a bad node over tens of seconds, and three samples
+taken in the first three of them cannot tell "this host is down" from "this node is bad".
+
+**The repair, stated as what it is not.** `--retry-wait-time 5` with `--max-retries 4` gives a **twenty second window** —
+long enough to cross a rotation, short enough that a genuinely dead host still fails inside the job's fifteen-minute
+budget. **Nothing was excluded and nothing was allowed to pass on error**: no `--accept 500`, no `continue-on-error`, no
+skipped step. The link must still answer 2xx; it is now asked often enough for the answer to mean something.
+
+| what                  | before                           | after                                                          |
+| --------------------- | -------------------------------- | -------------------------------------------------------------- |
+| `--max-retries`       | 3                                | 4                                                              |
+| `--retry-wait-time`   | absent — lychee's default of 1 s | **5 s**                                                        |
+| window                | **3 s**                          | **20 s**                                                       |
+| accepted status codes | the same 200–308 set             | the same 200–308 set                                           |
+| failure policy        | the step fails the job           | the step fails the job                                         |
+| who checks the window | nobody                           | **`scripts/link-retry-window.mjs`**, as the step before lychee |
+
+**And the arithmetic became a gate rather than a comment.** `scripts/link-retry-window.mjs` reads the `args: >` scalar out of
+`.github/workflows/docs.yml`, multiplies the two flags, prints the product, and **exits non-zero below twenty seconds** —
+so the next edit that shortens the wait fails in the first second of the job rather than in a red build with a dead link
+in it. Its tests pin the arithmetic, the short form `-r`, the `=` separator, the refusal of a scalar with no retry count,
+and the two ways a future editor could make the numbers look better than the check: widen `--accept` to the status codes an
+outage produces, or let the step pass on error.
+
+**Verified rather than asserted**: `Documentation CI` is green on `80fe697`, the commit that widened the window, with the
+link check passing over the same tree that failed four hours earlier.
+
+### 257.2 The merge has its own signature, and it was not being read
+
+**`KNOB_EVIDENCE` exists because a knob can be recorded and never applied** (§128): a dispatch asked for a budget of
+twenty, the artifact recorded twenty, and the arm ran with nothing cut. Every entry in that table names the field that
+proves the value _arrived_ where it is read.
+
+**`secondConcern` was the last entry whose proof was the recording.** Its `applied` test was
+`typeof value === 'boolean'` — which accepts an artifact that says `secondConcern: true` and merged nothing. The fold got
+this treatment in R-235 and its test file ends by naming this one; **R-239 is the round that paid for it.**
+
+**Two vacuous shapes, and only one of them is arithmetic.**
+
+1. **A merge over a cap of one.** At `sameSiteConcerns: 1` a site keeps one finding, so the pass that keeps a _second_
+   concern at a site cannot keep anything, and the arm is the shipped reviewer under the merge's name. This is §255.3 one
+   device over, and it is why the evidence reads the cap.
+2. **A merge that merged nowhere.** `keptAsSecondConcern: 0` is what an honest run with nothing to merge reports **and**
+   what a run whose pass never executed reports. Accepting that field would be accepting the ambiguity, so the evidence
+   reads the published comments instead.
+
+**The proof was in the artifact all along, in two shapes.** The merge writes `sameSiteRank` onto every survivor — `0` for
+the finding the site kept first, `1` and `2` for the second and third concerns it kept at that site — so **a row above
+zero is a comment that exists only because the merge kept a second concern there.** And a folded arm names the same fact
+in the other shape: **the fold replaces a site's members with the one comment that names them all, so it removes exactly
+the rows that would have carried a rank above zero.** `foldedConcerns` above one is that sentence, and the test is
+therefore a disjunction. **A checks that read only `sameSiteRank > 0` would refuse the arm that proves the merge most
+completely**, which is the trap the test file is named for.
+
+| knob                | evidence before                                    | evidence now                                                                                                                       |
+| ------------------- | -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `foldSameSite`      | a ranked finding whose `foldedConcerns` exceeds 1  | unchanged                                                                                                                          |
+| `secondConcern`     | `typeof configuration.secondConcern === 'boolean'` | **the cap above one, and a ranked finding with `sameSiteRank > 0` or `foldedConcerns > 1`**                                        |
+| what a refusal says | `configuration.secondConcern`                      | `configuration.secondConcern at a sameSiteConcerns above one, proven by a ranked finding that kept a second concern at its site …` |
+
+**A reviewer with the merge off is still asked to prove nothing**, so every figure this repository has already published
+stays promotable — before R-239 there was no second concern to have kept.
+
+**And the disjunction is not defensive: each branch is the only witness on an artifact this repository has already paid
+for.** Read through the new evidence, three committed artifacts answer as follows.
+
+| artifact                                 | cap | `secondConcern` | ranked rows | rows with `sameSiteRank > 0` | rows with `foldedConcerns > 1` | proven by         |
+| ---------------------------------------- | --: | --------------: | ----------: | ---------------------------: | -----------------------------: | ----------------- |
+| `aacr-run-48485564269-fold` (R-235)      |   3 |            true |         480 |                        **0** |                        **349** | the fold          |
+| `aacr-run-48433962583-pool-cap3` (R-234) |   3 |           false |       1 093 |                      **603** |                              0 | the rank          |
+| `aacr-run-47967866401-contract-shared`   |   1 |           false |         504 |                            0 |                              0 | the switch is off |
+
+**The first row is the trap, measured rather than argued**: the folded arm publishes **zero** rows above rank zero,
+because the fold kept each site's rank-0 comment and folded the rest into it — **so the naive test would have refused the
+arm that proves the merge most completely, and done it on the very artifact the fold's own promotion rests on.** The
+second row is the same fact in the shape the fold removes, and the third is a reviewer with nothing to prove.
+
+### 257.3 A two-hour arm must not fail because a document landed while it ran
+
+**The same defect one layer up, found by looking at what this round was doing to the run it was waiting for.** The
+promotion step commits `review-defaults.json` and its generated module and pushes them to the default branch. It checks
+out the commit the run started on and then reviews fifty pull requests — **so any commit that lands in that window leaves
+`HEAD` behind the remote, and the push is refused for a reason that has nothing to do with the promotion.** This round
+pushed four documentation commits while `48651093610` was in flight, which is exactly the sequence that produces it: a
+two-hour job going red because a document was published while it worked, reported as `Updates were rejected because the
+remote contains work that you do not have locally`.
+
+**The repair is a fetch and a rebase before the push, and the argument for it is narrow on purpose.** The promotion
+touches two files no other commit touches, so rebasing onto the branch is a statement that is true _here_ — and a genuine
+conflict still stops the step, which is the behaviour a conflicting promotion should have. **This is not a general
+licence to rebase a job's own output onto whatever landed**: it is the acknowledgement that a measurement taking hours
+runs against a branch that does not stop moving.
+
+### 257.4 What this costs, and what it does not
+
+| item                    | value                                                                                                                                                                         |
+| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| spend on §257.1–§257.3  | **$0** — three reads of files already in the tree, one CI run that was going to happen either way                                                                             |
+| new tests               | **25 cases in two files** — 14 on the window, 11 on the merge's signature                                                                                                     |
+| `tests/unit/scripts`    | **2 066 tests in 227 files green**, `tsc -p tsconfig.tests.json` clean, prettier clean over the whole tree                                                                    |
+| wiring gate             | `scripts/link-retry-window.mjs` is named by a workflow step, so it is a gate rather than a local tool                                                                         |
+| the pair, re-judged     | the promoter reads `promote` / `beats-baseline` on R-235's pair at Δ **+0.0614**, p **0.0110** — **under the new evidence**, which is what says R-239 did not narrow the rule |
+| what is still in flight | `48651093610` — the pair-fold confirmation on AACR rows 50–100, budget 12, `promote: on`                                                                                      |
