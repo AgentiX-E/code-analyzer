@@ -160,21 +160,21 @@ a register that only lists what exists cannot be used to decide what to build.**
 
 |                             | rows | share |
 | --------------------------- | ---: | ----: |
-| `DONE`                      |  100 |  97 % |
+| `DONE`                      |  101 |  97 % |
 | `PART`                      |    3 |   3 % |
 | `NONE`                      |    0 |   0 % |
-| **with an end-to-end case** |   93 |  90 % |
-| **with a unit case**        |   80 |  77 % |
-| **`O` ours-only**           |   89 |  86 % |
-| **`P` public**              |   14 |  14 % |
+| **with an end-to-end case** |   94 |  90 % |
+| **with a unit case**        |   81 |  78 % |
+| **`O` ours-only**           |   90 |  87 % |
+| **`P` public**              |   14 |  13 % |
 | **`C` competitor-only**     |    0 |   0 % |
 
-**Counted, not estimated**: one hundred and three rows, and **the two case rows are counted by the stricter of the two rules** - a
+**Counted, not estimated**: one hundred and four rows, and **the two case rows are counted by the stricter of the two rules** - a
 cell that names a file in backticks, which is the rule the test beside the renderer applies - while the page's tile counts
-every cell that is not `—` (96 end-to-end, 81 unit). The two rules now differ by four on end-to-end and two on unit,
+every cell that is not `—` (98 end-to-end, 83 unit). The two rules now differ by four on end-to-end and two on unit,
 they are both true, and **writing down which rule produces
 which is the point**: the previous block said `41` end-to-end and `21` unit cases while the stricter count was `44` and `27`,
-because the prose was typed by hand and drifted every round a row was added. **The interesting number is the last pair**: 89 capabilities no competitor in this register ships, against 0 that only
+because the prose was typed by hand and drifted every round a row was added. **The interesting number is the last pair**: 90 capabilities no competitor in this register ships, against 0 that only
 a competitor ships (down from 1 — R-191/§197 moved #32 from `C` to `P`: the last "competitor-only" row was dead-code
 precision, whose sole stated gap — ioredis recall 0 — was a false oracle positive, not a product gap; R-187/§193 had
 earlier moved #33 from `C` to `P` by pricing the cross-service HTTP-taint join).
