@@ -25592,3 +25592,90 @@ the harness's own text: a guard above a function definition buys nothing, which 
 | spend        | the failed run charged **$0.2347**; the redispatch is expected to cost the ≈ $2.10 R-235's arms cost                       |
 | what it buys | the confirmation the round was waiting for, plus a guard that turns an hour of `402`s into one line                        |
 | still open   | the Martian guard arm (§256.2) — never dispatched, because a board below the rule's sample floor cannot decide a promotion |
+
+---
+
+## 259. R-240 — the board's own verdicts bound what a ranker can buy
+
+**Written 2026-12-11, from files already paid for.** Every round since §248 has argued about whether the Martian deficit
+is _selection_ or _generation_, and every argument compared two densities measured at different stages of two different
+pipelines — ours at full emission against theirs at shipped emission (§161.1), then ours after the product's steps
+against theirs after theirs (§160.3). **The comparison was always an analogy. It did not have to be.**
+
+### 259.1 The question, answered by ordering instead of by comparing
+
+The artifact carries one verdict per `(finding, golden)` pair. A ranker decides **which of those findings reach a
+reader**; it cannot add one. So the best any ranker can be, at a given cut, is the pool **ordered by goldens credited**
+and then passed through the same drop steps and the same budget. `scripts/oracle-frontier.mjs` computes exactly that, from
+two committed files, for nothing.
+
+**And it sweeps every budget**, because a budget is a product parameter rather than an order: the campaign has been
+tuning a ranker while shipping the cut that the _other_ board prefers.
+
+| point                                 | comments | goldens |      P |      R |         F1 |
+| ------------------------------------- | -------: | ------: | -----: | -----: | ---------: |
+| the pool, all of it                   |      943 |      96 | 0.1018 | 0.5549 |     17.20% |
+| the product ships (budget 12)         |      429 |      83 | 0.1935 | 0.4798 |     27.57% |
+| the product at **its best budget**    |      333 |      74 | 0.2222 | 0.4277 |     29.25% |
+| **a selector that knew the verdicts** |  **333** |  **77** | 0.2312 | 0.4451 | **30.43%** |
+| the competitor, same LLM (§160.1)     |      616 |     118 | 0.1916 | 0.6821 |     29.91% |
+
+**Three readings come out of that table, and the first one is free money nobody has to earn.**
+
+1. **The cut alone is worth 1.67 points, and it posts 96 fewer comments** — budget 12 → 8 on the product's own ordering.
+   It is not shipped because **the same knob costs 8.62 points on AACR**, where the frontier peaks at 12 (§248.7.3): one
+   number, two boards, opposite optima. That is a _corpus-level_ parameter, and the product ships the AACR answer.
+2. **At the cut the product ships, selection is exhausted.** A perfect order at budget 12 reaches 27.91%, which leaves
+   **0.33 of the 2.34-point gap** reachable by any ranker and **2.00 behind it**. No weight, tie-break or calibration
+   moves the second number.
+3. **At budget 8 the pool is sufficient**: 30.43% clears 29.91% by 0.52. **The pool was never the problem** — which
+   contradicts the sentence §248.7.4 published and the register's P0 carried into this round.
+
+### 259.2 What the contradiction is, and what it is not
+
+§248.7.4 said _"the gap to the competitor is generation density, not selection"_, and the numbers it quoted were theirs
+(`0.458` raw, `0.411` marginal) against ours (`0.313`, `0.0625`). **Those comparisons are true and the conclusion drawn
+from them was too strong.** Densities at different stages say how much a comment is worth _on average_; they do not say
+how much is left in the ordering. **The ceiling says that, and it says the ordering is nearly out of room at the cut we
+ship and has 2.86 points at the cut we cannot.**
+
+The two statements are compatible once they are stated at the same cut, and the compatibility is the finding:
+
+> **At budget 12 the pool suffices for nothing — a perfect selector still lands 2.00 short. At budget 8 it suffices with
+> 0.52 to spare. The gate is the budget, and the budget is decided by the other board.**
+
+**Neither verdict is allowed to be quoted for the other.** The instrument refuses that by publishing both: `verdict at
+the best cut: selection-sufficient`, `verdict at the shipped cut: selection-exhausted`.
+
+### 259.3 Why the pool is nevertheless not the thing to buy next
+
+The ceiling is an **oracle**: it reads the verdicts. A ranker has to predict them, and the campaign has already measured
+what prediction costs here — a 16-feature linear selector, 3 000 iterations, fitted on one half of the board scored
+**exactly the product's own F1 on the calibration half (Δ 0.0000)** and **0.59 points below it on the held-out half**
+(`martian-recall-decomposition.json`, `selector.halves`). **So the missing piece is not a weight.** It is a feature that
+separates a credited comment from an uncredited one, and §250.2 says what it would have to separate: goldens that our
+comments sit **7.5 lines from, making a different claim about the same code**.
+
+**And generation at the pool's own density would make F1 worse, not better.** At 27.57% the break-even density is
+**0.1379** — half the F1 an added comment joins — and the pool runs at **0.1018**. Posting all 943 comments converges to
+**18.48%**, below every point in the table. **A comment that arrives at the pool's average is a comment that costs
+0.02 of F1**; only comments above the line pay, which is the same statement §248 made with a number this time.
+
+### 259.4 What would falsify this section
+
+- **A ranker that beats the product's ordering at budget 8 and clears 29.91% on a held-out half.** The ceiling says it is
+  possible by 0.52; nothing in this section says it is achievable. **The instrument bounds the work; it does not promise
+  the result.**
+- **A budget that is neither 8 nor 12 dominating both boards**, which would make the "corpus-level choice" argument
+  wrong. The sweep is over 1–24 and the two optima are the only maxima it found.
+- **A generation device that arrives above 0.1379 density**, which would move the break-even line rather than the pool.
+
+### 259.5 What the round cost, and what it bought
+
+| item                     | value                                                                                                                                                                                                                                                            |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| spend                    | **$0** — two committed files, one script, no call                                                                                                                                                                                                                |
+| new tests                | **15 cases** in `a-ceiling-that-clears-the-bar-says-the-pool-was-never-the-problem`                                                                                                                                                                              |
+| new gate                 | `npm run bench:oracle-frontier`, then `git diff --exit-code` — the frontier cannot outlive its files                                                                                                                                                             |
+| new page                 | `docs/oracle-frontier.html`, regenerated and diffed in CI                                                                                                                                                                                                        |
+| the campaign it corrects | the register's P0 said _"close the Martian recall gap by density rather than by the cut"_; at the shipped cut the arithmetic says the gap is 2.00 points of generation **and 0.33 of ranking**, and the budget decides which of the two questions is being asked |
