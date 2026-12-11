@@ -29,6 +29,20 @@ export const MINIMUM_WINDOW_SECONDS: number;
 
 export function retryWindow(args: string): RetryWindow | null;
 
+/**
+ * The number after a named flag, or the fallback.
+ *
+ * Exported because the escaping it does is a property of this function rather than of the two constant names it is
+ * called with today: a flag carrying a regex metacharacter has to match itself, and only a case that passes one can say
+ * so.
+ */
+export function readNumber(
+  args: string,
+  long: string,
+  fallback?: number | null,
+  short?: string | null,
+): number | null;
+
 export function lycheeArgs(text: string): string | null;
 
 export function checkWorkflow(text: string): WindowCheck;

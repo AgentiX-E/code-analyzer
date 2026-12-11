@@ -17,6 +17,7 @@ import {
   MINIMUM_WINDOW_SECONDS,
   checkWorkflow,
   lycheeArgs,
+  readNumber,
   retryWindow,
 } from '../../../scripts/link-retry-window.mjs';
 
@@ -45,6 +46,15 @@ describe('retryWindow — what the flags actually buy', () => {
 
   it('reads `=` as the separator, because a hand-edited scalar may use it', () => {
     expect(retryWindow('--max-retries=6 --retry-wait-time=4')?.windowSeconds).toBe(24);
+  });
+
+  it('matches a flag name literally rather than as a pattern', () => {
+    // **The escape is a property of the function, not of its current callers.** Only two constant names reach it today,
+    // and the first version escaped `-` alone - enough for both, wrong for the class. A backslash is a metacharacter, so
+    // a name carrying one has to match itself; without escaping it, `--a\b` would be read as `--ab` and a checker would
+    // report a window for a flag the file does not contain.
+    expect(readNumber('--a\\b 7', '--a\\b')).toBe(7);
+    expect(readNumber('--ab 7', '--a\\b')).toBeNull();
   });
 
   it('says nothing rather than guessing when no retry count is given', () => {

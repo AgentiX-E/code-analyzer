@@ -30,8 +30,13 @@ export function retryWindow(args) {
   return { retries, waitSeconds: wait, windowSeconds: retries * wait };
 }
 
-function readNumber(args, long, fallback = null, short = null) {
-  const escaped = long.replace(/[-]/g, '\\-');
+export function readNumber(args, long, fallback = null, short = null) {
+  // **Every metacharacter, backslash included.** The first version escaped only `-`, which is enough for the two flag
+  // names this file passes and wrong as a habit: `\` is a metacharacter too, so a name carrying one would change what
+  // the pattern means rather than match itself. CodeQL flagged it as `js/incomplete-sanitization` on 2026-12-11 and was
+  // right about the class even though every caller here is a constant - **the escape is a property of the function, not
+  // of its current callers**, and a checker that is only correct for today's inputs is the §124 shape one more time.
+  const escaped = long.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&');
   const patterns = [`${escaped}[\\s=]+(\\d+)`];
   if (short !== null) patterns.push(`(?:^|\\s)${short}\\s+(\\d+)`);
   for (const pattern of patterns) {
