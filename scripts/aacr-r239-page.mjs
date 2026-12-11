@@ -15,8 +15,8 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { checkWorkflow, MINIMUM_WINDOW_SECONDS } from './link-retry-window.mjs';
-import { promote } from '../.github/scripts/aacr-promote.mjs';
-import { readPromotionRule, readReviewDefaults } from '../.github/scripts/lib/review-defaults.mjs';
+import { knobsOf, promote } from '../.github/scripts/aacr-promote.mjs';
+import { readPromotionRule } from '../.github/scripts/lib/review-defaults.mjs';
 
 const ROOT = process.cwd();
 const OUT = join(ROOT, 'docs/aacr-r239.html');
@@ -65,12 +65,27 @@ const pair = (file) => JSON.parse(readFileSync(join(ROOT, 'benchmarks', file), '
 const refusal = JSON.parse(
   readFileSync(join(ROOT, 'benchmarks/aacr-refusal-48651093610.json'), 'utf-8'),
 );
+// **The configuration that shipped when this pair was read, taken from the pair itself.**
+//
+// This page used to pass `readReviewDefaults()` - the file as it stands today - and R-241 shipped the fold, so the pair's
+// baseline became the shipped configuration, `promote()` answered `no-baseline` with a null champion, and CI failed on
+// `Cannot read properties of null (reading 'score')`. **The failure was the page being right about the wrong question**:
+// a round's verdict is what the rule said about the configuration that shipped *then*, and reading a mutable file made
+// the page's own history move under it. The baseline arm carries those knobs, so they are read from it - which is also
+// what makes this page reproducible after any future promotion.
+const shippedArm = pair('aacr-run-47967866401-contract-shared.json');
+const shippedKnobs = knobsOf(shippedArm);
+if (shippedKnobs.missing.length > 0 || shippedKnobs.unproven.length > 0) {
+  throw new Error(
+    `the pair's baseline arm does not carry the shipped configuration: missing ${shippedKnobs.missing.join(', ')}, unproven ${shippedKnobs.unproven.join(', ')}`,
+  );
+}
 const decision = promote({
   arms: [
-    { label: 'shipped', artifact: pair('aacr-run-47967866401-contract-shared.json') },
+    { label: 'shipped', artifact: shippedArm },
     { label: 'fold', artifact: pair('aacr-run-48485564269-fold.json') },
   ],
-  defaults: readReviewDefaults(),
+  defaults: { knobs: shippedKnobs.knobs },
   rule: readPromotionRule(),
 });
 

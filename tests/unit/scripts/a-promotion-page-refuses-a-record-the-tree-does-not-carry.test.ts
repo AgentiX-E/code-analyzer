@@ -39,9 +39,10 @@ function fixture(): Fixture {
     join(ROOT, 'packages/intelligence/config/review-defaults.json'),
     join(cwd, 'packages/intelligence/config/review-defaults.json'),
   );
-  const record = JSON.parse(
-    readFileSync(join(ROOT, 'benchmarks', RECORD_NAME), 'utf-8'),
-  ) as Record<string, unknown>;
+  const record = JSON.parse(readFileSync(join(ROOT, 'benchmarks', RECORD_NAME), 'utf-8')) as Record<
+    string,
+    unknown
+  >;
   const defaults = JSON.parse(
     readFileSync(join(ROOT, 'packages/intelligence/config/review-defaults.json'), 'utf-8'),
   ) as { knobs: Record<string, unknown> };

@@ -29,20 +29,26 @@ const fail = (message) => {
 };
 
 const record = JSON.parse(readFileSync(RECORD, 'utf-8'));
-const rule = JSON.parse(readFileSync(join(ROOT, 'packages/intelligence/config/promotion-rule.json'), 'utf-8'));
+const rule = JSON.parse(
+  readFileSync(join(ROOT, 'packages/intelligence/config/promotion-rule.json'), 'utf-8'),
+);
 const defaults = JSON.parse(
   readFileSync(join(ROOT, 'packages/intelligence/config/review-defaults.json'), 'utf-8'),
 );
 
-if (record.outcome !== 'promote') fail(`the record's outcome is ${String(record.outcome)}, not promote`);
+if (record.outcome !== 'promote')
+  fail(`the record's outcome is ${String(record.outcome)}, not promote`);
 const { baseline, champion, paired, delta } = record;
-if (baseline === undefined || champion === undefined) fail('the record names no baseline or no champion');
+if (baseline === undefined || champion === undefined)
+  fail('the record names no baseline or no champion');
 if (record.arms.length !== 2 || record.arms[0] === record.arms[1])
   fail('the record does not name two distinct arms, so nothing on this page says which won');
 
 const difference = champion.score - baseline.score;
 if (Math.abs(difference - delta) > 1e-9)
-  fail(`the record's delta (${String(delta)}) is not its champion minus its baseline (${String(difference)})`);
+  fail(
+    `the record's delta (${String(delta)}) is not its champion minus its baseline (${String(difference)})`,
+  );
 
 const knobsOf = (source) => JSON.stringify(Object.entries(source).sort());
 if (knobsOf(champion.knobs) !== knobsOf(defaults.knobs))
@@ -56,7 +62,9 @@ if (!(paired.pValue < 0.05) || paired.oursOnly <= paired.theirsOnly)
 const METRIC = 'pullRequestArm.f1';
 if (rule.metric !== METRIC) fail(`the rule governs ${rule.metric}, and this page draws ${METRIC}`);
 if (!(delta >= rule.minimumDelta))
-  fail(`the champion's delta (${String(delta)}) is under the rule's floor (${String(rule.minimumDelta)})`);
+  fail(
+    `the champion's delta (${String(delta)}) is under the rule's floor (${String(rule.minimumDelta)})`,
+  );
 if (!(champion.precision >= rule.guards.precision) || !(champion.recall >= rule.guards.recall))
   fail('the champion falls below one of the rule guards, so it could not have been promoted');
 
