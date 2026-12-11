@@ -25703,10 +25703,12 @@ exact McNemar **p = 1.18 × 10⁻⁵**. The guards hold (precision 32.91% ≥ 20
 above the 30-pull-request floor. **This is the first device in the campaign that both cleared its rule and reached the
 product through the program that applies it** rather than through an edit somebody remembered to make.
 
-**On the whole-emission reading the same two arms are 27.75% and 37.26%** — the second is 0.24 points above the
-competitor's published 37.02, on a corpus we did not author, under our own LLM. **The two denominators are not
-interchangeable and neither may be quoted for the other**: the governed one is what the product ships, the whole-emission
-one is what the boards compare.
+**On the whole-emission reading the same two arms are 27.75 % and 37.26 %.** The 37.26 is 0.24 points above the
+competitor's published 37.02, and **that comparison is not like-for-like**: theirs is a figure over their own emission
+stage while ours is before the twelve-comment cut, which is the §161.1 analogy that this document has already refused
+once. **The like-for-like comparison is at the governed cut, where we are 28.50 against 37.02 — 8.52 behind** — and the
+honest statement of the round is that the fold improves the product by 34 % relative on the arm it ships without closing
+that gap.
 
 ### 260.2 Why the job was red, and why that is a finding rather than an incident
 
