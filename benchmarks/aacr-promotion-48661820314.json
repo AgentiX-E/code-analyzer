@@ -1,0 +1,54 @@
+{
+  "outcome": "promote",
+  "reason": "beats-baseline",
+  "metricPath": "pullRequestArm.f1",
+  "delta": 0.0731,
+  "paired": {
+    "both": 113,
+    "oursOnly": 69,
+    "theirsOnly": 26,
+    "pValue": 0.000011828088484915144,
+    "verdict": "significant at 0.05"
+  },
+  "rejections": [],
+  "baseline": {
+    "label": "aacr-bench-advisory-off-off-off-off-off-off-off-off-off-shipped-off-off",
+    "knobs": {
+      "maxFindingsPerPullRequest": 12,
+      "sameSiteConcerns": 1,
+      "secondConcern": false,
+      "codeContext": false,
+      "adjudicate": false,
+      "remarks": false,
+      "languageChecklist": false,
+      "foldSameSite": false
+    },
+    "score": 0.2119
+  },
+  "champion": {
+    "label": "aacr-bench-advisory-off-off-off-off-off-off-fold-off-off-shipped-off-off",
+    "knobs": {
+      "maxFindingsPerPullRequest": 12,
+      "sameSiteConcerns": 3,
+      "secondConcern": true,
+      "codeContext": false,
+      "adjudicate": false,
+      "remarks": false,
+      "languageChecklist": false,
+      "foldSameSite": true
+    },
+    "score": 0.285,
+    "precision": 0.3291,
+    "recall": 0.2514,
+    "pullRequests": 100,
+    "goldens": 724,
+    "runId": "48661820314",
+    "commit": "2a9fd04bffc5081a47a549ef6cc9ff0fed1ed81b"
+  },
+  "ruleVersion": 1,
+  "resolvedAt": "2026-12-11",
+  "arms": [
+    "aacr-bench-advisory-off-off-off-off-off-off-fold-off-off-shipped-off-off",
+    "aacr-bench-advisory-off-off-off-off-off-off-off-off-off-shipped-off-off"
+  ]
+}

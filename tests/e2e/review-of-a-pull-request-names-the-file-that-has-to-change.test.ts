@@ -169,6 +169,36 @@ describe('a pull request whose defect spans two files', () => {
 
     // **One comment, and it is about `src/invoice.ts`** - the two lanes independently named the same stale reader, and
     // **an agreement is one comment a developer has to act on rather than two they have to reconcile.**
+    //
+    // **Since R-241 the two lanes' sentences are kept as two concerns and folded into one comment** rather than merged
+    // into one sentence: the shipped cap is three, the sentences differ (`order.total no longer exists` against `Stale
+    // reader of the renamed field`), and the fold is what makes the second one cost no slot of the pull request's budget.
+    // The developer still reads one comment about one file - which is the story this case is about - and `agreement`
+    // no longer counts the second lane, because the two lanes said different things about the same line.
+    expect(findings).toHaveLength(1);
+    expect(findings[0]!.path).toBe('src/invoice.ts');
+    expect(findings[0]!.foldedConcerns).toBe(2);
+    expect(findings[0]!.description).toContain('This location carries 2 distinct concerns');
+  });
+
+  it('reports the same pull request under the arm every earlier figure was measured on', async () => {
+    // **The historical arm, kept as a case rather than as a comment.** `sameSiteConcerns: 1` with the fold off is what
+    // every figure before R-241 was measured under, and it is the only configuration in which two lanes saying the same
+    // thing about one line becomes a single merged finding with `agreement: 2`. Both readings have to stay reachable:
+    // a product that can only produce the promoted arm cannot reproduce its own history.
+    const engine = new LLMReviewEngine(providerReadingThePullRequest(), {
+      lanes: ['architecture', 'maintainability'],
+      parallel: false,
+      sameSiteConcerns: 1,
+      secondConcern: false,
+      foldSameSite: false,
+    });
+
+    const results = await engine.reviewPullRequest(sectionsOf(PATCH), {
+      maxFindingsPerPullRequest: 4,
+    });
+    const findings = results.flatMap((result) => result.findings);
+
     expect(findings).toHaveLength(1);
     expect(findings[0]!.path).toBe('src/invoice.ts');
     expect(findings[0]!.agreement).toBe(2);

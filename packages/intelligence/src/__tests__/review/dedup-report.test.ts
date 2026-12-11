@@ -82,7 +82,15 @@ function finding(overrides: Record<string, unknown>): Record<string, unknown> {
 }
 
 async function mergeOf(findings: ReadonlyArray<Record<string, unknown>>) {
-  const engine = new LLMReviewEngine(new OneLaneProvider(findings), { lanes: ['security'] });
+  // **The pool this report was always about.** R-241 promoted a cap of three and the fold into the shipped defaults, so a
+  // construction that passes only its lanes now keeps three concerns at a site and reports one comment for them - and
+  // every number below is a count of merges. The arm is stated, not inherited.
+  const engine = new LLMReviewEngine(new OneLaneProvider(findings), {
+    lanes: ['security'],
+    sameSiteConcerns: 1,
+    secondConcern: false,
+    foldSameSite: false,
+  });
   const results = await engine.reviewDiff(diff());
   return { results, report: engine.lastDeduplication };
 }

@@ -63,3 +63,26 @@ export function defaultsWith(
 
 /** The rule against a fixture whose answer was written before the arithmetic was. Returns a line or throws. */
 export function selfTest(): string;
+
+/**
+ * The CLI's arguments, split into what is a directory and what is a value.
+ *
+ * Declared because the workflow's own invocation is what broke: `--out` and `--run-url` take values, and a parser that
+ * reads every non-flag argument as an arm asks the promoter to open `/tmp/promotion.json/aacr-bench.json`. **A case
+ * asserts this split**, so the shape the workflow uses is the shape the CLI is proven to accept.
+ */
+export function parseArguments(argv: readonly string[]): {
+  positionals: string[];
+  flags: Set<string>;
+  outPath: string | null;
+  runUrl: string | null;
+};
+
+/**
+ * The arms a set of roots names, each with the artifact it holds and the name the record will print.
+ *
+ * **Found at the depth the layout has** (`<root>/<artifact>/benchmarks/aacr-bench.json`), and **named after the
+ * artifact** rather than after the folder that holds the JSON, which is `benchmarks` for every arm and therefore a
+ * label that distinguishes nothing.
+ */
+export function readArtifacts(roots: readonly string[]): PromotionArm[];

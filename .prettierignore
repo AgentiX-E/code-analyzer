@@ -254,3 +254,8 @@ docs/aacr-r239.html
 # **Generated, not written.** `docs/oracle-frontier.html` is emitted by `scripts/oracle-frontier-page.mjs` from the
 # recomputed frontier, and CI regenerates it and fails on a diff — the same rule as the round pages above.
 docs/oracle-frontier.html
+
+# **Same rule, for the page a promotion gets.** `docs/aacr-promotion.html` is emitted by
+# `scripts/aacr-promotion-page.mjs` from `benchmarks/aacr-promotion-<run>.json`, and the generator refuses a record whose
+# champion is not the configuration that ships - so a revert leaves the record in the tree and the page unbuildable.
+docs/aacr-promotion.html

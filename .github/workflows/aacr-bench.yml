@@ -1052,8 +1052,17 @@ jobs:
       # the shape of it, and the answer key publishes a category on every reference comment. **Both arms are scored by the
       # corpus's protocol and every bucket adds back up to the figure it decomposes, or the step refuses** (§173.3): a
       # decomposition whose rows do not sum to their own total is the §124 defect with better formatting.
+      #
+      # **The gate is the subject, not a permission.** A decomposition of "the gap" needs two columns, and the second one
+      # is the competitor emission *this run bought* - so an arm dispatched with `competitor: off` has no gap to
+      # decompose and the script says so and exits 2. **R-241 found that condition missing here and only here**: the two
+      # steps above and below were gated, this one was not, and on run 48661820314 both arms of a paid fold
+      # confirmation went red on it *after* their figures were written - which skipped the paired verdict and the
+      # promotion job, taking the decision with the diagnostic (§154, one layer up). The condition states the
+      # precondition; `tests/unit/scripts/a-diagnostic-may-not-veto-a-decision.test.ts` holds every step that needs this
+      # arm to it, so the next step added without it is a red build rather than a lost hour.
       - name: Attribute the gap to the corpus's own categories
-        if: always() && steps.replay.outcome == 'success'
+        if: always() && steps.replay.outcome == 'success' && inputs.competitor != 'off'
         run: |
           set -e
           corpus="${{ inputs.dataset == 'martian' && format('{0}/benchmarks/martian/positive_samples.json', github.workspace) || '/tmp/aacr-bench/dataset/v1/positive_samples.json' }}"
@@ -1249,10 +1258,14 @@ jobs:
     # purpose is one arm should end green with its figure, and a run of this job over one row would compute a
     # difference between an arm and nothing.
     #
-    # **And it must fire for the merge arms, which it did not.** The gate listed four inputs and `ensemble` was not one
-    # of them, so R-30's dispatch bought two arms and would have ended without a comparison - **the job whose output is
-    # the thing the run was dispatched for was skipped, and the run still looked complete.**
-    if: (inputs.window || 'off') == 'pair' || (inputs.pair || 'off') == 'contract' || (inputs.agent || 'off') == 'pair' || (inputs.remarks || 'off') == 'pair' || (inputs.ensemble || 'off') == 'pair' || (inputs.ensemble || 'off') == 'pair-reader' || (inputs.second_concern || 'off') == 'pair' || (inputs.second_concern || 'off') == 'pair-fold' || (inputs.lane_set || 'off') == 'pair' || (inputs.lane_set || 'off') == 'pair-wide' || (inputs.lane_set || 'off') == 'pair-lean' || ((inputs.agent || 'off') != 'on' && ((inputs.pair || 'off') == 'on' || (inputs.pair || 'off') == 'falsifier' || (inputs.pair || 'off') == 'falsifier-v2' || (inputs.pair || 'off') == 'falsifier-v3' || (inputs.pair || 'off') == 'change-shape' || (inputs.pair || 'off') == 'falsifier-v4' || (inputs.idioms || 'off') == 'pair'))
+    # **And it must fire for a run whose producer went red somewhere this job does not read.** A job's `if` is
+    # implicitly `success() && …`, so `needs: aacr-bench` let *any* red step in the bench job delete the pairing - which
+    # on run 48661820314 was a diagnostic that needs the competitor arm, in an arm that had not bought one, **after** both
+    # reviews had been paid for and both figures had been uploaded. §154 and §155 were this lesson at the step and at the
+    # upload; this is its third layer. **The verdict is a reading of two artifacts**, each of which names its own layout
+    # and refuses to be a comparison of one run, so what decides whether there is a pair to read is the dispatch's gate -
+    # and `!cancelled()` keeps a cancelled run from pairing whatever it happened to leave behind (§58.1).
+    if: ${{ !cancelled() && ((inputs.window || 'off') == 'pair' || (inputs.pair || 'off') == 'contract' || (inputs.agent || 'off') == 'pair' || (inputs.remarks || 'off') == 'pair' || (inputs.ensemble || 'off') == 'pair' || (inputs.ensemble || 'off') == 'pair-reader' || (inputs.second_concern || 'off') == 'pair' || (inputs.second_concern || 'off') == 'pair-fold' || (inputs.lane_set || 'off') == 'pair' || (inputs.lane_set || 'off') == 'pair-wide' || (inputs.lane_set || 'off') == 'pair-lean' || ((inputs.agent || 'off') != 'on' && ((inputs.pair || 'off') == 'on' || (inputs.pair || 'off') == 'falsifier' || (inputs.pair || 'off') == 'falsifier-v2' || (inputs.pair || 'off') == 'falsifier-v3' || (inputs.pair || 'off') == 'change-shape' || (inputs.pair || 'off') == 'falsifier-v4' || (inputs.idioms || 'off') == 'pair'))) }}
     timeout-minutes: 10
     steps:
       - name: Checkout
@@ -1689,10 +1702,18 @@ jobs:
   promote:
     name: Promote the winning arm into the shipped configuration
     needs: aacr-bench
-    # **Only on a dispatch that asked, and only on a dispatch that produced artifacts.** `always()` would run this job
-    # after a cancelled benchmark and hand it the previous run's artifacts, which is the §58.1 incident - a cancelled run
-    # uploading a figure under another arm's name - one job later.
-    if: (inputs.promote || 'off') == 'on' && needs.aacr-bench.result == 'success'
+    # **Only on a dispatch that asked, and only for a run that was not cancelled.** `always()` would run this job after a
+    # cancelled benchmark, which is the §58.1 shape one job later; `!cancelled()` is the expression that excludes exactly
+    # that case.
+    #
+    # **And not gated on the bench job's colour.** It used to be, and R-241 paid for the difference: a red *diagnostic*
+    # that needs an arm the dispatch had switched off vetoed the promotion of a device whose two arms had both produced
+    # sound figures. **A decision job must be gated on the evidence, not on the colour of the job that produced it** - the
+    # download below fails loudly when an arm is missing (a run whose review crashed has no artifact), and the promoter
+    # refuses `unpaired-corpus`, `unpaired-coverage` and `incomplete-sample` before it writes anything, so a promotion can
+    # never be bought by a red step or by a partial pair. `download-artifact` without `run-id` reads *this* run, so the
+    # "previous run's artifacts" worry in the older comment was about `always()`, not about this condition.
+    if: (inputs.promote || 'off') == 'on' && !cancelled()
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:

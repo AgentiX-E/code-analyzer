@@ -129,6 +129,11 @@ function fourConcernsAtOneSite(): Record<string, ReadonlyArray<Record<string, un
 async function run(options: { sameSiteConcerns?: number; secondConcern?: boolean }) {
   const engine = new LLMReviewEngine(new LaneScript(fourConcernsAtOneSite()), {
     lanes: ['security', 'performance', 'maintainability', 'architecture'] as const,
+    // **The fold is off in these cases because they count the pool, not the comments.** R-241 promoted the fold into the
+    // shipped defaults, so a construction that says nothing now reports one comment per site - and every count below is
+    // about how many *findings* a cap keeps. A test that inherits a device it is not testing is a test whose name stops
+    // being true the next time the product changes.
+    foldSameSite: false,
     ...options,
   });
   const results = await engine.reviewDiff(diff());
@@ -139,14 +144,33 @@ async function run(options: { sameSiteConcerns?: number; secondConcern?: boolean
 }
 
 describe('a site can carry more than one concern', () => {
-  it('keeps one remark per range by default, which is the arm every published figure was measured under', async () => {
+  it('keeps one remark per range at the cap every published figure was measured under', async () => {
     // **The default is the history, not the improvement.** 1 112 of R-55's removals happened under this rule, so a
-    // default that already kept two would silently re-price every figure in the tree.
-    const { findings, report } = await run({});
+    // default that already kept two would silently re-price every figure in the tree. **Named explicitly since R-241**:
+    // the shipped default is now the promoted cap of three, and this case is about the arm the history was measured on.
+    const { findings, report } = await run({ sameSiteConcerns: 1, secondConcern: false });
     expect(findings).toHaveLength(1);
     expect(report?.mergedBy.rangeOnly).toBe(3);
     expect(report?.keptAsSecondConcern).toBe(0);
     expect(report?.sameSiteConcerns).toBe(1);
+  });
+
+  it('ships the promoted arm: three concerns at one site, folded into one comment', async () => {
+    // **What R-241 promoted, read from the engine with no options at all.** The four concerns at one site are kept up to
+    // the cap and reported as one comment carrying all three - which is the device the fold prices, and the reason the
+    // shipped figure moved. A construction that passes nothing is the only one that can say what the product ships.
+    const engine = new LLMReviewEngine(new LaneScript(fourConcernsAtOneSite()), {
+      lanes: ['security', 'performance', 'maintainability', 'architecture'] as const,
+    });
+    const results = await engine.reviewDiff(diff());
+    const findings = results.flatMap((result) => result.findings);
+
+    expect(findings).toHaveLength(1);
+    expect(findings[0]!.foldedConcerns).toBe(3);
+    expect(findings[0]!.title).toContain('(+2 more at this location)');
+    expect(engine.lastDeduplication?.sameSiteConcerns).toBe(3);
+    expect(engine.lastDeduplication?.keptAsSecondConcern).toBe(2);
+    expect(engine.lastDeduplication?.folded).toEqual({ sites: 1, concerns: 3, removed: 2 });
   });
 
   it('keeps two when the cap is two, and neither of them is a category collision', async () => {

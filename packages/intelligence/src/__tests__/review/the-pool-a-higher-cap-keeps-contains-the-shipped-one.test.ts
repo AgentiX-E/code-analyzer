@@ -113,6 +113,10 @@ async function poolAt(cap: number) {
   const engine = new LLMReviewEngine(new OneLaneProvider(THREE_AT_ONE_SITE), {
     lanes: ['security'],
     sameSiteConcerns: cap,
+    // **The pool, not the comments.** Since R-241 the shipped defaults also fold a site's concerns into one comment, and
+    // every case in this file is about how many *findings* a cap keeps - so the fold is stated as off rather than
+    // inherited, and the counts below stay counts of the pool.
+    foldSameSite: false,
   });
   const results = await engine.reviewDiff(diff());
   const kept = results.flatMap((result) => result.findings);
@@ -120,7 +124,7 @@ async function poolAt(cap: number) {
 }
 
 describe('the pool a higher cap keeps', () => {
-  it('is one finding at the shipped cap, and it carries rank 0', async () => {
+  it('is one finding at a cap of one, the arm every figure before R-241 was measured under', async () => {
     const { kept, report } = await poolAt(1);
     expect(kept).toHaveLength(1);
     expect(kept[0]?.sameSiteRank).toBe(0);
@@ -139,19 +143,19 @@ describe('the pool a higher cap keeps', () => {
     ]);
   });
 
-  it('contains the shipped pool, finding for finding, when filtered to rank 0', async () => {
+  it('contains the cap-one pool, finding for finding, when filtered to rank 0', async () => {
     // **The property the whole device rests on.** If the rank-0 row of a cap-3 run were not the cap-1 survivor, then a
     // sweep over one artifact would be comparing two pools that differ in their *worst* reading as well as their size -
     // and the difference between the arms would no longer be the cap.
-    const shipped = await poolAt(1);
+    const narrow = await poolAt(1);
     const wider = await poolAt(3);
     const firstOf = wider.kept.filter((entry) => entry.sameSiteRank === 0);
-    expect(firstOf.map((entry) => entry.title)).toEqual(shipped.kept.map((entry) => entry.title));
+    expect(firstOf.map((entry) => entry.title)).toEqual(narrow.kept.map((entry) => entry.title));
     expect(firstOf.map((entry) => entry.startLine)).toEqual(
-      shipped.kept.map((entry) => entry.startLine),
+      narrow.kept.map((entry) => entry.startLine),
     );
     expect(firstOf.map((entry) => entry.severity)).toEqual(
-      shipped.kept.map((entry) => entry.severity),
+      narrow.kept.map((entry) => entry.severity),
     );
   });
 
@@ -161,6 +165,7 @@ describe('the pool a higher cap keeps', () => {
     const engine = new LLMReviewEngine(new OneLaneProvider(THREE_AT_ONE_SITE), {
       lanes: ['security'],
       sameSiteConcerns: 2,
+      foldSameSite: false,
     });
     const results = await engine.reviewDiff(diff());
     const kept = results.flatMap((result) => result.findings);
@@ -180,7 +185,7 @@ describe('the pool a higher cap keeps', () => {
           description: 'the allocation outlives every owner',
         }),
       ]),
-      { lanes: ['security'], sameSiteConcerns: 1 },
+      { lanes: ['security'], sameSiteConcerns: 1, foldSameSite: false },
     );
     const results = await engine.reviewDiff(diff());
     const kept = results.flatMap((result) => result.findings);

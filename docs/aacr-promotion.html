@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A promotion that was measured, and the three defects that had to be fixed to read it</title>
+<style>
+  :root {
+    --bg: #0f1216; --panel: #161b22; --line: #232b36; --ink: #e6edf3; --muted: #8b97a6;
+    --accent: #4c9aff; --good: #3fb950; --bad: #f85149; --warn: #d29922;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+    font: 15px/1.55 ui-sans-serif, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif; }
+  header { padding: 28px 32px 12px; border-bottom: 1px solid var(--line); }
+  h1 { margin: 0 0 6px; font-size: 22px; letter-spacing: .2px; }
+  .sub { color: var(--muted); font-size: 13.5px; max-width: 84ch; }
+  nav { display: flex; gap: 6px; padding: 14px 32px 0; flex-wrap: wrap; }
+  nav button { background: transparent; color: var(--muted); border: 1px solid var(--line);
+    border-bottom: none; padding: 9px 15px; border-radius: 8px 8px 0 0; cursor: pointer; font: inherit; font-size: 13.5px; }
+  nav button[aria-selected="true"] { background: var(--panel); color: var(--ink); border-color: var(--accent); }
+  main { padding: 0 32px 44px; }
+  section { background: var(--panel); border: 1px solid var(--line); border-radius: 0 8px 8px 8px; padding: 22px 24px; }
+  section[hidden] { display: none; }
+  h2 { margin: 0 0 4px; font-size: 16px; }
+  h2 + p.lead { color: var(--muted); margin: 0 0 20px; font-size: 13.5px; max-width: 84ch; }
+  .row { display: grid; grid-template-columns: 230px 1fr 78px 210px; gap: 12px; align-items: center;
+    margin: 9px 0; font-size: 13.5px; }
+  .row .track { height: 22px; background: #0b0e12; border: 1px solid var(--line); border-radius: 4px;
+    position: relative; overflow: hidden; }
+  .row .track .fill { position: absolute; inset: 0 auto 0 0; border-radius: 3px; }
+  .row.baseline .fill { background: linear-gradient(90deg, #2a3038, #3b424c); }
+  .row.floor .fill { background: linear-gradient(90deg, #3a3218, #6b5a20); }
+  .row.champion .fill { background: linear-gradient(90deg, #12361d, #1c5c2f); }
+  .row .num { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; margin-top: 4px; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; font-size: 12.5px; text-transform: uppercase; letter-spacing: .4px; }
+  td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  code { background: #0b0e12; padding: 1px 5px; border-radius: 4px; font-size: 12.5px; }
+  a { color: var(--accent); text-decoration: none; border-bottom: 1px solid #2b4a72; }
+  .muted { color: var(--muted); font-size: 12.5px; }
+  .pill { padding: 4px 10px; border-radius: 999px; font-size: 12.5px; font-weight: 600; }
+  .pill.good { background: #12361d; color: var(--good); border: 1px solid #1c5c2f; }
+  .pill.bad { background: #3d1618; color: var(--bad); border: 1px solid #6b2222; }
+  .verdict { display: flex; gap: 12px; align-items: baseline; margin: 6px 0 18px; flex-wrap: wrap; }
+  .pair { display: grid; grid-template-columns: 150px 1fr 1fr; gap: 1px; background: var(--line);
+    border: 1px solid var(--line); border-radius: 6px; overflow: hidden; margin: 14px 0; max-width: 620px; }
+  .pair div { background: #10151b; padding: 12px 14px; font-size: 13px; }
+  .pair .head { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .4px; }
+  .pair .cell { font-variant-numeric: tabular-nums; font-weight: 600; font-size: 17px; }
+  footer { color: var(--muted); font-size: 12.5px; padding: 6px 32px 40px; max-width: 92ch; }
+</style>
+</head>
+<body>
+<header>
+  <h1>The fold ships — a promotion the rule allowed, read from the record it wrote</h1>
+  <p class="sub">Run <a href="https://github.com/AgentiX-E/code-analyzer/actions/runs/48661820314">48661820314</a> reviewed
+  <b>100</b> pull requests twice, in the same dispatch, on the same slice, under the same
+  judge: once with the configuration that shipped and once with the fold. <b>beats-baseline</b> at
+  <b>7.31 %</b> on <code>pullRequestArm.f1</code>, which is the arm the product runs. This page is rendered from
+  <code>benchmarks/aacr-promotion-48661820314.json</code> and refuses to render if the champion is not what
+  <code>review-defaults.json</code> now carries.</p>
+</header>
+
+<nav role="tablist">
+  <button role="tab" aria-selected="true" data-tab="decision">The decision</button>
+  <button role="tab" aria-selected="false" data-tab="wiring">What had to be fixed first</button>
+</nav>
+
+<main>
+<section id="decision">
+  <h2>Two arms, one rule, and the floor the rule committed to before the numbers arrived</h2>
+  <p class="lead">The rule lives in <code>packages/intelligence/config/promotion-rule.json</code> rather than in the
+  promoter, because a rule a script carries is a rule a script can quietly weaken. Its floor is
+  <b>2.81 %</b> - the instrument's own resolution, so a smaller win is a noise draw - and the champion
+  clears it by <b>2.6×</b>.</p>
+  
+  <div class="row baseline">
+    <span class="name">what shipped before</span>
+    <span class="track"><span class="fill" style="width:66.38471177944862%"></span></span>
+    <span class="num">21.19 %</span>
+    <span class="count muted">cap 1 · no fold</span>
+  </div>
+  
+  <div class="row floor">
+    <span class="name">the rule's floor</span>
+    <span class="track"><span class="fill" style="width:75.18796992481202%"></span></span>
+    <span class="num">24.00 %</span>
+    <span class="count muted">baseline + the resolution</span>
+  </div>
+  
+  <div class="row champion">
+    <span class="name">the fold, promoted</span>
+    <span class="track"><span class="fill" style="width:89.28571428571428%"></span></span>
+    <span class="num">28.50 %</span>
+    <span class="count muted">cap 3 · fold · second concern</span>
+  </div>
+  <div class="verdict">
+    <span class="pill good">delta 7.31 %</span>
+    <span class="pill good">p = 1.18e-5</span>
+    <span class="pill good">precision 32.91 %</span>
+    <span class="pill good">recall 25.14 %</span>
+  </div>
+  <h2 style="margin-top:26px">The pairing, golden by golden</h2>
+  <p class="lead">A paired test counts the cases where the two arms disagree. <b>69</b> goldens
+  are credited by the fold and not by the shipped arm; <b>26</b> the other way. A gain that came
+  from moving along the precision/recall curve would show up as a large both-ways count; this one does not.</p>
+  <div class="pair">
+    <div class="head"></div><div class="head">fold credits it</div><div class="head">fold does not</div>
+    <div class="head">shipped credits it</div><div><span class="cell">113</span><br><span class="muted">both arms agree</span></div>
+      <div><span class="cell">26</span><br><span class="muted">regressions</span></div>
+    <div class="head">shipped does not</div><div><span class="cell">69</span><br><span class="muted">the gain</span></div>
+      <div><span class="cell">516</span><br><span class="muted">neither arm finds it</span></div>
+  </div>
+  <h2 style="margin-top:26px">What the promotion changed, knob by knob</h2>
+  <p class="lead">Three knobs moved and five did not. <b>A promotion is a product change, so it is stated as one</b>: the
+  figure alone would not tell a reader what the engine now does.</p>
+  <table>
+    <thead><tr><th>knob</th><th>before</th><th>after</th><th></th></tr></thead>
+    <tbody>
+      <tr><td><code>maxFindingsPerPullRequest</code></td>
+        <td class="num">12</td>
+        <td class="num"><b>12</b></td>
+        <td><span class="muted">unchanged</span></td></tr>
+      <tr><td><code>sameSiteConcerns</code></td>
+        <td class="num">1</td>
+        <td class="num"><b>3</b></td>
+        <td>changed by this promotion</td></tr>
+      <tr><td><code>secondConcern</code></td>
+        <td class="num">false</td>
+        <td class="num"><b>true</b></td>
+        <td>changed by this promotion</td></tr>
+      <tr><td><code>codeContext</code></td>
+        <td class="num">false</td>
+        <td class="num"><b>false</b></td>
+        <td><span class="muted">unchanged</span></td></tr>
+      <tr><td><code>adjudicate</code></td>
+        <td class="num">false</td>
+        <td class="num"><b>false</b></td>
+        <td><span class="muted">unchanged</span></td></tr>
+      <tr><td><code>remarks</code></td>
+        <td class="num">false</td>
+        <td class="num"><b>false</b></td>
+        <td><span class="muted">unchanged</span></td></tr>
+      <tr><td><code>languageChecklist</code></td>
+        <td class="num">false</td>
+        <td class="num"><b>false</b></td>
+        <td><span class="muted">unchanged</span></td></tr>
+      <tr><td><code>foldSameSite</code></td>
+        <td class="num">false</td>
+        <td class="num"><b>true</b></td>
+        <td>changed by this promotion</td></tr></tbody>
+  </table>
+  <p class="muted" style="margin-top:16px">Evidence: <code>aacr-bench-advisory-off-off-off-off-off-off-fold-off-off-shipped-off-off</code> against
+  <code>aacr-bench-advisory-off-off-off-off-off-off-off-off-off-shipped-off-off</code>, 724 goldens over 100 pull
+  requests, rule version 1, resolved 2026-12-11.</p>
+</section>
+
+<section id="wiring" hidden>
+  <h2>Three defects that had to be fixed before the decision could be read at all</h2>
+  <p class="lead">The run was paid for, both arms answered every call, and <b>its job went red</b> - then the pairing and
+  the promotion were skipped. None of the three defects below is about the reviewer; all three are about a number that was
+  written down and never arrived where it was read.</p>
+  <table>
+    <thead><tr><th>defect</th><th>what it cost</th><th>the guard that now holds it</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><b>A diagnostic ran without its subject.</b> <code>aacr-category-gap.mjs</code> decomposes our column against
+          the competitor's, and the dispatch had <code>competitor: off</code>. The two steps around it were gated; this one
+          was not, so it refused with <code>no competitor emission</code> and exited 2 - <b>after</b> both figures had been
+          written.</td>
+        <td>both arms red, the paired verdict skipped</td>
+        <td>the step is gated on <code>inputs.competitor != 'off'</code>, and a case walks every step that invokes the
+          script and asserts the gate</td>
+      </tr>
+      <tr>
+        <td><b>A job's colour vetoed a decision.</b> <code>compare</code> inherited <code>success()</code> from
+          <code>needs</code>, and <code>promote</code> read <code>needs.aacr-bench.result == 'success'</code> - so a red
+          diagnostic in an arm that had not bought the competitor took the pairing and the promotion with it.</td>
+        <td>the promotion job never ran</td>
+        <td>both are gated on <code>!cancelled()</code> and on their own gate: the artifacts are this run's, the download
+          fails loudly when one is missing, and the promoter refuses an unpaired corpus before it writes</td>
+      </tr>
+      <tr>
+        <td><b>The promoter's own CLI could not be invoked.</b> Every argument that did not start with <code>--</code> was
+          read as an arm directory, so <code>--out /tmp/promotion.json</code> asked it to open
+          <code>/tmp/promotion.json/aacr-bench.json</code>. The download layout is two levels deep
+          (<code>&lt;root&gt;/&lt;artifact&gt;/benchmarks/aacr-bench.json</code>) and the search was one; and the label
+          taken from the JSON's folder named both arms <code>benchmarks</code>.</td>
+        <td>a step that had never run, and a record that could not say which arm won</td>
+        <td>flags are parsed with their values, the search walks to the artifact, and the label is the artifact's name -
+          <b>four cases, one of them a real tree on disk</b></td>
+      </tr>
+    </tbody>
+  </table>
+  <p class="muted" style="margin-top:16px">§154 said a red step must not take the artifact; §155 said a red audit must not
+  take the figure. <b>This round is the same lesson twice more</b>, one layer up each time: a red diagnostic must not take
+  the pairing, and the job that applies the rule must be gated on evidence rather than on the colour of the job that
+  produced it.</p>
+</section>
+</main>
+
+<footer>
+  Rendered by <code>scripts/aacr-promotion-page.mjs</code> from <code>benchmarks/aacr-promotion-48661820314.json</code> and
+  <code>packages/intelligence/config/promotion-rule.json</code>. The page refuses a record whose delta is not the
+  difference of its two scores, whose champion is not the configuration that ships, or whose pairing is not a win at
+  0.05 - so a revert leaves the record in the tree and this page unbuildable, which is the correct outcome.
+</footer>
+
+<script>
+  const tabs = [...document.querySelectorAll('nav button')];
+  const show = (id) => {
+    for (const button of tabs) {
+      const on = button.dataset.tab === id;
+      button.setAttribute('aria-selected', String(on));
+      const section = document.getElementById(button.dataset.tab);
+      if (section) section.hidden = !on;
+    }
+  };
+  for (const button of tabs) button.addEventListener('click', () => show(button.dataset.tab));
+  const initial = location.hash.replace('#', '');
+  if (initial && document.getElementById(initial)) {
+    show(initial);
+    requestAnimationFrame(() => scrollTo(0, 0));
+  }
+</script>
+</body>
+</html>

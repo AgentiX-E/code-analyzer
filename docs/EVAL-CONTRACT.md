@@ -25679,3 +25679,109 @@ comments sit **7.5 lines from, making a different claim about the same code**.
 | new gate                 | `npm run bench:oracle-frontier`, then `git diff --exit-code` — the frontier cannot outlive its files                                                                                                                                                             |
 | new page                 | `docs/oracle-frontier.html`, regenerated and diffed in CI                                                                                                                                                                                                        |
 | the campaign it corrects | the register's P0 said _"close the Martian recall gap by density rather than by the cut"_; at the shipped cut the arithmetic says the gap is 2.00 points of generation **and 0.33 of ranking**, and the budget decides which of the two questions is being asked |
+
+## 260. R-241 — the fold ships, and the four layers between a measurement and a product
+
+**Written 2026-12-11, from a run that was paid for and then went red for reasons that had nothing to do with the
+reviewer.** Run `48661820314` reviewed one hundred pull requests twice, in one dispatch, on one slice, under one judge:
+the configuration that shipped, and the fold. **Both arms answered every lane call they were asked** — 5 040 of 5 040,
+zero failures, `reviewIntegrity.sound` true on both artifacts. The promoter read `promote`, and the job that contains it
+was skipped.
+
+### 260.1 The decision
+
+| arm               | cap | second concern | fold |      P |      R |         F1 | comments | goldens |
+| ----------------- | --: | -------------- | ---- | -----: | -----: | ---------: | -------: | ------: |
+| what shipped      |   1 | off            | off  | 23.64% | 19.20% | **21.19%** |      566 |     179 |
+| **the fold**      |   3 | on             | on   | 32.91% | 25.14% | **28.50%** |      548 |     237 |
+| the rule's floor  |   — | —              | —    |      — |      — |     24.00% |        — |       — |
+| competitor (AACR) |   — | —              | —    |      — |      — |     37.02% |        — |       — |
+
+`pullRequestArm.f1` is the metric the product runs and the one `promotion-rule.json` governs. The measured delta is
+**+0.0731**, which is **2.6× the rule's 0.0281 resolution-floor**, with a paired win of **69 goldens against 26** and an
+exact McNemar **p = 1.18 × 10⁻⁵**. The guards hold (precision 32.91% ≥ 20%, recall 25.14% ≥ 15%) and the sample is far
+above the 30-pull-request floor. **This is the first device in the campaign that both cleared its rule and reached the
+product through the program that applies it** rather than through an edit somebody remembered to make.
+
+**On the whole-emission reading the same two arms are 27.75% and 37.26%** — the second is 0.24 points above the
+competitor's published 37.02, on a corpus we did not author, under our own LLM. **The two denominators are not
+interchangeable and neither may be quoted for the other**: the governed one is what the product ships, the whole-emission
+one is what the boards compare.
+
+### 260.2 Why the job was red, and why that is a finding rather than an incident
+
+Three defects, all of them the §128 family — _a value that was recorded and never arrived where it was read_ — and each
+one one layer further from the reviewer than the last.
+
+| #   | defect                                                                                                                                                                                                                                                                                                                                                                                                                       | what it cost                                                             | the guard that now holds it                                                                                                                                                                          |
+| --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | **A diagnostic ran without its subject.** `scripts/aacr-category-gap.mjs` decomposes our column against the competitor's, and this dispatch bought no competitor arm. The two steps around it carried `inputs.competitor != 'off'`; this one did not, so it refused with `no competitor emission` and exited 2 **after** both figures had been written.                                                                      | both arms red; the paired verdict skipped                                | the step carries the condition, and `a-diagnostic-may-not-veto-a-decision` walks **every** step that invokes the script and asserts the gate                                                         |
+| 2   | **A job's colour vetoed a decision.** `compare` inherited `success()` from `needs`, and `promote` read `needs.aacr-bench.result == 'success'`. A red diagnostic in an arm that never bought the competitor therefore took the pairing **and** the promotion with it.                                                                                                                                                         | the join never ran                                                       | both jobs are gated on `!cancelled()` plus their own gate: the artifacts are this run's, the download fails loudly when one is missing, and the promoter refuses an unpaired corpus before it writes |
+| 3   | **The promoter could not be invoked as the workflow invokes it.** Every argument that did not start with `--` was read as an arm directory, so `--out /tmp/promotion.json` asked it to open `/tmp/promotion.json/aacr-bench.json`. The download layout is `<root>/<artifact>/benchmarks/aacr-bench.json` and the search was one level deep; and the label taken from the JSON's own folder named **both** arms `benchmarks`. | a step that had never run, and a record that could not say which arm won | flags are parsed with their values, the search walks to the artifact, the label is the artifact's name — **four cases, one of them a real tree on disk**                                             |
+
+**The pattern is the one this document has now recorded four times**: §154 (a red step must not take the artifact), §155
+(a red audit must not take the figure), and here (a red diagnostic must not take the pairing; and the job that applies a
+rule must be gated on evidence rather than on the colour of the job that produced it). **The general statement is worth
+writing down because the specific ones keep recurring**: _in a pipeline whose evidence is uploaded unconditionally, every
+downstream job must state what it needs rather than inherit what the producer happened to return._
+
+### 260.3 What the promotion changed in the product, beyond the figure
+
+A promotion is a product change, and three of its effects are not numbers:
+
+- **Two lanes naming one line with different sentences are now two concerns in one comment**, not one merged sentence.
+  The end-to-end case that used to read `agreement: 2` now reads `foldedConcerns: 2` — the developer still gets one
+  comment on the right file, and the second lane's sentence survives instead of being discarded, **but `agreement` no
+  longer counts it**, because the ranker's first tie-break is agreement and summing it would lift every folded comment.
+  Both readings stay reachable: the historical arm is now an explicit case rather than a default.
+- **Five test files had to state the arm they measure.** `sameSiteConcerns` 1 → 3 and `foldSameSite` false → true moved
+  the defaults under fifteen cases whose names described the old ones. **The repair is not to update the expectations but
+  to pass the knobs**: a case named "when the switch is off" that inherits a switch which is now on is a case that will
+  lie again at the next promotion.
+- **`docs/aacr-promotion.html` is generated from the record and refuses to render if the champion is not what
+  `review-defaults.json` carries** — so a revert cannot leave a page describing a product that no longer exists.
+
+### 260.4 What this round does not claim
+
+- **Not that the fold reached its registered point estimate.** R-235 registered _F1 ≥ 39.0, goldens ≥ 175, comments ≤ 350_
+  on a fifty-pull-request slice; this confirmation ran at **one hundred** (the rule's floor is 30 pull requests and 300
+  goldens, and the larger slice is the better instrument). **R-234's 40.39 was a replay upper bound** — a merged comment
+  credited with the union of its members' goldens — and the measured 37.26 is what a judge reading the folded text
+  actually returns. The 3.13-point distance between them is the price of the assumption the bound was made of.
+- **Not that the comments fell.** 548 against 566: the cap raises the pool and the fold lets its extra true positives fit
+  inside the twelve-comment budget, so **the device reallocates comments rather than removing them** — precision rises
+  16.37 points and volume barely moves.
+- **Not that the Martian board moved.** It is the same product change and its own budget of twelve is where §259 says
+  2.00 points of generation are still missing; the fold does not address that number, and the next dispatch on that board
+  is the one that prices it.
+
+### 260.5 What would falsify this section
+
+- **A shipped regression that does not reproduce ≥ 28.50% at budget 12.** The promotion's own claim is that the
+  configuration now compiled into the engine scores what the champion arm scored. A run of the shipped defaults that
+  lands below the baseline's 21.19% would mean the promotion wrote something other than the arm that won.
+- **A fold arm that loses on a held-out half of the slice.** The rule's paired test is over the whole slice; the splitting
+  half is what would turn a +0.0731 into a slice effect.
+- **A second board where the fold costs more than it buys**, which would make the promotion corpus-conditional rather
+  than general — the same shape as the budget, which already is.
+
+### 260.6 What the round cost, and what it bought
+
+| item           | value                                                                                                                                                                                                      |
+| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| spend          | **≈ $2.90** — the confirmation's two arms (73.03 → 53.17 CNY on the fold arm, 85.87 → 73.41 on the shipped one); the redispatch of the earlier failed run was not charged twice                            |
+| new tests      | **25 cases** across `a-diagnostic-may-not-veto-a-decision` (6), `a-promotion-page-refuses-a-record-the-tree-does-not-carry` (6), the promoter's CLI (8) and the four product cases the promotion re-stated |
+| new gate       | `npm run docs:aacr-promotion`, then `git diff --exit-code` — the page cannot outlive the promotion                                                                                                         |
+| new page       | `docs/aacr-promotion.html` — the two arms, the pairing, the knobs, and the three defects that had to be fixed first                                                                                        |
+| product change | `review-defaults.json`: `sameSiteConcerns` 3, `secondConcern` true, `foldSameSite` true, with the rule version, the run, the delta and the p-value in its provenance                                       |
+
+**Reproduce:**
+
+```bash
+node .github/scripts/aacr-promote.mjs \
+  --out /tmp/promotion.json \
+  --run-url https://github.com/AgentiX-E/code-analyzer/actions/runs/48661820314 \
+  <one download directory per arm>          # the same invocation the workflow makes
+npm run docs:aacr-promotion                  # the page, from the record the line above wrote
+npx vitest run tests/unit/scripts/a-diagnostic-may-not-veto-a-decision.test.ts
+```

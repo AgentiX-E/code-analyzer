@@ -412,6 +412,16 @@ jobs:
       - name: Enforce that the frontier page is what the frontier says
         run: git diff --exit-code -- docs/oracle-frontier.html
 
+      # **And the page a promotion gets, rendered from the record the promoter wrote.** Unlike the two above there is no
+      # recomputation step: the record is an output of a paid run and cannot be reproduced here, so the gate is that the
+      # page still matches the record *and* that the record still matches the configuration that ships - the generator
+      # refuses a champion the tree no longer carries, which is what makes a revert take the page with it.
+      - name: Render the promotion page
+        run: npm run docs:aacr-promotion
+
+      - name: Enforce that the promotion page is what the record says
+        run: git diff --exit-code -- docs/aacr-promotion.html
+
       # **The pool's density is a reading of the committed artifact, so it is re-read here rather than trusted.** §161's
       # numbers come from `benchmarks/martian-bench.json` and the corpus beside it by arithmetic, which makes them free to
       # reproduce and worth a gate: **a section that quotes a rate over a pool is wrong the moment the pool is replaced**,

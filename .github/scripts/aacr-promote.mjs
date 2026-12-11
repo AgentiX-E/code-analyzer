@@ -18,7 +18,7 @@
 // field - cannot be mistaken for a device that helped.
 
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, relative, resolve, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 import { pairedComparison } from './lib/paired-test.mjs';
@@ -576,8 +576,73 @@ export function selfTest() {
   return 'promotion: 8 assertions hold';
 }
 
-function readArtifacts(directories) {
+/**
+ * **Where an arm's artifact is, and what the arm is called.**
+ *
+ * Two properties, both learned the hard way in R-241.
+ *
+ * **The search goes as deep as the layout does.** `upload-artifact` stores every file at its path relative to the
+ * upload's least common ancestor, and that ancestor is the repository root (the upload carries `docs/*.html` as well as
+ * `benchmarks/aacr-bench.json`). So `download-artifact` leaves `/tmp/arms/<artifact-name>/benchmarks/aacr-bench.json`,
+ * and the one-level `expand` this replaced looked for `/tmp/arms/<artifact-name>/aacr-bench.json`, found nothing, and
+ * would have failed at `an arm's artifact could not be read at /tmp/arms/aacr-bench.json` - **at the step that exists to
+ * join a measurement to the product, in the job whose only output is that join.**
+ *
+ * **The label is the artifact's name, not the folder that happens to hold the JSON.** Every arm carries its artifact at
+ * `…/benchmarks/aacr-bench.json`, so a label taken from the JSON's own directory is the word `benchmarks` for the
+ * challenger and for the baseline alike: the record then says `arms: ["benchmarks", "benchmarks"]` and cannot answer
+ * **what did this replace**, which is the first question of a revert. The label is therefore the first path segment
+ * below the root the caller named, which is the artifact name in the workflow's layout and the directory name in a
+ * hand-made one.
+ */
+function armDirectories(root, depth = 0) {
+  try {
+    readFileSync(join(root, 'aacr-bench.json'));
+    return [root];
+  } catch {
+    // Not an arm itself; it may be a directory of arms.
+  }
+  if (depth >= 3) return [];
+  let entries;
+  try {
+    entries = readdirSync(root, { withFileTypes: true });
+  } catch {
+    return [];
+  }
+  return entries
+    .filter((entry) => entry.isDirectory())
+    .flatMap((entry) => armDirectories(join(root, entry.name), depth + 1))
+    .sort();
+}
+
+function labelOf(root, directory) {
+  const parts = relative(resolve(root), resolve(directory))
+    .split(sep)
+    .filter((part) => part.length > 0 && part !== '.');
+  const first = parts[0];
+  if (first === undefined || first === 'benchmarks') {
+    const name = root
+      .replace(/[\\/]+$/u, '')
+      .split(/[\\/]/u)
+      .pop();
+    return name === undefined || name.length === 0 ? directory : name;
+  }
+  return first;
+}
+
+/**
+ * The arms a set of positional arguments names, each with the artifact it holds and the name the record will print.
+ *
+ * **An empty list is not an answer.** A root that holds no artifact at any of three levels is a dispatch that asked the
+ * promoter to decide about nothing, and the caller turns that into a refusal rather than into "no challenger".
+ */
+export function readArtifacts(roots) {
+  const found = roots.flatMap((root) =>
+    armDirectories(root).map((directory) => ({ root, directory })),
+  );
+  const directories = [...new Set(found.map((entry) => entry.directory))];
   return directories.map((directory) => {
+    const owner = found.find((entry) => entry.directory === directory);
     const path = join(directory, 'aacr-bench.json');
     let artifact;
     try {
@@ -585,61 +650,87 @@ function readArtifacts(directories) {
     } catch (error) {
       throw new Error(`an arm's artifact could not be read at ${path}: ${String(error)}`);
     }
-    return { label: directory.replace(/\/+$/u, '').split('/').pop() ?? directory, artifact };
+    return { label: labelOf(owner.root, directory), artifact };
   });
 }
 
-function expand(argument) {
-  // A directory of directories is what `download-artifact` leaves behind when it is told to keep the artifacts apart;
-  // expanding here rather than in the workflow keeps the job's shell free of a `find` that a reader has to trust.
-  let entries;
-  try {
-    entries = readdirSync(argument, { withFileTypes: true });
-  } catch {
-    return [argument];
-  }
-  const nested = entries
-    .filter((entry) => entry.isDirectory())
-    .map((entry) => join(argument, entry.name))
-    .filter((path) => {
-      try {
-        readFileSync(join(path, 'aacr-bench.json'));
-        return true;
-      } catch {
-        return false;
+/**
+ * **The arguments, split into what is a directory and what is a value.**
+ *
+ * This existed as three lines inside `main` until R-241, and those three lines read **every** argument that did not start
+ * with `--` as an arm directory - including the value of `--out` and of `--run-url`. So the invocation the workflow
+ * actually makes (`--write --out /tmp/promotion.json --run-url … /tmp/arms`) parsed `/tmp/promotion.json` as an arm and
+ * died with `an arm's artifact could not be read`, **at the one step whose entire purpose is to join a measurement to the
+ * product**. Nothing had ever run it: `promote: on` had not been dispatched since `--out` was added, so the CLI was a
+ * flag that existed and a path that was never walked - the §128 shape, in the shell rather than in the engine.
+ *
+ * A flag that takes a value is declared here once, and its value is consumed rather than scanned; `--out=path` is
+ * accepted because a reader who writes it should not have to learn that this file only takes the spaced form.
+ */
+export function parseArguments(argv) {
+  const takesValue = new Set(['--out', '--run-url']);
+  const flags = new Set();
+  const values = new Map();
+  const positionals = [];
+  for (let index = 0; index < argv.length; index += 1) {
+    const argument = argv[index];
+    if (!argument.startsWith('--')) {
+      positionals.push(argument);
+      continue;
+    }
+    const equals = argument.indexOf('=');
+    if (equals !== -1) {
+      const name = argument.slice(0, equals);
+      if (!takesValue.has(name)) {
+        flags.add(argument);
+        continue;
       }
-    });
-  return nested.length > 0 ? nested : [argument];
+      values.set(name, argument.slice(equals + 1));
+      continue;
+    }
+    if (!takesValue.has(argument)) {
+      flags.add(argument);
+      continue;
+    }
+    const value = argv[index + 1];
+    if (value === undefined) throw new Error(`${argument} needs a value`);
+    values.set(argument, value);
+    index += 1;
+  }
+  return {
+    positionals,
+    flags,
+    outPath: values.get('--out') ?? null,
+    runUrl: values.get('--run-url') ?? null,
+  };
 }
 
 async function main() {
-  const args = process.argv.slice(2);
-  if (args.includes('--self-test')) {
+  const { positionals, flags, outPath, runUrl } = parseArguments(process.argv.slice(2));
+  if (flags.has('--self-test')) {
     process.stdout.write(`${selfTest()}\n`);
     return;
   }
 
-  const directories = args.filter((argument) => !argument.startsWith('--')).flatMap(expand);
-  if (directories.length === 0)
-    throw new Error('no arm directories were given: pass one download directory per artifact');
+  const arms = readArtifacts(positionals);
+  if (arms.length === 0)
+    throw new Error(
+      'no arm directories were given, or none of them holds a benchmarks/aacr-bench.json: pass one download directory per artifact',
+    );
 
-  const write = args.includes('--write');
-  const outFlag = args.indexOf('--out');
-  const outPath = outFlag === -1 ? null : args[outFlag + 1];
-  const runUrlFlag = args.indexOf('--run-url');
-  const runUrl = runUrlFlag === -1 ? null : args[runUrlFlag + 1];
+  const write = flags.has('--write');
 
   const defaults = readReviewDefaults();
   const rule = readPromotionRule();
-  const decision = promote({ arms: readArtifacts(directories), defaults, rule });
+  const decision = promote({ arms, defaults, rule });
 
   const record = {
     ...decision,
     ruleVersion: rule.version,
     resolvedAt: new Date().toISOString().slice(0, 10),
-    arms: directories.map(
-      (directory) => directory.replace(/\/+$/u, '').split('/').pop() ?? directory,
-    ),
+    // **The arms by the name the artifact was uploaded under**, so the record answers "what did this replace" without a
+    // reader having to open two JSON files and compare knobs to find out which one won.
+    arms: arms.map((arm) => arm.label),
   };
   process.stdout.write(`${JSON.stringify(record, null, 2)}\n`);
 

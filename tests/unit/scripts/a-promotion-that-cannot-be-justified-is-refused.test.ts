@@ -10,6 +10,10 @@
 // silently merges two reasons would leave one arm asserting a reason the code no longer produces**, which is why each
 // assertion reads the reason string rather than only the outcome.
 
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -17,6 +21,8 @@ import {
   defaultsWith,
   knobsOf,
   metricAt,
+  parseArguments,
+  readArtifacts,
   promote,
   selfTest,
 } from '../../../.github/scripts/aacr-promote.mjs';
@@ -401,5 +407,92 @@ describe('the record a promotion leaves', () => {
 
   it('passes its own self-test, so the CLI has an assertion a workflow can run before it writes', () => {
     expect(selfTest()).toContain('promotion: 8 assertions hold');
+  });
+});
+
+describe('the invocation the workflow makes is the invocation the CLI accepts', () => {
+  // **The step that joins a measurement to the product, broken by its own flags.** `--out` and `--run-url` take values,
+  // and the parser read every argument that did not start with `--` as an arm directory - so the workflow's own
+  // invocation (`--write --out /tmp/promotion.json --run-url … /tmp/arms`) asked the promoter to read
+  // `/tmp/promotion.json/aacr-bench.json` and stopped there. It had never run, because `promote: on` had not been
+  // dispatched since `--out` was added: a flag that existed and a path nobody walked.
+  it('separates an arm directory from the value of a flag', () => {
+    const parsed = parseArguments([
+      '--write',
+      '--out',
+      '/tmp/promotion.json',
+      '--run-url',
+      'https://example.invalid/run/1',
+      '/tmp/arms/a',
+      '/tmp/arms/b',
+    ]);
+
+    expect(parsed.positionals).toEqual(['/tmp/arms/a', '/tmp/arms/b']);
+    expect(parsed.flags.has('--write')).toBe(true);
+    expect(parsed.outPath).toBe('/tmp/promotion.json');
+    expect(parsed.runUrl).toBe('https://example.invalid/run/1');
+  });
+
+  it('accepts the equals form of a valued flag, because a reader should not have to know which one this file takes', () => {
+    const parsed = parseArguments(['--out=/tmp/promotion.json', '/tmp/arms']);
+    expect(parsed.outPath).toBe('/tmp/promotion.json');
+    expect(parsed.positionals).toEqual(['/tmp/arms']);
+  });
+
+  it('refuses a valued flag with nothing after it, rather than reading the next arm as a path', () => {
+    expect(() => parseArguments(['/tmp/arms', '--out'])).toThrow(/needs a value/u);
+  });
+
+  it('keeps `--self-test` from being mistaken for an arm, which is how the workflow proves the arithmetic first', () => {
+    const parsed = parseArguments(['--self-test']);
+    expect(parsed.flags.has('--self-test')).toBe(true);
+    expect(parsed.positionals).toEqual([]);
+  });
+
+  // **The layout `download-artifact` actually leaves, found at the depth it actually has.** The upload's least common
+  // ancestor is the repository root, so each archive holds `benchmarks/aacr-bench.json` and the job's `/tmp/arms` holds
+  // one directory per artifact. A search one level deep finds nothing there, and the failure would land on the step that
+  // decides the product - which is why this is a case about a tree on disk rather than about a string.
+  it('finds an arm two levels below the directory it is given, and names it by its artifact', () => {
+    const root = mkdtempSync(join(tmpdir(), 'promote-layout-'));
+    const write = (artifact: string) => {
+      const benchmark = join(root, artifact, 'benchmarks');
+      mkdirSync(benchmark, { recursive: true });
+      writeFileSync(join(benchmark, 'aacr-bench.json'), JSON.stringify({ where: artifact }));
+    };
+    write('aacr-bench-advisory-fold-shipped');
+    write('aacr-bench-advisory-off-shipped');
+
+    const arms = readArtifacts([root]);
+
+    expect(arms.map((arm) => arm.label)).toEqual([
+      'aacr-bench-advisory-fold-shipped',
+      'aacr-bench-advisory-off-shipped',
+    ]);
+    expect(arms.map((arm) => (arm.artifact as { where: string }).where)).toEqual([
+      'aacr-bench-advisory-fold-shipped',
+      'aacr-bench-advisory-off-shipped',
+    ]);
+  });
+
+  it('names a single downloaded arm after the artifact too, not after the folder that holds its JSON', () => {
+    // **The label the record printed before this case existed.** Every arm stores its artifact under `benchmarks/`, so a
+    // label read from the JSON's own directory named both arms `benchmarks` - and a record that cannot say which arm
+    // won is a record that cannot be reverted.
+    const root = mkdtempSync(join(tmpdir(), 'promote-single-'));
+    const benchmark = join(root, 'aacr-bench-advisory-fold-shipped', 'benchmarks');
+    mkdirSync(benchmark, { recursive: true });
+    writeFileSync(join(benchmark, 'aacr-bench.json'), '{}');
+
+    expect(
+      readArtifacts([join(root, 'aacr-bench-advisory-fold-shipped')]).map((a) => a.label),
+    ).toEqual(['aacr-bench-advisory-fold-shipped']);
+  });
+
+  it('answers an empty list for a root that holds no artifact, rather than inventing an arm', () => {
+    // The caller turns this into a refusal. A promoter handed nothing must not report "the baseline is the best arm".
+    const root = mkdtempSync(join(tmpdir(), 'promote-empty-'));
+    mkdirSync(join(root, 'not-an-arm'), { recursive: true });
+    expect(readArtifacts([root])).toEqual([]);
   });
 });

@@ -108,7 +108,15 @@ async function twoConcerns(secondConcern: boolean) {
         }),
       ],
     }),
-    { lanes: ['security', 'performance'] as const, secondConcern },
+    // **The arm this case is about, stated rather than inherited.** R-241 promoted a cap of three and the fold into the
+    // shipped defaults; the case named "the switch is off" is about the merge that happened before that, so it passes the
+    // merge's own knobs and reads the pool rather than the comment boundaries.
+    {
+      lanes: ['security', 'performance'] as const,
+      secondConcern,
+      sameSiteConcerns: 1,
+      foldSameSite: false,
+    },
   );
   const results = await engine.reviewDiff(diff());
   return {
@@ -169,7 +177,13 @@ describe('a second concern at a site is not a duplicate of the first', () => {
           }),
         ],
       }),
-      { lanes: ['security', 'performance', 'maintainability'] as const, secondConcern: true },
+      // A cap of two is what "one extra at this site and no more" means, and it is passed rather than assumed.
+      {
+        lanes: ['security', 'performance', 'maintainability'] as const,
+        secondConcern: true,
+        sameSiteConcerns: 2,
+        foldSameSite: false,
+      },
     );
     const results = await engine.reviewDiff(diff());
     const kept = results.flatMap((result) => result.findings);
@@ -194,7 +208,12 @@ describe('a second concern at a site is not a duplicate of the first', () => {
           }),
         ],
       }),
-      { lanes: ['security', 'architecture'] as const, secondConcern: true },
+      {
+        lanes: ['security', 'architecture'] as const,
+        secondConcern: true,
+        sameSiteConcerns: 1,
+        foldSameSite: false,
+      },
     );
     const results = await engine.reviewDiff(diff());
     expect(results.flatMap((result) => result.findings)).toHaveLength(1);
