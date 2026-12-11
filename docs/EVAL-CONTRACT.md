@@ -25755,7 +25755,31 @@ A promotion is a product change, and three of its effects are not numbers:
   2.00 points of generation are still missing; the fold does not address that number, and the next dispatch on that board
   is the one that prices it.
 
-### 260.5 What would falsify this section
+### 260.5 The gap this promotion opens, named rather than left for a future round to discover
+
+**The benchmark harness's baseline arm is still the arm the campaign has always compared against** — cap one, no second
+concern, no fold — because `AACR_SECOND_CONCERN=off` resolves to _false_ rather than to _what ships_. That was correct
+while the shipped configuration and the historical arm were the same thing; **they are not the same thing any more**, and
+the consequence is precise:
+
+- **A single arm can be dispatched as the shipped configuration, and one was** (`48708326353`: `second_concern: fold`,
+  `same_site_concerns: 3`, one hundred different pull requests). **A pair cannot use it as the baseline**, because the
+  pair's two sides are one input away from _all-off_, and all-off is now a configuration that ships nowhere. So **no new
+  device can be priced on top of the promoted reviewer** until the baseline is read from the file.
+- **The promoter refuses rather than promotes against a stale baseline.** Its baseline is the arm whose knobs equal
+  `review-defaults.json`; a pair dispatched today carries no such arm, so the rule answers `no-baseline` and the product
+  does not move. **Safe, and a wall.**
+- **The fix is a mode, not an edit.** `AACR_SECOND_CONCERN` gains `shipped` (read `secondConcern` and `foldSameSite` from
+  `SHIPPED`), `off` stays as the historical ablation because the falsification above needs it reachable, and the twenty
+  hard-coded artifact names in `compare` are re-derived from the same rule. **It is R-242's first item, it costs $0, and
+  it is registered here rather than remembered.**
+
+**What is not true today, stated so nobody reads a default dispatch as the baseline**: a run dispatched with the
+workflow's defaults measures _cap one without the fold_ — the historical arm, not the product — because
+`same_site_concerns` still defaults to `1` in the input and the fold is off unless the input says `fold`. **Every figure
+in this section was measured with the knobs named explicitly**, which the artifacts record.
+
+### 260.6 What would falsify this section
 
 - **A shipped regression that does not reproduce ≥ 28.50% at budget 12.** The promotion's own claim is that the
   configuration now compiled into the engine scores what the champion arm scored. A run of the shipped defaults that
@@ -25765,7 +25789,7 @@ A promotion is a product change, and three of its effects are not numbers:
 - **A second board where the fold costs more than it buys**, which would make the promotion corpus-conditional rather
   than general — the same shape as the budget, which already is.
 
-### 260.6 What the round cost, and what it bought
+### 260.7 What the round cost, and what it bought
 
 | item           | value                                                                                                                                                                                                      |
 | -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
