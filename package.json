@@ -70,6 +70,8 @@
     "docs:register": "node scripts/capability-register.mjs",
     "docs:oracle-frontier": "node scripts/oracle-frontier-page.mjs",
     "docs:aacr-promotion": "node scripts/aacr-promotion-page.mjs",
+    "docs:aacr-r242": "node scripts/aacr-r242-page.mjs",
+    "bench:held-out": "node scripts/aacr-held-out-readback.mjs",
     "bench:oracle-frontier": "node scripts/oracle-frontier.mjs benchmarks/martian-bench.json --competitor benchmarks/same-cut-all.json --json benchmarks/oracle-frontier-martian.json",
     "docs:r239": "node scripts/aacr-r239-page.mjs",
     "docs:decomposition": "node scripts/martian-decomposition.mjs --check",

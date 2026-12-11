@@ -32,6 +32,12 @@ import { ALL_DISPATCHES, BASE, planMatrix } from '../../../.github/scripts/aacr-
 const ROOT = join(import.meta.dirname, '..', '..', '..');
 const WORKFLOW = readFileSync(join(ROOT, '.github', 'workflows', 'aacr-bench.yml'), 'utf8');
 const HARNESS = readFileSync(join(ROOT, '.github', 'scripts', 'aacr-bench.mjs'), 'utf8');
+// **The cap and its refusal live beside the mode that reads them** (§261), because the harness's copy of this arithmetic
+// and the mode's copy could only disagree silently.
+const RESOLVER = readFileSync(
+  join(ROOT, '.github', 'scripts', 'lib', 'second-concern.mjs'),
+  'utf8',
+);
 const RULE = JSON.parse(
   readFileSync(join(ROOT, 'packages', 'intelligence', 'config', 'promotion-rule.json'), 'utf8'),
 ) as { minimumDelta: number; metric: string };
@@ -77,7 +83,9 @@ describe('the fold and the shipped reviewer are one experiment', () => {
 
   it('is a declared choice of the input, and the planner is what lists it', () => {
     const block = WORKFLOW.slice(WORKFLOW.indexOf('second_concern:'));
-    expect(block).toMatch(/options: \['off', 'on', 'pair', 'fold', 'pair-fold'\]/u);
+    // **`shipped` joined the list in §261**, and the assertion is the whole list rather than a prefix: the input's order
+    // is the order a reader sees in the dispatch form.
+    expect(block).toMatch(/options: \['off', 'on', 'pair', 'fold', 'pair-fold', 'shipped'\]/u);
     expect(ALL_DISPATCHES).toContainEqual({ second_concern: 'pair-fold' });
   });
 
@@ -104,8 +112,12 @@ describe('the fold and the shipped reviewer are one experiment', () => {
 
 describe('the cap is what the fold means', () => {
   it('is derived from the mode rather than read from a second input', () => {
-    expect(HARNESS).toMatch(/const FOLDED_SITE_CAP = 3;/u);
-    expect(HARNESS).toMatch(/return FOLD_SAME_SITE \? FOLDED_SITE_CAP : parsed;/u);
+    expect(RESOLVER).toMatch(/export const FOLDED_SITE_CAP = 3;/u);
+    expect(RESOLVER).toMatch(/sameSiteConcerns: FOLDED_SITE_CAP,/u);
+    // And the harness takes the cap from the resolution rather than computing a second one.
+    expect(HARNESS).toMatch(
+      /const SAME_SITE_CONCERNS = SECOND_CONCERN_RESOLVED\.sameSiteConcerns;/u,
+    );
     // The value the engine receives and the value the artifact records are the same constant, or the run and its
     // artifact would describe two reviewers - §128's defect with a cap instead of a budget.
     expect(HARNESS.match(/sameSiteConcerns: SAME_SITE_CONCERNS/gu) ?? []).toHaveLength(2);
@@ -114,14 +126,14 @@ describe('the cap is what the fold means', () => {
   it('refuses a dispatch that asks the fold for a different cap', () => {
     // **A run asked for four and run at three is a figure whose dispatch and artifact disagree**, which this campaign
     // has paid for twice. The refusal names both numbers rather than silently preferring one.
-    expect(HARNESS).toMatch(
+    expect(RESOLVER).toMatch(
       /AACR_SECOND_CONCERN=fold folds a cap of \$\{String\(FOLDED_SITE_CAP\)\}/u,
     );
-    expect(HARNESS).toMatch(/asks for a different cap/u);
+    expect(RESOLVER).toMatch(/asks for a different cap/u);
     // **`1` is read as "not set"**, because it is the input's default and a fold dispatch has no reason to name it.
-    expect(HARNESS).toMatch(/parsed !== 1 && parsed !== FOLDED_SITE_CAP/u);
+    expect(RESOLVER).toMatch(/named !== MINIMUM_CAP && named !== FOLDED_SITE_CAP/u);
     // And the range check that was there before the fold still runs first, so a typo is still a typo.
-    expect(HARNESS).toMatch(/must be an integer in 1\.\.8/u);
+    expect(RESOLVER).toMatch(/must be an integer in 1\.\.8/u);
   });
 });
 

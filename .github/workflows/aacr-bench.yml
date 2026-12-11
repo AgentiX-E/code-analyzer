@@ -271,9 +271,15 @@ on:
         # `pairedComparison` needs both arms' per-golden coverage. **The cap of three is not a second switch in this
         # pair**: the harness refuses a fold dispatch that names another cap, and `ENTAILED_BY` states the same three
         # keys to the comparison.
-        description: 'Second concern at a site: merge overlaps (off), keep one (on), both arms (pair), keep and fold into one comment (fold), or the fold against the shipped reviewer (pair-fold)'
+        # **`shipped` is the mode §260.5 found missing.** Once the fold was promoted, no combination of the other four
+        # produced the arm the product ships: `off` resolves to `secondConcern: false`, `same_site_concerns` defaults to
+        # `1` in the input, and the fold exists only as a third mode of this switch. **A promoter whose baseline is "the
+        # arm equal to `review-defaults.json`" therefore found no baseline and answered `no-baseline`** — safe, and a
+        # wall, because no device could be priced on top of the promoted reviewer. `shipped` reads the triple from the
+        # file the engine reads, so the arm tracks the file by construction and a promotion cannot leave it behind.
+        description: 'Second concern at a site: merge overlaps (off), keep one (on), both arms (pair), keep and fold into one comment (fold), the fold against the shipped reviewer (pair-fold), or the configuration the file carries (shipped)'
         type: choice
-        options: ['off', 'on', 'pair', 'fold', 'pair-fold']
+        options: ['off', 'on', 'pair', 'fold', 'pair-fold', 'shipped']
         default: 'off'
       quote_grounding:
         # **R-221's generation-side device, exposed so it can be priced and not assumed.** Under one LLM and one judge

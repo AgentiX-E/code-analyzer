@@ -25710,6 +25710,12 @@ once. **The like-for-like comparison is at the governed cut, where we are 28.50 
 honest statement of the round is that the fold improves the product by 34 % relative on the arm it ships without closing
 that gap.
 
+> **Corrected by §261.3, one day later, and the correction matters.** The 8.52 is itself a subtraction across two row sets:
+> our 28.50 is over a hundred pull requests of the corpus and their 37.02 is over the ninety-five their baseline covers.
+> **On the forty-seven pull requests both artifacts hold, the same instrument reads 43.40 against 21.25 — 22.16 points
+> ahead.** Neither number may be quoted as "the gap"; what §260 could have said, and did not, is that the gap had not been
+> measured on a shared row set since §121.2, where it was 1.84 points against us.
+
 ### 260.2 Why the job was red, and why that is a finding rather than an incident
 
 Three defects, all of them the §128 family — _a value that was recorded and never arrived where it was read_ — and each
@@ -25810,4 +25816,123 @@ node .github/scripts/aacr-promote.mjs \
   <one download directory per arm>          # the same invocation the workflow makes
 npm run docs:aacr-promotion                  # the page, from the record the line above wrote
 npx vitest run tests/unit/scripts/a-diagnostic-may-not-veto-a-decision.test.ts
+```
+
+## 261. R-242 — the confirmation, the comparison that subtracts, and the arm with no name
+
+**Written 2026-12-11, from a run that bought nothing new and read three things that were already paid for**: the held-out
+confirmation of R-241's promotion, the head-to-head on the only row set both artifacts hold, and the reason no future device
+could have been priced on the promoted reviewer. Two of the three are corrections of sentences this document wrote.
+
+### 261.1 The confirmation landed on a slice the promotion never saw, and it did not fall
+
+Run `48708326353` reviewed the **first** hundred pull requests — `skip: 0` — under the configuration R-241 promoted, one
+arm, no competitor. The promotion's own pair had been decided on `skip: 50`. **The slices are disjoint, so the two
+numbers are two levels and not a before-and-after.**
+
+| slice        | arm                                  |      P |      R |         F1 | comments | calls answered |
+| ------------ | ------------------------------------ | -----: | -----: | ---------: | -------: | -------------: |
+| `skip 50`    | what shipped before the promotion    | 23.64% | 19.20% | **21.19%** |      566 |                |
+| `skip 50`    | the fold, promoted                   | 32.91% | 25.14% | **28.50%** |      548 |    5 040/5 040 |
+| **`skip 0`** | **the fold, now the shipped reader** | 37.40% | 28.26% | **32.19%** |      615 |    5 915/5 915 |
+
+**§260.6's first falsifier was "a shipped regression that does not reproduce ≥ 28.50 % at budget 12", and it did not
+fire.** The configuration reproduces 3.69 points _above_ the level it was promoted at, on rows it was not measured on,
+with every lane call answered and no judge refusal. **What that does not mean** is that the fold gained 3.69 more: the
+difference between the two green rows is a slice effect of unknown sign and size, and the next buy is a paired
+confirmation — both arms on `skip: 0` in one dispatch — not this one.
+
+### 261.2 Three ways the claim could be overstated, and the page that refuses them
+
+`docs/aacr-r242.html` is generated from `benchmarks/aacr-held-out-48708326353.json`, which
+`scripts/aacr-held-out-readback.mjs` computes from the run's artifact. It refuses to render when any of three things is
+true, and each refusal is a boundary of the claim:
+
+- **the arm is not what `review-defaults.json` carries** — the likeliest cause is a revert, and a page about a reviewer
+  that no longer exists is the §260 defect one document later;
+- **a call went unanswered** — 5 915 of 5 915 answered is what makes 32.19 a level rather than an artefact of failures;
+- **the level is below the promotion's** — because then the page would be drawing a falsified promotion as a
+  confirmation.
+
+**And one number is cited rather than drawn.** §121.2's earlier reading of the same instrument lives only in prose; a
+generator that typed it in would be a second source of truth for it, so the page names the section instead.
+
+### 261.3 The comparison that subtracts, and a correction to §260
+
+**§260 wrote "8.52 behind" and that sentence was wrong**, in the way this document has refused three times before: our
+28.50 is over a hundred pull requests of the corpus and the competitor's 37.02 is over the ninety-five its baseline
+covers. **Two row sets are two measurements.** The instrument that does subtract has existed since §121.2 and reads:
+
+| on the 47 shared pull requests, 436 goldens | this repository | the competitor |        gap |
+| ------------------------------------------- | --------------: | -------------: | ---------: |
+| comments it kept                            |             269 |            110 |            |
+| goldens matched                             |             153 |             58 |            |
+| precision                                   |          56.88% |         52.73% |      +4.15 |
+| recall                                      |          35.09% |         13.30% |     +21.79 |
+| **F1, protocol**                            |      **43.40%** |     **21.25%** | **+22.16** |
+| F1, corpus                                  |          46.80% |         25.58% |     +21.23 |
+
+**The same instrument, read in §121.2, was 19.41 % against 21.25 % — a deficit of 1.84 points.** It is now a lead of
+22.16, on the identical rows and the identical golden count, and that movement is the campaign's whole arc in one row:
+`0.1941 → 0.4340` while the competitor's side of the instrument did not move at all. **What it is not** is a device: the
+gap spans every promotion between then and now, and no single one of them may be credited with it.
+
+**And what it is not either: a win on their board.** Their 37.02 is computed over the 95 pull requests their baseline
+holds; on the 47 of those we also reviewed they score 21.25. **Both statements are true and neither is the other**, which
+is why the standing target stays _≥ 37.02 measured on a shared row set_ — a measurement this campaign has never taken,
+and the one that would settle the question rather than the argument.
+
+### 261.4 Two defects found while reading it back
+
+Neither is about the reviewer, and both are the §128 family — _a value recorded and read as something else_.
+
+| #   | defect                                                                                                                                                                                                                                                                                                                                                                                                          | what it did                                                                                                                                                                                                                          | the guard now                                                                                                                                                                                                                                                                                                       |
+| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | **A budget curve divided by a corpus it had quietly shrunk.** `byBudgetPerPullRequest` skipped any pull request whose curve was empty — which is every pull the reviewer said nothing about — so **that pull's goldens left the denominator**. Run `48708326353` printed **813 goldens on every curve row against 814 in the headline beside it**, and the same loop existed twice (ours and the competitor's). | every budget reading was **cheaper than the corpus it claimed to divide by**, in the flattering direction: the silent pulls are where recall is lost. §259's "budget is a corpus-level parameter" was read off curves of this shape. | `lib/budget-curve.mjs`, one implementation for both arms, with the invariant **`tp + fn` is the corpus at every budget** and six cases, one of them a corpus where every pull was silent                                                                                                                            |
+| 2   | **The arm the product ships had no name.** After R-241 promoted the fold, `off`/`on`/`fold`/`pair-fold` all described somebody else; `AACR_SECOND_CONCERN=off` resolves to `secondConcern: false` and `same_site_concerns` defaults to `1` in the input. A promoter whose baseline is _the arm equal to `review-defaults.json`_ therefore found no baseline.                                                    | `no-baseline`: **safe, and a wall** — the product could be measured and nothing could be measured on top of it.                                                                                                                      | `AACR_SECOND_CONCERN=shipped` (`lib/second-concern.mjs`), reading the triple from the file; the artifact records `secondConcernMode`; 8 cases assert the workflow offers it, the planner buys one row for it, and **the promoter answers `no-challenger` rather than `no-baseline` for two copies of the champion** |
+
+**The second one is the round's real product.** A mode is not a figure, and it is the difference between a campaign that
+can keep measuring and one that can only keep re-explaining. **`off` and `fold` stay reachable**, because §260.6's
+falsification needs the historical arm and because a switch nobody can reach is a switch nobody can compare against.
+
+### 261.5 What this section does not claim
+
+- **That the fold is confirmed by a paired test on `skip: 0`.** It is not: one arm was bought, and a paired confirmation
+  is the next dispatch on that slice.
+- **That 22.16 points is a lead over the competitor's tool.** It is a lead on 47 pull requests that both artifacts hold,
+  which §121.2 already named as _the largest shared pool in the tree, not a random sample of the corpus_.
+- **That the Martian board moved.** It did not; the fold's reading at that board's budget has not been bought, and §259's
+  2.00-point generation deficit is untouched by comment boundaries.
+- **That the budget curve's error changed any published conclusion.** It moved this run's budget-12 row from 0.3219 to
+  0.3221 — 0.0002 — and the correction of a denominator is worth making for the next curve, not for the arithmetic of the
+  last one.
+
+### 261.6 What would falsify
+
+- **A paired confirmation on `skip: 0` that loses to the historical arm**, which would make the promotion a slice effect
+  that the unpaired reading could not see.
+- **An arm dispatched as `shipped` whose artifact carries different knobs**, which would mean the mode reads something
+  other than the file it names.
+- **A curve whose `tp + fn` moves between budgets**, which the new module's invariant would catch on the next run rather
+  than in a document.
+
+### 261.7 What the round cost, and what it bought
+
+| item           | value                                                                                                                                                                                                    |
+| -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| spend          | **¥16.47 ≈ $2.28** for the confirmation (credit 137.48 → 121.01), plus **$0** for everything else: the readback, the curve repair, the mode and the page all run on artifacts that were already paid for |
+| new tests      | **39 cases** — the resolver (14), the wiring that makes the mode reachable (8), the readback's invariants (11), the curve (6) — and five existing files re-pointed at the single source of truth         |
+| new gate       | `npm run docs:aacr-r242`, then `git diff --exit-code` — the page cannot outlive the readback, and the readback cannot outlive the product                                                                |
+| product change | none: **the fold shipped in R-241 and this round measured it**. The change is to the instrument, which is the point of a confirmation                                                                    |
+
+**Reproduce:**
+
+```bash
+gh run download 48708326353 -D /tmp/r242
+node scripts/aacr-held-out-readback.mjs /tmp/r242/aacr-bench-advisory-* \
+  --run-url https://github.com/AgentiX-E/code-analyzer/actions/runs/48708326353 \
+  --out benchmarks/aacr-held-out-48708326353.json
+node scripts/aacr-like-for-like.mjs /tmp/r242/aacr-bench-advisory-*/benchmarks/aacr-bench.json \
+  benchmarks/aacr/competitor-baseline.json
+npm run docs:aacr-r242
 ```

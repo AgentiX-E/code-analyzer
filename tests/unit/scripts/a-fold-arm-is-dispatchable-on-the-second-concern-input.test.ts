@@ -24,6 +24,12 @@ import { INPUT_VARS } from '../../../.github/scripts/aacr-plan-matrix-cli.mjs';
 const ROOT = join(import.meta.dirname, '..', '..', '..');
 const WORKFLOW = readFileSync(join(ROOT, '.github', 'workflows', 'aacr-bench.yml'), 'utf8');
 const HARNESS = readFileSync(join(ROOT, '.github', 'scripts', 'aacr-bench.mjs'), 'utf8');
+// **The one place the modes are spelled now** (§261): the harness asked the resolver, so the assertions that used to pin
+// the harness's own `if` chain follow the decision rather than the file it used to live in.
+const RESOLVER = readFileSync(
+  join(ROOT, '.github', 'scripts', 'lib', 'second-concern.mjs'),
+  'utf8',
+);
 const ENGINE = readFileSync(
   join(ROOT, 'packages', 'intelligence', 'src', 'review', 'llm', 'llm-review-engine.ts'),
   'utf8',
@@ -52,7 +58,9 @@ describe('the fold arm can be bought on the input that already exists', () => {
   it('is a declared choice of the existing input, so a dispatch can name it', () => {
     expect(INPUT_VARS).toContain('second_concern');
     const block = WORKFLOW.slice(WORKFLOW.indexOf('second_concern:'));
-    expect(block).toMatch(/options: \['off', 'on', 'pair', 'fold', 'pair-fold'\]/u);
+    // **The list as a dispatch sees it, `shipped` included** — the value §261 added, and the one a reader of this form
+    // would not otherwise know exists.
+    expect(block).toMatch(/options: \['off', 'on', 'pair', 'fold', 'pair-fold', 'shipped'\]/u);
     expect(block).toMatch(/AACR_SECOND_CONCERN:/u);
   });
 
@@ -60,7 +68,10 @@ describe('the fold arm can be bought on the input that already exists', () => {
     // **Three names for one value and they have to agree**: the input, the harness constant, and the engine option. The
     // §58.1 failure was a number that travelled to the artifact and not to the arm, so both are asserted.
     expect(HARNESS).toMatch(/AACR_SECOND_CONCERN/u);
-    expect(HARNESS).toMatch(/const FOLD_SAME_SITE = SECOND_CONCERN_MODE === 'fold'/u);
+    expect(HARNESS).toMatch(/const FOLD_SAME_SITE = SECOND_CONCERN_RESOLVED\.foldSameSite;/u);
+    // And the resolver is what decides it, so a mode added there cannot leave this constant behind.
+    expect(RESOLVER).toMatch(/foldSameSite: true,/u);
+    expect(RESOLVER).toMatch(/if \(chosen === 'fold'\)/u);
     expect(HARNESS.match(/foldSameSite: FOLD_SAME_SITE/gu) ?? []).toHaveLength(2);
     expect(ENGINE).toMatch(/foldSameSite\?: boolean/u);
     expect(ENGINE).toMatch(/this\.options\.foldSameSite/u);
@@ -75,6 +86,9 @@ describe('the fold arm can be bought on the input that already exists', () => {
   it('refuses a value it does not implement rather than reading it as off', () => {
     // **A typo that silently bought the baseline would be a figure labelled with an arm it did not run** - the reason
     // `sameSiteConcerns` is validated rather than coerced.
-    expect(HARNESS).toMatch(/AACR_SECOND_CONCERN must be on, off or fold/u);
+    expect(RESOLVER).toMatch(/AACR_SECOND_CONCERN must be one of \$\{MODES\.join/iu);
+    // **And the harness keeps no list of its own**, which is the property worth asserting: a second spelling of the modes
+    // is a second place to forget one, and the shipped mode was exactly the value nobody remembered to add.
+    expect(HARNESS).not.toMatch(/\['on', 'off', 'fold'\]/u);
   });
 });

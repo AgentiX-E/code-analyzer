@@ -422,6 +422,15 @@ jobs:
       - name: Enforce that the promotion page is what the record says
         run: git diff --exit-code -- docs/aacr-promotion.html
 
+      # **The held-out page, on the same rule and for the same reason**: it is rendered from the readback, the readback is
+      # rendered from the run's artifact, and the generator refuses an arm that is not what `review-defaults.json`
+      # carries - so a revert takes the page with it rather than leaving a document about a reviewer that no longer exists.
+      - name: Render the held-out confirmation page
+        run: npm run docs:aacr-r242
+
+      - name: Enforce that the held-out page is what the readback says
+        run: git diff --exit-code -- docs/aacr-r242.html
+
       # **The pool's density is a reading of the committed artifact, so it is re-read here rather than trusted.** §161's
       # numbers come from `benchmarks/martian-bench.json` and the corpus beside it by arithmetic, which makes them free to
       # reproduce and worth a gate: **a section that quotes a rate over a pool is wrong the moment the pool is replaced**,

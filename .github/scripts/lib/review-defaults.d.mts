@@ -21,11 +21,25 @@ export interface PromotionArm {
   readonly artifact: Record<string, unknown> | null;
 }
 
+/**
+ * The knobs a reader may name without a cast.
+ *
+ * **`KNOB_SPEC` is the closed set, and this interface is its shape** — not a second list: the three named here are the
+ * ones the harness and the readback read positionally, and the index signature keeps the promoter's generic walk working
+ * over the rest.
+ */
+export interface ShippedKnobValues extends Record<string, unknown> {
+  readonly maxFindingsPerPullRequest: number;
+  readonly sameSiteConcerns: number;
+  readonly secondConcern: boolean;
+  readonly foldSameSite: boolean;
+}
+
 /** The configuration file, as read from disk. */
 export interface ReviewDefaultsFile {
   readonly schema: number;
   readonly about?: readonly string[];
-  readonly knobs: Record<string, unknown>;
+  readonly knobs: ShippedKnobValues;
   readonly provenance: Record<string, unknown>;
 }
 

@@ -30,6 +30,10 @@ import { configurationBlock } from './configuration-block.js';
 const ROOT = join(import.meta.dirname, '..', '..', '..');
 const BENCH = readFileSync(join(ROOT, '.github', 'scripts', 'aacr-bench.mjs'), 'utf8');
 const WORKFLOW = readFileSync(join(ROOT, '.github', 'workflows', 'aacr-bench.yml'), 'utf8');
+const RESOLVER = readFileSync(
+  join(ROOT, '.github', 'scripts', 'lib', 'second-concern.mjs'),
+  'utf8',
+);
 
 describe('the second-concern switch is wired end to end', () => {
   it('is read from the environment the workflow sets', () => {
@@ -169,8 +173,10 @@ describe('the same-site cap is wired end to end', () => {
     expect(WORKFLOW).toContain('AACR_SAME_SITE_CONCERNS: ${{ inputs.same_site_concerns');
     // **`Number.isInteger`, because `parseInt('3 (three)')` is 3.** A cap that arrived as a string the engine silently
     // rounded would be an arm labelled one number and bought another, which is §122.2's defect one device later.
-    const block = BENCH.slice(BENCH.indexOf("process.env['AACR_SAME_SITE_CONCERNS']"));
-    expect(block.slice(0, 400)).toContain('Number.isInteger(parsed)');
+    // **The validation moved beside the modes** (§261): the cap and the fold it belongs to are one decision, so a range
+    // check in a different file was a check that could be passed by a value the fold would then override.
+    const block = RESOLVER.slice(RESOLVER.indexOf('function parseCap'));
+    expect(block.slice(0, 600)).toContain('Number.isInteger(parsed)');
   });
 
   it('reaches the engine as an option and the artifact as a key', () => {

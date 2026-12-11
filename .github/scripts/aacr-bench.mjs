@@ -77,6 +77,8 @@ import { evidenceSummary, quotationOf } from './lib/published-evidence.mjs';
 import { integrityOf } from '../../scripts/lib/completeness.mjs';
 import { isTransientStatus, withRetry } from '../../scripts/lib/transient-fetch.mjs';
 import { readReviewDefaults } from './lib/review-defaults.mjs';
+import { resolveSecondConcern } from './lib/second-concern.mjs';
+import { budgetCurve } from './lib/budget-curve.mjs';
 import { emissionRecord } from './lib/emission-record.mjs';
 import { FIGURE_FILE, figureFileFor } from './lib/figure-target.mjs';
 import { parseProseReport, reviewRange } from '../../scripts/lib/ocr-arm.mjs';
@@ -2562,12 +2564,15 @@ async function main() {
    * **Off by default**, because every published lane figure was measured with the range rule merging unconditionally -
    * and **a device that cannot be switched off cannot be compared with them.**
    */
-  const SECOND_CONCERN_MODE = String(
-    process.env['AACR_SECOND_CONCERN'] ?? onOff(SHIPPED.knobs.secondConcern),
-  ).toLowerCase();
-  if (!['on', 'off', 'fold'].includes(SECOND_CONCERN_MODE))
-    throw new Error(`AACR_SECOND_CONCERN must be on, off or fold, not "${SECOND_CONCERN_MODE}"`);
-  const SECOND_CONCERN = SECOND_CONCERN_MODE === 'on' || SECOND_CONCERN_MODE === 'fold';
+  /** **The arm, resolved where it can be tested** (`lib/second-concern.mjs`), because three env vars with three defaults
+   * stopped being the product the day one of them was promoted. */
+  const SECOND_CONCERN_RESOLVED = resolveSecondConcern({
+    mode: process.env['AACR_SECOND_CONCERN'],
+    sameSiteConcerns: process.env['AACR_SAME_SITE_CONCERNS'],
+    shipped: SHIPPED.knobs,
+  });
+  const SECOND_CONCERN_MODE = SECOND_CONCERN_RESOLVED.mode;
+  const SECOND_CONCERN = SECOND_CONCERN_RESOLVED.secondConcern;
   /**
    * **One comment per site rather than one comment per concern**, and the device R-235 registers (§253).
    *
@@ -2580,7 +2585,7 @@ async function main() {
    * 145, but that bound assumes a judge re-reading merged text credits every concern in it. **Only a run whose judge
    * reads folded text can say what the assumption is worth**, which is why this is an arm and not a post-processing step.
    */
-  const FOLD_SAME_SITE = SECOND_CONCERN_MODE === 'fold';
+  const FOLD_SAME_SITE = SECOND_CONCERN_RESOLVED.foldSameSite;
   /**
    * **The cap a fold folds, named once.**
    *
@@ -2588,9 +2593,9 @@ async function main() {
    * for 188 goldens against 439 for 145 by merging the concerns a cap of three kept. A fold over a different cap is a
    * different device and would need its own registration, so the number is a constant beside the switch rather than a
    * second input a dispatch can turn - **an arm whose cap and whose fold can be set independently is an arm whose
-   * artifact can describe a fold that provably did nothing.**
+   * artifact can describe a fold that provably did nothing.** It lives in `lib/second-concern.mjs` beside the mode that
+   * reads it, so the refusal and the number cannot drift apart.
    */
-  const FOLDED_SITE_CAP = 3;
   /**
    * **How many findings one site may keep, and the device R-64 registers (§124.3).**
    *
@@ -2605,24 +2610,7 @@ async function main() {
    * cap nobody registered. Validated rather than coerced for the reason §122.2 is about: a run labelled `3` that bought
    * `1` would be a comparison against the wrong arm.
    */
-  const SAME_SITE_CONCERNS = (() => {
-    const raw = String(process.env['AACR_SAME_SITE_CONCERNS'] ?? SHIPPED.knobs.sameSiteConcerns);
-    const parsed = Number(raw);
-    if (!Number.isInteger(parsed) || parsed < 1 || parsed > 8)
-      throw new Error(`AACR_SAME_SITE_CONCERNS must be an integer in 1..8, not "${raw}"`);
-    // **A fold with nothing to fold is inert, and that makes the cap part of the fold rather than a second switch.**
-    // `foldSites` reports `sites` as the number of sites that carried more than one kept concern; at a cap of one every
-    // site carries exactly one, so a fold dispatch that left the cap at its default would run the shipped arm under the
-    // fold's name - the §128 defect with the sign flipped: a device recorded and never reached.
-    // **`1` is read as "not set"** because it is the input's default and a fold dispatch has no reason to name it, and
-    // **any other number is refused** rather than overridden: a run asked for a cap of four and run at three is a
-    // figure whose dispatch and artifact disagree, which is the one thing this campaign has paid for twice.
-    if (FOLD_SAME_SITE && parsed !== 1 && parsed !== FOLDED_SITE_CAP)
-      throw new Error(
-        `AACR_SECOND_CONCERN=fold folds a cap of ${String(FOLDED_SITE_CAP)}; AACR_SAME_SITE_CONCERNS=${raw} asks for a different cap`,
-      );
-    return FOLD_SAME_SITE ? FOLDED_SITE_CAP : parsed;
-  })();
+  const SAME_SITE_CONCERNS = SECOND_CONCERN_RESOLVED.sameSiteConcerns;
   /**
    * **Which question the lanes put to a diff, and the device R-35 registers (§69.5).**
    *
@@ -5367,22 +5355,18 @@ async function main() {
    * a rule any reviewer follows. `k` here is therefore "the top k of each pull request", and `0` is everything.
    */
   const BUDGETS = [1, 2, 3, 4, 6, 8, 12, 16, 24, 32, 0];
-  const byBudget = BUDGETS.map((budget) => {
-    let total = zero;
-    for (const pull of perPr) {
-      const curve = topKCurve(pull.matches, pull.goldens);
-      const at = budget === 0 ? curve.length : Math.min(budget, curve.length);
-      const chosen = curve[at - 1];
-      if (chosen) {
-        total = addCounts(total, {
-          tp: chosen.truePositives,
-          fp: chosen.falsePositives,
-          fn: chosen.falseNegatives,
-        });
-      }
-    }
-    return { budgetPerPullRequest: budget === 0 ? null : budget, ...asPoint(total) };
-  });
+  /**
+   * **The curve, from one implementation, because the two copies of this loop had the same defect.**
+   *
+   * Each skipped a pull request whose curve was empty - which is every pull where the reviewer emitted nothing - and so
+   * dropped that pull's goldens from the denominator. `48708326353` printed **813 goldens on every row against 814 in the
+   * headline beside it**, and the bias is always in the flattering direction: the pulls a reviewer was silent on are the
+   * ones recall loses. `lib/budget-curve.mjs` holds the invariant (tp + fn is the corpus, at every budget) and six cases.
+   */
+  const byBudget = budgetCurve(perPr, BUDGETS).map((row) => ({
+    budgetPerPullRequest: row.budgetPerPullRequest,
+    ...asPoint({ tp: row.tp, fp: row.fp, fn: row.fn }),
+  }));
 
   /**
    * **The paired test, because the two reviewers were scored on the same goldens.**
@@ -6005,6 +5989,11 @@ async function main() {
       // reviewers**: the second keeps a finding whose category differs from the survivor's at the same range, and the
       // arm that publishes reviews differs from the arm behind every earlier figure in exactly this key.
       secondConcern: SECOND_CONCERN,
+      // **And how that value was chosen**, which is a different fact from the value: `true` from a dispatch that said
+      // `on` and `true` from one that said `shipped` are the same reviewer today and diverge at the next promotion. An
+      // artifact that records only the value cannot say whether its arm tracks the file, and the reader who needs to
+      // know is the promoter, whose baseline is defined as the file.
+      secondConcernMode: SECOND_CONCERN_MODE,
       // **Whether the run posted one comment per site or one per concern**, and the artifact has to say so: the two arms
       // emit different comment counts from the same candidates, so a reader comparing two runs without this key would be
       // comparing two reviewers and calling it a ranking difference.
@@ -6242,23 +6231,13 @@ async function main() {
         tpWhole + fpWhole + fnWhole > 0 ? (2 * tpWhole) / (2 * tpWhole + fpWhole + fnWhole) : 0,
       ),
       // **What its own budget did, per pull request**, so a curve over this arm is a cut of the order it reported.
-      byBudgetPerPullRequest: BUDGETS.map((budget) => {
-        let total = zero;
-        for (const pull of prArmPerPr) {
-          const curve = topKCurve(pull.matches, pull.goldens);
-          const at = budget === 0 ? curve.length : Math.min(budget, curve.length);
-          const chosen = curve[at - 1];
-          if (chosen) {
-            total = {
-              tp: total.tp + chosen.truePositives,
-              fp: total.fp + chosen.falsePositives,
-              fn: total.fn + chosen.falseNegatives,
-            };
-          }
-        }
-        const scored = asPoint(total);
-        return { budgetPerPullRequest: budget, ...scored };
-      }),
+      // **The same module, because this loop was the same defect one arm over**: a competitor pull request it said
+      // nothing about lost its goldens from the curve, which would have flattered *their* budget rows and made the
+      // comparison look closer than it is.
+      byBudgetPerPullRequest: budgetCurve(prArmPerPr, BUDGETS).map((row) => ({
+        budgetPerPullRequest: row.budgetPerPullRequest ?? 0,
+        ...asPoint({ tp: row.tp, fp: row.fp, fn: row.fn }),
+      })),
       // **And the arm's per-pull-request verdicts**, which is what a paired test against the file arm needs.
       perPullRequest: prArmPerPr.map((pull) => ({
         pr: pull.key,

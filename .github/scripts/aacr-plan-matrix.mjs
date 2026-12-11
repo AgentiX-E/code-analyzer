@@ -152,6 +152,10 @@ export const ALL_DISPATCHES = Object.freeze([
   { second_concern: 'on' },
   // R-237: the fold priced against the reviewer that ships, in one dispatch - the pair a promotion needs.
   { second_concern: 'pair-fold' },
+  // **§261: the arm the product ships, which no other value of this input could name after R-241 promoted the fold.**
+  // It is here so the upload/download guard reasons about it: a single-row matrix with a new name in it is exactly the
+  // shape that breaks a hard-coded download list, and the guard is what says nobody has to add one.
+  { second_concern: 'shipped' },
   // §246: the maintainability lane's contract, priced as a one-key pair on the `pair` input.
   { pair: 'contract' },
   // R-221: the generation-side quote-grounding device, priced as a one-key pair.
@@ -236,6 +240,21 @@ export function planMatrix(inputs = {}) {
   // --- second concern ---------------------------------------------------------------------------------------------
   if (is(inputs.second_concern, 'pair')) return [row(), row({ second_concern: 'on' })];
   if (is(inputs.second_concern, 'on')) return [row({ second_concern: 'on' })];
+  /**
+   * **The arm the product ships, which no other value of this input could name** (§260.5, §261).
+   *
+   * R-241 promoted the fold, and from that moment the four older values all described someone else: `off` is the
+   * historical arm, `on` is a second concern without the fold, `fold` is the device at its registered cap, and
+   * `pair-fold` is the device against the historical arm. **The configuration compiled into the engine appears in none of
+   * them**, so a promoter whose baseline is defined as "the arm equal to `review-defaults.json`" found no baseline in any
+   * dispatch it could compose and answered `no-baseline` — which refuses safely and blocks every future price.
+   *
+   * `shipped` names that arm by reading the file rather than by respelling it, so it cannot go stale at the next
+   * promotion. **It is one row, not a pair**: what it is compared against is a device, and a device's pair is written
+   * when the device is registered (with this mode on both sides, so the control is the product). Adding a `pair-shipped`
+   * here would be a pair with nothing to vary.
+   */
+  if (is(inputs.second_concern, 'shipped')) return [row({ second_concern: 'shipped' })];
   // **R-235's fold is a third arm, not a pair**: it changes the comment boundaries of the same candidates, and the arm
   // it is compared against is the cap it folds, which is why `same_site_concerns` travels beside it as its own input.
   if (is(inputs.second_concern, 'fold')) return [row({ second_concern: 'fold' })];

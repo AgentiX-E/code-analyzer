@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A promotion that survived a slice it was not decided on</title>
+<style>
+  :root {
+    --bg: #0f1216; --panel: #161b22; --line: #232b36; --ink: #e6edf3; --muted: #8b97a6;
+    --accent: #4c9aff; --good: #3fb950; --bad: #f85149; --warn: #d29922;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+    font: 15px/1.55 ui-sans-serif, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif; }
+  header { padding: 28px 32px 12px; border-bottom: 1px solid var(--line); }
+  h1 { margin: 0 0 6px; font-size: 22px; letter-spacing: .2px; }
+  .sub { color: var(--muted); font-size: 13.5px; max-width: 84ch; }
+  nav { display: flex; gap: 6px; padding: 14px 32px 0; flex-wrap: wrap; }
+  nav button { background: transparent; color: var(--muted); border: 1px solid var(--line);
+    border-bottom: none; padding: 9px 15px; border-radius: 8px 8px 0 0; cursor: pointer; font: inherit; font-size: 13.5px; }
+  nav button[aria-selected="true"] { background: var(--panel); color: var(--ink); border-color: var(--accent); }
+  main { padding: 0 32px 44px; }
+  section { background: var(--panel); border: 1px solid var(--line); border-radius: 0 8px 8px 8px; padding: 22px 24px; }
+  section[hidden] { display: none; }
+  h2 { margin: 0 0 4px; font-size: 16px; }
+  h2 + p.lead { color: var(--muted); margin: 0 0 20px; font-size: 13.5px; max-width: 88ch; }
+  .row { display: grid; grid-template-columns: 250px 1fr 82px 210px; gap: 12px; align-items: center;
+    margin: 9px 0; font-size: 13.5px; }
+  .row .track { height: 22px; background: #0b0e12; border: 1px solid var(--line); border-radius: 4px;
+    position: relative; overflow: hidden; }
+  .row .track .fill { position: absolute; inset: 0 auto 0 0; border-radius: 3px; }
+  .row.baseline .fill { background: linear-gradient(90deg, #2a3038, #3b424c); }
+  .row.floor .fill { background: linear-gradient(90deg, #3a3218, #6b5a20); }
+  .row.champion .fill { background: linear-gradient(90deg, #12361d, #1c5c2f); }
+  .row.heldout .fill { background: linear-gradient(90deg, #0f2d4a, #1d5f9e); }
+  .row.ours .fill { background: linear-gradient(90deg, #12361d, #1c5c2f); }
+  .row.theirs .fill { background: linear-gradient(90deg, #2a3038, #3b424c); }
+  .row .num { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; margin-top: 4px; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; font-size: 12.5px; text-transform: uppercase; letter-spacing: .4px; }
+  td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  th.num { text-align: right; }
+  code { background: #0b0e12; padding: 1px 5px; border-radius: 4px; font-size: 12.5px; }
+  a { color: var(--accent); text-decoration: none; border-bottom: 1px solid #2b4a72; }
+  .muted { color: var(--muted); font-size: 12.5px; }
+  .pill { padding: 4px 10px; border-radius: 999px; font-size: 12.5px; font-weight: 600; }
+  .pill.good { background: #12361d; color: var(--good); border: 1px solid #1c5c2f; }
+  .pill.bad { background: #3d1618; color: var(--bad); border: 1px solid #6b2222; }
+  .pill.info { background: #0f2d4a; color: #8ec5ff; border: 1px solid #1d5f9e; }
+  .verdict { display: flex; gap: 12px; align-items: baseline; margin: 14px 0 4px; flex-wrap: wrap; }
+  .note { border-left: 3px solid var(--warn); padding: 10px 14px; margin: 16px 0; background: #1a1710;
+    border-radius: 0 6px 6px 0; font-size: 13px; max-width: 92ch; }
+  .note b { color: var(--warn); }
+  footer { color: var(--muted); font-size: 12.5px; padding: 6px 32px 40px; max-width: 92ch; }
+</style>
+</head>
+<body>
+<header>
+  <h1>The fold survived a slice it was not decided on</h1>
+  <p class="sub">Run <a href="https://github.com/AgentiX-E/code-analyzer/actions/runs/48708326353">48708326353</a> reviewed the <b>100</b>
+  pull requests the promotion never saw - <code>skip 0</code> against the pair's
+  <code>skip 50</code> - with the configuration that now ships, one arm, no competitor. It answered
+  <b>5915</b> of <b>5915</b> calls. This page is
+  rendered from <code>benchmarks/aacr-held-out-48708326353.json</code> and refuses to render if the arm it describes is not the
+  one <code>review-defaults.json</code> carries.</p>
+</header>
+
+<nav role="tablist">
+  <button role="tab" aria-selected="true" data-tab="heldout">Held out</button>
+  <button role="tab" aria-selected="false" data-tab="headtohead">The one that subtracts</button>
+  <button role="tab" aria-selected="false" data-tab="wall">The arm with no name</button>
+</nav>
+
+<main>
+<section id="heldout">
+  <h2>Four levels, two slices, and a line that was written before the numbers arrived</h2>
+  <p class="lead">§260.6 registered the falsifier <i>before</i> the confirmation was bought: a promoted configuration that
+  does not reproduce <b>28.50 %</b> at budget 12 on rows it was not
+  decided on is a promotion the rule should not have allowed. It read <b>32.19 %</b>.</p>
+  
+  <div class="row baseline">
+    <span class="name">promotion slice · before the fold</span>
+    <span class="track"><span class="fill" style="width:57.743769177525984%"></span></span>
+    <span class="num">21.19 %</span>
+    <span class="count muted">skip 50 · cap 1</span>
+  </div>
+  <div class="row floor">
+    <span class="name">the rule's floor</span>
+    <span class="track"><span class="fill" style="width:65.40115433037393%"></span></span>
+    <span class="num">24.00 %</span>
+    <span class="count muted">baseline + resolution</span>
+  </div>
+  <div class="row champion">
+    <span class="name">promotion slice · the fold</span>
+    <span class="track"><span class="fill" style="width:77.66387076731903%"></span></span>
+    <span class="num">28.50 %</span>
+    <span class="count muted">skip 50 · cap 3 · fold</span>
+  </div>
+  <div class="row heldout">
+    <span class="name">held-out slice · the same arm</span>
+    <span class="track"><span class="fill" style="width:87.71929824561404%"></span></span>
+    <span class="num">32.19 %</span>
+    <span class="count muted">skip 0 · cap 3 · fold</span>
+  </div>
+  <div class="verdict">
+    <span class="pill good">reproduces at 32.19 %</span>
+    <span class="pill good">5915 of 5915 calls answered</span>
+    <span class="pill info">precision 37.40 %</span>
+    <span class="pill info">recall 28.26 %</span>
+  </div>
+  <div class="note"><b>What the 3.69 points between the two green bars are not.</b> The slices are disjoint, so the
+  difference between 28.50 % and 32.19 % is a <i>slice</i> effect of
+  unknown sign and size - not the fold doing better. What the run establishes is a level, on rows the promotion did not
+  choose, and that is the claim a promotion has to survive.</div>
+  <h2 style="margin-top:26px">The two readings this run carries</h2>
+  <p class="lead">The governed cut is what the product posts: twelve comments per pull request after the policy's drops.
+  The whole emission is what a board compares. <b>A cut and an emission are two denominators</b>, and the higher one is
+  not a better result.</p>
+  <table>
+    <thead><tr><th>reading</th><th>precision</th><th>recall</th><th>F1</th><th>what it is</th></tr></thead>
+    <tbody>
+      <tr><td>governed cut <code>pullRequestArm</code></td><td class="num">37.40 %</td>
+        <td class="num">28.26 %</td><td class="num"><b>32.19 %</b></td>
+        <td class="muted">615 comments kept by the twelve-comment budget</td></tr>
+      <tr><td>whole emission</td><td class="num">48.77 %</td>
+        <td class="num">34.15 %</td><td class="num"><b>40.17 %</b></td>
+        <td class="muted">before the cut - the number a board quotes, and not the number the product posts</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section id="headtohead" hidden>
+  <h2>47 pull requests, 436 goldens, both sides cut the way each ships</h2>
+  <p class="lead">This run's artifact covers 47 of the pull requests the
+  competitor's baseline covers (48 it holds alone,
+  52 only here). <b>Those rows are the comparison</b>: same rows, same
+  reference comments, same scorer. A difference across row sets is a difference between corpora.</p>
+  
+  <div class="row ours">
+    <span class="name">this repository</span>
+    <span class="track"><span class="fill" style="width:83.33333333333334%"></span></span>
+    <span class="num">43.40 %</span>
+    <span class="count muted">47 pull requests · 436 goldens</span>
+  </div>
+  
+  <div class="row theirs">
+    <span class="name">the competitor</span>
+    <span class="track"><span class="fill" style="width:40.78982020158491%"></span></span>
+    <span class="num">21.25 %</span>
+    <span class="count muted">47 pull requests · 436 goldens</span>
+  </div>
+  <div class="verdict">
+    <span class="pill good">+22.16 points on the protocol</span>
+    <span class="pill good">+21.23 points on the corpus</span>
+    <span class="pill info">436 goldens, one denominator for both</span>
+  </div>
+  <table>
+    <thead><tr><th>on the shared rows</th><th class="num">this repository</th><th class="num">the competitor</th></tr></thead>
+    <tbody><tr><td>comments it kept</td><td class="num">269</td><td class="num">110</td></tr><tr><td>goldens matched</td><td class="num">153</td><td class="num">58</td></tr><tr><td>precision</td><td class="num">56.88 %</td><td class="num">52.73 %</td></tr><tr><td>recall</td><td class="num">35.09 %</td><td class="num">13.30 %</td></tr><tr><td><b>F1, protocol</b></td><td class="num"><b>43.40 %</b></td><td class="num"><b>21.25 %</b></td></tr><tr><td>F1, corpus</td><td class="num">46.80 %</td><td class="num">25.58 %</td></tr></tbody>
+  </table>
+  <div class="note"><b>Their recall on these rows is a fact about their emission on them, not a scoring choice.</b> Both
+  sides are scored against the same 436 goldens, which is the property the comparison refuses to give up - and the
+  competitor's own board figure is computed over the 95 pull requests its baseline holds, of which these are a subset.
+  <b>Which is why this page does not subtract our board figure from theirs.</b></div>
+  <p class="muted" style="margin-top:14px">The instrument's earlier reading on this same row set was a deficit of 1.84
+  points (§121.2, artifact since superseded). It is quoted rather than drawn: no file in the tree carries it, and a page
+  that restates a number by hand is a second source of truth for it.</p>
+</section>
+
+<section id="wall" hidden>
+  <h2>Five values, five reviewers, and for one round none of them was the product</h2>
+  <p class="lead">R-241 promoted the fold. From that moment the harness could be asked for four things and
+  <b>every one of them was somebody else</b>: the historical arm, a second concern without the fold, the device at its cap,
+  or the device beside the historical arm. The configuration compiled into the engine appeared in none of them - and a
+  promoter whose baseline is <i>the arm equal to <code>review-defaults.json</code></i> found no baseline, answered
+  <code>no-baseline</code>, and left every future device unpriced.</p>
+  <table>
+    <thead><tr><th>value</th><th>the reviewer it bought</th><th>its knobs</th></tr></thead>
+    <tbody><tr><td><code>off</code></td><td>the historical arm</td><td class="muted">second concern off · fold off · cap from the input (1)</td></tr><tr><td><code>on</code></td><td>a second concern, no fold</td><td class="muted">second concern on · fold off · cap from the input</td></tr><tr><td><code>fold</code></td><td>the device at its registered cap</td><td class="muted">second concern on · fold on · cap 3</td></tr><tr><td><code>pair-fold</code></td><td>the device beside the historical arm</td><td class="muted">a pair: `off` and `fold`</td></tr><tr><td><code>shipped</code></td><td>the product</td><td class="muted">all three read from review-defaults.json</td></tr></tbody>
+  </table>
+  <div class="verdict">
+    <span class="pill bad">before: no dispatch produced the product</span>
+    <span class="pill good">after: <code>shipped</code> reads the file</span>
+  </div>
+  <p class="lead" style="margin-top:16px">The repair is a mode rather than an edit, and it is tested at three levels: the
+  workflow offers it, the planner buys one row for it, and the promoter recognises a committed arm as its baseline -
+  <code>no-challenger</code> for two copies of the champion, which is the difference between <i>nothing to compare</i> and
+  <i>nothing to compare against</i>. The artifact also records <code>secondConcernMode</code>, because <b>the value alone
+  cannot say whether an arm tracks the file</b>.</p>
+</section>
+</main>
+<footer>
+  Record: <code>benchmarks/aacr-held-out-48708326353.json</code>, written by
+  <code>scripts/aacr-held-out-readback.mjs</code> from the run's artifact and
+  <code>benchmarks/aacr/competitor-baseline.json</code>; promotion figures from
+  <code>benchmarks/aacr-promotion-48661820314.json</code>. Regenerate with <code>npm run docs:aacr-r242</code>; CI
+  regenerates and fails on a diff.
+</footer>
+<script>
+  const tabs = [...document.querySelectorAll('nav button')];
+  const sections = tabs.map((tab) => document.getElementById(tab.dataset.tab));
+  const show = (index) => {
+    tabs.forEach((tab, at) => tab.setAttribute('aria-selected', String(at === index)));
+    sections.forEach((section, at) => { section.hidden = at !== index; });
+  };
+  tabs.forEach((tab, at) => tab.addEventListener('click', () => show(at)));
+  const fromHash = tabs.findIndex((tab) => `#${tab.dataset.tab}` === location.hash);
+  if (fromHash >= 0) show(fromHash);
+  requestAnimationFrame(() => scrollTo(0, 0));
+</script>
+</body>
+</html>

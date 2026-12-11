@@ -495,9 +495,13 @@ describe('the matrix is one experiment', () => {
       // enumerated so an accidental extra dispatch fails here.
       // **§246 added one pair for the lane contract**, which rides on the `pair` input because the workflow is capped at
       // twenty-five dispatch inputs - so the count grew by one two-row alternative rather than by a pair and a single.
+      // **And §261 added the single row that is the product itself**: `second_concern: shipped` reads the triple from
+      // `review-defaults.json`, so it is one arm by construction - there is nothing in it to vary against itself - and it
+      // is the only entry here whose configuration is not a constant. It is enumerated rather than bounded like the rest:
+      // a dispatch nobody chose costs money, and this one is the control every future pair will be priced against.
       1,
-      1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2,
-      2, 2, 2, 2, 2, 2, 8,
+      1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2,
+      2, 2, 2, 2, 2, 2, 2, 8,
     ]);
   });
 

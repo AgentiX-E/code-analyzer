@@ -259,3 +259,7 @@ docs/oracle-frontier.html
 # `scripts/aacr-promotion-page.mjs` from `benchmarks/aacr-promotion-<run>.json`, and the generator refuses a record whose
 # champion is not the configuration that ships - so a revert leaves the record in the tree and the page unbuildable.
 docs/aacr-promotion.html
+
+# **Same rule, for the confirmation's page.** `docs/aacr-r242.html` is emitted by `scripts/aacr-r242-page.mjs` from
+# `benchmarks/aacr-held-out-<run>.json`, and neither the page nor the readback may be edited by hand.
+docs/aacr-r242.html

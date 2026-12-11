@@ -109,15 +109,24 @@ describe('the shipped reviewer configuration', () => {
       ['AACR_CODE_CONTEXT', 'codeContext'],
       ['AACR_ADJUDICATE', 'adjudicate'],
       ['AACR_REMARKS', 'remarks'],
-      ['AACR_SECOND_CONCERN', 'secondConcern'],
     ] as const) {
       expect(bench, `${variable} no longer falls back to the shipped ${knob}`).toContain(
         `process.env['${variable}'] ?? onOff(SHIPPED.knobs.${knob})`,
       );
     }
-    expect(bench).toContain(
-      "process.env['AACR_SAME_SITE_CONCERNS'] ?? SHIPPED.knobs.sameSiteConcerns",
-    );
+    /**
+     * **The second concern and its cap are one resolution now, and the fallback moved with them** (§261).
+     *
+     * They were two env vars with two hand-written defaults beside a third that only existed inside a conditional — which
+     * is how the shipped triple ended up namable by no dispatch at all. The property this case is about is unchanged and
+     * is asserted where it now lives: an unset variable still measures the shipped reviewer, and it does so from one
+     * function rather than from five expressions that have to agree.
+     */
+    const resolver = read('.github/scripts/lib/second-concern.mjs');
+    expect(resolver).toContain('shipped.secondConcern === true');
+    expect(resolver).toContain('named ?? Number(shipped.sameSiteConcerns)');
+    expect(bench).toContain("mode: process.env['AACR_SECOND_CONCERN']");
+    expect(bench).toContain("sameSiteConcerns: process.env['AACR_SAME_SITE_CONCERNS']");
     // And no switch keeps a second literal default beside it.
     expect(bench).not.toContain("process.env['AACR_REMARKS'] ?? 'off'");
   });
