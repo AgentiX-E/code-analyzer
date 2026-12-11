@@ -23,21 +23,27 @@
 
 // **From `dist`, because this module is imported by a script that Node runs directly** (`aacr-bench.mjs`), and a
 // `.ts` specifier is not something Node can resolve. The harness's own dry-run imports the same build.
-import { topKCurve } from '../../../packages/intelligence/dist/review/actionability.js';
-
 /**
  * The curve at each budget, over the whole corpus.
  *
  * `budget 0` means "everything the reviewer emitted", which is the pool rather than a cut. A budget larger than a pull's
  * pool clamps to the pool, because a budget is a ceiling and not a target.
  */
-export function budgetCurve(perPullRequests, budgets) {
+export function budgetCurve(perPullRequests, budgets, topK) {
+  // **The curve arithmetic is handed in rather than imported**, and the reason is a build boundary rather than taste: the
+  // harness runs under Node and can only import the package's `dist`, while the unit suite runs against `src`. A module
+  // that picked one would be unloadable in the other environment - which is exactly how this file first failed CI, with
+  // `ERR_MODULE_NOT_FOUND` on a build that the test job does not run.
+  if (typeof topK !== 'function')
+    throw new Error(
+      'budgetCurve needs the package’s topKCurve: the curve is the package’s arithmetic, not a copy',
+    );
   return budgets.map((budget) => {
     let tp = 0;
     let fp = 0;
     let fn = 0;
     for (const pull of perPullRequests) {
-      const curve = topKCurve(pull.matches ?? [], pull.goldens ?? 0);
+      const curve = topK(pull.matches ?? [], pull.goldens ?? 0);
       if (curve.length === 0) {
         // **The pull the reviewer was silent on.** There is no point to take, and every golden it holds is a miss at
         // every budget - including `0`, where "everything emitted" is nothing.

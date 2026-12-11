@@ -19,4 +19,12 @@ export interface BudgetRow {
 export declare function budgetCurve(
   perPullRequests: ReadonlyArray<PullCurveInput>,
   budgets: readonly number[],
+  topK: (
+    matchedPerFinding: ReadonlyArray<readonly number[]>,
+    totalGoldens: number,
+  ) => ReadonlyArray<{
+    truePositives: number;
+    falsePositives: number;
+    falseNegatives: number;
+  }>,
 ): BudgetRow[];

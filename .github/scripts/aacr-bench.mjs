@@ -5363,7 +5363,10 @@ async function main() {
    * headline beside it**, and the bias is always in the flattering direction: the pulls a reviewer was silent on are the
    * ones recall loses. `lib/budget-curve.mjs` holds the invariant (tp + fn is the corpus, at every budget) and six cases.
    */
-  const byBudget = budgetCurve(perPr, BUDGETS).map((row) => ({
+  // **`topKCurve` is the binding the block above already imported from `dist`**, and it is passed rather than imported by
+  // the curve module: the harness can only reach the build, the unit suite can only reach the source, and a module that
+  // reached for either would be unloadable in the other environment.
+  const byBudget = budgetCurve(perPr, BUDGETS, topKCurve).map((row) => ({
     budgetPerPullRequest: row.budgetPerPullRequest,
     ...asPoint({ tp: row.tp, fp: row.fp, fn: row.fn }),
   }));
@@ -6234,7 +6237,7 @@ async function main() {
       // **The same module, because this loop was the same defect one arm over**: a competitor pull request it said
       // nothing about lost its goldens from the curve, which would have flattered *their* budget rows and made the
       // comparison look closer than it is.
-      byBudgetPerPullRequest: budgetCurve(prArmPerPr, BUDGETS).map((row) => ({
+      byBudgetPerPullRequest: budgetCurve(prArmPerPr, BUDGETS, topKCurve).map((row) => ({
         budgetPerPullRequest: row.budgetPerPullRequest ?? 0,
         ...asPoint({ tp: row.tp, fp: row.fp, fn: row.fn }),
       })),
