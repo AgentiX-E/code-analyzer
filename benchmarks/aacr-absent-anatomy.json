@@ -1,5 +1,5 @@
 {
-  "version": "aacr-absent-anatomy-v1",
+  "version": "aacr-absent-anatomy-v2",
   "comment": [
     "**Every reference comment this run did not earn, placed against what it wrote.**",
     "",
@@ -17,7 +17,12 @@
     "",
     "**`reach` is what a later device can do**: `at-line` needs a different claim at a place already commented,",
     "`elsewhere-on-file` needs the comment placed at another line of a file already read, and `no-finding-on-file` needs",
-    "the file read at all."
+    "the file read at all.",
+    "",
+    "**`byLanguage` is the axis a device has to be aimed along**, because §268 closed the cut axis: no cut of these",
+    "verdicts is admissible, so what is left is emission, and emission needs a target. `priority` says how much of the",
+    "answer key and how much of the loss sit in the languages the product promises first - **a number that can",
+    "contradict the roadmap**, which is the point of publishing it."
   ],
   "rowSet": {
     "pullRequests": 161,
@@ -220,6 +225,530 @@
       "shareOfAbsent": 0.0047
     }
   ],
+  "byReachAndLanguage": [
+    {
+      "reach": "at-line",
+      "axis": "typescript",
+      "count": 118,
+      "shareOfAbsent": 0.1829
+    },
+    {
+      "reach": "at-line",
+      "axis": "cpp",
+      "count": 83,
+      "shareOfAbsent": 0.1287
+    },
+    {
+      "reach": "at-line",
+      "axis": "java",
+      "count": 57,
+      "shareOfAbsent": 0.0884
+    },
+    {
+      "reach": "elsewhere-on-file",
+      "axis": "cpp",
+      "count": 47,
+      "shareOfAbsent": 0.0729
+    },
+    {
+      "reach": "elsewhere-on-file",
+      "axis": "typescript",
+      "count": 36,
+      "shareOfAbsent": 0.0558
+    },
+    {
+      "reach": "at-line",
+      "axis": "c",
+      "count": 33,
+      "shareOfAbsent": 0.0512
+    },
+    {
+      "reach": "at-line",
+      "axis": "go",
+      "count": 30,
+      "shareOfAbsent": 0.0465
+    },
+    {
+      "reach": "at-line",
+      "axis": "javascript",
+      "count": 28,
+      "shareOfAbsent": 0.0434
+    },
+    {
+      "reach": "no-finding-on-file",
+      "axis": "cpp",
+      "count": 22,
+      "shareOfAbsent": 0.0341
+    },
+    {
+      "reach": "at-line",
+      "axis": "python",
+      "count": 22,
+      "shareOfAbsent": 0.0341
+    },
+    {
+      "reach": "elsewhere-on-file",
+      "axis": "java",
+      "count": 17,
+      "shareOfAbsent": 0.0264
+    },
+    {
+      "reach": "elsewhere-on-file",
+      "axis": "javascript",
+      "count": 16,
+      "shareOfAbsent": 0.0248
+    },
+    {
+      "reach": "at-line",
+      "axis": "csharp",
+      "count": 15,
+      "shareOfAbsent": 0.0233
+    },
+    {
+      "reach": "elsewhere-on-file",
+      "axis": "go",
+      "count": 15,
+      "shareOfAbsent": 0.0233
+    },
+    {
+      "reach": "elsewhere-on-file",
+      "axis": "c",
+      "count": 15,
+      "shareOfAbsent": 0.0233
+    },
+    {
+      "reach": "at-line",
+      "axis": "rust",
+      "count": 13,
+      "shareOfAbsent": 0.0202
+    },
+    {
+      "reach": "no-finding-on-file",
+      "axis": "javascript",
+      "count": 12,
+      "shareOfAbsent": 0.0186
+    },
+    {
+      "reach": "no-finding-on-file",
+      "axis": "typescript",
+      "count": 11,
+      "shareOfAbsent": 0.0171
+    },
+    {
+      "reach": "elsewhere-on-file",
+      "axis": "python",
+      "count": 10,
+      "shareOfAbsent": 0.0155
+    },
+    {
+      "reach": "elsewhere-on-file",
+      "axis": "rust",
+      "count": 7,
+      "shareOfAbsent": 0.0109
+    },
+    {
+      "reach": "elsewhere-on-file",
+      "axis": "csharp",
+      "count": 6,
+      "shareOfAbsent": 0.0093
+    },
+    {
+      "reach": "at-line",
+      "axis": "php",
+      "count": 5,
+      "shareOfAbsent": 0.0078
+    },
+    {
+      "reach": "at-line",
+      "axis": "xml",
+      "count": 4,
+      "shareOfAbsent": 0.0062
+    },
+    {
+      "reach": "at-line",
+      "axis": "sql",
+      "count": 3,
+      "shareOfAbsent": 0.0047
+    },
+    {
+      "reach": "no-finding-on-file",
+      "axis": "c",
+      "count": 3,
+      "shareOfAbsent": 0.0047
+    },
+    {
+      "reach": "at-line",
+      "axis": "shell",
+      "count": 2,
+      "shareOfAbsent": 0.0031
+    },
+    {
+      "reach": "no-finding-on-file",
+      "axis": "(other)",
+      "count": 2,
+      "shareOfAbsent": 0.0031
+    },
+    {
+      "reach": "no-finding-on-file",
+      "axis": "python",
+      "count": 2,
+      "shareOfAbsent": 0.0031
+    },
+    {
+      "reach": "no-finding-on-file",
+      "axis": "php",
+      "count": 2,
+      "shareOfAbsent": 0.0031
+    },
+    {
+      "reach": "at-line",
+      "axis": "(other)",
+      "count": 2,
+      "shareOfAbsent": 0.0031
+    },
+    {
+      "reach": "elsewhere-on-file",
+      "axis": "yaml",
+      "count": 1,
+      "shareOfAbsent": 0.0016
+    },
+    {
+      "reach": "at-line",
+      "axis": "svelte",
+      "count": 1,
+      "shareOfAbsent": 0.0016
+    },
+    {
+      "reach": "no-finding-on-file",
+      "axis": "rust",
+      "count": 1,
+      "shareOfAbsent": 0.0016
+    },
+    {
+      "reach": "no-finding-on-file",
+      "axis": "markdown",
+      "count": 1,
+      "shareOfAbsent": 0.0016
+    },
+    {
+      "reach": "at-line",
+      "axis": "markdown",
+      "count": 1,
+      "shareOfAbsent": 0.0016
+    },
+    {
+      "reach": "at-line",
+      "axis": "tcl",
+      "count": 1,
+      "shareOfAbsent": 0.0016
+    },
+    {
+      "reach": "elsewhere-on-file",
+      "axis": "(other)",
+      "count": 1,
+      "shareOfAbsent": 0.0016
+    }
+  ],
+  "byLanguage": [
+    {
+      "name": "typescript",
+      "goldens": 310,
+      "credited": 145,
+      "absent": 165,
+      "atLine": 118,
+      "elsewhere": 36,
+      "none": 11,
+      "creditRate": 0.4677,
+      "shareOfGoldens": 0.2308,
+      "shareOfAbsent": 0.2558,
+      "prioritised": true
+    },
+    {
+      "name": "cpp",
+      "goldens": 281,
+      "credited": 129,
+      "absent": 152,
+      "atLine": 83,
+      "elsewhere": 47,
+      "none": 22,
+      "creditRate": 0.4591,
+      "shareOfGoldens": 0.2092,
+      "shareOfAbsent": 0.2357,
+      "prioritised": false
+    },
+    {
+      "name": "java",
+      "goldens": 139,
+      "credited": 65,
+      "absent": 74,
+      "atLine": 57,
+      "elsewhere": 17,
+      "none": 0,
+      "creditRate": 0.4676,
+      "shareOfGoldens": 0.1035,
+      "shareOfAbsent": 0.1147,
+      "prioritised": true
+    },
+    {
+      "name": "javascript",
+      "goldens": 107,
+      "credited": 51,
+      "absent": 56,
+      "atLine": 28,
+      "elsewhere": 16,
+      "none": 12,
+      "creditRate": 0.4766,
+      "shareOfGoldens": 0.0797,
+      "shareOfAbsent": 0.0868,
+      "prioritised": true
+    },
+    {
+      "name": "c",
+      "goldens": 120,
+      "credited": 69,
+      "absent": 51,
+      "atLine": 33,
+      "elsewhere": 15,
+      "none": 3,
+      "creditRate": 0.575,
+      "shareOfGoldens": 0.0894,
+      "shareOfAbsent": 0.0791,
+      "prioritised": false
+    },
+    {
+      "name": "go",
+      "goldens": 140,
+      "credited": 95,
+      "absent": 45,
+      "atLine": 30,
+      "elsewhere": 15,
+      "none": 0,
+      "creditRate": 0.6786,
+      "shareOfGoldens": 0.1042,
+      "shareOfAbsent": 0.0698,
+      "prioritised": false
+    },
+    {
+      "name": "python",
+      "goldens": 86,
+      "credited": 52,
+      "absent": 34,
+      "atLine": 22,
+      "elsewhere": 10,
+      "none": 2,
+      "creditRate": 0.6047,
+      "shareOfGoldens": 0.064,
+      "shareOfAbsent": 0.0527,
+      "prioritised": true
+    },
+    {
+      "name": "csharp",
+      "goldens": 31,
+      "credited": 10,
+      "absent": 21,
+      "atLine": 15,
+      "elsewhere": 6,
+      "none": 0,
+      "creditRate": 0.3226,
+      "shareOfGoldens": 0.0231,
+      "shareOfAbsent": 0.0326,
+      "prioritised": false
+    },
+    {
+      "name": "rust",
+      "goldens": 39,
+      "credited": 18,
+      "absent": 21,
+      "atLine": 13,
+      "elsewhere": 7,
+      "none": 1,
+      "creditRate": 0.4615,
+      "shareOfGoldens": 0.029,
+      "shareOfAbsent": 0.0326,
+      "prioritised": false
+    },
+    {
+      "name": "php",
+      "goldens": 28,
+      "credited": 21,
+      "absent": 7,
+      "atLine": 5,
+      "elsewhere": 0,
+      "none": 2,
+      "creditRate": 0.75,
+      "shareOfGoldens": 0.0208,
+      "shareOfAbsent": 0.0109,
+      "prioritised": false
+    },
+    {
+      "name": "(other)",
+      "goldens": 18,
+      "credited": 13,
+      "absent": 5,
+      "atLine": 2,
+      "elsewhere": 1,
+      "none": 2,
+      "creditRate": 0.7222,
+      "shareOfGoldens": 0.0134,
+      "shareOfAbsent": 0.0078,
+      "prioritised": false
+    },
+    {
+      "name": "xml",
+      "goldens": 9,
+      "credited": 5,
+      "absent": 4,
+      "atLine": 4,
+      "elsewhere": 0,
+      "none": 0,
+      "creditRate": 0.5556,
+      "shareOfGoldens": 0.0067,
+      "shareOfAbsent": 0.0062,
+      "prioritised": true
+    },
+    {
+      "name": "sql",
+      "goldens": 6,
+      "credited": 3,
+      "absent": 3,
+      "atLine": 3,
+      "elsewhere": 0,
+      "none": 0,
+      "creditRate": 0.5,
+      "shareOfGoldens": 0.0045,
+      "shareOfAbsent": 0.0047,
+      "prioritised": false
+    },
+    {
+      "name": "markdown",
+      "goldens": 9,
+      "credited": 7,
+      "absent": 2,
+      "atLine": 1,
+      "elsewhere": 0,
+      "none": 1,
+      "creditRate": 0.7778,
+      "shareOfGoldens": 0.0067,
+      "shareOfAbsent": 0.0031,
+      "prioritised": false
+    },
+    {
+      "name": "shell",
+      "goldens": 2,
+      "credited": 0,
+      "absent": 2,
+      "atLine": 2,
+      "elsewhere": 0,
+      "none": 0,
+      "creditRate": 0,
+      "shareOfGoldens": 0.0015,
+      "shareOfAbsent": 0.0031,
+      "prioritised": false
+    },
+    {
+      "name": "svelte",
+      "goldens": 5,
+      "credited": 4,
+      "absent": 1,
+      "atLine": 1,
+      "elsewhere": 0,
+      "none": 0,
+      "creditRate": 0.8,
+      "shareOfGoldens": 0.0037,
+      "shareOfAbsent": 0.0016,
+      "prioritised": false
+    },
+    {
+      "name": "tcl",
+      "goldens": 2,
+      "credited": 1,
+      "absent": 1,
+      "atLine": 1,
+      "elsewhere": 0,
+      "none": 0,
+      "creditRate": 0.5,
+      "shareOfGoldens": 0.0015,
+      "shareOfAbsent": 0.0016,
+      "prioritised": false
+    },
+    {
+      "name": "yaml",
+      "goldens": 3,
+      "credited": 2,
+      "absent": 1,
+      "atLine": 0,
+      "elsewhere": 1,
+      "none": 0,
+      "creditRate": 0.6667,
+      "shareOfGoldens": 0.0022,
+      "shareOfAbsent": 0.0016,
+      "prioritised": true
+    },
+    {
+      "name": "json",
+      "goldens": 5,
+      "credited": 5,
+      "absent": 0,
+      "atLine": 0,
+      "elsewhere": 0,
+      "none": 0,
+      "creditRate": 1,
+      "shareOfGoldens": 0.0037,
+      "shareOfAbsent": 0,
+      "prioritised": true
+    },
+    {
+      "name": "notebook",
+      "goldens": 2,
+      "credited": 2,
+      "absent": 0,
+      "atLine": 0,
+      "elsewhere": 0,
+      "none": 0,
+      "creditRate": 1,
+      "shareOfGoldens": 0.0015,
+      "shareOfAbsent": 0,
+      "prioritised": false
+    },
+    {
+      "name": "protobuf",
+      "goldens": 1,
+      "credited": 1,
+      "absent": 0,
+      "atLine": 0,
+      "elsewhere": 0,
+      "none": 0,
+      "creditRate": 1,
+      "shareOfGoldens": 0.0007,
+      "shareOfAbsent": 0,
+      "prioritised": false
+    }
+  ],
+  "priority": {
+    "languages": [
+      "java",
+      "javascript",
+      "typescript",
+      "python",
+      "groovy",
+      "xml",
+      "yaml",
+      "json",
+      "kotlin",
+      "swift",
+      "arkts"
+    ],
+    "goldens": 659,
+    "absent": 334,
+    "shareOfGoldens": 0.4907,
+    "shareOfAbsent": 0.5178,
+    "unrepresented": [
+      "groovy",
+      "kotlin",
+      "swift",
+      "arkts"
+    ]
+  },
   "sample": {
     "size": 40,
     "strata": [
@@ -280,6 +809,7 @@
     "rows": [
       {
         "key": "https://github.com/bluewave-labs/Checkmate/pull/2883#26",
+        "language": "javascript",
         "context": "Diff Level",
         "category": "Maintainability and Readability",
         "family": "docs",
@@ -288,6 +818,7 @@
       },
       {
         "key": "https://github.com/mrdoob/three.js/pull/30750#3",
+        "language": "javascript",
         "context": "Diff Level",
         "category": "Maintainability and Readability",
         "family": "docs",
@@ -296,6 +827,7 @@
       },
       {
         "key": "https://github.com/elastic/elasticsearch/pull/127697#4",
+        "language": "java",
         "context": "Diff Level",
         "category": "Maintainability and Readability",
         "family": "convention",
@@ -304,6 +836,7 @@
       },
       {
         "key": "https://github.com/timescale/timescaledb/pull/7915#3",
+        "language": "c",
         "context": "Diff Level",
         "category": "Code Defect",
         "family": "defect",
@@ -312,6 +845,7 @@
       },
       {
         "key": "https://github.com/lvgl/lvgl/pull/8164#2",
+        "language": "c",
         "context": "Diff Level",
         "category": "Security Vulnerability",
         "family": "defect",
@@ -320,6 +854,7 @@
       },
       {
         "key": "https://github.com/google-gemini/gemini-cli/pull/8797#1",
+        "language": "typescript",
         "context": "Diff Level",
         "category": "Maintainability and Readability",
         "family": "convention",
@@ -328,6 +863,7 @@
       },
       {
         "key": "https://github.com/FreeCAD/FreeCAD/pull/20825#24",
+        "language": "cpp",
         "context": "Diff Level",
         "category": "Maintainability and Readability",
         "family": "convention",
@@ -336,6 +872,7 @@
       },
       {
         "key": "https://github.com/elastic/elasticsearch/pull/127697#2",
+        "language": "java",
         "context": "Diff Level",
         "category": "Code Defect",
         "family": "defect",
@@ -344,6 +881,7 @@
       },
       {
         "key": "https://github.com/opencv/opencv/pull/27284#10",
+        "language": "cpp",
         "context": "Diff Level",
         "category": "Security Vulnerability",
         "family": "defect",
@@ -352,6 +890,7 @@
       },
       {
         "key": "https://github.com/ClickHouse/ClickHouse/pull/75474#5",
+        "language": "cpp",
         "context": "Diff Level",
         "category": "Maintainability and Readability",
         "family": "convention",
@@ -360,6 +899,7 @@
       },
       {
         "key": "https://github.com/ollama/ollama/pull/9746#2",
+        "language": "go",
         "context": "Diff Level",
         "category": "Code Defect",
         "family": "defect",
@@ -368,6 +908,7 @@
       },
       {
         "key": "https://github.com/ClickHouse/ClickHouse/pull/73546#2",
+        "language": "cpp",
         "context": "Diff Level",
         "category": "Maintainability and Readability",
         "family": "convention",
@@ -376,6 +917,7 @@
       },
       {
         "key": "https://github.com/ollama/ollama/pull/9379#3",
+        "language": "go",
         "context": "Diff Level",
         "category": "Maintainability and Readability",
         "family": "defect",
@@ -384,6 +926,7 @@
       },
       {
         "key": "https://github.com/electron/electron/pull/47361#4",
+        "language": "cpp",
         "context": "Diff Level",
         "category": "Performance",
         "family": "performance",
@@ -392,6 +935,7 @@
       },
       {
         "key": "https://github.com/elastic/elasticsearch/pull/133365#2",
+        "language": "java",
         "context": "File Level",
         "category": "Code Defect",
         "family": "defect",
@@ -400,6 +944,7 @@
       },
       {
         "key": "https://github.com/elastic/elasticsearch/pull/123744#1",
+        "language": "java",
         "context": "File Level",
         "category": "Code Defect",
         "family": "defect",
@@ -408,6 +953,7 @@
       },
       {
         "key": "https://github.com/google-gemini/gemini-cli/pull/8154#3",
+        "language": "typescript",
         "context": "File Level",
         "category": "Code Defect",
         "family": "defect",
@@ -416,6 +962,7 @@
       },
       {
         "key": "https://github.com/ollama/ollama/pull/9746#17",
+        "language": "go",
         "context": "File Level",
         "category": "Code Defect",
         "family": "defect",
@@ -424,6 +971,7 @@
       },
       {
         "key": "https://github.com/bluewave-labs/Checkmate/pull/2883#21",
+        "language": "javascript",
         "context": "File Level",
         "category": "Code Defect",
         "family": "convention",
@@ -432,6 +980,7 @@
       },
       {
         "key": "https://github.com/google-gemini/gemini-cli/pull/4828#11",
+        "language": "typescript",
         "context": "File Level",
         "category": "Maintainability and Readability",
         "family": "convention",
@@ -440,6 +989,7 @@
       },
       {
         "key": "https://github.com/cline/cline/pull/2347#0",
+        "language": "typescript",
         "context": "File Level",
         "category": "Maintainability and Readability",
         "family": "docs",
@@ -448,6 +998,7 @@
       },
       {
         "key": "https://github.com/ppy/osu/pull/33423#5",
+        "language": "csharp",
         "context": "File Level",
         "category": "Code Defect",
         "family": "defect",
@@ -456,6 +1007,7 @@
       },
       {
         "key": "https://github.com/elastic/elasticsearch/pull/125732#1",
+        "language": "java",
         "context": "File Level",
         "category": "Code Defect",
         "family": "convention",
@@ -464,6 +1016,7 @@
       },
       {
         "key": "https://github.com/lvgl/lvgl/pull/8689#30",
+        "language": "xml",
         "context": "File Level",
         "category": "Maintainability and Readability",
         "family": "docs",
@@ -472,6 +1025,7 @@
       },
       {
         "key": "https://github.com/infiniflow/ragflow/pull/6553#2",
+        "language": "python",
         "context": "File Level",
         "category": "Code Defect",
         "family": "defect",
@@ -480,6 +1034,7 @@
       },
       {
         "key": "https://github.com/google-gemini/gemini-cli/pull/4828#5",
+        "language": "typescript",
         "context": "File Level",
         "category": "Maintainability and Readability",
         "family": "convention",
@@ -488,6 +1043,7 @@
       },
       {
         "key": "https://github.com/elastic/elasticsearch/pull/132077#6",
+        "language": "java",
         "context": "File Level",
         "category": "Maintainability and Readability",
         "family": "convention",
@@ -496,6 +1052,7 @@
       },
       {
         "key": "https://github.com/mpv-player/mpv/pull/16090#10",
+        "language": "c",
         "context": "File Level",
         "category": "Code Defect",
         "family": "defect",
@@ -504,6 +1061,7 @@
       },
       {
         "key": "https://github.com/elastic/elasticsearch/pull/118626#4",
+        "language": "java",
         "context": "Repo Level",
         "category": "Code Defect",
         "family": "defect",
@@ -512,6 +1070,7 @@
       },
       {
         "key": "https://github.com/ClickHouse/ClickHouse/pull/75474#7",
+        "language": "cpp",
         "context": "Repo Level",
         "category": "Code Defect",
         "family": "defect",
@@ -520,6 +1079,7 @@
       },
       {
         "key": "https://github.com/dbeaver/dbeaver/pull/38915#1",
+        "language": "java",
         "context": "Repo Level",
         "category": "Maintainability and Readability",
         "family": "convention",
@@ -528,6 +1088,7 @@
       },
       {
         "key": "https://github.com/infiniflow/ragflow/pull/7151#2",
+        "language": "python",
         "context": "Repo Level",
         "category": "Code Defect",
         "family": "defect",
@@ -536,6 +1097,7 @@
       },
       {
         "key": "https://github.com/elastic/elasticsearch/pull/133365#4",
+        "language": "java",
         "context": "Repo Level",
         "category": "Code Defect",
         "family": "defect",
@@ -544,6 +1106,7 @@
       },
       {
         "key": "https://github.com/alibaba/spring-ai-alibaba/pull/903#4",
+        "language": "java",
         "context": "Repo Level",
         "category": "Code Defect",
         "family": "defect",
@@ -552,6 +1115,7 @@
       },
       {
         "key": "https://github.com/opencv/opencv/pull/27284#13",
+        "language": "cpp",
         "context": "Repo Level",
         "category": "Maintainability and Readability",
         "family": "convention",
@@ -560,6 +1124,7 @@
       },
       {
         "key": "https://github.com/linera-io/linera-protocol/pull/4639#3",
+        "language": "rust",
         "context": "Repo Level",
         "category": "Performance",
         "family": "performance",
@@ -568,6 +1133,7 @@
       },
       {
         "key": "https://github.com/laravel/framework/pull/54226#0",
+        "language": "php",
         "context": "Repo Level",
         "category": "Maintainability and Readability",
         "family": "convention",
@@ -576,6 +1142,7 @@
       },
       {
         "key": "https://github.com/alibaba/spring-ai-alibaba/pull/869#1",
+        "language": "java",
         "context": "Repo Level",
         "category": "Security Vulnerability",
         "family": "convention",
@@ -584,6 +1151,7 @@
       },
       {
         "key": "https://github.com/linera-io/linera-protocol/pull/3075#2",
+        "language": "rust",
         "context": "Repo Level",
         "category": "Code Defect",
         "family": "defect",
@@ -592,6 +1160,7 @@
       },
       {
         "key": "https://github.com/gofr-dev/gofr/pull/1355#2",
+        "language": "go",
         "context": "Repo Level",
         "category": "Code Defect",
         "family": "defect",

@@ -67,6 +67,120 @@ export const FAMILIES = Object.freeze(['docs', 'convention', 'defect', 'performa
 /** The two readings `relation` can take: the same claim in other words, or another claim. */
 export const RELATIONS = Object.freeze(['same', 'different']);
 
+/**
+ * **The languages this product says it supports first, and the axis the next device has to be aimed along.**
+ *
+ * §268 closed the cut axis: no cut of the verdicts a run already bought is admissible, so the remaining loss is emission.
+ * Emission has a shape the placement axis cannot express - *what to read* - and the only property of a reference comment
+ * that says what to read is the language of the file it sits in. **This is the list `README.md` promises**, in the order
+ * it promises it, so a later round cannot aim at a language the product does not claim.
+ */
+export const PRIORITY_LANGUAGES = Object.freeze([
+  'java',
+  'javascript',
+  'typescript',
+  'python',
+  'groovy',
+  'xml',
+  'yaml',
+  'json',
+  'kotlin',
+  'swift',
+  'arkts',
+]);
+
+/**
+ * **One file extension, one language - and the extensions that cannot be read from the extension alone.**
+ *
+ * A header is the only ambiguous case in the corpus and it is a real one: FreeCAD's `.h` files are C++ and SDL's are C.
+ * Guessing from the extension would put 48 headers in one camp and be wrong about a third of them, so a header resolves
+ * through **its own pull request's other files** - see `languageOf` - and a header whose pull request names no other
+ * C-family file is a header this file refuses rather than places.
+ */
+const EXTENSION_LANGUAGE = Object.freeze({
+  '.ts': 'typescript',
+  '.tsx': 'typescript',
+  '.mts': 'typescript',
+  '.cts': 'typescript',
+  '.js': 'javascript',
+  '.jsx': 'javascript',
+  '.mjs': 'javascript',
+  '.cjs': 'javascript',
+  '.java': 'java',
+  '.py': 'python',
+  '.pyi': 'python',
+  '.groovy': 'groovy',
+  '.gradle': 'groovy',
+  '.kt': 'kotlin',
+  '.kts': 'kotlin',
+  '.swift': 'swift',
+  '.ets': 'arkts',
+  '.xml': 'xml',
+  '.yml': 'yaml',
+  '.yaml': 'yaml',
+  '.json': 'json',
+  '.cpp': 'cpp',
+  '.cc': 'cpp',
+  '.cxx': 'cpp',
+  '.hpp': 'cpp',
+  '.c': 'c',
+  '.go': 'go',
+  '.rs': 'rust',
+  '.cs': 'csharp',
+  '.php': 'php',
+  '.phtml': 'php',
+  '.rb': 'ruby',
+  '.scala': 'scala',
+  '.sh': 'shell',
+  '.sql': 'sql',
+  '.proto': 'protobuf',
+  '.md': 'markdown',
+  '.mdx': 'markdown',
+  '.rst': 'markdown',
+  '.svelte': 'svelte',
+  '.ipynb': 'notebook',
+  '.tcl': 'tcl',
+});
+
+/** The headers, which carry no language of their own. */
+const HEADER_EXTENSIONS = new Set(['.h', '.hh', '.hpp', '.hxx']);
+
+/** What a file this table cannot name is counted as. **Not `other` in the sense of "not a language"** - in the sense of
+ * "this file cannot say", which is a class the tally must be able to show rather than hide in a total. */
+export const OTHER_LANGUAGE = '(other)';
+
+const extensionOf = (path) => {
+  const normalised = String(path ?? '')
+    .replace(/\\/gu, '/')
+    .toLowerCase();
+  const base = normalised.slice(normalised.lastIndexOf('/') + 1);
+  const dot = base.lastIndexOf('.');
+  return dot < 0 ? '' : base.slice(dot);
+};
+
+/**
+ * **Which language a reference comment sits in, resolved from the path and - for a header - from its pull request.**
+ *
+ * `pullExtensions` is every extension the same pull request's comments carry. A `.h` in a pull request that also touches
+ * `.cpp` is a C++ header; in one that touches only `.c` it is a C header. **The refusal is the point**: a header whose
+ * pull request names neither is a file this instrument has no basis to place, and a default would put it somewhere and
+ * call the placement a measurement.
+ */
+export function languageOf(path, pullExtensions) {
+  const extension = extensionOf(path);
+  if (HEADER_EXTENSIONS.has(extension)) {
+    for (const candidate of ['.cpp', '.cc', '.cxx', '.hpp', '.hh', '.hxx']) {
+      if (pullExtensions.has(candidate)) return 'cpp';
+    }
+    if (pullExtensions.has('.c')) return 'c';
+    throw new Error(
+      `the header ${String(path)} sits in a pull request with no other C-family file, so its language is not ` +
+        'derivable from the corpus and this instrument will not guess one',
+    );
+  }
+  return EXTENSION_LANGUAGE[extension] ?? OTHER_LANGUAGE;
+}
+
 const lineOf = (comment) => comment?.from_line ?? comment?.to_line ?? null;
 
 const covers = (finding, line) => {
@@ -139,21 +253,33 @@ export function absentAnatomy({ pool, baseline, corpus, labels }) {
 
   /** Every absent golden, with the reach class and the corpus facts the tally needs. */
   const absent = [];
+  /** Every golden, absent or credited, with its language - the denominator the credit rate is taken against. */
+  const every = [];
   let goldens = 0;
   let credited = 0;
   for (const pull of rows) {
     const comments = corpusByUrl.get(pull)?.comments ?? [];
+    /**
+     * **The pull request's own extension set, read before any comment is placed.**
+     *
+     * A header resolves through its siblings, so the set has to exist before the first placement - and it is built from
+     * the whole pull request rather than from the findings, because a reference comment's language is a fact about the
+     * answer key and not about what the reviewer happened to read.
+     */
+    const pullExtensions = new Set(comments.map((comment) => extensionOf(comment?.path)));
     const claimed = claimedByPull.get(pull) ?? new Set();
     const findings = findingsByPull.get(pull) ?? [];
     for (let index = 0; index < comments.length; index += 1) {
       goldens += 1;
+      const comment = comments[index];
+      const line = lineOf(comment);
+      const path = String(comment?.path ?? '');
+      const language = languageOf(path, pullExtensions);
+      every.push({ pull, index, language });
       if (claimed.has(index)) {
         credited += 1;
         continue;
       }
-      const comment = comments[index];
-      const line = lineOf(comment);
-      const path = String(comment?.path ?? '');
       const onPath = findings.filter((finding) => String(finding?.path ?? '') === path);
       const atLine = onPath.filter((finding) => covers(finding, line));
       const reach =
@@ -163,6 +289,7 @@ export function absentAnatomy({ pool, baseline, corpus, labels }) {
         pull,
         index,
         reach,
+        language,
         context: String(comment?.context ?? '(none)'),
         category: String(comment?.category ?? '(none)'),
         note: String(comment?.note ?? ''),
@@ -213,6 +340,7 @@ export function absentAnatomy({ pool, baseline, corpus, labels }) {
     }
     return {
       key: row.key,
+      language: row.language,
       context: row.context,
       category: row.category,
       family: label.family,
@@ -267,8 +395,53 @@ export function absentAnatomy({ pool, baseline, corpus, labels }) {
       .sort((a, b) => b.count - a.count);
   };
 
+  /**
+   * **The language axis, which is the only property of a reference comment that says what to read.**
+   *
+   * Two counters per language rather than one, because the two answer different questions: `goldens` is how much of the
+   * answer key lives in that language, and `credited` is how much of it the run earned. **A language with a large
+   * `absent` and a small `goldens` is a language we barely read; a language with a large `absent` and a small credit rate
+   * is one we read and did not find things in** - and the device that fixes the second is not the device that fixes the
+   * first.
+   */
+  const languageTable = () => {
+    const byName = new Map();
+    const bucket = (name) => {
+      let entry = byName.get(name);
+      if (entry === undefined) {
+        entry = { name, goldens: 0, credited: 0, absent: 0, atLine: 0, elsewhere: 0, none: 0 };
+        byName.set(name, entry);
+      }
+      return entry;
+    };
+    for (const row of every) bucket(row.language).goldens += 1;
+    for (const row of absent) {
+      const entry = bucket(row.language);
+      entry.absent += 1;
+      if (row.reach === REACH.atLine) entry.atLine += 1;
+      else if (row.reach === REACH.elsewhere) entry.elsewhere += 1;
+      else entry.none += 1;
+    }
+    for (const entry of byName.values()) entry.credited = entry.goldens - entry.absent;
+    return [...byName.values()]
+      .map((entry) => ({
+        ...entry,
+        creditRate: round(entry.credited / Math.max(entry.goldens, 1)),
+        shareOfGoldens: round(entry.goldens / Math.max(goldens, 1)),
+        shareOfAbsent: round(entry.absent / Math.max(absent.length, 1)),
+        prioritised: PRIORITY_LANGUAGES.includes(entry.name),
+      }))
+      .sort((left, right) => right.absent - left.absent || left.name.localeCompare(right.name));
+  };
+
+  /** How much of the answer key, and how much of the loss, sits in the languages the product promises first. */
+  let priorityGoldens = 0;
+  let priorityAbsent = 0;
+  for (const row of every) if (PRIORITY_LANGUAGES.includes(row.language)) priorityGoldens += 1;
+  for (const row of absent) if (PRIORITY_LANGUAGES.includes(row.language)) priorityAbsent += 1;
+
   return {
-    version: 'aacr-absent-anatomy-v1',
+    version: 'aacr-absent-anatomy-v2',
     comment: [
       '**Every reference comment this run did not earn, placed against what it wrote.**',
       '',
@@ -291,6 +464,11 @@ export function absentAnatomy({ pool, baseline, corpus, labels }) {
       '**`reach` is what a later device can do**: `at-line` needs a different claim at a place already commented,',
       '`elsewhere-on-file` needs the comment placed at another line of a file already read, and `no-finding-on-file` needs',
       'the file read at all.',
+      '',
+      '**`byLanguage` is the axis a device has to be aimed along**, because §268 closed the cut axis: no cut of these',
+      'verdicts is admissible, so what is left is emission, and emission needs a target. `priority` says how much of the',
+      'answer key and how much of the loss sit in the languages the product promises first - **a number that can',
+      'contradict the roadmap**, which is the point of publishing it.',
     ],
     rowSet: { pullRequests: rows.length, goldens, credited, absent: absent.length },
     corpus: {
@@ -309,6 +487,29 @@ export function absentAnatomy({ pool, baseline, corpus, labels }) {
       (row) => row.reach,
       (row) => row.category,
     ),
+    byReachAndLanguage: cross(
+      (row) => row.reach,
+      (row) => row.language,
+    ),
+    byLanguage: languageTable(),
+    priority: {
+      languages: [...PRIORITY_LANGUAGES],
+      goldens: priorityGoldens,
+      absent: priorityAbsent,
+      shareOfGoldens: round(priorityGoldens / Math.max(goldens, 1)),
+      shareOfAbsent: round(priorityAbsent / Math.max(absent.length, 1)),
+      /**
+       * **The languages the product promises that this corpus does not test at all.**
+       *
+       * A priority list is a claim about what the product supports, and a corpus that holds no reference comment in
+       * kotlin, swift, groovy or arkTS cannot support or refute that claim. **Naming the gap is the difference between a
+       * roadmap and a wish**: four of eleven promised languages are unmeasured here, and the largest single source of
+       * loss - C++ - is not on the list at all.
+       */
+      unrepresented: PRIORITY_LANGUAGES.filter(
+        (language) => ![...every].some((row) => row.language === language),
+      ),
+    },
     sample: {
       size: labelled.length,
       strata: SAMPLE_STRATA.map((stratum) => ({ context: stratum.context, size: stratum.size })),
@@ -334,9 +535,19 @@ export function absentAnatomy({ pool, baseline, corpus, labels }) {
  * workflow calls `--assert`, and the suite calls it on the committed file and on a tampered copy.
  */
 export function assertAnatomy(reading) {
-  const { rowSet, byReach, byContext, byCategory, byReachAndContext, byReachAndCategory, sample } =
-    reading;
-  if (reading.version !== 'aacr-absent-anatomy-v1')
+  const {
+    rowSet,
+    byReach,
+    byContext,
+    byCategory,
+    byReachAndContext,
+    byReachAndCategory,
+    byReachAndLanguage,
+    byLanguage,
+    priority,
+    sample,
+  } = reading;
+  if (reading.version !== 'aacr-absent-anatomy-v2')
     throw new Error(
       `the reading says ${String(reading.version)}, which is not this instrument's version`,
     );
@@ -368,6 +579,7 @@ export function assertAnatomy(reading) {
   for (const [label, cross] of [
     ['context', byReachAndContext],
     ['category', byReachAndCategory],
+    ['language', byReachAndLanguage],
   ]) {
     const sum = cross.reduce((total, entry) => total + entry.count, 0);
     if (sum !== rowSet.absent)
@@ -379,6 +591,56 @@ export function assertAnatomy(reading) {
     const sum = tally.reduce((total, entry) => total + entry.count, 0);
     if (sum !== rowSet.absent) throw new Error('an axis does not sum to the absent count');
   }
+
+  /**
+   * **The language table has two identities, and both are the kind a total hides.**
+   *
+   * `credited + absent = goldens` per language, because a reference comment is one or the other - and
+   * `at-line + elsewhere + none = absent` per language, because the placement axis is a partition of the same rows. A
+   * row that satisfied the first and not the second would publish a credit rate and a reach split that describe
+   * different sets of comments.
+   */
+  let languageGoldens = 0;
+  let languageAbsent = 0;
+  for (const entry of byLanguage) {
+    if (entry.credited + entry.absent !== entry.goldens)
+      throw new Error(
+        `${entry.name} says ${String(entry.credited)} credited + ${String(entry.absent)} absent is not ` +
+          `${String(entry.goldens)} goldens`,
+      );
+    if (entry.atLine + entry.elsewhere + entry.none !== entry.absent)
+      throw new Error(
+        `${entry.name} places its absent goldens in three buckets that do not sum to them`,
+      );
+    languageGoldens += entry.goldens;
+    languageAbsent += entry.absent;
+  }
+  if (languageGoldens !== rowSet.goldens || languageAbsent !== rowSet.absent)
+    throw new Error(
+      'the language table covers a different set of reference comments than the row set, so one of them is a ' +
+        'subset presented as the whole',
+    );
+
+  let priorityGoldens = 0;
+  let priorityAbsent = 0;
+  for (const entry of byLanguage) {
+    if (entry.prioritised !== PRIORITY_LANGUAGES.includes(entry.name))
+      throw new Error(`${entry.name} carries a priority flag its own name denies`);
+    if (!entry.prioritised) continue;
+    priorityGoldens += entry.goldens;
+    priorityAbsent += entry.absent;
+  }
+  if (priority.goldens !== priorityGoldens || priority.absent !== priorityAbsent)
+    throw new Error(
+      'the priority summary is not the sum of the prioritised rows, so the roadmap and the table disagree',
+    );
+  const unrepresented = PRIORITY_LANGUAGES.filter(
+    (language) => !byLanguage.some((entry) => entry.name === language),
+  );
+  if (unrepresented.join(',') !== [...(priority.unrepresented ?? [])].join(','))
+    throw new Error(
+      'the unrepresented languages the file publishes are not the promised ones the table has no row for',
+    );
 
   if (sample.rows.length !== sample.size)
     throw new Error('the sample publishes a size its own rows deny');
@@ -404,12 +666,16 @@ export function assertAnatomy(reading) {
       'the same-claim interval does not contain the same-claim count, so the bounds are decoration',
     );
 
+  const worstLanguage = byLanguage[0];
   return (
     `absent anatomy green: ${String(rowSet.absent)} absent of ${String(rowSet.goldens)} goldens on ` +
     `${String(rowSet.pullRequests)} rows; at-line ${String(reach.get(REACH.atLine))}, ` +
     `elsewhere-on-file ${String(reach.get(REACH.elsewhere))}, ` +
     `no-finding-on-file ${String(reach.get(REACH.none))}; ${String(count)} of ${String(of)} read make the same claim ` +
-    `(${low.toFixed(4)} to ${high.toFixed(4)})`
+    `(${low.toFixed(4)} to ${high.toFixed(4)}); worst language ${worstLanguage.name} holds ` +
+    `${String(worstLanguage.absent)} absent of ${String(worstLanguage.goldens)} goldens; the languages the product ` +
+    `promises first hold ${String(priority.absent)} of ${String(rowSet.absent)} absent ` +
+    `(${(priority.shareOfAbsent * 100).toFixed(1)} %)`
   );
 }
 

@@ -27,6 +27,44 @@ export declare const FAMILIES: readonly string[];
 /** The two readings `relation` can take. */
 export declare const RELATIONS: readonly string[];
 
+/** **The languages the product promises first**, in the order `README.md` promises them. */
+export declare const PRIORITY_LANGUAGES: readonly string[];
+
+/** What a file no extension table can name is counted as. */
+export declare const OTHER_LANGUAGE: string;
+
+/** A language's share of the answer key, of the loss, and of the placement axis. */
+export interface LanguageEntry {
+  readonly name: string;
+  readonly goldens: number;
+  readonly credited: number;
+  readonly absent: number;
+  readonly atLine: number;
+  readonly elsewhere: number;
+  readonly none: number;
+  readonly creditRate: number;
+  readonly shareOfGoldens: number;
+  readonly shareOfAbsent: number;
+  readonly prioritised: boolean;
+}
+
+/** How much of the answer key and of the loss sits in the languages the roadmap names. */
+export interface PrioritySummary {
+  readonly languages: readonly string[];
+  readonly goldens: number;
+  readonly absent: number;
+  readonly shareOfGoldens: number;
+  readonly shareOfAbsent: number;
+  /** The promised languages this corpus holds no reference comment in at all. */
+  readonly unrepresented: readonly string[];
+}
+
+/**
+ * **Which language a reference comment sits in.** A header resolves through its own pull request's other files and
+ * throws when they name no C-family language, because a default would turn a guess into a measurement.
+ */
+export declare function languageOf(path: string, pullExtensions: ReadonlySet<string>): string;
+
 /** A count with the share it is of the bucket it belongs to. */
 export interface TallyEntry {
   readonly name: string;
@@ -53,6 +91,7 @@ export interface CrossEntry {
 /** One row of the hand-read sample, with the two labels it carries. */
 export interface LabelledRow {
   readonly key: string;
+  readonly language: string;
   readonly context: string;
   readonly category: string;
   readonly family: string;
@@ -92,6 +131,9 @@ export interface AbsentAnatomy {
   readonly byCategory: readonly AbsentEntry[];
   readonly byReachAndContext: readonly CrossEntry[];
   readonly byReachAndCategory: readonly CrossEntry[];
+  readonly byReachAndLanguage: readonly CrossEntry[];
+  readonly byLanguage: readonly LanguageEntry[];
+  readonly priority: PrioritySummary;
   readonly sample: SampleReading;
 }
 

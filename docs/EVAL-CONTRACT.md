@@ -26919,3 +26919,137 @@ a fourth attempt would have to beat.
 | new tests       | 15 cases: the recomputation, the identity against §266's `claimedBeforeCut`, the placement order, both crosses, the stratification, the relation reading, the interval, two refusals, the corpus digest, a pool that moves, byte idempotence, and three for `assertAnatomy` |
 | CI              | `.github/workflows/aacr-absent-anatomy.yml` - no pnpm, no build, no secret, no network; assertions are a function                                                                                                                                                           |
 | product change  | **none**; this round prices the next one instead of shipping it                                                                                                                                                                                                             |
+
+## §268 R-249: the cut axis is closed, and the loss has a language
+
+### 268.1 A rule that had only ever been asked of a dispatch
+
+`packages/intelligence/config/promotion-rule.json` is the repository's written answer to _may a challenger replace the
+shipped reviewer configuration_: `pullRequestArm.f1` by at least **`0.0281`**, with precision and recall floors of `0.2`
+and `0.15`, on at least thirty pull requests and three hundred goldens. It is a file rather than a constant because it is a
+claim about what counts as evidence, and it has been quoted in every promotion record since version 1.
+
+**It had only ever been applied to arms that cost a run each.** §266 then published something the rule had never been
+asked about: eighty cuts of one run's verdicts, sorted by the figure they publish. The pool prefers
+`drop:test+drop-path:test+budget:20` over the shipped `budget:12` by **0.74 F1 points**, and the sweep's own sort puts the
+best cut at the top of a table where a reader's eye does the promoting. That is precisely the trade the resolution exists
+to refuse, and refusing it is arithmetic:
+
+| cut                             | comments | credited | precision | recall |     F1 | against shipped |
+| ------------------------------- | -------: | -------: | --------: | -----: | -----: | --------------: |
+| **`budget:12` (shipped)**       |      954 |      463 |    0.4853 | 0.3448 | 0.4031 |               - |
+| `budget:24`                     |     1167 |      515 |    0.4413 | 0.3835 | 0.4104 |         +0.0073 |
+| **`budget:20` (pool's choice)** |     1122 |      506 |    0.4510 | 0.3768 | 0.4105 |     **+0.0074** |
+| `budget:16`                     |     1059 |      490 |    0.4627 | 0.3649 | 0.4080 |         +0.0049 |
+| leave-one-row-out procedure     |        - |        - |         - |      - | 0.4084 |         +0.0053 |
+
+**Seventy-nine cuts were judged and none of them is admissible** (`benchmarks/aacr-cut-admissibility.json`), because
+`0.0074 < 0.0281`. The queue has carried _"flip `budget:12` to `budget:20`, +0.53 out of sample, $0"_ since §266, and it is
+exactly the kind of item that gets executed because it is free and looks like progress. It is not executed, and the reason
+is now a file that CI holds to the promotion rule.
+
+A second reading of the same table is worth having: **with the bar set to zero - "no worse than the incumbent" - only
+eight of the seventy-nine cuts are admissible.** Seventy-one cuts of these verdicts are strictly worse than the one that
+ships, and the length of a sweep is not the number of opportunities in it.
+
+### 268.2 The distance, stated in the units a device moves
+
+`2·TP/(C+G)` is the shortest form of F1, so a cut with `C` comments and `TP` credited goldens against a corpus of `G` needs
+`TP' = ceil(f·(C+G)/2)` to reach a figure `f`. `budget:20` would need **`532` credited reference comments at its own 1 122
+comments**, which is **26 more than it has**, and that is the number the next device has to beat rather than a rate.
+
+**It is a distance and not a plan.** The verdicts are fixed: nothing in a re-cut can credit a reference comment the judge
+did not credit. The number says how far away the bar is; it does not say a producer can close it, and §267 measured the
+only population that could (`0.088` marginal precision on the remarks lane) as nowhere near it.
+
+### 268.3 What this closes, and what would reopen it
+
+- **The cut axis is closed at `0.4031`.** Five dimensions of policy were priced - the actionability gate, the test-category
+  drop, the test-path drop, and ten budgets at each of four settings - and the whole surface is 0.74 points wide. **A
+  dimension with a measured ceiling is worth more than one with a cheap move left on it**, because the cheap move consumes
+  the attention the ceiling should redirect.
+- **What would reopen it: a cut that credits 26 more goldens at 1 122 comments.** No cut of these verdicts does, and no
+  cut of any verdicts this run bought can, because credit is a property of the judge's verdicts rather than of the order
+  comments are shown in.
+- **And the caveat that keeps this honest.** The sweep prices a _cut of one run's emission_. A run dispatched at
+  `budget:20` asks the model for up to twenty comments per pull request, and the model may then write **different** comments
+  rather than the same ones plus eight. **Nothing here prices that**, and the correct statement is the narrow one: the
+  constant is not promotable on the evidence we hold, while the setting might still be worth a dispatch at about `$0.50`.
+  The difference between the two sentences is the whole reason §253 was withdrawn.
+
+### 268.4 The axis a device has to be aimed along
+
+With selection closed, what is left is emission, and emission needs a target. §267 placed the 645 absent goldens by where
+they sit; `benchmarks/aacr-absent-anatomy.json` is now **v2** and places them **by the language of the file they sit in**,
+which is the only property of a reference comment that says _what to read_.
+
+The join is the same four committed files, the language is the file extension, and **the one ambiguous extension is
+resolved rather than guessed**: a `.h` takes its language from its own pull request's other files (`cpp` if the pull
+request touches `.cpp`/`.cc`/`.cxx`/`.hpp`, `c` if it touches `.c`), and a header whose pull request names neither is
+**refused**, because a default would put the file somewhere and call the placement a measurement. Twenty-one of the
+corpus's headers resolve this way and none fell through.
+
+| language   | goldens | credited |  absent | credit rate | at-line | elsewhere | no-finding | promised first |
+| ---------- | ------: | -------: | ------: | ----------: | ------: | --------: | ---------: | -------------- |
+| typescript |     310 |      145 | **165** |       0.468 | **118** |        36 |         11 | yes            |
+| cpp        |     281 |      129 | **152** |       0.459 |      83 |        47 |     **22** | **no**         |
+| java       |     139 |       65 |      74 |       0.468 |      57 |        17 |          0 | yes            |
+| javascript |     107 |       51 |      56 |       0.477 |      28 |        16 |         12 | yes            |
+| c          |     120 |       69 |      51 |       0.575 |      33 |        15 |          3 | **no**         |
+| go         |     140 |       95 |      45 |   **0.679** |      30 |        15 |          0 | **no**         |
+| python     |      86 |       52 |      34 |       0.605 |      22 |        10 |          2 | yes            |
+| csharp     |      31 |       10 |      21 |   **0.323** |      15 |         6 |          0 | **no**         |
+| rust       |      39 |       18 |      21 |       0.462 |      13 |         7 |          1 | **no**         |
+| php        |      28 |       21 |       7 |       0.750 |       5 |         0 |          2 | **no**         |
+| xml        |       9 |        5 |       4 |       0.556 |       4 |         0 |          0 | yes            |
+| sql        |       6 |        3 |       3 |       0.500 |       3 |         0 |          0 | **no**         |
+| markdown   |       9 |        7 |       2 |       0.778 |       1 |         0 |          1 | **no**         |
+| shell      |       2 |        0 |       2 |       0.000 |       2 |         0 |          0 | **no**         |
+| yaml       |       3 |        2 |       1 |       0.667 |       0 |         1 |          0 | yes            |
+| json       |       5 |        5 |       0 |       1.000 |       0 |         0 |          0 | yes            |
+
+Six languages with a handful of reference comments each (`svelte`, `tcl`, `notebook`, `protobuf`, `(other)`) are in the
+artifact and not in this table.
+
+### 268.5 The roadmap does not point where the loss is
+
+Three findings, each of which changes a queue item:
+
+1. **TypeScript and C++ hold 317 of the 645 absent goldens - 49.1 % of the loss - and C++ is not on the priority list.**
+   The eleven languages the product promises first hold 334 absent of 645 (**51.8 %**) and 659 of 1 343 goldens (49.1 %):
+   the roadmap is aimed at half the loss and the other half is unclaimed. Adding `cpp` to the priority list is a decision
+   this table supports and no argument in the repository previously did.
+2. **The `no-finding-on-file` bucket is a C++ device.** Of the 56 reference comments on files the run never touched, **22
+   are C++** (39.3 %), twelve JavaScript and eleven TypeScript. §267 read that bucket as the only ordinary generation gap;
+   the language table says a device that reads more files would be a C++ device before it was anything else.
+3. **Four of the eleven promised languages have no reference comment in this corpus at all** - `groovy`, `kotlin`,
+   `swift`, `arkts` - and the artifact names them in `priority.unrepresented`. **A promise this corpus cannot support or
+   refute is not a measured capability**, and a round that reported "Kotlin supported" on the strength of the extension
+   table would be reporting a parser, not a reviewer.
+
+And one finding that is a warning rather than a direction: **credit rate does not track the roadmap.** Go is the best-read
+language in the corpus (0.679 credited) with all 45 of its misses on files the run read; C# is the worst (0.323) with 21
+of 31 absent. TypeScript's 165 absent are **118 at a line already commented**, which is §267's producer gap at its
+concentration point, not a coverage gap.
+
+### 268.6 What the queue looks like now
+
+| item                                         | status                       | evidence                                           |
+| -------------------------------------------- | ---------------------------- | -------------------------------------------------- |
+| flip `budget:12` → `budget:20`               | **refused**                  | +0.0074 against a bar of 0.0281 (§268.1)           |
+| any other cut of the same verdicts           | **refused, 78 more**         | the whole surface is 0.74 points wide (§268.1)     |
+| a third remarks/unfold lane                  | **refused**                  | §53 measured 0.088 marginal precision (§267.5)     |
+| read more files, as a device                 | **narrowed to C++**          | 22 of the 56 `no-finding-on-file` are C++ (§268.5) |
+| add `cpp` to the priority list               | **supported, not yet taken** | 152 absent, 22 of them never read (§268.5)         |
+| a producer that says another thing at a line | **the only open direction**  | 418 at-line, 39 of 40 a different claim (§267.3)   |
+| Martian competitor record                    | **open**                     | no rows in `benchmarks/martian-bench.json`         |
+
+### 268.7 Cost and reproduction
+
+| item            | value                                                                                                                                                                                                                                                                                                                               |
+| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| new model spend | **$0** - one rule applied to a table, and one join over four committed files                                                                                                                                                                                                                                                        |
+| runtime         | 0.06 s for the admissibility reading; 0.4 s for the anatomy                                                                                                                                                                                                                                                                         |
+| new tests       | 22 cases for the rule (recomputation, the incumbent defended, four floors exercised on synthetic points, a moved bar, three refusals, the byte check and seven for `assertAdmissibility`) and 7 for the language axis (partition, the two-language finding, the unrepresented four, the header rule both ways, the extension table) |
+| CI              | `.github/workflows/aacr-cut-admissibility.yml` - no pnpm, no build, no secret, no network; assertions are a function                                                                                                                                                                                                                |
+| product change  | **none**; the round closes an axis and aims the next one                                                                                                                                                                                                                                                                            |

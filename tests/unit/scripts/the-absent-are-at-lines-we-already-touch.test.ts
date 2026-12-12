@@ -25,6 +25,9 @@ import {
   absentAnatomy,
   assertAnatomy,
   FAMILIES,
+  languageOf,
+  OTHER_LANGUAGE,
+  PRIORITY_LANGUAGES,
   REACH,
   SAMPLE_STRATA,
   wilson,
@@ -176,6 +179,87 @@ describe('the forty reference comments read by hand', () => {
     expect(() => absentAnatomy({ ...input, labels: wrongRelation })).toThrow(
       /not a relation this file reads/,
     );
+  });
+});
+
+describe('the loss has a language, and the language is not the one the roadmap is keyed on', () => {
+  it('partitions every golden by language, on both axes', () => {
+    const reading = anatomy();
+    expect(reading.byLanguage.reduce((sum, entry) => sum + entry.goldens, 0)).toBe(
+      reading.rowSet.goldens,
+    );
+    expect(reading.byLanguage.reduce((sum, entry) => sum + entry.absent, 0)).toBe(
+      reading.rowSet.absent,
+    );
+    for (const entry of reading.byLanguage) {
+      expect(entry.credited + entry.absent).toBe(entry.goldens);
+      expect(entry.atLine + entry.elsewhere + entry.none).toBe(entry.absent);
+      expect(entry.creditRate).toBeCloseTo(entry.credited / entry.goldens, 4);
+    }
+    expect(reading.byReachAndLanguage.reduce((sum, entry) => sum + entry.count, 0)).toBe(
+      reading.rowSet.absent,
+    );
+  });
+
+  it('names the two languages that hold half the loss, and one of them is not on the roadmap', () => {
+    const reading = anatomy();
+    const [worst, second] = [reading.byLanguage[0]!, reading.byLanguage[1]!];
+    // **The finding**: TypeScript and C++ hold 317 of the 645 absent goldens between them, and C++ is not one of the
+    // eleven languages the product promises first. A roadmap keyed on the priority list is aimed at half the loss.
+    expect(worst.name).toBe('typescript');
+    expect(second.name).toBe('cpp');
+    expect(worst.absent + second.absent).toBeGreaterThan(reading.rowSet.absent * 0.45);
+    expect(PRIORITY_LANGUAGES).toContain(worst.name);
+    expect(PRIORITY_LANGUAGES).not.toContain(second.name);
+  });
+
+  it('says which promised languages the corpus cannot test at all', () => {
+    const reading = anatomy();
+    const promised = new Set(reading.byLanguage.map((entry) => entry.name));
+    expect(reading.priority.unrepresented).toEqual(
+      PRIORITY_LANGUAGES.filter((language) => !promised.has(language)),
+    );
+    // Four of eleven: a promise this corpus cannot support or refute, named rather than averaged into the whole.
+    expect(reading.priority.unrepresented).toEqual(['groovy', 'kotlin', 'swift', 'arkts']);
+    expect(reading.priority.absent).toBe(
+      reading.byLanguage
+        .filter((entry) => entry.prioritised)
+        .reduce((sum, entry) => sum + entry.absent, 0),
+    );
+  });
+
+  it('carries the language of every sampled row, so the reading can be read per language', () => {
+    const reading = anatomy();
+    for (const row of reading.sample.rows) {
+      const entry = reading.byLanguage.find((candidate) => candidate.name === row.language);
+      expect(entry).toBeDefined();
+      expect(PRIORITY_LANGUAGES.includes(row.language)).toBe(entry?.prioritised);
+    }
+  });
+});
+
+describe('a header carries no language of its own, and this instrument will not invent one', () => {
+  it('places a header through its pull request, on both sides of the C/C++ line', () => {
+    expect(languageOf('src/Mod/Part/App/Feature.h', new Set(['.h', '.cpp']))).toBe('cpp');
+    expect(languageOf('src/video/SDL_surface.h', new Set(['.h', '.c']))).toBe('c');
+    // A header in a pull request that also carries a `.hpp` is C++ even without a `.cpp`, because `.hpp` is C++ only.
+    expect(languageOf('include/x.h', new Set(['.h', '.hpp']))).toBe('cpp');
+  });
+
+  it('refuses a header whose pull request names no C-family language, rather than guessing one', () => {
+    // **A default here would put the file somewhere and call the placement a measurement**, which is the whole reason
+    // the resolver takes the pull request's extensions as an argument.
+    expect(() => languageOf('include/x.h', new Set(['.h', '.ts']))).toThrow(/will not guess one/);
+  });
+
+  it('reads a language from an extension for everything that has one, and only falls back for what does not', () => {
+    expect(languageOf('a/b/c.ts', new Set())).toBe('typescript');
+    expect(languageOf('a/b/c.ets', new Set())).toBe('arkts');
+    expect(languageOf('a/b/c.gradle', new Set())).toBe('groovy');
+    expect(languageOf('a/b/c.yaml', new Set())).toBe('yaml');
+    // An extension no table can name is a class the tally shows rather than hides.
+    expect(languageOf('a/b/CMakeLists.unknownext', new Set())).toBe(OTHER_LANGUAGE);
+    expect(languageOf('a/b/LICENSE', new Set())).toBe(OTHER_LANGUAGE);
   });
 });
 

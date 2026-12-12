@@ -1,0 +1,55 @@
+name: AACR Cut Admissibility
+
+# **The pool prefers a cut that the promotion rule refuses, and this job is where the refusal lives.**
+#
+# §266 published eighty cuts of one run's verdicts, sorted by the figure they publish - so the best cut sits at the top of a
+# table and a reader's eye does the promoting. `promotion-rule.json` is the repository's own answer to *may a challenger
+# replace the shipped configuration*: `pullRequestArm.f1` by at least `0.0281`, with precision and recall floors, on at least
+# thirty pull requests and three hundred goldens. **It had only ever been applied to arms that cost a run each.**
+#
+# Applied to the sweep, the answer is no. The best cut is `budget:20` at +0.0074 against a bar of 0.0281, which is short
+# by 26 credited reference comments at its own comment count. **The queue item "flip budget 12 to 20, +0.53 out of sample,
+# $0" is therefore refused by arithmetic rather than by preference**, and this job keeps it refused.
+#
+# **$0 cost: no LLM call, no model, no secret, no network.** The two inputs are committed - the operating point and the
+# rule - and the assertions are a function in the script, because a heredoc has a typo for a failure mode (§266.6).
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [master]
+    paths:
+      - 'scripts/aacr-cut-admissibility.mjs'
+      - 'benchmarks/aacr-cut-admissibility.json'
+      - 'benchmarks/aacr-pool-operating-point.json'
+      - 'packages/intelligence/config/promotion-rule.json'
+      - 'tests/unit/scripts/the-cut-axis-is-admissible-or-it-is-not.test.ts'
+      - '.github/workflows/aacr-cut-admissibility.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  cut-admissibility:
+    name: Apply the promotion rule to every cut the policy can move
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      # The CLI is a dependency-free .mjs: no pnpm install, no build, no network, no secret.
+      - name: Hold the committed verdicts to the rule applied to this sweep
+        run: |
+          node scripts/aacr-cut-admissibility.mjs \
+            --operating-point benchmarks/aacr-pool-operating-point.json \
+            --rule packages/intelligence/config/promotion-rule.json \
+            --check benchmarks/aacr-cut-admissibility.json
+
+      - name: Assert the identities the refusal rests on
+        run: |
+          node scripts/aacr-cut-admissibility.mjs \
+            --operating-point benchmarks/aacr-pool-operating-point.json \
+            --rule packages/intelligence/config/promotion-rule.json \
+            --assert benchmarks/aacr-cut-admissibility.json
