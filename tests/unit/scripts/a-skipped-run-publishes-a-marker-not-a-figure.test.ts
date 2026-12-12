@@ -85,7 +85,12 @@ describe('the file a run writes', () => {
      * the original position was chosen for.
      */
     const dryRunReturn = BENCH.indexOf('await dryRun();');
-    const datasetGuard = BENCH.indexOf('if (!positive) {');
+    // **The corpus guard is a resolver call inside a `try`** since R-243 (§262.5): the answer key is named rather than
+    // walked into, so the skip is written from the `catch` and its own console line is the position that has to precede
+    // the credential guard.
+    const datasetGuard = BENCH.indexOf(
+      'AACR-BENCH skipped: the named corpus version is not in the clone',
+    );
     const credentialGuard = BENCH.indexOf('if (!KEY) {');
     const clear = BENCH.indexOf("rmSync(resolve(process.cwd(), 'benchmarks', FIGURE_FILE)");
     const firstRequest = BENCH.indexOf('await fetchPullPaths(');

@@ -431,6 +431,19 @@ jobs:
       - name: Enforce that the held-out page is what the readback says
         run: git diff --exit-code -- docs/aacr-r242.html
 
+      # **R-243's two readings, both recomputed rather than trusted.** The first counts which corpora the competitor's
+      # record is over and **fails on a row two of them claim** — an ambiguous golden set is the one thing a head-to-head
+      # cannot absorb. The second regenerates the union page from the committed pool artifact and the committed baseline;
+      # `--exit-code` is the whole gate, so a page that outlived its rows goes red instead of staying plausible.
+      - name: Count which corpora the competitor's record is over
+        run: npm run bench:record-geometry
+
+      - name: Render the union page
+        run: npm run docs:aacr-r243
+
+      - name: Enforce that the union page is what its artifacts say
+        run: git diff --exit-code -- docs/aacr-r243.html
+
       # **The pool's density is a reading of the committed artifact, so it is re-read here rather than trusted.** §161's
       # numbers come from `benchmarks/martian-bench.json` and the corpus beside it by arithmetic, which makes them free to
       # reproduce and worth a gate: **a section that quotes a rate over a pool is wrong the moment the pool is replaced**,

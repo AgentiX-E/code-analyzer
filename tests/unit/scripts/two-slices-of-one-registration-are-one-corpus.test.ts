@@ -37,6 +37,8 @@ interface SliceOptions {
   readonly secondConcern?: boolean;
   readonly omitSlice?: boolean;
   readonly prOffset?: number;
+  /** The slice size, which a merge must treat as slice-owned rather than as part of the arm (§262.5). */
+  readonly maxPullRequests?: number;
 }
 
 /** One arm's reading of one slice, with the totals summed from its rows. */
@@ -73,6 +75,8 @@ function slice(options: SliceOptions): Record<string, unknown> {
       languageChecklist: false,
       emissionProfile: 'advisory',
       secondConcern: options.secondConcern ?? false,
+      // **The slice size, which a merge must not read as an arm.**
+      maxPullRequests: options.maxPullRequests ?? 100,
     },
     truePositives: totals.tp,
     falsePositives: totals.fp,
@@ -267,5 +271,24 @@ describe('the merge command', () => {
     ]);
     expect(result.status).not.toBe(0);
     expect(result.stderr).toContain('appears in both');
+  });
+});
+
+describe('mergeSlices — a slice size is not an arm', () => {
+  it('merges two slices of one corpus that differ in how many rows they asked for', () => {
+    // **`maxPullRequests` is the slice size**, so a deep comparison of the whole configuration refused the pair this
+    // campaign actually reads: a hundred-row discovery slice beside a ninety-six-row remainder.
+    const first = slice({ skip: 0, rows: 4, tp: 2, fp: 1, maxPullRequests: 100 });
+    const second = slice({ skip: 4, rows: 3, tp: 1, fp: 1, maxPullRequests: 96, prOffset: 4 });
+    const merged = mergeSlices([first, second]);
+
+    expect(merged.prsReviewed).toBe(7);
+    expect(merged.truePositives).toBe(3);
+  });
+
+  it('still refuses two arms that differ in a knob the arm owns', () => {
+    const first = slice({ skip: 0, rows: 4, tp: 2, fp: 1, secondConcern: true });
+    const second = slice({ skip: 4, rows: 3, tp: 1, fp: 1, secondConcern: false, prOffset: 4 });
+    expect(() => mergeSlices([first, second])).toThrow(/different configuration/);
   });
 });

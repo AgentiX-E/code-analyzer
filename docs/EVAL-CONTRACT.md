@@ -25936,3 +25936,237 @@ node scripts/aacr-like-for-like.mjs /tmp/r242/aacr-bench-advisory-*/benchmarks/a
   benchmarks/aacr/competitor-baseline.json
 npm run docs:aacr-r242
 ```
+
+## 262. R-243 — the record was two corpora, and the corpus fits in slices
+
+**Written 2026-12-12, from a run that bought nothing and a run that bought the last ninety-six rows of AACR.** Six of this
+section's findings are corrections: of a sentence two sections wrote (§262.1), of a plan this document itself implied
+(§262.2), of the way the harness chose an answer key (§262.5), and — the one that matters most — **of what the campaign's
+own headline lead is made of** (§262.4): at the competitor's comment volume the two reviewers are **2.93 points** apart,
+not twenty-two, and **two silent defects in the volume test itself** had to be repaired before that number could be
+measured at all (an allocation that depended on array order, and a total five comments short of the volume it claimed).
+**The seventh is a figure**: the first level this tree has drawn over the whole corpus rather than over a slice of it
+(§262.3).
+
+### 262.1 The record was never ninety-five AACR rows
+
+`benchmarks/aacr/competitor-baseline.json` holds **95 pull requests**, and §260.5 and §261.3 both read that number as a row
+set of AACR: _"their 37.02 is over the ninety-five their baseline covers"_. **The file's own provenance says what it is:**
+
+> One file holds both because `resolveCompetitor` looks a row up by pull request, and a corpus's rows are not invalidated
+> by another corpus being recorded beside it.
+
+It is **47 AACR rows and 48 Martian ones**, and the partition is exact — no row in both, no row in neither:
+
+| corpus                      | rows in the record | what the row set is                   |
+| --------------------------- | -----------------: | ------------------------------------- |
+| AACR-Bench `v1` (196 rows)  |             **47** | the 33 recorded + 14 transcribed rows |
+| Martian benchmark (50 rows) |             **48** | recorded on 2026-11-25, same file     |
+| neither                     |              **0** | —                                     |
+| **total recorded**          |             **95** | 47 + 48, which is the whole file      |
+
+**Three sentences follow, and the first one is the round.**
+
+1. **The shared row set of 47 is not a sample of their ninety-five — it is all of their AACR rows.** §261.3 printed
+   `+22.16` on those rows and then wrote that _"the standing target stays ≥ 37.02 measured on a shared row set — a
+   measurement this campaign has never taken"_. **It took it in that section.** What §261.3 could not know is that the
+   47 was not a part of a larger AACR pool: it is the whole of it, and no dispatch of any size raises it, because the other
+   48 rows belong to the other corpus.
+2. **The head-to-head is therefore structurally bounded at 47 rows of 196** — 24.0 % of AACR — until the competitor is
+   recorded on more AACR rows. That is a purchase and not a computation, and it is the only way the boundedness moves.
+3. **Their 37.02 was never a row set this tree can name.** It is the Figure §252 measured under our own model on a
+   fifty-pull-request slice (452 goldens, 434 comments, 164 credited). Reading it beside a 47-row comparison, a 100-row
+   level or a 196-row level is three separate mistakes with one name: **subtracting across row sets.**
+
+**Why this is code and not a paragraph.** The claim decides what may be compared, which decides what a target is, which
+decides what the next dispatch buys. `scripts/lib/record-geometry.mjs` recomputes the partition from the files, refuses a
+row two corpora both claim — a row with two golden sets has no unambiguous goldens — and names the rows that belong to
+neither rather than dropping them. Four cases, and the CLI reproduces the table above:
+
+```bash
+node scripts/aacr-record-geometry.mjs --baseline benchmarks/aacr/competitor-baseline.json \
+  --aacr benchmarks/aacr-pool-196.json --martian benchmarks/martian/positive_samples.json
+# recorded: 95 pull requests, by corpus: {"aacr":47,"martian":48}
+# partition closes: true — every recorded row belongs to exactly one corpus
+```
+
+### 262.2 The run that died of its own size, and the two dispatches a guard refunded
+
+**`48803762643` asked one job for all two hundred pull requests.** It reviewed for **3 h 34 min** (14:34:12Z → 18:08:43Z)
+and then the hosted runner stopped answering:
+
+> The hosted runner lost communication with the server. Anything in your workflow that terminates the runner process,
+> starves it for CPU/Memory, or blocks its network access can cause this error.
+
+**The arithmetic had already said so.** The hundred-pull-request run `48708326353` took 124.6 minutes; two hundred at that
+rate is 250 minutes against a `timeout-minutes: 280` — **a job that is inside its ceiling and outside its machine is a job
+whose ceiling was never the constraint.** No artifact was uploaded, so the run bought four hours and returned nothing.
+
+**Then two dispatches were refused, correctly, in under two minutes and for $0.** `48908800261` (`skip 100`) and
+`48908807315` (`skip 150`) each asked for fifty pull requests with the competitor arm replaying, and
+`.github/scripts/lib/competitor-coverage.mjs` answered before the first model call:
+
+> the competitor's record holds 95 pull requests and none of them is inside rows 100-150; a replay over this slice would
+> compare two arms on no rows at all, so the arm has to be dropped (competitor: off) or the rows have to be recorded once
+
+**The guard was right and the plan behind it was wrong**, for the reason §262.1 gives: there was never a 95-row AACR pool
+to reach. **A guard that costs 76 seconds is worth more than a run that costs four hours**, and the credit line was
+unchanged at ¥177.64 after both.
+
+### 262.3 The first level over the whole corpus, and the 47 rows are all of their AACR board
+
+**Two slices, one job each: `48708326353` (`skip 0` × 100, 1 056 rows) and `48909494193` (`skip 100` × 96, 860 rows).**
+They union to **196 pull requests, 1 916 finding rows, 192 pull requests with findings** — the four the reviewer read and
+said nothing about stay in the denominator, because that is where recall went. No pull request appears twice, which the
+union asserts rather than assumes.
+
+| over 196 rows, shipped cut (drop `test`, drop test paths, keep twelve) | value       |
+| ---------------------------------------------------------------------- | ----------- |
+| goldens                                                                | 1 506       |
+| comments                                                               | 1 054       |
+| credited                                                               | 513         |
+| precision                                                              | 48.67 %     |
+| recall                                                                 | 34.06 %     |
+| F1                                                                     | **40.08 %** |
+
+**Which reading this is, said precisely.** It is the artifact's own operating point — `OUR_SHIPPED_CUT` through
+`applyCut` and `scoreSide`, the two scorers that already existed — and **not the `governed` view** (32.19 % on the first
+hundred rows, §261.1), which is the lanes competing for one budget at each pull request. The two readings differ by more
+than four points on the same rows; a sentence that says "our level" without naming which one is a sentence that cannot be
+checked.
+
+**The head-to-head did not move, because the record did not grow.** On the 47 pull requests both files hold — 436 goldens
+— this repository reads **269 comments, 153 credited, P 56.88 / R 35.09 / F1 43.40** and the competitor **110 / 58 /
+52.73 / 13.30 / 21.25** — **+22.16 points**. Adding ninety-six rows of corpus left the comparison identical to the digit:
+**those 47 rows are all 47 of the record's AACR rows** (§262.1), so no dispatch raises the row set, and the 48 the
+comparison never reached are Martian (§262.6). What the 196 rows buy is the level, not the head-to-head.
+
+**What 40.08 is not.** It is not a win over 37.02: 37.02 is the competitor under our own model on a fifty-pull-request
+slice (§252), and 40.08 is our reviewer on 196 rows — two row sets, two measurements, one rule (§121.2). **The only
+subtraction in this section is the 47-row table**, and it is the one §262.4 decomposes.
+
+**The corpus version is `null`, and that is the honest value.** Both slices were dispatched before the harness recorded
+which version of the answer key it read; the union therefore publishes the row count both slices prove (196) and no
+version, and the page says so in those words rather than assuming `v1`. **196 rows is `v1`'s count** — the clone's other
+two versions carry 151 and 148 rows under the same label — and the resolver that now names the file
+(`lib/corpus-version.mjs`) is what stops a future run from reading whichever version `readdirSync` returned first
+(§262.5).
+
+### 262.4 What the twenty-two points are made of, and the pool the volume test was thinning
+
+**The 47-row comparison reads +22.16 points, and a lead that large has to be asked the question §86.3 registered for
+exactly this shape:** cut our list to the number of comments the competitor posts and re-score; if precision at that volume
+is at least twice precision at ours, the gap is volume and there is no better finding behind it. **The command answered
+the question against the wrong list, and that is this round's third defect.**
+
+`aacr-like-for-like.mjs --volume` thinned every row whose `actionable` flag was set — **the emission gate, before the
+shipped cut**. §86.3's sentence is _"cut our list"_, and the list the product posts is `OUR_SHIPPED_CUT`'s: drop `test`,
+drop test paths, keep twelve per pull request. Thinning the pre-cut pool spends the competitor's volume on findings this
+reviewer would never have posted. **At the competitor's 110 comments the gate pool reads 58 credited, P 52.73 / R 13.30 /
+F1 21.25 %** — identical to the competitor's own row to the digit, which is a coincidence of count and not a transcription
+(the rows are ours); the coincidence is worth printing because the wrong list made this reviewer look _exactly_ like the
+thing it is being compared to. `lib/shipped-pool.mjs` is now the one selection, and the corrected reading is:
+
+| at 47 pull requests, 436 goldens     | comments |      P |      R |     F1 |
+| ------------------------------------ | -------: | -----: | -----: | -----: |
+| this repository, as it ships         |      269 | 56.88% | 35.09% | 43.40% |
+| this repository, cut to their volume |  **110** | 60.00% | 15.14% | 24.18% |
+| the competitor, as it shipped        |      110 | 52.73% | 13.30% | 21.25% |
+
+**Recomputing that row over the union exposed two more defects in the volume test, and both were silent.**
+
+1. **The remainder was allocated in encounter order.** Pull requests tied at the boundary score were handed the extra
+   comment in whatever order the array arrived, so **the same 47 rows reversed gave 63 credited comments where this order
+   gives 66**. A figure that §86.3 turns into a verdict is not allowed to depend on a slice being appended, so the
+   allocation is now a total order over the rows: score, then site, then the goldens a comment matched, then the pull.
+2. **The total fell short of the volume it claimed.** An even share of `floor(110/47) = 2` per pull request assumed every
+   pull held two comments; five of the 47 hold one, so the cut emitted **105 of the competitor's 110** while the paragraph
+   beside it said the two sides post the same number. **A volume comparison five comments short is a volume comparison**,
+   and the allocation now descends a depth at a time until the number is reached; `shortfall` reports the residue when an
+   exhausted pool cannot reach it (here `0`).
+
+**Two readings, and they decompose the same 22.16 points two different ways.**
+
+1. **At matched volume this reviewer is +2.93 ahead** — 66 credited comments against 58, precision **60.00 % against
+   52.73 %** — and the precision _ratio_, which is the statistic §86.3 registered with **2×** as its line, is **1.05**.
+   **The gap is therefore not an artefact of emission volume**: thinning our list by 59 % does not degrade its precision,
+   it improves it. That is what a list ordered by what it believes looks like.
+2. **The other 19.23 points are the twelve-comment budget.** At 110 comments our recall is 15.14 %; at 269 it is 35.09 %.
+   **Nineteen of the twenty-two points are goldens the budget pays for**, and the budget is a product decision about how
+   much a reviewer may say — not a per-comment advantage. A competitor that posts 2.4× fewer comments is not a competitor
+   that is worse at finding things; it is one that says less.
+
+**Three consequences, and the third is the one that changes what the next rounds buy.**
+
+1. **The register and the page print both readings together**, because a "+22.16" that does not travel with "24.18 against
+   21.25 at their volume" is §252's defect — a pair published as one number.
+2. **The volume is a lever with a price, and the price is already measured**: §229's curve reads F1 against the budget, and
+   43.40 % at twelve is not the peak of that curve by accident. **On this row set, more comments buy recall at a precision
+   that holds**, which is the product's actual claim.
+3. **The Martian board is the same phenomenon from the other side.** There the competitor's recall is 68.21 % against our
+   48 %, so they post more and lead 29.91 % to 27.57 %. **A campaign that reads only AACR concludes it wins on accuracy; a
+   campaign that reads both boards concludes it wins on volume on one and loses it on the other**, and the second reading
+   is the one that survives a change of corpus.
+
+### 262.5 The instrument: a pool, a refusal list, and no second scorer
+
+**A corpus read in slices is a union of row sets, not a sum of totals.** Each finding row already carries the goldens it
+matched, and the shipped cut is a pure function of the rows, so `scripts/lib/pool-union.mjs` adds **no arithmetic at all**:
+it proves the slices are one measurement and concatenates them. Six refusals, each one a way the union could be a
+fabrication:
+
+| #   | refused                                   | why it is a fabrication                                                                      |
+| --- | ----------------------------------------- | -------------------------------------------------------------------------------------------- |
+| 1   | two slices that reviewed one pull request | its goldens are counted twice and precision rises for a reason nobody selected               |
+| 2   | two arms                                  | a union of two reviewers is not a reviewer                                                   |
+| 3   | two corpora (label), two judges           | the reference comments and the arbiter are part of the figure (§261.3)                       |
+| 4   | two row counts, or two versions           | `v1`/`v2`/`v2.1` are 196/151/148 rows under one label — two answer keys                      |
+| 5   | a slice with no `rankedFindings`          | an absent pool is not an empty one; reading it as empty drops its pulls from the denominator |
+| 6   | a slice with no `prsReviewed`             | the corpus the union is over cannot be stated                                                |
+
+**And one acceptance that matters more than the refusals.** R-242 found that `fold` and `shipped` name the same arm; the
+signature is therefore the **resolved configuration**, never the mode's name, with the two keys a slice legitimately owns
+(`maxPullRequests`, `secondConcernMode`) removed. **A merge that compared names would refuse the only cross-round union
+available and accept two artifacts that both said `on` and resolved differently.**
+
+**It draws one level, and names the reading.** `shippedLevel` is `OUR_SHIPPED_CUT` — drop `test`, drop test paths, keep
+twelve per pull request — through `applyCut` and `scoreSide`, which are the existing scorers. On `48708326353` it
+reproduces that artifact's own operating point _to the digit_: **570 comments, 278 credited, F1 40.17 %**, which is also
+the number in its own `precision`/`recall`/`f1` fields. **It is not the `governed` view** (615 comments, 230 credited,
+32.19 %), which is the lanes competing for one budget at each pull request — an allocation the run made and a flattened
+pool cannot re-derive. Two readings; the instrument draws the first and prints its name beside it.
+
+**Why not reuse `scripts/lib/slice-merge.mjs`.** That module merges _coverage rows_ into a level artifact for an ablation
+comparison, and it compares `configuration` for deep equality — **which refuses two slices of different sizes, because
+`maxPullRequests` is the slice size.** It is the right tool for _a level over coverage rows_ and the wrong one for _the
+findings both artifacts hold_; the two questions now have two tools, named for their questions.
+
+### 262.6 What this section does not claim
+
+- **That we have beaten 37.02.** No row set in this tree can carry that subtraction. What the tree can carry is §262.3's
+  head-to-head, and it is over 47 rows that the record bounds, not over the corpus.
+- **That a 196-row level is a win over a 50-row figure.** Two row sets, two measurements, one rule (§121.2).
+- **That the union equals a one-job run.** It does when the slices are disjoint, one arm, one corpus and one judge — which
+  the union refuses to proceed without — and the artifact records every slice's run, skip and row count so the claim can
+  be checked rather than believed.
+- **That this round found every version ambiguity.** It found the one that selected the answer key; a corpus that changes
+  _within_ a version is not detectable by row count and is not claimed to be.
+
+### 262.7 What would falsify
+
+- **A slice whose `datasetRows` disagrees with its neighbours** — the union refuses, which is the version check firing.
+- **A recorded row that belongs to two corpora** — the geometry refuses, and the head-to-head would be over ambiguous
+  goldens.
+- **A level that disagrees with the artifact's own operating point** — `shippedLevel` on `48708326353` is 570/278/40.17
+  and the artifact says 570/278/40.17; a divergence means the cut or the scorer moved under the name.
+- **A dispatch that replays the record on rows it does not hold** — the guard's whole job, and it fired twice this round.
+
+### 262.8 What the round cost, and what it bought
+
+| item           | value                                                                                                                                                                                                                                                   |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| spend          | **$2.3315 (¥37.95)** for the two slices: `48708326353` $1.1825 / ¥16.47 over 6 415 calls, `48909494193` $1.1490 / ¥21.48 over 3 970 calls (3 failures, all retried). Cache-neutral: **$5.50**. Everything else in this section runs on those artifacts. |
+| refunded       | **$0** — two dispatches refused before the first model call, ¥177.64 unchanged (§262.2)                                                                                                                                                                 |
+| new tests      | **52 cases**: the union (18), its command line (10), the geometry (4), the version resolver (8), the shipped pool (5), the volume allocation (5), the slice merge (2)                                                                                   |
+| product change | **the answer key is named rather than walked into**; the artifact records `corpusVersion` and `corpusFile`; the volume test reaches the volume it names and allocates by content                                                                        |
+| new gates      | `npm run docs:aacr-r243` + `git diff --exit-code`, and `npm run bench:record-geometry`                                                                                                                                                                  |

@@ -114,9 +114,18 @@ export function likeForLike(input: {
   readonly sides: { readonly ours: SideScore; readonly theirs: SideScore };
 };
 
-/** Precision at a volume that is a total and not a fraction, so the comparison is not also a rounding comparison. */
+/**
+ * Precision at a volume that is a total and not a fraction, so the comparison is not also a rounding comparison.
+ *
+ * **`boundary` is the tie the cut ran through**, not a diagnostic: when more pull requests stand at the last accepted
+ * score than were taken from it, the reading is one of several possible emissions and its width is reported here.
+ */
 export function atVolume(input: {
   readonly findings: readonly ComparedFinding[];
   readonly goldens: number;
   readonly total: number;
-}): SideScore;
+}): SideScore & {
+  readonly boundary: { readonly score: number; readonly tied: number; readonly selected: number } | null;
+  /** Comments the requested volume wanted and an exhausted pool could not supply. `0` is the normal case. */
+  readonly shortfall: number;
+};

@@ -13,6 +13,15 @@
  * and an artifact from before slices were recorded.
  */
 
+/**
+ * **The two configuration keys a slice owns, imported rather than re-listed.**
+ *
+ * `maxPullRequests` *is* the slice size and `secondConcernMode` is a spelling of an arm that resolves to the same knobs
+ * (R-242). Comparing the whole configuration refused `skip 0 × 100` against `skip 100 × 96` — **two slices of one corpus
+ * that differ in nothing but how many rows they asked for** — which is the merge this campaign actually needs.
+ */
+import { SLICE_OWNED_KEYS } from './pool-union.mjs';
+
 const deepEqual = (left, right) => {
   if (left === right) return true;
   if (typeof left !== 'object' || typeof right !== 'object' || left === null || right === null)
@@ -23,6 +32,16 @@ const deepEqual = (left, right) => {
   if (leftKeys.length !== rightKeys.length) return false;
   return leftKeys.every((key) => deepEqual(left[key], right[key]));
 };
+
+/** A slice's configuration without the keys a slice owns. */
+function armOf(artifact) {
+  const configuration = artifact?.configuration;
+  if (configuration === null || typeof configuration !== 'object') return configuration;
+  const arm = {};
+  for (const key of Object.keys(configuration))
+    if (!SLICE_OWNED_KEYS.includes(key)) arm[key] = configuration[key];
+  return arm;
+}
 
 const rowsOf = (artifact) =>
   Array.isArray(artifact?.coverage?.byPullRequest) ? artifact.coverage.byPullRequest : [];
@@ -54,7 +73,7 @@ export function mergeSlices(artifacts) {
     }
     slices.push({ skip: Number(slice.skip), max: Number(slice.requested) });
 
-    if (at > 0 && !deepEqual(artifacts[0].configuration, artifact.configuration)) {
+    if (at > 0 && !deepEqual(armOf(artifacts[0]), armOf(artifact))) {
       throw new Error(
         `artifact ${String(at)} was produced by a different configuration than artifact 0, so merging them would describe a device that never ran`,
       );

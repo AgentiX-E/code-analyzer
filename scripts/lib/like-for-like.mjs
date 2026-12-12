@@ -217,7 +217,35 @@ export function likeForLike({ ourFindings, competitorBaseline }) {
  * `floor` of it leaves the run short and `ceil` overshoots, and both make the comparison one of volume *and* of
  * rounding. The allocation below reaches the requested total exactly - an even share to every pull request, then one
  * more to the pull requests whose next comment scores highest - so the two sides post the same number of comments.
+ *
+ * **The allocation is a function of the rows, never of the order they arrived in.** R-243 recomputed this reading over
+ * a 196-row union and got **64 credited comments where the same function over the first hundred rows gave 63** - same
+ * shared row set, same goldens, same requested volume, and the only difference was the array order. The remainder was
+ * handed to whichever pull requests tied at the boundary in encounter order, so a figure that §86.3 turns into a verdict
+ * moved when a slice was appended. **Sorting the pulls, and breaking the boundary tie by pull, is what makes the reading
+ * a measurement**; `boundary` reports the tie when one exists, because a cut that runs through equal scores is a reading
+ * with an ambiguity band and the reader is told its width rather than handed one of its endpoints.
  */
+/**
+ * **A total order over a comment's content, so the last one taken is a property of the rows.**
+ *
+ * Score first, because that is the ordering the product ships. Then the site, then the goldens the comment matched -
+ * and two comments equal in all three are interchangeable, so their relative order cannot move a figure. **A
+ * tie-break that fell through to array position would be the defect this replaces**: the same rows reversed gave 63
+ * credited comments one way and 64 the other.
+ */
+function byContent(left, right) {
+  return (
+    Number(right?.score ?? 0) - Number(left?.score ?? 0) ||
+    String(left?.path ?? '').localeCompare(String(right?.path ?? '')) ||
+    Number(left?.startLine ?? 0) - Number(right?.startLine ?? 0) ||
+    String(left?.endLine ?? 0).localeCompare(String(right?.endLine ?? 0)) ||
+    JSON.stringify(left?.matchedGoldens ?? []).localeCompare(
+      JSON.stringify(right?.matchedGoldens ?? []),
+    )
+  );
+}
+
 export function atVolume({ findings, goldens, total }) {
   const wanted = Math.max(0, Math.floor(Number(total) || 0));
   const byPull = new Map();
@@ -227,19 +255,61 @@ export function atVolume({ findings, goldens, total }) {
     if (bucket === undefined) byPull.set(key, [finding]);
     else bucket.push(finding);
   }
-  const ordered = [...byPull.values()].map((bucket) =>
-    [...bucket].sort((left, right) => Number(right?.score ?? 0) - Number(left?.score ?? 0)),
-  );
+  // **Pull order and within-pull order are both content**, so both are sorted: by score first, then by the site a
+  // reader can point at, so two runs over the same rows cannot disagree about which comment is the last one taken.
+  const pulls = [...byPull.keys()].sort((left, right) => left.localeCompare(right));
+  const ordered = pulls.map((key) => [...byPull.get(key)].sort(byContent));
   const base = ordered.length === 0 ? 0 : Math.floor(wanted / ordered.length);
-  const remainder = ordered.length === 0 ? 0 : wanted - base * ordered.length;
-
   const capped = [];
   for (const bucket of ordered) capped.push(...bucket.slice(0, base));
-  const extras = ordered
-    .filter((bucket) => bucket.length > base)
-    .map((bucket) => ({ bucket, next: Number(bucket[base]?.['score'] ?? 0) }))
-    .sort((left, right) => right.next - left.next)
-    .slice(0, remainder);
-  for (const extra of extras) capped.push(extra.bucket[base]);
-  return scoreSide({ findings: capped, goldens });
+
+  /**
+   * **The remainder, awarded one depth at a time, until the volume is reached.**
+   *
+   * An even share first, then the highest-scoring next comment of every pull request, then the depth after that - which
+   * is the rule this function documented and did not implement. It used to hand out *one* extra per pull and stop, so a
+   * pull request with a single finding contributed one comment where the share said two and **the total fell short of
+   * the requested volume without saying so**: on the 47-row shared set the cut asked for the competitor's 110 comments
+   * and emitted 105, while the doc beside it claimed the two sides post the same number. **A volume comparison that is
+   * five comments short is a volume comparison.** `shortfall` now reports the residue when even an exhausted pool cannot
+   * reach the number - the one case where the two sides genuinely cannot be put at the same volume.
+   */
+  let remaining = wanted - capped.length;
+  let depth = base;
+  let boundary = null;
+  while (remaining > 0) {
+    const atDepth = pulls
+      .map((pull, at) => ({ pull, row: ordered[at]?.[depth] }))
+      .filter((candidate) => candidate.row !== undefined)
+      .sort(
+        (left, right) =>
+          Number(right.row?.['score'] ?? 0) - Number(left.row?.['score'] ?? 0) ||
+          left.pull.localeCompare(right.pull),
+      );
+    if (atDepth.length === 0) break;
+    const take = atDepth.slice(0, remaining);
+    for (const candidate of take) capped.push(candidate.row);
+    /**
+     * **The tie this depth's cut ran through**, if it ran through one: `tied` pull requests stood at the score of the
+     * last comment taken and `selected` of them were taken, so `tied > selected` is a reading that could have been
+     * another reading, and the distance is the width of its ambiguity band.
+     */
+    const lastScore = Number(take.at(-1)?.row?.['score'] ?? 0);
+    boundary = {
+      score: lastScore,
+      tied: atDepth.filter((candidate) => Number(candidate.row?.['score'] ?? 0) === lastScore)
+        .length,
+      selected: take.filter((candidate) => Number(candidate.row?.['score'] ?? 0) === lastScore)
+        .length,
+    };
+    remaining -= take.length;
+    depth += 1;
+  }
+
+  // **A shortfall is not a tie**: it says the pool had nothing left to buy the volume with.
+  return {
+    ...scoreSide({ findings: capped, goldens }),
+    boundary: remaining > 0 ? null : boundary,
+    shortfall: remaining,
+  };
 }

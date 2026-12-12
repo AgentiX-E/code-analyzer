@@ -113,8 +113,15 @@ describe('the figure a run publishes', () => {
     // **The repair removes the case it was not meant to cover.** A run with no corpus or no credential returns zero and
     // writes a `skipped` artifact, so `success()` keeps it; only a run that died mid-flight loses its upload.
     expect(BENCH).toContain("skipped: { reason: 'no judge credential configured' }");
-    expect(BENCH).toContain(
-      "skipped: { reason: 'positive_samples.json was not found; clone alibaba/aacr-bench' }",
+    /**
+     * **The missing-corpus skip now carries the resolver's message rather than a hand-written line** (R-243, §262.4):
+     * the harness used to pick the answer key by walking the clone, and the skip said only that the file was not found.
+     * It now names **which version** it wanted, because `alibaba/aacr-bench` ships three of them - so the assertion is
+     * on the shape of the skip and on the version being named, not on a string that no longer exists.
+     */
+    expect(BENCH).toMatch(
+      /skipped: \{\s*reason: String\(error instanceof Error \? error\.message : error\)/,
     );
+    expect(BENCH).toContain("process.env['AACR_CORPUS_VERSION']");
   });
 });

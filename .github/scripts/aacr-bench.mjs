@@ -18,7 +18,7 @@
 // base model** - **two review systems, one model.** **Our engine is a third review system**, so **a row for us is a
 // third column and not a re-run of theirs**, and **the artifact says which columns were produced here.**
 
-import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 
 import { assertEmissionOfRecord } from '../../scripts/lib/emission-of-record.mjs';
 import { join, resolve } from 'node:path';
@@ -77,6 +77,7 @@ import { evidenceSummary, quotationOf } from './lib/published-evidence.mjs';
 import { integrityOf } from '../../scripts/lib/completeness.mjs';
 import { isTransientStatus, withRetry } from '../../scripts/lib/transient-fetch.mjs';
 import { readReviewDefaults } from './lib/review-defaults.mjs';
+import { DEFAULT_CORPUS_VERSION, resolveCorpusFile } from './lib/corpus-version.mjs';
 import { resolveSecondConcern } from './lib/second-concern.mjs';
 import { budgetCurve } from './lib/budget-curve.mjs';
 import { emissionRecord } from './lib/emission-record.mjs';
@@ -588,25 +589,16 @@ const PROVIDER = (() => {
   return raw;
 })();
 
-function findSamples(name) {
-  const hits = [];
-  const walk = (dir, depth) => {
-    if (depth > 4) return;
-    let entries;
-    try {
-      entries = readdirSync(dir, { withFileTypes: true });
-    } catch {
-      return;
-    }
-    for (const e of entries) {
-      const full = join(dir, e.name);
-      if (e.isDirectory()) walk(full, depth + 1);
-      else if (e.name === name) hits.push(full);
-    }
-  };
-  walk(BENCH, 0);
-  return hits[0] ?? null;
-}
+/**
+ * **The version this run is scored against, named.**
+ *
+ * The corpus used to be found by walking the clone and taking the first `positive_samples.json` met, and
+ * `alibaba/aacr-bench` ships three of them - `v1` at 196 rows, `v2` at 151 and `v2.1` at 148. **A version chosen by
+ * `readdirSync` order is a version nobody chose**, and the artifact could not say which one it had read. `v1` is the
+ * version every published figure was measured on, so it is the default; a run that wants another names it, and the
+ * artifact records the name (`.github/scripts/lib/corpus-version.mjs`).
+ */
+const CORPUS_VERSION = process.env['AACR_CORPUS_VERSION'] ?? DEFAULT_CORPUS_VERSION;
 
 /**
  * **One judge call's usage, added to the run's judge total.**
@@ -2144,18 +2136,40 @@ async function main() {
     judge: { model: MODEL, endpoint: BASE, prompt: JUDGE_PROMPT_VERSION },
     route: 'our engine reading each PR diff; no bot account installed',
     comparisonBasis: 'their published figures, not a run we performed',
+    /**
+     * **Which version of the answer key this run read, in the artifact that will outlive it.**
+     *
+     * The corpus label says `Alibaba-Aone/aacr-bench` for all three of its versions, and the three carry 196, 151 and
+     * 148 rows. **A figure whose corpus is three possible files is a figure whose row count is a coincidence**, and the
+     * row count is what every rate on it is divided by.
+     */
+    corpusVersion: CORPUS_VERSION,
+    corpusFile: `dataset/${CORPUS_VERSION}/positive_samples.json`,
   };
 
-  const positive = findSamples('positive_samples.json');
-  const negative = findSamples('negative_samples.json');
-  if (!positive) {
+  let positive;
+  try {
+    positive = resolveCorpusFile({
+      dir: BENCH,
+      name: 'positive_samples.json',
+      version: CORPUS_VERSION,
+    }).file;
+  } catch (error) {
+    // **A skip and not a fallback**: the version is a choice, so a clone without it stops here and says which one it
+    // wanted, rather than scoring whatever directory came first.
     write({
       ...base,
-      skipped: { reason: 'positive_samples.json was not found; clone alibaba/aacr-bench' },
+      skipped: { reason: String(error instanceof Error ? error.message : error) },
     });
-    console.log('AACR-BENCH skipped: dataset not found');
+    console.log('AACR-BENCH skipped: the named corpus version is not in the clone');
     return;
   }
+  const negative = resolveCorpusFile({
+    dir: BENCH,
+    name: 'negative_samples.json',
+    version: CORPUS_VERSION,
+    required: false,
+  }).file;
   if (!KEY) {
     write({ ...base, skipped: { reason: 'no judge credential configured' } });
     console.log('AACR-BENCH skipped: no judge credential');

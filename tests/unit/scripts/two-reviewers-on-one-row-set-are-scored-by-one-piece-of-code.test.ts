@@ -139,6 +139,78 @@ describe('a comparison is one row set, one denominator, one scorer', () => {
     }
   });
 
+  it('allocates the same volume no matter what order the rows arrived in', () => {
+    // **R-243 found this the expensive way.** The same 47-row shared set scored 63 credited comments when the rows
+    // came from the first hundred pull requests and 64 when they came from the 196-row union - same goldens, same
+    // requested volume, same function. The remainder went to whichever pulls tied at the boundary in encounter
+    // order, so a §86.3 verdict moved when a slice was appended. **A reading that changes when its input is reversed
+    // is not a reading**, so the allocation sorts the pulls and breaks its boundary tie by pull.
+    const findings = Array.from({ length: 60 }, (_, at) =>
+      ours(`p${at % 7}`, 'a.ts', at % 5 === 0 ? [at % 4] : [], { score: 0.9 - (at % 3) * 0.1 }),
+    );
+    const forward = atVolume({ findings, goldens: 30, total: 17 });
+    const backward = atVolume({ findings: [...findings].reverse(), goldens: 30, total: 17 });
+
+    expect(backward.emitted).toBe(forward.emitted);
+    expect(backward.protocol.tp).toBe(forward.protocol.tp);
+    expect(backward.protocol.precision).toBe(forward.protocol.precision);
+  });
+
+  it('reaches the volume by going deeper when a pull request is too short to give its share', () => {
+    // **The defect R-243 found while recomputing the §86.3 reading**: an even share of two comments for a pull request
+    // that holds one left the total short - the cut asked for the competitor's 110 comments and emitted 105, while the
+    // doc beside it said the two sides post the same number. **A volume comparison five comments short is a volume
+    // comparison**, so the remainder now keeps descending until the number is reached.
+    const findings = [
+      ours('p1', 'a.ts', [0], { score: 0.9 }),
+      ours('p1', 'a.ts', [1], { score: 0.8 }),
+      ours('p1', 'a.ts', [2], { score: 0.7 }),
+      ours('p2', 'a.ts', [3], { score: 0.95 }),
+    ];
+    const volume = atVolume({ findings, goldens: 4, total: 3 });
+
+    expect(volume.emitted).toBe(3);
+    expect(volume.shortfall).toBe(0);
+    // The third comment is p1's second, and no other pull request stands at that depth.
+    expect(volume.boundary).toEqual({ score: 0.8, tied: 1, selected: 1 });
+  });
+
+  it('says how far short it fell, rather than reporting a volume it did not reach', () => {
+    const findings = [ours('p1', 'a.ts', [0]), ours('p2', 'a.ts', [1])];
+    const volume = atVolume({ findings, goldens: 4, total: 4 });
+
+    // Four comments asked of a pool that holds two: **the instrument reports the two it emitted and the two it could
+    // not**, and claims no tie, because exhaustion is not a boundary.
+    expect(volume.emitted).toBe(2);
+    expect(volume.shortfall).toBe(2);
+    expect(volume.boundary).toBeNull();
+  });
+
+  it('names the tie the cut ran through, because a cut inside equal scores has a band', () => {
+    // Three pulls at the same boundary score, one of them taken: **the reading is one of three possible emissions** and
+    // the instrument says so rather than handing back whichever one its loop happened to reach first.
+    const findings = [
+      ...Array.from({ length: 2 }, (_, at) => ours('p1', 'a.ts', [at], { score: 0.9 })),
+      ...Array.from({ length: 2 }, (_, at) => ours('p2', 'a.ts', [at], { score: 0.9 })),
+      ...Array.from({ length: 2 }, (_, at) => ours('p3', 'a.ts', [at], { score: 0.9 })),
+    ];
+    const volume = atVolume({ findings, goldens: 6, total: 5 });
+
+    expect(volume.emitted).toBe(5);
+    expect(volume.boundary).toEqual({ score: 0.9, tied: 3, selected: 2 });
+  });
+
+  it('reports no boundary when the cut lands exactly on a share with nothing left over', () => {
+    const findings = [
+      ours('p1', 'a.ts', [0], { score: 0.9 }),
+      ours('p1', 'a.ts', [1], { score: 0.8 }),
+      ours('p2', 'a.ts', [2], { score: 0.7 }),
+      ours('p2', 'a.ts', [3], { score: 0.6 }),
+    ];
+    // Two pulls, four comments, all four wanted: every pull gives its whole bucket and no remainder is allocated.
+    expect(atVolume({ findings, goldens: 4, total: 4 }).boundary).toBeNull();
+  });
+
   it('charges a comment that covers nothing to precision and not to recall', () => {
     const withMiss = scoreSide({
       findings: [ours('p1', 'a.ts', [0]), ours('p1', 'a.ts', [])],

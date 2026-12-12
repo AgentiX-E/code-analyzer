@@ -260,6 +260,8 @@ docs/oracle-frontier.html
 # champion is not the configuration that ships - so a revert leaves the record in the tree and the page unbuildable.
 docs/aacr-promotion.html
 
-# **Same rule, for the confirmation's page.** `docs/aacr-r242.html` is emitted by `scripts/aacr-r242-page.mjs` from
-# `benchmarks/aacr-held-out-<run>.json`, and neither the page nor the readback may be edited by hand.
+# **Same rule, for the two pages a reading gets.** `docs/aacr-r242.html` is emitted by `scripts/aacr-r242-page.mjs` from
+# `benchmarks/aacr-held-out-<run>.json`, and `docs/aacr-r243.html` by `scripts/aacr-r243-page.mjs` from the committed pool
+# artifact and the competitor baseline; neither page, and neither record behind them, may be edited by hand.
 docs/aacr-r242.html
+docs/aacr-r243.html

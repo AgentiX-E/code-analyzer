@@ -20,6 +20,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 import { atVolume, likeForLike, sharedRows } from './lib/like-for-like.mjs';
+import { shippedPool } from './lib/shipped-pool.mjs';
 
 function argv(tokens) {
   const options = { bench: null, baseline: null, json: false, volume: false };
@@ -88,9 +89,8 @@ function main() {
 
   const volumeCurve = [];
   if (options.volume) {
-    const ourShipped = shared.rows.flatMap((row) =>
-      row.ours.filter((finding) => finding?.['actionable'] === true),
-    );
+    // **The list the product posts**, not the pre-cut pool: §86.3 says *cut our list*, and the shipped cut is the list.
+    const ourShipped = shippedPool(shared);
     const theirEmitted = comparison.sides.theirs.emitted;
     const atTheirVolume = atVolume({
       findings: ourShipped,
@@ -178,6 +178,19 @@ function main() {
         `${comparison.sides.ours.emitted}, so the cap costs ` +
         `${((ours.f1 - row.side.protocol.f1) * 100).toFixed(2)} points: precision rises and recall falls faster`,
     );
+    // **The two ways this reading can be less than it says.** A pool that could not be thinned to the volume leaves the
+    // two sides at different volumes, and a cut through equal scores is one of several readings - both were silent
+    // before R-243, and both are printed now rather than left in a field nobody reads.
+    if (row.side.shortfall > 0)
+      console.log(
+        `  the pool could not reach ${row.total} comments: ${row.side.shortfall} short, so this compares ` +
+          `${row.side.emitted} against ${row.total} and the two sides are not at one volume`,
+      );
+    if (row.side.boundary !== null && row.side.boundary.tied > row.side.boundary.selected)
+      console.log(
+        `  the cut runs through a tie: ${row.side.boundary.tied} pull requests stand at ` +
+          `${row.side.boundary.score} and ${row.side.boundary.selected} of them were taken`,
+      );
   }
 }
 
