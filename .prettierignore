@@ -272,3 +272,5 @@ docs/aacr-promotion.html
 # artifact and the competitor baseline; neither page, and neither record behind them, may be edited by hand.
 docs/aacr-r242.html
 docs/aacr-r243.html
+# Rendered by `scripts/aacr-r244-page.mjs` from `benchmarks/aacr-volume-curve.json`; the renderer owns its layout.
+docs/aacr-r244.html

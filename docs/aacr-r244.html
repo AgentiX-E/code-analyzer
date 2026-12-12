@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>R-244 — what a volume buys, and what a selector is worth</title>
+<style>
+  :root { color-scheme: light dark; --ink: #16181d; --paper: #fbfbfd; --muted: #5c6470; --line: #d7dbe3; --read: #1f6feb; --bound: #b4541a; }
+  @media (prefers-color-scheme: dark) { :root { --ink: #e8eaf0; --paper: #14161a; --muted: #9aa3b2; --line: #2b2f38; --read: #6ea8ff; --bound: #e08a4b; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.6 ui-sans-serif, -apple-system, "Segoe UI", system-ui, sans-serif; }
+  main { max-width: 62rem; margin: 0 auto; padding: 3rem 1.5rem 5rem; }
+  h1 { font-size: 1.9rem; line-height: 1.25; margin: 0 0 .5rem; letter-spacing: -.01em; }
+  h2 { font-size: 1.1rem; margin: 2.8rem 0 .6rem; }
+  p { margin: .7rem 0; }
+  .lede { color: var(--muted); font-size: 1.02rem; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: .9rem; margin: 1.6rem 0 0; }
+  .card { border: 1px solid var(--line); border-radius: .7rem; padding: .9rem 1rem; }
+  .card b { display: block; font-size: 1.45rem; font-variant-numeric: tabular-nums; }
+  .card span { color: var(--muted); font-size: .82rem; }
+  table { width: 100%; border-collapse: collapse; margin: 1rem 0; font-variant-numeric: tabular-nums; }
+  caption { text-align: left; color: var(--muted); font-size: .84rem; padding-bottom: .5rem; }
+  th, td { text-align: left; padding: .45rem .6rem; border-bottom: 1px solid var(--line); }
+  thead th { font-size: .78rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+  td.number, th[scope="row"] { text-align: right; }
+  .chart td.drawn { position: relative; width: 45%; }
+  .chart .ceiling { position: absolute; left: .6rem; top: .35rem; bottom: .35rem; border: 1px dashed var(--bound); border-radius: .2rem; }
+  .chart .read { position: absolute; left: .6rem; top: .55rem; bottom: .55rem; background: var(--read); border-radius: .2rem; opacity: .85; }
+  .chart .ceilingText { color: var(--bound); }
+  .note { border-left: 3px solid var(--bound); padding: .2rem 0 .2rem .9rem; color: var(--muted); }
+  code { font: .88em ui-monospace, SFMono-Regular, Menlo, monospace; background: color-mix(in oklab, var(--line) 45%, transparent); padding: .1rem .35rem; border-radius: .25rem; }
+  footer { margin-top: 3rem; color: var(--muted); font-size: .84rem; border-top: 1px solid var(--line); padding-top: 1rem; }
+</style>
+</head>
+<body>
+<main>
+  <h1>What a volume buys, and what a selector is worth</h1>
+  <p class="lede">R-244. One reviewer, six volumes, over the 1054 comments it posts and the
+  1506 goldens they are scored against. Every number here is re-drawn from
+  <code>benchmarks/aacr-volume-curve.json</code> on every CI run.</p>
+
+  <div class="cards">
+    <div class="card"><b>9.53%</b><span>F1 at 110 comments — the lowest volume on the curve</span></div>
+    <div class="card"><b>13.61%</b><span>the most any selector could read there</span></div>
+    <div class="card"><b>20.34%</b><span>widest headroom, at 500 comments</span></div>
+    <div class="card"><b>50.82%</b><span>a filter posting the 513 reachable goldens once</span></div>
+  </div>
+
+  <h2>The shape</h2>
+  <p>The reading falls as the list grows, because the comments a reviewer would drop first are the ones it would not have
+  posted. The bound does not fall with it: below the list's own matching the ceiling <em>is</em> the volume, and above it
+  the ceiling is the matching — 513 goldens, which is all this pool can reach at any volume.</p>
+    <table class="chart">
+      <caption>One product at six volumes: the reading (solid) against the most a perfect selector could read (outline)</caption>
+      <thead>
+        <tr><th scope="col">volume</th><th scope="col">reading against the bound</th><th scope="col">F1</th><th scope="col">bound</th><th scope="col">headroom</th></tr>
+      </thead>
+      <tbody>
+      <tr>
+        <th scope="row">110</th>
+        <td class="drawn"><span class="ceiling" style="width:27%"></span><span class="read" style="width:19%"></span></td>
+        <td class="number">9.53%</td>
+        <td class="number ceilingText">13.61%</td>
+        <td class="number">4.08%</td>
+      </tr>
+      <tr>
+        <th scope="row">200</th>
+        <td class="drawn"><span class="ceiling" style="width:47%"></span><span class="read" style="width:32%"></span></td>
+        <td class="number">16.18%</td>
+        <td class="number ceilingText">23.45%</td>
+        <td class="number">7.27%</td>
+      </tr>
+      <tr>
+        <th scope="row">300</th>
+        <td class="drawn"><span class="ceiling" style="width:67%"></span><span class="read" style="width:44%"></span></td>
+        <td class="number">22.15%</td>
+        <td class="number ceilingText">33.22%</td>
+        <td class="number">11.07%</td>
+      </tr>
+      <tr>
+        <th scope="row">500</th>
+        <td class="drawn"><span class="ceiling" style="width:100%"></span><span class="read" style="width:59%"></span></td>
+        <td class="number">29.51%</td>
+        <td class="number ceilingText">49.85%</td>
+        <td class="number">20.34%</td>
+      </tr>
+      <tr>
+        <th scope="row">800</th>
+        <td class="drawn"><span class="ceiling" style="width:89%"></span><span class="read" style="width:73%"></span></td>
+        <td class="number">36.60%</td>
+        <td class="number ceilingText">44.49%</td>
+        <td class="number">7.89%</td>
+      </tr>
+      <tr>
+        <th scope="row">1054</th>
+        <td class="drawn"><span class="ceiling" style="width:80%"></span><span class="read" style="width:80%"></span></td>
+        <td class="number">40.08%</td>
+        <td class="number ceilingText">40.08%</td>
+        <td class="number">0.00%</td>
+      </tr>
+      </tbody>
+    </table>
+  <p class="note">The gap between the two lines is what a selector is worth at that volume. It is widest at
+  500 comments (20.34%) and zero at 1054, where nothing is left
+  to reject.</p>
+
+  <h2>The readings</h2>
+  <table>
+    <caption>Every row is the posted list thinned by <code>atVolume</code>, the allocator the matched-volume test uses</caption>
+    <thead>
+      <tr><th>volume</th><th>emitted</th><th>tp</th><th>precision</th><th>recall</th><th>F1</th><th>bound</th><th>headroom</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>110</td><td>110</td><td>77</td>
+          <td>70.00%</td><td>5.11%</td><td>9.53%</td>
+          <td>13.61%</td><td>4.08%</td></tr>
+        <tr><td>200</td><td>200</td><td>138</td>
+          <td>69.00%</td><td>9.16%</td><td>16.18%</td>
+          <td>23.45%</td><td>7.27%</td></tr>
+        <tr><td>300</td><td>300</td><td>200</td>
+          <td>66.67%</td><td>13.28%</td><td>22.15%</td>
+          <td>33.22%</td><td>11.07%</td></tr>
+        <tr><td>500</td><td>500</td><td>296</td>
+          <td>59.20%</td><td>19.65%</td><td>29.51%</td>
+          <td>49.85%</td><td>20.34%</td></tr>
+        <tr><td>800</td><td>800</td><td>422</td>
+          <td>52.75%</td><td>28.02%</td><td>36.60%</td>
+          <td>44.49%</td><td>7.89%</td></tr>
+        <tr><td>1054</td><td>1054</td><td>513</td>
+          <td>48.67%</td><td>34.06%</td><td>40.08%</td>
+          <td>40.08%</td><td>0.00%</td></tr>
+    </tbody>
+  </table>
+
+  <h2>What the pool can buy of it</h2>
+  <p>The base rate among posted comments is 55.2 %. Every boolean the reviewer records sits within three points of it;
+  the one that separates, <code>quotesDiff</code> at 65.8 %, describes a fifth of the list and re-ranking by it makes the
+  reading <em>worse</em>. Severity is the strongest property in the pool and the one the score already reads: it buys
+  <b>0.49</b> of the 4.08% available at 110 comments.</p>
+  <p class="note">So the next device buys a signal, not a filter over this pool. That is the whole of what the round
+  changes: the lever has a value, a ceiling and a volume at which it is worth nothing.</p>
+
+  <footer>
+    <p>R-244, §263. The bound is <code>2·min(V, M)/(V + G)</code> with <code>M</code> = 513 — the
+    matching <code>scoreSide</code> itself computes, never a second scorer. Reproduce with
+    <code>npm run bench:volume-curve</code>; the page is <code>git diff --exit-code</code> gated against this artifact.</p>
+  </footer>
+</main>
+</body>
+</html>
