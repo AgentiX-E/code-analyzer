@@ -26388,11 +26388,14 @@ sixth improvement. The largest gain is **+1.47 at 800 comments**, where the text
 
 ### 264.4 The independent test that must pass before promotion
 
-The four competitor-record slices dispatched in this iteration produce new, judged artifacts. The validation is:
+The four competitor-record slices buy missing competitor rows, but they re-read the **same 196 AACR pull requests** on
+which the selector was fitted. They cannot be its external test: a fresh judgment of a seen pull request is still a seen
+pull request. The independent artifact is the **Martian fold-off run** dispatched in this iteration - a different corpus
+with no shared pull requests, reviewed and judged by the same DeepSeek configuration. The validation is:
 
-1. Fit the text model on the **existing 196-row pool** and freeze it.
-2. Score the new artifact's posted findings with that model, **without refitting on the new artifact**.
-3. Compare the shipped and text orderings at 110, 500 and 800 comments, or at the closest volumes the new slice supports.
+1. Fit the text model on the **existing 196-row AACR pool** and freeze it.
+2. Score the new Martian artifact's posted findings with that model, **without refitting on the new artifact**.
+3. Compare the shipped and text orderings at 110, 200, 300, 500 and 800 comments, or at the closest volumes the new list supports.
 4. Require a positive F1 delta at every constrained volume and no precision regression at the shipped volume.
 
 The command is `scripts/aacr-text-selector-external.mjs`. It fits on the training artifact, scores only the test

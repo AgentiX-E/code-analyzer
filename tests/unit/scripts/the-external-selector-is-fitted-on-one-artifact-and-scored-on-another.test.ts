@@ -126,6 +126,9 @@ describe('the external text selector', () => {
     const usage = captured();
     expect(main(['--help'], usage.io)).toBe(0);
     expect(usage.lines[0]).toContain('usage: node scripts/aacr-text-selector-external.mjs');
+    const pnpmStyle = captured();
+    expect(main(['--', '--train', trainPath, '--test', testPath, '--json'], pnpmStyle.io)).toBe(0);
+    expect(JSON.parse(pnpmStyle.lines.join('\n')).test.pulls).toBe(2);
     expect(() => main(['--nonsense'], captured().io)).toThrow(/unknown argument/u);
   });
 });

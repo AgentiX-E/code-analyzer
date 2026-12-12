@@ -108,6 +108,7 @@ export function main(tokens, io = { log: console.log, error: console.error }) {
   const options = { train: null, test: null, out: null, check: null, json: false };
   for (let at = 0; at < tokens.length; at += 1) {
     const token = tokens[at];
+    if (token === '--' && at === 0) continue;
     if (token === '--train') options.train = tokens.at((at += 1)) ?? null;
     else if (token === '--test') options.test = tokens.at((at += 1)) ?? null;
     else if (token === '--out') options.out = tokens.at((at += 1)) ?? null;
