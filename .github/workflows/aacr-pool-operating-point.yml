@@ -1,0 +1,103 @@
+name: AACR Pool Operating Point
+
+# **The cut that ships was chosen on fifty pull requests, and the record now covers 161.**
+#
+# `drop:test+drop-path:test+budget:12` was picked on the 2026-11 slice (§154). The record grew to 161 of the pool's 196
+# pull requests in R-246, and the artifact already carries the verdict for every (finding, golden) pair - so *which cut of
+# those verdicts scores best* is a `$0` question about arithmetic, and the answer is not the cut that ships.
+#
+# This job recomputes the answer on the Runner, holds the committed artifact to it byte for byte, and asserts the three
+# identities the answer rests on:
+#
+# 1. **The claim identity** - `claimedBeforeCut = awarded + foldAbsorbed + cutAway`, so a golden that a comment addresses
+#    but the protocol does not credit is named rather than lost.
+# 2. **The fold's share of the absorption** - at least nine in ten absorbed goldens sit on a comment that carries more
+#    than one concern, which is what makes unfolding a device and not a re-attribution.
+# 3. **The shipped figure is the head-to-head's own** - one number, two files, or the comparison this repository quotes is
+#    drawn from an arithmetic nothing else uses.
+#
+# **$0 cost: no LLM call, no model, no secret, no network.** The instrument reads two committed files.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [master]
+    paths:
+      - 'scripts/aacr-pool-operating-point.mjs'
+      - 'scripts/lib/operating-point.mjs'
+      - 'benchmarks/aacr-pool-operating-point.json'
+      - 'benchmarks/aacr-pool-196.json'
+      - 'benchmarks/aacr/competitor-baseline.json'
+      - 'benchmarks/aacr-head-to-head-pool.json'
+      - 'tests/unit/scripts/the-pools-cut-arithmetic-closes.test.ts'
+      - '.github/workflows/aacr-pool-operating-point.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  operating-point:
+    name: Recompute the pool's cut and hold it to the gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      # The CLI is a dependency-free .mjs: no pnpm install, no build, no network, no secret.
+      - name: Hold the committed reading to the recomputation
+        run: |
+          node scripts/aacr-pool-operating-point.mjs \
+            --pool benchmarks/aacr-pool-196.json \
+            --baseline benchmarks/aacr/competitor-baseline.json \
+            --check benchmarks/aacr-pool-operating-point.json
+
+      - name: Assert the three identities close
+        run: |
+          node -e "
+          const a = require('./benchmarks/aacr-pool-operating-point.json');
+          const h = require('./benchmarks/aacr-head-to-head-pool.json');
+          if (a.version !== 'aacr-pool-operating-point-v1') throw new Error('wrong version');
+          const s = a.shipped;
+
+          // 1. The claim identity. A golden with a claimant is not a golden with a credit.
+          if (s.claimedBeforeCut !== s.awarded + s.foldAbsorbed + s.cutAway) {
+            throw new Error('the claim identity does not close: ' + s.claimedBeforeCut + ' != ' + s.awarded + ' + ' + s.foldAbsorbed + ' + ' + s.cutAway);
+          }
+          if (s.awarded !== s.tp) throw new Error('the awarded count and the true-positive count are two numbers');
+
+          // 2. The fold's share, and the split that names where it goes.
+          const absorption = s.absorption;
+          if (absorption.atFoldedComment + absorption.atSingleConcernComment !== s.foldAbsorbed) {
+            throw new Error('the absorption split does not add up to the absorbed count');
+          }
+          if (absorption.atFoldedComment / Math.max(s.foldAbsorbed, 1) < 0.9) {
+            throw new Error('the absorption is not attributed to folded comments, so unfolding is not the repair');
+          }
+
+          // 3. One number, two files: the shipped reading is the head-to-head's own.
+          if (s.emitted !== h.sides[0].comments) throw new Error('the shipped emission and the comparison disagree');
+          if (Math.abs(s.f1 - h.sides[0].f1) > 0.00005) throw new Error('the shipped F1 and the comparison disagree');
+
+          // 4. No point in either sweep may deny its own headline.
+          for (const p of [...a.sweep, ...a.unfoldFirst]) {
+            const f1 = (2 * p.tp) / (p.emitted + a.rowSet.goldens);
+            if (Math.abs(p.f1 - f1) > 0.00005) throw new Error('a point publishes an F1 its counts deny: ' + p.cut);
+            if (p.tp > p.emitted) throw new Error('a point credits more goldens than comments: ' + p.cut);
+          }
+
+          const best = a.sweep[0], bestUnfold = a.unfoldFirst[0];
+          console.log('pool operating point green: shipped ' + s.cut + ' F1 ' + s.f1 +
+            '; best ' + best.cut + ' F1 ' + best.f1 +
+            '; best unfolded ' + bestUnfold.cut + ' F1 ' + bestUnfold.f1 +
+            '; fold absorbs ' + s.foldAbsorbed + '/' + s.claimed +
+            '; leave-one-row-out ' + a.choice.majorityCut + ' in ' + a.choice.majorityFolds + '/' + a.choice.folds +
+            ' folds at F1 ' + a.choice.honest.f1);
+          "
+
+      - name: Upload the operating point
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: aacr-pool-operating-point
+          path: benchmarks/aacr-pool-operating-point.json

@@ -26690,3 +26690,114 @@ bought at all.
   decomposition is the first one whose buckets are large enough to act on.
 - **The guard's repair removes a class of red runs**: any artifact whose competitor arm crashed is now accepted by its own
   pricing step, which is what the paid runs of this round were red about.
+
+## §266 R-247: the pool has a cut, and the cut that ships is not the one it prefers
+
+### 266.1 The question nobody could afford to ask
+
+`drop:test+drop-path:test+budget:12` has shipped since §154, where it was chosen on a fifty-pull-request slice. R-246
+grew the record to **161 of the pool's 196 pull requests**, so the policy has spent two rounds operating at a resolution
+three times finer than the one it was picked at - and the obvious question, _is it still the best cut there_, used to
+read as a dispatch. It is not one: `benchmarks/aacr-pool-196.json` carries the judge's verdict for every
+(finding, golden) pair, and the record carries the denominator, so **every cut of those verdicts is a column sum over a
+table that costs nothing to build**. `scripts/aacr-pool-operating-point.mjs` builds it once and reads three things from
+it: the sweep, the same sweep with one comment per credited reference comment, and a leave-one-pull-request-out choice.
+
+**1 723 findings over 161 rows and 1 343 reference comments.** The shipped cut posts 954 of them, is credited for 463,
+and reads `P 0.4853 / R 0.3448 / F1 0.4031` - the head-to-head's own figure to four decimals, which is now an assertion
+in `aacr-pool-operating-point.yml` rather than a coincidence.
+
+### 266.2 The identity that had never been written down
+
+| reading                                               | goldens |
+| ----------------------------------------------------- | ------: |
+| reference comments a finding addresses before the cut |     698 |
+| removed by `budget:12`                                |     110 |
+| addressed by a comment that posts                     |     588 |
+| **credited by the corpus**                            | **463** |
+| absorbed: addressed but not credited                  |     125 |
+
+`698 = 463 + 125 + 110`. **The middle term is the one nobody had named.** A golden that a posted comment addresses and
+the corpus does not credit is not a miss and not a false positive: it is a golden the protocol declined to award twice,
+and the campaign has been reporting its recall as if those 125 did not exist anywhere.
+
+### 266.3 Two arithmetics about one fold, and the fold is where the loss is
+
+`packages/intelligence/src/review/llm/fold-same-site.ts` writes **one comment carrying N concerns** instead of N comments
+that each cost a slot of the pull request's budget, and §234 priced it with **union credit** - "one comment per site,
+each crediting the union of its members' verdicts - reads 188 goldens for 313". The corpus's protocol is not union
+credit: **one comment is awarded one reference comment**, which is what `maximumMatchingByPullRequest` computes and what
+every figure in §265 is drawn with. The two arithmetics differ by exactly the absorbed term above, and at pool scale the
+fold's share of it is unambiguous:
+
+| where the 125 absorbed goldens sit                        | count |
+| --------------------------------------------------------- | ----: |
+| a comment carrying 2 or 3 concerns (`foldedConcerns ≥ 2`) |   123 |
+| a single-concern comment                                  |     2 |
+
+**123 of 125 is not a correlation, it is the mechanism.** The posted comments split 216 single-concern, 145 two-concern
+and 593 three-concern; a three-concern comment is worth one golden no matter how many of the three it addresses, so the
+fold converts _addressed_ into _one credit_ at a rate of 1 in 3 wherever it fires. Under union credit the same comments
+read 588; under the corpus's protocol they read 463. **The 188-golden reading in §234 was union credit, and the 0.4031
+in §265 is one-to-one** - two figures about one fold, taken with two arithmetics, three sections apart.
+
+### 266.4 The sweep, and the cut the pool prefers
+
+Eighty cuts: the gate on and off, test findings dropped or not, test paths dropped or not, ten budgets from 4 to 48.
+
+| cut (`drop:test+drop-path:test+`) | comments |  TP |      P |      R |         F1 |
+| --------------------------------- | -------: | --: | -----: | -----: | ---------: |
+| `budget:12` - **ships**           |      954 | 463 | 0.4853 | 0.3448 |     0.4031 |
+| `budget:16`                       |    1 059 | 490 | 0.4627 | 0.3649 |     0.4080 |
+| `budget:24`                       |    1 167 | 515 | 0.4413 | 0.3835 |     0.4104 |
+| `budget:20` - **best**            |    1 122 | 506 | 0.4510 | 0.3768 | **0.4105** |
+
+**The shipped budget is too tight at 161 rows and it costs 0.74 F1.** The marginal comment between budget 18 and 20 is
+worth more than the break-even precision `TP/(C+G) = 0.205`, and the whole axis is monotone until 24 - the curve, not
+the argmax, is the argument, which is why the artifact publishes all eighty points rather than the winner.
+
+**Choosing the winner on the rows it is reported on would be fitting**, so `choice` re-picks the cut inside 161
+leave-one-pull-request-out folds. **`budget:20` wins 157 of 161 folds** and the held-out figure is
+`P 0.4458 / R 0.3768 / F1 0.4084` at 1 135 comments: **+0.53 points out of sample**, of which 0.74 is in-sample. The gap
+between the two is the price of having chosen at all, and it is published beside the point rather than instead of it.
+
+### 266.5 Unfolding, priced but not yet licensed
+
+Reading the same verdicts with **one comment per credited reference comment** - the boundary the corpus's protocol
+assumes - and cutting _after_ the unfolding, because a budget over folded sites is not a budget over comments:
+
+| cut (`drop:test+drop-path:test+`, unfolded) | comments |  TP |      P |      R |         F1 |
+| ------------------------------------------- | -------: | --: | -----: | -----: | ---------: |
+| `budget:12` - same budget as ships          |    1 105 | 525 | 0.4751 | 0.3909 |     0.4289 |
+| `budget:16`                                 |    1 259 | 566 | 0.4496 | 0.4214 |     0.4350 |
+| `budget:20` - **best**                      |    1 370 | 593 | 0.4328 | 0.4415 | **0.4372** |
+
+**+2.58 at the budget that ships and +3.41 at the budget the pool prefers, from a change of comment boundaries and no
+new review.** That is a reading of verdicts already paid for, and it is _not yet a licensed claim_: the judge accepted
+the folded text, and whether it accepts each concern's own sentence as its own comment is a question for a dispatch.
+**Pre-registered**: the 123 absorbed goldens are re-judged fragment-against-own-golden with a crossed control drawn from
+another pull request - 246 judge calls, **cap $0.50** at the measured `$0.00122` per call - and the claim is that the
+own-golden acceptance rate is **≥ 0.90** while the crossed control stays **< 0.10**. If it is not, unfolding is refused
+and the 125 goldens are recorded as a protocol ceiling rather than as a loss; either outcome is an answer the artifact
+cannot give and a paragraph cannot fake.
+
+### 266.6 Cost and reproduction
+
+| item            | value                                                                                                                                                                                                                          |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| new model spend | **$0** - the table is built from two committed files; the confirmation above is capped at $0.50                                                                                                                                |
+| runtime         | 0.8 s for the whole instrument including the 161 folds; 80 cuts measured once, then column sums                                                                                                                                |
+| new tests       | 8 cases: the committed reading, `--check` idem, a tampered file refused, the claim identity, the absorption attribution, the F1 identity on all 160 points, the fold majority, and the shipped figure against the head-to-head |
+| CI              | `.github/workflows/aacr-pool-operating-point.yml` - no pnpm, no build, no secret, no network                                                                                                                                   |
+| product change  | none; the cut is a hypothesis the pool has now tested, and flipping it is the next dispatch                                                                                                                                    |
+
+### 266.7 What this changes for the target
+
+- **The registered AACR floor stays `F1 ≥ 0.2167`** (the competitor under the same judge and the same gate). What moves
+  is that the figure this repository reports is now known to be **0.53 points below the cut its own pool prefers** and
+  **2.58 points below the comment boundary the corpus assumes** - the first two entries on a queue that had been read as
+  a single number.
+- **The next paid device is the fold's confirmation at $0.50, not a review at $3.** In the order this campaign has
+  learned to pay in: confirm the arithmetic you already have before buying new verdicts.
+- **The 161-row decomposition is now the planning surface**: absent 645 (never generated), absorbed 125 (generated and
+  reported as one comment), cut away 110 (generated and withheld by the budget). Only the first needs a model.
