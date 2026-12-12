@@ -14,3 +14,15 @@ export declare function resolveCorpusFile(input: {
   version?: string;
   required?: boolean;
 }): ResolvedCorpusFile;
+
+export interface ResolvedBoardCorpus {
+  file: string;
+  version: string | null;
+  corpusFile: string;
+}
+
+export declare function resolveBoardCorpus(input: {
+  board: string;
+  dir: string;
+  version?: string;
+}): ResolvedBoardCorpus;

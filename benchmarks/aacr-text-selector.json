@@ -1,0 +1,125 @@
+{
+  "model": "bernoulli-naive-bayes-text-unigram-bigram-lopo-v1",
+  "folds": 183,
+  "posted": 1054,
+  "goldens": 1506,
+  "reachable": 513,
+  "points": [
+    {
+      "volume": 110,
+      "baseline": {
+        "emitted": 110,
+        "tp": 77,
+        "precision": 0.7,
+        "recall": 0.051129,
+        "f1": 0.095297
+      },
+      "text": {
+        "emitted": 110,
+        "tp": 83,
+        "precision": 0.754545,
+        "recall": 0.055113,
+        "f1": 0.102723
+      },
+      "deltaF1": 0.007426,
+      "deltaTp": 6
+    },
+    {
+      "volume": 200,
+      "baseline": {
+        "emitted": 200,
+        "tp": 138,
+        "precision": 0.69,
+        "recall": 0.091633,
+        "f1": 0.161782
+      },
+      "text": {
+        "emitted": 200,
+        "tp": 142,
+        "precision": 0.71,
+        "recall": 0.09429,
+        "f1": 0.166471
+      },
+      "deltaF1": 0.004689,
+      "deltaTp": 4
+    },
+    {
+      "volume": 300,
+      "baseline": {
+        "emitted": 300,
+        "tp": 200,
+        "precision": 0.666667,
+        "recall": 0.132802,
+        "f1": 0.221484
+      },
+      "text": {
+        "emitted": 300,
+        "tp": 207,
+        "precision": 0.69,
+        "recall": 0.13745,
+        "f1": 0.229236
+      },
+      "deltaF1": 0.007752,
+      "deltaTp": 7
+    },
+    {
+      "volume": 500,
+      "baseline": {
+        "emitted": 500,
+        "tp": 296,
+        "precision": 0.592,
+        "recall": 0.196547,
+        "f1": 0.295115
+      },
+      "text": {
+        "emitted": 500,
+        "tp": 307,
+        "precision": 0.614,
+        "recall": 0.203851,
+        "f1": 0.306082
+      },
+      "deltaF1": 0.010967,
+      "deltaTp": 11
+    },
+    {
+      "volume": 800,
+      "baseline": {
+        "emitted": 800,
+        "tp": 422,
+        "precision": 0.5275,
+        "recall": 0.280212,
+        "f1": 0.366002
+      },
+      "text": {
+        "emitted": 800,
+        "tp": 439,
+        "precision": 0.54875,
+        "recall": 0.291501,
+        "f1": 0.380746
+      },
+      "deltaF1": 0.014744,
+      "deltaTp": 17
+    },
+    {
+      "volume": 1054,
+      "baseline": {
+        "emitted": 1054,
+        "tp": 513,
+        "precision": 0.486717,
+        "recall": 0.340637,
+        "f1": 0.400781
+      },
+      "text": {
+        "emitted": 1054,
+        "tp": 513,
+        "precision": 0.486717,
+        "recall": 0.340637,
+        "f1": 0.400781
+      },
+      "deltaF1": 0,
+      "deltaTp": 0
+    }
+  ],
+  "improvedAtEveryConstrainedVolume": true,
+  "anchoredAtPostedVolume": true
+}

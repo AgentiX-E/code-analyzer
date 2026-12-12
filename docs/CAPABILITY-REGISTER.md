@@ -255,6 +255,9 @@ leaderboard scores it, but whether the cheapest testable mechanism is reachable 
 
 | **P1** | **Price the accuracy lever before building it (R-244, §263)** | the lever three sections called "unpriced" while measuring it was free | §263: over the 196-row pool a **perfect selector** is worth **4.08 points at 110 comments** and **20.34 at 500**, and the pool's own booleans buy **0.49** of the first; a filter posting only the **513 reachable goldens** reads **50.82 %** against 40.08 % at half the volume. **The next device buys a signal; it does not filter this pool.** |
 
+| ~~P1~~ **DONE §264** | **Price a text signal the pool does not already carry (R-245)** | the assumption that twenty-five engine features were the strongest signal available | A leave-one-pull-request-out Bernoulli naive-Bayes model over unigrams and bigrams improves **all five constrained volumes**, by **+0.74 / +0.47 / +0.78 / +1.10 / +1.47 F1 points** at 110 / 200 / 300 / 500 / 800 comments; the 1 054-comment anchor is unchanged. **Measured, not shipped.** |
+| **P0** | **Validate the frozen text selector on a new paid artifact before promotion (R-245, §264.4)** | a positive leave-one-out reading is not a product score | Fit on the existing 196-row pool, score a new artifact without refitting, and require a positive delta at every constrained volume plus no precision regression at the shipped volume. A non-positive external delta retires the device. |
+
 **The rule this register exists to enforce:** a capability may not be refused because a leaderboard does not score it,
 and may not be added because a competitor has it. **It is refused when its cheapest testable mechanism is more expensive
 than the promise it keeps, and accepted when a named user story fails without it.**

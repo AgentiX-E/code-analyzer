@@ -17,6 +17,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   DEFAULT_CORPUS_VERSION,
+  resolveBoardCorpus,
   resolveCorpusFile,
 } from '../../../.github/scripts/lib/corpus-version.mjs';
 
@@ -69,6 +70,35 @@ describe('resolveCorpusFile — a version is a choice, not an iteration order', 
   });
 });
 
+describe('the board chooses the corpus layout', () => {
+  it('reads Martian at the root of its committed conversion, with no AACR version', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'martian-corpus-'));
+    writeFileSync(join(dir, 'positive_samples.json'), '[]');
+    expect(resolveBoardCorpus({ board: 'martian', dir })).toEqual({
+      file: join(dir, 'positive_samples.json'),
+      version: null,
+      corpusFile: 'positive_samples.json',
+    });
+  });
+
+  it('refuses a missing Martian file instead of falling back to an AACR layout', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'martian-corpus-'));
+    expect(() => resolveBoardCorpus({ board: 'martian', dir })).toThrow(
+      /no positive_samples.json/u,
+    );
+  });
+
+  it('keeps AACR on the named version', () => {
+    const dir = corpusWith(['v1', 'v2']);
+    expect(resolveBoardCorpus({ board: 'aacr', dir, version: 'v2' })).toEqual({
+      file: join(dir, 'dataset/v2/positive_samples.json'),
+      version: 'v2',
+      required: true,
+      corpusFile: 'dataset/v2/positive_samples.json',
+    });
+  });
+});
+
 describe('the harness reads the version it names, and says so in the artifact', () => {
   const source = readFileSync(
     join(import.meta.dirname, '..', '..', '..', '.github', 'scripts', 'aacr-bench.mjs'),
@@ -77,14 +107,18 @@ describe('the harness reads the version it names, and says so in the artifact', 
 
   it('resolves the corpus through the version, not by walking the clone', () => {
     expect(source).toContain("from './lib/corpus-version.mjs'");
-    expect(source).toMatch(/resolveCorpusFile\(\{\s*dir: BENCH/);
+    expect(source).toContain(
+      'resolveBoardCorpus({ board: BOARD, dir: BENCH, version: CORPUS_VERSION })',
+    );
     // **The walk that chose by directory order is gone**, and its absence is the repair: a `hits[0]` that survives is a
     // second way to pick the answer key.
     expect(source).not.toMatch(/hits\[0\]/);
   });
 
   it('records the version and the file in the artifact that outlives the run', () => {
-    expect(source).toContain('corpusVersion: CORPUS_VERSION');
-    expect(source).toContain('corpusFile: `dataset/${CORPUS_VERSION}/positive_samples.json`');
+    expect(source).toContain("corpusVersion: BOARD === 'martian' ? null : CORPUS_VERSION");
+    expect(source.replace(/\s+/gu, ' ')).toContain(
+      "corpusFile: BOARD === 'martian' ? 'positive_samples.json' : `dataset/${CORPUS_VERSION}/positive_samples.json`",
+    );
   });
 });

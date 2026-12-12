@@ -451,6 +451,18 @@ jobs:
       - name: Re-draw the volume curve over the committed pool
         run: npm run bench:volume-curve
 
+      # **The text selector is a measurement, not a shipped default, and it is held to the same rule.** Every score is
+      # leave-one-pull-request-out; this re-fits all 183 folds and fails when the committed gain no longer follows from the
+      # pool or the algorithm. It is deliberately slower than the arithmetic gates because the arithmetic is the claim.
+      - name: Recompute the text selector without the held-out pull request
+        run: npm run bench:text-selector
+
+      - name: Render the text selector as one page
+        run: npm run docs:aacr-r245
+
+      - name: Enforce that the selector page is what the artifact says
+        run: git diff --exit-code -- docs/aacr-r245.html
+
       # **The curve's page is drawn from the curve**, so a bar chart cannot outlive the rows behind it: the renderer reads
       # `benchmarks/aacr-volume-curve.json` and `--exit-code` is the gate.
       - name: Render the volume curve as one page

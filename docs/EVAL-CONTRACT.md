@@ -26336,3 +26336,109 @@ competing for one budget at each pull request and cannot be re-derived from a fl
 allocation. Re-reading it would be a paid dispatch whose number would then compete with the shipped level for the same
 headline — **two readings of one corpus, and the campaign would have to choose which one it quotes.** It is left unread,
 and every section that quotes 40.08 % names it as the other reading rather than omitting it silently.
+
+## 264. The first signal that separates the pool: its words, predicted without the pull request
+
+### 264.1 What was measured, and what was not shipped
+
+§263 found the accuracy lever worth 4.08 points at 110 comments and 20.34 at 500, and found every boolean the reviewer
+already records worth almost none of it. The twenty-five-feature logistic fit is no answer: on the same 1 054 posted
+comments it reads **8.79 % at 110** where the shipped order reads **9.53 %**, and it trails the shipped order at 200 and
+300 as well. **A feature the pool does not carry has to be bought before a filter can be built.**
+
+This iteration buys the cheapest such signal with data already in the tree: **the comment's own words**. A Bernoulli
+naive-Bayes model reads lower-cased word unigrams and adjacent bigrams and predicts the log-odds that a comment is
+credited. Every score is **leave-one-pull-request-out**: the pull request being ranked contributes neither its labels nor
+its tokens to the model that ranks it. The fold count is **183**, not 196, because thirteen pull requests posted nothing;
+their goldens remain in the denominator, which is the §261.4 rule.
+
+**Nothing is promoted.** The model is fitted on the other pull requests of the same artifact, so this is a measurement of
+separability, not a product score. Shipping it requires a frozen training artifact and an inference path, and the next
+section names the independent run that must pass first.
+
+### 264.2 The reading
+
+Both orderings are thinned by `atVolume`, the same allocator §262.4 and §263 use. The shipped order is not mutated: the
+selector scores a copy whose `score` is the text model's log-odds.
+
+| volume | shipped tp | text tp | shipped F1 | text F1 | delta |
+| -----: | ---------: | ------: | ---------: | ------: | ----: |
+|    110 |         77 |      83 |      9.53% |  10.27% | +0.74 |
+|    200 |        138 |     142 |     16.18% |  16.65% | +0.47 |
+|    300 |        200 |     207 |     22.15% |  22.92% | +0.78 |
+|    500 |        296 |     307 |     29.51% |  30.61% | +1.10 |
+|    800 |        422 |     439 |     36.60% |  38.07% | +1.47 |
+|  1 054 |        513 |     513 |     40.08% |  40.08% |  0.00 |
+
+**Five constrained volumes, five improvements, and the anchor holds.** At the list's own size the two readings are
+identical because a selector has nothing left to reject; the artifact records that as `anchoredAtPostedVolume`, not as a
+sixth improvement. The largest gain is **+1.47 at 800 comments**, where the text model covers seventeen more goldens
+(439 against 422) at unchanged volume.
+
+### 264.3 Why this is not leakage
+
+- **The fold is the pull request**, because that is the unit the corpus holds goldens for. A model fitted across two rows
+  of one pull request would have seen that pull request's answer key.
+- **A held-out row's label cannot move its own score.** A test relabels one pull request and requires every score in it to
+  stay byte-identical; only other pull requests' scores may move.
+- **A token no training comment carries contributes exactly zero.** A novel phrase is not rewarded merely for being novel.
+- **Row order does not matter.** Reversing the input and mapping the scores back gives the same vector.
+- **The model can be fitted on one artifact and scored on another.** That is the contract the independent validation
+  uses, and a test changes the second artifact's labels without moving a single score.
+
+### 264.4 The independent test that must pass before promotion
+
+The four competitor-record slices dispatched in this iteration produce new, judged artifacts. The validation is:
+
+1. Fit the text model on the **existing 196-row pool** and freeze it.
+2. Score the new artifact's posted findings with that model, **without refitting on the new artifact**.
+3. Compare the shipped and text orderings at 110, 500 and 800 comments, or at the closest volumes the new slice supports.
+4. Require a positive F1 delta at every constrained volume and no precision regression at the shipped volume.
+
+**A positive LOPO reading is permission to run this test, not permission to ship.** A non-positive external delta retires
+the device; a positive one becomes a promotion candidate with the frozen model and the new artifact as its evidence.
+
+### 264.5 Cost, reproduction and falsification
+
+| item           | value                                                                                                          |
+| -------------- | -------------------------------------------------------------------------------------------------------------- |
+| model calls    | **$0** - the signal is fitted from labels already paid for                                                     |
+| runtime        | about 37 seconds for all 183 folds on the committed pool                                                       |
+| new tests      | 11 cases: leakage, unseen tokens, order, cross-artifact scoring, command paths and the real-pool recomputation |
+| product change | none - no default, no prompt, no emitted comment                                                               |
+| CI             | `npm run bench:text-selector` recomputes the artifact and fails on drift                                       |
+
+```bash
+node scripts/aacr-text-selector.mjs benchmarks/aacr-pool-196.json \
+  --check benchmarks/aacr-text-selector.json
+# selector matches benchmarks/aacr-text-selector.json: 183 folds, 5/5 constrained volumes improved
+```
+
+**What would falsify it:** the external artifact reads a non-positive delta at any constrained volume, or the text ordering
+loses precision at the shipped volume. Either result retires the device rather than moving the target.
+
+### 264.6 The omission this round re-examined
+
+The deliberate omission is **not shipping the selector**, and it is correct for now but not permanent. §263's measurement
+made a fitted text signal look ready to promote; the same section's rule says a model fitted and scored on one corpus is
+not a product score. **The omission is therefore time-bounded by an executable test**, not by a sentence: the independent
+artifact either exists and passes, or the selector stays a registered candidate. What was removed is the older omission -
+the assumption that the pool's twenty-five features were the strongest signal it could support. They are not.
+
+### 264.7 The paid control found a corpus-routing defect before it bought a number
+
+The Martian fold-off dispatch (`48930711674`) failed in 26 seconds and **did not measure Martian**. The log says both
+facts plainly: `AACR_DIR` pointed at `benchmarks/martian`, and the run then said _"AACR-BENCH skipped: the named corpus
+version is not in the clone"_. The version resolver introduced in §262.5 was looking for
+`benchmarks/martian/dataset/v1/positive_samples.json`, but Martian's committed conversion has a single
+`positive_samples.json` at the directory root.
+
+**The downstream danger was larger than the skipped run.** The skip marker was written to its own name, as §231 requires,
+but later steps still read the tracked `benchmarks/aacr-bench.json`; the audit then found FreeCAD rows in a run whose
+corpus was Martian and refused. No stale figure was accepted, but the reason was a downstream refusal rather than the
+runner stopping at the skip.
+
+`resolveBoardCorpus` now chooses the layout by board: AACR resolves `dataset/<version>/positive_samples.json`, Martian
+resolves `<dir>/positive_samples.json` and records `corpusVersion: null`. Missing files still refuse. **The regression test
+covers both layouts and the missing Martian file**, and the failed run is kept in the record rather than rerun under the
+old label: a control that did not read its board is not a control.

@@ -77,7 +77,11 @@ import { evidenceSummary, quotationOf } from './lib/published-evidence.mjs';
 import { integrityOf } from '../../scripts/lib/completeness.mjs';
 import { isTransientStatus, withRetry } from '../../scripts/lib/transient-fetch.mjs';
 import { readReviewDefaults } from './lib/review-defaults.mjs';
-import { DEFAULT_CORPUS_VERSION, resolveCorpusFile } from './lib/corpus-version.mjs';
+import {
+  DEFAULT_CORPUS_VERSION,
+  resolveBoardCorpus,
+  resolveCorpusFile,
+} from './lib/corpus-version.mjs';
 import { resolveSecondConcern } from './lib/second-concern.mjs';
 import { budgetCurve } from './lib/budget-curve.mjs';
 import { emissionRecord } from './lib/emission-record.mjs';
@@ -2143,17 +2147,16 @@ async function main() {
      * 148 rows. **A figure whose corpus is three possible files is a figure whose row count is a coincidence**, and the
      * row count is what every rate on it is divided by.
      */
-    corpusVersion: CORPUS_VERSION,
-    corpusFile: `dataset/${CORPUS_VERSION}/positive_samples.json`,
+    corpusVersion: BOARD === 'martian' ? null : CORPUS_VERSION,
+    corpusFile:
+      BOARD === 'martian'
+        ? 'positive_samples.json'
+        : `dataset/${CORPUS_VERSION}/positive_samples.json`,
   };
 
   let positive;
   try {
-    positive = resolveCorpusFile({
-      dir: BENCH,
-      name: 'positive_samples.json',
-      version: CORPUS_VERSION,
-    }).file;
+    positive = resolveBoardCorpus({ board: BOARD, dir: BENCH, version: CORPUS_VERSION }).file;
   } catch (error) {
     // **A skip and not a fallback**: the version is a choice, so a clone without it stops here and says which one it
     // wanted, rather than scoring whatever directory came first.
@@ -2164,12 +2167,15 @@ async function main() {
     console.log('AACR-BENCH skipped: the named corpus version is not in the clone');
     return;
   }
-  const negative = resolveCorpusFile({
-    dir: BENCH,
-    name: 'negative_samples.json',
-    version: CORPUS_VERSION,
-    required: false,
-  }).file;
+  const negative =
+    BOARD === 'martian'
+      ? null
+      : resolveCorpusFile({
+          dir: BENCH,
+          name: 'negative_samples.json',
+          version: CORPUS_VERSION,
+          required: false,
+        }).file;
   if (!KEY) {
     write({ ...base, skipped: { reason: 'no judge credential configured' } });
     console.log('AACR-BENCH skipped: no judge credential');

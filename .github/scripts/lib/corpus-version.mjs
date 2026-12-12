@@ -55,3 +55,26 @@ export function resolveCorpusFile({
       `against, or clone the version it names (this tree's figures are all measured on ${DEFAULT_CORPUS_VERSION})`,
   );
 }
+
+/**
+ * **Resolve the answer key for the board the dispatch named.**
+ *
+ * AACR-Bench is versioned under `dataset/<version>`; Martian's committed conversion is a single
+ * `positive_samples.json` at the root of `benchmarks/martian`. **Applying AACR's version resolver to Martian looked for
+ * `benchmarks/martian/dataset/v1/positive_samples.json`, which does not exist**, so the run wrote a skip marker and the
+ * downstream steps read the previous tracked figure. That is the §58.1 defect one layer below the run: a skip must never
+ * leave a stale figure able to present itself as this run's output.
+ *
+ * The board therefore chooses the layout, and the version is `null` on Martian because that corpus has no versions to
+ * name. A missing Martian file is still a refusal; only the path is different.
+ */
+export function resolveBoardCorpus({ board, dir, version = DEFAULT_CORPUS_VERSION }) {
+  if (board === 'martian') {
+    const file = join(dir, 'positive_samples.json');
+    if (!existsSync(file))
+      throw new Error(`the Martian corpus at ${dir} has no positive_samples.json`);
+    return { file, version: null, corpusFile: 'positive_samples.json' };
+  }
+  const resolved = resolveCorpusFile({ dir, name: 'positive_samples.json', version });
+  return { ...resolved, corpusFile: `dataset/${version}/positive_samples.json` };
+}

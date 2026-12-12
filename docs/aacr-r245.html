@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>R-245 — the comment's words are a signal</title>
+<style>
+  :root { color-scheme: light dark; --ink:#16181d; --paper:#fbfbfd; --muted:#5c6470; --line:#d7dbe3; --base:#8b93a1; --text:#1f6feb; --up:#0b7a53; }
+  @media (prefers-color-scheme: dark) { :root { --ink:#e8eaf0; --paper:#14161a; --muted:#9aa3b2; --line:#2b2f38; --base:#6d7685; --text:#6ea8ff; --up:#54c99a; } }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--paper); color:var(--ink); font:15px/1.6 ui-sans-serif,-apple-system,"Segoe UI",system-ui,sans-serif; }
+  main { max-width:62rem; margin:0 auto; padding:3rem 1.5rem 5rem; }
+  h1 { font-size:1.9rem; line-height:1.25; margin:0 0 .5rem; letter-spacing:-.01em; }
+  h2 { font-size:1.1rem; margin:2.6rem 0 .6rem; }
+  p { margin:.7rem 0; }
+  .lede,.note { color:var(--muted); }
+  .cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(11rem,1fr)); gap:.9rem; margin:1.6rem 0; }
+  .card { border:1px solid var(--line); border-radius:.7rem; padding:.9rem 1rem; }
+  .card b { display:block; font-size:1.45rem; font-variant-numeric:tabular-nums; }
+  .card span { color:var(--muted); font-size:.82rem; }
+  table { width:100%; border-collapse:collapse; margin:1rem 0; font-variant-numeric:tabular-nums; }
+  caption { text-align:left; color:var(--muted); font-size:.84rem; padding-bottom:.5rem; }
+  th,td { text-align:left; padding:.55rem .6rem; border-bottom:1px solid var(--line); vertical-align:middle; }
+  thead th { font-size:.78rem; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); }
+  .bars { min-width:24rem; }
+  .label { display:inline-block; width:4.2rem; color:var(--muted); font-size:.78rem; }
+  .track { display:inline-block; width:52%; height:.55rem; background:color-mix(in oklab,var(--line) 55%,transparent); border-radius:.2rem; vertical-align:middle; }
+  .track span { display:block; height:100%; border-radius:.2rem; }
+  .base { background:var(--base); } .text { background:var(--text); }
+  .bars b { display:inline-block; width:4.2rem; text-align:right; font-size:.82rem; }
+  .tp,.delta { text-align:right; white-space:nowrap; }
+  .delta.up { color:var(--up); font-weight:700; }
+  .note { border-left:3px solid var(--text); padding:.2rem 0 .2rem .9rem; }
+  code { font:.88em ui-monospace,SFMono-Regular,Menlo,monospace; background:color-mix(in oklab,var(--line) 45%,transparent); padding:.1rem .35rem; border-radius:.25rem; }
+  footer { margin-top:3rem; color:var(--muted); font-size:.84rem; border-top:1px solid var(--line); padding-top:1rem; }
+</style>
+</head>
+<body>
+<main>
+  <h1>The comment's words are a signal</h1>
+  <p class="lede">R-245. One list, two orderings. The text model is a Bernoulli naive-Bayes classifier over unigrams and
+  bigrams, and every score is leave-one-pull-request-out: the ranked pull request never trains the model that ranks it.</p>
+  <div class="cards">
+    <div class="card"><b>+0.74</b><span>F1 points at 110 comments</span></div>
+    <div class="card"><b>+1.47</b><span>largest gain, at 800 comments</span></div>
+    <div class="card"><b>183</b><span>held-out pull requests with findings</span></div>
+    <div class="card"><b>$0</b><span>model calls; labels were already paid for</span></div>
+  </div>
+  <h2>The reading</h2>
+  <table>
+    <caption>Same 1054 posted comments, same 1506 goldens, same allocator; only the ordering changes</caption>
+    <thead><tr><th>volume</th><th>F1, drawn to the same scale</th><th>true positives</th><th>delta</th></tr></thead>
+    <tbody>
+      <tr>
+        <th scope="row">110</th>
+        <td class="bars">
+          <span class="label">shipped</span><span class="track"><span class="base" style="width:24%"></span></span><b>9.53%</b>
+          <span class="label">text</span><span class="track"><span class="text" style="width:26%"></span></span><b>10.27%</b>
+        </td>
+        <td class="tp">77 → 83</td>
+        <td class="delta up">+0.74</td>
+      </tr>
+      <tr>
+        <th scope="row">200</th>
+        <td class="bars">
+          <span class="label">shipped</span><span class="track"><span class="base" style="width:40%"></span></span><b>16.18%</b>
+          <span class="label">text</span><span class="track"><span class="text" style="width:42%"></span></span><b>16.65%</b>
+        </td>
+        <td class="tp">138 → 142</td>
+        <td class="delta up">+0.47</td>
+      </tr>
+      <tr>
+        <th scope="row">300</th>
+        <td class="bars">
+          <span class="label">shipped</span><span class="track"><span class="base" style="width:55%"></span></span><b>22.15%</b>
+          <span class="label">text</span><span class="track"><span class="text" style="width:57%"></span></span><b>22.92%</b>
+        </td>
+        <td class="tp">200 → 207</td>
+        <td class="delta up">+0.78</td>
+      </tr>
+      <tr>
+        <th scope="row">500</th>
+        <td class="bars">
+          <span class="label">shipped</span><span class="track"><span class="base" style="width:74%"></span></span><b>29.51%</b>
+          <span class="label">text</span><span class="track"><span class="text" style="width:76%"></span></span><b>30.61%</b>
+        </td>
+        <td class="tp">296 → 307</td>
+        <td class="delta up">+1.10</td>
+      </tr>
+      <tr>
+        <th scope="row">800</th>
+        <td class="bars">
+          <span class="label">shipped</span><span class="track"><span class="base" style="width:91%"></span></span><b>36.60%</b>
+          <span class="label">text</span><span class="track"><span class="text" style="width:95%"></span></span><b>38.07%</b>
+        </td>
+        <td class="tp">422 → 439</td>
+        <td class="delta up">+1.47</td>
+      </tr>
+      <tr>
+        <th scope="row">1054</th>
+        <td class="bars">
+          <span class="label">shipped</span><span class="track"><span class="base" style="width:100%"></span></span><b>40.08%</b>
+          <span class="label">text</span><span class="track"><span class="text" style="width:100%"></span></span><b>40.08%</b>
+        </td>
+        <td class="tp">513 → 513</td>
+        <td class="delta ">0.00</td>
+      </tr>
+    </tbody>
+  </table>
+  <p class="note">The last row is equal on purpose. At 1054 comments the whole list is emitted, so a
+  selector has nothing left to reject; the anchor is evidence that the instrument is honest, not a sixth improvement.</p>
+  <h2>What this is not</h2>
+  <p>It is <b>not a promoted product score</b>. The model is fitted on other pull requests of the same artifact. Before it
+  ships, it must be frozen on this pool and scored on a new paid artifact without refitting; a non-positive external delta
+  retires it. The tests also change a held-out pull request's labels and require its own scores to stay byte-identical.</p>
+  <footer>R-245, §264. Reproduce with <code>npm run bench:text-selector</code>; this page is
+  <code>git diff --exit-code</code> gated against <code>benchmarks/aacr-text-selector.json</code>.</footer>
+</main>
+</body>
+</html>
