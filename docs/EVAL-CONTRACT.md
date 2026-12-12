@@ -26412,6 +26412,34 @@ npm run bench:text-selector:external -- \
 **A positive LOPO reading is permission to run this test, not permission to ship.** A non-positive external delta retires
 the device; a positive one becomes a promotion candidate with the frozen model and the new artifact as its evidence.
 
+### 264.4.1 The external test falsified the selector
+
+Martian run `48932005077` reviewed and judged 50 new pull requests with the same DeepSeek configuration. The frozen
+model was fitted once on the 1 054-comment AACR pool and scored the 538 posted Martian comments without refitting.
+The result reverses the in-corpus reading:
+
+| volume | shipped tp | text tp | shipped F1 | text F1 | delta |
+| -----: | ---------: | ------: | ---------: | ------: | ----: |
+|    110 |         35 |      30 |     24.73% |  21.20% | −3.53 |
+|    200 |         55 |      48 |     29.49% |  25.74% | −3.75 |
+|    300 |         63 |      60 |     26.64% |  25.37% | −1.27 |
+|    500 |         87 |      86 |     25.85% |  25.56% | −0.30 |
+|    538 |         89 |      89 |     25.04% |  25.04% |  0.00 |
+
+The anchor is unchanged, as required, but **every constrained volume is negative**. The pre-registered retirement
+rule therefore fires. The text selector remains a falsified research artifact, not a product ranking, prompt change or
+default. This is evidence that the LOPO gain did not transfer across corpora, not evidence that text can never help;
+a future device would need a different mechanism and a new held-out corpus rather than another fit on these rows.
+
+The reproduction is offline and costs no model calls:
+
+```bash
+npm run bench:text-selector:external -- \
+  --train benchmarks/aacr-pool-196.json \
+  --test <downloaded-run-48932005077>/benchmarks/aacr-bench.json \
+  --check benchmarks/aacr-text-selector-external-martian.json
+```
+
 ### 264.5 Cost, reproduction and falsification
 
 | item           | value                                                                                                                               |
