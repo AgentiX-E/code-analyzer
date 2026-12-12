@@ -271,16 +271,18 @@ export function auditArtifact(artifact) {
   );
 
   // **9. Every failure that was counted is a failure that can be read, and an unreachable range is not a counted
-  // failure.** `prsFailed` increments for one way an attempt can fail and not for the other: `stage: 'run'` is an
-  // observation of the reviewer — it ran, produced nothing, and is scored as a zero — while `stage: 'range'` is a fact
-  // about the corpus — the `source_commit` the answer key names no longer exists on the remote, so nothing ran at all.
-  // The harness files both under `failedPullRequests` because both are readable names, but only the first is a failure
-  // of the reviewer. The reviewer arm of 2026-11-27 named two ranges the remote had dropped and left `prsFailed` at
-  // zero; a check that compared the counter with the whole list reported `0 counted, 2 named` and failed a run whose
-  // accounting was correct. **The count must match the observations, and the environment facts stay legible beside
-  // them rather than being silently folded into the count.**
+  // failure.** `prsFailed` increments when the reviewer was observed: `stage: 'run'` produced nothing and
+  // `stage: 'parse'` produced output the harness could not understand. Both are scored as zero. `stage: 'range'` is a
+  // fact about the corpus — the `source_commit` the answer key names no longer exists on the remote, so nothing ran
+  // at all. The harness files all three under `failedPullRequests` because all are readable names, but only the first
+  // two are failures of the reviewer. The reviewer arm of 2026-11-27 named two ranges the remote had dropped and left
+  // `prsFailed` at zero; a check that compared the counter with the whole list reported `0 counted, 2 named` and failed
+  // a run whose accounting was correct. Paid run 48929801184 then exposed the opposite omission: one parse failure was
+  // counted but the check recognised only `run`. **The count must match the observations, and the environment facts
+  // stay legible beside them rather than being silently folded into the count.**
   const runFailures = Array.isArray(theirs.failedPullRequests)
-    ? theirs.failedPullRequests.filter((row) => row?.stage === 'run').length
+    ? theirs.failedPullRequests.filter((row) => row?.stage === 'run' || row?.stage === 'parse')
+        .length
     : 0;
   const rangeFacts = failed - runFailures;
   record(

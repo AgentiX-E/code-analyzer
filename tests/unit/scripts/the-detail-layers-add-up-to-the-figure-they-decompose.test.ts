@@ -495,6 +495,33 @@ describe('every scored pull request is accounted for', () => {
     );
   });
 
+  it('counts a parse failure as an observed reviewer failure beside an unreachable range', () => {
+    // **The paid run 48929801184 produced both shapes.** PowerShell's report ran but did not parse, so the harness
+    // incremented `prsFailed`; two ComfyUI ranges no longer existed and were filed only as environment facts. The
+    // audit counted `stage: 'run'` but not `stage: 'parse'` and rejected a correctly accounted artifact.
+    const artifact = consistentArtifact();
+    artifact.secondReviewer.prsFailed = 1;
+    artifact.secondReviewer.failedPullRequests = [
+      { key: 'parsed', goldens: 5, reason: 'the report parsed to no findings', stage: 'parse' },
+      {
+        key: 'unreachable',
+        goldens: 6,
+        reason: 'the corpus names a range this remote no longer holds',
+        stage: 'range',
+      },
+    ];
+    artifact.secondReviewer.missing = [
+      {
+        key: 'unreachable',
+        goldens: 6,
+        reason: 'the corpus names a range this remote no longer holds',
+      },
+    ];
+    expect(failuresOf(artifact)).not.toContain(
+      'the failures that were counted are the failures that were named',
+    );
+  });
+
   it('still fails when a failure that actually ran was counted but not named', () => {
     // **The guard that stays.** Relaxing the check for unreachable ranges must not open the hole of 2026-11-11:
     // a `stage: 'run'` failure is an observation, it belongs in `prsFailed`, and a count of two with only one name is
