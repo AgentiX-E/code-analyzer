@@ -191,6 +191,21 @@ const PATH_CLASS_RULES = [
   ],
 ];
 
+/**
+ * **Whether a finding stands on a line the change added.**
+ *
+ * One predicate, because three callers ask it: the product's policy (`require-grounded`), this library's cut arithmetic,
+ * and the instrument that prices the device. **The field has two homes** - a ranked row carries `features.grounded` and a
+ * report's finding may carry `grounded` - and a reader that knew only one of them would price a step the other could not
+ * apply, which is §54's defect with a new field name.
+ *
+ * **Absent is false.** A comment whose position nobody recorded cannot be promised to sit on the change.
+ */
+export function groundedIn(finding) {
+  const value = finding?.['grounded'] ?? finding?.['features']?.['grounded'];
+  return value === true;
+}
+
 /** The class of one path, from the path alone. */
 export function pathClassOf(path) {
   const normalised = String(path ?? '')
@@ -232,6 +247,10 @@ export function applyCut(findings, steps) {
       kept = kept.filter((finding) => wanted.has(String(finding?.['category'] ?? '')));
     } else if (step.kind === 'gate') {
       kept = kept.filter((finding) => finding?.['actionable'] === true);
+    } else if (step.kind === 'require-grounded') {
+      // **The one step that asks a question about the comment rather than about the corpus.** Applied after the drop steps
+      // and before the budget in the preset, so the slot an ungrounded comment would have spent goes to a grounded one.
+      kept = kept.filter(groundedIn);
     } else if (step.kind === 'quota') {
       // **A quota is per pull request, like the budget it competes with.** A run-wide quota would be a first-come
       // allocation between repositories, which is a property of the order the corpus was read in and not of the
@@ -290,6 +309,7 @@ export function describeCut(steps) {
       if (step.kind === 'keep-category') return `keep ${step.categories.join('+')}`;
       if (step.kind === 'drop-path-class') return `drop path ${step.classes.join('+')}`;
       if (step.kind === 'gate') return 'actionability gate';
+      if (step.kind === 'require-grounded') return 'require grounded';
       if (step.kind === 'budget') return `budget ${step.k}`;
       if (step.kind === 'quota') return `quota ${step.categories.join('+')} ${step.k}`;
       return String(step.kind);
@@ -318,6 +338,8 @@ export function cutFromSteps(steps) {
     const kind = step?.kind;
     if (kind === 'gate') {
       tokens.push('gate');
+    } else if (kind === 'require-grounded') {
+      tokens.push('require:grounded');
     } else if (kind === 'drop' || kind === 'keep-category') {
       const categories = (Array.isArray(step.categories) ? step.categories : [])
         .map((category) => String(category).trim())
@@ -350,6 +372,7 @@ export function cutFromSteps(steps) {
 /** The step kinds `cutFromSteps` can spell, for the caller that has to name the one it could not. */
 export const SPELLABLE_CUT_KINDS = Object.freeze([
   'gate',
+  'require-grounded',
   'drop',
   'keep-category',
   'drop-path-class',
@@ -431,6 +454,8 @@ export function parseCut(text) {
   return trimmed.split('+').map((token) => {
     const [kind, argument = ''] = token.trim().split(':');
     if (kind === 'gate') return { kind: 'gate' };
+    // `require:grounded` is the spelling a person types; the step's own name is what `describeCut` prints.
+    if (kind === 'require' && argument.trim() === 'grounded') return { kind: 'require-grounded' };
     if (kind === 'drop' || kind === 'keep-category') {
       const categories = argument
         .split(',')

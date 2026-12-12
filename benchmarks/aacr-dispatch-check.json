@@ -1,0 +1,105 @@
+{
+  "version": "aacr-dispatch-check-v1",
+  "rows": {
+    "pullRequests": 50,
+    "goldens": 452
+  },
+  "judge": {
+    "left": {
+      "model": "deepseek-chat",
+      "endpoint": "https://api.deepseek.com/v1",
+      "prompt": "aacr-judge-v1"
+    },
+    "right": {
+      "model": "deepseek-chat",
+      "endpoint": "https://api.deepseek.com/v1",
+      "prompt": "aacr-judge-v1"
+    }
+  },
+  "arms": {
+    "cutTwelve": {
+      "budget": 12,
+      "emitted": 271,
+      "truePositives": 146,
+      "falsePositives": 125,
+      "falseNegatives": 306,
+      "precision": 0.5387453874538746,
+      "recall": 0.3230088495575221,
+      "f1": 0.40387275242047027
+    },
+    "cutTwenty": {
+      "budget": 20,
+      "emitted": 327,
+      "truePositives": 167,
+      "falsePositives": 160,
+      "falseNegatives": 285,
+      "precision": 0.5107033639143731,
+      "recall": 0.3694690265486726,
+      "f1": 0.4287548138639281
+    },
+    "dispatchTwelve": {
+      "budget": 12,
+      "emitted": 276,
+      "truePositives": 147,
+      "falsePositives": 129,
+      "falseNegatives": 305,
+      "precision": 0.532608695652174,
+      "recall": 0.3252212389380531,
+      "f1": 0.40384615384615385
+    },
+    "dispatchTwenty": {
+      "budget": 20,
+      "emitted": 325,
+      "truePositives": 160,
+      "falsePositives": 165,
+      "falseNegatives": 292,
+      "precision": 0.49230769230769234,
+      "recall": 0.35398230088495575,
+      "f1": 0.4118404118404118
+    }
+  },
+  "step": {
+    "from": 12,
+    "to": 20,
+    "cut": {
+      "delta": 0.0249,
+      "comments": 56,
+      "credited": 21,
+      "marginalPrecision": 0.375,
+      "breakEven": 0.2019
+    },
+    "dispatch": {
+      "delta": 0.008,
+      "comments": 49,
+      "credited": 13,
+      "marginalPrecision": 0.2653,
+      "breakEven": 0.2019
+    },
+    "overprediction": 3.1125
+  },
+  "perRow": {
+    "cut": {
+      "better": 5,
+      "worse": 2,
+      "unchanged": 43,
+      "p": 0.4531
+    },
+    "dispatch": {
+      "better": 16,
+      "worse": 17,
+      "unchanged": 17,
+      "p": 1
+    }
+  },
+  "pooledProjection": {
+    "rowSet": 161,
+    "delta": 0.0074
+  },
+  "rule": {
+    "version": 1,
+    "minimumDelta": 0.0281,
+    "measured": 0.008,
+    "admissible": false,
+    "shortfall": 0.0201
+  }
+}

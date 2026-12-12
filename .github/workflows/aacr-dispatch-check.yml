@@ -1,0 +1,52 @@
+name: AACR Dispatch Check
+
+# **A cut is a direction and not a size, and this job is where the correction lives.**
+#
+# The campaign's cheapest instrument is a column sum over verdicts it already paid for: §266 priced eighty cuts of one
+# run's findings and §268 refused the best of them against the promotion rule. §268.3 wrote down what the instrument
+# cannot do - *a re-cut prices an emission a run already bought, while a dispatch at a larger budget asks the model for
+# different comments* - and left it unmeasured.
+#
+# **It is measured here, from two artifacts that were already committed**: run `48485564269` reviewed fifty pull requests
+# at budget 12 and run `48566655545` reviewed the same fifty at 20, same judge, same corpus slice, same 452 goldens.
+# Cutting the first run's own list at 20 prices the step at **+0.0249**; the dispatch scores **+0.0080**. **A cut
+# over-predicts by 3.1x, and the marginal precisions say why**: the cut's added comments are the reviewer's own surplus
+# (`0.375` credited), the dispatch's are new text at `0.265`.
+#
+# **$0 cost: no LLM call, no secret, no network.** Both inputs are committed verdicts, and the assertions are a function in
+# the script rather than a heredoc.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [master]
+    paths:
+      - 'scripts/aacr-dispatch-check.mjs'
+      - 'scripts/lib/aacr-record.mjs'
+      - 'benchmarks/aacr-dispatch-check.json'
+      - 'benchmarks/aacr-run-48485564269-fold.json'
+      - 'benchmarks/aacr-run-48566655545-fold-b20.json'
+      - 'benchmarks/aacr-pool-operating-point.json'
+      - 'packages/intelligence/config/promotion-rule.json'
+      - 'tests/unit/scripts/a-cut-is-an-upper-bound-on-the-dispatch.test.ts'
+      - '.github/workflows/aacr-dispatch-check.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  dispatch-check:
+    name: Price one step as a cut and as a dispatch, on the same rows
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      # Dependency-free .mjs: no pnpm install, no build, no network, no secret.
+      - name: Hold the committed reading to the arithmetic that produced it
+        run: node scripts/aacr-dispatch-check.mjs --check benchmarks/aacr-dispatch-check.json
+
+      - name: Assert that the cut is above the dispatch and that the verdict is the rule
+        run: node scripts/aacr-dispatch-check.mjs --assert benchmarks/aacr-dispatch-check.json

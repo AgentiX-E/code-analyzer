@@ -590,6 +590,7 @@ export {
   applyEmissionPolicy,
   describeEmissionSteps,
   FOCUSED_EMISSION_STEPS,
+  LOCAL_EMISSION_STEPS,
   PREVIOUS_EMISSION_STEPS,
   REVIEW_PATH_CLASSES,
   reviewPathClass,

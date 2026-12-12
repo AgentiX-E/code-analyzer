@@ -17,6 +17,9 @@ export interface EmittedFinding {
   /** The field a report's findings carry, which `drop-path-class` reads when `path` is absent. */
   readonly filePath?: string;
   readonly actionable?: boolean;
+  /** Whether the range covers an added line, in either of the two homes an artifact has carried it. */
+  readonly grounded?: boolean;
+  readonly features?: { readonly grounded?: boolean };
   readonly score?: number | { readonly score?: number; readonly actionable?: boolean };
   /** The golden indices this finding's judge verdicts allow it to claim, **within its own pull request**. */
   readonly matchedGoldens?: readonly number[];
@@ -27,6 +30,8 @@ export type CutStep =
   | { readonly kind: 'keep-category'; readonly categories: readonly string[] }
   | { readonly kind: 'drop-path-class'; readonly classes: readonly string[] }
   | { readonly kind: 'gate' }
+  /** **Keep only comments whose range covers a line the change added.** The one step that asks about the comment. */
+  | { readonly kind: 'require-grounded' }
   | { readonly kind: 'budget'; readonly k: number }
   /** At most `k` comments of these categories **per pull request**, ranked by the score the budget ranks by. */
   | { readonly kind: 'quota'; readonly categories: readonly string[]; readonly k: number };
@@ -96,6 +101,15 @@ export function cutFromSteps(steps: readonly CutStep[] | undefined): string | nu
 export const SPELLABLE_CUT_KINDS: readonly string[];
 
 export function describeCut(steps: readonly CutStep[]): string;
+
+/**
+ * **Whether a finding stands on a line the change added.**
+ *
+ * One predicate for three callers - the product's `require-grounded` step, this cut arithmetic, and the instrument that
+ * prices the device - and **absent is false**, because a comment whose position nobody recorded cannot be promised to sit
+ * on the change.
+ */
+export function groundedIn(finding: EmittedFinding | null | undefined): boolean;
 
 /** The class a path belongs to, from the path alone - the analysis side's copy of the product's classifier. */
 export function pathClassOf(path: string | null | undefined): string;

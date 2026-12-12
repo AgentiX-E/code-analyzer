@@ -22,6 +22,7 @@ export type EmissionStep =
   | { readonly kind: 'drop'; readonly categories: readonly string[] }
   | { readonly kind: 'keep-category'; readonly categories: readonly string[] }
   | { readonly kind: 'drop-path-class'; readonly classes: readonly string[] }
+  | { readonly kind: 'require-grounded' }
   | { readonly kind: 'budget'; readonly k: number };
 
 /**
@@ -185,6 +186,39 @@ export const FOCUSED_EMISSION_STEPS: readonly EmissionStep[] = Object.freeze([
   Object.freeze({ kind: 'budget', k: 8 } satisfies EmissionStep),
 ]);
 
+/**
+ * **A named policy for a reviewer that only ever comments on lines the change touched.**
+ *
+ * The step it adds - `require-grounded` - asks the question `weighFinding` already answers and already weights most
+ * heavily: **does the range this comment speaks about cover a line the pull request added.** A comment that fails it is
+ * about code this change did not touch, and the reader cannot act on it here.
+ *
+ * **What it is worth, measured on three records and no model call**: precision `+1.69`, `+1.77`, `+2.07` points on the
+ * 161-row pool and two independent fifty-row dispatches, F1 `+0.0036`, `-0.0005`, `+0.0039`, and 29 rows better against 6
+ * worse (`p = 0.0001`, exact sign test). **So it is a precision device with no F1 cost and no F1 claim.**
+ *
+ * **Why it is a preset and not the default**, and this is the part the numbers decide rather than a preference: **32 of the
+ * 40 comments it removes from the pool are `architecture` findings, 27 of them high severity.** AACR's answer key is made
+ * of reviewer remarks on changed lines, so a device that raises its precision by deleting the lane that comments on design
+ * is optimising the key rather than the reviewer - and the corpus that would say otherwise (Martian, whose key is made of
+ * defects) carries no grounding flags, so **the trade is measured on one corpus and unmeasured on the other.** §270 records
+ * the refusal and the rule behind it; a caller who wants the trade may ask for it by name.
+ */
+export const LOCAL_EMISSION_STEPS: readonly EmissionStep[] = Object.freeze([
+  Object.freeze({ kind: 'drop', categories: Object.freeze(['test']) } satisfies EmissionStep),
+  Object.freeze({
+    kind: 'drop-path-class',
+    classes: Object.freeze(['test']),
+  } satisfies EmissionStep),
+  // **Before the budget**, so the slot an ungrounded comment would have spent goes to a grounded one. The order is rarely
+  // worth a comment - 915 against 914 on the pool, and 257 against 257 on the fifty-row dispatch - because a reviewer
+  // writes about six comments per pull request and the cap is twelve. What it is worth is the *report*: the gate sees 28
+  // ungrounded comments on that dispatch and the cap would have hidden 14 of them behind a truncation count that names no
+  // reason.
+  Object.freeze({ kind: 'require-grounded' } satisfies EmissionStep),
+  Object.freeze({ kind: 'budget', k: 12 } satisfies EmissionStep),
+]);
+
 /** Anything the policy can order: a category, a score, and the pull request the finding belongs to. */
 export interface EmissionSubject {
   readonly category?: string | null;
@@ -213,6 +247,15 @@ export interface EmissionSubject {
   readonly path?: string | null;
   readonly file?: string | null;
   readonly filePath?: string | null;
+  /**
+   * **Whether the finding's range covers a line the change added**, as `weighFinding` computes it.
+   *
+   * Only a `require-grounded` step reads it, and **absent is not true**: a caller that cannot say where a comment sits
+   * cannot promise the reader it sits on their change, and a step whose whole meaning is that promise would be a no-op on
+   * every caller that omitted the field. §54's defect was exactly this shape - a step the artifact priced and the command
+   * did not apply - so the conservative reading is the one that cannot silently keep everything.
+   */
+  readonly grounded?: boolean | null;
 }
 
 /** What a cut did, so a report can say why a finding a reviewer wrote is not in front of them. */
@@ -222,6 +265,8 @@ export interface EmissionOutcome<T> {
   readonly droppedByCategory: readonly { readonly category: string; readonly count: number }[];
   /** Findings a `drop-path-class` step removed, by class, in the order the classes were first seen. */
   readonly droppedByPathClass: readonly { readonly pathClass: string; readonly count: number }[];
+  /** Findings a `require-grounded` step removed: written, ranked, and about code this change did not touch. */
+  readonly droppedUngrounded: number;
   /** Findings the budget removed: written by a reviewer, and then refused a slot. */
   readonly truncated: number;
 }
@@ -257,6 +302,7 @@ export function applyEmissionPolicy<T extends EmissionSubject>(
   let kept: T[] = [...items];
   const droppedByCategory = new Map<string, number>();
   const droppedByPathClass = new Map<string, number>();
+  let droppedUngrounded = 0;
 
   for (const step of steps) {
     if (step.kind === 'drop' || step.kind === 'keep-category') {
@@ -283,6 +329,19 @@ export function applyEmissionPolicy<T extends EmissionSubject>(
         if (named.has(pathClass)) {
           droppedByPathClass.set(pathClass, (droppedByPathClass.get(pathClass) ?? 0) + 1);
         } else survivors.push(item);
+      }
+      kept = survivors;
+      continue;
+    }
+    if (step.kind === 'require-grounded') {
+      // **A filter, and the only step here that asks a question about the comment rather than about the corpus.** The
+      // ordering advice is the measurement's: applied *before* the budget it frees the slot an ungrounded comment would
+      // have spent, and on the pool that is worth one comment out of 915 - the budget rarely binds, because a reviewer
+      // writes about six comments per pull request and the cap is twelve.
+      const survivors: T[] = [];
+      for (const item of kept) {
+        if (item.grounded === true) survivors.push(item);
+        else droppedUngrounded += 1;
       }
       kept = survivors;
       continue;
@@ -320,9 +379,11 @@ export function applyEmissionPolicy<T extends EmissionSubject>(
       pathClass,
       count,
     })),
+    droppedUngrounded,
     truncated:
       items.length -
       kept.length -
+      droppedUngrounded -
       [...droppedByCategory.values()].reduce((sum, n) => sum + n, 0) -
       [...droppedByPathClass.values()].reduce((sum, n) => sum + n, 0),
   };
@@ -341,6 +402,7 @@ export function describeEmissionSteps(steps: readonly EmissionStep[]): string {
       if (step.kind === 'drop') return `drop ${step.categories.join('+')}`;
       if (step.kind === 'keep-category') return `keep ${step.categories.join('+')}`;
       if (step.kind === 'drop-path-class') return `drop path ${step.classes.join('+')}`;
+      if (step.kind === 'require-grounded') return 'require grounded';
       return `budget ${String(step.k)}`;
     })
     .join(', ');

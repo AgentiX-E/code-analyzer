@@ -19,6 +19,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  LOCAL_EMISSION_STEPS,
   PREVIOUS_EMISSION_STEPS,
   REVIEW_PATH_CLASSES,
   SHIPPED_EMISSION_STEPS,
@@ -34,6 +35,8 @@ interface Subject {
   readonly score?: number;
   readonly pr?: string;
   readonly path?: string;
+  /** `weighFinding`'s range intersection, which only a `require-grounded` step reads. */
+  readonly grounded?: boolean;
 }
 
 /** `n` findings on one pull request, all `bug`, scored in descending order. */
@@ -389,5 +392,86 @@ describe('the same policy at a budget a dispatch asked for', () => {
     const pool = bullets(20);
     expect(applyEmissionPolicy(pool, emissionStepsWithBudget(20)).kept).toHaveLength(20);
     expect(applyEmissionPolicy(pool, SHIPPED_EMISSION_STEPS).kept).toHaveLength(12);
+  });
+});
+
+describe('the step that asks where a comment sits', () => {
+  /** `n` findings on one pull request, the first `ungrounded` of them about lines the change did not touch. */
+  function mix(n: number, ungrounded: number): Subject[] {
+    return bullets(n).map((finding, at) => ({ ...finding, grounded: at >= ungrounded }));
+  }
+
+  it('keeps the grounded and counts what it removed, without calling it a truncation', () => {
+    const outcome = applyEmissionPolicy(mix(6, 2), [{ kind: 'require-grounded' }]);
+    expect(outcome.kept).toHaveLength(4);
+    expect(outcome.droppedUngrounded).toBe(2);
+    // **A filter is not a cap.** A reader told "two were truncated" would think the budget did it, and the two removals
+    // would then be invisible in the one report that is meant to explain why a comment is not in front of them.
+    expect(outcome.truncated).toBe(0);
+    expect(outcome.kept.every((finding) => finding.grounded === true)).toBe(true);
+  });
+
+  it('treats a finding whose position nobody recorded as not grounded', () => {
+    // **Absent is false**, because a comment that cannot be located cannot be promised to sit on the change - and a step
+    // that read absence as true would be a no-op on every caller that did not supply the field.
+    const outcome = applyEmissionPolicy(bullets(3), [{ kind: 'require-grounded' }]);
+    expect(outcome.kept).toHaveLength(0);
+    expect(outcome.droppedUngrounded).toBe(3);
+  });
+
+  it('frees the slot an ungrounded comment would have spent when it runs before the budget', () => {
+    // Fourteen findings, the top three ungrounded. Gate first, eleven grounded comments survive and the budget has
+    // nothing to cap; budget first, three of the twelve slots go to comments the gate then drops, and nine reach a reader.
+    const pool = mix(14, 3);
+    const gated = applyEmissionPolicy(pool, [
+      { kind: 'require-grounded' },
+      { kind: 'budget', k: 12 },
+    ]);
+    const capped = applyEmissionPolicy(pool, [
+      { kind: 'budget', k: 12 },
+      { kind: 'require-grounded' },
+    ]);
+    expect(gated.kept).toHaveLength(11);
+    expect(capped.kept).toHaveLength(9);
+  });
+
+  it('leaves the shipped policy alone, so nothing that ships today changes because a step exists', () => {
+    const outcome = applyEmissionPolicy(mix(6, 2), SHIPPED_EMISSION_STEPS);
+    expect(outcome.kept).toHaveLength(6);
+    expect(outcome.droppedUngrounded).toBe(0);
+    expect(SHIPPED_EMISSION_STEPS.some((step) => step.kind === 'require-grounded')).toBe(false);
+  });
+
+  it('accounts for every finding it was given', () => {
+    // **The identity a report depends on**: what came in is what was kept plus each named reason it did not.
+    const pool: Subject[] = [
+      ...bullets(3, 'p1'),
+      { id: 'test-1', category: 'test', score: 1, pr: 'p1', grounded: true },
+      { id: 'path-1', category: 'bug', score: 1, pr: 'p1', path: 'src/a.test.ts', grounded: true },
+      { id: 'loose', category: 'bug', score: 9, pr: 'p2', grounded: false },
+    ];
+    const outcome = applyEmissionPolicy(pool, LOCAL_EMISSION_STEPS);
+    const accounted =
+      outcome.kept.length +
+      outcome.droppedUngrounded +
+      outcome.droppedByCategory.reduce((sum, entry) => sum + entry.count, 0) +
+      outcome.droppedByPathClass.reduce((sum, entry) => sum + entry.count, 0) +
+      outcome.truncated;
+    expect(accounted).toBe(pool.length);
+  });
+
+  it('names the preset in the words a table row would print', () => {
+    expect(describeEmissionSteps(LOCAL_EMISSION_STEPS)).toBe(
+      'drop test, drop path test, require grounded, budget 12',
+    );
+    // **And the row is derived from the steps**, so a preset edited without its label is a test failure rather than a
+    // report that quotes a policy nobody runs.
+    expect(LOCAL_EMISSION_STEPS.map((step) => step.kind)).toEqual([
+      'drop',
+      'drop-path-class',
+      'require-grounded',
+      'budget',
+    ]);
+    expect(Object.isFrozen(LOCAL_EMISSION_STEPS)).toBe(true);
   });
 });

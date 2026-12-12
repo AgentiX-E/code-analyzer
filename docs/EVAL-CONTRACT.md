@@ -27053,3 +27053,181 @@ concentration point, not a coverage gap.
 | new tests       | 22 cases for the rule (recomputation, the incumbent defended, four floors exercised on synthetic points, a moved bar, three refusals, the byte check and seven for `assertAdmissibility`) and 7 for the language axis (partition, the two-language finding, the unrepresented four, the header rule both ways, the extension table) |
 | CI              | `.github/workflows/aacr-cut-admissibility.yml` - no pnpm, no build, no secret, no network; assertions are a function                                                                                                                                                                                                                |
 | product change  | **none**; the round closes an axis and aims the next one                                                                                                                                                                                                                                                                            |
+
+## §269 R-250: a cut is an upper bound on the dispatch, and the size it predicts is the sample's
+
+### 269.1 The sentence §268.3 left standing
+
+§268 refused a promotion by projection. The best cut of the pool's own verdicts was `budget:20` at **`+0.0074`** against a
+bar of `0.0281`, and the refusal closed with the one caveat that kept it honest:
+
+> The sweep prices a _cut of one run's emission_. A run dispatched at `budget:20` asks the model for up to twenty comments
+> per pull request, and the model may then write **different** comments rather than the same ones plus eight. **Nothing here
+> prices that.**
+
+That was a hypothesis with a price on it - _"about `$0.50`"_ - and it had never been measured. **It has now been measured
+without paying it**, because both dispatches were already committed: run `48485564269` reviewed fifty pull requests at
+`pull_request_budget: 12` and run `48566655545` reviewed **the same fifty** at `20`.
+
+### 269.2 Comparability, measured rather than asserted
+
+The two artifacts name the same fifty pull requests and the same **452** goldens, and the judge is identical in model,
+endpoint and prompt (`deepseek-chat` / `api.deepseek.com/v1` / `aacr-judge-v1`) on both sides. **The check that matters is
+not the metadata but the arithmetic**: cut the two emissions the same way and they score the same.
+
+| point                       | comments | credited | precision | recall |     F1 |
+| --------------------------- | -------: | -------: | --------: | -----: | -----: |
+| run `48485564269` cut at 12 |      271 |      146 |    0.5387 | 0.3230 | 0.4039 |
+| run `48566655545` cut at 12 |      276 |      147 |    0.5326 | 0.3252 | 0.4038 |
+| run `48485564269` cut at 20 |      327 |      167 |    0.5107 | 0.3695 | 0.4288 |
+| run `48566655545` cut at 20 |      325 |      160 |    0.4923 | 0.3540 | 0.4118 |
+
+**`0.4039` against `0.4038`** - two independent dispatches of one reviewer on one corpus, a ten-thousandth apart. Everything
+below is a comparison between two emissions and not between two days.
+
+### 269.3 The step, priced twice
+
+| reading of the same step (12 → 20) |     ΔF1 | comments added | credited | marginal precision | break-even |
+| ---------------------------------- | ------: | -------------: | -------: | -----------------: | ---------: |
+| **a cut of run A's own list**      | +0.0249 |             56 |       21 |          **0.375** |     0.2019 |
+| **the dispatch (run B)**           | +0.0080 |             49 |       13 |          **0.265** |     0.2019 |
+
+**The cut over-predicts the dispatch by 3.1×**, and the mechanism is in the last two columns rather than in a story about
+model behaviour: both populations clear the break-even, so both steps help - **but the cut's added comments are the
+reviewer's own surplus**, the ones it wrote and the budget withheld, already the highest-ranked of what it wrote, while a
+dispatch at a larger budget writes new text for the same slots and the new text is credited 29% less often.
+
+**So a cut is an upper bound on the device it prices, not an estimate of it.** That is the second time this campaign has
+had to name an arithmetic for what it is rather than for what a reader wants it to be: §252.3's union credit was a bound
+that got promoted to a policy and cost a hundred-pull-request run to retract; this is a bound that got quoted as a
+projection for one section, and the repair is the same - **state the direction, refuse the size**.
+
+### 269.4 What this overturns
+
+**Any table that reads a projected delta as a size.** The same step, projected on two samples:
+
+| row set             | projected ΔF1 for `budget 12 → 20` |
+| ------------------- | ---------------------------------: |
+| the pool, 161 rows  |                         **0.0074** |
+| this slice, 50 rows |                         **0.0249** |
+
+**A factor of 3.4 between two answers to one question**, both computed from verdicts that were actually bought. The
+projection's magnitude is a property of the rows it was computed on and says nothing about what a dispatch will score;
+the pool's `0.0074` happens to sit near the dispatch's `0.0080`, and that agreement is a coincidence of two different
+quantities rather than a calibration.
+
+### 269.5 What it does not overturn
+
+**The refusal stands, and now on a measurement rather than on a projection.** `0.0080 < 0.0281`, short by `0.0201` - and
+**a bound that was already below the bar is still below the bar when the truth turns out to be lower still**, which is the
+one direction in which an upper bound can be trusted.
+
+The row-level splits say the same thing from the other side: of fifty rows, the cut moves **5 up and 2 down** (exact sign
+test `p = 0.45`) and the dispatch moves **16 up and 17 down** (`p = 1.00`). **Neither is a device anyone should promote on
+fifty rows**, which is precisely why `promotion-rule.json` asks for thirty pull requests, three hundred goldens and
+`0.0281` before it will consider one.
+
+### 269.6 Cost and reproduction
+
+| item            | value                                                                                                                                                                                                          |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| new model spend | **$0** - two committed artifacts and one arithmetic                                                                                                                                                            |
+| runtime         | 0.15 s                                                                                                                                                                                                         |
+| new tests       | 17 cases (`a-cut-is-an-upper-bound-on-the-dispatch.test.ts`): the four points from their own counts, the two deltas, the marginal precisions, the pooled projection, five refusals and three doctored readings |
+| CI              | `.github/workflows/aacr-dispatch-check.yml` - no pnpm, no build, no secret, no network; assertions are a function                                                                                              |
+| product change  | **none**; the round corrects how a number is read                                                                                                                                                              |
+| artifact        | `benchmarks/aacr-dispatch-check.json`                                                                                                                                                                          |
+
+## §270 R-250: the precision device is real, replicated, and still not a default
+
+### 270.1 The cell we lose
+
+Every published comparison is won except one: **precision, `0.4853` against the competitor's `0.4883` under our own LLM and
+judge** - six comments in 954. §268 closed the selection axis (no cut reaches the promotion bar) and §267 placed the recall
+loss (91.3 % on files already read). **Neither touched that cell**, and a campaign that reports a lead without chasing its
+one deficit is not reading its own table.
+
+### 270.2 A device that was already computed and never used
+
+`weighFinding` computes `grounded` - _does the range this comment speaks about cover a line the pull request added_ - gives
+it the largest weight in the actionability score (`0.3` of `1.0`), and writes the argument beside it: **a comment whose
+range covers no added line is about code the pull request did not change; whatever else is true of it, the reader cannot
+act on it here.** The shipped policy does not use it. `actionable = grounded && (proposesChange || quotesDiff)` bundles the
+good filter with two others that the pool prices as losses - the whole gate costs 188 comments and 60 credits to buy back
+40 comments and 4.
+
+**`require-grounded` is that one term, alone. It has no parameter**, which is the property that makes the three records
+below three replications rather than three folds of one fit: there is no threshold to choose.
+
+### 270.3 Three records, one rule
+
+| record                                       |  comments |  credited |           precision | F1              |  Δprecision | ΔF1     | removed | claimants | **credits lost** | architecture |
+| -------------------------------------------- | --------: | --------: | ------------------: | --------------- | ----------: | ------- | ------- | --------: | ---------------: | -----------: |
+| pool, 161 rows / 1 343 goldens               | 954 → 914 | 463 → 459 | 0.4853 → **0.5022** | 0.4031 → 0.4067 | **+0.0169** | +0.0036 | 40      |         9 |            **4** |         0.80 |
+| run `48485564269`, 50 rows / 452 (budget 12) | 271 → 257 | 146 → 143 | 0.5387 → **0.5564** | 0.4039 → 0.4034 | **+0.0177** | −0.0005 | 14      |         7 |            **3** |         0.57 |
+| run `48566655545`, 50 rows / 452 (budget 20) | 325 → 308 | 160 → 158 | 0.4923 → **0.5130** | 0.4118 → 0.4158 | **+0.0207** | +0.0039 | 17      |         3 |            **2** |         0.76 |
+
+**Precision rises on all three** - which is close to an identity, since the device removes comments and keeps most of the
+credit - and **F1 moves inside `±0.004`**. The row-level split is the evidence that the gain is not one row's accident:
+**29 rows better against 6 worse** across the three records, exact sign test **`p = 0.0001`**.
+
+**And the trade stated in the units a reader can check**: on the pool the device spends **40 comments to lose 4 credits**,
+a ratio of 10 : 1. Nine of the forty _claimed_ a reference comment; only four claims survived the matching, because the
+corpus credits one golden to one comment and a survivor takes the golden a removed comment had named. **A table that
+published "9" as the cost would overstate it by more than twice; one that published "4 of 40" without saying nine claimed
+would describe a population of nine with a denominator of forty.**
+
+### 270.4 Why the F1 gain is not claimed
+
+The forty removed comments claim nine goldens: a rate of `0.225` with a Wilson interval of **`[0.123, 0.375]`**, against a
+break-even of `0.2016`. **The interval straddles the threshold**, so the sign of the F1 effect is not resolved at this
+sample; the three records happen to come out flat, and flat is what the interval allows. **The precision gain is an
+identity and the F1 gain is a coincidence**, and the artifact says which is which.
+
+### 270.5 The refusal, and the rule that makes it one
+
+**32 of the 40 comments the device removes from the pool are `architecture` findings, and 27 of them are high severity.**
+AACR's answer key is made of reviewer remarks on changed lines, so a device that raises precision by deleting the lane that
+comments on design is optimising the key rather than the reviewer - and the corpus that would say otherwise is Martian,
+whose key is made of defects, **and whose artifacts carry no grounding flags at all**. The trade is measured on one corpus
+and unmeasured on the other.
+
+The rule was written before the numbers were read (`GATE_RULE`, `grounded-gate-v1`) and the verdict is its conjunction:
+
+| condition                                      |    pool |   run A |   run B | passes |
+| ---------------------------------------------- | ------: | ------: | ------: | ------ |
+| every record gains precision (> 0)             | +0.0169 | +0.0177 | +0.0207 | yes    |
+| no record loses more F1 than `-0.005`          | +0.0036 | −0.0005 | +0.0039 | yes    |
+| the removed population is not one lane (≤ 0.5) |    0.80 |    0.57 |    0.76 | **no** |
+
+**`shippable: false`, on the third condition, and the unit tests prove the rule is not a preference by building a spread
+population that ships it.** What would reopen it: a defect-keyed corpus with grounding flags (Martian, once the harness
+carries them), or a lane-scoped version of the device that keeps architecture findings and grounds only the lanes whose
+claim is local.
+
+### 270.6 What ships instead: a step and a name
+
+- **`require-grounded`** is a step in `emission-policy.ts`, applied before the budget so the slot an ungrounded comment
+  would have spent goes to a grounded one (worth 1 comment in 915 on the pool, because the budget rarely binds: a reviewer
+  writes about six comments per pull request and the cap is twelve).
+- **`LOCAL_EMISSION_STEPS`** is the preset a caller can ask for: `drop test, drop path test, require grounded, budget 12`,
+  with the three records' figures in its docstring and the refusal beside them.
+- **The default is untouched.** `SHIPPED_EMISSION_STEPS` still drops test findings and caps at twelve, and a test asserts
+  that it carries no grounding step - **so nothing that ships today changes because a device was measured.**
+- `EmissionSubject` gained `grounded`, `EmissionOutcome` gained `droppedUngrounded`, and `droppedUngrounded` is subtracted
+  from `truncated` so a report never calls a filter a cap. **Absent is false**: a caller that cannot locate a comment
+  cannot promise the reader it sits on their change.
+- One predicate, three callers: `groundedIn` in `scripts/lib/operating-point.mjs` reads `grounded` and `features.grounded`,
+  and the cut language learned `require:grounded` so a policy read from a command line and a cut priced in a table are the
+  same cut.
+
+### 270.7 Cost and reproduction
+
+| item            | value                                                                                                                                                                                                                                                                         |
+| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| new model spend | **$0** - four committed artifacts, one rule, no dispatch                                                                                                                                                                                                                      |
+| runtime         | 0.6 s                                                                                                                                                                                                                                                                         |
+| new tests       | 16 for the instrument (the rule both ways on two populations, the order of gate and budget, five refusals, four doctored verdicts) and 6 for the policy (the filter, absent-is-false, the freed slot, the untouched default, the accounting identity, the preset's own label) |
+| CI              | `.github/workflows/aacr-grounded-gate.yml` - no pnpm, no build, no secret, no network                                                                                                                                                                                         |
+| product change  | `require-grounded` step, `LOCAL_EMISSION_STEPS` preset, `grounded` on the subject, `droppedUngrounded` on the outcome, `groundedIn` and `require:grounded` in the cut library                                                                                                 |
+| artifact        | `benchmarks/aacr-grounded-gate.json`                                                                                                                                                                                                                                          |

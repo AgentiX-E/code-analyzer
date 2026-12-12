@@ -1,0 +1,283 @@
+{
+  "version": "aacr-grounded-gate-v1",
+  "rule": {
+    "name": "grounded-gate-v1",
+    "f1Floor": -0.005,
+    "architectureShareCeiling": 0.5,
+    "minimumPrecisionGain": 0
+  },
+  "records": [
+    {
+      "name": "pool",
+      "runId": "pool",
+      "budget": null,
+      "rows": 161,
+      "goldens": 1343,
+      "base": {
+        "emitted": 954,
+        "truePositives": 463,
+        "falsePositives": 491,
+        "falseNegatives": 880,
+        "precision": 0.48532494758909855,
+        "recall": 0.3447505584512286,
+        "f1": 0.40313452329124944
+      },
+      "gated": {
+        "emitted": 914,
+        "truePositives": 459,
+        "falsePositives": 455,
+        "falseNegatives": 884,
+        "precision": 0.5021881838074398,
+        "recall": 0.34177215189873417,
+        "f1": 0.40673460345591494
+      },
+      "delta": {
+        "precision": 0.0169,
+        "recall": -0.003,
+        "f1": 0.0036
+      },
+      "perRow": {
+        "better": 19,
+        "worse": 3,
+        "unchanged": 139,
+        "p": 0.0009
+      },
+      "removed": {
+        "comments": 40,
+        "claimants": 9,
+        "creditsLost": 4,
+        "creditRate": 0.225,
+        "wilson": {
+          "low": 0.1232,
+          "high": 0.375
+        },
+        "breakEven": 0.2016,
+        "byLane": [
+          {
+            "name": "architecture",
+            "count": 32
+          },
+          {
+            "name": "maintainability",
+            "count": 3
+          },
+          {
+            "name": "security",
+            "count": 5
+          }
+        ],
+        "bySeverity": [
+          {
+            "name": "high",
+            "count": 27
+          },
+          {
+            "name": "medium",
+            "count": 10
+          },
+          {
+            "name": "low",
+            "count": 3
+          }
+        ],
+        "architectureShare": 0.8
+      }
+    },
+    {
+      "name": "replication-1",
+      "runId": "48485564269",
+      "budget": 12,
+      "rows": 50,
+      "goldens": 452,
+      "base": {
+        "emitted": 271,
+        "truePositives": 146,
+        "falsePositives": 125,
+        "falseNegatives": 306,
+        "precision": 0.5387453874538746,
+        "recall": 0.3230088495575221,
+        "f1": 0.40387275242047027
+      },
+      "gated": {
+        "emitted": 257,
+        "truePositives": 143,
+        "falsePositives": 114,
+        "falseNegatives": 309,
+        "precision": 0.556420233463035,
+        "recall": 0.3163716814159292,
+        "f1": 0.4033850493653032
+      },
+      "delta": {
+        "precision": 0.0177,
+        "recall": -0.0066,
+        "f1": -0.0005
+      },
+      "perRow": {
+        "better": 4,
+        "worse": 2,
+        "unchanged": 44,
+        "p": 0.6875
+      },
+      "removed": {
+        "comments": 14,
+        "claimants": 7,
+        "creditsLost": 3,
+        "creditRate": 0.5,
+        "wilson": {
+          "low": 0.268,
+          "high": 0.732
+        },
+        "breakEven": 0.2019,
+        "byLane": [
+          {
+            "name": "architecture",
+            "count": 8
+          },
+          {
+            "name": "testing",
+            "count": 2
+          },
+          {
+            "name": "security",
+            "count": 2
+          },
+          {
+            "name": "maintainability",
+            "count": 2
+          }
+        ],
+        "bySeverity": [
+          {
+            "name": "high",
+            "count": 12
+          },
+          {
+            "name": "low",
+            "count": 1
+          },
+          {
+            "name": "medium",
+            "count": 1
+          }
+        ],
+        "architectureShare": 0.5714
+      }
+    },
+    {
+      "name": "replication-2",
+      "runId": "48566655545",
+      "budget": 20,
+      "rows": 50,
+      "goldens": 452,
+      "base": {
+        "emitted": 325,
+        "truePositives": 160,
+        "falsePositives": 165,
+        "falseNegatives": 292,
+        "precision": 0.49230769230769234,
+        "recall": 0.35398230088495575,
+        "f1": 0.4118404118404118
+      },
+      "gated": {
+        "emitted": 308,
+        "truePositives": 158,
+        "falsePositives": 150,
+        "falseNegatives": 294,
+        "precision": 0.512987012987013,
+        "recall": 0.3495575221238938,
+        "f1": 0.41578947368421054
+      },
+      "delta": {
+        "precision": 0.0207,
+        "recall": -0.0044,
+        "f1": 0.0039
+      },
+      "perRow": {
+        "better": 6,
+        "worse": 1,
+        "unchanged": 43,
+        "p": 0.125
+      },
+      "removed": {
+        "comments": 17,
+        "claimants": 3,
+        "creditsLost": 2,
+        "creditRate": 0.1765,
+        "wilson": {
+          "low": 0.0619,
+          "high": 0.4103
+        },
+        "breakEven": 0.2059,
+        "byLane": [
+          {
+            "name": "architecture",
+            "count": 13
+          },
+          {
+            "name": "performance",
+            "count": 1
+          },
+          {
+            "name": "security",
+            "count": 3
+          }
+        ],
+        "bySeverity": [
+          {
+            "name": "high",
+            "count": 12
+          },
+          {
+            "name": "medium",
+            "count": 4
+          },
+          {
+            "name": "low",
+            "count": 1
+          }
+        ],
+        "architectureShare": 0.7647
+      }
+    }
+  ],
+  "pooled": {
+    "better": 29,
+    "worse": 6,
+    "p": 0.0001
+  },
+  "decision": {
+    "shippable": false,
+    "conditions": [
+      {
+        "name": "every record gains precision",
+        "passes": true,
+        "value": [
+          0.0169,
+          0.0177,
+          0.0207
+        ]
+      },
+      {
+        "name": "no record loses more F1 than the floor",
+        "passes": true,
+        "value": [
+          0.0036,
+          -0.0005,
+          0.0039
+        ]
+      },
+      {
+        "name": "the removed population is not one lane",
+        "passes": false,
+        "value": [
+          0.8,
+          0.5714,
+          0.7647
+        ]
+      }
+    ],
+    "because": [
+      "the removed population is not one lane"
+    ]
+  }
+}

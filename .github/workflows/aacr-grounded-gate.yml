@@ -1,0 +1,54 @@
+name: AACR Grounded Gate
+
+# **The one cell we lose is precision, the cheapest device that closes it is real, and this job keeps it out of the
+# default.**
+#
+# Our shipped cut scores `P 0.4853`; the competitor, under our own LLM and judge, scores `0.4883` - six comments in 954.
+# `require-grounded` removes the comments whose range covers no line the change added, which is a signal `weighFinding`
+# already computes and the shipped policy does not use. **On three records it gains `+1.69`, `+1.77` and `+2.07` precision
+# points with F1 inside `±0.004`, and 29 rows better against 6 worse** - so the device is real and replicated.
+#
+# **It is still not the default**, and that is the arithmetic this job holds: **32 of the 40 comments it removes from the
+# pool are `architecture` findings, 27 of them high severity.** AACR's answer key is reviewer remarks on changed lines, so a
+# device that wins there by deleting design review is optimising the key. The rule is written in the script before the
+# numbers are read, the verdict is its conjunction, and a spread population would ship it - which the unit tests prove by
+# building one.
+#
+# **$0 cost: no LLM call, no secret, no network.** Four committed artifacts and one rule.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [master]
+    paths:
+      - 'scripts/aacr-grounded-gate.mjs'
+      - 'scripts/lib/aacr-record.mjs'
+      - 'scripts/lib/operating-point.mjs'
+      - 'benchmarks/aacr-grounded-gate.json'
+      - 'benchmarks/aacr-pool-196.json'
+      - 'benchmarks/aacr/competitor-baseline.json'
+      - 'benchmarks/aacr-run-48485564269-fold.json'
+      - 'benchmarks/aacr-run-48566655545-fold-b20.json'
+      - 'packages/intelligence/src/review/emission-policy.ts'
+      - 'tests/unit/scripts/the-precision-device-is-real-and-not-a-default.test.ts'
+      - '.github/workflows/aacr-grounded-gate.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  grounded-gate:
+    name: Measure the precision device on three records and apply its rule
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      # Dependency-free .mjs: no pnpm install, no build, no network, no secret.
+      - name: Hold the committed reading to the arithmetic that produced it
+        run: node scripts/aacr-grounded-gate.mjs --check benchmarks/aacr-grounded-gate.json
+
+      - name: Assert the verdict is the conjunction of its own conditions
+        run: node scripts/aacr-grounded-gate.mjs --assert benchmarks/aacr-grounded-gate.json
