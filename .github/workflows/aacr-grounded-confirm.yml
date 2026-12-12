@@ -11,6 +11,12 @@ name: AACR Grounded Confirm
 # - it carries `null` when they do not, and the default stays where it is;
 # - the assertion refuses a reading that has one without the other.
 #
+# **R-253 added a second dispatch and kept the verdict on one of them.** §273's eight movers missed the ceiling at `0.0703`,
+# and §273.6 answered with a hundred rows at the same rate. The two dispatches are disjoint in rows and both are held out in
+# emission only (`aacr-corpus-exhaustion.json` measures that), so the reading now names a list. **The pooled figure is a
+# sensitivity and not a verdict**: a rule that cleared its ceiling on a pool it had chosen is the fitted threshold this
+# campaign has refused four rounds running, so `pooled.holds` cannot reach `confirmedOn` and the assertion says so.
+#
 # **$0 cost at read time: no LLM call, no secret, no network.** The dispatch was bought once; this job is arithmetic over
 # the artifact it produced.
 
@@ -26,7 +32,10 @@ on:
       - 'scripts/lib/operating-point.mjs'
       - 'benchmarks/aacr-grounded-confirm.json'
       - 'benchmarks/aacr-run-48980417269-heldout.json'
+      - 'benchmarks/aacr-run-48992917578-heldout.json'
+      - 'benchmarks/aacr-corpus-exhaustion.json'
       - 'tests/unit/scripts/a-dispatch-that-chose-nothing-judges-the-rule.test.ts'
+      - 'tests/unit/scripts/a-second-dispatch-is-not-a-second-chance.test.ts'
       - '.github/workflows/aacr-grounded-confirm.yml'
 
 permissions:

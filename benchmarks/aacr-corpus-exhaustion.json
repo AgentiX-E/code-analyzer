@@ -1,0 +1,1071 @@
+{
+  "version": "aacr-corpus-exhaustion-v1",
+  "corpusIndex": {
+    "path": "benchmarks/aacr/corpus-index.json",
+    "rows": 196,
+    "source": "dataset/v1/positive_samples.json",
+    "sourceSha256": "02c8561f1c3994a26f427d479b2a3f6e6c8e6858161fbc903b45248fa2cb2097"
+  },
+  "pool": {
+    "path": "benchmarks/aacr-pool-196.json",
+    "rows": 196,
+    "inCorpus": 196,
+    "missing": []
+  },
+  "dispatches": [
+    {
+      "path": "benchmarks/aacr-run-48980417269-heldout.json",
+      "runId": "48980417269",
+      "slice": {
+        "skip": 150,
+        "requested": 50
+      },
+      "rows": 46,
+      "inCorpus": 46,
+      "withinPool": 46,
+      "newToPool": 0,
+      "emission": {
+        "pullsCompared": 44,
+        "pullsOnlyInHeldOut": 1,
+        "meanPositionJaccard": 0.2889,
+        "meanTextOverlap": 0,
+        "identicalPulls": 0,
+        "perPull": [
+          {
+            "pr": "https://github.com/elastic/elasticsearch/pull/118998",
+            "poolPositions": 2,
+            "heldOutPositions": 2,
+            "jaccard": 0,
+            "textOverlap": 0
+          },
+          {
+            "pr": "https://github.com/symfony/symfony/pull/60342",
+            "poolPositions": 0,
+            "heldOutPositions": 1,
+            "jaccard": 0,
+            "textOverlap": 0
+          },
+          {
+            "pr": "https://github.com/timescale/timescaledb/pull/7935",
+            "poolPositions": 3,
+            "heldOutPositions": 3,
+            "jaccard": 0,
+            "textOverlap": 0
+          },
+          {
+            "pr": "https://github.com/langflow-ai/langflow/pull/5896",
+            "poolPositions": 4,
+            "heldOutPositions": 4,
+            "jaccard": 0,
+            "textOverlap": 0
+          },
+          {
+            "pr": "https://github.com/keycloak/keycloak/pull/36457",
+            "poolPositions": 7,
+            "heldOutPositions": 8,
+            "jaccard": 0.0714,
+            "textOverlap": 0
+          },
+          {
+            "pr": "https://github.com/timescale/timescaledb/pull/8138",
+            "poolPositions": 15,
+            "heldOutPositions": 17,
+            "jaccard": 0.1034,
+            "textOverlap": 0
+          },
+          {
+            "pr": "https://github.com/timescale/timescaledb/pull/7632",
+            "poolPositions": 17,
+            "heldOutPositions": 12,
+            "jaccard": 0.1154,
+            "textOverlap": 0
+          },
+          {
+            "pr": "https://github.com/mpv-player/mpv/pull/16061",
+            "poolPositions": 9,
+            "heldOutPositions": 10,
+            "jaccard": 0.1176,
+            "textOverlap": 0
+          },
+          {
+            "pr": "https://github.com/elastic/elasticsearch/pull/133945",
+            "poolPositions": 4,
+            "heldOutPositions": 5,
+            "jaccard": 0.125,
+            "textOverlap": 0
+          },
+          {
+            "pr": "https://github.com/elastic/elasticsearch/pull/126376",
+            "poolPositions": 25,
+            "heldOutPositions": 20,
+            "jaccard": 0.125,
+            "textOverlap": 0
+          },
+          {
+            "pr": "https://github.com/bluewave-labs/Checkmate/pull/1897",
+            "poolPositions": 2,
+            "heldOutPositions": 7,
+            "jaccard": 0.125,
+            "textOverlap": 0
+          },
+          {
+            "pr": "https://github.com/langflow-ai/langflow/pull/6652",
+            "poolPositions": 4,
+            "heldOutPositions": 5,
+            "jaccard": 0.125,
+            "textOverlap": 0
+          },
+          {
+            "pr": "https://github.com/elastic/elasticsearch/pull/118626",
+            "poolPositions": 7,
+            "heldOutPositions": 7,
+            "jaccard": 0.1667,
+            "textOverlap": 0
+          },
+          {
+            "pr": "https://github.com/keycloak/keycloak/pull/37504",
+            "poolPositions": 39,
+            "heldOutPositions": 35,
+            "jaccard": 0.1935,
+            "textOverlap": 0
+          },
+          {
+            "pr": "https://github.com/keycloak/keycloak/pull/35645",
+            "poolPositions": 11,
+            "heldOutPositions": 12,
+            "jaccard": 0.2105,
+            "textOverlap": 0
+          },
+          {
+            "pr": "https://github.com/ollama/ollama/pull/9746",
+            "poolPositions": 19,
+            "heldOutPositions": 21,
+            "jaccard": 0.2121,
+            "textOverlap": 0
+          },
+          {
+            "pr": "https://github.com/bluewave-labs/Checkmate/pull/2883",
+            "poolPositions": 19,
+            "heldOutPositions": 20,
+            "jaccard": 0.2188,
+            "textOverlap": 0
+          },
+          {
+            "pr": "https://github.com/keycloak/keycloak/pull/40283",
+            "poolPositions": 26,
+            "heldOutPositions": 23,
+            "jaccard": 0.225,
+            "textOverlap": 0
+          },
+          {
+            "pr": "https://github.com/keycloak/keycloak/pull/37465",
+            "poolPositions": 14,
+            "heldOutPositions": 13,
+            "jaccard": 0.2273,
+            "textOverlap": 0
+          },
+          {
+            "pr": "https://github.com/mpv-player/mpv/pull/16090",
+            "poolPositions": 11,
+            "heldOutPositions": 15,
+            "jaccard": 0.2381,
+            "textOverlap": 0
+          },
+          {
+            "pr": "https://github.com/elastic/elasticsearch/pull/125732",
+            "poolPositions": 12,
+            "heldOutPositions": 13,
+            "jaccard": 0.25,
+            "textOverlap": 0
+          },
+          {
+            "pr": "https://github.com/ollama/ollama/pull/9379",
+            "poolPositions": 5,
+            "heldOutPositions": 5,
+            "jaccard": 0.25,
+            "textOverlap": 0
+          },
+          {
+            "pr": "https://github.com/keycloak/keycloak/pull/38723",
+            "poolPositions": 7,
+            "heldOutPositions": 13,
+            "jaccard": 0.25,
+            "textOverlap": 0
+          },
+          {
+            "pr": "https://github.com/linera-io/linera-protocol/pull/3075",
+            "poolPositions": 5,
+            "heldOutPositions": 5,
+            "jaccard": 0.25,
+            "textOverlap": 0
+          },
+          {
+            "pr": "https://github.com/mpv-player/mpv/pull/16164",
+            "poolPositions": 9,
+            "heldOutPositions": 10,
+            "jaccard": 0.2667,
+            "textOverlap": 0
+          },
+          {
+            "pr": "https://github.com/langflow-ai/langflow/pull/6044",
+            "poolPositions": 31,
+            "heldOutPositions": 28,
+            "jaccard": 0.2826,
+            "textOverlap": 0
+          },
+          {
+            "pr": "https://github.com/unionlabs/union/pull/3414",
+            "poolPositions": 13,
+            "heldOutPositions": 14,
+            "jaccard": 0.2857,
+            "textOverlap": 0
+          },
+          {
+            "pr": "https://github.com/elastic/elasticsearch/pull/118895",
+            "poolPositions": 18,
+            "heldOutPositions": 17,
+            "jaccard": 0.2963,
+            "textOverlap": 0
+          },
+          {
+            "pr": "https://github.com/mpv-player/mpv/pull/15828",
+            "poolPositions": 4,
+            "heldOutPositions": 9,
+            "jaccard": 0.3,
+            "textOverlap": 0
+          },
+          {
+            "pr": "https://github.com/elastic/elasticsearch/pull/127697",
+            "poolPositions": 2,
+            "heldOutPositions": 2,
+            "jaccard": 0.3333,
+            "textOverlap": 0
+          },
+          {
+            "pr": "https://github.com/ppy/osu/pull/33423",
+            "poolPositions": 2,
+            "heldOutPositions": 2,
+            "jaccard": 0.3333,
+            "textOverlap": 0
+          },
+          {
+            "pr": "https://github.com/linera-io/linera-protocol/pull/4639",
+            "poolPositions": 2,
+            "heldOutPositions": 2,
+            "jaccard": 0.3333,
+            "textOverlap": 0
+          },
+          {
+            "pr": "https://github.com/langflow-ai/langflow/pull/5388",
+            "poolPositions": 2,
+            "heldOutPositions": 2,
+            "jaccard": 0.3333,
+            "textOverlap": 0
+          },
+          {
+            "pr": "https://github.com/ollama/ollama/pull/12185",
+            "poolPositions": 27,
+            "heldOutPositions": 30,
+            "jaccard": 0.3571,
+            "textOverlap": 0
+          },
+          {
+            "pr": "https://github.com/openai/codex/pull/3212",
+            "poolPositions": 15,
+            "heldOutPositions": 19,
+            "jaccard": 0.36,
+            "textOverlap": 0
+          },
+          {
+            "pr": "https://github.com/ollama/ollama/pull/9654",
+            "poolPositions": 15,
+            "heldOutPositions": 22,
+            "jaccard": 0.3704,
+            "textOverlap": 0
+          },
+          {
+            "pr": "https://github.com/elastic/elasticsearch/pull/120546",
+            "poolPositions": 6,
+            "heldOutPositions": 7,
+            "jaccard": 0.4444,
+            "textOverlap": 0
+          },
+          {
+            "pr": "https://github.com/ollama/ollama/pull/8938",
+            "poolPositions": 6,
+            "heldOutPositions": 7,
+            "jaccard": 0.4444,
+            "textOverlap": 0
+          },
+          {
+            "pr": "https://github.com/elastic/elasticsearch/pull/123744",
+            "poolPositions": 4,
+            "heldOutPositions": 5,
+            "jaccard": 0.5,
+            "textOverlap": 0
+          },
+          {
+            "pr": "https://github.com/keycloak/keycloak/pull/41672",
+            "poolPositions": 3,
+            "heldOutPositions": 3,
+            "jaccard": 0.5,
+            "textOverlap": 0
+          },
+          {
+            "pr": "https://github.com/symfony/symfony/pull/60956",
+            "poolPositions": 1,
+            "heldOutPositions": 2,
+            "jaccard": 0.5,
+            "textOverlap": 0
+          },
+          {
+            "pr": "https://github.com/symfony/symfony/pull/61601",
+            "poolPositions": 1,
+            "heldOutPositions": 2,
+            "jaccard": 0.5,
+            "textOverlap": 0
+          },
+          {
+            "pr": "https://github.com/timescale/timescaledb/pull/7915",
+            "poolPositions": 10,
+            "heldOutPositions": 12,
+            "jaccard": 0.5714,
+            "textOverlap": 0
+          },
+          {
+            "pr": "https://github.com/ollama/ollama/pull/10135",
+            "poolPositions": 4,
+            "heldOutPositions": 5,
+            "jaccard": 0.8,
+            "textOverlap": 0
+          },
+          {
+            "pr": "https://github.com/ppy/osu/pull/31232",
+            "poolPositions": 1,
+            "heldOutPositions": 1,
+            "jaccard": 1,
+            "textOverlap": 0
+          }
+        ]
+      }
+    },
+    {
+      "path": "benchmarks/aacr-run-48992917578-heldout.json",
+      "runId": "48992917578",
+      "slice": {
+        "skip": 50,
+        "requested": 100
+      },
+      "rows": 100,
+      "inCorpus": 100,
+      "withinPool": 100,
+      "newToPool": 0,
+      "emission": {
+        "pullsCompared": 98,
+        "pullsOnlyInHeldOut": 0,
+        "meanPositionJaccard": 0.3572,
+        "meanTextOverlap": 0,
+        "identicalPulls": 0,
+        "perPull": [
+          {
+            "pr": "https://github.com/google-gemini/gemini-cli/pull/9177",
+            "poolPositions": 2,
+            "heldOutPositions": 3,
+            "jaccard": 0,
+            "textOverlap": 0
+          },
+          {
+            "pr": "https://github.com/google-gemini/gemini-cli/pull/8154",
+            "poolPositions": 9,
+            "heldOutPositions": 11,
+            "jaccard": 0,
+            "textOverlap": 0
+          },
+          {
+            "pr": "https://github.com/valkey-io/valkey/pull/1889",
+            "poolPositions": 1,
+            "heldOutPositions": 3,
+            "jaccard": 0,
+            "textOverlap": 0
+          },
+          {
+            "pr": "https://github.com/dbeaver/dbeaver/pull/38915",
+            "poolPositions": 4,
+            "heldOutPositions": 5,
+            "jaccard": 0,
+            "textOverlap": 0
+          },
+          {
+            "pr": "https://github.com/filamentphp/filament/pull/15267",
+            "poolPositions": 1,
+            "heldOutPositions": 1,
+            "jaccard": 0,
+            "textOverlap": 0
+          },
+          {
+            "pr": "https://github.com/dotnet/aspnetcore/pull/62734",
+            "poolPositions": 1,
+            "heldOutPositions": 1,
+            "jaccard": 0,
+            "textOverlap": 0
+          },
+          {
+            "pr": "https://github.com/dotnet/aspnetcore/pull/59322",
+            "poolPositions": 1,
+            "heldOutPositions": 2,
+            "jaccard": 0,
+            "textOverlap": 0
+          },
+          {
+            "pr": "https://github.com/kestra-io/kestra/pull/7191",
+            "poolPositions": 12,
+            "heldOutPositions": 18,
+            "jaccard": 0.0345,
+            "textOverlap": 0
+          },
+          {
+            "pr": "https://github.com/ClickHouse/ClickHouse/pull/74070",
+            "poolPositions": 13,
+            "heldOutPositions": 13,
+            "jaccard": 0.0833,
+            "textOverlap": 0
+          },
+          {
+            "pr": "https://github.com/google-gemini/gemini-cli/pull/8797",
+            "poolPositions": 16,
+            "heldOutPositions": 17,
+            "jaccard": 0.1,
+            "textOverlap": 0
+          },
+          {
+            "pr": "https://github.com/infiniflow/ragflow/pull/6553",
+            "poolPositions": 4,
+            "heldOutPositions": 5,
+            "jaccard": 0.125,
+            "textOverlap": 0
+          },
+          {
+            "pr": "https://github.com/electron/electron/pull/46982",
+            "poolPositions": 8,
+            "heldOutPositions": 9,
+            "jaccard": 0.1333,
+            "textOverlap": 0
+          },
+          {
+            "pr": "https://github.com/dbeaver/dbeaver/pull/36789",
+            "poolPositions": 8,
+            "heldOutPositions": 9,
+            "jaccard": 0.1333,
+            "textOverlap": 0
+          },
+          {
+            "pr": "https://github.com/laravel/framework/pull/54226",
+            "poolPositions": 5,
+            "heldOutPositions": 3,
+            "jaccard": 0.1429,
+            "textOverlap": 0
+          },
+          {
+            "pr": "https://github.com/immich-app/immich/pull/18043",
+            "poolPositions": 4,
+            "heldOutPositions": 4,
+            "jaccard": 0.1429,
+            "textOverlap": 0
+          },
+          {
+            "pr": "https://github.com/dotnet/aspnetcore/pull/61006",
+            "poolPositions": 2,
+            "heldOutPositions": 6,
+            "jaccard": 0.1429,
+            "textOverlap": 0
+          },
+          {
+            "pr": "https://github.com/ClickHouse/ClickHouse/pull/75218",
+            "poolPositions": 4,
+            "heldOutPositions": 4,
+            "jaccard": 0.1429,
+            "textOverlap": 0
+          },
+          {
+            "pr": "https://github.com/ClickHouse/ClickHouse/pull/80345",
+            "poolPositions": 12,
+            "heldOutPositions": 11,
+            "jaccard": 0.15,
+            "textOverlap": 0
+          },
+          {
+            "pr": "https://github.com/kestra-io/kestra/pull/6844",
+            "poolPositions": 8,
+            "heldOutPositions": 14,
+            "jaccard": 0.1579,
+            "textOverlap": 0
+          },
+          {
+            "pr": "https://github.com/wavetermdev/waveterm/pull/1755",
+            "poolPositions": 36,
+            "heldOutPositions": 37,
+            "jaccard": 0.1587,
+            "textOverlap": 0
+          },
+          {
+            "pr": "https://github.com/facebook/react/pull/33059",
+            "poolPositions": 3,
+            "heldOutPositions": 4,
+            "jaccard": 0.1667,
+            "textOverlap": 0
+          },
+          {
+            "pr": "https://github.com/bitcoin/bitcoin/pull/32425",
+            "poolPositions": 6,
+            "heldOutPositions": 8,
+            "jaccard": 0.1667,
+            "textOverlap": 0
+          },
+          {
+            "pr": "https://github.com/n8n-io/n8n/pull/20210",
+            "poolPositions": 20,
+            "heldOutPositions": 22,
+            "jaccard": 0.1667,
+            "textOverlap": 0
+          },
+          {
+            "pr": "https://github.com/microsoft/PowerToys/pull/40814",
+            "poolPositions": 4,
+            "heldOutPositions": 3,
+            "jaccard": 0.1667,
+            "textOverlap": 0
+          },
+          {
+            "pr": "https://github.com/kestra-io/kestra/pull/7381",
+            "poolPositions": 18,
+            "heldOutPositions": 15,
+            "jaccard": 0.1786,
+            "textOverlap": 0
+          },
+          {
+            "pr": "https://github.com/ClickHouse/ClickHouse/pull/75474",
+            "poolPositions": 35,
+            "heldOutPositions": 37,
+            "jaccard": 0.1803,
+            "textOverlap": 0
+          },
+          {
+            "pr": "https://github.com/valkey-io/valkey/pull/1651",
+            "poolPositions": 15,
+            "heldOutPositions": 16,
+            "jaccard": 0.1923,
+            "textOverlap": 0
+          },
+          {
+            "pr": "https://github.com/wavetermdev/waveterm/pull/1998",
+            "poolPositions": 22,
+            "heldOutPositions": 21,
+            "jaccard": 0.1944,
+            "textOverlap": 0
+          },
+          {
+            "pr": "https://github.com/electron/electron/pull/47361",
+            "poolPositions": 3,
+            "heldOutPositions": 3,
+            "jaccard": 0.2,
+            "textOverlap": 0
+          },
+          {
+            "pr": "https://github.com/google-gemini/gemini-cli/pull/5793",
+            "poolPositions": 3,
+            "heldOutPositions": 3,
+            "jaccard": 0.2,
+            "textOverlap": 0
+          },
+          {
+            "pr": "https://github.com/google-gemini/gemini-cli/pull/5819",
+            "poolPositions": 9,
+            "heldOutPositions": 9,
+            "jaccard": 0.2,
+            "textOverlap": 0
+          },
+          {
+            "pr": "https://github.com/immich-app/immich/pull/17124",
+            "poolPositions": 3,
+            "heldOutPositions": 3,
+            "jaccard": 0.2,
+            "textOverlap": 0
+          },
+          {
+            "pr": "https://github.com/immich-app/immich/pull/14874",
+            "poolPositions": 3,
+            "heldOutPositions": 3,
+            "jaccard": 0.2,
+            "textOverlap": 0
+          },
+          {
+            "pr": "https://github.com/ClickHouse/ClickHouse/pull/80597",
+            "poolPositions": 3,
+            "heldOutPositions": 3,
+            "jaccard": 0.2,
+            "textOverlap": 0
+          },
+          {
+            "pr": "https://github.com/ClickHouse/ClickHouse/pull/73546",
+            "poolPositions": 17,
+            "heldOutPositions": 18,
+            "jaccard": 0.2069,
+            "textOverlap": 0
+          },
+          {
+            "pr": "https://github.com/n8n-io/n8n/pull/20188",
+            "poolPositions": 8,
+            "heldOutPositions": 9,
+            "jaccard": 0.2143,
+            "textOverlap": 0
+          },
+          {
+            "pr": "https://github.com/elastic/elasticsearch/pull/132077",
+            "poolPositions": 24,
+            "heldOutPositions": 21,
+            "jaccard": 0.2162,
+            "textOverlap": 0
+          },
+          {
+            "pr": "https://github.com/infiniflow/ragflow/pull/7151",
+            "poolPositions": 5,
+            "heldOutPositions": 6,
+            "jaccard": 0.2222,
+            "textOverlap": 0
+          },
+          {
+            "pr": "https://github.com/ClickHouse/ClickHouse/pull/85873",
+            "poolPositions": 18,
+            "heldOutPositions": 18,
+            "jaccard": 0.2414,
+            "textOverlap": 0
+          },
+          {
+            "pr": "https://github.com/electron/electron/pull/45671",
+            "poolPositions": 8,
+            "heldOutPositions": 7,
+            "jaccard": 0.25,
+            "textOverlap": 0
+          },
+          {
+            "pr": "https://github.com/nodejs/node/pull/57691",
+            "poolPositions": 3,
+            "heldOutPositions": 2,
+            "jaccard": 0.25,
+            "textOverlap": 0
+          },
+          {
+            "pr": "https://github.com/google-gemini/gemini-cli/pull/4828",
+            "poolPositions": 17,
+            "heldOutPositions": 18,
+            "jaccard": 0.25,
+            "textOverlap": 0
+          },
+          {
+            "pr": "https://github.com/astral-sh/uv/pull/12941",
+            "poolPositions": 3,
+            "heldOutPositions": 2,
+            "jaccard": 0.25,
+            "textOverlap": 0
+          },
+          {
+            "pr": "https://github.com/dbeaver/dbeaver/pull/38239",
+            "poolPositions": 2,
+            "heldOutPositions": 3,
+            "jaccard": 0.25,
+            "textOverlap": 0
+          },
+          {
+            "pr": "https://github.com/ClickHouse/ClickHouse/pull/80391",
+            "poolPositions": 2,
+            "heldOutPositions": 3,
+            "jaccard": 0.25,
+            "textOverlap": 0
+          },
+          {
+            "pr": "https://github.com/ClickHouse/ClickHouse/pull/82441",
+            "poolPositions": 32,
+            "heldOutPositions": 37,
+            "jaccard": 0.2545,
+            "textOverlap": 0
+          },
+          {
+            "pr": "https://github.com/elastic/elasticsearch/pull/119759",
+            "poolPositions": 13,
+            "heldOutPositions": 16,
+            "jaccard": 0.2609,
+            "textOverlap": 0
+          },
+          {
+            "pr": "https://github.com/immich-app/immich/pull/16893",
+            "poolPositions": 8,
+            "heldOutPositions": 11,
+            "jaccard": 0.2667,
+            "textOverlap": 0
+          },
+          {
+            "pr": "https://github.com/elastic/elasticsearch/pull/124403",
+            "poolPositions": 7,
+            "heldOutPositions": 7,
+            "jaccard": 0.2727,
+            "textOverlap": 0
+          },
+          {
+            "pr": "https://github.com/sveltejs/svelte/pull/15250",
+            "poolPositions": 8,
+            "heldOutPositions": 10,
+            "jaccard": 0.2857,
+            "textOverlap": 0
+          },
+          {
+            "pr": "https://github.com/vllm-project/vllm/pull/17425",
+            "poolPositions": 3,
+            "heldOutPositions": 6,
+            "jaccard": 0.2857,
+            "textOverlap": 0
+          },
+          {
+            "pr": "https://github.com/microsoft/semantic-kernel/pull/11361",
+            "poolPositions": 5,
+            "heldOutPositions": 4,
+            "jaccard": 0.2857,
+            "textOverlap": 0
+          },
+          {
+            "pr": "https://github.com/alibaba/spring-ai-alibaba/pull/869",
+            "poolPositions": 7,
+            "heldOutPositions": 6,
+            "jaccard": 0.3,
+            "textOverlap": 0
+          },
+          {
+            "pr": "https://github.com/ClickHouse/ClickHouse/pull/72920",
+            "poolPositions": 18,
+            "heldOutPositions": 19,
+            "jaccard": 0.3214,
+            "textOverlap": 0
+          },
+          {
+            "pr": "https://github.com/google-gemini/gemini-cli/pull/4163",
+            "poolPositions": 27,
+            "heldOutPositions": 29,
+            "jaccard": 0.3333,
+            "textOverlap": 0
+          },
+          {
+            "pr": "https://github.com/infiniflow/ragflow/pull/5065",
+            "poolPositions": 4,
+            "heldOutPositions": 4,
+            "jaccard": 0.3333,
+            "textOverlap": 0
+          },
+          {
+            "pr": "https://github.com/valkey-io/valkey/pull/2059",
+            "poolPositions": 17,
+            "heldOutPositions": 19,
+            "jaccard": 0.3333,
+            "textOverlap": 0
+          },
+          {
+            "pr": "https://github.com/juspay/hyperswitch/pull/7353",
+            "poolPositions": 6,
+            "heldOutPositions": 6,
+            "jaccard": 0.3333,
+            "textOverlap": 0
+          },
+          {
+            "pr": "https://github.com/immich-app/immich/pull/17535",
+            "poolPositions": 26,
+            "heldOutPositions": 29,
+            "jaccard": 0.3415,
+            "textOverlap": 0
+          },
+          {
+            "pr": "https://github.com/juspay/hyperswitch/pull/8063",
+            "poolPositions": 15,
+            "heldOutPositions": 15,
+            "jaccard": 0.3636,
+            "textOverlap": 0
+          },
+          {
+            "pr": "https://github.com/alibaba/spring-ai-alibaba/pull/903",
+            "poolPositions": 5,
+            "heldOutPositions": 6,
+            "jaccard": 0.375,
+            "textOverlap": 0
+          },
+          {
+            "pr": "https://github.com/vllm-project/vllm/pull/12608",
+            "poolPositions": 6,
+            "heldOutPositions": 5,
+            "jaccard": 0.375,
+            "textOverlap": 0
+          },
+          {
+            "pr": "https://github.com/elastic/elasticsearch/pull/118183",
+            "poolPositions": 19,
+            "heldOutPositions": 25,
+            "jaccard": 0.375,
+            "textOverlap": 0
+          },
+          {
+            "pr": "https://github.com/cline/cline/pull/5524",
+            "poolPositions": 36,
+            "heldOutPositions": 28,
+            "jaccard": 0.3913,
+            "textOverlap": 0
+          },
+          {
+            "pr": "https://github.com/n8n-io/n8n/pull/15057",
+            "poolPositions": 7,
+            "heldOutPositions": 7,
+            "jaccard": 0.4,
+            "textOverlap": 0
+          },
+          {
+            "pr": "https://github.com/n8n-io/n8n/pull/20344",
+            "poolPositions": 34,
+            "heldOutPositions": 36,
+            "jaccard": 0.4,
+            "textOverlap": 0
+          },
+          {
+            "pr": "https://github.com/vllm-project/vllm/pull/15998",
+            "poolPositions": 3,
+            "heldOutPositions": 4,
+            "jaccard": 0.4,
+            "textOverlap": 0
+          },
+          {
+            "pr": "https://github.com/wavetermdev/waveterm/pull/1793",
+            "poolPositions": 20,
+            "heldOutPositions": 21,
+            "jaccard": 0.4138,
+            "textOverlap": 0
+          },
+          {
+            "pr": "https://github.com/bitcoin/bitcoin/pull/31405",
+            "poolPositions": 6,
+            "heldOutPositions": 4,
+            "jaccard": 0.4286,
+            "textOverlap": 0
+          },
+          {
+            "pr": "https://github.com/browser-use/browser-use/pull/1482",
+            "poolPositions": 8,
+            "heldOutPositions": 5,
+            "jaccard": 0.4444,
+            "textOverlap": 0
+          },
+          {
+            "pr": "https://github.com/ClickHouse/ClickHouse/pull/74715",
+            "poolPositions": 5,
+            "heldOutPositions": 8,
+            "jaccard": 0.4444,
+            "textOverlap": 0
+          },
+          {
+            "pr": "https://github.com/mudler/LocalAI/pull/4577",
+            "poolPositions": 22,
+            "heldOutPositions": 26,
+            "jaccard": 0.4545,
+            "textOverlap": 0
+          },
+          {
+            "pr": "https://github.com/juspay/hyperswitch/pull/9130",
+            "poolPositions": 8,
+            "heldOutPositions": 8,
+            "jaccard": 0.4545,
+            "textOverlap": 0
+          },
+          {
+            "pr": "https://github.com/n8n-io/n8n/pull/15362",
+            "poolPositions": 46,
+            "heldOutPositions": 43,
+            "jaccard": 0.459,
+            "textOverlap": 0
+          },
+          {
+            "pr": "https://github.com/browser-use/browser-use/pull/857",
+            "poolPositions": 17,
+            "heldOutPositions": 16,
+            "jaccard": 0.5,
+            "textOverlap": 0
+          },
+          {
+            "pr": "https://github.com/browser-use/browser-use/pull/3172",
+            "poolPositions": 2,
+            "heldOutPositions": 4,
+            "jaccard": 0.5,
+            "textOverlap": 0
+          },
+          {
+            "pr": "https://github.com/nodejs/node/pull/56185",
+            "poolPositions": 14,
+            "heldOutPositions": 13,
+            "jaccard": 0.5,
+            "textOverlap": 0
+          },
+          {
+            "pr": "https://github.com/valkey-io/valkey/pull/1485",
+            "poolPositions": 15,
+            "heldOutPositions": 18,
+            "jaccard": 0.5,
+            "textOverlap": 0
+          },
+          {
+            "pr": "https://github.com/bitcoin/bitcoin/pull/31886",
+            "poolPositions": 3,
+            "heldOutPositions": 3,
+            "jaccard": 0.5,
+            "textOverlap": 0
+          },
+          {
+            "pr": "https://github.com/n8n-io/n8n/pull/13323",
+            "poolPositions": 9,
+            "heldOutPositions": 9,
+            "jaccard": 0.5,
+            "textOverlap": 0
+          },
+          {
+            "pr": "https://github.com/immich-app/immich/pull/14777",
+            "poolPositions": 9,
+            "heldOutPositions": 9,
+            "jaccard": 0.5,
+            "textOverlap": 0
+          },
+          {
+            "pr": "https://github.com/elastic/elasticsearch/pull/133365",
+            "poolPositions": 8,
+            "heldOutPositions": 7,
+            "jaccard": 0.5,
+            "textOverlap": 0
+          },
+          {
+            "pr": "https://github.com/immich-app/immich/pull/17879",
+            "poolPositions": 10,
+            "heldOutPositions": 13,
+            "jaccard": 0.5333,
+            "textOverlap": 0
+          },
+          {
+            "pr": "https://github.com/facebook/react/pull/32499",
+            "poolPositions": 7,
+            "heldOutPositions": 10,
+            "jaccard": 0.5455,
+            "textOverlap": 0
+          },
+          {
+            "pr": "https://github.com/sveltejs/svelte/pull/16232",
+            "poolPositions": 15,
+            "heldOutPositions": 15,
+            "jaccard": 0.5789,
+            "textOverlap": 0
+          },
+          {
+            "pr": "https://github.com/infiniflow/ragflow/pull/6691",
+            "poolPositions": 4,
+            "heldOutPositions": 4,
+            "jaccard": 0.6,
+            "textOverlap": 0
+          },
+          {
+            "pr": "https://github.com/astral-sh/uv/pull/11088",
+            "poolPositions": 4,
+            "heldOutPositions": 4,
+            "jaccard": 0.6,
+            "textOverlap": 0
+          },
+          {
+            "pr": "https://github.com/appwrite/appwrite/pull/9999",
+            "poolPositions": 18,
+            "heldOutPositions": 18,
+            "jaccard": 0.8947,
+            "textOverlap": 0
+          },
+          {
+            "pr": "https://github.com/cline/cline/pull/1808",
+            "poolPositions": 3,
+            "heldOutPositions": 3,
+            "jaccard": 1,
+            "textOverlap": 0
+          },
+          {
+            "pr": "https://github.com/electron/electron/pull/46660",
+            "poolPositions": 1,
+            "heldOutPositions": 1,
+            "jaccard": 1,
+            "textOverlap": 0
+          },
+          {
+            "pr": "https://github.com/laravel/framework/pull/56591",
+            "poolPositions": 1,
+            "heldOutPositions": 1,
+            "jaccard": 1,
+            "textOverlap": 0
+          },
+          {
+            "pr": "https://github.com/vllm-project/vllm/pull/24425",
+            "poolPositions": 1,
+            "heldOutPositions": 1,
+            "jaccard": 1,
+            "textOverlap": 0
+          },
+          {
+            "pr": "https://github.com/vllm-project/vllm/pull/19756",
+            "poolPositions": 2,
+            "heldOutPositions": 2,
+            "jaccard": 1,
+            "textOverlap": 0
+          },
+          {
+            "pr": "https://github.com/dbeaver/dbeaver/pull/37564",
+            "poolPositions": 4,
+            "heldOutPositions": 4,
+            "jaccard": 1,
+            "textOverlap": 0
+          },
+          {
+            "pr": "https://github.com/filamentphp/filament/pull/15181",
+            "poolPositions": 2,
+            "heldOutPositions": 2,
+            "jaccard": 1,
+            "textOverlap": 0
+          },
+          {
+            "pr": "https://github.com/filamentphp/filament/pull/15217",
+            "poolPositions": 2,
+            "heldOutPositions": 2,
+            "jaccard": 1,
+            "textOverlap": 0
+          },
+          {
+            "pr": "https://github.com/dotnet/aspnetcore/pull/62936",
+            "poolPositions": 2,
+            "heldOutPositions": 2,
+            "jaccard": 1,
+            "textOverlap": 0
+          },
+          {
+            "pr": "https://github.com/ClickHouse/ClickHouse/pull/85266",
+            "poolPositions": 1,
+            "heldOutPositions": 1,
+            "jaccard": 1,
+            "textOverlap": 0
+          }
+        ]
+      }
+    }
+  ],
+  "union": {
+    "rows": 196,
+    "unreadRows": 0,
+    "unread": [],
+    "outsideCorpus": []
+  },
+  "consequence": {
+    "rowLevelHeldOutAvailable": false,
+    "statement": "No row-level held-out is available on this corpus: every row is in the pool, so a confirmation is an emission-level instrument and its strength must be stated as one.",
+    "emissionStrength": "The emission is new when meanPositionJaccard < 1 and identicalPulls is 0; the gap from 1 is the size of the sampling variance on a row the pool already priced."
+  }
+}

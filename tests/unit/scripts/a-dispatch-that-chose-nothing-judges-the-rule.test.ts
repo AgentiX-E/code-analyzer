@@ -18,6 +18,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   HELD_OUT_PATH,
+  HELD_OUT_PATHS,
   assertGroundedConfirm,
   groundedConfirm,
 } from '../../../scripts/aacr-grounded-confirm.mjs';
@@ -28,9 +29,13 @@ const ARTIFACT = 'benchmarks/aacr-grounded-confirm.json';
 const committed = (): ConfirmReading =>
   JSON.parse(readFileSync(ARTIFACT, 'utf8')) as ConfirmReading;
 
-/** The reading rebuilt from the held-out artifact, so "the artifact is the function" is a comparison and not a claim. */
+/** Every held-out dispatch, oldest first, read the way the script reads them. */
+const dispatches = (): unknown[] =>
+  HELD_OUT_PATHS.map((path) => JSON.parse(readFileSync(path, 'utf8')));
+
+/** The reading rebuilt from the held-out artifacts, so "the artifact is the function" is a comparison and not a claim. */
 function derived(): ConfirmReading {
-  return groundedConfirm({ record: JSON.parse(readFileSync(HELD_OUT_PATH, 'utf8')) });
+  return groundedConfirm({ records: dispatches() });
 }
 
 describe('the held-out dispatch, judged by the sentences that were written before it ran', () => {
@@ -57,7 +62,12 @@ describe('the held-out dispatch, judged by the sentences that were written befor
     const held = reading.conditions.every((condition) => condition.passes);
     expect(reading.holds).toBe(held);
     expect(reading.confirmedOn).toBe(held ? reading.runId : null);
-    expect(reading.runId).toBe('48980417269');
+    // **The verdict is the newest dispatch's**, and the newest dispatch is the one the list ends with - not the one a
+    // document remembers. A reading that named the older run would file §273's refusal against R-253's result.
+    expect(reading.runId).toBe(
+      String((JSON.parse(readFileSync(HELD_OUT_PATH, 'utf8')) as any).provenance.runId),
+    );
+    expect(reading.records.map((one) => one.runId).at(-1)).toBe(reading.runId);
     // **The verdict is reported, not asserted**: a corpus that changes its mind about the device is a finding, not a test.
     expect(typeof reading.holds).toBe('boolean');
     expect(reading.because).toEqual(
@@ -123,12 +133,18 @@ describe('a confirmation that is not the conjunction is refused', () => {
   });
 
   it('refuses an arm whose counts deny its own figure, and a removal of an exempt category', () => {
+    // **The newest dispatch is the one that is checked**, and `record` is its copy - so a doctored figure has to be
+    // doctored in both places to survive the copy check and reach the identity below.
     const figure = tampered((copy) => {
       Object.assign(copy.record.scoped.point, { f1: 0.9 });
+      Object.assign((copy.records as any).at(-1).scoped.point, { f1: 0.9 });
     });
     expect(() => assertGroundedConfirm(figure)).toThrow(/F1 its own counts deny/u);
     const exempt = tampered((copy) => {
       Object.assign(copy.record.removed, {
+        byCategory: [{ name: 'architecture', count: 1 }],
+      });
+      Object.assign((copy.records as any).at(-1).removed, {
         byCategory: [{ name: 'architecture', count: 1 }],
       });
     });

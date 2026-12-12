@@ -525,30 +525,69 @@ export function assertGroundedLane(reading) {
  *
  * **`confirmedOn` is a run id or nothing.** A held-out reading that fails does not get a softer verdict; it leaves the
  * field empty and the default where it was, which is the only state in which the field means anything.
+ *
+ * **And the verdict is the newest dispatch's alone.** §273 was refused on `p 0.0703` with eight movers in forty-six rows,
+ * and §273.6 answered the refusal with a larger slice rather than a different rule. A second dispatch therefore arrives
+ * beside the first, and **the two are not pooled into the verdict**: the rule that a confirmation has to clear its ceiling on
+ * one dispatch was written before either result was known, and pooling two dispatches after the first refused is the same
+ * manoeuvre as lowering the ceiling after seeing it. The pooled reading is published as `pooled` - a sensitivity figure
+ * with its own conditions - and it cannot fill `confirmedOn`.
  */
-export function confirmGroundedLane({ record, rule = LANE_RULE }) {
-  const measured = measure('held-out', readRecord(record, { name: 'the held-out dispatch' }), rule);
-  const conditions = shippingConditions([measured], rule, measured.perRow);
-  const holds = conditions.every((condition) => condition.passes);
-  // **The day the run finished, not the day this script ran.** A confirmation quoted beside the discovery reading has to
-  // say which of the two was taken after the other, and the only date that answers that is the dispatch's own.
-  const stamp = String(record?.provenance?.finishedAt ?? record?.provenance?.startedAt ?? '').slice(
-    0,
-    10,
+export function confirmGroundedLane({ record, records, rule = LANE_RULE }) {
+  const inputs = records ?? (record === undefined ? [] : [record]);
+  if (inputs.length === 0) throw new Error('a confirmation needs at least one dispatch');
+  const measured = inputs.map((json, at) =>
+    measure(
+      inputs.length === 1 ? 'held-out' : `held-out-${String(at + 1)}`,
+      readRecord(json, { name: `held-out dispatch ${String(at + 1)}` }),
+      rule,
+    ),
   );
-  if (Number.isNaN(Date.parse(stamp)))
-    throw new Error('the held-out artifact records no readable date, so this is not a measurement');
+  /** **The dispatch this reading is about**, which is the newest one: a confirmation is one run, and the field names it. */
+  const primary = measured[measured.length - 1];
+  const conditions = shippingConditions([primary], rule, primary.perRow);
+  const holds = conditions.every((condition) => condition.passes);
+
+  // **The sensitivity figure, which is arithmetic over dispatches and not a second verdict.** Two slices of one corpus are
+  // two draws from the same urn; a reader who wants the effect at the resolution both supply can have it, and a reader who
+  // wants the rule's own gate has the conditions above.
+  let better = 0;
+  let worse = 0;
+  for (const one of measured) {
+    better += one.perRow.better;
+    worse += one.perRow.worse;
+  }
+  const pooled = { better, worse, p: rate(signTest(better, worse)) };
+  const pooledConditions = shippingConditions(measured, rule, pooled);
+
+  // **The day the newest run finished, not the day this script ran.** A confirmation quoted beside the discovery reading
+  // has to say which of the two was taken after the other, and the only date that answers that is the dispatch's own.
+  const stamps = inputs.map((json) =>
+    String(json?.provenance?.finishedAt ?? json?.provenance?.startedAt ?? '').slice(0, 10),
+  );
+  if (stamps.some((stamp) => Number.isNaN(Date.parse(stamp))))
+    throw new Error('a held-out artifact records no readable date, so this is not a measurement');
+  const stamp = stamps.sort().at(-1);
   return {
     version: CONFIRM_VERSION,
     measuredAt: stamp,
     rule,
-    runId: measured.runId,
-    record: measured,
+    runId: primary.runId,
+    record: primary,
+    records: measured,
     conditions,
     holds,
     because: conditions.filter((condition) => !condition.passes).map((condition) => condition.name),
+    pooled: {
+      rows: measured.reduce((sum, one) => sum + one.rows, 0),
+      better,
+      worse,
+      p: pooled.p,
+      conditions: pooledConditions,
+      holds: pooledConditions.every((condition) => condition.passes),
+    },
     /** **The field §271 left null**, filled with the run that answered it - or left null by the run that refused it. */
-    confirmedOn: holds ? measured.runId : null,
+    confirmedOn: holds ? primary.runId : null,
   };
 }
 
@@ -558,11 +597,15 @@ export function confirmGroundedLane({ record, rule = LANE_RULE }) {
  * A confirmation is one dispatch, so the checks that carry it are the structural ones - the arms' own counts, the
  * superset identity, the retention ratio, the exemption's guarantee - and **not** a comparison across records, which is
  * what the discovery reading had and this one does not.
+ *
+ * **Since R-253 the reading may carry more than one dispatch**, and the checks grew with it: the verdict is still the
+ * newest one's, the pooled block has to rebuild from the records it names, and **a pooled pass may not fill
+ * `confirmedOn`** - which is the one identity that keeps a second dispatch from becoming a second chance.
  */
 export function assertGroundedConfirm(reading) {
   if (reading?.version !== CONFIRM_VERSION)
     throw new Error(`the confirmation says ${String(reading?.version)}, which is not its version`);
-  const { record, conditions, holds, confirmedOn, runId } = reading;
+  const { record, records, conditions, holds, confirmedOn, runId, pooled } = reading;
   if (typeof runId !== 'string' || runId === '')
     throw new Error('a confirmation without a run id is not a confirmation');
   if (typeof reading.measuredAt !== 'string' || Number.isNaN(Date.parse(reading.measuredAt)))
@@ -578,37 +621,79 @@ export function assertGroundedConfirm(reading) {
     throw new Error(
       `the confirmation is filed as ${String(confirmedOn)} against a run ${runId} and a verdict of ${String(holds)}`,
     );
-  if (record.scoped.point.emitted < record.unscoped.point.emitted)
+
+  // **The dispatch list, and the one relation between it and the verdict.** `record` is the newest dispatch because that is
+  // the run `confirmedOn` names; a reading where the two disagree is two verdicts wearing one field.
+  if (!Array.isArray(records) || records.length === 0)
+    throw new Error('a confirmation names no dispatch, so there is nothing it was measured on');
+  const newest = records[records.length - 1];
+  if (newest?.runId !== runId || record?.runId !== runId)
+    throw new Error('the confirmation names a run that is not its newest dispatch');
+  // **Two copies of one reading, and they have to agree.** `record` exists because a single-dispatch reading is the common
+  // case and a caller should not index an array to find it; an artifact where the copy and the list disagree is a reading
+  // with two values for one figure, which is the defect class this whole campaign is about.
+  if (JSON.stringify(record) !== JSON.stringify(newest))
     throw new Error(
-      'the scoped arm keeps fewer comments than the unscoped one, which is not a filter',
+      "the confirmation's `record` is not its newest dispatch, so two copies disagree",
     );
-  if (record.scoped.point.emitted - record.unscoped.point.emitted !== record.exemptKept.comments)
-    throw new Error('the exemption and the difference between the arms disagree');
-  for (const arm of [record.scoped, record.unscoped]) {
-    const expected =
-      (2 * arm.point.truePositives) / Math.max(arm.point.emitted + record.goldens, 1);
-    if (Math.abs(arm.point.f1 - expected) > 0.000_05)
-      throw new Error('the confirmation publishes an F1 its own counts deny');
-  }
-  const exempt = new Set(reading.rule.except);
-  for (const entry of record.removed.byCategory)
-    if (exempt.has(entry.name))
+  if (conditions.some((condition) => condition.value.length !== 1))
+    throw new Error('the verdict must be stated over exactly one dispatch, and this one is pooled');
+
+  // **The pooled sensitivity, which must rebuild and must not vote.** A pooled block whose `holds` disagreed with its own
+  // conditions would be a second verdict; a pooled block that could fill `confirmedOn` would be a second chance.
+  if (pooled === null || typeof pooled !== 'object')
+    throw new Error(
+      'a confirmation states no pooled reading, so a second dispatch cannot be checked',
+    );
+  const rows = records.reduce((sum, one) => sum + one.rows, 0);
+  const better = records.reduce((sum, one) => sum + one.perRow.better, 0);
+  const worse = records.reduce((sum, one) => sum + one.perRow.worse, 0);
+  if (pooled.rows !== rows)
+    throw new Error(`the pooled reading says ${String(pooled.rows)} rows against ${String(rows)}`);
+  if (pooled.better !== better || pooled.worse !== worse)
+    throw new Error('the pooled reading does not rebuild from the dispatches it names');
+  if (Math.abs(pooled.p - rate(signTest(better, worse))) > 1e-9)
+    throw new Error('the pooled reading publishes a p its own counts deny');
+  if (!Array.isArray(pooled.conditions) || pooled.conditions.length !== 4)
+    throw new Error('the pooled reading states fewer than four conditions');
+  if (pooled.holds !== pooled.conditions.every((condition) => condition.passes))
+    throw new Error('the pooled reading is not the conjunction of its own conditions');
+  // **A pooled pass beside an empty `confirmedOn` is the design and not a defect**: the rule requires one dispatch to
+  // clear its own ceiling, and this assertion is where a later round would have to argue with that rather than with a
+  // number it can quietly re-read. There is deliberately no field recording the combination: it is a state, not a fact.
+
+  // **Every dispatch, not only the newest**: a second record is a second set of counts, and a reader who opens it is owed
+  // the same identities as the first.
+  for (const one of records) {
+    if (one.scoped.point.emitted < one.unscoped.point.emitted)
       throw new Error(
-        `the confirmation removes ${String(entry.count)} ${entry.name} comments it exempted`,
+        'the scoped arm keeps fewer comments than the unscoped one, which is not a filter',
       );
-  if (record.perRow.better + record.perRow.worse + record.perRow.unchanged !== record.rows)
-    throw new Error('the confirmation moves a number of rows that is not its row count');
-  if (
-    record.removed.comments + record.exemptKept.comments !==
-    record.kept - record.unscoped.point.emitted
-  )
-    throw new Error('the confirmation removes and exempts a population its cut does not have');
+    if (one.scoped.point.emitted - one.unscoped.point.emitted !== one.exemptKept.comments)
+      throw new Error('the exemption and the difference between the arms disagree');
+    for (const arm of [one.scoped, one.unscoped]) {
+      const expected = (2 * arm.point.truePositives) / Math.max(arm.point.emitted + one.goldens, 1);
+      if (Math.abs(arm.point.f1 - expected) > 0.000_05)
+        throw new Error('the confirmation publishes an F1 its own counts deny');
+    }
+    const exempt = new Set(reading.rule.except);
+    for (const entry of one.removed.byCategory)
+      if (exempt.has(entry.name))
+        throw new Error(
+          `the confirmation removes ${String(entry.count)} ${entry.name} comments it exempted`,
+        );
+    if (one.perRow.better + one.perRow.worse + one.perRow.unchanged !== one.rows)
+      throw new Error('the confirmation moves a number of rows that is not its row count');
+    if (one.removed.comments + one.exemptKept.comments !== one.kept - one.unscoped.point.emitted)
+      throw new Error('the confirmation removes and exempts a population its cut does not have');
+  }
   return (
     `grounded confirm ${holds ? 'holds' : 'refused'}: run ${runId}, ${String(record.rows)} rows, ` +
     `${String(record.goldens)} goldens; precision ${record.scoped.delta.precision >= 0 ? '+' : ''}${record.scoped.delta.precision.toFixed(4)}, ` +
     `F1 ${record.scoped.delta.f1 >= 0 ? '+' : ''}${record.scoped.delta.f1.toFixed(4)}; ` +
     `${String(record.removed.comments)} removed / ${String(record.exemptKept.comments)} exempt; ` +
     `rows ${String(record.perRow.better)} better / ${String(record.perRow.worse)} worse (p ${record.perRow.p.toFixed(4)})` +
+    `; pooled ${String(pooled.rows)} rows, ${String(pooled.better)} better / ${String(pooled.worse)} worse (p ${pooled.p.toFixed(4)})` +
     `${holds ? '' : `; refused: ${reading.because.join('; ')}`}`
   );
 }

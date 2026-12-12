@@ -144,7 +144,10 @@ export interface ConfirmReading {
   readonly measuredAt: string;
   readonly rule: LaneRule;
   readonly runId: string;
+  /** **The newest dispatch**, which is the one the verdict and `confirmedOn` are about. */
   readonly record: LaneRecord;
+  /** Every dispatch this reading names, oldest first; `record` is the last of them. */
+  readonly records: readonly LaneRecord[];
   readonly conditions: readonly {
     readonly name: string;
     readonly passes: boolean;
@@ -152,12 +155,30 @@ export interface ConfirmReading {
   }[];
   readonly holds: boolean;
   readonly because: readonly string[];
+  /**
+   * **The sensitivity figure, not a second verdict.** Two slices of one corpus are two draws from one urn, so pooling them
+   * raises the resolution without raising the evidence; a pooled pass cannot fill `confirmedOn`, and the type says so by
+   * being a field rather than a verdict.
+   */
+  readonly pooled: {
+    readonly rows: number;
+    readonly better: number;
+    readonly worse: number;
+    readonly p: number;
+    readonly conditions: readonly {
+      readonly name: string;
+      readonly passes: boolean;
+      readonly value: readonly unknown[];
+    }[];
+    readonly holds: boolean;
+  };
   /** **A run id when the conditions held, and `null` when they did not.** */
   readonly confirmedOn: string | null;
 }
 
 export declare function confirmGroundedLane(input: {
-  record: unknown;
+  record?: unknown;
+  records?: readonly unknown[];
   rule?: LaneRule;
 }): ConfirmReading;
 

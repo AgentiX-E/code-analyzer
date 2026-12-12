@@ -27557,7 +27557,9 @@ effect to clear the same ceiling without moving either. The price is the same ra
 
 **What must not change is the rule.** The four conditions, the ceiling and the floor are the ones §271 published; a
 confirmation bought after a refusal is a second draw from the same urn only if the reading is identical to this one in every
-respect except the rows.
+respect except the rows and the run id. **R-253 bought this dispatch; §274 records what it found, and §274.2 is where the
+sentence "has now been read" is given its arithmetic** — every row of this corpus is in the pool, so what a second dispatch
+buys is a second emission and never a new row.
 
 ### 273.7 Cost and reproduction
 
@@ -27569,3 +27571,132 @@ respect except the rows.
 | CI              | `.github/workflows/aacr-grounded-confirm.yml` - reads the artifact, no secret, no network                       |
 | product change  | none                                                                                                            |
 | artifacts       | `benchmarks/aacr-run-48980417269-heldout.json`, `benchmarks/aacr-grounded-confirm.json`                         |
+
+## 274. A confirmation knows how much of the corpus it has not read (R-253)
+
+### 274.1 The premise §273.6 never checked
+
+§273.6 wrote the next dispatch as **"a hundred rows"** and priced it at a dollar, on the sentence that _a hundred rows
+should produce roughly seventeen movers_ - enough for the same effect to clear the same ceiling. **The prediction is about
+rows, and the premise is about rows: that a hundred of them had not been read.** R-253 checked it before spending, and the
+answer changes the name of the instrument.
+
+### 274.2 The corpus is read to the last row
+
+| quantity                  |   value |
+| ------------------------- | ------: |
+| corpus rows               | **196** |
+| pool rows                 | **196** |
+| pool rows outside it      |       0 |
+| held-out dispatch rows    |      46 |
+| … of them inside the pool |  **46** |
+| … new to the pool         |   **0** |
+| **corpus rows unread**    |   **0** |
+
+The pool is `skip 0 / max 100` (run `48708326353`, 100 reviewed) unioned with `skip 100 / max 96` (run `48909494193`, 96
+reviewed), which is the corpus; §273's held-out dispatch is `skip 150 / max 50`, whose forty-six reviewed rows sit inside
+it. **So no row-level held-out can be bought on AACR-Bench at any price**, and every confirmation from here is an
+emission-level one. §273.1 said as much in a sentence; this section is the sentence's arithmetic, and it is a gate rather
+than a paragraph because a corpus that moved under the index would make the sentence false while every number in it still
+looked right.
+
+### 274.3 What "held out" is worth when the rows are not
+
+**An emission-level claim is only a claim if the emission is new, and that is measured rather than asserted.** Comparing
+the held-out dispatch's comments with the pool's, pull request by pull request:
+
+| figure                                       |  value | what it rules out                                  |
+| -------------------------------------------- | -----: | -------------------------------------------------- |
+| pull requests compared                       |     44 | -                                                  |
+| mean position Jaccard                        | 0.2889 | a replay that put every comment where the pool did |
+| mean text overlap                            |      0 | a cached answer repeated word for word             |
+| pull requests identical in position and text |      0 | the same emission under a new run id               |
+
+**So the dispatch is a second draw of comments over the same rows**, with about 29 % of its positions landing where the
+pool's did - which is the size of the sampling variance on a row whose difficulty is already known. That is weaker than a
+row-level held-out and stronger than a re-cut: **a re-cut moves the threshold; this moves the comments.**
+
+### 274.4 The prediction, written before the dispatch was read
+
+§273.6 predicted _roughly seventeen movers_ from eight in forty-six rows. **The exact form of that prediction is the
+threshold the verdict will be read against**, and it is written here before the artifact exists so that the reading is a
+comparison and not a rationalisation:
+
+| movers | best split that clears `0.05` | p at that split |
+| -----: | ----------------------------- | --------------: |
+|      8 | `8 / 0`                       |          0.0078 |
+|      9 | `9 / 0`                       |          0.0039 |
+|     10 | `9 / 1`                       |          0.0215 |
+|     17 | **`13 / 4`**                  |      **0.0490** |
+|     17 | `12 / 5`                      |          0.1435 |
+
+**So a hundred rows clears the ceiling when at least thirteen of its movers are improvements and at most four are
+regressions**, and at the observed 17.4 % mover rate the slice is expected to produce about seventeen. **If it produces
+fewer than ten, the refusal repeats for a reason that has nothing to do with the device** - and that outcome is as
+publishable as the other, which is why the number is on the page before the result is.
+
+### 274.5 What was bought
+
+| field    | value                                                                                                        |
+| -------- | ------------------------------------------------------------------------------------------------------------ |
+| run      | [`48992917578`](https://github.com/AgentiX-E/code-analyzer/actions/runs/48992917578), `master` at `63168e46` |
+| slice    | `skip 50 / max 100` at `pull_request_budget: 12`; **100 pull requests reviewed, none without a diff**        |
+| corpus   | AACR-Bench, **724 goldens** on those 100 rows                                                                |
+| judge    | `deepseek-chat`, 1 failed call of 5 540, retried                                                             |
+| spend    | **$1.0699** across 5 540 calls, cache-hit ratio 90.8 % (cache-neutral $2.6061)                               |
+| artifact | `benchmarks/aacr-run-48992917578-heldout.json`                                                               |
+
+### 274.6 The four sentences, and the verdict
+
+| condition                                            | value      | verdict  |
+| ---------------------------------------------------- | ---------- | -------- |
+| every record gains precision                         | `+0.0039`  | pass     |
+| no record loses more F1 than the floor               | `+0.0006`  | pass     |
+| no removed comment is in an exempt lane              | `0` of 10  | pass     |
+| the rows it moves are not the coin it is compared to | `p 0.1250` | **fail** |
+
+**`confirmedOn` stays `null` for the second time, and the default does not move.** Six rows improved, one got worse, and
+ninety-three did not move: the slice produced **seven** movers where §273.6 predicted seventeen, and `p 0.1250` misses the
+ceiling by a factor of two and a half in the wrong direction.
+
+### 274.7 The prediction was wrong, and the error is the round's finding
+
+| dispatch         | rows | movers | mover rate | ΔP scoped | ΔF1 scoped | retention |
+| ---------------- | ---: | -----: | ---------: | --------: | ---------: | --------: |
+| §273, `skip 150` |   46 |      8 |     17.4 % | `+0.0114` |  `+0.0028` |     0.683 |
+| R-253, `skip 50` |  100 |      7 |  **7.0 %** | `+0.0039` |  `+0.0006` |     0.488 |
+
+**The mover rate fell by a factor of 2.5 when the slice got twice as large**, so the effect §273 read was partly a property
+of its sample: the same device on 100 rows buys **0.39 precision points** where the 46-row slice read 1.14. The retention
+fell with it - `0.488` against a floor of `0.5` - which is the **fifth** measurement of that ratio and the **third** below
+the floor (`0.485 / 0.616 / 0.222 / 0.683 / 0.488`), and it settles the question §271.4 left open: **the retention is a
+property of the dispatch, and its mean is below the floor the rule was written with.**
+
+### 274.8 The pool passes, and that is exactly why it cannot vote
+
+Combining the two dispatches - 146 rows, disjoint by construction (`51–150` and `151–196`), same rule, same budget, same
+judge - gives **13 rows better against 2 worse, `p 0.0074`**, which clears the ceiling at `0.05` and would still clear it
+under a Bonferroni correction for two looks (`0.025`).
+
+**It is published as `pooled` and it cannot fill `confirmedOn`.** The reason is not statistical taste: the pool was formed
+_after_ the first dispatch was refused, and a threshold cleared on a sample chosen after seeing the first sample is the
+fitted threshold §268-§271 refused four rounds running, one level up. **A pooled figure that a reader can compute and a
+verdict that a rule can carry are different objects**, and this round is where they were separated in code rather than in a
+comment: `assertGroundedConfirm` refuses a reading whose `conditions` are stated over more than one dispatch, and refuses a
+`confirmedOn` that is not the conjunction of the newest one's.
+
+**What the pool does license is a hypothesis with a number**: on 196 rows at the observed 7 % mover rate the device should
+move about fourteen rows, and `11 / 1` clears `0.05` at `p 0.0063`. That is a single dispatch, at the same rate, for about
+`$2.10` - and it is the only remaining design that can convert this evidence into a default without a sequential test.
+
+### 274.9 What ships, and what it costs
+
+- **No product change.** `SHIPPED_EMISSION_STEPS` is untouched; the scoped step remains a step, a preset and a measurement.
+- **Two new gates, both `$0`**: `aacr-corpus-exhaustion.yml` (the corpus boundary, refusal on a union that does not rebuild
+  the corpus or a dispatch that replays the pool) and the extended `aacr-grounded-confirm.yml` (four conditions over one
+  dispatch, four pooled beside them, and the state machine that keeps them apart).
+- **A second dispatch on file**, so §273's refusal is not overwritten by this round's: `records[0]` is still run
+  `48980417269` with `7 / 1` and `p 0.0703`.
+- **The next purchase is a 196-row single dispatch** at `skip 0 / max 196`, `$2.10`, whose outcome is either the default or
+  the end of this device: at 7 % the slice moves about fourteen rows, and a third refusal at that resolution would price the
+  effect below what this corpus can resolve at all.

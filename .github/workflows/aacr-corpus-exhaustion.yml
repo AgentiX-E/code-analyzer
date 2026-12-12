@@ -1,0 +1,48 @@
+name: AACR Corpus Exhaustion
+
+# **A confirmation cannot be bought on rows that are already read, and nobody had counted the rows.**
+#
+# §273.6 wrote the next dispatch as "a hundred rows" and priced it at a dollar. R-253 checked the premise for the first time
+# and it is false: the pool is `skip 0 / max 100` unioned with `skip 100 / max 96`, which is **196 rows against a 196-row
+# corpus**, and the held-out dispatch's forty-six reviewed rows are a subset of it. So every confirmation this project can
+# buy on AACR-Bench is an **emission-level** held-out, and the difference between that and a row-level one is the difference
+# between an instrument with a known weakness and one whose strength was assumed.
+#
+# **This job is arithmetic over committed files.** No LLM call, no secret, no network, no pnpm, no build: three artifacts in
+# the tree, a set union, and a text comparison that decides whether a dispatch is a fresh emission or a replay of the pool.
+# It is a gate rather than a readback because a later round that changed the corpus without changing the index, or that filed
+# a replayed run as held out, would make the sentence in the document false while every number in it still looked right.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [master]
+    paths:
+      - 'scripts/aacr-corpus-exhaustion.mjs'
+      - 'scripts/aacr-corpus-exhaustion.d.mts'
+      - 'benchmarks/aacr-corpus-exhaustion.json'
+      - 'benchmarks/aacr/corpus-index.json'
+      - 'benchmarks/aacr-pool-196.json'
+      - 'benchmarks/aacr-run-48980417269-heldout.json'
+      - 'tests/unit/scripts/what-is-left-of-a-corpus-that-is-fully-read.test.ts'
+      - '.github/workflows/aacr-corpus-exhaustion.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  corpus-exhaustion:
+    name: Say what is left of the corpus, and refuse a dispatch that replayed it
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      # Dependency-free .mjs: no pnpm install, no build, no network, no secret.
+      - name: Hold the committed reading to the arithmetic that produced it
+        run: node scripts/aacr-corpus-exhaustion.mjs --check benchmarks/aacr-corpus-exhaustion.json
+
+      - name: Assert that the union rebuilds the corpus and that no dispatch replays the pool
+        run: node scripts/aacr-corpus-exhaustion.mjs --assert benchmarks/aacr-corpus-exhaustion.json
