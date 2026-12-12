@@ -125,7 +125,11 @@ export function atVolume(input: {
   readonly goldens: number;
   readonly total: number;
 }): SideScore & {
-  readonly boundary: { readonly score: number; readonly tied: number; readonly selected: number } | null;
+  readonly boundary: {
+    readonly score: number;
+    readonly tied: number;
+    readonly selected: number;
+  } | null;
   /** Comments the requested volume wanted and an exhausted pool could not supply. `0` is the normal case. */
   readonly shortfall: number;
 };
