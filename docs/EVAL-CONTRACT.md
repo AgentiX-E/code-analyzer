@@ -26395,18 +26395,29 @@ The four competitor-record slices dispatched in this iteration produce new, judg
 3. Compare the shipped and text orderings at 110, 500 and 800 comments, or at the closest volumes the new slice supports.
 4. Require a positive F1 delta at every constrained volume and no precision regression at the shipped volume.
 
+The command is `scripts/aacr-text-selector-external.mjs`. It fits on the training artifact, scores only the test
+artifact's comment text, and invokes the metric after the ordering is fixed. An anchor-only list cannot report an
+improvement: `improvedAtEveryConstrainedVolume` is false when the list supports no constrained volume.
+
+```bash
+npm run bench:text-selector:external -- \
+  --train benchmarks/aacr-pool-196.json \
+  --test benchmarks/aacr-run-<id>.json \
+  --out benchmarks/aacr-text-selector-external-<id>.json
+```
+
 **A positive LOPO reading is permission to run this test, not permission to ship.** A non-positive external delta retires
 the device; a positive one becomes a promotion candidate with the frozen model and the new artifact as its evidence.
 
 ### 264.5 Cost, reproduction and falsification
 
-| item           | value                                                                                                          |
-| -------------- | -------------------------------------------------------------------------------------------------------------- |
-| model calls    | **$0** - the signal is fitted from labels already paid for                                                     |
-| runtime        | about 37 seconds for all 183 folds on the committed pool                                                       |
-| new tests      | 11 cases: leakage, unseen tokens, order, cross-artifact scoring, command paths and the real-pool recomputation |
-| product change | none - no default, no prompt, no emitted comment                                                               |
-| CI             | `npm run bench:text-selector` recomputes the artifact and fails on drift                                       |
+| item           | value                                                                                                                               |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| model calls    | **$0** - the signal is fitted from labels already paid for                                                                          |
+| runtime        | about 37 seconds for all 183 folds on the committed pool                                                                            |
+| new tests      | 17 cases: leakage, unseen tokens, order, cross-artifact scoring, anchor-only refusal, command paths and the real-pool recomputation |
+| product change | none - no default, no prompt, no emitted comment                                                                                    |
+| CI             | `npm run bench:text-selector` recomputes the artifact and fails on drift                                                            |
 
 ```bash
 node scripts/aacr-text-selector.mjs benchmarks/aacr-pool-196.json \
