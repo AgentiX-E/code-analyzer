@@ -26,6 +26,8 @@ export declare function externalReading(
   volumes?: number[],
 ): ExternalSelectorArtifact;
 
+export declare function invokedAsMain(entry?: string, url?: string): boolean;
+
 export declare function main(
   tokens: string[],
   io?: { log: (line: string) => void; error: (line: string) => void },

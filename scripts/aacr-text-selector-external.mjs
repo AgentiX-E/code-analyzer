@@ -104,6 +104,10 @@ export function externalReading(training, test, volumes) {
   };
 }
 
+export function invokedAsMain(entry, url = import.meta.url) {
+  return entry !== undefined && url === pathToFileURL(entry).href;
+}
+
 export function main(tokens, io = { log: console.log, error: console.error }) {
   const options = { train: null, test: null, out: null, check: null, json: false };
   for (let at = 0; at < tokens.length; at += 1) {
@@ -161,5 +165,4 @@ export function main(tokens, io = { log: console.log, error: console.error }) {
   return 0;
 }
 
-if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.argv[1]).href)
-  process.exitCode = main(process.argv.slice(2));
+if (invokedAsMain(process.argv[1])) process.exitCode = main(process.argv.slice(2));

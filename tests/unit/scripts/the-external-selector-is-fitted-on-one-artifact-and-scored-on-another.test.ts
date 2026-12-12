@@ -8,12 +8,14 @@
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 
 import { describe, expect, it } from 'vitest';
 
 import {
   externalReading,
   externalScores,
+  invokedAsMain,
   main,
 } from '../../../scripts/aacr-text-selector-external.mjs';
 
@@ -130,5 +132,51 @@ describe('the external text selector', () => {
     expect(main(['--', '--train', trainPath, '--test', testPath, '--json'], pnpmStyle.io)).toBe(0);
     expect(JSON.parse(pnpmStyle.lines.join('\n')).test.pulls).toBe(2);
     expect(() => main(['--nonsense'], captured().io)).toThrow(/unknown argument/u);
+  });
+
+  it('treats a flag without its value as missing input and refuses an absent artifact', () => {
+    for (const flag of ['--train', '--test', '--out', '--check']) {
+      const io = captured();
+      expect(main([flag], io.io)).toBe(0);
+      expect(io.lines[0]).toContain('usage: node scripts/aacr-text-selector-external.mjs');
+    }
+    const dir = mkdtempSync(join(tmpdir(), 'external-selector-'));
+    const testPath = join(dir, 'test.json');
+    writeFileSync(testPath, JSON.stringify(test));
+    expect(() =>
+      main(['--train', join(dir, 'absent.json'), '--test', testPath], captured().io),
+    ).toThrow(/no artifact at/u);
+  });
+
+  it('prints a negative delta without turning it into a positive sign', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'external-selector-'));
+    const trainPath = join(dir, 'train.json');
+    const testPath = join(dir, 'test.json');
+    writeFileSync(trainPath, JSON.stringify(training));
+    writeFileSync(
+      testPath,
+      JSON.stringify({
+        missedGoldens: { total: 110 },
+        rankedFindings: [
+          ...Array.from({ length: 110 }, (_, at) => ({
+            ...row(`positive-${String(at)}`, 'beta', [at]),
+            score: 0.9,
+          })),
+          ...Array.from({ length: 110 }, (_, at) => ({
+            ...row(`negative-${String(at)}`, 'alpha'),
+            score: 0.1,
+          })),
+        ],
+      }),
+    );
+    const io = captured();
+    expect(main(['--train', trainPath, '--test', testPath], io.io)).toBe(0);
+    expect(io.lines.some((line) => line.includes('-100.00'))).toBe(true);
+  });
+
+  it('recognises only the module launched as the command entry point', () => {
+    expect(invokedAsMain(undefined)).toBe(false);
+    expect(invokedAsMain('/tmp/other.mjs', pathToFileURL('/tmp/entry.mjs').href)).toBe(false);
+    expect(invokedAsMain('/tmp/entry.mjs', pathToFileURL('/tmp/entry.mjs').href)).toBe(true);
   });
 });

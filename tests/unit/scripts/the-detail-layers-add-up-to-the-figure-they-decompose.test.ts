@@ -731,3 +731,124 @@ describe('an arm that is switched off', () => {
     expect(failuresOf(artifact)).toContain('the arm that is switched off runs nothing');
   });
 });
+
+describe('absent and legacy artifact fields', () => {
+  it('reports missing layers as absent rather than manufacturing zero-valued evidence', () => {
+    const audit = auditArtifact({});
+    expect(audit.ok).toBe(false);
+    expect(audit.findings.map((finding) => finding.detail)).toEqual(
+      expect.arrayContaining([
+        'no records array',
+        'no byCategory rows',
+        'no bothMissed list',
+        'no competitor rows in this artifact',
+        'no corpus in this artifact',
+      ]),
+    );
+    expect(formatAudit(audit)).toContain('FAIL missedGoldens.records is the whole table');
+  });
+
+  it('reads a legacy artifact by totals when it has no key list or failure arrays', () => {
+    const artifact = {
+      prsInDataset: 1,
+      secondReviewer: { recorded: 1, replayed: 0, prsFailed: 0 },
+    };
+    const audit = auditArtifact(artifact);
+    expect(
+      audit.findings.find(
+        (finding) =>
+          finding.name ===
+          'every scored pull request is either replayed, recorded, failed or missing',
+      )?.detail,
+    ).toContain('1 accounted for of 1 scored');
+    expect(competitorTextCoverage(artifact)).toMatchObject({ mode: null, rows: 0, coverage: 0 });
+  });
+
+  it('names every uncovered key and truncates only the displayed list after five', () => {
+    const artifact = consistentArtifact();
+    Object.assign(artifact, {
+      coverage: {
+        byPullRequest: Array.from({ length: 7 }, (_, at) => ({
+          pr: `missing-${String(at)}`,
+        })),
+      },
+    });
+    Object.assign(artifact.secondReviewer, { coveredKeys: [] });
+    const detail = auditArtifact(artifact).findings.find(
+      (finding) =>
+        finding.name ===
+        'every scored pull request is either replayed, recorded, failed or missing',
+    )?.detail;
+    expect(detail).toContain(
+      'nothing accounts for missing-0, missing-1, missing-2, missing-3, missing-4 and 2 more',
+    );
+  });
+
+  it('groups a ceiling row with no labels under explicit unknown buckets', () => {
+    const summary = summariseBothMissed({ bothMissed: [{}] });
+    expect(summary).toMatchObject({
+      total: 1,
+      corpus: null,
+      byOurBucket: [{ name: 'unknown', count: 1 }],
+      byDirectory: [{ name: '(no path)', count: 1 }],
+      byPullRequest: [{ name: '(no pull request)', count: 1 }],
+    });
+    expect(formatBothMissed(summary)).toContain(
+      '(the artifact does not say which corpus this list was drawn from)',
+    );
+  });
+
+  it('refuses a recording arm that paid for rows but kept no words', () => {
+    expect(
+      competitorTextCoverage({
+        secondReviewer: {
+          mode: 'record',
+          recorded: 1,
+          findingsAtItsOwnOperatingPoint: [{ text: '' }],
+        },
+      }),
+    ).toMatchObject({ rows: 1, withText: 0, coverage: 0, mustBeComplete: true });
+  });
+
+  it('keeps malformed optional fields readable without inventing their values', () => {
+    const artifact = {
+      truePositives: 0,
+      byCategory: { rows: [{}] },
+      bothMissed: [],
+      bothMissedCorpus: {},
+      missedGoldens: {
+        total: 2,
+        counts: {},
+        records: [{ bucket: 'findingOnPathRejected', nearestFinding: {} }, { bucket: 'x' }],
+      },
+      coverage: { byPullRequest: [{}] },
+      secondReviewer: {
+        mode: 'replay',
+        coveredKeys: [],
+        failedPullRequests: [{}],
+        missing: [{}],
+      },
+    };
+    const audit = auditArtifact(artifact);
+    expect(
+      audit.findings.find((finding) => finding.name === 'bothMissed names its corpus')?.detail,
+    ).toContain('0 of undefined goldens');
+    expect(
+      audit.findings.find(
+        (finding) =>
+          finding.name ===
+          'every scored pull request is either replayed, recorded, failed or missing',
+      )?.detail,
+    ).toContain('0 recorded, 0 replayed');
+    expect(formatBothMissed(summariseBothMissed(artifact))).toContain('0 without an attribution');
+  });
+
+  it('reads an empty legacy arm and an empty switched-off arm by their defaults', () => {
+    expect(auditArtifact({ prsInDataset: 1, secondReviewer: {} }).ok).toBe(false);
+    const off = auditArtifact({ secondReviewer: { mode: 'off' } });
+    expect(
+      off.findings.find((finding) => finding.name === 'the arm that is switched off runs nothing')
+        ?.detail,
+    ).toContain('mode off, 0 attempted, 0 failed, 0 accounted rows');
+  });
+});
