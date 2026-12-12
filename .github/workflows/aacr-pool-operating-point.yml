@@ -81,13 +81,13 @@ jobs:
           if (Math.abs(s.f1 - h.sides[0].f1) > 0.00005) throw new Error('the shipped F1 and the comparison disagree');
 
           // 4. No point in either sweep may deny its own headline.
-          for (const p of [...a.sweep, ...a.unfoldFirst]) {
+          for (const p of [...a.sweep, ...a.unionCredit]) {
             const f1 = (2 * p.tp) / (p.emitted + a.rowSet.goldens);
             if (Math.abs(p.f1 - f1) > 0.00005) throw new Error('a point publishes an F1 its counts deny: ' + p.cut);
             if (p.tp > p.emitted) throw new Error('a point credits more goldens than comments: ' + p.cut);
           }
 
-          const best = a.sweep[0], bestUnfold = a.unfoldFirst[0];
+          const best = a.sweep[0], bestUnion = a.unionCredit[0];
           console.log('pool operating point green: shipped ' + s.cut + ' F1 ' + s.f1 +
             '; best ' + best.cut + ' F1 ' + best.f1 +
             '; best unfolded ' + bestUnfold.cut + ' F1 ' + bestUnfold.f1 +

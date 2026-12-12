@@ -25,14 +25,23 @@
 //    cut the other 160 chose - **the honest figure, and the fold majority that says whether the choice is a property of
 //    the corpus or an accident of one fold.**
 //
+// **And one thing this file refuses to call a device.** `unionCredit` reads the same verdicts with one comment per
+// credited reference comment, which is the arithmetic that recovers the absorbed term - and it is an **upper bound**,
+// because it assumes a judge re-reading a comment per concern credits every concern, which §252.3 labelled an assumption
+// and §253 measured to fail (146 goldens against a bound of 188, on a fifty-row slice; §260.4 then measured 37.26 against
+// a bound of 40.39 on a hundred). **The field is named for the arithmetic rather than for an emission policy**, because
+// the last time this repository read that bound as a product reading it spent a hundred-pull-request run to learn that
+// it was a bound. Nothing here is bought on the strength of it.
+//
 // **One measurement, three readings.** The matching is per pull request, so the row is the unit and a fold is a sum:
 // `table` holds each row's counts under each cut once, and the sweep, the unfolded sweep and the leave-one-out choice
 // are all derived from it. **A second pass over the same findings would be a second answer to one question**, which is
 // the class of defect `scripts/lib/like-for-like.mjs` exists to prevent.
 //
 // **What it cannot do.** It prices cuts and re-attributions of verdicts a run already bought. It cannot invent a finding
-// the run did not emit - the 645 absent goldens are outside it - and it cannot tell whether an unfolded comment would be
-// judged the same as the folded one. That is a dispatch, and this file says so rather than assuming it.
+// the run did not emit - the 645 absent goldens are outside it - and it cannot tell whether a comment per concern would be
+// judged as its own comment. **§253 and §260.4 already asked that question twice and both times the answer was that the
+// union assumption does not hold**, which is why `unionCredit` is published as a bound and not as a target.
 
 import { readFileSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
@@ -72,11 +81,13 @@ const rate = (value) => Math.round(value * 10_000) / 10_000;
 const pullOf = (finding) => String(finding?.['pr'] ?? '');
 
 /**
- * **One comment per reference comment it was accepted for.**
+ * **One comment per reference comment it was accepted for - the union attribution, and an upper bound.**
  *
- * The fold writes one comment carrying N concerns, and the corpus credits it once. This is the same verdict list read
- * with the comment boundaries the corpus's own protocol assumes - **an attribution, not a new verdict**, which is why the
- * reading it produces is published beside the folded one and never instead of it.
+ * The fold writes one comment carrying N concerns and the corpus credits it once, so splitting the verdict list by
+ * credited golden recovers every golden the comment addressed. **That recovery is arithmetic, not evidence**: it assumes
+ * a judge reading each concern as its own comment credits each one, and §252.3 labelled exactly this an upper bound,
+ * §253 measured it at 146 goldens against 188, and §260.4 measured 37.26 against 40.39. The function is named for what
+ * it computes so that no caller can read it as an emission policy.
  */
 export function unfold(findings) {
   const out = [];
@@ -292,15 +303,16 @@ export function poolOperatingPoint({ pool, baseline }) {
   const shippedKept = applyCut(all, parseCut(SHIPPED_CUT));
 
   const unfolded = unfold(findings.filter((finding) => rows.includes(pullOf(finding))));
-  const unfoldedTable = measure(groupByPull(unfolded), rows, counts, SWEEP_CUTS);
+  const unionTable = measure(groupByPull(unfolded), rows, counts, SWEEP_CUTS);
 
   return {
     version: 'aacr-pool-operating-point-v1',
     comment: [
       'A precision/recall pair is a location, not a score: this file prices every cut of the verdicts one run already',
       'bought, over the rows this repository and the record both hold. No model was called, no finding invented.',
-      '`shipped` is the cut that posts; `sweep` is every cut the policy can move; `unfoldFirst` is the same sweep with',
-      'one comment per credited reference comment, which is the boundary the corpus protocol assumes.',
+      '`shipped` is the cut that posts; `sweep` is every cut the policy can move; `unionCredit` is the same sweep with',
+      'one comment per credited reference comment - **an upper bound, not a policy**: §252.3 labelled the assumption and',
+      '§253 measured it to fail, so this field is published to be read against `sweep` and never as a target.',
       '`choice` re-chooses the cut inside 161 leave-one-pull-request-out folds and reports the held-out figure.',
     ],
     rowSet: { pullRequests: rows.length, goldens, findings: all.length },
@@ -310,7 +322,7 @@ export function poolOperatingPoint({ pool, baseline }) {
       ...claimIdentity(shippedKept, all),
     },
     sweep: sweepOf(table, SWEEP_CUTS, goldens),
-    unfoldFirst: sweepOf(unfoldedTable, SWEEP_CUTS, goldens),
+    unionCredit: sweepOf(unionTable, SWEEP_CUTS, goldens),
     choice: leaveOneRowOut(table, SWEEP_CUTS, goldens),
   };
 }
@@ -375,13 +387,13 @@ function main(argv) {
   }
 
   const best = reading.sweep[0];
-  const bestUnfold = reading.unfoldFirst[0];
+  const bestUnion = reading.unionCredit[0];
   process.stdout.write(
     `AACR-POOL-OPERATING-POINT ${String(reading.rowSet.pullRequests)} rows, ` +
       `${String(reading.rowSet.goldens)} goldens: shipped ${reading.shipped.cut} reads ` +
       `P ${reading.shipped.precision.toFixed(4)} R ${reading.shipped.recall.toFixed(4)} ` +
       `F1 ${reading.shipped.f1.toFixed(4)}; best cut ${best.cut} reads F1 ${best.f1.toFixed(4)}; ` +
-      `best unfolded cut ${bestUnfold.cut} reads F1 ${bestUnfold.f1.toFixed(4)}; ` +
+      `union-credit bound ${bestUnion.cut} reads F1 ${bestUnion.f1.toFixed(4)}; ` +
       `the fold absorbs ${String(reading.shipped.foldAbsorbed)} of ` +
       `${String(reading.shipped.claimed)} addressed goldens, ` +
       `${String(reading.shipped.absorption.atFoldedComment)} of them at a comment carrying more than one concern; ` +

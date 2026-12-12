@@ -49,7 +49,8 @@ export interface PoolOperatingPoint {
   rowSet: { pullRequests: number; goldens: number; findings: number };
   shipped: ShippedPoint;
   sweep: CutPoint[];
-  unfoldFirst: CutPoint[];
+  /** **The union attribution, and an upper bound**: §252.3 labelled it, §253 measured it to fail. */
+  unionCredit: CutPoint[];
   choice: LeaveOneRowOutChoice;
 }
 
@@ -57,7 +58,7 @@ export declare const SHIPPED_CUT: string;
 
 export declare const SWEEP_CUTS: readonly string[];
 
-/** One comment per reference comment it was accepted for. **An attribution of verdicts, not a new verdict.** */
+/** One comment per reference comment it was accepted for. **An upper bound on an emission, not a new verdict.** */
 export declare function unfold(
   findings: readonly Record<string, unknown>[],
 ): Record<string, unknown>[];

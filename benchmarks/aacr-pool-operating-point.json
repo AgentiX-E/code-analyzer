@@ -3,8 +3,9 @@
   "comment": [
     "A precision/recall pair is a location, not a score: this file prices every cut of the verdicts one run already",
     "bought, over the rows this repository and the record both hold. No model was called, no finding invented.",
-    "`shipped` is the cut that posts; `sweep` is every cut the policy can move; `unfoldFirst` is the same sweep with",
-    "one comment per credited reference comment, which is the boundary the corpus protocol assumes.",
+    "`shipped` is the cut that posts; `sweep` is every cut the policy can move; `unionCredit` is the same sweep with",
+    "one comment per credited reference comment - **an upper bound, not a policy**: §252.3 labelled the assumption and",
+    "§253 measured it to fail, so this field is published to be read against `sweep` and never as a target.",
     "`choice` re-chooses the cut inside 161 leave-one-pull-request-out folds and reports the held-out figure."
   ],
   "rowSet": {
@@ -676,7 +677,7 @@
       "f1": 0.2898
     }
   ],
-  "unfoldFirst": [
+  "unionCredit": [
     {
       "cut": "drop:test+drop-path:test+budget:20",
       "emitted": 1370,

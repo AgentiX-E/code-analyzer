@@ -112,7 +112,7 @@ describe('the pool has an operating point, and the point is a function of two fi
 
   it('publishes no point whose own counts deny its headline', () => {
     const reading = read(READING);
-    for (const point of [...reading.sweep, ...reading.unfoldFirst]) {
+    for (const point of [...reading.sweep, ...reading.unionCredit]) {
       expect(point.f1).toBeCloseTo((2 * point.tp) / (point.emitted + reading.rowSet.goldens), 4);
       expect(point.precision).toBeCloseTo(point.tp / Math.max(point.emitted, 1), 4);
       expect(point.recall).toBeCloseTo(point.tp / reading.rowSet.goldens, 4);
