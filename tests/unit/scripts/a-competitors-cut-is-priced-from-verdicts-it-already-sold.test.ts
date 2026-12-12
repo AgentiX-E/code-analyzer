@@ -277,6 +277,7 @@ describe('the denominator belongs to the run’s slice, and the hole rule surviv
     scored: string[],
     unread: string[] = [],
     published?: { precision: number; recall: number; f1: number },
+    failed: { key: string; stage: string }[] = [],
   ): string => {
     const directory = mkdtempSync(join(tmpdir(), 'competitor-cut-slice-'));
     const path = join(directory, 'selection.json');
@@ -286,6 +287,7 @@ describe('the denominator belongs to the run’s slice, and the hole rule surviv
         secondReviewer: {
           coveredKeys,
           unread: unread.map((key) => ({ key, goldens: 1, reason: 'unreachable' })),
+          failedPullRequests: failed.map((row) => ({ ...row, goldens: 1, reason: 'fixture' })),
           ...(published ?? {}),
         },
         coverage: { byPullRequest: scored.map((pr) => ({ pr })) },
@@ -394,5 +396,56 @@ describe('the denominator belongs to the run’s slice, and the hole rule surviv
     expect(out).toContain('the guard rebuilds P/R/F1 exactly');
     // The main pricing is still the hole-aware one; only the guard is read on the covered denominator.
     expect(out).toContain('emitted 6  tp 3  P 0.5000  R 0.5000  F1 0.5000');
+  });
+
+  it('counts a pull request the arm crashed on, because the run scored that crash as a zero', () => {
+    // **Run 48929801184 paid for this distinction.** Its competitor arm produced an unparseable report on
+    // `PowerShell#24910` (five goldens) and the harness filed a **zero row** for it, on the registered rule that a crash
+    // on a pull request both arms could read is an observation of the tool rather than a hole in the pairing. So the
+    // run's published `secondReviewer` divides by six goldens (`A`, `B` and the crashed `C`) and reads P 0.5000 /
+    // R 0.5000 / F1 0.5000.
+    //
+    // The guard rebuilt five goldens, because it read `coveredKeys` - the rows the arm *has* - and a crash has no row
+    // even though the score counted it. **The guard refused a pricing of the very rows the artifact published**, by the
+    // same shape of defect as §177 one step further out: the covered set is not the scored set.
+    const published = { precision: 0.5, recall: 0.5, f1: 0.5 };
+    const selection = slice(
+      ['https://example.test/a/pull/1', 'https://example.test/b/pull/2'],
+      [
+        'https://example.test/a/pull/1',
+        'https://example.test/b/pull/2',
+        'https://example.test/c/pull/3',
+      ],
+      [],
+      published,
+      [{ key: 'https://example.test/c/pull/3', stage: 'parse' }],
+    );
+    const { code, out } = run({}, ['--selection', selection, '--guard-from', selection]);
+    expect(code).toBe(0);
+    expect(out).toContain('the guard rebuilds P/R/F1 exactly');
+    // And the pricing itself already charges the crash, which is why the two figures agree.
+    expect(out).toContain('emitted 6  tp 3  P 0.5000  R 0.5000  F1 0.5000');
+  });
+
+  it('does not count a pull request the corpus could not open, because that is not an observation of the arm', () => {
+    // The third outcome, and the one that must keep leaving the denominator: `range` means the commit the corpus names is
+    // gone, so neither arm ever ran. The guard reads the same partition the audit does - `run` and `parse` are
+    // observations, `range` is a fact about the corpus - **so a guard that counted every failure would charge the
+    // competitor for a pull request it was never able to open.**
+    const published = { precision: 0.5, recall: 0.6, f1: 0.5455 };
+    const selection = slice(
+      ['https://example.test/a/pull/1', 'https://example.test/b/pull/2'],
+      [
+        'https://example.test/a/pull/1',
+        'https://example.test/b/pull/2',
+        'https://example.test/c/pull/3',
+      ],
+      [],
+      published,
+      [{ key: 'https://example.test/c/pull/3', stage: 'range' }],
+    );
+    const { code, out } = run({}, ['--selection', selection, '--guard-from', selection]);
+    expect(code).toBe(0);
+    expect(out).toContain('the guard rebuilds P/R/F1 exactly');
   });
 });

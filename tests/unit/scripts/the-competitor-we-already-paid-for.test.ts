@@ -49,7 +49,13 @@ type Baseline = {
   competitor: { tool: string };
   provenance: {
     measuredAt: string;
-    origins: Array<{ how: string; pulls: number; run: string; checkedBy: string }>;
+    origins: Array<{
+      how: string;
+      pulls: number;
+      run: string;
+      workflowRun?: string;
+      checkedBy: string;
+    }>;
     originRule: string;
     knownAbsences: { pulls: string[]; reason: string };
   };
@@ -165,15 +171,37 @@ describe('the record states its own two origins rather than the flattering one',
     // decide which check a figure rests on without running anything.
     expect(baseline.provenance.originRule).toContain('fingerprint');
     const origins = baseline.provenance.origins;
-    expect(origins).toHaveLength(2);
-    expect(origins.map((origin) => origin.how).sort()).toEqual(['recorded', 'transcribed']);
-    // **The header counts the file, and the file now holds two corpora's rows.** It is a statement about the 95 rows a
-    // reader can turn to, not about the 47 this run scored - the alternative is a header that shrinks when another
-    // corpus is recorded, which is the defect the union in `refreshProvenance` was written for.
+    // **Five origins, because the file has been grown four times.** The first two are the record of 2026-11-25 (81 rows)
+    // and the transcription of 2026-11-09 (14 rows); the three after them are the record-mode runs of 2026-12-12, which
+    // bought 45, 37 and 32 rows on the slices this file was missing (§265.3). **A file that named one origin for all of
+    // them would be a file that attributes 114 rows to a run that never saw them.**
+    expect(origins).toHaveLength(5);
+    expect(origins.map((origin) => origin.how).sort()).toEqual([
+      'recorded',
+      'recorded',
+      'recorded',
+      'recorded',
+      'transcribed',
+    ]);
+    // **And each names the dispatch that bought its rows**, which is the field that makes a merged record auditable: a
+    // run id is a name, and `run` beside it stays a date because that is what `measuredAt` is a span of.
+    expect(
+      origins
+        .filter((origin) => origin.how === 'recorded' && origin.workflowRun)
+        .map((origin) => origin.workflowRun),
+    ).toEqual(['48930704244', '48930706855', '48930709370']);
+    // **The header counts the file, and the file now holds two corpora's rows and four runs' purchases.** It is a
+    // statement about the 209 rows a reader can turn to, not about the 47 this run scored - the alternative is a header
+    // that shrinks when another corpus is recorded, which is the defect the union in `refreshProvenance` was written for.
     const fileRecorded = fileKeys.filter(
       (key) => typeof baseline.pulls[key]?.fingerprint === 'string',
     );
-    expect(origins.find((origin) => origin.how === 'recorded')?.pulls).toBe(fileRecorded.length);
+    // **The origins partition the file.** A contribution is what a run added, so their sum is the file's recorded rows -
+    // and that is the assertion that fails if a merge ever counts a replayed row as a purchase.
+    const contributed = origins
+      .filter((origin) => origin.how === 'recorded')
+      .reduce((total, origin) => total + origin.pulls, 0);
+    expect(contributed).toBe(fileRecorded.length);
     expect(origins.find((origin) => origin.how === 'transcribed')?.pulls).toBe(
       fileKeys.length - fileRecorded.length,
     );
@@ -198,8 +226,12 @@ describe('the record states its own two origins rather than the flattering one',
     // **Three for this run, five in the file.** `PowerShell/24910` was bought by the run of 2026-11-12 and the two
     // ComfyUI pull requests are the ones its competitor still produced nothing usable on; the Martian board's two holes
     // were recorded beside them, and a run that scores one corpus must not erase another's.
+    // **Thirty-seven, because the file now describes the pool rather than the slice.** The three this slice cannot get a
+    // row for are still three; the other thirty-four belong to the pool's other 146 pull requests and to the Martian
+    // board, and they are carried rather than erased - a hole found by one run is a fact about the corpus, and a later
+    // run that asks about another selection must not drop it.
     const absences = baseline.provenance.knownAbsences.pulls;
-    expect(absences).toHaveLength(5);
+    expect(absences).toHaveLength(37);
     for (const key of absences) expect(baseline.pulls[key]).toBeUndefined();
     // **Every hole this run's selection could have covered is named**, which is the property that makes the list usable:
     // a reader who selects all fifty AACR pull requests knows in advance which two they will not get a row for.

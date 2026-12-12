@@ -45,6 +45,7 @@
 
 import { readFileSync, writeFileSync } from 'node:fs';
 
+import { isObservedFailure } from './lib/competitor-failure.mjs';
 import { PROFILES, profileMaps, restrictFindings } from './lib/corpus-profile.mjs';
 import { score } from './lib/operating-point.mjs';
 
@@ -309,10 +310,35 @@ let guarded = null;
 const guardPoint = (() => {
   if (options.guardFrom === null) return shipped;
   const artifact = JSON.parse(readFileSync(options.guardFrom, 'utf8'));
-  const covered = artifact?.secondReviewer?.coveredKeys;
-  if (!Array.isArray(covered) || covered.length === 0) return shipped;
-  const coveredSet = new Set(covered.filter((key) => typeof key === 'string'));
-  const coveredKeys = keys.filter((key) => coveredSet.has(key));
+  /**
+   * **The rows the run scored, which is not the rows the arm holds.**
+   *
+   * `coveredKeys` lists the pull requests the arm has a row for, and a **crash** has none - yet the harness scores a crash
+   * as a zero row and charges its goldens to the published recall, on the registered rule that a failure on a pull
+   * request both arms could read is a result about the tool. Run `48929801184` is the measurement: `PowerShell#24910`
+   * failed to parse, `secondReviewer` divided by its five goldens and published `R 0.3719`, and this guard rebuilt
+   * `0.3761` from `coveredKeys` alone and refused a pricing of the rows the artifact had published.
+   *
+   * **So the covered set is the covered rows plus the observed failures**, and `range` stays out of it - that stage is a
+   * commit the remote no longer holds, so neither arm ran (the same partition the artifact audit reads).
+   */
+  const observed = new Set(
+    (Array.isArray(artifact?.secondReviewer?.coveredKeys)
+      ? artifact.secondReviewer.coveredKeys
+      : []
+    )
+      .filter((key) => typeof key === 'string')
+      .concat(
+        (Array.isArray(artifact?.secondReviewer?.failedPullRequests)
+          ? artifact.secondReviewer.failedPullRequests
+          : []
+        )
+          .filter((row) => isObservedFailure(row?.stage))
+          .map((row) => String(row?.key ?? '')),
+      ),
+  );
+  if (observed.size === 0) return shipped;
+  const coveredKeys = keys.filter((key) => observed.has(key));
   const coveredDenominator = coveredKeys.reduce((count, key) => count + goldensOf(key), 0);
   return score(restrict(coveredKeys.flatMap(findingsOf)), credit, coveredDenominator);
 })();

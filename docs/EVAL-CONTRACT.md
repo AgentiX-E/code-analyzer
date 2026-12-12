@@ -26484,3 +26484,167 @@ runner stopping at the skip.
 resolves `<dir>/positive_samples.json` and records `corpusVersion: null`. Missing files still refuse. **The regression test
 covers both layouts and the missing Martian file**, and the failed run is kept in the record rather than rerun under the
 old label: a control that did not read its board is not a control.
+
+## 265. The record grew to the pool, and the guard that refused it was wrong about what a crash is
+
+### 265.1 The defect: the covered set is not the scored set
+
+Run `48929801184` published `secondReviewer` with `P 0.3779 / R 0.3719 / F1 0.3749` on 441 goldens, and then the pricing
+step refused the artifact with
+
+```
+the guard refuses this pricing: the rows do not rebuild the published figure
+(R=0.3719 against 0.3761, F1=0.3749 against 0.3770)
+```
+
+**Both numbers were right and the guard was wrong.** The competitor arm returned a report that parsed to nothing on
+`PowerShell#24910` (five goldens). The harness files that pull request as a **zero row** - `matches: []`, `keep: []`,
+`goldens: 5` - on the registered rule that a crash on a pull request both arms could read is a result about the tool
+rather than a hole in the pairing, so `secondReviewer` divides by 441 and reads `0.3719`. The guard rebuilt the figure from
+`secondReviewer.coveredKeys`, which lists the pull requests the arm _holds a row for_; a crash has no row in that list, so
+the guard divided by 436 and read `0.3761`, and refused a pricing of the very rows the artifact had published.
+
+**This is §177's defect one step further out.** §177 found the pricing taking its universe from the arm's coverage instead
+of the run's slice, and the repair moved the universe to `coverage.byPullRequest`. The guard kept a second copy of the old
+rule, in the one place that decides whether a paper is allowed to print a number at all.
+
+### 265.2 One predicate for "this failure was an observation"
+
+`scripts/lib/competitor-failure.mjs` now exports `OBSERVED_FAILURE_STAGES = ['run', 'parse']` and
+`isObservedFailure(stage)`. `parse` and `run` are observations of the arm; `range` is a commit the remote no longer holds,
+so neither arm ran and the pull request leaves the denominator.
+
+**The predicate is read twice** - by the artifact audit, which counts the failures it expects against `prsFailed`, and by
+the pricing guard, which decides the denominator a published figure is rebuilt on. **A check and the instrument it checks
+cannot disagree about what an observation is without one of them being wrong**, and they did: the audit counted the crash
+and the guard omitted it.
+
+The guard's row set is now the covered rows **plus the observed failures**, and the real artifact is the test:
+
+```bash
+node scripts/competitor-cut.mjs \
+  --baseline benchmarks/aacr/competitor-baseline.json \
+  --corpus /tmp/aacr-bench/dataset/v1/positive_samples.json \
+  --selection <run-48929801184>/benchmarks/aacr-bench.json \
+  --guard-from <run-48929801184>/benchmarks/aacr-bench.json
+# as shipped  emitted 434  tp 164  P 0.3779  R 0.3719  F1 0.3749
+# at our gate emitted 110  tp 58   P 0.5273  R 0.1315  F1 0.2105
+# the guard rebuilds P/R/F1 exactly
+```
+
+The three cases that pin it are the three outcomes, not one: **a silent hole** keeps §177's behaviour (the covered
+denominator), **a crash** is counted, and **an unreachable range** is not.
+
+### 265.3 The record grew from 47 to 161 of the pool's 196 pull requests
+
+The 2026-12-12 record-mode runs bought three disjoint slices of the AACR answer key (`48930704244`, `48930706855`,
+`48930709370`), 45 + 37 + 32 rows. They now live in the file every later run reads:
+
+```bash
+npm run bench:competitor-merge -- \
+  --base benchmarks/aacr/competitor-baseline.json \
+  --add <run-48930704244>/benchmarks/aacr/competitor-baseline.json --run 48930704244 \
+  --add <run-48930706855>/benchmarks/aacr/competitor-baseline.json --run 48930706855 \
+  --add <run-48930709370>/benchmarks/aacr/competitor-baseline.json --run 48930709370 \
+  --selection benchmarks/aacr-pool-196.json \
+  --out benchmarks/aacr/competitor-baseline.json --run-date 2026-12-12
+# 95 rows + 3 artifact(s) = 209 rows of a 196-pull-request selection
+# 195 recorded, 14 transcribed · 37 hole(s) named
+```
+
+**The merge is a union with four refusals** - another judge, another prompt version, another tool, two different rows for
+one key - because each of them would produce a file that says something none of its inputs said. The same row twice is
+_not_ a refusal: the 2026-12-12 runs replayed 47 of their 50 rows, and refusing on overlap would make the merge a
+re-record. The output is order-independent (rows sorted by key, identity hashed over sorted entries), which the tests
+assert by merging the same artifacts in both orders and comparing the bytes.
+
+**Thirty-seven holes, named rather than counted**: 35 of the pool's 196 pull requests and two Martian rows the file has
+never held. The 35 are **24 parse failures**, **nine `range` holes** - a commit the remote no longer holds, the same
+environment fact three different instruments see - and **two pull requests no run of this round attempted**. The record is
+therefore **161 of 196, 82.1 %**, where it was 24 % before this round, and **nine of the holes cannot be bought at all**.
+
+**And the merged file is checked by four independent replays.** Each of the four artifacts, priced against the merged
+record, rebuilds the figure it published - the strongest statement available that a union of rows is the same rows and not
+a set that merely looks like them:
+
+| run           | published P / R / F1     | rebuilt against the merged record  |
+| ------------- | ------------------------ | ---------------------------------- |
+| `48929801184` | 0.3779 / 0.3719 / 0.3749 | same, `the guard rebuilds exactly` |
+| `48930704244` | 0.3571 / 0.3212 / 0.3382 | same                               |
+| `48930706855` | 0.3843 / 0.2478 / 0.3013 | same                               |
+| `48930709370` | 0.4241 / 0.2842 / 0.3403 | same                               |
+
+### 265.4 The head-to-head on 160 pull requests
+
+`benchmarks/aacr-head-to-head-pool.json` is drawn from two committed files and regenerated by CI:
+
+```bash
+npm run bench:head-to-head:pool -- \
+  --pool benchmarks/aacr-pool-196.json \
+  --baseline benchmarks/aacr/competitor-baseline.json \
+  --out benchmarks/aacr-head-to-head-pool.json
+```
+
+| side            | comments |  TP |       P |       R |          F1 |
+| --------------- | -------: | --: | ------: | ------: | ----------: |
+| this repository |      954 | 463 |  0.4853 |  0.3450 |      0.4033 |
+| the competitor  |      382 | 187 |  0.4895 |  0.1393 |      0.2169 |
+| gap             |          |     | -0.0042 | +0.2057 | **+0.1864** |
+
+**160 shared pull requests, 1 342 reference comments, one judge (`deepseek-chat`), one gate on both sides.** The figure
+that replaces the 47-row reading is `+18.64` F1 points where that one was `+20.98` (0.4223 against 0.2125): the lead
+shrinks by 2.3 points when the row set grows 3.4×, which is what a reading with an interval looks like when the interval
+is finally small enough to see.
+
+**And the lead survives the most generous reading of the competitor.** The record holds everything it emitted, not only
+what our gate keeps, so the same rows priced without a gate on its side read `1 162` comments, `P 0.3812 / R 0.3301 /
+F1 0.3538` - **and this repository's shipped `0.4033` still leads by 4.95 points, with higher precision and higher recall
+on the same 1 342 goldens.** A comparison can be lost to a gate; this one is not.
+
+```bash
+node scripts/aacr-head-to-head-pool.mjs --pool benchmarks/aacr-pool-196.json \
+  --baseline benchmarks/aacr/competitor-baseline.json --emit-selection /tmp/shared-160.json
+node scripts/competitor-cut.mjs --baseline benchmarks/aacr/competitor-baseline.json \
+  --corpus /tmp/aacr-bench/dataset/v1/positive_samples.json --selection /tmp/shared-160.json
+# as shipped     emitted 1162  tp 443  P 0.3812  R 0.3301  F1 0.3538
+# at our gate    emitted 382   tp 187  P 0.4895  R 0.1393  F1 0.2169
+```
+
+**The volume test is settled in this repository's favour and no longer has to be argued.** §86.3 named the statistic: cut
+our list to the number they post and re-score. At 382 comments this repository reads `P 0.6047 / F1 0.2680` against the
+competitor's `0.2169` at the same volume - **a lead of 5.11 points with the list thinned to a third of its length**, so
+the gap is not emission volume.
+
+**What this does not establish.** It is not a product-versus-product comparison of what each tool would post in a review:
+the record holds the competitor's full output and this repository's ranked rows, and both were cut by one rule for the
+comparison to be subtractable. It is also not a statement about a second corpus - Martian's head-to-head needs the
+competitor bought on Martian, which this round did not do.
+
+### 265.5 Cost and reproduction
+
+| item            | value                                                                                                                                |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| new model spend | **$0** - every row was bought by a run that had already been paid for                                                                |
+| runtime         | 3 seconds for the head-to-head, 2 seconds for the merge, 4 replays under 30 seconds                                                  |
+| new tests       | 22 cases across three files: the guard's three outcomes, the merge's four refusals and order-independence, and the committed reading |
+| CI              | `the-head-to-head-is-drawn-on-the-whole-pool.test.ts` re-derives the reading on every push                                           |
+| product change  | none                                                                                                                                 |
+
+### 265.6 The omission re-examined
+
+The omission this round re-examined is **"the competitor record is a research input, not a product asset"**. It is wrong
+as stated. The record is the only thing that makes a two-reviewer benchmark affordable - 69 % of one run's bill was the
+competitor arm - so a record that covers 161 of 196 pull requests is not bookkeeping: it is **82 % of every future run's
+competitor arm at zero marginal cost**, and it is what turned a 47-row comparison into a 160-row one without buying a
+single new verdict. The remaining 35 holes are the next record-mode dispatch's shopping list, and nine of them cannot be
+bought at all.
+
+### 265.7 What this changes for the target
+
+- **The AACR target is now stated against a 160-row measurement, not a 47-row one**: `F1 ≥ 0.2169` was the registered
+  floor with a 47-row reading; the floor does not move, but the figure it is compared against is finally drawn on 82 % of
+  the answer key.
+- **The next hypothesis is chosen from the category gap on this row set, not from the slice's**, because a 160-row gap
+  decomposition is the first one whose buckets are large enough to act on.
+- **The guard's repair removes a class of red runs**: any artifact whose competitor arm crashed is now accepted by its own
+  pricing step, which is what the paid runs of this round were red about.

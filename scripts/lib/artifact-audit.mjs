@@ -18,6 +18,8 @@
 // money: a run that dies reports nothing, while a run that writes `ok: false` beside the number it doubts is a run whose
 // output can be argued with. `--check` turns the same reading into an exit code for the job that publishes it.
 
+import { isObservedFailure } from './competitor-failure.mjs';
+
 /** Every check, in one pass, over an artifact - with no corpus, no network and no model. */
 export function auditArtifact(artifact) {
   const findings = [];
@@ -280,9 +282,11 @@ export function auditArtifact(artifact) {
   // a run whose accounting was correct. Paid run 48929801184 then exposed the opposite omission: one parse failure was
   // counted but the check recognised only `run`. **The count must match the observations, and the environment facts
   // stay legible beside them rather than being silently folded into the count.**
+  // **One predicate for "this failure was an observation", read here and by the pricing guard in
+  // `scripts/competitor-cut.mjs`** - a check and the instrument it checks cannot disagree about that without one of them
+  // being wrong, and they did: the guard omitted a crash the audit counted.
   const runFailures = Array.isArray(theirs.failedPullRequests)
-    ? theirs.failedPullRequests.filter((row) => row?.stage === 'run' || row?.stage === 'parse')
-        .length
+    ? theirs.failedPullRequests.filter((row) => isObservedFailure(row?.stage)).length
     : 0;
   const rangeFacts = failed - runFailures;
   record(

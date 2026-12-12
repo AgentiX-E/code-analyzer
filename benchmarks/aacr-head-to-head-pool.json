@@ -1,0 +1,36 @@
+{
+  "comment": "Two reviewers, one corpus, one judge, one ground truth: the AACR pool the competitor has a recorded verdict on, both arms scored by the corpus protocol on the pull requests both hold. Regenerate with `node scripts/aacr-head-to-head-pool.mjs --pool benchmarks/aacr-pool-196.json --baseline benchmarks/aacr/competitor-baseline.json --out benchmarks/aacr-head-to-head-pool.json`; CI re-derives it in `tests/unit/scripts/the-head-to-head-is-drawn-on-the-whole-pool.test.ts`.",
+  "corpus": "Alibaba-Aone/aacr-bench (Apache-2.0)",
+  "judge": "deepseek-chat",
+  "judgePrompt": "aacr-judge-v1",
+  "competitor": "open-code-review",
+  "pullRequests": 160,
+  "goldens": 1342,
+  "sides": [
+    {
+      "side": "this repository",
+      "comments": 954,
+      "truePositives": 463,
+      "precision": 0.4853,
+      "recall": 0.345,
+      "f1": 0.4033
+    },
+    {
+      "side": "the competitor",
+      "comments": 382,
+      "truePositives": 187,
+      "precision": 0.4895,
+      "recall": 0.1393,
+      "f1": 0.2169
+    }
+  ],
+  "gapF1": 0.1864,
+  "atTheCompetitorsVolume": {
+    "comments": 382,
+    "truePositives": 231,
+    "precision": 0.6047,
+    "recall": 0.1721,
+    "f1": 0.268,
+    "verdict": "this repository still leads at the competitor’s own volume"
+  }
+}

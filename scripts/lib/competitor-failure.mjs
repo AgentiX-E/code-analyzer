@@ -74,3 +74,26 @@ export function failureReason(kind, raw) {
   }
   return message === '' ? '(the tool reported a failure with no message)' : message;
 }
+
+/**
+ * **The two stages that are an observation of the arm rather than a fact about the corpus.**
+ *
+ * Run `48929801184` is why this is a named predicate instead of a condition written twice. Its competitor arm returned an
+ * unparseable report on `PowerShell#24910` and the harness filed a **zero row** for that pull request - the registered
+ * rule that a crash on a pull request both arms could read is a result about the tool - so `secondReviewer` divided by
+ * the crashed pull request's five goldens and read `R 0.3719`. The pricing guard rebuilt the figure from
+ * `secondReviewer.coveredKeys`, which lists the pull requests the arm holds a row for and therefore omits the crash, and
+ * got `R 0.3761`; **it refused a pricing of the very rows the artifact had published.**
+ *
+ * `range` is the third stage and stays out: the commit the corpus names is gone, so neither arm ever ran, and charging
+ * that to the competitor's recall is the defect §177 found.
+ *
+ * **One definition, read by the audit and by the guard** - a check and the instrument it checks cannot disagree about
+ * what counts as an observation without one of them being wrong.
+ */
+export const OBSERVED_FAILURE_STAGES = ['run', 'parse'];
+
+/** Whether this artifact's failure stage is an observed zero rather than a hole in the pairing. */
+export function isObservedFailure(stage) {
+  return OBSERVED_FAILURE_STAGES.includes(String(stage ?? ''));
+}

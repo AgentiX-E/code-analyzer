@@ -72,13 +72,27 @@ export function parseCompetitorMode(raw) {
  * corpus is fourteen pull requests and their goldens, which does not belong in a JSON key.
  */
 export function corpusFingerprint(rows) {
-  const entries = rows.map((row) => {
-    const key = String(row?.githubPrUrl ?? '');
-    const goldens = Array.isArray(row?.comments) ? row.comments.length : 0;
-    return `${key}#${goldens}`;
-  });
-  entries.sort();
-  return `sha256:${createHash('sha256').update(entries.join('\n'), 'utf8').digest('hex').slice(0, 32)}`;
+  return fingerprintOfEntries(
+    rows.map((row) => {
+      const key = String(row?.githubPrUrl ?? '');
+      const goldens = Array.isArray(row?.comments) ? row.comments.length : 0;
+      return `${key}#${goldens}`;
+    }),
+  );
+}
+
+/**
+ * **The same hash, over the entries instead of over the rows they were read from.**
+ *
+ * `corpusFingerprint` takes corpus rows because that is what a recording run has in hand. **A file that is merged rather
+ * than recorded has the rows' own golden counts and no corpus** - the AACR answer key is fetched at run time and is not
+ * in this repository - so a header that could only be recomputed from a corpus would be a header a merged file keeps
+ * stale. **A file that grows must be able to restate what it describes**, which is the property `refreshProvenance`
+ * already enforces for the counts; this is the same property for the identity.
+ */
+export function fingerprintOfEntries(entries) {
+  const sorted = [...entries].sort();
+  return `sha256:${createHash('sha256').update(sorted.join('\n'), 'utf8').digest('hex').slice(0, 32)}`;
 }
 
 /**

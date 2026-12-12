@@ -115,6 +115,9 @@ export declare function parseCompetitorMode(raw: string | undefined): Competitor
  */
 export declare function corpusFingerprint(rows: readonly CorpusRow[]): string;
 
+/** **The same hash over the entries themselves**, so a file that is merged rather than recorded can restate its identity. */
+export declare function fingerprintOfEntries(entries: readonly string[]): string;
+
 /** **The fingerprint of one pull request's goldens**, which is the identity a recorded row is checked against. */
 export declare function pullFingerprint(row: CorpusRow | null | undefined): string;
 

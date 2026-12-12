@@ -122,6 +122,8 @@
     "bench:cross-file": "node scripts/cross-file-report.mjs --json",
     "bench:ceiling": "node scripts/filter-ceiling.mjs",
     "bench:competitor-cut": "node scripts/competitor-cut.mjs",
+    "bench:competitor-merge": "node scripts/aacr-competitor-merge.mjs",
+    "bench:head-to-head:pool": "node scripts/aacr-head-to-head-pool.mjs",
     "bench:imports": "TSX_TSCONFIG_PATH=tsconfig.tests.json tsx scripts/import-oracle.ts",
     "bench:budget": "node scripts/budget-frontier.mjs",
     "bench:cut-candidates": "node scripts/cut-candidates.mjs --json benchmarks/cut-candidates.json",
