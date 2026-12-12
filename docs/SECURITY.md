@@ -404,10 +404,13 @@ anything - an exclusion that outlives its reason is the failure mode this sectio
 
 **The ledger walked on 2026-12-12 still has four settings findings and the version-pinned installs that Scorecard's
 npm/pip detector does not recognise.** The two actionable workflow findings known from the previous walk - the VS Code
-production reinstall and cubic's mutable installer - now have repository-owned pins and are awaiting the next CodeQL
-rescan for closure. The 33 CodeQL findings that stood here on 2026-11-12 are closed - see the paragraph in §1.6 about
-the second analysis that was re-asking them - and the one CodeQL alert that was open while this section was being
-rewritten is in §4.1: it was closed by the commit that fixed the check, not by a paragraph about it.
+production reinstall (`PinnedDependenciesID` 1712) and cubic's mutable installer (`PinnedDependenciesID` 1711) - are now
+**fixed**, confirmed by the CodeQL alerts API after the rescan on commit `2bc3a26`. The same API read returned no open
+CodeQL alert, and the Dependabot alerts API returned no open dependency alert. The four Scorecard settings findings in
+§4.2 remain open because they describe repository or external-project settings rather than a file commit can change.
+The 33 CodeQL findings that stood here on 2026-11-12 are closed - see the paragraph in §1.6 about the second analysis
+that was re-asking them - and the one CodeQL alert that was open while this section was being rewritten is in §4.1: it
+was closed by the commit that fixed the check, not by a paragraph about it.
 
 ### 4.1 The CodeQL alert this section's own check carried
 
