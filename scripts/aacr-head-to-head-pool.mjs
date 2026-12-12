@@ -45,7 +45,10 @@ function at(point) {
  */
 export function poolHeadToHead({ pool, baseline }) {
   const findings = Array.isArray(pool?.rankedFindings) ? pool.rankedFindings : [];
-  const level = likeForLike({ ourFindings: findings, competitorBaseline: baseline });
+  // **The rows the union read, not the rows it wrote about**: a pull request this arm reviewed and left silent is a row
+  // it holds, and dropping it would take its reference comments out of the denominator (§265.8).
+  const reviewedPulls = Object.keys(pool?.goldensByPull ?? {});
+  const level = likeForLike({ ourFindings: findings, competitorBaseline: baseline, reviewedPulls });
   const rows = [
     { side: 'this repository', ...at(level.sides.ours) },
     { side: 'the competitor', ...at(level.sides.theirs) },
@@ -54,7 +57,7 @@ export function poolHeadToHead({ pool, baseline }) {
   // reader would actually be shown.
   const theirVolume = level.sides.theirs.emitted;
   const oursAtTheirVolume = atVolume({
-    findings: shippedPool(sharedRows(findings, baseline)),
+    findings: shippedPool(sharedRows(findings, baseline, { reviewedPulls })),
     goldens: level.goldens,
     total: theirVolume,
   });
@@ -87,7 +90,14 @@ export function poolHeadToHead({ pool, baseline }) {
 }
 
 function argv(tokens) {
-  const options = { pool: null, baseline: null, out: null, check: null, json: false, emitSelection: null };
+  const options = {
+    pool: null,
+    baseline: null,
+    out: null,
+    check: null,
+    json: false,
+    emitSelection: null,
+  };
   for (let at2 = 0; at2 < tokens.length; at2 += 1) {
     const token = tokens[at2];
     if (token === '--pool') options.pool = tokens[(at2 += 1)] ?? null;
@@ -138,13 +148,19 @@ export function main(tokens) {
    * score**. This flag is what lets the documented command reach it without a person assembling a selection by hand.
    */
   if (options.emitSelection !== null) {
-    const shared = sharedRows(Array.isArray(pool?.rankedFindings) ? pool.rankedFindings : [], baseline);
+    const shared = sharedRows(
+      Array.isArray(pool?.rankedFindings) ? pool.rankedFindings : [],
+      baseline,
+      { reviewedPulls: Object.keys(pool?.goldensByPull ?? {}) },
+    );
     const keys = shared.rows.map((row) => String(row.pr ?? ''));
     writeFileSync(
       resolve(options.emitSelection),
       `${JSON.stringify({ coverage: { byPullRequest: keys.map((pr) => ({ pr })) } }, null, 2)}\n`,
     );
-    console.log(`AACR-POOL wrote ${String(keys.length)} shared pull requests to ${resolve(options.emitSelection)}`);
+    console.log(
+      `AACR-POOL wrote ${String(keys.length)} shared pull requests to ${resolve(options.emitSelection)}`,
+    );
   }
   if (options.json) process.stdout.write(text);
 

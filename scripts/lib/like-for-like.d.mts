@@ -87,9 +87,19 @@ export interface SharedRowSet {
   readonly onlyTheCompetitor: readonly string[];
 }
 
+/**
+ * The pull requests a run read, whether or not it posted a comment on them.
+ *
+ * **`null` and the empty set are different statements**: `null` is an artifact that does not say what it reviewed, and
+ * the row set then falls back to the rows findings exist for; an empty set is a run that reviewed nothing, which no
+ * comparison can be drawn from.
+ */
+export type ReviewedPulls = Iterable<string> | null;
+
 export function sharedRows(
   ourFindings: readonly ComparedFinding[],
   competitorBaseline: CompetitorBaseline,
+  options?: { readonly reviewedPulls?: ReviewedPulls },
 ): SharedRowSet;
 
 export function shippedCut(row: SharedRowSet['rows'][number]): {
@@ -106,6 +116,7 @@ export function scoreSide(input: {
 export function likeForLike(input: {
   readonly ourFindings: readonly ComparedFinding[];
   readonly competitorBaseline: CompetitorBaseline;
+  readonly reviewedPulls?: ReviewedPulls;
 }): {
   readonly pullRequests: number;
   readonly goldens: number;

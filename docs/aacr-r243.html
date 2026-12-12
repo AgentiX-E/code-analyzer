@@ -49,7 +49,7 @@
 <body>
 <header>
   <h1>The record is two corpora, and the union fits in slices</h1>
-  <p>R-243 · 95 recorded competitor rows · 196 pull requests read under one arm · every figure this page computes is computed from committed files at render time; the two competitor rows on the last tab are cited from the sections that measured them and labelled as such.</p>
+  <p>R-243 · 209 recorded competitor rows · 196 pull requests read under one arm · every figure this page computes is computed from committed files at render time; the two competitor rows on the last tab are cited from the sections that measured them and labelled as such.</p>
 </header>
 <nav>
   <a href="#record" class="on">The record</a>
@@ -59,13 +59,13 @@
 </nav>
 <main>
 <section id="record" class="on">
-  <p class="lead">The file at <code>benchmarks/aacr/competitor-baseline.json</code> holds <strong>95 pull requests</strong> and its own provenance says why: <em>one file holds both because the record is looked up by
+  <p class="lead">The file at <code>benchmarks/aacr/competitor-baseline.json</code> holds <strong>209 pull requests</strong> and its own provenance says why: <em>one file holds both because the record is looked up by
   pull request, and a corpus's rows are not invalidated by another corpus being recorded beside it.</em> It is
-  <strong>47 AACR rows and 48 Martian rows</strong>, and the partition is exact: no row in both, no row in neither.</p>
+  <strong>161 AACR rows and 48 Martian rows</strong>, and the partition is exact: no row in both, no row in neither.</p>
 
-  <div class="bar" role="img" aria-label="47 AACR rows and 48 Martian rows">
-    <span class="aacr" style="width:49.47%">AACR 47</span>
-    <span class="martian" style="width:50.53%">Martian 48</span>
+  <div class="bar" role="img" aria-label="161 AACR rows and 48 Martian rows">
+    <span class="aacr" style="width:77.03%">AACR 161</span>
+    <span class="martian" style="width:22.97%">Martian 48</span>
   </div>
   <p class="note">Recompute it: <code>node scripts/aacr-record-geometry.mjs --baseline benchmarks/aacr/competitor-baseline.json --aacr benchmarks/aacr-pool-196.json --martian benchmarks/martian/positive_samples.json</code></p>
 
@@ -73,7 +73,7 @@
   <blockquote>“our 28.50 is over a hundred pull requests of the corpus and their 37.02 is over the ninety-five their baseline covers.”
     <cite>§260.5 and §261.3 — the ninety-five is not a row set of one corpus.</cite></blockquote>
   <blockquote>“the standing target stays <em>≥ 37.02 measured on a shared row set</em> — a measurement this campaign has never taken.”
-    <cite>§261.3 — the measurement was taken in the same section: 47 rows, +22.16 points.</cite></blockquote>
+    <cite>§261.3 — the measurement was taken in the same section: 161 rows, +18.64 points.</cite></blockquote>
   <blockquote>“their 37.02 is computed over the 95 pull requests their baseline holds.”
     <cite>§261.3 — their published figure is their own, measured on their own emission; the record holds no 95-row set of any one corpus.</cite></blockquote>
 
@@ -121,24 +121,25 @@
   <table>
     <thead><tr><th>side</th><th class="num">comments</th><th class="num">credited</th><th class="num">P</th><th class="num">R</th><th class="num">F1</th></tr></thead>
     <tbody>
-      <tr><td>this repository</td><td class="num">269</td><td class="num">153</td><td class="num">56.88 %</td><td class="num">35.09 %</td><td class="num"><strong>43.40 %</strong></td></tr>
-      <tr><td>this repository, at their volume</td><td class="num">110</td><td class="num">66</td><td class="num">60.00 %</td><td class="num">15.14 %</td><td class="num"><strong>24.18 %</strong></td></tr>
-      <tr><td>the competitor</td><td class="num">110</td><td class="num">58</td><td class="num">52.73 %</td><td class="num">13.30 %</td><td class="num"><strong>21.25 %</strong></td></tr>
+      <tr><td>this repository</td><td class="num">954</td><td class="num">463</td><td class="num">48.53 %</td><td class="num">34.48 %</td><td class="num"><strong>40.31 %</strong></td></tr>
+      <tr><td>this repository, at their volume</td><td class="num">383</td><td class="num">232</td><td class="num">60.57 %</td><td class="num">17.27 %</td><td class="num"><strong>26.88 %</strong></td></tr>
+      <tr><td>the competitor</td><td class="num">383</td><td class="num">187</td><td class="num">48.83 %</td><td class="num">13.92 %</td><td class="num"><strong>21.67 %</strong></td></tr>
     </tbody>
   </table>
-  <p><strong>47 pull requests, 436 goldens, +22.16 points.</strong> And the sentence this page exists to fix: those 47 rows are <em>all</em> of the record's AACR rows, not a sample of its 95. The comparison was never against a part of their board — it is against the whole of the part of their board this
+  <p><strong>161 pull requests, 1343 goldens, +18.64 points.</strong> And the sentence this page exists to fix: those 161 rows are <em>all</em> of the record's AACR rows, not a sample of its 209. The comparison was never against a part of their board — it is against the whole of the part of their board this
   corpus can hold.</p>
-  <p><strong>At their comment volume the lead is +2.93 points</strong> — precision 60.00 % against 52.73 %, a ratio of 1.05 against the <strong>2×</strong> line §86.3
-  registered. <strong>So the gap is not an artefact of how much we say</strong>: thinning our list by 59 % does not degrade its precision, it improves it. <strong>The rest of the +22.16 is the twelve-comment budget</strong> — recall 35.09 % at 269 comments against 15.14 % at 110 — and the budget is a product decision about how much a reviewer may say, not a per-comment advantage.</p>
-  <p class="note"><strong>The cut to their volume is exact, and it was not.</strong> No tie stands at the boundary: every pull request at the last accepted score was taken. Recomputing this reading over the union found <strong>two defects in the allocation</strong>: the remainder went to
-  whichever pull requests tied at the boundary in encounter order — the same 47 rows reversed gave <em>63</em> credited
-  comments where this order gives <em>66</em> — and an even share for a pull request holding
-  fewer comments than its share left the total short, so the cut asked for the competitor's 110 comments and emitted
-  <em>105</em>. The allocation now descends a depth at a time over a total order on the rows, and
-  <code>shortfall</code> reports the residue when an exhausted pool cannot reach the number — here
-  <em>0</em>.</p>
+  <p><strong>At their comment volume the lead is +5.21 points</strong> — precision 60.57 % against 48.83 %, a ratio of 1.25 against the <strong>2×</strong> line §86.3
+  registered. <strong>So the gap is not an artefact of how much we say</strong>: thinning our list by 60 % does not degrade its precision, it improves it. <strong>The rest of the +18.64 is the twelve-comment budget</strong> — recall 34.48 % at 954 comments against 17.27 % at 383 — and the budget is a product decision about how much a reviewer may say, not a per-comment advantage.</p>
+  <p class="note"><strong>The cut to their volume is exact, and it was not.</strong> No tie stands at the boundary: every pull request at the last accepted score was taken. <strong>Two defects in the allocation were found and repaired in R-243, on the forty-seven-row reading this page
+  was first drawn from</strong>: the remainder went to whichever pull requests tied at the boundary in encounter order,
+  so those forty-seven rows reversed gave <em>63</em> credited comments where the forward order gave <em>66</em>, and an
+  even share for a pull request holding fewer comments than its share left the total short, so the cut asked for the
+  competitor's <em>110</em> comments and emitted <em>105</em>. The allocation now descends a depth at a time over a
+  total order on the rows — <em>232</em> credited comments on this
+  161-row reading — and <code>shortfall</code> reports the residue when an exhausted pool
+  cannot reach the number: here <em>0</em>.</p>
   <p class="note">Only rows in both files are scored, each side cut the way it ships, one scorer, and the pulls each file
-  holds alone are counted: 145 here, 48 there.</p>
+  holds alone are counted: 35 here, 48 there.</p>
 </section>
 
 <section id="board">

@@ -8,7 +8,8 @@
 //
 // **Why the pool and not the fifty-pull-request slice the report quotes.** A figure over 47 pull requests is a figure
 // whose interval is most of its gap: the 2026-12-12 record-mode runs grew the record from 47 to 161 of the pool's 196
-// pull requests, and the reading this file guards is over the 160 both arms hold rows for. **A number this repository has
+// pull requests, and the reading this file guards is over the 161 both arms hold rows for - **including the one this
+// arm read and left silent**, which is the row whose absence made the page's own guard refuse the merged record (§265.8). **A number this repository has
 // paid for over three times the rows should not be quoted from the smallest of them.**
 //
 // **And what this suite does not assert is that the gap is large.** It asserts that the arithmetic is the arithmetic, that
@@ -60,10 +61,25 @@ describe('the head-to-head is drawn on the whole pool, and the drawing is reprod
 
   it('draws the figure over more pull requests than the fifty-pull-request slice it replaced', () => {
     const reading = read(READING) as { pullRequests: number; goldens: number };
-    // The slice was 47; the pool record reaches 160 shared rows. **The assertion is the direction**, because the exact
+    // The slice was 47; the pool record reaches 161 shared rows. **The assertion is the direction**, because the exact
     // count is the record's business and will grow again.
     expect(reading.pullRequests).toBeGreaterThan(47);
     expect(reading.goldens).toBeGreaterThan(436);
+  });
+
+  it('rows every pool pull request the record holds, including the ones this arm left silent', () => {
+    // **The row set is the intersection of what was read and what was recorded, not of what was written.** Keyed on
+    // findings alone this came to 160 against the record's 161 and the page guard refused the merge; the assertion is
+    // computed from the two files so it fails the same way the guard did if the membership test regresses.
+    const pool = read(POOL) as { goldensByPull: Record<string, number> };
+    const baseline = read(BASELINE) as { pulls: Record<string, { goldens?: number }> };
+    const read_ = Object.keys(pool.goldensByPull).filter((key) => key in baseline.pulls);
+    const reading = read(READING) as { pullRequests: number; goldens: number };
+
+    expect(reading.pullRequests).toBe(read_.length);
+    expect(reading.goldens).toBe(
+      read_.reduce((total, key) => total + Number(baseline.pulls[key]?.goldens ?? 0), 0),
+    );
   });
 
   it('names the judge and the competitor, so the figure cannot be quoted as a different comparison', () => {

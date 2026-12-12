@@ -146,7 +146,22 @@ if (
     "the Martian level this page computes is not the artifact's own operating point: the cut or the scorer moved under the name",
   );
 
-const shared = likeForLike({ ourFindings: union.rankedFindings, competitorBaseline: baseline });
+/**
+ * **The rows the union read, which is what makes the shared set the record's AACR rows.**
+ *
+ * The union read every one of its 196 rows and wrote about some of them; `linera-io/linera-protocol/pull/3151` is in
+ * the corpus, in the record and reviewed here, and carries no comment of ours. Keyed on findings alone the shared set
+ * came to 160 against the record's 161, so the guard below refused the page - correctly, since the sentence above the
+ * table would have named a row set one row smaller than the denominator under it. **The repair is the measurement and
+ * not the guard** (§265.8): `reviewedPulls` puts the silent row in with an empty `ours`, so it costs recall instead of
+ * disappearing, and the two counts agree again.
+ */
+const reviewedPulls = Object.keys(union.goldensByPull);
+const shared = likeForLike({
+  ourFindings: union.rankedFindings,
+  competitorBaseline: baseline,
+  reviewedPulls,
+});
 if (shared.pullRequests < 30)
   fail(
     `the shared row set is ${String(shared.pullRequests)} pull requests, under the rule's own floor of thirty, so the comparison is not one this tree draws`,
@@ -173,7 +188,7 @@ const esc = (text) =>
  * before the cut: the earlier selection made this reviewer look two points worse at matched volume than it is.
  */
 const volume = atVolume({
-  findings: shippedPool(sharedRows(union.rankedFindings, baseline)),
+  findings: shippedPool(sharedRows(union.rankedFindings, baseline, { reviewedPulls })),
   goldens: shared.goldens,
   total: shared.sides.theirs.emitted,
 });
@@ -396,13 +411,14 @@ const html = `<!doctype html>
         )} of them were taken, so this reading is one of several emissions that fit in ${String(
           volume.emitted,
         )} comments.`
-  } Recomputing this reading over the union found <strong>two defects in the allocation</strong>: the remainder went to
-  whichever pull requests tied at the boundary in encounter order — the same 47 rows reversed gave <em>63</em> credited
-  comments where this order gives <em>${String(volume.protocol.tp)}</em> — and an even share for a pull request holding
-  fewer comments than its share left the total short, so the cut asked for the competitor's 110 comments and emitted
-  <em>105</em>. The allocation now descends a depth at a time over a total order on the rows, and
-  <code>shortfall</code> reports the residue when an exhausted pool cannot reach the number — here
-  <em>${String(volume.shortfall)}</em>.</p>
+  } <strong>Two defects in the allocation were found and repaired in R-243, on the forty-seven-row reading this page
+  was first drawn from</strong>: the remainder went to whichever pull requests tied at the boundary in encounter order,
+  so those forty-seven rows reversed gave <em>63</em> credited comments where the forward order gave <em>66</em>, and an
+  even share for a pull request holding fewer comments than its share left the total short, so the cut asked for the
+  competitor's <em>110</em> comments and emitted <em>105</em>. The allocation now descends a depth at a time over a
+  total order on the rows — <em>${String(volume.protocol.tp)}</em> credited comments on this
+  ${String(shared.pullRequests)}-row reading — and <code>shortfall</code> reports the residue when an exhausted pool
+  cannot reach the number: here <em>${String(volume.shortfall)}</em>.</p>
   <p class="note">Only rows in both files are scored, each side cut the way it ships, one scorer, and the pulls each file
   holds alone are counted: ${String(shared.onlyThisRepository.length)} here, ${String(
     shared.onlyTheCompetitor.length,

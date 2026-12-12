@@ -37,8 +37,16 @@ const pullOf = (row) => String(row?.['pr'] ?? '');
  *
  * Order is the competitor's, because its baseline is the frozen one: the figures this module produces must not move
  * when a row is appended to one side's artifact.
+ *
+ * **`reviewedPulls` is what makes "hold" mean "read", not "wrote something about".** A reviewer that reads a pull
+ * request and posts nothing has no finding to key the row on, so membership inferred from findings files that row
+ * under *only the competitor* and drops its reference comments out of the denominator - **a silent row that costs
+ * nothing**, which is the direction that flatters. Passing the set of pull requests the run actually reviewed puts the
+ * row in the shared set with an empty `ours`, so its goldens stay in the denominator and its silence is scored as
+ * silence. Omitted, the reading is the older one, because an artifact that does not say what it reviewed cannot be
+ * credited with having reviewed anything.
  */
-export function sharedRows(ourFindings, competitorBaseline) {
+export function sharedRows(ourFindings, competitorBaseline, { reviewedPulls = null } = {}) {
   const pulls = competitorBaseline?.pulls ?? {};
   const byPull = new Map();
   for (const row of ourFindings) {
@@ -47,19 +55,21 @@ export function sharedRows(ourFindings, competitorBaseline) {
     if (bucket === undefined) byPull.set(key, [row]);
     else bucket.push(row);
   }
+  const reviewed = reviewedPulls === null ? null : new Set(Array.from(reviewedPulls, String));
 
   const rows = [];
   for (const [key, theirs] of Object.entries(pulls)) {
-    const ours = byPull.get(key);
+    const ours = byPull.get(key) ?? (reviewed?.has(key) === true ? [] : undefined);
     if (ours !== undefined)
       rows.push({ pr: key, goldens: Number(theirs?.['goldens'] ?? 0), ours, theirs });
   }
   const shared = new Set(rows.map((row) => row.pr));
+  const ourKeys = new Set([...byPull.keys(), ...(reviewed ?? [])]);
 
   return {
     rows,
     goldens: rows.reduce((total, row) => total + row.goldens, 0),
-    onlyThisRepository: [...byPull.keys()].filter((key) => !shared.has(key)),
+    onlyThisRepository: [...ourKeys].filter((key) => !shared.has(key)),
     onlyTheCompetitor: Object.keys(pulls).filter((key) => !shared.has(key)),
   };
 }
@@ -177,8 +187,8 @@ function corpusWalk(findings, goldens, matchesOf) {
  * An empty intersection is not a comparison of zero against zero: it is the absence of a comparison, and a table
  * printed from it would put two `0.0000`s beside each other and invite a reader to draw a gap between them.
  */
-export function likeForLike({ ourFindings, competitorBaseline }) {
-  const shared = sharedRows(ourFindings, competitorBaseline);
+export function likeForLike({ ourFindings, competitorBaseline, reviewedPulls = null }) {
+  const shared = sharedRows(ourFindings, competitorBaseline, { reviewedPulls });
   if (shared.rows.length === 0)
     throw new Error(
       'the two artifacts share no pull request, so there is no row set to compare them on; a figure drawn from ' +
