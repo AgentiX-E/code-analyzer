@@ -15,8 +15,8 @@ name: Runnable Competitors
 #
 # **And one column the grid now keeps apart from the rest**: **CodeRabbit self-hosted is technically runnable and
 # commercially out of reach** - a 500-seat minimum, on the order of $15,000 a month - **which is a price rather than a
-# wall**, and **`Greptile`, `cubic`, `Augment`, `Devin` and `Macroscope` are neither**: their reviewer executes
-# server-side, so **there is no program to run and the model is the product.**
+# wall**. **`cubic`, `Greptile` and `Augment` install CLIs and are probed here**; **`Devin` and `Macroscope` are neither**:
+# their reviewer executes server-side, so **there is no program to run and the model is the product.**
 #
 # **And this job probes rather than assumes.** `ocr` is configured interactively by its own documentation, so **a job
 # that hard-coded the non-interactive path would fail in a way nobody could read.** It asks the CLI what it does,
@@ -95,11 +95,16 @@ jobs:
           # **The three this job twice filed as `serviceOnly`.** **Each installs a CLI, and the probe records whether
           # it starts** - because **the claim that a tool cannot be run is a claim this repository has now got wrong
           # twice, and a probe is what settles it.**
-          # **`cubic` ships an unversioned `curl | bash` and nothing else**, so this line is the one install in the file
-          # that cannot be pinned: there is no commit to name, no npm package, and a hash of the script would be a hash
-          # of whatever the vendor deploys next. It is recorded rather than removed, because "the vendor only offers an
-          # installer nobody can pin" is the finding - and the probe is where that finding lives.
-          curl -fsSL https://cubic.dev/install | bash || echo "the cubic installer did not complete"
+          # **`cubic` publishes versioned Linux archives even though its convenience installer is mutable.** Pin the
+          # version and verify the archive before execution; the binary is installed without running a downloaded shell.
+          cubic_version=1.14.2
+          cubic_sha256=cf1ca89b66b952b83a26bdbce1a722ccaf6ae58e27e0f1137c15af21e2933b6c
+          cubic_url="https://mcafvrhahbqdwfrtncql.supabase.co/storage/v1/object/public/releases/v${cubic_version}/cubic-linux-x64.zip"
+          curl -fsSL "$cubic_url" -o /tmp/cubic.zip
+          echo "${cubic_sha256}  /tmp/cubic.zip" | sha256sum --check --strict
+          unzip -q /tmp/cubic.zip cubic -d /tmp/cubic
+          mkdir -p "$HOME/.cubic/bin"
+          install -m 755 /tmp/cubic/cubic "$HOME/.cubic/bin/cubic"
           node scripts/install-pinned.mjs @augmentcode/auggie@0.37.1 --optional
           node scripts/install-pinned.mjs greptile@3.8.0 --optional
 

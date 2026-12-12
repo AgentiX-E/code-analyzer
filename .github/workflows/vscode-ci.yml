@@ -142,13 +142,14 @@ jobs:
       # copies them without following symlinks, so a pnpm layout (symlinked
       # `node_modules/.pnpm`) would produce broken links inside the .vsix. The
       # workspace packages are already inlined into the bundle, so reinstall the
-      # production-only tree with npm to get a standard, flat node_modules.
+      # production-only tree with npm to get a standard, flat node_modules. The
+      # committed lockfile pins every resolved artifact; `npm ci` verifies it.
       - name: Prepare production dependencies (npm)
         working-directory: packages/vscode
         run: |
           node scripts/prepare-prod.mjs
           rm -rf node_modules
-          npm install --omit=dev --legacy-peer-deps --ignore-scripts --no-package-lock
+          npm ci --omit=dev --legacy-peer-deps --ignore-scripts --no-audit --no-fund
 
       - name: Install vsce
         # **Verified rather than named**: `vsce` is what packages the extension, so the bytes that run are the ones the

@@ -385,10 +385,12 @@ these ten stay open **with this paragraph as their triage record**: a dismissal 
 than about the repository, and the token that maintains this repository does not carry the alert-dismissal scope. What
 holds the line is the stricter rule below.
 
-**Group 3: shapes the scanner cannot express.** One vendor ships `curl | bash https://cubic.dev/install` and has no npm
-package and no revisioned URL - a hash of the script would be a hash of whatever is deployed next. One `npm install`
-with no package name reinstalls the project tree from `pnpm-lock.yaml` for a flat `node_modules`, which is what `vsce`
-needs; there is no package to version.
+**Group 3: shapes the scanner could not express, fixed on 2026-12-12.** The VS Code production tree now installs with
+`npm ci --omit=dev` from `packages/vscode/package-lock.json`; every resolved package names a public HTTPS registry URL and
+an integrity digest. The cubic probe no longer runs `curl | bash https://cubic.dev/install`: it downloads the versioned
+`1.14.2` Linux archive, verifies
+`sha256:cf1ca89b66b952b83a26bdbce1a722ccaf6ae58e27e0f1137c15af21e2933b6c`, and installs the extracted binary.
+Both changes have regression cases in `a-dependency-with-no-version-is-not-a-dependency.test.ts`.
 
 **The rule the repository holds itself to is the stricter one**, and it is
 `tests/unit/scripts/a-dependency-with-no-version-is-not-a-dependency.test.ts`: every global npm install carries
@@ -400,10 +402,12 @@ anything - an exclusion that outlives its reason is the failure mode this sectio
 **Two of the eighteen were neither**: `vscode-ci.yml:151` is the project reinstall described above, and
 `Dockerfile`'s `npm install -g node-gyp@10.2.0` has carried its version since it was written.
 
-**The rest of the ledger, walked on 2026-11-14: 16 open - twelve `PinnedDependenciesID` and four settings findings.**
-The 33 CodeQL findings that stood here on 2026-11-12 are closed - see the paragraph in §1.6 about the second analysis
-that was re-asking them - and the one CodeQL alert that was open while this section was being rewritten is in §4.1: it
-was closed by the commit that fixed the check, not by a paragraph about it.
+**The ledger walked on 2026-12-12 still has four settings findings and the version-pinned installs that Scorecard's
+npm/pip detector does not recognise.** The two actionable workflow findings known from the previous walk - the VS Code
+production reinstall and cubic's mutable installer - now have repository-owned pins and are awaiting the next CodeQL
+rescan for closure. The 33 CodeQL findings that stood here on 2026-11-12 are closed - see the paragraph in §1.6 about
+the second analysis that was re-asking them - and the one CodeQL alert that was open while this section was being
+rewritten is in §4.1: it was closed by the commit that fixed the check, not by a paragraph about it.
 
 ### 4.1 The CodeQL alert this section's own check carried
 

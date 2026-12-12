@@ -1,8 +1,8 @@
 // @code-analyzer/vscode — production manifest preparation
 //
 // Strips `devDependencies` from `packages/vscode/package.json` and writes the
-// result back, so a subsequent `npm install --omit=dev` can produce a standard,
-// flat `node_modules` tree.
+// result back, so a subsequent `npm ci --omit=dev` can produce a standard,
+// flat `node_modules` tree from the committed production lockfile.
 //
 // Why this is necessary: `@vscode/vsce` resolves the extension's runtime
 // dependencies with `npm list --production` and copies them without following

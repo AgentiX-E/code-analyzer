@@ -12,7 +12,8 @@
 //      sit here, and no rewrite of the command changes the verdict.
 //   3. **The scanner cannot express the shape**: four `FROM base AS <stage>` lines inherit a stage, which the detector
 //      scores by name lookup rather than by resolving what the stage was built from - those cleared when the base image
-//      got its digest - and one vendor ships an installer with no revision to name.
+//      got its digest. The two remaining shapes now have repository-owned pins: an npm lockfile for the VS Code
+//      production tree, and a versioned cubic archive with a checked SHA-256 digest.
 //
 // **So this file asserts the rule the repository can hold itself to, which is the stricter one**: a version, a digest,
 // a commit sha, or a named entry in one of the tables below that says why there is none. The tables are the whole point
@@ -28,30 +29,14 @@ import { describe, expect, it } from 'vitest';
 const DOCKERFILE = 'Dockerfile';
 
 /**
- * **`npm install` with no package name installs the project, not a dependency**, so there is no version to name. The
- * workspace lockfile is what fixes this tree, and the npm call exists only because `vsce` wants a flat `node_modules`
- * rather than pnpm's symlink layout. Named here so the exception is a sentence and not a hole.
- */
-const PROJECT_INSTALL_ALLOWED: ReadonlyArray<{ readonly path: string; readonly why: string }> = [
-  {
-    path: '.github/workflows/vscode-ci.yml',
-    why: 'reinstalls the production tree from the workspace lockfile for a flat layout',
-  },
-];
-
-/**
  * **A `curl | bash` is only pinned when the URL carries a commit sha.** `raw.githubusercontent.com/<owner>/<repo>/<sha>/`
  * satisfies that and needs no entry here. Everything else is a vendor script with no revision to name, and each one is
- * listed with the reason it is still run - or, for `cubic`, with the reason it is still *listed* in the probe.
+ * listed with the reason it is still run.
  */
 const DOWNLOAD_THEN_RUN_ALLOWED: ReadonlyArray<{ readonly match: string; readonly why: string }> = [
   {
     match: 'deb.nodesource.com/setup_22.x',
     why: 'NodeSource publishes one script per major version and no revisioned URL; the apt package it installs is versioned',
-  },
-  {
-    match: 'cubic.dev/install',
-    why: 'the vendor ships no npm package and no revisioned installer, which the probe records as a finding about the vendor',
   },
 ];
 
@@ -208,7 +193,6 @@ describe('every dependency this repository installs names what it installs', () 
         if (entry.text.includes(' -g ')) continue;
         // `npm ci` verifies the lockfile by definition; only a bare `npm install` is the case with nothing behind it.
         if (/(?:^|\s)npm ci\s/.test(entry.text)) continue;
-        if (PROJECT_INSTALL_ALLOWED.some((allowed) => allowed.path === path)) continue;
         bare.push(`${path}:${entry.line}`);
       }
     }
@@ -258,11 +242,44 @@ describe('every dependency this repository installs names what it installs', () 
   });
 
   it('keeps every exception above to a path that exists, so a stale one is not a licence', () => {
-    for (const allowed of [...PROJECT_INSTALL_ALLOWED, ...DOWNLOAD_THEN_RUN_ALLOWED]) {
-      const target = 'path' in allowed ? allowed.path : allowed.match;
-      const found = INSTALLS.some((path) => readFileSync(path, 'utf8').includes(target));
-      expect(found, `${target} is listed but nothing installs it`).toBe(true);
+    for (const allowed of DOWNLOAD_THEN_RUN_ALLOWED) {
+      const found = INSTALLS.some((path) => readFileSync(path, 'utf8').includes(allowed.match));
+      expect(found, `${allowed.match} is listed but nothing installs it`).toBe(true);
     }
+  });
+
+  it('installs the VS Code production tree from a committed npm lockfile', () => {
+    const workflow = readFileSync('.github/workflows/vscode-ci.yml', 'utf8');
+    expect(workflow).toContain('npm ci --omit=dev');
+    expect(workflow).not.toContain('npm install --omit=dev');
+
+    const manifest = JSON.parse(readFileSync('packages/vscode/package.json', 'utf8')) as {
+      dependencies: Record<string, string>;
+    };
+    const lock = JSON.parse(readFileSync('packages/vscode/package-lock.json', 'utf8')) as {
+      packages: Record<
+        string,
+        { dependencies?: Record<string, string>; resolved?: string; integrity?: string }
+      >;
+    };
+    expect(lock.packages['']?.dependencies).toEqual(manifest.dependencies);
+    for (const [path, entry] of Object.entries(lock.packages)) {
+      if (path === '') continue;
+      expect(entry.resolved, `${path} has no public immutable URL`).toMatch(
+        /^https:\/\/registry\.npmjs\.org\//u,
+      );
+      expect(entry.integrity, `${path} has no integrity digest`).toMatch(/^sha(?:1|512)-/u);
+    }
+  });
+
+  it('verifies the pinned cubic archive instead of running the mutable installer', () => {
+    const workflow = readFileSync('.github/workflows/runnable-competitors.yml', 'utf8');
+    expect(workflow).toContain('cubic_version=1.14.2');
+    expect(workflow).toContain(
+      'cubic_sha256=cf1ca89b66b952b83a26bdbce1a722ccaf6ae58e27e0f1137c15af21e2933b6c',
+    );
+    expect(workflow).toContain('sha256sum --check --strict');
+    expect(workflow).not.toContain('cubic.dev/install');
   });
 });
 
