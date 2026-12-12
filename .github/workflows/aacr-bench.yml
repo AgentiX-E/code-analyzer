@@ -475,7 +475,11 @@ on:
   # needs no credentials and no corpus**, so the corpus run is a dispatch or the weekly schedule and nothing else.
 
 concurrency:
-  group: aacr-bench
+  # **A slice is a separate measurement, not a duplicate of one already running.** R-245 dispatched four disjoint
+  # competitor-record slices and two controls; the old constant group cancelled five of them before a model was called,
+  # because GitHub keeps one pending run per group. The group now names the corpus, competitor mode and starting row, so
+  # disjoint slices can run in parallel while a repeated dispatch of the same slice still waits its turn.
+  group: aacr-bench-${{ inputs.dataset }}-${{ inputs.competitor }}-${{ inputs.skip_pull_requests || '0' }}
   cancel-in-progress: false
 
 permissions:
