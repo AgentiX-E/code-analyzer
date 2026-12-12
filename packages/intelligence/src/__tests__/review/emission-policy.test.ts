@@ -475,3 +475,85 @@ describe('the step that asks where a comment sits', () => {
     expect(Object.isFrozen(LOCAL_EMISSION_STEPS)).toBe(true);
   });
 });
+
+describe('the same step, scoped to the lanes a line can settle', () => {
+  /** One grounded `bug`, one ungrounded `architecture`, and one ungrounded `bug`, in that order. */
+  function mixed(): Subject[] {
+    return [
+      { id: 'bug-grounded', category: 'bug', score: 9, pr: 'p1', grounded: true },
+      { id: 'design', category: 'architecture', score: 8, pr: 'p1', grounded: false },
+      { id: 'bug-loose', category: 'bug', score: 7, pr: 'p1', grounded: false },
+    ];
+  }
+
+  it('keeps an ungrounded comment whose category names a claim about the whole change', () => {
+    // **The refusal §270 records, as a parameter.** A design remark is about the shape of the change rather than one of its
+    // lines, so `grounded` is not a question it can answer; exempting it keeps the requirement where the requirement
+    // means something and leaves the lane where it does not.
+    const outcome = applyEmissionPolicy(mixed(), [
+      { kind: 'require-grounded', except: ['architecture'] },
+    ]);
+    expect(outcome.kept.map((finding) => finding.id)).toEqual(['bug-grounded', 'design']);
+    expect(outcome.droppedUngrounded).toBe(1);
+    expect(outcome.truncated).toBe(0);
+  });
+
+  it('still accounts for every finding, with the exemption named as a keep rather than a drop', () => {
+    const pool = mixed();
+    const outcome = applyEmissionPolicy(pool, [
+      { kind: 'require-grounded', except: ['architecture'] },
+    ]);
+    const accounted =
+      outcome.kept.length +
+      outcome.droppedUngrounded +
+      outcome.droppedByCategory.reduce((sum, entry) => sum + entry.count, 0) +
+      outcome.droppedByPathClass.reduce((sum, entry) => sum + entry.count, 0) +
+      outcome.truncated;
+    expect(accounted).toBe(pool.length);
+  });
+
+  it('exempts by the category it was given and by nothing else', () => {
+    // **A prefix match would exempt a lane nobody named**, and a case-insensitive one would exempt a lane nobody named in
+    // lower case; the step is a list of names, so the comparison is exact.
+    for (const except of [['arch'], ['Architecture']]) {
+      const outcome = applyEmissionPolicy(mixed(), [{ kind: 'require-grounded', except }]);
+      expect(outcome.droppedUngrounded).toBe(2);
+    }
+    // And exempting a category keeps exactly the ungrounded members of it, not the lane beside it.
+    const bug = applyEmissionPolicy(mixed(), [{ kind: 'require-grounded', except: ['bug'] }]);
+    expect(bug.kept.map((finding) => finding.id)).toEqual(['bug-grounded', 'bug-loose']);
+    expect(bug.droppedUngrounded).toBe(1);
+  });
+
+  it('reads an empty list as the unscoped step, not as an exemption for everything', () => {
+    // **The failure mode this rules out**: `except: []` reaching `Array.prototype.includes('')` and a category-less
+    // finding being kept by a step whose whole meaning is that it is grounded.
+    const unscoped = applyEmissionPolicy(mixed(), [{ kind: 'require-grounded' }]);
+    const empty = applyEmissionPolicy(mixed(), [{ kind: 'require-grounded', except: [] }]);
+    expect(empty).toEqual(unscoped);
+    expect(unscoped.kept).toHaveLength(1);
+  });
+
+  it('does not exempt a finding whose category nobody recorded', () => {
+    const outcome = applyEmissionPolicy(
+      [{ id: 'anonymous', score: 1, pr: 'p1', grounded: false }],
+      [{ kind: 'require-grounded', except: ['architecture'] }],
+    );
+    expect(outcome.kept).toHaveLength(0);
+    expect(outcome.droppedUngrounded).toBe(1);
+  });
+
+  it('says which lanes it exempted, and the shipped label is unchanged', () => {
+    expect(
+      describeEmissionSteps([
+        { kind: 'require-grounded', except: ['architecture', 'documentation'] },
+        { kind: 'budget', k: 12 },
+      ]),
+    ).toBe('require grounded except architecture+documentation, budget 12');
+    // **`LOCAL_EMISSION_STEPS` keeps the unscoped step**: this iteration prices the scoped one and §271 records whether it
+    // earns a preset of its own, so a default changed here would be a verdict written before the measurement.
+    expect(describeEmissionSteps(LOCAL_EMISSION_STEPS)).toBe(
+      'drop test, drop path test, require grounded, budget 12',
+    );
+  });
+});

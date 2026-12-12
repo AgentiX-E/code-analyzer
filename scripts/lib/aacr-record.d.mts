@@ -31,6 +31,8 @@ export declare function repoint(
   findings: readonly Readonly<Record<string, unknown>>[],
 ): AacrRecord;
 export declare function shippedSteps(budget?: number): readonly Readonly<Record<string, unknown>>[];
+/** The budget a record's own artifact publishes, and twelve when it publishes none. */
+export declare function budgetOf(record: AacrRecord | undefined): number;
 export declare function pointOf(record: AacrRecord, steps: readonly unknown[]): AacrPoint;
 export declare const rate: (value: number) => number;
 export declare function signTest(better: number, worse: number): number;

@@ -33,6 +33,7 @@ import { pathToFileURL } from 'node:url';
 
 import { applyCut, groundedIn } from './lib/operating-point.mjs';
 import {
+  budgetOf,
   pointOf,
   rate,
   readRecord,
@@ -111,10 +112,6 @@ function cutOnly(findings, steps) {
  * The by-lane tally is not decoration: **a device's verdict is about what it removes**, and a table that published only
  * the precision gain would let a reader promote a lane's deletion without ever seeing the lane.
  */
-/** **The budget a record's own artifact publishes**, and twelve when it publishes none - the shipped constant. */
-function budgetOf(record) {
-  return Number.isInteger(record.budget) ? record.budget : 12;
-}
 
 export function gateOn(record, rule) {
   // **Each record is gated at the budget it was dispatched at**, which is the point its own artifact publishes. A run at

@@ -206,6 +206,21 @@ export function groundedIn(finding) {
   return value === true;
 }
 
+/**
+ * **Whether a finding is exempt from a grounding requirement**, because its category names a claim that no line can
+ * settle.
+ *
+ * The exemption is by `category` and not by the artifact's `lane`, and the difference is not cosmetic: the lane is the
+ * producer's own filing and the category is what a reader's report says, so a policy written against the lane would be a
+ * policy a caller outside this pipeline could not ask for. An empty list exempts nothing, and **absent is that list** -
+ * a step that forgot its exemption must not become a step that exempts everything.
+ */
+export function exemptFrom(categories, finding) {
+  if (!Array.isArray(categories) || categories.length === 0) return false;
+  const category = String(finding?.['category'] ?? '');
+  return categories.some((entry) => String(entry) === category);
+}
+
 /** The class of one path, from the path alone. */
 export function pathClassOf(path) {
   const normalised = String(path ?? '')
@@ -250,7 +265,12 @@ export function applyCut(findings, steps) {
     } else if (step.kind === 'require-grounded') {
       // **The one step that asks a question about the comment rather than about the corpus.** Applied after the drop steps
       // and before the budget in the preset, so the slot an ungrounded comment would have spent goes to a grounded one.
-      kept = kept.filter(groundedIn);
+      //
+      // **`except` is the categories the requirement does not apply to**, and it is a category list rather than a flag
+      // because the question is about a lane's subject matter: a design remark is about the shape of the change and not
+      // about a line of it, so "does this range cover an added line" is not a question that remark can fail. §271 prices
+      // the scoped device against the unscoped one and §270 records what the unscoped one cost.
+      kept = kept.filter((finding) => groundedIn(finding) || exemptFrom(step.except, finding));
     } else if (step.kind === 'quota') {
       // **A quota is per pull request, like the budget it competes with.** A run-wide quota would be a first-come
       // allocation between repositories, which is a property of the order the corpus was read in and not of the
@@ -309,7 +329,10 @@ export function describeCut(steps) {
       if (step.kind === 'keep-category') return `keep ${step.categories.join('+')}`;
       if (step.kind === 'drop-path-class') return `drop path ${step.classes.join('+')}`;
       if (step.kind === 'gate') return 'actionability gate';
-      if (step.kind === 'require-grounded') return 'require grounded';
+      if (step.kind === 'require-grounded')
+        return Array.isArray(step.except) && step.except.length > 0
+          ? `require grounded except ${step.except.join(',')}`
+          : 'require grounded';
       if (step.kind === 'budget') return `budget ${step.k}`;
       if (step.kind === 'quota') return `quota ${step.categories.join('+')} ${step.k}`;
       return String(step.kind);
@@ -339,7 +362,18 @@ export function cutFromSteps(steps) {
     if (kind === 'gate') {
       tokens.push('gate');
     } else if (kind === 'require-grounded') {
-      tokens.push('require:grounded');
+      // **The exemption is spelled, not indented**: `require:grounded` and `require:grounded-except-<categories>`, so a
+      // table row that scoped the step can be rebuilt from its own label. An exemption list that was empty is a list the
+      // artifact failed to write, and the spelling refuses it rather than printing a step that exempts nothing.
+      if (step.except === undefined) {
+        tokens.push('require:grounded');
+      } else {
+        const except = (Array.isArray(step.except) ? step.except : [])
+          .map((category) => String(category).trim())
+          .filter((category) => category.length > 0);
+        if (except.length === 0) return null;
+        tokens.push(`require:grounded-except-${except.join(',')}`);
+      }
     } else if (kind === 'drop' || kind === 'keep-category') {
       const categories = (Array.isArray(step.categories) ? step.categories : [])
         .map((category) => String(category).trim())
@@ -455,7 +489,22 @@ export function parseCut(text) {
     const [kind, argument = ''] = token.trim().split(':');
     if (kind === 'gate') return { kind: 'gate' };
     // `require:grounded` is the spelling a person types; the step's own name is what `describeCut` prints.
-    if (kind === 'require' && argument.trim() === 'grounded') return { kind: 'require-grounded' };
+    if (kind === 'require') {
+      const named = argument.trim();
+      if (named === 'grounded') return { kind: 'require-grounded' };
+      // **`grounded-except-<categories>`**, the scoped form. A bare `grounded-except` exempts nothing and is refused for
+      // the same reason an empty `drop` list is: it is a list the writer failed to finish, not a step.
+      const prefix = 'grounded-except-';
+      if (named.startsWith(prefix)) {
+        const except = named
+          .slice(prefix.length)
+          .split(',')
+          .map((category) => category.trim())
+          .filter((category) => category.length > 0);
+        if (except.length === 0) throw new Error(`"${token}" names no exempt category`);
+        return { kind: 'require-grounded', except };
+      }
+    }
     if (kind === 'drop' || kind === 'keep-category') {
       const categories = argument
         .split(',')

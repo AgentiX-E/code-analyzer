@@ -130,6 +130,17 @@ export function shippedSteps(budget = 12) {
 }
 
 /**
+ * **The budget a record's own artifact publishes**, and twelve when it publishes none - the shipped constant.
+ *
+ * A run gated at a budget it was not dispatched at is a reviewer that never shipped, so this is read from the artifact
+ * rather than passed in: §270's replication at twenty was priced at twelve for one draft, and the device's delta was
+ * measured against a point no table holds.
+ */
+export function budgetOf(record) {
+  return Number.isInteger(record?.budget) ? record.budget : 12;
+}
+
+/**
  * **The same record with a different set of findings**, which is what a device that filters is.
  *
  * The row set and the denominators are the record's own: **a filter may not change the corpus**, and a caller that passed

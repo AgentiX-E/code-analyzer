@@ -1,0 +1,57 @@
+name: AACR Grounded Lane
+
+# **The precision device had one lane in it, and exempting the lane is the repair the last round implied.**
+#
+# §270 priced `require-grounded` at `+1.69 / +1.77 / +2.07` precision points and refused it as a default because 32 of the 40
+# comments it removes on the pool are `architecture` review. §271 names the lanes the requirement cannot judge - a design
+# remark's subject is the shape of a change, not one of its lines - and prices the same step with `architecture` exempted:
+# `+0.82 / +1.09 / +0.46` precision, F1 flat, 23 rows up against 4 down (`p 0.0003`).
+#
+# **And then it says what the repair costs**: the scoped device keeps `0.485 / 0.616 / 0.222` of the unscoped device's gain
+# - a factor of 2.8 across three dispatches, against a pre-registered floor of one half - so the verdict is a refusal on
+# retention rather than on lanes, and **the unscoped gain is 38 to 78 percent lane deletion**, which is the same complaint
+# as §270's with a number attached to it.
+#
+# **$0 cost: no LLM call, no secret, no network.** Six committed artifacts, one rule, and one exemption declared before the
+# removal tally is read.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [master]
+    paths:
+      - 'scripts/aacr-grounded-lane.mjs'
+      - 'scripts/aacr-grounded-lane.d.mts'
+      - 'scripts/aacr-grounded-gate.mjs'
+      - 'scripts/lib/aacr-record.mjs'
+      - 'scripts/lib/operating-point.mjs'
+      - 'benchmarks/aacr-grounded-lane.json'
+      - 'benchmarks/aacr-grounded-gate.json'
+      - 'benchmarks/aacr-pool-196.json'
+      - 'benchmarks/aacr/competitor-baseline.json'
+      - 'benchmarks/aacr-run-48485564269-fold.json'
+      - 'benchmarks/aacr-run-48566655545-fold-b20.json'
+      - 'packages/intelligence/src/review/emission-policy.ts'
+      - 'tests/unit/scripts/the-exemption-keeps-the-lane-and-most-of-the-gain.test.ts'
+      - 'tests/e2e/a-team-that-keeps-design-review-still-wants-grounded-comments.test.ts'
+      - '.github/workflows/aacr-grounded-lane.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  grounded-lane:
+    name: Price the exempted step against the device it repairs, and apply its rule
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      # Dependency-free .mjs: no pnpm install, no build, no network, no secret.
+      - name: Hold the committed reading to the arithmetic that produced it
+        run: node scripts/aacr-grounded-lane.mjs --check benchmarks/aacr-grounded-lane.json
+
+      - name: Assert the verdict is the conjunction of its own conditions
+        run: node scripts/aacr-grounded-lane.mjs --assert benchmarks/aacr-grounded-lane.json

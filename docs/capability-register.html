@@ -62,29 +62,29 @@
   point — a row without one is not accepted, whatever its unit coverage, because the last three defects here were joins
   between components that each passed their own tests.</p>
   <ul class="tiles">
-    <li><b>105</b><span>capabilities</span></li>
-    <li><b>102</b><span>done</span></li>
+    <li><b>107</b><span>capabilities</span></li>
+    <li><b>104</b><span>done</span></li>
     <li><b>3</b><span>partial</span></li>
     <li><b>0</b><span>not built</span></li>
-    <li><b>99</b><span>with an end-to-end case</span></li>
-    <li><b>91</b><span>ours only</span></li>
+    <li><b>101</b><span>with an end-to-end case</span></li>
+    <li><b>93</b><span>ours only</span></li>
     <li><b>0</b><span>competitor only</span></li>
   </ul>
 </header>
 <nav>
-  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">105</span></button>
+  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">107</span></button>
   <button data-filter="NONE" aria-pressed="false">Not built <span style="opacity:.6">0</span></button>
   <button data-filter="PART" aria-pressed="false">Partial <span style="opacity:.6">3</span></button>
-  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">102</span></button>
+  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">104</span></button>
   <button data-filter="C" aria-pressed="false">Competitor only <span style="opacity:.6">0</span></button>
   <button data-filter="no-e2e" aria-pressed="false">No end-to-end case <span style="opacity:.6">6</span></button>
   <input id="q" type="search" placeholder="filter by capability, file or surface" aria-label="filter">
 </nav>
 <main>
   <section>
-    <h2>developer opening a pull request, I want a review I can act on<span class="count">11</span></h2>
+    <h2>developer opening a pull request, I want a review I can act on<span class="count">13</span></h2>
     <p class="mix">
-      <span class="mine">ours-only 7</span>
+      <span class="mine">ours-only 9</span>
       <span class="public">public 4</span>
       <span class="rival">competitor-only 0</span>
       <span class="ok">every row has an end-to-end case</span>
@@ -191,6 +191,24 @@
         <td class="proof"><code>a-review-session-recovers-a-forgotten-defect, a-reviewer-remembers-a-defect-across-rounds</code></td>
         <td><span class="state DONE">DONE</span></td>
         <td class="why">DONE (§187) — R-181b. The isolated CrossTurnStateTracker decision layer (§186) is now folded into a public-entry MultiRoundReviewSession that carries state across rounds: addressed, resolved and the latest round's active, from which it reports openNow, forgotten (addressed + unresolved + absent from the latest round — the 25.1 % forgetting FN) and reReportRisks (resolved then re-reported — the 32.5 % state-time-misalignment FP). 14 red-first unit cases and 6 user-story E2E cases drive real MCR-Bench py.jsonl defect cards through @code-analyzer/intelligence; a failing-single-round case proves the capability is water-fail (round 4 alone says clean), and a two-PR case proves sessions do not leak state. New module 100 % four-dimension coverage (44/44 statements, 7/7 branches, 14/14 functions, 37/37 lines), no mock, no exclusion. Off the published figure: no benchmark number moves. R-184 added Reopened (regression) support driven by 7 real rows in the pinned py.jsonl (blob 11bb0c93): a fixed-then-broken defect now re-enters openNow instead of being suppressed as a re-report false positive; audit in benchmarks/mcr-state-ablation.json (407/407 closed, reproducible in .github/workflows/mcr-state-audit.yml). S21b was rejected (single-shot AACR cannot price a multi-round device). R-186 (§192) discharged the decision-layer price on the real published deepseek-v3.2 stream (98 PRs / 410 rounds, blob 62eee7eb): the raw single-round reader forgets 91/128 = 0.7109 of still-owed defects and mis-reports 42 resolved ones, and the state-aware session recovers all 91 — a non-vacuous, Runner-reproducible price in benchmarks/mcr-paired-arm.json (.github/workflows/mcr-paired-arm.yml, $0/no LLM/no secrets). An end-to-end multi-round F1 under our LLM remains C21b; no published board number moves.</td>
+      </tr>
+      <tr data-state="DONE" data-who="O" data-e2e="true">
+        <td class="id">106</td>
+        <td class="cap">A team that wants comments only on lines its change touched gets them, and is told how many it removed<span class="surface">Intelligence (emission policy), CI</span></td>
+        <td><span class="tag O">ours only</span></td>
+        <td class="proof"><code>the-precision-device-is-real-and-not-a-default, a-requirement-a-lane-cannot-fail</code></td>
+        <td class="proof"><code>a-team-that-wants-only-comments-on-their-own-lines-gets-them — a published artifact's judged findings mapped through the public EmissionSubject and driven through applyEmissionPolicy: 257 comments, 143 credited, 28 refused as ungrounded, against 271 and 146 for the shipped policy</code></td>
+        <td><span class="state DONE">DONE</span></td>
+        <td class="why">DONE (§270) — R-250. require-grounded is the one term of actionable that is about the comment rather than the corpus, and weighFinding already computes it and already weights it 0.3 of 1.0. On the pool it reads P 0.4853 → 0.5022 with F1 0.4031 → 0.4067; on two dispatches +1.77 and +2.07 precision points; 29 rows better against 6 worse (p = 0.0001); 40 comments spent for 4 credits lost. Refused as a default because 32 of those 40 are architecture review, so it ships as LOCAL_EMISSION_STEPS and a step, with SHIPPED_EMISSION_STEPS untouched. 16 instrument cases, 6 policy cases, 5 end-to-end.</td>
+      </tr>
+      <tr data-state="DONE" data-who="O" data-e2e="true">
+        <td class="id">107</td>
+        <td class="cap">A team that will not lose design review still gets every other comment on a line it changed<span class="surface">Intelligence (emission policy), CI</span></td>
+        <td><span class="tag O">ours only</span></td>
+        <td class="proof"><code>the-exemption-keeps-the-lane-and-most-of-the-gain, a-requirement-a-lane-cannot-fail</code></td>
+        <td class="proof"><code>a-team-that-keeps-design-review-still-wants-grounded-comments — the scoped step composed the way a caller would, over run 48485564269: 263 comments, 144 credited, 10 removed, 80 design remarks kept, and no ungrounded comment outside the exempt lane reaching a reader</code></td>
+        <td><span class="state DONE">DONE</span></td>
+        <td class="why">DONE (§271) — R-251. require-grounded gained except, so the step §270 refused can be asked for with the lane it cannot judge named. On three records: +0.82 / +1.09 / +0.46 precision, F1 inside ±0.0013, 23 rows up against 4 down (p 0.0003), 22 / 9 / 5 comments spent for 3 / 2 / 1 credits - and it takes the cell §270 went after: P 0.4936 against the competitor's 0.4883, F1 0.4044 against 0.2167. Two verdicts, because there were two questions: it does _not_ repair the unscoped device (retention 0.485 / 0.616 / 0.222 against a floor of one half) and it _is_ admissible by §270's own conditions, measured and not shipped - the default waits for a dispatch none of these records contains. The taxonomy is the round's defect: 15 of the 22 comments it still removes are in the architecture lane under a bug category, so the exemption spares 18 of the 32 architecture-lane removals §270 counted. 20 instrument cases, 9 step cases, 5 end-to-end.</td>
       </tr>
       </tbody>
     </table>

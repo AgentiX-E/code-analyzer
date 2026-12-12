@@ -27231,3 +27231,132 @@ claim is local.
 | CI              | `.github/workflows/aacr-grounded-gate.yml` - no pnpm, no build, no secret, no network                                                                                                                                                                                         |
 | product change  | `require-grounded` step, `LOCAL_EMISSION_STEPS` preset, `grounded` on the subject, `droppedUngrounded` on the outcome, `groundedIn` and `require:grounded` in the cut library                                                                                                 |
 | artifact        | `benchmarks/aacr-grounded-gate.json`                                                                                                                                                                                                                                          |
+
+## 271. The exemption: the lane a requirement cannot judge, priced at $0 (R-251)
+
+### 271.1 The question §270 left open, quoted
+
+§270.5 closed with a list of what would reopen its refusal, and the second item was **"a lane-scoped version of the device
+that keeps architecture findings and grounds only the lanes whose claim is local"**. This section is that version, and it is
+arithmetic over the same three records: **no dispatch, no model call, no secret**.
+
+### 271.2 Two taxonomies, one corpus
+
+Every ranked finding carries a `category` (`bug`, `architecture`, `security`, `test`, `maintainability`, `documentation`,
+`style`, `performance`) **and** a `lane` (`architecture`, `security`, `testing`, `performance`, `maintainability`). The
+category is what a report shows a reader; the lane is how this pipeline files the producer that wrote the comment. They
+disagree, and §271.5 prices the disagreement.
+
+**The exemption is stated in categories**, because a category is the only one of the two a caller outside this pipeline can
+name - and the step is a step in `emission-policy.ts`, not in this repository's harness. `require-grounded` gained
+`except?: readonly string[]`: a comment survives if it is grounded **or** its category is listed. The cut language spells it
+`require:grounded-except-architecture`, an empty list is refused rather than read as "exempt everything", and absent is the
+step §270 priced.
+
+### 271.3 What the exemption is worth
+
+| record                                       |            comments |           precision | F1              | ΔP scoped | ΔF1 scoped | removed | exempt kept | credits lost |
+| -------------------------------------------- | ------------------: | ------------------: | --------------- | --------: | ---------: | ------: | ----------: | -----------: |
+| pool, 161 rows / 1 343 goldens               | 954 → **932** (914) | 0.4853 → **0.4936** | 0.4031 → 0.4044 | **+0.82** |    +0.0013 |      22 |          18 |        **3** |
+| run `48485564269`, 50 rows / 452 (budget 12) | 271 → **262** (257) | 0.5387 → **0.5496** | 0.4039 → 0.4034 | **+1.09** |    −0.0005 |       9 |           5 |        **2** |
+| run `48566655545`, 50 rows / 452 (budget 20) | 325 → **320** (308) | 0.4923 → **0.4969** | 0.4118 → 0.4119 | **+0.46** |    +0.0001 |       5 |          12 |        **1** |
+
+The parenthesised comment count is the unscoped device's, so the table reads as one family: **the exemption keeps 18, 5 and
+12 comments the unscoped device removes**, and the precision it gives up for them is `+0.87`, `+0.68` and `+1.61` points.
+Twenty-two of the pool's removals are `bug` findings (plus one `security` and two `maintainability`), nine are `bug` and one
+`style`, five are `bug` and one `documentation`.
+
+### 271.4 The decomposition: the lane is the most productive population, not the largest
+
+**Retention** - the share of the unscoped device's precision gain the scoped one keeps - is **`0.485` / `0.616` / `0.222`**.
+A factor of 2.8 between the best dispatch and the worst is not a strength; it is a property of the dispatch.
+
+**And the split says why.** The unscoped device removes both populations and the scoped one removes only the rest, so **the
+points between the two arms are the points the exempt comments bought** - and dividing each by its own count gives two
+per-comment values whose ratio is the question:
+
+| record | exempt value / comment | rest value / comment | **ratio** |
+| ------ | ---------------------: | -------------------: | --------: |
+| pool   |                0.00048 |              0.00037 |  **1.30** |
+| run A  |                0.00136 |              0.00121 |  **1.12** |
+| run B  |                0.00134 |              0.00092 |  **1.46** |
+
+**The exempt population is worth 1.12 to 1.46 times as much per comment as the rest.** So the device's value is _not_
+proportional to volume: it is concentrated in the lane it must not delete, which is a stronger version of §270's refusal
+and the reason a repair that keeps the lane cannot recover most of the gain.
+
+**An earlier draft of this section got the arithmetic wrong, and the error is worth recording**: it compared the scoped
+arm's average comment to the unscoped arm's average comment - two different mixes of the same two populations - and read
+`0.88 / 0.92 / 0.75` for a lane that is in fact worth `1.12` to `1.46` times the rest. The field is published as
+`decomposition`, with the identity that rebuilds the unscoped delta from its two populations, so the average-of-averages
+reading cannot be published again without failing.
+
+**The refusal is not about noise.** The scoped device moves **23 rows up against 4 down** (`p = 0.0003`), and the sign test
+is a condition it passes.
+
+### 271.5 The taxonomy disagrees with itself, and that is the round's defect
+
+On the pool the scoped device still removes 22 comments, and **15 of them are filed in the `architecture` lane**. §270
+counted 32 of its 40 removals as architecture-lane, so the 18 comments the exemption keeps contain **17 of those 32 - 53 %**
+
+- and the other three records spare `5 of 8` (63 %) and `12 of 13` (92 %).
+
+**A repair stated in one taxonomy and applied in the other is a 44 % repair by the lane it was stated in**, and a reader who
+asked "did you stop deleting design review" would be told a number that depended on which column they read. The category is
+the right field for a _product_ parameter - it is the one a caller can name - so the gap is in the producer, not in the step:
+`EmissionSubject` carries no lane, which is why the lane-scoped exemption is R-252's work and not a flag on this one.
+
+### 271.6 The rule, and two verdicts because there were two questions
+
+`LANE_RULE` (`grounded-gate-lane-v1`) was written before the numbers were read:
+
+| condition                                                       |      pool |     run A |     run B | passes |
+| --------------------------------------------------------------- | --------: | --------: | --------: | ------ |
+| every record gains precision (> 0)                              |   +0.0082 |   +0.0109 |   +0.0046 | yes    |
+| no record loses more F1 than `-0.005`                           |   +0.0013 |   −0.0005 |   +0.0001 | yes    |
+| **the exemption keeps at least half the device (≥ 0.5)**        | **0.485** | **0.616** | **0.222** | **no** |
+| the rows it moves are not the coin it is compared to (p ≤ 0.05) |    0.0003 |           |           | yes    |
+
+**`shippable: false`, on retention**, and it is the honest answer to the question that rule asks: _does the exemption repair
+the device §270 refused?_ No - it keeps a minority of the gain on two of three records.
+
+**It is not the answer to whether the scoped step should ship**, and a reader who took it for one would be misled, because
+on the only board where the competitor is measured the scoped device **takes the cell §270 went after**:
+
+| board                               |  precision |         F1 |
+| ----------------------------------- | ---------: | ---------: |
+| competitor, under our LLM           |     0.4883 |     0.2167 |
+| ours, shipped cut                   |     0.4853 |     0.4031 |
+| **ours, shipped cut + scoped step** | **0.4936** | **0.4044** |
+
+So the reading carries a second, separate block - `admissibility` - holding **§270's own conditions verbatim** (precision
+gain, F1 floor, sign test) with the lane condition replaced by the identity the exemption guarantees: **no removed comment
+is in an exempt category**, asserted rather than measured. **That block was added after the retention verdict was read**,
+which is disclosed in the artifact and in the script: its conditions are a carry-over from the rule that already existed,
+not a threshold fitted to these three records. Its status is `measured`, `confirmedOn: null`.
+
+### 271.7 What ships, and what waits for a dispatch
+
+- **The step ships with its parameter.** `require-grounded` accepts `except`; the library's `applyCut`, `describeCut`,
+  `cutFromSteps` and `parseCut` all know the scoped spelling; `exemptFrom` is the one predicate they share.
+- **No preset is added and the default is untouched.** `SHIPPED_EMISSION_STEPS` is unchanged, `LOCAL_EMISSION_STEPS` keeps
+  the _unscoped_ step, and a test asserts both - **so no published figure moves because a device was measured.**
+- **The default question waits for a confirmation dispatch.** The three records above are the discovery set; flipping
+  `budget:12`'s policy on the strength of the data that chose it is the failure this campaign has refused four times
+  (§268, §269, §270, and §262's withheld `$0.50`). **R-252 asks for a dispatch on fifty pull requests none of these three
+  contains, applies the `admissibility` conditions to it, and flips the default only if it holds** - at which point
+  `confirmedOn` is a run id rather than `null`.
+- **The lane-scoped exemption is R-252's second task**: carry `lane` on `EmissionSubject`, re-price with `except` in the
+  producer's own taxonomy, and see whether the 15 architecture-lane `bug` comments behave like the 18 category-architecture
+  ones they were confused with.
+
+### 271.8 Cost and reproduction
+
+| item            | value                                                                                                                                                                                                                                                                                                                                                           |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| new model spend | **$0** - six committed artifacts, one rule, one exemption, no dispatch                                                                                                                                                                                                                                                                                          |
+| runtime         | 0.9 s                                                                                                                                                                                                                                                                                                                                                           |
+| new tests       | 33 for the instrument (both verdicts, the retention spread, the decomposition's own identity, the superset identity, the taxonomy tally, §270's arm carried not re-derived, fourteen doctored readings, the CLI's three flags) and 9 for the step (the exemption, absent-is-empty, exact names, the freed slot, the round trip, two refusals) plus 5 end-to-end |
+| CI              | `.github/workflows/aacr-grounded-lane.yml` - no pnpm, no build, no secret, no network                                                                                                                                                                                                                                                                           |
+| product change  | `except` on the `require-grounded` step, `exemptFrom` in the cut library, `require:grounded-except-<categories>` in the parser                                                                                                                                                                                                                                  |
+| artifact        | `benchmarks/aacr-grounded-lane.json`                                                                                                                                                                                                                                                                                                                            |

@@ -22,7 +22,18 @@ export type EmissionStep =
   | { readonly kind: 'drop'; readonly categories: readonly string[] }
   | { readonly kind: 'keep-category'; readonly categories: readonly string[] }
   | { readonly kind: 'drop-path-class'; readonly classes: readonly string[] }
-  | { readonly kind: 'require-grounded' }
+  | {
+      readonly kind: 'require-grounded';
+      /**
+       * **The categories the requirement does not apply to**, because their claim is not about a line.
+       *
+       * A design remark is about the shape of a change and not about one of its lines, so *does this range cover an added
+       * line* is a question that remark cannot fail. §271 lists the categories a reviewer's own taxonomy treats that way
+       * and prices the scoped step against the unscoped one; the default is still the unscoped step, because a step that
+       * exempts a lane by default is a step that quietly returns to §270's refusal.
+       */
+      readonly except?: readonly string[];
+    }
   | { readonly kind: 'budget'; readonly k: number };
 
 /**
@@ -339,8 +350,17 @@ export function applyEmissionPolicy<T extends EmissionSubject>(
       // have spent, and on the pool that is worth one comment out of 915 - the budget rarely binds, because a reviewer
       // writes about six comments per pull request and the cap is twelve.
       const survivors: T[] = [];
+      // **The exemption is a category list and an empty one exempts nothing**, so a step that forgot its list is the
+      // unscoped step rather than a step that keeps everything.
+      const except = new Set(
+        (step.except ?? [])
+          .map((category) => String(category).trim())
+          .filter((category) => category !== ''),
+      );
       for (const item of kept) {
-        if (item.grounded === true) survivors.push(item);
+        const category = String(item.category ?? '');
+        if (item.grounded === true || (category !== '' && except.has(category)))
+          survivors.push(item);
         else droppedUngrounded += 1;
       }
       kept = survivors;
@@ -402,7 +422,10 @@ export function describeEmissionSteps(steps: readonly EmissionStep[]): string {
       if (step.kind === 'drop') return `drop ${step.categories.join('+')}`;
       if (step.kind === 'keep-category') return `keep ${step.categories.join('+')}`;
       if (step.kind === 'drop-path-class') return `drop path ${step.classes.join('+')}`;
-      if (step.kind === 'require-grounded') return 'require grounded';
+      if (step.kind === 'require-grounded')
+        return (step.except ?? []).length > 0
+          ? `require grounded except ${(step.except ?? []).join('+')}`
+          : 'require grounded';
       return `budget ${String(step.k)}`;
     })
     .join(', ');

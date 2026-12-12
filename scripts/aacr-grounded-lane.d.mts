@@ -1,0 +1,136 @@
+/** The rule the verdict is computed from, written before the numbers are read. */
+export interface LaneRule {
+  readonly name: string;
+  /** **The categories the grounding requirement does not apply to**, declared before the removal tally is read. */
+  readonly except: readonly string[];
+  readonly f1Floor: number;
+  readonly minimumPrecisionGain: number;
+  /** The share of the unscoped device's precision gain the scoped device has to keep, on every record. */
+  readonly retentionFloor: number;
+  /** The pooled exact sign test the scoped device has to clear to be more than a draw. */
+  readonly signTestCeiling: number;
+}
+
+interface LanePoint {
+  readonly emitted: number;
+  readonly truePositives: number;
+  readonly falsePositives: number;
+  readonly falseNegatives: number;
+  readonly precision: number;
+  readonly recall: number;
+  readonly f1: number;
+}
+
+/** One record under one rule: the incumbent, both arms, and what the exemption saved. */
+export interface LaneRecord {
+  readonly name: string;
+  readonly runId: string;
+  readonly budget: number;
+  readonly rows: number;
+  readonly goldens: number;
+  /** The comments the shipped cut keeps, before either grounding arm is applied. */
+  readonly kept: number;
+  readonly base: LanePoint;
+  readonly unscoped: {
+    readonly point: LanePoint;
+    readonly delta: { readonly precision: number; readonly recall: number; readonly f1: number };
+  };
+  readonly scoped: {
+    readonly point: LanePoint;
+    readonly delta: { readonly precision: number; readonly recall: number; readonly f1: number };
+  };
+  /** What the exemption kept, as a share of what the unscoped device kept; `null` when there was nothing to retain. */
+  readonly retention: number | null;
+  readonly perRow: { better: number; worse: number; unchanged: number; p: number };
+  readonly removed: {
+    readonly comments: number;
+    readonly claimants: number;
+    readonly creditsLost: number;
+    readonly byCategory: readonly { readonly name: string; readonly count: number }[];
+    readonly byLane: readonly { readonly name: string; readonly count: number }[];
+  };
+  /**
+   * The ungrounded comments the exemption keeps, which are the comments the unscoped device's gain was made of.
+   *
+   * Published beside the delta because a retention figure with no denominator invites the reading that the scoped device
+   * is nearly as good: `comments` is that denominator.
+   */
+  readonly exemptKept: {
+    readonly comments: number;
+    readonly bySeverity: readonly { readonly name: string; readonly count: number }[];
+  };
+  /**
+   * **The gain split between the two populations** - description, not a condition.
+   *
+   * `exemptValue` is the points the exempt comments bought over their own count and `restValue` the points the rest bought
+   * over theirs; `ratio` above 1 says the lane is the more productive population, which is the difference between a device
+   * that is proportional to volume and one whose value is concentrated where it must not be spent.
+   */
+  readonly decomposition: {
+    readonly exemptValue: number | null;
+    readonly restValue: number | null;
+    readonly ratio: number | null;
+    readonly unscopedRemoved: number;
+  };
+}
+
+export interface LaneReading {
+  readonly version: string;
+  readonly rule: LaneRule;
+  readonly records: readonly LaneRecord[];
+  /** §270's own deltas, carried so the two arms can be compared without opening a second file. */
+  readonly published: {
+    readonly version: string;
+    readonly records: readonly {
+      readonly name: string;
+      readonly rows: number;
+      readonly goldens: number;
+      readonly precision: number;
+      readonly f1: number;
+      readonly comments: number;
+    }[];
+  } | null;
+  readonly pooled: { readonly better: number; readonly worse: number; readonly p: number };
+  readonly decision: {
+    readonly shippable: boolean;
+    readonly conditions: readonly {
+      readonly name: string;
+      readonly passes: boolean;
+      readonly value: readonly (number | null)[];
+    }[];
+    readonly because: readonly string[];
+  };
+  /**
+   * **The shipping question, which is not the repair question `decision` answers.**
+   *
+   * Added after the retention verdict was read: §270's conditions carried over verbatim, with the lane condition replaced
+   * by the identity the exemption guarantees. `status` is `measured` until a dispatch confirms it, and the type admits
+   * `shipped` only so a doctored reading can be refused by `assertGroundedLane`.
+   */
+  readonly admissibility: {
+    readonly conditions: readonly {
+      readonly name: string;
+      readonly passes: boolean;
+      readonly value: readonly number[];
+    }[];
+    readonly status: 'measured' | 'shipped';
+    readonly confirmedOn: string | null;
+  };
+}
+
+export declare const POOL_PATH: string;
+export declare const BASELINE_PATH: string;
+export declare const REPLICATIONS: readonly string[];
+export declare const UNSCOPED_PATH: string;
+export declare const READING_VERSION: string;
+export declare const LANE_RULE: LaneRule;
+
+export declare function groundedLane(input: {
+  pool: unknown;
+  baseline: unknown;
+  replications: readonly unknown[];
+  published: unknown;
+  rule?: LaneRule;
+}): LaneReading;
+
+export declare function assertGroundedLane(reading: LaneReading): string;
