@@ -26045,6 +26045,20 @@ comparison never reached are Martian (§262.6). What the 196 rows buy is the lev
 slice (§252), and 40.08 is our reviewer on 196 rows — two row sets, two measurements, one rule (§121.2). **The only
 subtraction in this section is the 47-row table**, and it is the one §262.4 decomposes.
 
+**Why this is code and not a paragraph.** The union is a command, and the level it prints is the number above:
+
+```bash
+node scripts/aacr-pool-union.mjs <slice-a>/benchmarks/aacr-bench.json <slice-b>/benchmarks/aacr-bench.json \
+  --out benchmarks/aacr-pool-196.json --baseline benchmarks/aacr/competitor-baseline.json
+# slices: 48708326353(skip 0×100, 1056 rows) 48909494193(skip 100×96, 860 rows)
+# union: 196 pull requests read, 192 with findings, 1916 rows
+# level (shipped cut, drop test + test paths + budget 12): 196 pull requests, 1506 goldens, 1054 comments
+#   - P 48.67 / R 34.06 / F1 40.08
+```
+
+**A union that regenerates byte for byte is a union a gate can diff**, which is why the artifact carries no timestamp:
+`npm run docs:aacr-r243` renders the page from it, and CI re-renders and runs `git diff --exit-code`.
+
 **The corpus version is `null`, and that is the honest value.** Both slices were dispatched before the harness recorded
 which version of the answer key it read; the union therefore publishes the row count both slices prove (196) and no
 version, and the page says so in those words rather than assuming `v1`. **196 rows is `v1`'s count** — the clone's other
