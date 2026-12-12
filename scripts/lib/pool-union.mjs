@@ -269,6 +269,20 @@ export function unionPools({ artifacts }) {
  * had quietly dropped exactly those. The invariant is asserted here: the coverage rows must name as many pull requests
  * as the slices say they reviewed.
  */
+export function shippedFindings(rows) {
+  const byPull = new Map();
+  for (const row of rows) {
+    const key = String(row?.pr ?? '');
+    const bucket = byPull.get(key);
+    if (bucket === undefined) byPull.set(key, [row]);
+    else bucket.push(row);
+  }
+  const findings = [];
+  for (const bucket of byPull.values())
+    findings.push(...applyCut(bucket, parseCut(OUR_SHIPPED_CUT)));
+  return findings;
+}
+
 export function shippedLevel({ rows, goldensByPull, pullRequestsReviewed }) {
   if (!(goldensByPull instanceof Map) || goldensByPull.size === 0)
     throw new Error(
@@ -284,17 +298,8 @@ export function shippedLevel({ rows, goldensByPull, pullRequestsReviewed }) {
         'reviewed, so the level would be over a smaller corpus than the reviewer read',
     );
 
-  const byPull = new Map();
-  for (const row of rows) {
-    const key = String(row?.pr ?? '');
-    const bucket = byPull.get(key);
-    if (bucket === undefined) byPull.set(key, [row]);
-    else bucket.push(row);
-  }
-
-  const findings = [];
-  for (const bucket of byPull.values())
-    findings.push(...applyCut(bucket, parseCut(OUR_SHIPPED_CUT)));
+  const withFindings = new Set(rows.map((row) => String(row?.pr ?? '')));
+  const findings = shippedFindings(rows);
 
   let goldens = 0;
   for (const count of goldensByPull.values()) goldens += Number(count) || 0;
@@ -302,7 +307,7 @@ export function shippedLevel({ rows, goldensByPull, pullRequestsReviewed }) {
   const side = scoreSide({ findings, goldens });
   return {
     pullRequests: goldensByPull.size,
-    pullsWithFindings: byPull.size,
+    pullsWithFindings: withFindings.size,
     goldens,
     ...side,
   };

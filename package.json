@@ -73,6 +73,7 @@
     "docs:aacr-r242": "node scripts/aacr-r242-page.mjs",
     "docs:aacr-r243": "node scripts/aacr-r243-page.mjs",
     "bench:record-geometry": "node scripts/aacr-record-geometry.mjs --baseline benchmarks/aacr/competitor-baseline.json --aacr benchmarks/aacr-pool-196.json --martian benchmarks/martian/positive_samples.json",
+    "bench:volume-curve": "node scripts/aacr-volume-curve.mjs benchmarks/aacr-pool-196.json --check benchmarks/aacr-volume-curve.json",
     "bench:pool-union": "node scripts/aacr-pool-union.mjs",
     "bench:held-out": "node scripts/aacr-held-out-readback.mjs",
     "bench:oracle-frontier": "node scripts/oracle-frontier.mjs benchmarks/martian-bench.json --competitor benchmarks/same-cut-all.json --json benchmarks/oracle-frontier-martian.json",

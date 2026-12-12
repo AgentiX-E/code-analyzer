@@ -1,0 +1,77 @@
+{
+  "posted": 1054,
+  "goldens": 1506,
+  "reachable": 513,
+  "filter": {
+    "comments": 513,
+    "f1": 0.508172
+  },
+  "points": [
+    {
+      "volume": 110,
+      "emitted": 110,
+      "tp": 77,
+      "precision": 0.7,
+      "recall": 0.051129,
+      "f1": 0.095297,
+      "ceiling": 0.136139,
+      "headroom": 0.040842,
+      "shortfall": 0
+    },
+    {
+      "volume": 200,
+      "emitted": 200,
+      "tp": 138,
+      "precision": 0.69,
+      "recall": 0.091633,
+      "f1": 0.161782,
+      "ceiling": 0.234467,
+      "headroom": 0.072685,
+      "shortfall": 0
+    },
+    {
+      "volume": 300,
+      "emitted": 300,
+      "tp": 200,
+      "precision": 0.666667,
+      "recall": 0.132802,
+      "f1": 0.221484,
+      "ceiling": 0.332226,
+      "headroom": 0.110742,
+      "shortfall": 0
+    },
+    {
+      "volume": 500,
+      "emitted": 500,
+      "tp": 296,
+      "precision": 0.592,
+      "recall": 0.196547,
+      "f1": 0.295115,
+      "ceiling": 0.498504,
+      "headroom": 0.20339,
+      "shortfall": 0
+    },
+    {
+      "volume": 800,
+      "emitted": 800,
+      "tp": 422,
+      "precision": 0.5275,
+      "recall": 0.280212,
+      "f1": 0.366002,
+      "ceiling": 0.444926,
+      "headroom": 0.078925,
+      "shortfall": 0
+    },
+    {
+      "volume": 1054,
+      "emitted": 1054,
+      "tp": 513,
+      "precision": 0.486717,
+      "recall": 0.340637,
+      "f1": 0.400781,
+      "ceiling": 0.400781,
+      "headroom": 0,
+      "shortfall": 0
+    }
+  ]
+}

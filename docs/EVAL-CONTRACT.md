@@ -26214,3 +26214,125 @@ goldens credited, and **a ceiling over a pool does not bound a device that chang
 concerns at one site into one comment, so the objects being ordered are not the same ones. The sentence _"the pool was never
 the problem, generation was"_ was true of the pool it was computed on; the shipped arm is not that pool, and 32.38 % is
 what happens when the unit of emission changes.
+
+## 263. The accuracy lever, priced before it is built
+
+### 263.1 The sentence §262.4 left behind
+
+§262.4 ends with a registration that reads like a feature request: _"nineteen of the twenty-two points are the twelve-comment
+budget, so a feature that separates credited from uncredited comments is the only lever left unpriced."_ **A lever is not
+unpriced because nobody has built it; it is unpriced because nobody has measured what it is worth**, and the rows needed to
+measure it were already paid for in R-243. This section measures it on `benchmarks/aacr-pool-196.json` — **no dispatch, no
+judge, no model, $0** — and the answer has one empirical half and one arithmetic half.
+
+### 263.2 The bound: two caps, and the 82.34 % a golden count alone would print
+
+The corpus protocol matches one comment to at most one golden, so a subset of `V` comments over `G` goldens can hold no
+more than `min(V, M)` true positives — where `M` is the matching the **whole posted list** reaches, because a subset's
+matching is a matching of the full graph. `F1 ≤ 2·min(V, M)/(V + G)`.
+
+**Both caps are load-bearing.** `V` binds below the list's own size (13.61 % at 110 comments) and `M` binds above it
+(40.08 % at 1 054, which is the reading itself). A bound written with the golden count alone would print **82.34 %** at our
+own volume — a number no filter could reach, because the list holds no 1 054th distinct golden to find. **That is the shape
+of a measurement that manufactures an opportunity**, and `ceilingAt` refuses to draw it: the cap is not optional.
+
+**The anchor is the test.** At the list's own size the bound must equal the reading to the digit, because a selector has
+nothing left to reject; the curve is anchored there (headroom `0.0000`) rather than merely near it.
+
+### 263.3 The curve, over the 196-row pool
+
+1 054 posted comments over 1 506 goldens, reaching **513** of them. The list is thinned by `atVolume` — the same allocator
+§262.4 uses — at six volumes:
+
+| volume | emitted |  tp | precision | recall |     F1 | ceiling | headroom |
+| -----: | ------: | --: | --------: | -----: | -----: | ------: | -------: |
+|    110 |     110 |  77 |    70.00% |  5.11% |  9.53% |  13.61% |    4.08% |
+|    200 |     200 | 138 |    69.00% |  9.16% | 16.18% |  23.45% |    7.27% |
+|    300 |     300 | 200 |    66.67% | 13.28% | 22.15% |  33.22% |   11.07% |
+|    500 |     500 | 296 |    59.20% | 19.65% | 29.51% |  49.85% |   20.34% |
+|    800 |     800 | 422 |    52.75% | 28.02% | 36.60% |  44.49% |    7.89% |
+|  1 054 |   1 054 | 513 |    48.67% | 34.06% | 40.08% |  40.08% |    0.00% |
+
+**Headroom peaks where the volume reaches the pool's own matching and falls after it**, and the two caps explain both
+sides: at 500 comments the ceiling is still `V` (the cap of 513 is not yet binding), so it rises with the volume and a
+perfect selector adds 20.34 points; at 800 the cap binds at 513 and the ceiling _falls_ while the reading rises. **The
+column is not monotone, and that is the finding rather than a defect** — the value of a selector is largest just below the
+point where the list stops finding new goldens.
+
+**And the prize at our own expense is a filter, not a search.** The same pool reaches its 513 goldens with 1 054 comments;
+a filter that posted only those 513 would read **50.82 % against 40.08 %** — 10.74 points, at **half the volume**, without
+finding anything new. That is what §262.4's unpriced lever is worth, and it is worth that whether or not this repository
+can build the filter.
+
+### 263.4 What the pool's own properties buy: 0.49 of 4.08
+
+The base rate among the 1 054 posted comments is **55.2 %**. Every boolean the reviewer records sits on top of it by less
+than three points:
+
+| property                |      rows |   credited rate |  lift over base |
+| ----------------------- | --------: | --------------: | --------------: |
+| `grounded`              |      1010 |          56.7 % |          +1.5 % |
+| `namesSymbol`           |      1035 |          55.8 % |          +0.6 % |
+| `proposesChange`        |       842 |          57.4 % |          +2.2 % |
+| `hedged`                |       298 |          58.1 % |          +2.9 % |
+| `quotesDiff`            |       219 |          65.8 % |         +10.6 % |
+| severity `high` / `low` | 486 / 129 | 57.8 % / 47.3 % | +2.6 % / −7.9 % |
+
+**Re-ranking the posted list by each of them, then thinning to 110 comments, moves the reading by almost nothing** — and
+the one that does separate makes it worse, because promoting a fifth of the list ahead of better-scored rows displaces
+better rows:
+
+| ranking at 110 comments                     | credited |     F1 |
+| ------------------------------------------- | -------: | -----: |
+| the score that ships                        |       77 |  9.53% |
+| `grounded`, `namesSymbol`, `proposesChange` |       77 |  9.53% |
+| `agreement`                                 |       76 |  9.41% |
+| not `hedged`                                |       80 |  9.90% |
+| `quotesDiff` first                          |       72 |  8.91% |
+| severity                                    |       81 | 10.02% |
+| the answer key (bound)                      |      110 | 13.61% |
+
+**0.49 of 4.08.** Severity is the strongest property in the pool, it is the one the score already reads, and it buys an
+eighth of what a perfect selector would. **So the filter is worth building and the pool cannot build it**: the separating
+signal has to be bought, and §263.3 says what it is worth at each volume before a yuan is spent.
+
+### 263.5 What this does not claim, and what it changes
+
+- **Not that a filter is achievable.** 50.82 % is the value of perfect selection over a pool that already exists; nothing
+  here says a signal exists that reaches it.
+- **Not a comparison with the competitor.** The competitor has no reading on these 196 rows (§262.1), so this curve is an
+  internal instrument and never a head-to-head.
+- **Not that §262.4's +2.93 is small.** That number is a matched-volume comparison between two products at one volume; this
+  one is the same product at six. **Two instruments, and neither subtracts from the other.**
+- **What it changes:** the next device is registered with a price and a bound — a selector is worth **at most 20.34 points
+  at 500 comments** and **0.00 at 1 054**, and the pool's properties buy **0.49 of the 4.08 available at 110**. The next
+  round may buy a signal; it may no longer argue about whether the lever exists.
+
+**Reproducible in CI, and that is the whole claim:**
+
+```bash
+node scripts/aacr-volume-curve.mjs benchmarks/aacr-pool-196.json \
+  --check benchmarks/aacr-volume-curve.json
+# posted 1054 comments over 1506 goldens, reaching 513 of them
+# volume  emitted      tp   precision   recall       f1   ceiling  headroom
+#    110      110      77      70.00%    5.11%    9.53%    13.61%     4.08%
+#   ...
+# a filter posting each reachable golden once: 513 comments, f1 50.82% - the prize, not a claim that anything can pick them
+```
+
+`npm run bench:volume-curve` is a step in `ci.yml`, and the artifact beside it (`benchmarks/aacr-volume-curve.json`) is
+re-rendered from the committed pool there: **a curve that outlived its rows goes red rather than staying plausible.**
+
+### 263.6 The omission this round re-examined
+
+The standing instruction is to ask whether an omission called deliberate should have been built. **This campaign has called
+the accuracy lever "unpriced" in three consecutive sections, and that phrase was the omission.** It read as _"the next
+round must build a feature"_ while the measurement that decides whether to build one cost nothing and had not been taken.
+**The omission was the measurement, not the feature**, and it is closed here: the lever has a value, a ceiling and a
+volume at which it is worth nothing.
+
+**One omission remains deliberate and named.** `governed` (§262.3) has no whole-corpus reading, because it is the lanes
+competing for one budget at each pull request and cannot be re-derived from a flattened pool without re-implementing that
+allocation. Re-reading it would be a paid dispatch whose number would then compete with the shipped level for the same
+headline — **two readings of one corpus, and the campaign would have to choose which one it quotes.** It is left unread,
+and every section that quotes 40.08 % names it as the other reading rather than omitting it silently.

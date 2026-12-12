@@ -444,6 +444,13 @@ jobs:
       - name: Enforce that the union page is what its artifacts say
         run: git diff --exit-code -- docs/aacr-r243.html
 
+      # **The volume curve is arithmetic over the committed pool, and arithmetic is the easiest thing to get quietly
+      # wrong.** §262.4 compares the two reviewers at one volume; this re-draws that comparison at six volumes from
+      # `benchmarks/aacr-pool-196.json` and **fails when the committed curve no longer matches the rows** — including the
+      # anchor, which is that the bound at the list's own size equals the reading to the digit.
+      - name: Re-draw the volume curve over the committed pool
+        run: npm run bench:volume-curve
+
       # **The pool's density is a reading of the committed artifact, so it is re-read here rather than trusted.** §161's
       # numbers come from `benchmarks/martian-bench.json` and the corpus beside it by arithmetic, which makes them free to
       # reproduce and worth a gate: **a section that quotes a rate over a pool is wrong the moment the pool is replaced**,

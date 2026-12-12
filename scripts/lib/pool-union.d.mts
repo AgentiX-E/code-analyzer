@@ -88,6 +88,8 @@ export declare function unionPools(input: {
   artifacts: Array<SliceArtifact | undefined>;
 }): PoolUnion;
 
+export declare function shippedFindings(rows: FindingRow[]): FindingRow[];
+
 export declare function shippedLevel(input: {
   rows: FindingRow[];
   goldensByPull: Map<string, number>;
