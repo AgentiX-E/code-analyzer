@@ -112,10 +112,24 @@ export function main(tokens) {
    * It is computed here, before either reading is printed, because `--json` carries it too: a level that existed only
    * on the text path would make the machine-readable artifact a different measurement from the printed one.
    */
-  const level =
-    merged.slicesWithoutGoldens.length === 0 && merged.goldensByPull.size > 0
-      ? shippedLevel(merged)
-      : null;
+  /**
+   * **A level that cannot be drawn is a sentence, not a stack trace.** `shippedLevel` refuses a denominator that names
+   * fewer pull requests than the slices read, which is the §261.4 defect one instrument later; the refusal is right and
+   * the command still has a head-to-head to print, so it carries the reason instead of dying on it.
+   */
+  let level = null;
+  let levelRefused = null;
+  if (merged.slicesWithoutGoldens.length > 0)
+    levelRefused = `slices without coverage rows: ${merged.slicesWithoutGoldens.join(' ')}`;
+  else if (merged.goldensByPull.size === 0)
+    levelRefused =
+      'the union records no coverage row, so the denominator it would divide by is unknown';
+  else
+    try {
+      level = shippedLevel(merged);
+    } catch (error) {
+      levelRefused = String(error instanceof Error ? error.message : error);
+    }
 
   const comparison =
     options.baseline === null
@@ -141,13 +155,14 @@ export function main(tokens) {
           pullRequestsWithFindings: merged.pullRequests,
           rows: merged.rows.length,
           level,
+          levelRefused,
           comparison,
         },
         null,
         2,
       ),
     );
-    return { merged, level, comparison };
+    return { merged, level, levelRefused, comparison };
   }
 
   console.log(
@@ -176,16 +191,9 @@ export function main(tokens) {
         `${level.goldens} goldens, ${level.emitted} comments — P ${(level.protocol.precision * 100).toFixed(2)} / ` +
         `R ${(level.protocol.recall * 100).toFixed(2)} / F1 ${(level.protocol.f1 * 100).toFixed(2)}`,
     );
-  else if (merged.slicesWithoutGoldens.length > 0)
-    console.log(
-      `level: not drawn — slices without coverage rows: ${merged.slicesWithoutGoldens.join(' ')}`,
-    );
-  else
-    console.log(
-      'level: not drawn — the union records no coverage row, so the denominator it would divide by is unknown',
-    );
+  else console.log(`level: not drawn — ${levelRefused}`);
 
-  if (comparison === null) return { merged, level, comparison };
+  if (comparison === null) return { merged, level, levelRefused, comparison };
   console.log('');
   console.log(
     `shared: ${comparison.pullRequests} pull requests, ${comparison.goldens} goldens ` +
@@ -199,7 +207,7 @@ export function main(tokens) {
   console.log(HEADER);
   console.log(row('this repository', comparison.sides.ours));
   console.log(row('the competitor', comparison.sides.theirs));
-  return { merged, level, comparison };
+  return { merged, level, levelRefused, comparison };
 }
 
 if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.argv[1]).href)

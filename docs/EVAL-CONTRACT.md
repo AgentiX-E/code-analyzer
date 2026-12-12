@@ -26112,7 +26112,7 @@ thing it is being compared to. `lib/shipped-pool.mjs` is now the one selection, 
 
 **A corpus read in slices is a union of row sets, not a sum of totals.** Each finding row already carries the goldens it
 matched, and the shipped cut is a pure function of the rows, so `scripts/lib/pool-union.mjs` adds **no arithmetic at all**:
-it proves the slices are one measurement and concatenates them. Six refusals, each one a way the union could be a
+it proves the slices are one measurement and concatenates them. Seven refusals, each one a way the union could be a
 fabrication:
 
 | #   | refused                                   | why it is a fabrication                                                                      |
@@ -26123,6 +26123,7 @@ fabrication:
 | 4   | two row counts, or two versions           | `v1`/`v2`/`v2.1` are 196/151/148 rows under one label — two answer keys                      |
 | 5   | a slice with no `rankedFindings`          | an absent pool is not an empty one; reading it as empty drops its pulls from the denominator |
 | 6   | a slice with no `prsReviewed`             | the corpus the union is over cannot be stated                                                |
+| 7   | a row with no `pr`                        | the union's unit is the pull request, and an empty name is a bucket no denominator sees      |
 
 **And one acceptance that matters more than the refusals.** R-242 found that `fold` and `shipped` name the same arm; the
 signature is therefore the **resolved configuration**, never the mode's name, with the two keys a slice legitimately owns

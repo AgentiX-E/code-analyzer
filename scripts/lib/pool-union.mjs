@@ -161,6 +161,17 @@ export function unionPools({ artifacts }) {
 
     for (const row of pool) {
       const pull = String(row?.pr ?? '');
+      /**
+       * **A row that names no pull request cannot be unioned**, because the union's unit is the pull request: two such
+       * rows from two slices would land in one empty bucket and be reported as an overlap between unnamed pulls, and one
+       * such row alone would join the corpus's denominator nowhere. **The refusal names the slice**, so the defect is
+       * findable at the artifact that wrote it rather than at the merge that read it.
+       */
+      if (pull === '')
+        throw new Error(
+          `slice ${runId || '(unnamed)'} holds a finding with no \`pr\`; a row that names no pull request cannot be ` +
+            'attributed to the corpus, and counting it under an empty name is a bucket no denominator sees',
+        );
       const owner = seen.get(pull);
       if (owner !== undefined && owner !== runId)
         throw new Error(

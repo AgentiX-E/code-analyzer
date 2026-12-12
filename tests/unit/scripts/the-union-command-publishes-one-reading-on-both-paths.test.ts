@@ -217,6 +217,35 @@ describe('aacr-pool-union — the command prints the level it computed, on both 
     }
   });
 
+  it('says why no level was drawn, instead of dying on a denominator that names fewer pulls', () => {
+    // **§261.4's defect, one instrument later**: four pull requests read, three in the coverage, and a level over the
+    // three would be a figure over the pulls that had findings - the flattering direction, because the missing pull is
+    // where recall went. The refusal is right; the command still has a head-to-head to print, so it carries the sentence.
+    const dir = mkdtempSync(join(tmpdir(), 'pool-union-cli-'));
+    try {
+      const a = join(dir, 'a.json');
+      const b = join(dir, 'b.json');
+      writeFileSync(
+        a,
+        JSON.stringify({
+          ...SLICE_A,
+          coverage: { byPullRequest: [{ pr: 'o/r#1', goldens: 3 }] },
+        }),
+      );
+      writeFileSync(b, JSON.stringify(SLICE_B));
+
+      const reading = main([a, b]);
+      expect(reading?.level).toBeNull();
+      expect(reading?.levelRefused).toContain('against 4 reviewed');
+
+      const { code, stdout } = run([a, b]);
+      expect(code).toBe(0);
+      expect(stdout).toContain('level: not drawn — the coverage rows name');
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   it('refuses two slices that share a pull request, names it, and leaves no artifact behind', () => {
     const dir = mkdtempSync(join(tmpdir(), 'pool-union-cli-'));
     try {

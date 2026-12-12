@@ -183,6 +183,21 @@ describe('unionPools — a pool read in slices is one row set', () => {
     expect(() => unionPools({ artifacts: [ARTIFACT(), noPool] })).toThrow(/rankedFindings/);
   });
 
+  it('refuses a row that names no pull request, rather than bucketing it under nothing', () => {
+    // **The union's unit is the pull request.** A row without one cannot be attributed to the corpus, and counting it
+    // under an empty name would put it in a bucket no denominator sees - or, if two slices each held one, report an
+    // overlap between two unnamed pulls.
+    const nameless = ARTIFACT({
+      provenance: { runId: '2' },
+      corpusSlice: { skip: 2, requested: 2 },
+      rankedFindings: [{ ...row('o/r#3', 30), pr: undefined }],
+    });
+
+    expect(() => unionPools({ artifacts: [ARTIFACT(), nameless] })).toThrow(
+      /names no pull request/,
+    );
+  });
+
   it('keeps a silent slice in the record, because it is where the recall went', () => {
     const silent = ARTIFACT({
       provenance: { runId: '2' },

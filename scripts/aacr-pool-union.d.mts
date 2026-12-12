@@ -1,6 +1,12 @@
 // @code-analyzer — The command's one exported function, so the artifact shape is checked where it is built
 
-import type { FindingRow, PoolUnion, ShippedLevel, SliceRecord, SilentSlice } from './lib/pool-union.mjs';
+import type {
+  FindingRow,
+  PoolUnion,
+  ShippedLevel,
+  SliceRecord,
+  SilentSlice,
+} from './lib/pool-union.mjs';
 
 export interface PoolArtifact {
   comment: string;
@@ -27,8 +33,16 @@ export interface PoolComparison {
   onlyThisRepository: string[];
   onlyTheCompetitor: string[];
   sides: {
-    ours: { emitted: number; goldens: number; protocol: { tp: number; precision: number; recall: number; f1: number } };
-    theirs: { emitted: number; goldens: number; protocol: { tp: number; precision: number; recall: number; f1: number } };
+    ours: {
+      emitted: number;
+      goldens: number;
+      protocol: { tp: number; precision: number; recall: number; f1: number };
+    };
+    theirs: {
+      emitted: number;
+      goldens: number;
+      protocol: { tp: number; precision: number; recall: number; f1: number };
+    };
   };
 }
 
@@ -36,5 +50,7 @@ export interface PoolComparison {
 export declare function main(tokens: string[]): {
   merged: PoolUnion;
   level: ShippedLevel | null;
+  /** Why no level was drawn, when one was refused - a sentence, because the command still prints a head-to-head. */
+  levelRefused: string | null;
   comparison: PoolComparison | null;
 } | null;
