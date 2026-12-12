@@ -418,6 +418,32 @@
   "because": [
     "the rows it moves are not the coin it is compared to"
   ],
+  "family": {
+    "draws": 2,
+    "familyWise": 0.05,
+    "alpha": 0.025,
+    "closedAt": null,
+    "looks": [
+      {
+        "runId": "48980417269",
+        "rows": 46,
+        "better": 7,
+        "worse": 1,
+        "p": 0.0703,
+        "clears": false,
+        "verdict": false
+      },
+      {
+        "runId": "48992917578",
+        "rows": 100,
+        "better": 6,
+        "worse": 1,
+        "p": 0.125,
+        "clears": false,
+        "verdict": false
+      }
+    ]
+  },
   "pooled": {
     "rows": 146,
     "better": 13,

@@ -16,6 +16,18 @@ export function pullOf(
   url: string | null | undefined,
 ): { owner: string; repo: string; number: string } | null;
 
+/**
+ * **One request, retried while the failure is the transport's rather than the answer's.** A dropped connection and a `5xx`
+ * are asked again with backoff; a `4xx` is returned as the answer it is. Throws once the attempts are spent, naming what
+ * it last heard, because a request that never completed is not a pull request with no diff.
+ */
+export function answer(
+  url: string,
+  accept: string,
+  token?: string,
+  attempts?: number,
+): Promise<Response>;
+
 /** The unified diff of a pull request, or `null` when the API does not supply one. */
 export function fetchDiff(url: string, token?: string): Promise<string | null>;
 

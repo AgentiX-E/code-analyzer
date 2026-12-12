@@ -138,10 +138,10 @@ describe('two dispatches, and the verdict that stays on one of them', () => {
   });
 
   it('never lets a pooled pass fill `confirmedOn`', () => {
-    // **The scenario §273.6 made possible**: a small dispatch that misses the ceiling beside a large one that clears it.
-    // Three rows move up on one and twelve on the other, so the pool clears `0.05` and the newest dispatch does not.
+    // **The scenario §273.6 made possible**: two dispatches that each miss the ceiling pair into a pool that clears it.
+    // Four rows move up on each and none down, so the pool is `8 / 0` (`p 0.0078`) and neither dispatch is (`p 0.1250`).
     const reading = confirmGroundedLane({
-      records: [synthetic(12, 'a'), synthetic(3, 'b')],
+      records: [synthetic(4, 'a'), synthetic(4, 'b')],
     });
     expect(reading.pooled.holds).toBe(true);
     expect(reading.pooled.p).toBeLessThan(0.05);
@@ -149,6 +149,15 @@ describe('two dispatches, and the verdict that stays on one of them', () => {
     expect(reading.confirmedOn).toBeNull();
     // And the assertion accepts it: the state is the design, so it is not an error to be reported.
     expect(() => assertGroundedConfirm(reading)).not.toThrow();
+  });
+
+  it('refuses to build a family whose first dispatch already answered', () => {
+    // **The rule the pooling exists to work around, applied before the pooling.** Twelve improving rows confirm on the
+    // first look, so a second dispatch beside it is a second family - and the reading refuses to be constructed rather
+    // than publishing a pool that would look like the pair's evidence.
+    expect(() => confirmGroundedLane({ records: [synthetic(12, 'a'), synthetic(3, 'b')] })).toThrow(
+      /a dispatch after a verdict is a new family/u,
+    );
   });
 
   it('fills `confirmedOn` when the newest dispatch clears the ceiling by itself', () => {
@@ -160,8 +169,10 @@ describe('two dispatches, and the verdict that stays on one of them', () => {
   });
 
   it('refuses a reading that routes the pooled verdict into the field', () => {
+    // **An open family whose pool clears and whose newest look does not**, which is the exact state the field must not
+    // receive: two dispatches at `4 / 0`, so the pool is `8 / 0` and each dispatch alone is `0.1250`.
     const doctored = structuredClone(
-      confirmGroundedLane({ records: [synthetic(12, 'e'), synthetic(3, 'f')] }),
+      confirmGroundedLane({ records: [synthetic(4, 'e'), synthetic(4, 'f')] }),
     ) as any;
     doctored.confirmedOn = doctored.runId;
     expect(() => assertGroundedConfirm(doctored)).toThrow(/filed as/u);

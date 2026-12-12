@@ -77,6 +77,25 @@ export interface ConfirmReading {
   }[];
   readonly holds: boolean;
   readonly because: readonly string[];
+  /**
+   * **The budget the verdict was paid from.** `familyWise` is what one pre-registered test may spend and `alpha` is that
+   * divided by `draws`, so a reader recomputes the ceiling from the artifact instead of trusting a round about it.
+   */
+  readonly family: {
+    readonly draws: number;
+    readonly familyWise: number;
+    readonly alpha: number;
+    readonly closedAt: number | null;
+    readonly looks: readonly {
+      readonly runId: string;
+      readonly rows: number;
+      readonly better: number;
+      readonly worse: number;
+      readonly p: number;
+      readonly clears: boolean;
+      readonly verdict: boolean;
+    }[];
+  };
   /** **Every dispatch the reading names**, oldest first; `record` is the last of them. */
   readonly records: readonly ConfirmRecord[];
   /** **The sensitivity figure, not a second verdict**: pooled dispatches raise resolution, not evidence. */

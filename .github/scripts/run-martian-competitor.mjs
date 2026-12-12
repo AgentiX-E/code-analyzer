@@ -222,75 +222,84 @@ async function main() {
   const rows = {};
   const candidates = {};
   for (const pr of prs.slice(0, MAX_PRS)) {
-    const commits = await pullCommits(pr.url, TOKEN);
-    if (commits === null) {
-      base.failures.push({
+    // **One row's transport failure is one row's.** The run of 2026-12-12 died on the second of fifty rows with a single
+    // `fetch failed`, and because the loop had nowhere to put the error it lost the first row too - a transient fault
+    // priced as a board with no competitor on it. The rows already bought are merged at the end of the run either way.
+    try {
+      const commits = await pullCommits(pr.url, TOKEN);
+      if (commits === null) {
+        base.failures.push({
+          url: pr.url,
+          reason: 'the pull request’s two commits could not be read',
+        });
+        continue;
+      }
+      base.prsAttempted += 1;
+      const outcome = reviewRange({
         url: pr.url,
-        reason: 'the pull request’s two commits could not be read',
+        source: commits.source,
+        target: commits.target,
+        endpoint: ENDPOINT,
+        key: KEY,
+        model: MODEL,
+        outputDir: resolve(process.cwd(), 'benchmarks', 'runnable-competitors-outputs'),
       });
-      continue;
+      if (!outcome.ok) {
+        // **A failure carries a sentence, and the first one is kept apart from the rest**, because a run that fails for
+        // fifty different reasons and a run that fails for one reason are different facts and a count cannot tell them
+        // apart.
+        const failure = { url: pr.url, reason: String(outcome.reason ?? '').trim() };
+        base.failures.push(failure);
+        if (base.firstFailure === null) base.firstFailure = failure;
+        console.log(`MARTIAN-COMPETITOR ${pr.url} failed: ${failure.reason.slice(0, 200)}`);
+        continue;
+      }
+      const findings = outcome.findings ?? [];
+      base.tokensUsed += tokensOf(outcome.stdout ?? '');
+      base.declaredCount += Number(outcome.declaredCount ?? 0);
+      base.findings += findings.length;
+      rows[pr.url] = {
+        pr_title: pr.prTitle,
+        original_url: pr.url,
+        source_repo: pr.repo,
+        golden_comments: pr.comments,
+        reviews: [
+          {
+            tool: TOOL,
+            pr_url: pr.url,
+            review_comments: findings.map((f) => ({
+              path: f.path,
+              line: f.startLine,
+              body: f.body.slice(0, 2000),
+              category: f.category,
+              severity: f.severity,
+              created_at: new Date().toISOString(),
+            })),
+            candidates: findings.map((f) =>
+              String(f.body.split(String.fromCharCode(10))[0] ?? '').slice(0, 300),
+            ),
+          },
+        ],
+      };
+      candidates[pr.url] = findings
+        .map((f) => ({
+          text: String(f.body.split(String.fromCharCode(10))[0] ?? '').slice(0, 300),
+          path: f.path,
+          line: f.startLine,
+          source: 'extracted',
+        }))
+        .filter((c) => c.text !== '');
+      base.prsScored += 1;
+      console.log(
+        `MARTIAN-COMPETITOR ${pr.repo} ${pr.url} findings=${String(findings.length)} declared=${String(outcome.declaredCount)}`,
+      );
+    } catch (error) {
+      const reason = String(error?.message ?? error).trim();
+      base.failures.push({ url: pr.url, reason });
+      if (base.firstFailure === null) base.firstFailure = base.failures.at(-1);
+      console.log(`MARTIAN-COMPETITOR ${pr.url} failed: ${reason.slice(0, 200)}`);
     }
-    base.prsAttempted += 1;
-    const outcome = reviewRange({
-      url: pr.url,
-      source: commits.source,
-      target: commits.target,
-      endpoint: ENDPOINT,
-      key: KEY,
-      model: MODEL,
-      outputDir: resolve(process.cwd(), 'benchmarks', 'runnable-competitors-outputs'),
-    });
-    if (!outcome.ok) {
-      // **A failure carries a sentence, and the first one is kept apart from the rest**, because a run that fails for
-      // fifty different reasons and a run that fails for one reason are different facts and a count cannot tell them
-      // apart.
-      const failure = { url: pr.url, reason: String(outcome.reason ?? '').trim() };
-      base.failures.push(failure);
-      if (base.firstFailure === null) base.firstFailure = failure;
-      console.log(`MARTIAN-COMPETITOR ${pr.url} failed: ${failure.reason.slice(0, 200)}`);
-      continue;
-    }
-    const findings = outcome.findings ?? [];
-    base.tokensUsed += tokensOf(outcome.stdout ?? '');
-    base.declaredCount += Number(outcome.declaredCount ?? 0);
-    base.findings += findings.length;
-    rows[pr.url] = {
-      pr_title: pr.prTitle,
-      original_url: pr.url,
-      source_repo: pr.repo,
-      golden_comments: pr.comments,
-      reviews: [
-        {
-          tool: TOOL,
-          pr_url: pr.url,
-          review_comments: findings.map((f) => ({
-            path: f.path,
-            line: f.startLine,
-            body: f.body.slice(0, 2000),
-            category: f.category,
-            severity: f.severity,
-            created_at: new Date().toISOString(),
-          })),
-          candidates: findings.map((f) =>
-            String(f.body.split(String.fromCharCode(10))[0] ?? '').slice(0, 300),
-          ),
-        },
-      ],
-    };
-    candidates[pr.url] = findings
-      .map((f) => ({
-        text: String(f.body.split(String.fromCharCode(10))[0] ?? '').slice(0, 300),
-        path: f.path,
-        line: f.startLine,
-        source: 'extracted',
-      }))
-      .filter((c) => c.text !== '');
-    base.prsScored += 1;
-    console.log(
-      `MARTIAN-COMPETITOR ${pr.repo} ${pr.url} findings=${String(findings.length)} declared=${String(outcome.declaredCount)}`,
-    );
   }
-
   // **Their file, merged rather than replaced** - the same rule both arms follow, because a write to a directory
   // somebody else owns is a merge or it is a deletion.
   const shippedPath = join(OFFLINE, 'results', 'benchmark_data.json');

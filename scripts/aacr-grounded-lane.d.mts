@@ -156,6 +156,27 @@ export interface ConfirmReading {
   readonly holds: boolean;
   readonly because: readonly string[];
   /**
+   * **The budget the verdict was paid from.** `familyWise` is what one pre-registered test may spend and `alpha` is that
+   * divided by `draws`, so a reader recomputes the ceiling from the artifact instead of trusting a round about it.
+   */
+  readonly family: {
+    readonly draws: number;
+    readonly familyWise: number;
+    readonly alpha: number;
+    /** **The look whose verdict held**, one-based, or `null` while the family is open. */
+    readonly closedAt: number | null;
+    readonly looks: readonly {
+      readonly runId: string;
+      readonly rows: number;
+      readonly better: number;
+      readonly worse: number;
+      readonly p: number;
+      readonly clears: boolean;
+      /** **The four sentences applied to this dispatch alone**, which is what a verdict is. */
+      readonly verdict: boolean;
+    }[];
+  };
+  /**
    * **The sensitivity figure, not a second verdict.** Two slices of one corpus are two draws from one urn, so pooling them
    * raises the resolution without raising the evidence; a pooled pass cannot fill `confirmedOn`, and the type says so by
    * being a field rather than a verdict.

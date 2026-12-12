@@ -277,7 +277,7 @@ export function groundedLane({ pool, baseline, replications, published, rule = L
  * **One function, because the confirmation dispatch is scored by the same four sentences.** A held-out run judged by a
  * second copy of them would be a second rule wearing the first one's name.
  */
-function shippingConditions(records, rule, pooled) {
+function shippingConditions(records, rule, pooled, alpha = rule.signTestCeiling) {
   return [
     {
       name: 'every record gains precision',
@@ -303,7 +303,11 @@ function shippingConditions(records, rule, pooled) {
     },
     {
       name: 'the rows it moves are not the coin it is compared to',
-      passes: pooled.p <= rule.signTestCeiling,
+      // **The ceiling is the family's, divided by how many times the family has looked.** `rule.signTestCeiling` is what a
+      // single pre-registered test may spend; three dispatches each read at that number would spend it three times, and the
+      // probability that one of three independent looks clears `0.05` is `1 - 0.95^3 = 0.1426` under a device that does
+      // nothing. The divisor is the arithmetic of that sentence, not a preference.
+      passes: pooled.p <= alpha,
       value: [pooled.p],
     },
   ];
@@ -545,7 +549,14 @@ export function confirmGroundedLane({ record, records, rule = LANE_RULE }) {
   );
   /** **The dispatch this reading is about**, which is the newest one: a confirmation is one run, and the field names it. */
   const primary = measured[measured.length - 1];
-  const conditions = shippingConditions([primary], rule, primary.perRow);
+  // **One budget, divided by the looks that spent from it.** A second dispatch was bought because the first refused, and a
+  // third because the second did - so by the time the third is read, three tests have been run against one rule. Judging the
+  // third at the number a first look may use would make the sequence a search for a passing day, which is the machinery this
+  // campaign has refused four rounds running. **The divisor is the length of the list**, so a reader can recompute the
+  // ceiling from the artifact alone and no round has to be trusted about what it promised.
+  const draws = measured.length;
+  const alpha = rule.signTestCeiling / draws;
+  const conditions = shippingConditions([primary], rule, primary.perRow, alpha);
   const holds = conditions.every((condition) => condition.passes);
 
   // **The sensitivity figure, which is arithmetic over dispatches and not a second verdict.** Two slices of one corpus are
@@ -558,7 +569,34 @@ export function confirmGroundedLane({ record, records, rule = LANE_RULE }) {
     worse += one.perRow.worse;
   }
   const pooled = { better, worse, p: rate(signTest(better, worse)) };
-  const pooledConditions = shippingConditions(measured, rule, pooled);
+  const pooledConditions = shippingConditions(measured, rule, pooled, alpha);
+
+  // **Every look, at the ceiling the family had when the look was taken.** The list is what makes the sequence auditable:
+  // §273's `0.0703` and §274's `0.1250` were both refusals at `0.05`, and both are refusals at a third of it, so the
+  // correction costs this device nothing it had already won - it only says what the next look is allowed to claim.
+  const looks = measured.map((one) => {
+    const verdict = shippingConditions([one], rule, one.perRow, alpha);
+    return {
+      runId: one.runId,
+      rows: one.rows,
+      better: one.perRow.better,
+      worse: one.perRow.worse,
+      p: one.perRow.p,
+      clears: one.perRow.p <= alpha,
+      /** **The four sentences, applied to this dispatch alone**, which is what a verdict is: a clearance is one of them. */
+      verdict: verdict.every((condition) => condition.passes),
+    };
+  });
+
+  // **A family that has answered cannot be extended.** The first look whose verdict held is the look that closed it, and a
+  // dispatch listed after that one is a second family wearing the first one's budget - the exact manoeuvre a reader would
+  // call "strengthening the evidence". It is refused at construction, where the caller can still see which look closed it.
+  const decidedAt = looks.findIndex((look) => look.verdict);
+  const closedAt = decidedAt === -1 ? null : decidedAt + 1;
+  if (closedAt !== null && closedAt < looks.length)
+    throw new Error(
+      `the family was closed by look ${String(closedAt)} and names ${String(looks.length)} - a dispatch after a verdict is a new family`,
+    );
 
   // **The day the newest run finished, not the day this script ran.** A confirmation quoted beside the discovery reading
   // has to say which of the two was taken after the other, and the only date that answers that is the dispatch's own.
@@ -578,6 +616,14 @@ export function confirmGroundedLane({ record, records, rule = LANE_RULE }) {
     conditions,
     holds,
     because: conditions.filter((condition) => !condition.passes).map((condition) => condition.name),
+    /** **The budget the verdict was paid from**, with the looks that spent it, so the ceiling is not a memory. */
+    family: {
+      draws,
+      familyWise: rule.signTestCeiling,
+      alpha,
+      closedAt,
+      looks,
+    },
     pooled: {
       rows: measured.reduce((sum, one) => sum + one.rows, 0),
       better,
@@ -638,6 +684,60 @@ export function assertGroundedConfirm(reading) {
     );
   if (conditions.some((condition) => condition.value.length !== 1))
     throw new Error('the verdict must be stated over exactly one dispatch, and this one is pooled');
+
+  // **The budget, and the arithmetic that ties it to the list.** A family whose ceiling does not equal its own budget
+  // divided by its own look count is a threshold somebody chose; the three identities below are the whole defence against
+  // that, and they are checkable from the artifact without knowing what any round promised.
+  const family = reading.family;
+  if (family === null || typeof family !== 'object')
+    throw new Error(
+      'a confirmation that does not state its family states a ceiling nobody can recompute',
+    );
+  if (family.draws !== records.length)
+    throw new Error(
+      `the family says ${String(family.draws)} looks against ${String(records.length)} dispatches`,
+    );
+  if (Math.abs(family.alpha * family.draws - family.familyWise) > 1e-12)
+    throw new Error('the family spends a budget its own alpha and look count do not multiply to');
+  if (!Array.isArray(family.looks) || family.looks.length !== family.draws)
+    throw new Error('the family lists a number of looks that is not its draw count');
+  for (const [at, look] of family.looks.entries()) {
+    const one = records[at];
+    if (look?.runId !== one?.runId)
+      throw new Error(`look ${String(at + 1)} names a run that is not dispatch ${String(at + 1)}`);
+    if (
+      look.p !== one.perRow.p ||
+      look.better !== one.perRow.better ||
+      look.worse !== one.perRow.worse
+    )
+      throw new Error(`look ${String(at + 1)} publishes a p its own counts deny`);
+    // **A look clears at the family's ceiling or it does not**, and the field is derived rather than stored by the caller.
+    if (look.clears !== look.p <= family.alpha)
+      throw new Error(`look ${String(at + 1)} is filed against a ceiling that is not the family's`);
+    // **And its verdict is the four sentences applied to that dispatch alone**, recomputed here rather than believed: a
+    // look whose verdict is not what its own counts say is the defect this whole campaign is about, in miniature.
+    const verdict = shippingConditions([one], reading.rule, one.perRow, family.alpha);
+    if (look.verdict !== verdict.every((condition) => condition.passes))
+      throw new Error(`look ${String(at + 1)} publishes a verdict its own conditions deny`);
+  }
+  // **The closing look, and the only relation it has to the field.** The first dispatch whose verdict held is the one that
+  // closed the family; a reading whose `closedAt` is not that index is a reading that has forgotten which look answered.
+  const decided = family.looks.findIndex((look) => look.verdict);
+  if (family.closedAt !== (decided === -1 ? null : decided + 1))
+    throw new Error('the family closes at a look that is not the first look whose verdict held');
+  // **The condition and the budget are one object read twice.** `alpha` is in `family` and nowhere else, so §271's
+  // published reading - which was measured at the rule's own ceiling - keeps its bytes, and this reading's ceiling is
+  // still checkable from the condition it produced.
+  const sign = conditions.find(
+    (condition) => condition.name === 'the rows it moves are not the coin it is compared to',
+  );
+  if (sign.passes !== record.perRow.p <= family.alpha)
+    throw new Error('the sign-test condition is not the comparison its own alpha states');
+  // **A verdict is a look that closed the family, and the family is closed on its last look.** `closedAt === draws` is
+  // therefore implied by `holds`, and it is asserted rather than assumed because the one state this file exists to make
+  // impossible - a verdict with no look behind it - would be a `closedAt` that points somewhere else.
+  if (holds && family.closedAt !== family.draws)
+    throw new Error('the confirmation is filed against a family that closed before its last look');
 
   // **The pooled sensitivity, which must rebuild and must not vote.** A pooled block whose `holds` disagreed with its own
   // conditions would be a second verdict; a pooled block that could fill `confirmedOn` would be a second chance.

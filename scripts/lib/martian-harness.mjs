@@ -52,6 +52,34 @@ function headers(accept, token) {
 }
 
 /**
+ * **One request, with the retries a runner's egress needs.**
+ *
+ * `fetch` rejects with `fetch failed` when a connection drops, and a proxy answers `502` when it has a bad minute; neither
+ * is a statement about the pull request. **The Martian competitor arm of 2026-12-12 died on the second of fifty rows with
+ * exactly that error** - one transient fault, forty-nine rows unpurchased, and an artifact that would have said "no row at
+ * all" for the second time. So the request is retried with backoff before it is read as an answer.
+ *
+ * **A 404 is an answer and is not retried**: a pull request that does not exist will not exist on the fourth try, and
+ * retrying it would turn a fact into a delay. Only a transport failure and a `5xx` are treated as "ask again".
+ */
+export async function answer(url, accept, token, attempts = 4) {
+  let last = 'no attempt was made';
+  for (let at = 0; at < attempts; at += 1) {
+    try {
+      const res = await fetch(url, { headers: headers(accept, token) });
+      if (res.status < 500) return res;
+      last = `HTTP ${String(res.status)}`;
+    } catch (error) {
+      last = String(error?.message ?? error);
+    }
+    await new Promise((wake) => setTimeout(wake, 250 * 2 ** at));
+  }
+  throw new Error(
+    `the GitHub API did not answer ${url} in ${String(attempts)} attempts: ${String(last)}`,
+  );
+}
+
+/**
  * **The unified diff of a pull request, through the API, because that is what a reviewer reads.**
  *
  * `null` rather than a throw for every non-answer: a pull request whose diff cannot be read is a row the artifact
@@ -60,9 +88,10 @@ function headers(accept, token) {
 export async function fetchDiff(url, token = '') {
   const pull = pullOf(url);
   if (pull === null) return null;
-  const res = await fetch(
+  const res = await answer(
     `https://api.github.com/repos/${pull.owner}/${pull.repo}/pulls/${pull.number}`,
-    { headers: headers('application/vnd.github.v3.diff', token) },
+    'application/vnd.github.v3.diff',
+    token,
   );
   if (!res.ok) return null;
   return await res.text();
@@ -75,9 +104,10 @@ export async function fetchDiff(url, token = '') {
 export async function pullCommits(url, token = '') {
   const pull = pullOf(url);
   if (pull === null) return null;
-  const res = await fetch(
+  const res = await answer(
     `https://api.github.com/repos/${pull.owner}/${pull.repo}/pulls/${pull.number}`,
-    { headers: headers('application/vnd.github+json', token) },
+    'application/vnd.github+json',
+    token,
   );
   if (!res.ok) return null;
   const body = await res.json();
