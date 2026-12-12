@@ -25,7 +25,7 @@ export type EmissionStep =
   | {
       readonly kind: 'require-grounded';
       /**
-       * **The categories the requirement does not apply to**, because their claim is not about a line.
+       * **The categories the requirement does not apply to**, because their subject is not a line.
        *
        * A design remark is about the shape of a change and not about one of its lines, so *does this range cover an added
        * line* is a question that remark cannot fail. §271 lists the categories a reviewer's own taxonomy treats that way
@@ -33,6 +33,20 @@ export type EmissionStep =
        * exempts a lane by default is a step that quietly returns to §270's refusal.
        */
       readonly except?: readonly string[];
+      /**
+       * **The producers the requirement does not apply to**, named in the pipeline's taxonomy rather than the report's.
+       *
+       * Two lists and not one, because the campaign has two taxonomies and they label the same comment differently: a
+       * report says what a finding *is* (`category`) and the pipeline says who *filed* it (`lane`). §271 wrote its
+       * exemption in categories and then found that 15 of the 22 comments it still removed were `architecture`-lane
+       * findings filed as `bug` - **a list of names cannot settle a disagreement about which list it is**, so each list
+       * has its own field and neither is read against the other's key.
+       *
+       * **Both may be given**, and the step then keeps a comment either list names: a reader who wants design remarks
+       * kept *and* wants everything the design lane wrote kept is describing one population under two labels, and a
+       * language that made them choose would be a language that picks a taxonomy on their behalf.
+       */
+      readonly exceptLanes?: readonly string[];
     }
   | { readonly kind: 'budget'; readonly k: number };
 
@@ -267,6 +281,17 @@ export interface EmissionSubject {
    * did not apply - so the conservative reading is the one that cannot silently keep everything.
    */
   readonly grounded?: boolean | null;
+  /**
+   * **The producer's own filing of the finding**, which a `require-grounded` step with `exceptLanes` exempts by.
+   *
+   * Two keys for the same reason {@link EmissionSubject.path} has three: **the harness's ranked rows carry `lane` and the
+   * command's own findings carry `lens`** - `joinLensFindings` writes the lens that produced a finding into a field called
+   * `lens`, because in the product that is what it is. A step that read only one of them would exempt the comments on the
+   * callers that used the other, and §271's defect is exactly that shape one level up: a name from one taxonomy read
+   * against a field from the other.
+   */
+  readonly lane?: string | null;
+  readonly lens?: string | null;
 }
 
 /** What a cut did, so a report can say why a finding a reviewer wrote is not in front of them. */
@@ -298,6 +323,23 @@ function pathOf(subject: EmissionSubject): string {
 /** The pull request a budget counts within. A caller that reviews one pull request omits the key, and gets one bucket. */
 function pullRequestOf(subject: EmissionSubject): string {
   return String(subject.pr ?? subject.pullRequest ?? '');
+}
+
+/** The producer's filing, from whichever key the caller's shape carries - the artifact's `lane` or the command's `lens`. */
+function laneOf(subject: EmissionSubject): string {
+  return String(subject.lane ?? subject.lens ?? '');
+}
+
+/**
+ * **An exemption list as a set of names, with the two things it must not do said once.**
+ *
+ * A name is trimmed and nothing else: `String.prototype.trim` and not `toLowerCase`, because the pipeline's lanes are
+ * lower case by convention and a policy that folded case would exempt a lane nobody named. An entry that is empty after
+ * trimming is dropped, so `except: ['architecture', '']` is one name rather than two - **and the empty string is the one
+ * value that must never reach a comparison**, because a finding whose category nobody recorded would match it.
+ */
+function namesOf(list: readonly string[] | undefined): Set<string> {
+  return new Set((list ?? []).map((entry) => String(entry).trim()).filter((entry) => entry !== ''));
 }
 
 /**
@@ -350,16 +392,18 @@ export function applyEmissionPolicy<T extends EmissionSubject>(
       // have spent, and on the pool that is worth one comment out of 915 - the budget rarely binds, because a reviewer
       // writes about six comments per pull request and the cap is twelve.
       const survivors: T[] = [];
-      // **The exemption is a category list and an empty one exempts nothing**, so a step that forgot its list is the
+      // **The exemption is a name list and an empty one exempts nothing**, so a step that forgot its list is the
       // unscoped step rather than a step that keeps everything.
-      const except = new Set(
-        (step.except ?? [])
-          .map((category) => String(category).trim())
-          .filter((category) => category !== ''),
-      );
+      const except = namesOf(step.except);
+      const exceptLanes = namesOf(step.exceptLanes);
       for (const item of kept) {
         const category = String(item.category ?? '');
-        if (item.grounded === true || (category !== '' && except.has(category)))
+        const lane = laneOf(item);
+        if (
+          item.grounded === true ||
+          (category !== '' && except.has(category)) ||
+          (lane !== '' && exceptLanes.has(lane))
+        )
           survivors.push(item);
         else droppedUngrounded += 1;
       }
@@ -422,10 +466,17 @@ export function describeEmissionSteps(steps: readonly EmissionStep[]): string {
       if (step.kind === 'drop') return `drop ${step.categories.join('+')}`;
       if (step.kind === 'keep-category') return `keep ${step.categories.join('+')}`;
       if (step.kind === 'drop-path-class') return `drop path ${step.classes.join('+')}`;
-      if (step.kind === 'require-grounded')
-        return (step.except ?? []).length > 0
-          ? `require grounded except ${(step.except ?? []).join('+')}`
-          : 'require grounded';
+      if (step.kind === 'require-grounded') {
+        const categories = (step.except ?? []).filter((entry) => String(entry).trim() !== '');
+        const lanes = (step.exceptLanes ?? []).filter((entry) => String(entry).trim() !== '');
+        if (categories.length === 0 && lanes.length === 0) return 'require grounded';
+        if (lanes.length === 0) return `require grounded except ${categories.join('+')}`;
+        // **`and lane` rather than a second clause**, because the step keeps a comment either list names: the two lists
+        // are one exemption written in two taxonomies, not two conditions to satisfy.
+        return categories.length === 0
+          ? `require grounded except lane ${lanes.join('+')}`
+          : `require grounded except ${categories.join('+')} and lane ${lanes.join('+')}`;
+      }
       return `budget ${String(step.k)}`;
     })
     .join(', ');

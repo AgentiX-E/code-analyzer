@@ -134,3 +134,32 @@ export declare function groundedLane(input: {
 }): LaneReading;
 
 export declare function assertGroundedLane(reading: LaneReading): string;
+
+/** **The confirmation's own version**, because a repair and a confirmation are two readings of the same rule. */
+export declare const CONFIRM_VERSION: string;
+
+/** One held-out dispatch, scored by the four sentences §271 wrote before it ran. */
+export interface ConfirmReading {
+  readonly version: string;
+  readonly measuredAt: string;
+  readonly rule: LaneRule;
+  readonly runId: string;
+  readonly record: LaneRecord;
+  readonly conditions: readonly {
+    readonly name: string;
+    readonly passes: boolean;
+    readonly value: readonly unknown[];
+  }[];
+  readonly holds: boolean;
+  readonly because: readonly string[];
+  /** **A run id when the conditions held, and `null` when they did not.** */
+  readonly confirmedOn: string | null;
+}
+
+export declare function confirmGroundedLane(input: {
+  record: unknown;
+  rule?: LaneRule;
+}): ConfirmReading;
+
+/** Throws on a confirmation that is not the conjunction of its own conditions, and returns one line. */
+export declare function assertGroundedConfirm(reading: ConfirmReading): string;

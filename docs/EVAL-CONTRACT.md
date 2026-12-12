@@ -27341,14 +27341,17 @@ not a threshold fitted to these three records. Its status is `measured`, `confir
   `cutFromSteps` and `parseCut` all know the scoped spelling; `exemptFrom` is the one predicate they share.
 - **No preset is added and the default is untouched.** `SHIPPED_EMISSION_STEPS` is unchanged, `LOCAL_EMISSION_STEPS` keeps
   the _unscoped_ step, and a test asserts both - **so no published figure moves because a device was measured.**
-- **The default question waits for a confirmation dispatch.** The three records above are the discovery set; flipping
-  `budget:12`'s policy on the strength of the data that chose it is the failure this campaign has refused four times
-  (§268, §269, §270, and §262's withheld `$0.50`). **R-252 asks for a dispatch on fifty pull requests none of these three
-  contains, applies the `admissibility` conditions to it, and flips the default only if it holds** - at which point
-  `confirmedOn` is a run id rather than `null`.
-- **The lane-scoped exemption is R-252's second task**: carry `lane` on `EmissionSubject`, re-price with `except` in the
-  producer's own taxonomy, and see whether the 15 architecture-lane `bug` comments behave like the 18 category-architecture
-  ones they were confused with.
+- **The default question waited for a confirmation dispatch, and the dispatch refused it.** The three records above are
+  the discovery set; flipping `budget:12`'s policy on the strength of the data that chose it is the failure this campaign
+  has refused four times (§268, §269, §270, and §262's withheld `$0.50`). **R-252 bought the dispatch** - fifty rows at
+  `skip 150`, the shipped budget, the same judge - and it **gained `+0.0114` precision and `+0.0028` F1 on rows whose
+  comments had never been written, and still failed the sign test at `p 0.0703`**: eight moving rows are eight draws. So
+  `confirmedOn` stays `null` and no default moves. §273 records the reading, and §273.6 says what a dispatch that can
+  clear the ceiling costs.
+- **The lane-scoped exemption was R-252's second task, and it is priced rather than argued**: `exceptLanes` carries the
+  producer's taxonomy, and the 15 architecture-lane `bug` comments are worth `0.0052` precision points on the pool -
+  `0.0003` each - while naming them instead of the categories costs two thirds of the device's gain and all of its
+  significance. §272 has the partition, the price and both verdicts.
 
 ### 271.8 Cost and reproduction
 
@@ -27360,3 +27363,209 @@ not a threshold fitted to these three records. Its status is `measured`, `confir
 | CI              | `.github/workflows/aacr-grounded-lane.yml` - no pnpm, no build, no secret, no network                                                                                                                                                                                                                                                                           |
 | product change  | `except` on the `require-grounded` step, `exemptFrom` in the cut library, `require:grounded-except-<categories>` in the parser                                                                                                                                                                                                                                  |
 | artifact        | `benchmarks/aacr-grounded-lane.json`                                                                                                                                                                                                                                                                                                                            |
+
+## 272. The exemption named a list of categories, and the population it was about is a lane
+
+### 272.1 The question §271 left, and why a defect report is not a price
+
+§271 shipped the scoped step and closed with a defect rather than a number: **15 of the 22 comments the step still removes
+from the pool are `architecture`-lane findings filed as `bug`**, so the exemption was written against a field that does not
+hold the population it was meant for. A sentence like that can be read two ways - _the device is measuring the wrong thing_
+or _the name is wrong and the measurement is right_ - and nothing in §271 distinguishes them.
+
+**This section distinguishes them, and it does it without a model call**, because the two readings differ by one
+population and one population is arithmetic over verdicts the campaign already paid for. What it needs first is a field the
+product did not carry.
+
+### 272.2 The two taxonomies, and the field each one lives in
+
+| taxonomy   | what it answers            | where it lives                                        | who can name it                  |
+| ---------- | -------------------------- | ----------------------------------------------------- | -------------------------------- |
+| `category` | what a report says it _is_ | `category`, on every finding and every ranked row     | a reader of the report           |
+| `lane`     | which producer _filed_ it  | `lane` on a ranked row, `lens` on a command's finding | the pipeline that ran the lenses |
+
+**The product had no lane to read.** `joinLensFindings` writes the producing lens into `lens`, `PrReviewFinding` has carried
+it since the command existed, and `EmissionSubject` did not name it - so a step that wanted to exempt a producer had no
+field to ask about. **`EmissionSubject` now carries both keys**, `lane` and `lens`, for the same reason it carries `path`,
+`file` and `filePath`: three components write the same fact under three names, and a predicate that read one of them would
+exempt nothing on the callers that used the others.
+
+**And the step gained a second list rather than a flag.** `require-grounded` accepts `exceptLanes`, read against the
+producer, beside `except`, read against the report. **Two fields and not one list with a `by:` switch**, because a switch
+makes the caller choose a taxonomy for names that may legitimately come from both - and a comment either list names is
+kept, which is one exemption written in two taxonomies rather than two conditions to satisfy.
+
+### 272.3 The partition, which is the whole claim
+
+Write `U` for the comments the shipped cut keeps and the grounding requirement would remove. `A` is the members of `U` the
+_category_ list names, `B` the members the _lane_ list names. Four cells, and they partition `U`:
+
+| cell    | pool | replication 1 | replication 2 | what it is                                                  |
+| ------- | ---: | ------------: | ------------: | ----------------------------------------------------------- |
+| `A ∩ B` |   17 |             5 |            12 | both names agree - the population §271's price is really of |
+| `A \ B` |    1 |             0 |             0 | the mirror defect: the lane name cannot see these           |
+| `B \ A` |   15 |             3 |             1 | **the comments the category name could not see**            |
+| neither |    7 |             6 |             4 | both lists remove them                                      |
+| `U`     |   40 |            14 |            17 | the population both lists are about                         |
+
+**`B \ A` is the disagreement, as a set.** On the pool it is 15 comments - **14 filed `bug`, 1 `maintainability`, 12 of them
+high severity** - which is exactly the number §271 reported in prose. **`A \ B` is not empty**, so the lane list is _not_ a
+superset of the category list: one pool comment is named by the report and removed by the producer, and a reader who
+assumed containment would have been wrong in the direction that flatters the repair.
+
+### 272.4 What the fifteen are worth
+
+The two arms differ in `B \ A` and in nothing else, so the precision between them is the price of deleting it.
+
+| record        | comments in `B \ A` | claimants | precision between the arms | per comment |
+| ------------- | ------------------: | --------: | -------------------------: | ----------: |
+| pool          |                  15 |         5 |                     0.0052 |      0.0003 |
+| replication 1 |                   3 |         1 |                     0.0062 |      0.0021 |
+| replication 2 |                   1 |         0 |                     0.0016 |      0.0016 |
+
+**Five of the fifteen earn a golden**, which is a claim rate of one in three - high enough that the population is not junk
+and low enough that deleting it barely moves a ratio. **0.0052 points for fifteen comments is 0.0003 each**, against a
+campaign resolution of `0.0281`: the disagreement is worth **a fifth of one resolution unit** on the pool and less on the
+two dispatches.
+
+### 272.5 The two arms, and the verdict on each
+
+| record        | category arm P | lane arm P | category F1 | lane F1 | category retention | lane retention | rows better / worse (category) |   rows (lane) |
+| ------------- | -------------: | ---------: | ----------: | ------: | -----------------: | -------------: | -----------------------------: | ------------: |
+| pool          |        +0.0082 |    +0.0030 |     +0.0013 | +0.0005 |              0.485 |          0.178 |              23 / 4 (p 0.0003) | 9 / 3 (0.146) |
+| replication 1 |        +0.0109 |    +0.0047 |     -0.0005 | -0.0022 |              0.616 |          0.266 |                                |               |
+| replication 2 |        +0.0046 |    +0.0030 |     +0.0001 | -0.0005 |              0.222 |          0.145 |                                |               |
+
+- **The category arm is refused on retention alone** - `0.485` on the pool against a floor of one half - which is §271's
+  verdict, reproduced here from the same artifacts by a second instrument rather than quoted.
+- **The lane arm is refused twice**: retention `0.178`, and **nine rows better against three worse is `p 0.146`**, a coin
+  toss. Keeping the fifteen comments the category name cannot see costs **two thirds of the device's gain and its
+  significance**, which is what "the exemption was written against the wrong field" is worth in the only unit that matters.
+
+### 272.6 The reading this replaces
+
+**§271 ended on a question it could not answer**: _does the exemption's taxonomy invalidate the measurement?_ **The answer is
+no, and the answer is measured.** The category-stated step deletes fifteen comments the report does not call design
+remarks; those comments are worth `0.52` precision points on the pool, they are what remains of the device after the eighteen
+real design remarks are spared, and exempting them would have returned the step to §270's refused device - a `+0.69`-point
+gain that is mostly lane deletion.
+
+**So the taxonomy is a naming defect and the measurement stands.** The repair is in the product - a caller may now name
+either list, and the label says which - and the price of naming the producer's list is published beside it, in the same
+table, instead of being discovered after it shipped.
+
+### 272.7 What ships
+
+- **`exceptLanes` on `require-grounded`**, in the product and in the cut library, read against `lane`/`lens` and matched
+  exactly. An empty list exempts nothing and a blank name exempts nothing, on the same reasoning as §271's empty categories.
+- **`require:grounded-except-lane-<lanes>` and `require:grounded-except-<categories>-lanes-<lanes>`** as spellings, so a
+  frozen rule survives the trip through the parser. A category whose name begins with `lane-` is refused in the one-list
+  form, because the lane form would claim it, and accepted in the two-list form where `-lanes-` decides the split.
+- **`describeCut` and `describeEmissionSteps` print which taxonomy the names came from**: `require grounded except lane
+architecture`. §271's label is unchanged, because four published figures are filed under it.
+- **No default changes.** `SHIPPED_EMISSION_STEPS` is untouched and a test still asserts it carries no grounding step. A
+  device that is refused twice does not become a default because it was repaired twice.
+- **`rowsMoved` moved into `scripts/lib/aacr-record.mjs`**, so the two instruments that ask the sign-test question ask it
+  once. §271's artifact reproduces byte for byte through the refactor, which is the only proof the move was neutral.
+
+### 272.8 Cost and reproduction
+
+| item            | value                                                                                                                                                                                                                                                                                                     |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| new model spend | **$0** - six committed artifacts, one partition, no dispatch                                                                                                                                                                                                                                              |
+| runtime         | 1.1 s                                                                                                                                                                                                                                                                                                     |
+| new tests       | 29 for the step and the instrument (the two lists, the union, the blanks, the exact match, four spellings round-tripped, two unspellable forms refused, the partition, the fifteen, the per-comment price, both verdicts, §271's control, ten doctored readings, the CLI's three flags) plus 5 end-to-end |
+| CI              | `.github/workflows/aacr-grounded-taxonomy.yml` - no pnpm, no build, no secret, no network                                                                                                                                                                                                                 |
+| product change  | `lane`/`lens` on `EmissionSubject`, `exceptLanes` on the step, `laneOf` and the two-list `exemptFrom` in the cut library                                                                                                                                                                                  |
+| artifact        | `benchmarks/aacr-grounded-taxonomy.json`                                                                                                                                                                                                                                                                  |
+
+## 273. The dispatch was bought, and the rule refused it on the number of trials
+
+### 273.1 What was bought
+
+§271.7 left one question open and named its price: _a dispatch on fifty pull requests none of these three contains_. **R-252
+bought it.**
+
+| field    | value                                                                                                        |
+| -------- | ------------------------------------------------------------------------------------------------------------ |
+| run      | [`48980417269`](https://github.com/AgentiX-E/code-analyzer/actions/runs/48980417269), `master` at `3e90d9de` |
+| slice    | `skip 150 / max 50` at `pull_request_budget: 12`; **46 pull requests reviewed** (4 without a diff)           |
+| corpus   | AACR-Bench, 330 goldens on those 46 rows                                                                     |
+| judge    | `deepseek-chat`, zero unanswered pairs                                                                       |
+| spend    | **$0.4864** across 1 940 calls, cache-hit ratio 94.5 %                                                       |
+| artifact | `benchmarks/aacr-run-48980417269-heldout.json`, reading `benchmarks/aacr-grounded-confirm.json`              |
+
+**What is held out is the emission, not the answer key.** Four of the pool's 196 rows are not in this slice, and the pool's
+goldens for these rows were already counted - so what this dispatch contributes is **comments the model had never written**,
+which is exactly the population a re-cut cannot produce. The distinction is stated here because the stronger claim (_rows
+nobody has seen_) is not true.
+
+### 273.2 The four sentences, and the verdict
+
+| condition                                            | value      | verdict  |
+| ---------------------------------------------------- | ---------- | -------- |
+| every record gains precision                         | `+0.0114`  | pass     |
+| no record loses more F1 than the floor               | `+0.0028`  | pass     |
+| no removed comment is in an exempt lane              | `0` of 12  | pass     |
+| the rows it moves are not the coin it is compared to | `p 0.0703` | **fail** |
+
+**`confirmedOn` stays `null` and no default moves.** The refusal is the rule working: the field is a run id only when all four
+sentences hold, and a reading that carried one beside a failing condition is refused by `assertGroundedConfirm` rather than
+published.
+
+### 273.3 The failing condition is resolution, not direction
+
+**Seven rows improved and one got worse; thirty-eight did not move.** An exact two-sided sign test on `7 / 1` reads
+`p = 0.0703`, which misses a ceiling of `0.05` by `0.02`. **The device gained on rows it never saw** - `+1.14` precision
+points, `+0.28` F1 - and the instrument cannot separate that from a coin, because **eight moving rows are eight draws**.
+
+This is the resolution problem the campaign has refused to paper over since §20.4: on the three discovery records the same
+device moved 23 rows against 4, and here the slice produced eight movers in total. **A smaller effect on more rows is
+measurable and a larger effect on fewer rows is not**, and a rule that lowered its ceiling after seeing `0.0703` would be
+the fitted threshold §268, §269, §270 and §271 have each refused in turn.
+
+### 273.4 What the record says beside the verdict
+
+| figure               | value                                                                           |
+| -------------------- | ------------------------------------------------------------------------------- |
+| shipped cut, 46 rows | 276 comments, 92 credited - `P 0.3333 / R 0.2788 / F1 0.3036`                   |
+| unscoped device      | 260 comments, 91 credited - `+0.0167` P, `+0.0048` F1                           |
+| scoped device        | 264 comments, 91 credited - `+0.0114` P, `+0.0028` F1                           |
+| **retention**        | **`0.683`** - the highest of the four records, against a floor of `0.5`         |
+| removed              | 12 comments (9 `bug`, 2 `performance`, 1 `documentation`) for **1 credit lost** |
+| exempt               | 4 comments, **all four `architecture`-lane**, 1 high severity                   |
+
+**The retention is the number §271 could not have.** On the pool the scoped device kept `0.485` of the unscoped gain and on
+one dispatch `0.222`; here it keeps **`0.683`**, so the retention spread the earlier section called _a property of the
+dispatch_ is confirmed to be one - `0.222` to `0.683` across four records is a factor of three, and the floor sits inside
+that range rather than above it.
+
+### 273.5 What ships
+
+- **The reading, refused.** `benchmarks/aacr-grounded-confirm.json` with `holds: false`, `confirmedOn: null`, and the one
+  failing condition named.
+- **No product change.** `SHIPPED_EMISSION_STEPS` is untouched; the scoped step remains a step and a preset.
+- **§271.7's sentence is discharged and its conclusion is unchanged**: the default question is not answered by a refusal, it
+  is _postponed by a resolution_, and the next dispatch is a bigger slice rather than a different device.
+
+### 273.6 What the next dispatch has to be
+
+**Eight movers cannot clear `0.05`; ten at `9 / 1` can (`p 0.0215`) and eight at `8 / 0` can (`p 0.0078`).** The slice
+produced eight movers in 46 rows, so **a hundred rows should produce roughly seventeen** - which is enough for the same
+effect to clear the same ceiling without moving either. The price is the same rate: **≈ `$1.00` for 100 rows**, and the
+`skip 50` slice is the one to buy, because `skip 150` has now been read.
+
+**What must not change is the rule.** The four conditions, the ceiling and the floor are the ones §271 published; a
+confirmation bought after a refusal is a second draw from the same urn only if the reading is identical to this one in every
+respect except the rows.
+
+### 273.7 Cost and reproduction
+
+| item            | value                                                                                                           |
+| --------------- | --------------------------------------------------------------------------------------------------------------- |
+| new model spend | **$0.4864** - one dispatch, 50 requested rows, 46 reviewed, at the shipped budget of twelve                     |
+| runtime         | 40 min for the review job; 0.3 s for the reading                                                                |
+| new tests       | 10 for the confirmation (the four names, the state machine, the arm identities, six doctored readings, the CLI) |
+| CI              | `.github/workflows/aacr-grounded-confirm.yml` - reads the artifact, no secret, no network                       |
+| product change  | none                                                                                                            |
+| artifacts       | `benchmarks/aacr-run-48980417269-heldout.json`, `benchmarks/aacr-grounded-confirm.json`                         |

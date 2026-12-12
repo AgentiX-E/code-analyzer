@@ -37,6 +37,8 @@ interface Subject {
   readonly path?: string;
   /** `weighFinding`'s range intersection, which only a `require-grounded` step reads. */
   readonly grounded?: boolean;
+  /** **The producer's own filing**, which a `require-grounded` step with `exceptLanes` reads. */
+  readonly lane?: string;
 }
 
 /** `n` findings on one pull request, all `bug`, scored in descending order. */
@@ -554,6 +556,125 @@ describe('the same step, scoped to the lanes a line can settle', () => {
     // earns a preset of its own, so a default changed here would be a verdict written before the measurement.
     expect(describeEmissionSteps(LOCAL_EMISSION_STEPS)).toBe(
       'drop test, drop path test, require grounded, budget 12',
+    );
+  });
+});
+
+describe('the two taxonomies label the same comment differently', () => {
+  /**
+   * **The corpus §271's exemption could not see**: a finding the architecture lane filed and the report calls `bug`.
+   *
+   * The exemption was written in categories because a caller can name one, and the population it was *about* is the lane
+   * - on run `48485564269` fifteen of the twenty-two comments the scoped step still removed were `architecture`-lane
+   * findings filed as `bug`. A list of names cannot settle which list it is, so each list has its own field.
+   */
+  function disagreeing(): Subject[] {
+    return [
+      { id: 'grounded', category: 'bug', score: 9, pr: 'p1', grounded: true },
+      // Category says bug, the producer says architecture. **This is the comment the category list could not exempt.**
+      {
+        id: 'filed-bug',
+        category: 'bug',
+        score: 8,
+        pr: 'p1',
+        grounded: false,
+        lane: 'architecture',
+      },
+      // Category says architecture, the producer says bug. The mirror image, which the lane list cannot exempt.
+      {
+        id: 'called-design',
+        category: 'architecture',
+        score: 7,
+        pr: 'p1',
+        grounded: false,
+        lane: 'bug',
+      },
+      { id: 'loose', category: 'bug', score: 6, pr: 'p1', grounded: false, lane: 'testing' },
+    ];
+  }
+
+  it('exempts by the field the exemption names, and the two fields keep different comments', () => {
+    // **The measurement, as a test**: the category list keeps one comment the lane list removes and removes one the lane
+    // list keeps. That is why §271's retention figure is a claim about one list and not about "design remarks".
+    const byCategory = applyEmissionPolicy(disagreeing(), [
+      { kind: 'require-grounded', except: ['architecture'] },
+    ]);
+    const byLane = applyEmissionPolicy(disagreeing(), [
+      { kind: 'require-grounded', exceptLanes: ['architecture'] },
+    ]);
+    expect(byCategory.kept.map((finding) => finding.id)).toEqual(['grounded', 'called-design']);
+    expect(byLane.kept.map((finding) => finding.id)).toEqual(['grounded', 'filed-bug']);
+    expect(byCategory.droppedUngrounded).toBe(2);
+    expect(byLane.droppedUngrounded).toBe(2);
+  });
+
+  it('keeps a comment either list names, because two lists are one exemption in two taxonomies', () => {
+    const both = applyEmissionPolicy(disagreeing(), [
+      { kind: 'require-grounded', except: ['architecture'], exceptLanes: ['architecture'] },
+    ]);
+    expect(both.kept.map((finding) => finding.id)).toEqual([
+      'grounded',
+      'filed-bug',
+      'called-design',
+    ]);
+    // **One count for one reason**: the step asks one question, and a report that printed two removals would invite the
+    // reading that a comment was removed twice.
+    expect(both.droppedUngrounded).toBe(1);
+  });
+
+  it('reads the lane from the key the command writes, because the product calls it a lens', () => {
+    // `joinLensFindings` files the producer under `lens`; the artifact's ranked rows file it under `lane`. **A step that
+    // read one of them would exempt nothing on the callers that used the other** - §54's defect, one field over.
+    const lensFinding = {
+      id: 'lens',
+      category: 'bug',
+      score: 1,
+      pr: 'p1',
+      grounded: false,
+      lens: 'architecture',
+    };
+    expect(
+      applyEmissionPolicy(
+        [lensFinding],
+        [{ kind: 'require-grounded', exceptLanes: ['architecture'] }],
+      ).kept,
+    ).toEqual([lensFinding]);
+    // And a finding with neither key is exempted by neither list.
+    expect(
+      applyEmissionPolicy(
+        [{ id: 'anon', category: 'bug', score: 1, pr: 'p1', grounded: false }],
+        [{ kind: 'require-grounded', exceptLanes: ['architecture'] }],
+      ).kept,
+    ).toHaveLength(0);
+  });
+
+  it('reads an empty lane list as the unscoped step, and does not let a blank name exempt anything', () => {
+    const unscoped = applyEmissionPolicy(disagreeing(), [{ kind: 'require-grounded' }]);
+    expect(
+      applyEmissionPolicy(disagreeing(), [{ kind: 'require-grounded', exceptLanes: [] }]),
+    ).toEqual(unscoped);
+    // **The one value that must never reach a comparison**: a category-less finding and an exemption written `['']`.
+    const blank = applyEmissionPolicy(
+      [{ id: 'anonymous', score: 1, pr: 'p1', grounded: false }],
+      [{ kind: 'require-grounded', except: [''], exceptLanes: [''] }],
+    );
+    expect(blank.kept).toHaveLength(0);
+    expect(blank.droppedUngrounded).toBe(1);
+  });
+
+  it('says which taxonomy each exemption was written in', () => {
+    expect(
+      describeEmissionSteps([{ kind: 'require-grounded', exceptLanes: ['architecture'] }]),
+    ).toBe('require grounded except lane architecture');
+    expect(
+      describeEmissionSteps([
+        { kind: 'require-grounded', except: ['architecture'], exceptLanes: ['architecture'] },
+      ]),
+    ).toBe('require grounded except architecture and lane architecture');
+    // **The category label is unchanged**, because §271's table rows were printed with it and a label that moved would
+    // detach four published figures from the row that prices them.
+    expect(describeEmissionSteps([{ kind: 'require-grounded', except: ['architecture'] }])).toBe(
+      'require grounded except architecture',
     );
   });
 });

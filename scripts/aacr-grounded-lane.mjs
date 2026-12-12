@@ -39,6 +39,7 @@ import {
   readRecord,
   repoint,
   restrict,
+  rowsMoved,
   shippedSteps,
   signTest,
 } from './lib/aacr-record.mjs';
@@ -55,6 +56,9 @@ export const REPLICATIONS = Object.freeze([
 export const UNSCOPED_PATH = 'benchmarks/aacr-grounded-gate.json';
 
 export const READING_VERSION = 'aacr-grounded-lane-v1';
+
+/** **The confirmation's own version**, because a repair and a confirmation are two readings. */
+export const CONFIRM_VERSION = 'aacr-grounded-confirm-v1';
 
 /**
  * **The rule, and the exemption, both declared before the measurement.**
@@ -127,7 +131,11 @@ function measure(name, record, rule) {
     /** **What the exemption bought back, as a share of what the unscoped device bought.** `null` when there was nothing
      * to retain: a ratio against a device that gained nothing is not a retention, it is a division. */
     retention: unscopedDelta.precision > 0 ? rate(delta.precision / unscopedDelta.precision) : null,
-    perRow: movedRows(record, steps, rule),
+    perRow: rowsMoved(
+      record,
+      steps,
+      (finding) => groundedIn(finding) || exemptFrom(rule.except, finding),
+    ),
     removed: {
       comments: removed.length,
       claimants: claimants.length,
@@ -167,26 +175,6 @@ function measure(name, record, rule) {
       bySeverity: tally(exemptKept, (finding) => finding?.severity),
     },
   };
-}
-
-/** **How many rows the scoped device moved**, in the unit the sign test uses. */
-function movedRows(record, steps, rule) {
-  let better = 0;
-  let worse = 0;
-  let unchanged = 0;
-  for (const row of record.rows) {
-    const one = restrict(record, [row]);
-    const before = pointOf(one, steps);
-    const kept = applyCut(one.findings, steps).filter(
-      (finding) => groundedIn(finding) || exemptFrom(rule.except, finding),
-    );
-    const after = pointOf(repoint(one, kept), []);
-    const delta = after.f1 - before.f1;
-    if (delta > 1e-9) better += 1;
-    else if (delta < -1e-9) worse += 1;
-    else unchanged += 1;
-  }
-  return { better, worse, unchanged, p: rate(signTest(better, worse)) };
 }
 
 /**
@@ -268,44 +256,57 @@ export function groundedLane({ pool, baseline, replications, published, rule = L
      * and the verdict it produces is `measured`, not `shipped`.
      */
     admissibility: {
-      conditions: [
-        {
-          name: 'every record gains precision',
-          passes: records.every(
-            (record) => record.scoped.delta.precision > rule.minimumPrecisionGain,
-          ),
-          value: records.map((record) => record.scoped.delta.precision),
-        },
-        {
-          name: 'no record loses more F1 than the floor',
-          passes: records.every((record) => record.scoped.delta.f1 >= rule.f1Floor),
-          value: records.map((record) => record.scoped.delta.f1),
-        },
-        {
-          name: 'no removed comment is in an exempt lane',
-          passes: records.every(
-            (record) =>
-              !record.removed.byCategory.some((entry) => rule.except.includes(entry.name)),
-          ),
-          value: records.map(
-            (record) =>
-              record.removed.byCategory
-                .filter((entry) => rule.except.includes(entry.name))
-                .reduce((sum, entry) => sum + entry.count, 0) /
-              Math.max(1, record.removed.comments),
-          ),
-        },
-        {
-          name: 'the rows it moves are not the coin it is compared to',
-          passes: pooled.p <= rule.signTestCeiling,
-          value: [pooled.p],
-        },
-      ],
+      conditions: shippingConditions(records, rule, pooled),
       /** **Measured and not shipped**: the default is flipped in the round that confirms this on a dispatch. */
       status: 'measured',
       confirmedOn: null,
     },
   };
+}
+
+/**
+ * **The shipping question's four conditions, in one place, because two rounds now ask it.**
+ *
+ * §271 asked whether the scoped device repaired §270's, and answered on a rule with a retention floor. **The shipping
+ * question is a different question with different conditions**, and it is stated separately because a reader would take the
+ * first verdict for a verdict on what to ship: precision gain, F1 floor, the identity the exemption guarantees (no removed
+ * comment is in an exempt category), and the sign test. The retention floor is deliberately absent - it is the condition
+ * that measures a *repair*, and a device that keeps most of its gain has not repaired anything, which is a statement about
+ * the device and not about whether it should ship.
+ *
+ * **One function, because the confirmation dispatch is scored by the same four sentences.** A held-out run judged by a
+ * second copy of them would be a second rule wearing the first one's name.
+ */
+function shippingConditions(records, rule, pooled) {
+  return [
+    {
+      name: 'every record gains precision',
+      passes: records.every((record) => record.scoped.delta.precision > rule.minimumPrecisionGain),
+      value: records.map((record) => record.scoped.delta.precision),
+    },
+    {
+      name: 'no record loses more F1 than the floor',
+      passes: records.every((record) => record.scoped.delta.f1 >= rule.f1Floor),
+      value: records.map((record) => record.scoped.delta.f1),
+    },
+    {
+      name: 'no removed comment is in an exempt lane',
+      passes: records.every(
+        (record) => !record.removed.byCategory.some((entry) => rule.except.includes(entry.name)),
+      ),
+      value: records.map(
+        (record) =>
+          record.removed.byCategory
+            .filter((entry) => rule.except.includes(entry.name))
+            .reduce((sum, entry) => sum + entry.count, 0) / Math.max(1, record.removed.comments),
+      ),
+    },
+    {
+      name: 'the rows it moves are not the coin it is compared to',
+      passes: pooled.p <= rule.signTestCeiling,
+      value: [pooled.p],
+    },
+  ];
 }
 
 /** §270's own deltas, by record name, so the two arms can be compared without opening a second file. */
@@ -510,6 +511,105 @@ export function assertGroundedLane(reading) {
     `; admissible ${
       Object.values(admissible).every(Boolean) ? 'yes' : 'no'
     } (measured, unconfirmed)`
+  );
+}
+
+/**
+ * **The same rule, applied to a dispatch that chose nothing.**
+ *
+ * §271 shipped its reading as `measured` with `confirmedOn: null`, and the field is the whole of what was owed: **the three
+ * records that produced the exemption cannot also confirm it**, because a rule chosen between two measured groups and
+ * confirmed on the same rows is a rule fitted to them. So the confirmation is a dispatch - fifty pull requests at the
+ * shipped budget, same judge, same corpus - and this function scores it with the four sentences §271 already wrote rather
+ * than with a second set written after the result was known.
+ *
+ * **`confirmedOn` is a run id or nothing.** A held-out reading that fails does not get a softer verdict; it leaves the
+ * field empty and the default where it was, which is the only state in which the field means anything.
+ */
+export function confirmGroundedLane({ record, rule = LANE_RULE }) {
+  const measured = measure('held-out', readRecord(record, { name: 'the held-out dispatch' }), rule);
+  const conditions = shippingConditions([measured], rule, measured.perRow);
+  const holds = conditions.every((condition) => condition.passes);
+  // **The day the run finished, not the day this script ran.** A confirmation quoted beside the discovery reading has to
+  // say which of the two was taken after the other, and the only date that answers that is the dispatch's own.
+  const stamp = String(record?.provenance?.finishedAt ?? record?.provenance?.startedAt ?? '').slice(
+    0,
+    10,
+  );
+  if (Number.isNaN(Date.parse(stamp)))
+    throw new Error('the held-out artifact records no readable date, so this is not a measurement');
+  return {
+    version: CONFIRM_VERSION,
+    measuredAt: stamp,
+    rule,
+    runId: measured.runId,
+    record: measured,
+    conditions,
+    holds,
+    because: conditions.filter((condition) => !condition.passes).map((condition) => condition.name),
+    /** **The field §271 left null**, filled with the run that answered it - or left null by the run that refused it. */
+    confirmedOn: holds ? measured.runId : null,
+  };
+}
+
+/**
+ * **The identities, on a reading that has one record and cannot lean on replication.**
+ *
+ * A confirmation is one dispatch, so the checks that carry it are the structural ones - the arms' own counts, the
+ * superset identity, the retention ratio, the exemption's guarantee - and **not** a comparison across records, which is
+ * what the discovery reading had and this one does not.
+ */
+export function assertGroundedConfirm(reading) {
+  if (reading?.version !== CONFIRM_VERSION)
+    throw new Error(`the confirmation says ${String(reading?.version)}, which is not its version`);
+  const { record, conditions, holds, confirmedOn, runId } = reading;
+  if (typeof runId !== 'string' || runId === '')
+    throw new Error('a confirmation without a run id is not a confirmation');
+  if (typeof reading.measuredAt !== 'string' || Number.isNaN(Date.parse(reading.measuredAt)))
+    throw new Error('a confirmation without a readable date is not a measurement');
+  if (!Array.isArray(conditions) || conditions.length !== 4)
+    throw new Error('the shipping question has four conditions, and this reading states fewer');
+  for (const condition of conditions)
+    if (typeof condition.passes !== 'boolean')
+      throw new Error(`the condition "${String(condition.name)}" is not a verdict`);
+  if (holds !== conditions.every((condition) => condition.passes))
+    throw new Error('the confirmation is not the conjunction of its own conditions');
+  if (confirmedOn !== (holds ? runId : null))
+    throw new Error(
+      `the confirmation is filed as ${String(confirmedOn)} against a run ${runId} and a verdict of ${String(holds)}`,
+    );
+  if (record.scoped.point.emitted < record.unscoped.point.emitted)
+    throw new Error(
+      'the scoped arm keeps fewer comments than the unscoped one, which is not a filter',
+    );
+  if (record.scoped.point.emitted - record.unscoped.point.emitted !== record.exemptKept.comments)
+    throw new Error('the exemption and the difference between the arms disagree');
+  for (const arm of [record.scoped, record.unscoped]) {
+    const expected =
+      (2 * arm.point.truePositives) / Math.max(arm.point.emitted + record.goldens, 1);
+    if (Math.abs(arm.point.f1 - expected) > 0.000_05)
+      throw new Error('the confirmation publishes an F1 its own counts deny');
+  }
+  const exempt = new Set(reading.rule.except);
+  for (const entry of record.removed.byCategory)
+    if (exempt.has(entry.name))
+      throw new Error(
+        `the confirmation removes ${String(entry.count)} ${entry.name} comments it exempted`,
+      );
+  if (record.perRow.better + record.perRow.worse + record.perRow.unchanged !== record.rows)
+    throw new Error('the confirmation moves a number of rows that is not its row count');
+  if (
+    record.removed.comments + record.exemptKept.comments !==
+    record.kept - record.unscoped.point.emitted
+  )
+    throw new Error('the confirmation removes and exempts a population its cut does not have');
+  return (
+    `grounded confirm ${holds ? 'holds' : 'refused'}: run ${runId}, ${String(record.rows)} rows, ` +
+    `${String(record.goldens)} goldens; precision ${record.scoped.delta.precision >= 0 ? '+' : ''}${record.scoped.delta.precision.toFixed(4)}, ` +
+    `F1 ${record.scoped.delta.f1 >= 0 ? '+' : ''}${record.scoped.delta.f1.toFixed(4)}; ` +
+    `${String(record.removed.comments)} removed / ${String(record.exemptKept.comments)} exempt; ` +
+    `rows ${String(record.perRow.better)} better / ${String(record.perRow.worse)} worse (p ${record.perRow.p.toFixed(4)})` +
+    `${holds ? '' : `; refused: ${reading.because.join('; ')}`}`
   );
 }
 

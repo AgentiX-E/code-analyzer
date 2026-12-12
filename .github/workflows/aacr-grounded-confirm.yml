@@ -1,0 +1,50 @@
+name: AACR Grounded Confirm
+
+# **The rule was chosen on three records, so the record that confirms it had to be bought.**
+#
+# §271 published `require-grounded except architecture` as `measured` with `confirmedOn: null`. That field is the whole of
+# what was owed: a rule chosen between two measured groups and confirmed on the same rows is a threshold fitted to them.
+# **R-252 bought the dispatch** - fifty pull requests of the same corpus that neither replication contains, at the shipped
+# budget of twelve, same judge - and this job is where the verdict stops being a sentence and becomes a state:
+#
+# - the reading carries `confirmedOn: <run id>` when §271's four sentences hold on rows the rule never saw;
+# - it carries `null` when they do not, and the default stays where it is;
+# - the assertion refuses a reading that has one without the other.
+#
+# **$0 cost at read time: no LLM call, no secret, no network.** The dispatch was bought once; this job is arithmetic over
+# the artifact it produced.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [master]
+    paths:
+      - 'scripts/aacr-grounded-confirm.mjs'
+      - 'scripts/aacr-grounded-confirm.d.mts'
+      - 'scripts/aacr-grounded-lane.mjs'
+      - 'scripts/lib/aacr-record.mjs'
+      - 'scripts/lib/operating-point.mjs'
+      - 'benchmarks/aacr-grounded-confirm.json'
+      - 'benchmarks/aacr-run-48980417269-heldout.json'
+      - 'tests/unit/scripts/a-dispatch-that-chose-nothing-judges-the-rule.test.ts'
+      - '.github/workflows/aacr-grounded-confirm.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  grounded-confirm:
+    name: Score the held-out dispatch with the four sentences, and fill the field
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      # Dependency-free .mjs: no pnpm install, no build, no network, no secret.
+      - name: Hold the committed reading to the arithmetic that produced it
+        run: node scripts/aacr-grounded-confirm.mjs --check benchmarks/aacr-grounded-confirm.json
+
+      - name: Assert that the verdict is the conjunction, and that the run id is only there when it held
+        run: node scripts/aacr-grounded-confirm.mjs --assert benchmarks/aacr-grounded-confirm.json

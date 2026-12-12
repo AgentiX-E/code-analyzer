@@ -14,6 +14,10 @@ export interface EmittedFinding {
   readonly endLine?: number;
   readonly category?: string;
   readonly severity?: string;
+  /** **Which producer filed the finding**, as the artifact's ranked rows carry it. */
+  readonly lane?: string;
+  /** **The same thing under the name the command's findings use**, because `joinLensFindings` writes the lens here. */
+  readonly lens?: string;
   /** The field a report's findings carry, which `drop-path-class` reads when `path` is absent. */
   readonly filePath?: string;
   readonly actionable?: boolean;
@@ -42,11 +46,19 @@ export type CutStep =
   | {
       readonly kind: 'require-grounded';
       /**
-       * The categories the requirement does not apply to, because their claim is not about a line.
+       * The categories the requirement does not apply to, because their subject is not a line.
        *
        * Absent exempts nothing, and an empty list is refused by the spelling rather than read as "exempt everything".
        */
       readonly except?: readonly string[];
+      /**
+       * **The producers the requirement does not apply to**, named in the pipeline's taxonomy rather than the report's.
+       *
+       * A second field rather than a second value in the first one: §271's list is read against `category` and the
+       * population it was about is the lane, so a step that could not say which field it meant could not be checked
+       * against the comments it removed. A comment either list names is kept.
+       */
+      readonly exceptLanes?: readonly string[];
     }
   | { readonly kind: 'budget'; readonly k: number }
   /** At most `k` comments of these categories **per pull request**, ranked by the score the budget ranks by. */
@@ -128,13 +140,17 @@ export function describeCut(steps: readonly CutStep[]): string;
 export function groundedIn(finding: EmittedFinding | null | undefined): boolean;
 
 /**
- * **Whether a finding is exempt from a grounding requirement**, by the `category` a report shows rather than the artifact's
- * own `lane` - so a caller outside this pipeline can ask for the same step.
+ * **Whether a finding is exempt from a grounding requirement**, read against one of two taxonomies and the caller says
+ * which - `category` (what a report says a finding is) or `lane` (which producer filed it).
  */
 export function exemptFrom(
-  categories: readonly string[] | null | undefined,
+  names: readonly string[] | null | undefined,
   finding: EmittedFinding | null | undefined,
+  by?: 'category' | 'lane',
 ): boolean;
+
+/** **The producer's own filing of a finding**, from the artifact's `lane` or the command's `lens`. */
+export function laneOf(finding: EmittedFinding | null | undefined): string;
 
 /** The class a path belongs to, from the path alone - the analysis side's copy of the product's classifier. */
 export function pathClassOf(path: string | null | undefined): string;

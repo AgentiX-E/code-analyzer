@@ -41,3 +41,15 @@ export declare function wilson(
   trials: number,
   z?: number,
 ): { readonly rate: number; readonly low: number; readonly high: number };
+
+/**
+ * **How many rows a filter moved**, as a pair of counts and the exact sign test's tail on them.
+ *
+ * `keeps` decides which of a row's cut findings survive the filter; the row's F1 is compared before and after, and a row
+ * that does not move is `unchanged` rather than a win.
+ */
+export declare function rowsMoved(
+  record: AacrRecord,
+  steps: readonly unknown[],
+  keeps: (finding: { readonly [field: string]: unknown }) => boolean,
+): { better: number; worse: number; unchanged: number; p: number };

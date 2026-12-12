@@ -207,18 +207,36 @@ export function groundedIn(finding) {
 }
 
 /**
- * **Whether a finding is exempt from a grounding requirement**, because its category names a claim that no line can
- * settle.
+ * **Whether a finding is exempt from a grounding requirement**, because its name says it is a claim no line can settle.
  *
- * The exemption is by `category` and not by the artifact's `lane`, and the difference is not cosmetic: the lane is the
- * producer's own filing and the category is what a reader's report says, so a policy written against the lane would be a
- * policy a caller outside this pipeline could not ask for. An empty list exempts nothing, and **absent is that list** -
- * a step that forgot its exemption must not become a step that exempts everything.
+ * The list is read against **one of two taxonomies and the caller says which**, because the campaign has two and they
+ * disagree: `category` is what a report says a finding *is*, and `lane` is which producer *filed* it. §271 wrote the
+ * exemption in categories and then found that 15 of the 22 comments it still removed were `architecture`-lane findings
+ * filed as `bug` - **a list of names cannot settle a disagreement about which list it is**, so the step names its
+ * taxonomy and this predicate reads that one.
+ *
+ * `category` is the default because it is the taxonomy a caller outside this pipeline can name: a report's reader sees
+ * categories, and §271's published price is for a category list. **Absent and empty both exempt nothing** - a step that
+ * forgot its exemption must not become a step that exempts everything.
  */
-export function exemptFrom(categories, finding) {
-  if (!Array.isArray(categories) || categories.length === 0) return false;
-  const category = String(finding?.['category'] ?? '');
-  return categories.some((entry) => String(entry) === category);
+export function exemptFrom(names, finding, by = 'category') {
+  if (by !== 'category' && by !== 'lane')
+    throw new Error(`unknown exemption taxonomy "${String(by)}"`);
+  if (!Array.isArray(names) || names.length === 0) return false;
+  const name = String((by === 'lane' ? laneOf(finding) : finding?.['category']) ?? '');
+  if (name === '') return false;
+  return names.some((entry) => String(entry) === name);
+}
+
+/**
+ * **The producer's own filing of a finding**, from the two keys the pipeline carries it under.
+ *
+ * The artifact's ranked rows call it `lane` and the command's findings call it `lens`, for the same reason a path arrives
+ * as `path`, `file` or `filePath`: the three shapes are written by three components. A predicate that read one of them
+ * would exempt the comments on the callers that used the other - §54's defect, with a taxonomy in place of a step.
+ */
+export function laneOf(finding) {
+  return String(finding?.['lane'] ?? finding?.['lens'] ?? '');
 }
 
 /** The class of one path, from the path alone. */
@@ -266,11 +284,21 @@ export function applyCut(findings, steps) {
       // **The one step that asks a question about the comment rather than about the corpus.** Applied after the drop steps
       // and before the budget in the preset, so the slot an ungrounded comment would have spent goes to a grounded one.
       //
-      // **`except` is the categories the requirement does not apply to**, and it is a category list rather than a flag
+      // **`except` is the categories the requirement does not apply to**, and it is a name list rather than a flag
       // because the question is about a lane's subject matter: a design remark is about the shape of the change and not
       // about a line of it, so "does this range cover an added line" is not a question that remark can fail. §271 prices
       // the scoped device against the unscoped one and §270 records what the unscoped one cost.
-      kept = kept.filter((finding) => groundedIn(finding) || exemptFrom(step.except, finding));
+      //
+      // **`exceptLanes` is the same exemption written in the pipeline's taxonomy**, and it is a second field rather than
+      // a second value in the first one: §271's list is read against `category` and the population it was about is the
+      // lane, so a step that could not name which field it meant could not be checked against the comments it removed.
+      // A comment either list names is kept - one exemption, two taxonomies, one population.
+      kept = kept.filter(
+        (finding) =>
+          groundedIn(finding) ||
+          exemptFrom(step.except, finding, 'category') ||
+          exemptFrom(step.exceptLanes, finding, 'lane'),
+      );
     } else if (step.kind === 'quota') {
       // **A quota is per pull request, like the budget it competes with.** A run-wide quota would be a first-come
       // allocation between repositories, which is a property of the order the corpus was read in and not of the
@@ -320,6 +348,23 @@ export function applyCut(findings, steps) {
   return kept;
 }
 
+/** The label a table row prints for a grounding step, from the two exemption lists it carries. */
+function describeGrounded(step) {
+  const categories = (Array.isArray(step.except) ? step.except : []).filter(
+    (entry) => String(entry).trim() !== '',
+  );
+  const lanes = (Array.isArray(step.exceptLanes) ? step.exceptLanes : []).filter(
+    (entry) => String(entry).trim() !== '',
+  );
+  if (categories.length === 0 && lanes.length === 0) return 'require grounded';
+  if (lanes.length === 0) return `require grounded except ${categories.join(',')}`;
+  // **`and lane`**, because the step keeps a comment either list names: one exemption written in two taxonomies rather
+  // than two conditions, and a label that printed `except A except B` would read as two steps.
+  return categories.length === 0
+    ? `require grounded except lane ${lanes.join(',')}`
+    : `require grounded except ${categories.join(',')} and lane ${lanes.join(',')}`;
+}
+
 /** The label a table row prints, derived from the cut rather than written beside it. */
 export function describeCut(steps) {
   if (steps.length === 0) return 'no rule';
@@ -329,10 +374,7 @@ export function describeCut(steps) {
       if (step.kind === 'keep-category') return `keep ${step.categories.join('+')}`;
       if (step.kind === 'drop-path-class') return `drop path ${step.classes.join('+')}`;
       if (step.kind === 'gate') return 'actionability gate';
-      if (step.kind === 'require-grounded')
-        return Array.isArray(step.except) && step.except.length > 0
-          ? `require grounded except ${step.except.join(',')}`
-          : 'require grounded';
+      if (step.kind === 'require-grounded') return describeGrounded(step);
       if (step.kind === 'budget') return `budget ${step.k}`;
       if (step.kind === 'quota') return `quota ${step.categories.join('+')} ${step.k}`;
       return String(step.kind);
@@ -362,17 +404,34 @@ export function cutFromSteps(steps) {
     if (kind === 'gate') {
       tokens.push('gate');
     } else if (kind === 'require-grounded') {
-      // **The exemption is spelled, not indented**: `require:grounded` and `require:grounded-except-<categories>`, so a
-      // table row that scoped the step can be rebuilt from its own label. An exemption list that was empty is a list the
-      // artifact failed to write, and the spelling refuses it rather than printing a step that exempts nothing.
-      if (step.except === undefined) {
+      // **The exemption is spelled, not indented**: `require:grounded`, `require:grounded-except-<categories>`,
+      // `require:grounded-except-lane-<lanes>`, and both lists as `require:grounded-except-<categories>-lanes-<lanes>`.
+      // A table row that scoped the step can be rebuilt from its own label, and an exemption list that was empty is a
+      // list the artifact failed to write - the spelling refuses it rather than printing a step that exempts nothing.
+      //
+      // **The two taxonomies are distinguishable by a word and not by position**, because the label is read by people:
+      // `except lane architecture` says which field the name came from, where a bare `except architecture` is the
+      // sentence §271 found to be ambiguous. A category whose own name begins with `lane-` cannot be spelled alone in the
+      // category form - the lane form would claim it - so this function refuses it; with both lists present the `-lanes-`
+      // separator disambiguates it and the spelling is accepted.
+      const categories = (Array.isArray(step.except) ? step.except : [])
+        .map((entry) => String(entry).trim())
+        .filter((entry) => entry.length > 0);
+      const lanes = (Array.isArray(step.exceptLanes) ? step.exceptLanes : [])
+        .map((entry) => String(entry).trim())
+        .filter((entry) => entry.length > 0);
+      if (step.except === undefined && step.exceptLanes === undefined) {
         tokens.push('require:grounded');
+      } else if (lanes.length === 0) {
+        if (categories.length === 0) return null;
+        if (categories.some((entry) => entry.startsWith('lane-') || entry.includes('-lanes-')))
+          return null;
+        tokens.push(`require:grounded-except-${categories.join(',')}`);
+      } else if (categories.length === 0) {
+        tokens.push(`require:grounded-except-lane-${lanes.join(',')}`);
       } else {
-        const except = (Array.isArray(step.except) ? step.except : [])
-          .map((category) => String(category).trim())
-          .filter((category) => category.length > 0);
-        if (except.length === 0) return null;
-        tokens.push(`require:grounded-except-${except.join(',')}`);
+        if (categories.some((entry) => entry.includes('-lanes-'))) return null;
+        tokens.push(`require:grounded-except-${categories.join(',')}-lanes-${lanes.join(',')}`);
       }
     } else if (kind === 'drop' || kind === 'keep-category') {
       const categories = (Array.isArray(step.categories) ? step.categories : [])
@@ -473,6 +532,19 @@ export function operatingPointTable(findings, goldens, budgets) {
 }
 
 /**
+ * **A name list from the comma-separated argument of one token**, trimmed, with the empty entries dropped.
+ *
+ * The empty string is dropped rather than kept because it is the one value a comparison must never match: a finding whose
+ * category nobody recorded carries `''`, and a list that kept a blank would exempt it from every step that named one.
+ */
+function splitNames(text) {
+  return String(text ?? '')
+    .split(',')
+    .map((entry) => entry.trim())
+    .filter((entry) => entry.length > 0);
+}
+
+/**
  * **A cut written the way a person writes it**, so a frozen rule can be named in a workflow input and applied to an
  * artifact months later without the reader having to reconstruct it from a table.
  *
@@ -494,13 +566,29 @@ export function parseCut(text) {
       if (named === 'grounded') return { kind: 'require-grounded' };
       // **`grounded-except-<categories>`**, the scoped form. A bare `grounded-except` exempts nothing and is refused for
       // the same reason an empty `drop` list is: it is a list the writer failed to finish, not a step.
+      //
+      // **The taxonomy markers are read in the order that cannot lose information**: `-lanes-` first, because it is the
+      // only separator inside a token; then the `lane-` prefix, because a name list that begins with it *is* the lane
+      // list. A category can be spelled `lane-foo` only in the two-list form, where `-lanes-` has already decided the
+      // split - which is why `cutFromSteps` refuses that name in the one-list form rather than emitting it.
+      const bothPrefix = 'grounded-except-';
+      if (named.startsWith(bothPrefix) && named.includes('-lanes-')) {
+        const [namedCategories, namedLanes] = named.slice(bothPrefix.length).split('-lanes-');
+        const except = splitNames(namedCategories);
+        const exceptLanes = splitNames(namedLanes);
+        if (except.length === 0 || exceptLanes.length === 0)
+          throw new Error(`"${token}" names an empty list on one side`);
+        return { kind: 'require-grounded', except, exceptLanes };
+      }
+      const lanePrefix = 'grounded-except-lane-';
+      if (named.startsWith(lanePrefix)) {
+        const exceptLanes = splitNames(named.slice(lanePrefix.length));
+        if (exceptLanes.length === 0) throw new Error(`"${token}" names no exempt lane`);
+        return { kind: 'require-grounded', exceptLanes };
+      }
       const prefix = 'grounded-except-';
       if (named.startsWith(prefix)) {
-        const except = named
-          .slice(prefix.length)
-          .split(',')
-          .map((category) => category.trim())
-          .filter((category) => category.length > 0);
+        const except = splitNames(named.slice(prefix.length));
         if (except.length === 0) throw new Error(`"${token}" names no exempt category`);
         return { kind: 'require-grounded', except };
       }

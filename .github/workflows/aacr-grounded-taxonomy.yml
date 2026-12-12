@@ -1,0 +1,59 @@
+name: AACR Grounded Taxonomy
+
+# **The exemption was written in one taxonomy and measured in the other, and this job prices the difference.**
+#
+# §271 wrote `require-grounded except architecture` - a list of *categories*, which is what a report says a finding is - and
+# then reported that fifteen of the twenty-two comments the step still removed are `architecture`-*lane* findings filed as
+# `bug`. That is a defect in the naming and not yet a number: **a reader cannot tell from it whether the wrong list cost a
+# rounding error or the device.**
+#
+# **Here it is a number.** The ungrounded comments the shipped cut keeps are partitioned into four cells - named by both
+# lists, named by the category only, named by the lane only, and named by neither - so the two arms differ in exactly one
+# population. On the pool that population is **15 comments, 12 of them high severity, 5 of them claimants**, and deleting
+# them buys **0.0052 precision points**: `0.0003` per comment. The lane-stated exemption keeps them and pays for them with
+# **63 percent of the device's gain** and with its significance (`p 0.0003` on the category arm, `0.146` on the lane arm).
+#
+# **So the taxonomy was a naming defect and not a measurement defect**, which is the sentence §271 could not write and this
+# round can. The product keeps both lists - a caller may name either - and the default question is unchanged.
+#
+# **$0 cost: no LLM call, no secret, no network.** Six committed artifacts and one partition declared before it is read.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [master]
+    paths:
+      - 'scripts/aacr-grounded-taxonomy.mjs'
+      - 'scripts/aacr-grounded-taxonomy.d.mts'
+      - 'scripts/aacr-grounded-lane.mjs'
+      - 'scripts/lib/aacr-record.mjs'
+      - 'scripts/lib/operating-point.mjs'
+      - 'benchmarks/aacr-grounded-taxonomy.json'
+      - 'benchmarks/aacr-grounded-lane.json'
+      - 'benchmarks/aacr-pool-196.json'
+      - 'benchmarks/aacr/competitor-baseline.json'
+      - 'benchmarks/aacr-run-48485564269-fold.json'
+      - 'benchmarks/aacr-run-48566655545-fold-b20.json'
+      - 'packages/intelligence/src/review/emission-policy.ts'
+      - 'tests/unit/scripts/the-exemption-names-which-field-it-is-read-against.test.ts'
+      - '.github/workflows/aacr-grounded-taxonomy.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  grounded-taxonomy:
+    name: Price the two exemption lists against each other, and check the partition
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      # Dependency-free .mjs: no pnpm install, no build, no network, no secret.
+      - name: Hold the committed reading to the arithmetic that produced it
+        run: node scripts/aacr-grounded-taxonomy.mjs --check benchmarks/aacr-grounded-taxonomy.json
+
+      - name: Assert the partition, the arms and §271's own price
+        run: node scripts/aacr-grounded-taxonomy.mjs --assert benchmarks/aacr-grounded-taxonomy.json

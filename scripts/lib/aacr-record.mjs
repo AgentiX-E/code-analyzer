@@ -208,3 +208,29 @@ export function wilson(successes, trials, z = 1.959_963_984_540_054) {
     high: Math.min(1, centre + spread),
   };
 }
+
+/**
+ * **How many rows a filter moved, in the unit the sign test uses** - the pull request, because that is the unit the corpus
+ * repeats on and a comment is not a draw from it.
+ *
+ * **One definition for every instrument that asks this**, which is why it lives here rather than beside the two that call
+ * it: §271's reading and the taxonomy reading beside it are about the same rows, and two copies of the loop would let
+ * them publish two sign tests for one corpus. A tie is `unchanged` and not a fail, because a filter that changes nothing
+ * about a row is a filter that has not said anything about it - counting ties as wins is how a device that moves six rows
+ * reports p = 0.03.
+ */
+export function rowsMoved(record, steps, keeps) {
+  let better = 0;
+  let worse = 0;
+  let unchanged = 0;
+  for (const row of record.rows) {
+    const one = restrict(record, [row]);
+    const before = pointOf(one, steps);
+    const after = pointOf(repoint(one, applyCut(one.findings, steps).filter(keeps)), []);
+    const delta = after.f1 - before.f1;
+    if (delta > 1e-9) better += 1;
+    else if (delta < -1e-9) worse += 1;
+    else unchanged += 1;
+  }
+  return { better, worse, unchanged, p: rate(signTest(better, worse)) };
+}

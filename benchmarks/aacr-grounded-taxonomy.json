@@ -1,0 +1,1102 @@
+{
+  "version": "aacr-grounded-taxonomy-v1",
+  "rule": {
+    "name": "grounded-gate-taxonomy-v1",
+    "categoryExcept": [
+      "architecture"
+    ],
+    "laneExcept": [
+      "architecture"
+    ],
+    "f1Floor": -0.005,
+    "minimumPrecisionGain": 0,
+    "retentionFloor": 0.5,
+    "signTestCeiling": 0.05
+  },
+  "records": [
+    {
+      "name": "pool",
+      "runId": "pool",
+      "budget": 12,
+      "rows": 161,
+      "goldens": 1343,
+      "kept": 954,
+      "base": {
+        "emitted": 954,
+        "truePositives": 463,
+        "falsePositives": 491,
+        "falseNegatives": 880,
+        "precision": 0.48532494758909855,
+        "recall": 0.3447505584512286,
+        "f1": 0.40313452329124944
+      },
+      "ungrounded": {
+        "comments": 40,
+        "byCategory": [
+          {
+            "name": "architecture",
+            "count": 18
+          },
+          {
+            "name": "bug",
+            "count": 19
+          },
+          {
+            "name": "security",
+            "count": 1
+          },
+          {
+            "name": "maintainability",
+            "count": 2
+          }
+        ],
+        "byLane": [
+          {
+            "name": "architecture",
+            "count": 32
+          },
+          {
+            "name": "maintainability",
+            "count": 3
+          },
+          {
+            "name": "security",
+            "count": 5
+          }
+        ]
+      },
+      "arms": {
+        "unscoped": {
+          "point": {
+            "emitted": 914,
+            "truePositives": 459,
+            "falsePositives": 455,
+            "falseNegatives": 884,
+            "precision": 0.5021881838074398,
+            "recall": 0.34177215189873417,
+            "f1": 0.40673460345591494
+          },
+          "delta": {
+            "precision": 0.0169,
+            "recall": -0.003,
+            "f1": 0.0036
+          },
+          "perRow": {
+            "better": 19,
+            "worse": 3,
+            "unchanged": 139,
+            "p": 0.0009
+          },
+          "removed": {
+            "comments": 40,
+            "claimants": 9,
+            "creditsLost": 4,
+            "byCategory": [
+              {
+                "name": "architecture",
+                "count": 18
+              },
+              {
+                "name": "bug",
+                "count": 19
+              },
+              {
+                "name": "security",
+                "count": 1
+              },
+              {
+                "name": "maintainability",
+                "count": 2
+              }
+            ],
+            "byLane": [
+              {
+                "name": "architecture",
+                "count": 32
+              },
+              {
+                "name": "maintainability",
+                "count": 3
+              },
+              {
+                "name": "security",
+                "count": 5
+              }
+            ]
+          }
+        },
+        "category": {
+          "point": {
+            "emitted": 932,
+            "truePositives": 460,
+            "falsePositives": 472,
+            "falseNegatives": 883,
+            "precision": 0.49356223175965663,
+            "recall": 0.3425167535368578,
+            "f1": 0.4043956043956044
+          },
+          "delta": {
+            "precision": 0.0082,
+            "recall": -0.0022,
+            "f1": 0.0013
+          },
+          "perRow": {
+            "better": 16,
+            "worse": 2,
+            "unchanged": 143,
+            "p": 0.0013
+          },
+          "retention": 0.4852,
+          "removed": {
+            "comments": 22,
+            "claimants": 6,
+            "creditsLost": 3,
+            "byCategory": [
+              {
+                "name": "bug",
+                "count": 19
+              },
+              {
+                "name": "security",
+                "count": 1
+              },
+              {
+                "name": "maintainability",
+                "count": 2
+              }
+            ],
+            "byLane": [
+              {
+                "name": "maintainability",
+                "count": 2
+              },
+              {
+                "name": "security",
+                "count": 5
+              },
+              {
+                "name": "architecture",
+                "count": 15
+              }
+            ]
+          },
+          "exempt": {
+            "comments": 18,
+            "byLane": [
+              {
+                "name": "architecture",
+                "count": 17
+              },
+              {
+                "name": "maintainability",
+                "count": 1
+              }
+            ]
+          }
+        },
+        "lane": {
+          "point": {
+            "emitted": 946,
+            "truePositives": 462,
+            "falsePositives": 484,
+            "falseNegatives": 881,
+            "precision": 0.4883720930232558,
+            "recall": 0.344005956813105,
+            "f1": 0.4036697247706422
+          },
+          "delta": {
+            "precision": 0.003,
+            "recall": -0.0007,
+            "f1": 0.0005
+          },
+          "perRow": {
+            "better": 4,
+            "worse": 1,
+            "unchanged": 156,
+            "p": 0.375
+          },
+          "retention": 0.1775,
+          "removed": {
+            "comments": 8,
+            "claimants": 1,
+            "creditsLost": 1,
+            "byCategory": [
+              {
+                "name": "bug",
+                "count": 5
+              },
+              {
+                "name": "security",
+                "count": 1
+              },
+              {
+                "name": "maintainability",
+                "count": 1
+              },
+              {
+                "name": "architecture",
+                "count": 1
+              }
+            ],
+            "byLane": [
+              {
+                "name": "maintainability",
+                "count": 3
+              },
+              {
+                "name": "security",
+                "count": 5
+              }
+            ]
+          },
+          "exempt": {
+            "comments": 32,
+            "byCategory": [
+              {
+                "name": "architecture",
+                "count": 17
+              },
+              {
+                "name": "bug",
+                "count": 14
+              },
+              {
+                "name": "maintainability",
+                "count": 1
+              }
+            ]
+          }
+        }
+      },
+      "split": {
+        "both": {
+          "comments": 17,
+          "byCategory": [
+            {
+              "name": "architecture",
+              "count": 17
+            }
+          ],
+          "byLane": [
+            {
+              "name": "architecture",
+              "count": 17
+            }
+          ]
+        },
+        "categoryOnly": {
+          "comments": 1,
+          "claimants": 0,
+          "byCategory": [
+            {
+              "name": "architecture",
+              "count": 1
+            }
+          ],
+          "byLane": [
+            {
+              "name": "maintainability",
+              "count": 1
+            }
+          ]
+        },
+        "laneOnly": {
+          "comments": 15,
+          "claimants": 5,
+          "byCategory": [
+            {
+              "name": "bug",
+              "count": 14
+            },
+            {
+              "name": "maintainability",
+              "count": 1
+            }
+          ],
+          "byLane": [
+            {
+              "name": "architecture",
+              "count": 15
+            }
+          ],
+          "bySeverity": [
+            {
+              "name": "high",
+              "count": 12
+            },
+            {
+              "name": "low",
+              "count": 1
+            },
+            {
+              "name": "medium",
+              "count": 2
+            }
+          ]
+        },
+        "neither": {
+          "comments": 7,
+          "byCategory": [
+            {
+              "name": "bug",
+              "count": 5
+            },
+            {
+              "name": "security",
+              "count": 1
+            },
+            {
+              "name": "maintainability",
+              "count": 1
+            }
+          ]
+        },
+        "laneOnlyPrecision": 0.0052,
+        "laneOnlyPerComment": 0.0003,
+        "categoryOnlyPrecision": -0.0052
+      }
+    },
+    {
+      "name": "replication-1",
+      "runId": "48485564269",
+      "budget": 12,
+      "rows": 50,
+      "goldens": 452,
+      "kept": 271,
+      "base": {
+        "emitted": 271,
+        "truePositives": 146,
+        "falsePositives": 125,
+        "falseNegatives": 306,
+        "precision": 0.5387453874538746,
+        "recall": 0.3230088495575221,
+        "f1": 0.40387275242047027
+      },
+      "ungrounded": {
+        "comments": 14,
+        "byCategory": [
+          {
+            "name": "architecture",
+            "count": 5
+          },
+          {
+            "name": "bug",
+            "count": 8
+          },
+          {
+            "name": "style",
+            "count": 1
+          }
+        ],
+        "byLane": [
+          {
+            "name": "architecture",
+            "count": 8
+          },
+          {
+            "name": "testing",
+            "count": 2
+          },
+          {
+            "name": "security",
+            "count": 2
+          },
+          {
+            "name": "maintainability",
+            "count": 2
+          }
+        ]
+      },
+      "arms": {
+        "unscoped": {
+          "point": {
+            "emitted": 257,
+            "truePositives": 143,
+            "falsePositives": 114,
+            "falseNegatives": 309,
+            "precision": 0.556420233463035,
+            "recall": 0.3163716814159292,
+            "f1": 0.4033850493653032
+          },
+          "delta": {
+            "precision": 0.0177,
+            "recall": -0.0066,
+            "f1": -0.0005
+          },
+          "perRow": {
+            "better": 4,
+            "worse": 2,
+            "unchanged": 44,
+            "p": 0.6875
+          },
+          "removed": {
+            "comments": 14,
+            "claimants": 7,
+            "creditsLost": 3,
+            "byCategory": [
+              {
+                "name": "architecture",
+                "count": 5
+              },
+              {
+                "name": "bug",
+                "count": 8
+              },
+              {
+                "name": "style",
+                "count": 1
+              }
+            ],
+            "byLane": [
+              {
+                "name": "architecture",
+                "count": 8
+              },
+              {
+                "name": "testing",
+                "count": 2
+              },
+              {
+                "name": "security",
+                "count": 2
+              },
+              {
+                "name": "maintainability",
+                "count": 2
+              }
+            ]
+          }
+        },
+        "category": {
+          "point": {
+            "emitted": 262,
+            "truePositives": 144,
+            "falsePositives": 118,
+            "falseNegatives": 308,
+            "precision": 0.549618320610687,
+            "recall": 0.3185840707964602,
+            "f1": 0.40336134453781514
+          },
+          "delta": {
+            "precision": 0.0109,
+            "recall": -0.0044,
+            "f1": -0.0005
+          },
+          "perRow": {
+            "better": 4,
+            "worse": 1,
+            "unchanged": 45,
+            "p": 0.375
+          },
+          "retention": 0.6158,
+          "removed": {
+            "comments": 9,
+            "claimants": 6,
+            "creditsLost": 2,
+            "byCategory": [
+              {
+                "name": "bug",
+                "count": 8
+              },
+              {
+                "name": "style",
+                "count": 1
+              }
+            ],
+            "byLane": [
+              {
+                "name": "testing",
+                "count": 2
+              },
+              {
+                "name": "architecture",
+                "count": 3
+              },
+              {
+                "name": "security",
+                "count": 2
+              },
+              {
+                "name": "maintainability",
+                "count": 2
+              }
+            ]
+          },
+          "exempt": {
+            "comments": 5,
+            "byLane": [
+              {
+                "name": "architecture",
+                "count": 5
+              }
+            ]
+          }
+        },
+        "lane": {
+          "point": {
+            "emitted": 265,
+            "truePositives": 144,
+            "falsePositives": 121,
+            "falseNegatives": 308,
+            "precision": 0.5433962264150943,
+            "recall": 0.3185840707964602,
+            "f1": 0.401673640167364
+          },
+          "delta": {
+            "precision": 0.0047,
+            "recall": -0.0044,
+            "f1": -0.0022
+          },
+          "perRow": {
+            "better": 2,
+            "worse": 1,
+            "unchanged": 47,
+            "p": 1
+          },
+          "retention": 0.2655,
+          "removed": {
+            "comments": 6,
+            "claimants": 5,
+            "creditsLost": 2,
+            "byCategory": [
+              {
+                "name": "bug",
+                "count": 5
+              },
+              {
+                "name": "style",
+                "count": 1
+              }
+            ],
+            "byLane": [
+              {
+                "name": "testing",
+                "count": 2
+              },
+              {
+                "name": "security",
+                "count": 2
+              },
+              {
+                "name": "maintainability",
+                "count": 2
+              }
+            ]
+          },
+          "exempt": {
+            "comments": 8,
+            "byCategory": [
+              {
+                "name": "architecture",
+                "count": 5
+              },
+              {
+                "name": "bug",
+                "count": 3
+              }
+            ]
+          }
+        }
+      },
+      "split": {
+        "both": {
+          "comments": 5,
+          "byCategory": [
+            {
+              "name": "architecture",
+              "count": 5
+            }
+          ],
+          "byLane": [
+            {
+              "name": "architecture",
+              "count": 5
+            }
+          ]
+        },
+        "categoryOnly": {
+          "comments": 0,
+          "claimants": 0,
+          "byCategory": [],
+          "byLane": []
+        },
+        "laneOnly": {
+          "comments": 3,
+          "claimants": 1,
+          "byCategory": [
+            {
+              "name": "bug",
+              "count": 3
+            }
+          ],
+          "byLane": [
+            {
+              "name": "architecture",
+              "count": 3
+            }
+          ],
+          "bySeverity": [
+            {
+              "name": "high",
+              "count": 2
+            },
+            {
+              "name": "medium",
+              "count": 1
+            }
+          ]
+        },
+        "neither": {
+          "comments": 6,
+          "byCategory": [
+            {
+              "name": "bug",
+              "count": 5
+            },
+            {
+              "name": "style",
+              "count": 1
+            }
+          ]
+        },
+        "laneOnlyPrecision": 0.0062,
+        "laneOnlyPerComment": 0.0021,
+        "categoryOnlyPrecision": -0.0062
+      }
+    },
+    {
+      "name": "replication-2",
+      "runId": "48566655545",
+      "budget": 20,
+      "rows": 50,
+      "goldens": 452,
+      "kept": 325,
+      "base": {
+        "emitted": 325,
+        "truePositives": 160,
+        "falsePositives": 165,
+        "falseNegatives": 292,
+        "precision": 0.49230769230769234,
+        "recall": 0.35398230088495575,
+        "f1": 0.4118404118404118
+      },
+      "ungrounded": {
+        "comments": 17,
+        "byCategory": [
+          {
+            "name": "architecture",
+            "count": 12
+          },
+          {
+            "name": "bug",
+            "count": 4
+          },
+          {
+            "name": "documentation",
+            "count": 1
+          }
+        ],
+        "byLane": [
+          {
+            "name": "architecture",
+            "count": 13
+          },
+          {
+            "name": "performance",
+            "count": 1
+          },
+          {
+            "name": "security",
+            "count": 3
+          }
+        ]
+      },
+      "arms": {
+        "unscoped": {
+          "point": {
+            "emitted": 308,
+            "truePositives": 158,
+            "falsePositives": 150,
+            "falseNegatives": 294,
+            "precision": 0.512987012987013,
+            "recall": 0.3495575221238938,
+            "f1": 0.41578947368421054
+          },
+          "delta": {
+            "precision": 0.0207,
+            "recall": -0.0044,
+            "f1": 0.0039
+          },
+          "perRow": {
+            "better": 6,
+            "worse": 1,
+            "unchanged": 43,
+            "p": 0.125
+          },
+          "removed": {
+            "comments": 17,
+            "claimants": 3,
+            "creditsLost": 2,
+            "byCategory": [
+              {
+                "name": "architecture",
+                "count": 12
+              },
+              {
+                "name": "bug",
+                "count": 4
+              },
+              {
+                "name": "documentation",
+                "count": 1
+              }
+            ],
+            "byLane": [
+              {
+                "name": "architecture",
+                "count": 13
+              },
+              {
+                "name": "performance",
+                "count": 1
+              },
+              {
+                "name": "security",
+                "count": 3
+              }
+            ]
+          }
+        },
+        "category": {
+          "point": {
+            "emitted": 320,
+            "truePositives": 159,
+            "falsePositives": 161,
+            "falseNegatives": 293,
+            "precision": 0.496875,
+            "recall": 0.35176991150442477,
+            "f1": 0.4119170984455959
+          },
+          "delta": {
+            "precision": 0.0046,
+            "recall": -0.0022,
+            "f1": 0.0001
+          },
+          "perRow": {
+            "better": 3,
+            "worse": 1,
+            "unchanged": 46,
+            "p": 0.625
+          },
+          "retention": 0.2222,
+          "removed": {
+            "comments": 5,
+            "claimants": 2,
+            "creditsLost": 1,
+            "byCategory": [
+              {
+                "name": "bug",
+                "count": 4
+              },
+              {
+                "name": "documentation",
+                "count": 1
+              }
+            ],
+            "byLane": [
+              {
+                "name": "performance",
+                "count": 1
+              },
+              {
+                "name": "security",
+                "count": 3
+              },
+              {
+                "name": "architecture",
+                "count": 1
+              }
+            ]
+          },
+          "exempt": {
+            "comments": 12,
+            "byLane": [
+              {
+                "name": "architecture",
+                "count": 12
+              }
+            ]
+          }
+        },
+        "lane": {
+          "point": {
+            "emitted": 321,
+            "truePositives": 159,
+            "falsePositives": 162,
+            "falseNegatives": 293,
+            "precision": 0.4953271028037383,
+            "recall": 0.35176991150442477,
+            "f1": 0.4113842173350582
+          },
+          "delta": {
+            "precision": 0.003,
+            "recall": -0.0022,
+            "f1": -0.0005
+          },
+          "perRow": {
+            "better": 3,
+            "worse": 1,
+            "unchanged": 46,
+            "p": 0.625
+          },
+          "retention": 0.1449,
+          "removed": {
+            "comments": 4,
+            "claimants": 2,
+            "creditsLost": 1,
+            "byCategory": [
+              {
+                "name": "bug",
+                "count": 4
+              }
+            ],
+            "byLane": [
+              {
+                "name": "performance",
+                "count": 1
+              },
+              {
+                "name": "security",
+                "count": 3
+              }
+            ]
+          },
+          "exempt": {
+            "comments": 13,
+            "byCategory": [
+              {
+                "name": "architecture",
+                "count": 12
+              },
+              {
+                "name": "documentation",
+                "count": 1
+              }
+            ]
+          }
+        }
+      },
+      "split": {
+        "both": {
+          "comments": 12,
+          "byCategory": [
+            {
+              "name": "architecture",
+              "count": 12
+            }
+          ],
+          "byLane": [
+            {
+              "name": "architecture",
+              "count": 12
+            }
+          ]
+        },
+        "categoryOnly": {
+          "comments": 0,
+          "claimants": 0,
+          "byCategory": [],
+          "byLane": []
+        },
+        "laneOnly": {
+          "comments": 1,
+          "claimants": 0,
+          "byCategory": [
+            {
+              "name": "documentation",
+              "count": 1
+            }
+          ],
+          "byLane": [
+            {
+              "name": "architecture",
+              "count": 1
+            }
+          ],
+          "bySeverity": [
+            {
+              "name": "low",
+              "count": 1
+            }
+          ]
+        },
+        "neither": {
+          "comments": 4,
+          "byCategory": [
+            {
+              "name": "bug",
+              "count": 4
+            }
+          ]
+        },
+        "laneOnlyPrecision": 0.0016,
+        "laneOnlyPerComment": 0.0016,
+        "categoryOnlyPrecision": -0.0016
+      }
+    }
+  ],
+  "pooled": {
+    "category": {
+      "better": 23,
+      "worse": 4,
+      "p": 0.0003
+    },
+    "lane": {
+      "better": 9,
+      "worse": 3,
+      "p": 0.146
+    }
+  },
+  "comparison": {
+    "morePrecise": "category",
+    "precisionBetween": [
+      0.0052,
+      0.0062,
+      0.0016
+    ],
+    "commentsBetween": [
+      15,
+      3,
+      1
+    ],
+    "perComment": [
+      0.0003,
+      0.0021,
+      0.0016
+    ],
+    "mirror": [
+      1,
+      0,
+      0
+    ]
+  },
+  "decision": {
+    "category": {
+      "shippable": false,
+      "conditions": [
+        {
+          "name": "every record gains precision",
+          "passes": true,
+          "value": [
+            0.0082,
+            0.0109,
+            0.0046
+          ]
+        },
+        {
+          "name": "no record loses more F1 than the floor",
+          "passes": true,
+          "value": [
+            0.0013,
+            -0.0005,
+            0.0001
+          ]
+        },
+        {
+          "name": "the exemption keeps at least half the device",
+          "passes": false,
+          "value": [
+            0.4852,
+            0.6158,
+            0.2222
+          ]
+        },
+        {
+          "name": "the rows it moves are not the coin it is compared to",
+          "passes": true,
+          "value": [
+            0.0003
+          ]
+        }
+      ],
+      "because": [
+        "the exemption keeps at least half the device"
+      ]
+    },
+    "lane": {
+      "shippable": false,
+      "conditions": [
+        {
+          "name": "every record gains precision",
+          "passes": true,
+          "value": [
+            0.003,
+            0.0047,
+            0.003
+          ]
+        },
+        {
+          "name": "no record loses more F1 than the floor",
+          "passes": true,
+          "value": [
+            0.0005,
+            -0.0022,
+            -0.0005
+          ]
+        },
+        {
+          "name": "the exemption keeps at least half the device",
+          "passes": false,
+          "value": [
+            0.1775,
+            0.2655,
+            0.1449
+          ]
+        },
+        {
+          "name": "the rows it moves are not the coin it is compared to",
+          "passes": false,
+          "value": [
+            0.146
+          ]
+        }
+      ],
+      "because": [
+        "the exemption keeps at least half the device",
+        "the rows it moves are not the coin it is compared to"
+      ]
+    }
+  },
+  "published": {
+    "version": "aacr-grounded-lane-v1",
+    "records": [
+      {
+        "name": "pool",
+        "rows": 161,
+        "goldens": 1343,
+        "precision": 0.0082,
+        "f1": 0.0013,
+        "comments": 22,
+        "exempt": 18
+      },
+      {
+        "name": "replication-1",
+        "rows": 50,
+        "goldens": 452,
+        "precision": 0.0109,
+        "f1": -0.0005,
+        "comments": 9,
+        "exempt": 5
+      },
+      {
+        "name": "replication-2",
+        "rows": 50,
+        "goldens": 452,
+        "precision": 0.0046,
+        "f1": 0.0001,
+        "comments": 5,
+        "exempt": 12
+      }
+    ]
+  }
+}
