@@ -63,6 +63,15 @@ export declare function unfold(
   findings: readonly Record<string, unknown>[],
 ): Record<string, unknown>[];
 
+/**
+ * The identities, asserted where a test can reach them. Throws on the first violation and returns one line when the
+ * reading is true of itself; `headToHead` is optional because the operating point must stand on its own.
+ */
+export declare function assertReading(
+  reading: PoolOperatingPoint,
+  options?: { readonly headToHead?: { sides: { comments: number; f1: number }[] } | null },
+): string;
+
 export declare function poolOperatingPoint(input: {
   pool: Record<string, unknown>;
   baseline: Record<string, unknown>;

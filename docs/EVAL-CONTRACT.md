@@ -26792,13 +26792,13 @@ withdrawn** - it would have been the third purchase of an answer this repository
 
 ### 266.6 Cost and reproduction
 
-| item            | value                                                                                                                                                                                                                                    |
-| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| new model spend | **$0** - the table is built from two committed files, and the one dispatch this round considered was refused on evidence already in the document                                                                                         |
-| runtime         | 0.8 s for the whole instrument including the 161 folds; 80 cuts measured once, then column sums                                                                                                                                          |
-| new tests       | 8 cases: the committed reading, `--check` idem, a tampered file refused, the claim identity, the absorption attribution, the F1 identity on all 160 published points, the fold majority, and the shipped figure against the head-to-head |
-| CI              | `.github/workflows/aacr-pool-operating-point.yml` - no pnpm, no build, no secret, no network                                                                                                                                             |
-| product change  | **none yet**; the cut is `+0.53` out of sample and flipping it is a one-line change with a dispatch-free reading                                                                                                                         |
+| item            | value                                                                                                                                                                                                                                                                       |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| new model spend | **$0** - the table is built from two committed files, and the one dispatch this round considered was refused on evidence already in the document                                                                                                                            |
+| runtime         | 0.8 s for the whole instrument including the 161 folds; 80 cuts measured once, then column sums                                                                                                                                                                             |
+| new tests       | 11 cases: the committed reading, `--check` idem, a tampered file refused, the claim identity, the absorption attribution, the F1 identity on all 160 published points, the fold majority, the shipped figure against the head-to-head, and three for `assertReading` itself |
+| CI              | `.github/workflows/aacr-pool-operating-point.yml` - no pnpm, no build, no secret, no network                                                                                                                                                                                |
+| product change  | **none yet**; the cut is `+0.53` out of sample and flipping it is a one-line change with a dispatch-free reading                                                                                                                                                            |
 
 ### 266.7 What this changes for the target
 

@@ -327,12 +327,74 @@ export function poolOperatingPoint({ pool, baseline }) {
   };
 }
 
+/**
+ * **The identities, asserted where a test can reach them.**
+ *
+ * They used to live in a heredoc inside the workflow, and the heredoc referenced a variable the rename had removed - so
+ * the job went red on a `ReferenceError` *after* every arithmetic check it ran had passed. **An assertion that no test can
+ * execute is an assertion whose failure mode is a typo**, and the repair is to make it a function: the workflow calls
+ * `--assert`, the suite calls it on the committed file and on a tampered copy, and the same code answers both.
+ *
+ * `headToHead` is optional because the operating point must be checkable on its own; when it is supplied, the shipped
+ * row is held to the comparison's own figure, which is the check that keeps one number from being drawn twice.
+ */
+export function assertReading(reading, { headToHead = null } = {}) {
+  const shipped = reading.shipped;
+  if (reading.version !== 'aacr-pool-operating-point-v1')
+    throw new Error(
+      `the reading says ${String(reading.version)}, which is not this instrument's version`,
+    );
+
+  if (shipped.claimedBeforeCut !== shipped.awarded + shipped.foldAbsorbed + shipped.cutAway)
+    throw new Error(
+      `the claim identity does not close: ${String(shipped.claimedBeforeCut)} addressed is not ` +
+        `${String(shipped.awarded)} awarded + ${String(shipped.foldAbsorbed)} absorbed + ` +
+        `${String(shipped.cutAway)} cut away`,
+    );
+  if (shipped.awarded !== shipped.tp)
+    throw new Error(
+      'the awarded count and the true-positive count are two numbers for one set of goldens',
+    );
+
+  const absorption = shipped.absorption;
+  if (absorption.atFoldedComment + absorption.atSingleConcernComment !== shipped.foldAbsorbed)
+    throw new Error('the absorption split does not add up to the absorbed count');
+  if (absorption.atFoldedComment / Math.max(shipped.foldAbsorbed, 1) < 0.9)
+    throw new Error(
+      'the absorption is not attributed to folded comments, so the fold is not the cause',
+    );
+
+  if (headToHead !== null) {
+    if (shipped.emitted !== headToHead.sides[0].comments)
+      throw new Error('the shipped emission and the comparison are two different rows');
+    if (Math.abs(shipped.f1 - headToHead.sides[0].f1) > 0.00005)
+      throw new Error('the shipped F1 and the comparison are two different figures for one cut');
+  }
+
+  for (const point of [...reading.sweep, ...reading.unionCredit]) {
+    const f1 = (2 * point.tp) / Math.max(point.emitted + reading.rowSet.goldens, 1);
+    if (Math.abs(point.f1 - f1) > 0.00005)
+      throw new Error(`a point publishes an F1 its own counts deny: ${point.cut}`);
+    if (point.tp > point.emitted)
+      throw new Error(`a point credits more goldens than comments: ${point.cut}`);
+  }
+
+  return (
+    `pool operating point green: shipped ${shipped.cut} F1 ${String(shipped.f1)}; best ${reading.sweep[0].cut} ` +
+    `F1 ${String(reading.sweep[0].f1)}; union-credit bound ${reading.unionCredit[0].cut} F1 ` +
+    `${String(reading.unionCredit[0].f1)}; the fold absorbs ${String(shipped.foldAbsorbed)} of ` +
+    `${String(shipped.claimed)}; leave-one-row-out ${reading.choice.majorityCut} in ` +
+    `${String(reading.choice.majorityFolds)}/${String(reading.choice.folds)} folds at F1 ` +
+    `${String(reading.choice.honest.f1)}`
+  );
+}
+
 /* ---------------------------------------------------------------------------------------------------------------- */
 /* CLI                                                                                                               */
 /* ---------------------------------------------------------------------------------------------------------------- */
 
 function argumentsOf(argv) {
-  const options = { pool: '', baseline: '', out: '', check: '' };
+  const options = { pool: '', baseline: '', out: '', check: '', assert: '', headToHead: '' };
   for (let at = 0; at < argv.length; at += 1) {
     const flag = argv[at];
     const value = argv[at + 1] ?? '';
@@ -340,6 +402,8 @@ function argumentsOf(argv) {
     else if (flag === '--baseline') options.baseline = value;
     else if (flag === '--out') options.out = value;
     else if (flag === '--check') options.check = value;
+    else if (flag === '--assert') options.assert = value;
+    else if (flag === '--head-to-head') options.headToHead = value;
     else continue;
     at += 1;
   }
@@ -358,7 +422,7 @@ function main(argv) {
   if (options.pool === '' || options.baseline === '') {
     process.stderr.write(
       'usage: node scripts/aacr-pool-operating-point.mjs --pool <pool.json> --baseline <record.json> ' +
-        '[--out <file.json>] [--check <file.json>]\n',
+        '[--out <file.json>] [--check <file.json>] [--assert <file.json>] [--head-to-head <file.json>]\n',
     );
     process.exit(2);
   }
@@ -384,6 +448,22 @@ function main(argv) {
       process.exit(1);
     }
     process.stdout.write(`${options.check} is the recomputation, byte for byte (idem)\n`);
+  }
+
+  if (options.assert !== '') {
+    // **The committed reading, asserted rather than recomputed**: `--check` says the bytes are this run's, `--assert` says
+    // the bytes are true of each other. A job that ran only the first would pass a file whose counts deny its headline.
+    const committed = JSON.parse(readFileSync(options.assert, 'utf8'));
+    const headToHead =
+      options.headToHead === '' ? null : JSON.parse(readFileSync(options.headToHead, 'utf8'));
+    try {
+      process.stdout.write(`${assertReading(committed, { headToHead })}\n`);
+    } catch (error) {
+      process.stderr.write(
+        `${options.assert} failed its own arithmetic: ${String(error?.message ?? error)}\n`,
+      );
+      process.exit(1);
+    }
   }
 
   const best = reading.sweep[0];

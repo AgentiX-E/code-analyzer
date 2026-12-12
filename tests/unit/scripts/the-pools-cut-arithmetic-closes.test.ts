@@ -26,9 +26,10 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import {
+  assertReading,
   poolOperatingPoint,
-  SWEEP_CUTS,
   SHIPPED_CUT,
+  SWEEP_CUTS,
 } from '../../../scripts/aacr-pool-operating-point.mjs';
 
 const POOL = 'benchmarks/aacr-pool-196.json';
@@ -143,5 +144,38 @@ describe('the pool has an operating point, and the point is a function of two fi
     expect(reading.shipped.cut).toBe(SHIPPED_CUT);
     expect(reading.shipped.f1).toBeCloseTo(ours.f1, 4);
     expect(reading.shipped.emitted).toBe(ours.comments);
+  });
+
+  it('asserts the reading where a test can reach it, rather than in a heredoc', () => {
+    // **The defect this replaces**: the identities used to be an inline script inside the workflow, and the rename of one
+    // field left a `ReferenceError` in a line no test executed - the job went red after every check it ran had passed.
+    // The same code now answers a test and the Runner.
+    const reading = read(READING);
+    const verdict = assertReading(reading, {
+      headToHead: read('benchmarks/aacr-head-to-head-pool.json'),
+    });
+    expect(verdict).toContain('green');
+    expect(verdict).toContain(reading.choice.majorityCut);
+    expect(verdict).toContain(`the fold absorbs ${String(reading.shipped.foldAbsorbed)}`);
+  });
+
+  it('refuses a reading whose counts no longer add up', () => {
+    const reading = read(READING);
+    const broken = {
+      ...reading,
+      shipped: { ...reading.shipped, claimedBeforeCut: reading.shipped.claimedBeforeCut + 1 },
+    };
+    expect(() => assertReading(broken)).toThrow(/claim identity/);
+  });
+
+  it('refuses a point whose headline its own counts deny', () => {
+    const reading = read(READING);
+    const broken = {
+      ...reading,
+      sweep: reading.sweep.map((point: { f1: number }, at: number) =>
+        at === 0 ? { ...point, f1: point.f1 + 0.01 } : point,
+      ),
+    };
+    expect(() => assertReading(broken)).toThrow(/deny/);
   });
 });

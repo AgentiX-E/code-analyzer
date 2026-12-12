@@ -53,48 +53,16 @@ jobs:
             --baseline benchmarks/aacr/competitor-baseline.json \
             --check benchmarks/aacr-pool-operating-point.json
 
-      - name: Assert the three identities close
+      # **The assertions live in the script, not in this file.** A heredoc here referenced a variable the rename had
+      # removed, and the job went red on a `ReferenceError` after every arithmetic check it ran had passed - an assertion
+      # no test can execute has a typo for a failure mode. `assertReading` is covered by the suite and called here.
+      - name: Assert the identities the reading rests on
         run: |
-          node -e "
-          const a = require('./benchmarks/aacr-pool-operating-point.json');
-          const h = require('./benchmarks/aacr-head-to-head-pool.json');
-          if (a.version !== 'aacr-pool-operating-point-v1') throw new Error('wrong version');
-          const s = a.shipped;
-
-          // 1. The claim identity. A golden with a claimant is not a golden with a credit.
-          if (s.claimedBeforeCut !== s.awarded + s.foldAbsorbed + s.cutAway) {
-            throw new Error('the claim identity does not close: ' + s.claimedBeforeCut + ' != ' + s.awarded + ' + ' + s.foldAbsorbed + ' + ' + s.cutAway);
-          }
-          if (s.awarded !== s.tp) throw new Error('the awarded count and the true-positive count are two numbers');
-
-          // 2. The fold's share, and the split that names where it goes.
-          const absorption = s.absorption;
-          if (absorption.atFoldedComment + absorption.atSingleConcernComment !== s.foldAbsorbed) {
-            throw new Error('the absorption split does not add up to the absorbed count');
-          }
-          if (absorption.atFoldedComment / Math.max(s.foldAbsorbed, 1) < 0.9) {
-            throw new Error('the absorption is not attributed to folded comments, so unfolding is not the repair');
-          }
-
-          // 3. One number, two files: the shipped reading is the head-to-head's own.
-          if (s.emitted !== h.sides[0].comments) throw new Error('the shipped emission and the comparison disagree');
-          if (Math.abs(s.f1 - h.sides[0].f1) > 0.00005) throw new Error('the shipped F1 and the comparison disagree');
-
-          // 4. No point in either sweep may deny its own headline.
-          for (const p of [...a.sweep, ...a.unionCredit]) {
-            const f1 = (2 * p.tp) / (p.emitted + a.rowSet.goldens);
-            if (Math.abs(p.f1 - f1) > 0.00005) throw new Error('a point publishes an F1 its counts deny: ' + p.cut);
-            if (p.tp > p.emitted) throw new Error('a point credits more goldens than comments: ' + p.cut);
-          }
-
-          const best = a.sweep[0], bestUnion = a.unionCredit[0];
-          console.log('pool operating point green: shipped ' + s.cut + ' F1 ' + s.f1 +
-            '; best ' + best.cut + ' F1 ' + best.f1 +
-            '; best unfolded ' + bestUnfold.cut + ' F1 ' + bestUnfold.f1 +
-            '; fold absorbs ' + s.foldAbsorbed + '/' + s.claimed +
-            '; leave-one-row-out ' + a.choice.majorityCut + ' in ' + a.choice.majorityFolds + '/' + a.choice.folds +
-            ' folds at F1 ' + a.choice.honest.f1);
-          "
+          node scripts/aacr-pool-operating-point.mjs \
+            --pool benchmarks/aacr-pool-196.json \
+            --baseline benchmarks/aacr/competitor-baseline.json \
+            --assert benchmarks/aacr-pool-operating-point.json \
+            --head-to-head benchmarks/aacr-head-to-head-pool.json
 
       - name: Upload the operating point
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
