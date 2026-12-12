@@ -25946,7 +25946,8 @@ own headline lead is made of** (§262.4): at the competitor's comment volume the
 not twenty-two, and **two silent defects in the volume test itself** had to be repaired before that number could be
 measured at all (an allocation that depended on array order, and a total five comments short of the volume it claimed).
 **The seventh is a figure**: the first level this tree has drawn over the whole corpus rather than over a slice of it
-(§262.3).
+(§262.3). **And the eighth is the other board**: the Martian reading, bought in parallel, where the arm that ships leads
+**32.38 % against 29.91 %** (§262.9).
 
 ### 262.1 The record was never ninety-five AACR rows
 
@@ -26117,10 +26118,10 @@ thing it is being compared to. `lib/shipped-pool.mjs` is now the one selection, 
 2. **The volume is a lever with a price, and the price is already measured**: §229's curve reads F1 against the budget, and
    43.40 % at twelve is not the peak of that curve by accident. **On this row set, more comments buy recall at a precision
    that holds**, which is the product's actual claim.
-3. **The Martian board is the same phenomenon from the other side.** There the competitor's recall is 68.21 % against our
-   48 %, so they post more and lead 29.91 % to 27.57 %. **A campaign that reads only AACR concludes it wins on accuracy; a
-   campaign that reads both boards concludes it wins on volume on one and loses it on the other**, and the second reading
-   is the one that survives a change of corpus.
+3. **The Martian board is the same phenomenon, and the folded arm now leads it.** That board's competitor covers 68.21 % of
+   its goldens at 616 comments; the arm that ships covers 52.60 % at 389 and **leads on F1, 32.38 % against 29.91 %**
+   (§262.9, bought in parallel with this section). **A campaign that reads only recall concludes it loses the board it says
+   less on**; the F1 reading, on the board's own goldens, is the one that survives a change of corpus.
 
 ### 262.5 The instrument: a pool, a refusal list, and no second scorer
 
@@ -26185,3 +26186,31 @@ findings both artifacts hold_; the two questions now have two tools, named for t
 | new tests      | **52 cases**: the union (18), its command line (10), the geometry (4), the version resolver (8), the shipped pool (5), the volume allocation (5), the slice merge (2)                                                                                   |
 | product change | **the answer key is named rather than walked into**; the artifact records `corpusVersion` and `corpusFile`; the volume test reaches the volume it names and allocates by content                                                                        |
 | new gates      | `npm run docs:aacr-r243` + `git diff --exit-code`, and `npm run bench:record-geometry`                                                                                                                                                                  |
+
+### 262.9 The Martian board under the arm that ships — 32.38 % against their 29.91 %
+
+**Dispatched in parallel with the union, and it is the first reading of the other board under the folded arm.** Run
+`48910471663`, 50 pull requests at `skip 0`, 173 goldens, `deepseek-chat` with `aacr-judge-v1`, **zero unanswered pairs**,
+$0.8871 / ¥14.73 over 3 615 calls and no failures. At the cut this repository ships — drop `test`, drop test paths, twelve
+per pull request — the artifact's own operating point is **389 comments, 91 credited**.
+
+| Martian board · 50 pulls · 173 goldens · `deepseek-chat` | comments | credited |      P |      R |         F1 |
+| -------------------------------------------------------- | -------: | -------: | -----: | -----: | ---------: |
+| this repository, the arm that ships (budget 12)          |      389 |       91 | 23.39% | 52.60% | **32.38%** |
+| the competitor, same LLM (§160.1)                        |      616 |      118 | 19.16% | 68.21% |     29.91% |
+| this repository before the fold (§254)                   |      429 |       83 | 19.35% | 47.98% |     27.57% |
+
+**+2.47 points, and the first time this campaign leads that board.** The shape is the one §262.4 measured on AACR from the
+other side: **we post 227 fewer comments and cover 27 fewer goldens, and F1 still favours us**, because precision is 4.23
+points higher (23.39 against 19.16). A board read only as recall calls this a loss; the same board scored as F1 calls it a
+win, and the numerator and the denominator are both the board's.
+
+**What this does not say.** It does **not** say the fold gains 4.81 points. The 27.57 is a different dispatch under the
+configuration that shipped before R-241's promotion, and the distance between the two runs is the fold _plus_ every knob
+promoted since. **The pair that splits them is a Martian control at the shipped cut with the fold off**, ≈ $1.20 (§259).
+
+**And §259's ceiling has to be re-read rather than retired.** 27.91 was computed by re-ordering the _pre-fold_ pool by
+goldens credited, and **a ceiling over a pool does not bound a device that changes the pool**: the fold consolidates the
+concerns at one site into one comment, so the objects being ordered are not the same ones. The sentence _"the pool was never
+the problem, generation was"_ was true of the pool it was computed on; the shipped arm is not that pool, and 32.38 % is
+what happens when the unit of emission changes.

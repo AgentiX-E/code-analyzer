@@ -32,6 +32,7 @@ const ROOT = process.cwd();
 const UNION_PATH = join(ROOT, 'benchmarks/aacr-pool-196.json');
 const BASELINE_PATH = join(ROOT, 'benchmarks/aacr/competitor-baseline.json');
 const MARTIAN_PATH = join(ROOT, 'benchmarks/martian/positive_samples.json');
+const MARTIAN_RUN_PATH = join(ROOT, 'benchmarks/martian-run-48910471663-fold.json');
 const OUT = join(ROOT, 'docs/aacr-r243.html');
 
 const fail = (message) => {
@@ -52,6 +53,7 @@ const readOrRefuse = (path, what) => {
 const union = readOrRefuse(UNION_PATH, 'union artifact');
 const baseline = readOrRefuse(BASELINE_PATH, 'competitor record');
 const martian = readOrRefuse(MARTIAN_PATH, 'Martian corpus');
+const martianRun = readOrRefuse(MARTIAN_RUN_PATH, 'Martian run of the arm that ships');
 
 const shipped = readReviewDefaults();
 
@@ -107,6 +109,42 @@ const level = shippedLevel({
   ),
   pullRequestsReviewed: union.pullRequestsReviewed,
 });
+
+/**
+ * **The other board, scored by the same function and against its own goldens.**
+ *
+ * The Martian artifact carries its ranked findings and its per-pull coverage, so `shippedLevel` draws the reading this
+ * repository ships there without a second scorer. **The two competitor readings on that tab are cited, not recomputed** -
+ * their Martian arm under our LLM was measured in §160.1 and the pre-fold arm in §254, and neither is a file in this
+ * tree - so the page labels them as citations rather than pretending otherwise.
+ */
+const martianGoldens = new Map(
+  (martianRun.coverage?.byPullRequest ?? []).map((pull) => [
+    String(pull.pr),
+    Number(pull.goldens ?? 0),
+  ]),
+);
+const martianLevel = shippedLevel({
+  rows: martianRun.rankedFindings,
+  goldensByPull: martianGoldens,
+  pullRequestsReviewed: martianRun.prsReviewed,
+});
+/**
+ * **The level computed here is the artifact's own point, or this page is about something else.** If the cut or the scorer
+ * moved under the name, the two disagree and the gate says so instead of drawing a figure nobody ran.
+ */
+const martianPoint = (martianRun.operatingPoints ?? []).find(
+  (point) =>
+    String(point.cut).includes('drop path test') && String(point.cut).includes('budget 12'),
+);
+if (
+  martianPoint === undefined ||
+  martianLevel.emitted !== martianPoint.emitted ||
+  Math.abs(martianLevel.protocol.f1 - Number(martianPoint.f1 ?? Number.NaN)) > 1e-9
+)
+  fail(
+    "the Martian level this page computes is not the artifact's own operating point: the cut or the scorer moved under the name",
+  );
 
 const shared = likeForLike({ ourFindings: union.rankedFindings, competitorBaseline: baseline });
 if (shared.pullRequests < 30)
@@ -203,16 +241,23 @@ const html = `<!doctype html>
   .good { color:var(--good); font-weight:600; } .bad { color:var(--bad); font-weight:600; }
   .note { color:var(--dim); font-size:13px; max-width:88ch; }
   ul { max-width:86ch; } li { margin:5px 0; }
+  .chart { margin:16px 0 6px; display:grid; gap:10px; max-width:760px; }
+  .chart .row { display:grid; grid-template-columns:230px 1fr 84px; align-items:center; gap:10px; font-size:13.5px; }
+  .chart .track { height:18px; background:var(--panel); border:1px solid var(--line); border-radius:5px; overflow:hidden; }
+  .chart .fill { display:block; height:100%; }
+  .chart .fill.ours { background:#2f6f4f; } .chart .fill.theirs { background:#8a5a2b; } .chart .fill.before { background:#9aa7b6; }
+  .chart .val { text-align:right; font-variant-numeric:tabular-nums; }
 </style>
 </head>
 <body>
 <header>
   <h1>The record is two corpora, and the union fits in slices</h1>
-  <p>R-243 · ${String(geometry.recorded)} recorded competitor rows · ${String(union.pullRequestsReviewed)} pull requests read under one arm · every figure on this page computed from committed files at render time.</p>
+  <p>R-243 · ${String(geometry.recorded)} recorded competitor rows · ${String(union.pullRequestsReviewed)} pull requests read under one arm · every figure this page computes is computed from committed files at render time; the two competitor rows on the last tab are cited from the sections that measured them and labelled as such.</p>
 </header>
 <nav>
   <a href="#record" class="on">The record</a>
   <a href="#union">The union</a>
+  <a href="#board">The other board</a>
   <a href="#left">What is left</a>
 </nav>
 <main>
@@ -364,6 +409,63 @@ const html = `<!doctype html>
   )} there.</p>
 </section>
 
+<section id="board">
+  <p class="lead">The Martian board, read under the arm that ships — <strong>${pct(
+    martianLevel.protocol.f1,
+  )}</strong> against the competitor's <strong>29.91 %</strong> under the same model.
+  <strong>${String(martianLevel.emitted)} comments, ${String(
+    martianLevel.protocol.tp,
+  )} credited of ${String(martianLevel.goldens)} goldens.</strong></p>
+
+  <div class="chart">
+    <div class="row"><span>this repository, the arm that ships</span><span class="track"><span class="fill ours" style="width:${(
+      (martianLevel.protocol.f1 / 0.35) *
+      100
+    ).toFixed(1)}%"></span></span><span class="val">${pct(martianLevel.protocol.f1)}</span></div>
+    <div class="row"><span>the competitor, same LLM (§160.1)</span><span class="track"><span class="fill theirs" style="width:${(
+      (0.2991 / 0.35) *
+      100
+    ).toFixed(1)}%"></span></span><span class="val">29.91 %</span></div>
+    <div class="row"><span>this repository before the fold (§254)</span><span class="track"><span class="fill before" style="width:${(
+      (0.2757 / 0.35) *
+      100
+    ).toFixed(1)}%"></span></span><span class="val">27.57 %</span></div>
+  </div>
+
+  <table>
+    <thead><tr><th>Martian board · 50 pulls · 173 goldens · <code>deepseek-chat</code></th><th class="num">comments</th><th class="num">credited</th><th class="num">P</th><th class="num">R</th><th class="num">F1</th></tr></thead>
+    <tbody>
+      <tr><td>this repository, the arm that ships, budget 12 <span class="note">(computed here)</span></td><td class="num">${String(
+        martianLevel.emitted,
+      )}</td><td class="num">${String(martianLevel.protocol.tp)}</td><td class="num">${pct(
+        martianLevel.protocol.precision,
+      )}</td><td class="num">${pct(martianLevel.protocol.recall)}</td><td class="num"><strong>${pct(
+        martianLevel.protocol.f1,
+      )}</strong></td></tr>
+      <tr><td>the competitor, same LLM <span class="note">(cited from §160.1)</span></td><td class="num">616</td><td class="num">118</td><td class="num">19.16 %</td><td class="num">68.21 %</td><td class="num">29.91 %</td></tr>
+      <tr><td>this repository before the fold <span class="note">(cited from §254)</span></td><td class="num">429</td><td class="num">83</td><td class="num">19.35 %</td><td class="num">47.98 %</td><td class="num">27.57 %</td></tr>
+    </tbody>
+  </table>
+
+  <p><strong>${points(martianLevel.protocol.f1 - 0.2991)} points, and the first time this campaign leads this board.</strong>
+  The shape is the AACR table's from the other side: <strong>${String(
+    616 - martianLevel.emitted,
+  )} fewer comments and ${String(118 - martianLevel.protocol.tp)} fewer goldens covered</strong>, and F1 still favours this
+  repository because precision is ${(martianLevel.protocol.precision * 100 - 19.16).toFixed(2)} points higher. A board read
+  only as recall calls that a loss; the board scored on its own goldens calls it a win.</p>
+
+  <p><strong>What it does not say: that the fold is worth ${(martianLevel.protocol.f1 * 100 - 27.57).toFixed(2)} points.</strong>
+  The 27.57 is a different dispatch under the configuration that shipped before the promotion, and the distance between the
+  two runs is the fold <em>plus</em> every knob promoted since. The pair that splits them is a Martian control at the shipped
+  cut with the fold off (≈ $1.20), and it has not been bought. <strong>§259's ceiling is re-read, not retired</strong>: 27.91
+  was computed by re-ordering the <em>pre-fold</em> pool, and a ceiling over a pool cannot bound a device that changes the
+  pool.</p>
+  <p class="note">The two competitor rows are cited rather than recomputed: their Martian arm under our model was measured in
+  §160.1 and the pre-fold arm in §254, and neither is a file in this tree. Everything in the row above them is computed here
+  from <code>benchmarks/martian-run-48910471663-fold.json</code>, and the gate refuses to draw if that computation disagrees
+  with the artifact's own operating point.</p>
+</section>
+
 <section id="left">
   <h2>What cannot be subtracted, and why it is written down</h2>
   <ul>
@@ -380,14 +482,15 @@ const html = `<!doctype html>
 
   <h2>What is still unpriced</h2>
   <ul>
-    <li><strong>The Martian board at its own budget</strong> — the fold's reading there has never been bought; §259's
-    2.00-point generation deficit is untouched by comment boundaries.</li>
+    <li><strong>The Martian pair that splits the lead</strong> — the board is read (see the previous tab), and which device
+    bought the ${(martianLevel.protocol.f1 * 100 - 27.57).toFixed(2)} points is not: a control at the shipped cut with the fold
+    off, ≈ $1.20, is the only thing that attributes them.</li>
     <li><strong>A paired confirmation on <code>skip 0</code></strong> — the promotion was decided on <code>skip 50</code>
     and the confirmation is a level on a disjoint slice, not a difference.</li>
     <li><strong>A feature that separates credited from uncredited comments</strong> — the recall decomposition of §252
     prices the pool, not the selector.</li>
   </ul>
-  <p class="note">The order and the prices are in <code>docs/EVAL-CONTRACT.md</code> §262.8, which is where this page's
+  <p class="note">The order and the prices are in <code>docs/EVAL-CONTRACT.md</code> §262.8–262.9, which is where this page's
   claims are registered; this tab is a reading of that section, not a second copy of it.</p>
 </section>
 </main>

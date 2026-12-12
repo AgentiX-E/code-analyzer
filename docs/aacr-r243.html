@@ -38,16 +38,23 @@
   .good { color:var(--good); font-weight:600; } .bad { color:var(--bad); font-weight:600; }
   .note { color:var(--dim); font-size:13px; max-width:88ch; }
   ul { max-width:86ch; } li { margin:5px 0; }
+  .chart { margin:16px 0 6px; display:grid; gap:10px; max-width:760px; }
+  .chart .row { display:grid; grid-template-columns:230px 1fr 84px; align-items:center; gap:10px; font-size:13.5px; }
+  .chart .track { height:18px; background:var(--panel); border:1px solid var(--line); border-radius:5px; overflow:hidden; }
+  .chart .fill { display:block; height:100%; }
+  .chart .fill.ours { background:#2f6f4f; } .chart .fill.theirs { background:#8a5a2b; } .chart .fill.before { background:#9aa7b6; }
+  .chart .val { text-align:right; font-variant-numeric:tabular-nums; }
 </style>
 </head>
 <body>
 <header>
   <h1>The record is two corpora, and the union fits in slices</h1>
-  <p>R-243 · 95 recorded competitor rows · 196 pull requests read under one arm · every figure on this page computed from committed files at render time.</p>
+  <p>R-243 · 95 recorded competitor rows · 196 pull requests read under one arm · every figure this page computes is computed from committed files at render time; the two competitor rows on the last tab are cited from the sections that measured them and labelled as such.</p>
 </header>
 <nav>
   <a href="#record" class="on">The record</a>
   <a href="#union">The union</a>
+  <a href="#board">The other board</a>
   <a href="#left">What is left</a>
 </nav>
 <main>
@@ -134,6 +141,42 @@
   holds alone are counted: 145 here, 48 there.</p>
 </section>
 
+<section id="board">
+  <p class="lead">The Martian board, read under the arm that ships — <strong>32.38 %</strong> against the competitor's <strong>29.91 %</strong> under the same model.
+  <strong>389 comments, 91 credited of 173 goldens.</strong></p>
+
+  <div class="chart">
+    <div class="row"><span>this repository, the arm that ships</span><span class="track"><span class="fill ours" style="width:92.5%"></span></span><span class="val">32.38 %</span></div>
+    <div class="row"><span>the competitor, same LLM (§160.1)</span><span class="track"><span class="fill theirs" style="width:85.5%"></span></span><span class="val">29.91 %</span></div>
+    <div class="row"><span>this repository before the fold (§254)</span><span class="track"><span class="fill before" style="width:78.8%"></span></span><span class="val">27.57 %</span></div>
+  </div>
+
+  <table>
+    <thead><tr><th>Martian board · 50 pulls · 173 goldens · <code>deepseek-chat</code></th><th class="num">comments</th><th class="num">credited</th><th class="num">P</th><th class="num">R</th><th class="num">F1</th></tr></thead>
+    <tbody>
+      <tr><td>this repository, the arm that ships, budget 12 <span class="note">(computed here)</span></td><td class="num">389</td><td class="num">91</td><td class="num">23.39 %</td><td class="num">52.60 %</td><td class="num"><strong>32.38 %</strong></td></tr>
+      <tr><td>the competitor, same LLM <span class="note">(cited from §160.1)</span></td><td class="num">616</td><td class="num">118</td><td class="num">19.16 %</td><td class="num">68.21 %</td><td class="num">29.91 %</td></tr>
+      <tr><td>this repository before the fold <span class="note">(cited from §254)</span></td><td class="num">429</td><td class="num">83</td><td class="num">19.35 %</td><td class="num">47.98 %</td><td class="num">27.57 %</td></tr>
+    </tbody>
+  </table>
+
+  <p><strong>+2.47 points, and the first time this campaign leads this board.</strong>
+  The shape is the AACR table's from the other side: <strong>227 fewer comments and 27 fewer goldens covered</strong>, and F1 still favours this
+  repository because precision is 4.23 points higher. A board read
+  only as recall calls that a loss; the board scored on its own goldens calls it a win.</p>
+
+  <p><strong>What it does not say: that the fold is worth 4.81 points.</strong>
+  The 27.57 is a different dispatch under the configuration that shipped before the promotion, and the distance between the
+  two runs is the fold <em>plus</em> every knob promoted since. The pair that splits them is a Martian control at the shipped
+  cut with the fold off (≈ $1.20), and it has not been bought. <strong>§259's ceiling is re-read, not retired</strong>: 27.91
+  was computed by re-ordering the <em>pre-fold</em> pool, and a ceiling over a pool cannot bound a device that changes the
+  pool.</p>
+  <p class="note">The two competitor rows are cited rather than recomputed: their Martian arm under our model was measured in
+  §160.1 and the pre-fold arm in §254, and neither is a file in this tree. Everything in the row above them is computed here
+  from <code>benchmarks/martian-run-48910471663-fold.json</code>, and the gate refuses to draw if that computation disagrees
+  with the artifact's own operating point.</p>
+</section>
+
 <section id="left">
   <h2>What cannot be subtracted, and why it is written down</h2>
   <ul>
@@ -150,14 +193,15 @@
 
   <h2>What is still unpriced</h2>
   <ul>
-    <li><strong>The Martian board at its own budget</strong> — the fold's reading there has never been bought; §259's
-    2.00-point generation deficit is untouched by comment boundaries.</li>
+    <li><strong>The Martian pair that splits the lead</strong> — the board is read (see the previous tab), and which device
+    bought the 4.81 points is not: a control at the shipped cut with the fold
+    off, ≈ $1.20, is the only thing that attributes them.</li>
     <li><strong>A paired confirmation on <code>skip 0</code></strong> — the promotion was decided on <code>skip 50</code>
     and the confirmation is a level on a disjoint slice, not a difference.</li>
     <li><strong>A feature that separates credited from uncredited comments</strong> — the recall decomposition of §252
     prices the pool, not the selector.</li>
   </ul>
-  <p class="note">The order and the prices are in <code>docs/EVAL-CONTRACT.md</code> §262.8, which is where this page's
+  <p class="note">The order and the prices are in <code>docs/EVAL-CONTRACT.md</code> §262.8–262.9, which is where this page's
   claims are registered; this tab is a reading of that section, not a second copy of it.</p>
 </section>
 </main>

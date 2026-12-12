@@ -62,6 +62,13 @@ benchmarks/multirepo-qa*.json
 # Verified: the only difference Prettier finds in any of these files is array layout.
 benchmarks/aacr-*.json
 
+# **The other corpus's per-run artifacts, by one pattern, for the reason above.** `benchmarks/martian-run-*.json` is
+# written by the same harness as `aacr-run-*` - `JSON.stringify(…, null, 2)` over a ranked pool - and it is the bytes the
+# workflow uploads. **A file the harness wrote cannot be a file the formatter has an opinion about**: R-243 committed one
+# and found the gate red on a difference Prettier reports as array layout, which is the second time this family has cost
+# a commit for a reason nobody could state.
+benchmarks/martian-run-*.json
+
 # **The competitor's recorded rows are written by the harness, not by hand.** `.github/scripts/aacr-bench.mjs` writes
 # `benchmarks/aacr/competitor-baseline*.json` with `JSON.stringify(…, null, 2)`, and a re-record rewrites the whole file -
 # so a formatter pass here would be undone by the next run and would fail this check on a file nobody edited. **The
