@@ -26812,3 +26812,110 @@ withdrawn** - it would have been the third purchase of an answer this repository
   wrong in the direction that flatters: a fold that credits a union reads better than the same comments posted apart, and
   two sections of this document quoted the union figure as if it were a measurement. The instrument now publishes both
   columns side by side, named for which one is a bound.
+
+## §267 R-248: the 645 are where we already are, and they are not a wording problem
+
+### 267.1 The term nobody described
+
+The pool decomposes into `463 credited + 125 absorbed + 110 cut away + 645 absent`, and §266 named three of those terms.
+The fourth was left as a number, on the ground that it is the only bucket that needs a model. **That is true of fixing it
+and false of sizing it**: the corpus states every reference comment's path, its line, its context level and its category,
+and `benchmarks/aacr-pool-196.json` states which goldens the judge credited - so _where does an absent golden sit relative
+to what the run wrote_ is a join over four committed files, and the join carries no variance at all.
+
+`benchmarks/aacr/corpus-index.json` is the projection the join needs (path, two line numbers, context, category - 357 kB
+for 1 506 comments, no text), so the artifact is a function of files this repository holds and CI needs no network.
+
+### 267.2 Three placements, and the largest one is not a coverage gap
+
+| placement                                        | goldens |  share |
+| ------------------------------------------------ | ------: | -----: |
+| `at-line` - one of our findings covers that line | **418** | 64.8 % |
+| `elsewhere-on-file` - same file, another line    |     171 | 26.5 % |
+| `no-finding-on-file` - a file we never touched   |      56 |  8.7 % |
+
+**Every device this repository has built to raise recall emits or keeps more comments** - the fold, the unfold, the
+remarks lane, the reach lane, and the budget sweep of §266. The bucket that needs one is **56 reference comments, 8.7 % of
+the loss.** Two thirds of it is at a line where a comment of ours already sits.
+
+| context level | absent | &nbsp; | category                        | absent |
+| ------------- | -----: | ------ | ------------------------------- | -----: |
+| Diff Level    |    327 |        | Maintainability and Readability |    342 |
+| File Level    |    221 |        | Code Defect                     |    240 |
+| Repo Level    |     97 |        | Performance                     |     52 |
+|               |        |        | Security Vulnerability          |     11 |
+
+**The cross is what makes either readable**: the largest single cell is `at-line × Maintainability`, **203 reference
+comments**, followed by `at-line × Code Defect` at 171. The smallest is `no-finding-on-file × Code Defect`, three.
+
+### 267.3 Forty of the 418, read by hand
+
+A join cannot say whether our comment at that line makes the same claim in other words - which would be a phrasing or
+judge gap - or a different one, which is a producer gap. `benchmarks/aacr/absent-sample-labels.json` reads a stratified
+sample of forty (fourteen Diff Level, fourteen File Level, twelve Repo Level; drawn by the sha256 of the golden key, so
+anyone gets the same forty) on two axes: **family**, what the reference comment asks for, and **relation**, whether we
+made the same claim.
+
+| relation    | count |  share | 95 % Wilson  |
+| ----------- | ----: | -----: | ------------ |
+| `different` |    39 | 97.5 % |              |
+| `same`      | **1** |  2.5 % | 0.4 %-12.9 % |
+
+| family        | count | what a producer would have to write                      |
+| ------------- | ----: | -------------------------------------------------------- |
+| `defect`      |    20 | a way the code is wrong (null, overflow, leak, ordering) |
+| `convention`  |    14 | a mechanical rewrite: rename, annotate, hoist, include   |
+| `docs`        |     4 | a comment explaining what is there                       |
+| `performance` |     2 | a cost, not a bug                                        |
+
+**One in forty makes the same claim.** The interval matters more than the point: the sample supports _rare_, not _2.5 %_,
+and the assertion in the suite is the weaker, true one - **fewer than one in ten**.
+
+### 267.4 What the families are up against, and why this is a policy choice
+
+`packages/intelligence/src/review/emission-policy.ts` already records the same disagreement from the other side: dropping
+the remark categories costs AACR **36.51 → 31.29** and gains Martian **27.57 → 30.17**, because **AACR's answer key is made
+of reviewer remarks and Martian's is made of defects**. The hand-read sample puts a number on the AACR side from the
+seventeen: **eighteen of forty at-line goldens are convention work or a request for a comment** - a remark, not a defect.
+
+So the remaining loss is not a knob. It is the tension the two corpora are built on: **a review made of nits scores on
+AACR and is a worse review for a person.** This file publishes the split; which way the shipped profile leans is a product
+decision, and §267.6 keeps it a decision rather than letting a benchmark make it by default.
+
+### 267.5 What this round declines to buy, and on what evidence
+
+The obvious next device is a producer for the eighteen. **Two dispatches already tried variants of it and both are in this
+document**:
+
+- **§53** turned the remarks lane on for a hundred rows: `1 099 → 1 190` comments, `139 → 147` goldens, F1 `0.1806 →
+0.1828`. **+8 goldens for +91 comments is a marginal precision of 0.088**, and the section's own verdict was that the
+  effect is the size of the instrument's noise.
+- **§101** ran the reach lane, which reads the whole file: fourteen of fourteen pull requests fired, and the verdict was
+  **the supply worked and the corpus could not consume it**.
+
+**Neither is a licence for a third lane built on a description**, and this round's contribution to the queue is to say so
+with the split in hand: the at-line bucket is _where_ the remarks lane was aiming, and the lane's measured ceiling is what
+a fourth attempt would have to beat.
+
+### 267.6 The target, and what the split changes about it
+
+- **The registered AACR floor stays `F1 ≥ 0.2167`** - the competitor under the same judge and the same gate. Nothing here
+  moves it; what moves is which device is next.
+- **"We need to find more" is retired as a hypothesis.** 91.3 % of the loss is on files we already read, and 64.8 % at
+  lines we already comment on. A generation device can address at most 56 goldens, which is **`0.4031 → 0.4519`, +4.9
+  points, at the shipped comment count** even if it earned every one of them - the ceiling of the whole family of devices
+  the campaign has been buying.
+- **The collectible question is now a phrasing question with a measured shape**: 39 of 40 are other claims, so the next
+  device has to _say the other thing at the same place_ - and the only measured population for that is §53's 0.088.
+- **The omission this round re-examined is "recall is a volume problem"**, which every prior round's device list assumed.
+  It is not, at this resolution, and the artifact now carries the arithmetic that says so.
+
+### 267.7 Cost and reproduction
+
+| item            | value                                                                                                                                                                                                                                                                       |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| new model spend | **$0** - the join reads four committed files; the forty labels are a reading, not a dispatch                                                                                                                                                                                |
+| runtime         | 0.4 s; 1 506 comments placed against 1 723 findings                                                                                                                                                                                                                         |
+| new tests       | 15 cases: the recomputation, the identity against §266's `claimedBeforeCut`, the placement order, both crosses, the stratification, the relation reading, the interval, two refusals, the corpus digest, a pool that moves, byte idempotence, and three for `assertAnatomy` |
+| CI              | `.github/workflows/aacr-absent-anatomy.yml` - no pnpm, no build, no secret, no network; assertions are a function                                                                                                                                                           |
+| product change  | **none**; this round prices the next one instead of shipping it                                                                                                                                                                                                             |

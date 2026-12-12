@@ -1,0 +1,61 @@
+name: AACR Absent Anatomy
+
+# **Two thirds of the reference comments this run did not earn sit at a line it already commented on.**
+#
+# The pool's decomposition is `463 credited + 125 absorbed + 110 cut away + 645 absent`, and §266 named three of those
+# terms and left the fourth as a number. It is not a number: the corpus states every reference comment's path, line and
+# context level, so *where an absent golden sits relative to what the run wrote* is a join, and the join says the loss is
+# not where the campaign has been aiming.
+#
+# This job recomputes the join on the Runner, holds the committed artifact to it byte for byte, and asserts the identities
+# the reading rests on - **in the script, not in this file**, because §266.6 paid for that lesson once: a rename left a
+# `ReferenceError` in a heredoc and the job went red after every check it ran had passed.
+#
+# **$0 cost: no LLM call, no model, no secret, no network.** The four inputs are committed - the pool, the record, the
+# corpus projection, and the forty-row reading.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [master]
+    paths:
+      - 'scripts/aacr-absent-anatomy.mjs'
+      - 'benchmarks/aacr-absent-anatomy.json'
+      - 'benchmarks/aacr-pool-196.json'
+      - 'benchmarks/aacr/competitor-baseline.json'
+      - 'benchmarks/aacr/corpus-index.json'
+      - 'benchmarks/aacr/absent-sample-labels.json'
+      - 'tests/unit/scripts/the-absent-are-at-lines-we-already-touch.test.ts'
+      - '.github/workflows/aacr-absent-anatomy.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  absent-anatomy:
+    name: Recompute the absent anatomy and hold it to its identities
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      # The CLI is a dependency-free .mjs: no pnpm install, no build, no network, no secret.
+      - name: Hold the committed anatomy to the recomputation
+        run: |
+          node scripts/aacr-absent-anatomy.mjs \
+            --pool benchmarks/aacr-pool-196.json \
+            --baseline benchmarks/aacr/competitor-baseline.json \
+            --corpus benchmarks/aacr/corpus-index.json \
+            --labels benchmarks/aacr/absent-sample-labels.json \
+            --check benchmarks/aacr-absent-anatomy.json
+
+      - name: Assert the identities the reading rests on
+        run: |
+          node scripts/aacr-absent-anatomy.mjs \
+            --pool benchmarks/aacr-pool-196.json \
+            --baseline benchmarks/aacr/competitor-baseline.json \
+            --corpus benchmarks/aacr/corpus-index.json \
+            --labels benchmarks/aacr/absent-sample-labels.json \
+            --assert benchmarks/aacr-absent-anatomy.json

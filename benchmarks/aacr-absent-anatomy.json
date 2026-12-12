@@ -1,0 +1,603 @@
+{
+  "version": "aacr-absent-anatomy-v1",
+  "comment": [
+    "**Every reference comment this run did not earn, placed against what it wrote.**",
+    "",
+    "The input is `benchmarks/aacr-pool-196.json` (what the run emitted and what the judge credited),",
+    "`benchmarks/aacr/competitor-baseline.json` (which pull requests are in the record) and the corpus (each reference",
+    "comment's path, line and context level). **No model is called**: the placement is a join, and the only reading in",
+    "the file is the forty-row sample, which publishes its own interval.",
+    "",
+    "**The split is `645` absent = `418` at-line + `171` elsewhere-on-file + `56` no-finding-on-file.** Every device this repository has built to raise recall emits or keeps more comments; the bucket",
+    "that needs one is the smallest of the three.",
+    "",
+    "**And the largest bucket is a producer gap rather than a phrasing gap**: of forty read by hand, one makes the same",
+    "claim as the reference comment in other words and thirty-nine make another one. The families say which other -",
+    "half defects, nearly half the mechanical conventions no lane of ours writes.",
+    "",
+    "**`reach` is what a later device can do**: `at-line` needs a different claim at a place already commented,",
+    "`elsewhere-on-file` needs the comment placed at another line of a file already read, and `no-finding-on-file` needs",
+    "the file read at all."
+  ],
+  "rowSet": {
+    "pullRequests": 161,
+    "goldens": 1343,
+    "credited": 698,
+    "absent": 645
+  },
+  "corpus": {
+    "file": "dataset/v1/positive_samples.json",
+    "sha256": "02c8561f1c3994a26f427d479b2a3f6e6c8e6858161fbc903b45248fa2cb2097",
+    "rows": 196
+  },
+  "byReach": [
+    {
+      "name": "at-line",
+      "count": 418,
+      "share": 0.6481,
+      "shareOfAbsent": 0.6481
+    },
+    {
+      "name": "elsewhere-on-file",
+      "count": 171,
+      "share": 0.2651,
+      "shareOfAbsent": 0.2651
+    },
+    {
+      "name": "no-finding-on-file",
+      "count": 56,
+      "share": 0.0868,
+      "shareOfAbsent": 0.0868
+    }
+  ],
+  "byContext": [
+    {
+      "name": "Diff Level",
+      "count": 327,
+      "share": 0.507,
+      "shareOfAbsent": 0.507
+    },
+    {
+      "name": "File Level",
+      "count": 221,
+      "share": 0.3426,
+      "shareOfAbsent": 0.3426
+    },
+    {
+      "name": "Repo Level",
+      "count": 97,
+      "share": 0.1504,
+      "shareOfAbsent": 0.1504
+    }
+  ],
+  "byCategory": [
+    {
+      "name": "Maintainability and Readability",
+      "count": 342,
+      "share": 0.5302,
+      "shareOfAbsent": 0.5302
+    },
+    {
+      "name": "Code Defect",
+      "count": 240,
+      "share": 0.3721,
+      "shareOfAbsent": 0.3721
+    },
+    {
+      "name": "Performance",
+      "count": 52,
+      "share": 0.0806,
+      "shareOfAbsent": 0.0806
+    },
+    {
+      "name": "Security Vulnerability",
+      "count": 11,
+      "share": 0.0171,
+      "shareOfAbsent": 0.0171
+    }
+  ],
+  "byReachAndContext": [
+    {
+      "reach": "at-line",
+      "axis": "Diff Level",
+      "count": 200,
+      "shareOfAbsent": 0.3101
+    },
+    {
+      "reach": "at-line",
+      "axis": "File Level",
+      "count": 155,
+      "shareOfAbsent": 0.2403
+    },
+    {
+      "reach": "elsewhere-on-file",
+      "axis": "Diff Level",
+      "count": 88,
+      "shareOfAbsent": 0.1364
+    },
+    {
+      "reach": "at-line",
+      "axis": "Repo Level",
+      "count": 63,
+      "shareOfAbsent": 0.0977
+    },
+    {
+      "reach": "elsewhere-on-file",
+      "axis": "File Level",
+      "count": 54,
+      "shareOfAbsent": 0.0837
+    },
+    {
+      "reach": "no-finding-on-file",
+      "axis": "Diff Level",
+      "count": 39,
+      "shareOfAbsent": 0.0605
+    },
+    {
+      "reach": "elsewhere-on-file",
+      "axis": "Repo Level",
+      "count": 29,
+      "shareOfAbsent": 0.045
+    },
+    {
+      "reach": "no-finding-on-file",
+      "axis": "File Level",
+      "count": 12,
+      "shareOfAbsent": 0.0186
+    },
+    {
+      "reach": "no-finding-on-file",
+      "axis": "Repo Level",
+      "count": 5,
+      "shareOfAbsent": 0.0078
+    }
+  ],
+  "byReachAndCategory": [
+    {
+      "reach": "at-line",
+      "axis": "Maintainability and Readability",
+      "count": 203,
+      "shareOfAbsent": 0.3147
+    },
+    {
+      "reach": "at-line",
+      "axis": "Code Defect",
+      "count": 171,
+      "shareOfAbsent": 0.2651
+    },
+    {
+      "reach": "elsewhere-on-file",
+      "axis": "Maintainability and Readability",
+      "count": 91,
+      "shareOfAbsent": 0.1411
+    },
+    {
+      "reach": "elsewhere-on-file",
+      "axis": "Code Defect",
+      "count": 66,
+      "shareOfAbsent": 0.1023
+    },
+    {
+      "reach": "no-finding-on-file",
+      "axis": "Maintainability and Readability",
+      "count": 48,
+      "shareOfAbsent": 0.0744
+    },
+    {
+      "reach": "at-line",
+      "axis": "Performance",
+      "count": 36,
+      "shareOfAbsent": 0.0558
+    },
+    {
+      "reach": "elsewhere-on-file",
+      "axis": "Performance",
+      "count": 11,
+      "shareOfAbsent": 0.0171
+    },
+    {
+      "reach": "at-line",
+      "axis": "Security Vulnerability",
+      "count": 8,
+      "shareOfAbsent": 0.0124
+    },
+    {
+      "reach": "no-finding-on-file",
+      "axis": "Performance",
+      "count": 5,
+      "shareOfAbsent": 0.0078
+    },
+    {
+      "reach": "no-finding-on-file",
+      "axis": "Code Defect",
+      "count": 3,
+      "shareOfAbsent": 0.0047
+    },
+    {
+      "reach": "elsewhere-on-file",
+      "axis": "Security Vulnerability",
+      "count": 3,
+      "shareOfAbsent": 0.0047
+    }
+  ],
+  "sample": {
+    "size": 40,
+    "strata": [
+      {
+        "context": "Diff Level",
+        "size": 14
+      },
+      {
+        "context": "File Level",
+        "size": 14
+      },
+      {
+        "context": "Repo Level",
+        "size": 12
+      }
+    ],
+    "drawnBy": "sha256 of the golden key, ascending, within each context level",
+    "family": [
+      {
+        "name": "defect",
+        "count": 20,
+        "share": 0.5
+      },
+      {
+        "name": "convention",
+        "count": 14,
+        "share": 0.35
+      },
+      {
+        "name": "docs",
+        "count": 4,
+        "share": 0.1
+      },
+      {
+        "name": "performance",
+        "count": 2,
+        "share": 0.05
+      }
+    ],
+    "relation": [
+      {
+        "name": "different",
+        "count": 39,
+        "share": 0.975
+      },
+      {
+        "name": "same",
+        "count": 1,
+        "share": 0.025
+      }
+    ],
+    "sameRelation": {
+      "count": 1,
+      "of": 40,
+      "low": 0.004426831502681404,
+      "high": 0.1288136896347409
+    },
+    "rows": [
+      {
+        "key": "https://github.com/bluewave-labs/Checkmate/pull/2883#26",
+        "context": "Diff Level",
+        "category": "Maintainability and Readability",
+        "family": "docs",
+        "relation": "different",
+        "excerpt": ""
+      },
+      {
+        "key": "https://github.com/mrdoob/three.js/pull/30750#3",
+        "context": "Diff Level",
+        "category": "Maintainability and Readability",
+        "family": "docs",
+        "relation": "different",
+        "excerpt": ""
+      },
+      {
+        "key": "https://github.com/elastic/elasticsearch/pull/127697#4",
+        "context": "Diff Level",
+        "category": "Maintainability and Readability",
+        "family": "convention",
+        "relation": "different",
+        "excerpt": ""
+      },
+      {
+        "key": "https://github.com/timescale/timescaledb/pull/7915#3",
+        "context": "Diff Level",
+        "category": "Code Defect",
+        "family": "defect",
+        "relation": "different",
+        "excerpt": ""
+      },
+      {
+        "key": "https://github.com/lvgl/lvgl/pull/8164#2",
+        "context": "Diff Level",
+        "category": "Security Vulnerability",
+        "family": "defect",
+        "relation": "different",
+        "excerpt": ""
+      },
+      {
+        "key": "https://github.com/google-gemini/gemini-cli/pull/8797#1",
+        "context": "Diff Level",
+        "category": "Maintainability and Readability",
+        "family": "convention",
+        "relation": "different",
+        "excerpt": ""
+      },
+      {
+        "key": "https://github.com/FreeCAD/FreeCAD/pull/20825#24",
+        "context": "Diff Level",
+        "category": "Maintainability and Readability",
+        "family": "convention",
+        "relation": "different",
+        "excerpt": ""
+      },
+      {
+        "key": "https://github.com/elastic/elasticsearch/pull/127697#2",
+        "context": "Diff Level",
+        "category": "Code Defect",
+        "family": "defect",
+        "relation": "different",
+        "excerpt": ""
+      },
+      {
+        "key": "https://github.com/opencv/opencv/pull/27284#10",
+        "context": "Diff Level",
+        "category": "Security Vulnerability",
+        "family": "defect",
+        "relation": "different",
+        "excerpt": ""
+      },
+      {
+        "key": "https://github.com/ClickHouse/ClickHouse/pull/75474#5",
+        "context": "Diff Level",
+        "category": "Maintainability and Readability",
+        "family": "convention",
+        "relation": "different",
+        "excerpt": ""
+      },
+      {
+        "key": "https://github.com/ollama/ollama/pull/9746#2",
+        "context": "Diff Level",
+        "category": "Code Defect",
+        "family": "defect",
+        "relation": "different",
+        "excerpt": ""
+      },
+      {
+        "key": "https://github.com/ClickHouse/ClickHouse/pull/73546#2",
+        "context": "Diff Level",
+        "category": "Maintainability and Readability",
+        "family": "convention",
+        "relation": "different",
+        "excerpt": ""
+      },
+      {
+        "key": "https://github.com/ollama/ollama/pull/9379#3",
+        "context": "Diff Level",
+        "category": "Maintainability and Readability",
+        "family": "defect",
+        "relation": "different",
+        "excerpt": ""
+      },
+      {
+        "key": "https://github.com/electron/electron/pull/47361#4",
+        "context": "Diff Level",
+        "category": "Performance",
+        "family": "performance",
+        "relation": "different",
+        "excerpt": ""
+      },
+      {
+        "key": "https://github.com/elastic/elasticsearch/pull/133365#2",
+        "context": "File Level",
+        "category": "Code Defect",
+        "family": "defect",
+        "relation": "different",
+        "excerpt": ""
+      },
+      {
+        "key": "https://github.com/elastic/elasticsearch/pull/123744#1",
+        "context": "File Level",
+        "category": "Code Defect",
+        "family": "defect",
+        "relation": "different",
+        "excerpt": ""
+      },
+      {
+        "key": "https://github.com/google-gemini/gemini-cli/pull/8154#3",
+        "context": "File Level",
+        "category": "Code Defect",
+        "family": "defect",
+        "relation": "different",
+        "excerpt": ""
+      },
+      {
+        "key": "https://github.com/ollama/ollama/pull/9746#17",
+        "context": "File Level",
+        "category": "Code Defect",
+        "family": "defect",
+        "relation": "different",
+        "excerpt": ""
+      },
+      {
+        "key": "https://github.com/bluewave-labs/Checkmate/pull/2883#21",
+        "context": "File Level",
+        "category": "Code Defect",
+        "family": "convention",
+        "relation": "different",
+        "excerpt": ""
+      },
+      {
+        "key": "https://github.com/google-gemini/gemini-cli/pull/4828#11",
+        "context": "File Level",
+        "category": "Maintainability and Readability",
+        "family": "convention",
+        "relation": "different",
+        "excerpt": ""
+      },
+      {
+        "key": "https://github.com/cline/cline/pull/2347#0",
+        "context": "File Level",
+        "category": "Maintainability and Readability",
+        "family": "docs",
+        "relation": "different",
+        "excerpt": ""
+      },
+      {
+        "key": "https://github.com/ppy/osu/pull/33423#5",
+        "context": "File Level",
+        "category": "Code Defect",
+        "family": "defect",
+        "relation": "different",
+        "excerpt": ""
+      },
+      {
+        "key": "https://github.com/elastic/elasticsearch/pull/125732#1",
+        "context": "File Level",
+        "category": "Code Defect",
+        "family": "convention",
+        "relation": "different",
+        "excerpt": ""
+      },
+      {
+        "key": "https://github.com/lvgl/lvgl/pull/8689#30",
+        "context": "File Level",
+        "category": "Maintainability and Readability",
+        "family": "docs",
+        "relation": "different",
+        "excerpt": ""
+      },
+      {
+        "key": "https://github.com/infiniflow/ragflow/pull/6553#2",
+        "context": "File Level",
+        "category": "Code Defect",
+        "family": "defect",
+        "relation": "different",
+        "excerpt": ""
+      },
+      {
+        "key": "https://github.com/google-gemini/gemini-cli/pull/4828#5",
+        "context": "File Level",
+        "category": "Maintainability and Readability",
+        "family": "convention",
+        "relation": "different",
+        "excerpt": ""
+      },
+      {
+        "key": "https://github.com/elastic/elasticsearch/pull/132077#6",
+        "context": "File Level",
+        "category": "Maintainability and Readability",
+        "family": "convention",
+        "relation": "different",
+        "excerpt": ""
+      },
+      {
+        "key": "https://github.com/mpv-player/mpv/pull/16090#10",
+        "context": "File Level",
+        "category": "Code Defect",
+        "family": "defect",
+        "relation": "different",
+        "excerpt": ""
+      },
+      {
+        "key": "https://github.com/elastic/elasticsearch/pull/118626#4",
+        "context": "Repo Level",
+        "category": "Code Defect",
+        "family": "defect",
+        "relation": "different",
+        "excerpt": ""
+      },
+      {
+        "key": "https://github.com/ClickHouse/ClickHouse/pull/75474#7",
+        "context": "Repo Level",
+        "category": "Code Defect",
+        "family": "defect",
+        "relation": "different",
+        "excerpt": ""
+      },
+      {
+        "key": "https://github.com/dbeaver/dbeaver/pull/38915#1",
+        "context": "Repo Level",
+        "category": "Maintainability and Readability",
+        "family": "convention",
+        "relation": "same",
+        "excerpt": ""
+      },
+      {
+        "key": "https://github.com/infiniflow/ragflow/pull/7151#2",
+        "context": "Repo Level",
+        "category": "Code Defect",
+        "family": "defect",
+        "relation": "different",
+        "excerpt": ""
+      },
+      {
+        "key": "https://github.com/elastic/elasticsearch/pull/133365#4",
+        "context": "Repo Level",
+        "category": "Code Defect",
+        "family": "defect",
+        "relation": "different",
+        "excerpt": ""
+      },
+      {
+        "key": "https://github.com/alibaba/spring-ai-alibaba/pull/903#4",
+        "context": "Repo Level",
+        "category": "Code Defect",
+        "family": "defect",
+        "relation": "different",
+        "excerpt": ""
+      },
+      {
+        "key": "https://github.com/opencv/opencv/pull/27284#13",
+        "context": "Repo Level",
+        "category": "Maintainability and Readability",
+        "family": "convention",
+        "relation": "different",
+        "excerpt": ""
+      },
+      {
+        "key": "https://github.com/linera-io/linera-protocol/pull/4639#3",
+        "context": "Repo Level",
+        "category": "Performance",
+        "family": "performance",
+        "relation": "different",
+        "excerpt": ""
+      },
+      {
+        "key": "https://github.com/laravel/framework/pull/54226#0",
+        "context": "Repo Level",
+        "category": "Maintainability and Readability",
+        "family": "convention",
+        "relation": "different",
+        "excerpt": ""
+      },
+      {
+        "key": "https://github.com/alibaba/spring-ai-alibaba/pull/869#1",
+        "context": "Repo Level",
+        "category": "Security Vulnerability",
+        "family": "convention",
+        "relation": "different",
+        "excerpt": ""
+      },
+      {
+        "key": "https://github.com/linera-io/linera-protocol/pull/3075#2",
+        "context": "Repo Level",
+        "category": "Code Defect",
+        "family": "defect",
+        "relation": "different",
+        "excerpt": ""
+      },
+      {
+        "key": "https://github.com/gofr-dev/gofr/pull/1355#2",
+        "context": "Repo Level",
+        "category": "Code Defect",
+        "family": "defect",
+        "relation": "different",
+        "excerpt": ""
+      }
+    ]
+  }
+}

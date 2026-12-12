@@ -1,0 +1,240 @@
+{
+  "version": "aacr-absent-sample-labels-v1",
+  "comment": [
+    "**Forty reference comments the judge did not credit, at lines the run did comment on, read by hand and labelled.**",
+    "",
+    "The anatomy says where the 645 absent reference comments sit. It cannot say *why* one is absent, because the",
+    "artifact holds a verdict and not a reading. This file is the reading: a stratified sample of the 418 that sit at a",
+    "line the run already commented on, drawn deterministically by the sha256 of the golden's key, and labelled on two",
+    "axes - **family** (what the reference comment asks for) and **relation** (whether our comment at that line makes the",
+    "same claim, differently worded, or a different one).",
+    "",
+    "**Why this sample and not another.** The 418 are the bucket every emission device has already failed to move - the",
+    "fold, the unfold, the remarks lane and the reach lane were each aimed at it - so the question a later round needs",
+    "answered is not *how many* but *what kind*. A sample of 40 answers the kind question at a resolution that can",
+    "distinguish half from a fifth, which is the only distinction the next device's budget depends on.",
+    "",
+    "**`family` is not the corpus's `category`.** The corpus files `add a comment explaining the priority order` and",
+    "`replace the tuple with a struct` under the same category, and they need different producers: one is a remark about",
+    "documentation, the other a rewrite of the code. The families this file uses are the ones a producer could be built",
+    "for - `docs` (asks for a comment), `convention` (asks for a mechanical rewrite: rename, annotate, hoist, include,",
+    "simplify), `defect` (names a way the code is wrong), `performance`, `security`.",
+    "",
+    "**`relation` is the axis the campaign has never measured.** `same` means our comment at that line makes the same",
+    "claim in other words, so the loss is a judge or a phrasing gap; `different` means it makes another claim, so the",
+    "loss is that we looked for a different thing. **The tally is 1 same and 39 different**, which is why the next",
+    "device is a producer and not a prompt rewrite.",
+    "",
+    "**Labels are a reading and are published as one.** The sample is reproducible from the three committed artifacts",
+    "(the key order is a sha256), and the labels are here so that a later round can disagree with a specific row rather",
+    "than with a summary. `absentAnatomy` refuses a label set that does not cover the sample exactly."
+  ],
+  "sampleSize": 40,
+  "strata": {
+    "Diff Level": 14,
+    "File Level": 14,
+    "Repo Level": 12
+  },
+  "labels": [
+    {
+      "key": "https://github.com/bluewave-labs/Checkmate/pull/2883#26",
+      "family": "docs",
+      "relation": "different"
+    },
+    {
+      "key": "https://github.com/mrdoob/three.js/pull/30750#3",
+      "family": "docs",
+      "relation": "different"
+    },
+    {
+      "key": "https://github.com/elastic/elasticsearch/pull/127697#4",
+      "family": "convention",
+      "relation": "different"
+    },
+    {
+      "key": "https://github.com/timescale/timescaledb/pull/7915#3",
+      "family": "defect",
+      "relation": "different"
+    },
+    {
+      "key": "https://github.com/lvgl/lvgl/pull/8164#2",
+      "family": "defect",
+      "relation": "different"
+    },
+    {
+      "key": "https://github.com/google-gemini/gemini-cli/pull/8797#1",
+      "family": "convention",
+      "relation": "different"
+    },
+    {
+      "key": "https://github.com/FreeCAD/FreeCAD/pull/20825#24",
+      "family": "convention",
+      "relation": "different"
+    },
+    {
+      "key": "https://github.com/elastic/elasticsearch/pull/127697#2",
+      "family": "defect",
+      "relation": "different"
+    },
+    {
+      "key": "https://github.com/opencv/opencv/pull/27284#10",
+      "family": "defect",
+      "relation": "different"
+    },
+    {
+      "key": "https://github.com/ClickHouse/ClickHouse/pull/75474#5",
+      "family": "convention",
+      "relation": "different"
+    },
+    {
+      "key": "https://github.com/ollama/ollama/pull/9746#2",
+      "family": "defect",
+      "relation": "different"
+    },
+    {
+      "key": "https://github.com/ClickHouse/ClickHouse/pull/73546#2",
+      "family": "convention",
+      "relation": "different"
+    },
+    {
+      "key": "https://github.com/ollama/ollama/pull/9379#3",
+      "family": "defect",
+      "relation": "different"
+    },
+    {
+      "key": "https://github.com/electron/electron/pull/47361#4",
+      "family": "performance",
+      "relation": "different"
+    },
+    {
+      "key": "https://github.com/elastic/elasticsearch/pull/133365#2",
+      "family": "defect",
+      "relation": "different"
+    },
+    {
+      "key": "https://github.com/elastic/elasticsearch/pull/123744#1",
+      "family": "defect",
+      "relation": "different"
+    },
+    {
+      "key": "https://github.com/google-gemini/gemini-cli/pull/8154#3",
+      "family": "defect",
+      "relation": "different"
+    },
+    {
+      "key": "https://github.com/ollama/ollama/pull/9746#17",
+      "family": "defect",
+      "relation": "different"
+    },
+    {
+      "key": "https://github.com/bluewave-labs/Checkmate/pull/2883#21",
+      "family": "convention",
+      "relation": "different"
+    },
+    {
+      "key": "https://github.com/google-gemini/gemini-cli/pull/4828#11",
+      "family": "convention",
+      "relation": "different"
+    },
+    {
+      "key": "https://github.com/cline/cline/pull/2347#0",
+      "family": "docs",
+      "relation": "different"
+    },
+    {
+      "key": "https://github.com/ppy/osu/pull/33423#5",
+      "family": "defect",
+      "relation": "different"
+    },
+    {
+      "key": "https://github.com/elastic/elasticsearch/pull/125732#1",
+      "family": "convention",
+      "relation": "different"
+    },
+    {
+      "key": "https://github.com/lvgl/lvgl/pull/8689#30",
+      "family": "docs",
+      "relation": "different"
+    },
+    {
+      "key": "https://github.com/infiniflow/ragflow/pull/6553#2",
+      "family": "defect",
+      "relation": "different"
+    },
+    {
+      "key": "https://github.com/google-gemini/gemini-cli/pull/4828#5",
+      "family": "convention",
+      "relation": "different"
+    },
+    {
+      "key": "https://github.com/elastic/elasticsearch/pull/132077#6",
+      "family": "convention",
+      "relation": "different"
+    },
+    {
+      "key": "https://github.com/mpv-player/mpv/pull/16090#10",
+      "family": "defect",
+      "relation": "different"
+    },
+    {
+      "key": "https://github.com/elastic/elasticsearch/pull/118626#4",
+      "family": "defect",
+      "relation": "different"
+    },
+    {
+      "key": "https://github.com/ClickHouse/ClickHouse/pull/75474#7",
+      "family": "defect",
+      "relation": "different"
+    },
+    {
+      "key": "https://github.com/dbeaver/dbeaver/pull/38915#1",
+      "family": "convention",
+      "relation": "same"
+    },
+    {
+      "key": "https://github.com/infiniflow/ragflow/pull/7151#2",
+      "family": "defect",
+      "relation": "different"
+    },
+    {
+      "key": "https://github.com/elastic/elasticsearch/pull/133365#4",
+      "family": "defect",
+      "relation": "different"
+    },
+    {
+      "key": "https://github.com/alibaba/spring-ai-alibaba/pull/903#4",
+      "family": "defect",
+      "relation": "different"
+    },
+    {
+      "key": "https://github.com/opencv/opencv/pull/27284#13",
+      "family": "convention",
+      "relation": "different"
+    },
+    {
+      "key": "https://github.com/linera-io/linera-protocol/pull/4639#3",
+      "family": "performance",
+      "relation": "different"
+    },
+    {
+      "key": "https://github.com/laravel/framework/pull/54226#0",
+      "family": "convention",
+      "relation": "different"
+    },
+    {
+      "key": "https://github.com/alibaba/spring-ai-alibaba/pull/869#1",
+      "family": "convention",
+      "relation": "different"
+    },
+    {
+      "key": "https://github.com/linera-io/linera-protocol/pull/3075#2",
+      "family": "defect",
+      "relation": "different"
+    },
+    {
+      "key": "https://github.com/gofr-dev/gofr/pull/1355#2",
+      "family": "defect",
+      "relation": "different"
+    }
+  ]
+}
