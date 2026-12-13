@@ -129,7 +129,12 @@ function breadthSection(record, breadth) {
   if (breadth === null) return '';
   const shared = record.rows.find((row) => row.isOurs);
   const lane = breadth.rows.find((row) => row.isOurs);
-  const theirs = record.rows.find((row) => !row.isOurs);
+  // **The bar comes from the ablation's own judging**, not from the board's, because the two runs were judged on
+  // different days and the judge is not deterministic: the same 524 competitor comments were read twice and landed at
+  // `96 / 428 / 77` and `98 / 426 / 75`. A section that quoted the board's number beside this run's counts would put two
+  // judgements in one table; a section that quotes this run's number and says the other one exists is a measurement.
+  const theirs = breadth.rows.find((row) => !row.isOurs);
+  const board = record.rows.find((row) => !row.isOurs);
   if (shared === undefined || lane === undefined || theirs === undefined)
     throw new Error('the breadth record must hold our arm, and the board both arms');
   const delta = {
@@ -141,6 +146,20 @@ function breadthSection(record, breadth) {
   };
   const accepted = lane.f1 > theirs.f1;
   const widened = shared.candidates === 0 ? 0 : lane.candidates / shared.candidates;
+  // **What the judge did between the two runs**, because a bar that moves by more than the corpus's minimum detectable
+  // effect is a bar that has to be quoted as a range rather than as a number.
+  const barShift = board === undefined ? 0 : theirs.f1 - board.f1;
+  const barNote =
+    Math.abs(barShift) < 1e-9
+      ? ''
+      : `  <p>
+    <b>The bar itself moved between the two runs.</b> The same ${String(theirs.candidates)} competitor comments, judged
+    on the same corpus by the same model, read <b>${pct(board.f1)}</b> in run
+    <code>${String(record.run.id ?? '—')}</code> and <b>${pct(theirs.f1)}</b> in run
+    <code>${String(breadth.run.id ?? '—')}</code> — <b>${signed(barShift)}</b>, which is larger than the
+    <code>0.0126</code> this corpus supports as a minimum detectable effect. <b>Two judgements of one arm are an interval
+    rather than a point</b>, and every comparison against this bar inherits its width.
+  </p>`;
   const row = (label, arm) => `      <tr>
         <th scope="row">${label}</th>
         <td class="num">${String(arm.candidates)}</td>
@@ -151,19 +170,27 @@ function breadthSection(record, breadth) {
       </tr>`;
   const reading =
     widened < 1.5
-      ? `    <b>The contract was not the constraint.</b> The lanes wrote ${widened.toFixed(2)}× what they wrote under a
+      ? `  <p>
+    <b>The contract was not the constraint.</b> The lanes wrote ${widened.toFixed(2)}× what they wrote under a
     shared budget, which is nothing the next contract can move - so the constraint is in the call rather than in the
-    sentence: what the model is shown, how warm it is, and how much room its answer has.`
+    sentence: what the model is shown, how warm it is, and how much room its answer has.
+  </p>`
       : accepted
-        ? `    <b>Wider, and it pays.</b> More candidates at a precision that held is the one shape §279.2's arithmetic said
-    would clear the bar, and it is now a measurement rather than a bound.`
+        ? `  <p>
+    <b>Wider, and it pays.</b> More candidates at a precision that held is the one shape §279.2's arithmetic said
+    would clear the bar, and it is now a measurement rather than a bound.
+  </p>`
         : delta.f1 < 0
-          ? `    <b>Wider and worse.</b> The lanes wrote more and were credited with less, so the marginal comment is wrong
+          ? `  <p>
+    <b>Wider and worse.</b> The lanes wrote more and were credited with less, so the marginal comment is wrong
     more often than the average one - the same shape §281 found in a sixth producer, arriving here through the five that
-    already existed.`
-          : `    <b>Wider, still behind.</b> The hypothesis holds in direction and not in size: the extra candidates carry
+    already existed.
+  </p>`
+          : `  <p>
+    <b>Wider, still behind.</b> The hypothesis holds in direction and not in size: the extra candidates carry
     enough goldens to raise F1 and not enough to reach the competitor, so the next device is a filter over the marginal
-    comment rather than a wider producer.`;
+    comment rather than a wider producer.
+  </p>`;
   return `
   <h2>Whose slots they are</h2>
   <p>
@@ -190,8 +217,7 @@ ${row(`<code>${theirs.tool}</code> (the bar)`, theirs)}
     <b>${delta.comments >= 0 ? '+' : '−'}${String(Math.abs(delta.comments))}</b> comments and
     <b>${delta.credited >= 0 ? '+' : '−'}${String(Math.abs(delta.credited))}</b> credited.
   </p>
-${reading}
-`;
+${barNote === '' ? reading : `${reading}\n${barNote}`}`;
 }
 
 /**
@@ -341,8 +367,11 @@ ${switchSection(record, ablation)}${breadthSection(record, breadth)}
   <footer>
     Record: <code>benchmarks/martian-field.json</code> (run <code>${String(record.run.id ?? '—')}</code>, artifact
     <code>${String(record.run.artifact ?? '—')}</code>, benchmark commit <code>${String(record.corpus.commit ?? '—').slice(0, 12)}</code>).
-    Engine: <code>remarks: ${record.configuration.remarks}</code> (${record.configuration.source}). Regenerate with
-    <code>node scripts/martian-field-page.mjs</code>; CI compares bytes with <code>--check</code>.
+    Engine: <code>remarks: ${record.configuration.remarks}</code> (${record.configuration.source}).${
+      breadth === null
+        ? ''
+        : ` Second switch: <code>benchmarks/martian-field-breadth-lane.json</code> (run <code>${String(breadth.run.id ?? '—')}</code>).`
+    } Regenerate with <code>node scripts/martian-field-page.mjs</code>; CI compares bytes with <code>--check</code>.
   </footer>
 </main>
 </body>

@@ -23,7 +23,13 @@ const fBeta = (precision: number, recall: number, beta: number): number => {
 };
 
 /** One run's three files, small enough to read: two arms, four goldens, one pull request. */
-function artifact(): string {
+function artifact(
+  options: {
+    configuration?: Record<string, string>;
+    ours?: readonly [number, number, number];
+    theirs?: readonly [number, number, number];
+  } = {},
+): string {
   const dir = mkdtempSync(join(tmpdir(), 'martian-field-e2e-'));
   const arm = (tool: string, isOurs: boolean, tp: number, fp: number, fn: number): any => {
     const precision = tp / (tp + fp);
@@ -42,11 +48,16 @@ function artifact(): string {
       judgeFailed: 0,
     };
   };
+  // **Counts are the argument and the lists are built from them**, because §279.2's third refusal is that a row's
+  // candidate count equals the length of that tool's array - a fixture with hard-coded lengths could not vary a row
+  // without tripping a check it is not testing.
+  const [oursTp, oursFp, oursFn] = options.ours ?? [3, 1, 1];
+  const [theirsTp, theirsFp, theirsFn] = options.theirs ?? [2, 6, 2];
   const rows = [
-    // 3 of 4 candidates credited, 3 of 4 goldens addressed.
-    arm('agentix-e', true, 3, 1, 1),
-    // 2 of 8 credited, 2 of 4 addressed.
-    arm('open-code-review-deepseek', false, 2, 6, 2),
+    // 3 of 4 candidates credited, 3 of 4 goldens addressed by default.
+    arm('agentix-e', true, oursTp, oursFp, oursFn),
+    // 2 of 8 credited, 2 of 4 addressed by default.
+    arm('open-code-review-deepseek', false, theirsTp, theirsFp, theirsFn),
   ];
   writeFileSync(
     join(dir, 'field-comparison.json'),
@@ -64,15 +75,18 @@ function artifact(): string {
   );
   writeFileSync(
     join(dir, 'martian-harness.json'),
-    JSON.stringify({ configuration: { remarks: 'on' } }),
+    JSON.stringify({ configuration: options.configuration ?? { remarks: 'on' } }),
     'utf8',
   );
   writeFileSync(
     join(dir, 'candidates-deepseek-chat.json'),
     JSON.stringify({
       'https://github.com/o/r/pull/1': {
-        'agentix-e': ['a', 'b', 'c', 'd'],
-        'open-code-review-deepseek': ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'],
+        'agentix-e': Array.from({ length: oursTp + oursFp }, (_, i) => `a${String(i)}`),
+        'open-code-review-deepseek': Array.from(
+          { length: theirsTp + theirsFp },
+          (_, i) => `b${String(i)}`,
+        ),
       },
     }),
     'utf8',
@@ -183,5 +197,69 @@ describe('the board, regenerated from the run that produced it', () => {
     expect(() => run(['scripts/martian-field.mjs', '--check', record])).toThrow(
       /different corpora/u,
     );
+  });
+
+  it('draws the second switch from its own run, and reads it through the table §282.3 wrote', () => {
+    // **Two runs, two records, one page**, which is what a reader of this board actually has: the board was bought in one
+    // dispatch and the ablation in another, and a page that mixed them would attribute one run's counts to the other's
+    // judging. The `configuration` key is what tells them apart, and this case holds it end to end.
+    const shipped = artifact();
+    const shippedRecord = join(shipped, 'record.json');
+    run([
+      'scripts/martian-field.mjs',
+      '--from',
+      shipped,
+      '--out',
+      shippedRecord,
+      '--run',
+      '1',
+      '--artifact',
+      '2',
+    ]);
+
+    const lane = artifact({
+      configuration: { remarks: 'off', breadth: 'lane' },
+      // **Four comments either way and one credit**, so the ratio is `1.00×` and the reading is the one that says the
+      // contract was not the constraint - the shape this round actually measured, at the size a test can afford.
+      ours: [1, 3, 3],
+      theirs: [2, 6, 2],
+    });
+    const laneRecord = join(lane, 'record.json');
+    run([
+      'scripts/martian-field.mjs',
+      '--from',
+      lane,
+      '--out',
+      laneRecord,
+      '--run',
+      '3',
+      '--artifact',
+      '4',
+    ]);
+
+    // **Both switches travelled with the record**, which is what lets a reader tell this arm from the shipped one.
+    expect(JSON.parse(readFileSync(laneRecord, 'utf8')).configuration).toEqual({
+      remarks: 'off',
+      source: 'recorded',
+      breadth: 'lane',
+    });
+
+    const page = join(shipped, 'page.html');
+    run([
+      'scripts/martian-field-page.mjs',
+      '--from',
+      shippedRecord,
+      '--breadth',
+      laneRecord,
+      '--out',
+      page,
+    ]);
+    const drawn = readFileSync(page, 'utf8');
+    expect(drawn).toContain('Whose slots they are');
+    expect(drawn).toContain('<code>breadth: lane</code>');
+    expect(drawn).toContain('Refused');
+    expect(drawn).toContain('The contract was not the constraint');
+    // **And the footer names the second record**, because a reader checking a number has to be able to find the run.
+    expect(drawn).toContain('benchmarks/martian-field-breadth-lane.json');
   });
 });

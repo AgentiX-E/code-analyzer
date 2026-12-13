@@ -184,12 +184,70 @@
     <b>−1</b> credited. <b>So the device did not add a
     bucket, it reshuffled one</b> — which is what a sixth call that writes a handful of remarks across fifty diffs does.
   </p>
+  <h2>Whose slots they are</h2>
+  <p>
+    §282 registered the second device before buying it: the five lanes keep their own three slots each instead of spending
+    one twelve-comment budget, and the engine's cap follows them to fifteen. <b>This is not the budget being raised</b> —
+    the twelve never bound, no pull request reached eight — it is the sentence that told the model how to spend,
+    rewritten to say the slots are the lane's.
+  </p>
+  <table>
+    <thead>
+      <tr><th scope="col">Arm</th><th class="num" scope="col">Comments</th><th class="num" scope="col">TP / FP / FN</th>
+      <th class="num" scope="col">Precision</th><th class="num" scope="col">Recall</th><th class="num" scope="col">F1</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <th scope="row"><code>breadth: shared</code> (the shipped engine)</th>
+        <td class="num">163</td>
+        <td class="num">40 / 123 / 133</td>
+        <td class="num">24.54%</td>
+        <td class="num">23.12%</td>
+        <td class="num"><b>23.81%</b></td>
+      </tr>
+      <tr>
+        <th scope="row"><code>breadth: lane</code> (the ablation)</th>
+        <td class="num">177</td>
+        <td class="num">41 / 136 / 132</td>
+        <td class="num">23.16%</td>
+        <td class="num">23.70%</td>
+        <td class="num"><b>23.43%</b></td>
+      </tr>
+      <tr>
+        <th scope="row"><code>open-code-review-deepseek</code> (the bar)</th>
+        <td class="num">524</td>
+        <td class="num">98 / 426 / 75</td>
+        <td class="num">18.70%</td>
+        <td class="num">56.65%</td>
+        <td class="num"><b>28.12%</b></td>
+      </tr>
+    </tbody>
+  </table>
+  <p>
+    <b>Refused</b> against the falsifier §282 wrote down — <em>our F1 at or below
+    28.12%</em> — because the switch reads <b>23.43%</b> against <b>23.81%</b> with it
+    shared: <b>−0.38 F1</b>, −1.38 precision and +0.58 recall, for
+    <b>+14</b> comments and
+    <b>+1</b> credited.
+  </p>
+  <p>
+    <b>The contract was not the constraint.</b> The lanes wrote 1.09× what they wrote under a
+    shared budget, which is nothing the next contract can move - so the constraint is in the call rather than in the
+    sentence: what the model is shown, how warm it is, and how much room its answer has.
+  </p>
+  <p>
+    <b>The bar itself moved between the two runs.</b> The same 524 competitor comments, judged
+    on the same corpus by the same model, read <b>27.55%</b> in run
+    <code>49057210921</code> and <b>28.12%</b> in run
+    <code>49132348361</code> — <b>+0.57</b>, which is larger than the
+    <code>0.0126</code> this corpus supports as a minimum detectable effect. <b>Two judgements of one arm are an interval
+    rather than a point</b>, and every comparison against this bar inherits its width.
+  </p>
 
   <footer>
     Record: <code>benchmarks/martian-field.json</code> (run <code>49057210921</code>, artifact
     <code>16653556676</code>, benchmark commit <code>e0891d4e1223</code>).
-    Engine: <code>remarks: off</code> (script-default). Regenerate with
-    <code>node scripts/martian-field-page.mjs</code>; CI compares bytes with <code>--check</code>.
+    Engine: <code>remarks: off</code> (script-default). Second switch: <code>benchmarks/martian-field-breadth-lane.json</code> (run <code>49132348361</code>). Regenerate with <code>node scripts/martian-field-page.mjs</code>; CI compares bytes with <code>--check</code>.
   </footer>
 </main>
 </body>

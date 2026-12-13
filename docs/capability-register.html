@@ -62,20 +62,20 @@
   point — a row without one is not accepted, whatever its unit coverage, because the last three defects here were joins
   between components that each passed their own tests.</p>
   <ul class="tiles">
-    <li><b>113</b><span>capabilities</span></li>
-    <li><b>110</b><span>done</span></li>
+    <li><b>114</b><span>capabilities</span></li>
+    <li><b>111</b><span>done</span></li>
     <li><b>3</b><span>partial</span></li>
     <li><b>0</b><span>not built</span></li>
-    <li><b>107</b><span>with an end-to-end case</span></li>
-    <li><b>99</b><span>ours only</span></li>
+    <li><b>108</b><span>with an end-to-end case</span></li>
+    <li><b>100</b><span>ours only</span></li>
     <li><b>0</b><span>competitor only</span></li>
   </ul>
 </header>
 <nav>
-  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">113</span></button>
+  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">114</span></button>
   <button data-filter="NONE" aria-pressed="false">Not built <span style="opacity:.6">0</span></button>
   <button data-filter="PART" aria-pressed="false">Partial <span style="opacity:.6">3</span></button>
-  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">110</span></button>
+  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">111</span></button>
   <button data-filter="C" aria-pressed="false">Competitor only <span style="opacity:.6">0</span></button>
   <button data-filter="no-e2e" aria-pressed="false">No end-to-end case <span style="opacity:.6">6</span></button>
   <input id="q" type="search" placeholder="filter by capability, file or surface" aria-label="filter">
@@ -1184,6 +1184,30 @@
         <td class="proof"><code>— (the evidence is a re-cut over verdicts two runs already paid for; no dispatch is bought and no user story crosses HTTP)</code></td>
         <td><span class="state DONE">DONE</span></td>
         <td class="why">DONE (§254) — R-236. cut-curve.mjs --split-half re-cuts a committed artifact and chooses the budget on one half of the pull requests, reporting on the other. On the four pools this corpus has produced the shipped twelve is below the maximum on every one: cap 1 33.56 → 34.74 at 32 (held out +1.65), cap 3 32.55 → 35.36 at 32 (+2.81), cap 3 + fold 40.39 → 42.94 at 32 with the split half choosing 20 (+2.17), Martian cap 3 + fold 33.45 → 36.85 at 8 (+0.69). The two boards disagree in opposite directions, and AACR itself will not hold still: across three folded pools the twenty-cut gains +2.49, +1.85 and +0.80 (mean +1.71) while twenty is −2.34 on Martian — summed, twelve 73.84 against twenty 73.99. promotion-rule.json refuses the move on its own minimumDelta: 0.0281, which two of the three AACR runs are under, so the constant stays and the finding is that the budget is a board parameter whose price is smaller than the bar — held by five assertions over three committed artifacts rather than by a table.</td>
+      </tr>
+      </tbody>
+    </table>
+  </section>
+  <section>
+    <h2>Coverage, counted<span class="count">1</span></h2>
+    <p class="mix">
+      <span class="mine">ours-only 1</span>
+      <span class="public">public 0</span>
+      <span class="rival">competitor-only 0</span>
+      <span class="ok">every row has an end-to-end case</span>
+      <span>0 partial</span>
+    </p>
+    <table>
+      <thead><tr><th>#</th><th>Capability</th><th>Ships at</th><th>Unit</th><th>End-to-end</th><th>State</th><th>What the state means</th></tr></thead>
+      <tbody>
+      <tr data-state="DONE" data-who="O" data-e2e="true">
+        <td class="id">114</td>
+        <td class="cap">A researcher can see the second switch's own verdict, and the bar's own width, on the same page as the board<span class="surface">Intelligence (prompt contract, engine cap), Research (record, page), CI</span></td>
+        <td><span class="tag O">ours only</span></td>
+        <td class="proof"><code>the-breadth-switch-reaches-the-engine-the-artifact-and-the-board, the-martian-board-is-derived-from-the-run</code></td>
+        <td class="proof"><code>a-board-is-regenerated-from-the-run-that-produced-it — two runs, two records, one page: configuration travels as {remarks, breadth, source}, the section reads Refused and The contract was not the constraint from the records' own ratios, and the footer names the second record</code></td>
+        <td><span class="state DONE">DONE</span></td>
+        <td class="why">DONE (§282, §283) — R-256. Registered before it was bought, then bought, then refused. The device is one boolean: each of the five lanes keeps its own three slots instead of spending one twelve-comment budget, and the engine's cap follows them to fifteen - not a bigger budget, because §279.2 measured that the twelve never bound - and its falsifier was written first: *our F1 at or below 0.2755*. Run 49132348361 read 0.2316 / 0.2370 / 0.2343 over 177 comments against the shipped arm's 0.2454 / 0.2312 / 0.2381 over 163: +14 comments, +1 credited, −0.38 F1. Three devices, three sentences, one ceiling - 3.26 comments per pull request from the shipped contract, 3.66 with a sixth producer, 3.54 with the slots handed over - so the constraint is neither the contract nor the number in it, and the next device is the call count (scope: 'file') rather than another sentence. And the round's second finding is the instrument's: the same 524 competitor comments, judged twice on the same corpus by the same model, read 0.2755 and 0.2812 - +0.57 points, four and a half times the 0.0126 MDE - so the bar is an interval and a future round reporting a 0.2-point gain against it is reporting something the judge cannot resolve. ≈ $0.17 spent against a $1.00 ceiling that this round also made settable.</td>
       </tr>
       </tbody>
     </table>

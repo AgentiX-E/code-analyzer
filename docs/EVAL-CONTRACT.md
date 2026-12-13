@@ -28451,3 +28451,104 @@ the other arm's name - and the guard is `tests/unit/scripts/the-breadth-switch-r
 is measured against carries a sha256 in `a-lane-spends-only-the-slots-it-was-given.test.ts`, taken from the commit the
 device was added on top of. **`expect(on).toBe(off)` would be a tautology** - both arms run the same function - so the
 off-arm guard has to be a fingerprint that a rewrite cannot satisfy by accident.
+
+## §283 R-256: the slots were handed over and the lanes wrote the same amount
+
+**§282 was registered before it was bought, with a decision table rather than a number. Run `49132348361` is the arm.**
+Fifty pull requests, the same 173 goldens, `remarks: off`, the competitor replayed from `2026-12-12`, the judge cache
+warm - **and the only thing that differs from `49057210921` is which side of one boolean the engine was on.**
+
+| arm                                      | comments |       TP / FP / FN |    precision |       recall |           F1 |
+| ---------------------------------------- | -------: | -----------------: | -----------: | -----------: | -----------: |
+| `breadth: shared` (the shipped contract) |      163 |     40 / 123 / 133 |     `0.2454` |     `0.2312` |     `0.2381` |
+| **`breadth: lane` (the ablation)**       |  **177** | **41 / 136 / 132** | **`0.2316`** | **`0.2370`** | **`0.2343`** |
+| `open-code-review-deepseek` (this run)   |      524 |      98 / 426 / 75 |     `0.1870` |     `0.5665` |     `0.2812` |
+
+### 283.1 Fourteen comments, one credit, and an F1 inside the noise
+
+| quantity         |   shared |     lane |        change |
+| ---------------- | -------: | -------: | ------------: |
+| comments         |      163 |      177 |       **+14** |
+| ratio to shipped |        — |  `1.09×` |             — |
+| credited         |       40 |       41 |        **+1** |
+| false positives  |      123 |      136 |           +13 |
+| precision        | `0.2454` | `0.2316` | **−1.38 pts** |
+| recall           | `0.2312` | `0.2370` | **+0.58 pts** |
+| F1               | `0.2381` | `0.2343` | **−0.38 pts** |
+
+**The decision table's fourth row fired - `F1 ≤ 0.2381` - and the row above it fired too**: `1.09×` is nothing like the
+`1.5×` that would have counted as widening. **Both readings agree on the verdict and disagree on the reason, and the
+reason is the finding.** `−0.38` points of F1 is inside the `0.0126` this corpus supports, so this is not a device that
+makes the reviewer worse; **it is a device that did nothing**, and the table did not have a row for that because the
+possibility looked unlikely when it was written.
+
+### 283.2 Three levers on the same quantity, and the same ceiling under all three
+
+**This is the third time this campaign has tried to make the reviewer write more, and the third time the ceiling has held
+at about four comments per pull request.**
+
+| device                           | run           | comments per pull request | what it was meant to do                   |
+| -------------------------------- | ------------- | ------------------------: | ----------------------------------------- |
+| the shipped contract             | `49057210921` |                    `3.26` | —                                         |
+| a sixth producer (`remarks: on`) | `49122016793` |                    `3.66` | write the remarks a compiler cannot check |
+| five lanes with their own slots  | `49132348361` |                    `3.54` | stop the lanes competing for one budget   |
+
+**Three different sentences, one ceiling.** The budget was never the cap (§279.2: twelve available, eight never reached),
+the sixth call added `0.4` comments per pull request (§281.1), and handing each lane its own three slots added `0.28`.
+**So the constraint is not the contract, and it is not the number in the contract** - it is the model's own prior about
+how many things in a diff are worth a reviewer's attention, and that prior is what every prompt in this file has been
+arguing with for three rounds and has not moved.
+
+**What follows is not another sentence.** The one dimension the prompts do not touch is **how many times the model is
+asked**: the pull-request scope sends five calls per pull request, and the file scope sends five per _file_. §282.2
+already had the number - three slots per file over 199 files emitted 183 findings where three per pull request emitted 15 -
+and the shipped engine still has the file path in it (`reviewDiff`, billed per file, used by every earlier arm). **The next
+device is therefore `scope: 'file'` aggregated to the pull request**, which on this corpus is `≈ 2.5×` the calls for
+`≈ 2.5×` the opportunities, and whose falsifier is written here before it is bought: **F1 at or below `0.2755` - the lower
+end of the bar's own interval, §283.3 - means the call count is not the constraint either, and the answer is the corpus.**
+
+### 283.3 The bar moved between two judgements of itself
+
+**The competitor's arm was not re-bought and was not re-written.** The same 524 comments, on the same 50 pull requests,
+against the same 173 goldens, with the same judge prompt and the same `deepseek-chat`, were scored in `49057210921` and
+again in `49132348361`:
+
+| run            |     TP / FP / FN |     precision |        recall |            F1 |
+| -------------- | ---------------: | ------------: | ------------: | ------------: |
+| `49057210921`  |    96 / 428 / 77 |      `0.1832` |      `0.5549` |      `0.2755` |
+| `49132348361`  |    98 / 426 / 75 |      `0.1870` |      `0.5665` |      `0.2812` |
+| **difference** | **+2 / −2 / −2** | **+0.38 pts** | **+1.16 pts** | **+0.57 pts** |
+
+**Two comments changed sides, and `0.57` points is four and a half times the `0.0126` minimum detectable effect this
+corpus supports.** The judging is not deterministic: the first run answered 2 101 pairs and the second reused 2 117 from
+its cache and answered 100 - and a cache is a store of _past answers_, so what it holds is one draw from the judge's
+distribution rather than the judgement.
+
+**This does not overturn §279 and it does narrow it.** Our F1 at `0.2381` is still `3.74` points under the interval's
+lower end and `32` points under on recall, so the loss is a loss at either reading. **What it changes is how the bar has
+to be quoted from now on**: `0.2755` is the low end of `[0.2755, 0.2812]`, every comparison against it inherits its width,
+and a future round that reports a `0.2`-point gain against this bar is reporting something the instrument cannot resolve.
+
+### 283.4 The verdict, and what stays reachable
+
+- **refused as a default**: `breadthContract` is off in the product, and the arm stays reachable by name
+  (`breadthContract: true`) with `configuration.breadth` recorded on every run that used it;
+- **closed**: the hypothesis that the contract's wording is what limits how much the lanes write. Three devices, three
+  sentences, one ceiling;
+- **closed with a caveat**: `F1 ≤ 0.2381` fired, but the delta is inside the noise, so this is _no effect_ rather than
+  _harm_ - the distinction matters because the next device should not be built to undo damage that was never done;
+- **open, and it is a change of kind rather than of degree**: the number of calls. `scope: 'file'` over the same fifty
+  rows, aggregated to the pull request, `≈ 2.5×` the calls, falsifier `F1 ≤ 0.2755`.
+
+### 283.5 Cost
+
+| item                                                |          cost |
+| --------------------------------------------------- | ------------: |
+| the `lane` arm's review, 50 pull requests × 5 lanes |     `≈ $0.12` |
+| the judging, 100 new pairs against 2 117 cached     |     `≈ $0.05` |
+| the competitor's arm, replayed                      |          `$0` |
+| **total for the experiment**                        | **`≈ $0.17`** |
+
+**And the ceiling was `$1.00`, set on the dispatch by the input this round added** - §282.4 promised it, and the workflow
+could not turn that knob until `max_usd` existed. **The run used a sixth of it**, which is the shape a priced device is
+supposed to have: a bound a defect cannot exceed and a forecast the bound does not flatter.

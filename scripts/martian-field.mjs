@@ -65,7 +65,14 @@ export function metricsOf(tp, fp, fn) {
  */
 export function engineOf(harness, constructorLine) {
   const recorded = harness?.configuration?.remarks;
-  if (recorded === 'on' || recorded === 'off') return { remarks: recorded, source: 'recorded' };
+  // **The second switch travels with the first**, because `configuration` is the key a paired comparison matches on: a
+  // row that said `remarks: off` and nothing about the slots would be indistinguishable from the arm that shipped them
+  // shared, and §58.1 is the round that paid for that confusion. Absent on the older records, which were bought before
+  // the switch existed - so it is added when the run wrote it and never defaulted.
+  const breadth = harness?.configuration?.breadth;
+  const slots = breadth === 'lane' || breadth === 'shared' ? { breadth } : {};
+  if (recorded === 'on' || recorded === 'off')
+    return { remarks: recorded, source: 'recorded', ...slots };
   if (typeof constructorLine === 'string') {
     // **Only the no-options form answers `off`.** A line passing options is a line whose switches this cannot see, so it
     // refuses rather than reading a default into an expression that overrode it.

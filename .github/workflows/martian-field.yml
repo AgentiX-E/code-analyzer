@@ -21,6 +21,7 @@ on:
       - 'scripts/martian-field-page.d.mts'
       - 'benchmarks/martian-field.json'
       - 'benchmarks/martian-field-remarks-on.json'
+      - 'benchmarks/martian-field-breadth-lane.json'
       - 'docs/martian-field.html'
       - 'tests/unit/scripts/the-martian-board-is-derived-from-the-run.test.ts'
       - '.github/workflows/martian-field.yml'
@@ -48,6 +49,12 @@ jobs:
       # of what it said.
       - name: Hold the ablation to the same arithmetic
         run: node scripts/martian-field.mjs --check benchmarks/martian-field-remarks-on.json
+
+      # **And the second switch, by the same three refusals.** §282 registered breadth per lane before buying it, and the
+      # arm that read `1.09×` is the one with the most reason to be rounded up later: a record held to its own counts
+      # cannot be.
+      - name: Hold the second switch to the same arithmetic
+        run: node scripts/martian-field.mjs --check benchmarks/martian-field-breadth-lane.json
 
       # **And the page the board is read on**, compared byte for byte with what the record draws.
       - name: Refuse a page that is not what the record draws

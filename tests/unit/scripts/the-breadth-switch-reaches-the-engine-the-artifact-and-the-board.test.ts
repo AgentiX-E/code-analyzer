@@ -72,7 +72,9 @@ describe('the breadth switch reaches the engine, the artifact and the board', ()
     // **The behavioural half.** A run that says `breadth: lane` still answered the `remarks` question, so the record's
     // reader has to keep taking the `recorded` route - and the arm it names must survive into the record beside it.
     const configuration = engineOf({ configuration: { remarks: 'off', breadth: 'lane' } }, null);
-    expect(configuration).toEqual({ remarks: 'off', source: 'recorded' });
+    // **And the arm it names is carried into the record**, because `configuration` is what the comparison reads: a
+    // reader told only `remarks: off` cannot tell this row from the shipped one.
+    expect(configuration).toEqual({ remarks: 'off', source: 'recorded', breadth: 'lane' });
   });
 
   it('spends what the dispatch said it could, which the workflow could not say before', () => {
