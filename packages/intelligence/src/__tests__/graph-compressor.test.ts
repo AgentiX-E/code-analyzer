@@ -241,15 +241,14 @@ describe('GraphCompressor', () => {
       const corrupted = Buffer.from(fileBuffer);
       const checksumStart = 7 + 1 + 5; // = 13
 
-      // Find a checksum byte that is '0' (0x30) or '1' (0x31) and flip it.
-      // XOR with 0x01 turns '0'↔'1', keeping it valid hex.
-      for (let i = checksumStart; i < checksumStart + 64; i++) {
-        const byte = corrupted[i];
-        if (byte === 0x30 || byte === 0x31) {
-          corrupted[i] = byte ^ 0x01;
-          break;
-        }
-      }
+      // **Flip the first checksum character to the other one of `0` and `1`.** That is always a change and always
+      // valid hex, so the format check still passes and only the value differs. **The previous version searched the
+      // 64 characters for a `0` or a `1` and did nothing when it found neither** - a hex digest is `[0-9a-f]`, so a
+      // checksum with no `0` and no `1` left the file untouched and the test reported "did not throw" against a reader
+      // that was working. It passed or failed on the hash rather than on the code, which is why CI failed on one Node
+      // version and passed on the other over the same commit.
+      const firstChecksum = corrupted[checksumStart];
+      corrupted[checksumStart] = firstChecksum === 0x30 ? 0x31 : 0x30;
 
       writeFileSync(artifactPath, corrupted);
 
