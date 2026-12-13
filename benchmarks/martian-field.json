@@ -7,7 +7,7 @@
   "measuredAt": "2026-12-13",
   "run": {
     "id": "49057210921",
-    "artifact": "16653556676"
+    "artifact": "martian-harness"
   },
   "corpus": {
     "repository": "withmartian/code-review-benchmark",
@@ -28,7 +28,8 @@
   "caveat": "Their comments were produced by each tool installed on a fork; ours by our engine reading the same diff.",
   "configuration": {
     "remarks": "off",
-    "source": "script-default"
+    "source": "script-default",
+    "scope": "file"
   },
   "rows": [
     {

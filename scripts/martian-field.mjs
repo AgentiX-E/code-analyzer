@@ -63,7 +63,32 @@ export function metricsOf(tp, fp, fn) {
  * because a reader has to be able to tell the two routes apart** - a field a run wrote, and a field a later round read
  * back from the code that ran.
  */
-export function engineOf(harness, constructorLine) {
+/**
+ * **Which entry point a harness script called**, read from the script rather than assumed.
+ *
+ * The two scopes are two products - `reviewPullRequest` shows a pull request its own 48 000-character budget with a real
+ * path on every finding, `reviewDiff` shows one file 8 000 - and a record that does not say which one produced it is a
+ * record a reader will attribute to the product. **The runs bought before R-257 did not record it**, so it is derived from
+ * the source that bought them, under the same rule as `remarks`: said when it can be read, refused when it cannot, and
+ * never defaulted.
+ *
+ * **A script that calls both is refused rather than guessed at**, because the harness now has two arms in one file and a
+ * reader who pointed this at the current script would get whichever branch happened to be checked first.
+ */
+export function entryPointOf(source) {
+  if (typeof source !== 'string') throw new Error('no script to read the entry point from');
+  const pullRequest = /\breviewPullRequest\s*\(/u.test(source);
+  const file = /\breviewDiff\s*\(/u.test(source);
+  if (pullRequest && file)
+    throw new Error(
+      'the script calls both entry points, so which one produced this arm is not readable from it',
+    );
+  if (pullRequest) return 'pull-request';
+  if (file) return 'file';
+  throw new Error('the script calls neither entry point, so this arm cannot be attributed to one');
+}
+
+export function engineOf(harness, constructorLine, scriptSource = null) {
   const recorded = harness?.configuration?.remarks;
   // **The second switch travels with the first**, because `configuration` is the key a paired comparison matches on: a
   // row that said `remarks: off` and nothing about the slots would be indistinguishable from the arm that shipped them
@@ -75,7 +100,14 @@ export function engineOf(harness, constructorLine) {
   // 8 000-character prompts through `reviewDiff` and 48 000-character ones through `reviewPullRequest`, and every figure
   // this board published before R-257 was the first while being read as the second.
   const scope = harness?.configuration?.scope;
-  const entryPoint = scope === 'pull-request' || scope === 'file' ? { scope } : {};
+  const entryPoint =
+    scope === 'pull-request' || scope === 'file'
+      ? { scope }
+      : // **Derived from the script when the run predates the field**, and only then: a run that wrote the key is
+        // believed over the source, because the source may have been edited since.
+        scriptSource === null
+        ? {}
+        : { scope: entryPointOf(scriptSource) };
   const shown = harness?.configuration?.shown;
   const view =
     typeof shown?.chars === 'number' && typeof shown?.of === 'number'
@@ -234,36 +266,36 @@ function main() {
   const harness = read('martian-harness.json');
   // **The constructor line, from the commit that ran**, because a board produced before the switch existed has no field to
   // read and the answer is in the source that ran rather than in a default this round assumes.
-  const constructorLine = (() => {
-    // **Two ways to reach the same text**, because the run this board was built from is a pushed commit and a checkout is
-    // not obliged to hold it: `--engine-script` names a copy of the script, `--commit` asks git for it.
+  // **The whole script, because two facts are read from it now**: the constructor line (which switches the engine was
+  // built with) and the entry point it called. **Two ways to reach the same text**, because the run this board was built
+  // from is a pushed commit and a checkout is not obliged to hold it: `--engine-script` names a copy, `--commit` asks git.
+  const scriptSource = (() => {
     const script = value('--engine-script');
-    if (script !== undefined) {
-      return readFileSync(script, 'utf8')
-        .split('\n')
-        .filter((line) => line.includes('new LLMReviewEngine'))
-        .join('\n');
-    }
+    if (script !== undefined) return readFileSync(script, 'utf8');
     const sha = value('--commit');
     if (sha === undefined) return null;
     try {
       return execFileSync('git', ['show', `${sha}:.github/scripts/run-martian-harness.mjs`], {
         cwd: ROOT,
         encoding: 'utf8',
-      })
-        .split('\n')
-        .filter((line) => line.includes('new LLMReviewEngine'))
-        .join('\n');
+      });
     } catch {
       return null;
     }
   })();
+  const constructorLine =
+    scriptSource === null
+      ? null
+      : scriptSource
+          .split('\n')
+          .filter((line) => line.includes('new LLMReviewEngine'))
+          .join('\n');
   const record = recordOf({
     comparison: read('field-comparison.json'),
     candidates: read('candidates-deepseek-chat.json'),
     commit,
     run: { id: value('--run') ?? null, artifact: value('--artifact') ?? null },
-    configuration: engineOf(harness, constructorLine),
+    configuration: engineOf(harness, constructorLine, scriptSource),
   });
   const out = value('--out') ?? join(ROOT, 'benchmarks', 'martian-field.json');
   writeFileSync(out, `${JSON.stringify(record, null, 2)}\n`, 'utf8');

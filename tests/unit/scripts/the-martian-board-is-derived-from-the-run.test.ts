@@ -17,7 +17,7 @@ import { readFileSync } from 'node:fs';
 
 import { describe, expect, it } from 'vitest';
 
-import { engineOf, metricsOf, recordOf } from '../../../scripts/martian-field.mjs';
+import { engineOf, entryPointOf, metricsOf, recordOf } from '../../../scripts/martian-field.mjs';
 import { page } from '../../../scripts/martian-field-page.mjs';
 
 const RECORD = 'benchmarks/martian-field.json';
@@ -342,5 +342,63 @@ describe('the Martian board page', () => {
     const off = record();
     const theirsOnly = { ...off, rows: off.rows.filter((arm: any) => !arm.isOurs) };
     expect(() => page(off, null, null, theirsOnly, null)).toThrow(/must hold our arm/u);
+  });
+
+  it('reads the entry point out of the script, and refuses a script that names both', () => {
+    // **The runs bought before R-257 did not record which scope produced them**, and every figure they published was the
+    // single-file one read as the pull-request one. The scope is therefore derived from the source that bought them -
+    // and **a script with two arms in it is refused rather than guessed at**, because the current harness calls both.
+    expect(entryPointOf('const lanes = await engine.reviewDiff(createDiff(...));')).toBe('file');
+    expect(entryPointOf('await engine.reviewPullRequest(sections);')).toBe('pull-request');
+    expect(() =>
+      entryPointOf('await engine.reviewPullRequest(s);\nawait engine.reviewDiff(d);'),
+    ).toThrow(/calls both entry points/u);
+    expect(() => entryPointOf('const engine = new LLMReviewEngine(provider);')).toThrow(
+      /neither entry point/u,
+    );
+  });
+
+  it('carries the derived scope into the record, and never over a recorded one', () => {
+    const script = 'await engine.reviewDiff(createDiff(path, "added", text), text);';
+    expect(engineOf({ configuration: { remarks: 'off' } }, null, script)).toEqual({
+      remarks: 'off',
+      source: 'recorded',
+      scope: 'file',
+    });
+    // **A recorded key wins over the source**, because the source may have been edited after the run.
+    expect(
+      engineOf({ configuration: { remarks: 'off', scope: 'pull-request' } }, null, script).scope,
+    ).toBe('pull-request');
+    // **And no script means no claim**: `undefined` is not `file`.
+    expect(engineOf({ configuration: { remarks: 'off' } }, null, null).scope).toBeUndefined();
+  });
+
+  it('prices the switch against the reviewer when both rows were measured through the file scope', () => {
+    // **A device measured where it is not composed is not a device**, and the page has to say that rather than print a
+    // verdict for an arm that could not run. Both records now carry `scope: file`, which is derived from the scripts that
+    // bought them; the section reads the two keys and refuses the falsifier comparison on its own.
+    const off = record();
+    expect(off.configuration.scope).toBe('file');
+    const ours = off.rows.find((arm: any) => arm.isOurs);
+    const lane = {
+      ...off,
+      configuration: { remarks: 'off', breadth: 'lane', source: 'recorded', scope: 'file' },
+      rows: off.rows.map((row: any) =>
+        row.isOurs
+          ? {
+              ...row,
+              candidates: row.candidates + 14,
+              tp: row.tp + 1,
+              fp: row.fp + 13,
+              ...metricsOf(row.tp + 1, row.fp + 13, row.fn - 1),
+            }
+          : row,
+      ),
+    };
+    expect(ours.candidates).toBe(163);
+    const drawn = page(off, null, lane);
+    expect(drawn).toContain('The switch could not engage');
+    expect(drawn).toContain('Not priced against the falsifier');
+    expect(drawn).not.toContain('against the falsifier §282 wrote down');
   });
 });

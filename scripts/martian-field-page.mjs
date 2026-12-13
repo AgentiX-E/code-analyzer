@@ -172,8 +172,22 @@ function breadthSection(record, breadth) {
         <td class="num">${pct(arm.recall)}</td>
         <td class="num"><b>${pct(arm.f1)}</b></td>
       </tr>`;
-  const reading =
-    widened < 1.5
+  // **The switch is read by one scope and not the other**, so a pair measured through the file scope measured the arm
+  // against itself. This is not a caveat about the size of the effect: it is a statement that there was no device, and a
+  // page that priced one would be repeating §283's mistake on the page that reports it.
+  const scope = record.configuration === null ? null : (record.configuration.scope ?? null);
+  const sameScope = scope === 'file' && (breadth.configuration?.scope ?? null) === 'file';
+  const reading = sameScope
+    ? `  <p>
+    <b>The switch could not engage, so this pair prices the reviewer against itself.</b> Both records were produced
+    through <code>reviewDiff</code> (<code>scope: file</code>), where <code>breadthContract</code> is never read — the
+    contract that names the slots is composed only when the scope is <code>pull-request</code>. So the two rows are one
+    arm sampled twice, and <b>what they measure is the engine's own run-to-run spread</b>:
+    ${String(Math.abs(delta.comments))} comments and ${Math.abs(delta.f1 * 100).toFixed(2)} F1 points on the same input,
+    the same prompt and the same judge. <b>That is the number every device on this board has to clear</b>, and §284.4 is
+    where it is written down.
+  </p>`
+    : widened < 1.5
       ? `  <p>
     <b>The contract was not the constraint.</b> The lanes wrote ${widened.toFixed(2)}× what they wrote under a
     shared budget, which is nothing the next contract can move - so the constraint is in the call rather than in the
@@ -198,10 +212,17 @@ function breadthSection(record, breadth) {
   return `
   <h2>Whose slots they are</h2>
   <p>
-    §282 registered the second device before buying it: the five lanes keep their own three slots each instead of spending
-    one twelve-comment budget, and the engine's cap follows them to fifteen. <b>This is not the budget being raised</b> —
-    the twelve never bound, no pull request reached eight — it is the sentence that told the model how to spend,
-    rewritten to say the slots are the lane's.
+    ${
+      sameScope
+        ? `§282 registered this device before buying it — the five lanes keep their own three slots instead of spending one
+    twelve-comment budget — and the arm was dispatched. <b>It was measured through an entry point where the contract it
+    changes is never composed</b>, which is why the two rows below differ by less than the reviewer differs from itself
+    and why the pair is kept: it is the only clean measurement of that spread on this corpus.`
+        : `§282 registered the second device before buying it: the five lanes keep their own three slots each instead of
+    spending one twelve-comment budget, and the engine's cap follows them to fifteen. <b>This is not the budget being
+    raised</b> — the twelve never bound, no pull request reached eight — it is the sentence that told the model how to
+    spend, rewritten to say the slots are the lane's.`
+    }
   </p>
   <table>
     <thead>
@@ -215,11 +236,17 @@ ${row(`<code>${theirs.tool}</code> (the bar)`, theirs)}
     </tbody>
   </table>
   <p>
-    <b>${accepted ? 'Accepted' : 'Refused'}</b> against the falsifier §282 wrote down — <em>our F1 at or below
+    ${
+      sameScope
+        ? `<b>Not priced against the falsifier</b>, because the device it was registered for did not run: the switch reads
+    <b>${pct(lane.f1)}</b> against <b>${pct(shared.f1)}</b>, ${signed(delta.f1)} F1, and both rows carry the same
+    <code>scope</code>.`
+        : `<b>${accepted ? 'Accepted' : 'Refused'}</b> against the falsifier §282 wrote down — <em>our F1 at or below
     ${pct(theirs.f1)}</em> — because the switch reads <b>${pct(lane.f1)}</b> against <b>${pct(shared.f1)}</b> with it
     shared: <b>${signed(delta.f1)} F1</b>, ${signed(delta.precision)} precision and ${signed(delta.recall)} recall, for
     <b>${delta.comments >= 0 ? '+' : '−'}${String(Math.abs(delta.comments))}</b> comments and
-    <b>${delta.credited >= 0 ? '+' : '−'}${String(Math.abs(delta.credited))}</b> credited.
+    <b>${delta.credited >= 0 ? '+' : '−'}${String(Math.abs(delta.credited))}</b> credited.`
+    }
   </p>
 ${barNote === '' ? reading : `${reading}\n${barNote}`}`;
 }

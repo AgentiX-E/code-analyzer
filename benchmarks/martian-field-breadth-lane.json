@@ -29,7 +29,8 @@
   "configuration": {
     "remarks": "off",
     "source": "recorded",
-    "breadth": "lane"
+    "breadth": "lane",
+    "scope": "file"
   },
   "rows": [
     {
