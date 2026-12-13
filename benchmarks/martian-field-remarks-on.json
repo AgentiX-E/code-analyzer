@@ -1,0 +1,69 @@
+{
+  "comment": [
+    "Two reviewers, one corpus, one judge, one model: the field's own fifty pull requests, scored by the field's own",
+    "prompt. Regenerate with `node scripts/martian-field.mjs --from <artifact dir> --out benchmarks/martian-field.json`;",
+    "CI re-derives it in `tests/unit/scripts/the-martian-board-is-derived-from-the-run.test.ts`."
+  ],
+  "measuredAt": "2026-12-13",
+  "run": {
+    "id": "49122016793",
+    "artifact": "16680679191"
+  },
+  "corpus": {
+    "repository": "withmartian/code-review-benchmark",
+    "pullRequests": 50,
+    "goldens": 173,
+    "commit": "e0891d4e1223461ed592be4d3f26d852f3b16b9a"
+  },
+  "judge": {
+    "model": "deepseek-chat",
+    "endpoint": "https://api.deepseek.com/v1",
+    "prompt": "step3_judge_comments",
+    "unanswered": 0
+  },
+  "route": {
+    "field": "the tool's own comments, shipped in the benchmark repo",
+    "ours": "our engine reading the diff"
+  },
+  "caveat": "Their comments were produced by each tool installed on a fork; ours by our engine reading the same diff.",
+  "configuration": {
+    "remarks": "on",
+    "source": "recorded"
+  },
+  "rows": [
+    {
+      "tool": "open-code-review-deepseek",
+      "isOurs": false,
+      "candidates": 524,
+      "tp": 96,
+      "fp": 428,
+      "fn": 77,
+      "goldens": 173,
+      "precision": 0.1832,
+      "recall": 0.5549,
+      "f1": 0.2755,
+      "f05": 0.2115,
+      "f2": 0.3947
+    },
+    {
+      "tool": "agentix-e",
+      "isOurs": true,
+      "candidates": 183,
+      "tp": 39,
+      "fp": 144,
+      "fn": 134,
+      "goldens": 173,
+      "precision": 0.2131,
+      "recall": 0.2254,
+      "f1": 0.2191,
+      "f05": 0.2155,
+      "f2": 0.2229
+    }
+  ],
+  "lead": {
+    "f1": -0.05640000000000003,
+    "precision": 0.02990000000000001,
+    "recall": -0.32949999999999996,
+    "volumeRatio": 0.34923664122137404
+  }
+}

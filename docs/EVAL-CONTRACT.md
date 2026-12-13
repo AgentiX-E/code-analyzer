@@ -28283,3 +28283,82 @@ require-grounded step did not run (the change adds no line, so no comment can st
 
 **$0.** No dispatch, no model call: the defect is arithmetic over a diff the command already had, and the fix is one
 condition and one sentence.
+
+## §281 R-256: the remark pass was registered, bought, and refused on the corpus it was built for
+
+**The device §279.4 registered before buying it: the engine's sixth call, at `remarks: on`, on the same fifty pull requests,
+the same 173 goldens, the competitor replayed rather than re-bought, the judge cache warm.** Run `49057210921` is the arm
+with it off; run `49122016793` is the arm with it on. Same corpus, same prompt, same model, same judge - **the only thing
+that differs is one boolean.**
+
+| arm                                   | comments |       TP / FP / FN |    precision |       recall |           F1 |
+| ------------------------------------- | -------: | -----------------: | -----------: | -----------: | -----------: |
+| `remarks: off` (the shipped engine)   |      163 |     40 / 123 / 133 |     `0.2454` |     `0.2312` |     `0.2381` |
+| **`remarks: on` (the ablation)**      |  **183** | **39 / 144 / 134** | **`0.2131`** | **`0.2254`** | **`0.2191`** |
+| `open-code-review-deepseek` (the bar) |      524 |      96 / 428 / 77 |     `0.1832` |     `0.5549` |     `0.2755` |
+
+**The falsifier fired, and it fired against the device rather than merely against the bar.** §279.4 wrote _our F1 at or
+below `0.2755`_; the dispatch reads `0.2191`. **But the number that matters is the other comparison**: the switch costs
+`1.90` F1 against the same engine with it off, and the shape of the cost is the finding.
+
+### 281.1 What the switch did: twenty comments, one fewer credit
+
+| quantity                  |       off |        on |        change |
+| ------------------------- | --------: | --------: | ------------: |
+| comments                  |       163 |       183 |       **+20** |
+| credited (true positives) |        40 |        39 |        **−1** |
+| false positives           |       123 |       144 |           +21 |
+| precision                 |  `0.2454` |  `0.2131` | **−3.23 pts** |
+| recall                    |  `0.2312` |  `0.2254` | **−0.58 pts** |
+| F1                        |  `0.2381` |  `0.2191` | **−1.90 pts** |
+| review spend              | `$0.1091` | `$0.2923` |      **2.7×** |
+
+**A sixth call that writes twenty comments across fifty diffs and loses one credit is not a breadth device; it is a
+reshuffle.** The calls went from 250 to 300 - the pass ran - and what it bought was `0.4` comments per pull request. Those
+twenty displaced twenty of the lanes' comments inside a ranking that did not move its budget, and one of the displaced was
+the only comment that had been credited.
+
+### 281.2 Why this is not the same result as §53, and why it agrees with it
+
+§53 measured the same device on AACR at `+8` goldens for `+91` comments, a marginal precision of `0.088`, and filed it
+`off` with the reason _"a rule fires on the construct its author thought of"_. §279.4 asked the question that refusal left
+open: **was the device wrong, or was the corpus?** The answer is now measured on both sides and it is the device.
+
+**The premise was plausible and it was wrong.** §248 counted forty-one of fifty missed AACR goldens as _remarks the lanes
+never attempt_, and Martian's goldens are human review comments - so a remark pass should have been exactly the missing
+producer. What the corpus shows is that the remarks humans leave on these fifty pull requests are **not the six families
+`remark-lane.ts` names**: the pass wrote twenty sentences, and forty-eight of the fifty diffs got nothing at all from it.
+**A fixed family list is a bet on a vocabulary, and the vocabulary of a whole corpus is wider than any list** - which is
+the same sentence §53 wrote, now with a second corpus behind it.
+
+### 281.3 What this closes, and what it opens
+
+- **closed**: the remark pass is refused as a default on both boards, and the refusal is no longer provisional. It stays
+  reachable by name (`remarks: true`) and it is now recorded in `configuration.remarks` on every run that uses it;
+- **closed**: the hypothesis _"our Martian recall is missing because we do not write remarks"_. It was the best-supported
+  hypothesis the campaign had, and the device built on it does not pay;
+- **open, and now the only direction on this board**: **breadth per lane at the same precision** - more candidates from the
+  five lanes rather than a sixth producer. The volume table (§279.2) says what that is worth if precision holds, and the
+  falsifier for it is written before the dispatch: _F1 at or below `0.2755` means the volume hypothesis was wrong too, and
+  the next question is not the reviewer but the corpus._
+
+### 281.4 The record, and what it refuses
+
+`benchmarks/martian-field-remarks-on.json` is derived by the same `scripts/martian-field.mjs` as the board, with the same
+three refusals, and `docs/martian-field.html` draws it as **a third arm beside the two the board already had** - the switch
+off, the switch on, and the bar - with the verdict computed from the falsifier rather than typed. **`.github/workflows/martian-field.yml`
+holds both records to their own arithmetic and both pages to their own bytes, for free, on every push**, because the round
+that publishes a negative result is the round with the most reason to soften it.
+
+### 281.5 Cost
+
+| item                                                      |         cost |
+| --------------------------------------------------------- | -----------: |
+| the ablation's review (300 calls, `remarks: on`)          |    `$0.2923` |
+| the judging, of which the cache held 2 092 of 2 146 pairs |     `≈ $0.2` |
+| the competitor's arm, replayed                            |         `$0` |
+| **total for the experiment**                              | **`≈ $0.5`** |
+
+**And the four defects this run would have carried into the record if nothing had been re-derived**: none, which is the
+point of deriving it - but the record now says `configuration: {"remarks": "on", "source": "recorded"}`, so a reader can
+tell this row from the one that shipped.

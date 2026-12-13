@@ -138,14 +138,51 @@
     comments per pull request were emitted), so no selection change can reach the missing 133.
   </p>
 
-  <h2>What is registered next, and what it costs</h2>
+  <h2>The switch, priced</h2>
   <p>
-    The engine's sixth call — the <b>remark pass</b>, whose contract is <em>the remarks a senior reviewer leaves and a
-    compiler cannot check</em> — is off by default because it failed on AACR (§53: <code>+8</code> goldens for
-    <code>+91</code> comments, a marginal precision of <code>0.088</code>). <b>Martian's goldens are exactly those
-    remarks</b>, so this board is the corpus that can say whether the earlier refusal was about the device or about the
-    board. The ablation is a dispatch of this same job at <code>remarks: on</code>, the competitor replayed rather than
-    re-bought, the judge cache reused: <b>≈ $0.15 of review and ≈ $1 of judging</b>, and it is registered before it runs.
+    The device §279.4 registered before buying it: the engine's sixth call, at <code>remarks: on</code>, on these same
+    50 pull requests and 173 goldens, competitor replayed
+    rather than re-bought, judge cache warm.
+  </p>
+  <table>
+    <thead>
+      <tr><th scope="col">Arm</th><th class="num" scope="col">Comments</th><th class="num" scope="col">TP / FP / FN</th>
+      <th class="num" scope="col">Precision</th><th class="num" scope="col">Recall</th><th class="num" scope="col">F1</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <th scope="row"><code>remarks: off</code> (the shipped engine)</th>
+        <td class="num">163</td>
+        <td class="num">40 / 123 / 133</td>
+        <td class="num">24.54%</td>
+        <td class="num">23.12%</td>
+        <td class="num"><b>23.81%</b></td>
+      </tr>
+      <tr>
+        <th scope="row"><code>remarks: on</code> (the ablation)</th>
+        <td class="num">183</td>
+        <td class="num">39 / 144 / 134</td>
+        <td class="num">21.31%</td>
+        <td class="num">22.54%</td>
+        <td class="num"><b>21.91%</b></td>
+      </tr>
+      <tr>
+        <th scope="row"><code>open-code-review-deepseek</code> (the bar)</th>
+        <td class="num">524</td>
+        <td class="num">96 / 428 / 77</td>
+        <td class="num">18.32%</td>
+        <td class="num">55.49%</td>
+        <td class="num"><b>27.55%</b></td>
+      </tr>
+    </tbody>
+  </table>
+  <p>
+    <b>Refused</b> against the falsifier §279.4 wrote down — <em>our F1 at or below
+    27.55%</em> — because the switch reads <b>21.91%</b> against <b>23.81%</b> with it off:
+    <b>−1.90 F1</b>, −3.23 precision and −0.58 recall, for
+    <b>+20</b> comments and
+    <b>−1</b> credited. <b>So the device did not add a
+    bucket, it reshuffled one</b> — which is what a sixth call that writes a handful of remarks across fifty diffs does.
   </p>
 
   <footer>

@@ -13,12 +13,14 @@
 // Every number comes from `benchmarks/martian-field.json`, which `scripts/martian-field.mjs` derives from the run's own
 // three files. `--check` compares bytes, so the page cannot drift from the record.
 
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SOURCE = join(ROOT, 'benchmarks', 'martian-field.json');
+/** The same fifty rows with one engine switch flipped. Absent until a round buys the ablation, and then drawn as a third arm. */
+const ABLATION = join(ROOT, 'benchmarks', 'martian-field-remarks-on.json');
 const TARGET = join(ROOT, 'docs', 'martian-field.html');
 const pct = (value) => `${(Number(value) * 100).toFixed(2)}%`;
 const signed = (value) =>
@@ -34,8 +36,83 @@ function barRow(label, value, widest, tone) {
         </tr>`;
 }
 
-/** The page, as one string. Pure, so a test can check it without a browser and CI can compare bytes. */
-export function page(record) {
+/**
+ * **The switch, priced against the arm it was registered against.**
+ *
+ * §279.4 registered one device and one falsifier before buying them: the remark pass at `remarks: on`, on the same fifty
+ * rows, refused if our F1 stayed at or below the competitor's. **This section prints the verdict rather than the intent**,
+ * and it prints the two differences that explain it - the volume the switch bought and the credited comments it
+ * displaced - because a device that adds comments and loses credits is a device that reshuffled the same budget.
+ */
+function switchSection(record, ablation) {
+  if (ablation === null)
+    return `  <h2>What is registered next, and what it costs</h2>
+  <p>
+    The engine's sixth call — the <b>remark pass</b>, whose contract is <em>the remarks a senior reviewer leaves and a
+    compiler cannot check</em> — is off by default because it failed on AACR (§53: <code>+8</code> goldens for
+    <code>+91</code> comments, a marginal precision of <code>0.088</code>). <b>Martian's goldens are exactly those
+    remarks</b>, so this board is the corpus that can say whether the earlier refusal was about the device or about the
+    board. The ablation is a dispatch of this same job at <code>remarks: on</code>, the competitor replayed rather than
+    re-bought, the judge cache reused: <b>≈ $0.15 of review and ≈ $1 of judging</b>, and it is registered before it runs.
+  </p>`;
+
+  const off = record.rows.find((row) => row.isOurs);
+  const on = ablation.rows.find((row) => row.isOurs);
+  const theirs = record.rows.find((row) => !row.isOurs);
+  if (off === undefined || on === undefined || theirs === undefined)
+    throw new Error('the ablation must hold our arm, and the record both arms');
+  const delta = {
+    f1: on.f1 - off.f1,
+    precision: on.precision - off.precision,
+    recall: on.recall - off.recall,
+    comments: on.candidates - off.candidates,
+    credited: on.tp - off.tp,
+  };
+  const refused = on.f1 <= theirs.f1;
+  const row = (label, arm) => `      <tr>
+        <th scope="row">${label}</th>
+        <td class="num">${String(arm.candidates)}</td>
+        <td class="num">${String(arm.tp)} / ${String(arm.fp)} / ${String(arm.fn)}</td>
+        <td class="num">${pct(arm.precision)}</td>
+        <td class="num">${pct(arm.recall)}</td>
+        <td class="num"><b>${pct(arm.f1)}</b></td>
+      </tr>`;
+  return `  <h2>The switch, priced</h2>
+  <p>
+    The device §279.4 registered before buying it: the engine's sixth call, at <code>remarks: on</code>, on these same
+    ${String(record.corpus.pullRequests)} pull requests and ${String(record.corpus.goldens)} goldens, competitor replayed
+    rather than re-bought, judge cache warm.
+  </p>
+  <table>
+    <thead>
+      <tr><th scope="col">Arm</th><th class="num" scope="col">Comments</th><th class="num" scope="col">TP / FP / FN</th>
+      <th class="num" scope="col">Precision</th><th class="num" scope="col">Recall</th><th class="num" scope="col">F1</th></tr>
+    </thead>
+    <tbody>
+${row('<code>remarks: off</code> (the shipped engine)', off)}
+${row('<code>remarks: on</code> (the ablation)', on)}
+${row(`<code>${theirs.tool}</code> (the bar)`, theirs)}
+    </tbody>
+  </table>
+  <p>
+    <b>${refused ? 'Refused' : 'Accepted'}</b> against the falsifier §279.4 wrote down — <em>our F1 at or below
+    ${pct(theirs.f1)}</em> — because the switch reads <b>${pct(on.f1)}</b> against <b>${pct(off.f1)}</b> with it off:
+    <b>${signed(delta.f1)} F1</b>, ${signed(delta.precision)} precision and ${signed(delta.recall)} recall, for
+    <b>${delta.comments >= 0 ? '+' : '−'}${String(Math.abs(delta.comments))}</b> comments and
+    <b>${delta.credited >= 0 ? '+' : '−'}${String(Math.abs(delta.credited))}</b> credited. <b>So the device did not add a
+    bucket, it reshuffled one</b> — which is what a sixth call that writes a handful of remarks across fifty diffs does.
+  </p>`;
+}
+
+/**
+ * **The page, as one string.** Pure, so a test can check it without a browser and CI can compare bytes.
+ *
+ * `ablation` is a second record of the same fifty rows with one engine switch flipped - `remarks: on` in §281's case -
+ * and it is drawn as a third arm rather than as a second page, because **a device tested on another run is a device
+ * compared across two runs**. When it is absent the page is the two-arm board it was before, so a round that bought no
+ * ablation still has a page.
+ */
+export function page(record, ablation = null) {
   const ours = record.rows.find((row) => row.isOurs);
   const theirs = record.rows.find((row) => !row.isOurs);
   if (ours === undefined || theirs === undefined)
@@ -169,15 +246,7 @@ ${volumes}
     comments per pull request were emitted), so no selection change can reach the missing ${String(ours.fn)}.
   </p>
 
-  <h2>What is registered next, and what it costs</h2>
-  <p>
-    The engine's sixth call — the <b>remark pass</b>, whose contract is <em>the remarks a senior reviewer leaves and a
-    compiler cannot check</em> — is off by default because it failed on AACR (§53: <code>+8</code> goldens for
-    <code>+91</code> comments, a marginal precision of <code>0.088</code>). <b>Martian's goldens are exactly those
-    remarks</b>, so this board is the corpus that can say whether the earlier refusal was about the device or about the
-    board. The ablation is a dispatch of this same job at <code>remarks: on</code>, the competitor replayed rather than
-    re-bought, the judge cache reused: <b>≈ $0.15 of review and ≈ $1 of judging</b>, and it is registered before it runs.
-  </p>
+${switchSection(record, ablation)}
 
   <footer>
     Record: <code>benchmarks/martian-field.json</code> (run <code>${String(record.run.id ?? '—')}</code>, artifact
@@ -200,7 +269,14 @@ function main() {
   // **A record other than the committed one**, so the page can be drawn from a run's own artifact end to end - which is
   // what the end-to-end case does, and what a reader checking one number by hand would do first.
   const source = value('--from') ?? SOURCE;
-  const html = page(JSON.parse(readFileSync(source, 'utf8')));
+  // **The ablation belongs to the committed board and not to a caller's record.** A page drawn from a run's own artifact
+  // has one record behind it, so borrowing the committed switch would mix two runs into one drawing.
+  const ablationPath = value('--ablation') ?? (source === SOURCE ? ABLATION : undefined);
+  const ablation =
+    ablationPath !== undefined && existsSync(ablationPath)
+      ? JSON.parse(readFileSync(ablationPath, 'utf8'))
+      : null;
+  const html = page(JSON.parse(readFileSync(source, 'utf8')), ablation);
   if (argv.includes('--check')) {
     const target = value('--check') ?? TARGET;
     const shipped = readFileSync(target, 'utf8');

@@ -164,4 +164,37 @@ describe('the Martian board page', () => {
     const oursOnly = { ...one, rows: one.rows.filter((arm: any) => arm.isOurs) };
     expect(() => page(oursOnly)).toThrow(/one row per arm/u);
   });
+
+  it('prices the switch as a third arm, and prints the verdict rather than the intent', () => {
+    // **The ablation is drawn from its own record**, so the page cannot report a device by describing it. With it off, the
+    // section is the registration; with it on, the section is the two arms and the falsifier that was written down first.
+    const off = record();
+    const ourRow = off.rows.find((arm: any) => arm.isOurs);
+    const withSwitch = {
+      ...off,
+      configuration: { remarks: 'on', source: 'recorded' },
+      rows: off.rows.map((arm: any) =>
+        arm.isOurs
+          ? {
+              ...arm,
+              candidates: arm.candidates + 20,
+              tp: arm.tp - 1,
+              fp: arm.fp + 21,
+              f1: arm.f1 - 0.019,
+            }
+          : arm,
+      ),
+    };
+    expect(page(off)).toContain('What is registered next');
+    const drawn = page(off, withSwitch);
+    expect(drawn).toContain('The switch, priced');
+    // Both sides of the switch, by their own numbers, and the bar.
+    expect(drawn).toContain(`${ourRow.candidates.toFixed(0)}`);
+    expect(drawn).toContain(`${(ourRow.candidates + 20).toFixed(0)}`);
+    // **The verdict word is computed from the falsifier**, not chosen: a device below the competitor's F1 reads `Refused`.
+    expect(drawn).toContain('Refused');
+    expect(drawn).toContain('−1.90');
+    expect(drawn).toContain('+20');
+    expect(drawn).toContain('−1</b> credited');
+  });
 });

@@ -20,6 +20,7 @@ on:
       - 'scripts/martian-field-page.mjs'
       - 'scripts/martian-field-page.d.mts'
       - 'benchmarks/martian-field.json'
+      - 'benchmarks/martian-field-remarks-on.json'
       - 'docs/martian-field.html'
       - 'tests/unit/scripts/the-martian-board-is-derived-from-the-run.test.ts'
       - '.github/workflows/martian-field.yml'
@@ -41,6 +42,12 @@ jobs:
       # produced our row named with its provenance.
       - name: Hold the committed board to the arithmetic that produced it
         run: node scripts/martian-field.mjs --check benchmarks/martian-field.json
+
+      # **And the ablation, by the same three refusals.** A second record with one switch flipped is where a negative
+      # result gets softened by hand, so it is held to the arithmetic that produced it rather than to a reviewer's memory
+      # of what it said.
+      - name: Hold the ablation to the same arithmetic
+        run: node scripts/martian-field.mjs --check benchmarks/martian-field-remarks-on.json
 
       # **And the page the board is read on**, compared byte for byte with what the record draws.
       - name: Refuse a page that is not what the record draws
