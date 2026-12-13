@@ -188,7 +188,7 @@ stories are complete, and the two `PART` rows that are actually open sit in stor
 | 3. As an agent, I want one answer from whichever surface I ask                             |    9 |    9 |    0 |   6 |   3 |   0 |   9 |    2 |
 | 4. As a platform owner, I want several repositories and several languages                  |    5 |    5 |    0 |   4 |   1 |   0 |   5 |    1 |
 | 5. As a security owner, I want to know what the code exposes                               |    4 |    3 |    1 |   0 |   4 |   0 |   4 |    3 |
-| 6. As a researcher, I want every number to be reproducible and every difference to be real |   73 |   71 |    2 |  72 |   1 |   0 |  67 |   72 |
+| 6. As a researcher, I want every number to be reproducible and every difference to be real |   74 |   72 |    2 |  73 |   1 |   0 |  68 |   73 |
 | **total**                                                                                  |  113 |  110 |    3 |  99 |  14 |   0 | 107 |   92 |
 
 **The three open rows are named rather than counted**: #32 (dead-code precision, green under the corrected oracle and still
