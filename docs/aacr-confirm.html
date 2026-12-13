@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Grounded lane — three looks, one budget</title>
+<style>
+  :root { --ink:#12161c; --muted:#5b6673; --line:#dfe4ea; --bg:#fbfcfd; --pass:#0d7a43; --fail:#a3231b; --bar:#c8d3e0; --accent:#2f5d9e; }
+  * { box-sizing:border-box; }
+  body { margin:0; padding:40px 24px 72px; background:var(--bg); color:var(--ink);
+         font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Helvetica,Arial,sans-serif; }
+  main { max-width:1040px; margin:0 auto; }
+  h1 { font-size:26px; line-height:1.25; margin:0 0 6px; letter-spacing:-0.01em; }
+  .lede { color:var(--muted); margin:0 0 28px; max-width:74ch; }
+  h2 { font-size:15px; text-transform:uppercase; letter-spacing:0.08em; color:var(--muted); margin:34px 0 10px; }
+  table { border-collapse:collapse; width:100%; background:#fff; border:1px solid var(--line); border-radius:10px; overflow:hidden; }
+  th, td { text-align:left; padding:10px 12px; border-bottom:1px solid var(--line); vertical-align:middle; }
+  thead th { font-size:12px; text-transform:uppercase; letter-spacing:0.06em; color:var(--muted); background:#f5f7fa; }
+  tbody tr:last-child td, tbody tr:last-child th { border-bottom:none; }
+  td.num, th.num { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
+  .run code { font-size:12.5px; }
+  .plot { min-width:260px; }
+  .track { position:relative; display:block; height:14px; background:#eef1f5; border-radius:7px; overflow:hidden; }
+  .track .ceiling { position:absolute; inset:0 auto 0 0; background:var(--bar); }
+  .track .p { position:absolute; inset:0 auto 0 0; background:var(--accent); opacity:0.85; }
+  .plot b { display:block; margin-top:4px; font-size:12.5px; color:var(--muted); font-variant-numeric:tabular-nums; }
+  tr.passes .verdict { color:var(--pass); font-weight:600; }
+  tr.refuses .verdict { color:var(--fail); font-weight:600; }
+  .badge { display:inline-block; padding:4px 10px; border-radius:999px; font-size:12.5px; font-weight:600; }
+  .badge.yes { background:#e3f4ea; color:var(--pass); }
+  .badge.no { background:#fbe9e7; color:var(--fail); }
+  .cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:12px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:10px; padding:14px 16px; }
+  .card .k { font-size:12px; text-transform:uppercase; letter-spacing:0.06em; color:var(--muted); }
+  .card .v { font-size:22px; font-variant-numeric:tabular-nums; margin-top:4px; }
+  .card .s { font-size:12.5px; color:var(--muted); margin-top:4px; }
+  p.note { color:var(--muted); font-size:13.5px; max-width:78ch; }
+  footer { margin-top:40px; color:var(--muted); font-size:12.5px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Three looks, one budget</h1>
+  <p class="lede">Run <code>49040378628</code> is the third dispatch bought against <code>grounded-gate-lane-v1</code>. It cleared
+  <b>0.0167</b>, which is the rule's <b>0.05</b> split across the <b>3</b>
+  looks that have now been read. This page draws the sequence and the arithmetic; both are read from
+  <code>benchmarks/aacr-grounded-confirm.json</code>.</p>
+
+  <div class="cards">
+    <div class="card"><div class="k">the field</div><div class="v"><span class="badge yes">confirmed</span></div><div class="s">confirmedOn <code>49040378628</code></div></div>
+    <div class="card"><div class="k">rows nobody chose</div><div class="v">196</div><div class="s">1506 goldens, budget 12</div></div>
+    <div class="card"><div class="k">precision</div><div class="v">+0.76</div><div class="s">35.84% → 36.59%</div></div>
+    <div class="card"><div class="k">F1</div><div class="v">+0.13</div><div class="s">30.33% → 30.47%</div></div>
+    <div class="card"><div class="k">comments spent</div><div class="v">31</div><div class="s">18 kept by the exemption</div></div>
+  </div>
+
+  <h2>Every look, at the ceiling the family had</h2>
+  <table>
+    <thead><tr><th>#</th><th>run</th><th class="num">rows</th><th class="num">better / worse</th><th>p against the ceiling</th><th class="num">ceiling</th><th>verdict</th></tr></thead>
+    <tbody>
+      <tr class="refuses">
+        <th scope="row">1</th>
+        <td class="run"><code>48980417269</code></td>
+        <td class="num">46</td>
+        <td class="num">7 / 1</td>
+        <td class="plot">
+          <span class="track"><span class="ceiling" style="width:13%"></span><span class="p" style="width:56%"></span></span>
+          <b>0.0703</b>
+        </td>
+        <td class="num">0.0167</td>
+        <td class="verdict">refused</td>
+      </tr>
+      <tr class="refuses">
+        <th scope="row">2</th>
+        <td class="run"><code>48992917578</code></td>
+        <td class="num">100</td>
+        <td class="num">6 / 1</td>
+        <td class="plot">
+          <span class="track"><span class="ceiling" style="width:13%"></span><span class="p" style="width:100%"></span></span>
+          <b>0.1250</b>
+        </td>
+        <td class="num">0.0167</td>
+        <td class="verdict">refused</td>
+      </tr>
+      <tr class="passes">
+        <th scope="row">3</th>
+        <td class="run"><code>49040378628</code></td>
+        <td class="num">196</td>
+        <td class="num">14 / 2</td>
+        <td class="plot">
+          <span class="track"><span class="ceiling" style="width:13%"></span><span class="p" style="width:3%"></span></span>
+          <b>0.0042</b>
+        </td>
+        <td class="num">0.0167</td>
+        <td class="verdict">holds</td>
+      </tr>
+    </tbody>
+  </table>
+  <p class="note">The bar behind each row is the ceiling and the bar in front of it is the dispatch's own <code>p</code>. The first
+  two dispatches are refusals at <b>0.0167</b> as well as at <b>0.05</b> - the correction cost the
+  campaign nothing it had already won - and the family closed on look <b>3</b>, so a fourth dispatch is a
+  new family and the construction refuses one.</p>
+
+  <h2>The four sentences, on the dispatch that answered</h2>
+  <table>
+    <thead><tr><th>condition</th><th class="num">value</th><th>verdict</th></tr></thead>
+    <tbody>
+      <tr class="passes">
+        <td>every record gains precision</td>
+        <td class="num">0.0076</td>
+        <td class="verdict">passes</td>
+      </tr>
+      <tr class="passes">
+        <td>no record loses more F1 than the floor</td>
+        <td class="num">0.0013</td>
+        <td class="verdict">passes</td>
+      </tr>
+      <tr class="passes">
+        <td>no removed comment is in an exempt lane</td>
+        <td class="num">0.0000</td>
+        <td class="verdict">passes</td>
+      </tr>
+      <tr class="passes">
+        <td>the rows it moves are not the coin it is compared to</td>
+        <td class="num">0.0042</td>
+        <td class="verdict">passes</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h2>What the ceiling is</h2>
+  <div class="cards">
+    <div class="card"><div class="k">rule's budget</div><div class="v">0.05</div><div class="s">the ceiling one look may use</div></div>
+    <div class="card"><div class="k">looks read</div><div class="v">3</div><div class="s">3 dispatches on file</div></div>
+    <div class="card"><div class="k">per look</div><div class="v">0.0167</div><div class="s">0.05 / 3</div></div>
+    <div class="card"><div class="k">spent at that rate</div><div class="v">4.92 %</div><div class="s">1 − (1 − 0.0167)^3</div></div>
+  </div>
+  <p class="note">Three reads at a flat <b>0.05</b> would spend <b>14.26 %</b>
+  of a family budget on one rule, which is why the divisor exists. <b>The pooled figure below is a sensitivity and not a verdict</b>:
+  it cannot fill <code>confirmedOn</code>, because it contains the records that chose the rule.</p>
+
+  <h2>The sensitivity, for a reader who wants the effect at the pool's resolution</h2>
+  <div class="cards">
+    <div class="card"><div class="k">pooled rows</div><div class="v">342</div><div class="s">27 better / 4 worse</div></div>
+    <div class="card"><div class="k">pooled p</div><div class="v">0.0000</div><div class="s">clears the four sentences - and still cannot decide</div></div>
+  </div>
+
+  <footer>Drawn from <code>benchmarks/aacr-grounded-confirm.json</code>, which
+  <code>node scripts/aacr-grounded-confirm.mjs</code> derives from the three held-out artifacts. The page buys nothing: no model
+  call, no secret, no network.</footer>
+</main>
+</body>
+</html>

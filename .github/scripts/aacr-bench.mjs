@@ -1619,24 +1619,35 @@ async function dryRun() {
     3,
     'the lane rule keeps three of the fixture\u2019s six findings, whichever arm is under test',
   );
-  // **The fixture is six findings and the policy keeps all six while the budget is at least six**; above that the two
-  // numbers are equal and the assertion says why, and below it the dry run is checking the cut rather than the keeper.
+  // **And since §277 the policy asks one more question of the same fixture**, so the number it keeps is the fixture's
+  // *grounded* findings capped by the budget. The ranker computes `grounded` for synthetic findings too, and this fixture
+  // carries a mix - so the dry run asserts the rule the product ships rather than the rule it shipped before the third look.
+  const groundedOnes = ranked.filter((entry) => entry.score?.features?.grounded === true).length;
   assert.equal(
     shipped.filter(Boolean).length,
-    Math.min(ranked.length, PR_BUDGET),
-    `the policy keeps the fixture whole up to the budget of ${String(PR_BUDGET)}: it carries no test finding`,
+    Math.min(groundedOnes, PR_BUDGET),
+    `the policy keeps the fixture's grounded findings up to the budget of ${String(PR_BUDGET)}`,
   );
   assert.equal(
     describeEmissionSteps(POLICY_STEPS),
-    `drop test, drop path test, budget ${String(PR_BUDGET)}`,
+    `drop test, drop path test, require grounded except architecture, budget ${String(PR_BUDGET)}`,
     'and the rule it applies is the row of the table the headline is filed under',
   );
-  // **§106's step is about the file, and this fixture has no test file** - so the two policies must agree here, and a
-  // run that saw them differ on source paths would be reading the step as a category filter.
-  assert.deepEqual(
-    previousRuleKeep(ranked, 'fixture'),
-    shipped,
-    'the policy before §106 and the one after agree on a fixture whose paths are all source',
+  // **§106's step is about the file, and this fixture has no test file** - so the only difference between the policy before
+  // §106 and the one that ships is the grounding requirement, and the dry run says so by naming every finding the three
+  // steps disagree on and asking the one question that explains it.
+  const beforeShipped = previousRuleKeep(ranked, 'fixture');
+  const droppedByShipped = ranked.filter(
+    (entry, at) => beforeShipped[at] === true && shipped[at] === false,
+  );
+  assert.equal(
+    droppedByShipped.length,
+    ranked.length - Math.min(groundedOnes, PR_BUDGET),
+    'the two policies differ by exactly the findings the grounding requirement removes',
+  );
+  assert.ok(
+    droppedByShipped.every((entry) => entry.score?.features?.grounded !== true),
+    'and every one of them is a finding that does not stand on an added line',
   );
   // **And it fires on the path, on two findings that differ only there.** The category is the same in both rows, so a
   // step that dropped on the category would drop both and one that read no path would drop neither; only a step that

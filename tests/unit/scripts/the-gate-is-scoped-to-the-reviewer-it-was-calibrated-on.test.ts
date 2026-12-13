@@ -126,17 +126,19 @@ describe('the emission rule, per reviewer', () => {
   it('proves the rule without a model, in the dry run the CI job runs on every push', () => {
     expect(SOURCE).toContain('assert.equal(\n    laneRule.filter(Boolean).length,\n    3,');
     // **The shipped vector is asserted on the policy, not on the arm**: six findings, none of them a test finding, and
-    // six is under the budget - so a fixture that keeps all six is the policy working rather than the policy absent.
+    // six is under the budget - so a fixture the policy keeps is the policy working rather than the policy absent. **Since
+    // §277 the count it keeps is the fixture's grounded findings**, because the shipped rule asks that question too, and a
+    // dry run asserting six would be asserting a rule the product no longer ships.
     // **And it is the dispatched budget that decides how much the fixture keeps**, so a dry run at twenty proves the
     // derivation rather than a constant it was written beside.
     expect(SOURCE).toContain(
-      'shipped.filter(Boolean).length,\n    Math.min(ranked.length, PR_BUDGET),',
+      'shipped.filter(Boolean).length,\n    Math.min(groundedOnes, PR_BUDGET),',
     );
     // **The expected label carries the dispatched budget**, because the policy is derived from it: a dry run at twenty
     // that asserted the label of a twelve-cut would fail on every dispatch that varied the budget, and a dry run held at
     // twelve would pass a harness that ignored the input.
     expect(SOURCE).toContain(
-      'describeEmissionSteps(POLICY_STEPS),\n    `drop test, drop path test, budget ${String(PR_BUDGET)}`,',
+      'describeEmissionSteps(POLICY_STEPS),\n    `drop test, drop path test, require grounded except architecture, budget ${String(PR_BUDGET)}`,',
     );
     expect(SOURCE).toContain('shipped F1 ${shippedPoint.f1}');
   });

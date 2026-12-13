@@ -31,6 +31,9 @@ on:
       - 'scripts/lib/aacr-record.mjs'
       - 'scripts/lib/operating-point.mjs'
       - 'benchmarks/aacr-grounded-confirm.json'
+      - 'benchmarks/aacr-run-49040378628-heldout.json'
+      - 'scripts/aacr-confirm-page.mjs'
+      - 'docs/aacr-confirm.html'
       - 'benchmarks/aacr-run-48980417269-heldout.json'
       - 'benchmarks/aacr-run-48992917578-heldout.json'
       - 'benchmarks/aacr-corpus-exhaustion.json'
@@ -57,3 +60,9 @@ jobs:
 
       - name: Assert that the verdict is the conjunction, and that the run id is only there when it held
         run: node scripts/aacr-grounded-confirm.mjs --assert benchmarks/aacr-grounded-confirm.json
+
+      # **And the page the verdict is read on**, compared byte for byte with what the artifact draws. A picture that has to
+      # be re-drawn by hand is a picture that goes stale in the direction nobody notices - it keeps saying `confirmedOn:
+      # null` after the field was filled, and a reader has no way to tell which of the two files is the record.
+      - name: Draw the three looks, and refuse a page that is not what the artifact draws
+        run: node scripts/aacr-confirm-page.mjs --check docs/aacr-confirm.html
