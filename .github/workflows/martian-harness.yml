@@ -66,6 +66,24 @@ on:
         type: choice
         default: 'shared'
         options: ['shared', 'lane']
+      # **Which engine entry point the arm is measured through, and the default is the shipped one.**
+      #
+      # `pull-request` is `reviewPullRequest`: the pull request's own sections, one twelve-finding budget, the entry point
+      # the CLI ships. `file` is five calls per file aggregated to the pull request - the call-count device §283
+      # registered - and it is not a default because **the figures this board published before R-257 came from neither**:
+      # they came from `reviewDiff(createDiff('PR.diff', …))`, a fifty-file pull request handed to the single-file entry
+      # point as one file, clipped at 8 000 characters.
+      #
+      # **Measured before dispatching**: 41 of the corpus's fifty rows are longer than that clip and **76% of its diff text
+      # never reached the model**, so the board's recall figure was partly a measurement of the clip. **The falsifier is
+      # written here, before the run**: `F1 at or below 0.2381` - the higher of the two draws of the clipped arm - means
+      # the view was not the constraint either, and the answer is the corpus rather than the reviewer.
+      scope:
+        description: 'pull-request (the shipped entry point) or file (five calls per file, aggregated)'
+        required: false
+        type: choice
+        default: 'pull-request'
+        options: ['pull-request', 'file']
       # **The ceiling the run is allowed to spend, and it was not settable before this input existed.** The script has
       # read `LLM_MAX_USD` since the 8.53 USD run, defaulting to six - but the workflow never passed it, so a dispatch
       # could only ask for the default and §282.4's "$1.00 ceiling" was a sentence about a knob nobody could turn.
@@ -166,6 +184,7 @@ jobs:
           MAX_PRS: ${{ inputs.max_pull_requests || '50' }}
           MARTIAN_REMARKS: ${{ inputs.remarks || 'off' }}
           MARTIAN_BREADTH: ${{ inputs.breadth == 'lane' && 'on' || 'off' }}
+          MARTIAN_SCOPE: ${{ inputs.scope || 'pull-request' }}
           LLM_MAX_USD: ${{ inputs.max_usd || '6' }}
           MARTIAN_REPLAY: ${{ inputs.competitor == 'replay' && 'benchmarks/martian-candidates-open-code-review-deepseek.json' || '' }}
         run: node .github/scripts/run-martian-harness.mjs

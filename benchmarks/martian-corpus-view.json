@@ -1,0 +1,220 @@
+{
+  "schema": "martian-corpus-view/v1",
+  "measuredAt": "2026-12-14",
+  "corpus": {
+    "board": "martian-field",
+    "tool": "agentix-e",
+    "pullRequests": 50,
+    "route": "api.github.com pulls/{n} with Accept: application/vnd.github.v3.diff"
+  },
+  "rows": 50,
+  "chars": 1533094,
+  "clip": 8000,
+  "rowsOverClip": 41,
+  "charsClipped": 1163600,
+  "clippedFraction": 0.7589880333495532,
+  "medianChars": 22395.5,
+  "maxChars": 252075,
+  "entries": [
+    {
+      "pr": "https://github.com/ai-code-review-evaluation/discourse-graphite/pull/1",
+      "chars": 3944
+    },
+    {
+      "pr": "https://github.com/ai-code-review-evaluation/discourse-graphite/pull/10",
+      "chars": 35089
+    },
+    {
+      "pr": "https://github.com/ai-code-review-evaluation/discourse-graphite/pull/2",
+      "chars": 21127
+    },
+    {
+      "pr": "https://github.com/ai-code-review-evaluation/discourse-graphite/pull/3",
+      "chars": 10318
+    },
+    {
+      "pr": "https://github.com/ai-code-review-evaluation/discourse-graphite/pull/4",
+      "chars": 29064
+    },
+    {
+      "pr": "https://github.com/ai-code-review-evaluation/discourse-graphite/pull/5",
+      "chars": 3685
+    },
+    {
+      "pr": "https://github.com/ai-code-review-evaluation/discourse-graphite/pull/6",
+      "chars": 5103
+    },
+    {
+      "pr": "https://github.com/ai-code-review-evaluation/discourse-graphite/pull/7",
+      "chars": 41308
+    },
+    {
+      "pr": "https://github.com/ai-code-review-evaluation/discourse-graphite/pull/8",
+      "chars": 30389
+    },
+    {
+      "pr": "https://github.com/ai-code-review-evaluation/discourse-graphite/pull/9",
+      "chars": 4273
+    },
+    {
+      "pr": "https://github.com/ai-code-review-evaluation/keycloak-greptile/pull/1",
+      "chars": 35106
+    },
+    {
+      "pr": "https://github.com/ai-code-review-evaluation/sentry-greptile/pull/1",
+      "chars": 7861
+    },
+    {
+      "pr": "https://github.com/ai-code-review-evaluation/sentry-greptile/pull/2",
+      "chars": 23771
+    },
+    {
+      "pr": "https://github.com/ai-code-review-evaluation/sentry-greptile/pull/3",
+      "chars": 25779
+    },
+    {
+      "pr": "https://github.com/ai-code-review-evaluation/sentry-greptile/pull/5",
+      "chars": 252075
+    },
+    {
+      "pr": "https://github.com/calcom/cal.com/pull/10600",
+      "chars": 30015
+    },
+    {
+      "pr": "https://github.com/calcom/cal.com/pull/10967",
+      "chars": 50544
+    },
+    {
+      "pr": "https://github.com/calcom/cal.com/pull/11059",
+      "chars": 46864
+    },
+    {
+      "pr": "https://github.com/calcom/cal.com/pull/14740",
+      "chars": 28347
+    },
+    {
+      "pr": "https://github.com/calcom/cal.com/pull/14943",
+      "chars": 2977
+    },
+    {
+      "pr": "https://github.com/calcom/cal.com/pull/22345",
+      "chars": 17914
+    },
+    {
+      "pr": "https://github.com/calcom/cal.com/pull/22532",
+      "chars": 24899
+    },
+    {
+      "pr": "https://github.com/calcom/cal.com/pull/7232",
+      "chars": 27859
+    },
+    {
+      "pr": "https://github.com/calcom/cal.com/pull/8087",
+      "chars": 20841
+    },
+    {
+      "pr": "https://github.com/calcom/cal.com/pull/8330",
+      "chars": 9144
+    },
+    {
+      "pr": "https://github.com/getsentry/sentry/pull/67876",
+      "chars": 19655
+    },
+    {
+      "pr": "https://github.com/getsentry/sentry/pull/77754",
+      "chars": 16941
+    },
+    {
+      "pr": "https://github.com/getsentry/sentry/pull/80168",
+      "chars": 29004
+    },
+    {
+      "pr": "https://github.com/getsentry/sentry/pull/80528",
+      "chars": 21117
+    },
+    {
+      "pr": "https://github.com/getsentry/sentry/pull/93824",
+      "chars": 19221
+    },
+    {
+      "pr": "https://github.com/getsentry/sentry/pull/95633",
+      "chars": 55464
+    },
+    {
+      "pr": "https://github.com/grafana/grafana/pull/103633",
+      "chars": 16321
+    },
+    {
+      "pr": "https://github.com/grafana/grafana/pull/106778",
+      "chars": 62379
+    },
+    {
+      "pr": "https://github.com/grafana/grafana/pull/107534",
+      "chars": 6835
+    },
+    {
+      "pr": "https://github.com/grafana/grafana/pull/76186",
+      "chars": 21718
+    },
+    {
+      "pr": "https://github.com/grafana/grafana/pull/79265",
+      "chars": 14805
+    },
+    {
+      "pr": "https://github.com/grafana/grafana/pull/80329",
+      "chars": 15711
+    },
+    {
+      "pr": "https://github.com/grafana/grafana/pull/90045",
+      "chars": 32153
+    },
+    {
+      "pr": "https://github.com/grafana/grafana/pull/90939",
+      "chars": 1197
+    },
+    {
+      "pr": "https://github.com/grafana/grafana/pull/94942",
+      "chars": 19157
+    },
+    {
+      "pr": "https://github.com/grafana/grafana/pull/97529",
+      "chars": 9530
+    },
+    {
+      "pr": "https://github.com/keycloak/keycloak/pull/32918",
+      "chars": 23073
+    },
+    {
+      "pr": "https://github.com/keycloak/keycloak/pull/33832",
+      "chars": 31697
+    },
+    {
+      "pr": "https://github.com/keycloak/keycloak/pull/36880",
+      "chars": 77600
+    },
+    {
+      "pr": "https://github.com/keycloak/keycloak/pull/36882",
+      "chars": 15222
+    },
+    {
+      "pr": "https://github.com/keycloak/keycloak/pull/37038",
+      "chars": 65745
+    },
+    {
+      "pr": "https://github.com/keycloak/keycloak/pull/37429",
+      "chars": 78077
+    },
+    {
+      "pr": "https://github.com/keycloak/keycloak/pull/37634",
+      "chars": 53815
+    },
+    {
+      "pr": "https://github.com/keycloak/keycloak/pull/38446",
+      "chars": 32742
+    },
+    {
+      "pr": "https://github.com/keycloak/keycloak/pull/40940",
+      "chars": 5619
+    }
+  ]
+}

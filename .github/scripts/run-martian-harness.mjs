@@ -19,6 +19,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
+import { sectionsOf } from '../../scripts/lib/diff-sections.mjs';
 import {
   fetchDiff,
   mergeCandidates,
@@ -97,6 +98,31 @@ const REMARKS = String(process.env['MARTIAN_REMARKS'] ?? 'off').toLowerCase() ==
  * F1 under this judge and this model - means the volume hypothesis was wrong too.
  */
 const BREADTH = String(process.env['MARTIAN_BREADTH'] ?? 'off').toLowerCase() === 'on';
+/**
+ * **Which entry point the arm is measured through, and why the default is the product rather than the cheaper call.**
+ *
+ * The engine has two scopes. `reviewPullRequest` reads a list of `{path, diffText}` sections with one twelve-finding
+ * budget for the whole pull request; `reviewDiff` reads one file at a time and truncates it at `maxDiffLength`.
+ * **Every figure this board published before R-257 was produced by the second one**, called as
+ * `reviewDiff(createDiff('PR.diff', 'added', diff), diff)` — a fifty-file pull request handed over as the content of one
+ * file named after the document type. The diff was clipped at 8 000 characters (**41 of the corpus's 50 rows are longer,
+ * 76% of its diff text never reached the model**), every comment was filed under `path: 'unknown'`, and **the `breadth`
+ * switch could not engage at all** because `breadthContract` is read by `pullRequestRules` and `reviewDiff` never sets
+ * `scope: 'pull-request'`.
+ *
+ * **So the arm that run `49132348361` was dispatched as did not exist.** Its `+14` comments and `−0.38` F1 against the
+ * previous run are the model's own sampling on an identical input, and §284 records them as such.
+ *
+ * `pull-request` is the default because it is what the CLI ships for a pull request, and a board that measures anything
+ * else is measuring a candidate rather than the product. `file` stays reachable by name, because the call count is the
+ * one dimension no prompt has touched and the comparison between the two is only possible if both can be asked for.
+ */
+const SCOPE = String(process.env['MARTIAN_SCOPE'] ?? 'pull-request').toLowerCase();
+if (SCOPE !== 'pull-request' && SCOPE !== 'file')
+  throw new Error(
+    `MARTIAN_SCOPE is ${JSON.stringify(SCOPE)}, which is not a scope: use 'pull-request' (the shipped entry point) or ` +
+      "'file' (five calls per file, aggregated to the pull request)",
+  );
 
 // **The corpus and the two files are read and written by the shared module** (`scripts/lib/martian-harness.mjs`),
 // because this harness is now one of two arms writing the same file - and a second copy of the merge would be a second
@@ -126,7 +152,14 @@ async function main() {
      * different devices on different axes - a sixth producer against five producers each with their own slots - and a
      * run that had both on could not be attributed to either.
      */
-    configuration: { remarks: REMARKS ? 'on' : 'off', breadth: BREADTH ? 'lane' : 'shared' },
+    configuration: {
+      remarks: REMARKS ? 'on' : 'off',
+      breadth: BREADTH ? 'lane' : 'shared',
+      // **The third key, and the one that was missing from every row before R-257.** A figure whose entry point is not
+      // recorded cannot be attributed to a product: the same engine, the same corpus and the same judge produce two
+      // different reviews through `reviewDiff` and `reviewPullRequest`, and only one of them is what a user runs.
+      scope: SCOPE,
+    },
     prsInGolden: prs.length,
     prsScored: 0,
   };
@@ -190,7 +223,9 @@ async function main() {
       ' USD, remarks ' +
       (REMARKS ? 'on' : 'off') +
       ', breadth ' +
-      (BREADTH ? 'per lane' : 'shared'),
+      (BREADTH ? 'per lane' : 'shared') +
+      ', scope ' +
+      SCOPE,
   );
   // **And what it spent, printed on the way out.** The ledger is registered rather than summarised at the end because
   // these scripts have several exits - a corpus that fails to clone, an account out of credit, a thrown error - and a
@@ -251,8 +286,31 @@ async function main() {
     }
     // **A candidate is an issue description**, which is what their step2 would have extracted from comments -
     // **and ours is the finding's own title**, because that is what our engine says about a diff.
-    const lanes = await engine.reviewDiff(createDiff('PR.diff', 'added', diff), diff);
-    const reviewed = lanes.filter((l) => l.success).flatMap((l) => l.findings);
+    //
+    // **The view is the arm.** `reviewPullRequest` is handed the pull request's own sections, so each lane sees every
+    // file's hunks under one twelve-finding budget - the entry point the CLI ships for a pull request. The `file` arm
+    // keeps five calls *per file* and aggregates them, which is the call-count device §283 registered; it is asked for by
+    // name and never by default, because it is the arm that produced the invalid figures.
+    const sections = sectionsOf(diff);
+    const reviewed =
+      SCOPE === 'pull-request'
+        ? (await engine.reviewPullRequest(sections))
+            .filter((lane) => lane.success)
+            .flatMap((lane) => lane.findings)
+        : (
+            await sections.reduce(
+              async (previous, section) => [
+                ...(await previous),
+                ...(
+                  await engine.reviewDiff(
+                    createDiff(section.path, 'added', section.diffText),
+                    section.diffText,
+                  )
+                ).filter((lane) => lane.success),
+              ],
+              Promise.resolve([]),
+            )
+          ).flatMap((lane) => lane.findings);
     const findings = CROSSCHECK ? await correctByTwoSides(reviewed, diff) : reviewed;
     benchmark[pr.url] = {
       pr_title: pr.prTitle,
@@ -268,7 +326,11 @@ async function main() {
           tool: TOOL,
           pr_url: pr.url,
           review_comments: findings.map((f) => ({
-            path: 'unknown',
+            // **The path the finding names**, which the pull-request scope fills from the section it read and the file
+            // arm from the file it was given. It used to be the constant `'unknown'` because the synthetic `PR.diff`
+            // path was the only one available, and **a review whose every comment is about a path that does not exist
+            // cannot be grounded against the change** - the defect the AACR harness fixed in §79 and this one kept.
+            path: String(f.path ?? 'unknown'),
             line: f.startLine ?? 1,
             body: `${f.title ?? ''} :: ${f.description ?? ''}`.slice(0, 2000),
             created_at: new Date().toISOString(),
