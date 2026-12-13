@@ -77,6 +77,16 @@ export interface MergeOutcome {
 /** Replaces one tool's reviews and leaves every other tool's alone; idempotent on a rerun. */
 export function mergeReviews(existing: ReviewRows, rows: ReviewRows, tool: string): MergeOutcome;
 
+/**
+ * **A recorded arm, merged rather than re-bought.** `recorded` is a `candidates.json` from an earlier run; the merge is per
+ * tool, so a replayed arm lands beside whatever this run wrote and never over another tool's rows. The counters are
+ * returned because the artifact states how much of the board was bought and how much was replayed.
+ */
+export function replayCandidates(
+  path: string,
+  recorded: { readonly [url: string]: { readonly [tool: string]: readonly unknown[] } },
+): { rows: number; tools: number };
+
 /** Merges one tool's candidate statements into `candidates.json` rather than replacing the file. */
 export function mergeCandidates(
   path: string,

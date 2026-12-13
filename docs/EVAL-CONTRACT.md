@@ -27700,3 +27700,130 @@ move about fourteen rows, and `11 / 1` clears `0.05` at `p 0.0063`. That is a si
 - **The next purchase is a 196-row single dispatch** at `skip 0 / max 196`, `$2.10`, whose outcome is either the default or
   the end of this device: at 7 % the slice moves about fourteen rows, and a third refusal at that resolution would price the
   effect below what this corpus can resolve at all.
+
+---
+
+## 275. The ceiling is a share of a budget, and the share is the number of looks
+
+**§274.9 priced a third dispatch at `$2.10` and called its outcome "either the default or the end of this device".** Both
+outcomes are only meaningful if the third dispatch is judged the way a third dispatch has to be judged. Two have already
+been read at `0.05` and refused - `p 0.0703` on forty-six rows and `p 0.1250` on a hundred - and **a third read at `0.05`
+would be the third draw from one urn rather than the confirmation of a rule**: under a device that changes nothing, the
+chance that at least one of three looks clears `0.05` is `1 - 0.95^3 = 0.1426`.
+
+**That number is not a footnote to this round's arithmetic; it is the difference between confirming a rule and shopping for
+a passing day.** So the ceiling is no longer a constant in a rule object. It is a share of a budget, and the share is the
+length of the list of looks the artifact names.
+
+### 275.1 What three looks cost
+
+| looks | budget | ceiling per look | family-wise error if each look read `0.05` | family-wise error at the divided ceiling |
+| ----: | -----: | ---------------: | -----------------------------------------: | ---------------------------------------: |
+|     1 | `0.05` |           `0.05` |                                     `0.05` |                                   `0.05` |
+|     2 | `0.05` |          `0.025` |                                   `0.0975` |                                 `0.0494` |
+|     3 | `0.05` |       `0.016667` |                                   `0.1426` |                                 `0.0492` |
+|     4 | `0.05` |         `0.0125` |                                   `0.1855` |                                 `0.0491` |
+
+The right-hand column is `1 - (1 - 0.05/n)^n`, which is what the divisor buys: **the family's error rate stays under the
+budget it was given, at any number of looks**, and another look is paid for in the ceiling rather than in a sentence nobody
+re-reads.
+
+### 275.2 The divisor is the list, and it lives in the artifact
+
+`confirmGroundedLane` computes `alpha = rule.signTestCeiling / draws`, where `draws` is the number of dispatches the reading
+names, and the reading carries a `family` block:
+
+```json
+"family": {
+  "draws": 2,
+  "familyWise": 0.05,
+  "alpha": 0.025,
+  "closedAt": null,
+  "looks": [
+    { "runId": "48980417269", "rows": 46, "better": 7, "worse": 1, "p": 0.0703, "clears": false, "verdict": false },
+    { "runId": "48992917578", "rows": 100, "better": 6, "worse": 1, "p": 0.125, "clears": false, "verdict": false }
+  ]
+}
+```
+
+**A ceiling a reader has to take on trust is a ceiling somebody chose**, so the assertion recomputes it: `alpha * draws ===
+familyWise`, `looks.length === draws`, each look's `p` is its own record's, each look's `clears` is `p <= alpha`, and each
+look's `verdict` is the four sentences applied to that dispatch alone. **The `alpha` is stated in exactly one place** - the
+`family` block - which is also why §271's discovery reading keeps its bytes.
+
+### 275.3 What the correction does not touch
+
+Three things, and each is a check rather than a claim.
+
+| what                     | how it is checked                                                                | result             |
+| ------------------------ | -------------------------------------------------------------------------------- | ------------------ |
+| §271's discovery reading | `node scripts/aacr-grounded-lane.mjs --check benchmarks/aacr-grounded-lane.json` | **byte-identical** |
+| §273's refusal (`7 / 1`) | `0.0703` against `0.025`                                                         | still refused      |
+| §274's refusal (`6 / 1`) | `0.1250` against `0.025`                                                         | still refused      |
+
+**The first row is the one that had to be engineered.** `alpha` was first written into the sign-test condition, where the
+discovery reading also reads it, and the byte check failed on one added key - so the field moved into the `family` block,
+which only a confirmation has. **A correction that changes the reading it is not about is not a correction**, and the check
+is cheap enough to run on every commit.
+
+### 275.4 A verdict closes the family
+
+**Looking again is only honest while nobody has answered.** The reading therefore records which look closed it -
+`closedAt` is the one-based index of the first look whose verdict held - and **a dispatch listed after that index is
+refused at construction**:
+
+```
+the family was closed by look 1 and names 2 - a dispatch after a verdict is a new family
+```
+
+That refusal is the arithmetic of "a second dispatch is not a second chance" (§274.8). A first dispatch that confirmed with
+a second listed beside it would be a pool with a confirmed member in it, which is a way of spending the confirmation twice.
+
+### 275.5 The third look's ceiling, before it is read
+
+§274.9's dispatch is `skip 0 / max 196` and reads the whole corpus once. At the 7 % mover rate the second slice showed, 196
+rows move about fourteen of them, so:
+
+| movers   | `p` (exact two-sided sign test) | clears `1/60` | clears `0.0125` (a fourth look) |
+| -------- | ------------------------------: | ------------- | ------------------------------- |
+| `13 / 1` |                      `0.001831` | yes           | yes                             |
+| `12 / 1` |                      `0.003418` | yes           | yes                             |
+| `13 / 2` |                      `0.007385` | yes           | yes                             |
+| `12 / 2` |                      `0.012939` | **yes**       | no                              |
+| `11 / 2` |                      `0.022461` | no            | no                              |
+| `10 / 2` |                      `0.038574` | no            | no                              |
+
+**So the third look ships the device on twelve improvements against two regressions, and a fourth look of the same size
+would not** - `12 / 2` clears `1/60` and misses `0.0125`. That is the price schedule the divisor writes down: each further
+look on this corpus costs a mover, and the corpus has about fourteen of them.
+
+### 275.6 The omission this round, and why it lasted three rounds
+
+**The deliberate omission this round is the one the round repairs.** For three rounds the confirmation was treated as a
+single test: `rule.signTestCeiling` was a constant, every reading compared its `p` to it, and the question _how many times
+has this number been produced_ was not asked - although §273.6 wrote **"a second draw from the same urn"** in prose while the
+code kept a constant. The document knew it was drawing twice; the instrument did not.
+
+**Why it survived every gate.** Each artifact looks complete on its own: it has a verdict, a `p`, a ceiling, and the four
+sentences that produced them. A reader - and a gate - checks completeness, and the missing fact is second-order. **It is not
+in any single artifact, because the list it is computed from grows between the artifacts**: the first reading was correct
+when it was written, and the third could not exist until the second had been read.
+
+**What it would have cost, and what it costs.** Nothing in verdicts: both published refusals are refusals at `0.025` as well
+(§275.3). What it would have cost is the third look's meaning. A `12 / 2` at `1/60` is a confirmation; the same `12 / 2` at
+`0.05` is a coin someone kept flipping until it landed - and the difference is invisible in the run that landed, which is
+exactly why the accounting has to be in the artifact rather than in the argument around it.
+
+**And it is not a competitor-only feature, which is why it is not a `C` row in the register.** No reviewer benchmark
+publishes a family-wise correction over its own confirmations. **The standard it violates is this document's own** - §271
+refused to lower a threshold after seeing it, and a threshold read three times is the same manoeuvre in the other direction.
+
+### 275.7 Cost and reproduce
+
+- **`$0`**: no model call, no dispatch, no network. Every figure here is the artifact's.
+- `node scripts/aacr-grounded-confirm.mjs --assert benchmarks/aacr-grounded-confirm.json` prints the verdict and refuses a
+  family whose ceiling is not its budget divided by its looks.
+- Unit cases: `tests/unit/scripts/every-look-spends-from-one-budget.test.ts` (10) - the divisor, the two look lists, a
+  third look that clears `0.05` and not `1/60` (`10 / 2`, `p 0.0386`), a third look that clears both (`12 / 1`, `p
+0.0034`), and the doctored readings the assertion refuses. `a-second-dispatch-is-not-a-second-chance.test.ts` grew the
+  case that a family whose first look confirmed cannot be built at all.

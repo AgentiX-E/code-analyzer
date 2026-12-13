@@ -793,6 +793,7 @@ export function assertGroundedConfirm(reading) {
     `F1 ${record.scoped.delta.f1 >= 0 ? '+' : ''}${record.scoped.delta.f1.toFixed(4)}; ` +
     `${String(record.removed.comments)} removed / ${String(record.exemptKept.comments)} exempt; ` +
     `rows ${String(record.perRow.better)} better / ${String(record.perRow.worse)} worse (p ${record.perRow.p.toFixed(4)})` +
+    `; family ${String(reading.family.draws)} look${reading.family.draws === 1 ? '' : 's'} at ${reading.family.alpha.toFixed(5)}` +
     `; pooled ${String(pooled.rows)} rows, ${String(pooled.better)} better / ${String(pooled.worse)} worse (p ${pooled.p.toFixed(4)})` +
     `${holds ? '' : `; refused: ${reading.because.join('; ')}`}`
   );

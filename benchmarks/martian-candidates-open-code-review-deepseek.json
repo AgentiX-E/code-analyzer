@@ -1,0 +1,3344 @@
+{
+  "https://github.com/calcom/cal.com/pull/8087": {
+    "open-code-review-deepseek": [
+      {
+        "text": "The `await appStore[appName]` is executed sequentially per credential inside the",
+        "path": "packages/core/videoClient.ts",
+        "line": 24,
+        "source": "extracted"
+      },
+      {
+        "text": "The registry values are now module promises, but the object type is inferred",
+        "path": "packages/app-store/index.ts",
+        "line": 1,
+        "source": "extracted"
+      },
+      {
+        "text": "The commented placeholder references `./example`, but the actual example app",
+        "path": "packages/app-store/index.ts",
+        "line": 2,
+        "source": "extracted"
+      },
+      {
+        "text": "`sylapsvideo` was moved to the end of the registry while the rest were migrated in",
+        "path": "packages/app-store/index.ts",
+        "line": 30,
+        "source": "extracted"
+      },
+      {
+        "text": "The `await appStore[appName]` runs sequentially per credential inside the loop,",
+        "path": "packages/core/videoClient.ts",
+        "line": 24,
+        "source": "extracted"
+      },
+      {
+        "text": "`sylapsvideo` was moved to the end while the rest were migrated in place, breaking the",
+        "path": "packages/app-store/index.ts",
+        "line": 30,
+        "source": "extracted"
+      },
+      {
+        "text": "The commented placeholder references `./example`, but the actual example app",
+        "path": "packages/app-store/index.ts",
+        "line": 2,
+        "source": "extracted"
+      },
+      {
+        "text": "Keeping the `.then(...)` chain on an already-async function adds unnecessary",
+        "path": "packages/core/videoClient.ts",
+        "line": 39,
+        "source": "extracted"
+      },
+      {
+        "text": "With `appStore` values now being dynamic `import()` promises, `deleteMeeting` (from",
+        "path": "packages/trpc/server/routers/viewer/bookings.tsx",
+        "line": 564,
+        "source": "extracted"
+      },
+      {
+        "text": "Now that `getCalendar` is awaited inside the loop, `calendar.deleteEvent(...)` starts",
+        "path": "packages/features/bookings/lib/handleCancelBooking.ts",
+        "line": 482,
+        "source": "extracted"
+      },
+      {
+        "text": "This changes error semantics: `Promise.all` rejects if a single `getCalendar` call",
+        "path": "packages/core/CalendarManager.ts",
+        "line": 142,
+        "source": "extracted"
+      },
+      {
+        "text": "This changes error semantics: `Promise.all` rejects if a single `getCalendar` call",
+        "path": "packages/core/CalendarManager.ts",
+        "line": 142,
+        "source": "extracted"
+      },
+      {
+        "text": "`getCalendarCredentials` now produces `{ integration, credential,",
+        "path": "packages/core/CalendarManager.ts",
+        "line": 28,
+        "source": "extracted"
+      },
+      {
+        "text": "`forEach` with an `async` callback does not await the async work; the returned promises",
+        "path": "packages/trpc/server/routers/viewer/bookings.tsx",
+        "line": 553,
+        "source": "extracted"
+      },
+      {
+        "text": "This `forEach(async ...)` callback does async work that is never awaited: the outer",
+        "path": "packages/features/bookings/lib/handleCancelBooking.ts",
+        "line": 460,
+        "source": "extracted"
+      },
+      {
+        "text": "`getCalendar` is now async and unconditionally awaits the dynamic import. If the app",
+        "path": "packages/app-store/_utils/getCalendar.ts",
+        "line": 15,
+        "source": "extracted"
+      },
+      {
+        "text": "`forEach` does not await its async callback. The now-awaited `getCalendar(...)` and the",
+        "path": "packages/app-store/vital/lib/reschedule.ts",
+        "line": 125,
+        "source": "extracted"
+      },
+      {
+        "text": "Same issue as in vital's reschedule: `forEach` with an async callback is not awaited,",
+        "path": "packages/app-store/wipemycalother/lib/reschedule.ts",
+        "line": 125,
+        "source": "extracted"
+      },
+      {
+        "text": "`getCalendar` is now async and unconditionally awaits the dynamic import. If the app",
+        "path": "packages/app-store/_utils/getCalendar.ts",
+        "line": 15,
+        "source": "extracted"
+      },
+      {
+        "text": "`forEach` does not await its async callback. The now-awaited `getCalendar(...)` and the",
+        "path": "packages/app-store/vital/lib/reschedule.ts",
+        "line": 125,
+        "source": "extracted"
+      },
+      {
+        "text": "Same issue as in vital's reschedule: `forEach` with an async callback is not awaited,",
+        "path": "packages/app-store/wipemycalother/lib/reschedule.ts",
+        "line": 125,
+        "source": "extracted"
+      }
+    ]
+  },
+  "https://github.com/calcom/cal.com/pull/10600": {
+    "open-code-review-deepseek": [
+      {
+        "text": "Setting `tabIndex={-1}` removes the show/hide password toggle from the sequential",
+        "path": "packages/ui/components/form/inputs/Input.tsx",
+        "line": 49,
+        "source": "extracted"
+      },
+      {
+        "text": "`.replaceAll` requires Node 15+/modern browsers and may be unsupported in some build",
+        "path": "packages/features/auth/lib/next-auth-options.ts",
+        "line": 143,
+        "source": "extracted"
+      },
+      {
+        "text": "New error codes are added here but their values use `kebab-case`, inconsistent with",
+        "path": "packages/features/auth/lib/ErrorCode.ts",
+        "line": 11,
+        "source": "extracted"
+      },
+      {
+        "text": "This backup-code verification logic is duplicated between `disable.ts` and",
+        "path": "apps/web/pages/api/auth/two-factor/totp/disable.ts",
+        "line": 61,
+        "source": "extracted"
+      },
+      {
+        "text": "`process.env.CALENDSO_ENCRYPTION_KEY` is `string | undefined` in TS; passing it here",
+        "path": "apps/web/pages/api/auth/two-factor/totp/setup.ts",
+        "line": 61,
+        "source": "extracted"
+      },
+      {
+        "text": "The blob object URL created in `handleSetup` is never revoked on",
+        "path": "apps/web/components/settings/EnableTwoFactorModal.tsx",
+        "line": 72,
+        "source": "extracted"
+      },
+      {
+        "text": "Nested ternary hurts readability. Extract into a variable or a small render",
+        "path": "apps/web/pages/auth/login.tsx",
+        "line": 221,
+        "source": "extracted"
+      },
+      {
+        "text": "`backupCodes` is parsed as untyped `JSON.parse(...)` result, so",
+        "path": "packages/features/auth/lib/next-auth-options.ts",
+        "line": 139,
+        "source": "extracted"
+      },
+      {
+        "text": "Newer entries in this enum use kebab-case, but",
+        "path": "packages/features/auth/lib/ErrorCode.ts",
+        "line": 11,
+        "source": "extracted"
+      },
+      {
+        "text": "The comment says \"10 character length\", but",
+        "path": "apps/web/pages/api/auth/two-factor/totp/setup.ts",
+        "line": 60,
+        "source": "extracted"
+      },
+      {
+        "text": "`backupCodesUrl` is read from the component state captured in this closure;",
+        "path": "apps/web/components/settings/EnableTwoFactorModal.tsx",
+        "line": 98,
+        "source": "extracted"
+      },
+      {
+        "text": "`formatBackupCode` is referenced (line ~95) before it is declared below",
+        "path": "apps/web/components/settings/EnableTwoFactorModal.tsx",
+        "line": 163,
+        "source": "extracted"
+      },
+      {
+        "text": "If the stored `backupCodes` value is corrupted or the encryption key changed,",
+        "path": "packages/features/auth/lib/next-auth-options.ts",
+        "line": 139,
+        "source": "extracted"
+      },
+      {
+        "text": "When a backup code is supplied, the TOTP branch (`else if`) is fully bypassed —",
+        "path": "packages/features/auth/lib/next-auth-options.ts",
+        "line": 131,
+        "source": "extracted"
+      },
+      {
+        "text": "`symmetricDecrypt`/`JSON.parse` are not guarded. If `user.backupCodes` is corrupted",
+        "path": "apps/web/pages/api/auth/two-factor/totp/disable.ts",
+        "line": 58,
+        "source": "extracted"
+      },
+      {
+        "text": "`useState([])` infers `never[]`. `setBackupCodes(body.backupCodes)` and",
+        "path": "apps/web/components/settings/EnableTwoFactorModal.tsx",
+        "line": 64,
+        "source": "extracted"
+      },
+      {
+        "text": "Two issues: (1) the component is named `TwoFactor` but is actually the",
+        "path": "apps/web/components/auth/BackupCode.tsx",
+        "line": 7,
+        "source": "extracted"
+      },
+      {
+        "text": "The backup code input is compared against the raw user input with only dashes",
+        "path": "packages/features/auth/lib/next-auth-options.ts",
+        "line": 131,
+        "source": "extracted"
+      },
+      {
+        "text": "`ErrorCode.IncorrectBackupCode` and `ErrorCode.MissingBackupCodes` are user-facing",
+        "path": "apps/web/pages/auth/login.tsx",
+        "line": 157,
+        "source": "extracted"
+      },
+      {
+        "text": "This download `Button` is inside `<a>` but the `<Button>` has no `type`, and the",
+        "path": "apps/web/components/settings/EnableTwoFactorModal.tsx",
+        "line": 283,
+        "source": "extracted"
+      },
+      {
+        "text": "In the `DisplayBackupCodes` step there is no way to regenerate codes, and",
+        "path": "apps/web/components/settings/EnableTwoFactorModal.tsx",
+        "line": 71,
+        "source": "extracted"
+      },
+      {
+        "text": "The login `<form>` has `noValidate`, so the `required`/`minLength`/`maxLength`",
+        "path": "apps/web/components/auth/BackupCode.tsx",
+        "line": 24,
+        "source": "extracted"
+      },
+      {
+        "text": "This Button is rendered inside the `<Form>` that submits `handleDisable`. Since it has",
+        "path": "apps/web/components/settings/DisableTwoFactorModal.tsx",
+        "line": 120,
+        "source": "extracted"
+      },
+      {
+        "text": "These footer buttons (inside `AuthContainer` footerText) are rendered while the login",
+        "path": "apps/web/pages/auth/login.tsx",
+        "line": 105,
+        "source": "extracted"
+      },
+      {
+        "text": "Same as above: this button also lacks `type=\"button\"` and will submit the login form",
+        "path": "apps/web/pages/auth/login.tsx",
+        "line": 121,
+        "source": "extracted"
+      }
+    ]
+  },
+  "https://github.com/calcom/cal.com/pull/10967": {
+    "open-code-review-deepseek": [
+      {
+        "text": "The nested ternary is flagged by the review checklist (nested ternaries are",
+        "path": "packages/trpc/server/routers/loggedInViewer/deleteCredential.handler.ts",
+        "line": 290,
+        "source": "extracted"
+      },
+      {
+        "text": "Nested ternary is disallowed per the review checklist. Since this same",
+        "path": "packages/trpc/server/routers/viewer/bookings/confirm.handler.ts",
+        "line": 175,
+        "source": "extracted"
+      },
+      {
+        "text": "Nested ternary is disallowed per the review checklist, and this pattern is",
+        "path": "packages/trpc/server/routers/viewer/bookings/editLocation.handler.ts",
+        "line": 85,
+        "source": "extracted"
+      },
+      {
+        "text": "Same as above: use the `SchedulingType.COLLECTIVE` enum constant instead of",
+        "path": "packages/features/bookings/lib/handleNewBooking.ts",
+        "line": 992,
+        "source": "extracted"
+      },
+      {
+        "text": "Comment wording is grammatically incorrect and unclear. Consider rephrasing to",
+        "path": "packages/features/bookings/lib/handleNewBooking.ts",
+        "line": 989,
+        "source": "extracted"
+      },
+      {
+        "text": "`schedulingType` is added to the `CalendarEvent` interface and populated in",
+        "path": "packages/types/Calendar.d.ts",
+        "line": 182,
+        "source": "extracted"
+      },
+      {
+        "text": "The comment is grammatically incorrect (\"destinationCalendar it's an array",
+        "path": "packages/core/EventManager.ts",
+        "line": 117,
+        "source": "extracted"
+      },
+      {
+        "text": "This `Array.isArray(hosts)` check is dead code: `eventType.hosts` is a",
+        "path": "packages/features/bookings/lib/handleNewBooking.ts",
+        "line": 744,
+        "source": "extracted"
+      },
+      {
+        "text": "Two issues: (1) `TeamMember` (packages/types/Calendar.d.ts) has no",
+        "path": "packages/features/bookings/lib/handleNewBooking.ts",
+        "line": 995,
+        "source": "extracted"
+      },
+      {
+        "text": "This nested ternary is repeated verbatim at line 528 for the payment-refund",
+        "path": "packages/features/bookings/lib/handleCancelBooking.ts",
+        "line": 251,
+        "source": "extracted"
+      },
+      {
+        "text": "This uses a nested ternary expression, which is disallowed by the coding standards.",
+        "path": "packages/features/ee/payments/api/paypal-webhook.ts",
+        "line": 152,
+        "source": "extracted"
+      },
+      {
+        "text": "This replaced the `SchedulingType` enum comparison with hardcoded string",
+        "path": "packages/features/bookings/lib/handleNewBooking.ts",
+        "line": 688,
+        "source": "extracted"
+      },
+      {
+        "text": "The DB fallback fetches the credential by id without verifying it belongs to the",
+        "path": "packages/features/bookings/lib/handleCancelBooking.ts",
+        "line": 433,
+        "source": "extracted"
+      },
+      {
+        "text": "The patch call still uses `selectedCalendar` (which may be `undefined`), while the",
+        "path": "packages/app-store/googlecalendar/lib/CalendarService.ts",
+        "line": 168,
+        "source": "extracted"
+      },
+      {
+        "text": "The credential lookup in the DB (`prisma.credential.findUnique`) is awaited",
+        "path": "packages/core/EventManager.ts",
+        "line": 344,
+        "source": "extracted"
+      },
+      {
+        "text": "The block that maps `credentialFromDB` into a",
+        "path": "packages/core/EventManager.ts",
+        "line": 356,
+        "source": "extracted"
+      },
+      {
+        "text": "When the caught error occurs before `calendarReference` is assigned (e.g. the",
+        "path": "packages/core/EventManager.ts",
+        "line": 597,
+        "source": "extracted"
+      },
+      {
+        "text": "The log message built in the catch block is now dead code — `message` is",
+        "path": "packages/core/EventManager.ts",
+        "line": 592,
+        "source": "extracted"
+      },
+      {
+        "text": "`BaseCalendarService.createEvent` also doesn't accept/use the `credentialId` argument",
+        "path": "packages/lib/CalendarService.ts",
+        "line": 156,
+        "source": "extracted"
+      },
+      {
+        "text": "This expectation is unreachable/inconsistent with the actual payload.",
+        "path": "apps/web/playwright/webhook.e2e.ts",
+        "line": 249,
+        "source": "extracted"
+      },
+      {
+        "text": "`dynamicUserList` is derived with `getUsernameList(reqBody.user)` (line 685), which",
+        "path": "packages/features/bookings/lib/handleNewBooking.ts",
+        "line": 727,
+        "source": "extracted"
+      },
+      {
+        "text": "When the caught error is already an `HttpError`, re-wrapping it with `statusCode:",
+        "path": "packages/features/bookings/lib/handleNewBooking.ts",
+        "line": 758,
+        "source": "extracted"
+      },
+      {
+        "text": "This only connects the first destination calendar to the booking. After the change",
+        "path": "packages/features/bookings/lib/handleNewBooking.ts",
+        "line": 1874,
+        "source": "extracted"
+      },
+      {
+        "text": "Bug: when both `eventType.destinationCalendar` and `organizerUser.destinationCalendar`",
+        "path": "packages/features/bookings/lib/handleNewBooking.ts",
+        "line": 1077,
+        "source": "extracted"
+      },
+      {
+        "text": "The change to `[]` matches the new array type for `CalendarEvent.destinationCalendar`",
+        "path": "apps/web/playwright/webhook.e2e.ts",
+        "line": 249,
+        "source": "extracted"
+      },
+      {
+        "text": "`find((cal) => cal.externalId === externalCalendarId)` can never match: it's only",
+        "path": "packages/app-store/googlecalendar/lib/CalendarService.ts",
+        "line": 254,
+        "source": "extracted"
+      },
+      {
+        "text": "Same dead-branch bug as in `updateEvent`: `.find((cal) => cal.externalId ===",
+        "path": "packages/app-store/googlecalendar/lib/CalendarService.ts",
+        "line": 315,
+        "source": "extracted"
+      },
+      {
+        "text": "When the credential is not found in `calendarCredentials` and the DB fallback yields",
+        "path": "packages/core/EventManager.ts",
+        "line": 542,
+        "source": "extracted"
+      },
+      {
+        "text": "`createEvent` now requires `credentialId` (enforced by the `Calendar` interface in",
+        "path": "packages/app-store/googlecalendar/lib/CalendarService.ts",
+        "line": 145,
+        "source": "extracted"
+      },
+      {
+        "text": "In `createEvent`, `createAttendees` and `updateEvent`/`deleteEvent`, the",
+        "path": "packages/app-store/larkcalendar/lib/CalendarService.ts",
+        "line": 128,
+        "source": "extracted"
+      },
+      {
+        "text": "Same inconsistency as Lark: `Office365CalendarService.createEvent` ignores the required",
+        "path": "packages/app-store/office365calendar/lib/CalendarService.ts",
+        "line": 72,
+        "source": "extracted"
+      },
+      {
+        "text": "`find((cal) => cal.externalId === externalCalendarId)` searches using",
+        "path": "packages/app-store/googlecalendar/lib/CalendarService.ts",
+        "line": 256,
+        "source": "extracted"
+      },
+      {
+        "text": "Same issue in `deleteEvent`: the `find` predicate compares `cal.externalId ===",
+        "path": "packages/app-store/googlecalendar/lib/CalendarService.ts",
+        "line": 315,
+        "source": "extracted"
+      },
+      {
+        "text": "After the DB fetch, if the credential could not be found (no record or no app slug),",
+        "path": "packages/core/EventManager.ts",
+        "line": 542,
+        "source": "extracted"
+      },
+      {
+        "text": "`mainHostDestinationCalendar` is destructured from a possibly empty array and then",
+        "path": "packages/core/EventManager.ts",
+        "line": 118,
+        "source": "extracted"
+      },
+      {
+        "text": "When `destinationCalendar` is undefined/empty, destructuring yields `undefined`, so",
+        "path": "packages/core/EventManager.ts",
+        "line": 118,
+        "source": "extracted"
+      }
+    ]
+  },
+  "https://github.com/calcom/cal.com/pull/22345": {
+    "open-code-review-deepseek": [
+      {
+        "text": "The reduce-based joining logic is duplicated three times (here with AND, and",
+        "path": "packages/lib/server/service/insightsBooking.ts",
+        "line": 118,
+        "source": "extracted"
+      },
+      {
+        "text": "This `Prisma.sql` template is created unconditionally just to be safely ignored when",
+        "path": "packages/lib/server/service/insightsBooking.ts",
+        "line": 197,
+        "source": "extracted"
+      }
+    ]
+  },
+  "https://github.com/calcom/cal.com/pull/7232": {
+    "open-code-review-deepseek": [
+      {
+        "text": "`Prisma` is now imported but never referenced after removing",
+        "path": "packages/trpc/server/routers/viewer/workflows.tsx",
+        "line": 7,
+        "source": "extracted"
+      },
+      {
+        "text": "`cancelled` is a nullable boolean with no default. Existing rows (and every",
+        "path": "packages/prisma/schema.prisma",
+        "line": 644,
+        "source": "extracted"
+      },
+      {
+        "text": "Unlike the EMAIL branch, the SMS branch never deletes rows when `referenceId` is null.",
+        "path": "packages/features/bookings/lib/handleCancelBooking.ts",
+        "line": 487,
+        "source": "extracted"
+      },
+      {
+        "text": "`Prisma` is imported (non-type import) but no longer used anywhere in this",
+        "path": "packages/trpc/server/routers/viewer/workflows.tsx",
+        "line": 8,
+        "source": "extracted"
+      },
+      {
+        "text": "`deleteScheduledSMSReminder` deletes the DB row even when it was an",
+        "path": "packages/features/ee/workflows/lib/reminders/smsReminderManager.ts",
+        "line": 179,
+        "source": "extracted"
+      },
+      {
+        "text": "`sendCancelledReminders` is called earlier in this handler (line ~192) and creates",
+        "path": "packages/features/bookings/lib/handleCancelBooking.ts",
+        "line": 487,
+        "source": "extracted"
+      },
+      {
+        "text": "The reminder deletion calls are fire-and-forget (not awaited, and the wrapping",
+        "path": "packages/features/bookings/lib/handleCancelBooking.ts",
+        "line": 485,
+        "source": "extracted"
+      },
+      {
+        "text": "The `try/catch` around this block is ineffective: neither",
+        "path": "packages/features/bookings/lib/handleNewBooking.ts",
+        "line": 964,
+        "source": "extracted"
+      },
+      {
+        "text": "Inconsistent handling of SMS vs EMAIL reminders here. For EMAIL you pass",
+        "path": "packages/features/bookings/lib/handleNewBooking.ts",
+        "line": 969,
+        "source": "extracted"
+      },
+      {
+        "text": "Previously these reminder deletions were awaited (`await",
+        "path": "packages/trpc/server/routers/viewer/bookings.tsx",
+        "line": 488,
+        "source": "extracted"
+      },
+      {
+        "text": "The `Prisma.Prisma__WorkflowReminderClient<WorkflowReminder, never>` type of the",
+        "path": "packages/features/ee/workflows/api/scheduleEmailReminders.ts",
+        "line": 53,
+        "source": "extracted"
+      },
+      {
+        "text": "The lazy-cancel path relies on the cron in `scheduleEmailReminders.ts` to later",
+        "path": "packages/features/ee/workflows/lib/reminders/emailReminderManager.ts",
+        "line": 225,
+        "source": "extracted"
+      },
+      {
+        "text": "Cancellation failures are only logged, and then the row is deleted regardless. If",
+        "path": "packages/features/ee/workflows/lib/reminders/smsReminderManager.ts",
+        "line": 179,
+        "source": "extracted"
+      },
+      {
+        "text": "The `forEach` callbacks are not `await`ed and the returned promises are floating.",
+        "path": "packages/trpc/server/routers/viewer/workflows.tsx",
+        "line": 574,
+        "source": "extracted"
+      },
+      {
+        "text": "`handleCancelBooking` passes only `(reminder.id, reminder.referenceId)` for EMAIL (no",
+        "path": "packages/features/bookings/lib/handleCancelBooking.ts",
+        "line": 487,
+        "source": "extracted"
+      },
+      {
+        "text": "`scheduledReminders` is still filtered with `scheduled: true` and `NOT: {",
+        "path": "packages/trpc/server/routers/viewer/workflows.tsx",
+        "line": 211,
+        "source": "extracted"
+      },
+      {
+        "text": "Two correctness problems in this query:",
+        "path": "packages/features/ee/workflows/api/scheduleEmailReminders.ts",
+        "line": 44,
+        "source": "extracted"
+      },
+      {
+        "text": "Authorization scoping removed. The previous code deleted reminders through",
+        "path": "packages/trpc/server/routers/viewer/workflows.tsx",
+        "line": 376,
+        "source": "extracted"
+      },
+      {
+        "text": "This branch previously did `await ctx.prisma.workflowReminder.deleteMany({ where: { id:",
+        "path": "packages/trpc/server/routers/viewer/workflows.tsx",
+        "line": 211,
+        "source": "extracted"
+      },
+      {
+        "text": "The `deleteReminderPromise` (which used to `deleteMany` each reminder's row, scoped by",
+        "path": "packages/trpc/server/routers/viewer/workflows.tsx",
+        "line": 375,
+        "source": "extracted"
+      },
+      {
+        "text": "Same regression as the disabled-event-types path: the `await",
+        "path": "packages/trpc/server/routers/viewer/workflows.tsx",
+        "line": 573,
+        "source": "extracted"
+      },
+      {
+        "text": "The `immediateDelete` branch only calls the SendGrid cancel API and never deletes (or",
+        "path": "packages/features/ee/workflows/lib/reminders/emailReminderManager.ts",
+        "line": 213,
+        "source": "extracted"
+      },
+      {
+        "text": "Lazy-cancel path: marking `cancelled: true` is not enough to prevent double sends. The",
+        "path": "packages/features/ee/workflows/lib/reminders/emailReminderManager.ts",
+        "line": 225,
+        "source": "extracted"
+      },
+      {
+        "text": "The cancellation calls in this mutation are fire-and-forget (no `await`, no error",
+        "path": "packages/trpc/server/routers/viewer/workflows.tsx",
+        "line": 376,
+        "source": "extracted"
+      }
+    ]
+  },
+  "https://github.com/calcom/cal.com/pull/8330": {
+    "open-code-review-deepseek": [
+      {
+        "text": "`dayjs(override.start).utc().add(offset, \"minute\")` is evaluated twice",
+        "path": "packages/lib/slots.ts",
+        "line": 218,
+        "source": "extracted"
+      },
+      {
+        "text": "`organizerTimeZone` is declared here but the call sites below pass",
+        "path": "packages/trpc/server/routers/viewer/slots.ts",
+        "line": 439,
+        "source": "extracted"
+      },
+      {
+        "text": "`organizerTimeZone` is a required prop in `GetSlots`, but two existing call sites",
+        "path": "packages/lib/slots.ts",
+        "line": 216,
+        "source": "extracted"
+      },
+      {
+        "text": "The `dateOverrides.find(...)` callback mutates `dateOverrideExist` as a side effect",
+        "path": "packages/trpc/server/routers/viewer/slots.ts",
+        "line": 105,
+        "source": "extracted"
+      },
+      {
+        "text": "`override.timeZone` is optional on `TimeRange`, so `.tz(undefined)` falls back to the",
+        "path": "packages/lib/slots.ts",
+        "line": 212,
+        "source": "extracted"
+      },
+      {
+        "text": "`availabilityCheckProps` does not include `dateOverrides`, so `checkIfIsAvailable`",
+        "path": "packages/trpc/server/routers/viewer/slots.ts",
+        "line": 418,
+        "source": "extracted"
+      },
+      {
+        "text": "Missing `return undefined` means this predicate returns `true` as soon as *any* day in",
+        "path": "packages/trpc/server/routers/viewer/slots.ts",
+        "line": 139,
+        "source": "extracted"
+      },
+      {
+        "text": "`dateOverrides` is typed as `{ start: Date; end: Date }[]`, but every call site spreads",
+        "path": "packages/trpc/server/routers/viewer/slots.ts",
+        "line": 87,
+        "source": "extracted"
+      },
+      {
+        "text": "`end` is computed identically to `start`, so `end > workingHour.endTime` can never",
+        "path": "packages/trpc/server/routers/viewer/slots.ts",
+        "line": 141,
+        "source": "extracted"
+      },
+      {
+        "text": "The offset sign convention here (`utcOffset() * -1`, then `add`) is inconsistent",
+        "path": "packages/trpc/server/routers/viewer/slots.ts",
+        "line": 107,
+        "source": "extracted"
+      },
+      {
+        "text": "`dayjs(...)` instances are compared with `===`, which compares object references",
+        "path": "packages/trpc/server/routers/viewer/slots.ts",
+        "line": 114,
+        "source": "extracted"
+      }
+    ]
+  },
+  "https://github.com/calcom/cal.com/pull/11059": {
+    "open-code-review-deepseek": [
+      {
+        "text": "This lookup is redundant with the earlier `prisma.app.findUnique({ where: {",
+        "path": "apps/web/pages/api/webhook/app-credential.ts",
+        "line": 49,
+        "source": "extracted"
+      },
+      {
+        "text": "Using `any` for the refresh function return/params weakens type safety",
+        "path": "packages/app-store/_utils/oauth/refreshOAuthTokens.ts",
+        "line": 3,
+        "source": "extracted"
+      },
+      {
+        "text": "After moving this file into `_utils/oauth/`, `decodeOAuthState` now lives in",
+        "path": "packages/app-store/_utils/oauth/createOAuthAppCredential.ts",
+        "line": 6,
+        "source": "extracted"
+      },
+      {
+        "text": "`refreshOAuthTokens` has no return in the fall-through case and its inferred return",
+        "path": "packages/app-store/office365calendar/lib/CalendarService.ts",
+        "line": 246,
+        "source": "extracted"
+      },
+      {
+        "text": "`parseRefreshTokenResponse` throws (`throw new Error(\"Invalid refreshed",
+        "path": "packages/app-store/office365calendar/lib/CalendarService.ts",
+        "line": 264,
+        "source": "extracted"
+      },
+      {
+        "text": "`refreshOAuthTokens` can return `Promise<Response> | undefined` (no return in all",
+        "path": "packages/app-store/office365video/lib/VideoApiAdapter.ts",
+        "line": 61,
+        "source": "extracted"
+      },
+      {
+        "text": "`parseRefreshTokenResponse` throws internally when parsing fails and",
+        "path": "packages/app-store/salesforce/lib/CalendarService.ts",
+        "line": 92,
+        "source": "extracted"
+      },
+      {
+        "text": "This refresh call directly hits the Salesforce endpoint, bypassing the",
+        "path": "packages/app-store/salesforce/lib/CalendarService.ts",
+        "line": 75,
+        "source": "extracted"
+      },
+      {
+        "text": "`parseRefreshTokenResponse` returns a `SafeParseReturnType` but throws when",
+        "path": "packages/app-store/zoomvideo/lib/VideoApiAdapter.ts",
+        "line": 104,
+        "source": "extracted"
+      },
+      {
+        "text": "`schema.parse` throws a `ZodError` on invalid input, which is unhandled and surfaces",
+        "path": "apps/web/pages/api/webhook/app-credential.ts",
+        "line": 31,
+        "source": "extracted"
+      },
+      {
+        "text": "Computed keys from `z.string().toString()` do not create an index signature as",
+        "path": "packages/app-store/_utils/oauth/parseRefreshTokenResponse.ts",
+        "line": 5,
+        "source": "extracted"
+      },
+      {
+        "text": "Relying on `response.statusText === \"OK\"` is unreliable: `statusText` is often empty",
+        "path": "packages/app-store/salesforce/lib/CalendarService.ts",
+        "line": 86,
+        "source": "extracted"
+      },
+      {
+        "text": "The redirect URI is now hardcoded as `zoho-bigin` while the callback handler (and the",
+        "path": "packages/app-store/zoho-bigin/api/add.ts",
+        "line": 17,
+        "source": "extracted"
+      },
+      {
+        "text": "`refreshOAuthTokens` returns either a raw `fetch` Response (credential sharing path) or",
+        "path": "packages/app-store/googlecalendar/lib/CalendarService.ts",
+        "line": 86,
+        "source": "extracted"
+      },
+      {
+        "text": "When `APP_CREDENTIAL_SHARING_ENABLED` is enabled and the credential belongs to a user",
+        "path": "packages/app-store/larkcalendar/lib/CalendarService.ts",
+        "line": 67,
+        "source": "extracted"
+      },
+      {
+        "text": "When credential sharing is enabled and a userId exists, `refreshOAuthTokens` returns",
+        "path": "packages/app-store/webex/lib/VideoApiAdapter.ts",
+        "line": 76,
+        "source": "extracted"
+      },
+      {
+        "text": "After refreshing the token and persisting new tokens, the new connection is still built",
+        "path": "packages/app-store/salesforce/lib/CalendarService.ts",
+        "line": 101,
+        "source": "extracted"
+      },
+      {
+        "text": "`refreshOAuthTokens`'s third parameter is `userId` — it's sent to the credential-sync",
+        "path": "packages/app-store/zoho-bigin/lib/CalendarService.ts",
+        "line": 92,
+        "source": "extracted"
+      },
+      {
+        "text": "`refreshOAuthTokens` does not always return a `HubspotToken`. When",
+        "path": "packages/app-store/hubspot/lib/CalendarService.ts",
+        "line": 177,
+        "source": "extracted"
+      },
+      {
+        "text": "This file passes the raw `Response` from `refreshOAuthTokens` directly to",
+        "path": "packages/app-store/larkcalendar/lib/CalendarService.ts",
+        "line": 84,
+        "source": "extracted"
+      },
+      {
+        "text": "Header values are `string | string[] | undefined`. Comparing directly against",
+        "path": "apps/web/pages/api/webhook/app-credential.ts",
+        "line": 24,
+        "source": "extracted"
+      },
+      {
+        "text": "Passing `|| \"\"` means a missing `CALCOM_APP_CREDENTIAL_ENCRYPTION_KEY` produces an",
+        "path": "apps/web/pages/api/webhook/app-credential.ts",
+        "line": 57,
+        "source": "extracted"
+      },
+      {
+        "text": "When the sync path is used, the response typically only contains `access_token` +",
+        "path": "packages/app-store/_utils/oauth/parseRefreshTokenResponse.ts",
+        "line": 25,
+        "source": "extracted"
+      },
+      {
+        "text": "There is no `response.ok`/status check and no try/catch or timeout. A non-2xx or",
+        "path": "packages/app-store/_utils/oauth/refreshOAuthTokens.ts",
+        "line": 8,
+        "source": "extracted"
+      },
+      {
+        "text": "When `APP_CREDENTIAL_SHARING_ENABLED` is set, `parseRefreshTokenResponse` validates",
+        "path": "packages/app-store/salesforce/lib/CalendarService.ts",
+        "line": 98,
+        "source": "extracted"
+      },
+      {
+        "text": "`refreshOAuthTokens`'s third argument is the **userId** (it's posted as `calcomUserId`",
+        "path": "packages/app-store/zohocrm/lib/CalendarService.ts",
+        "line": 214,
+        "source": "extracted"
+      },
+      {
+        "text": "Same response-shape issue as in zohocrm: when credential sharing is enabled,",
+        "path": "packages/app-store/zoho-bigin/lib/CalendarService.ts",
+        "line": 92,
+        "source": "extracted"
+      },
+      {
+        "text": "`parseRefreshTokenResponse` returns the raw `safeParse` result object (`{ success,",
+        "path": "packages/app-store/googlecalendar/lib/CalendarService.ts",
+        "line": 97,
+        "source": "extracted"
+      },
+      {
+        "text": "`prisma` is used here but never imported in this file (no `import prisma from",
+        "path": "packages/app-store/salesforce/lib/CalendarService.ts",
+        "line": 96,
+        "source": "extracted"
+      }
+    ]
+  },
+  "https://github.com/calcom/cal.com/pull/14943": {
+    "open-code-review-deepseek": [
+      {
+        "text": "Incrementing the retry counter is duplicated verbatim (Twilio returning falsy and the",
+        "path": "packages/features/ee/workflows/api/scheduleSMSReminders.ts",
+        "line": 178,
+        "source": "extracted"
+      },
+      {
+        "text": "Same non-atomic increment here (and this update inside `catch` was already flagged as",
+        "path": "packages/features/ee/workflows/api/scheduleSMSReminders.ts",
+        "line": 184,
+        "source": "extracted"
+      },
+      {
+        "text": "The second OR branch (`retryCount: { gt: 1 }`) is not scoped to `method:",
+        "path": "packages/features/ee/workflows/api/scheduleSMSReminders.ts",
+        "line": 38,
+        "source": "extracted"
+      },
+      {
+        "text": "`retryCount: reminder.retryCount + 1` is computed from the value read at the start of",
+        "path": "packages/features/ee/workflows/api/scheduleSMSReminders.ts",
+        "line": 184,
+        "source": "extracted"
+      },
+      {
+        "text": "The retry-count update in the catch block can itself throw. If the reminder was already",
+        "path": "packages/features/ee/workflows/api/scheduleSMSReminders.ts",
+        "line": 189,
+        "source": "extracted"
+      }
+    ]
+  },
+  "https://github.com/calcom/cal.com/pull/14740": {
+    "open-code-review-deepseek": [
+      {
+        "text": "No upper bound on the guest list; a single request could submit an arbitrarily",
+        "path": "packages/trpc/server/routers/viewer/bookings/addGuests.schema.ts",
+        "line": 5,
+        "source": "extracted"
+      },
+      {
+        "text": "`MultiEmail` uses `label` both as the section label (rendered above the",
+        "path": "apps/web/components/dialog/AddGuestsDialog.tsx",
+        "line": 69,
+        "source": "extracted"
+      },
+      {
+        "text": "Hardcoded English tooltip text \"Remove email\" — it is rendered directly and",
+        "path": "packages/ui/form/MultiEmail.tsx",
+        "line": 46,
+        "source": "extracted"
+      },
+      {
+        "text": "`onChange` and add-on removal are wired correctly to `setValue`, but the",
+        "path": "packages/ui/form/MultiEmail.tsx",
+        "line": 12,
+        "source": "extracted"
+      },
+      {
+        "text": "Emails aren't normalized. `blacklistedGuestEmails` is lowercased but `guest` is",
+        "path": "packages/trpc/server/routers/viewer/bookings/addGuests.handler.ts",
+        "line": 74,
+        "source": "extracted"
+      },
+      {
+        "text": "When the booking has no `userId` (team/round-robin bookings), `booking.userId || 0`",
+        "path": "packages/trpc/server/routers/viewer/bookings/addGuests.handler.ts",
+        "line": 58,
+        "source": "extracted"
+      },
+      {
+        "text": "1) `guests` is the raw input, which may include duplicates/blacklisted emails that",
+        "path": "packages/trpc/server/routers/viewer/bookings/addGuests.handler.ts",
+        "line": 168,
+        "source": "extracted"
+      },
+      {
+        "text": "`isInvalidEmail` is only ever set to `true` here (and cleared on Cancel). On a",
+        "path": "apps/web/components/dialog/AddGuestsDialog.tsx",
+        "line": 53,
+        "source": "extracted"
+      },
+      {
+        "text": "Removal relies entirely on `onClickAddon` being triggered by clicking",
+        "path": "packages/ui/form/MultiEmail.tsx",
+        "line": 39,
+        "source": "extracted"
+      },
+      {
+        "text": "The `from` display name should be `EMAIL_FROM_NAME`, not `APP_NAME`. Every other",
+        "path": "packages/emails/templates/organizer-add-guests-email.ts",
+        "line": 23,
+        "source": "extracted"
+      },
+      {
+        "text": "Like `sendScheduledEmails`/`sendLocationChangeEmails`, this function",
+        "path": "packages/emails/email-manager.ts",
+        "line": 525,
+        "source": "extracted"
+      },
+      {
+        "text": "This override of `getNodeMailerPayload` does not pass `teamMember` to `renderEmail`,",
+        "path": "packages/emails/templates/organizer-add-guests-email.ts",
+        "line": 31,
+        "source": "extracted"
+      },
+      {
+        "text": "`editBookingActions` (and thus the new \"Add guests\" action) is rendered for both",
+        "path": "apps/web/components/booking/BookingListItem.tsx",
+        "line": 193,
+        "source": "extracted"
+      },
+      {
+        "text": "`setIsOpenAddGuestsDialog` is referenced inside `editBookingActions`, which is built",
+        "path": "apps/web/components/booking/BookingListItem.tsx",
+        "line": 357,
+        "source": "extracted"
+      },
+      {
+        "text": "Empty-state rendering: `value` is initialized to `[\"\"]` in the dialog and",
+        "path": "packages/ui/form/MultiEmail.tsx",
+        "line": 14,
+        "source": "extracted"
+      },
+      {
+        "text": "The error message construction has several problems: (1) `err.data?.code` is often",
+        "path": "apps/web/components/dialog/AddGuestsDialog.tsx",
+        "line": 43,
+        "source": "extracted"
+      },
+      {
+        "text": "The `&&` is wrong: `isTeamAdminOrOwner` is only true when the user is *both* admin",
+        "path": "packages/trpc/server/routers/viewer/bookings/addGuests.handler.ts",
+        "line": 46,
+        "source": "extracted"
+      },
+      {
+        "text": "The attendee branch is inverted/misleading. Newly added guests (email in",
+        "path": "packages/emails/email-manager.ts",
+        "line": 539,
+        "source": "extracted"
+      }
+    ]
+  },
+  "https://github.com/calcom/cal.com/pull/22532": {
+    "open-code-review-deepseek": [
+      {
+        "text": "The return type relies on inference; add an explicit return type matching",
+        "path": "packages/features/calendar-cache/calendar-cache.repository.ts",
+        "line": 173,
+        "source": "extracted"
+      },
+      {
+        "text": "`cleanup` references `$OWNED_PID` and `$TMOLE_PID`, but if the script errors",
+        "path": "scripts/test-gcal-webhooks.sh",
+        "line": 12,
+        "source": "extracted"
+      },
+      {
+        "text": "`pgrep -f \"tmole $TM_PORT\"` matches by substring against the full command line, so it",
+        "path": "scripts/test-gcal-webhooks.sh",
+        "line": 8,
+        "source": "extracted"
+      },
+      {
+        "text": "The polling loop caps the wait at ~10s (20 × 0.5s). If tmole is slower (cold start,",
+        "path": "scripts/test-gcal-webhooks.sh",
+        "line": 41,
+        "source": "extracted"
+      },
+      {
+        "text": "In the reuse branch, `TUNNEL_URL` is taken from a previous session's log. A",
+        "path": "scripts/test-gcal-webhooks.sh",
+        "line": 30,
+        "source": "extracted"
+      },
+      {
+        "text": "`connectedCalendars` entries can have `credentialId` that is an in-memory",
+        "path": "packages/trpc/server/routers/viewer/calendars/connectedCalendars.handler.ts",
+        "line": 27,
+        "source": "extracted"
+      },
+      {
+        "text": "`new Intl.DateTimeFormat(\"en-US\", ...)` hardcodes the locale, so the",
+        "path": "packages/features/apps/components/CredentialActionsDropdown.tsx",
+        "line": 89,
+        "source": "extracted"
+      },
+      {
+        "text": "A raw `<hr className=\"my-1\" />` is used as a menu separator, but the",
+        "path": "packages/features/apps/components/CredentialActionsDropdown.tsx",
+        "line": 112,
+        "source": "extracted"
+      },
+      {
+        "text": "The input schema is inlined here while the sibling procedures",
+        "path": "packages/trpc/server/routers/viewer/calendars/_router.tsx",
+        "line": 28,
+        "source": "extracted"
+      },
+      {
+        "text": "The Prisma-generated warning comment claims a default value is absent, but",
+        "path": "packages/prisma/migrations/20250715160635_add_calendar_cache_updated_at/migration.sql",
+        "line": 1,
+        "source": "extracted"
+      },
+      {
+        "text": "`tsx` is invoked in the `dev:cron` script via `npx`, but it is not",
+        "path": "apps/web/package.json",
+        "line": 11,
+        "source": "extracted"
+      },
+      {
+        "text": "`.*` is unanchored to end-of-line, so `grep -oE` can capture a truncated URL or",
+        "path": "scripts/test-gcal-webhooks.sh",
+        "line": 7,
+        "source": "extracted"
+      },
+      {
+        "text": "In the reuse branch (`OWNED_PID=false`) no log file is guaranteed to exist, and",
+        "path": "scripts/test-gcal-webhooks.sh",
+        "line": 30,
+        "source": "extracted"
+      },
+      {
+        "text": "The comment says \"for all calendars under this credential\", but",
+        "path": "packages/app-store/googlecalendar/lib/CalendarService.ts",
+        "line": 1023,
+        "source": "extracted"
+      },
+      {
+        "text": "`cacheStatuses.map(...)` infers `(string | number)[][]`, so the `Map` is",
+        "path": "packages/trpc/server/routers/viewer/calendars/connectedCalendars.handler.ts",
+        "line": 31,
+        "source": "extracted"
+      },
+      {
+        "text": "`CalendarCacheRepository` is instantiated directly here, bypassing the feature-flag",
+        "path": "packages/trpc/server/routers/viewer/calendars/connectedCalendars.handler.ts",
+        "line": 29,
+        "source": "extracted"
+      },
+      {
+        "text": "When `connectedCalendars` is empty (user has no connected calendars), `credentialIds`",
+        "path": "packages/trpc/server/routers/viewer/calendars/connectedCalendars.handler.ts",
+        "line": 27,
+        "source": "extracted"
+      },
+      {
+        "text": "This throws a plain `Error`, while other handlers in this router (e.g.",
+        "path": "packages/trpc/server/routers/viewer/calendars/deleteCache.handler.ts",
+        "line": 24,
+        "source": "extracted"
+      },
+      {
+        "text": "`hasCache` evaluates to `boolean | Date | null` (`false | null | Date`), not a",
+        "path": "packages/features/apps/components/CredentialActionsDropdown.tsx",
+        "line": 69,
+        "source": "extracted"
+      },
+      {
+        "text": "`DROPDOWN_MODAL_OPEN` / the delete/disconnect actions only check `userId:",
+        "path": "packages/trpc/server/routers/viewer/calendars/deleteCache.handler.ts",
+        "line": 24,
+        "source": "extracted"
+      },
+      {
+        "text": "The mock returns `[]` unconditionally, so when calendar-cache is disabled globally",
+        "path": "packages/features/calendar-cache/calendar-cache.repository.mock.ts",
+        "line": 27,
+        "source": "extracted"
+      },
+      {
+        "text": "`@default(now()) @updatedAt` means the semantics of `updatedAt` depend entirely on",
+        "path": "packages/prisma/schema.prisma",
+        "line": 1718,
+        "source": "extracted"
+      },
+      {
+        "text": "The `deleteCache` mutation does not invalidate any queries after success; it only",
+        "path": "packages/features/apps/components/CredentialActionsDropdown.tsx",
+        "line": 42,
+        "source": "extracted"
+      },
+      {
+        "text": "`deleteCache` accepts any `z.number()` for `credentialId`, including negative values",
+        "path": "packages/trpc/server/routers/viewer/calendars/_router.tsx",
+        "line": 29,
+        "source": "extracted"
+      },
+      {
+        "text": "`ENV_FILE=\"../.env\"` is resolved relative to the current working directory, not the",
+        "path": "scripts/test-gcal-webhooks.sh",
+        "line": 5,
+        "source": "extracted"
+      },
+      {
+        "text": "`sed -i '' -E` is BSD/macOS-specific. On GNU sed (Linux, and MSYS/Git Bash on Windows)",
+        "path": "scripts/test-gcal-webhooks.sh",
+        "line": 68,
+        "source": "extracted"
+      },
+      {
+        "text": "`SelectedCalendar.updatedAt` is declared with `@updatedAt` in Prisma, but Prisma only",
+        "path": "packages/app-store/googlecalendar/lib/CalendarService.ts",
+        "line": 1023,
+        "source": "extracted"
+      },
+      {
+        "text": "The cache cleanup is ambiguous for in-memory/delegation credentials. In",
+        "path": "packages/trpc/server/routers/viewer/calendars/deleteCache.handler.ts",
+        "line": 28,
+        "source": "extracted"
+      }
+    ]
+  },
+  "https://github.com/ai-code-review-evaluation/discourse-graphite/pull/1": {
+    "open-code-review-deepseek": [
+      {
+        "text": "Same hardcoded limit in the 413 branch ignores `max_image_size_kb`.",
+        "path": "app/assets/javascripts/discourse/lib/utilities.js",
+        "line": 246,
+        "source": "extracted"
+      },
+      {
+        "text": "`var` is disallowed per the style rules; use `const`/`let`. (In addition to the",
+        "path": "app/assets/javascripts/discourse/lib/utilities.js",
+        "line": 181,
+        "source": "extracted"
+      },
+      {
+        "text": "`var` is disallowed per the style rules; use `const`/`let`.",
+        "path": "app/assets/javascripts/discourse/lib/utilities.js",
+        "line": 246,
+        "source": "extracted"
+      },
+      {
+        "text": "Hardcoding `10 * 1024` replaces the `max_{type}_size_kb` site setting.",
+        "path": "app/assets/javascripts/discourse/lib/utilities.js",
+        "line": 182,
+        "source": "extracted"
+      },
+      {
+        "text": "Two issues with this loop:",
+        "path": "app/controllers/uploads_controller.rb",
+        "line": 63,
+        "source": "extracted"
+      },
+      {
+        "text": "Duplicate method definition: `downsize` is defined twice with different signatures.",
+        "path": "app/models/optimized_image.rb",
+        "line": 145,
+        "source": "extracted"
+      }
+    ]
+  },
+  "https://github.com/ai-code-review-evaluation/discourse-graphite/pull/2": {
+    "open-code-review-deepseek": [
+      {
+        "text": "`post.topic` is fetched again here, though `context`/`category` above",
+        "path": "app/mailers/user_notifications.rb",
+        "line": 295,
+        "source": "extracted"
+      },
+      {
+        "text": "The slug redirect is taken *before* the notification level is changed, so a",
+        "path": "app/controllers/topics_controller.rb",
+        "line": 101,
+        "source": "extracted"
+      },
+      {
+        "text": "`TopicView.new` raises `Discourse::InvalidAccess` when the current user cannot see",
+        "path": "app/controllers/topics_controller.rb",
+        "line": 99,
+        "source": "extracted"
+      },
+      {
+        "text": "`TopicUser.find_by` returns `nil` when the current user has no TopicUser row for this",
+        "path": "app/controllers/topics_controller.rb",
+        "line": 105,
+        "source": "extracted"
+      }
+    ]
+  },
+  "https://github.com/ai-code-review-evaluation/discourse-graphite/pull/3": {
+    "open-code-review-deepseek": [
+      {
+        "text": "`BlockedEmail.should_block?(value)` performs a DB write (increments",
+        "path": "lib/validators/email_validator.rb",
+        "line": 13,
+        "source": "extracted"
+      },
+      {
+        "text": "File has no trailing newline (\"\\ No newline at end of file\"). Add a final newline to",
+        "path": "lib/validators/email_validator.rb",
+        "line": 7,
+        "source": "extracted"
+      },
+      {
+        "text": "`blocked_emails` has `email` with `null: false` and a unique index, but",
+        "path": "db/migrate/20130724201552_create_blocked_emails.rb",
+        "line": 10,
+        "source": "extracted"
+      },
+      {
+        "text": "`user.attributes.slice(\"name\", \"username\", \"email\")` returns string keys,",
+        "path": "app/controllers/users_controller.rb",
+        "line": 198,
+        "source": "extracted"
+      },
+      {
+        "text": "`record.save` can fail silently: if validation fails (e.g. uniqueness or a DB-level",
+        "path": "app/models/blocked_email.rb",
+        "line": 14,
+        "source": "extracted"
+      },
+      {
+        "text": "`BlockedEmail.where(email: email).first` is a case-sensitive exact match on most DBs,",
+        "path": "app/models/blocked_email.rb",
+        "line": 12,
+        "source": "extracted"
+      },
+      {
+        "text": "`email_in_restriction_setting?` only escapes `.` before building the regex, and the",
+        "path": "lib/validators/email_validator.rb",
+        "line": 19,
+        "source": "extracted"
+      },
+      {
+        "text": "This treats *any* email-related validation error as a \"rejected email\" that then",
+        "path": "app/assets/javascripts/discourse/controllers/create_account_controller.js",
+        "line": 274,
+        "source": "extracted"
+      },
+      {
+        "text": "`rejectedEmails` is a shared property of the controller instance; because the",
+        "path": "app/assets/javascripts/discourse/controllers/create_account_controller.js",
+        "line": 69,
+        "source": "extracted"
+      }
+    ]
+  },
+  "https://github.com/ai-code-review-evaluation/discourse-graphite/pull/4": {
+    "open-code-review-deepseek": [
+      {
+        "text": "Passing `skip_validations: true` here means the updated post's `raw` (which now is RSS",
+        "path": "lib/post_revisor.rb",
+        "line": 85,
+        "source": "extracted"
+      },
+      {
+        "text": "`create_table ..., force: true` destructively drops any existing",
+        "path": "db/migrate/20131217174004_create_topic_embeds.rb",
+        "line": 3,
+        "source": "extracted"
+      },
+      {
+        "text": "`feed_key` is defined but never referenced anywhere in the codebase",
+        "path": "app/jobs/scheduled/poll_feed.rb",
+        "line": 20,
+        "source": "extracted"
+      },
+      {
+        "text": "`fetch_http` calls `SiteSetting.embed_by_username.downcase` without a blank guard.",
+        "path": "lib/topic_retriever.rb",
+        "line": 49,
+        "source": "extracted"
+      },
+      {
+        "text": "`<%- end if %>` applies an `if` modifier to `end`, which is",
+        "path": "app/views/embed/best.html.erb",
+        "line": 6,
+        "source": "extracted"
+      },
+      {
+        "text": "`require 'ruby-readability'` is inside `import_remote`, and `readability` is",
+        "path": "app/models/topic_embed.rb",
+        "line": 45,
+        "source": "extracted"
+      },
+      {
+        "text": "`@opts[:no_throttle]` relies on `@opts` being a Hash. `RetrieveTopic` (the",
+        "path": "lib/topic_retriever.rb",
+        "line": 23,
+        "source": "extracted"
+      },
+      {
+        "text": "`var` is used for these declarations, which the project style prohibits.",
+        "path": "app/assets/javascripts/embed.js",
+        "line": 5,
+        "source": "extracted"
+      },
+      {
+        "text": "`content_sha1` is computed from the raw `contents`, but the persisted post receives",
+        "path": "app/models/topic_embed.rb",
+        "line": 16,
+        "source": "extracted"
+      },
+      {
+        "text": "`url` is interpolated directly into raw HTML (`<small>`/`<a href='...'>`)",
+        "path": "app/models/topic_embed.rb",
+        "line": 13,
+        "source": "extracted"
+      },
+      {
+        "text": "The update branch calls `revisor.revise!` and then",
+        "path": "app/models/topic_embed.rb",
+        "line": 36,
+        "source": "extracted"
+      },
+      {
+        "text": "`post.cook_method = @opts[:cook_method] if @opts[:cook_method].present?`",
+        "path": "lib/post_creator.rb",
+        "line": 216,
+        "source": "extracted"
+      },
+      {
+        "text": "`perform_retrieve` synchronously runs a full feed poll",
+        "path": "lib/topic_retriever.rb",
+        "line": 40,
+        "source": "extracted"
+      },
+      {
+        "text": "Origin validation uses a substring check (`discourseUrl.indexOf(e.origin) ===",
+        "path": "app/assets/javascripts/embed.js",
+        "line": 17,
+        "source": "extracted"
+      },
+      {
+        "text": "`document.getElementById('discourse-comments')` may return `null` when the host page",
+        "path": "app/assets/javascripts/embed.js",
+        "line": 12,
+        "source": "extracted"
+      },
+      {
+        "text": "`TopicView.new(topic_id, ...)` raises `Discourse::NotFound` when the topic no longer",
+        "path": "app/controllers/embed_controller.rb",
+        "line": 13,
+        "source": "extracted"
+      },
+      {
+        "text": "`import` only checks that `url` starts with `http(s)://` but doesn't validate it's a",
+        "path": "app/models/topic_embed.rb",
+        "line": 11,
+        "source": "extracted"
+      },
+      {
+        "text": "The URL is built by concatenating `discourseUrl` directly with `\"embed/best...\"`. If",
+        "path": "app/assets/javascripts/embed.js",
+        "line": 7,
+        "source": "extracted"
+      },
+      {
+        "text": "`post.user` is dereferenced without a nil check. The `best: 5` view can include posts",
+        "path": "app/views/embed/best.html.erb",
+        "line": 16,
+        "source": "extracted"
+      },
+      {
+        "text": "`import` mutates the caller's `contents` string in place via `<<`. `PollFeed#poll_feed`",
+        "path": "app/models/topic_embed.rb",
+        "line": 13,
+        "source": "extracted"
+      },
+      {
+        "text": "The outbound fetch and per-item parsing are not guarded by any error handling.",
+        "path": "app/jobs/scheduled/poll_feed.rb",
+        "line": 29,
+        "source": "extracted"
+      },
+      {
+        "text": "The feed is fully untrusted remote input. Items without `content` (only `description`)",
+        "path": "app/jobs/scheduled/poll_feed.rb",
+        "line": 35,
+        "source": "extracted"
+      },
+      {
+        "text": "`Gemfile.lock` was not updated alongside this Gemfile change — neither",
+        "path": "Gemfile",
+        "line": 210,
+        "source": "extracted"
+      },
+      {
+        "text": "`request.referer` is interpolated directly into a JavaScript string literal. The",
+        "path": "app/views/layouts/embed.html.erb",
+        "line": 11,
+        "source": "extracted"
+      },
+      {
+        "text": "`raw post.cooked` renders post HTML unescaped. Posts imported via",
+        "path": "app/views/embed/best.html.erb",
+        "line": 19,
+        "source": "extracted"
+      },
+      {
+        "text": "The update branch revises the existing post without ever setting `cook_method:",
+        "path": "app/models/topic_embed.rb",
+        "line": 36,
+        "source": "extracted"
+      },
+      {
+        "text": "`CGI` is used here but `cgi` is never required (and `open-uri` does not load it).",
+        "path": "app/jobs/scheduled/poll_feed.rb",
+        "line": 35,
+        "source": "extracted"
+      },
+      {
+        "text": "Consistency check: the migration `add_column :posts, :cook_method, :integer,",
+        "path": "app/models/post.rb",
+        "line": 133,
+        "source": "extracted"
+      },
+      {
+        "text": "`open(url)` here receives a URL derived from untrusted input:",
+        "path": "app/models/topic_embed.rb",
+        "line": 48,
+        "source": "extracted"
+      }
+    ]
+  },
+  "https://github.com/ai-code-review-evaluation/discourse-graphite/pull/5": {
+    "open-code-review-deepseek": [
+      {
+        "text": "`-ms-align-items` is not a valid CSS property (IE uses `-ms-flex-align`).",
+        "path": "app/assets/stylesheets/common/foundation/mixins.scss",
+        "line": 120,
+        "source": "extracted"
+      },
+      {
+        "text": "Minor style: formatting is inconsistent here — 4-space indentation, trailing",
+        "path": "app/assets/stylesheets/common/foundation/mixins.scss",
+        "line": 118,
+        "source": "extracted"
+      },
+      {
+        "text": "Convention check: the new mixins `inline-flex` and `align-items` are invoked with",
+        "path": "app/assets/stylesheets/common/components/badges.css.scss",
+        "line": 55,
+        "source": "extracted"
+      },
+      {
+        "text": "`.extra-info-wrapper` is `display: block`, but `.order()` emits `order`, which only",
+        "path": "app/assets/stylesheets/common/base/topic.scss",
+        "line": 30,
+        "source": "extracted"
+      },
+      {
+        "text": "`.d-header .contents` now uses flexbox, but the header children keep legacy float rules:",
+        "path": "app/assets/stylesheets/common/base/header.scss",
+        "line": 39,
+        "source": "extracted"
+      },
+      {
+        "text": "The flexbox/align-items/order mixins live in `foundation/mixins.scss`, but",
+        "path": "app/assets/stylesheets/common/base/topic-post.scss",
+        "line": 264,
+        "source": "extracted"
+      },
+      {
+        "text": "The `order` mixin is semantically incorrect for the old flexbox syntax.",
+        "path": "app/assets/stylesheets/common/foundation/mixins.scss",
+        "line": 126,
+        "source": "extracted"
+      },
+      {
+        "text": "The base `.small-action-desc` left padding was reduced from `4em` to `1.5%`. However",
+        "path": "app/assets/stylesheets/common/base/topic-post.scss",
+        "line": 280,
+        "source": "extracted"
+      }
+    ]
+  },
+  "https://github.com/ai-code-review-evaluation/discourse-graphite/pull/6": {
+    "open-code-review-deepseek": [
+      {
+        "text": "Two issues in this matcher:",
+        "path": "app/serializers/user_serializer.rb",
+        "line": 137,
+        "source": "extracted"
+      },
+      {
+        "text": "`model.website` is user-controlled (UserUpdater only prefixes `http://` when",
+        "path": "app/assets/javascripts/discourse/templates/user/user.hbs",
+        "line": 69,
+        "source": "extracted"
+      },
+      {
+        "text": "`website` is declared via `untrusted_attributes`, so it is hidden from anonymous",
+        "path": "app/serializers/user_serializer.rb",
+        "line": 153,
+        "source": "extracted"
+      },
+      {
+        "text": "Serializer include guards must be named with a trailing `?` (`include_website_name?`),",
+        "path": "app/serializers/user_serializer.rb",
+        "line": 153,
+        "source": "extracted"
+      }
+    ]
+  },
+  "https://github.com/ai-code-review-evaluation/discourse-graphite/pull/7": {
+    "open-code-review-deepseek": [
+      {
+        "text": "This conversion is a proper complement (light 45% → dark 55%), so it's correct — no",
+        "path": "app/assets/stylesheets/desktop/header.scss",
+        "line": 53,
+        "source": "extracted"
+      },
+      {
+        "text": "The light theme branch was changed from `$lightness: 20%` to `$lightness: 50%`. When",
+        "path": "app/assets/stylesheets/mobile/topic-post.scss",
+        "line": 182,
+        "source": "extracted"
+      },
+      {
+        "text": "The light theme branch was changed from `$lightness: 30%` to `$lightness: 50%`,",
+        "path": "app/assets/stylesheets/mobile/user.scss",
+        "line": 497,
+        "source": "extracted"
+      },
+      {
+        "text": "Incorrect light-theme value. The original was `scale-color($primary, $lightness:",
+        "path": "app/assets/stylesheets/desktop/topic-post.scss",
+        "line": 291,
+        "source": "extracted"
+      },
+      {
+        "text": "Incorrect light-theme value for `.name`. The original was `scale-color($primary,",
+        "path": "app/assets/stylesheets/desktop/user.scss",
+        "line": 522,
+        "source": "extracted"
+      },
+      {
+        "text": "The light-theme branch changed from `$lightness: 70%` to `30%`, which alters the",
+        "path": "app/assets/stylesheets/mobile/modal.scss",
+        "line": 102,
+        "source": "extracted"
+      },
+      {
+        "text": "The light-theme value changed from 20% to 70%, which makes this text considerably",
+        "path": "app/assets/stylesheets/desktop/topic-post.scss",
+        "line": 289,
+        "source": "extracted"
+      }
+    ]
+  },
+  "https://github.com/ai-code-review-evaluation/discourse-graphite/pull/8": {
+    "open-code-review-deepseek": [
+      {
+        "text": "`if (!this.get('id')) { return };` has a stray semicolon after the block; harmless but",
+        "path": "app/assets/javascripts/discourse/models/group.js",
+        "line": 82,
+        "source": "extracted"
+      },
+      {
+        "text": "`var` is used for the new local declarations here (and in `removeMember`,",
+        "path": "app/assets/javascripts/discourse/models/group.js",
+        "line": 23,
+        "source": "extracted"
+      },
+      {
+        "text": "Missing trailing semicolon after the `addMembers` promise chain — inconsistent with",
+        "path": "app/assets/javascripts/discourse/models/group.js",
+        "line": 58,
+        "source": "extracted"
+      },
+      {
+        "text": "The `combo-box` view",
+        "path": "app/assets/javascripts/admin/templates/group.hbs",
+        "line": 43,
+        "source": "extracted"
+      },
+      {
+        "text": "Leftover blank line (and a stray extra trailing line) after removing the `afterModel`",
+        "path": "app/assets/javascripts/admin/routes/admin_group_route.js",
+        "line": 14,
+        "source": "extracted"
+      },
+      {
+        "text": "`asJSON` changed from `{ group: { ... } }` to a flat object. The `create`/`update`",
+        "path": "app/assets/javascripts/discourse/models/group.js",
+        "line": 30,
+        "source": "extracted"
+      },
+      {
+        "text": "`usernames.split(\",\")` assumes a String, but a client can send an array/object (e.g.",
+        "path": "app/controllers/admin/groups_controller.rb",
+        "line": 67,
+        "source": "extracted"
+      },
+      {
+        "text": "`params.require(:user_id).to_i` means a non-numeric/missing `user_id` silently",
+        "path": "app/controllers/admin/groups_controller.rb",
+        "line": 86,
+        "source": "extracted"
+      },
+      {
+        "text": "`visible` is assigned unconditionally from `params[:visible] == \"true\"`, so any",
+        "path": "app/controllers/admin/groups_controller.rb",
+        "line": 38,
+        "source": "extracted"
+      },
+      {
+        "text": "`findMembers` now relies on `result.meta` / `result.members` and calls",
+        "path": "app/assets/javascripts/discourse/models/group.js",
+        "line": 20,
+        "source": "extracted"
+      },
+      {
+        "text": "`findMembers()` is now fire-and-forget in `setupController`. It returns a promise",
+        "path": "app/assets/javascripts/admin/routes/admin_group_route.js",
+        "line": 11,
+        "source": "extracted"
+      },
+      {
+        "text": "`members` is rendered via the custom `{{each ... itemView=...}}` helper, but",
+        "path": "app/assets/javascripts/admin/templates/group.hbs",
+        "line": 21,
+        "source": "extracted"
+      },
+      {
+        "text": "This early return now yields `undefined` instead of the previous",
+        "path": "app/assets/javascripts/discourse/models/group.js",
+        "line": 21,
+        "source": "extracted"
+      },
+      {
+        "text": "`Discourse.ajax` resolves to the parsed JSON body `{ members, meta }`, so the",
+        "path": "app/assets/javascripts/discourse/models/group.js",
+        "line": 42,
+        "source": "extracted"
+      },
+      {
+        "text": "Same `group_id` param mismatch as `removeMember`: the server action requires",
+        "path": "app/assets/javascripts/discourse/models/group.js",
+        "line": 54,
+        "source": "extracted"
+      },
+      {
+        "text": "`limit` is taken directly from params with no upper bound, so a client can pass an",
+        "path": "app/controllers/groups_controller.rb",
+        "line": 22,
+        "source": "extracted"
+      }
+    ]
+  },
+  "https://github.com/ai-code-review-evaluation/discourse-graphite/pull/9": {
+    "open-code-review-deepseek": [
+      {
+        "text": "`FallbackLocaleList#ensure_loaded!` is called on every request, and internally",
+        "path": "app/controllers/application_controller.rb",
+        "line": 159,
+        "source": "extracted"
+      },
+      {
+        "text": "`ensure_loaded!` calls `I18n.ensure_loaded! l` for each fallback locale, but",
+        "path": "app/controllers/application_controller.rb",
+        "line": 159,
+        "source": "extracted"
+      },
+      {
+        "text": "`ensure_loaded!` eagerly loads the full fallback chain (`locale`,",
+        "path": "config/initializers/i18n.rb",
+        "line": 20,
+        "source": "extracted"
+      },
+      {
+        "text": "`Hash#[]` is overridden to ignore the key and always return the fallback chain",
+        "path": "config/initializers/i18n.rb",
+        "line": 17,
+        "source": "extracted"
+      },
+      {
+        "text": "`ensure_loaded!` checks `@loaded_locales.include?` without initializing",
+        "path": "lib/freedom_patches/translate_accelerator.rb",
+        "line": 62,
+        "source": "extracted"
+      }
+    ]
+  },
+  "https://github.com/ai-code-review-evaluation/discourse-graphite/pull/10": {
+    "open-code-review-deepseek": [
+      {
+        "text": "Host matching is case-sensitive at the DB level here (`where(\"lower(host) = ?\", host)`),",
+        "path": "app/models/embeddable_host.rb",
+        "line": 5,
+        "source": "extracted"
+      },
+      {
+        "text": "`id`, `host`, and `category_id` are all defined in `attributes` and also",
+        "path": "app/serializers/embeddable_host_serializer.rb",
+        "line": 4,
+        "source": "extracted"
+      },
+      {
+        "text": "`EmbeddableHost.record_for_host` returns `false` (not `nil`) when the",
+        "path": "app/models/topic_embed.rb",
+        "line": 36,
+        "source": "extracted"
+      },
+      {
+        "text": "`category_id` is declared `null: false` in the table, but the fallback lookup of",
+        "path": "db/migrate/20150818190757_create_embeddable_hosts.rb",
+        "line": 15,
+        "source": "extracted"
+      },
+      {
+        "text": "The `:embeddable_host` fabricator is defined here while the `:category`",
+        "path": "spec/fabricators/category_fabricator.rb",
+        "line": 1,
+        "source": "extracted"
+      },
+      {
+        "text": "`self.host.sub!` mutates the attribute in place and returns `nil` when nothing",
+        "path": "app/models/embeddable_host.rb",
+        "line": 5,
+        "source": "extracted"
+      },
+      {
+        "text": "`params[:embeddable_host]` (and its `:host`/`:category_id` keys) is accessed without",
+        "path": "app/controllers/admin/embeddable_hosts_controller.rb",
+        "line": 23,
+        "source": "extracted"
+      },
+      {
+        "text": "`fetch_embedding` is run as a `before_filter` for all actions including `show`;",
+        "path": "app/controllers/admin/embedding_controller.rb",
+        "line": 9,
+        "source": "extracted"
+      },
+      {
+        "text": "`EmbeddingSerializer` embeds `embeddable_hosts` with `embed: :ids`. With",
+        "path": "app/serializers/embedding_serializer.rb",
+        "line": 3,
+        "source": "extracted"
+      },
+      {
+        "text": "`EmbeddableHostsController#save_host` is called from `update`, which",
+        "path": "config/routes.rb",
+        "line": 153,
+        "source": "extracted"
+      },
+      {
+        "text": "`lower(host)` on the column prevents any index on `host` from being used and",
+        "path": "app/models/embeddable_host.rb",
+        "line": 17,
+        "source": "extracted"
+      },
+      {
+        "text": "The format regex validates the port/path but the `before_validation` callback strips",
+        "path": "app/models/embeddable_host.rb",
+        "line": 2,
+        "source": "extracted"
+      },
+      {
+        "text": "This file's contents were replaced with the `:embeddable_host` fabricator, while the",
+        "path": "spec/fabricators/category_fabricator.rb",
+        "line": 1,
+        "source": "extracted"
+      },
+      {
+        "text": "Filename/content mismatch: this file defines the",
+        "path": "spec/fabricators/embeddable_host_fabricator.rb",
+        "line": 1,
+        "source": "extracted"
+      },
+      {
+        "text": "SQL injection / quoting fragility in migration: `h` comes from the legacy",
+        "path": "db/migrate/20150818190757_create_embeddable_hosts.rb",
+        "line": 25,
+        "source": "extracted"
+      },
+      {
+        "text": "`execute(...)[0]['id'].to_i` will raise when no matching site setting/category row",
+        "path": "db/migrate/20150818190757_create_embeddable_hosts.rb",
+        "line": 9,
+        "source": "extracted"
+      },
+      {
+        "text": "`EmbeddableHost.where(id: params[:id]).first` returns `nil` for a non-existent id.",
+        "path": "app/controllers/admin/embeddable_hosts_controller.rb",
+        "line": 10,
+        "source": "extracted"
+      },
+      {
+        "text": "Same nil issue: if the id doesn't exist, `host.destroy` raises `NoMethodError` and",
+        "path": "app/controllers/admin/embeddable_hosts_controller.rb",
+        "line": 15,
+        "source": "extracted"
+      },
+      {
+        "text": "With `embed: :ids`, AMS emits `embeddable_host_id_ids` (or plain id arrays), which does",
+        "path": "app/serializers/embedding_serializer.rb",
+        "line": 3,
+        "source": "extracted"
+      }
+    ]
+  },
+  "https://github.com/grafana/grafana/pull/79265": {
+    "open-code-review-deepseek": [
+      {
+        "text": "`anonymousDeviceExpiration` is now duplicated as `30 * 24 * time.Hour` in",
+        "path": "pkg/services/anonymous/anonimpl/api/api.go",
+        "line": 18,
+        "source": "extracted"
+      },
+      {
+        "text": "This changes the DI surface: `ProvideAnonymousDeviceService` previously",
+        "path": "pkg/services/anonymous/anonimpl/impl.go",
+        "line": 37,
+        "source": "extracted"
+      },
+      {
+        "text": "Returning the raw `ErrDeviceLimitReached` to the authn layer means the",
+        "path": "pkg/services/anonymous/anonimpl/client.go",
+        "line": 45,
+        "source": "extracted"
+      },
+      {
+        "text": "Non-atomic check-then-act: the count check and the subsequent insert/update are",
+        "path": "pkg/services/anonymous/anonimpl/anonstore/database.go",
+        "line": 108,
+        "source": "extracted"
+      },
+      {
+        "text": "Moving device tagging from a fire-and-forget goroutine (with its own 2-minute",
+        "path": "pkg/services/anonymous/anonimpl/client.go",
+        "line": 44,
+        "source": "extracted"
+      },
+      {
+        "text": "Extra COUNT query on every tag when a limit is set: `CountDevices` runs",
+        "path": "pkg/services/anonymous/anonimpl/anonstore/database.go",
+        "line": 109,
+        "source": "extracted"
+      },
+      {
+        "text": "The cache key is written to `localCache` before `CreateOrUpdateDevice` runs and is",
+        "path": "pkg/services/anonymous/anonimpl/impl.go",
+        "line": 93,
+        "source": "extracted"
+      },
+      {
+        "text": "Overloaded sentinel / misreported device-limit error. `updateDevice` returns",
+        "path": "pkg/services/anonymous/anonimpl/anonstore/database.go",
+        "line": 95,
+        "source": "extracted"
+      }
+    ]
+  },
+  "https://github.com/grafana/grafana/pull/103633": {
+    "open-code-review-deepseek": [
+      {
+        "text": "`getCachedIdentityPermissions` returns `cache.ErrNotFound` for misses and",
+        "path": "pkg/services/authz/rbac/service.go",
+        "line": 342,
+        "source": "extracted"
+      },
+      {
+        "text": "The denial key is built by concatenating `userUID`, `action`, `name` and `parent`",
+        "path": "pkg/services/authz/rbac/cache.go",
+        "line": 30,
+        "source": "extracted"
+      },
+      {
+        "text": "Attribute-based permission checks (`Name == \"\"`) treat any non-empty scope map as",
+        "path": "pkg/services/authz/rbac/service.go",
+        "line": 124,
+        "source": "extracted"
+      },
+      {
+        "text": "The denial key omits `checkReq.Group`/`checkReq.Resource`, while the action string",
+        "path": "pkg/services/authz/rbac/service.go",
+        "line": 116,
+        "source": "extracted"
+      }
+    ]
+  },
+  "https://github.com/grafana/grafana/pull/76186": {
+    "open-code-review-deepseek": [
+      {
+        "text": "`instrumentContext` is applied to QueryData/CallResource/CheckHealth/CollectMetrics",
+        "path": "pkg/services/pluginsintegration/clientmiddleware/contextual_logger_middleware.go",
+        "line": 60,
+        "source": "extracted"
+      },
+      {
+        "text": "This middleware dereferences `req.PluginContext` (and `req` itself) without a nil",
+        "path": "pkg/services/pluginsintegration/clientmiddleware/contextual_logger_middleware.go",
+        "line": 39,
+        "source": "extracted"
+      },
+      {
+        "text": "Same nil-guard issue as `QueryData`: `req.PluginContext` is dereferenced",
+        "path": "pkg/services/pluginsintegration/clientmiddleware/contextual_logger_middleware.go",
+        "line": 44,
+        "source": "extracted"
+      },
+      {
+        "text": "Same nil-guard issue: `req.PluginContext` is dereferenced unconditionally. Add `if req",
+        "path": "pkg/services/pluginsintegration/clientmiddleware/contextual_logger_middleware.go",
+        "line": 49,
+        "source": "extracted"
+      },
+      {
+        "text": "Same nil-guard issue: `req.PluginContext` is dereferenced unconditionally. Add `if req",
+        "path": "pkg/services/pluginsintegration/clientmiddleware/contextual_logger_middleware.go",
+        "line": 54,
+        "source": "extracted"
+      }
+    ]
+  },
+  "https://github.com/grafana/grafana/pull/107534": {
+    "open-code-review-deepseek": []
+  },
+  "https://github.com/grafana/grafana/pull/106778": {
+    "open-code-review-deepseek": [
+      {
+        "text": "`prometheusRuleType.grafana.alertingRule` maps to",
+        "path": "public/app/features/alerting/unified/rule-list/GrafanaRuleListItem.tsx",
+        "line": 51,
+        "source": "extracted"
+      },
+      {
+        "text": "`getIsProvisioned` and `getEditableIdentifier` both branch on `rule ? ... :",
+        "path": "public/app/features/alerting/unified/rule-list/components/RuleActionsButtons.V2.tsx",
+        "line": 118,
+        "source": "extracted"
+      },
+      {
+        "text": "`useAllGrafanaPromRuleAbilities` is called on every render of every rule",
+        "path": "public/app/features/alerting/unified/hooks/useAbilities.ts",
+        "line": 289,
+        "source": "extracted"
+      },
+      {
+        "text": "`rulesSourceName: 'grafana'` hardcodes the Grafana rules-source",
+        "path": "public/app/features/alerting/unified/rule-list/components/RuleActionsButtons.V2.tsx",
+        "line": 141,
+        "source": "extracted"
+      },
+      {
+        "text": "`RuleActionsButtons.V2` is not in the `<review_files>` group, but the same",
+        "path": "public/app/features/alerting/unified/rule-list/components/RuleActionsButtons.V2.tsx",
+        "line": 141,
+        "source": "extracted"
+      },
+      {
+        "text": "The `actions` array passed to",
+        "path": "public/app/features/alerting/unified/components/rule-viewer/AlertRuleMenu.tsx",
+        "line": 57,
+        "source": "extracted"
+      },
+      {
+        "text": "Same memoization note: the inline `actions` array is re-created each render, so",
+        "path": "public/app/features/alerting/unified/components/rule-viewer/AlertRuleMenu.tsx",
+        "line": 73,
+        "source": "extracted"
+      },
+      {
+        "text": "`logWarning` is invoked during render. If the state that leads here persists",
+        "path": "public/app/features/alerting/unified/rule-list/components/RuleActionsButtons.V2.tsx",
+        "line": 146,
+        "source": "extracted"
+      },
+      {
+        "text": "The OR-combined abilities here widen what each menu item allows, but the menu item",
+        "path": "public/app/features/alerting/unified/components/rule-viewer/AlertRuleMenu.tsx",
+        "line": 83,
+        "source": "extracted"
+      },
+      {
+        "text": "This module-level `skipToken` symbol shadows the widely-used `skipToken`",
+        "path": "public/app/features/alerting/unified/hooks/useAbilities.ts",
+        "line": 380,
+        "source": "extracted"
+      },
+      {
+        "text": "The inline comment `// duplicate` is leftover from copy/paste and conveys",
+        "path": "public/app/features/alerting/unified/hooks/useAbilities.ts",
+        "line": 288,
+        "source": "extracted"
+      },
+      {
+        "text": "`rule` is an object reference and is included in both",
+        "path": "public/app/features/alerting/unified/hooks/useAbilities.ts",
+        "line": 334,
+        "source": "extracted"
+      },
+      {
+        "text": "When `rule` is provided but the folder has not loaded yet,",
+        "path": "public/app/features/alerting/unified/hooks/useAbilities.ts",
+        "line": 323,
+        "source": "extracted"
+      },
+      {
+        "text": "The `key` prop was dropped when migrating from `<GrafanaRuleLoader key={key} ...>` to",
+        "path": "public/app/features/alerting/unified/rule-list/FilterView.tsx",
+        "line": 157,
+        "source": "extracted"
+      },
+      {
+        "text": "The Silence drawer is still gated on `rulerRule`, but `canSilence` is now also derived",
+        "path": "public/app/features/alerting/unified/rule-list/components/RuleActionsButtons.V2.tsx",
+        "line": 104,
+        "source": "extracted"
+      }
+    ]
+  },
+  "https://github.com/grafana/grafana/pull/90045": {
+    "open-code-review-deepseek": [
+      {
+        "text": "The legacy Create/Update goroutines now fire-and-forget: the returned",
+        "path": "pkg/apiserver/rest/dualwriter_mode3.go",
+        "line": 54,
+        "source": "extracted"
+      },
+      {
+        "text": "Storage.Create is now passed the original `obj`, and that same mutable object is",
+        "path": "pkg/apiserver/rest/dualwriter_mode3.go",
+        "line": 42,
+        "source": "extracted"
+      },
+      {
+        "text": "In Create's storage-error branch, the storage failure is recorded with",
+        "path": "pkg/apiserver/rest/dualwriter_mode3.go",
+        "line": 44,
+        "source": "extracted"
+      },
+      {
+        "text": "The third argument of `recordStorageDuration` maps to the `kind` label (labels are",
+        "path": "pkg/apiserver/rest/dualwriter_mode3.go",
+        "line": 106,
+        "source": "extracted"
+      },
+      {
+        "text": "The derived logger `log` (with name/kind/method) is discarded here — `d.Log` is bound",
+        "path": "pkg/apiserver/rest/dualwriter_mode3.go",
+        "line": 96,
+        "source": "extracted"
+      },
+      {
+        "text": "The storage-error branch in Update records with `recordLegacyDuration` (and",
+        "path": "pkg/apiserver/rest/dualwriter_mode3.go",
+        "line": 128,
+        "source": "extracted"
+      },
+      {
+        "text": "The async legacy update passes the original `objInfo` rather than an",
+        "path": "pkg/apiserver/rest/dualwriter_mode3.go",
+        "line": 139,
+        "source": "extracted"
+      },
+      {
+        "text": "The legacy DeleteCollection result is recorded with `recordStorageDuration`, labeling",
+        "path": "pkg/apiserver/rest/dualwriter_mode3.go",
+        "line": 162,
+        "source": "extracted"
+      },
+      {
+        "text": "The goroutine inherits the request-scoped `ctx`. Per the net/http contract, the request",
+        "path": "pkg/apiserver/rest/dualwriter_mode3.go",
+        "line": 50,
+        "source": "extracted"
+      },
+      {
+        "text": "The goroutine inherits the request-scoped `ctx`, which is cancelled once the handler",
+        "path": "pkg/apiserver/rest/dualwriter_mode3.go",
+        "line": 108,
+        "source": "extracted"
+      },
+      {
+        "text": "Same request-context issue as Create/Delete: the goroutine inherits the handler context",
+        "path": "pkg/apiserver/rest/dualwriter_mode3.go",
+        "line": 134,
+        "source": "extracted"
+      },
+      {
+        "text": "Same request-context issue: the legacy DeleteCollection goroutine inherits the handler",
+        "path": "pkg/apiserver/rest/dualwriter_mode3.go",
+        "line": 161,
+        "source": "extracted"
+      }
+    ]
+  },
+  "https://github.com/grafana/grafana/pull/80329": {
+    "open-code-review-deepseek": [
+      {
+        "text": "The SQLite branch is selected based on the *configured* batch size, but the actual",
+        "path": "pkg/services/annotations/annotationsimpl/xorm_store.go",
+        "line": 608,
+        "source": "extracted"
+      },
+      {
+        "text": "The max-count branch uses a fixed `OFFSET cfg.MaxCount` on each iteration. Deleting a",
+        "path": "pkg/services/annotations/annotationsimpl/xorm_store.go",
+        "line": 549,
+        "source": "extracted"
+      },
+      {
+        "text": "Reducing the ticker from 10 minutes to 1 minute is a 10x increase in cleanup",
+        "path": "pkg/services/cleanup/cleanup.go",
+        "line": 77,
+        "source": "extracted"
+      },
+      {
+        "text": "Inlining IDs into SQL for the SQLite branch is unnecessary risk and dead",
+        "path": "pkg/services/annotations/annotationsimpl/xorm_store.go",
+        "line": 609,
+        "source": "extracted"
+      },
+      {
+        "text": "These new log statements are emitted at `Error` level on every batch, even",
+        "path": "pkg/services/annotations/annotationsimpl/xorm_store.go",
+        "line": 534,
+        "source": "extracted"
+      },
+      {
+        "text": "`untilDoneOrCancelled` stops only when a batch reports `affected == 0`. With the new",
+        "path": "pkg/services/annotations/annotationsimpl/xorm_store.go",
+        "line": 656,
+        "source": "extracted"
+      },
+      {
+        "text": "The `MaxCount` cleanup loop will never terminate in practice. The condition always",
+        "path": "pkg/services/annotations/annotationsimpl/xorm_store.go",
+        "line": 556,
+        "source": "extracted"
+      }
+    ]
+  },
+  "https://github.com/grafana/grafana/pull/90939": {
+    "open-code-review-deepseek": [
+      {
+        "text": "The write lock is held while performing potentially blocking I/O (reading the",
+        "path": "pkg/api/webassets/webassets.go",
+        "line": 48,
+        "source": "extracted"
+      },
+      {
+        "text": "The double-checked locking is incomplete: after releasing `RLock` and acquiring the",
+        "path": "pkg/api/webassets/webassets.go",
+        "line": 48,
+        "source": "extracted"
+      }
+    ]
+  },
+  "https://github.com/grafana/grafana/pull/94942": {
+    "open-code-review-deepseek": [
+      {
+        "text": "`enableSqlExpressions` always returns false regardless of the feature flag, because",
+        "path": "pkg/expr/reader.go",
+        "line": 195,
+        "source": "extracted"
+      },
+      {
+        "text": "The new in-memory DB stubs return \"not implemented\" for every method, but",
+        "path": "pkg/expr/sql/db.go",
+        "line": 20,
+        "source": "extracted"
+      },
+      {
+        "text": "`RunCommands` also returns \"not implemented\", so `TablesList` in",
+        "path": "pkg/expr/sql/db.go",
+        "line": 16,
+        "source": "extracted"
+      },
+      {
+        "text": "`TablesList` also returns \"not implemented\", which is used by `parser.TablesList`",
+        "path": "pkg/expr/sql/db.go",
+        "line": 12,
+        "source": "extracted"
+      }
+    ]
+  },
+  "https://github.com/grafana/grafana/pull/97529": {
+    "open-code-review-deepseek": [
+      {
+        "text": "`s.search` is the `SearchBackend` interface. If `opts.Search.Backend` is nil but",
+        "path": "pkg/storage/unified/resource/search.go",
+        "line": 216,
+        "source": "extracted"
+      },
+      {
+        "text": "`TotalDocs()` iterates `b.cache` without holding `cacheMu`, while `BuildIndex`",
+        "path": "pkg/storage/unified/resource/search.go",
+        "line": 216,
+        "source": "extracted"
+      }
+    ]
+  },
+  "https://github.com/ai-code-review-evaluation/keycloak-greptile/pull/1": {
+    "open-code-review-deepseek": [
+      {
+        "text": "This is the error-challenge path invoked e.g. from `badPasswordHandler` / validation",
+        "path": "services/src/main/java/org/keycloak/authentication/authenticators/browser/UsernamePasswordForm.java",
+        "line": 137,
+        "source": "extracted"
+      },
+      {
+        "text": "`isConditionalPasskeysEnabled` requires `user != null`, but this method",
+        "path": "services/src/main/java/org/keycloak/authentication/authenticators/browser/UsernamePasswordForm.java",
+        "line": 115,
+        "source": "extracted"
+      },
+      {
+        "text": "`isConditionalPasskeysEnabled()` is called here without arguments, but the only",
+        "path": "services/src/main/java/org/keycloak/authentication/authenticators/browser/UsernameForm.java",
+        "line": 47,
+        "source": "extracted"
+      }
+    ]
+  },
+  "https://github.com/keycloak/keycloak/pull/32918": {
+    "open-code-review-deepseek": [
+      {
+        "text": "This predicate is now used by the Infinispan invalidation path",
+        "path": "server-spi/src/main/java/org/keycloak/models/IdentityProviderStorageProvider.java",
+        "line": 254,
+        "source": "extracted"
+      },
+      {
+        "text": "`storedIdp` is fetched with `idpDelegate.getByAlias(alias)` unconditionally",
+        "path": "model/infinispan/src/main/java/org/keycloak/models/cache/infinispan/idp/InfinispanIdentityProviderStorageProvider.java",
+        "line": 110,
+        "source": "extracted"
+      },
+      {
+        "text": "In the `onlyRealmBrokers` branch (line 58) the returned IDPs are not re-checked with",
+        "path": "services/src/main/java/org/keycloak/organization/forms/login/freemarker/model/OrganizationAwareIdentityProviderBean.java",
+        "line": 74,
+        "source": "extracted"
+      },
+      {
+        "text": "This short-circuit only exempts invalidation when the organization link is unchanged.",
+        "path": "model/infinispan/src/main/java/org/keycloak/models/cache/infinispan/idp/InfinispanIdentityProviderStorageProvider.java",
+        "line": 409,
+        "source": "extracted"
+      },
+      {
+        "text": "`getForLogin` only checks `isInvalid(cacheKey)`. The organization membership also",
+        "path": "model/infinispan/src/main/java/org/keycloak/models/cache/infinispan/idp/InfinispanIdentityProviderStorageProvider.java",
+        "line": 217,
+        "source": "extracted"
+      }
+    ]
+  },
+  "https://github.com/keycloak/keycloak/pull/33832": {
+    "open-code-review-deepseek": [
+      {
+        "text": "The `builder.toString() + \", \"` concatenation is re-parsed as a new String",
+        "path": "common/src/main/java/org/keycloak/common/crypto/CryptoIntegration.java",
+        "line": 67,
+        "source": "extracted"
+      },
+      {
+        "text": "`write(BigInteger)` uses `value.toByteArray()` as the INTEGER content. This is the raw",
+        "path": "authz/client/src/main/java/org/keycloak/authorization/client/util/crypto/ASN1Encoder.java",
+        "line": 46,
+        "source": "extracted"
+      },
+      {
+        "text": "`logger.debugf(...)` treats its first argument as a printf-style format string. Here",
+        "path": "common/src/main/java/org/keycloak/common/crypto/CryptoIntegration.java",
+        "line": 69,
+        "source": "extracted"
+      },
+      {
+        "text": "All three built-in providers (`DefaultCryptoProvider`, `FIPS1402Provider`,",
+        "path": "common/src/main/java/org/keycloak/common/crypto/CryptoIntegration.java",
+        "line": 57,
+        "source": "extracted"
+      },
+      {
+        "text": "These two statements encode r/s into throwaway ASN1Encoder instances",
+        "path": "authz/client/src/main/java/org/keycloak/authorization/client/util/crypto/AuthzClientCryptoProvider.java",
+        "line": 114,
+        "source": "extracted"
+      },
+      {
+        "text": "readNext() returns the full TLV bytes (tag + length header + content) but",
+        "path": "authz/client/src/main/java/org/keycloak/authorization/client/util/crypto/ASN1Decoder.java",
+        "line": 55,
+        "source": "extracted"
+      },
+      {
+        "text": "The bound check `length >= limit` is flawed. `limit` is the total buffer size (all",
+        "path": "authz/client/src/main/java/org/keycloak/authorization/client/util/crypto/ASN1Decoder.java",
+        "line": 160,
+        "source": "extracted"
+      },
+      {
+        "text": "`readTagNumber` reconstructs the multi-byte tag number incorrectly. The shift is",
+        "path": "authz/client/src/main/java/org/keycloak/authorization/client/util/crypto/ASN1Decoder.java",
+        "line": 111,
+        "source": "extracted"
+      },
+      {
+        "text": "`CryptoIntegration.init(...)` is called only in `create(Configuration)`. Do all",
+        "path": "authz/client/src/main/java/org/keycloak/authorization/client/AuthzClient.java",
+        "line": 95,
+        "source": "extracted"
+      },
+      {
+        "text": "This returns the default KeyStore provider (typically SUN/SunJCE), not a BouncyCastle",
+        "path": "authz/client/src/main/java/org/keycloak/authorization/client/util/crypto/AuthzClientCryptoProvider.java",
+        "line": 61,
+        "source": "extracted"
+      },
+      {
+        "text": "readLength() returns -1 for indefinite-length encoding (0x80). Passing -1 to",
+        "path": "authz/client/src/main/java/org/keycloak/authorization/client/util/crypto/ASN1Decoder.java",
+        "line": 71,
+        "source": "extracted"
+      },
+      {
+        "text": "This provider is the only CryptoProvider registered via META-INF/services for the",
+        "path": "authz/client/src/main/java/org/keycloak/authorization/client/util/crypto/AuthzClientCryptoProvider.java",
+        "line": 75,
+        "source": "extracted"
+      }
+    ]
+  },
+  "https://github.com/keycloak/keycloak/pull/36882": {
+    "open-code-review-deepseek": [
+      {
+        "text": "The feature check runs before `validateConfig()`. Because",
+        "path": "quarkus/runtime/src/main/java/org/keycloak/quarkus/runtime/cli/command/UpdateCompatibilityCheck.java",
+        "line": 46,
+        "source": "extracted"
+      },
+      {
+        "text": "Same as in `UpdateCompatibilityCheck`: the feature gate runs before",
+        "path": "quarkus/runtime/src/main/java/org/keycloak/quarkus/runtime/cli/command/UpdateCompatibilityMetadata.java",
+        "line": 46,
+        "source": "extracted"
+      },
+      {
+        "text": "The exit code scheme is defined in three places: comments here document",
+        "path": "quarkus/runtime/src/main/java/org/keycloak/quarkus/runtime/compatibility/CompatibilityResult.java",
+        "line": 34,
+        "source": "extracted"
+      }
+    ]
+  },
+  "https://github.com/keycloak/keycloak/pull/36880": {
+    "open-code-review-deepseek": [
+      {
+        "text": "`getEvaluationContext(...)` is defined but never used — dead code. Either",
+        "path": "services/src/main/java/org/keycloak/services/resources/admin/permissions/ClientPermissionsV2.java",
+        "line": 262,
+        "source": "extracted"
+      },
+      {
+        "text": "Several `void require*()` Javadocs incorrectly say \"Returns {@code true} ...\"",
+        "path": "services/src/main/java/org/keycloak/services/resources/admin/permissions/ClientPermissionEvaluator.java",
+        "line": 95,
+        "source": "extracted"
+      },
+      {
+        "text": "The scope-matching loops here (and in `hasGrantedPermission`) don't verify that the",
+        "path": "services/src/main/java/org/keycloak/services/resources/admin/permissions/ClientPermissionsV2.java",
+        "line": 224,
+        "source": "extracted"
+      },
+      {
+        "text": "`getClientsWithPermission` invokes `hasGrantedPermission` for every client",
+        "path": "services/src/main/java/org/keycloak/services/resources/admin/permissions/ClientPermissionsV2.java",
+        "line": 138,
+        "source": "extracted"
+      },
+      {
+        "text": "In V1 `getClientsWithPermission` stripped the `client.resource.` prefix from the",
+        "path": "services/src/main/java/org/keycloak/services/resources/admin/permissions/ClientPermissionsV2.java",
+        "line": 140,
+        "source": "extracted"
+      },
+      {
+        "text": "`getOrCreateResource` now resolves client ids via `resolveClient`, which handles both",
+        "path": "server-spi-private/src/main/java/org/keycloak/authorization/AdminPermissionsSchema.java",
+        "line": 93,
+        "source": "extracted"
+      },
+      {
+        "text": "`canMapRoles` in V2 ignores the default `MANAGE_CLIENTS` admin role: V1's",
+        "path": "services/src/main/java/org/keycloak/services/resources/admin/permissions/ClientPermissionsV2.java",
+        "line": 90,
+        "source": "extracted"
+      },
+      {
+        "text": "`hasPermission(scope)` assumes the `Clients` all-clients resource exists and calls",
+        "path": "services/src/main/java/org/keycloak/services/resources/admin/permissions/ClientPermissionsV2.java",
+        "line": 244,
+        "source": "extracted"
+      },
+      {
+        "text": "In the per-client `hasPermission`, `getResourceTypeResource(...)` may return `null` (it",
+        "path": "services/src/main/java/org/keycloak/services/resources/admin/permissions/ClientPermissionsV2.java",
+        "line": 217,
+        "source": "extracted"
+      },
+      {
+        "text": "`canMapRoles`, `canMapCompositeRoles`, and `canMapClientScopeRoles` no longer honor the",
+        "path": "services/src/main/java/org/keycloak/services/resources/admin/permissions/ClientPermissionsV2.java",
+        "line": 91,
+        "source": "extracted"
+      },
+      {
+        "text": "`AdminPermissions` wraps all removal-event handling inside",
+        "path": "services/src/main/java/org/keycloak/services/resources/admin/permissions/AdminPermissions.java",
+        "line": 77,
+        "source": "extracted"
+      }
+    ]
+  },
+  "https://github.com/keycloak/keycloak/pull/37038": {
+    "open-code-review-deepseek": [
+      {
+        "text": "Missing `!root.isAdminSameRealm()` guard (present in the base",
+        "path": "services/src/main/java/org/keycloak/services/resources/admin/permissions/GroupPermissionsV2.java",
+        "line": 90,
+        "source": "extracted"
+      },
+      {
+        "text": "This Javadoc is copy-pasted from `requireManageMembership` above: it says",
+        "path": "services/src/main/java/org/keycloak/services/resources/admin/permissions/GroupPermissionEvaluator.java",
+        "line": 132,
+        "source": "extracted"
+      },
+      {
+        "text": "The Javadoc for `canManageMembership` says \"Returns true if the caller has one",
+        "path": "services/src/main/java/org/keycloak/services/resources/admin/permissions/GroupPermissionEvaluator.java",
+        "line": 112,
+        "source": "extracted"
+      },
+      {
+        "text": "The @return Javadoc says \"Stream of IDs of groups with view permission\", but",
+        "path": "services/src/main/java/org/keycloak/services/resources/admin/permissions/GroupPermissionEvaluator.java",
+        "line": 145,
+        "source": "extracted"
+      },
+      {
+        "text": "The class is declared `class GroupPermissionsV2` (package-private) while its",
+        "path": "services/src/main/java/org/keycloak/services/resources/admin/permissions/GroupPermissionsV2.java",
+        "line": 37,
+        "source": "extracted"
+      },
+      {
+        "text": "Inconsistent indentation: the body of `setPermissionsEnabled` uses 7 spaces",
+        "path": "services/src/main/java/org/keycloak/services/resources/admin/permissions/GroupPermissionsV2.java",
+        "line": 173,
+        "source": "extracted"
+      },
+      {
+        "text": "`canViewMembers` only checks `VIEW_MEMBERS`/`MANAGE_MEMBERS` scopes on the group",
+        "path": "services/src/main/java/org/keycloak/services/resources/admin/permissions/GroupPermissionsV2.java",
+        "line": 86,
+        "source": "extracted"
+      },
+      {
+        "text": "This listener is registered when the `ADMIN_FINE_GRAINED_AUTHZ` (V1) feature is",
+        "path": "services/src/main/java/org/keycloak/services/resources/admin/permissions/AdminPermissions.java",
+        "line": 74,
+        "source": "extracted"
+      },
+      {
+        "text": "`canViewByGroup` now delegates to `root.groups()::canViewMembers`. In V2,",
+        "path": "services/src/main/java/org/keycloak/services/resources/admin/permissions/UserPermissions.java",
+        "line": 589,
+        "source": "extracted"
+      },
+      {
+        "text": "Unlike the analogous `UserPermissionsV2.hasPermission`, this loop iterates over all",
+        "path": "services/src/main/java/org/keycloak/services/resources/admin/permissions/GroupPermissionsV2.java",
+        "line": 156,
+        "source": "extracted"
+      },
+      {
+        "text": "The no-arg `canManage()` grants manage when the caller holds only the `VIEW` scope",
+        "path": "services/src/main/java/org/keycloak/services/resources/admin/permissions/GroupPermissionsV2.java",
+        "line": 70,
+        "source": "extracted"
+      },
+      {
+        "text": "`granted` is populated with `groupResource.getId()`, i.e. the internal",
+        "path": "services/src/main/java/org/keycloak/services/resources/admin/permissions/GroupPermissionsV2.java",
+        "line": 122,
+        "source": "extracted"
+      }
+    ]
+  },
+  "https://github.com/keycloak/keycloak/pull/37429": {
+    "open-code-review-deepseek": [
+      {
+        "text": "The stray newline artifact `n` before \"Hvis du ikke...\" is still present (`<p>nHvis",
+        "path": "themes/src/main/resources-community/theme/base/email/messages/messages_da.properties",
+        "line": 9,
+        "source": "extracted"
+      },
+      {
+        "text": "This removes the intended bold markup (`<b>{1}</b>` and `<b>{0}</b>`) from the",
+        "path": "themes/src/main/resources-community/theme/base/email/messages/messages_no.properties",
+        "line": 0,
+        "source": "extracted"
+      },
+      {
+        "text": "Method name typo: `santizeAnchors` should be `sanitizeAnchors` (missing \"i\"). Also the",
+        "path": "misc/theme-verifier/src/main/java/org/keycloak/themeverifier/VerifyMessageProperties.java",
+        "line": 150,
+        "source": "extracted"
+      },
+      {
+        "text": "On the first unmatched anchor the loop `break`s, so any remaining anchors are neither",
+        "path": "misc/theme-verifier/src/main/java/org/keycloak/themeverifier/VerifyMessageProperties.java",
+        "line": 157,
+        "source": "extracted"
+      },
+      {
+        "text": "These are immutable policy factories named in ALL-CAPS convention but",
+        "path": "misc/theme-verifier/src/main/java/org/keycloak/themeverifier/VerifyMessageProperties.java",
+        "line": 58,
+        "source": "extracted"
+      },
+      {
+        "text": "`<scope>compile</scope>` is the Maven default and is redundant here.",
+        "path": "misc/theme-verifier/pom.xml",
+        "line": 83,
+        "source": "extracted"
+      },
+      {
+        "text": "This is the zh_CN (Simplified Chinese) file, but the new translation uses Traditional",
+        "path": "themes/src/main/resources-community/theme/base/account/messages/messages_zh_CN.properties",
+        "line": 112,
+        "source": "extracted"
+      },
+      {
+        "text": "This line still contains the literal newline artifact `n` before \"Jei paskyros",
+        "path": "themes/src/main/resources-community/theme/base/email/messages/messages_lt.properties",
+        "line": 3,
+        "source": "extracted"
+      },
+      {
+        "text": "The prefix (`start`) and suffix (`end`) scan windows are computed independently and",
+        "path": "misc/theme-verifier/src/main/java/org/keycloak/themeverifier/VerifyMessageProperties.java",
+        "line": 106,
+        "source": "extracted"
+      },
+      {
+        "text": "`value.replaceFirst(...)` removes the first matching anchor occurrence in `value`,",
+        "path": "misc/theme-verifier/src/main/java/org/keycloak/themeverifier/VerifyMessageProperties.java",
+        "line": 154,
+        "source": "extracted"
+      },
+      {
+        "text": "`bundle.getKeys().asIterator().forEachRemaining(...)` is executed on a non-English",
+        "path": "misc/theme-verifier/src/main/java/org/keycloak/themeverifier/VerifyMessageProperties.java",
+        "line": 83,
+        "source": "extracted"
+      },
+      {
+        "text": "`englishFile` is derived via two `replaceAll` calls. Using `replaceAll` with regex on",
+        "path": "misc/theme-verifier/src/main/java/org/keycloak/themeverifier/VerifyMessageProperties.java",
+        "line": 73,
+        "source": "extracted"
+      },
+      {
+        "text": "The Lithuanian (messages_lt.properties) file now contains Italian text (\"Installa una",
+        "path": "themes/src/main/resources-community/theme/base/account/messages/messages_lt.properties",
+        "line": 101,
+        "source": "extracted"
+      },
+      {
+        "text": "This is the Lithuanian (lt) locale file, but the new value is in Italian (\"Installa una",
+        "path": "themes/src/main/resources-community/theme/base/login/messages/messages_lt.properties",
+        "line": 71,
+        "source": "extracted"
+      }
+    ]
+  },
+  "https://github.com/keycloak/keycloak/pull/37634": {
+    "open-code-review-deepseek": [
+      {
+        "text": "Inconsistent shortcut declaration: several factories in this change expose",
+        "path": "services/src/main/java/org/keycloak/protocol/oidc/grants/ClientCredentialsGrantTypeFactory.java",
+        "line": 38,
+        "source": "extracted"
+      },
+      {
+        "text": "`stShortcut`/`ttShortcut`/`gtShortcut` are obtained via `substring` assuming each",
+        "path": "services/src/main/java/org/keycloak/protocol/oidc/encode/DefaultTokenContextEncoderProvider.java",
+        "line": 74,
+        "source": "extracted"
+      },
+      {
+        "text": "The javadoc says \"3-letters shortcut\", but all actual implementations",
+        "path": "server-spi-private/src/main/java/org/keycloak/protocol/oidc/grants/OAuth2GrantTypeFactory.java",
+        "line": 30,
+        "source": "extracted"
+      },
+      {
+        "text": "`getShortcut()` is added as a new abstract method (no `default`",
+        "path": "server-spi-private/src/main/java/org/keycloak/protocol/oidc/grants/OAuth2GrantTypeFactory.java",
+        "line": 33,
+        "source": "extracted"
+      },
+      {
+        "text": "`grantType` is captured once from the initial request form params and there is no",
+        "path": "server-spi-private/src/main/java/org/keycloak/protocol/oidc/grants/OAuth2GrantType.java",
+        "line": 101,
+        "source": "extracted"
+      },
+      {
+        "text": "`session.getProvider(TokenContextEncoderProvider.class)` is assumed non-null.",
+        "path": "services/src/main/java/org/keycloak/protocol/oidc/TokenManager.java",
+        "line": 1052,
+        "source": "extracted"
+      },
+      {
+        "text": "`grantType` is initialized from the raw `grant_type` form parameter. If the parameter",
+        "path": "server-spi-private/src/main/java/org/keycloak/protocol/oidc/grants/OAuth2GrantType.java",
+        "line": 102,
+        "source": "extracted"
+      },
+      {
+        "text": "This `GRANT_TYPE` attribute is only set in",
+        "path": "services/src/main/java/org/keycloak/protocol/oidc/tokenexchange/StandardTokenExchangeProvider.java",
+        "line": 237,
+        "source": "extracted"
+      },
+      {
+        "text": "The fourth null check validates `grantType` again instead of `rawTokenId`, so a null",
+        "path": "services/src/main/java/org/keycloak/protocol/oidc/encode/AccessTokenContext.java",
+        "line": 73,
+        "source": "extracted"
+      }
+    ]
+  },
+  "https://github.com/keycloak/keycloak/pull/38446": {
+    "open-code-review-deepseek": [
+      {
+        "text": "This `getDisableableCredentialTypesStream` returns only OTP, but",
+        "path": "testsuite/integration-arquillian/servers/auth-server/services/testsuite-providers/src/main/java/org/keycloak/testsuite/federation/BackwardsCompatibilityUserStorage.java",
+        "line": 258,
+        "source": "extracted"
+      },
+      {
+        "text": "Calling `.get()` on the returned Optional without an `isPresent()` check will throw",
+        "path": "services/src/main/java/org/keycloak/forms/login/freemarker/model/RecoveryAuthnCodeInputLoginBean.java",
+        "line": 19,
+        "source": "extracted"
+      },
+      {
+        "text": "Now that this code path also supports creating the credential in user storage",
+        "path": "services/src/main/java/org/keycloak/authentication/requiredactions/RecoveryAuthnCodesAction.java",
+        "line": 116,
+        "source": "extracted"
+      },
+      {
+        "text": "`createRecoveryCodesCredential` declares `void` and discards the created",
+        "path": "server-spi-private/src/main/java/org/keycloak/utils/CredentialHelper.java",
+        "line": 115,
+        "source": "extracted"
+      },
+      {
+        "text": "`getCredential` is added to `server-spi`, exposing credential lookup. Note",
+        "path": "server-spi/src/main/java/org/keycloak/models/utils/RecoveryAuthnCodesUtils.java",
+        "line": 56,
+        "source": "extracted"
+      },
+      {
+        "text": "`disableCredentialType` does not handle the now-supported",
+        "path": "testsuite/integration-arquillian/servers/auth-server/services/testsuite-providers/src/main/java/org/keycloak/testsuite/federation/BackwardsCompatibilityUserStorage.java",
+        "line": 221,
+        "source": "extracted"
+      },
+      {
+        "text": "`getMyUser(user)` can return `null` (the map lookup may miss, as guarded in",
+        "path": "testsuite/integration-arquillian/servers/auth-server/services/testsuite-providers/src/main/java/org/keycloak/testsuite/federation/BackwardsCompatibilityUserStorage.java",
+        "line": 232,
+        "source": "extracted"
+      },
+      {
+        "text": "Storage/round-trip mismatch for recovery-codes credential. Here the list of hashed",
+        "path": "testsuite/integration-arquillian/servers/auth-server/services/testsuite-providers/src/main/java/org/keycloak/testsuite/federation/BackwardsCompatibilityUserStorage.java",
+        "line": 197,
+        "source": "extracted"
+      },
+      {
+        "text": "Comparing raw input against the stored value will not work if the stored entries are",
+        "path": "testsuite/integration-arquillian/servers/auth-server/services/testsuite-providers/src/main/java/org/keycloak/testsuite/federation/BackwardsCompatibilityUserStorage.java",
+        "line": 340,
+        "source": "extracted"
+      }
+    ]
+  },
+  "https://github.com/keycloak/keycloak/pull/40940": {
+    "open-code-review-deepseek": []
+  },
+  "https://github.com/ai-code-review-evaluation/sentry-greptile/pull/1": {
+    "open-code-review-deepseek": [
+      {
+        "text": "This comment describes negative offsets as supported behavior, but no",
+        "path": "src/sentry/utils/cursors.py",
+        "line": 26,
+        "source": "extracted"
+      },
+      {
+        "text": "`get_result` is a near-verbatim copy of `BasePaginator.get_result` (and",
+        "path": "src/sentry/api/paginator.py",
+        "line": 821,
+        "source": "extracted"
+      },
+      {
+        "text": "The audit logs endpoint orders by `-datetime`, so `self.key` is `datetime`.",
+        "path": "src/sentry/api/paginator.py",
+        "line": 838,
+        "source": "extracted"
+      },
+      {
+        "text": "When `cursor.is_prev` is true and `offset` is negative, `start_offset` stays negative",
+        "path": "src/sentry/api/paginator.py",
+        "line": 182,
+        "source": "extracted"
+      },
+      {
+        "text": "`OptimizedCursorPaginator.value_from_cursor` returns the raw cursor value (an int), but",
+        "path": "src/sentry/api/paginator.py",
+        "line": 842,
+        "source": "extracted"
+      },
+      {
+        "text": "`organization_context.member` is `RpcOrganizationMember | None` (defaults to",
+        "path": "src/sentry/api/endpoints/organization_auditlogs.py",
+        "line": 71,
+        "source": "extracted"
+      },
+      {
+        "text": "Django querysets do not support negative slicing — `queryset[-1:5]` raises",
+        "path": "src/sentry/api/paginator.py",
+        "line": 880,
+        "source": "extracted"
+      }
+    ]
+  },
+  "https://github.com/ai-code-review-evaluation/sentry-greptile/pull/2": {
+    "open-code-review-deepseek": [
+      {
+        "text": "The span cap `1000` is hardcoded here, while `SpansBuffer.max_segment_spans`",
+        "path": "src/sentry/scripts/spans/add-buffer.lua",
+        "line": 62,
+        "source": "extracted"
+      },
+      {
+        "text": "The cap is enforced by evicting the spans with the lowest `end_timestamp_precise`.",
+        "path": "src/sentry/scripts/spans/add-buffer.lua",
+        "line": 62,
+        "source": "extracted"
+      },
+      {
+        "text": "The Python-side `max_segment_spans` guard was removed from",
+        "path": "src/sentry/spans/buffer.py",
+        "line": 449,
+        "source": "extracted"
+      },
+      {
+        "text": "`OptimizedCursorPaginator.get_result` is a near-verbatim copy of",
+        "path": "src/sentry/api/paginator.py",
+        "line": 821,
+        "source": "extracted"
+      },
+      {
+        "text": "This comment claims permitting negative offsets is \"safe because the",
+        "path": "src/sentry/api/paginator.py",
+        "line": 179,
+        "source": "extracted"
+      },
+      {
+        "text": "This changes the shared `BasePaginator.get_result` behavior for all paginators, not",
+        "path": "src/sentry/api/paginator.py",
+        "line": 182,
+        "source": "extracted"
+      },
+      {
+        "text": "When `enable_advanced` is false (the common case for non-admin members), the extra",
+        "path": "src/sentry/api/endpoints/organization_auditlogs.py",
+        "line": 71,
+        "source": "extracted"
+      },
+      {
+        "text": "`RpcUserOrganizationContext.member` can be `None` when the user has no membership",
+        "path": "src/sentry/api/endpoints/organization_auditlogs.py",
+        "line": 71,
+        "source": "extracted"
+      },
+      {
+        "text": "`self.paginate` forwards unknown kwargs to `paginator_cls(**paginator_kwargs)` (see",
+        "path": "src/sentry/api/endpoints/organization_auditlogs.py",
+        "line": 82,
+        "source": "extracted"
+      },
+      {
+        "text": "Negative-offset slicing does not mean \"N rows before the current position\"; in",
+        "path": "src/sentry/api/paginator.py",
+        "line": 877,
+        "source": "extracted"
+      },
+      {
+        "text": "`OptimizedCursorPaginator` is used for `-datetime` in organization_auditlogs, but",
+        "path": "src/sentry/api/paginator.py",
+        "line": 838,
+        "source": "extracted"
+      }
+    ]
+  },
+  "https://github.com/ai-code-review-evaluation/sentry-greptile/pull/3": {
+    "open-code-review-deepseek": [
+      {
+        "text": "The cache stores only the allowlist eligibility, but the cache key omits the",
+        "path": "src/sentry/api/helpers/error_upsampling.py",
+        "line": 73,
+        "source": "extracted"
+      },
+      {
+        "text": "`transform_query_columns_for_error_upsampling` hard-codes the alias",
+        "path": "src/sentry/search/events/datasets/discover.py",
+        "line": 1048,
+        "source": "extracted"
+      },
+      {
+        "text": "The `upsampled_count` aggregate is exposed publicly (no `private=True`),",
+        "path": "src/sentry/search/events/datasets/discover.py",
+        "line": 1041,
+        "source": "extracted"
+      },
+      {
+        "text": "The error-focus check reads the raw `query` GET param, but `_get_event_stats`",
+        "path": "src/sentry/api/helpers/error_upsampling.py",
+        "line": 135,
+        "source": "extracted"
+      },
+      {
+        "text": "`count()` is declared with `default_result_type=\"integer\"`, but the replacement",
+        "path": "src/sentry/search/events/datasets/discover.py",
+        "line": 1051,
+        "source": "extracted"
+      },
+      {
+        "text": "This bypasses the production validation in `_derive_client_error_sampling_rate`",
+        "path": "src/sentry/testutils/factories.py",
+        "line": 347,
+        "source": "extracted"
+      },
+      {
+        "text": "The cache key is built with Python's built-in `hash()`, which is salted per process",
+        "path": "src/sentry/api/helpers/error_upsampling.py",
+        "line": 27,
+        "source": "extracted"
+      },
+      {
+        "text": "The upsampling decision is derived from the outer `dataset` closure variable (the",
+        "path": "src/sentry/api/endpoints/organization_events_stats.py",
+        "line": 220,
+        "source": "extracted"
+      }
+    ]
+  },
+  "https://github.com/getsentry/sentry/pull/67876": {
+    "open-code-review-deepseek": [
+      {
+        "text": "This broad `except Exception: payload = {}` silently swallows all failures",
+        "path": "src/sentry/integrations/github/integration.py",
+        "line": 425,
+        "source": "extracted"
+      },
+      {
+        "text": "On the OAuth callback path (`state`/`code` present), `installation_id` is read",
+        "path": "src/sentry/integrations/github/integration.py",
+        "line": 397,
+        "source": "extracted"
+      },
+      {
+        "text": "`integration.metadata[\"sender\"]` is not guaranteed to exist: `build_integration` only",
+        "path": "src/sentry/integrations/github/integration.py",
+        "line": 501,
+        "source": "extracted"
+      }
+    ]
+  },
+  "https://github.com/ai-code-review-evaluation/sentry-greptile/pull/5": {
+    "open-code-review-deepseek": [
+      {
+        "text": "After gutting the function body, its parameters `apps` and `schema_editor`",
+        "path": "src/sentry/migrations/0917_convert_org_saved_searches_to_views.py",
+        "line": 4,
+        "source": "extracted"
+      },
+      {
+        "text": "Same as 0917: the `apps` and `schema_editor` parameters are now unused after",
+        "path": "src/sentry/migrations/0920_convert_org_saved_searches_to_views_revised.py",
+        "line": 3,
+        "source": "extracted"
+      },
+      {
+        "text": "`logger` is defined at module level (line 70), so this is fine. But note:",
+        "path": "src/sentry/integrations/source_code_management/commit_context.py",
+        "line": 586,
+        "source": "extracted"
+      },
+      {
+        "text": "The environment name is interpolated into markdown inside a backtick code span (` in",
+        "path": "src/sentry/integrations/source_code_management/commit_context.py",
+        "line": 590,
+        "source": "extracted"
+      },
+      {
+        "text": "The `key` prop on a single element returned by a renderer has no effect —",
+        "path": "static/app/views/dashboards/widgets/tableWidget/defaultTableCellRenderers.tsx",
+        "line": 84,
+        "source": "extracted"
+      },
+      {
+        "text": "`_columnIndex` is prefixed with an underscore (convention for",
+        "path": "static/app/views/dashboards/widgets/tableWidget/defaultTableCellRenderers.tsx",
+        "line": 29,
+        "source": "extracted"
+      },
+      {
+        "text": "The fallback column width uses a magic `-1` sentinel, which corresponds to",
+        "path": "static/app/views/dashboards/widgets/tableWidget/tableWidgetVisualization.tsx",
+        "line": 97,
+        "source": "extracted"
+      },
+      {
+        "text": "`columnOrder` is passed to `GridEditable` without any type alignment, while",
+        "path": "static/app/views/dashboards/widgets/tableWidget/tableWidgetVisualization.tsx",
+        "line": 92,
+        "source": "extracted"
+      },
+      {
+        "text": "Typo in the comment: \"segements\" should be \"segments\".",
+        "path": "src/sentry/replays/usecases/delete.py",
+        "line": 88,
+        "source": "extracted"
+      },
+      {
+        "text": "`fieldAlignment` expects a concrete `ColumnValueType`, but",
+        "path": "static/app/views/dashboards/widgets/tableWidget/defaultTableCellRenderers.tsx",
+        "line": 35,
+        "source": "extracted"
+      },
+      {
+        "text": "The added `as` cast here is inconsistent — `renderBodyCell` below is passed",
+        "path": "static/app/views/dashboards/widgets/tableWidget/tableWidgetVisualization.tsx",
+        "line": 107,
+        "source": "extracted"
+      },
+      {
+        "text": "`useGetTraceItemAttributeKeys` reads `usePageFilters()` and uses",
+        "path": "static/app/views/explore/hooks/useGetTraceItemAttributeKeys.tsx",
+        "line": 70,
+        "source": "extracted"
+      },
+      {
+        "text": "The multi‑y‑axis guard and the `useExploreVisualizes` usage were removed, but",
+        "path": "static/app/views/explore/hooks/useTopEvents.tsx",
+        "line": 19,
+        "source": "extracted"
+      },
+      {
+        "text": "Replacing the shared `Wrapper`/`FlexRow` with `SampleRateRow` duplicates the",
+        "path": "static/app/views/settings/dynamicSampling/organizationSampleRateInput.tsx",
+        "line": 101,
+        "source": "extracted"
+      },
+      {
+        "text": "The mutual-exclusion checks use truthiness (`self.initial_data.get(\"age\")` /",
+        "path": "src/sentry/issues/endpoints/browser_reporting_collector.py",
+        "line": 50,
+        "source": "extracted"
+      },
+      {
+        "text": "Same truthiness issue here: `timestamp: 0` is falsy, so a report with both fields",
+        "path": "src/sentry/issues/endpoints/browser_reporting_collector.py",
+        "line": 56,
+        "source": "extracted"
+      },
+      {
+        "text": "`format_comment_subtitle` is no longer called anywhere now that the",
+        "path": "src/sentry/integrations/github/integration.py",
+        "line": 393,
+        "source": "extracted"
+      },
+      {
+        "text": "`format_comment_subtitle` is now dead code — the merged-PR template no",
+        "path": "src/sentry/integrations/gitlab/integration.py",
+        "line": 239,
+        "source": "extracted"
+      },
+      {
+        "text": "This nested `_handle_regex_match` was only used by the removed",
+        "path": "src/sentry/grouping/parameterization.py",
+        "line": 310,
+        "source": "extracted"
+      },
+      {
+        "text": "When `tableData?.meta` is falsy this returns the raw `dataRow[column.key]` value.",
+        "path": "static/app/views/dashboards/widgets/tableWidget/defaultTableCellRenderers.tsx",
+        "line": 76,
+        "source": "extracted"
+      },
+      {
+        "text": "`event.get(\"timestamp\", 0)` falls back to `0` when a segment event has no timestamp.",
+        "path": "src/sentry/replays/endpoints/project_replay_summarize_breadcrumbs.py",
+        "line": 155,
+        "source": "extracted"
+      },
+      {
+        "text": "The removed `FlexBox` also set `height: 100%`. `flex={1}` alone does not reproduce",
+        "path": "static/app/views/performance/newTraceDetails/traceWaterfall.tsx",
+        "line": 712,
+        "source": "extracted"
+      },
+      {
+        "text": "`HIDDEN_ATTRIBUTES` is only filtered inside the search branch. When `searchQuery` is",
+        "path": "static/app/views/performance/newTraceDetails/traceDrawer/details/span/eapSections/attributes.tsx",
+        "line": 60,
+        "source": "extracted"
+      },
+      {
+        "text": "The old `FlexCenter` wrapper applied `theme.overflowEllipsis`, which sets `overflow:",
+        "path": "static/app/components/events/eventAttachments.tsx",
+        "line": 143,
+        "source": "extracted"
+      },
+      {
+        "text": "Each `TimeSince` is now its own `TextOverflow` flex item, so they ellipsize",
+        "path": "static/app/components/group/times.tsx",
+        "line": 28,
+        "source": "extracted"
+      },
+      {
+        "text": "`useProjectFromId` returns `undefined` both when the project genuinely doesn't exist",
+        "path": "static/app/views/replays/detail/ai/index.tsx",
+        "line": 90,
+        "source": "extracted"
+      },
+      {
+        "text": "Wrapping the original error in a template string (`${e}`) discards the",
+        "path": "static/app/views/explore/hooks/useGetTraceItemAttributeKeys.tsx",
+        "line": 85,
+        "source": "extracted"
+      },
+      {
+        "text": "On the first load (and whenever there is no cached `data`), `previous` is `undefined`",
+        "path": "static/app/views/explore/hooks/useTraceItemAttributeKeys.tsx",
+        "line": 59,
+        "source": "extracted"
+      },
+      {
+        "text": "`projectIds` is recomputed on every render (`defined(projects) ?",
+        "path": "static/app/views/explore/hooks/useTraceItemAttributeKeys.tsx",
+        "line": 26,
+        "source": "extracted"
+      },
+      {
+        "text": "The old `FlexWrapper` applied `theme.overflowEllipsis` (which includes `min-width:",
+        "path": "static/app/components/group/times.tsx",
+        "line": 24,
+        "source": "extracted"
+      },
+      {
+        "text": "`data` can be `undefined` here even when `isPending` and `isError` are both false:",
+        "path": "static/app/components/feedback/list/useFeedbackSummary.tsx",
+        "line": 61,
+        "source": "extracted"
+      },
+      {
+        "text": "The feature-flagged branch renders `TableWidgetVisualization` with a hardcoded empty",
+        "path": "static/app/views/dashboards/widgetCard/chart.tsx",
+        "line": 165,
+        "source": "extracted"
+      },
+      {
+        "text": "`get_multi` returns a dict keyed by node id (it dedupes ids and merges cache/service",
+        "path": "src/sentry/replays/endpoints/project_replay_summarize_breadcrumbs.py",
+        "line": 110,
+        "source": "extracted"
+      },
+      {
+        "text": "`get_environment_info` and `get_merged_pr_single_issue_template` reference `logger`",
+        "path": "src/sentry/integrations/source_code_management/commit_context.py",
+        "line": 593,
+        "source": "extracted"
+      }
+    ]
+  },
+  "https://github.com/getsentry/sentry/pull/93824": {
+    "open-code-review-deepseek": [
+      {
+        "text": "The docstring says \"Creates one process per shard\", but shards are distributed",
+        "path": "src/sentry/spans/consumers/process/flusher.py",
+        "line": 31,
+        "source": "extracted"
+      },
+      {
+        "text": "Every child process is now started at construction time with `healthy_since`",
+        "path": "src/sentry/spans/consumers/process/flusher.py",
+        "line": 69,
+        "source": "extracted"
+      },
+      {
+        "text": "`_create_process_for_shard` is never called anywhere; only",
+        "path": "src/sentry/spans/consumers/process/flusher.py",
+        "line": 127,
+        "source": "extracted"
+      },
+      {
+        "text": "`process_restarts[process_index]` is only ever incremented and never reset when the",
+        "path": "src/sentry/spans/consumers/process/flusher.py",
+        "line": 76,
+        "source": "extracted"
+      },
+      {
+        "text": "If `buffer.assigned_shards` is empty (e.g., partitions mapping empty) and",
+        "path": "src/sentry/spans/consumers/process/flusher.py",
+        "line": 60,
+        "source": "extracted"
+      },
+      {
+        "text": "In the threading path (`produce_to_pipe` set), a hung thread is never stopped because",
+        "path": "src/sentry/spans/consumers/process/flusher.py",
+        "line": 253,
+        "source": "extracted"
+      },
+      {
+        "text": "When `produce_to_pipe` is set (threading path), restarting a hung/timed-out thread",
+        "path": "src/sentry/spans/consumers/process/flusher.py",
+        "line": 84,
+        "source": "extracted"
+      }
+    ]
+  },
+  "https://github.com/getsentry/sentry/pull/77754": {
+    "open-code-review-deepseek": [
+      {
+        "text": "`from_dict` returns `None` on any `ValueError`/`TypeError` without logging.",
+        "path": "src/sentry/integrations/services/assignment_source.py",
+        "line": 34,
+        "source": "extracted"
+      },
+      {
+        "text": "`to_dict()` uses `asdict()`, which keeps `queued` as a `datetime`. When this dict is",
+        "path": "src/sentry/integrations/services/assignment_source.py",
+        "line": 27,
+        "source": "extracted"
+      },
+      {
+        "text": "`timezone.now()` is a class-definition-time default and is evaluated exactly once at",
+        "path": "src/sentry/integrations/services/assignment_source.py",
+        "line": 18,
+        "source": "extracted"
+      }
+    ]
+  },
+  "https://github.com/getsentry/sentry/pull/80528": {
+    "open-code-review-deepseek": [
+      {
+        "text": "The local `config` variable is built as a copy and has its `schedule_type` replaced",
+        "path": "src/sentry/monitors/logic/incident_occurrence.py",
+        "line": 164,
+        "source": "extracted"
+      }
+    ]
+  },
+  "https://github.com/getsentry/sentry/pull/95633": {
+    "open-code-review-deepseek": [
+      {
+        "text": "`FixedQueuePool.shutdown()` hard-codes `worker.join(timeout=5.0)`. Since",
+        "path": "src/sentry/remote_subscriptions/consumers/queue_consumer.py",
+        "line": 242,
+        "source": "extracted"
+      },
+      {
+        "text": "`WorkItem.message` is never read anywhere in the module (offsets/partition",
+        "path": "src/sentry/remote_subscriptions/consumers/queue_consumer.py",
+        "line": 30,
+        "source": "extracted"
+      },
+      {
+        "text": "`mark_committed` prunes `all_offsets` but never prunes `outstanding`.",
+        "path": "src/sentry/remote_subscriptions/consumers/queue_consumer.py",
+        "line": 103,
+        "source": "extracted"
+      },
+      {
+        "text": "`join(timeout)` ignores its `timeout` argument and calls `close()`, which internally",
+        "path": "src/sentry/remote_subscriptions/consumers/queue_consumer.py",
+        "line": 344,
+        "source": "extracted"
+      },
+      {
+        "text": "The `finally` block marks the offset completed even when `result_processor` raised and",
+        "path": "src/sentry/remote_subscriptions/consumers/queue_consumer.py",
+        "line": 148,
+        "source": "extracted"
+      },
+      {
+        "text": "On any exception from `decoder` / `grouping_fn` / submit, this path marks the offset as",
+        "path": "src/sentry/remote_subscriptions/consumers/queue_consumer.py",
+        "line": 318,
+        "source": "extracted"
+      }
+    ]
+  },
+  "https://github.com/getsentry/sentry/pull/80168": {
+    "open-code-review-deepseek": [
+      {
+        "text": "`StatefulDetectorHandler` is an `abc.ABC` with several abstract methods",
+        "path": "src/sentry/incidents/grouptype.py",
+        "line": 11,
+        "source": "extracted"
+      }
+    ]
+  }
+}

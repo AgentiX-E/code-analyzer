@@ -165,6 +165,25 @@ export function mergeReviews(existing, rows, tool) {
  * source} ] } }`. Two arms produce two sets of candidates for the same pull requests, so **the write is per tool and
  * merges**, and a run of one arm cannot erase the other's answer key.
  */
+/**
+ * **A recorded arm, merged rather than re-bought.**
+ *
+ * `recorded` is a `candidates.json` from an earlier run: `{ "<pull url>": { "<tool>": [candidate, ...] } }`. **This file is
+ * a merge or it is a deletion** - the rule both arms already follow - so a replayed arm lands beside whatever the current
+ * run wrote and never over another tool's rows. The counters are returned rather than logged because the artifact has to
+ * say how much of the board was bought and how much was replayed.
+ */
+export function replayCandidates(path, recorded) {
+  const byTool = {};
+  for (const [url, entry] of Object.entries(recorded ?? {}))
+    for (const [tool, list] of Object.entries(entry ?? {}))
+      if (Array.isArray(list)) (byTool[tool] ??= {})[url] = list;
+  let rows = 0;
+  for (const [tool, perUrl] of Object.entries(byTool))
+    rows += mergeCandidates(path, perUrl, tool).rows;
+  return { tools: Object.keys(byTool).length, rows };
+}
+
 export function mergeCandidates(path, perUrl, tool) {
   let existing = {};
   if (existsSync(path)) {

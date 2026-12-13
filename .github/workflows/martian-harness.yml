@@ -25,11 +25,15 @@ on:
       # diffs; adding a second reviewer to it would double a weekly bill on a job nobody asked to grow. A dispatch is a
       # person deciding to spend, which is the rule this file's trigger section already states.
       competitor:
-        description: 'Buy the competitor arm (open-code-review with our model) or run ours alone'
+        description: 'off (ours alone), record (buy the competitor arm) or replay (score a recorded one)'
         required: false
         type: choice
         default: 'off'
-        options: ['off', 'record']
+        # **`replay` is the third state, and it exists because a purchase should be reusable.** The competitor's fifty rows
+        # were bought on 2026-12-12 and this job's own arm was misconfigured in the same run; re-buying them to fix our side
+        # would pay twice for one measurement. `replay` merges the recorded candidate file beside ours and the artifact says
+        # which file it came from, so a replayed row can never be mistaken for a bought one.
+        options: ['off', 'record', 'replay']
       # **The corpus slice**, so a calibration and the run it calibrates never share a row.
       max_pull_requests:
         description: 'How many of the fifty pull requests to review (a calibration is cheaper than a confirmation)'
@@ -60,6 +64,14 @@ jobs:
     name: Score our reviews with the field's judge
     runs-on: ubuntu-latest
     timeout-minutes: 180
+
+    # **One model name for every step in the job, because the candidates and the judge have to agree on it.** The run of
+    # 2026-12-12 reviewed six pull requests with our engine and wrote their candidates to `results/openai_gpt-4o-mini/`,
+    # because `MARTIAN_MODEL` was set on the competitor's step and not on ours and the script defaulted to a model nobody
+    # had chosen. **The judge read `results/deepseek-chat/`**, so our arm was scored on zero candidates and the head-to-head
+    # published `precision 0` for us beside a competitor's `0.2586` - a defect that looks exactly like a bad reviewer.
+    env:
+      MARTIAN_MODEL: deepseek-chat
 
     steps:
       - name: Checkout
@@ -113,6 +125,10 @@ jobs:
           DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           MARTIAN_DIR: /tmp/martian
+          # **The slice the dispatch asked for**, which this step did not read: the script's default is six, so a dispatch
+          # of `max_pull_requests: 50` bought fifty of the competitor's rows and six of ours and compared them anyway.
+          MAX_PRS: ${{ inputs.max_pull_requests || '50' }}
+          MARTIAN_REPLAY: ${{ inputs.competitor == 'replay' && 'benchmarks/martian-candidates-open-code-review-deepseek.json' || '' }}
         run: node .github/scripts/run-martian-harness.mjs
 
       # **The competitor's arm, on the same fifty diffs, with the same model - the row no leaderboard can show.**

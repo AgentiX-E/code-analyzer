@@ -22,6 +22,7 @@ import { join, resolve } from 'node:path';
 import {
   fetchDiff,
   mergeCandidates,
+  replayCandidates,
   mergeReviews,
   readGolden,
 } from '../../scripts/lib/martian-harness.mjs';
@@ -52,6 +53,22 @@ const HAS_KEY = Boolean(process.env['DEEPSEEK_API_KEY']);
 const CROSSCHECK = String(process.env['SYMBOL_CROSSCHECK'] ?? 'off').toLowerCase() === 'on';
 const TOKEN = process.env['GITHUB_TOKEN'] ?? '';
 const MAX_PRS = Number(process.env['MAX_PRS'] ?? '6');
+/**
+ * **The model the judge will read, and it is not a default.**
+ *
+ * Their `LLMJudge` reads `results/{MARTIAN_MODEL}/candidates.json`, so a candidate file written under a model the judge is
+ * not using is an arm that scored zero for a reason no artifact records. **On 2026-12-12 this file defaulted to
+ * `openai/gpt-4o-mini`, the judge read `deepseek-chat`, and the head-to-head published `precision 0` for us beside a
+ * competitor's `0.2586`** - a defect that looks exactly like a bad reviewer, which is the most expensive kind.
+ *
+ * **So it is read here, before a single model call**, and a run that does not say which model it is being judged by stops:
+ * a red job is cheaper than a green row of zeros.
+ */
+const JUDGED_MODEL = process.env['MARTIAN_MODEL'];
+if (JUDGED_MODEL === undefined || JUDGED_MODEL === '')
+  throw new Error(
+    'MARTIAN_MODEL is not set, so these candidates would be filed under a model no judge reads',
+  );
 
 // **The corpus and the two files are read and written by the shared module** (`scripts/lib/martian-harness.mjs`),
 // because this harness is now one of two arms writing the same file - and a second copy of the merge would be a second
@@ -259,9 +276,9 @@ async function main() {
   // `results/{sanitized_model}/candidates.json`, where **the model component is `MARTIAN_MODEL` with its slash
   // replaced**, which their `sanitize_model_name` does and this mirrors rather than guesses. **The write merges per
   // tool**, so the competitor arm's candidates for the same pull requests survive a run of ours.
-  const sanitized = (process.env['MARTIAN_MODEL'] ?? 'openai/gpt-4o-mini')
-    .trim()
-    .replace(/\//g, '_');
+  // **The model the judge reads, checked at the top of the file** (`JUDGED_MODEL`), because a default here was a defect
+  // with a long fuse: it filed our candidates where no judge would look.
+  const sanitized = JUDGED_MODEL.trim().replace(/\//g, '_');
   const modelDir = join(OFFLINE, 'results', sanitized);
   mkdirSync(modelDir, { recursive: true });
   const perUrl = {};
@@ -273,6 +290,20 @@ async function main() {
       source: 'extracted',
     }));
   }
+  // **A recorded arm is replayed, not re-bought.** The competitor's fifty rows cost a real purchase, and a re-run of this
+  // job to fix our own arm would buy them again - which is the same waste AACR's `competitor: replay` exists to avoid. So
+  // a recorded `candidates.json` can be merged in beside ours, **per tool and per pull request**, and the artifact says
+  // which file it came from: a replay is a route, and a route is recorded.
+  const replayPath = process.env['MARTIAN_REPLAY'];
+  let replayed = null;
+  if (replayPath !== undefined && replayPath !== '') {
+    const recorded = JSON.parse(readFileSync(resolve(replayPath), 'utf8'));
+    const out = replayCandidates(join(modelDir, 'candidates.json'), recorded);
+    replayed = { path: replayPath, tools: out.tools, rows: out.rows };
+    console.log(
+      `MARTIAN-HARNESS replayed ${String(replayed.rows)} candidate sets for ${String(replayed.tools)} tool(s) from ${replayPath}`,
+    );
+  }
   const candidates = mergeCandidates(join(modelDir, 'candidates.json'), perUrl, TOOL);
   console.log(
     `MARTIAN-HARNESS wrote ${String(candidates.rows)} candidate sets (${String(candidates.tools)} tools) to ${modelDir}/candidates.json`,
@@ -282,6 +313,8 @@ async function main() {
     ...base,
     prsScored: scored,
     prsWithoutDiff: noDiff,
+    /** **Where a replayed arm came from**, or `null` when this job bought every arm it scored. */
+    replayedFrom: replayed,
     symbolCrosscheck:
       crosscheckReports.length === 0
         ? null
