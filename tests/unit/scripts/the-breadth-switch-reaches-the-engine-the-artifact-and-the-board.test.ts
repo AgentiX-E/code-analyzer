@@ -71,10 +71,7 @@ describe('the breadth switch reaches the engine, the artifact and the board', ()
   it('is read back by the record rather than mistaken for an unset switch', () => {
     // **The behavioural half.** A run that says `breadth: lane` still answered the `remarks` question, so the record's
     // reader has to keep taking the `recorded` route - and the arm it names must survive into the record beside it.
-    const configuration = engineOf(
-      { configuration: { remarks: 'off', breadth: 'lane' } },
-      undefined,
-    );
+    const configuration = engineOf({ configuration: { remarks: 'off', breadth: 'lane' } }, null);
     expect(configuration).toEqual({ remarks: 'off', source: 'recorded' });
   });
 

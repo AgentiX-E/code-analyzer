@@ -231,4 +231,63 @@ describe('the Martian board page', () => {
     expect(drawn).toContain('our F1 at or below');
     expect(drawn).toContain('Accepted');
   });
+
+  it('reads the second switch through the table in §282.3 rather than through one word', () => {
+    // **Four outcomes with four next steps**, and the page has to say which one this run is: a device can fail by being
+    // worse, by being wider at an unchanged level, or by not widening at all - and a page that printed only
+    // `Refused`/`Accepted` would send the next round to the wrong question for two of the four.
+    const off = record();
+    const ours = off.rows.find((arm: any) => arm.isOurs);
+    const arm = (overrides: Record<string, number>): any => {
+      const tp = overrides['tp'] ?? ours.tp;
+      const fp = overrides['fp'] ?? ours.fp;
+      const fn = overrides['fn'] ?? ours.fn;
+      const candidates = overrides['candidates'] ?? ours.candidates;
+      return { ...ours, candidates, tp, fp, fn, ...metricsOf(tp, fp, fn) };
+    };
+    const priced = (lane: any) =>
+      page(off, null, {
+        ...off,
+        configuration: { remarks: 'off', breadth: 'lane', source: 'recorded' },
+        rows: off.rows.map((entry: any) => (entry.isOurs ? lane : entry)),
+      });
+
+    // Barely wider: the sentence about whose slots they are moved nothing, so the constraint is the call itself.
+    expect(priced(arm({ candidates: Math.round(ours.candidates * 1.2) }))).toContain(
+      'The contract was not the constraint',
+    );
+    // Twice as wide and less accurate: the marginal comment is wrong more often than the average one.
+    expect(priced(arm({ candidates: 400, tp: 30, fp: 400, fn: 143 }))).toContain('Wider and worse');
+    // Twice as wide, better than the shipped arm, and still short of the bar.
+    expect(priced(arm({ candidates: 400, tp: 70, fp: 330, fn: 103 }))).toContain(
+      'Wider, still behind',
+    );
+  });
+
+  it('refuses to price the second switch without our arm in both records', () => {
+    const off = record();
+    const theirsOnly = { ...off, rows: off.rows.filter((arm: any) => !arm.isOurs) };
+    expect(() => page(off, null, theirsOnly)).toThrow(/must hold our arm/u);
+  });
+
+  it('survives a shipped arm that wrote nothing, rather than dividing by it', () => {
+    // **The ratio is a division by our own shipped comment count**, and a record whose row is zero would print `NaN×` in
+    // the one sentence a reader is meant to trust. The board cannot hold that row today, and the drawing should not
+    // depend on that staying true.
+    const off = record();
+    const empty = {
+      ...off,
+      ...(() => {
+        const ours = off.rows.find((arm: any) => arm.isOurs);
+        const zeroed = { ...ours, candidates: 0, tp: 0, fp: 0, ...metricsOf(0, 0, ours.fn) };
+        return { rows: off.rows.map((arm: any) => (arm.isOurs ? zeroed : arm)) };
+      })(),
+    };
+    const drawn = page(empty, null, {
+      ...empty,
+      configuration: { remarks: 'off', breadth: 'lane', source: 'recorded' },
+    });
+    expect(drawn).toContain('0.00×');
+    expect(drawn).not.toContain('NaN');
+  });
 });

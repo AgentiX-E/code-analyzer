@@ -22,9 +22,9 @@ import { describe, expect, it } from 'vitest';
 import { LLMReviewEngine } from '../llm-review-engine.js';
 import { selectionContract } from '../prompts.js';
 
-import type { CompletionOptions, CompletionResult, LLMProvider } from '../provider.js';
 import type { DiffSection } from '../llm-review-engine.js';
 import type { PromptContext } from '../prompts.js';
+import type { CompletionOptions, CompletionResult, LLMProvider } from '../provider.js';
 
 /** A pull-request context with nothing turned on, which is the shape every published figure was measured on. */
 function context(overrides: Partial<PromptContext> = {}): PromptContext {
@@ -211,6 +211,16 @@ describe('the five lanes each spend their own slots when the device is on', () =
     expect(on).toContain('Severity is what a human would stop a merge for');
     // And the schema, which is the same schema.
     expect(on).toContain('"path": "<one of the paths listed above, exactly>"');
+  });
+
+  it('names one file without pluralising it, in both contracts', () => {
+    // **The file count is interpolated twice now**, once in each contract, so the singular branch has to be taken in
+    // both: a second contract that read "1 files in one diff" would be a defect a reader notices before a judge does.
+    const single = ['src/load.ts'];
+    expect(
+      selectionContract(context({ paths: single, breadthContract: true, maxFindings: 3 })),
+    ).toContain('1 file in one diff');
+    expect(selectionContract(context({ paths: single }))).toContain('1 file in one diff');
   });
 
   it('moves the engine cap from the pull request to three slots per lane it ran', async () => {
