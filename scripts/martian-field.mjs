@@ -1,0 +1,264 @@
+#!/usr/bin/env node
+// @code-analyzer — The Martian board as one record, derived from the run rather than typed beside it
+//
+//     node scripts/martian-field.mjs --from <unpacked artifact dir> --out benchmarks/martian-field.json
+//     node scripts/martian-field.mjs --check benchmarks/martian-field.json
+//
+// **Why a derivation and not a table in a document.** The board is the first comparison this project has where *both*
+// arms were scored by the field's own judge, on the field's own fifty pull requests, with one model behind the reviewer
+// and the judge. **That is exactly the kind of figure a hand-typed table gets wrong six weeks later** - §278.4 found
+// three such defects in a single table (two prompts, an unscorable tool, a slice that was never passed), and each of them
+// looked like a bad reviewer rather than a bad table.
+//
+// So this script reads the three files the job uploads - `field-comparison.json` (the verdicts), `martian-harness.json`
+// (which engine produced our arm) and `candidates-deepseek-chat.json` (how many candidates each tool emitted) - and
+// **refuses to write a record whose arithmetic does not reconcile**:
+//
+//   1. both arms are scored on **the same denominator**, because `tp + fn` is the golden count and two arms on two
+//      corpora is the comparison this file exists to prevent;
+//   2. every row's `precision`, `recall` and `f1` are **recomputed from its own counts** and must agree with the
+//      recorded value to four decimals, so a row cannot carry a stale metric beside fresh counts;
+//   3. the candidate count in each row equals **the length of that tool's array** in the candidates file, so a row
+//      cannot describe fifty PRs while the file holds six;
+//   4. the run recorded **which side of the remark switch** its engine was on, because the two sides are two products.
+
+import { execFileSync } from 'node:child_process';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
+const TOOL = 'agentix-e';
+
+/** The four metrics one row carries, computed from its own counts. Pure, so the tests do not need an artifact. */
+export function metricsOf(tp, fp, fn) {
+  const precision = tp + fp === 0 ? 0 : tp / (tp + fp);
+  const recall = tp + fn === 0 ? 0 : tp / (tp + fn);
+  const f1 = precision + recall === 0 ? 0 : (2 * precision * recall) / (precision + recall);
+  const fBeta = (beta) => {
+    const b2 = beta * beta;
+    return precision + recall === 0
+      ? 0
+      : ((1 + b2) * precision * recall) / (b2 * precision + recall);
+  };
+  return { precision, recall, f1, f05: fBeta(0.5), f2: fBeta(2) };
+}
+
+/**
+ * **What the record says, from what the job wrote.**
+ *
+ * `goldensPerArm` is the check that matters: `tp + fn` is the number of golden comments the arm was judged against, so
+ * two arms whose sums differ were scored on two corpora. Their own `step3` reads one `benchmark_data.json`, so a
+ * difference here is a defect in how the file was assembled rather than a property of the reviewers - which is why it
+ * refuses instead of printing both numbers under one heading.
+ */
+/**
+ * **Which engine produced our row, and where that answer comes from.**
+ *
+ * A run recorded after the switch existed carries `configuration.remarks` and the answer is that field. **The run that
+ * produced this board was dispatched before the switch existed**, so its record has no such field - and the honest options
+ * are to refuse the row or to read the answer off the script that produced it. The second is evidence rather than an
+ * assumption: `new LLMReviewEngine(provider)` with no second argument applies the engine's documented defaults, one of
+ * which is `remarks: false`, so the commit's own source decides the side of the switch. **`source` is on the record
+ * because a reader has to be able to tell the two routes apart** - a field a run wrote, and a field a later round read
+ * back from the code that ran.
+ */
+export function engineOf(harness, constructorLine) {
+  const recorded = harness?.configuration?.remarks;
+  if (recorded === 'on' || recorded === 'off') return { remarks: recorded, source: 'recorded' };
+  if (typeof constructorLine === 'string') {
+    // **Only the no-options form answers `off`.** A line passing options is a line whose switches this cannot see, so it
+    // refuses rather than reading a default into an expression that overrode it.
+    if (/new LLMReviewEngine\([^,)]*\)\s*;?\s*$/m.test(constructorLine.trim()))
+      return { remarks: 'off', source: 'script-default' };
+  }
+  throw new Error('the run did not record which side of the remark switch its engine was on');
+}
+
+export function recordOf({ comparison, candidates, commit, run, configuration }) {
+  const rows = comparison.rows.map((row) => {
+    const candidatesForTool = Object.values(candidates).reduce(
+      (sum, block) => sum + ((block ?? {})[row.tool] ?? []).length,
+      0,
+    );
+    const counts = { tp: row.tp, fp: row.fp, fn: row.fn };
+    const recomputed = metricsOf(counts.tp, counts.fp, counts.fn);
+    for (const metric of ['precision', 'recall', 'f1', 'f05', 'f2']) {
+      if (Math.abs(recomputed[metric] - row[metric]) > 1e-4)
+        throw new Error(
+          `${row.tool}: recorded ${metric} ${String(row[metric])} disagrees with its own counts (${recomputed[metric].toFixed(6)})`,
+        );
+    }
+    return {
+      tool: row.tool,
+      isOurs: row.isOurs === true,
+      candidates: candidatesForTool,
+      ...counts,
+      goldens: counts.tp + counts.fn,
+      precision: row.precision,
+      recall: row.recall,
+      f1: row.f1,
+      f05: row.f05,
+      f2: row.f2,
+    };
+  });
+
+  const denominators = new Set(rows.map((row) => row.goldens));
+  if (denominators.size !== 1)
+    throw new Error(
+      `the arms were scored on different corpora: goldens ${[...denominators].map(String).join(' / ')}`,
+    );
+
+  const ours = rows.find((row) => row.tool === TOOL);
+  if (ours === undefined) throw new Error(`no row for ${TOOL}`);
+  const competitor = rows.find((row) => !row.isOurs);
+
+  return {
+    comment: [
+      "Two reviewers, one corpus, one judge, one model: the field's own fifty pull requests, scored by the field's own",
+      'prompt. Regenerate with `node scripts/martian-field.mjs --from <artifact dir> --out benchmarks/martian-field.json`;',
+      'CI re-derives it in `tests/unit/scripts/the-martian-board-is-derived-from-the-run.test.ts`.',
+    ],
+    measuredAt: comparison.measuredAt,
+    run,
+    corpus: {
+      repository: 'withmartian/code-review-benchmark',
+      pullRequests: comparison.prsScored,
+      goldens: rows[0].goldens,
+      commit: commit ?? null,
+    },
+    judge: {
+      model: comparison.judge.model,
+      endpoint: comparison.judge.endpoint,
+      prompt: comparison.judgePrompt,
+      unanswered: comparison.judgeUnanswered,
+    },
+    route: comparison.route,
+    caveat: comparison.caveat,
+    /** **The engine that produced our row**, because `remarks: on` and `remarks: off` are two products. */
+    configuration,
+    rows,
+    lead:
+      competitor === undefined
+        ? null
+        : {
+            f1: ours.f1 - competitor.f1,
+            precision: ours.precision - competitor.precision,
+            recall: ours.recall - competitor.recall,
+            volumeRatio:
+              competitor.candidates === 0 ? null : ours.candidates / competitor.candidates,
+          },
+  };
+}
+
+function main() {
+  const argv = process.argv.slice(2);
+  const value = (flag) => {
+    const at = argv.indexOf(flag);
+    return at === -1 ? undefined : argv[at + 1];
+  };
+
+  if (argv.includes('--check')) {
+    const target = value('--check') ?? join(ROOT, 'benchmarks', 'martian-field.json');
+    const record = JSON.parse(readFileSync(target, 'utf8'));
+    // **The check is the same arithmetic on the file that ships**, so a hand edit to a committed row is caught by the
+    // same three refusals the writer applies - and a reader can tell a derived record from an edited one.
+    const recomputed = recordOf({
+      comparison: {
+        measuredAt: record.measuredAt,
+        prsScored: record.corpus.pullRequests,
+        judge: record.judge,
+        judgePrompt: record.judge.prompt,
+        judgeUnanswered: record.judge.unanswered,
+        route: record.route,
+        caveat: record.caveat,
+        rows: record.rows.map((row) => ({ ...row })),
+      },
+      harness: { configuration: record.configuration },
+      // **The candidates file's shape, rebuilt from the counts it recorded**: one pseudo pull request holding one array
+      // per tool, because the check is that each row's comment count equals the length of that tool's list.
+      candidates: {
+        __record__: Object.fromEntries(
+          record.rows.map((row) => [row.tool, Array.from({ length: row.candidates }, () => '.')]),
+        ),
+      },
+      commit: record.corpus.commit,
+      run: record.run,
+      configuration: record.configuration,
+    });
+    // **And the engine field is checked rather than copied.** A record whose `source` is neither a run's own write nor a
+    // script read off a commit is a record claiming an provenance it does not have.
+    const engine = record.configuration ?? {};
+    if (
+      (engine.remarks !== 'on' && engine.remarks !== 'off') ||
+      (engine.source !== 'recorded' && engine.source !== 'script-default')
+    )
+      throw new Error(`the record does not name its engine: ${JSON.stringify(engine)}`);
+    const before = JSON.stringify(record.rows);
+    const after = JSON.stringify(recomputed.rows);
+    if (before !== after)
+      throw new Error('the committed record does not rebuild from its own numbers');
+    console.log(
+      `MARTIAN-FIELD ok: ${String(record.rows.length)} rows, ${String(record.corpus.goldens)} goldens`,
+    );
+    return;
+  }
+
+  const from = value('--from');
+  if (from === undefined) throw new Error('--from <artifact dir> or --check <record> is required');
+  const read = (name) => JSON.parse(readFileSync(join(from, name), 'utf8'));
+  const commit = (() => {
+    try {
+      return readFileSync(join(from, 'martian-harness-commit.txt'), 'utf8').trim();
+    } catch {
+      return null;
+    }
+  })();
+  const harness = read('martian-harness.json');
+  // **The constructor line, from the commit that ran**, because a board produced before the switch existed has no field to
+  // read and the answer is in the source that ran rather than in a default this round assumes.
+  const constructorLine = (() => {
+    // **Two ways to reach the same text**, because the run this board was built from is a pushed commit and a checkout is
+    // not obliged to hold it: `--engine-script` names a copy of the script, `--commit` asks git for it.
+    const script = value('--engine-script');
+    if (script !== undefined) {
+      return readFileSync(script, 'utf8')
+        .split('\n')
+        .filter((line) => line.includes('new LLMReviewEngine'))
+        .join('\n');
+    }
+    const sha = value('--commit');
+    if (sha === undefined) return null;
+    try {
+      return execFileSync('git', ['show', `${sha}:.github/scripts/run-martian-harness.mjs`], {
+        cwd: ROOT,
+        encoding: 'utf8',
+      })
+        .split('\n')
+        .filter((line) => line.includes('new LLMReviewEngine'))
+        .join('\n');
+    } catch {
+      return null;
+    }
+  })();
+  const record = recordOf({
+    comparison: read('field-comparison.json'),
+    candidates: read('candidates-deepseek-chat.json'),
+    commit,
+    run: { id: value('--run') ?? null, artifact: value('--artifact') ?? null },
+    configuration: engineOf(harness, constructorLine),
+  });
+  const out = value('--out') ?? join(ROOT, 'benchmarks', 'martian-field.json');
+  writeFileSync(out, `${JSON.stringify(record, null, 2)}\n`, 'utf8');
+  const ours = record.rows.find((row) => row.isOurs);
+  const theirs = record.rows.find((row) => !row.isOurs);
+  console.log(
+    `MARTIAN-FIELD wrote ${out}: ours F1 ${String(ours?.f1)} (P ${String(ours?.precision)} R ${String(
+      ours?.recall,
+    )}, ${String(ours?.candidates)} comments) against ${String(theirs?.tool)} F1 ${String(
+      theirs?.f1,
+    )} (P ${String(theirs?.precision)} R ${String(theirs?.recall)}, ${String(theirs?.candidates)} comments)`,
+  );
+}
+
+if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) main();

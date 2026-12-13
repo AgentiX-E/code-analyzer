@@ -62,29 +62,29 @@
   point — a row without one is not accepted, whatever its unit coverage, because the last three defects here were joins
   between components that each passed their own tests.</p>
   <ul class="tiles">
-    <li><b>111</b><span>capabilities</span></li>
-    <li><b>108</b><span>done</span></li>
+    <li><b>113</b><span>capabilities</span></li>
+    <li><b>110</b><span>done</span></li>
     <li><b>3</b><span>partial</span></li>
     <li><b>0</b><span>not built</span></li>
-    <li><b>105</b><span>with an end-to-end case</span></li>
-    <li><b>97</b><span>ours only</span></li>
+    <li><b>107</b><span>with an end-to-end case</span></li>
+    <li><b>99</b><span>ours only</span></li>
     <li><b>0</b><span>competitor only</span></li>
   </ul>
 </header>
 <nav>
-  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">111</span></button>
+  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">113</span></button>
   <button data-filter="NONE" aria-pressed="false">Not built <span style="opacity:.6">0</span></button>
   <button data-filter="PART" aria-pressed="false">Partial <span style="opacity:.6">3</span></button>
-  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">108</span></button>
+  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">110</span></button>
   <button data-filter="C" aria-pressed="false">Competitor only <span style="opacity:.6">0</span></button>
   <button data-filter="no-e2e" aria-pressed="false">No end-to-end case <span style="opacity:.6">6</span></button>
   <input id="q" type="search" placeholder="filter by capability, file or surface" aria-label="filter">
 </nav>
 <main>
   <section>
-    <h2>developer opening a pull request, I want a review I can act on<span class="count">17</span></h2>
+    <h2>developer opening a pull request, I want a review I can act on<span class="count">19</span></h2>
     <p class="mix">
-      <span class="mine">ours-only 13</span>
+      <span class="mine">ours-only 15</span>
       <span class="public">public 4</span>
       <span class="rival">competitor-only 0</span>
       <span class="ok">every row has an end-to-end case</span>
@@ -245,6 +245,24 @@
         <td class="proof"><code>a-team-that-keeps-design-review-still-wants-grounded-comments</code></td>
         <td><span class="state DONE">DONE</span></td>
         <td class="why">DONE (§277) — R-255. §271 priced require-grounded except architecture on three records and refused to make it a default, because a rule confirmed on the rows that chose it is a threshold fitted to them. §277 bought the dispatch that was owed: run 49040378628, 196 pull requests and 1 506 goldens that neither replication contains, and it read 14 rows better against 2 worse at 0.01667 - the ceiling §275 registered for a third look - so confirmedOn is filled and the step is in SHIPPED_EMISSION_STEPS, before the budget, with the exemption written as the category list the artifact publishes and not the lane list no dispatch has priced. What it is worth: precision 0.3584 → 0.3659, F1 0.3033 → 0.3047, 31 comments spent for 3 credits lost - smaller than the discovery records' +1.69/+1.77/+2.07 points, which is the expected direction of a selection effect and the reason the third look existed. What it cost to make it safe: this command's own findings carry no grounding flag, and so do Martian's rows, so a literal _absent is not true_ would have emptied every report the product posts. A step whose input field is recorded nowhere in the report is now inapplicable - it keeps the report whole and names itself with a reason in EmissionOutcome.inapplicable, in the JSON report, and in the sentence a reader sees when comments were removed - while a finding that stays silent in a corpus that answers is still refused. Two tests hold the pairing in both directions: a confirmation with no shipped step fails, and a shipped step with no confirmation behind it fails.</td>
+      </tr>
+      <tr data-state="DONE" data-who="O" data-e2e="true">
+        <td class="id">112</td>
+        <td class="cap">A reader can see the field's own judge score both reviewers on the field's own corpus, and check any number on that board against the run that produced it<span class="surface">Research (Martian corpus), CI</span></td>
+        <td><span class="tag O">ours only</span></td>
+        <td class="proof"><code>the-martian-board-is-derived-from-the-run</code></td>
+        <td class="proof"><code>a-board-is-regenerated-from-the-run-that-produced-it — the three files a dispatch uploads, two commands, and a page whose every number is the record's: 4 and 8 comments over one pull request, 3 / 1 / 1 and 2 / 6 / 2, and a record whose edited precision or edited golden count is refused by the same command that drew it</code></td>
+        <td><span class="state DONE">DONE</span></td>
+        <td class="why">DONE (§279) — R-256. The measurement, first and without a softener: run 49057210921, 50 pull requests, 173 goldens, step3_judge_comments with deepseek-chat behind both reviewers and the judge, the competitor replayed rather than re-bought. 0.2454 / 0.2312 / 0.2381 for us against 0.1832 / 0.5549 / 0.2755 — we win precision +6.22 and F0.5 +3.09, and lose F1 3.74 and recall 32.37 points, which is the registered falsifier firing. The loss is one term and the budget is not it: 3.26 comments per pull request against their 10.48, no pull request reaching the twelve-comment cap, so no selection change can reach the 133 unaddressed goldens — generation is the binding constraint on this board. And the two boards invert each other without contradicting: AACR reads F1 0.4031 against 0.2167 and wins on recall at 2.5× their volume, because an AACR golden is a labelled issue while a Martian golden is a remark a human left — the bucket §248 counted at 41 of 50. The record refuses three things (two denominators, a metric stale beside fresh counts, an unnamed engine) and carries configuration.remarks with its provenance, because the run predates the switch and off is read off the constructor that ran rather than assumed. Registered next: the remark pass at remarks: on on the same fifty rows, ≈ $1.15, falsifier F1 ≤ 0.2755.</td>
+      </tr>
+      <tr data-state="DONE" data-who="O" data-e2e="true">
+        <td class="id">113</td>
+        <td class="cap">A team that deletes code still gets the review of the deletion, and is told which rule had nothing to read<span class="surface">Intelligence (emission policy), CLI</span></td>
+        <td><span class="tag O">ours only</span></td>
+        <td class="proof"><code>the-policy-ships-the-comments-that-stand-on-the-change</code></td>
+        <td class="proof"><code>a-comment-about-code-the-change-did-not-write-is-not-posted — a real repository and the compiled CLI: a two-function deletion whose ten comments all survive, with inapplicable: [{step: require-grounded, reason: 'the change adds no line, so no comment can stand on one'}] in the JSON and the same sentence in the text</code></td>
+        <td><span class="state DONE">DONE</span></td>
+        <td class="why">DONE (§280) — R-256. The defect was the shipped rule reading a diff it had no positive case for: coversAddedLine intersects with the added lines, so a deletion-only change answered false for every comment and require-grounded emptied the review - §277.4's failure arriving through the input instead of through a missing field, and found by writing the test rather than by reading the code. The fix is a sentence, not a verdict: applyEmissionPolicy gained absentReason(step), the step stays inapplicable and keeps everything, and only the words change. And the report stopped being silent when nothing was removed: explainsMissingFindings prints the sentence at N = 0 too, because a count of removals was the only reason the note existed. Six unit cases and three end-to-end cases, $0.</td>
       </tr>
       </tbody>
     </table>

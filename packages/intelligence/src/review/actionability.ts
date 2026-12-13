@@ -287,6 +287,42 @@ export interface LocatedFinding {
 }
 
 /**
+ * **Whether a finding's range covers a line the change added** - the fact `weighFinding` scores and, since §277, the one
+ * a `require-grounded` emission step reads.
+ *
+ * **One function, because two answers would be two rules.** The harness prices this predicate on every dispatch, and the
+ * `review pr` command applies the policy it priced; a second definition in the command - the tempting one, `inDiff`, which
+ * asks whether the *hunk* shows the line - would be a comment on a context line: postable on the pull request, about no
+ * code this change wrote, kept by the command and removed by the figure. Neither answer is wrong on its own terms, and the
+ * pair is the defect.
+ *
+ * **Unknown is answered `no`, not thrown.** A caller is a filter over a report, and one finding whose line the engine
+ * could not resolve may not take the report down with it. `no` is the conservative reading and the one the ranking has
+ * always used: an unresolved line is not a line the change added, and a caller that wants to keep the finding has the
+ * exemption list - a name, not a silent default.
+ *
+ * **An inverted range is an interval.** The two fields come from two producers and neither promises an order, so the
+ * predicate reads `[min, max]` rather than the pair.
+ */
+export function coversAddedLine(
+  facts: DiffFacts,
+  path: string,
+  startLine: number | undefined,
+  endLine: number | undefined,
+): boolean {
+  if (typeof startLine !== 'number' || typeof endLine !== 'number') return false;
+  if (!Number.isInteger(startLine) || !Number.isInteger(endLine)) return false;
+  const from = Math.min(startLine, endLine);
+  const to = Math.max(startLine, endLine);
+  const added = facts.added.get(path);
+  if (added === undefined) return false;
+  for (const line of added.keys()) {
+    if (line >= from && line <= to) return true;
+  }
+  return false;
+}
+
+/**
  * Score one finding against the diff it came from.
  *
  * **No finding is dropped here.** `actionable` is a recommendation and `score` is an order; the caller decides what
@@ -304,18 +340,9 @@ export function weighFinding(located: LocatedFinding, facts: DiffFacts): Actiona
   const authored = finding.snippetSource === 'diff' ? '' : (finding.snippet ?? '');
   const quoted = `${authored} ${narrative}`.trim();
 
-  // **Grounding is a range intersection, and an inverted range is grounded in nothing.**
-  let grounded = false;
-  if (Number.isInteger(finding.startLine) && Number.isInteger(finding.endLine)) {
-    const from = Math.min(finding.startLine, finding.endLine);
-    const to = Math.max(finding.startLine, finding.endLine);
-    for (const line of added.keys()) {
-      if (line >= from && line <= to) {
-        grounded = true;
-        break;
-      }
-    }
-  }
+  // **Grounding is a range intersection** - read from the one function the emission policy also reads, so the ranking's
+  // price and the command's cut are the same sentence about the same comment.
+  const grounded = coversAddedLine(facts, path, finding.startLine, finding.endLine);
 
   const trimmedQuote = quoted.trim();
   const quotesDiff = addedLines.some((line) => {

@@ -31,6 +31,8 @@ import {
   SHIPPED_AGENT_OPTIONS,
   SHIPPED_EMISSION_STEPS,
   applyEmissionPolicy,
+  collectDiffFacts,
+  coversAddedLine,
   decideGrounding,
   deletedPaths,
   describeEmissionSteps,
@@ -38,6 +40,8 @@ import {
   mergeReviewers,
   splitPatchByPath,
   type ActionItem,
+  type EmissionOutcome,
+  type EmissionSubject,
   type LensFinding,
   type LLMProvider,
   type SwarmDecision,
@@ -184,16 +188,25 @@ export interface PrReviewReport {
       droppedByCategory: readonly { readonly category: string; readonly count: number }[];
       /** Findings the path-class step removed, by class. Absent on a policy that has no such step. */
       droppedByPathClass?: readonly { readonly pathClass: string; readonly count: number }[];
+      /**
+       * **Findings the grounding requirement removed**: written by a reviewer, and about code this change did not add.
+       *
+       * It is a reason beside the category and the path class rather than folded into either, because a reader who misses
+       * a comment needs to see *which* rule refused it - and since §278 the step actually refuses here, so a report that
+       * counted these under "truncated by budget" would name a budget that never bound.
+       *
+       * **Optional because reports older than §278 exist on disk**, and a formatter that read the field as a number would
+       * print `undefined` in a sentence about a run that predates the step running at all. The writer always fills it.
+       */
+      droppedUngrounded?: number;
       truncatedByBudget: number;
       /**
        * **Steps the rule contains and this report could not run**, named with the reason.
        *
        * Present only when a step was inapplicable, because the common case is every step running and a `[]` on every
-       * report would be a field a reader learns to ignore. **The one case it exists for is the grounding requirement on a
-       * report that records no position**: since §277 the shipped rule asks whether a comment stands on a changed line, this
-       * command's own findings cannot answer (the gate removes what it cannot ground and hands the rest on without a flag),
-       * and a report that said nothing here would be a report whose count is larger than the same corpus under the harness
-       * with no way to tell why.
+       * report would be a field a reader learns to ignore. **The one case it exists for is a caller that cannot say where a
+       * comment sits** - a serialized report replayed somewhere the diff is gone. §278 removed this command from that
+       * population: it has the patch, so the grounding requirement runs and this field stays empty on its reports.
        */
       inapplicable?: readonly { readonly step: string; readonly reason: string }[];
     };
@@ -454,6 +467,56 @@ function tally(findings: readonly PrReviewFinding[]): {
     byLens[finding.lens] = (byLens[finding.lens] ?? 0) + 1;
   }
   return { bySeverity, byCategory, byLens };
+}
+
+/**
+ * **The shipped emission policy, applied to findings the command has the diff for.**
+ *
+ * The policy's steps read facts about a finding - its category, its path, its rank, and since §277 whether its range
+ * covers a line the change added. The first three are on the finding; the fourth is a property of the change, and the
+ * command has the change: `collectDiffFacts` reads the same patch the lenses were shown.
+ *
+ * **Until this function existed the command answered the fourth question with silence**, so `require-grounded` declared
+ * itself inapplicable on every report `review pr` wrote and the confirmed default removed nothing from the comments a
+ * user receives. That was not a defect of the policy - §277.7's inapplicability rule is right for a serialized report
+ * carrying no line at all - it was a caller that had the fact and did not pass it.
+ *
+ * **The finding objects are returned, not the subjects.** `applyEmissionPolicy` is generic over what it filters and hands
+ * back the objects it was given; the subjects here are the findings plus one computed boolean, and the pair is read by
+ * position rather than by a second key such as an id. A report whose findings were rebuilt from a join on `id` would be a
+ * second place for the two lists to disagree, and the id is not even unique across sources by construction.
+ */
+export function applyShippedPolicy(
+  findings: readonly PrReviewFinding[],
+  unified: string,
+): {
+  readonly kept: readonly PrReviewFinding[];
+  readonly outcome: EmissionOutcome<PrReviewFinding & EmissionSubject>;
+} {
+  const facts = collectDiffFacts(unified);
+  // **A change that adds no line is a change this requirement has no answer for, and the answer decides whether the
+  // report is emptied.** `grounded` is a range intersection with the lines the change *added*; on a pull request that only
+  // deletes code that intersection is empty for every finding, so answering the step would remove every comment from a
+  // change whose whole content is code being taken away - the §277.4 defect arriving through the input instead of through a
+  // missing field. **So the flag is withheld and the step reports itself**, with the reason a reader needs.
+  const anyAddedLine = [...facts.added.values()].some((lines) => lines.size > 0);
+  const subjects = findings.map((finding) =>
+    anyAddedLine
+      ? {
+          ...finding,
+          grounded: coversAddedLine(facts, finding.file, finding.line, finding.endLine),
+        }
+      : { ...finding },
+  );
+  const outcome = applyEmissionPolicy(subjects, SHIPPED_EMISSION_STEPS, {
+    absentReason: () =>
+      anyAddedLine ? undefined : 'the change adds no line, so no comment can stand on one',
+  });
+  const keptSubjects = new Set<PrReviewFinding & EmissionSubject>(outcome.kept);
+  return {
+    kept: findings.filter((_finding, at) => keptSubjects.has(subjects[at]!)),
+    outcome,
+  };
 }
 
 /**
@@ -990,8 +1053,12 @@ export async function runPrReview(options: PrReviewOptions): Promise<PrReviewRun
    *
    * **An explicit `--max-findings` wins**, because a command line is a decision and the policy is a default - and
    * `CODE_ANALYZER_REVIEW_MAX_COMMENTS` is read the same way it always was.
+   *
+   * **And the policy is handed the change, not only the findings.** `applyShippedPolicy` computes the one fact the
+   * policy cannot read off a finding, so `require-grounded` runs here instead of declaring itself inapplicable: the
+   * confirmed default removes the comments that are about code the pull request did not write, which is what §277 bought.
    */
-  const policy = cap === undefined ? applyEmissionPolicy(reported, SHIPPED_EMISSION_STEPS) : null;
+  const policy = cap === undefined ? applyShippedPolicy(reported, change.patch) : null;
   const findings = policy === null ? reported.slice(0, cap) : [...policy.kept];
 
   const report: PrReviewReport = {
@@ -1038,14 +1105,17 @@ export async function runPrReview(options: PrReviewOptions): Promise<PrReviewRun
         : {
             emissionPolicy: {
               rule: describeEmissionSteps(SHIPPED_EMISSION_STEPS),
-              droppedByCategory: policy.droppedByCategory,
+              droppedByCategory: policy.outcome.droppedByCategory,
               // **What the path-class step removed, beside the categories**, because §106's step drops findings whose
               // category the rule keeps: a reader who misses a comment on a test file must be able to see that it was the
               // file's class and not the lane's category that refused it.
-              droppedByPathClass: policy.droppedByPathClass,
-              truncatedByBudget: policy.truncated,
+              droppedByPathClass: policy.outcome.droppedByPathClass,
+              droppedUngrounded: policy.outcome.droppedUngrounded,
+              truncatedByBudget: policy.outcome.truncated,
               // **And the steps that could not run**, absent when every one did.
-              ...(policy.inapplicable.length === 0 ? {} : { inapplicable: policy.inapplicable }),
+              ...(policy.outcome.inapplicable.length === 0
+                ? {}
+                : { inapplicable: policy.outcome.inapplicable }),
             },
           }),
       // **What the merge did, when it ran.** Absent without `--ensemble`, because a report that carried a merge it never
@@ -1179,7 +1249,7 @@ export function formatPrReviewMarkdown(report: PrReviewReport): string {
 
   if (report.findings.length === 0) {
     lines.push('No findings at or above the reported severity.');
-    if (report.summary.truncatedFindings > 0) {
+    if (explainsMissingFindings(report.summary)) {
       lines.push('');
       lines.push(`_${truncationNote(report.summary, 'markdown')}_`);
     }
@@ -1208,7 +1278,7 @@ export function formatPrReviewMarkdown(report: PrReviewReport): string {
     }
   }
 
-  if (report.summary.truncatedFindings > 0) {
+  if (explainsMissingFindings(report.summary)) {
     lines.push('');
     lines.push(`_${truncationNote(report.summary, 'markdown')}_`);
   }
@@ -1286,7 +1356,7 @@ export function formatPrReviewText(report: PrReviewReport): string {
     if (finding.fixSuggestion !== undefined) lines.push(`  Fix: ${finding.fixSuggestion}`);
   }
 
-  if (report.summary.truncatedFindings > 0) {
+  if (explainsMissingFindings(report.summary)) {
     lines.push('');
     lines.push(truncationNote(report.summary, 'text'));
   }
@@ -1397,6 +1467,19 @@ export async function mergeTwoReviewers(input: {
  * reader to a flag that was never set.** The text is derived from the report's own field rather than from a constant, so
  * a run that changes the policy changes the sentence without changing this function.
  */
+/**
+ * **Whether the report owes the reader a sentence about findings**, which is not the same question as whether it removed
+ * any.
+ *
+ * A step of the rule can fail to run while nothing was removed - a deletion-only change is exactly that - and a report that
+ * printed nothing there would be a report whose comment count is larger than the harness's on the same corpus with no
+ * sentence saying why. **The two questions are asked together and answered together**, so the sentence appears whenever
+ * either is true and says which.
+ */
+function explainsMissingFindings(summary: PrReviewReport['summary']): boolean {
+  return summary.truncatedFindings > 0 || (summary.emissionPolicy?.inapplicable?.length ?? 0) > 0;
+}
+
 function truncationNote(summary: PrReviewReport['summary'], style: 'text' | 'markdown'): string {
   const count = summary.truncatedFindings;
   const policy = summary.emissionPolicy;
@@ -1408,12 +1491,23 @@ function truncationNote(summary: PrReviewReport['summary'], style: 'text' | 'mar
       // **A second list and not a merge into the first**, because a category and a path class are different reasons and a
       // sentence that printed `test 2` for both would be a sentence a reader cannot act on.
       ...(policy.droppedByPathClass ?? []).map((entry) => `path ${entry.pathClass} ${entry.count}`),
+      // **The third reason, and since §278 the commonest of the three on a real pull request**: a comment about code the
+      // change did not add. Printed only when it happened - a zero here would be a clause a reader learns to skip - and
+      // read as zero on a report older than the field, which is a report whose run did not have the step to run.
+      ...((policy.droppedUngrounded ?? 0) === 0
+        ? []
+        : [`${String(policy.droppedUngrounded)} about code this change did not write`]),
     ].join(', ') || 'nothing';
   // **And the steps the rule has and this report could not run**, because a count that is larger than the harness's on the
   // same corpus is a fact about the report and not about the reviewer - §277's inapplicable grounding requirement.
   const inapplicable = (policy.inapplicable ?? [])
     .map((entry) => `; the ${entry.step} step did not run (${entry.reason})`)
     .join('');
+  // **Nothing removed and a step that did not run is a sentence of its own.** The leading clause below - *N finding(s) were
+  // not reported* - would be false at `0`, and false in the direction a reader trusts least: it would make a deletion-only
+  // change look like a review that hid comments.
+  if (count === 0)
+    return `The shipped emission policy (${policy.rule}) removed nothing${inapplicable}.`;
   return (
     `${count} finding(s) were not reported: the shipped emission policy (${policy.rule}) removed ` +
     `${dropped} and ${policy.truncatedByBudget} beyond the per-pull-request budget${inapplicable}.`

@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The field's own judge — two reviewers, one model</title>
+<style>
+  :root { --ink:#12161c; --muted:#5b6673; --line:#dfe4ea; --bg:#fbfcfd; --pass:#0d7a43; --fail:#a3231b; --ours:#2f5d9e; --theirs:#8a6d3b; }
+  * { box-sizing:border-box; }
+  body { margin:0; padding:40px 24px 72px; background:var(--bg); color:var(--ink);
+         font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Helvetica,Arial,sans-serif; }
+  main { max-width:1040px; margin:0 auto; }
+  h1 { font-size:26px; line-height:1.25; margin:0 0 6px; letter-spacing:-0.01em; }
+  .lede { color:var(--muted); margin:0 0 28px; max-width:76ch; }
+  h2 { font-size:15px; text-transform:uppercase; letter-spacing:0.08em; color:var(--muted); margin:34px 0 10px; }
+  table { border-collapse:collapse; width:100%; background:#fff; border:1px solid var(--line); border-radius:10px; overflow:hidden; }
+  th, td { text-align:left; padding:10px 12px; border-bottom:1px solid var(--line); vertical-align:middle; }
+  thead th { font-size:12px; text-transform:uppercase; letter-spacing:0.06em; color:var(--muted); background:#f5f7fa; }
+  tbody tr:last-child th, tbody tr:last-child td { border-bottom:0; }
+  tr.ours { background:#f6f9ff; }
+  .num { font-variant-numeric:tabular-nums; text-align:right; }
+  .plot { width:42%; }
+  .track { display:block; height:10px; background:#eef1f5; border-radius:6px; overflow:hidden; }
+  .fill { display:block; height:100%; border-radius:6px; }
+  .fill.ours { background:var(--ours); }
+  .fill.theirs { background:var(--theirs); }
+  .cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:12px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:10px; padding:14px 16px; }
+  .card .k { font-size:12px; text-transform:uppercase; letter-spacing:0.06em; color:var(--muted); }
+  .card .v { font-size:22px; font-variant-numeric:tabular-nums; margin-top:2px; }
+  .card .v.win { color:var(--pass); }
+  .card .v.loss { color:var(--fail); }
+  ul { margin:8px 0 0; padding-left:20px; }
+  code { font-size:13px; }
+  footer { margin-top:36px; color:var(--muted); font-size:13px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>The field's own judge, on the field's own fifty pull requests</h1>
+  <p class="lede">
+    Two reviewers, one corpus, one judge, one model. <b>50 pull requests</b> and
+    <b>173 golden review comments</b>, scored with the benchmark's own prompt
+    (<code>step3_judge_comments</code>) and <code>deepseek-chat</code> behind both the reviewers and the judge.
+    Their comments were produced by each tool installed on a fork; ours by our engine reading the same diff.
+  </p>
+
+  <div class="cards">
+    <div class="card"><div class="k">F1 against the field</div><div class="v loss">−3.74 pts</div></div>
+    <div class="card"><div class="k">Precision</div><div class="v win">+6.22 pts</div></div>
+    <div class="card"><div class="k">Recall</div><div class="v loss">−32.37 pts</div></div>
+    <div class="card"><div class="k">Our volume, as a share of theirs</div><div class="v">31.1%</div></div>
+  </div>
+
+  <h2>The two rows</h2>
+  <table>
+    <thead>
+      <tr><th scope="col">Reviewer</th><th class="num" scope="col">Comments</th><th class="num" scope="col">TP / FP / FN</th>
+      <th class="num" scope="col">Precision</th><th class="num" scope="col">Recall</th><th class="num" scope="col">F1</th>
+      <th class="num" scope="col">F0.5</th><th class="num" scope="col">F2</th></tr>
+    </thead>
+    <tbody>
+      <tr class="">
+        <th scope="row"><code>open-code-review-deepseek</code></th>
+        <td class="num">524</td>
+        <td class="num">96 / 428 / 77</td>
+        <td class="num">18.32%</td>
+        <td class="num">55.49%</td>
+        <td class="num"><b>27.55%</b></td>
+        <td class="num">21.15%</td>
+        <td class="num">39.47%</td>
+      </tr>
+      <tr class="ours">
+        <th scope="row"><code>agentix-e</code> (ours)</th>
+        <td class="num">163</td>
+        <td class="num">40 / 123 / 133</td>
+        <td class="num">24.54%</td>
+        <td class="num">23.12%</td>
+        <td class="num"><b>23.81%</b></td>
+        <td class="num">24.24%</td>
+        <td class="num">23.39%</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h2>The three metrics, on one scale</h2>
+  <table>
+    <thead><tr><th scope="col">Arm · metric</th><th class="plot" scope="col"></th><th class="num" scope="col">Value</th></tr></thead>
+    <tbody>
+        <tr>
+          <th scope="row">open-code-review-deepseek · precision</th>
+          <td class="plot"><span class="track"><span class="fill theirs" style="width:33%"></span></span></td>
+          <td class="num">18.32%</td>
+        </tr>
+        <tr>
+          <th scope="row">open-code-review-deepseek · recall</th>
+          <td class="plot"><span class="track"><span class="fill theirs" style="width:100%"></span></span></td>
+          <td class="num">55.49%</td>
+        </tr>
+        <tr>
+          <th scope="row">open-code-review-deepseek · F1</th>
+          <td class="plot"><span class="track"><span class="fill theirs" style="width:50%"></span></span></td>
+          <td class="num">27.55%</td>
+        </tr>
+        <tr>
+          <th scope="row">agentix-e · precision</th>
+          <td class="plot"><span class="track"><span class="fill ours" style="width:44%"></span></span></td>
+          <td class="num">24.54%</td>
+        </tr>
+        <tr>
+          <th scope="row">agentix-e · recall</th>
+          <td class="plot"><span class="track"><span class="fill ours" style="width:42%"></span></span></td>
+          <td class="num">23.12%</td>
+        </tr>
+        <tr>
+          <th scope="row">agentix-e · F1</th>
+          <td class="plot"><span class="track"><span class="fill ours" style="width:43%"></span></span></td>
+          <td class="num">23.81%</td>
+        </tr>
+    </tbody>
+  </table>
+
+  <h2>What the loss is made of</h2>
+  <p>
+    Both arms were judged on the same 173 goldens, so the difference is not coverage of the
+    corpus. <b>It is how many comments each arm wrote.</b>
+  </p>
+  <ul>
+        <li><code>open-code-review-deepseek</code> — <b>10.48</b> comments per pull request</li>
+        <li><code>agentix-e</code> — <b>3.26</b> comments per pull request</li>
+  </ul>
+  <p>
+    We win <b>precision</b> — 24.54% against 18.32%, 40 of
+    163 comments credited against 96 of 524 — and
+    <b>F0.5</b>, which weights precision. We lose <b>recall</b> by 32.37 points
+    because 77 goldens are unaddressed by ours against 133 by theirs. <b>The binding
+    constraint is generation, not ranking</b>: the twelve-comment budget never bound (3.26
+    comments per pull request were emitted), so no selection change can reach the missing 133.
+  </p>
+
+  <h2>What is registered next, and what it costs</h2>
+  <p>
+    The engine's sixth call — the <b>remark pass</b>, whose contract is <em>the remarks a senior reviewer leaves and a
+    compiler cannot check</em> — is off by default because it failed on AACR (§53: <code>+8</code> goldens for
+    <code>+91</code> comments, a marginal precision of <code>0.088</code>). <b>Martian's goldens are exactly those
+    remarks</b>, so this board is the corpus that can say whether the earlier refusal was about the device or about the
+    board. The ablation is a dispatch of this same job at <code>remarks: on</code>, the competitor replayed rather than
+    re-bought, the judge cache reused: <b>≈ $0.15 of review and ≈ $1 of judging</b>, and it is registered before it runs.
+  </p>
+
+  <footer>
+    Record: <code>benchmarks/martian-field.json</code> (run <code>49057210921</code>, artifact
+    <code>16653556676</code>, benchmark commit <code>e0891d4e1223</code>).
+    Engine: <code>remarks: off</code> (script-default). Regenerate with
+    <code>node scripts/martian-field-page.mjs</code>; CI compares bytes with <code>--check</code>.
+  </footer>
+</main>
+</body>
+</html>

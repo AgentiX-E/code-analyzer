@@ -276,3 +276,7 @@ docs/aacr-r243.html
 docs/aacr-r244.html
 # Rendered by `scripts/aacr-r245-page.mjs` from `benchmarks/aacr-text-selector.json`.
 docs/aacr-r245.html
+# **Rendered by `scripts/martian-field-page.mjs` from `benchmarks/martian-field.json`**, and CI compares the two byte for
+# byte - so the formatter may not have an opinion about this page either. The record beside it is generated too, and its
+# two-space layout is what `scripts/martian-field.mjs` writes.
+docs/martian-field.html

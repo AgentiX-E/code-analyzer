@@ -1,0 +1,219 @@
+#!/usr/bin/env node
+// @code-analyzer — The Martian board as one page, drawn from the record rather than typed beside it
+//
+//     node scripts/martian-field-page.mjs
+//     node scripts/martian-field-page.mjs --check docs/martian-field.html
+//
+// **The page is one comparison, so it must not be read as one number.** Two reviewers were scored by the field's own judge
+// on the field's own fifty pull requests with one model behind both the reviewers and the judge, and the two rows disagree
+// in _sign_ depending on which metric a reader looks at: this repository leads precision by `6.22` points and `f0.5` by
+// `3.09`, and loses recall by `32.37` points and `F1` by `3.74`. **A page that printed `F1` alone would hide the fact that
+// the loss is one of volume**, which is the only thing the next dispatch can act on.
+//
+// Every number comes from `benchmarks/martian-field.json`, which `scripts/martian-field.mjs` derives from the run's own
+// three files. `--check` compares bytes, so the page cannot drift from the record.
+
+import { readFileSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
+const SOURCE = join(ROOT, 'benchmarks', 'martian-field.json');
+const TARGET = join(ROOT, 'docs', 'martian-field.html');
+const pct = (value) => `${(Number(value) * 100).toFixed(2)}%`;
+const signed = (value) =>
+  `${value > 0 ? '+' : value < 0 ? '−' : ''}${Math.abs(Number(value) * 100).toFixed(2)}`;
+
+/** **The bars on one scale**, because three metrics over two arms drawn at two maxima is three charts pretending to be one. */
+function barRow(label, value, widest, tone) {
+  const width = Math.max(1, Math.round((value / widest) * 100));
+  return `        <tr>
+          <th scope="row">${label}</th>
+          <td class="plot"><span class="track"><span class="fill ${tone}" style="width:${String(width)}%"></span></span></td>
+          <td class="num">${pct(value)}</td>
+        </tr>`;
+}
+
+/** The page, as one string. Pure, so a test can check it without a browser and CI can compare bytes. */
+export function page(record) {
+  const ours = record.rows.find((row) => row.isOurs);
+  const theirs = record.rows.find((row) => !row.isOurs);
+  if (ours === undefined || theirs === undefined)
+    throw new Error('the record must hold one row per arm, one of them ours');
+  const widest = Math.max(...record.rows.flatMap((row) => [row.precision, row.recall, row.f1]));
+  const perPr = record.rows.map((row) => ({
+    tool: row.tool,
+    per: row.candidates / record.corpus.pullRequests,
+  }));
+
+  const rows = record.rows
+    .map(
+      (row) => `      <tr class="${row.isOurs ? 'ours' : ''}">
+        <th scope="row">${row.isOurs ? '<code>agentix-e</code> (ours)' : `<code>${row.tool}</code>`}</th>
+        <td class="num">${String(row.candidates)}</td>
+        <td class="num">${String(row.tp)} / ${String(row.fp)} / ${String(row.fn)}</td>
+        <td class="num">${pct(row.precision)}</td>
+        <td class="num">${pct(row.recall)}</td>
+        <td class="num"><b>${pct(row.f1)}</b></td>
+        <td class="num">${pct(row.f05)}</td>
+        <td class="num">${pct(row.f2)}</td>
+      </tr>`,
+    )
+    .join('\n');
+
+  const bars = record.rows
+    .flatMap((row) => [
+      barRow(`${row.tool} · precision`, row.precision, widest, row.isOurs ? 'ours' : 'theirs'),
+      barRow(`${row.tool} · recall`, row.recall, widest, row.isOurs ? 'ours' : 'theirs'),
+      barRow(`${row.tool} · F1`, row.f1, widest, row.isOurs ? 'ours' : 'theirs'),
+    ])
+    .join('\n');
+
+  const volumes = perPr
+    .map(
+      (entry) =>
+        `        <li><code>${entry.tool}</code> — <b>${entry.per.toFixed(2)}</b> comments per pull request</li>`,
+    )
+    .join('\n');
+
+  const lead = record.lead ?? { f1: 0, precision: 0, recall: 0, volumeRatio: null };
+
+  return `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The field's own judge — two reviewers, one model</title>
+<style>
+  :root { --ink:#12161c; --muted:#5b6673; --line:#dfe4ea; --bg:#fbfcfd; --pass:#0d7a43; --fail:#a3231b; --ours:#2f5d9e; --theirs:#8a6d3b; }
+  * { box-sizing:border-box; }
+  body { margin:0; padding:40px 24px 72px; background:var(--bg); color:var(--ink);
+         font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Helvetica,Arial,sans-serif; }
+  main { max-width:1040px; margin:0 auto; }
+  h1 { font-size:26px; line-height:1.25; margin:0 0 6px; letter-spacing:-0.01em; }
+  .lede { color:var(--muted); margin:0 0 28px; max-width:76ch; }
+  h2 { font-size:15px; text-transform:uppercase; letter-spacing:0.08em; color:var(--muted); margin:34px 0 10px; }
+  table { border-collapse:collapse; width:100%; background:#fff; border:1px solid var(--line); border-radius:10px; overflow:hidden; }
+  th, td { text-align:left; padding:10px 12px; border-bottom:1px solid var(--line); vertical-align:middle; }
+  thead th { font-size:12px; text-transform:uppercase; letter-spacing:0.06em; color:var(--muted); background:#f5f7fa; }
+  tbody tr:last-child th, tbody tr:last-child td { border-bottom:0; }
+  tr.ours { background:#f6f9ff; }
+  .num { font-variant-numeric:tabular-nums; text-align:right; }
+  .plot { width:42%; }
+  .track { display:block; height:10px; background:#eef1f5; border-radius:6px; overflow:hidden; }
+  .fill { display:block; height:100%; border-radius:6px; }
+  .fill.ours { background:var(--ours); }
+  .fill.theirs { background:var(--theirs); }
+  .cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:12px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:10px; padding:14px 16px; }
+  .card .k { font-size:12px; text-transform:uppercase; letter-spacing:0.06em; color:var(--muted); }
+  .card .v { font-size:22px; font-variant-numeric:tabular-nums; margin-top:2px; }
+  .card .v.win { color:var(--pass); }
+  .card .v.loss { color:var(--fail); }
+  ul { margin:8px 0 0; padding-left:20px; }
+  code { font-size:13px; }
+  footer { margin-top:36px; color:var(--muted); font-size:13px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>The field's own judge, on the field's own fifty pull requests</h1>
+  <p class="lede">
+    Two reviewers, one corpus, one judge, one model. <b>${String(record.corpus.pullRequests)} pull requests</b> and
+    <b>${String(record.corpus.goldens)} golden review comments</b>, scored with the benchmark's own prompt
+    (<code>${record.judge.prompt}</code>) and <code>${record.judge.model}</code> behind both the reviewers and the judge.
+    ${record.caveat}
+  </p>
+
+  <div class="cards">
+    <div class="card"><div class="k">F1 against the field</div><div class="v ${lead.f1 >= 0 ? 'win' : 'loss'}">${signed(lead.f1)} pts</div></div>
+    <div class="card"><div class="k">Precision</div><div class="v ${lead.precision >= 0 ? 'win' : 'loss'}">${signed(lead.precision)} pts</div></div>
+    <div class="card"><div class="k">Recall</div><div class="v ${lead.recall >= 0 ? 'win' : 'loss'}">${signed(lead.recall)} pts</div></div>
+    <div class="card"><div class="k">Our volume, as a share of theirs</div><div class="v">${(Number(lead.volumeRatio ?? 0) * 100).toFixed(1)}%</div></div>
+  </div>
+
+  <h2>The two rows</h2>
+  <table>
+    <thead>
+      <tr><th scope="col">Reviewer</th><th class="num" scope="col">Comments</th><th class="num" scope="col">TP / FP / FN</th>
+      <th class="num" scope="col">Precision</th><th class="num" scope="col">Recall</th><th class="num" scope="col">F1</th>
+      <th class="num" scope="col">F0.5</th><th class="num" scope="col">F2</th></tr>
+    </thead>
+    <tbody>
+${rows}
+    </tbody>
+  </table>
+
+  <h2>The three metrics, on one scale</h2>
+  <table>
+    <thead><tr><th scope="col">Arm · metric</th><th class="plot" scope="col"></th><th class="num" scope="col">Value</th></tr></thead>
+    <tbody>
+${bars}
+    </tbody>
+  </table>
+
+  <h2>What the loss is made of</h2>
+  <p>
+    Both arms were judged on the same ${String(record.corpus.goldens)} goldens, so the difference is not coverage of the
+    corpus. <b>It is how many comments each arm wrote.</b>
+  </p>
+  <ul>
+${volumes}
+  </ul>
+  <p>
+    We win <b>precision</b> — ${pct(ours.precision)} against ${pct(theirs.precision)}, ${String(ours.tp)} of
+    ${String(ours.candidates)} comments credited against ${String(theirs.tp)} of ${String(theirs.candidates)} — and
+    <b>F0.5</b>, which weights precision. We lose <b>recall</b> by ${Math.abs(Number(lead.recall) * 100).toFixed(2)} points
+    because ${String(theirs.fn)} goldens are unaddressed by ours against ${String(ours.fn)} by theirs. <b>The binding
+    constraint is generation, not ranking</b>: the twelve-comment budget never bound (${(ours.candidates / record.corpus.pullRequests).toFixed(2)}
+    comments per pull request were emitted), so no selection change can reach the missing ${String(ours.fn)}.
+  </p>
+
+  <h2>What is registered next, and what it costs</h2>
+  <p>
+    The engine's sixth call — the <b>remark pass</b>, whose contract is <em>the remarks a senior reviewer leaves and a
+    compiler cannot check</em> — is off by default because it failed on AACR (§53: <code>+8</code> goldens for
+    <code>+91</code> comments, a marginal precision of <code>0.088</code>). <b>Martian's goldens are exactly those
+    remarks</b>, so this board is the corpus that can say whether the earlier refusal was about the device or about the
+    board. The ablation is a dispatch of this same job at <code>remarks: on</code>, the competitor replayed rather than
+    re-bought, the judge cache reused: <b>≈ $0.15 of review and ≈ $1 of judging</b>, and it is registered before it runs.
+  </p>
+
+  <footer>
+    Record: <code>benchmarks/martian-field.json</code> (run <code>${String(record.run.id ?? '—')}</code>, artifact
+    <code>${String(record.run.artifact ?? '—')}</code>, benchmark commit <code>${String(record.corpus.commit ?? '—').slice(0, 12)}</code>).
+    Engine: <code>remarks: ${record.configuration.remarks}</code> (${record.configuration.source}). Regenerate with
+    <code>node scripts/martian-field-page.mjs</code>; CI compares bytes with <code>--check</code>.
+  </footer>
+</main>
+</body>
+</html>
+`;
+}
+
+function main() {
+  const argv = process.argv.slice(2);
+  const value = (flag) => {
+    const at = argv.indexOf(flag);
+    return at === -1 ? undefined : argv[at + 1];
+  };
+  // **A record other than the committed one**, so the page can be drawn from a run's own artifact end to end - which is
+  // what the end-to-end case does, and what a reader checking one number by hand would do first.
+  const source = value('--from') ?? SOURCE;
+  const html = page(JSON.parse(readFileSync(source, 'utf8')));
+  if (argv.includes('--check')) {
+    const target = value('--check') ?? TARGET;
+    const shipped = readFileSync(target, 'utf8');
+    if (shipped !== html)
+      throw new Error(
+        `${target} does not match the record — rerun node scripts/martian-field-page.mjs`,
+      );
+    console.log(`MARTIAN-FIELD-PAGE ok: ${target} is drawn from the record`);
+    return;
+  }
+  const target = value('--out') ?? TARGET;
+  writeFileSync(target, html, 'utf8');
+  console.log(`MARTIAN-FIELD-PAGE wrote ${target}`);
+}
+
+if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) main();

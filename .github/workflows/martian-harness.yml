@@ -40,6 +40,18 @@ on:
         required: false
         type: string
         default: '12'
+      # **The ablation §279.4 registers, and it is a dispatch rather than a default because it is a different product.**
+      # `off` is the engine every published figure came from; `on` adds the remark pass, the sixth call whose contract is
+      # *the remarks a senior reviewer leaves and a compiler cannot check* — which is what Martian's goldens are. The
+      # switch failed on AACR (§53: `+8` goldens for `+91` comments), and this board is the one that can say whether the
+      # corpus was the reason. **The run's own record carries `configuration.remarks`**, so a row can always be attributed
+      # to a product.
+      remarks:
+        description: 'off (the shipped engine) or on (the remark pass, on this corpus)'
+        required: false
+        type: choice
+        default: 'off'
+        options: ['off', 'on']
   schedule:
     # **Off-peak on purpose.** The vendor halves every price outside 01:00-04:00 and 06:00-10:00 UTC on weekdays,
     # so a weekly run at this hour costs half what the same run costs at 08:00 - and this workflow's own artifact
@@ -128,6 +140,7 @@ jobs:
           # **The slice the dispatch asked for**, which this step did not read: the script's default is six, so a dispatch
           # of `max_pull_requests: 50` bought fifty of the competitor's rows and six of ours and compared them anyway.
           MAX_PRS: ${{ inputs.max_pull_requests || '50' }}
+          MARTIAN_REMARKS: ${{ inputs.remarks || 'off' }}
           MARTIAN_REPLAY: ${{ inputs.competitor == 'replay' && 'benchmarks/martian-candidates-open-code-review-deepseek.json' || '' }}
         run: node .github/scripts/run-martian-harness.mjs
 

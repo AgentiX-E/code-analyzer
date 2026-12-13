@@ -372,8 +372,21 @@ describe('`review pr --ensemble` — both reviewers, one list', () => {
     expect(merged?.rule).toContain('merged at twelve comments per pull request');
     // **Every candidate is either kept or accounted for**: a report whose two numbers disagreed would be a merge that
     // lost a comment without saying so.
+    //
+    // **And since §279 there is a third number, so the reconciliation is over three.** The merge's `kept` counts the list
+    // it produced; the emission policy then removes from that list - here a lane finding about code this branch did not
+    // add - and names every removal it made. A test that still asked `kept === findings.length` would be asking the merge
+    // to be the last step, which is exactly the assumption that let an ungrounded comment reach a reader before.
     expect(merged?.candidates).toBeGreaterThanOrEqual(merged?.kept ?? 0);
-    expect(merged?.kept).toBe(run.report.findings.length);
+    const policy = run.report.summary.emissionPolicy;
+    const removed =
+      (policy?.droppedUngrounded ?? 0) +
+      (policy?.truncatedByBudget ?? 0) +
+      (policy?.droppedByCategory ?? []).reduce((sum, entry) => sum + entry.count, 0) +
+      (policy?.droppedByPathClass ?? []).reduce((sum, entry) => sum + entry.count, 0);
+    expect(merged?.kept).toBe(run.report.findings.length + removed);
+    // **And the removal is the grounding step, named**, so the reconciliation above cannot be satisfied by an unnamed gap.
+    expect(policy?.droppedUngrounded).toBe(1);
     expect(['budget', 'model', 'fallback']).toContain(merged?.decidedBy);
     // **And the reader's finding survived the merge**, which is the whole point of paying for a second reviewer.
     expect(run.report.findings.some((finding) => finding.source === 'agent')).toBe(true);

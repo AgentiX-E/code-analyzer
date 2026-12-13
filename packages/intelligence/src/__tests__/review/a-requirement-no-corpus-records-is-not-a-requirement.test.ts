@@ -20,9 +20,9 @@ import {
   SHIPPED_EMISSION_STEPS,
   applyEmissionPolicy,
   describeEmissionSteps,
-} from '@code-analyzer/intelligence';
+} from '../../review/emission-policy.js';
 
-import type { EmissionStep } from '@code-analyzer/intelligence';
+import type { EmissionStep } from '../../review/emission-policy.js';
 
 interface Candidate {
   readonly pr: string;

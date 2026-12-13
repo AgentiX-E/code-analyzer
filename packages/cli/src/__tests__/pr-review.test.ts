@@ -598,7 +598,15 @@ describe('runPrReview — a pull request read over the API', () => {
 });
 
 describe('runPrReview — findings on lines the change did not touch', () => {
-  it('marks them so an inline comment is never attempted, and says how many there were', async () => {
+  /**
+   * **The shipped rule removes them, and the report says so** (§278).
+   *
+   * `inDiff` answers *may GitHub accept a comment here*, and `grounded` answers *is this about code the change wrote*. The
+   * fixture edits the twelfth function of a twelve-function file, so every finding on lines 1-11 is postable-looking and
+   * about code this pull request did not touch - which is the population §277 confirmed the requirement on. Until the
+   * command was given the patch it kept all of them and declared the step inapplicable.
+   */
+  it('removes them under the shipped policy, and counts them as the reason a reader cannot see them', async () => {
     const repo = createRepo();
     try {
       const body = Array.from(
@@ -622,11 +630,34 @@ describe('runPrReview — findings on lines the change did not touch', () => {
       });
       if (!run.ok) throw new Error(run.error);
 
-      const outside = run.report.findings.filter((finding) => !finding.inDiff);
+      // **The step ran**, which is the sentence this fixture used to contradict: the report now answers the question the
+      // policy asks instead of declaring the step inapplicable.
+      expect(run.report.summary.emissionPolicy?.inapplicable).toBeUndefined();
+      expect(run.report.summary.emissionPolicy?.droppedUngrounded ?? 0).toBeGreaterThan(0);
+      // And the findings below are all on the line the change wrote, so nothing reaches a reader as unpostable.
+      expect(run.report.findings.filter((finding) => !finding.inDiff)).toEqual([]);
+      // **The count is in the sentence a reader meets**, because a comment that vanished without a reason is the omission
+      // this campaign refuses - `3 finding(s) were not reported: … 3 about code this change did not write …`.
+      expect(formatPrReviewText(run.report)).toContain('about code this change did not write');
+
+      /**
+       * **And the flag that bypasses the policy brings them back marked**, so the postability fact is still delivered to
+       * the consumer that asks for everything: `outsideDiff` is what stops a workflow attempting an inline comment GitHub
+       * will refuse, and a policy that hid the fact along with the findings would have removed the protection instead.
+       */
+      const everything = await runPrReview({
+        repo: repo.dir,
+        targetBranch: 'main',
+        sourceBranch: 'edits-last',
+        severity: 'info',
+        maxFindings: 50,
+      });
+      if (!everything.ok) throw new Error(everything.error);
+      const outside = everything.report.findings.filter((finding) => !finding.inDiff);
       expect(outside.length).toBeGreaterThan(0);
       // Every finding outside the hunk is on an earlier line, which GitHub will not accept a comment on.
       for (const finding of outside) expect(finding.line).toBeLessThan(10);
-      expect(formatPrReviewMarkdown(run.report)).toContain('lines this change did not touch');
+      expect(formatPrReviewMarkdown(everything.report)).toContain('lines this change did not touch');
     } finally {
       repo.cleanup();
     }
@@ -1033,15 +1064,14 @@ describe('the shipped emission policy — §54, §106', () => {
       expect(run.report.summary.emissionPolicy?.rule).toBe(
         'drop test, drop path test, require grounded except architecture, budget 12',
       );
-      // **And the step this command's own findings cannot answer is recorded rather than assumed.** The gate removes what
-      // it cannot ground and hands the rest on without a flag, so a report that claimed the requirement ran would be a
-      // report about a rule it did not apply - and one that claimed it passed would be worse.
-      expect(run.report.summary.emissionPolicy?.inapplicable).toEqual([
-        {
-          step: 'require-grounded',
-          reason: 'no finding in this report records whether it stands on a changed line',
-        },
-      ]);
+      /**
+       * **And the step runs, which is the change §278 made.** The command used to hand the policy findings that carried
+       * `inDiff` and no `grounded`, so the confirmed default declared itself inapplicable on every report it wrote and
+       * removed nothing. It has the patch, so it now answers: the field is absent *because every step ran*, and the
+       * count of what the requirement removed is published beside the categories.
+       */
+      expect(run.report.summary.emissionPolicy?.inapplicable).toBeUndefined();
+      expect(run.report.summary.emissionPolicy?.droppedUngrounded).toBeGreaterThanOrEqual(0);
       // **Two things the policy guarantees whichever corpus this fixture is**: no test-category finding reaches a
       // reader, and no pull request carries more than twelve comments.
       expect(run.report.findings.filter((finding) => finding.category === 'test')).toEqual([]);
@@ -1079,6 +1109,7 @@ describe('the shipped emission policy — §54, §106', () => {
             rule: 'drop test, drop path test, require grounded except architecture, budget 12',
             droppedByCategory: [{ category: 'test', count: 2 }],
             droppedByPathClass: [{ pathClass: 'test', count: 4 }],
+            droppedUngrounded: 0,
             truncatedByBudget: 1,
             inapplicable: [
               {

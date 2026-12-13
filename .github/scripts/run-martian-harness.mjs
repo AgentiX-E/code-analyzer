@@ -70,6 +70,20 @@ if (JUDGED_MODEL === undefined || JUDGED_MODEL === '')
     'MARTIAN_MODEL is not set, so these candidates would be filed under a model no judge reads',
   );
 
+/**
+ * **Which side of the remark switch this arm is on**, because the two sides are two products and the board compares
+ * products.
+ *
+ * `remarks` is the engine's sixth call - the one whose contract is *the remarks a senior reviewer leaves and a compiler
+ * cannot check* - and it is off by default because every figure this repository had published was measured without it
+ * (§53: `+8` goldens for `+91` comments on AACR, a marginal precision of `0.088`). **Martian's goldens are those
+ * remarks**: its corpus is fifty pull requests and the review comments humans left on them, so the switch that failed on
+ * a labelled-issue board is being asked the question it was built for on a remark board. **A run that flipped it without
+ * recording the fact would publish a number for a product nobody can identify**, which is the defect §278.1 found in this
+ * very script's model name.
+ */
+const REMARKS = String(process.env['MARTIAN_REMARKS'] ?? 'off').toLowerCase() === 'on';
+
 // **The corpus and the two files are read and written by the shared module** (`scripts/lib/martian-harness.mjs`),
 // because this harness is now one of two arms writing the same file - and a second copy of the merge would be a second
 // definition of what "our row" means. `readGolden` and `fetchDiff` moved there with it.
@@ -88,6 +102,13 @@ async function main() {
     tool: TOOL,
     martianDir: MARTIAN,
     route: 'engine-reads-diff (no bot account installed)',
+    /**
+     * **The engine this row was produced by**, so a figure can be attributed to a product rather than to a date.
+     *
+     * `remarks: off` is what every shipped figure was measured with; `on` is the ablation §279.4 registers. **A board that
+     * showed two numbers without this field would be comparing two products and calling it two reviewers.**
+     */
+    configuration: { remarks: REMARKS ? 'on' : 'off' },
     prsInGolden: prs.length,
     prsScored: 0,
   };
@@ -144,8 +165,10 @@ async function main() {
           maxPerPullRequest: Number(process.env['SYMBOL_CROSSCHECK_PER_PR'] ?? '5'),
         });
   const crosscheckReports = [];
-  const engine = new LLMReviewEngine(provider);
-  console.log('MARTIAN-HARNESS ceiling ' + String(CEILING_USD) + ' USD');
+  const engine = new LLMReviewEngine(provider, { remarks: REMARKS });
+  console.log(
+    'MARTIAN-HARNESS ceiling ' + String(CEILING_USD) + ' USD, remarks ' + (REMARKS ? 'on' : 'off'),
+  );
   // **And what it spent, printed on the way out.** The ledger is registered rather than summarised at the end because
   // these scripts have several exits - a corpus that fails to clone, an account out of credit, a thrown error - and a
   // figure printed only on the happy path is a figure missing from exactly the runs worth reading. `process.on('exit')`

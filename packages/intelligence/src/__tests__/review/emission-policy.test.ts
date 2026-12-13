@@ -443,6 +443,29 @@ describe('the step that asks where a comment sits', () => {
     expect(capped.kept).toHaveLength(9);
   });
 
+  it('takes the caller\'s sentence for a step that could not run, and nothing else', () => {
+    // **A reason is prose, not a verdict.** A caller that knows *why* the step has nothing to read - §280's deletion-only
+    // change - says so; the step is still inapplicable and still keeps every comment, so a reason can never become the way
+    // a rule stops applying. And a caller with nothing to add gets the default sentence rather than an empty one.
+    const named = applyEmissionPolicy(bullets(4), [{ kind: 'require-grounded' }], {
+      absentReason: () => 'the change adds no line, so no comment can stand on one',
+    });
+    expect(named.kept).toHaveLength(4);
+    expect(named.droppedUngrounded).toBe(0);
+    expect(named.inapplicable).toEqual([
+      { step: 'require-grounded', reason: 'the change adds no line, so no comment can stand on one' },
+    ]);
+    const silent = applyEmissionPolicy(bullets(4), [{ kind: 'require-grounded' }], {
+      absentReason: () => undefined,
+    });
+    expect(silent.inapplicable).toEqual([
+      {
+        step: 'require-grounded',
+        reason: 'no finding in this report records whether it stands on a changed line',
+      },
+    ]);
+  });
+
   it('leaves a corpus that records no grounding alone, and cuts one that does', () => {
     // **What §277 had to prove before the flip, in one assertion.** The shipped policy now asks a question, and the
     // command's own findings cannot answer it - so on that shape the answer is *keep everything* and say the step did not

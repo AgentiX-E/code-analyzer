@@ -382,6 +382,16 @@ function namesOf(list: readonly string[] | undefined): Set<string> {
 export function applyEmissionPolicy<T extends EmissionSubject>(
   items: readonly T[],
   steps: readonly EmissionStep[] = SHIPPED_EMISSION_STEPS,
+  /**
+   * **Why a step could not run, when the caller knows better than the generic sentence.**
+   *
+   * The default sentence is about the report - *no finding records whether it stands on a changed line* - and it is right
+   * when the field is missing. **It is wrong when the change itself has no added line**, which is what a pull request that
+   * only deletes code looks like: there the report records nothing because there is nothing to record, and a caller that
+   * knows which case it is holding can say so. **A reason is not a verdict**: the step is still inapplicable, still keeps
+   * every comment, and still names itself - only the sentence a reader gets changes.
+   */
+  options?: { readonly absentReason?: (step: EmissionStep) => string | undefined },
 ): EmissionOutcome<T> {
   let kept: T[] = [...items];
   const droppedByCategory = new Map<string, number>();
@@ -435,7 +445,9 @@ export function applyEmissionPolicy<T extends EmissionSubject>(
       if (!answers) {
         inapplicable.push({
           step: 'require-grounded',
-          reason: 'no finding in this report records whether it stands on a changed line',
+          reason:
+            options?.absentReason?.(step) ??
+            'no finding in this report records whether it stands on a changed line',
         });
         continue;
       }

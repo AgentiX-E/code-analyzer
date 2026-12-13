@@ -27928,14 +27928,14 @@ confirmed on a dispatch the groups do not contain, and then - only then - writte
 
 ### 277.0 The dispatch, before its result
 
-| field             | value                                                                                     |
-| ----------------- | ----------------------------------------------------------------------------------------- |
-| run               | `49040378628`                                                                             |
-| corpus slice      | `skip 0 / requested 196` - **the whole 196-row corpus**, no sampling                       |
-| rows / goldens    | **196 / 1 506**                                                                           |
-| judge             | `deepseek-chat` at `api.deepseek.com/v1`, prompt `aacr-judge-v1`                          |
-| budget            | `12` per pull request (the shipped budget, so the step is priced where it will run)        |
-| what it could not | reuse a row: §275.5 registered the price of a third look *before* this run existed        |
+| field             | value                                                                                    |
+| ----------------- | ---------------------------------------------------------------------------------------- |
+| run               | `49040378628`                                                                            |
+| corpus slice      | `skip 0 / requested 196` - **the whole 196-row corpus**, no sampling                     |
+| rows / goldens    | **196 / 1 506**                                                                          |
+| judge             | `deepseek-chat` at `api.deepseek.com/v1`, prompt `aacr-judge-v1`                         |
+| budget            | `12` per pull request (the shipped budget, so the step is priced where it will run)      |
+| what it could not | reuse a row: §275.5 registered the price of a third look _before_ this run existed       |
 | cost              | **`$2.0689`** - 10 385 calls, 24.4 M prompt tokens of which 91.8 % cache hits, 2.8 M out |
 
 ### 277.1 What it read, and the table §275.5 wrote first
@@ -27953,12 +27953,12 @@ who wants to know whether the device is real should read the `p` and not the coi
 
 **The four sentences, at a third of the family's budget:**
 
-| sentence                                                        | value     | passes |
-| --------------------------------------------------------------- | --------- | ------ |
-| every record gains precision                                     | `+0.0076` | yes    |
-| no record loses more F1 than the floor                           | `+0.0013` | yes    |
-| no removed comment is in an exempt lane                          | `0`       | yes    |
-| the rows it moves are not the coin it is compared to             | `0.0042`  | yes    |
+| sentence                                             | value     | passes |
+| ---------------------------------------------------- | --------- | ------ |
+| every record gains precision                         | `+0.0076` | yes    |
+| no record loses more F1 than the floor               | `+0.0013` | yes    |
+| no removed comment is in an exempt lane              | `0`       | yes    |
+| the rows it moves are not the coin it is compared to | `0.0042`  | yes    |
 
 `confirmedOn: 49040378628`. **The family is closed at look 3** (`closedAt: 3`), which is its last look, so the artifact's own
 construction refuses a fourth: a dispatch appended to a family that answered is a new family wearing the first one's budget
@@ -27972,9 +27972,9 @@ exemption names**, retention `0.5507`. Precision `0.3584 → 0.3659`, recall `0.
 ### 277.2 The lane list is not what was measured, and this round does not ship it
 
 `require-grounded` has two exemption fields, and R-251 added the second one because 15 of the 22 comments §271 removed were
-`architecture`-*lane* findings filed as `bug`. **None of the three dispatches priced that list.** On this one, `removed.byLane`
+`architecture`-_lane_ findings filed as `bug`. **None of the three dispatches priced that list.** On this one, `removed.byLane`
 shows **13 architecture-lane comments removed** while `exemptKept.byLane` shows 18 kept - so a lane exemption would have kept
-13 of the 31, and every figure in §277.1 is the price of the *category* list. Shipping both would be a rule with no dispatch
+13 of the 31, and every figure in §277.1 is the price of the _category_ list. Shipping both would be a rule with no dispatch
 behind it wearing the name of one that has three, and the coupling test in the next section asserts the shipped list is
 `rule.except` name for name and `exceptLanes` empty. **A caller who wants the lane list still has it**; the product does not
 apply it until a dispatch prices it.
@@ -28005,17 +28005,17 @@ product posts** the moment the step became a default. Martian is the same shape 
 no grounding flag by construction, so the same step would have priced a reviewer who said nothing.
 
 **Two refusals and a third answer.** Dropping everything is a defect; keeping everything quietly is the omission this
-campaign refuses nine rounds running; so a step whose input field is recorded **nowhere in the report** is *inapplicable* -
+campaign refuses nine rounds running; so a step whose input field is recorded **nowhere in the report** is _inapplicable_ -
 it keeps the report whole, and `EmissionOutcome.inapplicable` names it with the reason `no finding in this report records
 whether it stands on a changed line`. The decision is taken from the **input**, once, and not from what survived the drops: a
 corpus whose grounded comments are all `test` findings is a corpus that answered the question, and reading its emptied
-survivor list as silence would be a second, subtler empty report. Where the corpus answers *anything*, the conservative
+survivor list as silence would be a second, subtler empty report. Where the corpus answers _anything_, the conservative
 reading stands - a finding that stays silent in an answered corpus is still not grounded.
 
 The rule travels with the report: `summary.emissionPolicy.inapplicable` is present only when a step could not run, the text
 renderer appends `; the require-grounded step did not run (…)` to the truncation note, and `applyCut` in `operating-point.mjs`
 carries the identical predicate so the command and the table cannot disagree about which cuts were priced. `aacr-bench.mjs`
-now passes `grounded` from the ranker's features into the policy - without that field the *published* point would have been
+now passes `grounded` from the ranker's features into the policy - without that field the _published_ point would have been
 the price of a cut that silently dropped the step, which is §54's defect with a third field name.
 
 ### 277.5 What this is worth, said plainly
@@ -28028,10 +28028,10 @@ reason the third look existed**).
 
 ### 277.6 Cost
 
-| item                                            |         cost |
-| ----------------------------------------------- | -----------: |
-| the third dispatch (196 rows, 10 385 calls)      | **`$2.0689`** |
-| reading it, regenerating the artifact, re-testing |           `$0` |
+| item                                              |                                                      cost |
+| ------------------------------------------------- | --------------------------------------------------------: |
+| the third dispatch (196 rows, 10 385 calls)       |                                             **`$2.0689`** |
+| reading it, regenerating the artifact, re-testing |                                                      `$0` |
 | the two default-flip defects it would have caused | **$0 to prevent, and the whole product's output to miss** |
 
 ## §278 R-255: the head-to-head had two prompts and an arm the corpus cannot see
@@ -28075,10 +28075,10 @@ like progress, and no judgment.
 
 ### 278.3 The prompt was not theirs
 
-`field-comparison.mjs` asked its own question - *"You are comparing a code review comment against a known issue"*, answer
-`{"match", "confidence"}`, confidence a `high|medium|low` string - while `step3` asks *"You are evaluating AI code review
-tools"*, answer `{"reasoning", "match", "confidence"}`, confidence a number. **Both went to `deepseek-chat`, so
-`judge.model: deepseek-chat` in the artifact was true and its caption - *"every tool in the field, scored by one judge"* - was
+`field-comparison.mjs` asked its own question - _"You are comparing a code review comment against a known issue"_, answer
+`{"match", "confidence"}`, confidence a `high|medium|low` string - while `step3` asks _"You are evaluating AI code review
+tools"_, answer `{"reasoning", "match", "confidence"}`, confidence a number. **Both went to `deepseek-chat`, so
+`judge.model: deepseek-chat` in the artifact was true and its caption - _"every tool in the field, scored by one judge"_ - was
 not.** Our arm's row came from their prompt; the field's rows from ours. **Two prompts is two judges**, and a table that does
 not say which one produced a row is the thing this file exists to stop producing.
 
@@ -28096,14 +28096,14 @@ than only in the script's default - because a default is what the defect hid beh
 
 ### 278.5 What the table now scores, and what it costs
 
-| decision            | value                                                                                    |
-| ------------------- | ---------------------------------------------------------------------------------------- |
-| rows by default     | **the two arms** - ours and the competitor, because that is the comparison that was bought |
-| `MARTIAN_FIELD=1`   | the whole field, 53 tools, for a ranking rather than a comparison                         |
-| pull requests       | **50**, the corpus, passed from the dispatch                                              |
-| judge               | one prompt, `deepseek-chat`, `temperature: 0`, recorded as `judgePrompt: step3_judge_comments` |
-| what a row records  | `toolsScope`, `prsScored`, `judgedPairs`, `judgeCached` - so two tables cannot be mistaken for one |
-| re-dispatch cost    | only the pairs the cache has not decided (`MARTIAN_JUDGE_CACHE`), at `temperature: 0` where a decided pair stays decided |
+| decision           | value                                                                                                                    |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------ |
+| rows by default    | **the two arms** - ours and the competitor, because that is the comparison that was bought                               |
+| `MARTIAN_FIELD=1`  | the whole field, 53 tools, for a ranking rather than a comparison                                                        |
+| pull requests      | **50**, the corpus, passed from the dispatch                                                                             |
+| judge              | one prompt, `deepseek-chat`, `temperature: 0`, recorded as `judgePrompt: step3_judge_comments`                           |
+| what a row records | `toolsScope`, `prsScored`, `judgedPairs`, `judgeCached` - so two tables cannot be mistaken for one                       |
+| re-dispatch cost   | only the pairs the cache has not decided (`MARTIAN_JUDGE_CACHE`), at `temperature: 0` where a decided pair stays decided |
 
 **Registered before the re-dispatch, as §276.5 registered the last one:** our arm and the competitor, both on 50 pull requests
 and 173 goldens, one prompt, one model, one endpoint. **The falsifier is unchanged** - our F1 at or below the competitor's -
@@ -28111,9 +28111,171 @@ and the resolution is the MDE this corpus supports, `0.0126` F1 on a paired diff
 
 ### 278.6 Cost
 
-| item                                                      |         cost |
-| --------------------------------------------------------- | -----------: |
-| the replay that produced the six-PR table                 |      `≈ $1–2` |
-| this dispatch (2 arms × 50 PRs, judge only, cache warm)    |      `≈ $1–2` |
-| the whole field at 50 PRs, if anyone asks for it           |     `≈ $5–6` |
-| the three defects, if they had been published as a table   | **a ranking we cannot defend** |
+| item                                                     |                           cost |
+| -------------------------------------------------------- | -----------------------------: |
+| the replay that produced the six-PR table                |                       `≈ $1–2` |
+| this dispatch (2 arms × 50 PRs, judge only, cache warm)  |                       `≈ $1–2` |
+| the whole field at 50 PRs, if anyone asks for it         |                       `≈ $5–6` |
+| the three defects, if they had been published as a table | **a ranking we cannot defend** |
+
+## §279 R-256: the board answered, and the loss is one term
+
+**Run `49057210921` is the first figure in this campaign where a competitor and this repository were judged by one prompt,
+one model and one corpus - and it says we lose.** Fifty pull requests, 173 golden comments, `deepseek-chat` behind both
+reviewers and behind the judge, the competitor's arm replayed from the candidate file bought on 2026-12-12 rather than
+re-bought, 2 101 candidate-golden pairs judged and none left unanswered.
+
+| reviewer                    | comments |       TP / FP / FN |    precision |       recall |           F1 |         F0.5 |           F2 |
+| --------------------------- | -------: | -----------------: | -----------: | -----------: | -----------: | -----------: | -----------: |
+| `open-code-review-deepseek` |      524 |      96 / 428 / 77 |     `0.1832` |     `0.5549` |     `0.2755` |     `0.2115` |     `0.3947` |
+| **`agentix-e` (ours)**      |  **163** | **40 / 123 / 133** | **`0.2454`** | **`0.2312`** | **`0.2381`** | **`0.2424`** | **`0.2339`** |
+
+**The registered falsifier fired.** §278.5 wrote it down before the dispatch: _"our F1 at or below the competitor's"_. It
+is `3.74` points below, and the MDE that corpus supports is `0.0126` - so this is not a draw inside the noise, it is a
+loss that a re-run would repeat.
+
+### 279.1 What we win, stated as precisely as what we lose
+
+Two of the five columns are ours and they are not decoration:
+
+- **precision**, `0.2454` against `0.1832` - **`+6.22` points**, or 40 credited of 163 comments against 96 of 524;
+- **F0.5**, `0.2424` against `0.2115` - **`+3.09` points**, which is the same fact weighted the way a team that fears noise
+  weights it.
+
+**And the two we lose are one cause.** Recall is `32.37` points lower, which is `133` goldens unaddressed against `77`;
+F2 follows it down. **Both rows were judged on the same 173 goldens** - `tp + fn` is `173` on both, which the record now
+refuses to write if it is not - so the difference is not coverage of the corpus and not the corpus at all.
+
+### 279.2 The loss is volume, and the budget is not the cap
+
+| quantity                          |                                  ours |    theirs |
+| --------------------------------- | ------------------------------------: | --------: |
+| comments per pull request         |                              **3.26** | **10.48** |
+| pull requests where we wrote more |                               8 of 50 |         - |
+| our histogram, comments per PR    | `1×9, 2×6, 3×12, 4×13, 5×8, 6×1, 8×1` |         - |
+
+**The twelve-comment budget never bound.** `maxFindingsPerPullRequest` is `12`, and no pull request reached eight - so the
+engine is not selecting away comments it found, **it is finding 3.26 and stopping**, and a change to selection
+(`budget`, cuts, ranking) cannot reach a single one of the 133 missing goldens. This is the same shape §267 found on AACR
+and it is worth saying plainly here: **on this board the binding constraint is generation.**
+
+The arithmetic of what volume would be worth is therefore a bound and not a prediction: if the 163 comments were 524 at
+the same precision, `P 0.2454` and `R 0.5549` would read `F1 0.369` - **`+13` points over the competitor** - and
+**nothing in this run says the 361st comment is as good as the 40th.** The ablation in §279.4 is the thing that can say.
+
+### 279.3 Why one engine leads one board and trails another, without either being wrong
+
+The AACR pool (§265) reads `P 0.4853 / R 0.3448 / F1 0.4031` for us against `0.4883 / 0.1392 / 0.2167` - a `+18.64` F1
+lead, won on recall, `2.5×` the competitor's. **This board inverts every one of those signs except precision.** The two
+figures are not in conflict; they are answers to two different questions:
+
+- **an AACR golden is a labelled issue** in a curated benchmark - an injected or catalogued defect, with a category, a
+  severity and a location. A reviewer asked for defects produces those, which is why our recall there is `0.3448` at
+  `2.5×` the competitor's volume;
+- **a Martian golden is a review comment a human left** on a real pull request. §248 already counted what that bucket
+  costs: _forty-one of fifty goldens the AACR file arm missed are remarks the lanes never attempt_ - a `const auto&` that
+  should be a reference, a `2.0` that should be `2.0f`, an `async` with nothing to await. **This board is made of those
+  remarks**, and a lane asked for defects does not write them.
+
+So the honest reading is not "we are worse at review". It is **"we are better at the question we built for and worse at
+the question this board asks"** - and the second question is the one a paying team's pull requests are made of.
+
+### 279.4 What is registered next, and what it would take to be wrong
+
+**One device, one dispatch, one falsifier.** The engine's sixth call is the **remark pass** (`remarks: true`), whose
+contract is _the remarks a senior reviewer leaves and a compiler cannot check_ and whose family list stands where a lane
+prompt puts a defect checklist. It is off by default because §53 measured it on AACR at `+8` goldens for `+91` comments - a
+marginal precision of `0.088` - and **this board is the corpus that can say whether that refusal was about the device or
+about the board.**
+
+| decision    | value                                                                                                                                                                                     |
+| ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| rows        | the same 50 pull requests and the same 173 goldens                                                                                                                                        |
+| arms        | ours at `remarks: on`; the competitor **replayed**, not re-bought (§278's `replay` input)                                                                                                 |
+| judge       | unchanged: `step3_judge_comments`, `deepseek-chat`, `temperature: 0`, the cache reused                                                                                                    |
+| recorded    | `configuration.remarks` on our row, so a `on` row can never be mistaken for an `off` one                                                                                                  |
+| falsifier   | **our F1 at or below `0.2755`** - the competitor's, on this corpus - means the device is not the answer here either                                                                       |
+| if it fires | the next direction is not another remark device but **breadth per lane** (more candidates from the five lanes at the same precision), which is the one lever the volume table leaves open |
+| cost        | `≈ $0.15` of review (250 calls cost `$0.109` at `remarks: off`) plus `≈ $1` of judging for the new pairs                                                                                  |
+
+### 279.5 The record and the page, and the three refusals that keep them honest
+
+`benchmarks/martian-field.json` is derived by `scripts/martian-field.mjs` from the three files the job uploads, and
+`scripts/martian-field-page.mjs` draws `docs/martian-field.html` from it. **The derivation refuses three things**, because
+each of them is a way this particular table can flatter us:
+
+1. **two arms on two denominators** - `tp + fn` is the number of goldens an arm was judged against, so a difference is a
+   defect in how `benchmark_data.json` was assembled, not a property of the reviewers;
+2. **a metric that no longer matches its own counts** - every row's `precision / recall / f1 / f0.5 / f2` is recomputed
+   from `tp / fp / fn` and must agree to four decimals, so counts cannot be refreshed beside stale metrics;
+3. **a record that does not say which engine produced our row, or why it believes so** - the run that produced this board
+   was dispatched **before the switch existed**, so its record has no `configuration` field. The answer is read off the
+   constructor that ran (`new LLMReviewEngine(provider)`, no second argument, defaults applied) and filed as
+   `{"remarks": "off", "source": "script-default"}`. **A field a run wrote and a field a later round read back from the
+   code that ran are two different kinds of evidence**, and the record carries which one it is.
+
+**And the page is held to the record byte for byte** in `.github/workflows/martian-field.yml`, which needs no secret and no
+install: `--check` on both files runs on every push that touches either. The job that produced the numbers is paid and
+dispatched; the job that keeps them honest is free and automatic.
+
+### 279.6 Cost
+
+| item                                                  |      cost |
+| ----------------------------------------------------- | --------: |
+| our arm, 50 pull requests (250 calls, `remarks: off`) | `$0.1091` |
+| the competitor's arm, replayed                        |      `$0` |
+| the 2 101 pairs, of which 100 new and 2 092 cached    |  `≈ $0.3` |
+| the ablation registered above                         | `≈ $1.15` |
+
+**Total spent this round on the board: `≈ $0.4`.** The next one is registered at `≈ $1.15` and is the only paid step in
+the plan.
+
+## §280 R-256: a change that adds no line is a question the rule has no answer for
+
+**The shipped rule asks whether a comment stands on a line the change added, and a pull request that only deletes code
+adds no line at all.** `coversAddedLine` intersects the finding's range with `facts.added`, which is empty for such a
+change - so the honest-looking implementation answers `false` for every comment, and `require-grounded` then removes every
+comment from a review of a deletion. **That is §277.4's defect arriving through the input instead of through a missing
+field**, and it was found by writing the test rather than by reading the code.
+
+### 280.1 The two readings, and why neither ships
+
+| reading                                               | what a reader of a deletion-only PR gets                        |
+| ----------------------------------------------------- | --------------------------------------------------------------- |
+| `grounded = false` because no added line is covered   | **an empty review**, with a rule that says it acted             |
+| `grounded` absent because the caller has no diff      | correct for the wrong reason: this caller _has_ the diff        |
+| **`grounded` absent because the change adds no line** | **every comment kept, and a sentence saying which case it was** |
+
+The third reading is the one that ships. **The distinction is not pedantry**: the second reading would also silence the
+step on a change that adds lines, and the first deletes a review of exactly the pull requests a cleanup depends on.
+
+### 280.2 What the policy gained, and what it did not
+
+`applyEmissionPolicy` takes an optional `absentReason(step)` - **a sentence, not a verdict.** The step is still
+inapplicable, still keeps every comment, and still names itself in `EmissionOutcome.inapplicable`; only the words a reader
+gets change, from _"no finding in this report records whether it stands on a changed line"_ to _"the change adds no line, so
+no comment can stand on one"_. **A device that could be talked out of acting by its own reason field would be a worse device
+than one with a fixed sentence**, so the callback cannot return a verdict - only prose.
+
+### 280.3 And the sentence a reader gets when nothing was removed
+
+`truncationNote` opened with _"N finding(s) were not reported"_, and the three call sites printed it only when `N > 0`. **A
+deletion-only change removes nothing and skips a step**, so the report was silent about the one thing it owed the reader -
+and a silent report is the omission this campaign refuses. The condition is now `explainsMissingFindings`: a count above
+zero **or** a step that did not run. At `N = 0` the sentence is _"The shipped emission policy (…) removed nothing; the
+require-grounded step did not run (the change adds no line, so no comment can stand on one)."_
+
+### 280.4 What proves it
+
+- **unit, six cases** (`the-policy-ships-the-comments-that-stand-on-the-change`): the grounded comment kept and the
+  context one dropped; the step not declared inapplicable when the caller answered it; the architecture exemption; the
+  category and path-class steps running first; the severity order preserved; **and the deletion-only change keeping
+  everything with the specific reason**;
+- **end to end, three cases** (`a-comment-about-code-the-change-did-not-write-is-not-posted`): a real repository, a real
+  commit, the compiled CLI - a one-line change whose eleven other-function comments are removed and named, the same run's
+  text, **and a two-function deletion whose ten comments all survive with the step named as not run**.
+
+### 280.5 Cost
+
+**$0.** No dispatch, no model call: the defect is arithmetic over a diff the command already had, and the fix is one
+condition and one sentence.

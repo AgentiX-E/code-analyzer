@@ -1,0 +1,47 @@
+name: Martian Field
+
+# **The one board where the field's own judge scored both reviewers, held to its own arithmetic on every push.**
+#
+# The figure was bought once (dispatch `49057210921`, 50 pull requests, 173 goldens, one prompt, one model, the competitor's
+# arm replayed rather than re-bought). **What can go wrong afterwards is not the measurement, it is the record**: a row
+# edited to a rounder number, a metric left stale beside fresh counts, a page redrawn by hand in the direction nobody
+# notices. So this job re-derives the record from its own numbers and compares the page byte for byte.
+#
+# **$0 at read time: no LLM call, no secret, no network, no dependency to install.** The .mjs files import Node builtins
+# only, which is why this job has no `pnpm install` step.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [master]
+    paths:
+      - 'scripts/martian-field.mjs'
+      - 'scripts/martian-field.d.mts'
+      - 'scripts/martian-field-page.mjs'
+      - 'scripts/martian-field-page.d.mts'
+      - 'benchmarks/martian-field.json'
+      - 'docs/martian-field.html'
+      - 'tests/unit/scripts/the-martian-board-is-derived-from-the-run.test.ts'
+      - '.github/workflows/martian-field.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  martian-field:
+    name: Re-derive the board and refuse a record or a page that drifted
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      # **The three refusals**: both arms on one denominator, every metric equal to its own counts, and the engine that
+      # produced our row named with its provenance.
+      - name: Hold the committed board to the arithmetic that produced it
+        run: node scripts/martian-field.mjs --check benchmarks/martian-field.json
+
+      # **And the page the board is read on**, compared byte for byte with what the record draws.
+      - name: Refuse a page that is not what the record draws
+        run: node scripts/martian-field-page.mjs --check docs/martian-field.html

@@ -550,6 +550,7 @@ export type { CognitionHit } from './review/index/cognition-search.js';
 export {
   ACTIONABILITY_WEIGHTS,
   collectDiffFacts,
+  coversAddedLine,
   matchedGoldenIndices,
   maximumMatchingCount,
   point,
