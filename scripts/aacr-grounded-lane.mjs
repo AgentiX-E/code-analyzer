@@ -648,6 +648,20 @@ export function confirmGroundedLane({ record, records, rule = LANE_RULE }) {
  * newest one's, the pooled block has to rebuild from the records it names, and **a pooled pass may not fill
  * `confirmedOn`** - which is the one identity that keeps a second dispatch from becoming a second chance.
  */
+/**
+ * **No removed comment may be in an exempt category**, asserted once so the two readers of a record cannot disagree about it.
+ *
+ * The `label` is the sentence's subject - `the confirmation` or the record's own name - because the same violation is a
+ * different sentence depending on which reading it is found in, and a reader who is told "the confirmation removes 1
+ * architecture comment it exempted" has to look at one file rather than at a list.
+ */
+function refuseExemptRemoval(record, rule, label) {
+  const exempt = new Set(rule?.except ?? []);
+  for (const entry of record?.removed?.byCategory ?? [])
+    if (exempt.has(entry.name))
+      throw new Error(`${label} removes ${String(entry.count)} ${entry.name} comments it exempted`);
+}
+
 export function assertGroundedConfirm(reading) {
   if (reading?.version !== CONFIRM_VERSION)
     throw new Error(`the confirmation says ${String(reading?.version)}, which is not its version`);
@@ -682,6 +696,12 @@ export function assertGroundedConfirm(reading) {
     throw new Error(
       "the confirmation's `record` is not its newest dispatch, so two copies disagree",
     );
+  // **The rule's own premise, checked before anything is derived from the record.** No removed comment may be in a category
+  // the exemption names: a removal there is the step §270 refused wearing a parameter's name, and a reading that states one is
+  // refuted by its own row rather than by a verdict computed from it. **Checked here, ahead of the family**, because the
+  // sentence a reader needs is this one - a doctored record also denies its own look verdict, and meeting the conjunction
+  // first would send them looking for an arithmetic error instead of a broken promise.
+  refuseExemptRemoval(newest, reading.rule, 'the confirmation');
   if (conditions.some((condition) => condition.value.length !== 1))
     throw new Error('the verdict must be stated over exactly one dispatch, and this one is pooled');
 
@@ -776,12 +796,7 @@ export function assertGroundedConfirm(reading) {
       if (Math.abs(arm.point.f1 - expected) > 0.000_05)
         throw new Error('the confirmation publishes an F1 its own counts deny');
     }
-    const exempt = new Set(reading.rule.except);
-    for (const entry of one.removed.byCategory)
-      if (exempt.has(entry.name))
-        throw new Error(
-          `the confirmation removes ${String(entry.count)} ${entry.name} comments it exempted`,
-        );
+    refuseExemptRemoval(one, reading.rule, 'the confirmation');
     if (one.perRow.better + one.perRow.worse + one.perRow.unchanged !== one.rows)
       throw new Error('the confirmation moves a number of rows that is not its row count');
     if (one.removed.comments + one.exemptKept.comments !== one.kept - one.unscoped.point.emitted)

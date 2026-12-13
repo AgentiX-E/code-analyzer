@@ -5,10 +5,11 @@
 // shape of the change, not one of its lines - so a policy that applies it to `architecture` removes review the team asked
 // to keep, and a policy that applies it to nothing removes the device.
 //
-// **What this case is for.** The scoped step has no preset in the product (§271 refused it one on the retention rule), so
-// this file composes it the way a caller would: the shipped policy's own steps with the exemption named, driven through
-// the `applyEmissionPolicy` entry the CLI calls, over the same judged artifact §270 and §271 price. **If the parameter
-// could not be used by a caller, the measurement would be of a policy nobody can run.**
+// **What §277 changed about this file.** It used to compose the scoped step by hand, because the product had no preset for it
+// (§271 refused one on the retention rule) and a measurement of a policy no caller can run is a measurement of nothing. The
+// third dispatch confirmed the rule, so the composition is now **the shipped default** - and the file asserts both facts: the
+// constant equals the steps written here, and the figures below are the ones the product produces rather than the ones a
+// careful caller would.
 //
 // Every figure asserted here is one `benchmarks/aacr-grounded-lane.json` publishes for the same fifty pull requests.
 
@@ -137,14 +138,31 @@ describe('a team that keeps design review still gets the rest of its comments on
     expect(shippedPoint.emitted).toBe(262);
   });
 
-  it('posts more comments than the unscoped policy and fewer than the shipped one', () => {
-    // **The sandwich the parameter sits in**, and the reason it is a parameter rather than a preset: it is strictly more
-    // permissive than `LOCAL_EMISSION_STEPS` and strictly less permissive than the shipped policy.
+  it('is the steps the team would have written, because §277 made the comment-on-my-lines rule the default', () => {
+    // **The story's own assertion, and the one that makes the rest of the file about the product.** A team that wants design
+    // review kept no longer composes anything: the constant the CLI applies is these four steps, in this order.
+    expect(SHIPPED_EMISSION_STEPS).toEqual(DESIGN_KEEPING_STEPS);
+  });
+
+  it('posts more comments than the unscoped requirement and fewer than the policy before it', () => {
+    // **The sandwich the exemption sits in, now measured against the default it replaced.** The unscoped requirement keeps
+    // 257 comments of the 480 rows, the shipped rule keeps 263, and the policy the product posted before §277 kept 271 -
+    // the difference between the last two is the ten ungrounded comments the requirement removes and the two comments the
+    // freed slots spend.
     const scoped = posted(load(SOURCE), DESIGN_KEEPING_STEPS);
     const shipped = posted(load(SOURCE), SHIPPED_EMISSION_STEPS);
+    const before = posted(load(SOURCE), [
+      { kind: 'drop', categories: ['test'] },
+      { kind: 'drop-path-class', classes: ['test'] },
+      { kind: 'budget', k: 12 },
+    ]);
+    expect(scoped).toEqual({ emitted: 263, credited: 144, ungrounded: 10, designKept: 80 });
+    expect(shipped).toEqual(scoped);
+    expect(before).toEqual({ emitted: 271, credited: 146, ungrounded: 0, designKept: 79 });
     expect(scoped.emitted).toBeGreaterThan(257);
-    expect(scoped.emitted).toBeLessThan(shipped.emitted);
-    expect(shipped.emitted).toBe(271);
+    expect(scoped.emitted).toBeLessThan(before.emitted);
+    // **And the trade, in the unit the corpus charges**: two credited reference comments for ten fewer ungrounded ones.
+    expect(before.credited - scoped.credited).toBe(2);
   });
 
   it('still posts nothing about a line the change did not touch, outside the lane it exempted', () => {

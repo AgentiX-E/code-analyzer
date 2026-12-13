@@ -263,6 +263,14 @@ export function pathClassOf(path) {
  */
 export function applyCut(findings, steps) {
   let kept = [...findings];
+  // **Whether this record answers the grounding question at all**, decided once from the whole set rather than per row.
+  // A record whose rows carry no flag is a corpus that does not record where a comment sits - Martian's ranked rows are
+  // one - and a step that read that silence as a denial would price an empty reviewer. §277 makes the step inapplicable
+  // there, which is why this predicate is here: the product and this arithmetic must agree about it or the table prices a
+  // cut the command applies differently.
+  const answersGrounding = findings.some(
+    (finding) => typeof finding?.['grounded'] === 'boolean' || typeof finding?.['features']?.['grounded'] === 'boolean',
+  );
   for (const step of steps) {
     if (step.kind === 'drop-path-class') {
       const unwanted = new Set(step.classes);
@@ -293,6 +301,11 @@ export function applyCut(findings, steps) {
       // a second value in the first one: §271's list is read against `category` and the population it was about is the
       // lane, so a step that could not name which field it meant could not be checked against the comments it removed.
       // A comment either list names is kept - one exemption, two taxonomies, one population.
+      //
+      // **And a corpus that records no grounding is not cut by grounding.** The same rule the product's policy applies,
+      // for the same reason: absent is not false when *nothing* answers, and a table that priced this step at zero
+      // emitted on Martian would be pricing a reviewer who stayed silent.
+      if (!answersGrounding) continue;
       kept = kept.filter(
         (finding) =>
           groundedIn(finding) ||
@@ -504,6 +517,18 @@ export function registeredCuts(budgets = [6, 8, 10, 12, 13, 14, 16, 20, 24]) {
       steps: [
         { kind: 'drop', categories: ['test'] },
         { kind: 'drop-path-class', classes: ['test'] },
+        { kind: 'budget', k: budget },
+      ],
+    });
+    // **And since §277 the shipped policy is this triplet**, for the same reason one level up: a table registered before the
+    // confirmation can price the preset it shipped but not the default it now is, and `the shipped point is a row of the
+    // table that prices it` would fail with no row to point at. The row is registered for every budget, not only twelve, so
+    // a dispatch at another budget is still a row.
+    cuts.push({
+      steps: [
+        { kind: 'drop', categories: ['test'] },
+        { kind: 'drop-path-class', classes: ['test'] },
+        { kind: 'require-grounded', except: ['architecture'] },
         { kind: 'budget', k: budget },
       ],
     });

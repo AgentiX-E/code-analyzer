@@ -1,6 +1,6 @@
 {
   "version": "aacr-grounded-confirm-v1",
-  "measuredAt": "2026-12-12",
+  "measuredAt": "2026-12-13",
   "rule": {
     "name": "grounded-gate-lane-v1",
     "except": [
@@ -11,129 +11,133 @@
     "retentionFloor": 0.5,
     "signTestCeiling": 0.05
   },
-  "runId": "48992917578",
+  "runId": "49040378628",
   "record": {
-    "name": "held-out-2",
-    "runId": "48992917578",
+    "name": "held-out-3",
+    "runId": "49040378628",
     "budget": 12,
-    "rows": 100,
-    "goldens": 724,
-    "kept": 565,
+    "rows": 196,
+    "goldens": 1506,
+    "kept": 1105,
     "base": {
-      "emitted": 565,
-      "truePositives": 179,
-      "falsePositives": 386,
-      "falseNegatives": 545,
-      "precision": 0.3168141592920354,
-      "recall": 0.2472375690607735,
-      "f1": 0.27773467804499613
+      "emitted": 1105,
+      "truePositives": 396,
+      "falsePositives": 709,
+      "falseNegatives": 1110,
+      "precision": 0.3583710407239819,
+      "recall": 0.26294820717131473,
+      "f1": 0.30333205668326313
     },
     "unscoped": {
       "point": {
-        "emitted": 548,
-        "truePositives": 178,
-        "falsePositives": 370,
-        "falseNegatives": 546,
-        "precision": 0.3248175182481752,
-        "recall": 0.24585635359116023,
-        "f1": 0.279874213836478
+        "emitted": 1056,
+        "truePositives": 393,
+        "falsePositives": 663,
+        "falseNegatives": 1113,
+        "precision": 0.3721590909090909,
+        "recall": 0.26095617529880477,
+        "f1": 0.30679156908665106
       },
       "delta": {
-        "precision": 0.008,
-        "recall": -0.0014,
-        "f1": 0.0021
+        "precision": 0.0138,
+        "recall": -0.002,
+        "f1": 0.0035
       }
     },
     "scoped": {
       "point": {
-        "emitted": 555,
-        "truePositives": 178,
-        "falsePositives": 377,
-        "falseNegatives": 546,
-        "precision": 0.3207207207207207,
-        "recall": 0.24585635359116023,
-        "f1": 0.27834245504300237
+        "emitted": 1074,
+        "truePositives": 393,
+        "falsePositives": 681,
+        "falseNegatives": 1113,
+        "precision": 0.3659217877094972,
+        "recall": 0.26095617529880477,
+        "f1": 0.30465116279069765
       },
       "delta": {
-        "precision": 0.0039,
-        "recall": -0.0014,
-        "f1": 0.0006
+        "precision": 0.0076,
+        "recall": -0.002,
+        "f1": 0.0013
       }
     },
-    "retention": 0.4875,
+    "retention": 0.5507,
     "perRow": {
-      "better": 6,
-      "worse": 1,
-      "unchanged": 93,
-      "p": 0.125
+      "better": 14,
+      "worse": 2,
+      "unchanged": 180,
+      "p": 0.0042
     },
     "removed": {
-      "comments": 10,
-      "claimants": 2,
-      "creditsLost": 1,
+      "comments": 31,
+      "claimants": 7,
+      "creditsLost": 3,
       "byCategory": [
+        {
+          "name": "bug",
+          "count": 26
+        },
         {
           "name": "documentation",
           "count": 1
         },
         {
-          "name": "performance",
-          "count": 1
-        },
-        {
-          "name": "bug",
-          "count": 7
-        },
-        {
           "name": "maintainability",
-          "count": 1
-        }
-      ],
-      "byLane": [
-        {
-          "name": "maintainability",
-          "count": 3
-        },
-        {
-          "name": "performance",
-          "count": 1
-        },
-        {
-          "name": "architecture",
           "count": 3
         },
         {
           "name": "security",
-          "count": 2
+          "count": 1
+        }
+      ],
+      "byLane": [
+        {
+          "name": "architecture",
+          "count": 13
+        },
+        {
+          "name": "security",
+          "count": 6
         },
         {
           "name": "testing",
-          "count": 1
+          "count": 2
+        },
+        {
+          "name": "maintainability",
+          "count": 8
+        },
+        {
+          "name": "performance",
+          "count": 2
         }
       ]
     },
     "decomposition": {
-      "exemptValue": 0.0006,
-      "restValue": 0.0004,
-      "ratio": 1.5018,
-      "unscopedRemoved": 17
+      "exemptValue": 0.0003,
+      "restValue": 0.0002,
+      "ratio": 1.405,
+      "unscopedRemoved": 49
     },
     "exemptKept": {
-      "comments": 7,
+      "comments": 18,
       "byLane": [
         {
           "name": "architecture",
-          "count": 7
+          "count": 18
         }
       ],
       "bySeverity": [
         {
-          "name": "medium",
-          "count": 4
+          "name": "high",
+          "count": 7
         },
         {
-          "name": "high",
-          "count": 3
+          "name": "medium",
+          "count": 10
+        },
+        {
+          "name": "low",
+          "count": 1
         }
       ]
     }
@@ -382,6 +386,136 @@
           }
         ]
       }
+    },
+    {
+      "name": "held-out-3",
+      "runId": "49040378628",
+      "budget": 12,
+      "rows": 196,
+      "goldens": 1506,
+      "kept": 1105,
+      "base": {
+        "emitted": 1105,
+        "truePositives": 396,
+        "falsePositives": 709,
+        "falseNegatives": 1110,
+        "precision": 0.3583710407239819,
+        "recall": 0.26294820717131473,
+        "f1": 0.30333205668326313
+      },
+      "unscoped": {
+        "point": {
+          "emitted": 1056,
+          "truePositives": 393,
+          "falsePositives": 663,
+          "falseNegatives": 1113,
+          "precision": 0.3721590909090909,
+          "recall": 0.26095617529880477,
+          "f1": 0.30679156908665106
+        },
+        "delta": {
+          "precision": 0.0138,
+          "recall": -0.002,
+          "f1": 0.0035
+        }
+      },
+      "scoped": {
+        "point": {
+          "emitted": 1074,
+          "truePositives": 393,
+          "falsePositives": 681,
+          "falseNegatives": 1113,
+          "precision": 0.3659217877094972,
+          "recall": 0.26095617529880477,
+          "f1": 0.30465116279069765
+        },
+        "delta": {
+          "precision": 0.0076,
+          "recall": -0.002,
+          "f1": 0.0013
+        }
+      },
+      "retention": 0.5507,
+      "perRow": {
+        "better": 14,
+        "worse": 2,
+        "unchanged": 180,
+        "p": 0.0042
+      },
+      "removed": {
+        "comments": 31,
+        "claimants": 7,
+        "creditsLost": 3,
+        "byCategory": [
+          {
+            "name": "bug",
+            "count": 26
+          },
+          {
+            "name": "documentation",
+            "count": 1
+          },
+          {
+            "name": "maintainability",
+            "count": 3
+          },
+          {
+            "name": "security",
+            "count": 1
+          }
+        ],
+        "byLane": [
+          {
+            "name": "architecture",
+            "count": 13
+          },
+          {
+            "name": "security",
+            "count": 6
+          },
+          {
+            "name": "testing",
+            "count": 2
+          },
+          {
+            "name": "maintainability",
+            "count": 8
+          },
+          {
+            "name": "performance",
+            "count": 2
+          }
+        ]
+      },
+      "decomposition": {
+        "exemptValue": 0.0003,
+        "restValue": 0.0002,
+        "ratio": 1.405,
+        "unscopedRemoved": 49
+      },
+      "exemptKept": {
+        "comments": 18,
+        "byLane": [
+          {
+            "name": "architecture",
+            "count": 18
+          }
+        ],
+        "bySeverity": [
+          {
+            "name": "high",
+            "count": 7
+          },
+          {
+            "name": "medium",
+            "count": 10
+          },
+          {
+            "name": "low",
+            "count": 1
+          }
+        ]
+      }
     }
   ],
   "conditions": [
@@ -389,14 +523,14 @@
       "name": "every record gains precision",
       "passes": true,
       "value": [
-        0.0039
+        0.0076
       ]
     },
     {
       "name": "no record loses more F1 than the floor",
       "passes": true,
       "value": [
-        0.0006
+        0.0013
       ]
     },
     {
@@ -408,21 +542,19 @@
     },
     {
       "name": "the rows it moves are not the coin it is compared to",
-      "passes": false,
+      "passes": true,
       "value": [
-        0.125
+        0.0042
       ]
     }
   ],
-  "holds": false,
-  "because": [
-    "the rows it moves are not the coin it is compared to"
-  ],
+  "holds": true,
+  "because": [],
   "family": {
-    "draws": 2,
+    "draws": 3,
     "familyWise": 0.05,
-    "alpha": 0.025,
-    "closedAt": null,
+    "alpha": 0.016666666666666666,
+    "closedAt": 3,
     "looks": [
       {
         "runId": "48980417269",
@@ -441,21 +573,31 @@
         "p": 0.125,
         "clears": false,
         "verdict": false
+      },
+      {
+        "runId": "49040378628",
+        "rows": 196,
+        "better": 14,
+        "worse": 2,
+        "p": 0.0042,
+        "clears": true,
+        "verdict": true
       }
     ]
   },
   "pooled": {
-    "rows": 146,
-    "better": 13,
-    "worse": 2,
-    "p": 0.0074,
+    "rows": 342,
+    "better": 27,
+    "worse": 4,
+    "p": 0,
     "conditions": [
       {
         "name": "every record gains precision",
         "passes": true,
         "value": [
           0.0114,
-          0.0039
+          0.0039,
+          0.0076
         ]
       },
       {
@@ -463,13 +605,15 @@
         "passes": true,
         "value": [
           0.0028,
-          0.0006
+          0.0006,
+          0.0013
         ]
       },
       {
         "name": "no removed comment is in an exempt lane",
         "passes": true,
         "value": [
+          0,
           0,
           0
         ]
@@ -478,11 +622,11 @@
         "name": "the rows it moves are not the coin it is compared to",
         "passes": true,
         "value": [
-          0.0074
+          0
         ]
       }
     ],
     "holds": true
   },
-  "confirmedOn": null
+  "confirmedOn": "49040378628"
 }

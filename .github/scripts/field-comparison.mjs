@@ -21,8 +21,10 @@
 // GitHub app produced.** **Ours are produced by our engine reading the same diff** - **the same input, a different
 // route**, and **that difference is recorded in every row rather than buried in one.**
 
+import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
 
 const MARTIAN = process.env['MARTIAN_DIR'] ?? '/tmp/martian';
 const OFFLINE = join(MARTIAN, 'offline');
@@ -31,20 +33,93 @@ const MARTIAN_CANDIDATES_DIR = join(OFFLINE, 'results', 'openai_gpt-5.2');
 const TOOL = process.env['MARTIAN_TOOL'] ?? 'agentix-e';
 const MODEL = process.env['MARTIAN_MODEL'] ?? 'deepseek-chat';
 const HAS_KEY = Boolean(process.env['MARTIAN_API_KEY']);
-const MAX_PRS = Number(process.env['MAX_PRS'] ?? '6');
+// **Fifty, which is the corpus.** The default was six, and the step that runs this script never passed the variable, so the
+// table scored fifty-three tools over six pull requests while our own row came from a fifty-row file - a comparison of two
+// corpora wearing one heading. §278.4.
+const MAX_PRS = Number(process.env['MAX_PRS'] ?? '50');
+/** Verdicts already paid for, keyed by what decides them, so a re-run buys only the pairs it has not seen. */
+const CACHE_PATH = process.env['MARTIAN_JUDGE_CACHE'] ?? '';
 
-async function judge(candidates, golden) {
+/**
+ * **The judge's prompt, which is theirs and not ours.**
+ *
+ * §278.3: this script used to ask a different question from the one `step3_judge_comments.py` asks - ours wanted
+ * `{"match", "confidence"}`, theirs wants `{"reasoning", "match", "confidence"}` and opens by naming the task. Both went to
+ * `deepseek-chat`, so `judge.model` was true and the caption *"one judge"* was not: our arm was scored by their prompt and
+ * the field by ours. **A comparison is two numbers produced the same way**, so the wording is copied verbatim from
+ * `offline/code_review_benchmark/step3_judge_comments.py` and the field, our arm and the competitor arm all go through it.
+ */
+const JUDGE_PROMPT = `You are evaluating AI code review tools.
+Determine if the candidate issue matches the golden (expected) comment.
+
+Golden Comment (the issue we're looking for):
+{golden_comment}
+
+Candidate Issue (from the tool's review):
+{candidate}
+
+Instructions:
+- Determine if the candidate identifies the SAME underlying issue as the golden comment
+- Accept semantic matches - different wording is fine if it's the same problem
+- Focus on whether they point to the same bug, concern, or code issue
+
+Respond with ONLY a JSON object:
+{"reasoning": "brief explanation", "match": true/false, "confidence": 0.0-1.0}`;
+
+/** The prompt for one pair, with the two substitutions in the order their own formatter makes them. */
+export function promptFor(golden, candidate) {
+  return JUDGE_PROMPT.replace('{golden_comment}', golden).replace('{candidate}', candidate);
+}
+
+/**
+ * **Every tool this table can score**: the ones the corpus reviewed, plus the ones only our candidates file has.
+ *
+ * The second half is not a convenience. `open-code-review-deepseek` is a tool *we* run on their corpus, so
+ * `benchmark_data.json` has no `reviews[]` entry for it - their `step3` builds its work list from that list, which is why a
+ * `--tool open-code-review-deepseek` invocation loaded fifty PRs, reported *resuming 50 evaluations*, and judged nothing.
+ * **A table that can only score tools the corpus happens to list is a table that cannot score the competitor we are
+ * comparing against.** §278.2.
+ */
+export function toolsToScore(data, urls, ours) {
+  const tools = new Set([TOOL]);
+  for (const url of urls) for (const review of data[url]?.reviews ?? []) tools.add(review.tool);
+  for (const url of urls) for (const tool of Object.keys(ours[url] ?? {})) tools.add(tool);
+  return [...tools].sort();
+}
+
+/**
+ * **The two arms, which is the comparison this job exists for.**
+ *
+ * Scoring the whole field costs fifty-three times what scoring our arm against the competitor costs, and the claim §276.5
+ * registered is the head-to-head: *our arm and the competitor, both on fifty pull requests, one judge*. **A table is not
+ * free**, and a job whose default is the expensive one is a job that either runs rarely or costs five dollars a dispatch to
+ * answer a question nobody asked. So the default is the arms, `MARTIAN_FIELD=1` scores the field, and the artifact records
+ * which was scored under `toolsScope` - a reader can tell the two tables apart without a changelog.
+ */
+export function armsToScore(urls, ours, tool) {
+  const tools = new Set([tool]);
+  for (const url of urls) for (const name of Object.keys(ours[url] ?? {})) tools.add(name);
+  return [...tools].sort();
+}
+
+/** The cache of paid verdicts, loaded once and written once, so a re-run costs only what it has not decided. */
+function loadCache() {
+  if (CACHE_PATH === '') return new Map();
+  try {
+    return new Map(Object.entries(JSON.parse(readFileSync(CACHE_PATH, 'utf8'))));
+  } catch {
+    return new Map();
+  }
+}
+
+const CACHE = loadCache();
+
+async function judge(candidate, golden) {
   const key = process.env['MARTIAN_API_KEY'];
   const base = process.env['MARTIAN_BASE_URL'] ?? 'https://api.deepseek.com/v1';
-  const prompt = [
-    'You are comparing a code review comment against a known issue in the same pull request.',
-    'Answer with a single JSON object: {"match": true|false, "confidence": "high"|"medium"|"low"}.',
-    'Two statements match when they describe the same underlying defect, even in different words.',
-    '',
-    `Known issue:\n${golden}`,
-    '',
-    `Review comment:\n${candidates}`,
-  ].join('\n');
+  const prompt = promptFor(golden, candidate);
+  const cacheKey = createHash('sha256').update(`${MODEL}\u0000${prompt}`).digest('hex');
+  if (CACHE.has(cacheKey)) return CACHE.get(cacheKey);
   for (let attempt = 0; attempt < 3; attempt += 1) {
     try {
       const res = await fetch(`${base}/chat/completions`, {
@@ -56,7 +131,7 @@ async function judge(candidates, golden) {
           messages: [
             {
               role: 'system',
-              content: 'You compare code review statements. Reply with JSON only.',
+              content: 'You are a precise code review evaluator. Always respond with valid JSON.',
             },
             { role: 'user', content: prompt },
           ],
@@ -68,7 +143,9 @@ async function judge(candidates, golden) {
         .replace(/```json|```/g, '')
         .trim();
       const parsed = JSON.parse(text);
-      return Boolean(parsed.match);
+      const verdict = Boolean(parsed.match);
+      CACHE.set(cacheKey, verdict);
+      return verdict;
     } catch {
       await new Promise((r) => setTimeout(r, 1000 * (attempt + 1)));
     }
@@ -160,8 +237,11 @@ async function main() {
   }
 
   const urls = Object.keys(data).slice(0, MAX_PRS);
-  const tools = new Set([TOOL]);
-  for (const url of urls) for (const r of data[url].reviews ?? []) tools.add(r.tool);
+  // **Every tool the corpus reviewed and every tool our own candidates file carries**, because the competitor arm is one we
+  // run and therefore one the corpus does not list (§278.2). **`MARTIAN_FIELD=1` widens it to the whole field**, which is the
+  // table a reader wants for a ranking and fifty times the bill for a comparison.
+  const field = process.env['MARTIAN_FIELD'] === '1';
+  const tools = field ? toolsToScore(data, urls, ours) : armsToScore(urls, ours, TOOL);
 
   const per = new Map();
   const toolsWithCandidates = new Set();
@@ -176,10 +256,12 @@ async function main() {
       const shipped = (entry.reviews ?? []).find((r) => r.tool === tool);
       // **Ours comes from our own candidates file; theirs from whichever source holds them.** One lookup, three
       // sources, and **the count is logged** so a field-wide zero cannot pass as a measurement again.
-      const texts =
-        tool === TOOL
-          ? (ours[url]?.[tool] ?? []).map((c) => c.text ?? '')
-          : candidatesFor(url, tool, shipped);
+      //
+      // **And "ours" is two arms rather than one**: `ours[url]` is the file the harness writes, and since §276 it carries
+      // `agentix-e` *and* the competitor we ran. Reading it only for `TOOL` is what left the competitor's 48 sets of
+      // candidates unread while the log said they existed.
+      const fromOurs = (ours[url]?.[tool] ?? []).map((c) => c.text ?? '');
+      const texts = fromOurs.length > 0 ? fromOurs : candidatesFor(url, tool, shipped);
       if (texts.length > 0) toolsWithCandidates.add(tool);
       const acc = per.get(tool) ?? { tp: 0, fp: 0, fn: 0, judgeFailed: 0 };
       const matched = new Set();
@@ -248,8 +330,12 @@ async function main() {
     ...base,
     prsScored: urls.length,
     toolsScored: rows.length,
+    /** Which table this is: the two arms, or the whole field. A reader should not have to count rows to find out. */
+    toolsScope: field ? 'field' : 'arms',
     judgedPairs: judged,
     judgeUnanswered: unanswered,
+    judgePrompt: 'step3_judge_comments',
+    judgeCached: CACHE.size,
     rows,
     skipped: null,
   });
@@ -274,6 +360,9 @@ async function main() {
 }
 
 function write(payload) {
+  // **What was paid for travels with what was found**, so the next dispatch buys only the pairs this one did not decide.
+  if (CACHE_PATH !== '' && CACHE.size > 0)
+    writeFileSync(CACHE_PATH, `${JSON.stringify(Object.fromEntries(CACHE))}\n`);
   mkdirSync(join(process.cwd(), 'benchmarks'), { recursive: true });
   writeFileSync(
     resolve(process.cwd(), 'benchmarks', 'field-comparison.json'),
@@ -281,7 +370,10 @@ function write(payload) {
   );
 }
 
-main().catch((error) => {
-  console.error('FIELD-COMPARISON failed:', error && error.message);
-  process.exit(1);
-});
+// **Only when this file is the program**, so a test can import the prompt and the tool set without a judge credential, a
+// corpus, and a fifty-PR run.
+if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.argv[1]).href)
+  main().catch((error) => {
+    console.error('FIELD-COMPARISON failed:', error && error.message);
+    process.exit(1);
+  });

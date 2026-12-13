@@ -422,6 +422,11 @@ const keepUnder = (steps, entries, pullRequest, profileKept) => {
         // `other` - which would price a step that never fires.
         path: entry.path,
         pr: pullRequest,
+        // **And whether the range covers an added line, because since §277 the shipped policy asks it.** The field lives
+        // on the ranker's features and nowhere else; a policy handed no `grounded` treats the whole corpus as one that does
+        // not answer the question, which would make the shipped point the price of a cut that silently dropped the step -
+        // §54's defect with a third field name.
+        grounded: entry.score?.features?.grounded,
       })),
     steps,
   );

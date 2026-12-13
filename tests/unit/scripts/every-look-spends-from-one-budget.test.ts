@@ -131,13 +131,20 @@ describe('every look spends from one budget', () => {
     }
   });
 
-  it('overturns neither refusal the device has already published', () => {
+  it('overturns neither refusal the device has already published, and does not need to', () => {
     const reading = committed();
     // **The correction's own honesty test.** §273 refused at `0.0703` and §274 at `0.1250`; both are above `0.05` and above
-    // `0.05 / draws`, so the arithmetic changed the ceiling and not a verdict.
-    for (const look of reading.family.looks) expect(look.p).toBeGreaterThan(0.05);
-    expect(reading.family.looks.every((look) => look.clears === false)).toBe(true);
-    expect(reading.confirmedOn).toBeNull();
+    // `0.05 / draws`, so the arithmetic changed the ceiling and not a verdict. **The confirmation is a third dispatch and not
+    // a re-reading of the two**: a family that passed by re-judging the rows it had already refused would be the search for a
+    // passing day that the divisor exists to stop, so the field is filled by a look the refusals never cover.
+    const [first, second, third] = reading.family.looks;
+    expect(first?.verdict).toBe(false);
+    expect(first?.p).toBeGreaterThan(0.05);
+    expect(second?.verdict).toBe(false);
+    expect(second?.p).toBeGreaterThan(0.05);
+    expect(third?.clears).toBe(true);
+    expect(third?.p).toBeLessThanOrEqual(0.05);
+    expect(reading.confirmedOn).toBe(third?.runId);
   });
 
   it('prices three looks at the probability three looks actually cost', () => {

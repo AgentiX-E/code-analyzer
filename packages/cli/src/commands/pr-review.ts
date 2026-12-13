@@ -185,6 +185,17 @@ export interface PrReviewReport {
       /** Findings the path-class step removed, by class. Absent on a policy that has no such step. */
       droppedByPathClass?: readonly { readonly pathClass: string; readonly count: number }[];
       truncatedByBudget: number;
+      /**
+       * **Steps the rule contains and this report could not run**, named with the reason.
+       *
+       * Present only when a step was inapplicable, because the common case is every step running and a `[]` on every
+       * report would be a field a reader learns to ignore. **The one case it exists for is the grounding requirement on a
+       * report that records no position**: since §277 the shipped rule asks whether a comment stands on a changed line, this
+       * command's own findings cannot answer (the gate removes what it cannot ground and hands the rest on without a flag),
+       * and a report that said nothing here would be a report whose count is larger than the same corpus under the harness
+       * with no way to tell why.
+       */
+      inapplicable?: readonly { readonly step: string; readonly reason: string }[];
     };
     /**
      * **What the grounding gate decided** (§132 step 1).
@@ -1033,6 +1044,8 @@ export async function runPrReview(options: PrReviewOptions): Promise<PrReviewRun
               // file's class and not the lane's category that refused it.
               droppedByPathClass: policy.droppedByPathClass,
               truncatedByBudget: policy.truncated,
+              // **And the steps that could not run**, absent when every one did.
+              ...(policy.inapplicable.length === 0 ? {} : { inapplicable: policy.inapplicable }),
             },
           }),
       // **What the merge did, when it ran.** Absent without `--ensemble`, because a report that carried a merge it never
@@ -1396,9 +1409,14 @@ function truncationNote(summary: PrReviewReport['summary'], style: 'text' | 'mar
       // sentence that printed `test 2` for both would be a sentence a reader cannot act on.
       ...(policy.droppedByPathClass ?? []).map((entry) => `path ${entry.pathClass} ${entry.count}`),
     ].join(', ') || 'nothing';
+  // **And the steps the rule has and this report could not run**, because a count that is larger than the harness's on the
+  // same corpus is a fact about the report and not about the reviewer - §277's inapplicable grounding requirement.
+  const inapplicable = (policy.inapplicable ?? [])
+    .map((entry) => `; the ${entry.step} step did not run (${entry.reason})`)
+    .join('');
   return (
     `${count} finding(s) were not reported: the shipped emission policy (${policy.rule}) removed ` +
-    `${dropped} and ${policy.truncatedByBudget} beyond the per-pull-request budget.`
+    `${dropped} and ${policy.truncatedByBudget} beyond the per-pull-request budget${inapplicable}.`
   );
 }
 

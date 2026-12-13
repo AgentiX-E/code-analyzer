@@ -83,10 +83,22 @@ describe('a researcher asks how much of the corpus is left, and the answer is a 
   });
 
   it('refuses a reading in which the pooled figure decided the field', () => {
-    // The one doctoring this case exists for: two dispatches, the small one failing and the pool passing, filed as if the
-    // pool had confirmed the rule. The command refuses it rather than printing it.
+    // The one doctoring this case exists for: a dispatch that refused, filed as if the pool had confirmed the rule. §275
+    // makes the pool a sensitivity, so the field must refuse a reading that fills it from a refusal - and **since §277 the
+    // newest dispatch holds**, so the refusal has to be constructed by taking that verdict away rather than by trusting the
+    // committed state. The pool is left passing, which is exactly the shape the case is about.
     const doctored = structuredClone(confirm()) as any;
+    doctored.conditions[3].passes = false;
+    doctored.conditions[3].value = [0.5];
+    doctored.holds = false;
+    doctored.family.looks[2].verdict = false;
+    doctored.family.closedAt = null;
     doctored.confirmedOn = doctored.runId;
+    expect(doctored.pooled.holds).toBe(true);
     expect(() => assertGroundedConfirm(doctored)).toThrow(/filed as/u);
+    // **And the committed reading did not do that**: the field names the run whose own four sentences passed, so the pool's
+    // disagreement could not have filled it either way.
+    const reading = confirm();
+    expect(reading.confirmedOn).toBe(reading.family.looks.find((look) => look.verdict)?.runId);
   });
 });

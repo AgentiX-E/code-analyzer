@@ -1030,7 +1030,18 @@ describe('the shipped emission policy — §54, §106', () => {
       });
       if (!run.ok) throw new Error(run.error);
 
-      expect(run.report.summary.emissionPolicy?.rule).toBe('drop test, drop path test, budget 12');
+      expect(run.report.summary.emissionPolicy?.rule).toBe(
+        'drop test, drop path test, require grounded except architecture, budget 12',
+      );
+      // **And the step this command's own findings cannot answer is recorded rather than assumed.** The gate removes what
+      // it cannot ground and hands the rest on without a flag, so a report that claimed the requirement ran would be a
+      // report about a rule it did not apply - and one that claimed it passed would be worse.
+      expect(run.report.summary.emissionPolicy?.inapplicable).toEqual([
+        {
+          step: 'require-grounded',
+          reason: 'no finding in this report records whether it stands on a changed line',
+        },
+      ]);
       // **Two things the policy guarantees whichever corpus this fixture is**: no test-category finding reaches a
       // reader, and no pull request carries more than twelve comments.
       expect(run.report.findings.filter((finding) => finding.category === 'test')).toEqual([]);
@@ -1065,16 +1076,32 @@ describe('the shipped emission policy — §54, §106', () => {
           ...run.report.summary,
           truncatedFindings: 3,
           emissionPolicy: {
-            rule: 'drop test, drop path test, budget 12',
+            rule: 'drop test, drop path test, require grounded except architecture, budget 12',
             droppedByCategory: [{ category: 'test', count: 2 }],
             droppedByPathClass: [{ pathClass: 'test', count: 4 }],
             truncatedByBudget: 1,
+            inapplicable: [
+              {
+                step: 'require-grounded',
+                reason: 'no finding in this report records whether it stands on a changed line',
+              },
+            ],
           },
         },
       };
       expect(formatPrReviewText(truncated)).toContain(
-        'the shipped emission policy (drop test, drop path test, budget 12) removed test 2, path test 4 and 1 beyond',
+        'the shipped emission policy (drop test, drop path test, require grounded except architecture, budget 12) removed test 2, path test 4 and 1 beyond the per-pull-request budget; the require-grounded step did not run (no finding in this report records whether it stands on a changed line)',
       );
+      // **And a report whose policy ran every step says nothing about a step it ran**, because a sentence that named one on
+      // every report would be a sentence a reader learns to skip.
+      const everyStepRan = {
+        ...truncated,
+        summary: {
+          ...truncated.summary,
+          emissionPolicy: { ...truncated.summary.emissionPolicy, inapplicable: [] },
+        },
+      };
+      expect(formatPrReviewText(everyStepRan)).not.toContain('did not run');
       expect(formatPrReviewMarkdown(truncated)).toContain('the shipped emission policy');
 
       /**

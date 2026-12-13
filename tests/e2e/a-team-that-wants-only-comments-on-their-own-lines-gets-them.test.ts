@@ -8,7 +8,9 @@
 // **This is an end-to-end case rather than a unit restatement**: it reads a published artifact's own judged findings, maps
 // them through the public `EmissionSubject` shape the way a harness must, and drives them through the same
 // `applyEmissionPolicy` entry the CLI calls. **The mapping is part of the test**, because a caller that forgets to carry
-// `grounded` gets an empty review - and an empty review is the failure this file wants to be loud.
+// `grounded` used to get an empty review. §277 turned that empty review into a **named inapplicable step** - a corpus that
+// records nothing is not a corpus that denied everything - and the case below asserts the new answer, because an empty
+// review and a whole review are equally wrong as a silent outcome and only one of them is loud.
 //
 // Every figure asserted here is one `benchmarks/aacr-grounded-gate.json` publishes for the same fifty pull requests.
 
@@ -75,7 +77,7 @@ function posted(findings: readonly Ranked[], steps: typeof LOCAL_EMISSION_STEPS)
 const SOURCE = 'benchmarks/aacr-run-48485564269-fold.json';
 
 describe('a team that asks for comments on its own lines gets them, and nothing else', () => {
-  it('posts 257 comments and keeps 143 of them right, against 271 and 146 for the shipped policy', () => {
+  it('posts 257 comments and keeps 143 of them right, against 263 and 144 for the shipped policy', () => {
     // §270's record for this run: precision `0.5387 → 0.5564`, a trade that spends 14 comments to lose 3 credited
     // reference comments. **The preset is worth +1.77 precision points on these fifty pull requests**, which is the whole
     // claim it makes.
@@ -84,7 +86,7 @@ describe('a team that asks for comments on its own lines gets them, and nothing 
     // would have been inside the top twelve. The 28 is what a reader is told was removed; the 14 is what the count of
     // posted comments would have differed by if the budget had run first.
     expect(result).toEqual({ emitted: 257, credited: 143, ungrounded: 28 });
-    expect(143 / 257).toBeGreaterThan(146 / 271);
+    expect(143 / 257).toBeGreaterThan(144 / 263);
   });
 
   it('never posts a comment about a line the change did not touch, which is the request the caller made', () => {
@@ -115,27 +117,49 @@ describe('a team that asks for comments on its own lines gets them, and nothing 
     ).toBe(artifacts.length);
   });
 
-  it('gives an empty review to a harness that forgets to say where its comments sit', () => {
-    // **Absent is false**, and the failure is loud rather than silent: a caller that maps the artifact's rows without
-    // carrying `features.grounded` loses every comment. The alternative - treating unknown as grounded - would make the
-    // preset a no-op on the one caller that needed it, which is §54's defect with a new field name.
+  it('gives the whole review back to a harness that forgets to say where its comments sit, and names the step it could not run', () => {
+    // **Absent is not a denial.** The rows below are the artifact's own, mapped without `features.grounded` - the shape a
+    // caller produces by accident - and a step that read that silence as false would publish an empty review over 400
+    // findings, which is a reviewer who said nothing rather than a requirement that could not be asked. §277 makes the step
+    // inapplicable instead: every finding survives, nothing is counted as ungrounded, and the outcome names the reason so a
+    // reader comparing two counts can see why this one is larger.
     const unmapped = load(SOURCE);
     const outcome = applyEmissionPolicy(unmapped, LOCAL_EMISSION_STEPS);
-    expect(outcome.kept).toEqual([]);
-    // **Four hundred, not four hundred and eighty**: the preset's drop steps run first and take eighty test findings with
-    // them, so the gate is asked about the population that survived them and refuses all of it.
-    expect(outcome.droppedUngrounded).toBe(400);
+    // **271 and not 400**: the requirement keeps all 400 findings that survived the drop steps, and the preset's own budget
+    // then spends twelve per pull request - so the count is the policy before §277, which is the only count that can be
+    // right when the step that was supposed to cut did not run.
+    expect(outcome.kept).toHaveLength(271);
+    expect(outcome.droppedUngrounded).toBe(0);
+    expect(outcome.inapplicable).toEqual([
+      {
+        step: 'require-grounded',
+        reason: 'no finding in this report records whether it stands on a changed line',
+      },
+    ]);
+    // **The 400 is the population the step was asked about and declined to judge**, and it is the difference between the
+    // findings the drops left and the ones the budget removed.
+    expect(unmapped.length).toBe(480);
     expect(
-      outcome.droppedUngrounded +
+      outcome.kept.length +
         outcome.droppedByCategory.reduce((n, e) => n + e.count, 0) +
-        outcome.droppedByPathClass.reduce((n, e) => n + e.count, 0),
+        outcome.droppedByPathClass.reduce((n, e) => n + e.count, 0) +
+        outcome.truncated,
     ).toBe(unmapped.length);
+    expect(
+      unmapped.length -
+        outcome.droppedByCategory.reduce((n, e) => n + e.count, 0) -
+        outcome.droppedByPathClass.reduce((n, e) => n + e.count, 0),
+    ).toBe(400);
   });
 
-  it('leaves the shipped policy posting what it posted before', () => {
-    // **The default is untouched**, so the figure every published table quotes is still the figure this build produces.
+  it('posts the scoped point as the default, which is what §277 changed about this story', () => {
+    // **The preset and the policy are now one rule**, so the story's second half is that the team does not have to ask: the
+    // shipped policy posts 263 comments with 144 credited where it posted 271 with 146 before the confirmation.
     const shipped = posted(load(SOURCE), SHIPPED_EMISSION_STEPS);
-    expect(shipped.emitted).toBe(271);
-    expect(shipped.credited).toBe(146);
+    const preset = posted(load(SOURCE), LOCAL_EMISSION_STEPS);
+    expect(shipped).toEqual({ emitted: 263, credited: 144, ungrounded: 10 });
+    expect(preset).toEqual({ emitted: 257, credited: 143, ungrounded: 28 });
+    // **Strictly between the two**, because the exemption keeps the design remarks the unscoped requirement removes.
+    expect(shipped.emitted).toBeGreaterThan(preset.emitted);
   });
 });

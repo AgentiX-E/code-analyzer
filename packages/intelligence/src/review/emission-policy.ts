@@ -134,12 +134,32 @@ export function reviewPathClass(path: string | null | undefined): ReviewPathClas
  * `44693503049` the two sets are nearly disjoint: 72 findings stand on test paths, of which 44 carry a category the
  * shipped policy keeps, and exact replay of that run's own verdicts prices the step at **F1 0.2222 against 0.2119**
  * (84 true positives against 82, precision 0.2763 against 0.2547) with **eighteen fewer comments**.
+ *
+ * **The grounding requirement is §277's, and it is the first step in this table that a dispatch bought.** §271 priced
+ * `require-grounded except architecture` on a 161-row pool and two fifty-row replications (+1.69, +1.77, +2.07 points of
+ * precision, 29 rows better against 6, `p = 0.0001`) and shipped it as a *preset*, because the third look that would make
+ * it a default had not been bought and a rule confirmed on the rows that chose it is a threshold fitted to them. §277
+ * bought that look: run `49040378628`, 196 rows the three discovery records do not contain, **14 better against 2 worse at
+ * `0.01667`** - the ceiling §275 registered for a third look - which clears it and fills `confirmedOn`. **The step is
+ * therefore in the table, in the position the price was measured in: after the drops and before the budget.**
+ *
+ * **What it costs and what it buys, on the dispatch that confirmed it**: precision `+0.0076`, F1 `+0.0013`, 31 comments
+ * removed of which 18 were exempt and none of them in a lane the exemption kept. **And what it does on a corpus that does
+ * not answer the question** - Martian, whose key is made of defects and whose rows carry no grounding flag - is nothing:
+ * the step is inapplicable there and says so in the outcome, because reading silence as a denial would empty the report.
  */
 export const SHIPPED_EMISSION_STEPS: readonly EmissionStep[] = Object.freeze([
   Object.freeze({ kind: 'drop', categories: Object.freeze(['test']) } satisfies EmissionStep),
   Object.freeze({
     kind: 'drop-path-class',
     classes: Object.freeze(['test']),
+  } satisfies EmissionStep),
+  // **The exemption is the category list §271 measured and §277 confirmed**, written as a literal so the coupling test can
+  // compare it name for name against the artifact's `rule.except`. `exceptLanes` is deliberately absent: no dispatch has
+  // priced a lane list, and a step that shipped one would be a rule wearing the name of a rule that passed.
+  Object.freeze({
+    kind: 'require-grounded',
+    except: Object.freeze(['architecture']),
   } satisfies EmissionStep),
   Object.freeze({ kind: 'budget', k: 12 } satisfies EmissionStep),
 ]);
@@ -276,9 +296,11 @@ export interface EmissionSubject {
    * **Whether the finding's range covers a line the change added**, as `weighFinding` computes it.
    *
    * Only a `require-grounded` step reads it, and **absent is not true**: a caller that cannot say where a comment sits
-   * cannot promise the reader it sits on their change, and a step whose whole meaning is that promise would be a no-op on
-   * every caller that omitted the field. §54's defect was exactly this shape - a step the artifact priced and the command
-   * did not apply - so the conservative reading is the one that cannot silently keep everything.
+   * cannot promise the reader it sits on their change. **What changed with §277 is what absence is taken to mean.** A
+   * report that records the flag for *no* finding is a corpus that does not answer this question, and a step that read that
+   * silence as a denial would delete every comment - so on such a report the step is **inapplicable** and says so, and on a
+   * report that answers it keeps the conservative reading for the findings that stay silent. The distinction is a property
+   * of the report and not of a comment, which is why it is decided once, from the input, rather than per item.
    */
   readonly grounded?: boolean | null;
   /**
@@ -305,6 +327,15 @@ export interface EmissionOutcome<T> {
   readonly droppedUngrounded: number;
   /** Findings the budget removed: written by a reviewer, and then refused a slot. */
   readonly truncated: number;
+  /**
+   * **Steps that had nothing to decide, named rather than passed over.**
+   *
+   * A step is inapplicable when the report does not carry the field it reads - a grounding requirement on a corpus that
+   * records no grounding. It keeps everything, which is the only safe answer, and **it must not do so quietly**: a reader
+   * comparing two reports needs to know that the second one's count is larger because a rule did not run, and the report
+   * prints this list for exactly that. Empty on every cut where every step ran, so the common case is unchanged.
+   */
+  readonly inapplicable: readonly { readonly step: string; readonly reason: string }[];
 }
 
 /** The score a budget ranks by, from either shape a finding has carried. */
@@ -355,6 +386,7 @@ export function applyEmissionPolicy<T extends EmissionSubject>(
   let kept: T[] = [...items];
   const droppedByCategory = new Map<string, number>();
   const droppedByPathClass = new Map<string, number>();
+  const inapplicable: { step: string; reason: string }[] = [];
   let droppedUngrounded = 0;
 
   for (const step of steps) {
@@ -391,6 +423,22 @@ export function applyEmissionPolicy<T extends EmissionSubject>(
       // ordering advice is the measurement's: applied *before* the budget it frees the slot an ungrounded comment would
       // have spent, and on the pool that is worth one comment out of 915 - the budget rarely binds, because a reviewer
       // writes about six comments per pull request and the cap is twelve.
+      //
+      // **And a question the corpus may not answer.** A report whose findings carry no `grounded` flag at all is a report
+      // from a corpus that does not record where a comment sits - the command's own output is one, because
+      // `groundFindings` removes what it cannot ground and hands the rest on without a boolean. Reading that silence as a
+      // denial removes every comment, which is a defect; keeping them quietly is the omission §277.7 refuses. So the step
+      // is inapplicable, keeps the report whole, and names itself in the outcome. **Measured from the input and not from
+      // what survived the drops**, because a corpus whose grounded comments are all `test` findings is a corpus that
+      // answered the question, and reading its emptied survivor list as silence would be a second, subtler empty report.
+      const answers = items.some((item) => typeof item.grounded === 'boolean');
+      if (!answers) {
+        inapplicable.push({
+          step: 'require-grounded',
+          reason: 'no finding in this report records whether it stands on a changed line',
+        });
+        continue;
+      }
       const survivors: T[] = [];
       // **The exemption is a name list and an empty one exempts nothing**, so a step that forgot its list is the
       // unscoped step rather than a step that keeps everything.
@@ -444,6 +492,7 @@ export function applyEmissionPolicy<T extends EmissionSubject>(
       count,
     })),
     droppedUngrounded,
+    inapplicable,
     truncated:
       items.length -
       kept.length -

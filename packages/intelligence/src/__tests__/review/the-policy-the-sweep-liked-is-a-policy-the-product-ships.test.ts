@@ -64,11 +64,12 @@ describe('the focused preset', () => {
 
   it('is a third named point rather than a rewrite of the two the artifact already publishes', () => {
     // **The three presets must differ**, because a reader comparing them is comparing three policies and not three names
-    // for one. `previous` and `shipped` differ by one step (the path-class rule) and `focused` differs from both.
+    // for one. `previous` and `shipped` differ by two steps (the path-class rule and, since §277, the grounding requirement)
+    // and `focused` differs from both.
     const describeOf = (steps: readonly { kind: string }[]) =>
       steps.map((step) => step.kind).join('+');
     expect(describeOf(FOCUSED_EMISSION_STEPS)).toBe('drop+drop-path-class+budget');
-    expect(describeOf(SHIPPED_EMISSION_STEPS)).toBe('drop+drop-path-class+budget');
+    expect(describeOf(SHIPPED_EMISSION_STEPS)).toBe('drop+drop-path-class+require-grounded+budget');
     expect(describeOf(PREVIOUS_EMISSION_STEPS)).toBe('drop+budget');
     // Same shape as the shipped policy, different contents: a test on the shape alone would pass for a copy.
     expect(JSON.stringify(FOCUSED_EMISSION_STEPS)).not.toBe(JSON.stringify(SHIPPED_EMISSION_STEPS));

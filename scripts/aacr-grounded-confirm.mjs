@@ -39,6 +39,11 @@ import {
 export const HELD_OUT_PATHS = Object.freeze([
   'benchmarks/aacr-run-48980417269-heldout.json',
   'benchmarks/aacr-run-48992917578-heldout.json',
+  // **The third look, bought after the second refused**, and the one that answered: 196 rows, 14 better against 2 worse at
+  // `0.01667`, which is the ceiling §275.5 registered for exactly this cell. It is listed rather than replacing the second
+  // because a family is its whole sequence - and because the construction refuses a dispatch appended after a verdict, so a
+  // fourth look would be a new family and not a stronger version of this one.
+  'benchmarks/aacr-run-49040378628-heldout.json',
 ]);
 
 /** The newest dispatch, which is the one the verdict is about. Kept as a name because a single run is the common case. */

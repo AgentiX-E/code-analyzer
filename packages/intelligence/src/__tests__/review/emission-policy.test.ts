@@ -54,14 +54,15 @@ function bullets(n: number, pr = 'p1'): Subject[] {
 describe('the shipped emission policy', () => {
   it('is the cut the table prices, and says so in the same words', () => {
     // **The label is the join between the policy and the artifact.** §106's table has a row called
-    // `drop test, drop path test, budget 12`; if this string and that row ever disagree, the shipped point is a point the
-    // table does not price, and every figure filed under it is the price of something else.
+    // `drop test, drop path test, budget 12`; since §277 the shipped cut is one step longer, and the table registers that
+    // row too (`registeredCuts`), so the shipped point is still a row rather than the price of something else.
     expect(describeEmissionSteps(SHIPPED_EMISSION_STEPS)).toBe(
-      'drop test, drop path test, budget 12',
+      'drop test, drop path test, require grounded except architecture, budget 12',
     );
     expect(SHIPPED_EMISSION_STEPS).toEqual([
       { kind: 'drop', categories: ['test'] },
       { kind: 'drop-path-class', classes: ['test'] },
+      { kind: 'require-grounded', except: ['architecture'] },
       { kind: 'budget', k: 12 },
     ]);
   });
@@ -415,10 +416,15 @@ describe('the step that asks where a comment sits', () => {
 
   it('treats a finding whose position nobody recorded as not grounded', () => {
     // **Absent is false**, because a comment that cannot be located cannot be promised to sit on the change - and a step
-    // that read absence as true would be a no-op on every caller that did not supply the field.
-    const outcome = applyEmissionPolicy(bullets(3), [{ kind: 'require-grounded' }]);
-    expect(outcome.kept).toHaveLength(0);
+    // that read absence as true would be a no-op on every caller that did not supply the field. **One grounded finding is
+    // in the pool** so the corpus is one that answers the question: §277 makes the step inapplicable on a corpus that
+    // answers nothing, and that case is `a-requirement-no-corpus-records-is-not-a-requirement.test.ts`.
+    const outcome = applyEmissionPolicy([...bullets(3), { ...bullets(1, 'p2')[0], grounded: true }], [
+      { kind: 'require-grounded' },
+    ]);
+    expect(outcome.kept).toHaveLength(1);
     expect(outcome.droppedUngrounded).toBe(3);
+    expect(outcome.inapplicable).toEqual([]);
   });
 
   it('frees the slot an ungrounded comment would have spent when it runs before the budget', () => {
@@ -437,11 +443,19 @@ describe('the step that asks where a comment sits', () => {
     expect(capped.kept).toHaveLength(9);
   });
 
-  it('leaves the shipped policy alone, so nothing that ships today changes because a step exists', () => {
-    const outcome = applyEmissionPolicy(mix(6, 2), SHIPPED_EMISSION_STEPS);
-    expect(outcome.kept).toHaveLength(6);
-    expect(outcome.droppedUngrounded).toBe(0);
-    expect(SHIPPED_EMISSION_STEPS.some((step) => step.kind === 'require-grounded')).toBe(false);
+  it('leaves a corpus that records no grounding alone, and cuts one that does', () => {
+    // **What §277 had to prove before the flip, in one assertion.** The shipped policy now asks a question, and the
+    // command's own findings cannot answer it - so on that shape the answer is *keep everything* and say the step did not
+    // run, rather than the empty report a literal reading of "absent is not true" would produce. On a corpus that answers,
+    // the same constant cuts exactly as the dispatch priced it.
+    const unanswered = applyEmissionPolicy(bullets(6), SHIPPED_EMISSION_STEPS);
+    expect(unanswered.kept).toHaveLength(6);
+    expect(unanswered.droppedUngrounded).toBe(0);
+    expect(unanswered.inapplicable.map((entry) => entry.step)).toEqual(['require-grounded']);
+    expect(SHIPPED_EMISSION_STEPS.some((step) => step.kind === 'require-grounded')).toBe(true);
+    const answered = applyEmissionPolicy(mix(6, 2), SHIPPED_EMISSION_STEPS);
+    expect(answered.kept).toHaveLength(4);
+    expect(answered.droppedUngrounded).toBe(2);
   });
 
   it('accounts for every finding it was given', () => {

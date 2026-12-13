@@ -207,7 +207,13 @@ jobs:
           MARTIAN_MODEL: deepseek-chat
         run: |
           set -e
-          for tool in agentix-e open-code-review-deepseek; do
+          # **One tool, and not two.** `step3_judge_comments` builds its work list from `benchmark_data.json`'s
+          # `reviews[]`, and that file can only list tools the corpus was run with. `open-code-review-deepseek` is a tool
+          # *we* run on their corpus, so the loop used to load fifty PRs, print "Resuming: 50 evaluations completed" (its
+          # state is keyed by tool, and the fifty were ours) and save the file back unchanged - **a green step that judged
+          # nothing**, which is the failure §278.2 records. The competitor is scored by `field-comparison.mjs` below, in the
+          # same pass as every other tool and with this same prompt.
+          for tool in agentix-e; do
             has=$(node -e "const c=require('/tmp/martian/offline/results/deepseek-chat/candidates.json');const n=Object.values(c).filter((b)=>Array.isArray(b?.['${tool}'])&&b['${tool}'].length>0).length;process.stdout.write(String(n))" 2>/dev/null || echo 0)
             if [ "${has}" = "0" ]; then echo "skipping ${tool}: no candidates to judge"; continue; fi
             uv run python -m code_review_benchmark.step3_judge_comments --tool "${tool}"
@@ -228,6 +234,12 @@ jobs:
           MARTIAN_BASE_URL: https://api.deepseek.com/v1
           MARTIAN_MODEL: deepseek-chat
           MARTIAN_DIR: /tmp/martian
+          # **Fifty, and passed rather than defaulted.** The script's default was six and this step never set the variable,
+          # so the table scored fifty-three tools over six pull requests while our own row came from a fifty-row file.
+          MAX_PRS: ${{ inputs.max_pull_requests || '50' }}
+          # **Verdicts are reusable.** The judge is deterministic at `temperature: 0`, so a pair once decided is decided; the
+          # cache makes a re-dispatch cost only the pairs it has not seen, and the artifact records how many it reused.
+          MARTIAN_JUDGE_CACHE: /tmp/martian/judge-cache.json
         run: node .github/scripts/field-comparison.mjs
 
       - name: Collect the figure

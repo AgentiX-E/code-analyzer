@@ -140,6 +140,10 @@ describe('a confirmation that is not the conjunction is refused', () => {
       Object.assign((copy.records as any).at(-1).scoped.point, { f1: 0.9 });
     });
     expect(() => assertGroundedConfirm(figure)).toThrow(/F1 its own counts deny/u);
+    // **The rule's own premise, and the sentence it is refused by.** The exemption promises that no `architecture` comment is
+    // removed; a record whose `removed.byCategory` names one contradicts the rule it was judged by, and the assertion says so
+    // **before** it derives anything from the record - because that doctoring also denies the newest look's verdict, and a
+    // reader sent to the conjunction would go looking for an arithmetic error instead of a broken promise.
     const exempt = tampered((copy) => {
       Object.assign(copy.record.removed, {
         byCategory: [{ name: 'architecture', count: 1 }],
