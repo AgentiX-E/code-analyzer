@@ -77,4 +77,12 @@ describe('the breadth switch reaches the engine, the artifact and the board', ()
     );
     expect(configuration).toEqual({ remarks: 'off', source: 'recorded' });
   });
+
+  it('spends what the dispatch said it could, which the workflow could not say before', () => {
+    // **§282.4 prices this arm at `$1.00` and the script has always read `LLM_MAX_USD`** - but nothing passed it, so the
+    // ceiling was a knob the workflow could not turn and the registration would have been a sentence about it. The
+    // default stays six, which is the number every paid run before this one was actually bounded by.
+    expect(HARNESS).toContain("process.env['LLM_MAX_USD']");
+    expect(WORKFLOW).toContain('LLM_MAX_USD: ${{ inputs.max_usd ||');
+  });
 });

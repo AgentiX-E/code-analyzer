@@ -66,6 +66,16 @@ on:
         type: choice
         default: 'shared'
         options: ['shared', 'lane']
+      # **The ceiling the run is allowed to spend, and it was not settable before this input existed.** The script has
+      # read `LLM_MAX_USD` since the 8.53 USD run, defaulting to six - but the workflow never passed it, so a dispatch
+      # could only ask for the default and §282.4's "$1.00 ceiling" was a sentence about a knob nobody could turn.
+      # **The refusal is an error rather than a truncation**, because a reviewer that stops mid-corpus and reports a
+      # lower recall is a figure that looks like a measurement.
+      max_usd:
+        description: 'The most this run may spend, in USD (the provider refuses the next call past it)'
+        required: false
+        type: string
+        default: '6'
   schedule:
     # **Off-peak on purpose.** The vendor halves every price outside 01:00-04:00 and 06:00-10:00 UTC on weekdays,
     # so a weekly run at this hour costs half what the same run costs at 08:00 - and this workflow's own artifact
@@ -156,6 +166,7 @@ jobs:
           MAX_PRS: ${{ inputs.max_pull_requests || '50' }}
           MARTIAN_REMARKS: ${{ inputs.remarks || 'off' }}
           MARTIAN_BREADTH: ${{ inputs.breadth == 'lane' && 'on' || 'off' }}
+          LLM_MAX_USD: ${{ inputs.max_usd || '6' }}
           MARTIAN_REPLAY: ${{ inputs.competitor == 'replay' && 'benchmarks/martian-candidates-open-code-review-deepseek.json' || '' }}
         run: node .github/scripts/run-martian-harness.mjs
 
