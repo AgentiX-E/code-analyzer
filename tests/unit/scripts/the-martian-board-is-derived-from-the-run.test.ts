@@ -197,4 +197,38 @@ describe('the Martian board page', () => {
     expect(drawn).toContain('+20');
     expect(drawn).toContain('−1</b> credited');
   });
+
+  it('draws the second switch as its own arm, and says nothing about it when it was not bought', () => {
+    // **Two devices, two sections, and the second one is not folded into the first**: §282 registers the slots' owner and
+    // §279.4 registered a sixth producer, so a page with one section for both would report two experiments as one.
+    // **The shipped page is the arm with neither**, and `--check` holds it to its bytes - so the no-ablation call has to
+    // keep drawing exactly the registration paragraph it drew before either device was bought.
+    const off = record();
+    expect(page(off, null, null)).toBe(page(off));
+
+    const breadth = {
+      ...off,
+      configuration: { remarks: 'off', breadth: 'lane', source: 'recorded' },
+      rows: off.rows.map((arm: any) =>
+        arm.isOurs
+          ? {
+              ...arm,
+              candidates: arm.candidates * 2,
+              tp: arm.tp + 40,
+              // **The metrics recomputed rather than adjusted**, because the page reads `f1` and a fixture that moved the
+              // counts without the metric would test the verdict against a row `recordOf` would have refused.
+              ...metricsOf(arm.tp + 40, arm.fp, arm.fn),
+            }
+          : arm,
+      ),
+    };
+    const drawn = page(off, null, breadth);
+    expect(drawn).toContain('Whose slots they are');
+    expect(drawn).toContain('<code>breadth: lane</code>');
+    expect(drawn).toContain('<code>breadth: shared</code>');
+    // **And the falsifier is the one §282 wrote down**, not a threshold chosen after the fact: the same `0.2755` the
+    // remark arm is judged against, because the question on this board is whether we can reach the competitor at all.
+    expect(drawn).toContain('our F1 at or below');
+    expect(drawn).toContain('Accepted');
+  });
 });

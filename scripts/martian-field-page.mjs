@@ -21,6 +21,14 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SOURCE = join(ROOT, 'benchmarks', 'martian-field.json');
 /** The same fifty rows with one engine switch flipped. Absent until a round buys the ablation, and then drawn as a third arm. */
 const ABLATION = join(ROOT, 'benchmarks', 'martian-field-remarks-on.json');
+/**
+ * **The second switch's own record, and it is a file rather than a parameter of the first.**
+ *
+ * §282 registers *breadth per lane* as a different device on a different axis from §279.4's sixth producer, so the page
+ * draws it as its own section rather than as a fourth row of the first one. **Absent until a round buys it**, which is
+ * what keeps the committed page - the arm with neither switch - byte-identical.
+ */
+const BREADTH = join(ROOT, 'benchmarks', 'martian-field-breadth-lane.json');
 const TARGET = join(ROOT, 'docs', 'martian-field.html');
 const pct = (value) => `${(Number(value) * 100).toFixed(2)}%`;
 const signed = (value) =>
@@ -105,6 +113,88 @@ ${row(`<code>${theirs.tool}</code> (the bar)`, theirs)}
 }
 
 /**
+ * **The second switch, on its own axis and against the same bar.**
+ *
+ * §282 registered *breadth per lane* before buying it, with a decision table rather than a single number: a device that
+ * widens the review can fail by being worse, by being wider at an unchanged level, or by not widening at all, and the
+ * three have different next steps. **So this section prints the verdict and the shape**, both computed from the two
+ * records - the word from the falsifier, the sentence from the ratio between what the lanes wrote and what they wrote
+ * before.
+ *
+ * **Why a section and not a fourth row of `switchSection`.** The remark pass and the slots' owner are different devices
+ * on different axes, and one table holding both would let a reader attribute one device's delta to the other. The bar is
+ * the same in both because the question on this board is the same: can this reviewer reach the competitor at all.
+ */
+function breadthSection(record, breadth) {
+  if (breadth === null) return '';
+  const shared = record.rows.find((row) => row.isOurs);
+  const lane = breadth.rows.find((row) => row.isOurs);
+  const theirs = record.rows.find((row) => !row.isOurs);
+  if (shared === undefined || lane === undefined || theirs === undefined)
+    throw new Error('the breadth record must hold our arm, and the board both arms');
+  const delta = {
+    f1: lane.f1 - shared.f1,
+    precision: lane.precision - shared.precision,
+    recall: lane.recall - shared.recall,
+    comments: lane.candidates - shared.candidates,
+    credited: lane.tp - shared.tp,
+  };
+  const accepted = lane.f1 > theirs.f1;
+  const widened = shared.candidates === 0 ? 0 : lane.candidates / shared.candidates;
+  const row = (label, arm) => `      <tr>
+        <th scope="row">${label}</th>
+        <td class="num">${String(arm.candidates)}</td>
+        <td class="num">${String(arm.tp)} / ${String(arm.fp)} / ${String(arm.fn)}</td>
+        <td class="num">${pct(arm.precision)}</td>
+        <td class="num">${pct(arm.recall)}</td>
+        <td class="num"><b>${pct(arm.f1)}</b></td>
+      </tr>`;
+  const reading =
+    widened < 1.5
+      ? `    <b>The contract was not the constraint.</b> The lanes wrote ${widened.toFixed(2)}× what they wrote under a
+    shared budget, which is nothing the next contract can move - so the constraint is in the call rather than in the
+    sentence: what the model is shown, how warm it is, and how much room its answer has.`
+      : accepted
+        ? `    <b>Wider, and it pays.</b> More candidates at a precision that held is the one shape §279.2's arithmetic said
+    would clear the bar, and it is now a measurement rather than a bound.`
+        : delta.f1 < 0
+          ? `    <b>Wider and worse.</b> The lanes wrote more and were credited with less, so the marginal comment is wrong
+    more often than the average one - the same shape §281 found in a sixth producer, arriving here through the five that
+    already existed.`
+          : `    <b>Wider, still behind.</b> The hypothesis holds in direction and not in size: the extra candidates carry
+    enough goldens to raise F1 and not enough to reach the competitor, so the next device is a filter over the marginal
+    comment rather than a wider producer.`;
+  return `
+  <h2>Whose slots they are</h2>
+  <p>
+    §282 registered the second device before buying it: the five lanes keep their own three slots each instead of spending
+    one twelve-comment budget, and the engine's cap follows them to fifteen. <b>This is not the budget being raised</b> —
+    the twelve never bound, no pull request reached eight — it is the sentence that told the model how to spend,
+    rewritten to say the slots are the lane's.
+  </p>
+  <table>
+    <thead>
+      <tr><th scope="col">Arm</th><th class="num" scope="col">Comments</th><th class="num" scope="col">TP / FP / FN</th>
+      <th class="num" scope="col">Precision</th><th class="num" scope="col">Recall</th><th class="num" scope="col">F1</th></tr>
+    </thead>
+    <tbody>
+${row('<code>breadth: shared</code> (the shipped engine)', shared)}
+${row('<code>breadth: lane</code> (the ablation)', lane)}
+${row(`<code>${theirs.tool}</code> (the bar)`, theirs)}
+    </tbody>
+  </table>
+  <p>
+    <b>${accepted ? 'Accepted' : 'Refused'}</b> against the falsifier §282 wrote down — <em>our F1 at or below
+    ${pct(theirs.f1)}</em> — because the switch reads <b>${pct(lane.f1)}</b> against <b>${pct(shared.f1)}</b> with it
+    shared: <b>${signed(delta.f1)} F1</b>, ${signed(delta.precision)} precision and ${signed(delta.recall)} recall, for
+    <b>${delta.comments >= 0 ? '+' : '−'}${String(Math.abs(delta.comments))}</b> comments and
+    <b>${delta.credited >= 0 ? '+' : '−'}${String(Math.abs(delta.credited))}</b> credited.
+  </p>
+${reading}
+`;
+}
+
+/**
  * **The page, as one string.** Pure, so a test can check it without a browser and CI can compare bytes.
  *
  * `ablation` is a second record of the same fifty rows with one engine switch flipped - `remarks: on` in §281's case -
@@ -112,7 +202,7 @@ ${row(`<code>${theirs.tool}</code> (the bar)`, theirs)}
  * compared across two runs**. When it is absent the page is the two-arm board it was before, so a round that bought no
  * ablation still has a page.
  */
-export function page(record, ablation = null) {
+export function page(record, ablation = null, breadth = null) {
   const ours = record.rows.find((row) => row.isOurs);
   const theirs = record.rows.find((row) => !row.isOurs);
   if (ours === undefined || theirs === undefined)
@@ -246,7 +336,7 @@ ${volumes}
     comments per pull request were emitted), so no selection change can reach the missing ${String(ours.fn)}.
   </p>
 
-${switchSection(record, ablation)}
+${switchSection(record, ablation)}${breadthSection(record, breadth)}
 
   <footer>
     Record: <code>benchmarks/martian-field.json</code> (run <code>${String(record.run.id ?? '—')}</code>, artifact
@@ -276,7 +366,14 @@ function main() {
     ablationPath !== undefined && existsSync(ablationPath)
       ? JSON.parse(readFileSync(ablationPath, 'utf8'))
       : null;
-  const html = page(JSON.parse(readFileSync(source, 'utf8')), ablation);
+  // **The second switch follows the same rule**, and for the same reason: a page drawn from a run's own artifact has one
+  // record behind it, so borrowing the committed breadth arm would mix two runs into one drawing.
+  const breadthPath = value('--breadth') ?? (source === SOURCE ? BREADTH : undefined);
+  const breadth =
+    breadthPath !== undefined && existsSync(breadthPath)
+      ? JSON.parse(readFileSync(breadthPath, 'utf8'))
+      : null;
+  const html = page(JSON.parse(readFileSync(source, 'utf8')), ablation, breadth);
   if (argv.includes('--check')) {
     const target = value('--check') ?? TARGET;
     const shipped = readFileSync(target, 'utf8');
