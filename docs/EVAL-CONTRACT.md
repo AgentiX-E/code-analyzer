@@ -28552,3 +28552,17 @@ and a future round that reports a `0.2`-point gain against this bar is reporting
 **And the ceiling was `$1.00`, set on the dispatch by the input this round added** - §282.4 promised it, and the workflow
 could not turn that knob until `max_usd` existed. **The run used a sixth of it**, which is the shape a priced device is
 supposed to have: a bound a defect cannot exceed and a forecast the bound does not flatter.
+
+### 283.6 One test that passed or failed on the hash rather than on the code
+
+**`graph-compressor.test.ts`'s "should throw on corrupted artifact" flipped a byte only when it found one.** It read the
+64-character hex digest at the head of the artifact, scanned for a `0` or a `1`, and XORed the first one it found by
+`0x01` — leaving the file untouched when the digest happened to hold neither, and then asserting that the reader threw
+against an unmodified, perfectly valid artifact. **A hex digest is `[0-9a-f]`, so "no `0` and no `1`" is a 6-in-16
+chance per character, which is why the same commit failed on `Unit Tests (Node 22.14.0)` and passed on
+`22.23.4`** - the two shards produced different artifacts and therefore different digests.
+
+**The repair is to stop searching.** The first checksum character is set to the other one of `0` and `1`: always a
+change, always valid hex, so the format check still passes and only the value differs. **The test was testing the
+generator's luck**, and the shape it had is worth naming because this campaign keeps finding it: a fixture that reads
+the output it is about to corrupt, and silently does nothing when the output is not in the shape it assumed.
