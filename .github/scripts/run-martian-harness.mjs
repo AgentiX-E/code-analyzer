@@ -159,6 +159,10 @@ async function main() {
       // recorded cannot be attributed to a product: the same engine, the same corpus and the same judge produce two
       // different reviews through `reviewDiff` and `reviewPullRequest`, and only one of them is what a user runs.
       scope: SCOPE,
+      // **How much of the corpus's diff text this run actually showed**, filled in after the loop from the engine's own
+      // report. A record that named the entry point without the number would say `pull-request` for a run whose prompts
+      // held a quarter of each pull request - which is what the previous round's figure did, and why it read as a review.
+      shown: { chars: 0, of: 0 },
     },
     prsInGolden: prs.length,
     prsScored: 0,
@@ -277,6 +281,8 @@ async function main() {
   const benchmark = {};
   let scored = 0;
   let noDiff = 0;
+  let shownChars = 0;
+  let offeredChars = 0;
 
   for (const pr of prs.slice(0, MAX_PRS)) {
     const diff = await fetchDiff(pr.url, TOKEN);
@@ -292,6 +298,9 @@ async function main() {
     // keeps five calls *per file* and aggregates them, which is the call-count device §283 registered; it is asked for by
     // name and never by default, because it is the arm that produced the invalid figures.
     const sections = sectionsOf(diff);
+    // **What the pull request offered against what reached the model**, summed over the corpus: the difference is the
+    // number a reader needs to interpret recall, and it is knowable only here.
+    offeredChars += diff.length;
     const reviewed =
       SCOPE === 'pull-request'
         ? (await engine.reviewPullRequest(sections))
@@ -339,8 +348,16 @@ async function main() {
         },
       ],
     };
+    // **The engine's own figure, because the budget decides what was shown and only the engine applies it.** `unknown`
+    // rather than zero when it is absent: a run whose engine could not say is a run whose figure is missing, and a zero
+    // would read as a prompt of nothing.
+    if (engine.lastBudget) shownChars += engine.lastBudget.chars;
     scored += 1;
-    console.log(`MARTIAN-HARNESS ${pr.repo} ${pr.url} findings=${findings.length}`);
+    console.log(
+      `MARTIAN-HARNESS ${pr.repo} ${pr.url} findings=${findings.length} shown=${
+        engine.lastBudget ? String(engine.lastBudget.chars) : 'unknown'
+      }`,
+    );
   }
 
   // **Their pipeline reads this path, and it already has content.**
@@ -412,6 +429,11 @@ async function main() {
       `MARTIAN-HARNESS replayed ${String(replayed.rows)} candidate sets for ${String(replayed.tools)} tool(s) from ${replayPath}`,
     );
   }
+  // **What the run showed against what the corpus offered**, in the same block as the switches it belongs with. Both
+  // numbers come from inside the loop - the second from the engine's own report - so a reader can divide them and see the
+  // share, which is the figure every earlier Martian row was missing. Written here rather than defaulted above because a
+  // record that says `shown: {chars: 0}` for a run that predates the field is a claim that nothing was shown.
+  base.configuration.shown = { chars: shownChars, of: offeredChars };
   const candidates = mergeCandidates(join(modelDir, 'candidates.json'), perUrl, TOOL);
   console.log(
     `MARTIAN-HARNESS wrote ${String(candidates.rows)} candidate sets (${String(candidates.tools)} tools) to ${modelDir}/candidates.json`,

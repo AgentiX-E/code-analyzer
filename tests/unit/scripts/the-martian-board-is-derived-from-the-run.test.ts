@@ -290,4 +290,57 @@ describe('the Martian board page', () => {
     expect(drawn).toContain('0.00×');
     expect(drawn).not.toContain('NaN');
   });
+
+  it('prices the entry point against the board, and refuses it when the falsifier holds', () => {
+    // **The fourth arm, and the one that was missing from every figure this board published**: the same fifty rows read
+    // through `reviewPullRequest` instead of `reviewDiff`. A section that merely described the clip would be a caveat;
+    // this one carries both arms' own rows, so the delta is arithmetic rather than narrative.
+    const off = record();
+    const ours = off.rows.find((arm: any) => arm.isOurs);
+    const profile = {
+      rows: 50,
+      rowsOverClip: 41,
+      medianChars: 22395.5,
+      maxChars: 252075,
+      clippedFraction: 0.759,
+    };
+    const priced = (overrides: Record<string, number>) => {
+      const arm = { ...ours, ...overrides };
+      return page(
+        off,
+        null,
+        null,
+        { ...off, rows: off.rows.map((row: any) => (row.isOurs ? arm : row)) },
+        profile,
+      );
+    };
+
+    // Forty more comments and twenty more credited, twenty fewer goldens missed: precision falls from `0.2454` to
+    // `0.2956` and recall rises from `0.2312` to `0.3468`, so F1 `0.3198` clears the falsifier at `0.2381`.
+    const accepted = priced({
+      candidates: ours.candidates + 40,
+      tp: ours.tp + 20,
+      fp: ours.fp + 20,
+      fn: ours.fn - 20,
+      ...metricsOf(ours.tp + 20, ours.fp + 20, ours.fn - 20),
+    });
+    expect(accepted).toContain('The view, and what the clip cost');
+    expect(accepted).toContain('41 of its 50');
+    expect(accepted).toContain('75.9%');
+    expect(accepted).toContain('Accepted');
+    expect(accepted).toContain('+40');
+    expect(accepted).toContain('+20');
+
+    // Five more comments and no new credit: the view was not the constraint, and the sentence has to say so rather than
+    // leave a reader to infer it from two F1 figures a tenth of a point apart.
+    const refused = priced({ candidates: ours.candidates + 40, tp: ours.tp });
+    expect(refused).toContain('Refused');
+    expect(refused).toContain('the view was not the constraint either');
+  });
+
+  it('refuses a view record that does not hold our arm', () => {
+    const off = record();
+    const theirsOnly = { ...off, rows: off.rows.filter((arm: any) => !arm.isOurs) };
+    expect(() => page(off, null, null, theirsOnly, null)).toThrow(/must hold our arm/u);
+  });
 });

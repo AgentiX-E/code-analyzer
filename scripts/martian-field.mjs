@@ -71,13 +71,23 @@ export function engineOf(harness, constructorLine) {
   // the switch existed - so it is added when the run wrote it and never defaulted.
   const breadth = harness?.configuration?.breadth;
   const slots = breadth === 'lane' || breadth === 'shared' ? { breadth } : {};
+  // **The entry point and what it showed**, because `remarks` alone does not identify a review: the same engine produced
+  // 8 000-character prompts through `reviewDiff` and 48 000-character ones through `reviewPullRequest`, and every figure
+  // this board published before R-257 was the first while being read as the second.
+  const scope = harness?.configuration?.scope;
+  const entryPoint = scope === 'pull-request' || scope === 'file' ? { scope } : {};
+  const shown = harness?.configuration?.shown;
+  const view =
+    typeof shown?.chars === 'number' && typeof shown?.of === 'number'
+      ? { shown: { chars: shown.chars, of: shown.of } }
+      : {};
   if (recorded === 'on' || recorded === 'off')
-    return { remarks: recorded, source: 'recorded', ...slots };
+    return { remarks: recorded, source: 'recorded', ...slots, ...entryPoint, ...view };
   if (typeof constructorLine === 'string') {
     // **Only the no-options form answers `off`.** A line passing options is a line whose switches this cannot see, so it
     // refuses rather than reading a default into an expression that overrode it.
     if (/new LLMReviewEngine\([^,)]*\)\s*;?\s*$/m.test(constructorLine.trim()))
-      return { remarks: 'off', source: 'script-default' };
+      return { remarks: 'off', source: 'script-default', ...slots, ...entryPoint, ...view };
   }
   throw new Error('the run did not record which side of the remark switch its engine was on');
 }

@@ -29,6 +29,10 @@ const ABLATION = join(ROOT, 'benchmarks', 'martian-field-remarks-on.json');
  * what keeps the committed page - the arm with neither switch - byte-identical.
  */
 const BREADTH = join(ROOT, 'benchmarks', 'martian-field-breadth-lane.json');
+/** **The same fifty rows measured through the entry point the product ships**, and the corpus's own arithmetic. Both are
+ * absent until a round buys the run, and the page is the two-arm board without them. */
+const SHIPPED_SCOPE = join(ROOT, 'benchmarks', 'martian-field-pr-scope.json');
+const PROFILE = join(ROOT, 'benchmarks', 'martian-corpus-view.json');
 const TARGET = join(ROOT, 'docs', 'martian-field.html');
 const pct = (value) => `${(Number(value) * 100).toFixed(2)}%`;
 const signed = (value) =>
@@ -221,6 +225,94 @@ ${barNote === '' ? reading : `${reading}\n${barNote}`}`;
 }
 
 /**
+ * **The same fifty rows measured through the entry point the product ships**, beside the ones the board above used.
+ *
+ * The board's arms were produced by `reviewDiff(createDiff('PR.diff', …))` - a multi-file pull request handed to the
+ * single-file entry point as the content of one file named after the document type. **Two things follow, and neither is
+ * visible in a table of precision and recall**: the diff was truncated at the single-file budget, and every comment was
+ * filed under `path: 'unknown'`, because the only path available was the synthetic one.
+ *
+ * **The section is drawn from a record, not from a sentence.** The profile is the corpus's own arithmetic
+ * (`benchmarks/martian-corpus-view.json`), and the f1 delta is the two arms' own rows, so a reader can check either
+ * against the files behind the page.
+ */
+function viewSection(record, view, profile) {
+  if (view === null) return '';
+  const clipped = record.rows.find((row) => row.isOurs);
+  const shipped = view.rows.find((row) => row.isOurs);
+  const theirs = view.rows.find((row) => !row.isOurs);
+  if (clipped === undefined || shipped === undefined || theirs === undefined)
+    throw new Error('the view record must hold our arm, and the board our arm too');
+  const delta = {
+    f1: shipped.f1 - clipped.f1,
+    precision: shipped.precision - clipped.precision,
+    recall: shipped.recall - clipped.recall,
+    comments: shipped.candidates - clipped.candidates,
+    credited: shipped.tp - clipped.tp,
+  };
+  // **The falsifier, as R-257 wrote it before the dispatch**: the higher of the clipped arm's own two draws. A device
+  // that lands inside the noise is not a device, and a page that called it one would be repeating §283's mistake.
+  const falsifier = Number(record.rows.find((row) => row.isOurs).f1);
+  const refused = shipped.f1 <= falsifier;
+  const row = (label, arm, entry) => `      <tr>
+        <th scope="row">${label}</th>
+        <td>${entry}</td>
+        <td class="num">${String(arm.candidates)}</td>
+        <td class="num">${String(arm.tp)} / ${String(arm.fp)} / ${String(arm.fn)}</td>
+        <td class="num">${pct(arm.precision)}</td>
+        <td class="num">${pct(arm.recall)}</td>
+        <td class="num"><b>${pct(arm.f1)}</b></td>
+      </tr>`;
+  const profileNote =
+    profile === null
+      ? ''
+      : `${String(profile.rowsOverClip)} of its ${String(profile.rows)} pull requests are longer than that clip, the median is
+    <b>${String(Math.round(profile.medianChars))}</b> characters and the longest is <b>${String(profile.maxChars)}</b>, so
+    <b>${(profile.clippedFraction * 100).toFixed(1)}%</b> of the corpus's diff text never reached a lane.`;
+  return `  <h2>The view, and what the clip cost</h2>
+  <p>
+    <b>Every figure above was produced by an arm that read each pull request through the single-file entry point.</b>
+    <code>reviewDiff</code> truncates at <b>8 000</b> characters - a budget sized for one file, which the engine's own
+    comment beside <code>maxDiffLengthPerPullRequest</code> says keeps &ldquo;the first four thousand characters and the
+    last four thousand&rdquo; of a hundred-file change. ${profileNote} <b>And every comment was filed under
+    <code>path: 'unknown'</code></b>, because the only path available was the synthetic one, so no comment could be
+    grounded against the change it describes.
+  </p>
+  <table>
+    <thead>
+      <tr><th scope="col">Arm</th><th scope="col">Entry point</th><th class="num" scope="col">Comments</th>
+      <th class="num" scope="col">TP / FP / FN</th><th class="num" scope="col">Precision</th>
+      <th class="num" scope="col">Recall</th><th class="num" scope="col">F1</th></tr>
+    </thead>
+    <tbody>
+${row('the board above', clipped, '<code>reviewDiff</code>, 8 000, one synthetic path')}
+${row('this run', shipped, '<code>reviewPullRequest</code>, 48 000, real paths')}
+${row(`<code>${theirs.tool}</code> (the bar, as this run judged it)`, theirs, 'their own pipeline, the whole diff')}
+    </tbody>
+  </table>
+  <p>
+    <b>${refused ? 'Refused' : 'Accepted'}</b> against the falsifier R-257 wrote before the dispatch — <em>our F1 at or
+    below ${pct(falsifier)}</em>, the higher of the clipped arm's two draws — because the shipped entry point reads
+    <b>${pct(shipped.f1)}</b> against <b>${pct(clipped.f1)}</b>: <b>${signed(delta.f1)} F1</b>,
+    ${signed(delta.precision)} precision and ${signed(delta.recall)} recall, for
+    <b>${delta.comments >= 0 ? '+' : '−'}${String(Math.abs(delta.comments))}</b> comments and
+    <b>${delta.credited >= 0 ? '+' : '−'}${String(Math.abs(delta.credited))}</b> credited.
+  </p>
+  <p>
+    ${
+      refused
+        ? `<b>So the view was not the constraint either.</b> Six times the visible text, a real path on every finding, and
+    the same number of credits - which leaves the corpus and the model's own prior as the only explanations this
+    instrument can still distinguish, and makes the next device a question about <em>what</em> is reviewed rather than
+    about how much of it is shown.`
+        : `<b>So part of the loss was the clip, and the board has to say so from now on.</b> The figure every earlier
+    round compared against the competitor was produced on ${profile === null ? 'a truncated view' : `${(profile.clippedFraction * 100).toFixed(1)}% of the corpus's text`},
+    which makes those comparisons a lower bound on what this reviewer does rather than an estimate of it.`
+    }
+  </p>`;
+}
+
+/**
  * **The page, as one string.** Pure, so a test can check it without a browser and CI can compare bytes.
  *
  * `ablation` is a second record of the same fifty rows with one engine switch flipped - `remarks: on` in §281's case -
@@ -228,7 +320,7 @@ ${barNote === '' ? reading : `${reading}\n${barNote}`}`;
  * compared across two runs**. When it is absent the page is the two-arm board it was before, so a round that bought no
  * ablation still has a page.
  */
-export function page(record, ablation = null, breadth = null) {
+export function page(record, ablation = null, breadth = null, view = null, profile = null) {
   const ours = record.rows.find((row) => row.isOurs);
   const theirs = record.rows.find((row) => !row.isOurs);
   if (ours === undefined || theirs === undefined)
@@ -362,7 +454,7 @@ ${volumes}
     comments per pull request were emitted), so no selection change can reach the missing ${String(ours.fn)}.
   </p>
 
-${switchSection(record, ablation)}${breadthSection(record, breadth)}
+${switchSection(record, ablation)}${breadthSection(record, breadth)}${viewSection(record, view, profile)}
 
   <footer>
     Record: <code>benchmarks/martian-field.json</code> (run <code>${String(record.run.id ?? '—')}</code>, artifact
@@ -371,6 +463,10 @@ ${switchSection(record, ablation)}${breadthSection(record, breadth)}
       breadth === null
         ? ''
         : ` Second switch: <code>benchmarks/martian-field-breadth-lane.json</code> (run <code>${String(breadth.run.id ?? '—')}</code>).`
+    }${
+      view === null
+        ? ''
+        : ` Entry-point arm: <code>benchmarks/martian-field-pr-scope.json</code> (run <code>${String(view.run.id ?? '—')}</code>).`
     } Regenerate with <code>node scripts/martian-field-page.mjs</code>; CI compares bytes with <code>--check</code>.
   </footer>
 </main>
@@ -402,7 +498,22 @@ function main() {
     breadthPath !== undefined && existsSync(breadthPath)
       ? JSON.parse(readFileSync(breadthPath, 'utf8'))
       : null;
-  const html = page(JSON.parse(readFileSync(source, 'utf8')), ablation, breadth);
+  // **The entry-point arm follows the same rule as the other two**: a page drawn from a caller's own artifact has one
+  // record behind it, and borrowing the committed arm would put two runs in one drawing.
+  const viewPath =
+    value('--view') ?? (source === SOURCE && existsSync(SHIPPED_SCOPE) ? SHIPPED_SCOPE : undefined);
+  const view =
+    viewPath !== undefined && existsSync(viewPath)
+      ? JSON.parse(readFileSync(viewPath, 'utf8'))
+      : null;
+  // **The profile travels with the view and never without it**, because the numbers it carries are what makes the section
+  // a measurement rather than a caveat.
+  const profilePath = value('--profile') ?? (view === null ? undefined : PROFILE);
+  const profile =
+    profilePath !== undefined && existsSync(profilePath)
+      ? JSON.parse(readFileSync(profilePath, 'utf8'))
+      : null;
+  const html = page(JSON.parse(readFileSync(source, 'utf8')), ablation, breadth, view, profile);
   if (argv.includes('--check')) {
     const target = value('--check') ?? TARGET;
     const shipped = readFileSync(target, 'utf8');

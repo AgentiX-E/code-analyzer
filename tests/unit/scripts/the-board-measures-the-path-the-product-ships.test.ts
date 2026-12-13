@@ -30,6 +30,7 @@ import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
+import { engineOf } from '../../../scripts/martian-field.mjs';
 import { pathsOf, sectionsOf, splitDiffByFile } from '../../../scripts/lib/diff-sections.mjs';
 
 import { configurationBlock } from './configuration-block.js';
@@ -147,5 +148,37 @@ describe('the harness measures the entry point the product ships', () => {
 
   it('is dispatched with the scope named, rather than by editing a default', () => {
     expect(WORKFLOW).toContain('MARTIAN_SCOPE: ${{ inputs.scope');
+  });
+
+  it('records how much of the corpus the run showed, and carries it into the record', () => {
+    // **The label is not the measurement.** A record saying `scope: 'pull-request'` for a run whose prompts held a quarter
+    // of every pull request is the defect this round is about, in the field that was added to prevent it - so the share
+    // is written by the loop, from the engine's own `lastBudget`, and `engineOf` carries it rather than dropping it.
+    expect(HARNESS).toContain('base.configuration.shown = { chars: shownChars, of: offeredChars }');
+    // **And in the block the record reads**, not in a second object beside it: a `configuration` written twice is a
+    // `configuration` whose first copy is the one the derivation sees.
+    expect(configurationBlock(HARNESS)).toContain('scope: SCOPE');
+    expect(
+      engineOf(
+        {
+          configuration: { remarks: 'off', scope: 'pull-request', shown: { chars: 900, of: 1200 } },
+        },
+        null,
+      ),
+    ).toEqual({
+      remarks: 'off',
+      source: 'recorded',
+      scope: 'pull-request',
+      shown: { chars: 900, of: 1200 },
+    });
+  });
+
+  it('refuses to invent a share the run did not write', () => {
+    // An older artifact has no `shown`, and the record has to say nothing rather than `{chars: 0, of: 0}` - a share of
+    // zero is a claim that nothing was shown, which is a different statement from "this run predates the field".
+    expect(engineOf({ configuration: { remarks: 'off' } }, null)).toEqual({
+      remarks: 'off',
+      source: 'recorded',
+    });
   });
 });

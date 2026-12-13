@@ -84,8 +84,24 @@ jobs:
 
       # **The exit code is the gate.** `--check` sets 1 for a drift *or* a refusal, because the two are the same answer
       # to a reader who asked whether the record agrees with itself: *no, and here is the field that would make it*.
-      - name: Replay the recorded rule and hold the three statements together
-        run: node .github/scripts/aacr-recut.mjs --artifact benchmarks/aacr-run-47794625583.json --check
+      # **Every recorded run, not the one this step was written for.** A gate on a single artifact is a gate that one
+      # well-maintained file satisfies while thirteen others drift - and the drift would be invisible, because the
+      # artifact's published figure and its own bitmap are the only two things that can disagree. The loop covers the
+      # whole population for four seconds, and the count is a floor rather than an equality: a later round buys more runs
+      # and this step gets longer without anybody editing it.
+      - name: Replay every recorded run and hold its three statements together
+        run: |
+          set -euo pipefail
+          count=0
+          for artifact in benchmarks/aacr-run-*.json; do
+            node .github/scripts/aacr-recut.mjs --artifact "$artifact" --check
+            count=$((count + 1))
+          done
+          echo "audited ${count} recorded runs"
+          if [ "${count}" -lt 14 ]; then
+            echo "::error::the population shrank to ${count}: a run artifact was removed or renamed"
+            exit 1
+          fi
 
       # **And the shape is asserted separately, because a green exit code is a claim about three comparisons and a
       # reader should be able to see that all three ran.** A report that agreed on one and refused the other two also

@@ -50,6 +50,12 @@ jobs:
       - name: Hold the ablation to the same arithmetic
         run: node scripts/martian-field.mjs --check benchmarks/martian-field-remarks-on.json
 
+      # **And the corpus's own arithmetic**, because the page quotes it: 41 of 50 rows over the 8 000-character clip and
+      # 76% of the text unread are the numbers the entry-point section is built on, and a sentence in a document cannot be
+      # checked while a total that follows from fifty committed sizes can.
+      - name: Hold the corpus profile to its own fifty rows
+        run: node scripts/martian-corpus-view.mjs --check benchmarks/martian-corpus-view.json
+
       # **And the second switch, by the same three refusals.** §282 registered breadth per lane before buying it, and the
       # arm that read `1.09×` is the one with the most reason to be rounded up later: a record held to its own counts
       # cannot be.

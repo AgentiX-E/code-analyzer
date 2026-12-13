@@ -724,6 +724,10 @@ export class LLMReviewEngine {
       improvementContract: this.options.improvementContract,
     };
 
+    // **What this call showed, in characters**, which is the number a record needs beside its scope: `file` with 8 000 is
+    // a different measurement from `file` with 48 000, and only the engine knows which it did.
+    this.lastBudget = { scope: 'file', chars: ctx.diffContent.length };
+
     const lanes = this.options.lanes;
 
     const reach = this.reachFor([diff.filePath]);
@@ -1515,6 +1519,9 @@ export class LLMReviewEngine {
     // **A pull request with no file sections is a review of nothing**, and running five lanes over an empty diff would
     // spend five calls to be told so.
     if (paths.length === 0) {
+      // **Zero rather than stale**, because a caller reading `lastBudget` after a pull request with no sections would
+      // otherwise read the previous pull request's figure and report it for this one.
+      this.lastBudget = { scope: 'pull-request', chars: 0 };
       this.lastCounts = {
         parsed: 0,
         kept: 0,
@@ -1553,7 +1560,7 @@ export class LLMReviewEngine {
         : '';
 
     const ctx: PromptContext = {
-      diffContent: this.truncateDiff(diffContent),
+      diffContent: this.truncateDiff(diffContent, this.options.maxDiffLengthPerPullRequest),
       // **A label rather than a path**, because there is no single file. `convertToReviewComments` prefers the
       // finding's own path, so this is only what a caller logs.
       filePath:
@@ -1575,6 +1582,10 @@ export class LLMReviewEngine {
       improvementContract: this.options.improvementContract,
       ...(codeContext.length > 0 ? { fileContext: codeContext } : {}),
     };
+
+    // **And here the number is the 48 000-character budget's**, after `showPullRequestDiff`'s allocation and the clip that
+    // used to undo it: a caller recording only `scope` would be recording a label rather than a measurement.
+    this.lastBudget = { scope: 'pull-request', chars: ctx.diffContent.length };
 
     const reach = this.reachFor(paths);
     const results = await this.runLanes(
@@ -1870,6 +1881,16 @@ export class LLMReviewEngine {
       samples?: Array<{ path?: string; title: string; rule: string }>;
     };
   } | null = null;
+
+  /**
+   * **What the last call showed the model, in characters, and through which scope.**
+   *
+   * **Why the engine reports it rather than the caller computing it.** The two scopes have two budgets - 8 000 for one
+   * file, 48 000 for a pull request - and an artifact that records `scope: 'pull-request'` while the prompt held a quarter
+   * of the diff is an artifact a reader will interpret wrongly, in the direction that flatters the reviewer. **The number
+   * has to come from the code that did the clipping**, and this is that code.
+   */
+  lastBudget: { scope: 'file' | 'pull-request'; chars: number } | null = null;
 
   private lastDropped = {
     invalidLine: 0,
@@ -2181,15 +2202,24 @@ export class LLMReviewEngine {
       .join('\n');
   }
 
-  private truncateDiff(content: string): string {
-    if (content.length <= this.options.maxDiffLength) {
+  /**
+   * **The clip, with the budget as a parameter rather than as a constant.**
+   *
+   * It read `this.options.maxDiffLength` for both scopes, so `reviewPullRequest` computed `showPullRequestDiff`'s careful
+   * per-section allocation inside the 48 000-character budget and then handed the result to a function that kept four
+   * thousand characters from each end. **The allocation was real, tested, and discarded one line later** - and on the
+   * Martian corpus, where 41 of fifty rows exceed 8 000 characters, it meant the pull-request scope and the file scope
+   * produced prompts of the same size, so the arm dispatched to measure "the view" would have measured "the clip" again.
+   */
+  private truncateDiff(content: string, budget = this.options.maxDiffLength): string {
+    if (content.length <= budget) {
       return content;
     }
 
-    const half = Math.floor(this.options.maxDiffLength / 2);
+    const half = Math.floor(budget / 2);
     const start = content.slice(0, half);
     const end = content.slice(content.length - half);
-    return `${start}\n\n... [${content.length - this.options.maxDiffLength} characters truncated] ...\n\n${end}`;
+    return `${start}\n\n... [${content.length - budget} characters truncated] ...\n\n${end}`;
   }
 
   /** Extract relevant code text for a specific finding from the diff. */
