@@ -28362,3 +28362,92 @@ that publishes a negative result is the round with the most reason to soften it.
 **And the four defects this run would have carried into the record if nothing had been re-derived**: none, which is the
 point of deriving it - but the record now says `configuration: {"remarks": "on", "source": "recorded"}`, so a reader can
 tell this row from the one that shipped.
+
+## §282 R-256: breadth per lane, registered before it was bought
+
+**§281.3 left one direction open on this board and the round that closed the other one does not get to choose it later.**
+_Open, and now the only direction on this board_: **breadth per lane at the same precision** - more candidates from the
+five lanes rather than a sixth producer. **This section is the registration**: what the device is, what it must beat, and
+what each outcome means, written before the dispatch so the reading cannot be chosen by the number.
+
+### 282.1 The device, stated as two changes
+
+| where                  | shipped (`shared`)                                                                       | the arm (`lane`)                                                                                                           |
+| ---------------------- | ---------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| contract, rule 1       | _"The budget is shared: a finding spent in one file is one you cannot spend in another"_ | _"Each of the five lanes has its own `3` slots"_ - a slot spent on another lane's question is a slot the lane did not have |
+| contract, rule 4       | _"…missed the point of the exercise - and at this budget an improvement costs a defect"_ | the same sentence without the clause, because the budget is no longer shared                                               |
+| contract, rule 8       | _"An empty findings array is a valid and useful answer"_                                 | the same licence, **scoped**: _"silence here is a claim about your question only"_                                         |
+| engine cap             | `maxFindingsPerPullRequest`, `12`                                                        | `PER_LANE_SLOTS × lanes executed`, `15` on the five-lane set                                                               |
+| rules 2, 3, 5, 6, 7, 9 | —                                                                                        | **byte-identical**; the schema too                                                                                         |
+
+**Both halves are one decision and they are computed in one place**, because a prompt promising five lanes three slots
+beside a cap of twelve is a prompt the engine contradicts - silently, in the direction of the model having answered.
+`PER_LANE_SLOTS` is exported and read by both, so the number in the sentence and the number in the cap cannot drift.
+
+**Three is not a new constant.** It is the file contract's own per-file slot count, the number the 199-file arm was
+measured at. The arm under test is _the same five lanes with the same slots, told that the slots are theirs_; a different
+count would confound ownership with width, and this board has already paid once for a figure with two changes in it
+(§278.4).
+
+### 282.2 Why this is not "raise the budget"
+
+**Because the budget never bound.** §279.2 measured the shipped reviewer at `3.26` comments per pull request with a
+twelve-comment cap and a histogram that ends at `6×1, 8×1`: **no pull request reached eight.** A cap that no run reaches
+is not a constraint on that run - **what constrains it is the sentence telling the model how to spend**, so the lever had
+to move from _how many_ to _whose_.
+
+**And the sentence being replaced is not a mistake.** On the corpus it was written for it is right: three slots per file
+over 199 files emitted 183 findings and matched 21 goldens, three slots per pull request emitted 15 and matched 6,
+precision doubling while recall fell by two thirds. **The two corpora disagree about which trade is available** - one
+carries forty files per pull request and the other a handful - and that is a property of the corpus, not of the contract.
+**The switch exists so the disagreement can be measured rather than argued.**
+
+### 282.3 The decision table, written first
+
+`F1 ≤ 0.2755` was the registered falsifier of §279.4 and it is not sufficient here: a volume device can fail by making
+the reviewer worse, by making it wider at an unchanged level, or by not making it wider at all, and the three have
+different next steps. **So the reading is a table rather than a number.**
+
+| measurement on the `lane` arm                   | verdict                              | what the next round does                                                              |
+| ----------------------------------------------- | ------------------------------------ | ------------------------------------------------------------------------------------- |
+| `F1 > 0.2755`                                   | **the device pays**                  | adopt it as the shipped contract; re-price the AACR board against it                  |
+| `F1 > 0.2381` and candidates `< 245` (`< 1.5×`) | **the prompt is not the constraint** | stop editing contracts; the next question is decoding, temperature or context         |
+| `F1 > 0.2381` and candidates `≥ 245`            | **wider, still short**               | attribute the gain per lane and keep the lanes whose additions are cheapest           |
+| `F1 ≤ 0.2381`                                   | **the device costs F1**              | revert it as a default with §281's disposition: reachable by name, off in the product |
+
+**And `0.2755` remains the bar even if the device pays**, because the board's question is not whether this repository can
+improve on itself. **A gain that leaves us behind the competitor closes the volume hypothesis and opens the same question
+§281.3 opened**: if more candidates at the same precision are still not enough, then the precision of the marginal
+candidate is the thing that is wrong, and the next device is a filter rather than a producer.
+
+### 282.4 What it costs, and what is spent before the number is read
+
+| item                                                |                           cost |
+| --------------------------------------------------- | -----------------------------: |
+| the `lane` arm's review, 50 pull requests × 5 lanes | **`≈ $0.15`** (off: `$0.1091`) |
+| the judging of the new candidate-golden pairs       |            **`≈ $0.1 – $0.3`** |
+| the competitor's arm, replayed from `2026-12-12`    |                           `$0` |
+| **ceiling set on the dispatch**                     |                    **`$1.00`** |
+
+**The ceiling is the registration's price, not a hope**: `LLM_MAX_USD` refuses the next call once the run has spent what
+it was allowed, and the refusal is an error rather than a silent truncation, because a reviewer that stops mid-corpus and
+reports a lower recall is a figure that looks like a measurement. **The estimate is `$0.25–0.45` and the ceiling is
+`$1.00`**, which is the shape every priced device in this campaign has: a bound that a defect cannot exceed and a
+forecast the bound does not flatter.
+
+### 282.5 The record, and the five connections a switch needs
+
+**`configuration.breadth` is `'lane'` or `'shared'` on every run**, beside `configuration.remarks` rather than folded
+into it: a sixth producer and five producers with their own slots are different devices on different axes, and a run
+carrying both could not be attributed to either. The record is derived by `scripts/martian-field.mjs` like the board and
+the ablation, with the same three refusals.
+
+**Five connections, and a test for each, written before the dispatch**: the environment variable the script reads, the
+engine option that makes the flag a device, the `configuration` key the comparison sees, the dispatch input, and the
+mapping from `lane` to `on`. **§58.1 paid for that lesson already** - a device was dispatched, ran, and published under
+the other arm's name - and the guard is `tests/unit/scripts/the-breadth-switch-reaches-the-engine-the-artifact-and-the-board.test.ts`.
+
+**And the shipped contract is held to its own bytes**, not to a second call of the same function: the prompt the switch
+is measured against carries a sha256 in `a-lane-spends-only-the-slots-it-was-given.test.ts`, taken from the commit the
+device was added on top of. **`expect(on).toBe(off)` would be a tautology** - both arms run the same function - so the
+off-arm guard has to be a fingerprint that a rewrite cannot satisfy by accident.

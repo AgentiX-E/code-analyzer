@@ -242,6 +242,35 @@ export interface PromptContext {
    * (the first and the sixth) and leaves rules 2-5 byte-for-byte, so the comparison is one variable wide.
    */
   improvementContract?: boolean;
+  /**
+   * **Whether each lane is given its own slots instead of a share of one pull-request budget, and why the device is a
+   * field rather than a rewrite of the contract.**
+   *
+   * The pull-request contract's first rule is *"the budget is shared: a finding spent in one file is one you cannot
+   * spend in another"*, and it is there for a measured reason - three slots per file over 199 files emitted 183
+   * findings and matched 21 goldens, the same three slots per pull request emitted 15 and matched 6, **so precision
+   * doubled and recall fell by two thirds.** That trade was bought on a corpus with 199 files per five pull requests.
+   *
+   * **On the field's board it is not a trade this reviewer can afford.** §279.2: 163 comments over fifty pull requests
+   * is `3.26` per pull request against the competitor's `10.48`; the twelve-comment budget **never bound** - no pull
+   * request reached eight - so **the engine is not selecting away what it found, it is finding 3.26 and stopping**,
+   * and a change to selection cannot reach one of the 133 goldens it missed. §281 then bought the sixth producer and
+   * refused it: `+20` comments for `−1.90` F1, because a fixed family list is a bet on a vocabulary. **What is left is
+   * more candidates from the same five lanes.**
+   *
+   * **What the switch changes, exactly.** Rule 1 stops arguing for a shared budget and says the slots are the lane's
+   * own; rule 4 loses the clause that prices an improvement against that budget; rule 8 keeps the licence to answer
+   * empty and scopes it to the question the lane was asked. **Six of the nine rules and the schema are untouched**, so
+   * the comparison is one variable wide - and the engine moves its cap from `maxFindingsPerPullRequest` to three slots
+   * per lane it actually ran, because a contract that promises five lanes three slots each and a cap of twelve is a
+   * contract the engine contradicts.
+   *
+   * **Undefined and `false` leave the shipped prompt byte-identical**, held to its own fingerprint in
+   * `a-lane-spends-only-the-slots-it-was-given.test.ts` rather than to a second call of the same function. **And the
+   * outcome is not assumed**: the falsifier was written before the dispatch - `F1 at or below 0.2755` means the volume
+   * hypothesis was wrong too, and the next question is the corpus rather than the reviewer.
+   */
+  breadthContract?: boolean;
 }
 
 // ---------------------------------------------------------------------------
@@ -465,8 +494,23 @@ const IMPROVEMENT_RULES = `${SELECTION_HEADER}${RULE_ONE_IMPROVEMENT}${RULES_TWO
 function pullRequestRules(ctx: PromptContext): string {
   const budget = ctx.maxFindings ?? 3;
   const paths = ctx.paths ?? [];
+  const fileCount = paths.length;
+  const listed = paths.map((path) => `   - ${path}`).join('\n');
+  return ctx.breadthContract === true
+    ? perLaneRules(budget, fileCount, listed)
+    : sharedRules(budget, fileCount, listed);
+}
+
+/**
+ * **The contract that ships: one budget, spent across the whole pull request.**
+ *
+ * Its first rule is the measurement §281 is written against, and it stays here byte for byte because **the arm without
+ * the device has to be the arm every published figure was measured on** - which is a property this file's fingerprint
+ * test checks rather than a promise this comment makes.
+ */
+function sharedRules(budget: number, fileCount: number, listed: string): string {
   return `
-This call covers one pull request - ${paths.length} file${paths.length === 1 ? '' : 's'} in one diff - and you return
+This call covers one pull request - ${fileCount} file${fileCount === 1 ? '' : 's'} in one diff - and you return
 at most ${budget} findings for all of it. That is a contract, not advice:
 
 1. **${budget} findings for the pull request, not per file.** The budget is shared: a finding spent in one file is one
@@ -476,7 +520,7 @@ at most ${budget} findings for all of it. That is a contract, not advice:
    **Precision doubled and recall fell by two thirds**, and the whole difference is that the budget competes.
 2. **Every finding names its file.** "path" is required and must be exactly one of these strings, character for
    character:
-${paths.map((path) => `   - ${path}`).join('\n')}
+${listed}
    **A finding with no "path", or with a path that is not in that list, is discarded before anybody reads it** - it is
    not moved to a neighbouring file, because **a comment filed against a file the model did not choose is worse than
    no comment.**
@@ -501,6 +545,68 @@ ${paths.map((path) => `   - ${path}`).join('\n')}
    the lower one.
 8. **An empty findings array is a valid and useful answer.** A pull request that only renames a variable does not
    contain ${budget} defects, and saying so is the correct output rather than a failure of the exercise.
+9. ${DESCRIBE_THE_FAILURE}
+`;
+}
+
+/**
+ * **The same contract with the slots handed to the lane rather than to the pull request.**
+ *
+ * **Why this is a second contract rather than the first one with a bigger number.** §279.2's table says the shipped
+ * reviewer writes `3.26` comments per pull request where the competitor writes `10.48`, that the twelve-comment budget
+ * **never bound** - no pull request reached eight - and that its histogram ends at `6×1, 8×1`. **A budget that is never
+ * spent is not a budget**: the engine is finding 3.26 and stopping, so raising the number changes nothing the model
+ * reads, and what the model reads is rule 1 telling it to spend where a reviewer would stop the merge. **The lever is
+ * who the slots belong to, not how many there are.**
+ *
+ * **What moves and what does not.** Rule 1 states the ownership and cites the field's own count rather than the file
+ * arm's, because the two corpora disagree about whether a shared budget is a trade or a trap; rule 4 loses the clause
+ * that prices an improvement against a budget the lane no longer shares; rule 8 keeps §17's licence to answer empty -
+ * **a licence to omit costs recall, and removing it would repeat that measurement** - and scopes it, so silence is a
+ * claim about one question rather than about the diff. **Rules 2, 3, 5, 6, 7 and 9 and the schema are byte-identical
+ * to the shipped contract**, which is what makes a paired run one variable wide.
+ */
+function perLaneRules(budget: number, fileCount: number, listed: string): string {
+  return `
+This call covers one pull request - ${fileCount} file${fileCount === 1 ? '' : 's'} in one diff - and asks **your
+question**, which the four other lanes are asked separately. You return at most ${budget} findings, and they are your
+lane's rather than the pull request's. That is a contract, not advice:
+
+1. **${budget} findings for the question this call asks, not for the pull request.** Each of the five lanes has its own
+   ${budget} slots, so **a slot you spend on another lane's question is a slot you did not have** - and it is a finding
+   that lane has already written. **Cover your own question on every file the diff touches before you spend a second
+   slot on any one of them.** **The measurement behind this sentence**: a budget shared across the pull request returns
+   **3.26 comments per pull request** where a reviewer on the same corpus with the same model returns **10.48**, and
+   its twelve-comment cap **never bound** - not one pull request reached eight. **What limits this review is how much
+   the lanes say, not how much is kept.**
+2. **Every finding names its file.** "path" is required and must be exactly one of these strings, character for
+   character:
+${listed}
+   **A finding with no "path", or with a path that is not in that list, is discarded before anybody reads it** - it is
+   not moved to a neighbouring file, because **a comment filed against a file the model did not choose is worse than
+   no comment.**
+3. **A defect that spans files is one finding, anchored where the change has to be made.** Seeing several files at once
+   is the reason this scope exists - a contract broken at a call site, a field added in one place and read in another,
+   a rename that missed a reference are **invisible to a review that reads one file**. Report the finding on the file
+   that must change, and name the other files in the description.
+4. **A defect first.** A finding whose category is "bug" or "security" is a defect: the code does something other than
+   what it was meant to do. "maintainability", "style", "test", "documentation" and "architecture" are improvements,
+   and a review that reports only improvements has missed the point of the exercise.
+5. **One finding per defect, not one per observation.** Four style problems in one function are at most one finding
+   about its style.
+6. **Lines are required, and must be lines of added code.** "startLine" and "endLine" are lines **in the file "path"
+   names**, and are judged against that file alone: two files both have a line 10, so a range that is real in one and
+   imaginary in the other is a finding about neither. **Extend the range to the whole construct that has to change**,
+   and **keep it inside the lines the diff adds** - a range covering only untouched context is about code this pull
+   request did not change.
+7. **Severity is what a human would stop a merge for.** "critical" is data loss, a security hole or a crash on a
+   common path. "high" is a defect a reviewer would block on. "medium" is a defect worth fixing before release. "low"
+   is an improvement. **"info" is not a defect**, so do not use it for one, and when unsure between two levels choose
+   the lower one.
+8. **An empty findings array is a valid and useful answer - for your question.** A pull request that only renames a
+   variable does not contain ${budget} defects of the kind you were asked for, and saying so is the correct output
+   rather than a failure of the exercise. **But the four other lanes are not reading this diff for you**: silence here
+   is a claim about your question only.
 9. ${DESCRIBE_THE_FAILURE}
 `;
 }

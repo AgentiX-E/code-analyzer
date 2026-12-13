@@ -83,6 +83,20 @@ if (JUDGED_MODEL === undefined || JUDGED_MODEL === '')
  * very script's model name.
  */
 const REMARKS = String(process.env['MARTIAN_REMARKS'] ?? 'off').toLowerCase() === 'on';
+/**
+ * **Whether each lane is given its own three slots instead of a share of one pull-request budget**, which is §281.3's
+ * only remaining paid direction on this board: *breadth per lane at the same precision*.
+ *
+ * **Why the device is in the product and the switch is here.** The contract it changes is `prompts.ts`'s
+ * `perLaneRules`, the cap it moves is `PER_LANE_SLOTS * lanes`, and both are reachable only from the engine's options -
+ * so this file reads one variable and passes it through, exactly as it does for `remarks`. **A run that flipped it
+ * without recording the fact would publish a number for a product nobody can identify**, which is the defect §278.1
+ * found in this script's model name.
+ *
+ * **Off unless asked, and the falsifier is written before the dispatch**: `F1 at or below 0.2755` - the competitor's own
+ * F1 under this judge and this model - means the volume hypothesis was wrong too.
+ */
+const BREADTH = String(process.env['MARTIAN_BREADTH'] ?? 'off').toLowerCase() === 'on';
 
 // **The corpus and the two files are read and written by the shared module** (`scripts/lib/martian-harness.mjs`),
 // because this harness is now one of two arms writing the same file - and a second copy of the merge would be a second
@@ -107,8 +121,12 @@ async function main() {
      *
      * `remarks: off` is what every shipped figure was measured with; `on` is the ablation §279.4 registers. **A board that
      * showed two numbers without this field would be comparing two products and calling it two reviewers.**
+     *
+     * **`breadth` is the second switch, and it is one key rather than folded into `remarks`** because the two are
+     * different devices on different axes - a sixth producer against five producers each with their own slots - and a
+     * run that had both on could not be attributed to either.
      */
-    configuration: { remarks: REMARKS ? 'on' : 'off' },
+    configuration: { remarks: REMARKS ? 'on' : 'off', breadth: BREADTH ? 'lane' : 'shared' },
     prsInGolden: prs.length,
     prsScored: 0,
   };
@@ -165,9 +183,14 @@ async function main() {
           maxPerPullRequest: Number(process.env['SYMBOL_CROSSCHECK_PER_PR'] ?? '5'),
         });
   const crosscheckReports = [];
-  const engine = new LLMReviewEngine(provider, { remarks: REMARKS });
+  const engine = new LLMReviewEngine(provider, { remarks: REMARKS, breadthContract: BREADTH });
   console.log(
-    'MARTIAN-HARNESS ceiling ' + String(CEILING_USD) + ' USD, remarks ' + (REMARKS ? 'on' : 'off'),
+    'MARTIAN-HARNESS ceiling ' +
+      String(CEILING_USD) +
+      ' USD, remarks ' +
+      (REMARKS ? 'on' : 'off') +
+      ', breadth ' +
+      (BREADTH ? 'per lane' : 'shared'),
   );
   // **And what it spent, printed on the way out.** The ledger is registered rather than summarised at the end because
   // these scripts have several exits - a corpus that fails to clone, an account out of credit, a thrown error - and a

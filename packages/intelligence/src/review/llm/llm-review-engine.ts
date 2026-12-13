@@ -255,6 +255,24 @@ export interface LLMReviewOptions {
    */
   improvementContract?: boolean;
   /**
+   * **Whether each lane is given its own slots instead of a share of one pull-request budget. Defaults to `false`.**
+   *
+   * **The two halves of the device, and why both live here rather than one in the prompt and one in the caller.** The
+   * contract says the slots belong to the lane (`prompts.ts`, `perLaneRules`), and **this file moves the cap the
+   * contract is checked against** from `maxFindingsPerPullRequest` to three slots per lane the run actually executed -
+   * because a prompt promising five lanes three slots each beside a cap of twelve is a prompt the engine contradicts,
+   * and the contradiction would be silent: the model would write fifteen and the engine would keep twelve.
+   *
+   * **Read `PER_LANE_SLOTS` rather than a second literal**: the number in the prompt and the number in the cap are one
+   * decision, and a second copy of it is a second decision that can drift.
+   *
+   * **Off by default, and falsified rather than assumed.** `docs/EVAL-CONTRACT.md` §279.2 measured `3.26` comments per
+   * pull request against a competitor's `10.48` with the twelve-comment cap never bound; §281 bought and refused the
+   * sixth producer. **The falsifier for this arm was written before the dispatch**: `F1 at or below 0.2755` means the
+   * volume hypothesis was wrong too, and the next question is the corpus rather than the reviewer.
+   */
+  breadthContract?: boolean;
+  /**
    * **How many rounds of lane calls are sent. Defaults to one, and the reason it is not two is the whole of §10.**
    *
    * A cache entry is created by a request and reused by a *later* one, so **a device whose shared block is
@@ -483,6 +501,17 @@ export interface PullRequestReviewOptions {
 export const DEFAULT_PULL_REQUEST_BUDGET: number = REVIEW_DEFAULTS.knobs.maxFindingsPerPullRequest;
 
 /**
+ * **How many findings each lane is given when `breadthContract` is on, and where the three comes from.**
+ *
+ * Three is the file contract's own per-file slot count - the number the 199-file arm was measured at, and the number
+ * that produced 183 findings carrying 21 goldens. **It is not a number invented for this device**: the arm under test
+ * is *the same five lanes with the same slots, told the slots are theirs*, and a different count would confound
+ * ownership with width. **Exported and read by both halves** - the prompt that promises it and the cap that enforces
+ * it - because two literals is two decisions.
+ */
+export const PER_LANE_SLOTS = 3;
+
+/**
  * **How far apart two findings may sit and still be the same construct.**
  *
  * The wording-only merge has no location evidence by definition - it exists for the case where two lanes describe one
@@ -522,6 +551,7 @@ const DEFAULT_OPTIONS: Required<LLMReviewOptions> = {
   quoteGrounding: false,
   determinism: false,
   improvementContract: false,
+  breadthContract: false,
   laneWaves: 1,
   laneMode: 'separate',
   codeContext: REVIEW_DEFAULTS.knobs.codeContext,
@@ -1500,7 +1530,14 @@ export class LLMReviewEngine {
       };
       return [];
     }
-    const budget = options?.maxFindingsPerPullRequest ?? DEFAULT_PULL_REQUEST_BUDGET;
+    // **The cap and the contract are one decision, so they are computed in one place.** With `breadthContract` on, the
+    // prompt promises each lane `PER_LANE_SLOTS` slots and the cap has to hold what that many lanes can write;
+    // otherwise the model would answer the contract and this line would silently discard the difference, which is the
+    // shape of defect that reads as a model that did not try.
+    const breadth = this.options.breadthContract === true;
+    const budget = breadth
+      ? PER_LANE_SLOTS * this.options.lanes.length
+      : (options?.maxFindingsPerPullRequest ?? DEFAULT_PULL_REQUEST_BUDGET);
     const diffContent = this.showPullRequestDiff(sections);
     // **The window, when the caller asked for it and gave the engine something to build one from.** A section without
     // `fileText` contributes nothing, so a caller that could read four of seven files gets four windows and the review
@@ -1523,8 +1560,12 @@ export class LLMReviewEngine {
         paths.length === 1 ? String(paths[0]) : `${String(paths[0])} (+${paths.length - 1} more)`,
       changeType: 'pull-request',
       paths,
-      maxFindings: budget,
+      // **The number the prompt states, which under `breadthContract` is the lane's own three rather than the shared
+      // twelve** - the two have to differ, because the contract's first rule is about ownership and a lane told it owns
+      // twelve of fifteen would be told two different things in two adjacent sentences.
+      maxFindings: breadth ? PER_LANE_SLOTS : budget,
       scope: 'pull-request',
+      breadthContract: this.options.breadthContract,
       languageChecklist: this.options.languageChecklist,
       promptOrder: this.options.promptOrder,
       quoteGrounding: this.options.quoteGrounding,

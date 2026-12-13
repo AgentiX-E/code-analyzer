@@ -52,6 +52,20 @@ on:
         type: choice
         default: 'off'
         options: ['off', 'on']
+      # **§281.3's only remaining paid direction on this board, and it is a dispatch for the same reason `remarks` is.**
+      # `shared` is the contract every published figure came from: one twelve-comment budget across five lanes, which
+      # §279.2 measured at `3.26` comments per pull request against the competitor's `10.48` with the cap **never bound**
+      # — no pull request reached eight. `lane` gives each lane its own three slots and moves the engine's cap to three
+      # times the lanes it ran, so the contract and the cap agree. **The falsifier was written before this input was
+      # added**: `F1 at or below 0.2755` means the volume hypothesis was wrong too, and the next question is the corpus
+      # rather than the reviewer. **The run's record carries `configuration.breadth`**, so a row can be attributed to a
+      # product rather than to a date.
+      breadth:
+        description: 'shared (one pull-request budget) or lane (three slots per lane)'
+        required: false
+        type: choice
+        default: 'shared'
+        options: ['shared', 'lane']
   schedule:
     # **Off-peak on purpose.** The vendor halves every price outside 01:00-04:00 and 06:00-10:00 UTC on weekdays,
     # so a weekly run at this hour costs half what the same run costs at 08:00 - and this workflow's own artifact
@@ -141,6 +155,7 @@ jobs:
           # of `max_pull_requests: 50` bought fifty of the competitor's rows and six of ours and compared them anyway.
           MAX_PRS: ${{ inputs.max_pull_requests || '50' }}
           MARTIAN_REMARKS: ${{ inputs.remarks || 'off' }}
+          MARTIAN_BREADTH: ${{ inputs.breadth == 'lane' && 'on' || 'off' }}
           MARTIAN_REPLAY: ${{ inputs.competitor == 'replay' && 'benchmarks/martian-candidates-open-code-review-deepseek.json' || '' }}
         run: node .github/scripts/run-martian-harness.mjs
 
