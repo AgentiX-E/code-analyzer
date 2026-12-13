@@ -657,7 +657,9 @@ describe('runPrReview — findings on lines the change did not touch', () => {
       expect(outside.length).toBeGreaterThan(0);
       // Every finding outside the hunk is on an earlier line, which GitHub will not accept a comment on.
       for (const finding of outside) expect(finding.line).toBeLessThan(10);
-      expect(formatPrReviewMarkdown(everything.report)).toContain('lines this change did not touch');
+      expect(formatPrReviewMarkdown(everything.report)).toContain(
+        'lines this change did not touch',
+      );
     } finally {
       repo.cleanup();
     }

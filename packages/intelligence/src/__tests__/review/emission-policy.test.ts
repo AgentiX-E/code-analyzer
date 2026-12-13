@@ -419,9 +419,10 @@ describe('the step that asks where a comment sits', () => {
     // that read absence as true would be a no-op on every caller that did not supply the field. **One grounded finding is
     // in the pool** so the corpus is one that answers the question: §277 makes the step inapplicable on a corpus that
     // answers nothing, and that case is `a-requirement-no-corpus-records-is-not-a-requirement.test.ts`.
-    const outcome = applyEmissionPolicy([...bullets(3), { ...bullets(1, 'p2')[0], grounded: true }], [
-      { kind: 'require-grounded' },
-    ]);
+    const outcome = applyEmissionPolicy(
+      [...bullets(3), { ...bullets(1, 'p2')[0], grounded: true }],
+      [{ kind: 'require-grounded' }],
+    );
     expect(outcome.kept).toHaveLength(1);
     expect(outcome.droppedUngrounded).toBe(3);
     expect(outcome.inapplicable).toEqual([]);
@@ -443,7 +444,7 @@ describe('the step that asks where a comment sits', () => {
     expect(capped.kept).toHaveLength(9);
   });
 
-  it('takes the caller\'s sentence for a step that could not run, and nothing else', () => {
+  it("takes the caller's sentence for a step that could not run, and nothing else", () => {
     // **A reason is prose, not a verdict.** A caller that knows *why* the step has nothing to read - §280's deletion-only
     // change - says so; the step is still inapplicable and still keeps every comment, so a reason can never become the way
     // a rule stops applying. And a caller with nothing to add gets the default sentence rather than an empty one.
@@ -453,7 +454,10 @@ describe('the step that asks where a comment sits', () => {
     expect(named.kept).toHaveLength(4);
     expect(named.droppedUngrounded).toBe(0);
     expect(named.inapplicable).toEqual([
-      { step: 'require-grounded', reason: 'the change adds no line, so no comment can stand on one' },
+      {
+        step: 'require-grounded',
+        reason: 'the change adds no line, so no comment can stand on one',
+      },
     ]);
     const silent = applyEmissionPolicy(bullets(4), [{ kind: 'require-grounded' }], {
       absentReason: () => undefined,

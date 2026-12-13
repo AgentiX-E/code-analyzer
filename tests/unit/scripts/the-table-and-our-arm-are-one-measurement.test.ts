@@ -29,7 +29,9 @@ describe('the judge prompt is the field’s, not one of our own', () => {
     // say "You are comparing a code review comment against a known issue" and ask for `{"match", "confidence"}` with a
     // high/medium/low string; theirs names the task and asks for a numeric confidence beside the reasoning.
     expect(prompt.startsWith('You are evaluating AI code review tools.')).toBe(true);
-    expect(prompt).toContain('"reasoning": "brief explanation", "match": true/false, "confidence": 0.0-1.0');
+    expect(prompt).toContain(
+      '"reasoning": "brief explanation", "match": true/false, "confidence": 0.0-1.0',
+    );
     expect(prompt).toContain('- Accept semantic matches - different wording is fine');
     // **And the two substitutions land in the places their formatter puts them**, golden first: a prompt that swapped them
     // would ask whether a golden matches the candidate, which is the same question read backwards and scores differently.
@@ -51,9 +53,7 @@ describe('the tool set includes the arm the corpus cannot list', () => {
 
   it('scores every corpus tool and every tool our candidates file carries', () => {
     const tools = toolsToScore(data, Object.keys(data), ours);
-    expect(tools).toEqual(
-      ['agentix-e', 'greptile', 'open-code-review-deepseek', 'qodo'].sort(),
-    );
+    expect(tools).toEqual(['agentix-e', 'greptile', 'open-code-review-deepseek', 'qodo'].sort());
   });
 
   it('scores the two arms by default, because that is the comparison the dispatch bought', () => {

@@ -82,7 +82,6 @@ describe('the Martian board record', () => {
 
   it('refuses two arms that were scored on different numbers of goldens', () => {
     const ours = row('agentix-e', true, 40, 123, 133);
-    const theirs = row('open-code-review-deepseek', false, 96, 428, 77);
     const short = row('open-code-review-deepseek', false, 96, 428, 400);
     expect(() =>
       recordOf({

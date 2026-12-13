@@ -28271,9 +28271,13 @@ require-grounded step did not run (the change adds no line, so no comment can st
   context one dropped; the step not declared inapplicable when the caller answered it; the architecture exemption; the
   category and path-class steps running first; the severity order preserved; **and the deletion-only change keeping
   everything with the specific reason**;
-- **end to end, three cases** (`a-comment-about-code-the-change-did-not-write-is-not-posted`): a real repository, a real
-  commit, the compiled CLI - a one-line change whose eleven other-function comments are removed and named, the same run's
-  text, **and a two-function deletion whose ten comments all survive with the step named as not run**.
+- **end to end, three cases** (`a-comment-about-code-the-change-did-not-write-is-not-posted`): a real repository, real
+  commits, `runPrReview` over a diff its own change-set reader resolved, and the report in both formats - a one-line change
+  whose eleven other-function comments are removed and named, the same run's text, **and a two-function deletion whose ten
+  comments all survive with the step named as not run**. **The command is called in process rather than through
+  `packages/cli/dist`**: the suite runs in jobs that install dependencies and do not build, so a case that needed the
+  artifact would be green on a machine that had built and `Cannot find module` on the runner - a property of the test
+  rather than of the product, and the version of this case that first ran did exactly that.
 
 ### 280.5 Cost
 

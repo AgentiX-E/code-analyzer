@@ -269,7 +269,9 @@ export function applyCut(findings, steps) {
   // there, which is why this predicate is here: the product and this arithmetic must agree about it or the table prices a
   // cut the command applies differently.
   const answersGrounding = findings.some(
-    (finding) => typeof finding?.['grounded'] === 'boolean' || typeof finding?.['features']?.['grounded'] === 'boolean',
+    (finding) =>
+      typeof finding?.['grounded'] === 'boolean' ||
+      typeof finding?.['features']?.['grounded'] === 'boolean',
   );
   for (const step of steps) {
     if (step.kind === 'drop-path-class') {
