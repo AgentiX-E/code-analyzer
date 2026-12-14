@@ -61,70 +61,77 @@ export class RustProvider extends TreeSitterBaseProvider {
     const nodeType = node.type;
 
     if (nodeType === 'function_item') {
-      // A function_item always carries its name as a direct `identifier` child.
-      const nameNode = this.requireChild(node, 'identifier');
-      const isPublic = this.source
-        .slice(Math.max(0, node.startIndex - 5), node.startIndex)
-        .includes('pub');
-      captures.push({
-        tag: CAPTURE_TAGS.FUNCTION_DEF,
-        text: nameNode.text,
-        startLine: node.startPosition.row + 1,
-        endLine: node.endPosition.row + 1,
-        startByte: nameNode.startIndex,
-        endByte: nameNode.endIndex,
-        name: nameNode.text,
-        properties: {
-          isPublic: String(isPublic),
-          // **`async fn` is a different declaration from `fn`**, and `async` is a token of the item rather than a
-          // named child; a caller that awaits it is making a promise the graph could not see.
-          ...(childrenOf(node).some(
-            (child) => child.type === 'function_modifiers' && /\basync\b/.test(child.text),
-          )
-            ? { async: 'true' }
-            : {}),
-          filePath: this.filePath,
-        },
-      });
+      // **A repaired tree may hold an item without its name.** The grammar repairs malformed input into nodes that
+      // the walk still visits, and `findChild` returning null means there is no symbol to record - not a reason to
+      // throw the whole file's captures away.
+      const nameNode = this.findChild(node, 'identifier');
+      if (nameNode) {
+        const isPublic = this.source
+          .slice(Math.max(0, node.startIndex - 5), node.startIndex)
+          .includes('pub');
+        captures.push({
+          tag: CAPTURE_TAGS.FUNCTION_DEF,
+          text: nameNode.text,
+          startLine: node.startPosition.row + 1,
+          endLine: node.endPosition.row + 1,
+          startByte: nameNode.startIndex,
+          endByte: nameNode.endIndex,
+          name: nameNode.text,
+          properties: {
+            isPublic: String(isPublic),
+            // **`async fn` is a different declaration from `fn`**, and `async` is a token of the item rather than a
+            // named child; a caller that awaits it is making a promise the graph could not see.
+            ...(childrenOf(node).some(
+              (child) => child.type === 'function_modifiers' && /\basync\b/.test(child.text),
+            )
+              ? { async: 'true' }
+              : {}),
+            filePath: this.filePath,
+          },
+        });
+      }
     } else if (nodeType === 'struct_item') {
-      // A struct_item always carries its name as a direct `type_identifier` child.
-      const nameNode = this.requireChild(node, 'type_identifier');
-      captures.push({
-        tag: CAPTURE_TAGS.CLASS_DEF,
-        text: `struct ${nameNode.text}`,
-        startLine: node.startPosition.row + 1,
-        endLine: node.endPosition.row + 1,
-        startByte: nameNode.startIndex,
-        endByte: nameNode.endIndex,
-        name: nameNode.text,
-        properties: { filePath: this.filePath },
-      });
+      const nameNode = this.findChild(node, 'type_identifier');
+      if (nameNode) {
+        captures.push({
+          tag: CAPTURE_TAGS.CLASS_DEF,
+          text: `struct ${nameNode.text}`,
+          startLine: node.startPosition.row + 1,
+          endLine: node.endPosition.row + 1,
+          startByte: nameNode.startIndex,
+          endByte: nameNode.endIndex,
+          name: nameNode.text,
+          properties: { filePath: this.filePath },
+        });
+      }
     } else if (nodeType === 'trait_item') {
-      // A trait_item always carries its name as a direct `type_identifier` child.
-      const nameNode = this.requireChild(node, 'type_identifier');
-      captures.push({
-        tag: CAPTURE_TAGS.INTERFACE_DEF,
-        text: `trait ${nameNode.text}`,
-        startLine: node.startPosition.row + 1,
-        endLine: node.endPosition.row + 1,
-        startByte: nameNode.startIndex,
-        endByte: nameNode.endIndex,
-        name: nameNode.text,
-        properties: { filePath: this.filePath },
-      });
+      const nameNode = this.findChild(node, 'type_identifier');
+      if (nameNode) {
+        captures.push({
+          tag: CAPTURE_TAGS.INTERFACE_DEF,
+          text: `trait ${nameNode.text}`,
+          startLine: node.startPosition.row + 1,
+          endLine: node.endPosition.row + 1,
+          startByte: nameNode.startIndex,
+          endByte: nameNode.endIndex,
+          name: nameNode.text,
+          properties: { filePath: this.filePath },
+        });
+      }
     } else if (nodeType === 'enum_item') {
-      // An enum_item always carries its name as a direct `type_identifier` child.
-      const nameNode = this.requireChild(node, 'type_identifier');
-      captures.push({
-        tag: CAPTURE_TAGS.ENUM_DEF,
-        text: `enum ${nameNode.text}`,
-        startLine: node.startPosition.row + 1,
-        endLine: node.endPosition.row + 1,
-        startByte: nameNode.startIndex,
-        endByte: nameNode.endIndex,
-        name: nameNode.text,
-        properties: { filePath: this.filePath },
-      });
+      const nameNode = this.findChild(node, 'type_identifier');
+      if (nameNode) {
+        captures.push({
+          tag: CAPTURE_TAGS.ENUM_DEF,
+          text: `enum ${nameNode.text}`,
+          startLine: node.startPosition.row + 1,
+          endLine: node.endPosition.row + 1,
+          startByte: nameNode.startIndex,
+          endByte: nameNode.endIndex,
+          name: nameNode.text,
+          properties: { filePath: this.filePath },
+        });
+      }
     } else if (nodeType === 'impl_item') {
       // impl block - extract type name
       const typeNode = this.findChild(node, 'type_identifier');
@@ -141,18 +148,19 @@ export class RustProvider extends TreeSitterBaseProvider {
         });
       }
     } else if (nodeType === 'const_item' || nodeType === 'static_item') {
-      // A const/static item always carries its name as a direct `identifier` child.
-      const nameNode = this.requireChild(node, 'identifier');
-      captures.push({
-        tag: CAPTURE_TAGS.CONSTANT_DEF,
-        text: nameNode.text,
-        startLine: node.startPosition.row + 1,
-        endLine: node.endPosition.row + 1,
-        startByte: nameNode.startIndex,
-        endByte: nameNode.endIndex,
-        name: nameNode.text,
-        properties: { filePath: this.filePath },
-      });
+      const nameNode = this.findChild(node, 'identifier');
+      if (nameNode) {
+        captures.push({
+          tag: CAPTURE_TAGS.CONSTANT_DEF,
+          text: nameNode.text,
+          startLine: node.startPosition.row + 1,
+          endLine: node.endPosition.row + 1,
+          startByte: nameNode.startIndex,
+          endByte: nameNode.endIndex,
+          name: nameNode.text,
+          properties: { filePath: this.filePath },
+        });
+      }
     } else if (nodeType === 'use_declaration') {
       // use_declaration wraps a scoped_identifier (named), use_wildcard (glob),
       // or use_as_clause (aliased); resolve the scoped path in each shape
@@ -179,20 +187,20 @@ export class RustProvider extends TreeSitterBaseProvider {
     } else if (nodeType === 'attribute_item') {
       // #[derive(Debug)] — the attribute name is an identifier nested inside
       // the 'attribute' child, not a direct identifier of the attribute_item.
-      // An attribute_item always carries an `attribute` child whose first named
-      // child is the attribute's identifier name.
-      const attrNode = this.requireChild(node, 'attribute');
-      const nameNode = this.requireChild(attrNode, 'identifier');
-      captures.push({
-        tag: CAPTURE_TAGS.DECORATOR,
-        text: node.text,
-        startLine: node.startPosition.row + 1,
-        endLine: node.endPosition.row + 1,
-        startByte: node.startIndex,
-        endByte: node.endIndex,
-        name: nameNode.text,
-        properties: { decorator: nameNode.text, filePath: this.filePath },
-      });
+      const attrNode = this.findChild(node, 'attribute');
+      const nameNode = attrNode ? this.findChild(attrNode, 'identifier') : null;
+      if (nameNode) {
+        captures.push({
+          tag: CAPTURE_TAGS.DECORATOR,
+          text: node.text,
+          startLine: node.startPosition.row + 1,
+          endLine: node.endPosition.row + 1,
+          startByte: node.startIndex,
+          endByte: node.endIndex,
+          name: nameNode.text,
+          properties: { decorator: nameNode.text, filePath: this.filePath },
+        });
+      }
     } else if (nodeType === 'call_expression') {
       // **A Rust call site was parsed and dropped**, which is the same hole Kotlin had: this walk handles the five
       // declaration nodes and recurses, and a `helper(x)` is none of them. One node type spells every call — a free
@@ -370,23 +378,10 @@ export class RustProvider extends TreeSitterBaseProvider {
     ).test(source);
   }
 
-  /**
-   * The direct child of the given type, which the grammar guarantees.
-   *
-   * Every call site below sits on a node type that always carries this child in an
-   * error-free parse. `findChild` would make each of them re-check a condition the
-   * grammar already settles; throwing names the violation once, at the point it is
-   * detected, instead of letting `undefined` reach a capture and record it as a
-   * symbol name.
-   */
-  private requireChild(node: TreeSitterSyntaxNode, type: string): TreeSitterSyntaxNode {
-    const child = this.findChild(node, type);
-    if (!child) {
-      throw new Error(`rust: no ${type} child on ${node.type}`);
-    }
-    return child;
-  }
-
+  // **A repaired tree may omit the child a declaration would carry.** `requireChild` used to throw here on the
+  // premise that only error-free trees are walked; tree-sitter repairs malformed input into ordinary named nodes
+  // with MISSING leaves, so the premise was false and one malformed file aborted every capture in it. Callers
+  // now read `findChild` and skip the branch when the name is absent, which is the same shape the Groovy walk took.
   private findChild(node: TreeSitterSyntaxNode, type: string): TreeSitterSyntaxNode | null {
     for (const child of namedChildrenOf(node)) {
       if (child.type === type) return child;

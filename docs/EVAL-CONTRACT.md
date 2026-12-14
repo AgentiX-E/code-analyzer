@@ -29112,3 +29112,44 @@ re-asks it.
   `dependabot_security_updates` all report `disabled` in the repository record, and the delivery token cannot enable
   them either. The owner enables them once in Settings -> Code security and analysis; enabling push protection does
   **not** affect the Git Data API channel, which is the reason to do it before the ruleset change rather than after.
+
+### 288 The fuzzing claim that was a comment, and the four crashes the fuzzer found
+
+**OpenSSF Scorecard's Fuzzing check detects a TypeScript repository by reading the import**, not the intent:
+`checks/raw/fuzzing.go` carries a `TypeScript` language spec whose pattern is
+`(from\s+['"](fast-check|@fast-check/(ava|jest|vitest))['"]|require\(...)` over `*.ts` / `*.tsx`. The repository had
+one file whose header said _"Uses fast-check to validate graph store invariants"_ and **no `fast-check` import
+anywhere**. The claim was false and the check was right to refuse it. R-260 adds `fast-check@^4.11.0` and **two real
+fuzz suites**, so the next Scorecard run sees the import for the first time:
+
+- `tests/property/fuzz-ranking-and-matching.test.ts` - nine properties over the ranking and matching surfaces:
+  `rankFindings` is a permutation whose adjacent pairs obey `compareRankKeys`; its recorded weight equals
+  `weighFinding`; it is deterministic and indifferent to arrival order wherever two findings' (severity, weight)
+  pairs differ; `compareRankKeys` is a strict total order on arbitrary keys; `maximumMatchingCount` equals the length
+  of `matchedGoldenIndices`, is invariant under row permutation, and the `topKCurve` is monotone and ends at the full
+  matching; arbitrary diff text never breaks `collectDiffFacts`, `coversAddedLine` is total, symmetric in inverted
+  bounds and monotone under widening.
+- `tests/property/fuzz-language-parsers.test.ts` - every one of the **33 language providers** is fed arbitrary strings
+  and a token-rich generator: well-formed captures (1-based lines, ordered byte spans), well-formed imports,
+  determinism, no state leak between files, and a BOM prefix changes nothing. JSON additionally gets every
+  `fc.jsonValue()` serialization and the property that each top-level key produces a capture. **134 tests in 0.7 s**;
+  the whole property suite is `260` tests in `1.9 s`.
+
+**The fuzzer found three crashes and the type-level audit of the same class found a fourth** - all one bug class:
+**a tree-sitter _repaired_ tree is not an error-free tree**. `hasUnrecoverableError` only looks for an `ERROR` node; a
+`MISSING` leaf is neither `isError` nor `type === 'ERROR'`, so the walk receives declarations that lack the child its
+grammar "always carries".
+
+| Provider           | Counterexample (shrunk by fast-check) | Before                                                                                           | Fix                                                                                                                                                             |
+| ------------------ | ------------------------------------- | ------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Groovy             | `[class class `                       | `findIdent` threw `groovy: no identifier child on juxt_function_call`                            | `findIdent` returns `null`; every branch skips the nameless node; `parameterNameIn` returns `''` and the parameter branch skips it; constructor container guard |
+| TypeScript / ArkTS | `let enum //`                         | `lexical_declaration` named children held a trailing `comment`; `namedChild(0)` on it was `null` | iterate `variable_declarator` children by type, skip a declarator with no name                                                                                  |
+| C++                | `class function ${`                   | `functionDeclarators(node)[0]!` was `undefined` on a declarator-less `function_definition`       | guard the declarator before `extractFunctionNameNode`                                                                                                           |
+| Rust               | `#[]`                                 | `requireChild(attrNode, 'identifier')` threw                                                     | `requireChild` removed; six call sites read `findChild` and skip the branch when null                                                                           |
+
+**Why the existing suites missed all four**: every one of them parses a _valid_ file, and the `provider.parse`
+contract is only tested on valid input. The regression test `a-malformed-file-still-parses.test.ts` keeps the four
+shrunk inputs beside the fix, and the fuzz suites keep generating new ones. **The false header in
+`graph-invariants.test.ts` is corrected in the same change** - the truth was the reason the check was red.
+
+**Cost: `$0`.** No model call, no dispatch; `fast-check` is a devDependency and the suite runs in existing `test:property`.

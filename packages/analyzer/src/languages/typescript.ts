@@ -667,12 +667,16 @@ export class TypeScriptProvider extends TreeSitterBaseProvider {
 
     // Also handle lexical_declaration
     if (nodeType === 'lexical_declaration') {
-      for (let i = 0; i < node.namedChildCount; i++) {
-        // `lexical_declaration` (`const`/`let`) holds only `variable_declarator`
-        // children. The first named child of each declarator is the binding name;
+      // **The named children are not only declarators.** A trailing comment after an incomplete declaration is
+      // attached to the declaration too: `let enum //` parses as a `variable_declarator` followed by a `comment`
+      // child of the same `lexical_declaration`, and reading `namedChild(0)` off the comment returns null. Select
+      // the declarators by type and skip a declarator whose first child is absent instead of assuming both.
+      for (const child of namedChildrenOf(node)) {
+        if (child.type !== 'variable_declarator') continue;
+        // The first named child of each declarator is the binding name;
         // destructuring yields an object/array pattern instead of an identifier.
-        const child = node.namedChild(i);
         const nameChild = child.namedChild(0);
+        if (nameChild === null) continue;
         const valueChild = child.namedChild(1); // value expression
         if (nameChild.type === 'identifier') {
           // **A declarator whose value is a function declares a function**, whichever of the two spellings it uses, and

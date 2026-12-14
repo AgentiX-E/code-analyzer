@@ -1,6 +1,7 @@
-// @code-analyzer — Property-Based Graph Invariant Tests
-// Uses fast-check to validate graph store invariants under arbitrary inputs.
-// NOTE: Uses vitest assertions directly (no fast-check wrapper due to esbuild compat).
+// @code-analyzer — Graph Store Invariant Tests
+// A fixed set of hand-chosen graph scenarios whose expected answers can be read directly. The fuzzed (fast-check)
+// suites live beside this file in `fuzz-*.test.ts`; this one stays example-based on purpose, and the old header that
+// claimed fast-check here was false - no fast-check import existed in this file.
 
 import { describe, it, expect } from 'vitest';
 import { InMemoryGraphStore } from '@code-analyzer/infra';
