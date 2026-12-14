@@ -123,6 +123,16 @@ on:
         type: choice
         default: 'off'
         options: ['off', 'on']
+      # **Judge every candidate the cap saw, not only the survivors.** The harness always writes the pre-cap pool for
+      # free; judging it multiplies the pairs, so the purchase is opt-in. With it on, the matrix records every candidate
+      # with its `emitted` flag and a ranking policy's top-k at the cap is a $0 re-cut over verdicts this run paid for
+      # (§291) - the question R-262 could only answer by paying for a second emission.
+      precap:
+        description: 'off (judge emitted candidates) or on (judge the whole pre-cap pool and publish pool records)'
+        required: false
+        type: choice
+        default: 'off'
+        options: ['off', 'on']
   schedule:
     # **Off-peak on purpose.** The vendor halves every price outside 01:00-04:00 and 06:00-10:00 UTC on weekdays,
     # so a weekly run at this hour costs half what the same run costs at 08:00 - and this workflow's own artifact
@@ -338,6 +348,8 @@ jobs:
           # **The judge's ceiling**, because `LLM_MAX_USD` bounds the reviewer's provider and not this pass. The refusal
           # is an error rather than a truncation: a matrix that stopped early scores as a reviewer that emitted less.
           MARTIAN_JUDGE_MAX_PAIRS: ${{ inputs.max_pairs || '6000' }}
+          # **The pool switch**, read by the script and recorded in its table and matrix.
+          MARTIAN_PRECAP: ${{ inputs.precap || 'off' }}
         run: node .github/scripts/field-comparison.mjs
 
       # **The verdicts, re-cut at every budget, in the job that paid for them.** The judge pass above writes a matrix -
@@ -370,6 +382,13 @@ jobs:
             model=$(basename "$(dirname "$f")")
             cp "$f" "benchmarks/candidates-${model}.json" || true
             echo "packaged candidates for ${model}"
+          done
+          # **And the pre-cap pool**, so the candidates the cap dropped survive the runner even before they are judged.
+          for f in /tmp/martian/offline/results/*/precap.json; do
+            [ -f "$f" ] || continue
+            model=$(basename "$(dirname "$f")")
+            cp "$f" "benchmarks/precap-${model}.json" || true
+            echo "packaged pre-cap pool for ${model}"
           done
           ls -la benchmarks/ | tail -8
           git -C /tmp/martian rev-parse HEAD > benchmarks/martian-harness-commit.txt

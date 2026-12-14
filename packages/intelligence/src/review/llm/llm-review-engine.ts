@@ -15,7 +15,12 @@ import {
   type ReviewLane,
 } from './prompts.js';
 import { REVIEW_DEFAULTS } from './review-defaults.generated.js';
-import { collectDiffFacts, diffHeaderPaths, rankFindings } from '../actionability.js';
+import {
+  collectDiffFacts,
+  diffHeaderPaths,
+  rankFindings,
+  type RankedFinding,
+} from '../actionability.js';
 import { EVIDENCE_EXTRACTOR, attachEvidence } from '../evidence.js';
 import { detectIdioms } from '../idiom-rules.js';
 import { reachLine, type ReachNote } from '../index/cross-file.js';
@@ -756,6 +761,9 @@ export class LLMReviewEngine {
     // instead of a ranked budget, so it has no order to report - and a caller that read the last pull request's order
     // here would attribute one pull request's ranking to another file.
     this.lastRanking = null;
+    // **And no pre-cap candidates for the same reason**, so a caller that reads the pool after a file review cannot
+    // attribute the previous pull request's candidates to a scope that never ranked.
+    this.lastRanked = null;
 
     const lanes = this.options.lanes;
 
@@ -1554,6 +1562,7 @@ export class LLMReviewEngine {
       // **An empty ranking rather than the previous pull request's**, for the same reason and one step worse: a stale
       // order would rank this pull request's (absent) comments by the last one's scores.
       this.lastRanking = [];
+      this.lastRanked = [];
       this.lastCounts = {
         parsed: 0,
         kept: 0,
@@ -1647,6 +1656,9 @@ export class LLMReviewEngine {
     };
     for (const entry of located) attachEvidence(entry, facts, origin);
     const ranked = rankFindings(located, facts);
+    // **Every candidate the cap sees, in the order it earned**, kept beside the emitted slice: a ranking change alters
+    // which comments the cap keeps, so an offline re-cut must start from this list rather than from the survivors.
+    this.lastRanked = ranked;
     const kept = new Set(ranked.slice(0, budget).map((entry) => entry.finding));
     // **The order, kept beside the set**, because the set answers *which* comments were emitted and this answers *in what
     // order* - and a board that wants to price a smaller budget needs the second. The slice is the same slice the filter
@@ -1942,6 +1954,17 @@ export class LLMReviewEngine {
    * would report a ranked arm that never ranked.
    */
   lastRanking: ReadonlyArray<LLMFinding> | null = null;
+
+  /**
+   * **Every ranked candidate before the budget slice, with the score and keys the order spent**, and `null` for a scope
+   * that does not rank.
+   *
+   * **Why the emitted list cannot answer a ranking question.** The product ranks before the cap, so a new ordering
+   * changes *which* comments are emitted, not only their order - R-262 measured a re-cut that looked like a gain and a
+   * paid emission that regressed by ten true positives. A record of the pre-cap list lets any policy's top-k be priced
+   * offline over verdicts the pool paid for, because every candidate is present rather than only the survivors.
+   */
+  lastRanked: ReadonlyArray<RankedFinding> | null = null;
 
   private lastDropped = {
     invalidLine: 0,

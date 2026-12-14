@@ -27,6 +27,12 @@ export interface MatrixRow {
   /** The actionability score that build ranked by, absent on an arm that does not score. */
   score?: number | null;
   evidence?: MatrixEvidence | null;
+  /** Whether the cap kept this candidate; an older record has every row emitted. */
+  emitted?: boolean;
+  /** The engine's input position for tie-breaks, absent on a record that predates the field. */
+  arrival?: number | null;
+  /** How crowded the path was when the breadth policy ranked this row. */
+  pathCrowding?: number | null;
   matches: number[];
   unanswered: number;
 }
@@ -130,6 +136,11 @@ export function byRecordedRankKey(
  * that records no rank keys is returned unchanged.
  */
 export function byCrowdedRankKey(arm: MatrixArmView): MatrixArmView;
+/**
+ * The corroboration policy re-cut from a pool: severity rank descending, agreement descending, path crowding ascending
+ * recomputed over the agreement order, score descending, arrival. An arm without the keys is returned unchanged.
+ */
+export function byAgreementRankKey(arm: MatrixArmView): MatrixArmView;
 export function laneBreakdown(arm: MatrixArmView): {
   lane: string;
   emitted: number;

@@ -75,6 +75,21 @@ const JUDGE_CONCURRENCY = Number(process.env['MARTIAN_JUDGE_CONCURRENCY'] ?? '8'
  * curve is a statement about the product's ordering, and a table that re-cut an arrival order while calling it a ranking
  * would be pricing a ranker that never ran. `null` when the harness record is absent, which is not `false`.
  */
+/**
+ * **Whether this run judges the pre-cap pool or only the emitted candidates.**
+ *
+ * The harness always writes `precap.json` (free: no extra model call), but judging every candidate multiplies the
+ * judge pairs, so the purchase is opt-in. With it on, the matrix records every candidate with its `emitted` flag and
+ * the published point is rebuilt from the emitted subset, which makes any ranking policy's top-k at the cap a `$0`
+ * re-cut over verdicts this run already paid for.
+ */
+const PRECAP = ['1', 'on', 'true'].includes(
+  String(process.env['MARTIAN_PRECAP'] ?? '').toLowerCase(),
+);
+const MATRIX_OUT = join('benchmarks', 'martian-judge-matrix.json');
+const POOL_MATRIX_OUT = join('benchmarks', 'martian-pool-matrix.json');
+const POOL_TABLE_OUT = join('benchmarks', 'martian-pool-comparison.json');
+
 const RANKED = (() => {
   try {
     const record = JSON.parse(readFileSync(resolve('benchmarks', 'martian-harness.json'), 'utf8'));
@@ -236,8 +251,29 @@ async function main() {
 
   const data = JSON.parse(readFileSync(DATA, 'utf8'));
   // **Their tools, from the shipped comments** - plus ours, from the candidates our own script wrote.
-  const oursPath = join(OFFLINE, 'results', MODEL.replace(/\//g, '_'), 'candidates.json');
+  const modelDir = join(OFFLINE, 'results', MODEL.replace(/\//g, '_'));
+  const oursPath = join(modelDir, 'candidates.json');
   const ours = existsSync(oursPath) ? JSON.parse(readFileSync(oursPath, 'utf8')) : {};
+  // **The pool the cap was applied to, when this dispatch bought its verdicts.** A missing pool is refused rather than
+  // silently read as the emitted set, because a figure that claimed to price the cap over survivors would be the same
+  // fixed-row mistake R-262 paid for.
+  const precapPath = join(modelDir, 'precap.json');
+  if (PRECAP && !existsSync(precapPath))
+    throw new Error(
+      `MARTIAN_PRECAP is on and no pre-cap pool exists at ${precapPath}; dispatch the harness that writes one rather ` +
+        'than judging the emitted set under a pool heading',
+    );
+  const precap = PRECAP ? JSON.parse(readFileSync(precapPath, 'utf8')) : {};
+  if (PRECAP) {
+    const pooled = Object.values(precap).filter((byTool) =>
+      Array.isArray(byTool?.[TOOL]) ? byTool[TOOL].length > 0 : false,
+    ).length;
+    if (pooled === 0)
+      throw new Error(`the pre-cap pool at ${precapPath} carries no rows for ${TOOL}`);
+    console.log(
+      `FIELD-COMPARISON read the pre-cap pool for ${TOOL} over ${String(pooled)} pull requests`,
+    );
+  }
 
   // **And the field's candidates are in a second file, which the first run did not read.**
   //
@@ -344,11 +380,14 @@ async function main() {
       // **The shared map, not a fourth copy of it.** This expression used to spell the shape out, and it is the one that
       // lost `severityRank` and `score` on the only arm that has them - a matrix that records no rank keys while the file
       // it was built from carries one on every row.
+      const fromPool = PRECAP ? (precap[url]?.[tool] ?? []).map(candidateRowOf) : [];
       const fromOurs = (ours[url]?.[tool] ?? []).map(candidateRowOf);
       const candidates =
-        fromOurs.filter((candidate) => candidate.text !== '').length > 0
-          ? fromOurs.filter((candidate) => candidate.text !== '')
-          : candidatesFor(url, tool, shipped);
+        fromPool.filter((candidate) => candidate.text !== '').length > 0
+          ? fromPool.filter((candidate) => candidate.text !== '')
+          : fromOurs.filter((candidate) => candidate.text !== '').length > 0
+            ? fromOurs.filter((candidate) => candidate.text !== '')
+            : candidatesFor(url, tool, shipped);
       if (candidates.length > 0) toolsWithCandidates.add(tool);
       /**
        * **Every pair, asked through a small pool - and the ceiling checked before the first call rather than during.**
@@ -395,7 +434,7 @@ async function main() {
       );
       // **The rows are assembled after the pool rather than inside it**, so `matches` is in golden-index order whatever
       // order the answers arrived in - which is what makes `greedyCount` reproduce the old walk's answer exactly.
-      const rows = candidates.map((candidate, at) => {
+      const allRows = candidates.map((candidate, at) => {
         const matches = [];
         let lost = 0;
         for (const pair of pairsByRow.get(at) ?? []) {
@@ -415,6 +454,12 @@ async function main() {
           // arithmetic over this file rather than a second purchase. `null` is "this arm does not score", not "zero".
           score: candidate.score ?? null,
           evidence: candidate.evidence ?? null,
+          // **The pool keys travel beside the verdicts**: emitted separates the shipped slice from the dropped
+          // candidates, arrival is the engine's input position for tie-breaks, and pathCrowding is the count the breadth
+          // policy spent - so every policy's top-k is re-derivable from this row set without the engine.
+          emitted: candidate.emitted !== false,
+          arrival: candidate.arrival ?? null,
+          pathCrowding: candidate.pathCrowding ?? null,
           matches,
           unanswered: lost,
         };
@@ -425,10 +470,14 @@ async function main() {
       // product's ordering, and the record says which is which.
       matrix.prs[url].tools[tool] = {
         ranked: tool === TOOL && RANKED === true,
-        rows,
+        rows: allRows,
       };
-      // **The metric is the maximum matching over the row set**, and the greedy count is kept beside it because it is the
-      // protocol the previously published figure used - one number telling the reader how large the correction is.
+      // **The published point is the emitted subset**, while the matrix and the curve keep the whole pool; an older
+      // record has every row emitted, so this is the same arithmetic it always ran.
+      const rows = allRows.filter((row) => row.emitted !== false);
+      // **The metric is the maximum matching over the emitted row set**, and the greedy count is kept beside it because
+      // it is the protocol the previously published figure used - one number telling the reader how large the
+      // correction is.
       const truePositives = matchingOf(rows).truePositives;
       const acc = per.get(tool) ?? {
         tp: 0,
@@ -440,11 +489,13 @@ async function main() {
       };
       acc.tp += truePositives;
       acc.fn += Math.max(0, goldens.length - truePositives);
-      acc.fp += Math.max(0, candidates.length - truePositives);
-      acc.candidates += candidates.length;
+      acc.fp += Math.max(0, rows.length - truePositives);
+      acc.candidates += rows.length;
       acc.tpGreedyMatched += greedyCount(rows);
-      acc.judgeFailed += rows.reduce((sum, row) => sum + row.unanswered, 0);
-      unanswered += rows.reduce((sum, row) => sum + row.unanswered, 0);
+      // **Judge failures and unanswered counts belong to the pairs actually asked**, which is the pool when one was
+      // bought, not the emitted subset.
+      acc.judgeFailed += allRows.reduce((sum, row) => sum + row.unanswered, 0);
+      unanswered += allRows.reduce((sum, row) => sum + row.unanswered, 0);
       per.set(tool, acc);
     }
   }
@@ -524,8 +575,11 @@ async function main() {
      * the correction can be read rather than believed.
      */
     matchProtocol: 'maximum-matching',
+    // **Whether the matrix beside this table is a pool record**, so a reader knows the published counts are the emitted
+    // subset while re-cuts may use every judged candidate.
+    preCap: PRECAP ? { source: 'precap.json', publishedPoint: 'emitted subset' } : null,
     matrix: {
-      path: 'benchmarks/martian-judge-matrix.json',
+      path: PRECAP ? 'benchmarks/martian-pool-matrix.json' : 'benchmarks/martian-judge-matrix.json',
       version: MATRIX_VERSION,
       pairs: pairsJudged,
       rankedArms: Object.values(matrix.prs).filter((pr) =>
@@ -550,9 +604,12 @@ async function main() {
   }
   // **The matrix is written after the rows**, because a matrix on disk with no table is a record that exists and cannot
   // be interpreted; the reverse - a table whose verdicts were not kept - is what the previous version shipped.
-  writeJson(join('benchmarks', 'martian-judge-matrix.json'), matrix);
+  if (PRECAP) writeJson(POOL_MATRIX_OUT, matrix);
+  else writeJson(join('benchmarks', 'martian-judge-matrix.json'), matrix);
   console.log(
-    `FIELD-COMPARISON wrote ${Object.keys(matrix.prs).length} pull requests to benchmarks/martian-judge-matrix.json`,
+    `FIELD-COMPARISON wrote ${Object.keys(matrix.prs).length} pull requests to ${
+      PRECAP ? POOL_MATRIX_OUT : MATRIX_OUT
+    }${PRECAP ? ` and ${POOL_TABLE_OUT}` : ''}`,
   );
   for (const row of rows.slice(0, 8)) {
     console.log(
@@ -570,7 +627,8 @@ function write(payload) {
   // **What was paid for travels with what was found**, so the next dispatch buys only the pairs this one did not decide.
   if (CACHE_PATH !== '' && CACHE.size > 0)
     writeFileSync(CACHE_PATH, `${JSON.stringify(Object.fromEntries(CACHE))}\n`);
-  writeJson(join('benchmarks', 'field-comparison.json'), payload);
+  if (PRECAP) writeJson(POOL_TABLE_OUT, payload);
+  else writeJson(join('benchmarks', 'field-comparison.json'), payload);
 }
 
 // **Only when this file is the program**, so a test can import the prompt and the tool set without a judge credential, a

@@ -303,6 +303,12 @@ async function main() {
   let offeredChars = 0;
   /** **The candidates of each pull request, in the order the engine spent its budget**, which is the row the matrix needs. */
   const candidateRows = {};
+  /**
+   * **Every candidate the lanes produced before the cap, in the order the engine ranked them**, so a later ranking
+   * change can be priced offline. The emitted list cannot answer that question: the product ranks before the
+   * twelve-comment cap, so a new key changes *which* comments enter the list rather than only their order.
+   */
+  const poolRows = {};
   /** **How many pull requests came back with a ranking**, so an arm that never ranked cannot be read as one that did. */
   let rankedPrs = 0;
 
@@ -347,6 +353,10 @@ async function main() {
             )
           ).flatMap((lane) => lane.findings);
     const findings = CROSSCHECK ? await correctByTwoSides(reviewed, diff) : reviewed;
+    // **The correction returns a rewritten object for a sentence it changed**, so the map from pre-correction to
+    // post-correction findings is built by position before either list is turned into a row.
+    const correctedFor = new Map(reviewed.map((finding, at) => [finding, findings[at] ?? finding]));
+    const emittedBeforeCap = new Set(engine.lastRanking ?? []);
     /**
      * **The order the engine's budget spent, applied to the rows this file writes.**
      *
@@ -431,6 +441,40 @@ async function main() {
         },
       };
     });
+    /**
+     * **The pool the cap was applied to**, in the engine's own earned order, with the keys that order spent and the
+     * emitted flag that separates the shipped slice from the dropped candidates. `lastRanked` is `null` for the file
+     * scope, which spends per-lane slots and ranks nothing; that arm records its emitted rows as the pool so a reader
+     * never mistakes an unscored arm for a ranked one.
+     */
+    poolRows[pr.url] =
+      engine.lastRanked === null
+        ? (candidateRows[pr.url] ?? []).map((row) => ({ ...row, emitted: true }))
+        : engine.lastRanked.map((entry, rank) => {
+            const f = correctedFor.get(entry.finding) ?? entry.finding;
+            const weighed = weighFinding({ finding: f, path: String(f.path ?? '') }, rankFacts);
+            return {
+              text: String(f.title ?? '').slice(0, 300),
+              path: String(f.path ?? ''),
+              line: Number(f.startLine ?? 1),
+              lane: String(f.lane ?? ''),
+              severity: String(f.severity ?? ''),
+              severityRank: SEVERITY_ORDER[f.severity] ?? 0,
+              score: weighed.score,
+              evidence: {
+                grounded: weighed.features.grounded,
+                proposesChange: weighed.features.proposesChange,
+                quotesDiff: weighed.features.quotesDiff,
+                namesSymbol: weighed.features.namesSymbol,
+                hedged: weighed.features.hedged,
+                agreement: weighed.features.agreement,
+              },
+              emitted: emittedBeforeCap.has(entry.finding),
+              arrival: entry.index,
+              pathCrowding: entry.pathCrowding,
+              rank,
+            };
+          });
     // **The engine's own figure, because the budget decides what was shown and only the engine applies it.** `unknown`
     // rather than zero when it is absent: a run whose engine could not say is a run whose figure is missing, and a zero
     // would read as a prompt of nothing.
@@ -534,6 +578,38 @@ async function main() {
   // that re-cuts a set of comments at a smaller budget is asking *what the engine would have emitted first*, and only
   // the engine can say. `engine` is the shipped state; `arrival` is the file arm, which ranks nothing.
   base.configuration.order = rankedPrs === scored && scored > 0 ? 'engine-rank' : 'arrival';
+  /**
+   * **The pre-cap pool, in the same merge file shape as the emitted candidates**, so the judge can score every
+   * candidate and a policy's top-k at the cap becomes arithmetic over paid verdicts rather than a fresh dispatch.
+   */
+  const poolPerUrl = {};
+  for (const url of Object.keys(benchmark)) {
+    poolPerUrl[url] = (poolRows[url] ?? []).map((row) => ({
+      text: row.text,
+      path: row.path === '' ? null : row.path,
+      line: row.line,
+      source: 'extracted',
+      lane: row.lane,
+      severity: row.severity,
+      severityRank: row.severityRank,
+      score: row.score,
+      evidence: row.evidence,
+      emitted: row.emitted,
+      arrival: row.arrival ?? null,
+      pathCrowding: row.pathCrowding ?? null,
+    }));
+  }
+  const preCapCandidates = Object.values(poolRows).reduce((sum, rows) => sum + rows.length, 0);
+  const preCapEmitted = Object.values(poolRows).reduce(
+    (sum, rows) => sum + rows.filter((row) => row.emitted !== false).length,
+    0,
+  );
+  if (preCapCandidates > 0)
+    base.configuration.preCap = { candidates: preCapCandidates, emitted: preCapEmitted };
+  const precap = mergeCandidates(join(modelDir, 'precap.json'), poolPerUrl, TOOL);
+  console.log(
+    `MARTIAN-HARNESS wrote ${String(precap.rows)} pre-cap candidate sets (${String(preCapCandidates)} candidates, ${String(preCapEmitted)} emitted) to ${modelDir}/precap.json`,
+  );
   const candidates = mergeCandidates(join(modelDir, 'candidates.json'), perUrl, TOOL);
   console.log(
     `MARTIAN-HARNESS wrote ${String(candidates.rows)} candidate sets (${String(candidates.tools)} tools) to ${modelDir}/candidates.json`,
