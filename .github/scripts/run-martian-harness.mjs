@@ -283,6 +283,10 @@ async function main() {
   let noDiff = 0;
   let shownChars = 0;
   let offeredChars = 0;
+  /** **The candidates of each pull request, in the order the engine spent its budget**, which is the row the matrix needs. */
+  const candidateRows = {};
+  /** **How many pull requests came back with a ranking**, so an arm that never ranked cannot be read as one that did. */
+  let rankedPrs = 0;
 
   for (const pr of prs.slice(0, MAX_PRS)) {
     const diff = await fetchDiff(pr.url, TOKEN);
@@ -321,6 +325,33 @@ async function main() {
             )
           ).flatMap((lane) => lane.findings);
     const findings = CROSSCHECK ? await correctByTwoSides(reviewed, diff) : reviewed;
+    /**
+     * **The order the engine's budget spent, applied to the rows this file writes.**
+     *
+     * A pull request's budget is filled by `rankFindings`' score, and the lanes' results come back in lane order - so
+     * **the array this loop receives is not the order the engine chose.** Every figure this board published before
+     * R-258 was scored on the arrival order, which is a property of which lane finished first; a cut at a smaller
+     * budget cannot even be asked for without the chosen order, so the board's own "would fewer comments score
+     * better" question was unanswerable rather than unanswered.
+     *
+     * **The map is built from the pre-correction findings**, because the two-sided verifier returns a *rewritten*
+     * object for a sentence it changed (`correctByTwoSides`) and an identity map would then miss exactly the comments
+     * whose text was corrected. The two arrays are the same length and the same order, so the rank travels by position.
+     *
+     * **`null` from the engine (the file arm) leaves the arrival order in place and is recorded as such**, because a
+     * ranker that did not run must not be reported as one that did.
+     */
+    const rankOf = new Map();
+    for (const [at, finding] of (engine.lastRanking ?? []).entries()) rankOf.set(finding, at);
+    const ordered = reviewed
+      .map((finding, at) => ({
+        finding: findings[at],
+        rank: rankOf.get(finding) ?? Number.MAX_SAFE_INTEGER,
+        at,
+      }))
+      .sort((left, right) => left.rank - right.rank || left.at - right.at)
+      .map((entry) => entry.finding);
+    if (engine.lastRanking !== null) rankedPrs += 1;
     benchmark[pr.url] = {
       pr_title: pr.prTitle,
       original_url: pr.url,
@@ -334,7 +365,7 @@ async function main() {
         {
           tool: TOOL,
           pr_url: pr.url,
-          review_comments: findings.map((f) => ({
+          review_comments: ordered.map((f) => ({
             // **The path the finding names**, which the pull-request scope fills from the section it read and the file
             // arm from the file it was given. It used to be the constant `'unknown'` because the synthetic `PR.diff`
             // path was the only one available, and **a review whose every comment is about a path that does not exist
@@ -344,10 +375,21 @@ async function main() {
             body: `${f.title ?? ''} :: ${f.description ?? ''}`.slice(0, 2000),
             created_at: new Date().toISOString(),
           })),
-          candidates: findings.map((f) => String(f.title ?? '').slice(0, 300)).filter(Boolean),
+          candidates: ordered.map((f) => String(f.title ?? '').slice(0, 300)).filter(Boolean),
         },
       ],
     };
+    // **The candidate row, in the order the budget spent**, carrying the two fields their schema has always had and this
+    // script left empty: `path` and `line`. They are what turns a candidate from a sentence into a location, which is
+    // what the judge's own prompt and every reader of the matrix need - and the matrix records them so a comment that
+    // costs precision can be attributed to a file rather than to a mood.
+    candidateRows[pr.url] = ordered.map((f) => ({
+      text: String(f.title ?? '').slice(0, 300),
+      path: String(f.path ?? ''),
+      line: Number(f.startLine ?? 1),
+      lane: String(f.lane ?? ''),
+      severity: String(f.severity ?? ''),
+    }));
     // **The engine's own figure, because the budget decides what was shown and only the engine applies it.** `unknown`
     // rather than zero when it is absent: a run whose engine could not say is a run whose figure is missing, and a zero
     // would read as a prompt of nothing.
@@ -407,12 +449,20 @@ async function main() {
   const modelDir = join(OFFLINE, 'results', sanitized);
   mkdirSync(modelDir, { recursive: true });
   const perUrl = {};
-  for (const [url, entry] of Object.entries(benchmark)) {
-    perUrl[url] = (entry.reviews?.[0]?.candidates ?? []).map((text) => ({
-      text,
-      path: null,
-      line: null,
+  for (const url of Object.keys(benchmark)) {
+    // **The row carries the fields their schema has always had**, and the two this script used to leave `null` - `path`
+    // and `line` - come from the finding itself. A candidate with no location is a sentence; a candidate with one is a
+    // place in the change, which is what a reader of the matrix needs to attribute a false positive to a file.
+    perUrl[url] = (candidateRows[url] ?? []).map((row) => ({
+      text: row.text,
+      path: row.path === '' ? null : row.path,
+      line: row.line,
       source: 'extracted',
+      // **The lane and the severity travel with the candidate**, because the matrix a later round re-cuts needs to be
+      // able to say *which lane's comments carry the goldens* - and their reader takes `c["text"]` and ignores every
+      // other key (`step3_judge_comments.get_candidates`), so this adds a field without changing what they read.
+      lane: row.lane,
+      severity: row.severity,
     }));
   }
   // **A recorded arm is replayed, not re-bought.** The competitor's fifty rows cost a real purchase, and a re-run of this
@@ -434,6 +484,10 @@ async function main() {
   // share, which is the figure every earlier Martian row was missing. Written here rather than defaulted above because a
   // record that says `shown: {chars: 0}` for a run that predates the field is a claim that nothing was shown.
   base.configuration.shown = { chars: shownChars, of: offeredChars };
+  // **And whether the candidates were written in the engine's chosen order**, which is the field a cut needs: a board
+  // that re-cuts a set of comments at a smaller budget is asking *what the engine would have emitted first*, and only
+  // the engine can say. `engine` is the shipped state; `arrival` is the file arm, which ranks nothing.
+  base.configuration.order = rankedPrs === scored && scored > 0 ? 'engine-rank' : 'arrival';
   const candidates = mergeCandidates(join(modelDir, 'candidates.json'), perUrl, TOOL);
   console.log(
     `MARTIAN-HARNESS wrote ${String(candidates.rows)} candidate sets (${String(candidates.tools)} tools) to ${modelDir}/candidates.json`,

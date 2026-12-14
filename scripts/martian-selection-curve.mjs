@@ -1,0 +1,224 @@
+#!/usr/bin/env node
+/**
+ * **What selection is worth on this board, priced from a matrix that was already paid for.**
+ *
+ * ```
+ * node scripts/martian-selection-curve.mjs benchmarks/martian-judge-matrix.json \
+ *   --field benchmarks/field-comparison.json --json benchmarks/martian-selection-curve.json
+ * ```
+ *
+ * **The question this answers, in the words of the run that raised it.** R-257 fixed the entry point the board was
+ * measuring and the recall doubled (`0.2312 → 0.4566`) while the precision fell (`0.2454 → 0.1531`) and F1 did not move
+ * - so **the reviewer now sees enough of each pull request and the constraint moved to which of its comments reach a
+ * reader.** That is a claim about selection, and the only honest way to check it is to re-cut the very same comments at
+ * every budget and see what the figure does. Before this round that cost a dispatch, fresh model output on both sides of
+ * the comparison, and the same two hours; now it costs nothing, because the verdicts are a file.
+ *
+ * **Three curves, and the difference between them is the finding.**
+ *
+ *   1. **As ranked** - the order the engine's budget actually spent, cut to `k` comments per pull request.
+ *   2. **Ceiling** - the best any ordering of the same comments can do at `k`, which is `Σ min(k, ν)` where `ν` is the
+ *      maximum matching over each pull request's full row set. **This is a bound and not a heuristic**: a matching of
+ *      size `t` uses `t` candidate comments, so no ordering can credit more than `k` goldens at a budget of `k`.
+ *   3. **Shipped** - what the board published, rebuilt from the matrix so that every other point is on the same
+ *      arithmetic.
+ *
+ * **And the guard, because a curve over a different emission is a curve about a different run.** When the published
+ * table is named, the shipped point has to reproduce its `tp` digit for digit; a mismatch is `exit 1` with both numbers,
+ * not a table that quietly sits beside a figure it does not describe.
+ */
+
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+
+import {
+  MATRIX_VERSION,
+  armOf,
+  auditMatrix,
+  ceilingOf,
+  curveOf,
+  laneBreakdown,
+  pullRequestsOf,
+  shippedOf,
+} from './lib/judge-matrix.mjs';
+
+function parseArgs(argv) {
+  const options = { matrix: null, field: null, json: null, check: false, budgets: [], tool: null };
+  for (let at = 0; at < argv.length; at += 1) {
+    const arg = argv[at];
+    if (arg === '--field') options.field = argv[(at += 1)];
+    else if (arg === '--json') options.json = argv[(at += 1)];
+    else if (arg === '--tool') options.tool = argv[(at += 1)];
+    else if (arg === '--check') options.check = true;
+    else if (arg === '--budgets')
+      options.budgets = argv[(at += 1)]
+        .split(',')
+        .map(Number)
+        .filter((value) => Number.isInteger(value) && value > 0);
+    else options.matrix = arg;
+  }
+  if (options.matrix === null) options.matrix = 'benchmarks/martian-judge-matrix.json';
+  if (options.budgets.length === 0)
+    options.budgets = [1, 2, 3, 4, 5, 6, 7, 8, 10, 12];
+  return options;
+}
+
+const options = parseArgs(process.argv.slice(2));
+if (!existsSync(options.matrix)) {
+  process.stderr.write(
+    `${options.matrix} does not exist. The curve is re-derived from a matrix a judge pass wrote ` +
+      '(`benchmarks/martian-judge-matrix.json`); without one there is nothing to re-cut.\n',
+  );
+  process.exit(2);
+}
+
+const matrix = JSON.parse(readFileSync(options.matrix, 'utf8'));
+const audited = auditMatrix(matrix);
+
+/**
+ * **The arms this record can curve.** The runner's matrix carries ours and the competitor we ran; a matrix from a
+ * dispatch with `competitor: off` carries ours alone, and a curve that invented a second arm would divide by a corpus
+ * that was never judged.
+ */
+const tools = [...new Set(pullRequestsOf(matrix).flatMap(([, entry]) => Object.keys(entry?.tools ?? {})))].sort();
+const wanted = options.tool === null ? tools : tools.filter((tool) => tool === options.tool);
+if (wanted.length === 0) {
+  process.stderr.write(`${options.matrix} carries no arm named ${String(options.tool)}\n`);
+  process.exit(2);
+}
+
+/** The published table, when one is named, so the shipped point can be held against it. */
+const published = (() => {
+  if (options.field === null) return null;
+  if (!existsSync(options.field)) {
+    process.stderr.write(`${options.field} does not exist, so there is no published figure to reproduce\n`);
+    process.exit(2);
+  }
+  return JSON.parse(readFileSync(options.field, 'utf8'));
+})();
+
+const record = {
+  version: 'martian-selection-curve-v1',
+  matrix: { path: options.matrix, version: MATRIX_VERSION, ...audited },
+  judge: matrix.judge ?? null,
+  budgets: options.budgets,
+  published: options.field,
+  arms: {},
+};
+let mismatched = 0;
+
+for (const tool of wanted) {
+  const arm = armOf(matrix, tool);
+  if (arm === null) continue;
+  const shipped = shippedOf(arm);
+  const curve = curveOf(arm, options.budgets);
+  const ceiling = ceilingOf(arm, options.budgets);
+  const row = published?.rows?.find((candidate) => candidate.tool === tool) ?? null;
+  // **Guard.** The rebuilt shipped point has to be the published one, because every other point in this table is a cut
+  // of the same rows. A run whose matrix says 79 and whose table says 97 is two records about two emissions, and the
+  // difference would otherwise be published as a property of the reviewer.
+  const reproduces = row === null ? null : row.tp === shipped.truePositives;
+  if (reproduces === false) mismatched += 1;
+  const best = curve.reduce((left, right) => (right.f1 > left.f1 ? right : left), curve[0]);
+  const bestCeiling = ceiling.reduce((left, right) => (right.f1 > left.f1 ? right : left), ceiling[0]);
+  record.arms[tool] = {
+    ranked: arm.pullRequests.every((pull) => pull.ranked),
+    goldens: arm.goldens,
+    pullRequests: arm.pullRequests.length,
+    shipped,
+    curve,
+    ceiling,
+    // **The three numbers the next iteration is aimed with**, computed here rather than transcribed: what the shipped
+    // point is, what the best cut of the same comments is, and what a perfect ordering would have reached at the same
+    // budget as the shipped one.
+    verdict: {
+      bestCut: { budget: best.budget, f1: best.f1 },
+      bestCutGain: round4(best.f1 - shipped.f1),
+      ceilingAtShipped: ceiling[ceiling.length - 1] ?? null,
+      ceilingAtShippedGain: round4((ceiling[ceiling.length - 1]?.f1 ?? 0) - shipped.f1),
+      publishedTp: row?.tp ?? null,
+      reproduces,
+    },
+    lanes: laneBreakdown(arm),
+  };
+}
+
+function round4(value) {
+  return Math.round(Number(value ?? 0) * 10000) / 10000;
+}
+
+const pad = (value, width) => String(value).padStart(width);
+for (const [tool, arm] of Object.entries(record.arms)) {
+  process.stdout.write(
+    `${tool}${arm.ranked ? ' (ranked)' : ' (arrival order)'} · ${String(arm.pullRequests)} pull requests · ` +
+      `${String(arm.goldens)} goldens · shipped ${String(arm.shipped.emitted)} comments, ` +
+      `tp ${String(arm.shipped.truePositives)} → P ${arm.shipped.precision.toFixed(4)} ` +
+      `R ${arm.shipped.recall.toFixed(4)} F1 ${arm.shipped.f1.toFixed(4)}` +
+      (arm.verdict.reproduces === null
+        ? ' (no published table named)'
+        : arm.verdict.reproduces
+          ? ` · reproduces ${String(arm.verdict.publishedTp)} tp`
+          : ` · DOES NOT REPRODUCE the published ${String(arm.verdict.publishedTp)} tp`) +
+      '\n',
+  );
+  process.stdout.write(
+    'budget  emitted      tp  ceiling       P       R      F1   F1ceil    loss\n',
+  );
+  for (const [at, point] of arm.curve.entries()) {
+    const top = arm.ceiling[at] ?? point;
+    process.stdout.write(
+      `${pad(point.budget, 6)}${pad(point.emitted, 9)}${pad(point.truePositives, 8)}${pad(top.truePositives, 9)}` +
+        `${point.precision.toFixed(4).padStart(8)}${point.recall.toFixed(4).padStart(8)}` +
+        `${point.f1.toFixed(4).padStart(8)}${top.f1.toFixed(4).padStart(9)}` +
+        `${round4(top.f1 - point.f1).toFixed(4).padStart(8)}` +
+        `${point.budget === arm.verdict.bestCut.budget ? '  <- best cut' : ''}\n`,
+    );
+  }
+  process.stdout.write(
+    `  best cut ${String(arm.verdict.bestCut.budget)} (F1 ${arm.verdict.bestCut.f1.toFixed(4)}, ` +
+      `${arm.verdict.bestCutGain >= 0 ? '+' : ''}${arm.verdict.bestCutGain.toFixed(4)} against shipped) · ` +
+      `perfect ordering at the shipped budget ` +
+      `${(arm.verdict.ceilingAtShipped?.f1 ?? 0).toFixed(4)} ` +
+      `(${arm.verdict.ceilingAtShippedGain >= 0 ? '+' : ''}${arm.verdict.ceilingAtShippedGain.toFixed(4)})\n\n`,
+  );
+}
+
+/**
+ * **A table the matrix does not reproduce is a failure whether or not the gate was asked for.**
+ *
+ * The guard above is not advisory: every other number this script prints is a cut of the same rows, so a published `tp`
+ * that disagrees with them means the two files describe two emissions - and writing a curve beside a figure it does not
+ * describe is exactly the defect the Martian lane has now produced twice. **So nothing is written and the exit is
+ * non-zero**, which is a red job in the workflow that runs this step for free.
+ */
+if (mismatched > 0) {
+  process.stderr.write(
+    `${String(mismatched)} arm(s) do not reproduce the published table, so this matrix is not the one that table was ` +
+      'computed from\n',
+  );
+  process.exit(1);
+}
+
+/**
+ * **`--check` is the free gate the workflows run**, and it holds the committed copy against this derivation - the same
+ * rule the corpus profile follows, and the reason a page and its record cannot drift between dispatches.
+ *
+ * **It is compared before anything is written**, which is not a detail: a gate that compared after writing would
+ * overwrite the difference it was asked to find and pass every time. The order is the whole test.
+ */
+if (options.check && options.json !== null && existsSync(resolve(options.json))) {
+  const committed = JSON.parse(readFileSync(resolve(options.json), 'utf8'));
+  if (JSON.stringify(committed) !== JSON.stringify(record)) {
+    process.stderr.write(
+      `${options.json} does not match the curve derived from ${options.matrix}; re-run with --json to regenerate it\n`,
+    );
+    process.exit(1);
+  }
+}
+
+if (options.json !== null) {
+  mkdirSync(dirname(resolve(options.json)), { recursive: true });
+  writeFileSync(resolve(options.json), `${JSON.stringify(record, null, 2)}\n`);
+  process.stdout.write(`wrote ${options.json}\n`);
+}
+

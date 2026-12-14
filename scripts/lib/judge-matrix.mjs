@@ -1,0 +1,251 @@
+// @code-analyzer — The verdicts a judge returned, kept as a matrix so that every cut can be scored without buying it again
+//
+// **What this module exists to stop.** The Martian lane scored both arms with a loop that walked the candidates in the
+// order the file held them and, for each one, asked the judge about the goldens in index order **until the first
+// match**, then moved on. Three things follow from that shape, and all three are defects rather than trade-offs:
+//
+//   1. **The number it produced is not the metric's answer.** `true positives` is *how many distinct goldens the emitted
+//      set covers*, which is a maximum bipartite matching over the (candidate, golden) verdicts - and a greedy walk that
+//      lets the first candidate claim the first golden it touches can leave a later golden uncovered while a candidate
+//      that could have covered it kept a golden another one would have taken. **This repository already answered that
+//      question once**, in `scripts/lib/operating-point.mjs`, for the AACR lane; the Martian lane was answering it the
+//      other way. Two protocols, one repository, one metric.
+//   2. **The score depended on the order the candidates were listed in**, which for us is the order five lanes happened
+//      to finish in. A figure that moves when the concurrency is reordered is not a figure about the reviewer.
+//   3. **The rows were thrown away.** The verdicts lived in a cache keyed by a hash of the prompt, on the runner's
+//      temporary disk, and the artifact shipped the aggregate row instead. So *"what would this reviewer score if it
+//      emitted its five best comments instead of twelve"* - the one question the last round's result actually raises -
+//      could only be answered by paying for the whole run again, with fresh model output on both sides.
+//
+// **So the record is the matrix.** One row per candidate, one entry per golden it matched, recorded in the artifact and
+// committed to the repository. Every cut of that set - any per-pull-request budget, any later ranker - is then a
+// `$0` recomputation over verdicts that are identical across the cuts being compared, which is the same property
+// `scripts/lib/operating-point.mjs` gives the AACR lane and the reason its operating-point tables have no sampling
+// noise in them.
+//
+// **And the ceiling is a theorem rather than a search.** The best any ordering can do at a budget of `k` is
+// `min(k, ν)` goldens per pull request, where `ν` is the maximum matching over *all* of that pull request's candidates:
+// a matching of size `t` uses exactly `t` candidates, so any budget that keeps `k` of them can reach at most `k`, and the
+// pull request's own full matching is reachable whenever `k ≥ ν`. **No ranker can beat that**, so the gap between a
+// curve and its ceiling is exactly what ranking is worth - and it is priced here, at zero, without a dispatch.
+
+import { matchingByPullRequest, score } from './operating-point.mjs';
+
+/** The version of the record this module reads and writes, so a reader can refuse one it does not know. */
+export const MATRIX_VERSION = 'judge-matrix-v1';
+
+/**
+ * **The number of goldens a set of candidate rows covers, as a maximum matching.**
+ *
+ * The algorithm is `operating-point.mjs`'s, called with a single synthetic pull request: the rows handed in are already
+ * one pull request's, and a second implementation of Kuhn here would be a second answer to one question - the defect
+ * this module was written to remove, one level up.
+ */
+export function matchingOf(rows) {
+  const findings = rows.map((row) => ({ pr: 'one', matchedGoldens: row.matches ?? [] }));
+  const owners = matchingByPullRequest(findings, (finding) => finding.matchedGoldens).get('one');
+  if (owners === undefined) return { truePositives: 0, owners: new Map() };
+  return { truePositives: owners.size, owners };
+}
+
+/**
+ * **What the greedy protocol would have said, re-derived from the same verdicts.**
+ *
+ * This is not a control the record keeps for decoration. The previous figure for both arms was produced by this walk, so
+ * the difference between it and `matchingOf` is the size of the correction - and a correction whose size is not printed
+ * is a correction a reader cannot tell from a change of corpus. The rows arrive in file order and `matches` in golden
+ * index order, which is exactly the order the old loop asked its questions in, so this reproduces that loop's answer
+ * without asking a single model.
+ */
+export function greedyCount(rows) {
+  const held = new Set();
+  for (const row of rows) {
+    for (const golden of row.matches ?? []) {
+      if (held.has(golden)) continue;
+      held.add(golden);
+      break;
+    }
+  }
+  return held.size;
+}
+
+/** The pull requests of a matrix, in the order the record holds them. */
+export function pullRequestsOf(matrix) {
+  return Object.entries(matrix?.prs ?? {});
+}
+
+/** One (pull request, tool) row set, or `null` when the record has no such arm. */
+export function armOf(matrix, tool) {
+  const rows = [];
+  let goldens = 0;
+  for (const [pr, entry] of pullRequestsOf(matrix)) {
+    const arm = entry?.tools?.[tool];
+    if (arm === undefined || !Array.isArray(arm.rows)) continue;
+    goldens += Number(entry?.goldens ?? 0);
+    rows.push({ pr, goldens: Number(entry?.goldens ?? 0), ranked: arm.ranked === true, rows: arm.rows });
+  }
+  return rows.length === 0 ? null : { tool, goldens, pullRequests: rows };
+}
+
+/**
+ * **The cut curve, as findings this repository's own operating-point arithmetic can score.**
+ *
+ * A cut is a per-pull-request budget over the order the arm recorded: `k` candidates per pull request, taken from the
+ * front. The conversion to `findings` is what lets `score` and any future `applyCut` step apply unchanged - the Martian
+ * lane and the AACR lane then differ in their corpus and not in their arithmetic.
+ */
+export function findingsOf(arm, budget = Number.POSITIVE_INFINITY) {
+  const findings = [];
+  for (const pull of arm.pullRequests) {
+    for (const row of pull.rows.slice(0, budget)) {
+      findings.push({
+        pr: pull.pr,
+        matchedGoldens: row.matches ?? [],
+        score: -Number(row.i ?? 0),
+        path: row.path ?? '',
+        lane: row.lane ?? '',
+        severity: row.severity ?? '',
+      });
+    }
+  }
+  return findings;
+}
+
+/** One point of a curve, with the two weightings their own dashboard offers. */
+function pointOf(budget, emitted, truePositives, goldens) {
+  const precision = emitted === 0 ? 0 : truePositives / emitted;
+  const recall = goldens === 0 ? 0 : truePositives / goldens;
+  const beta = (weight) => {
+    const squared = weight * weight;
+    const denominator = squared * precision + recall;
+    return denominator > 0 ? ((1 + squared) * precision * recall) / denominator : 0;
+  };
+  const round = (value) => Math.round(value * 10000) / 10000;
+  return {
+    budget,
+    emitted,
+    truePositives,
+    falsePositives: emitted - truePositives,
+    falseNegatives: Math.max(0, goldens - truePositives),
+    precision: round(precision),
+    recall: round(recall),
+    f05: round(beta(0.5)),
+    f1: round(beta(1)),
+    f2: round(beta(2)),
+  };
+}
+
+/**
+ * **The curve the recorded order actually produces.**
+ *
+ * `budgets` are per-pull-request comment counts. A budget larger than a pull request's own row count spends what exists
+ * rather than what was asked for, and the emitted count says which happened - so a curve over `1..12` on a corpus whose
+ * rows average ten comments is a curve whose last two points are the same point, visibly.
+ */
+export function curveOf(arm, budgets) {
+  return budgets.map((budget) => {
+    const point = score(findingsOf(arm, budget), (finding) => finding.matchedGoldens, arm.goldens);
+    return pointOf(budget, point.emitted, point.truePositives, arm.goldens);
+  });
+}
+
+/**
+ * **The ceiling: the best F1 any ordering of the same rows could reach at each budget.**
+ *
+ * Per pull request the reachable count is `min(k, ν)` - see the header for why that is the whole answer rather than a
+ * bound - and the pull requests are independent, so the aggregate is the sum. **This is what makes the ranking's loss
+ * a number**: at the same emitted count, the ceiling uses the same rows and the same verdicts, so the only difference
+ * between the two curves is which rows were chosen.
+ */
+export function ceilingOf(arm, budgets) {
+  const reach = arm.pullRequests.map((pull) => ({
+    rows: pull.rows.length,
+    reachable: matchingOf(pull.rows).truePositives,
+  }));
+  return budgets.map((budget) => {
+    let truePositives = 0;
+    let emitted = 0;
+    for (const pull of reach) {
+      truePositives += Math.min(budget, pull.reachable);
+      emitted += Math.min(budget, pull.rows);
+    }
+    return pointOf(budget, emitted, truePositives, arm.goldens);
+  });
+}
+
+/**
+ * **The shipped point, rebuilt from the matrix, so a cut can be compared with a published figure.**
+ *
+ * An unmatched budget is the one the artifact published: every candidate the run emitted.
+ */
+export function shippedOf(arm) {
+  const findings = findingsOf(arm);
+  const point = score(findings, (finding) => finding.matchedGoldens, arm.goldens);
+  return pointOf('all', point.emitted, point.truePositives, arm.goldens);
+}
+
+/** The lane a candidate came from, or `''` when the arm does not record one. */
+export function laneBreakdown(arm) {
+  const byLane = new Map();
+  for (const pull of arm.pullRequests) {
+    for (const row of pull.rows) {
+      const lane = String(row.lane ?? '') || 'unspecified';
+      const bucket = byLane.get(lane) ?? { lane, emitted: 0, carrying: 0 };
+      bucket.emitted += 1;
+      if ((row.matches ?? []).length > 0) bucket.carrying += 1;
+      byLane.set(lane, bucket);
+    }
+  }
+  return [...byLane.values()].sort((left, right) => right.emitted - left.emitted);
+}
+
+/**
+ * **A matrix is checked before it is used, because a malformed one scores as a reviewer who found nothing.**
+ *
+ * Every check here is a way for the record to be wrong *without looking wrong*: a golden index past the pull request's
+ * own count (a cross-pull-request merge), a duplicate index in one row (the same golden credited twice), a row that
+ * names no candidate index, a tool with no rows on a pull request that has goldens. The function returns what it checked
+ * so a caller can print it, and throws with a sentence naming the first violation - a refusal that says which entry is
+ * wrong is cheaper than a table that is quietly divided by the wrong denominator.
+ */
+export function auditMatrix(matrix) {
+  if (matrix?.version !== MATRIX_VERSION)
+    throw new Error(
+      `the matrix is ${String(matrix?.version)}, and this reader knows ${MATRIX_VERSION}`,
+    );
+  const pulls = pullRequestsOf(matrix);
+  if (pulls.length === 0) throw new Error('the matrix holds no pull requests');
+  let rows = 0;
+  let pairs = 0;
+  let unanswered = 0;
+  const tools = new Set();
+  for (const [pr, entry] of pulls) {
+    const goldens = Number(entry?.goldens ?? -1);
+    if (!Number.isInteger(goldens) || goldens < 0)
+      throw new Error(`${pr} records ${String(entry?.goldens)} goldens`);
+    for (const [tool, arm] of Object.entries(entry?.tools ?? {})) {
+      tools.add(tool);
+      if (!Array.isArray(arm?.rows))
+        throw new Error(`${pr} carries no rows for ${tool}`);
+      for (const [at, row] of arm.rows.entries()) {
+        rows += 1;
+        const index = Number(row?.i ?? at);
+        if (!Number.isInteger(index) || index < 0)
+          throw new Error(`${pr}/${tool} row ${String(at)} names candidate ${String(row?.i)}`);
+        const seen = new Set();
+        for (const golden of row?.matches ?? []) {
+          pairs += 1;
+          if (!Number.isInteger(golden) || golden < 0 || golden >= goldens)
+            throw new Error(
+              `${pr}/${tool} row ${String(at)} matches golden ${String(golden)} of ${String(goldens)}`,
+            );
+          if (seen.has(golden))
+            throw new Error(`${pr}/${tool} row ${String(at)} matches golden ${String(golden)} twice`);
+          seen.add(golden);
+        }
+        unanswered += Number(row?.unanswered ?? 0);
+      }
+    }
+  }
+  return { prs: pulls.length, tools: tools.size, rows, pairs, unanswered };
+}

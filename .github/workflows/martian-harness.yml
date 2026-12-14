@@ -94,6 +94,35 @@ on:
         required: false
         type: string
         default: '6'
+      # **The judge's own ceiling, because the judge is not the provider and the provider's ceiling does not cover it.**
+      #
+      # `field-comparison.mjs` calls their endpoint directly, so `LLM_MAX_USD` stops the reviewer and nothing stops the
+      # judge - and since §285 asks **every** (candidate, golden) pair rather than stopping at the first match, the pair
+      # count is now `comments × goldens` per arm instead of something smaller. On this corpus that is about 1 800 pairs
+      # an arm; a reviewer that regressed to twenty comments a pull request would double it silently. **The refusal is an
+      # error**: a truncated matrix scores as a reviewer who emitted fewer comments.
+      max_pairs:
+        description: 'The most (candidate, golden) pairs the judge may ask in this run'
+        required: false
+        type: string
+        default: '6000'
+      # **Their step 2.5 and step 3, which are paid for and unused, and that is a measurement rather than an opinion.**
+      #
+      # `step2_5_dedup_candidates` writes `dedup_groups.json`; `step3_judge_comments` writes `evaluations.json`. **The row
+      # this job publishes is `field-comparison.mjs`'s**, which reads `candidates.json` and asks the same judge, with the
+      # same prompt, in the same model - so those two steps buy a second opinion nobody reads. §285 prices it: roughly
+      # half the judge bill.
+      #
+      # **`on` keeps them reachable**, because a future round may want exactly that second opinion as an independent
+      # implementation check: their `step3` credits greedily, this job credits a maximum matching, and two protocols
+      # disagreeing about one corpus is a fact worth having on purpose. **Off is the default because paying for a figure
+      # no artifact reads is the waste this project keeps catching.**
+      upstream:
+        description: 'off (publish field-comparison only) or on (also run their step 2.5 and step 3, for the cross-check)'
+        required: false
+        type: choice
+        default: 'off'
+        options: ['off', 'on']
   schedule:
     # **Off-peak on purpose.** The vendor halves every price outside 01:00-04:00 and 06:00-10:00 UTC on weekdays,
     # so a weekly run at this hour costs half what the same run costs at 08:00 - and this workflow's own artifact
@@ -237,6 +266,10 @@ jobs:
       # scoring our output and (in a later run) theirs is the only way to tell a difference in the reviewer from a
       # difference in the judge.**
       - name: Their dedup step
+        # **Off by default, and the reason is a measurement rather than a preference.** Its only output is
+        # `dedup_groups.json`, which their `step3` reads and this job's published row does not - so on the default path the
+        # call buys a file nothing reads. §285 prices the pair of steps at about half the judge bill.
+        if: inputs.upstream == 'on'
         working-directory: /tmp/martian/offline
         env:
           # **Their client is `AsyncOpenAI`, and these three variables are its documented knobs.**
@@ -257,6 +290,10 @@ jobs:
           ls -la results/
 
       - name: Their judge step
+        # **And the same for the second step**, which is the more expensive one: fifty pull requests' worth of pairs judged
+        # by the same model that judges them one step later. Its `evaluations.json` is archived and never read by a figure
+        # this repository publishes, so it is bought only when somebody asks for the cross-check.
+        if: inputs.upstream == 'on'
         working-directory: /tmp/martian/offline
         env:
           # **The same three knobs, so the judge and the reviewer share one credential and nothing else is needed.**
@@ -298,7 +335,23 @@ jobs:
           # **Verdicts are reusable.** The judge is deterministic at `temperature: 0`, so a pair once decided is decided; the
           # cache makes a re-dispatch cost only the pairs it has not seen, and the artifact records how many it reused.
           MARTIAN_JUDGE_CACHE: /tmp/martian/judge-cache.json
+          # **The judge's ceiling**, because `LLM_MAX_USD` bounds the reviewer's provider and not this pass. The refusal
+          # is an error rather than a truncation: a matrix that stopped early scores as a reviewer that emitted less.
+          MARTIAN_JUDGE_MAX_PAIRS: ${{ inputs.max_pairs || '6000' }}
         run: node .github/scripts/field-comparison.mjs
+
+      # **The verdicts, re-cut at every budget, in the job that paid for them.** The judge pass above writes a matrix -
+      # one row per candidate, one entry per golden it matched - and this step turns it into the curve the next iteration
+      # is aimed with: what the shipped point is, what the best cut of the same comments would be, and what a perfect
+      # ordering could have reached at the same budget. **It calls no model** (`martian-selection-curve.mjs` imports Node
+      # builtins and one sibling module), so it costs nothing and it fails closed: a matrix that does not reproduce the
+      # table beside it is an error rather than a second opinion.
+      - name: Re-cut the verdicts at every budget
+        run: |
+          set -e
+          node scripts/martian-selection-curve.mjs benchmarks/martian-judge-matrix.json \
+            --field benchmarks/field-comparison.json \
+            --json benchmarks/martian-selection-curve.json
 
       - name: Collect the figure
         if: always()

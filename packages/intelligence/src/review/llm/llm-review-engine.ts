@@ -727,6 +727,10 @@ export class LLMReviewEngine {
     // **What this call showed, in characters**, which is the number a record needs beside its scope: `file` with 8 000 is
     // a different measurement from `file` with 48 000, and only the engine knows which it did.
     this.lastBudget = { scope: 'file', chars: ctx.diffContent.length };
+    // **And no ranking, stated rather than left over from the previous call.** This scope spends a per-lane slot count
+    // instead of a ranked budget, so it has no order to report - and a caller that read the last pull request's order
+    // here would attribute one pull request's ranking to another file.
+    this.lastRanking = null;
 
     const lanes = this.options.lanes;
 
@@ -1522,6 +1526,9 @@ export class LLMReviewEngine {
       // **Zero rather than stale**, because a caller reading `lastBudget` after a pull request with no sections would
       // otherwise read the previous pull request's figure and report it for this one.
       this.lastBudget = { scope: 'pull-request', chars: 0 };
+      // **An empty ranking rather than the previous pull request's**, for the same reason and one step worse: a stale
+      // order would rank this pull request's (absent) comments by the last one's scores.
+      this.lastRanking = [];
       this.lastCounts = {
         parsed: 0,
         kept: 0,
@@ -1616,6 +1623,10 @@ export class LLMReviewEngine {
     for (const entry of located) attachEvidence(entry, facts, origin);
     const ranked = rankFindings(located, facts);
     const kept = new Set(ranked.slice(0, budget).map((entry) => entry.finding));
+    // **The order, kept beside the set**, because the set answers *which* comments were emitted and this answers *in what
+    // order* - and a board that wants to price a smaller budget needs the second. The slice is the same slice the filter
+    // above uses, taken from the same call, so the two cannot disagree about where the budget fell.
+    this.lastRanking = ranked.slice(0, budget).map((entry) => entry.finding);
 
     let capped = 0;
     for (const result of deduplicated) {
@@ -1891,6 +1902,19 @@ export class LLMReviewEngine {
    * has to come from the code that did the clipping**, and this is that code.
    */
   lastBudget: { scope: 'file' | 'pull-request'; chars: number } | null = null;
+
+  /**
+   * **The order the budget spent, as the findings themselves, and `null` for a scope that does not rank.**
+   *
+   * **Why a caller needs it.** A pull request's budget is filled by `rankFindings`' score and the results are returned in
+   * lane order, so the array a caller receives is **not** the order the engine chose - and a board that re-cuts the
+   * emitted set at a smaller budget needs the chosen order, not the arrival order. Without this the only order a
+   * measurement can use is the one the five lanes happened to finish in, which is a property of the concurrency rather
+   * than of the reviewer. **`null` rather than `[]` for a single file**, because the file path spends a per-lane slot
+   * count rather than a ranked budget: absent is not "an empty ranking", and a caller that read the two the same way
+   * would report a ranked arm that never ranked.
+   */
+  lastRanking: ReadonlyArray<LLMFinding> | null = null;
 
   private lastDropped = {
     invalidLine: 0,

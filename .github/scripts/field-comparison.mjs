@@ -26,6 +26,12 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
+import {
+  MATRIX_VERSION,
+  greedyCount,
+  matchingOf,
+} from '../../scripts/lib/judge-matrix.mjs';
+
 const MARTIAN = process.env['MARTIAN_DIR'] ?? '/tmp/martian';
 const OFFLINE = join(MARTIAN, 'offline');
 const DATA = join(OFFLINE, 'results', 'benchmark_data.json');
@@ -39,6 +45,44 @@ const HAS_KEY = Boolean(process.env['MARTIAN_API_KEY']);
 const MAX_PRS = Number(process.env['MAX_PRS'] ?? '50');
 /** Verdicts already paid for, keyed by what decides them, so a re-run buys only the pairs it has not seen. */
 const CACHE_PATH = process.env['MARTIAN_JUDGE_CACHE'] ?? '';
+/**
+ * **The pair ceiling, because the judge is the expensive half of this job and it had no cap at all.**
+ *
+ * The matrix costs `candidates × goldens` per arm - about 1 800 pairs per arm on this corpus - which is a price that
+ * scales with what the reviewer emitted rather than with anything a person chose. Two arms at twelve comments on fifty
+ * pull requests with eight goldens each is 9 600 pairs, and a reviewer that regressed to forty comments a pull request
+ * would quadruple the bill silently. **So the count is bounded and the refusal is an error**: a job that stops has a
+ * number a person can read; a job that half-judged a corpus and printed a table has a figure that looks like a
+ * measurement.
+ */
+const MAX_PAIRS = Number(process.env['MARTIAN_JUDGE_MAX_PAIRS'] ?? '6000');
+/**
+ * **How many judge calls are in flight at once.**
+ *
+ * The price of a run is pairs × tokens and does not move with this number; **the wall clock does**, and a job has a
+ * budget in minutes as well as in dollars. Eight is chosen against the endpoint rather than against the box: DeepSeek
+ * accepts concurrent chat completions and a pool of eight stays far inside its rate limits, while a hundred would trade a
+ * faster run for `429`s and the retry backoff that follows them.
+ */
+const JUDGE_CONCURRENCY = Number(process.env['MARTIAN_JUDGE_CONCURRENCY'] ?? '8');
+
+/**
+ * **Whether our arm's candidate order is the engine's ranking, read from the harness that wrote it.**
+ *
+ * The harness records `configuration.order` (`engine-rank` or `arrival`), because the pull-request scope spends a ranked
+ * budget and the file scope spends per-lane slots - so only the harness knows which of the two produced this file. A cut
+ * curve is a statement about the product's ordering, and a table that re-cut an arrival order while calling it a ranking
+ * would be pricing a ranker that never ran. `null` when the harness record is absent, which is not `false`.
+ */
+const RANKED = (() => {
+  try {
+    const record = JSON.parse(readFileSync(resolve('benchmarks', 'martian-harness.json'), 'utf8'));
+    const order = record?.configuration?.order;
+    return order === 'engine-rank' ? true : order === 'arrival' ? false : null;
+  } catch {
+    return null;
+  }
+})();
 
 /**
  * **The judge's prompt, which is theirs and not ours.**
@@ -222,18 +266,34 @@ async function main() {
 
   /** The issue statements for one tool on one PR, from whichever source has them. */
   function candidatesFor(url, tool, shipped) {
+    const rowOf = (candidate) =>
+      typeof candidate === 'string'
+        ? { text: candidate, path: null, line: null, lane: '', severity: '' }
+        : {
+            text: String(candidate?.text ?? ''),
+            path: candidate?.path ?? null,
+            line: candidate?.line ?? null,
+            lane: String(candidate?.lane ?? ''),
+            severity: String(candidate?.severity ?? ''),
+          };
     const fromFile = shippedCandidates[url]?.[tool];
-    if (Array.isArray(fromFile) && fromFile.length > 0) {
-      return fromFile.map((c) => (typeof c === 'string' ? c : (c.text ?? ''))).filter(Boolean);
-    }
+    if (Array.isArray(fromFile) && fromFile.length > 0)
+      return fromFile.map(rowOf).filter((row) => row.text !== '');
     const inline = shipped?.candidates;
-    if (Array.isArray(inline) && inline.length > 0) {
-      return inline.map((c) => (typeof c === 'string' ? c : (c.text ?? ''))).filter(Boolean);
-    }
+    if (Array.isArray(inline) && inline.length > 0)
+      return inline.map(rowOf).filter((row) => row.text !== '');
     // **The fallback reads the comment bodies**, because **a tool whose candidates were never extracted still made
     // comments**, and **a comparison that counts them as silent would report a field-wide zero** - which is exactly
     // what the first run did.
-    return (shipped?.review_comments ?? []).map((c) => String(c.body ?? '')).filter(Boolean);
+    return (shipped?.review_comments ?? [])
+      .map((comment) => ({
+        text: String(comment?.body ?? ''),
+        path: comment?.path ?? null,
+        line: comment?.line ?? null,
+        lane: '',
+        severity: '',
+      }))
+      .filter((row) => row.text !== '');
   }
 
   const urls = Object.keys(data).slice(0, MAX_PRS);
@@ -245,13 +305,38 @@ async function main() {
 
   const per = new Map();
   const toolsWithCandidates = new Set();
-  let judged = 0;
   let unanswered = 0;
   let pairsJudged = 0;
+
+  /**
+   * **The verdicts, kept as the matrix they are**, which is the record the cut curve is recomputed from.
+   *
+   * The loop that used to live here asked the judge about goldens **until the first match** and then kept only the
+   * aggregate. That made the figure depend on the order the candidates were listed in (for us, the order five lanes
+   * happened to finish in), reported a *lower bound* on the number of goldens the emitted set covers rather than the
+   * number, and threw away every verdict, so the one question this board's own result raises - *what would this
+   * reviewer score at five comments instead of twelve* - could only be answered by paying for the run again.
+   *
+   * **So every pair is asked**, which costs about the same as before (a candidate that matched early used to skip the
+   * rest of its row, and 85% of our candidates match nothing, so they already asked every pair), and the answers are
+   * written to a file the repository can re-read. `greedyCount` re-derives what the old loop would have said from the
+   * same verdicts, so the correction is printed rather than implied.
+   */
+  const matrix = {
+    version: MATRIX_VERSION,
+    measuredAt: base.measuredAt,
+    judge: {
+      model: MODEL,
+      endpoint: process.env['MARTIAN_BASE_URL'] ?? 'default',
+      prompt: 'step3_judge_comments',
+    },
+    prs: {},
+  };
 
   for (const url of urls) {
     const entry = data[url];
     const goldens = entry.golden_comments ?? [];
+    matrix.prs[url] = { goldens: goldens.length, tools: {} };
     for (const tool of tools) {
       const shipped = (entry.reviews ?? []).find((r) => r.tool === tool);
       // **Ours comes from our own candidates file; theirs from whichever source holds them.** One lookup, three
@@ -260,30 +345,102 @@ async function main() {
       // **And "ours" is two arms rather than one**: `ours[url]` is the file the harness writes, and since §276 it carries
       // `agentix-e` *and* the competitor we ran. Reading it only for `TOOL` is what left the competitor's 48 sets of
       // candidates unread while the log said they existed.
-      const fromOurs = (ours[url]?.[tool] ?? []).map((c) => c.text ?? '');
-      const texts = fromOurs.length > 0 ? fromOurs : candidatesFor(url, tool, shipped);
-      if (texts.length > 0) toolsWithCandidates.add(tool);
-      const acc = per.get(tool) ?? { tp: 0, fp: 0, fn: 0, judgeFailed: 0 };
-      const matched = new Set();
-      for (const text of texts) {
-        if (!text) continue;
-        for (let g = 0; g < goldens.length; g += 1) {
-          if (matched.has(g)) continue;
-          pairsJudged += 1;
-          const verdict = await judge(text, goldens[g].comment);
-          if (verdict === null) acc.judgeFailed += 1;
-          else if (verdict) {
-            matched.add(g);
-            break;
-          }
+      const fromOurs = (ours[url]?.[tool] ?? []).map((candidate) => ({
+        text: String(candidate?.text ?? ''),
+        path: candidate?.path ?? null,
+        line: candidate?.line ?? null,
+        lane: String(candidate?.lane ?? ''),
+        severity: String(candidate?.severity ?? ''),
+      }));
+      const candidates =
+        fromOurs.filter((candidate) => candidate.text !== '').length > 0
+          ? fromOurs.filter((candidate) => candidate.text !== '')
+          : candidatesFor(url, tool, shipped);
+      if (candidates.length > 0) toolsWithCandidates.add(tool);
+      /**
+       * **Every pair, asked through a small pool - and the ceiling checked before the first call rather than during.**
+       *
+       * **Why a pool.** The loop above used to be one `await` per pair, which was fine while the walk stopped at its
+       * first match and is not fine now that every row is asked: 3 600 pairs at one call each is between one and two
+       * hours of wall clock, against a job budget of three. Eight in flight brings it to minutes and, more importantly,
+       * makes the run's **duration** predictable in the same way its **bill** now is.
+       *
+       * **Why the ceiling moves to the front.** A limit checked inside the loop stops halfway through a corpus and leaves
+       * a matrix that scores like a reviewer who emitted less. Checked here, a run that would exceed it refuses before
+       * spending anything, and the sentence names the pair count it would have asked for.
+       */
+      const pairs = [];
+      const pairsByRow = new Map();
+      for (const [at] of candidates.entries()) {
+        const own = [];
+        for (let golden = 0; golden < goldens.length; golden += 1) {
+          const pair = { at, golden, position: pairs.length };
+          own.push(pair);
+          pairs.push(pair);
         }
+        pairsByRow.set(at, own);
       }
-      acc.tp += matched.size;
-      acc.fn += goldens.length - matched.size;
-      acc.fp += Math.max(0, texts.length - matched.size);
-      unanswered += acc.judgeFailed;
+      if (pairsJudged + pairs.length > MAX_PAIRS)
+        throw new Error(
+          `this run would judge ${String(pairsJudged + pairs.length)} pairs and the ceiling is ${String(MAX_PAIRS)} ` +
+            `(MARTIAN_JUDGE_MAX_PAIRS), reached at ${url} / ${tool}. Raise the ceiling if the corpus grew; do not read ` +
+            'a truncated matrix as a score.',
+        );
+      pairsJudged += pairs.length;
+      const verdicts = new Array(pairs.length);
+      let next = 0;
+      await Promise.all(
+        Array.from({ length: Math.min(JUDGE_CONCURRENCY, pairs.length) }, async () => {
+          for (;;) {
+            const at = next;
+            next += 1;
+            if (at >= pairs.length) return;
+            const pair = pairs[at];
+            verdicts[at] = await judge(candidates[pair.at].text, goldens[pair.golden].comment);
+          }
+        }),
+      );
+      // **The rows are assembled after the pool rather than inside it**, so `matches` is in golden-index order whatever
+      // order the answers arrived in - which is what makes `greedyCount` reproduce the old walk's answer exactly.
+      const rows = candidates.map((candidate, at) => {
+        const matches = [];
+        let lost = 0;
+        for (const pair of pairsByRow.get(at) ?? []) {
+          const verdict = verdicts[pair.position];
+          if (verdict === null || verdict === undefined) lost += 1;
+          else if (verdict) matches.push(pair.golden);
+        }
+        return {
+          i: at,
+          text: candidate.text,
+          path: candidate.path,
+          line: candidate.line,
+          lane: candidate.lane,
+          severity: candidate.severity,
+          matches,
+          unanswered: lost,
+        };
+      });
+      // **Whether this arm's order is a ranking or an arrival**, read from the harness's own record rather than assumed:
+      // our harness writes its candidates in the order the budget spent, and the file arm (and every shipped tool)
+      // writes them in the order they were produced. A cut over an arrival order is still a curve; it is simply not the
+      // product's ordering, and the record says which is which.
+      matrix.prs[url].tools[tool] = {
+        ranked: tool === TOOL && RANKED === true,
+        rows,
+      };
+      // **The metric is the maximum matching over the row set**, and the greedy count is kept beside it because it is the
+      // protocol the previously published figure used - one number telling the reader how large the correction is.
+      const truePositives = matchingOf(rows).truePositives;
+      const acc = per.get(tool) ?? { tp: 0, fp: 0, fn: 0, judgeFailed: 0, tpGreedyMatched: 0, candidates: 0 };
+      acc.tp += truePositives;
+      acc.fn += Math.max(0, goldens.length - truePositives);
+      acc.fp += Math.max(0, candidates.length - truePositives);
+      acc.candidates += candidates.length;
+      acc.tpGreedyMatched += greedyCount(rows);
+      acc.judgeFailed += rows.reduce((sum, row) => sum + row.unanswered, 0);
+      unanswered += rows.reduce((sum, row) => sum + row.unanswered, 0);
       per.set(tool, acc);
-      judged += 1;
     }
   }
 
@@ -300,6 +457,15 @@ async function main() {
   const rows = [...per.entries()].map(([tool, a]) => {
     const p = a.tp + a.fp > 0 ? a.tp / (a.tp + a.fp) : 0;
     const r = a.tp + a.fn > 0 ? a.tp / (a.tp + a.fn) : 0;
+    // **The same two figures under the protocol this replaces**, so the correction is a column rather than a changelog
+    // entry: `tpGreedyMatched` is what the old first-match walk would have credited on the same verdicts. **Its false
+    // positives are its own** (`candidates - tpGreedyMatched`), because a protocol that credits fewer goldens also
+    // labels more comments wrong - reusing the matching protocol's `fp` would print a trade that did not happen.
+    const greedyFp = Math.max(0, a.candidates - a.tpGreedyMatched);
+    const pGreedy =
+      a.tpGreedyMatched + greedyFp > 0 ? a.tpGreedyMatched / (a.tpGreedyMatched + greedyFp) : 0;
+    const rGreedy =
+      a.tpGreedyMatched + a.fn > 0 ? a.tpGreedyMatched / (a.tpGreedyMatched + a.fn) : 0;
     const round = (x) => Math.round(x * 10000) / 10000;
     return {
       tool,
@@ -309,6 +475,15 @@ async function main() {
       f05: round(fBeta(p, r, 0.5)),
       f1: round(fBeta(p, r, 1)),
       f2: round(fBeta(p, r, 2)),
+      // **What the same verdicts say under the first-match protocol**, which is the figure every earlier version of this
+      // table published. Kept in the record so a reader comparing this run with the last one sees a protocol change
+      // rather than a reviewer change.
+      greedy: {
+        tp: a.tpGreedyMatched,
+        precision: round(pGreedy),
+        recall: round(rGreedy),
+        f1: round(fBeta(pGreedy, rGreedy, 1)),
+      },
       ...a,
     };
   });
@@ -332,10 +507,26 @@ async function main() {
     toolsScored: rows.length,
     /** Which table this is: the two arms, or the whole field. A reader should not have to count rows to find out. */
     toolsScope: field ? 'field' : 'arms',
-    judgedPairs: judged,
+    judgedPairs: pairsJudged,
     judgeUnanswered: unanswered,
     judgePrompt: 'step3_judge_comments',
     judgeCached: CACHE.size,
+    /**
+     * **The metric this table is computed under, named**, because the previous version of this file computed a different
+     * one from the same verdicts. `maximum-matching` credits the largest set of distinct goldens a set of comments
+     * covers, which is what the metric asks and what the AACR lane has always used; `greedy` credited whatever a
+     * first-match walk happened to claim, which moves when the candidates are reordered. **Both are in every row**, so
+     * the correction can be read rather than believed.
+     */
+    matchProtocol: 'maximum-matching',
+    matrix: {
+      path: 'benchmarks/martian-judge-matrix.json',
+      version: MATRIX_VERSION,
+      pairs: pairsJudged,
+      rankedArms: Object.values(matrix.prs).filter((pr) =>
+        Object.values(pr.tools ?? {}).some((arm) => arm.ranked === true),
+      ).length,
+    },
     rows,
     skipped: null,
   });
@@ -352,6 +543,12 @@ async function main() {
     );
     process.exit(1);
   }
+  // **The matrix is written after the rows**, because a matrix on disk with no table is a record that exists and cannot
+  // be interpreted; the reverse - a table whose verdicts were not kept - is what the previous version shipped.
+  writeJson(join('benchmarks', 'martian-judge-matrix.json'), matrix);
+  console.log(
+    `FIELD-COMPARISON wrote ${Object.keys(matrix.prs).length} pull requests to benchmarks/martian-judge-matrix.json`,
+  );
   for (const row of rows.slice(0, 8)) {
     console.log(
       `  ${row.isOurs ? '*' : ' '} ${row.tool.padEnd(18)} P ${row.precision} R ${row.recall} f05 ${row.f05} F1 ${row.f1} f2 ${row.f2} (rank ${row.ranks.f1})`,
@@ -359,15 +556,16 @@ async function main() {
   }
 }
 
+function writeJson(path, payload) {
+  mkdirSync(join(process.cwd(), 'benchmarks'), { recursive: true });
+  writeFileSync(resolve(process.cwd(), path), JSON.stringify(payload, null, 2) + '\n');
+}
+
 function write(payload) {
   // **What was paid for travels with what was found**, so the next dispatch buys only the pairs this one did not decide.
   if (CACHE_PATH !== '' && CACHE.size > 0)
     writeFileSync(CACHE_PATH, `${JSON.stringify(Object.fromEntries(CACHE))}\n`);
-  mkdirSync(join(process.cwd(), 'benchmarks'), { recursive: true });
-  writeFileSync(
-    resolve(process.cwd(), 'benchmarks', 'field-comparison.json'),
-    JSON.stringify(payload, null, 2) + '\n',
-  );
+  writeJson(join('benchmarks', 'field-comparison.json'), payload);
 }
 
 // **Only when this file is the program**, so a test can import the prompt and the tool set without a judge credential, a
