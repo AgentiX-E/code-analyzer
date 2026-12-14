@@ -136,6 +136,8 @@
     because 77 goldens are unaddressed by ours against 133 by theirs. <b>The binding
     constraint is generation, not ranking</b>: the twelve-comment budget never bound (3.26
     comments per pull request were emitted), so no selection change can reach the missing 133.
+    <b>On the arm this board was measured on</b> — and the entry-point section below shows what that arm was
+    <em>not</em> showing.
   </p>
 
   <h2>The switch, priced</h2>
@@ -244,12 +246,77 @@
     <code>49132348361</code> — <b>+0.57</b>, which is larger than the
     <code>0.0126</code> this corpus supports as a minimum detectable effect. <b>Two judgements of one arm are an interval
     rather than a point</b>, and every comparison against this bar inherits its width.
+  </p>  <h2>The view, and what the clip cost</h2>
+  <p>
+    <b>Every figure above was produced by an arm that read each pull request through the single-file entry point.</b>
+    <code>reviewDiff</code> truncates at <b>8 000</b> characters - a budget sized for one file, which the engine's own
+    comment beside <code>maxDiffLengthPerPullRequest</code> says keeps &ldquo;the first four thousand characters and the
+    last four thousand&rdquo; of a hundred-file change. 41 of its 50 pull requests are longer than that clip, the median is
+    <b>22396</b> characters and the longest is <b>252075</b>, so
+    <b>75.9%</b> of the corpus's diff text never reached a lane. <b>And every comment was filed under
+    <code>path: 'unknown'</code></b>, because the only path available was the synthetic one, so no comment could be
+    grounded against the change it describes.
+  </p>
+  <table>
+    <thead>
+      <tr><th scope="col">Arm</th><th scope="col">Entry point</th><th class="num" scope="col">Comments</th>
+      <th class="num" scope="col">TP / FP / FN</th><th class="num" scope="col">Precision</th>
+      <th class="num" scope="col">Recall</th><th class="num" scope="col">F1</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <th scope="row">the board above</th>
+        <td><code>reviewDiff</code>, 8 000, one synthetic path</td>
+        <td class="num">163</td>
+        <td class="num">40 / 123 / 133</td>
+        <td class="num">24.54%</td>
+        <td class="num">23.12%</td>
+        <td class="num"><b>23.81%</b></td>
+      </tr>
+      <tr>
+        <th scope="row">this run</th>
+        <td><code>reviewPullRequest</code>, 48 000, real paths</td>
+        <td class="num">516</td>
+        <td class="num">79 / 437 / 94</td>
+        <td class="num">15.31%</td>
+        <td class="num">45.66%</td>
+        <td class="num"><b>22.93%</b></td>
+      </tr>
+      <tr>
+        <th scope="row"><code>open-code-review-deepseek</code> (the bar, as this run judged it)</th>
+        <td>their own pipeline, the whole diff</td>
+        <td class="num">524</td>
+        <td class="num">97 / 427 / 76</td>
+        <td class="num">18.51%</td>
+        <td class="num">56.07%</td>
+        <td class="num"><b>27.83%</b></td>
+      </tr>
+    </tbody>
+  </table>
+  <p>
+    <b>Refused</b> against the falsifier R-257 wrote before the dispatch — <em>our F1 at or
+    below 23.81%</em>, the higher of the clipped arm's two draws — because the shipped entry point reads
+    <b>22.93%</b> against <b>23.81%</b>: <b>−0.88 F1</b>,
+    −9.23 precision and +22.54 recall, for
+    <b>+353</b> comments and
+    <b>+39</b> credited.
+  </p>
+  <p>
+    <b>The view was the constraint on recall, and the loss moved from finding to choosing.</b> The shipped entry point showed <b>79.7%</b> of the corpus's diff text
+    against the clipped arm's <b>24.1%</b>, and the reviewer credits <b>79</b>
+    goldens instead of 40: recall more than doubles, and the distance to the competitor's recall falls
+    from <b>32.95</b> points to
+    <b>10.41</b>. <b>The comments it added were not free</b>:
+    353 more of them bought 39 more credits, a marginal precision of
+    <b>0.110</b>, so precision fell and F1 with it.
+    <b>That is the falsifier firing and the finding arriving at once</b>: the reviewer could not see enough, it can now,
+    and what it cannot do is choose.
   </p>
 
   <footer>
     Record: <code>benchmarks/martian-field.json</code> (run <code>49057210921</code>, artifact
     <code>martian-harness</code>, benchmark commit <code>e0891d4e1223</code>).
-    Engine: <code>remarks: off</code> (script-default). Second switch: <code>benchmarks/martian-field-breadth-lane.json</code> (run <code>49132348361</code>). Regenerate with <code>node scripts/martian-field-page.mjs</code>; CI compares bytes with <code>--check</code>.
+    Engine: <code>remarks: off</code> (script-default). Second switch: <code>benchmarks/martian-field-breadth-lane.json</code> (run <code>49132348361</code>). Entry-point arm: <code>benchmarks/martian-field-pr-scope.json</code> (run <code>49179651365</code>). Regenerate with <code>node scripts/martian-field-page.mjs</code>; CI compares bytes with <code>--check</code>.
   </footer>
 </main>
 </body>

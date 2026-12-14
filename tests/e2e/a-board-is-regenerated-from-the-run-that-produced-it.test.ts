@@ -25,7 +25,7 @@ const fBeta = (precision: number, recall: number, beta: number): number => {
 /** One run's three files, small enough to read: two arms, four goldens, one pull request. */
 function artifact(
   options: {
-    configuration?: Record<string, string>;
+    configuration?: Record<string, unknown>;
     ours?: readonly [number, number, number];
     theirs?: readonly [number, number, number];
   } = {},
@@ -261,5 +261,89 @@ describe('the board, regenerated from the run that produced it', () => {
     expect(drawn).toContain('The contract was not the constraint');
     // **And the footer names the second record**, because a reader checking a number has to be able to find the run.
     expect(drawn).toContain('benchmarks/martian-field-breadth-lane.json');
+  });
+
+  it('draws the entry-point arm and the share of the corpus it showed, from two runs and a profile', () => {
+    // **The fourth arm, end to end**, because the section that prices it reads three files rather than one: the board's
+    // record, the arm's record, and the corpus's own arithmetic. A unit test can call `page()`; only this case proves the
+    // three arguments reach it through the command a person types.
+    const clipped = artifact({ configuration: { remarks: 'off', scope: 'file' } });
+    const clippedRecord = join(clipped, 'record.json');
+    run([
+      'scripts/martian-field.mjs',
+      '--from',
+      clipped,
+      '--out',
+      clippedRecord,
+      '--run',
+      '1',
+      '--artifact',
+      '2',
+    ]);
+
+    // **Four credited of nine, one golden missed**, and 1 200 characters offered against 900 shown - a share the record
+    // has to carry rather than infer.
+    const shipped = artifact({
+      configuration: { remarks: 'off', scope: 'pull-request', shown: { chars: 900, of: 1200 } },
+      // **Four goldens either way**, because the derivation refuses two arms on two denominators - which is the third
+      // refusal §279.5 wrote, and a fixture that tripped it would be testing the refusal rather than the section.
+      ours: [4, 5, 0],
+    });
+    const shippedRecord = join(shipped, 'record.json');
+    run([
+      'scripts/martian-field.mjs',
+      '--from',
+      shipped,
+      '--out',
+      shippedRecord,
+      '--run',
+      '3',
+      '--artifact',
+      '4',
+    ]);
+
+    const profile = join(shipped, 'profile.json');
+    writeFileSync(
+      profile,
+      JSON.stringify({
+        schema: 'martian-corpus-view/v1',
+        measuredAt: '2026-12-14',
+        corpus: { board: 'martian-field' },
+        rows: 2,
+        chars: 2000,
+        clip: 800,
+        rowsOverClip: 1,
+        charsClipped: 400,
+        clippedFraction: 0.2,
+        medianChars: 1000,
+        maxChars: 1200,
+        entries: [
+          { pr: 'https://github.com/o/r/pull/1', chars: 800 },
+          { pr: 'https://github.com/o/r/pull/2', chars: 1200 },
+        ],
+      }),
+      'utf8',
+    );
+
+    const page = join(clipped, 'page.html');
+    run([
+      'scripts/martian-field-page.mjs',
+      '--from',
+      clippedRecord,
+      '--view',
+      shippedRecord,
+      '--profile',
+      profile,
+      '--out',
+      page,
+    ]);
+    const drawn = readFileSync(page, 'utf8');
+    expect(drawn).toContain('The view, and what the clip cost');
+    expect(drawn).toContain('reviewPullRequest');
+    // **The share the run reported**, not a number the page invented: 900 of 1 200.
+    expect(drawn).toContain('75.0%');
+    // **And the clip's own share**, from the profile's rows: 800 offered against 800 + 800 shown.
+    expect(drawn).toContain('80.0%');
+    expect(drawn).toContain('The view was the constraint on recall');
   });
 });

@@ -28671,3 +28671,56 @@ tested.
 
 **The falsifier was written before the second dispatch**: _our F1 at or below `0.2381`_ - the higher of the clipped arm's
 two draws - means the view was not the constraint either, and the next device is a question about the corpus.
+
+### 284.6 The run: the clip was the constraint on recall, and the loss moved
+
+**Run `49179651365`.** Fifty pull requests, the same 173 goldens, `remarks: off`, `breadth: shared`, the competitor
+replayed from `2026-12-12`, `scope: pull-request` — and the only thing that differs from `49057210921` is the entry point
+and the budget it reads.
+
+| arm                                     | comments |      TP / FP / FN |    precision |       recall |           F1 |
+| --------------------------------------- | -------: | ----------------: | -----------: | -----------: | -----------: |
+| clipped, draw 1 (`49057210921`)         |      163 |    40 / 123 / 133 |     `0.2454` |     `0.2312` |     `0.2381` |
+| clipped, draw 2 (`49132348361`)         |      177 |    41 / 136 / 132 |     `0.2316` |     `0.2370` |     `0.2343` |
+| **shipped entry point (`49179651365`)** |  **516** | **79 / 437 / 94** | **`0.1531`** | **`0.4566`** | **`0.2293`** |
+| `open-code-review-deepseek` (this run)  |      524 |     97 / 427 / 76 |     `0.1851` |     `0.5607` |     `0.2783` |
+
+**What the two recorded numbers say, in one sentence each.** The run showed **1 221 702 of 1 533 099 characters (79.7%)**
+where the clipped arm showed **24.1%**, and on that input the reviewer **credits 79 goldens instead of 40** — recall
+`0.2312 → 0.4566`, and the distance to the competitor's recall falls from **32.95** points to **10.41**. **The 353 comments
+it added bought 39 credits, a marginal precision of `0.110`**, so precision fell from `0.2454` to `0.1531` and F1 by
+`0.88` points, which is the falsifier firing.
+
+**Both statements are the finding.** The view _was_ a constraint — the largest one this campaign has moved, worth
+`+22.54` recall points — and it was not the _binding_ one, because the comments it unlocked are mostly wrong. **On this
+corpus the reviewer's problem has changed sides: it can see, and it cannot choose.**
+
+### 284.7 What that does to §279.2, stated plainly
+
+§279.2 concluded that "the binding constraint is generation, not ranking: the twelve-comment budget never bound (8 was the
+maximum any pull request reached), so no selection change can reach the missing 133." **Every clause of that is true of
+the arm it was measured on and false of the product**:
+
+- **the budget binds now.** 516 comments over fifty pull requests is `10.3` per request, and the cap is twelve: rows in
+  this artifact emit exactly twelve.
+- **the missing goldens fell from 133 to 94**, and the 79 that are credited are inside a set three times larger.
+- **selection is now the lever with the most room**: the same 516 candidates, ranked and cut, is a device that costs `$0`
+  to price if the judged pairs are recorded per comment — which is the next thing to check.
+
+**And the corpus is the one thing this run did not change.** The reviewer still misses 94 goldens with 80% of the text in
+front of it; a selection device can only reorder what is already there, so the two directions are now separable for the
+first time: **rank what exists** (cheap, measurable offline) and **find what does not** (a different prompt).
+
+### 284.8 Cost
+
+| item                                                         |          cost |
+| ------------------------------------------------------------ | ------------: |
+| our arm, 50 pull requests × 5 lanes, 48 000 characters each  | **`$0.5391`** |
+| cached prompt tokens                                         |     `715 776` |
+| the competitor's arm, replayed                               |          `$0` |
+| the run cancelled twenty minutes in, after the bug was found |     `≈ $0.30` |
+| **total for the round**                                      | **`≈ $0.84`** |
+
+**The ceiling was `$1.50` and the run used a third of it.** The first dispatch was cancelled when `truncateDiff`'s budget
+was found, before it could publish a figure for an arm that would have measured the clip again — **a cancelled run is
+cheaper than a wrong row**, and the cancellation is recorded here because the ledger has no line for it.

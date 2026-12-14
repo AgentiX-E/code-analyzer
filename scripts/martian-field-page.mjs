@@ -296,6 +296,23 @@ function viewSection(record, view, profile) {
       : `${String(profile.rowsOverClip)} of its ${String(profile.rows)} pull requests are longer than that clip, the median is
     <b>${String(Math.round(profile.medianChars))}</b> characters and the longest is <b>${String(profile.maxChars)}</b>, so
     <b>${(profile.clippedFraction * 100).toFixed(1)}%</b> of the corpus's diff text never reached a lane.`;
+  // **What each arm actually showed**, from the corpus's own rows for the clipped one and from the run's report for the
+  // other: an arm that showed 26% of a corpus and one that showed 80% are not two prompts, and the page should say which
+  // is which rather than leave a reader to infer it from a character budget.
+  const offered = Array.isArray(profile?.entries)
+    ? profile.entries.reduce((sum, row) => sum + Number(row.chars ?? 0), 0)
+    : 0;
+  const clippedShown =
+    offered === 0
+      ? null
+      : profile.entries.reduce(
+          (sum, row) => sum + Math.min(Number(row.chars ?? 0), profile.clip),
+          0,
+        ) / offered;
+  const shippedShown =
+    typeof view.configuration?.shown?.of === 'number' && view.configuration.shown.of > 0
+      ? view.configuration.shown.chars / view.configuration.shown.of
+      : null;
   return `  <h2>The view, and what the clip cost</h2>
   <p>
     <b>Every figure above was produced by an arm that read each pull request through the single-file entry point.</b>
@@ -328,10 +345,24 @@ ${row(`<code>${theirs.tool}</code> (the bar, as this run judged it)`, theirs, 't
   <p>
     ${
       refused
-        ? `<b>So the view was not the constraint either.</b> Six times the visible text, a real path on every finding, and
-    the same number of credits - which leaves the corpus and the model's own prior as the only explanations this
-    instrument can still distinguish, and makes the next device a question about <em>what</em> is reviewed rather than
-    about how much of it is shown.`
+        ? delta.recall > 0.05
+          ? `<b>The view was the constraint on recall, and the loss moved from finding to choosing.</b>${
+              shippedShown === null || clippedShown === null
+                ? ''
+                : ` The shipped entry point showed <b>${(shippedShown * 100).toFixed(1)}%</b> of the corpus's diff text
+    against the clipped arm's <b>${(clippedShown * 100).toFixed(1)}%</b>`
+            }${shippedShown === null || clippedShown === null ? '' : ','} and the reviewer credits <b>${String(shipped.tp)}</b>
+    goldens instead of ${String(clipped.tp)}: recall more than doubles, and the distance to the competitor's recall falls
+    from <b>${Math.abs((theirs.recall - clipped.recall) * 100).toFixed(2)}</b> points to
+    <b>${Math.abs((theirs.recall - shipped.recall) * 100).toFixed(2)}</b>. <b>The comments it added were not free</b>:
+    ${String(delta.comments)} more of them bought ${String(delta.credited)} more credits, a marginal precision of
+    <b>${delta.comments === 0 ? '—' : (delta.credited / delta.comments).toFixed(3)}</b>, so precision fell and F1 with it.
+    <b>That is the falsifier firing and the finding arriving at once</b>: the reviewer could not see enough, it can now,
+    and what it cannot do is choose.`
+          : `<b>So the view was not the constraint either.</b> More of the corpus visible, a real path on every finding, and
+    the same number of credits - which leaves the corpus and the model's own prior as the only explanations this instrument
+    can still distinguish, and makes the next device a question about <em>what</em> is reviewed rather than about how much
+    of it is shown.`
         : `<b>So part of the loss was the clip, and the board has to say so from now on.</b> The figure every earlier
     round compared against the competitor was produced on ${profile === null ? 'a truncated view' : `${(profile.clippedFraction * 100).toFixed(1)}% of the corpus's text`},
     which makes those comparisons a lower bound on what this reviewer does rather than an estimate of it.`
@@ -479,6 +510,12 @@ ${volumes}
     because ${String(theirs.fn)} goldens are unaddressed by ours against ${String(ours.fn)} by theirs. <b>The binding
     constraint is generation, not ranking</b>: the twelve-comment budget never bound (${(ours.candidates / record.corpus.pullRequests).toFixed(2)}
     comments per pull request were emitted), so no selection change can reach the missing ${String(ours.fn)}.
+    ${
+      view === null
+        ? ''
+        : `<b>On the arm this board was measured on</b> — and the entry-point section below shows what that arm was
+    <em>not</em> showing.`
+    }
   </p>
 
 ${switchSection(record, ablation)}${breadthSection(record, breadth)}${viewSection(record, view, profile)}
