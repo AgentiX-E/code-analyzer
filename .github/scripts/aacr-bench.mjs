@@ -1256,10 +1256,24 @@ async function dryRun() {
     'F1 null deref in the guard',
     'the grounded finding with a fix and a security lane must rank first',
   );
+  // **The gate's verdict is a property of a finding, not of its position.** This used to be the array
+  // `[true, true, true, false, false, false]` read off the ranked list, which made it a second copy of the ordering:
+  // R-259 re-ordered the ranking and the array changed while the *set* did not - the same three findings are still
+  // actionable, one of them now sits fifth instead of third. Read per finding, the claim is the one the emission policy
+  // makes, and it survives the next ranking change as well.
   assert.deepEqual(
-    ranked.map((entry) => entry.score.actionable),
-    [true, true, true, false, false, false],
-    'the gate keeps the three grounded findings that say what to change',
+    ranked
+      .map((entry) => [entry.finding.title, entry.score.actionable])
+      .sort((left, right) => String(left[0]).localeCompare(String(right[0]))),
+    [
+      ['F1 null deref in the guard', true],
+      ['F2 null deref reported again', false],
+      ['F3 the loop reads past the end', false],
+      ['F4 missing error handling', true],
+      ['F5 rename the temporary', true],
+      ['F6 style remark', false],
+    ],
+    'the gate keeps the three grounded findings that say what to change, in whatever order they are ranked',
   );
 
   const texts = ranked.map((entry) => `${entry.finding.title} :: ${entry.finding.description}`);
@@ -1674,9 +1688,14 @@ async function dryRun() {
   );
 
   const curve = topKCurve(matrix.matches, goldens.length);
+  // **The one number on this fixture that legitimately moved, and it moved the way the round says it should.**
+  // The curve is a property of the *order*, so it is the only expectation in this check that a re-ranking is entitled
+  // to change - and here it reads `[1, 2, 3, 3, 3, 3]` against `[1, 2, 2, 2, 3, 3]`: **the same six findings and the
+  // same judge reach the third golden two reads sooner**, because the ranking no longer puts a `low` style note ahead
+  // of a `high` defect. Nothing about the judge changed and no finding was added.
   assert.deepEqual(
     curve.map((entryAt) => entryAt.truePositives),
-    [1, 2, 2, 2, 3, 3],
+    [1, 2, 3, 3, 3, 3],
     'the curve rises as the tail is read, and never falls',
   );
 
@@ -1692,13 +1711,13 @@ async function dryRun() {
   const atBudget = (budget) => armCurve[Math.min(budget, armCurve.length) - 1];
   assert.deepEqual(
     [1, 2, 3].map((budget) => atBudget(budget)?.truePositives),
-    [1, 2, 2],
-    'a budget of one keeps the first finding, of two the first two, and the third adds no golden',
+    [1, 2, 3],
+    'the first three findings the order emits cover three different goldens, one each',
   );
   assert.deepEqual(
     [1, 2, 3].map((budget) => atBudget(budget)?.falsePositives),
-    [0, 0, 1],
-    'the third finding is the first false positive the budget buys',
+    [0, 0, 0],
+    'and none of the three costs a false positive, which is what an order by severity buys on this fixture',
   );
 
   // **And the paired test between the arms, which is the only comparison two arms on one corpus support.**
