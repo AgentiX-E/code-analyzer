@@ -6,8 +6,8 @@
   ],
   "measuredAt": "2026-12-14",
   "run": {
-    "id": "49205553229",
-    "artifact": "16715079429"
+    "id": "49224675085",
+    "artifact": "16723527888"
   },
   "corpus": {
     "repository": "withmartian/code-review-benchmark",
@@ -42,35 +42,35 @@
       "tool": "open-code-review-deepseek",
       "isOurs": false,
       "candidates": 524,
-      "tp": 98,
-      "fp": 426,
-      "fn": 75,
+      "tp": 96,
+      "fp": 428,
+      "fn": 77,
       "goldens": 173,
-      "precision": 0.187,
-      "recall": 0.5665,
-      "f1": 0.2812,
-      "f05": 0.216,
-      "f2": 0.403
+      "precision": 0.1832,
+      "recall": 0.5549,
+      "f1": 0.2755,
+      "f05": 0.2115,
+      "f2": 0.3947
     },
     {
       "tool": "agentix-e",
       "isOurs": true,
-      "candidates": 512,
-      "tp": 82,
-      "fp": 430,
-      "fn": 91,
+      "candidates": 510,
+      "tp": 87,
+      "fp": 423,
+      "fn": 86,
       "goldens": 173,
-      "precision": 0.1602,
-      "recall": 0.474,
-      "f1": 0.2394,
-      "f05": 0.1846,
-      "f2": 0.3405
+      "precision": 0.1706,
+      "recall": 0.5029,
+      "f1": 0.2548,
+      "f05": 0.1966,
+      "f2": 0.3619
     }
   ],
   "lead": {
-    "f1": -0.041800000000000004,
-    "precision": -0.02679999999999999,
-    "recall": -0.09250000000000003,
-    "volumeRatio": 0.9770992366412213
+    "f1": -0.020699999999999996,
+    "precision": -0.0126,
+    "recall": -0.051999999999999935,
+    "volumeRatio": 0.9732824427480916
   }
 }

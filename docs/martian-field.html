@@ -276,30 +276,30 @@
       <tr>
         <th scope="row">this run</th>
         <td><code>reviewPullRequest</code>, 48 000, real paths</td>
-        <td class="num">512</td>
-        <td class="num">82 / 430 / 91</td>
-        <td class="num">16.02%</td>
-        <td class="num">47.40%</td>
-        <td class="num"><b>23.94%</b></td>
+        <td class="num">510</td>
+        <td class="num">87 / 423 / 86</td>
+        <td class="num">17.06%</td>
+        <td class="num">50.29%</td>
+        <td class="num"><b>25.48%</b></td>
       </tr>
       <tr>
         <th scope="row"><code>open-code-review-deepseek</code> (the bar, as this run judged it)</th>
         <td>their own pipeline, the whole diff</td>
         <td class="num">524</td>
-        <td class="num">98 / 426 / 75</td>
-        <td class="num">18.70%</td>
-        <td class="num">56.65%</td>
-        <td class="num"><b>28.12%</b></td>
+        <td class="num">96 / 428 / 77</td>
+        <td class="num">18.32%</td>
+        <td class="num">55.49%</td>
+        <td class="num"><b>27.55%</b></td>
       </tr>
     </tbody>
   </table>
   <p>
     <b>Accepted</b> against the falsifier R-257 wrote before the dispatch — <em>our F1 at or
     below 23.81%</em>, the higher of the clipped arm's two draws — because the shipped entry point reads
-    <b>23.94%</b> against <b>23.81%</b>: <b>+0.13 F1</b>,
-    −8.52 precision and +24.28 recall, for
-    <b>+349</b> comments and
-    <b>+42</b> credited.
+    <b>25.48%</b> against <b>23.81%</b>: <b>+1.67 F1</b>,
+    −7.48 precision and +27.17 recall, for
+    <b>+347</b> comments and
+    <b>+47</b> credited.
   </p>
   <p>
     <b>So part of the loss was the clip, and the board has to say so from now on.</b> The figure every earlier
@@ -307,7 +307,7 @@
     which makes those comparisons a lower bound on what this reviewer does rather than an estimate of it.
   </p>  <h2>What selection is worth, priced at zero</h2>
   <p>
-    The same 512 comments the board scored, cut to <b>k per pull request</b> and re-scored from
+    The same 510 comments the board scored, cut to <b>k per pull request</b> and re-scored from
     the recorded verdicts — no model call, no new sample, so any movement is the ordering and nothing else.
     <b>The ceiling column is a bound, not an optimiser</b>: at a budget of <code>k</code> no ordering can credit more
     than <code>min(k, ν)</code> goldens per pull request, where <code>ν</code> is the maximum matching over every comment
@@ -318,16 +318,17 @@
     the additive actionability score first, then agreement, then severity, then arrival. It is re-derived from each
     row's own recorded score and evidence, so <b>the two F1 columns differ in the ordering and in nothing else</b>:
     same comments, same verdicts, same budget, one purchase.
-    This matrix carries no score per candidate, so the previous policy cannot be re-derived from it and the
-    column is <code>—</code> rather than a repeat of the emitted numbers. The R-259 dispatch fills it.
+    At the cut the current order chose, the previous policy read <b>24.92%</b>
+    against <b>29.28%</b> — <b>+4.36</b> for putting severity
+    first. Its own best cut was <code>k = 6</code> at <b>27.77%</b>.
   </p>
   <div class="cards">
-    <div class="card"><div class="k">Best cut of these comments</div><div class="v win">k = 8</div></div>
-    <div class="card"><div class="k">F1 at that cut</div><div class="v win">26.94% (+3.00 pts)</div></div>
-    <div class="card"><div class="k">Perfect ordering, same budget</div><div class="v">30.26% (+3.32 pts)</div></div>
-    <div class="card"><div class="k">Goldens these comments can reach</div><div class="v">82 / 173</div></div>
-    <div class="card"><div class="k">Legacy order, at this cut</div><div class="v ">not recorded</div></div>
-    <div class="card"><div class="k">Ranking still owes</div><div class="v">—</div></div>
+    <div class="card"><div class="k">Best cut of these comments</div><div class="v win">k = 3</div></div>
+    <div class="card"><div class="k">F1 at that cut</div><div class="v win">29.28% (+3.80 pts)</div></div>
+    <div class="card"><div class="k">Perfect ordering, same budget</div><div class="v">48.60% (+19.32 pts)</div></div>
+    <div class="card"><div class="k">Goldens these comments can reach</div><div class="v">87 / 173</div></div>
+    <div class="card"><div class="k">Legacy order, at this cut</div><div class="v win">24.92% (−4.36 pts)</div></div>
+    <div class="card"><div class="k">Ranking still owes</div><div class="v">0.1932 pts</div></div>
   </div>
   <table>
     <thead>
@@ -339,134 +340,138 @@
       <tr class="">
         <th scope="row">1</th>
         <td class="num">50</td>
-        <td class="num">17</td>
-        <td class="num">43</td>
-        <td class="num">34.00%</td>
-        <td class="num">9.83%</td>
-        <td class="num"><b>15.25%</b></td>
-        <td class="num">—</td>
-        <td class="num">38.57%</td>
-        <td class="num">+23.32</td>
+        <td class="num">23</td>
+        <td class="num">40</td>
+        <td class="num">46.00%</td>
+        <td class="num">13.29%</td>
+        <td class="num"><b>20.63%</b></td>
+        <td class="num">19.73%</td>
+        <td class="num">35.87%</td>
+        <td class="num">+15.24</td>
       </tr>
       <tr class="">
         <th scope="row">2</th>
         <td class="num">99</td>
-        <td class="num">29</td>
-        <td class="num">67</td>
-        <td class="num">29.29%</td>
-        <td class="num">16.76%</td>
-        <td class="num"><b>21.32%</b></td>
-        <td class="num">—</td>
-        <td class="num">49.26%</td>
-        <td class="num">+27.94</td>
+        <td class="num">37</td>
+        <td class="num">70</td>
+        <td class="num">37.37%</td>
+        <td class="num">21.39%</td>
+        <td class="num"><b>27.21%</b></td>
+        <td class="num">23.53%</td>
+        <td class="num">51.47%</td>
+        <td class="num">+24.26</td>
       </tr>
-      <tr class="">
+      <tr class="ours">
         <th scope="row">3</th>
         <td class="num">148</td>
-        <td class="num">39</td>
-        <td class="num">75</td>
-        <td class="num">26.35%</td>
-        <td class="num">22.54%</td>
-        <td class="num"><b>24.30%</b></td>
-        <td class="num">—</td>
-        <td class="num">46.73%</td>
-        <td class="num">+22.43</td>
+        <td class="num">47</td>
+        <td class="num">78</td>
+        <td class="num">31.76%</td>
+        <td class="num">27.17%</td>
+        <td class="num"><b>29.28%</b></td>
+        <td class="num">24.92%</td>
+        <td class="num">48.60%</td>
+        <td class="num">+19.32</td>
       </tr>
       <tr class="">
         <th scope="row">4</th>
         <td class="num">197</td>
-        <td class="num">46</td>
-        <td class="num">79</td>
-        <td class="num">23.35%</td>
-        <td class="num">26.59%</td>
-        <td class="num"><b>24.86%</b></td>
-        <td class="num">—</td>
-        <td class="num">42.70%</td>
-        <td class="num">+17.84</td>
+        <td class="num">54</td>
+        <td class="num">83</td>
+        <td class="num">27.41%</td>
+        <td class="num">31.21%</td>
+        <td class="num"><b>29.19%</b></td>
+        <td class="num">25.41%</td>
+        <td class="num">44.86%</td>
+        <td class="num">+15.67</td>
       </tr>
       <tr class="">
         <th scope="row">5</th>
         <td class="num">244</td>
-        <td class="num">52</td>
-        <td class="num">80</td>
-        <td class="num">21.31%</td>
-        <td class="num">30.06%</td>
-        <td class="num"><b>24.94%</b></td>
-        <td class="num">—</td>
-        <td class="num">38.37%</td>
-        <td class="num">+13.43</td>
+        <td class="num">61</td>
+        <td class="num">86</td>
+        <td class="num">25.00%</td>
+        <td class="num">35.26%</td>
+        <td class="num"><b>29.26%</b></td>
+        <td class="num">25.90%</td>
+        <td class="num">41.25%</td>
+        <td class="num">+11.99</td>
       </tr>
       <tr class="">
         <th scope="row">6</th>
         <td class="num">288</td>
-        <td class="num">59</td>
-        <td class="num">81</td>
-        <td class="num">20.49%</td>
-        <td class="num">34.10%</td>
-        <td class="num"><b>25.60%</b></td>
-        <td class="num">—</td>
-        <td class="num">35.14%</td>
-        <td class="num">+9.54</td>
+        <td class="num">67</td>
+        <td class="num">87</td>
+        <td class="num">23.26%</td>
+        <td class="num">38.73%</td>
+        <td class="num"><b>29.07%</b></td>
+        <td class="num">27.77%</td>
+        <td class="num">37.74%</td>
+        <td class="num">+8.67</td>
       </tr>
       <tr class="">
         <th scope="row">7</th>
-        <td class="num">329</td>
-        <td class="num">67</td>
-        <td class="num">82</td>
-        <td class="num">20.36%</td>
-        <td class="num">38.73%</td>
-        <td class="num"><b>26.69%</b></td>
-        <td class="num">—</td>
-        <td class="num">32.67%</td>
-        <td class="num">+5.98</td>
+        <td class="num">330</td>
+        <td class="num">72</td>
+        <td class="num">87</td>
+        <td class="num">21.82%</td>
+        <td class="num">41.62%</td>
+        <td class="num"><b>28.63%</b></td>
+        <td class="num">26.64%</td>
+        <td class="num">34.59%</td>
+        <td class="num">+5.96</td>
       </tr>
-      <tr class="ours">
+      <tr class="">
         <th scope="row">8</th>
-        <td class="num">369</td>
-        <td class="num">73</td>
-        <td class="num">82</td>
-        <td class="num">19.78%</td>
-        <td class="num">42.20%</td>
-        <td class="num"><b>26.94%</b></td>
-        <td class="num">—</td>
-        <td class="num">30.26%</td>
-        <td class="num">+3.32</td>
+        <td class="num">371</td>
+        <td class="num">75</td>
+        <td class="num">87</td>
+        <td class="num">20.22%</td>
+        <td class="num">43.35%</td>
+        <td class="num"><b>27.57%</b></td>
+        <td class="num">26.10%</td>
+        <td class="num">31.99%</td>
+        <td class="num">+4.42</td>
       </tr>
       <tr class="">
         <th scope="row">10</th>
         <td class="num">445</td>
-        <td class="num">79</td>
-        <td class="num">82</td>
-        <td class="num">17.75%</td>
-        <td class="num">45.66%</td>
-        <td class="num"><b>25.57%</b></td>
-        <td class="num">—</td>
+        <td class="num">84</td>
+        <td class="num">87</td>
+        <td class="num">18.88%</td>
+        <td class="num">48.55%</td>
+        <td class="num"><b>27.18%</b></td>
         <td class="num">26.54%</td>
-        <td class="num">+0.97</td>
+        <td class="num">28.16%</td>
+        <td class="num">+0.98</td>
       </tr>
       <tr class="">
         <th scope="row">12</th>
-        <td class="num">512</td>
-        <td class="num">82</td>
-        <td class="num">82</td>
-        <td class="num">16.02%</td>
-        <td class="num">47.40%</td>
-        <td class="num"><b>23.94%</b></td>
-        <td class="num">—</td>
-        <td class="num">23.94%</td>
+        <td class="num">510</td>
+        <td class="num">87</td>
+        <td class="num">87</td>
+        <td class="num">17.06%</td>
+        <td class="num">50.29%</td>
+        <td class="num"><b>25.48%</b></td>
+        <td class="num">25.48%</td>
+        <td class="num">25.48%</td>
         <td class="num">0.00</td>
       </tr>
     </tbody>
   </table>
-  <h2>Which lane's comments carry the goldens — not recorded by this run</h2>
+  <h2>Which lane's comments carry the goldens</h2>
+  <ul>
+        <li><code>security</code> — <b>184</b> comments, <b>56</b> of them carrying a golden (30.43%)</li>
+        <li><code>architecture</code> — <b>133</b> comments, <b>38</b> of them carrying a golden (28.57%)</li>
+        <li><code>testing</code> — <b>83</b> comments, <b>7</b> of them carrying a golden (8.43%)</li>
+        <li><code>maintainability</code> — <b>66</b> comments, <b>16</b> of them carrying a golden (24.24%)</li>
+        <li><code>performance</code> — <b>44</b> comments, <b>6</b> of them carrying a golden (13.64%)</li>
+  </ul>
   <p>
-    All <b>512</b> comments were filed under <code>unspecified</code>, so this run cannot say
-    which lane wrote what: <code>LLMFinding.lane</code> was declared on the type and <b>stamped by no code path</b>, and
-    the harness wrote <code>lane: ''</code> for every row it recorded. <b>The stamp is applied where each producer is
-    known now</b> — the lane in <code>executeLane</code>, the destination lane in the fused path, and <code>idioms</code>
-    / <code>remarks</code> for the two passes that are not lanes — so the bucket arrives with the next dispatch.
-    <b>Until then this section says so instead of drawing the table</b>: a lane table whose only row is
-    <code>unspecified</code> reads as a finding when it is the shape of a missing field.
+    A lane that writes many comments and carries few is the one a ranker has to learn to discount, and a lane that writes
+    few and carries most of them needs no help. <b>This breakdown is the input to the ranking change rather than a
+    description of it</b>: the next dispatch replaces the score with one fitted to these rows and is accepted or refused
+    against the ceiling column above.
   </p>
 
       
@@ -475,7 +480,7 @@
     Record: <code>benchmarks/martian-field.json</code> (run <code>49057210921</code>, artifact
     <code>16653556676</code>, benchmark commit <code>e0891d4e1223</code>).
     Engine: <code>remarks: off</code> (script-default).
-    Metric: <code>first-match</code> (measured before R-258, whose arms used a first-match walk; the entry-point arm and the curve below are a maximum matching). Second switch: <code>benchmarks/martian-field-breadth-lane.json</code> (run <code>49132348361</code>). Entry-point arm: <code>benchmarks/martian-field-pr-scope.json</code> (run <code>49205553229</code>). Regenerate with <code>node scripts/martian-field-page.mjs</code>; CI compares bytes with <code>--check</code>.
+    Metric: <code>first-match</code> (measured before R-258, whose arms used a first-match walk; the entry-point arm and the curve below are a maximum matching). Second switch: <code>benchmarks/martian-field-breadth-lane.json</code> (run <code>49132348361</code>). Entry-point arm: <code>benchmarks/martian-field-pr-scope.json</code> (run <code>49224675085</code>). Regenerate with <code>node scripts/martian-field-page.mjs</code>; CI compares bytes with <code>--check</code>.
   </footer>
 </main>
 </body>

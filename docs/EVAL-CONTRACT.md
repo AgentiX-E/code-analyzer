@@ -28918,6 +28918,12 @@ treating that field as worth less than "does the comment quote the line" (`0.14`
 table is a `node -e` one-liner over a file this repository had already paid for, and it had never been run because the
 ranking had not been written as a thing anyone could compare it against.
 
+**The same one-liner on this round's matrix reads `0.727 / 0.372 / 0.120 / 0.018`** over `11 / 242 / 200 / 57` comments,
+which is two things at once: **the shape survives on a set the ranking did not see** (severity still orders the hit rate by
+a factor of forty), and **the set itself moved** - `high` gained `48` comments and `low` lost `25` - because the budget now
+spends its slots on the serious ones. That movement is the selection effect §286.4 measures separately, visible here in one
+line.
+
 **So the order becomes lexicographic**: `severityRank`, then the additive score, then arrival. The score is not deleted -
 inside one severity class the phrasing evidence is what separates two comments about equally serious problems, and there it
 is a fair comparison. **`compareRankKeys` is exported** so the engine's `rankFindings` and a script that re-cuts a record
