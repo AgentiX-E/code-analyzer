@@ -19,9 +19,15 @@ on:
       - 'scripts/martian-field.d.mts'
       - 'scripts/martian-field-page.mjs'
       - 'scripts/martian-field-page.d.mts'
+      - 'scripts/martian-selection-curve.mjs'
+      - 'scripts/lib/judge-matrix.mjs'
       - 'benchmarks/martian-field.json'
       - 'benchmarks/martian-field-remarks-on.json'
       - 'benchmarks/martian-field-breadth-lane.json'
+      - 'benchmarks/martian-field-pr-scope.json'
+      - 'benchmarks/martian-selection-curve.json'
+      - 'benchmarks/martian-judge-matrix.json'
+      - 'benchmarks/field-comparison.json'
       - 'docs/martian-field.html'
       - 'tests/unit/scripts/the-martian-board-is-derived-from-the-run.test.ts'
       - '.github/workflows/martian-field.yml'
@@ -65,3 +71,10 @@ jobs:
       # **And the page the board is read on**, compared byte for byte with what the record draws.
       - name: Refuse a page that is not what the record draws
         run: node scripts/martian-field-page.mjs --check docs/martian-field.html
+
+      # **And the curve, re-cut from the verdicts that were paid for** - the same $0 arithmetic a dispatch runs, held
+      # against the committed copy. **This is the step that makes the selective claim checkable on every push**: the table
+      # the ranking change is aimed at is derived from a matrix, so a matrix edited by hand or a record left behind is
+      # refused here rather than discovered in the next round's comparison.
+      - name: Re-cut the curve and refuse a record that drifted
+        run: node scripts/martian-selection-curve.mjs benchmarks/martian-judge-matrix.json --field benchmarks/field-comparison.json --json benchmarks/martian-selection-curve.json --check

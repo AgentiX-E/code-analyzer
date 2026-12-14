@@ -82,7 +82,12 @@ export function armOf(matrix, tool) {
     const arm = entry?.tools?.[tool];
     if (arm === undefined || !Array.isArray(arm.rows)) continue;
     goldens += Number(entry?.goldens ?? 0);
-    rows.push({ pr, goldens: Number(entry?.goldens ?? 0), ranked: arm.ranked === true, rows: arm.rows });
+    rows.push({
+      pr,
+      goldens: Number(entry?.goldens ?? 0),
+      ranked: arm.ranked === true,
+      rows: arm.rows,
+    });
   }
   return rows.length === 0 ? null : { tool, goldens, pullRequests: rows };
 }
@@ -207,6 +212,11 @@ export function laneBreakdown(arm) {
  * names no candidate index, a tool with no rows on a pull request that has goldens. The function returns what it checked
  * so a caller can print it, and throws with a sentence naming the first violation - a refusal that says which entry is
  * wrong is cheaper than a table that is quietly divided by the wrong denominator.
+ *
+ * **It also separates the two counts a board is priced with**, and this is not pedantry: `judgedPairs` is `Σ rows ×
+ * goldens`, every pair the run asked about and therefore the number its ceiling and its bill are both set against;
+ * `matchedPairs` is how many of those came back true. The board published the second under the first's name (`262`
+ * beside a `4 241`-pair dispatch), which under-prices every budget a reader would plan with.
  */
 export function auditMatrix(matrix) {
   if (matrix?.version !== MATRIX_VERSION)
@@ -216,7 +226,8 @@ export function auditMatrix(matrix) {
   const pulls = pullRequestsOf(matrix);
   if (pulls.length === 0) throw new Error('the matrix holds no pull requests');
   let rows = 0;
-  let pairs = 0;
+  let judgedPairs = 0;
+  let matchedPairs = 0;
   let unanswered = 0;
   const tools = new Set();
   for (const [pr, entry] of pulls) {
@@ -225,8 +236,11 @@ export function auditMatrix(matrix) {
       throw new Error(`${pr} records ${String(entry?.goldens)} goldens`);
     for (const [tool, arm] of Object.entries(entry?.tools ?? {})) {
       tools.add(tool);
-      if (!Array.isArray(arm?.rows))
-        throw new Error(`${pr} carries no rows for ${tool}`);
+      if (!Array.isArray(arm?.rows)) throw new Error(`${pr} carries no rows for ${tool}`);
+      // **What the run paid for, read from the rows rather than trusted to a total**: every candidate is asked about
+      // every golden, so an arm of `n` rows on a pull request with `g` goldens spent `n × g` calls. The matches are the
+      // share of those that came back true, and the two have been published under one name once already.
+      judgedPairs += arm.rows.length * goldens;
       for (const [at, row] of arm.rows.entries()) {
         rows += 1;
         const index = Number(row?.i ?? at);
@@ -234,18 +248,23 @@ export function auditMatrix(matrix) {
           throw new Error(`${pr}/${tool} row ${String(at)} names candidate ${String(row?.i)}`);
         const seen = new Set();
         for (const golden of row?.matches ?? []) {
-          pairs += 1;
+          matchedPairs += 1;
           if (!Number.isInteger(golden) || golden < 0 || golden >= goldens)
             throw new Error(
               `${pr}/${tool} row ${String(at)} matches golden ${String(golden)} of ${String(goldens)}`,
             );
           if (seen.has(golden))
-            throw new Error(`${pr}/${tool} row ${String(at)} matches golden ${String(golden)} twice`);
+            throw new Error(
+              `${pr}/${tool} row ${String(at)} matches golden ${String(golden)} twice`,
+            );
           seen.add(golden);
         }
         unanswered += Number(row?.unanswered ?? 0);
       }
     }
   }
-  return { prs: pulls.length, tools: tools.size, rows, pairs, unanswered };
+  // **`matchedPairs ≤ judgedPairs` follows from the checks above** - a row's matches are distinct indices inside its
+  // pull request's golden range - so the pair is reported rather than cross-checked: `judgedPairs` is what the bill and
+  // the ceiling are priced against, `matchedPairs` is what came back true, and neither stands in for the other.
+  return { prs: pulls.length, tools: tools.size, rows, judgedPairs, matchedPairs, unanswered };
 }

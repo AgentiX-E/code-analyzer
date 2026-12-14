@@ -629,6 +629,31 @@ const FUSED_COMPLETION_CEILING = 8192;
 const DEFAULT_LANE_COMPLETION = 4096;
 
 /**
+ * **Every finding leaves with the name of what wrote it, stamped where the producer is known rather than where it is
+ * convenient.**
+ *
+ * `LLMFinding.lane` was declared and never written: the lane was known in `executeLane` and in `runFusedLanes` and was
+ * recorded on the *result* instead, so **every finding this repository ever emitted carried `lane: undefined`** and the
+ * Martian harness wrote `lane: ''` for all 512 comments of §285's run - which is how the board's *which lane carries the
+ * goldens* table came out as one row called **unspecified** while every sentence around it assumed five rows.
+ *
+ * **Stamping here rather than after the review is the whole property**: a review-level pass would give every finding the
+ * same lane, and the table it feeds exists to tell lanes apart. The two passes that are not lanes are filed under
+ * themselves (`idioms`, `remarks`) rather than under the lane whose number they borrow, because a lane credited with a
+ * producer it does not own is the confusion `LLMReviewResult.source` already exists to prevent.
+ */
+function filedBy<Finding extends LLMFinding>(
+  findings: readonly Finding[],
+  lane: string,
+): Finding[] {
+  // **Mutated rather than copied, because the object identity is load-bearing downstream**: the merge keys its
+  // survivors by finding reference and the adjudication pass hands back the object it kept, so a copy here would leave
+  // the review's own bookkeeping pointing at rows a caller never receives.
+  for (const finding of findings) finding.lane = lane;
+  return [...findings];
+}
+
+/**
  * **One finding the merge removed, and the finding that removed it.**
  *
  * The pair is the whole point: a count of removals is compatible with "the five lanes said the same thing five ways"
@@ -745,7 +770,7 @@ export class LLMReviewEngine {
         results.push({
           filePath: diff.filePath,
           lane: 'maintainability',
-          findings: idiomFindings,
+          findings: filedBy(idiomFindings, 'idioms'),
           success: true,
           durationMs: 0,
           source: 'idioms',
@@ -833,7 +858,7 @@ export class LLMReviewEngine {
       return {
         filePath: diff.filePath,
         lane: 'maintainability',
-        findings: [...selection.kept],
+        findings: filedBy([...selection.kept], 'remarks'),
         success: true,
         durationMs: Date.now() - startTime,
         source: 'remarks',
@@ -1745,7 +1770,9 @@ export class LLMReviewEngine {
 
       return lanes.map((lane) => {
         const own = byLane.get(lane) ?? [];
-        const findings = this.filterFindings(own, ctx);
+        // **`laneOf` may have filed a finding under a lane other than the one it labelled**, so the stamp is applied
+        // where the destination is known rather than copied from the answer.
+        const findings = filedBy(this.filterFindings(own, ctx), lane);
         this.parsedByLane.set(lane, own.length);
         this.droppedByLane.set(lane, this.lastDropped);
         return {
@@ -1849,7 +1876,7 @@ export class LLMReviewEngine {
       return {
         filePath: ctx.filePath,
         lane,
-        findings,
+        findings: filedBy(findings, lane),
         success: true,
         durationMs: Date.now() - startTime,
         ...(result.usage ? { tokenUsage: result.usage } : {}),

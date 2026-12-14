@@ -41,7 +41,7 @@ const row = (i: number, matches: number[], lane = 'correctness') => ({
  * nothing above one that carries a golden, which is the shape every figure on this board currently has; the second's is
  * already optimal. The competitor's arm is listed in arrival order and is marked as such.
  */
-function fixture(options: { publishedTp?: number } = {}): {
+function fixture(options: { publishedTp?: number; publishedPairs?: number } = {}): {
   dir: string;
   matrix: string;
   field: string;
@@ -88,6 +88,17 @@ function fixture(options: { publishedTp?: number } = {}): {
   const field = {
     judge: { model: 'deepseek-chat', endpoint: 'https://api.deepseek.com/v1' },
     matchProtocol: 'maximum-matching',
+    // **The bill, when the table carries one**, which the real record does and this fixture only does on request: the
+    // matrix prices `4×2 + 3×2 + 1×1 + 2×1 = 17` pairs, so a table that says anything else is describing another run.
+    ...(options.publishedPairs === undefined
+      ? {}
+      : {
+          matrix: {
+            path: join(dir, 'martian-judge-matrix.json'),
+            version: 'judge-matrix-v1',
+            pairs: options.publishedPairs,
+          },
+        }),
     rows: [
       {
         tool: 'agentix-e',
@@ -178,6 +189,17 @@ describe('a curve is redrawn from the verdicts a run paid for', () => {
     const { stdout, status } = run([files.matrix, '--field', files.field]);
     expect(status).toBe(1);
     expect(stdout).toContain('DOES NOT REPRODUCE the published 2 tp');
+  });
+
+  it('refuses a table that says it paid for a different number of pairs', () => {
+    // **The number the ceiling and the bill are both priced against.** The matrix can price its own pairs from the rows
+    // (`Σ rows × goldens`), so a table that spent a different amount was produced by a different loop - and the curve
+    // would then sit beside a figure describing another dispatch, which is the failure this device exists to prevent.
+    const files = fixture({ publishedPairs: 999 });
+    const { stdout, status } = run([files.matrix, '--field', files.field]);
+    expect(status).toBe(1);
+    expect(stdout).toContain('17');
+    expect(stdout).toContain('999');
   });
 
   it('refuses a committed record that no longer follows from the matrix', () => {

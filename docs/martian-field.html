@@ -133,8 +133,8 @@
     We win <b>precision</b> — 24.54% against 18.32%, 40 of
     163 comments credited against 96 of 524 — and
     <b>F0.5</b>, which weights precision. We lose <b>recall</b> by 32.37 points
-    because 77 goldens are unaddressed by ours against 133 by theirs. <b>The binding
-    constraint is generation, not ranking</b>: the twelve-comment budget never bound (3.26
+    because 77 goldens are unaddressed by ours against 133 by theirs.
+    <b>The binding constraint is generation, not ranking</b>: the twelve-comment budget never bound (3.26
     comments per pull request were emitted), so no selection change can reach the missing 133.
     <b>On the arm this board was measured on</b> — and the entry-point section below shows what that arm was
     <em>not</em> showing.
@@ -276,47 +276,186 @@
       <tr>
         <th scope="row">this run</th>
         <td><code>reviewPullRequest</code>, 48 000, real paths</td>
-        <td class="num">516</td>
-        <td class="num">79 / 437 / 94</td>
-        <td class="num">15.31%</td>
-        <td class="num">45.66%</td>
-        <td class="num"><b>22.93%</b></td>
+        <td class="num">512</td>
+        <td class="num">82 / 430 / 91</td>
+        <td class="num">16.02%</td>
+        <td class="num">47.40%</td>
+        <td class="num"><b>23.94%</b></td>
       </tr>
       <tr>
         <th scope="row"><code>open-code-review-deepseek</code> (the bar, as this run judged it)</th>
         <td>their own pipeline, the whole diff</td>
         <td class="num">524</td>
-        <td class="num">97 / 427 / 76</td>
-        <td class="num">18.51%</td>
-        <td class="num">56.07%</td>
-        <td class="num"><b>27.83%</b></td>
+        <td class="num">98 / 426 / 75</td>
+        <td class="num">18.70%</td>
+        <td class="num">56.65%</td>
+        <td class="num"><b>28.12%</b></td>
       </tr>
     </tbody>
   </table>
   <p>
-    <b>Refused</b> against the falsifier R-257 wrote before the dispatch — <em>our F1 at or
+    <b>Accepted</b> against the falsifier R-257 wrote before the dispatch — <em>our F1 at or
     below 23.81%</em>, the higher of the clipped arm's two draws — because the shipped entry point reads
-    <b>22.93%</b> against <b>23.81%</b>: <b>−0.88 F1</b>,
-    −9.23 precision and +22.54 recall, for
-    <b>+353</b> comments and
-    <b>+39</b> credited.
+    <b>23.94%</b> against <b>23.81%</b>: <b>+0.13 F1</b>,
+    −8.52 precision and +24.28 recall, for
+    <b>+349</b> comments and
+    <b>+42</b> credited.
   </p>
   <p>
-    <b>The view was the constraint on recall, and the loss moved from finding to choosing.</b> The shipped entry point showed <b>79.7%</b> of the corpus's diff text
-    against the clipped arm's <b>24.1%</b>, and the reviewer credits <b>79</b>
-    goldens instead of 40: recall more than doubles, and the distance to the competitor's recall falls
-    from <b>32.95</b> points to
-    <b>10.41</b>. <b>The comments it added were not free</b>:
-    353 more of them bought 39 more credits, a marginal precision of
-    <b>0.110</b>, so precision fell and F1 with it.
-    <b>That is the falsifier firing and the finding arriving at once</b>: the reviewer could not see enough, it can now,
-    and what it cannot do is choose.
+    <b>So part of the loss was the clip, and the board has to say so from now on.</b> The figure every earlier
+    round compared against the competitor was produced on 75.9% of the corpus's text,
+    which makes those comparisons a lower bound on what this reviewer does rather than an estimate of it.
+  </p>  <h2>What selection is worth, priced at zero</h2>
+  <p>
+    The same 512 comments the board scored, cut to <b>k per pull request</b> and re-scored from
+    the recorded verdicts — no model call, no new sample, so any movement is the ordering and nothing else.
+    <b>The ceiling column is a bound, not an optimiser</b>: at a budget of <code>k</code> no ordering can credit more
+    than <code>min(k, ν)</code> goldens per pull request, where <code>ν</code> is the maximum matching over every comment
+    that pull request wrote. The gap between the two F1 columns is therefore everything a ranker can win.
   </p>
+  <div class="cards">
+    <div class="card"><div class="k">Best cut of these comments</div><div class="v win">k = 8</div></div>
+    <div class="card"><div class="k">F1 at that cut</div><div class="v win">26.94% (+3.00 pts)</div></div>
+    <div class="card"><div class="k">Perfect ordering, same budget</div><div class="v">30.26% (+3.32 pts)</div></div>
+    <div class="card"><div class="k">Goldens these comments can reach</div><div class="v">82 / 173</div></div>
+  </div>
+  <table>
+    <thead>
+      <tr><th scope="col">k</th><th class="num" scope="col">Comments</th><th class="num" scope="col">TP</th>
+      <th class="num" scope="col">Reachable</th><th class="num" scope="col">Precision</th><th class="num" scope="col">Recall</th>
+      <th class="num" scope="col">F1</th><th class="num" scope="col">F1 at ceiling</th><th class="num" scope="col">Ranking's loss</th></tr>
+    </thead>
+    <tbody>
+      <tr class="">
+        <th scope="row">1</th>
+        <td class="num">50</td>
+        <td class="num">17</td>
+        <td class="num">43</td>
+        <td class="num">34.00%</td>
+        <td class="num">9.83%</td>
+        <td class="num"><b>15.25%</b></td>
+        <td class="num">38.57%</td>
+        <td class="num">+23.32</td>
+      </tr>
+      <tr class="">
+        <th scope="row">2</th>
+        <td class="num">99</td>
+        <td class="num">29</td>
+        <td class="num">67</td>
+        <td class="num">29.29%</td>
+        <td class="num">16.76%</td>
+        <td class="num"><b>21.32%</b></td>
+        <td class="num">49.26%</td>
+        <td class="num">+27.94</td>
+      </tr>
+      <tr class="">
+        <th scope="row">3</th>
+        <td class="num">148</td>
+        <td class="num">39</td>
+        <td class="num">75</td>
+        <td class="num">26.35%</td>
+        <td class="num">22.54%</td>
+        <td class="num"><b>24.30%</b></td>
+        <td class="num">46.73%</td>
+        <td class="num">+22.43</td>
+      </tr>
+      <tr class="">
+        <th scope="row">4</th>
+        <td class="num">197</td>
+        <td class="num">46</td>
+        <td class="num">79</td>
+        <td class="num">23.35%</td>
+        <td class="num">26.59%</td>
+        <td class="num"><b>24.86%</b></td>
+        <td class="num">42.70%</td>
+        <td class="num">+17.84</td>
+      </tr>
+      <tr class="">
+        <th scope="row">5</th>
+        <td class="num">244</td>
+        <td class="num">52</td>
+        <td class="num">80</td>
+        <td class="num">21.31%</td>
+        <td class="num">30.06%</td>
+        <td class="num"><b>24.94%</b></td>
+        <td class="num">38.37%</td>
+        <td class="num">+13.43</td>
+      </tr>
+      <tr class="">
+        <th scope="row">6</th>
+        <td class="num">288</td>
+        <td class="num">59</td>
+        <td class="num">81</td>
+        <td class="num">20.49%</td>
+        <td class="num">34.10%</td>
+        <td class="num"><b>25.60%</b></td>
+        <td class="num">35.14%</td>
+        <td class="num">+9.54</td>
+      </tr>
+      <tr class="">
+        <th scope="row">7</th>
+        <td class="num">329</td>
+        <td class="num">67</td>
+        <td class="num">82</td>
+        <td class="num">20.36%</td>
+        <td class="num">38.73%</td>
+        <td class="num"><b>26.69%</b></td>
+        <td class="num">32.67%</td>
+        <td class="num">+5.98</td>
+      </tr>
+      <tr class="ours">
+        <th scope="row">8</th>
+        <td class="num">369</td>
+        <td class="num">73</td>
+        <td class="num">82</td>
+        <td class="num">19.78%</td>
+        <td class="num">42.20%</td>
+        <td class="num"><b>26.94%</b></td>
+        <td class="num">30.26%</td>
+        <td class="num">+3.32</td>
+      </tr>
+      <tr class="">
+        <th scope="row">10</th>
+        <td class="num">445</td>
+        <td class="num">79</td>
+        <td class="num">82</td>
+        <td class="num">17.75%</td>
+        <td class="num">45.66%</td>
+        <td class="num"><b>25.57%</b></td>
+        <td class="num">26.54%</td>
+        <td class="num">+0.97</td>
+      </tr>
+      <tr class="">
+        <th scope="row">12</th>
+        <td class="num">512</td>
+        <td class="num">82</td>
+        <td class="num">82</td>
+        <td class="num">16.02%</td>
+        <td class="num">47.40%</td>
+        <td class="num"><b>23.94%</b></td>
+        <td class="num">23.94%</td>
+        <td class="num">0.00</td>
+      </tr>
+    </tbody>
+  </table>
+  <h2>Which lane's comments carry the goldens — not recorded by this run</h2>
+  <p>
+    All <b>512</b> comments were filed under <code>unspecified</code>, so this run cannot say
+    which lane wrote what: <code>LLMFinding.lane</code> was declared on the type and <b>stamped by no code path</b>, and
+    the harness wrote <code>lane: ''</code> for every row it recorded. <b>The stamp is applied where each producer is
+    known now</b> — the lane in <code>executeLane</code>, the destination lane in the fused path, and <code>idioms</code>
+    / <code>remarks</code> for the two passes that are not lanes — so the bucket arrives with the next dispatch.
+    <b>Until then this section says so instead of drawing the table</b>: a lane table whose only row is
+    <code>unspecified</code> reads as a finding when it is the shape of a missing field.
+  </p>
+
+      
 
   <footer>
     Record: <code>benchmarks/martian-field.json</code> (run <code>49057210921</code>, artifact
-    <code>martian-harness</code>, benchmark commit <code>e0891d4e1223</code>).
-    Engine: <code>remarks: off</code> (script-default). Second switch: <code>benchmarks/martian-field-breadth-lane.json</code> (run <code>49132348361</code>). Entry-point arm: <code>benchmarks/martian-field-pr-scope.json</code> (run <code>49179651365</code>). Regenerate with <code>node scripts/martian-field-page.mjs</code>; CI compares bytes with <code>--check</code>.
+    <code>16653556676</code>, benchmark commit <code>e0891d4e1223</code>).
+    Engine: <code>remarks: off</code> (script-default).
+    Metric: <code>first-match</code>. Second switch: <code>benchmarks/martian-field-breadth-lane.json</code> (run <code>49132348361</code>). Entry-point arm: <code>benchmarks/martian-field-pr-scope.json</code> (run <code>49205553229</code>). Regenerate with <code>node scripts/martian-field-page.mjs</code>; CI compares bytes with <code>--check</code>.
   </footer>
 </main>
 </body>

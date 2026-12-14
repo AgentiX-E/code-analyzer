@@ -284,3 +284,13 @@ docs/martian-field.html
 # the two byte for byte - the same rule as the pages above, applied to the one that was missing from this list. It passed
 # unnoticed because the job's lint step failed first in the round that added it.
 docs/aacr-confirm.html
+# **The Martian lane's three records, by the rule every artifact above states, and by one more that cost this round a
+# gate.** `benchmarks/field-comparison.json` and `benchmarks/martian-judge-matrix.json` are written by
+# `.github/scripts/field-comparison.mjs` with `JSON.stringify(…, null, 2)` and are the bytes the workflow uploads;
+# `benchmarks/martian-selection-curve.json` is derived from the matrix by `scripts/martian-selection-curve.mjs`, and CI
+# re-derives it and refuses a byte difference. **Prettier's only disagreement with the curve is that it collapses the
+# `budgets` array onto one line** - which is enough to make `--check` fail on a file whose generator is correct, so the
+# generator is the author of all three and the formatter is not a second one.
+benchmarks/field-comparison.json
+benchmarks/martian-judge-matrix.json
+benchmarks/martian-selection-curve.json

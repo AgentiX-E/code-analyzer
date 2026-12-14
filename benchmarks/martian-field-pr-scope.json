@@ -4,10 +4,10 @@
     "prompt. Regenerate with `node scripts/martian-field.mjs --from <artifact dir> --out benchmarks/martian-field.json`;",
     "CI re-derives it in `tests/unit/scripts/the-martian-board-is-derived-from-the-run.test.ts`."
   ],
-  "measuredAt": "2026-12-13",
+  "measuredAt": "2026-12-14",
   "run": {
-    "id": "49179651365",
-    "artifact": "martian-harness"
+    "id": "49205553229",
+    "artifact": "16715079429"
   },
   "corpus": {
     "repository": "withmartian/code-review-benchmark",
@@ -26,6 +26,7 @@
     "ours": "our engine reading the diff"
   },
   "caveat": "Their comments were produced by each tool installed on a fork; ours by our engine reading the same diff.",
+  "protocol": "maximum-matching",
   "configuration": {
     "remarks": "off",
     "source": "recorded",
@@ -41,35 +42,35 @@
       "tool": "open-code-review-deepseek",
       "isOurs": false,
       "candidates": 524,
-      "tp": 97,
-      "fp": 427,
-      "fn": 76,
+      "tp": 98,
+      "fp": 426,
+      "fn": 75,
       "goldens": 173,
-      "precision": 0.1851,
-      "recall": 0.5607,
-      "f1": 0.2783,
-      "f05": 0.2138,
-      "f2": 0.3988
+      "precision": 0.187,
+      "recall": 0.5665,
+      "f1": 0.2812,
+      "f05": 0.216,
+      "f2": 0.403
     },
     {
       "tool": "agentix-e",
       "isOurs": true,
-      "candidates": 516,
-      "tp": 79,
-      "fp": 437,
-      "fn": 94,
+      "candidates": 512,
+      "tp": 82,
+      "fp": 430,
+      "fn": 91,
       "goldens": 173,
-      "precision": 0.1531,
-      "recall": 0.4566,
-      "f1": 0.2293,
-      "f05": 0.1766,
-      "f2": 0.327
+      "precision": 0.1602,
+      "recall": 0.474,
+      "f1": 0.2394,
+      "f05": 0.1846,
+      "f2": 0.3405
     }
   ],
   "lead": {
-    "f1": -0.04899999999999999,
-    "precision": -0.03199999999999997,
-    "recall": -0.10409999999999997,
-    "volumeRatio": 0.9847328244274809
+    "f1": -0.041800000000000004,
+    "precision": -0.02679999999999999,
+    "recall": -0.09250000000000003,
+    "volumeRatio": 0.9770992366412213
   }
 }

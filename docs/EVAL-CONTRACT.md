@@ -28724,3 +28724,167 @@ first time: **rank what exists** (cheap, measurable offline) and **find what doe
 **The ceiling was `$1.50` and the run used a third of it.** The first dispatch was cancelled when `truncateDiff`'s budget
 was found, before it could publish a figure for an arm that would have measured the clip again — **a cancelled run is
 cheaper than a wrong row**, and the cancellation is recorded here because the ledger has no line for it.
+
+## §285 R-258: every pair was asked, and every cut of the answer is a file
+
+### 285.1 What the board was computing, and it was not the metric
+
+`field-comparison.mjs` walked the candidates in the order the file held them and, **for each one, asked the judge about
+the goldens in index order until the first match**, then moved to the next candidate. That shape produced the two arms'
+figures for every round since §276, and three things follow from it:
+
+1. **`true positives` is _how many distinct goldens the emitted set covers_**, which is a maximum bipartite matching over
+   the (candidate, golden) verdicts. A walk that lets the first candidate claim the first golden it touches can leave a
+   golden unowned while a candidate that could have covered it holds one another candidate would have taken. **So the
+   published figure was a lower bound on the metric, not the metric.**
+2. **The number moved when the candidate list was reordered.** For our arm that order is the order five lanes finished
+   in, so the figure was partly a property of the scheduler.
+3. **The verdicts were thrown away.** They lived in a cache keyed by a hash of the prompt, on the runner's temporary
+   disk, and the artifact shipped the aggregate. **So §284.7's own next step - _"a device that costs `$0` to price if
+   the judged pairs are recorded per comment"_ - could not be taken**, and the question the round's result raises (_what
+   would this reviewer score at five comments instead of twelve_) was a second dispatch with fresh model output on both
+   sides.
+
+**And this repository had already answered that question once.** `scripts/lib/operating-point.mjs` has computed the
+maximum matching for the AACR lane since §113, with a paragraph saying why a greedy walk is wrong. Two protocols, one
+metric, one repository - the Martian lane simply predated the other.
+
+### 285.2 What it computes now
+
+Every `(candidate, golden)` pair is asked once, and the rows are written down:
+
+```
+benchmarks/martian-judge-matrix.json    the verdicts: one row per candidate, the goldens it matched, what it said
+benchmarks/field-comparison.json        the table, with `greedy` beside every row
+benchmarks/martian-selection-curve.json the curve and the ceiling, derived from the matrix
+```
+
+**The greedy answer is re-derived from the same verdicts and published beside the new one**, by simulating the walk over
+rows that arrive in file order with `matches` in golden-index order - which is exactly the order the old loop asked its
+questions in. So the correction below is a re-scoring of one set of paid answers rather than a second measurement.
+
+TABLE_CORRECTION
+
+| arm                       | protocol                                                                  | comments |     tp |  precision |     recall |         F1 |
+| ------------------------- | ------------------------------------------------------------------------- | -------: | -----: | ---------: | ---------: | ---------: |
+| open-code-review-deepseek | first-match (what the board published)                                    |      524 |     98 |     0.1870 |     0.5665 | **0.2812** |
+| open-code-review-deepseek | maximum matching (the metric)                                             |      524 |     98 |     0.1870 |     0.5665 | **0.2812** |
+| **agentix-e**             | **first-match (what `benchmarks/martian-field-pr-scope.json` published)** |  **512** | **79** | **0.1543** | **0.4647** | **0.2317** |
+| **agentix-e**             | **maximum matching (the metric)**                                         |  **512** | **82** | **0.1602** | **0.4740** | **0.2394** |
+
+**The correction is `+3` goldens and `+0.0077` F1, and it is not a uniform inflation: one arm lost nothing.** Both arms
+have goldens that more than one candidate claims - `27` of `173` for ours, `21` of `173` for theirs, up to four claimants
+on a single golden - so contention is not what separates them; **the order the walk happened to hold is.** Ours was
+walked in the order five lanes finished, which is why the figure moved when §258 asked for the order to be recorded, and
+theirs arrived in a file order under which the greedy walk is already optimal. **This is exactly the order-dependence
+§285.1 item 2 names, and the re-scoring has no interval**: it is arithmetic over one fixed set of paid verdicts, not a
+second sample, so the `0.0126` minimum detectable effect that governs comparisons between _runs_ does not apply to it.
+
+**And the correction does not change the verdict.** `0.2394` is still `4.18` points of F1 below `0.2812`, and what the
+curve says about closing that is the round's actual result:
+
+| quantity, at the budget below                  |                            ours |                      theirs |
+| ---------------------------------------------- | ------------------------------: | --------------------------: |
+| shipped point                                  |                `k=12`, `0.2394` |            `k=12`, `0.2812` |
+| best cut of the same comments                  | `k=8`, **`0.2694`** (`+0.0300`) | `k=12`, `0.2459` (its best) |
+| F1 at `k=8`                                    |                    **`0.2694`** |                    `0.2303` |
+| perfect ordering at `k=8`                      |            `0.3026` (`+0.0332`) |                    `0.4179` |
+| goldens these comments can reach at any budget |                    `82` / `173` |                `98` / `173` |
+
+**Two facts follow, and they point in different directions.** At an equal budget of eight comments **ours leads
+`+0.0391` F1** - cutting from twelve to eight gains `0.0300` with no model change at all, because it drops `143`
+comments that carry nothing. **But their comment set can reach `98` goldens and ours only `82`**, so no ordering, no
+budget and no ranking can close that `16`-golden gap: it is generation, and it is the same gap §284.7 recorded. **The next
+dispatch is accepted against `0.3026`** - a perfect ordering of the comments we already write, at the budget we should be
+writing - **and the `0.2812` bar sits at `93`% of it**, which is what makes this a ranker problem with a reachable target
+rather than a volume problem with none.
+
+**The guard is that the rebuilt point equals the published one.** `martian-selection-curve.mjs` recomputes the shipped
+point from the matrix and refuses to write anything when it disagrees with `field-comparison.json`'s `tp` - a table and
+a matrix about two emissions is the defect this file has now recorded three times.
+
+**And the ceiling is a theorem rather than an optimiser.** At a budget of `k` comments per pull request, the best any
+ordering can reach is `min(k, ν)` goldens, where `ν` is the maximum matching over _all_ of that pull request's comments:
+a matching of size `t` spends `t` comments, so nothing at `k` can credit more than `k`, and the pull request's own full
+matching is reachable once `k ≥ ν`. **The gap between a curve and its ceiling is therefore exactly what ranking is
+worth**, and it is priced without a dispatch.
+
+### 285.3 The language axis, closed with arithmetic instead of a plan
+
+The register carried a pending item: _"AACR side `cpp` corpus review - 152 of the 645 absent goldens are in C++"_, on
+the reading that a language outside the priority list might be under-served. **The committed anatomy already answers it**
+(`benchmarks/aacr-absent-anatomy.json`, re-derived by `aacr-absent-anatomy.yml` on every push):
+
+| language   | goldens | credited |  absent |  credit rate | share of absent | promised |
+| ---------- | ------: | -------: | ------: | -----------: | --------------: | -------- |
+| typescript |     310 |      145 |     165 |     `0.4677` |           25.6% | yes      |
+| **cpp**    | **281** |  **129** | **152** | **`0.4591`** |       **23.6%** | **no**   |
+| java       |     139 |       65 |      74 |     `0.4676` |           11.5% | yes      |
+| javascript |     107 |       51 |      56 |     `0.4766` |            8.7% | yes      |
+| go         |     140 |       95 |      45 |     `0.6786` |            7.0% | no       |
+| python     |      86 |       52 |      34 |     `0.6047` |            5.3% | yes      |
+| csharp     |      31 |       10 |      21 |     `0.3226` |            3.3% | no       |
+
+**C++ is credited at `0.4591` against TypeScript's `0.4677` and Java's `0.4676`** - a spread of `0.0086` across the three
+languages that hold 60% of the answer key - while `go` reads `0.6786` and `csharp` `0.3226`, neither of which is on the
+list. **And the eleven promised languages hold `51.8`% of the absent goldens against `49.1`% of the key: they take a
+slightly larger share of the loss than of the corpus, and four of them - `groovy`, `kotlin`, `swift`, `arkts` - have no
+reference comment in this corpus at all.**
+
+**What that closes.** The review lane reads the diff and does not consult a language list, so a language the static
+analysers do not support is still reviewed; **the priority list constrains the analysers and not this board.** Adding a
+language buys nothing here, and the `cpp` item is retired with a number rather than deferred with a plan.
+
+### 285.4 Two steps that were paid for and never read
+
+The judge job ran three Python steps: their `step2_5_dedup_candidates`, their `step3_judge_comments`, and then
+`field-comparison.mjs`. Read against their own sources:
+
+- `step2_5` writes `dedup_groups.json`, **which nothing on our path reads**;
+- `step3` writes `evaluations.json`, **which this repository archives and no figure reads** - the published row is
+  `field-comparison.mjs`'s, computed from `candidates.json` with their prompt, their model and their endpoint;
+- so **both steps bought a second opinion that no artifact quotes**, at roughly the price of the first one.
+
+**They are now a dispatch choice (`upstream: on`), off by default**, and kept reachable because an independent
+implementation is worth having on purpose: their `step3` credits greedily, this job credits a maximum matching, and two
+protocols disagreeing about one corpus is a measurement rather than a coincidence.
+
+**The judge also gained the two bounds it did not have.** `LLM_MAX_USD` stops the reviewer's provider and never stopped
+the judge, which calls their endpoint directly: `MARTIAN_JUDGE_MAX_PAIRS` now refuses a run _before_ the first call, and
+`MARTIAN_JUDGE_CONCURRENCY` keeps eight calls in flight so that a corpus × goldens matrix is minutes rather than hours.
+**A bill and a duration that are both predictable are the two halves of "a run can be priced before it is dispatched".**
+
+### 285.5 The field that was declared and never written, and two counts that shared a name
+
+Two defects were found by reading the run's own artifacts rather than by a test, and both are the same shape: **a record
+that is wrong without looking wrong.**
+
+**1 · `LLMFinding.lane` was declared on the type and stamped by no code path.** The lane is known in `executeLane` and in
+the fused path's `laneOf`, and both wrote it on the _result_; the findings inside carried `undefined`. The harness reads
+`String(f.lane ?? '')`, so **all `512` comments of the §285 run were recorded with `lane: ''`**, and the board's _which lane
+carries the goldens_ table - the section whose stated purpose is to be _the input to the ranking change_ - came out as one
+row called **`unspecified`**. **A lane table with a single `unspecified` row reads as a finding when it is the shape of a
+missing field**, so it is now a paragraph that says the run did not record lanes and why, and the table arrives with the
+next dispatch.
+
+**The repair stamps at the producer**, in four places and with three tests: the lane in `executeLane`, the destination lane
+in the fused path (where `laneOf` may file a finding under a lane other than the one it labelled), and `idioms` /
+`remarks` for the two passes that are not lanes - a pass filed under `maintainability` would credit that lane with a
+producer it does not own, which is what `LLMReviewResult.source` already exists to prevent. **The test asserts per-finding
+identity rather than the presence of a string**: a single stamp after the review would give every finding the same lane and
+pass a test that only asked whether the field was set.
+
+**2 · `pairs` meant two different numbers in two records of one dispatch.** `auditMatrix` counted the _matches_ a matrix
+holds (`262`) and called them `pairs`; `field-comparison.json` recorded the pairs its judge loop _asked_ (`4 241`). Both
+files carried `version: judge-matrix-v1` and both named the same path, so a reader comparing them saw **one dispatch
+priced at `262` pairs in one file and `4 241` in the other** - a factor of sixteen, in the number a dispatch's ceiling and
+bill are both set against.
+
+**The fix derives the bill from the rows instead of trusting a total**: every candidate is asked about every golden, so
+`judgedPairs = Σ rows × goldens` (`1 036` rows over `173` goldens → `4 241`, exactly the figure the judge loop spent), and
+`matchedPairs` is what came back true (`262`). **The two are reported under their own names**, and the curve refuses a
+table whose `matrix.pairs` disagrees with the matrix's own sum rather than drawing a curve beside a figure about another
+run. **The Martian Field job now re-cuts the curve on every push** - the same `$0` arithmetic a dispatch runs - so a matrix
+edited by hand or a record left behind is refused by CI rather than discovered in the next round's comparison.
+
+**Cost: `$0`.** Both defects were found in files the previous dispatch had already paid for.

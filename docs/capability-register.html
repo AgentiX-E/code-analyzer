@@ -62,20 +62,20 @@
   point — a row without one is not accepted, whatever its unit coverage, because the last three defects here were joins
   between components that each passed their own tests.</p>
   <ul class="tiles">
-    <li><b>115</b><span>capabilities</span></li>
-    <li><b>112</b><span>done</span></li>
+    <li><b>116</b><span>capabilities</span></li>
+    <li><b>113</b><span>done</span></li>
     <li><b>3</b><span>partial</span></li>
     <li><b>0</b><span>not built</span></li>
-    <li><b>109</b><span>with an end-to-end case</span></li>
-    <li><b>101</b><span>ours only</span></li>
+    <li><b>110</b><span>with an end-to-end case</span></li>
+    <li><b>102</b><span>ours only</span></li>
     <li><b>0</b><span>competitor only</span></li>
   </ul>
 </header>
 <nav>
-  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">115</span></button>
+  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">116</span></button>
   <button data-filter="NONE" aria-pressed="false">Not built <span style="opacity:.6">0</span></button>
   <button data-filter="PART" aria-pressed="false">Partial <span style="opacity:.6">3</span></button>
-  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">112</span></button>
+  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">113</span></button>
   <button data-filter="C" aria-pressed="false">Competitor only <span style="opacity:.6">0</span></button>
   <button data-filter="no-e2e" aria-pressed="false">No end-to-end case <span style="opacity:.6">6</span></button>
   <input id="q" type="search" placeholder="filter by capability, file or surface" aria-label="filter">
@@ -544,9 +544,9 @@
     </table>
   </section>
   <section>
-    <h2>researcher, I want every number to be reproducible and every difference to be real<span class="count">70</span></h2>
+    <h2>researcher, I want every number to be reproducible and every difference to be real<span class="count">73</span></h2>
     <p class="mix">
-      <span class="mine">ours-only 69</span>
+      <span class="mine">ours-only 72</span>
       <span class="public">public 1</span>
       <span class="rival">competitor-only 0</span>
       <span class="gap">6 without an end-to-end case</span>
@@ -1185,21 +1185,6 @@
         <td><span class="state DONE">DONE</span></td>
         <td class="why">DONE (§254) — R-236. cut-curve.mjs --split-half re-cuts a committed artifact and chooses the budget on one half of the pull requests, reporting on the other. On the four pools this corpus has produced the shipped twelve is below the maximum on every one: cap 1 33.56 → 34.74 at 32 (held out +1.65), cap 3 32.55 → 35.36 at 32 (+2.81), cap 3 + fold 40.39 → 42.94 at 32 with the split half choosing 20 (+2.17), Martian cap 3 + fold 33.45 → 36.85 at 8 (+0.69). The two boards disagree in opposite directions, and AACR itself will not hold still: across three folded pools the twenty-cut gains +2.49, +1.85 and +0.80 (mean +1.71) while twenty is −2.34 on Martian — summed, twelve 73.84 against twenty 73.99. promotion-rule.json refuses the move on its own minimumDelta: 0.0281, which two of the three AACR runs are under, so the constant stays and the finding is that the budget is a board parameter whose price is smaller than the bar — held by five assertions over three committed artifacts rather than by a table.</td>
       </tr>
-      </tbody>
-    </table>
-  </section>
-  <section>
-    <h2>Coverage, counted<span class="count">2</span></h2>
-    <p class="mix">
-      <span class="mine">ours-only 2</span>
-      <span class="public">public 0</span>
-      <span class="rival">competitor-only 0</span>
-      <span class="ok">every row has an end-to-end case</span>
-      <span>0 partial</span>
-    </p>
-    <table>
-      <thead><tr><th>#</th><th>Capability</th><th>Ships at</th><th>Unit</th><th>End-to-end</th><th>State</th><th>What the state means</th></tr></thead>
-      <tbody>
       <tr data-state="DONE" data-who="O" data-e2e="true">
         <td class="id">114</td>
         <td class="cap">A researcher can see the second switch's own verdict, and the bar's own width, on the same page as the board<span class="surface">Intelligence (prompt contract, engine cap), Research (record, page), CI</span></td>
@@ -1217,6 +1202,15 @@
         <td class="proof"><code>a-board-is-regenerated-from-the-run-that-produced-it — five cases: two runs, two records, one page, the section's share read from the run's own shown and from the corpus's own rows</code></td>
         <td><span class="state DONE">DONE</span></td>
         <td class="why">DONE (§284) — R-257. The board had never measured the product. The harness handed each fifty-file pull request to reviewDiff as one file named PR.diff, which clipped it at 8 000 characters; and the engine did the same to its own pull-request scope, computing showPullRequestDiff's careful per-section allocation inside 48 000 and then passing the result through a clip that read 8 000. Measured on the corpus before anything was bought: 41 of 50 rows exceed the clip, the median is 22 396 characters, and 75.9% of the diff text never reached a lane. All four records now say which scope produced them (scope, derived from the script that bought the pre-R-257 rows), and the harness records shown: {chars, of} from the engine's own lastBudget. Run 49179651365 read 79 / 437 / 94 over 516 comments — P 0.1531, R 0.4566, F1 0.2293 against the clipped arm's 0.2381, showing 79.7% of the text instead of 24.1%: recall +22.54 points, credited +39, precision −9.23, F1 −0.88, a marginal precision of 0.110 on the 353 comments it added. The falsifier fired and the finding arrived at once: the clip was the constraint on recall, the reviewer now misses 94 goldens instead of 133, and the binding constraint has moved to selection. ≈ $0.84 against a $1.50 ceiling, including one cancelled run.</td>
+      </tr>
+      <tr data-state="DONE" data-who="O" data-e2e="true">
+        <td class="id">116</td>
+        <td class="cap">A researcher can re-cut every verdict a run paid for at any budget, read the ceiling that bounds it, and be told when a lane went unrecorded<span class="surface">Research (matrix, curve, page), Intelligence (finding provenance)</span></td>
+        <td><span class="tag O">ours only</span></td>
+        <td class="proof"><code>the-verdicts-a-run-pays-for-are-a-matrix, the-matrix-is-the-record-the-board-must-keep, a-finding-carries-the-name-of-what-wrote-it</code></td>
+        <td class="proof"><code>a-curve-is-redrawn-from-the-verdicts-a-run-paid-for — four cases: the curve and its ceiling, a published table the matrix does not reproduce, a --check that drifted, and a table whose pair count is not the matrix's</code></td>
+        <td><span class="state DONE">DONE</span></td>
+        <td class="why">DONE (§285) — R-258. The board's metric was a lower bound. The judge walk stopped at each candidate's first match, so true positives was what a greedy walk happened to find in the order five lanes finished, and the verdicts were thrown away - so the only question the previous round's result raised, _what would this reviewer score at five comments instead of twelve_, could not be asked without buying both arms again. Every pair is asked now and the rows are the record: 1 036 rows × 173 goldens = 4 241 pairs, and the greedy walk is re-derived from the same verdicts to publish the correction rather than imply it - ours 79 → 82 credited (+0.0077 F1), the competitor's 98 unchanged, because contention exists in both arms (27 and 21 of 173 goldens claimed twice) and only the order separates them. The curve is the round's result: the same comments cut to eight per pull request read 0.2694 (+0.0300 with no model change), a perfect ordering at that budget would read 0.3026 (+0.0332), and their set can reach 98 goldens against our 82 - so the 16-golden gap is generation and the 0.2812 bar sits at 93% of a reachable ceiling. And the field a table was built on was never written: LLMFinding.lane was declared and stamped by no path, so all 512 comments recorded lane: '' and the _which lane carries the goldens_ section was one row called unspecified - now stamped at each producer and stated on the page until a run records it. $0: every number above is a re-scoring of verdicts the previous dispatch paid for.</td>
       </tr>
       </tbody>
     </table>

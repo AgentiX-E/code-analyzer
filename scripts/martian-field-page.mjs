@@ -101,7 +101,11 @@ function selectionSection(selection) {
       </tr>`;
     })
     .join('\n');
-  const lanes = (ours.lanes ?? [])
+  // **A bucket named `unspecified` is the absence of a breakdown, not a lane.** §285's run wrote `lane: ''` on all 512
+  // comments because `LLMFinding.lane` was declared and never stamped, so the table this section exists to draw came out
+  // as one row - which reads as "one lane wrote everything" rather than as "the run did not say".
+  const namedLanes = (ours.lanes ?? []).filter((lane) => lane.lane !== 'unspecified');
+  const lanes = namedLanes
     .map(
       (lane) =>
         `        <li><code>${lane.lane}</code> — <b>${String(lane.emitted)}</b> comments, ` +
@@ -109,6 +113,32 @@ function selectionSection(selection) {
         `(${pct(lane.emitted === 0 ? 0 : lane.carrying / lane.emitted)})</li>`,
     )
     .join('\n');
+  const laneSection =
+    namedLanes.length === 0
+      ? `  <h2>Which lane's comments carry the goldens — not recorded by this run</h2>
+  <p>
+    All <b>${String(ours.shipped.emitted)}</b> comments were filed under <code>unspecified</code>, so this run cannot say
+    which lane wrote what: <code>LLMFinding.lane</code> was declared on the type and <b>stamped by no code path</b>, and
+    the harness wrote <code>lane: ''</code> for every row it recorded. <b>The stamp is applied where each producer is
+    known now</b> — the lane in <code>executeLane</code>, the destination lane in the fused path, and <code>idioms</code>
+    / <code>remarks</code> for the two passes that are not lanes — so the bucket arrives with the next dispatch.
+    <b>Until then this section says so instead of drawing the table</b>: a lane table whose only row is
+    <code>unspecified</code> reads as a finding when it is the shape of a missing field.
+  </p>
+
+      `
+      : `  <h2>Which lane's comments carry the goldens</h2>
+  <ul>
+${lanes}
+  </ul>
+  <p>
+    A lane that writes many comments and carries few is the one a ranker has to learn to discount, and a lane that writes
+    few and carries most of them needs no help. <b>This breakdown is the input to the ranking change rather than a
+    description of it</b>: the next dispatch replaces the score with one fitted to these rows and is accepted or refused
+    against the ceiling column above.
+  </p>
+
+      `;
   const shipped = ours.shipped;
   const atBest = ours.verdict.ceilingAtBestCut ?? shipped;
   return `  <h2>What selection is worth, priced at zero</h2>
@@ -135,18 +165,7 @@ function selectionSection(selection) {
 ${rows}
     </tbody>
   </table>
-  <h2>Which lane's comments carry the goldens</h2>
-  <ul>
-${lanes}
-  </ul>
-  <p>
-    A lane that writes many comments and carries few is the one a ranker has to learn to discount, and a lane that writes
-    few and carries most of them needs no help. <b>This breakdown is the input to the ranking change rather than a
-    description of it</b>: the next dispatch replaces the score with one fitted to these rows and is accepted or refused
-    against the ceiling column above.
-  </p>
-
-`;
+${laneSection}`;
 }
 
 /** **The bars on one scale**, because three metrics over two arms drawn at two maxima is three charts pretending to be one. */

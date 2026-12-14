@@ -191,7 +191,14 @@ describe('a record is checked before it is believed', () => {
 
   it('accepts a matrix whose rows are inside their pull request', () => {
     const audited = auditMatrix(base({ ours: { ranked: true, rows: [row(0, [0, 1])] } }));
-    expect(audited).toMatchObject({ prs: 1, tools: 1, rows: 1, pairs: 2, unanswered: 0 });
+    expect(audited).toMatchObject({
+      prs: 1,
+      tools: 1,
+      rows: 1,
+      judgedPairs: 2,
+      matchedPairs: 2,
+      unanswered: 0,
+    });
   });
 
   it('refuses a golden index the pull request does not have', () => {
@@ -214,11 +221,15 @@ describe('a record is checked before it is believed', () => {
     ).toThrow(/knows judge-matrix-v1/);
   });
 
-  it('counts the pairs a run paid for, which is the number its ceiling is priced against', () => {
+  it('separates the pairs that were asked from the ones that came back true', () => {
+    // **Two quantities, and reading one as the other is how a 4 241-pair bill was published as 262.** Every candidate is
+    // asked about every golden, so what a run paid for is `Σ rows × goldens` - the number the ceiling and the bill are
+    // both priced against. What came back true is the share of them that matched, and it is smaller by construction. A
+    // record that reported the second under the first's name would under-price every future dispatch.
     const audited = auditMatrix(
       base({ ours: { ranked: true, rows: [row(0, [0]), row(1, [1]), row(2, [])] } }),
     );
-    expect(audited.pairs).toBe(2);
+    expect(audited).toMatchObject({ rows: 3, judgedPairs: 6, matchedPairs: 2 });
   });
 });
 
@@ -271,6 +282,21 @@ describe('the committed record', () => {
         if (arm === null) continue;
         expect(shippedOf(arm).truePositives).toBe(published.tp);
       }
+    },
+  );
+
+  it.skipIf(!existsSync(matrixPath) || !existsSync(fieldPath))(
+    'says the same number of pairs the table said it paid for',
+    () => {
+      // **Two files describe one dispatch, so they must agree about its bill.** The curve recomputes the pairs from the
+      // rows (`Σ rows × goldens`) while the table carries the count its judge loop spent, and a disagreement means one of
+      // the two is pricing a different run - the defect that stood on this board as `262` beside `4 241`.
+      const matrix = JSON.parse(readFileSync(matrixPath, 'utf8'));
+      const field = JSON.parse(readFileSync(fieldPath, 'utf8')) as {
+        matrix?: { pairs?: number };
+      };
+      if (field.matrix?.pairs === undefined) return;
+      expect(auditMatrix(matrix).judgedPairs).toBe(field.matrix.pairs);
     },
   );
 });

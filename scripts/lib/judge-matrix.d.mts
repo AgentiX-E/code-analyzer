@@ -54,7 +54,10 @@ export function matchingOf(rows: MatrixRow[]): {
 export function greedyCount(rows: MatrixRow[]): number;
 export function pullRequestsOf(matrix: JudgeMatrix): [string, MatrixPullRequest][];
 export function armOf(matrix: JudgeMatrix, tool: string): MatrixArmView | null;
-export function findingsOf(arm: MatrixArmView, budget?: number): {
+export function findingsOf(
+  arm: MatrixArmView,
+  budget?: number,
+): {
   pr: string;
   matchedGoldens: number[];
   score: number;
@@ -74,6 +77,7 @@ export function auditMatrix(matrix: JudgeMatrix): {
   prs: number;
   tools: number;
   rows: number;
-  pairs: number;
+  judgedPairs: number;
+  matchedPairs: number;
   unanswered: number;
 };

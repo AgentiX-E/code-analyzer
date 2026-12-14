@@ -189,9 +189,13 @@ describe('LLMReviewEngine with the claim check', () => {
     expect(engine.lastAdjudication?.claims).toMatchObject({ candidates: 2, upheld: 1, refuted: 1 });
     const kept = results.flatMap((result) => result.findings);
     expect(kept.map((finding) => finding.title)).toEqual([SECOND_CLAIM.title]);
-    // **The lane survives**, so the per-lane tables a benchmark prints still attribute the goldens to a reviewer.
+    // **The lane survives on the finding and on the result**, so a table that attributes goldens to a reviewer can say
+    // which lane wrote the comment rather than which result it arrived in. **The assertion here used to read
+    // `toBeUndefined()`**, which was §285.5's defect recorded as if it were the contract: the field was declared, the
+    // harness wrote `lane: ''` for all 512 comments, and the board's lane table came out as one row called
+    // `unspecified`.
     expect(results[0]!.lane).toBe('security');
-    expect(kept[0]!.lane).toBeUndefined();
+    expect(kept[0]!.lane).toBe('security');
     expect(results[0]!.findings[0]).toBe(kept[0]);
   });
 

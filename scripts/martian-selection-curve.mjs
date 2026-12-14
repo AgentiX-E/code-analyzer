@@ -110,6 +110,23 @@ const record = {
 };
 let mismatched = 0;
 
+/**
+ * **The bill has to be the same in both files, because each one computes it a different way.**
+ *
+ * The curve derives `judgedPairs` from the rows (`Σ rows × goldens`, which is exactly what the judge loop asks), while
+ * the table carries the count its loop spent. They describe one dispatch, so a disagreement means the two files were not
+ * written by the same run - and the curve above would then be a table about one emission beside a figure about another.
+ * **Refused before anything is printed as a result**, because the numbers below are all priced against this count.
+ */
+const declaredPairs = published?.matrix?.pairs ?? null;
+if (declaredPairs !== null && declaredPairs !== audited.judgedPairs) {
+  process.stderr.write(
+    `${options.field} says the run paid for ${String(declaredPairs)} pairs and ${options.matrix} prices ` +
+      `${String(audited.judgedPairs)} (Σ rows × goldens), so the two files describe different dispatches\n`,
+  );
+  process.exit(1);
+}
+
 for (const tool of wanted) {
   const arm = armOf(matrix, tool);
   if (arm === null) continue;
@@ -164,6 +181,11 @@ function round4(value) {
 }
 
 const pad = (value, width) => String(value).padStart(width);
+process.stdout.write(
+  `${options.matrix}: ${String(audited.prs)} pull requests · ${String(audited.tools)} arms · ` +
+    `${String(audited.rows)} candidates · ${String(audited.judgedPairs)} pairs asked ` +
+    `(${String(audited.matchedPairs)} matched)\n\n`,
+);
 for (const [tool, arm] of Object.entries(record.arms)) {
   process.stdout.write(
     `${tool}${arm.ranked ? ' (ranked)' : ' (arrival order)'} · ${String(arm.pullRequests)} pull requests · ` +
