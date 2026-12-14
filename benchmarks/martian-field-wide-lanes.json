@@ -1,0 +1,78 @@
+{
+  "comment": [
+    "Two reviewers, one corpus, one judge, one model: the field's own fifty pull requests, scored by the field's own",
+    "prompt. Regenerate with `node scripts/martian-field.mjs --from <artifact dir> --out benchmarks/martian-field.json`;",
+    "CI re-derives it in `tests/unit/scripts/the-martian-board-is-derived-from-the-run.test.ts`."
+  ],
+  "measuredAt": "2026-12-14",
+  "run": {
+    "id": "49411263334",
+    "artifact": "16819471922"
+  },
+  "corpus": {
+    "repository": "withmartian/code-review-benchmark",
+    "pullRequests": 50,
+    "goldens": 173,
+    "commit": "e0891d4e1223461ed592be4d3f26d852f3b16b9a"
+  },
+  "judge": {
+    "model": "deepseek-chat",
+    "endpoint": "https://api.deepseek.com/v1",
+    "prompt": "step3_judge_comments",
+    "unanswered": 0
+  },
+  "route": {
+    "field": "the tool's own comments, shipped in the benchmark repo",
+    "ours": "our engine reading the diff"
+  },
+  "caveat": "Their comments were produced by each tool installed on a fork; ours by our engine reading the same diff.",
+  "protocol": "maximum-matching",
+  "configuration": {
+    "remarks": "off",
+    "source": "recorded",
+    "breadth": "shared",
+    "laneSet": "wide",
+    "scope": "pull-request",
+    "shown": {
+      "chars": 1221702,
+      "of": 1533099
+    },
+    "ranking": "severity desc, path-crowding asc, score desc, arrival"
+  },
+  "rows": [
+    {
+      "tool": "open-code-review-deepseek",
+      "isOurs": false,
+      "candidates": 524,
+      "tp": 94,
+      "fp": 430,
+      "fn": 79,
+      "goldens": 173,
+      "precision": 0.1794,
+      "recall": 0.5434,
+      "f1": 0.2697,
+      "f05": 0.2071,
+      "f2": 0.3865
+    },
+    {
+      "tool": "agentix-e",
+      "isOurs": true,
+      "candidates": 499,
+      "tp": 90,
+      "fp": 409,
+      "fn": 83,
+      "goldens": 173,
+      "precision": 0.1804,
+      "recall": 0.5202,
+      "f1": 0.2679,
+      "f05": 0.2075,
+      "f2": 0.3778
+    }
+  ],
+  "lead": {
+    "f1": -0.0017999999999999683,
+    "precision": 0.0010000000000000009,
+    "recall": -0.0232,
+    "volumeRatio": 0.9522900763358778
+  }
+}

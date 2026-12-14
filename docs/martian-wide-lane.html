@@ -1,0 +1,335 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The lane set, priced — five shipped lanes against wide</title>
+<style>
+  :root { --ink:#12161c; --muted:#5b6673; --line:#dfe4ea; --bg:#fbfcfd; --pass:#0d7a43; --fail:#a3231b; --ours:#2f5d9e; }
+  * { box-sizing:border-box; }
+  body { margin:0; padding:40px 24px 72px; background:var(--bg); color:var(--ink);
+         font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Helvetica,Arial,sans-serif; }
+  main { max-width:1080px; margin:0 auto; }
+  h1 { font-size:26px; line-height:1.25; margin:0 0 6px; letter-spacing:-0.01em; }
+  .lede { color:var(--muted); margin:0 0 28px; max-width:88ch; }
+  h2 { font-size:15px; text-transform:uppercase; letter-spacing:0.08em; color:var(--muted); margin:34px 0 10px; }
+  table { border-collapse:collapse; width:100%; background:#fff; border:1px solid var(--line); border-radius:10px; overflow:hidden; }
+  th, td { text-align:left; padding:10px 12px; border-bottom:1px solid var(--line); vertical-align:top; }
+  thead th { font-size:12px; text-transform:uppercase; letter-spacing:0.06em; color:var(--muted); background:#f5f7fa; }
+  tbody tr:last-child th, tbody tr:last-child td { border-bottom:0; }
+  tr.ours { background:#f6f9ff; }
+  .num { font-variant-numeric:tabular-nums; text-align:right; white-space:nowrap; }
+  .cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:12px; margin-top:20px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:10px; padding:14px 16px; }
+  .card .k { font-size:12px; text-transform:uppercase; letter-spacing:0.06em; color:var(--muted); }
+  .card .v { font-size:22px; font-variant-numeric:tabular-nums; margin-top:2px; }
+  .card .v.win { color:var(--pass); }
+  .card .v.loss { color:var(--fail); }
+  .verdict { border:1px solid var(--line); border-left:4px solid var(--fail); background:#fff; border-radius:10px; padding:16px 18px; margin:18px 0 8px; }
+  ul { margin:10px 0 0; padding-left:20px; }
+  code { font-size:13px; }
+  nav { margin:24px 0 0; display:flex; flex-wrap:wrap; gap:10px 18px; font-size:14px; }
+  nav a { color:var(--ours); text-decoration:none; }
+  footer { margin-top:36px; color:var(--muted); font-size:13px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>The lane set, priced: five shipped lanes against wide</h1>
+  <p class="lede">
+    One corpus, one judge, one model: <b>50 pull requests</b> and
+    <b>173 golden review comments</b>, scored with
+    <code>deepseek-chat</code> behind both reviewers and judge. The shipped arm is the
+    R-263 confirmation (<code>laneSet: shipped</code>); the candidate is <code>laneSet: wide</code> — the same five lanes
+    plus <code>behaviour</code> — dispatched against the decision table R-265 registered before the run.
+  </p>
+
+  <div class="cards">
+    <div class="card"><div class="k">Verdict</div><div class="v loss">Rejected</div></div>
+    <div class="card"><div class="k">Emitted F1 delta</div><div class="v loss">−0.0075</div></div>
+    <div class="card"><div class="k">Pool reach</div><div class="v loss">−3</div></div>
+    <div class="card"><div class="k">Comments</div><div class="v">−18</div></div>
+  </div>
+
+  <div class="verdict">
+    <p><b>Rejected</b> — registered table: accept at F1 ≥ 0.2840 with pool reach
+    above 101; reject at F1 ≤ 0.2696 or no gain with
+    reach ≤ 101; tie between.</p>
+    <ul>
+<li>emitted F1 0.2679 is at or below the rejection line 0.2696</li>
+<li>F1 does not improve on the baseline 0.2754 and pool reach 98 does not widen past 101</li>
+    </ul>
+    <p><b>Next:</b> wide is not the generation answer; target the missed bug shapes inside the shipped lanes rather than adding a sixth call.</p>
+  </div>
+
+  <h2>The three arms</h2>
+  <table>
+    <thead>
+      <tr><th scope="col">Arm</th><th class="num" scope="col">Comments</th><th class="num" scope="col">TP / FP / FN</th>
+      <th class="num" scope="col">Precision</th><th class="num" scope="col">Recall</th><th class="num" scope="col">F1</th></tr>
+    </thead>
+    <tbody>
+<tr>
+        <th scope="row">agentix-e · <code>laneSet: shipped</code> (R-263)</th>
+        <td class="num">517</td>
+        <td class="num">95 / 422 / 78</td>
+        <td class="num">18.38%</td>
+        <td class="num">54.91%</td>
+        <td class="num"><b>27.54%</b></td>
+      </tr>
+<tr class="ours">
+        <th scope="row">agentix-e · <code>laneSet: wide</code> (R-265)</th>
+        <td class="num">499</td>
+        <td class="num">90 / 409 / 83</td>
+        <td class="num">18.04%</td>
+        <td class="num">52.02%</td>
+        <td class="num"><b>26.79%</b></td>
+      </tr>
+<tr>
+        <th scope="row"><code>open-code-review-deepseek</code> · replayed in the wide run</th>
+        <td class="num">524</td>
+        <td class="num">94 / 430 / 79</td>
+        <td class="num">17.94%</td>
+        <td class="num">54.34%</td>
+        <td class="num"><b>26.97%</b></td>
+      </tr>
+<tr>
+        <th scope="row"><code>open-code-review-deepseek</code> · replayed in the shipped run</th>
+        <td class="num">524</td>
+        <td class="num">93 / 431 / 80</td>
+        <td class="num">17.75%</td>
+        <td class="num">53.76%</td>
+        <td class="num"><b>26.69%</b></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h2>What each pool reaches before the cap</h2>
+  <table>
+    <thead>
+      <tr><th scope="col">Arm</th><th class="num" scope="col">Pool rows</th><th class="num" scope="col">Emitted rows</th>
+      <th class="num" scope="col">Pool reachable</th><th class="num" scope="col">Emitted reachable</th>
+      <th class="num" scope="col">Pool scored</th><th class="num" scope="col">Emitted scored</th><th class="num" scope="col">Capped only</th></tr>
+    </thead>
+    <tbody>
+<tr>
+        <th scope="row"><code>shipped</code></th>
+        <td class="num">676</td>
+        <td class="num">517</td>
+        <td class="num">101</td>
+        <td class="num">98</td>
+        <td class="num">98</td>
+        <td class="num">95</td>
+        <td class="num">3</td>
+      </tr>
+<tr>
+        <th scope="row"><code>wide</code></th>
+        <td class="num">708</td>
+        <td class="num">499</td>
+        <td class="num">98</td>
+        <td class="num">90</td>
+        <td class="num">98</td>
+        <td class="num">90</td>
+        <td class="num">8</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h2>The partition of the 173 goldens</h2>
+  <table>
+    <thead>
+      <tr><th scope="col">Reviewer</th><th class="num" scope="col">Both</th><th class="num" scope="col">Ours only</th>
+      <th class="num" scope="col">Competitor only</th><th class="num" scope="col">Neither</th></tr>
+    </thead>
+    <tbody>
+<tr>
+        <th scope="row"><code>shipped</code></th>
+        <td class="num">64</td>
+        <td class="num">37</td>
+        <td class="num">29</td>
+        <td class="num">43</td>
+      </tr>
+<tr>
+        <th scope="row"><code>wide</code></th>
+        <td class="num">61</td>
+        <td class="num">37</td>
+        <td class="num">33</td>
+        <td class="num">42</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h2>What each lane of the wide arm reached</h2>
+  <table>
+    <thead>
+      <tr><th scope="col">Lane</th><th class="num" scope="col">Pool rows</th><th class="num" scope="col">Emitted rows</th>
+      <th class="num" scope="col">Pool reachable</th><th class="num" scope="col">Pool scored</th>
+      <th class="num" scope="col">Emitted scored</th><th class="num" scope="col">Exclusive pool</th></tr>
+    </thead>
+    <tbody>
+<tr>
+        <th scope="row"><code>security</code></th>
+        <td class="num">194</td>
+        <td class="num">155</td>
+        <td class="num">52</td>
+        <td class="num">45</td>
+        <td class="num">42</td>
+        <td class="num">35</td>
+      </tr>
+<tr>
+        <th scope="row"><code>architecture</code></th>
+        <td class="num">172</td>
+        <td class="num">131</td>
+        <td class="num">36</td>
+        <td class="num">28</td>
+        <td class="num">25</td>
+        <td class="num">16</td>
+      </tr>
+<tr>
+        <th scope="row"><code>testing</code></th>
+        <td class="num">150</td>
+        <td class="num">110</td>
+        <td class="num">15</td>
+        <td class="num">11</td>
+        <td class="num">11</td>
+        <td class="num">10</td>
+      </tr>
+<tr>
+        <th scope="row"><code>maintainability</code></th>
+        <td class="num">75</td>
+        <td class="num">30</td>
+        <td class="num">13</td>
+        <td class="num">7</td>
+        <td class="num">6</td>
+        <td class="num">6</td>
+      </tr>
+<tr>
+        <th scope="row"><code>performance</code></th>
+        <td class="num">71</td>
+        <td class="num">38</td>
+        <td class="num">8</td>
+        <td class="num">4</td>
+        <td class="num">4</td>
+        <td class="num">1</td>
+      </tr>
+<tr class="ours">
+        <th scope="row"><code>behaviour</code></th>
+        <td class="num">46</td>
+        <td class="num">35</td>
+        <td class="num">6</td>
+        <td class="num">3</td>
+        <td class="num">2</td>
+        <td class="num">3</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h2>Goldens by the corpus's own category (wide arm)</h2>
+  <table>
+    <thead>
+      <tr><th scope="col">Category</th><th class="num" scope="col">Goldens</th><th class="num" scope="col">Both</th>
+      <th class="num" scope="col">Ours only</th><th class="num" scope="col">Competitor only</th><th class="num" scope="col">Neither</th></tr>
+    </thead>
+    <tbody>
+<tr>
+        <th scope="row"><code>bug</code></th>
+        <td class="num">94</td>
+        <td class="num">33</td>
+        <td class="num">20</td>
+        <td class="num">22</td>
+        <td class="num">19</td>
+      </tr>
+<tr>
+        <th scope="row"><code>concurrency</code></th>
+        <td class="num">14</td>
+        <td class="num">7</td>
+        <td class="num">3</td>
+        <td class="num">2</td>
+        <td class="num">2</td>
+      </tr>
+<tr>
+        <th scope="row"><code>api</code></th>
+        <td class="num">13</td>
+        <td class="num">4</td>
+        <td class="num">5</td>
+        <td class="num">3</td>
+        <td class="num">1</td>
+      </tr>
+<tr>
+        <th scope="row"><code>security</code></th>
+        <td class="num">11</td>
+        <td class="num">4</td>
+        <td class="num">2</td>
+        <td class="num">1</td>
+        <td class="num">4</td>
+      </tr>
+<tr>
+        <th scope="row"><code>style</code></th>
+        <td class="num">10</td>
+        <td class="num">2</td>
+        <td class="num">2</td>
+        <td class="num">2</td>
+        <td class="num">4</td>
+      </tr>
+<tr>
+        <th scope="row"><code>doc_defect</code></th>
+        <td class="num">9</td>
+        <td class="num">3</td>
+        <td class="num">0</td>
+        <td class="num">1</td>
+        <td class="num">5</td>
+      </tr>
+<tr>
+        <th scope="row"><code>data</code></th>
+        <td class="num">7</td>
+        <td class="num">3</td>
+        <td class="num">1</td>
+        <td class="num">1</td>
+        <td class="num">2</td>
+      </tr>
+<tr>
+        <th scope="row"><code>perf</code></th>
+        <td class="num">6</td>
+        <td class="num">3</td>
+        <td class="num">1</td>
+        <td class="num">1</td>
+        <td class="num">1</td>
+      </tr>
+<tr>
+        <th scope="row"><code>speculative</code></th>
+        <td class="num">5</td>
+        <td class="num">2</td>
+        <td class="num">2</td>
+        <td class="num">0</td>
+        <td class="num">1</td>
+      </tr>
+<tr>
+        <th scope="row"><code>test_gap</code></th>
+        <td class="num">4</td>
+        <td class="num">0</td>
+        <td class="num">1</td>
+        <td class="num">0</td>
+        <td class="num">3</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <nav>
+    <a href="martian-wide-generation-gap.html">Wide arm — full generation gap →</a>
+    <a href="martian-pool.html">Shipped pool curve and cap pricing →</a>
+    <a href="martian-generation-gap.html">Shipped generation gap →</a>
+    <a href="martian-field.html">Martian field board →</a>
+    <a href="capability-register.html">Capability register →</a>
+    <a href="competitor-board.html">Competitor board →</a>
+  </nav>
+
+  <footer>
+    Record: <code>benchmarks/martian-wide-lane-verdict.json</code> (runner <code>node scripts/martian-lane-set-verdict.mjs</code>,
+    rendered by <code>scripts/martian-lane-set-page.mjs</code>; CI compares bytes with <code>--check</code>). Sources:
+    <code>benchmarks/martian-field-shipped-pool.json</code> (run <code>49340307370</code>),
+    <code>benchmarks/martian-field-wide-lanes.json</code> (run <code>49411263334</code>),
+    <code>benchmarks/martian-generation-gap.json</code> and <code>benchmarks/martian-wide-generation-gap.json</code>.
+  </footer>
+</main>
+</body>
+</html>

@@ -169,6 +169,7 @@ a register that only lists what exists cannot be used to decide what to build.**
 | 118 | **A researcher can see which reference goldens each reviewer's pool reaches at all, and which shapes sit only with the competitor or with neither** | Research (Martian gap), harness, CI | O | `the-goldens-one-reviewer-reaches-are-what-generation-reads` | `the-gap-a-reviewer-leaves-is-measured-from-the-pool-it-published` — a two-pull-request fixture whose partition, lane credit, corpus-category counts and miss lists are written, whose corpus/matrix mismatch and published-table drift are refused, and whose page `--check` rejects a hand edit | DONE (§292) — R-264. `scripts/lib/generation-gap.mjs` partitions the corpus's `173` goldens across both pools from the judged matches and the corpus's own `category`/`severity` fields: ours pool `101` reachable (`98` emitted reachable, `95` scored, `3` capped-only), competitor `93`; `both 64` / `ours-only 37` / `competitor-only 29` / `neither 43`; lane credit is attributed through the same maximum matching (`security 53`, `architecture 20`, `testing 8`, `maintainability 8`, `performance 6` emitted-scored). `benchmarks/martian-generation-gap.json` is re-derived and byte-checked by `martian-field.yml` and held to the published comparison's `tp`, with `docs/martian-generation-gap.html` rendered from it. |
 | 119 | **A researcher can read a ranking candidate out of sample - split-half, paired per pull request and leave-one-pull-request-out - from the pool that was already judged** | Research (Martian holdout), CI | O | `a-ranking-policy-read-out-of-sample-is-what-a-cut-would-buy` | `the-ranking-holdout-is-read-from-the-pool-without-an-emission` — a two-pull-request fixture whose agreement order leads at `k = 2` and ties at `k = 12`, whose LOO fold choice and held-out score are written, whose drifted record and published-table mismatch are refused | DONE (§293) — R-264. `scripts/lib/ranking-holdout.mjs` (`martian-ranking-holdout-v1`) reads shipped, crowded, agreement and legacy at budgets `3, 4, 5, 6, 7, 8, 12` over the whole `50`-pull-request pool, the halves and the parity split, paired per PR and LOO-selected; `benchmarks/martian-ranking-holdout.json` is byte-checked by `martian-field.yml` and held to the published comparison's `tp` `95` / `517` candidates. At `k = 12` shipped/crowded/agreement tie at `0.2754`; agreement's `k = 6` `0.3384` leads by `0.0019` over shipped's best `k = 5` `0.3365`, wins `6 / 3` paired PRs and all LOO folds, but loses the odd split (`0.3305` vs `0.3390`), so the recommendation stays **keep shipped order and the 12-comment cap**. |
 | 120 | **A researcher can ask the Martian board a different lane set and read which set produced each figure** | Research (Martian lane set), harness, CI | O | `the-lane-set-reaches-the-engine-the-artifact-and-the-board` | `a-lane-set-is-read-off-the-run-that-ran-it` — a fixture whose wide configuration survives into the derived record and the page footer, and whose older record is drawn without inventing a lane set | DONE (§294) — R-265. `MARTIAN_LANE_SET` is validated against the engine's own `LANE_SETS`, passed as `lanes` to `LLMReviewEngine`, and recorded as `configuration.laneSet`; `engineOf` carries `laneSet` into the board record and `martian-field-page.mjs` names it in the footer. Default `shipped`; `wide` (`shipped` plus `behaviour`) is the R-265 registered arm; the dispatch input is `lane_set` with options `shipped`, `wide`, `behaviour`, `reviewer`, `stateful`, `lean`. |
+| 121 | **A researcher can read a lane-set ablation against the table registered before it ran, with pool reach, partition and per-lane credit on one page** | Research (Martian lane set), harness, CI | O | `the-lane-set-verdict-applies-the-table-registered-before-it-ran` | `the-wide-lane-verdict-is-derived-from-the-two-runs-and-drawn` — a shipped/wide fixture whose verdict, deltas and partition are written, whose hand-edited page is refused by `--check`, and whose wide record with the wrong lane set is refused | DONE (§295) — R-265. Runes `49411263334` (`wide`, `708` pre-cap / `499` emitted / `209` dropped, `5196` pairs, `$0.42155` over `300` calls) gave F1 `0.2679` (`90` tp) against shipped `0.2754` (`95` tp) and narrowed pool reach `101 → 98` (`cappedOnly 3 → 8`); `behaviour` named `6` goldens (`3` exclusive) and was credited `2` emitted. Verdict **reject** by the pre-registered table; shipped five lanes and the 12-comment cap stay, `lane_set` stays reachable. |
 
 ---
 
@@ -176,12 +177,12 @@ a register that only lists what exists cannot be used to decide what to build.**
 
 |                             | rows | share |
 | --------------------------- | ---: | ----: |
-| `DONE`                      |  117 |  98 % |
+| `DONE`                      |  118 |  98 % |
 | `PART`                      |    3 |   3 % |
 | `NONE`                      |    0 |   0 % |
-| **with an end-to-end case** |  109 |  91 % |
-| **with a unit case**        |   97 |  81 % |
-| **`O` ours-only**           |  106 |  88 % |
+| **with an end-to-end case** |  110 |  91 % |
+| **with a unit case**        |   98 |  81 % |
+| **`O` ours-only**           |  107 |  88 % |
 | **`P` public**              |   14 |  12 % |
 | **`C` competitor-only**     |    0 |   0 % |
 
@@ -195,8 +196,8 @@ stories are complete, and the two `PART` rows that are actually open sit in stor
 | 3. As an agent, I want one answer from whichever surface I ask                             |    9 |    9 |    0 |   6 |   3 |   0 |   9 |    2 |
 | 4. As a platform owner, I want several repositories and several languages                  |    5 |    5 |    0 |   4 |   1 |   0 |   5 |    1 |
 | 5. As a security owner, I want to know what the code exposes                               |    4 |    3 |    1 |   0 |   4 |   0 |   4 |    3 |
-| 6. As a researcher, I want every number to be reproducible and every difference to be real |   77 |   75 |    2 |  76 |   1 |   0 |  66 |   74 |
-| **total**                                                                                  |  120 |  117 |    3 | 106 |  14 |   0 | 114 |   99 |
+| 6. As a researcher, I want every number to be reproducible and every difference to be real |   78 |   76 |    2 |  77 |   1 |   0 |  67 |   75 |
+| **total**                                                                                  |  121 |  118 |    3 | 107 |  14 |   0 | 115 |  100 |
 
 **The three open rows are named rather than counted**: #32 (dead-code precision, green under the corrected oracle and still
 `PART` because flask's ambiguity-corrected precision is 0.5 and the TypeScript corpora have no decidable dead symbol), #51
@@ -208,12 +209,12 @@ instrument whose entry point is the harness rather than the product, which is st
 this repository: static application-security testing is the one area where every serious competitor ships the same
 promise. It is recorded so the next round does not read 91 ours-only as "nothing is left".
 
-**Counted, not estimated**: one hundred and twenty rows, and **the two case rows are counted by the stricter of the two rules** - a
+**Counted, not estimated**: one hundred and twenty-one rows, and **the two case rows are counted by the stricter of the two rules** - a
 cell that names a file in backticks, which is the rule the test beside the renderer applies - while the page's tile counts
-every cell that is not `—` (114 end-to-end, 99 unit; the stricter count is 109 and 97). The two rules now differ by five on end-to-end and two on unit,
+every cell that is not `—` (115 end-to-end, 100 unit; the stricter count is 110 and 98). The two rules now differ by five on end-to-end and two on unit,
 they are both true, and **writing down which rule produces
 which is the point**: the previous block said `41` end-to-end and `21` unit cases while the stricter count was `44` and `27`,
-because the prose was typed by hand and drifted every round a row was added. **The interesting number is the last pair**: 106 capabilities no competitor in this register ships, against 0 that only
+because the prose was typed by hand and drifted every round a row was added. **The interesting number is the last pair**: 107 capabilities no competitor in this register ships, against 0 that only
 a competitor ships (down from 1 — R-191/§197 moved #32 from `C` to `P`: the last "competitor-only" row was dead-code
 precision, whose sole stated gap — ioredis recall 0 — was a false oracle positive, not a product gap; R-187/§193 had
 earlier moved #33 from `C` to `P` by pricing the cross-service HTTP-taint join).

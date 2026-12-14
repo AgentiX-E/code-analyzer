@@ -49,6 +49,23 @@ on:
       - 'benchmarks/martian-ranking-holdout.json'
       - 'tests/unit/scripts/a-ranking-policy-read-out-of-sample-is-what-a-cut-would-buy.test.ts'
       - 'tests/e2e/the-ranking-holdout-is-read-from-the-pool-without-an-emission.test.ts'
+      - 'scripts/lib/lane-set-verdict.mjs'
+      - 'scripts/lib/lane-set-verdict.d.mts'
+      - 'scripts/martian-lane-set-verdict.mjs'
+      - 'scripts/martian-lane-set-page.mjs'
+      - 'benchmarks/martian-wide-pool-matrix.json'
+      - 'benchmarks/martian-wide-pool-comparison.json'
+      - 'benchmarks/martian-wide-pool-curve.json'
+      - 'benchmarks/martian-wide-generation-gap.json'
+      - 'benchmarks/martian-field-shipped-pool.json'
+      - 'benchmarks/martian-field-wide-lanes.json'
+      - 'benchmarks/martian-wide-lane-verdict.json'
+      - 'docs/martian-wide-lane.html'
+      - 'docs/martian-wide-generation-gap.html'
+      - 'tests/unit/scripts/the-lane-set-reaches-the-engine-the-artifact-and-the-board.test.ts'
+      - 'tests/e2e/a-lane-set-is-read-off-the-run-that-ran-it.test.ts'
+      - 'tests/unit/scripts/the-lane-set-verdict-applies-the-table-registered-before-it-ran.test.ts'
+      - 'tests/e2e/the-wide-lane-verdict-is-derived-from-the-two-runs-and-drawn.test.ts'
       - 'docs/martian-field.html'
       - 'tests/unit/scripts/the-martian-board-is-derived-from-the-run.test.ts'
       - '.github/workflows/martian-field.yml'
@@ -123,3 +140,26 @@ jobs:
       # comparison the shipped cap no longer reproduces is refused here.
       - name: Read the ranking policies out of sample and refuse a drifted holdout record
         run: node scripts/martian-ranking-holdout.mjs benchmarks/martian-pool-matrix.json --comparison benchmarks/martian-pool-comparison.json --json benchmarks/martian-ranking-holdout.json --check
+
+      # **The R-265 lane-set pair**, held by the same byte-for-byte rule: both board records are checked against their
+      # own arithmetic, both wide pool records against their own derivation, the registered verdict against the band it
+      # applies, and the two pages against the bytes their records draw.
+      - name: Hold the shipped and wide board records to their own arithmetic
+        run: |
+          node scripts/martian-field.mjs --check benchmarks/martian-field-shipped-pool.json
+          node scripts/martian-field.mjs --check benchmarks/martian-field-wide-lanes.json
+
+      - name: Re-derive the wide pool curve from the pre-cap pool and refuse a record that drifted
+        run: node scripts/martian-pool-curve.mjs benchmarks/martian-wide-pool-matrix.json --comparison benchmarks/martian-wide-pool-comparison.json --json benchmarks/martian-wide-pool-curve.json --check
+
+      - name: Re-derive the wide generation gap and refuse a record that drifted
+        run: node scripts/martian-generation-gap.mjs benchmarks/martian-wide-pool-matrix.json --goldens benchmarks/martian/golden_comments --comparison benchmarks/martian-wide-pool-comparison.json --json benchmarks/martian-wide-generation-gap.json --check
+
+      - name: Refuse a wide generation gap page that is not what the gap record draws
+        run: node scripts/martian-generation-gap-page.mjs --from benchmarks/martian-wide-generation-gap.json --out docs/martian-wide-generation-gap.html --check
+
+      - name: Apply the registered lane-set table and refuse a drifted verdict
+        run: node scripts/martian-lane-set-verdict.mjs --baseline benchmarks/martian-field-shipped-pool.json --wide benchmarks/martian-field-wide-lanes.json --baseline-gap benchmarks/martian-generation-gap.json --wide-gap benchmarks/martian-wide-generation-gap.json --json benchmarks/martian-wide-lane-verdict.json --check
+
+      - name: Refuse a lane-set page that is not what the verdict draws
+        run: node scripts/martian-lane-set-page.mjs --from benchmarks/martian-wide-lane-verdict.json --out docs/martian-wide-lane.html --check

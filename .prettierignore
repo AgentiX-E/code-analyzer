@@ -318,3 +318,15 @@ docs/martian-generation-gap.html
 # **The ranking holdout record**, written by `scripts/martian-ranking-holdout.mjs` with `JSON.stringify(…, null, 2)`
 # and re-derived byte for byte by `martian-field.yml`; the generator is its author.
 benchmarks/martian-ranking-holdout.json
+# **The R-265 lane-set records and pages.** The pool matrix, comparison, curve, board records, generation gap, verdict and
+# two pages are all generator output re-derived byte for byte by `martian-field.yml`; the generator is the author of
+# every one and prettier is not a second one.
+benchmarks/martian-wide-pool-matrix.json
+benchmarks/martian-wide-pool-comparison.json
+benchmarks/martian-wide-pool-curve.json
+benchmarks/martian-wide-generation-gap.json
+benchmarks/martian-field-shipped-pool.json
+benchmarks/martian-field-wide-lanes.json
+benchmarks/martian-wide-lane-verdict.json
+docs/martian-wide-lane.html
+docs/martian-wide-generation-gap.html

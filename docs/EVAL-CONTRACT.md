@@ -29497,3 +29497,73 @@ dispatch: `MARTIAN_LANE_SET` is validated against the engine's own `LANE_SETS`, 
 **Cost, predictable before dispatch.** Our arm is six calls per section instead of five (`300` calls against `250`,
 review `≈ $0.13` against `$0.109`); the judge sees roughly `20 %` more candidates (from `676` to about `810`), so the
 pair count rises from `5017` to about `6000`, mostly the new `behaviour` pairs. Ceiling `$1`, expected `≈ $0.36`.
+
+### 295 R-265: the wide lane set is rejected by the table registered before it ran
+
+**The run.** Dispatch `49411263334` (artifact `16819471922`, commit `5b43cf315e20`) executed `lane_set: wide` on the
+same fifty pull requests, `173` goldens and `deepseek-chat` judge as the R-263 confirmation: `remarks: off`,
+`breadth: shared`, `scope: pull-request`, `precap: on`, competitor replayed, `max_usd: 1`, `max_pairs: 8000`. It spent
+**`$0.42155` over `300` calls** (`2,109,795` cached prompt tokens, `0` unpriced), judged **`5196` pairs** (`0`
+unanswered, `5166` cached), wrote **`708` pre-cap candidates / `499` emitted / `209` dropped at the cap** (`29 / 50`
+pull requests capped), and its pool record reproduced the shipped order (`shippedOrderReproduced: true`, `budget 12
+matches published emitted point: true`).
+
+| arm (one judge, one corpus, `deepseek-chat`)        | comments |  TP |      P |      R |         F1 |
+| --------------------------------------------------- | -------: | --: | -----: | -----: | ---------: |
+| agentix-e · `laneSet: shipped` (R-263 confirm)      |      517 |  95 | 0.1838 | 0.5491 | **0.2754** |
+| agentix-e · `laneSet: wide` (R-265)                 |      499 |  90 | 0.1804 | 0.5202 | **0.2679** |
+| open-code-review-deepseek · replayed in wide run    |      524 |  94 | 0.1794 | 0.5434 |     0.2697 |
+| open-code-review-deepseek · replayed in shipped run |      524 |  93 | 0.1775 | 0.5376 |     0.2669 |
+
+**The paired delta against the registered baseline**: F1 `−0.0075`, precision `−0.0034`, recall `−0.0289`, comments
+`−18`, true positives `−5`, pool reach `−3`. The wide arm's competitor replay moved `93 → 94` true positives on the
+identical recorded candidates, so the judge itself varies by about `±2` goldens between runs; the `−5` true-positive
+loss and `−3` pool-reach loss are larger than one golden but the verdict does not depend on that margin: the arm is
+below the rejection line on both criteria the table names.
+
+**What each pool reaches before the cap** (`benchmarks/martian-wide-generation-gap.json` over the wide pool matrix;
+the baseline is §292):
+
+| arm               | pool rows | emitted rows | pool reachable | emitted reachable | pool scored | emitted scored | capped only |
+| ----------------- | --------: | -----------: | -------------: | ----------------: | ----------: | -------------: | ----------: |
+| `shipped` (R-263) |       676 |          517 |        **101** |                98 |          98 |         **95** |           3 |
+| `wide` (R-265)    |       708 |          499 |         **98** |                90 |          98 |         **90** |           8 |
+
+| partition (173 goldens) | both | ours only | competitor only | neither |
+| ----------------------- | ---: | --------: | --------------: | ------: |
+| `shipped` (R-263)       |   64 |        37 |              29 |      43 |
+| `wide` (R-265)          |   61 |        37 |              33 |      42 |
+
+**The wide arm by lane** (`emittedScored` sums to `90`; `poolScored` sums to `98`):
+
+| lane            | pool rows | emitted rows | pool reachable | pool scored | emitted scored | exclusive pool |
+| --------------- | --------: | -----------: | -------------: | ----------: | -------------: | -------------: |
+| security        |       194 |          155 |             52 |          45 |             42 |             35 |
+| architecture    |       172 |          131 |             36 |          28 |             25 |             16 |
+| testing         |       150 |          110 |             15 |          11 |             11 |             10 |
+| maintainability |        75 |           30 |             13 |           7 |              6 |              6 |
+| performance     |        71 |           38 |              8 |           4 |              4 |              1 |
+| **behaviour**   |    **46** |       **35** |          **6** |       **3** |          **2** |          **3** |
+
+**Why it failed.** `behaviour` filed `46` pool rows and `35` emitted comments, named `6` goldens (3 of them only it
+named), and was credited with `2` emitted goldens under maximum matching - so the question is not blind, it is
+displaced: adding a sixth call left the shared twelve-comment budget and the cross-lane merge in place, and the emitted
+set came out **smaller** (`517 → 499`) with more goldens behind the cap (`3 → 8`). The other lanes' credit also
+reshuffled (architecture `20 → 25`, testing `8 → 11`; security `53 → 42`, maintainability `8 → 6`, performance
+`6 → 4`), and the pool reach narrowed from `101` to `98`.
+
+**Verdict: rejected by the registered table.** The table row for `F1 ≤ 0.2696` fired (and the no-gain-with-narrower-
+reach row too), so `wide` is not promoted; the product default stays the shipped five lanes on the shared twelve-comment
+budget, and the `lane_set` switch stays reachable for recorded experiments. The next device, per the table's own "if
+rejected" branch, targets the missed `bug` shapes inside the shipped lanes rather than adding a sixth call; the
+`behaviour` lane's `3` exclusive goldens remain a reference for any later one-slot swap, which would need its own
+registration.
+
+**Records and page.** `scripts/lib/lane-set-verdict.mjs` (`martian-lane-set-verdict-v1`) pairs the two board records
+(`benchmarks/martian-field-shipped-pool.json`, `benchmarks/martian-field-wide-lanes.json`) and the two gap records and
+applies the table; `scripts/martian-lane-set-verdict.mjs` writes
+`benchmarks/martian-wide-lane-verdict.json`; `scripts/martian-lane-set-page.mjs` renders
+`docs/martian-wide-lane.html`. The wide pool records are `benchmarks/martian-wide-pool-matrix.json`,
+`benchmarks/martian-wide-pool-comparison.json`, `benchmarks/martian-wide-pool-curve.json` and
+`benchmarks/martian-wide-generation-gap.json` (rendered as `docs/martian-wide-generation-gap.html`). `martian-field.yml`
+re-derives every one of them byte for byte on every push. Cost of the round: `$0.42155`.

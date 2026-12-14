@@ -1,0 +1,284 @@
+{
+  "version": "martian-lane-set-verdict-v1",
+  "measuredAt": "2026-12-14",
+  "device": {
+    "baseline": "shipped",
+    "candidate": "wide"
+  },
+  "corpus": {
+    "pullRequests": 50,
+    "goldens": 173
+  },
+  "judge": {
+    "model": "deepseek-chat",
+    "endpoint": "https://api.deepseek.com/v1",
+    "prompt": "step3_judge_comments",
+    "unanswered": 0
+  },
+  "table": {
+    "acceptF1": 0.284,
+    "rejectF1": 0.2696,
+    "baselineF1": 0.2754,
+    "baselinePoolReach": 101
+  },
+  "runs": {
+    "baseline": {
+      "id": "49340307370",
+      "artifact": "16788865616"
+    },
+    "wide": {
+      "id": "49411263334",
+      "artifact": "16819471922"
+    }
+  },
+  "arms": {
+    "shipped": {
+      "tool": "agentix-e",
+      "isOurs": true,
+      "candidates": 517,
+      "tp": 95,
+      "fp": 422,
+      "fn": 78,
+      "goldens": 173,
+      "precision": 0.1838,
+      "recall": 0.5491,
+      "f1": 0.2754,
+      "f05": 0.212,
+      "f2": 0.3929
+    },
+    "wide": {
+      "tool": "agentix-e",
+      "isOurs": true,
+      "candidates": 499,
+      "tp": 90,
+      "fp": 409,
+      "fn": 83,
+      "goldens": 173,
+      "precision": 0.1804,
+      "recall": 0.5202,
+      "f1": 0.2679,
+      "f05": 0.2075,
+      "f2": 0.3778
+    },
+    "competitor": {
+      "baseline": {
+        "tool": "open-code-review-deepseek",
+        "isOurs": false,
+        "candidates": 524,
+        "tp": 93,
+        "fp": 431,
+        "fn": 80,
+        "goldens": 173,
+        "precision": 0.1775,
+        "recall": 0.5376,
+        "f1": 0.2669,
+        "f05": 0.2049,
+        "f2": 0.3824
+      },
+      "wide": {
+        "tool": "open-code-review-deepseek",
+        "isOurs": false,
+        "candidates": 524,
+        "tp": 94,
+        "fp": 430,
+        "fn": 79,
+        "goldens": 173,
+        "precision": 0.1794,
+        "recall": 0.5434,
+        "f1": 0.2697,
+        "f05": 0.2071,
+        "f2": 0.3865
+      }
+    }
+  },
+  "delta": {
+    "f1": -0.0075,
+    "precision": -0.0034,
+    "recall": -0.0289,
+    "candidates": -18,
+    "truePositives": -5,
+    "poolReachable": -3,
+    "poolScored": 0,
+    "emittedScored": -5
+  },
+  "coverage": {
+    "shipped": {
+      "poolRows": 676,
+      "emittedRows": 517,
+      "poolReachable": 101,
+      "emittedReachable": 98,
+      "poolScored": 98,
+      "emittedScored": 95,
+      "cappedOnly": 3
+    },
+    "wide": {
+      "poolRows": 708,
+      "emittedRows": 499,
+      "poolReachable": 98,
+      "emittedReachable": 90,
+      "poolScored": 98,
+      "emittedScored": 90,
+      "cappedOnly": 8
+    },
+    "partition": {
+      "shipped": {
+        "both": 64,
+        "oursOnly": 37,
+        "competitorOnly": 29,
+        "neither": 43
+      },
+      "wide": {
+        "both": 61,
+        "oursOnly": 37,
+        "competitorOnly": 33,
+        "neither": 42
+      }
+    }
+  },
+  "lanes": [
+    {
+      "lane": "security",
+      "poolRows": 194,
+      "emittedRows": 155,
+      "poolReachable": 52,
+      "poolScored": 45,
+      "emittedScored": 42,
+      "exclusivePool": 35
+    },
+    {
+      "lane": "architecture",
+      "poolRows": 172,
+      "emittedRows": 131,
+      "poolReachable": 36,
+      "poolScored": 28,
+      "emittedScored": 25,
+      "exclusivePool": 16
+    },
+    {
+      "lane": "testing",
+      "poolRows": 150,
+      "emittedRows": 110,
+      "poolReachable": 15,
+      "poolScored": 11,
+      "emittedScored": 11,
+      "exclusivePool": 10
+    },
+    {
+      "lane": "maintainability",
+      "poolRows": 75,
+      "emittedRows": 30,
+      "poolReachable": 13,
+      "poolScored": 7,
+      "emittedScored": 6,
+      "exclusivePool": 6
+    },
+    {
+      "lane": "performance",
+      "poolRows": 71,
+      "emittedRows": 38,
+      "poolReachable": 8,
+      "poolScored": 4,
+      "emittedScored": 4,
+      "exclusivePool": 1
+    },
+    {
+      "lane": "behaviour",
+      "poolRows": 46,
+      "emittedRows": 35,
+      "poolReachable": 6,
+      "poolScored": 3,
+      "emittedScored": 2,
+      "exclusivePool": 3
+    }
+  ],
+  "categories": [
+    {
+      "category": "bug",
+      "goldens": 94,
+      "both": 33,
+      "oursOnly": 20,
+      "competitorOnly": 22,
+      "neither": 19
+    },
+    {
+      "category": "concurrency",
+      "goldens": 14,
+      "both": 7,
+      "oursOnly": 3,
+      "competitorOnly": 2,
+      "neither": 2
+    },
+    {
+      "category": "api",
+      "goldens": 13,
+      "both": 4,
+      "oursOnly": 5,
+      "competitorOnly": 3,
+      "neither": 1
+    },
+    {
+      "category": "security",
+      "goldens": 11,
+      "both": 4,
+      "oursOnly": 2,
+      "competitorOnly": 1,
+      "neither": 4
+    },
+    {
+      "category": "style",
+      "goldens": 10,
+      "both": 2,
+      "oursOnly": 2,
+      "competitorOnly": 2,
+      "neither": 4
+    },
+    {
+      "category": "doc_defect",
+      "goldens": 9,
+      "both": 3,
+      "oursOnly": 0,
+      "competitorOnly": 1,
+      "neither": 5
+    },
+    {
+      "category": "data",
+      "goldens": 7,
+      "both": 3,
+      "oursOnly": 1,
+      "competitorOnly": 1,
+      "neither": 2
+    },
+    {
+      "category": "perf",
+      "goldens": 6,
+      "both": 3,
+      "oursOnly": 1,
+      "competitorOnly": 1,
+      "neither": 1
+    },
+    {
+      "category": "speculative",
+      "goldens": 5,
+      "both": 2,
+      "oursOnly": 2,
+      "competitorOnly": 0,
+      "neither": 1
+    },
+    {
+      "category": "test_gap",
+      "goldens": 4,
+      "both": 0,
+      "oursOnly": 1,
+      "competitorOnly": 0,
+      "neither": 3
+    }
+  ],
+  "decision": {
+    "verdict": "reject",
+    "reasons": [
+      "emitted F1 0.2679 is at or below the rejection line 0.2696",
+      "F1 does not improve on the baseline 0.2754 and pool reach 98 does not widen past 101"
+    ],
+    "next": "wide is not the generation answer; target the missed bug shapes inside the shipped lanes rather than adding a sixth call"
+  }
+}
