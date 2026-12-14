@@ -22,9 +22,15 @@ const SELECTION = (): any =>
   JSON.parse(readFileSync('benchmarks/martian-selection-curve.json', 'utf8'));
 
 describe('the ranking policy is written by the harness and read back by the record', () => {
-  it('imports the policy constant from the engine and writes it into the configuration', () => {
-    expect(HARNESS).toContain('RANKING_POLICY, SEVERITY_ORDER, collectDiffFacts, weighFinding');
-    expect(HARNESS).toContain('ranking: RANKING_POLICY');
+  it('imports the policy constant from the engine and writes it into the configuration after the import', () => {
+    const imported = HARNESS.indexOf('RANKING_POLICY, SEVERITY_ORDER, collectDiffFacts, weighFinding');
+    const written = HARNESS.indexOf('ranking = RANKING_POLICY');
+    expect(imported).toBeGreaterThan(-1);
+    expect(written).toBeGreaterThan(-1);
+    // **The import precedes the write**, because the harness builds its base record before the dynamic import and a
+    // constant read there was in its temporal dead zone: run `49305780602` failed with
+    // `Cannot access 'RANKING_POLICY' before initialization` before the first model call.
+    expect(written).toBeGreaterThan(imported);
   });
 
   it('keeps the recorded policy on the engine record, and adds nothing when the run wrote none', () => {
