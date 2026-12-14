@@ -36,7 +36,7 @@ describe('the ranking policy is written by the harness and read back by the reco
   });
 
   it('keeps the recorded policy on the engine record, and adds nothing when the run wrote none', () => {
-    const policy = 'severity desc, agreement desc, path-crowding asc, score desc, arrival';
+    const policy = 'severity desc, path-crowding asc, score desc, arrival';
     expect(engineOf({ configuration: { remarks: 'off', ranking: policy } }, null)).toEqual({
       remarks: 'off',
       source: 'recorded',
@@ -58,7 +58,7 @@ describe('the ranking policy is written by the harness and read back by the reco
 describe('the selection curve carries the breadth order as its own arm', () => {
   it('records the shipped breadth curve and the best cut it reaches on the paid matrix', () => {
     const curve = SELECTION();
-    expect(curve.version).toBe('martian-selection-curve-v4');
+    expect(curve.version).toBe('martian-selection-curve-v3');
     const ours = curve.arms['agentix-e'];
     expect(ours.crowded.order).toBe('severity-rank desc, path-crowding asc, score desc, arrival');
     expect(ours.crowded.available).toBe(true);
@@ -76,22 +76,11 @@ describe('the selection curve carries the breadth order as its own arm', () => {
     expect(ours.crowded.curve.find((point: any) => point.budget === 3).f1).toBe(0.324);
     // **At the published budget every comment is kept**, so breadth is exercised only below it.
     expect(ours.crowded.curve.find((point: any) => point.budget === 12).f1).toBe(0.2659);
-    // **The corroboration arm is R-262's policy re-cut from the same rows**: corroboration before crowding reaches
-    // `k = 5` F1 `0.3549` and leaves `0.0720` owed to the `0.4269` ceiling.
-    expect(ours.corroborated.order).toBe(
-      'severity-rank desc, agreement desc, path-crowding asc, score desc, arrival',
-    );
-    expect(ours.corroborated.available).toBe(true);
-    expect(ours.corroborated.bestCut).toEqual({ budget: 5, f1: 0.3549 });
-    expect(ours.corroborated.gainAtBestCut).toBe(0.0144);
-    expect(ours.corroborated.remainingLoss).toBe(0.072);
-    expect(ours.corroborated.curve.find((point: any) => point.budget === 3).f1).toBe(0.3115);
     // The competitor arm records no rank keys and is not re-cut.
     const theirs = curve.arms['open-code-review-deepseek'];
     expect(theirs.shipped.f1).toBe(0.2697);
     expect(theirs.shipped.truePositives).toBe(94);
     expect(theirs.crowded.available).toBe(false);
-    expect(theirs.corroborated.available).toBe(false);
   });
 
   it('reproduces the committed curve from the committed matrix', () => {
@@ -117,11 +106,9 @@ describe('the board page draws the breadth order and the ranking policy', () => 
   it('adds the breadth column and prices its own best cut', () => {
     const drawn = page(RECORD(), null, null, null, null, SELECTION());
     expect(drawn).toContain('F1 breadth order');
-    expect(drawn).toContain('F1 corroborated order');
     expect(drawn).toContain('Breadth order, best cut');
-    expect(drawn).toContain('Corroboration order, best cut');
-    expect(drawn).toContain('k = 5 · 35.49% (+1.44 pts)');
-    expect(drawn).toContain('0.0720 pts');
+    expect(drawn).toContain('k = 5 · 34.05% (0.00 pts)');
+    expect(drawn).toContain('0.0864 pts');
   });
 
   it('shows a dash and says so when a selection record carries no breadth arm', () => {
@@ -143,11 +130,11 @@ describe('the board page draws the breadth order and the ranking policy', () => 
       ...RECORD(),
       configuration: {
         ...RECORD().configuration,
-        ranking: 'severity desc, agreement desc, path-crowding asc, score desc, arrival',
+        ranking: 'severity desc, path-crowding asc, score desc, arrival',
       },
     };
     expect(page(withRanking)).toContain(
-      'Ranking: <code>severity desc, agreement desc, path-crowding asc, score desc, arrival</code>',
+      'Ranking: <code>severity desc, path-crowding asc, score desc, arrival</code>',
     );
     expect(page(RECORD())).not.toContain('Ranking: <code>');
 
@@ -158,11 +145,11 @@ describe('the board page draws the breadth order and the ranking policy', () => 
       ...view,
       configuration: {
         ...view.configuration,
-        ranking: 'severity desc, agreement desc, path-crowding asc, score desc, arrival',
+        ranking: 'severity desc, path-crowding asc, score desc, arrival',
       },
     };
     expect(page(RECORD(), null, null, rankedView)).toContain(
-      ', ranking <code>severity desc, agreement desc, path-crowding asc, score desc, arrival</code>.',
+      ', ranking <code>severity desc, path-crowding asc, score desc, arrival</code>.',
     );
   });
 });

@@ -60,7 +60,6 @@ const findingArb = fc
     startLine: fc.integer({ min: -3, max: 30 }),
     endLine: fc.integer({ min: -3, max: 30 }),
     snippet: fc.option(fc.string({ maxLength: 30 }), { nil: undefined }),
-    agreement: fc.option(fc.integer({ min: 0, max: 6 }), { nil: undefined }),
   })
   .map((raw): LocatedFinding => ({
     path: raw.path,
@@ -74,7 +73,6 @@ const findingArb = fc
       suggestion: null,
       ...(raw.lane === undefined ? {} : { lane: raw.lane }),
       ...(raw.snippet === undefined ? {} : { snippet: raw.snippet }),
-      ...(raw.agreement === undefined ? {} : { agreement: raw.agreement }),
     },
   }));
 
@@ -97,16 +95,10 @@ const diffArb = fc.array(diffLineArb, { maxLength: 24 }).map((lines) => lines.jo
 
 const keyArb: fc.Arbitrary<RankKey> = fc.record({
   severityRank: fc.integer({ min: -1, max: 5 }),
-  agreement: fc.option(fc.integer({ min: 1, max: 6 }), { nil: undefined }),
   pathCrowding: fc.integer({ min: 0, max: 10 }),
   score: fc.integer({ min: -20, max: 20 }).map((n) => n / 4),
   index: fc.integer({ min: 0, max: 50 }),
 });
-
-const agreementOf = (finding: { agreement?: number }): number =>
-  typeof finding.agreement === 'number' && Number.isFinite(finding.agreement)
-    ? Math.max(1, finding.agreement)
-    : 1;
 
 const matchesArb = fc.array(fc.array(fc.integer({ min: -2, max: 6 }), { maxLength: 4 }), {
   maxLength: 8,
@@ -115,9 +107,9 @@ const matchesArb = fc.array(fc.array(fc.integer({ min: -2, max: 6 }), { maxLengt
 const goldensArb = fc.integer({ min: 0, max: 6 });
 
 const keyOf = (entry: LocatedFinding, facts: ReturnType<typeof collectDiffFacts>): string =>
-  `${SEVERITY_ORDER[entry.finding.severity]}:${agreementOf(entry.finding)}:${weighFinding(entry, facts).score}`;
+  `${SEVERITY_ORDER[entry.finding.severity]}:${weighFinding(entry, facts).score}`;
 
-describe('fuzz: rankFindings preserves the set and orders by the five keys', () => {
+describe('fuzz: rankFindings preserves the set and orders by the three keys', () => {
   it('returns a permutation of the input, with a recomputable score and sorted keys', () => {
     fc.assert(
       fc.property(fc.array(findingArb, { maxLength: 12 }), diffArb, (items, diff) => {
@@ -138,7 +130,7 @@ describe('fuzz: rankFindings preserves the set and orders by the five keys', () 
           expect(entry.score).toEqual(weighFinding(items[entry.index]!, facts));
         }
 
-        // Adjacent entries are in non-increasing lexicographic order: severity, agreement, path crowding, score,
+        // Adjacent entries are in non-increasing lexicographic order: severity, then path crowding, then score,
         // then arrival.
         for (let i = 1; i < ranked.length; i += 1) {
           const prev = ranked[i - 1]!;
@@ -146,14 +138,12 @@ describe('fuzz: rankFindings preserves the set and orders by the five keys', () 
           const cmp = compareRankKeys(
             {
               severityRank: SEVERITY_ORDER[prev.finding.severity],
-              agreement: agreementOf(prev.finding),
               pathCrowding: prev.pathCrowding,
               score: prev.score.score,
               index: prev.index,
             },
             {
               severityRank: SEVERITY_ORDER[cur.finding.severity],
-              agreement: agreementOf(cur.finding),
               pathCrowding: cur.pathCrowding,
               score: cur.score.score,
               index: cur.index,
@@ -227,50 +217,17 @@ describe('fuzz: compareRankKeys is a strict total order', () => {
     );
   });
 
-  it('answers zero only when all five keys are equal', () => {
+  it('answers zero only when all four keys are equal', () => {
     fc.assert(
       fc.property(keyArb, keyArb, (a, b) => {
         const equal = compareRankKeys(a, b) === 0;
         expect(equal).toBe(
           a.severityRank === b.severityRank &&
-            (a.agreement ?? 1) === (b.agreement ?? 1) &&
             (a.pathCrowding ?? 0) === (b.pathCrowding ?? 0) &&
             a.score === b.score &&
             a.index === b.index,
         );
       }),
-      { numRuns: 200 },
-    );
-  });
-
-  it('reads agreement before crowding and score inside one severity', () => {
-    fc.assert(
-      fc.property(
-        fc.integer({ min: -1, max: 5 }),
-        fc.integer({ min: 1, max: 6 }),
-        fc.integer({ min: 1, max: 6 }),
-        fc.integer({ min: 0, max: 6 }),
-        fc.integer({ min: 0, max: 6 }),
-        (severityRank, agreeA, agreeB, crowdA, crowdB) => {
-          const corroborated = {
-            severityRank,
-            agreement: agreeA,
-            pathCrowding: crowdA,
-            score: 0.1,
-            index: 0,
-          };
-          const single = {
-            severityRank,
-            agreement: agreeB,
-            pathCrowding: crowdB,
-            score: 0.9,
-            index: 1,
-          };
-          const expected = agreeA > agreeB ? -1 : agreeA < agreeB ? 1 : 0;
-          if (expected !== 0)
-            expect(Math.sign(compareRankKeys(corroborated, single))).toBe(expected);
-        },
-      ),
       { numRuns: 200 },
     );
   });
@@ -311,7 +268,6 @@ describe('fuzz: path crowding is a pure count over the un-crowded order', () => 
             (left, right) =>
               SEVERITY_ORDER[right.item.finding.severity] -
                 SEVERITY_ORDER[left.item.finding.severity] ||
-              agreementOf(right.item.finding) - agreementOf(left.item.finding) ||
               right.score - left.score ||
               left.index - right.index,
           );
@@ -347,11 +303,12 @@ describe('fuzz: path crowding is a pure count over the un-crowded order', () => 
         // its path.
         const counts = new Map<string, number>();
         for (const entry of tagged) {
-          const key = keyOf(entry, facts);
+          const key = `${entry.finding.severity}:${weighFinding(entry, facts).score}`;
           counts.set(key, (counts.get(key) ?? 0) + 1);
         }
         const unique = new Set([...counts.entries()].filter(([, n]) => n === 1).map(([k]) => k));
-        const keyOfEntry = (entry: LocatedFinding): string => keyOf(entry, facts);
+        const keyOfEntry = (entry: LocatedFinding): string =>
+          `${entry.finding.severity}:${weighFinding(entry, facts).score}`;
         const crowdingByTitle = (list: LocatedFinding[]): Map<string, number> => {
           const ranked = rankFindings(list, facts);
           return new Map(

@@ -29237,3 +29237,67 @@ from the offline `0.3115` to `0.3240` only because the emitted set itself change
 `benchmarks/martian-field-pr-scope.json` and `docs/martian-field.html` were regenerated from that artifact;
 `martian-selection-curve.mjs --check`, `martian-field.mjs --check` and `martian-field-page.mjs --check` all pass on
 the committed files.
+
+### 290 Corroboration first was a signal in a re-cut and a regression in the emission
+
+**The measurement this round acted on.** On the R-261 matrix (run `49306363406`, `50` pull requests, `504` comments,
+`173` goldens, shipped F1 `0.2659`, best cut `k = 5` `0.3405`, ceiling `0.4269`, `0.0864` owed at that cut) the fold count
+`agreement` looked like the next key. Pooled over the recorded rows its golden-carrying rate rose from `31 / 240 = 0.129`
+at agreement `1` to `22 / 96 = 0.229` at `2`, `19 / 77 = 0.247` at `3` and `22 / 38 = 0.579` at `4`; the product score
+caps agreement at `3`, so `4` and above were indistinguishable in the score. R-262 implemented the policy
+`severity desc, agreement desc, path-crowding asc, score desc, arrival` (crowding counted over the un-crowded order
+`severity, agreement, score, arrival`; absent or non-finite agreement reads as `1`), exported
+`byCorroboratedRankKey`, added a `corroborated` arm to `martian-selection-curve-v4` and both a column and a card to
+`docs/martian-field.html`, with five user-story cases and five fuzz properties. On the same `504` rows the re-cut read:
+
+| budget `k` | R-261 order F1 | Corroboration order F1 |    delta F1 |
+| ---------: | -------------: | ---------------------: | ----------: |
+|          3 |         0.3240 |                 0.3115 |     -0.0125 |
+|          4 |         0.3360 |                 0.3415 |     +0.0055 |
+|          5 |         0.3405 |             **0.3549** | **+0.0144** |
+|          6 |         0.3247 |                 0.3333 |     +0.0086 |
+|          8 |         0.2936 |                 0.3046 |     +0.0110 |
+|         12 |         0.2659 |                 0.2659 |     +0.0000 |
+
+The best cut moved to `k = 5` at `0.3549` and the loss to the `0.4269` ceiling fell from `0.0864` to `0.0720`. Split in
+half at `k = 5`: first `25` pull requests `0.2959 → 0.3163`, second `25` `0.3801 → 0.3891`; odd/even `0.3535 → 0.3721`
+and `0.3267 → 0.3366`. Leave-one-pull-request-out chose the corroboration order on `50 / 50` training folds, held-out
+average `0.3248 → 0.3378`; paired per pull request at `k = 5` it won `5`, lost `2`, net `+3` true positives. The caveat
+was in the table: at `k = 3` it lost two goldens (`0.3240 → 0.3115`), and `k = 12` could not move because a re-cut keeps
+every emitted comment.
+
+**The paid confrontation refused it.** Run `49318666638` (artifact `16774491689`, commit `e129a6866ca0`, dispatch
+`competitor: replay`, `max_pull_requests: 50`, `remarks: off`, `breadth: shared`, `scope: pull-request`, `max_usd: 2`,
+`max_pairs: 6000`, `upstream: off`) spent **`$0.3031` over `250` calls** (`2 093 923` cached prompt tokens, `0` unpriced),
+judged `4 220` pairs over `1 032` candidates (`251` matched) and published:
+
+| arm (one judge, one corpus, `deepseek-chat`) | comments |  TP |      P |      R |         F1 |
+| -------------------------------------------- | -------: | --: | -----: | -----: | ---------: |
+| agentix-e, R-262 corroboration order         |      508 |  80 | 0.1575 | 0.4624 | **0.2349** |
+| agentix-e, R-261 run `49306363406` (shipped) |      504 |  90 | 0.1786 | 0.5202 | **0.2659** |
+| open-code-review-deepseek, replayed          |      524 |  96 | 0.1832 | 0.5549 | **0.2755** |
+
+The regression is `-0.0310` F1 and `-10` true positives: reachable goldens fell from `90` to `80`, comments rose from
+`504` to `508`, and `32` pull requests (against `27`) now hit the twelve-comment cap. New best cut `k = 4` `0.3144`
+against its `0.4228` ceiling (`0.1084` owed). The competitor replay moved `94 → 96` true positives (`0.2697 → 0.2755`)
+on the identical recorded candidates, so the judge itself varies by about `±2` goldens between runs at
+`temperature: 0`; the `-10` regression is five times that noise.
+
+**Root cause: the re-cut held the row set fixed while the product ranks before the cap.** The selection curve reorders
+the comments a run already emitted and takes `k` of them; it cannot add a candidate the previous order dropped. At the
+shipped point the budget is `12` per pull request, which is where `27` of `50` pull requests were already capped, so a
+new ranking key does not merely reorder the emitted list - **it changes which comments enter it**. The old matrix
+contained `504` rows; the corroboration order emitted `508` and changed the matched-golden count on `41` of `50` pull
+requests (for example `pull/8087` `7 → 4` credited comments and `pull/80168` `4 → 1`), and its pooled agreement rate was
+a cross-pull-request mixture rather than a within-pull-request ordering signal. The new re-cut on its own emitted rows
+also reads worse (`best cut k = 4` `0.3144`, shipped `0.2349`), confirming the loss is in the emission and not a
+measurement accident.
+
+**Decision: reverted, and the shipped policy is R-261 again.** The product remains
+`severity desc, path-crowding asc, score desc, arrival` with the `504`-comment / `90`-tp / F1 `0.2659` record of run
+`49306363406`; the corroboration key, its curve arm, page column and tests were removed rather than kept behind a flag.
+**What this buys the next ranker**: a `$0` re-cut is only evidence about a policy that selects from the same emitted
+set. To price a ranking change at the capped emission, the harness must record the pre-cap candidates and their
+verdicts (or budget a dispatch per policy change); and the cap itself is now the measured bottleneck (`32 / 50` capped,
+`80 / 173` reachable at `12` against `96 / 173` for the competitor). Cost of the negative result: `$0.3031` - below
+the `$0.6081` of R-261 because DeepSeek's prompt cache served `2.09M` tokens.

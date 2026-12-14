@@ -35,7 +35,6 @@ import {
   MATRIX_VERSION,
   armOf,
   auditMatrix,
-  byCorroboratedRankKey,
   byCrowdedRankKey,
   byLegacyRankKey,
   byRecordedRankKey,
@@ -106,7 +105,7 @@ const published = (() => {
 })();
 
 const record = {
-  version: 'martian-selection-curve-v4',
+  version: 'martian-selection-curve-v3',
   matrix: { path: options.matrix, version: MATRIX_VERSION, ...audited },
   judge: matrix.judge ?? null,
   budgets: options.budgets,
@@ -147,15 +146,6 @@ for (const tool of wanted) {
     pull.rows.some((row) => typeof row.severityRank === 'number'),
   );
   const crowded = curveOf(crowdedAvailable ? byCrowdedRankKey(arm) : arm, options.budgets);
-  // **The corroboration arm: severity, then fold count, then path crowding, then score.** This is R-262's policy; it
-  // shares the same recorded rows, so it is a re-order of one purchase and not a second measurement.
-  const corroboratedAvailable = arm.pullRequests.some((pull) =>
-    pull.rows.some((row) => typeof row.severityRank === 'number'),
-  );
-  const corroborated = curveOf(
-    corroboratedAvailable ? byCorroboratedRankKey(arm) : arm,
-    options.budgets,
-  );
   const row = published?.rows?.find((candidate) => candidate.tool === tool) ?? null;
   // **Guard.** The rebuilt shipped point has to be the published one, because every other point in this table is a cut
   // of the same rows. A run whose matrix says 79 and whose table says 97 is two records about two emissions, and the
@@ -166,7 +156,6 @@ for (const tool of wanted) {
   const bestReordered = bestPointOf(reordered);
   const bestLegacy = bestPointOf(legacy);
   const bestCrowded = bestPointOf(crowded);
-  const bestCorroborated = bestPointOf(corroborated);
   const bestCeiling = bestPointOf(ceiling);
   // **The ceiling at the budget this ranking actually chose**, which is the head-to-head the ranking change is accepted
   // against: the same number of comments, ordered perfectly. The ceiling's own best budget is a different question - it
@@ -249,27 +238,6 @@ for (const tool of wanted) {
         (ceiling.find((point) => point.budget === bestCrowded.budget)?.f1 ?? 0) - bestCrowded.f1,
       ),
     },
-    // **The corroboration policy (R-262), re-cut from the same verdicts.** Severity first, then fold count, then
-    // crowding across paths, then score; see `byCorroboratedRankKey`.
-    corroborated: {
-      order: 'severity-rank desc, agreement desc, path-crowding asc, score desc, arrival',
-      available: corroboratedAvailable,
-      scored: arm.pullRequests.every((pull) =>
-        pull.rows.every((row) => typeof row.score === 'number'),
-      ),
-      curve: corroborated,
-      bestCut: { budget: bestCorroborated.budget, f1: bestCorroborated.f1 },
-      gainAtBestCut: round4(
-        bestCorroborated.f1 -
-          (curve.find((point) => point.budget === bestCorroborated.budget)?.f1 ?? 0),
-      ),
-      gainAgainstBestEmitted: round4(bestCorroborated.f1 - best.f1),
-      ceilingAtBestCut: ceiling.find((point) => point.budget === bestCorroborated.budget) ?? null,
-      remainingLoss: round4(
-        (ceiling.find((point) => point.budget === bestCorroborated.budget)?.f1 ?? 0) -
-          bestCorroborated.f1,
-      ),
-    },
     // **The three numbers the next iteration is aimed with**, computed here rather than transcribed: what the shipped
     // point is, what the best cut of the same comments is, and what a perfect ordering would have reached at the same
     // budget as the shipped one.
@@ -320,18 +288,17 @@ for (const [tool, arm] of Object.entries(record.arms)) {
       '\n',
   );
   process.stdout.write(
-    'budget  emitted      tp  ceiling       P       R      F1   F1rank  F1crowd   F1corr   F1ceil    loss\n',
+    'budget  emitted      tp  ceiling       P       R      F1   F1rank  F1crowd   F1ceil    loss\n',
   );
   for (const [at, point] of arm.curve.entries()) {
     const top = arm.ceiling[at] ?? point;
     const again = arm.reordered.curve[at] ?? point;
     const spread = arm.crowded.curve[at] ?? point;
-    const corroboratedPoint = arm.corroborated.curve[at] ?? point;
     process.stdout.write(
       `${pad(point.budget, 6)}${pad(point.emitted, 9)}${pad(point.truePositives, 8)}${pad(top.truePositives, 9)}` +
         `${point.precision.toFixed(4).padStart(8)}${point.recall.toFixed(4).padStart(8)}` +
         `${point.f1.toFixed(4).padStart(8)}${again.f1.toFixed(4).padStart(9)}${spread.f1.toFixed(4).padStart(10)}` +
-        `${corroboratedPoint.f1.toFixed(4).padStart(9)}${top.f1.toFixed(4).padStart(9)}` +
+        `${top.f1.toFixed(4).padStart(9)}` +
         `${round4(top.f1 - spread.f1)
           .toFixed(4)
           .padStart(8)}` +
@@ -359,17 +326,6 @@ for (const [tool, arm] of Object.entries(record.arms)) {
           `perfect ordering there ${(arm.crowded.ceilingAtBestCut?.f1 ?? 0).toFixed(4)} ` +
           `(ranking still owes ${arm.crowded.remainingLoss.toFixed(4)})\n`
       : '  breadth order: this matrix records no rank keys, so there is nothing to re-cut —\n',
-  );
-  process.stdout.write(
-    arm.corroborated.available
-      ? `  corroboration order (agreement before crowding) ${arm.corroborated.scored ? 'on severity, agreement, crowding and score' : 'on severity and agreement (no score recorded)'}: ` +
-          `best cut k=${String(arm.corroborated.bestCut.budget)} F1 ${arm.corroborated.bestCut.f1.toFixed(4)} ` +
-          `(${arm.corroborated.gainAtBestCut >= 0 ? '+' : ''}${arm.corroborated.gainAtBestCut.toFixed(4)} against the emitted ` +
-          `order at the same budget, ${arm.corroborated.gainAgainstBestEmitted >= 0 ? '+' : ''}` +
-          `${arm.corroborated.gainAgainstBestEmitted.toFixed(4)} against its best cut) · ` +
-          `perfect ordering there ${(arm.corroborated.ceilingAtBestCut?.f1 ?? 0).toFixed(4)} ` +
-          `(ranking still owes ${arm.corroborated.remainingLoss.toFixed(4)})\n`
-      : '  corroboration order: this matrix records no rank keys, so there is nothing to re-cut —\n',
   );
   process.stdout.write(
     arm.legacy.available
