@@ -299,3 +299,13 @@ benchmarks/martian-selection-curve.json
 # severity table that justified the re-ordering is a measurement of *that* set. Reformatting it would make the archive a
 # second, differently-shaped copy of the same numbers - the rule every artifact above follows.
 benchmarks/martian-judge-matrix-r258.json
+# **The pre-cap pool's three records and its page, by the rule every artifact above states.** The matrix and table are
+# written by `.github/scripts/field-comparison.mjs` with `JSON.stringify(…, null, 2)` and are the bytes the workflow
+# uploaded; `benchmarks/martian-pool-curve.json` is derived from them by `scripts/martian-pool-curve.mjs`; `docs/martian-pool.html`
+# is rendered by `scripts/martian-pool-page.mjs` and compared byte for byte by CI. **Prettier's only disagreement is
+# array layout**, which would make the committed record differ from the measured one and the page differ from its
+# renderer - so the generator is the author of all four and the formatter is not a second one.
+benchmarks/martian-pool-matrix.json
+benchmarks/martian-pool-comparison.json
+benchmarks/martian-pool-curve.json
+docs/martian-pool.html
