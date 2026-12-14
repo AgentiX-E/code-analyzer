@@ -445,11 +445,60 @@ export const SEVERITY_ORDER: Record<Severity, number> = {
 };
 
 /**
+ * **The three keys a ranking is decided by, as a value rather than as a closure.**
+ *
+ * A record that keeps a list in an order can be re-ordered by anything that knows this comparison, and **two orderings
+ * that claim to be the same ranking must be the same function** - so the comparison is exported and both callers use it.
+ * The Martian curve script re-orders a recorded matrix by exactly this key to ask *what would this weighting have read*,
+ * and a second implementation there would be a second answer to one question, which is the defect the matrix itself
+ * exists to remove one level up.
+ *
+ * **`severityRank` is a number rather than the severity itself**, so that a record can be re-ordered without the reader
+ * owning the ordering of a domain field: the harness writes the rank this build assigned, and a script that only sorts
+ * three numbers is not a second opinion about whether `critical` outranks `high`.
+ */
+export interface RankKey {
+  severityRank: number;
+  score: number;
+  /** The position in the input, which makes a full tie stable across runs. */
+  index: number;
+}
+
+/**
+ * Severity first, then the additive score, then arrival - the ordering `rankFindings` produces.
+ *
+ * An unknown severity arrives as the rank the caller assigned it, so nothing here throws: a record being re-ordered may
+ * carry a severity this build has never heard of, and **a reader that refuses the whole matrix over one unrecognised
+ * field is a reader that reports nothing about forty-nine good pull requests.**
+ */
+export function compareRankKeys(left: RankKey, right: RankKey): number {
+  return (
+    right.severityRank - left.severityRank || right.score - left.score || left.index - right.index
+  );
+}
+
+/**
  * Order findings by the probability a developer would act on them.
  *
- * **The tie-breaks are stated rather than left to the sort**: score, then agreement, then severity, then input order.
- * **A ranking whose output depends on the engine's sort stability is a ranking two runs cannot compare**, and this
- * project has already paid for that once with a deduplication order that had to be pinned to severity and lane.
+ * **Severity is the first key and the additive score is its tie-break**, which is a decision about what a reader spends
+ * their first comment on rather than a re-weighting of the same sum. The score used to be the only key, and severity was
+ * worth at most `0.12` of it - less than the `0.5` that being grounded and proposing a change are worth together - so a
+ * well-phrased reading of a cosmetic problem outranked a badly-phrased reading of a critical one.
+ *
+ * **The Martian matrix prices that trade at `$0` and says the old order was wrong.** Over the `512` comments of the
+ * R-258 run, the share of comments carrying a golden at least once is `0.750` for `critical`, `0.371` for `high`,
+ * `0.129` for `medium` and `0.024` for `low` - a factor of thirty-one across a field the ranker was treating as a
+ * rounding term. Re-sorted by severity alone, the same comments read `0.2841` at eight per pull request where the emitted
+ * order reads `0.2694`, and `0.3080` at six where it reads `0.2560`.
+ *
+ * **What this costs is stated rather than hidden**: a `low` comment that is grounded, quotes the diff and proposes a
+ * replacement now sits behind a `critical` comment that does none of those. That is the intended order - a maintainer
+ * reads the worst reading first - and the score still decides inside a severity class, which is where the phrasing
+ * evidence is comparable because the stakes are.
+ *
+ * **The tie-breaks are stated rather than left to the sort**: severity, then score, then input order. **A ranking whose
+ * output depends on the engine's sort stability is a ranking two runs cannot compare**, and this project has already paid
+ * for that once with a deduplication order that had to be pinned to severity and lane.
  */
 export function rankFindings(
   items: ReadonlyArray<LocatedFinding>,
@@ -457,12 +506,19 @@ export function rankFindings(
 ): RankedFinding[] {
   return items
     .map((item, index) => ({ ...item, index, score: weighFinding(item, facts) }))
-    .sort(
-      (a, b) =>
-        b.score.score - a.score.score ||
-        b.score.features.agreement - a.score.features.agreement ||
-        SEVERITY_ORDER[b.finding.severity] - SEVERITY_ORDER[a.finding.severity] ||
-        a.index - b.index,
+    .sort((a, b) =>
+      compareRankKeys(
+        {
+          severityRank: SEVERITY_ORDER[a.finding.severity],
+          score: a.score.score,
+          index: a.index,
+        },
+        {
+          severityRank: SEVERITY_ORDER[b.finding.severity],
+          score: b.score.score,
+          index: b.index,
+        },
+      ),
     );
 }
 

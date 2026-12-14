@@ -185,6 +185,18 @@ async function main() {
     await import('../../packages/intelligence/dist/review/llm/provider.js');
   const { createDiff } =
     await import('../../packages/intelligence/dist/benchmark/benchmark-runner.js');
+  // **The actionability reading, because a matrix that records only the order cannot be re-ordered.**
+  //
+  // R-258 recorded `path`, `line`, `lane` and `severity` per candidate, which is enough to test whether *severity* is a
+  // ranking lever and not enough to test any other: the ranker's own score is a weighted sum of six observable facts, and
+  // the matrix carried none of them, so *"would a different weighting have read better"* was a question only a fresh
+  // dispatch could answer. **The four-hundred-dollar mistake in miniature** - a paid answer, a discarded numerator.
+  //
+  // So the score and its terms are written beside the verdicts, which makes every future weighting a `$0` re-cut of the
+  // same purchase. **The function is imported rather than re-implemented**: a second scorer here would be a second answer
+  // to what one comment's evidence is worth, which is the defect this file's matrix exists to remove one level down.
+  const { SEVERITY_ORDER, collectDiffFacts, weighFinding } =
+    await import('../../packages/intelligence/dist/review/actionability.js');
   // **The ceiling this script did not have, and the reason it now does.** On 2026-11-10 a single benchmark run cost
   // 8.53 USD and this repository could not say which job spent what - **four of the five scripts that construct a
   // provider had no ceiling at all**, so the only job that could not run away was the one somebody had already
@@ -302,6 +314,10 @@ async function main() {
     // keeps five calls *per file* and aggregates them, which is the call-count device §283 registered; it is asked for by
     // name and never by default, because it is the arm that produced the invalid figures.
     const sections = sectionsOf(diff);
+    // **The facts the ranker reads, collected once per pull request from the diff that produced the findings.** The
+    // score is a function of the diff (`grounded` and `quotesDiff` are questions about the added lines), so it cannot be
+    // recomputed later from the comment text alone - which is why it is recorded here rather than derived by the reader.
+    const rankFacts = collectDiffFacts(diff);
     // **What the pull request offered against what reached the model**, summed over the corpus: the difference is the
     // number a reader needs to interpret recall, and it is knowable only here.
     offeredChars += diff.length;
@@ -383,13 +399,32 @@ async function main() {
     // script left empty: `path` and `line`. They are what turns a candidate from a sentence into a location, which is
     // what the judge's own prompt and every reader of the matrix need - and the matrix records them so a comment that
     // costs precision can be attributed to a file rather than to a mood.
-    candidateRows[pr.url] = ordered.map((f) => ({
-      text: String(f.title ?? '').slice(0, 300),
-      path: String(f.path ?? ''),
-      line: Number(f.startLine ?? 1),
-      lane: String(f.lane ?? ''),
-      severity: String(f.severity ?? ''),
-    }));
+    candidateRows[pr.url] = ordered.map((f) => {
+      // **The score the engine ranked by, and the six facts it was built from.** The score is what the current order
+      // spent; the facts are what a *different* weighting would spend, and they are the reason a later round can ask
+      // that question without a dispatch. `null` for the path is the file arm's `unknown`, which scores what it always
+      // scored because no added line can be found under it.
+      const weighed = weighFinding({ finding: f, path: String(f.path ?? '') }, rankFacts);
+      return {
+        text: String(f.title ?? '').slice(0, 300),
+        path: String(f.path ?? ''),
+        line: Number(f.startLine ?? 1),
+        lane: String(f.lane ?? ''),
+        severity: String(f.severity ?? ''),
+        // **The rank this build gave the severity**, so a reader that sorts the matrix does not need to know the domain
+        // ordering - and an unknown severity travels as `0` rather than as a refusal.
+        severityRank: SEVERITY_ORDER[f.severity] ?? 0,
+        score: weighed.score,
+        evidence: {
+          grounded: weighed.features.grounded,
+          proposesChange: weighed.features.proposesChange,
+          quotesDiff: weighed.features.quotesDiff,
+          namesSymbol: weighed.features.namesSymbol,
+          hedged: weighed.features.hedged,
+          agreement: weighed.features.agreement,
+        },
+      };
+    });
     // **The engine's own figure, because the budget decides what was shown and only the engine applies it.** `unknown`
     // rather than zero when it is absent: a run whose engine could not say is a run whose figure is missing, and a zero
     // would read as a prompt of nothing.
@@ -463,6 +498,11 @@ async function main() {
       // other key (`step3_judge_comments.get_candidates`), so this adds a field without changing what they read.
       lane: row.lane,
       severity: row.severity,
+      severityRank: row.severityRank,
+      // **The ranker's own score and its terms**, for the same reason the lane travels: they change no answer their
+      // reader gives, and without them a re-weighting cannot be evaluated against the verdicts this run paid for.
+      score: row.score,
+      evidence: row.evidence,
     }));
   }
   // **A recorded arm is replayed, not re-bought.** The competitor's fifty rows cost a real purchase, and a re-run of this

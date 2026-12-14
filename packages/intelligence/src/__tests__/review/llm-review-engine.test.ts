@@ -595,7 +595,12 @@ describe('LLMReviewEngine', () => {
       ],
     });
 
-    it('puts the grounded finding first and keeps both comments', async () => {
+    it('puts the critical finding first even though the milder one is grounded', async () => {
+      // **This assertion is the R-259 policy and it reverses the one it replaced**, which put the grounded finding
+      // first because `grounded` and `proposesChange` together outweighed severity by four to one in the additive
+      // score. The Martian matrix measured the trade: over 512 recorded comments the share carrying a golden is 0.750
+      // for `critical` and 0.129 for `medium`, so a maintainer's first comment goes to the worse reading even when
+      // the milder one is better phrased and better placed.
       (provider.complete as ReturnType<typeof vi.fn>).mockResolvedValue(
         createSuccessResult(twoFindings),
       );
@@ -604,8 +609,8 @@ describe('LLMReviewEngine', () => {
       const comments = await engine.reviewDiffRanked(createDiff(), patch);
 
       expect(comments).toHaveLength(2);
-      expect(comments[0]?.content).toBe('The guard reads an unvalidated value');
-      expect(comments[1]?.content).toBe('A remark about code the change never touched');
+      expect(comments[0]?.content).toBe('A remark about code the change never touched');
+      expect(comments[1]?.content).toBe('The guard reads an unvalidated value');
     });
 
     it('orders the same way twice, so two runs can be compared', async () => {
@@ -620,7 +625,7 @@ describe('LLMReviewEngine', () => {
       expect(second.map((c) => c.content)).toEqual(first.map((c) => c.content));
     });
 
-    it('still honours the terms a patch is not needed for, when the patch is empty', async () => {
+    it('ranks an empty patch by severity, which is the one term an empty patch cannot take away', async () => {
       (provider.complete as ReturnType<typeof vi.fn>).mockResolvedValue(
         createSuccessResult(twoFindings),
       );
@@ -628,10 +633,13 @@ describe('LLMReviewEngine', () => {
 
       const comments = await engine.reviewDiffRanked(createDiff(), '');
 
-      // **Nothing can be grounded without a patch**, so the two location terms drop out and the ranking is left with
-      // what the sentence itself carries: the finding that says what to change leads the one that only remarks.
+      // **Nothing can be grounded without a patch**, so `grounded` and `quotesDiff` both fall to false - and under the
+      // new order that costs the milder comment its last advantage, because severity is read first and no patch can
+      // take a severity away. The case is kept because it is the shape a caller with no diff produces, not because the
+      // old expectation still holds.
       expect(comments).toHaveLength(2);
-      expect(comments[0]?.content).toBe('The guard reads an unvalidated value');
+      expect(comments[0]?.content).toBe('A remark about code the change never touched');
+      expect(comments[1]?.content).toBe('The guard reads an unvalidated value');
     });
   });
 

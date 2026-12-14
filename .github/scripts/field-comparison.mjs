@@ -264,13 +264,32 @@ async function main() {
   function candidatesFor(url, tool, shipped) {
     const rowOf = (candidate) =>
       typeof candidate === 'string'
-        ? { text: candidate, path: null, line: null, lane: '', severity: '' }
+        ? {
+            text: candidate,
+            path: null,
+            line: null,
+            lane: '',
+            severity: '',
+            severityRank: null,
+            score: null,
+            evidence: null,
+          }
         : {
             text: String(candidate?.text ?? ''),
             path: candidate?.path ?? null,
             line: candidate?.line ?? null,
             lane: String(candidate?.lane ?? ''),
             severity: String(candidate?.severity ?? ''),
+            // **The severity as a number, assigned by the arm's own build**, so that re-ordering this file needs no
+            // table of which severity outranks which - the ordering travels with the row that was ordered by it.
+            severityRank:
+              typeof candidate?.severityRank === 'number' ? candidate.severityRank : null,
+            // **The ranker's score and the facts behind it**, carried through so the matrix is a record of *why* a
+            // comment sat where it sat and not only of where it sat. A tool that does not score its candidates - which
+            // is every arm but ours - arrives with `null`, and a reader that treats `null` as zero would be inventing a
+            // score rather than reporting an absent one.
+            score: typeof candidate?.score === 'number' ? candidate.score : null,
+            evidence: candidate?.evidence ?? null,
           };
     const fromFile = shippedCandidates[url]?.[tool];
     if (Array.isArray(fromFile) && fromFile.length > 0)
@@ -288,6 +307,9 @@ async function main() {
         line: comment?.line ?? null,
         lane: '',
         severity: '',
+        severityRank: null,
+        score: null,
+        evidence: null,
       }))
       .filter((row) => row.text !== '');
   }
@@ -413,6 +435,11 @@ async function main() {
           line: candidate.line,
           lane: candidate.lane,
           severity: candidate.severity,
+          severityRank: candidate.severityRank ?? null,
+          // **What the ranker saw when it chose this position**, recorded beside the verdict so a later re-weighting is
+          // arithmetic over this file rather than a second purchase. `null` is "this arm does not score", not "zero".
+          score: candidate.score ?? null,
+          evidence: candidate.evidence ?? null,
           matches,
           unanswered: lost,
         };

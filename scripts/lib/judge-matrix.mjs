@@ -93,6 +93,49 @@ export function armOf(matrix, tool) {
 }
 
 /**
+ * **The order the current ranker would put a recorded matrix's rows in, as a comparison over three recorded numbers.**
+ *
+ * Severity rank descending, then the ranker's own score descending, then arrival. **No domain table lives here**: the rank
+ * was assigned by the arm's build and travels in the row, so a reader that sorts a record cannot disagree with the engine
+ * about whether `critical` outranks `high`. A row from an arm that does not score itself arrives with `null` in both keys
+ * and falls through to its arrival position, which is the honest reading - that arm has no ranking to re-cut.
+ *
+ * **Re-ordering is not re-measuring.** Every row already carries its verdicts, so a curve drawn from these rows is drawn
+ * from the same paid answers as the emitted one; the two differ in which `k` rows a budget keeps, and in nothing else.
+ */
+export function byRecordedRankKey(left, leftAt, right, rightAt) {
+  return (
+    (right.severityRank ?? -1) - (left.severityRank ?? -1) ||
+    (right.score ?? -1) - (left.score ?? -1) ||
+    leftAt - rightAt
+  );
+}
+
+/**
+ * **The same comments in a different order, which is what makes a ranker a `$0` question.**
+ *
+ * A matrix is one row per candidate with its verdicts attached, so the order the rows sit in is the *only* thing a
+ * ranking decides - and re-order them and the same purchase answers a different question. `compare` receives the row and
+ * its arrival position, so a comparator can break a tie the way the arm's own build would.
+ *
+ * **The position handed to `compare` is the arrival index, not the row's `i`**, because a record whose rows were already
+ * re-ordered would otherwise tie-break on a number that has moved. **And the pull requests stay independent**: a budget is
+ * per pull request, so a cross-pull-request ordering would be an ordering over a set no reader ever sees as one list.
+ */
+export function orderedBy(arm, compare) {
+  return {
+    ...arm,
+    pullRequests: arm.pullRequests.map((pull) => ({
+      ...pull,
+      rows: pull.rows
+        .map((row, index) => ({ row, index }))
+        .sort((left, right) => compare(left.row, left.index, right.row, right.index))
+        .map((entry) => entry.row),
+    })),
+  };
+}
+
+/**
  * **The cut curve, as findings this repository's own operating-point arithmetic can score.**
  *
  * A cut is a per-pull-request budget over the order the arm recorded: `k` candidates per pull request, taken from the

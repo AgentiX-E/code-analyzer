@@ -1,5 +1,20 @@
 export const MATRIX_VERSION: string;
 
+/**
+ * **The evidence behind a candidate's position, recorded beside its verdicts.**
+ *
+ * `null` on both numeric fields is "this arm does not score itself", which is every arm but ours - and a reader that
+ * treated it as a zero would be inventing a measurement rather than reporting an absent one.
+ */
+export interface MatrixEvidence {
+  grounded: boolean;
+  proposesChange: boolean;
+  quotesDiff: boolean;
+  namesSymbol: boolean;
+  hedged: boolean;
+  agreement: number;
+}
+
 export interface MatrixRow {
   i: number;
   text: string;
@@ -7,6 +22,11 @@ export interface MatrixRow {
   line: number | null;
   lane: string;
   severity: string;
+  /** The rank the arm's own build gave `severity`, so a re-order needs no table of which severity outranks which. */
+  severityRank?: number | null;
+  /** The actionability score that build ranked by, absent on an arm that does not score. */
+  score?: number | null;
+  evidence?: MatrixEvidence | null;
   matches: number[];
   unanswered: number;
 }
@@ -68,6 +88,27 @@ export function findingsOf(
 export function curveOf(arm: MatrixArmView, budgets: number[]): CurvePoint[];
 export function ceilingOf(arm: MatrixArmView, budgets: number[]): CurvePoint[];
 export function shippedOf(arm: MatrixArmView): CurvePoint;
+/**
+ * **A recorded matrix in a different order**, which is what makes a ranker a `$0` question: the verdicts are the paid
+ * answers and the order is the only thing a ranking decides. `compare` receives each row with its arrival index, so a
+ * comparator can break a tie the way the arm's own build would, and the arrival index is the index rather than `row.i`
+ * because a record that was already re-ordered would otherwise tie-break on a number that moved.
+ */
+export function orderedBy(
+  arm: MatrixArmView,
+  compare: (left: MatrixRow, leftAt: number, right: MatrixRow, rightAt: number) => number,
+): MatrixArmView;
+
+/**
+ * Severity rank descending, then score descending, then arrival - the comparison that re-orders a matrix the way the
+ * engine's current ranker would. **No domain table lives here**: both keys were assigned by the arm's build.
+ */
+export function byRecordedRankKey(
+  left: MatrixRow,
+  leftAt: number,
+  right: MatrixRow,
+  rightAt: number,
+): number;
 export function laneBreakdown(arm: MatrixArmView): {
   lane: string;
   emitted: number;

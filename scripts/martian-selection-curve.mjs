@@ -35,9 +35,11 @@ import {
   MATRIX_VERSION,
   armOf,
   auditMatrix,
+  byRecordedRankKey,
   ceilingOf,
   curveOf,
   laneBreakdown,
+  orderedBy,
   pullRequestsOf,
   shippedOf,
 } from './lib/judge-matrix.mjs';
@@ -101,13 +103,14 @@ const published = (() => {
 })();
 
 const record = {
-  version: 'martian-selection-curve-v1',
+  version: 'martian-selection-curve-v2',
   matrix: { path: options.matrix, version: MATRIX_VERSION, ...audited },
   judge: matrix.judge ?? null,
   budgets: options.budgets,
   published: options.field,
   arms: {},
 };
+
 let mismatched = 0;
 
 /**
@@ -133,17 +136,16 @@ for (const tool of wanted) {
   const shipped = shippedOf(arm);
   const curve = curveOf(arm, options.budgets);
   const ceiling = ceilingOf(arm, options.budgets);
+  const reordered = curveOf(orderedBy(arm, byRecordedRankKey), options.budgets);
   const row = published?.rows?.find((candidate) => candidate.tool === tool) ?? null;
   // **Guard.** The rebuilt shipped point has to be the published one, because every other point in this table is a cut
   // of the same rows. A run whose matrix says 79 and whose table says 97 is two records about two emissions, and the
   // difference would otherwise be published as a property of the reviewer.
   const reproduces = row === null ? null : row.tp === shipped.truePositives;
   if (reproduces === false) mismatched += 1;
-  const best = curve.reduce((left, right) => (right.f1 > left.f1 ? right : left), curve[0]);
-  const bestCeiling = ceiling.reduce(
-    (left, right) => (right.f1 > left.f1 ? right : left),
-    ceiling[0],
-  );
+  const best = bestPointOf(curve);
+  const bestReordered = bestPointOf(reordered);
+  const bestCeiling = bestPointOf(ceiling);
   // **The ceiling at the budget this ranking actually chose**, which is the head-to-head the ranking change is accepted
   // against: the same number of comments, ordered perfectly. The ceiling's own best budget is a different question - it
   // asks what the corpus would pay for a smaller emission - and both are reported because a reader will ask both.
@@ -155,6 +157,39 @@ for (const tool of wanted) {
     shipped,
     curve,
     ceiling,
+    // **What the current ranker reads on the same verdicts**, which is the number the next dispatch is accepted against
+    // and the reason this file grew a fourth column instead of a new script.
+    reordered: {
+      order: 'severity-rank desc, score desc, arrival',
+      // **Whether this matrix carries the keys to re-order at all.** A matrix written before R-259 records neither the
+      // rank nor the score, so its rows fall through every key and the curve below is the emitted one - which is a fact
+      // about the record and not a finding about ranking, and is stated rather than printed as a `+0.0000` gain.
+      available: arm.pullRequests.some((pull) =>
+        pull.rows.some((row) => typeof row.severityRank === 'number'),
+      ),
+      // **How much of the ranking the record can actually reproduce**: a matrix written before the ranker's score was
+      // recorded re-orders on severity alone, and a reader comparing `reordered` with `curve` has to know which case it
+      // is looking at.
+      scored: arm.pullRequests.every((pull) =>
+        pull.rows.every((row) => typeof row.score === 'number'),
+      ),
+      curve: reordered,
+      // **The comparison that decides the next dispatch**: the same budget, the same comments, a different order. It is
+      // taken at the re-ordered curve's own best cut, because that is the budget the change would ship at - comparing at
+      // the old best cut would price the re-order against a budget it did not choose.
+      bestCut: { budget: bestReordered.budget, f1: bestReordered.f1 },
+      gainAtBestCut: round4(
+        bestReordered.f1 - (curve.find((point) => point.budget === bestReordered.budget)?.f1 ?? 0),
+      ),
+      gainAgainstBestEmitted: round4(bestReordered.f1 - best.f1),
+      // **What is still on the table afterwards**, which is the ranking's remaining loss: a perfect ordering at the same
+      // budget. A ranker has no more to win than this, and the next round is aimed at it.
+      ceilingAtBestCut: ceiling.find((point) => point.budget === bestReordered.budget) ?? null,
+      remainingLoss: round4(
+        (ceiling.find((point) => point.budget === bestReordered.budget)?.f1 ?? 0) -
+          bestReordered.f1,
+      ),
+    },
     // **The three numbers the next iteration is aimed with**, computed here rather than transcribed: what the shipped
     // point is, what the best cut of the same comments is, and what a perfect ordering would have reached at the same
     // budget as the shipped one.
@@ -180,6 +215,11 @@ function round4(value) {
   return Math.round(Number(value ?? 0) * 10000) / 10000;
 }
 
+/** The highest-`F1` point of a curve, first one wins on a tie so two runs print the same cut. */
+function bestPointOf(curve) {
+  return curve.reduce((left, right) => (right.f1 > left.f1 ? right : left), curve[0]);
+}
+
 const pad = (value, width) => String(value).padStart(width);
 process.stdout.write(
   `${options.matrix}: ${String(audited.prs)} pull requests · ${String(audited.tools)} arms · ` +
@@ -200,20 +240,32 @@ for (const [tool, arm] of Object.entries(record.arms)) {
       '\n',
   );
   process.stdout.write(
-    'budget  emitted      tp  ceiling       P       R      F1   F1ceil    loss\n',
+    'budget  emitted      tp  ceiling       P       R      F1   F1rank   F1ceil    loss\n',
   );
   for (const [at, point] of arm.curve.entries()) {
     const top = arm.ceiling[at] ?? point;
+    const again = arm.reordered.curve[at] ?? point;
     process.stdout.write(
       `${pad(point.budget, 6)}${pad(point.emitted, 9)}${pad(point.truePositives, 8)}${pad(top.truePositives, 9)}` +
         `${point.precision.toFixed(4).padStart(8)}${point.recall.toFixed(4).padStart(8)}` +
-        `${point.f1.toFixed(4).padStart(8)}${top.f1.toFixed(4).padStart(9)}` +
-        `${round4(top.f1 - point.f1)
+        `${point.f1.toFixed(4).padStart(8)}${again.f1.toFixed(4).padStart(9)}${top.f1.toFixed(4).padStart(9)}` +
+        `${round4(top.f1 - again.f1)
           .toFixed(4)
           .padStart(8)}` +
         `${point.budget === arm.verdict.bestCut.budget ? '  <- best cut' : ''}\n`,
     );
   }
+  process.stdout.write(
+    (arm.reordered.available
+      ? `  re-ordered ${arm.reordered.scored ? 'on severity and score' : 'on severity alone (no score recorded)'}: `
+      : '  re-ordered: this matrix records no rank keys, so there is nothing to re-order — ') +
+      `best cut k=${String(arm.reordered.bestCut.budget)} F1 ${arm.reordered.bestCut.f1.toFixed(4)} ` +
+      `(${arm.reordered.gainAtBestCut >= 0 ? '+' : ''}${arm.reordered.gainAtBestCut.toFixed(4)} against the emitted ` +
+      `order at the same budget, ${arm.reordered.gainAgainstBestEmitted >= 0 ? '+' : ''}` +
+      `${arm.reordered.gainAgainstBestEmitted.toFixed(4)} against its best cut) · ` +
+      `perfect ordering there ${(arm.reordered.ceilingAtBestCut?.f1 ?? 0).toFixed(4)} ` +
+      `(ranking still owes ${arm.reordered.remainingLoss.toFixed(4)})\n`,
+  );
   process.stdout.write(
     `  best cut ${String(arm.verdict.bestCut.budget)} (F1 ${arm.verdict.bestCut.f1.toFixed(4)}, ` +
       `${arm.verdict.bestCutGain >= 0 ? '+' : ''}${arm.verdict.bestCutGain.toFixed(4)} against shipped) · ` +

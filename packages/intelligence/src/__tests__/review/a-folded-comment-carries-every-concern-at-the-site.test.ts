@@ -298,8 +298,16 @@ describe('the reviewer that emits one comment per site', () => {
     // **The control, on the same candidates and the same budget**: without the fold both slots go to the site that ranks
     // first and the second site is never reported. That is the loss the fold buys back, and it is a comparison inside
     // one artifact rather than between two runs.
+    //
+    // **The assertion is that both slots land inside the first site, not that they land on line 11 twice.** Which concern
+    // inside a site the ranker prefers is a separate question - severity now leads, so the second slot goes to the second
+    // worst concern at that site rather than to the one that arrived second - and pinning the line would make this control
+    // fail every time the ranking changes, which is not the property it is defending.
     const separate = await review(TWO_SITES, { fold: false, budget: 2 });
-    expect(separate.kept.map((entry) => entry.startLine).sort((a, b) => a - b)).toEqual([11, 11]);
+    expect(separate.kept).toHaveLength(2);
+    expect(separate.kept.every((entry) => entry.startLine >= 11 && entry.startLine <= 13)).toBe(
+      true,
+    );
   });
 
   it('is deterministic, because a comment that changes between two readings of one diff is not evidence', async () => {
