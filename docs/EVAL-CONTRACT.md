@@ -29059,3 +29059,24 @@ most serious, and the printed curve does not carry the legacy order at that budg
 **Cost: `$0.3401 + $0.6859` for the two dispatches.** The severity table above came out of the R-258 matrix; the change it
 justifies was measured on one new purchase; and what that purchase additionally bought is the device that makes the _next_
 ranking question free.
+
+### 286.6 The self-check that was a second copy of the order, found by CI and not by the suite
+
+**`aacr-bench.mjs --dry-run` is the check that proves the paid benchmark's arithmetic without paying for the model**, and it
+ran **three assertions read off the ranked list** - which made it the second copy of the ordering this round changed twice.
+
+1. **The gate's verdict was an array of booleans by position**: `[true, true, true, false, false, false]`. The same three
+   fixture findings are still actionable; one of them now sits fifth instead of third, so the array moved and the claim
+   did not. **It is read per finding now, sorted by title** - which is what the emission policy actually says.
+2. **The top-k curve is a property of the order and is entitled to move**: it reads `1, 2, 3, 3, 3, 3` against
+   `1, 2, 2, 2, 3, 3`. The same six findings, the same scripted judge, **the third golden two reads sooner** - the round's
+   thesis on a fixture small enough to check by hand. **Asserted with that comment rather than quietly updated.**
+3. **The budget cut at `k = 3` followed it**: three findings, three goldens, no false positive, where the previous order
+   spent its third slot on a comment that bought nothing.
+
+**Nothing in `tests/` calls `--dry-run`** - the check lives in the performance job, beside the model bill it protects - so
+**the suite was green while CI was red**. That is the price of a self-check that runs only where the money is decided, and
+it is the same class as §285.5: an assertion that encodes a policy rather than the property the policy is supposed to have
+will pass for as long as the policy holds and then report the change as a defect.
+
+**Cost: `$0`.** No dispatch, no model call; the failure is a CI job's own arithmetic.
