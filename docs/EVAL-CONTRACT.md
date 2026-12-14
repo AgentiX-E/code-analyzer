@@ -29301,3 +29301,61 @@ set. To price a ranking change at the capped emission, the harness must record t
 verdicts (or budget a dispatch per policy change); and the cap itself is now the measured bottleneck (`32 / 50` capped,
 `80 / 173` reachable at `12` against `96 / 173` for the competitor). Cost of the negative result: `$0.3031` - below
 the `$0.6081` of R-261 because DeepSeek's prompt cache served `2.09M` tokens.
+
+### 291 R-263: the pool in front of the cap is what a ranking change reads
+
+**The lesson R-262 paid for, turned into a record.** A `$0` re-cut over emitted rows can only reorder what the cap let
+through; because `rankFindings` runs before the twelve-comment budget, a new key also changes _which_ comments survive.
+R-263 makes that boundary measurable: `LLMReviewEngine.lastRanked` keeps the full ranked candidate list
+(`ReadonlyArray<RankedFinding> | null`, `[]` for an empty section, `null` for the single-file `reviewDiff` entry point)
+after ranking and before the cap, and `.github/scripts/field-comparison.mjs` pool mode (`MARTIAN_PRECAP=on`) judges that pre-cap pool. The harness writes `precap.json` as `mergeCandidates` rows with `emitted` (did it enter the cap),
+`arrival` (`entry.index`), `pathCrowding`, `rank` and — crucially — the **engine's own** ranking keys
+(`entry.score.score` and `entry.score.features`), not a re-weighting of a possibly clipped diff. The pool matrix keeps
+`emitted: false` rows beside emitted ones; `judge-matrix.mjs` filters published metrics to emitted rows, and adds an
+`agreement` arm (`severity desc, agreement desc, path-crowding asc, score desc, arrival`) plus
+`byAgreementRankKey`. `scripts/martian-pool-curve.mjs` (`martian-pool-curve-v1`) refuses a record whose shipped order
+does not reproduce from its recorded keys and whose published cut does not match its pool point, and
+`scripts/martian-pool-page.mjs` draws the byte-checked page `docs/martian-pool.html`.
+
+**Two paid runs, and the correction the first one forced.** The first pool dispatch (`49335672895`, `$0.30677`, 250
+calls, 668 candidates / 507 emitted / 161 dropped, 4 959 pairs) exposed a harness defect: the pool rows recomputed
+ranking keys from the full diff, but the reviewed sections are clipped for large pull requests, so the recomputed keys
+failed to reproduce the shipped order on `4` of `50` pull requests (`keycloak#37634`, `sentry-greptile#5`,
+`getsentry/sentry#95633`, `grafana#106778`). The fix records the engine's own score and features and adds the
+`shippedOrderReproduced` hard guard; the confirming run `49340307370` (artifact `16788865616`, commit `57eb3e3ceb55`)
+records `shippedOrderReproduced: true` and `budget 12 matches published emitted point: true`. Both runs together cost
+`$0.60986`.
+
+**The confirming run (`49340307370`) spent `$0.30309` over `250` calls** (`2 093 923` cached prompt tokens, `0`
+unpriced), judged `5 017` pairs (`0` unanswered) over `50` pull requests, `173` goldens, `676` pool candidates,
+`517` emitted and `159` dropped at the cap (`29 / 50` pull requests capped):
+
+| arm (one judge, one corpus, `deepseek-chat`) | comments |  TP |      P |      R |         F1 |
+| -------------------------------------------- | -------: | --: | -----: | -----: | ---------: |
+| agentix-e, shipped R-261 order (517 emitted) |      517 |  95 | 0.1838 | 0.5491 | **0.2754** |
+| open-code-review-deepseek, replayed          |      524 |  93 | 0.1775 | 0.5376 | **0.2669** |
+
+The pool can reach `98` goldens (emitted `95`, so `3` more sit behind the cap). At the published cut `k = 12` the
+ceiling is `0.2841`, leaving `0.0087` to a perfect ordering. The pool curve by budget:
+
+| budget `k` | emitted |  TP | ceiling F1 | shipped F1 | crowded F1 | agreement F1 |
+| ---------: | ------: | --: | ---------: | ---------: | ---------: | -----------: |
+|          3 |     148 |  50 |     0.5296 |     0.3115 |     0.3115 |       0.3115 |
+|          4 |     196 |  61 |     0.4986 |     0.3306 |     0.3306 |       0.3144 |
+|          5 |     243 |  70 |     0.4615 | **0.3365** |     0.3365 |       0.3269 |
+|          6 |     288 |  75 |     0.4208 |     0.3254 |     0.3254 |   **0.3384** |
+|          7 |     330 |  84 |     0.3897 |     0.3340 |     0.3340 |       0.3340 |
+|         12 |     517 |  95 |     0.2841 | **0.2754** |     0.2754 |       0.2754 |
+|         14 |     573 |  97 |     0.2627 |     0.2601 |     0.2601 |       0.2601 |
+|         16 |     614 |  98 |     0.2490 |     0.2490 |     0.2490 |       0.2490 |
+|         32 |     675 |  98 |     0.2311 |     0.2311 |     0.2311 |       0.2311 |
+
+**What the pool says.** The best shipped cut is `k = 5` at `0.3365`; the agreement arm's best cut is `k = 6` at
+`0.3384` (`+0.0019`, noise-sized, and R-262's emission lesson still stands), and `legacy` reads `0.2933`. Raising the
+cap is a net loss at every step: `k = 14` buys `2` extra true positives and loses `0.0153` F1 (`0.2601`), `k = 16`
+reaches all `98` goldens at `0.2490` (`-0.0087` against the `k = 12` ceiling, `-0.0264` against the shipped point),
+and every later budget only adds false positives. **Decision: keep the twelve-comment cap and R-261's ranking policy.**
+The curve and its cap pricing are committed as `benchmarks/martian-pool-matrix.json`,
+`benchmarks/martian-pool-comparison.json`, `benchmarks/martian-pool-curve.json` and `docs/martian-pool.html`; the
+`martian-field.yml` guards now refuse a drifted pool record or page on every push. Cost of the round: `$0.60986` across
+both dispatches (the first was a paid rehearsal that found the key-clipping defect).

@@ -1,0 +1,93 @@
+{
+  "comment": [
+    "Every tool in the field, scored by one judge on one corpus, beside ours.",
+    "",
+    "**The field's raw review comments come from their own `offline/results/benchmark_data.json`**, which ships",
+    "every tool's comments for all 50 PRs. **The judge is ours and is named**, and **ours is scored the same way**",
+    "- which is what makes this a comparison rather than two numbers placed side by side."
+  ],
+  "measuredAt": "2026-12-14",
+  "where": "github-actions",
+  "judge": {
+    "model": "deepseek-chat",
+    "endpoint": "https://api.deepseek.com/v1"
+  },
+  "route": {
+    "field": "the tool's own comments, shipped in the benchmark repo",
+    "ours": "our engine reading the diff"
+  },
+  "caveat": "Their comments were produced by each tool installed on a fork; ours by our engine reading the same diff.",
+  "prsScored": 50,
+  "toolsScored": 2,
+  "toolsScope": "arms",
+  "judgedPairs": 5017,
+  "judgeUnanswered": 0,
+  "judgePrompt": "step3_judge_comments",
+  "judgeCached": 4993,
+  "matchProtocol": "maximum-matching",
+  "preCap": {
+    "source": "precap.json",
+    "publishedPoint": "emitted subset"
+  },
+  "matrix": {
+    "path": "benchmarks/martian-pool-matrix.json",
+    "version": "judge-matrix-v1",
+    "pairs": 5017,
+    "rankedArms": 50
+  },
+  "rows": [
+    {
+      "tool": "agentix-e",
+      "isOurs": true,
+      "precision": 0.1838,
+      "recall": 0.5491,
+      "f05": 0.212,
+      "f1": 0.2754,
+      "f2": 0.3929,
+      "greedy": {
+        "tp": 94,
+        "precision": 0.1818,
+        "recall": 0.5465,
+        "f1": 0.2729
+      },
+      "tp": 95,
+      "fp": 422,
+      "fn": 78,
+      "judgeFailed": 0,
+      "tpGreedyMatched": 94,
+      "candidates": 517,
+      "ranks": {
+        "f05": 1,
+        "f1": 1,
+        "f2": 1
+      }
+    },
+    {
+      "tool": "open-code-review-deepseek",
+      "isOurs": false,
+      "precision": 0.1775,
+      "recall": 0.5376,
+      "f05": 0.2049,
+      "f1": 0.2669,
+      "f2": 0.3824,
+      "greedy": {
+        "tp": 93,
+        "precision": 0.1775,
+        "recall": 0.5376,
+        "f1": 0.2669
+      },
+      "tp": 93,
+      "fp": 431,
+      "fn": 80,
+      "judgeFailed": 0,
+      "tpGreedyMatched": 93,
+      "candidates": 524,
+      "ranks": {
+        "f05": 2,
+        "f1": 2,
+        "f2": 2
+      }
+    }
+  ],
+  "skipped": null
+}

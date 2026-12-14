@@ -1,0 +1,401 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Before the cap — the Martian pool re-cut at every budget</title>
+<style>
+  :root { --ink:#12161c; --muted:#5b6673; --line:#dfe4ea; --bg:#fbfcfd; --pass:#0d7a43; --fail:#a3231b; --ours:#2f5d9e; }
+  * { box-sizing:border-box; }
+  body { margin:0; padding:40px 24px 72px; background:var(--bg); color:var(--ink);
+         font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Helvetica,Arial,sans-serif; }
+  main { max-width:1040px; margin:0 auto; }
+  h1 { font-size:26px; line-height:1.25; margin:0 0 6px; letter-spacing:-0.01em; }
+  .lede { color:var(--muted); margin:0 0 28px; max-width:82ch; }
+  h2 { font-size:15px; text-transform:uppercase; letter-spacing:0.08em; color:var(--muted); margin:34px 0 10px; }
+  table { border-collapse:collapse; width:100%; background:#fff; border:1px solid var(--line); border-radius:10px; overflow:hidden; }
+  th, td { text-align:left; padding:10px 12px; border-bottom:1px solid var(--line); vertical-align:middle; }
+  thead th { font-size:12px; text-transform:uppercase; letter-spacing:0.06em; color:var(--muted); background:#f5f7fa; }
+  tbody tr:last-child th, tbody tr:last-child td { border-bottom:0; }
+  tr.ours { background:#f6f9ff; }
+  .num { font-variant-numeric:tabular-nums; text-align:right; }
+  .cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:12px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:10px; padding:14px 16px; }
+  .card .k { font-size:12px; text-transform:uppercase; letter-spacing:0.06em; color:var(--muted); }
+  .card .v { font-size:22px; font-variant-numeric:tabular-nums; margin-top:2px; }
+  .card .v.win { color:var(--pass); }
+  .card .v.loss { color:var(--fail); }
+  code { font-size:13px; }
+  nav { margin-top:26px; font-size:13px; color:var(--muted); }
+  nav a { color:var(--ours); text-decoration:none; margin-right:14px; }
+  footer { margin-top:36px; color:var(--muted); font-size:13px; }
+  footer a { color:var(--ours); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Before the cap — what ranking and the twelve-comment budget are worth</h1>
+  <p class="lede">
+    Our review engine ranks before the per-pull-request cap, so a ranking change alters which comments are emitted.
+    This record judges <b>every candidate before the cap</b> with the field's own prompt
+    (<code>step3_judge_comments</code>) and <code>deepseek-chat</code>, then
+    re-cuts the pool at every budget. <b>676</b> candidates, <b>517</b>
+    emitted and <b>159</b> dropped at the cap on <b>50</b> pull requests
+    (<b>29</b> capped above twelve). Judged pairs:
+    <b>5017</b>; 50 pull requests; 2 arm(s).
+  </p>
+
+  <div class="cards">
+    <div class="card"><div class="k">Shipped at the cap</div><div class="v">27.54%</div>
+      <div class="k">95 tp · 517 comments</div></div>
+    <div class="card"><div class="k">Pool reachable at any cap</div><div class="v">98 tp</div>
+      <div class="k">ceiling at k=12: 28.41%</div></div>
+    <div class="card"><div class="k">Corroboration order at k=12</div>
+      <div class="v loss">27.54%</div>
+      <div class="k">+0.0000 against shipped</div></div>
+    <div class="card"><div class="k">Cap pricing, k=16</div>
+      <div class="v">24.90%</div>
+      <div class="k">-0.0264 against shipped</div></div>
+  </div>
+
+  <h2>Ranking policies over the same pool</h2>
+  <table>
+    <thead><tr><th scope="col">Policy</th><th scope="col">Order</th><th class="num" scope="col">F1 at k=12</th>
+      <th class="num" scope="col">TP at k=12</th><th class="num" scope="col">Best cut</th>
+      <th class="num" scope="col">Gain at k=12</th></tr></thead>
+    <tbody>
+      <tr>
+      <th scope="row"><code>shipped</code></th>
+      <td><code>as recorded (the emitted subset is the prefix of this pool)</code></td>
+      <td class="num">27.54%</td>
+      <td class="num">95</td>
+      <td class="num">k=5 · 0.3365</td>
+      <td class="num">+0.0000</td>
+    </tr>
+      <tr>
+      <th scope="row"><code>crowded</code></th>
+      <td><code>severity-rank desc, path-crowding asc, score desc, arrival</code></td>
+      <td class="num">27.54%</td>
+      <td class="num">95</td>
+      <td class="num">k=5 · 0.3365</td>
+      <td class="num">+0.0000</td>
+    </tr>
+      <tr class="ours">
+      <th scope="row"><code>agreement</code></th>
+      <td><code>severity-rank desc, agreement desc, path-crowding asc, score desc, arrival</code></td>
+      <td class="num">27.54%</td>
+      <td class="num">95</td>
+      <td class="num">k=6 · 0.3384</td>
+      <td class="num">+0.0000</td>
+    </tr>
+      <tr>
+      <th scope="row"><code>legacy</code></th>
+      <td><code>score desc, agreement desc, severity-rank desc, arrival</code></td>
+      <td class="num">25.80%</td>
+      <td class="num">89</td>
+      <td class="num">k=5 · 0.2933</td>
+      <td class="num">-0.0174</td>
+    </tr>
+    </tbody>
+  </table>
+
+  <h2>Curves over the pool, at every budget</h2>
+  <table>
+    <thead><tr><th class="num" scope="col">k per PR</th><th class="num" scope="col">Emitted</th>
+      <th class="num" scope="col">TP</th><th class="num" scope="col">Shipped F1</th>
+      <th class="num" scope="col">Crowded F1</th><th class="num" scope="col">Agreement F1</th>
+      <th class="num" scope="col">Ceiling TP</th><th class="num" scope="col">Ceiling F1</th></tr></thead>
+    <tbody>
+<tr>
+        <td class="num">1</td>
+        <td class="num">50</td>
+        <td class="num">21</td>
+        <td class="num">18.83%</td>
+        <td class="num">18.83%</td>
+        <td class="num">17.94%</td>
+        <td class="num">43</td>
+        <td class="num">38.57%</td>
+      </tr>
+<tr>
+        <td class="num">2</td>
+        <td class="num">99</td>
+        <td class="num">37</td>
+        <td class="num">27.21%</td>
+        <td class="num">27.21%</td>
+        <td class="num">26.47%</td>
+        <td class="num">75</td>
+        <td class="num">55.15%</td>
+      </tr>
+<tr>
+        <td class="num">3</td>
+        <td class="num">148</td>
+        <td class="num">50</td>
+        <td class="num">31.15%</td>
+        <td class="num">31.15%</td>
+        <td class="num">31.15%</td>
+        <td class="num">85</td>
+        <td class="num">52.96%</td>
+      </tr>
+<tr>
+        <td class="num">4</td>
+        <td class="num">196</td>
+        <td class="num">61</td>
+        <td class="num">33.06%</td>
+        <td class="num">33.06%</td>
+        <td class="num">31.44%</td>
+        <td class="num">92</td>
+        <td class="num">49.86%</td>
+      </tr>
+<tr>
+        <td class="num">5</td>
+        <td class="num">243</td>
+        <td class="num">70</td>
+        <td class="num">33.65%</td>
+        <td class="num">33.65%</td>
+        <td class="num">32.69%</td>
+        <td class="num">96</td>
+        <td class="num">46.15%</td>
+      </tr>
+<tr>
+        <td class="num">6</td>
+        <td class="num">288</td>
+        <td class="num">75</td>
+        <td class="num">32.54%</td>
+        <td class="num">32.54%</td>
+        <td class="num">33.84%</td>
+        <td class="num">97</td>
+        <td class="num">42.08%</td>
+      </tr>
+<tr>
+        <td class="num">7</td>
+        <td class="num">330</td>
+        <td class="num">84</td>
+        <td class="num">33.40%</td>
+        <td class="num">33.40%</td>
+        <td class="num">33.40%</td>
+        <td class="num">98</td>
+        <td class="num">38.97%</td>
+      </tr>
+<tr>
+        <td class="num">8</td>
+        <td class="num">371</td>
+        <td class="num">86</td>
+        <td class="num">31.62%</td>
+        <td class="num">31.62%</td>
+        <td class="num">32.72%</td>
+        <td class="num">98</td>
+        <td class="num">36.03%</td>
+      </tr>
+<tr>
+        <td class="num">9</td>
+        <td class="num">412</td>
+        <td class="num">88</td>
+        <td class="num">30.09%</td>
+        <td class="num">30.09%</td>
+        <td class="num">30.77%</td>
+        <td class="num">98</td>
+        <td class="num">33.50%</td>
+      </tr>
+<tr>
+        <td class="num">10</td>
+        <td class="num">449</td>
+        <td class="num">92</td>
+        <td class="num">29.58%</td>
+        <td class="num">29.58%</td>
+        <td class="num">29.58%</td>
+        <td class="num">98</td>
+        <td class="num">31.51%</td>
+      </tr>
+<tr>
+        <td class="num">11</td>
+        <td class="num">485</td>
+        <td class="num">94</td>
+        <td class="num">28.57%</td>
+        <td class="num">28.57%</td>
+        <td class="num">28.57%</td>
+        <td class="num">98</td>
+        <td class="num">29.79%</td>
+      </tr>
+<tr class="ours">
+        <td class="num">12</td>
+        <td class="num">517</td>
+        <td class="num">95</td>
+        <td class="num">27.54%</td>
+        <td class="num">27.54%</td>
+        <td class="num">27.54%</td>
+        <td class="num">98</td>
+        <td class="num">28.41%</td>
+      </tr>
+<tr>
+        <td class="num">14</td>
+        <td class="num">573</td>
+        <td class="num">97</td>
+        <td class="num">26.01%</td>
+        <td class="num">26.01%</td>
+        <td class="num">26.01%</td>
+        <td class="num">98</td>
+        <td class="num">26.27%</td>
+      </tr>
+<tr>
+        <td class="num">16</td>
+        <td class="num">614</td>
+        <td class="num">98</td>
+        <td class="num">24.90%</td>
+        <td class="num">24.90%</td>
+        <td class="num">24.90%</td>
+        <td class="num">98</td>
+        <td class="num">24.90%</td>
+      </tr>
+<tr>
+        <td class="num">18</td>
+        <td class="num">637</td>
+        <td class="num">98</td>
+        <td class="num">24.20%</td>
+        <td class="num">24.20%</td>
+        <td class="num">24.20%</td>
+        <td class="num">98</td>
+        <td class="num">24.20%</td>
+      </tr>
+<tr>
+        <td class="num">20</td>
+        <td class="num">651</td>
+        <td class="num">98</td>
+        <td class="num">23.79%</td>
+        <td class="num">23.79%</td>
+        <td class="num">23.79%</td>
+        <td class="num">98</td>
+        <td class="num">23.79%</td>
+      </tr>
+<tr>
+        <td class="num">24</td>
+        <td class="num">664</td>
+        <td class="num">98</td>
+        <td class="num">23.42%</td>
+        <td class="num">23.42%</td>
+        <td class="num">23.42%</td>
+        <td class="num">98</td>
+        <td class="num">23.42%</td>
+      </tr>
+<tr>
+        <td class="num">28</td>
+        <td class="num">671</td>
+        <td class="num">98</td>
+        <td class="num">23.22%</td>
+        <td class="num">23.22%</td>
+        <td class="num">23.22%</td>
+        <td class="num">98</td>
+        <td class="num">23.22%</td>
+      </tr>
+<tr>
+        <td class="num">32</td>
+        <td class="num">675</td>
+        <td class="num">98</td>
+        <td class="num">23.11%</td>
+        <td class="num">23.11%</td>
+        <td class="num">23.11%</td>
+        <td class="num">98</td>
+        <td class="num">23.11%</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h2>Pricing the cap itself</h2>
+  <table>
+    <thead><tr><th class="num" scope="col">k per PR</th><th class="num" scope="col">Emitted</th>
+      <th class="num" scope="col">TP</th><th class="num" scope="col">Shipped F1</th>
+      <th class="num" scope="col">Ceiling TP</th><th class="num" scope="col">Ceiling F1</th>
+      <th class="num" scope="col">Gain vs shipped k=12</th></tr></thead>
+    <tbody>
+<tr>
+        <td class="num">12</td>
+        <td class="num">517</td>
+        <td class="num">95</td>
+        <td class="num">27.54%</td>
+        <td class="num">98</td>
+        <td class="num">28.41%</td>
+        <td class="num">+0.0000</td>
+      </tr>
+<tr>
+        <td class="num">14</td>
+        <td class="num">573</td>
+        <td class="num">97</td>
+        <td class="num">26.01%</td>
+        <td class="num">98</td>
+        <td class="num">26.27%</td>
+        <td class="num">-0.0153</td>
+      </tr>
+<tr>
+        <td class="num">16</td>
+        <td class="num">614</td>
+        <td class="num">98</td>
+        <td class="num">24.90%</td>
+        <td class="num">98</td>
+        <td class="num">24.90%</td>
+        <td class="num">-0.0264</td>
+      </tr>
+<tr>
+        <td class="num">18</td>
+        <td class="num">637</td>
+        <td class="num">98</td>
+        <td class="num">24.20%</td>
+        <td class="num">98</td>
+        <td class="num">24.20%</td>
+        <td class="num">-0.0334</td>
+      </tr>
+<tr>
+        <td class="num">20</td>
+        <td class="num">651</td>
+        <td class="num">98</td>
+        <td class="num">23.79%</td>
+        <td class="num">98</td>
+        <td class="num">23.79%</td>
+        <td class="num">-0.0375</td>
+      </tr>
+<tr>
+        <td class="num">24</td>
+        <td class="num">664</td>
+        <td class="num">98</td>
+        <td class="num">23.42%</td>
+        <td class="num">98</td>
+        <td class="num">23.42%</td>
+        <td class="num">-0.0412</td>
+      </tr>
+<tr>
+        <td class="num">28</td>
+        <td class="num">671</td>
+        <td class="num">98</td>
+        <td class="num">23.22%</td>
+        <td class="num">98</td>
+        <td class="num">23.22%</td>
+        <td class="num">-0.0432</td>
+      </tr>
+<tr>
+        <td class="num">32</td>
+        <td class="num">675</td>
+        <td class="num">98</td>
+        <td class="num">23.11%</td>
+        <td class="num">98</td>
+        <td class="num">23.11%</td>
+        <td class="num">-0.0443</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <nav>
+    <a href="martian-field.html">Martian field board →</a>
+    <a href="capability-register.html">Capability register →</a>
+    <a href="competitor-board.html">Competitor board →</a>
+  </nav>
+
+  <footer>
+    Record: <code>benchmarks/martian-pool-matrix.json</code> ·
+    comparison: <code>benchmarks/martian-pool-comparison.json</code> ·
+    judge <code>deepseek-chat</code> at <code>https://api.deepseek.com/v1</code> ·
+    measured 2026-12-14 ·
+    shipped order reproduced from recorded keys: <b>true</b> ·
+    budget 12 matches published emitted point: <b>true</b>.
+    This page is derived from its record by <code>scripts/martian-pool-page.mjs</code> and checked byte for byte.
+  </footer>
+</main>
+</body>
+</html>

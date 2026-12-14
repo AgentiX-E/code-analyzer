@@ -85,13 +85,11 @@ jobs:
       - name: Re-cut the curve and refuse a record that drifted
         run: node scripts/martian-selection-curve.mjs benchmarks/martian-judge-matrix.json --field benchmarks/field-comparison.json --json benchmarks/martian-selection-curve.json --check
 
-      # **The pool curve and its page**, held by the same byte-for-byte rule once a pool record is committed. The
-      # bootstrap guard is removed in the readback commit that adds the record, so a deleted record becomes a red job
-      # rather than a skipped step.
+      # **The pool curve and its page**, held by the same byte-for-byte rule as the emitted board. The record was added
+      # with its guards so the first run could not fail on a missing file; the guards are gone now, and a deleted
+      # record or page is a red job rather than a skipped step.
       - name: Re-derive the pool curve from the pre-cap pool and refuse a record that drifted
-        if: hashFiles('benchmarks/martian-pool-curve.json') != ''
         run: node scripts/martian-pool-curve.mjs benchmarks/martian-pool-matrix.json --comparison benchmarks/martian-pool-comparison.json --json benchmarks/martian-pool-curve.json --check
 
       - name: Refuse a pool page that is not what the pool record draws
-        if: hashFiles('docs/martian-pool.html') != ''
         run: node scripts/martian-pool-page.mjs --check docs/martian-pool.html
