@@ -14,6 +14,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  byCorroboratedRankKey,
   byCrowdedRankKey,
   byLegacyRankKey,
   byRecordedRankKey,
@@ -340,5 +341,57 @@ describe('byCrowdedRankKey', () => {
   it('returns an arm with no recorded rank keys untouched, because it has no ranking to re-cut', () => {
     const arm = armOf([[row(0, [0]), row(1, [1]), row(2, [])]], 2);
     expect(byCrowdedRankKey(arm)).toBe(arm);
+  });
+});
+
+describe('byCorroboratedRankKey', () => {
+  it('puts a corroborated second comment ahead of an uncorroborated comment on a fresh path', () => {
+    const singleFresh = {
+      ...row(0, [], { severityRank: 3, score: 0.8, agreement: 1 }),
+      path: 'src/b.ts',
+    };
+    const corroborated = {
+      ...row(1, [], { severityRank: 3, score: 0.2, agreement: 3 }),
+      path: 'src/a.ts',
+    };
+    const reordered = byCorroboratedRankKey(armOf([[singleFresh, corroborated]], 1));
+    expect(reordered.pullRequests[0]?.rows.map((entry) => entry.i)).toEqual([1, 0]);
+  });
+
+  it('keeps severity ahead of agreement', () => {
+    const criticalSingle = {
+      ...row(0, [], { severityRank: 4, score: 0.1, agreement: 1 }),
+      path: 'src/a.ts',
+    };
+    const highCorroborated = {
+      ...row(1, [], { severityRank: 3, score: 0.9, agreement: 5 }),
+      path: 'src/b.ts',
+    };
+    const reordered = byCorroboratedRankKey(armOf([[highCorroborated, criticalSingle]], 1));
+    expect(reordered.pullRequests[0]?.rows.map((entry) => entry.i)).toEqual([0, 1]);
+  });
+
+  it('applies crowding and score only to rows with the same agreement', () => {
+    const rows = [
+      { ...row(0, [], { severityRank: 3, score: 0.8, agreement: 2 }), path: 'src/a.ts' },
+      { ...row(1, [], { severityRank: 3, score: 0.7, agreement: 2 }), path: 'src/a.ts' },
+      { ...row(2, [], { severityRank: 3, score: 0.1, agreement: 2 }), path: 'src/b.ts' },
+    ];
+    const reordered = byCorroboratedRankKey(armOf([rows], 1));
+    expect(reordered.pullRequests[0]?.rows.map((entry) => entry.i)).toEqual([0, 2, 1]);
+  });
+
+  it('reads an absent or non-finite agreement as one, matching the product default', () => {
+    const rows = [
+      { ...row(0, [], { severityRank: 3, score: 0.5 }), path: 'src/a.ts', evidence: null },
+      { ...row(1, [], { severityRank: 3, score: 0.5, agreement: 2 }), path: 'src/b.ts' },
+    ];
+    const reordered = byCorroboratedRankKey(armOf([rows], 1));
+    expect(reordered.pullRequests[0]?.rows.map((entry) => entry.i)).toEqual([1, 0]);
+  });
+
+  it('returns an arm with no recorded rank keys untouched', () => {
+    const arm = armOf([[row(0, [0]), row(1, [1])]], 2);
+    expect(byCorroboratedRankKey(arm)).toBe(arm);
   });
 });

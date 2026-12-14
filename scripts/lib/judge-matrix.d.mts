@@ -130,6 +130,7 @@ export function byRecordedRankKey(
  * that records no rank keys is returned unchanged.
  */
 export function byCrowdedRankKey(arm: MatrixArmView): MatrixArmView;
+export function byCorroboratedRankKey(arm: MatrixArmView): MatrixArmView;
 export function laneBreakdown(arm: MatrixArmView): {
   lane: string;
   emitted: number;

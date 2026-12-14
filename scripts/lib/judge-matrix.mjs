@@ -234,6 +234,63 @@ export function byCrowdedRankKey(arm) {
 }
 
 /**
+ * **The same rows in the order the corroboration policy puts them: severity, then how many findings were folded into
+ * the row, then how crowded the path already is, then score.**
+ *
+ * This is R-262's ranking re-cut from recorded rows with no model call. `agreement` is the fold count the row's own
+ * `evidence.agreement` recorded (a non-finite or absent value reads as `1`, the same default the score uses). As with
+ * `byCrowdedRankKey`, crowding is a count over the un-crowded order, so it takes the arm rather than a pairwise
+ * comparator, and an arm that records no severity rank is returned untouched because there is no ranking to re-cut.
+ *
+ * **The un-crowded order includes agreement**, matching `rankFindings` exactly: severity rank desc, agreement desc,
+ * score desc, arrival; then the count of earlier rows on the same path; then severity rank desc, agreement desc,
+ * crowding asc, score desc, arrival.
+ */
+export function byCorroboratedRankKey(arm) {
+  if (
+    !arm.pullRequests.some((pull) => pull.rows.some((row) => typeof row.severityRank === 'number'))
+  )
+    return arm;
+  const agreementOf = (row) => {
+    const value = row?.evidence?.agreement;
+    return typeof value === 'number' && Number.isFinite(value) ? Math.max(1, value) : 1;
+  };
+  const unCrowdedKey = (left, leftAt, right, rightAt) =>
+    (right.severityRank ?? -1) - (left.severityRank ?? -1) ||
+    agreementOf(right) - agreementOf(left) ||
+    (right.score ?? -1) - (left.score ?? -1) ||
+    leftAt - rightAt;
+  return {
+    ...arm,
+    pullRequests: arm.pullRequests.map((pull) => {
+      const indexed = pull.rows.map((row, index) => ({ row, index }));
+      const unCrowded = indexed
+        .slice()
+        .sort((left, right) => unCrowdedKey(left.row, left.index, right.row, right.index));
+      const seen = new Map();
+      const crowding = new Map();
+      for (const entry of unCrowded) {
+        const path = typeof entry.row.path === 'string' ? entry.row.path : '';
+        const count = path === '' ? 0 : (seen.get(path) ?? 0);
+        crowding.set(entry.index, count);
+        if (path !== '') seen.set(path, count + 1);
+      }
+      const ordered = indexed
+        .slice()
+        .sort(
+          (left, right) =>
+            (right.row.severityRank ?? -1) - (left.row.severityRank ?? -1) ||
+            agreementOf(right.row) - agreementOf(left.row) ||
+            crowding.get(left.index) - crowding.get(right.index) ||
+            (right.row.score ?? -1) - (left.row.score ?? -1) ||
+            left.index - right.index,
+        );
+      return { ...pull, rows: ordered.map((entry) => entry.row) };
+    }),
+  };
+}
+
+/**
  * **The same comments in a different order, which is what makes a ranker a `$0` question.**
  *
  * A matrix is one row per candidate with its verdicts attached, so the order the rows sit in is the *only* thing a

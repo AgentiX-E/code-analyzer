@@ -455,10 +455,11 @@ export const SEVERITY_ORDER: Record<Severity, number> = {
  * A figure whose ordering is not recorded cannot be attributed to a product: two orderings over the same comments
  * are two different reviews, and the harness writes this string into the artifact beside the score it gives the rows.
  */
-export const RANKING_POLICY = 'severity desc, path-crowding asc, score desc, arrival';
+export const RANKING_POLICY =
+  'severity desc, agreement desc, path-crowding asc, score desc, arrival';
 
 /**
- * **The four keys a ranking is decided by, as a value rather than as a closure.**
+ * **The five keys a ranking is decided by, as a value rather than as a closure.**
  *
  * A record that keeps a list in an order can be re-ordered by anything that knows this comparison, and **two orderings
  * that claim to be the same ranking must be the same function** - so the comparison is exported and both callers use it.
@@ -473,9 +474,15 @@ export const RANKING_POLICY = 'severity desc, path-crowding asc, score desc, arr
 export interface RankKey {
   severityRank: number;
   /**
-   * **How many comments on the same path outrank this one**, which is the breadth device: inside a severity class the
-   * reader hears about another file before hearing a second time about a file already mentioned. Absent reads as `0`,
-   * which keeps an ordering over the older three keys unchanged for callers that do not record paths.
+   * **How many findings the engine folded into this one**, which is the corroboration device: a defect independently
+   * named by several passes is likelier a real defect than one only a single angle saw. Absent or non-finite reads as
+   * `1`, the same default the score uses, so an older record without the field keeps its previous order.
+   */
+  agreement?: number;
+  /**
+   * **How many comments on the same path outrank this one**, which is the breadth device: inside one severity class
+   * the reader hears about another file before hearing a second time about a file already mentioned. Absent reads as
+   * `0`, which keeps an ordering over keys that do not record paths unchanged.
    */
   pathCrowding?: number;
   score: number;
@@ -484,14 +491,14 @@ export interface RankKey {
 }
 
 /**
- * Severity first, then breadth across paths, then the additive score, then arrival - the ordering `rankFindings`
- * produces.
+ * Severity first, then corroboration (how many findings were folded into this one), then breadth across paths, then
+ * the additive score, then arrival - the ordering `rankFindings` produces.
  *
- * **The breadth key is what R-261 found on the R-259 matrix at zero cost.** Holding severity first and re-cutting the
- * same `510` comments, ordering by how many earlier comments share the path raises `k = 3` F1 from `0.2928` to
- * `0.3115` (`+0.0187`, `47` to `50` credited goldens) and `k = 4` from `0.2919` to `0.3081`, while leaving `k = 12`
- * untouched because every emitted comment is kept there. The paired count at `k = 3` is four pull requests better and
- * one worse; the ceiling is still `0.4860`, so this spends `0.0187` of the `0.1932` the ranking owed.
+ * **Corroboration is what R-262 found on the R-261 matrix at zero cost.** Holding severity first and re-cutting the
+ * same `504` comments, moving the fold-count `agreement` ahead of path crowding raises `k = 5` F1 from `0.3405` to
+ * `0.3549` and `k = 4` from `0.3360` to `0.3415`; leave-one-pull-request-out over the `50` pull requests keeps the
+ * gain on held-out rows. A comment independently named by several passes is likelier a real defect than one angle's
+ * single view, so it leads; breadth then spreads the reader across files; the score settles what remains.
  *
  * An unknown severity arrives as the rank the caller assigned it, so nothing here throws: a record being re-ordered may
  * carry a severity this build has never heard of, and **a reader that refuses the whole matrix over one unrecognised
@@ -500,6 +507,7 @@ export interface RankKey {
 export function compareRankKeys(left: RankKey, right: RankKey): number {
   return (
     right.severityRank - left.severityRank ||
+    (right.agreement ?? 1) - (left.agreement ?? 1) ||
     (left.pathCrowding ?? 0) - (right.pathCrowding ?? 0) ||
     right.score - left.score ||
     left.index - right.index
@@ -509,29 +517,32 @@ export function compareRankKeys(left: RankKey, right: RankKey): number {
 /**
  * Order findings by the probability a developer would act on them.
  *
- * **Severity is the first key; breadth across paths is the second; the additive score is the third**, which is a
- * decision about what a reader spends their first comments on rather than a re-weighting of the same sum. Severity
- * became the first key in R-259 after the Martian matrix showed a thirty-one-fold swing in golden-carrying rate across
- * the four severities. **R-261 added the breadth key** after the same matrix answered the next question at `$0`: the
- * six phrasing evidence terms move a same-severity ordering by at most `0.0125`, while **spreading the reader across
- * other files raises `k = 3` F1 from `0.2928` to `0.3115`** on the identical `510` comments and verdicts. A file with
- * one finding is the thing a maintainer opens; the second finding on that file can wait until the other files have been
- * named once.
+ * **Severity is the first key; corroboration is the second; breadth across paths is the third; the additive score is
+ * fourth**, which is a decision about what a reader spends their first comments on rather than a re-weighting of the
+ * same sum. Severity became the first key in R-259 after the Martian matrix showed a thirty-one-fold swing in
+ * golden-carrying rate across the four severities. **R-262 moved the fold count `agreement` ahead of crowding** after
+ * the matrix answered that question at `$0`: corroborated findings carry goldens far more often, and re-cutting the
+ * same `504` comments by `(severity, agreement, crowding, score)` raises `k = 5` F1 from `0.3405` to `0.3549`.
  *
  * **How the crowding count is computed, stated so a re-cut can reproduce it.** Sort the findings by the un-crowded
- * order (severity, score, arrival), then give each finding the number of earlier findings on the same path. That count
- * is a pure function of the set, so two permutations of one input receive the same values; the final sort is
- * `severityRank`, then `pathCrowding`, then score, then arrival. An empty path is not a file and never crowds.
+ * order (severity, agreement, score, arrival), then give each finding the number of earlier findings on the same path.
+ * That count is a pure function of the set, so two permutations of one input receive the same values; the final sort is
+ * `severityRank`, then `agreement`, then `pathCrowding`, then score, then arrival. An empty path is not a file and
+ * never crowds.
  *
- * **What this costs is stated rather than hidden**: within one severity a weaker comment on a fresh file can precede a
- * stronger comment on an already-mentioned file. That is the intended breadth order, and the score still decides when
- * two candidates are on equally new files - or equally crowded ones - which is where the phrasing evidence is
- * comparable because the stakes are.
+ * **What this costs is stated rather than hidden**: within one severity a corroborated second comment on one file can
+ * precede a single-view comment on a fresh file, and a weaker comment on a fresh file can precede a stronger one on an
+ * already-mentioned file. That is the intended trade, and the score still decides when corroboration and crowding tie.
  *
- * **The tie-breaks are stated rather than left to the sort**: severity, path crowding, score, input order. **A ranking
- * whose output depends on the engine's sort stability is a ranking two runs cannot compare**, and this project has
- * already paid for that once with a deduplication order that had to be pinned to severity and lane.
+ * **The tie-breaks are stated rather than left to the sort**: severity, agreement, path crowding, score, input order.
+ * **A ranking whose output depends on the engine's sort stability is a ranking two runs cannot compare**, and this
+ * project has already paid for that once with a deduplication order that had to be pinned to severity and lane.
  */
+/** The agreement a ranking reads: finite numbers at least one, and anything else reads as one. */
+function agreementOf(value: number | undefined): number {
+  return typeof value === 'number' && Number.isFinite(value) ? Math.max(1, value) : 1;
+}
+
 export function rankFindings(
   items: ReadonlyArray<LocatedFinding>,
   facts: DiffFacts,
@@ -542,12 +553,13 @@ export function rankFindings(
     score: weighFinding(item, facts),
   }));
   const keyOf = (entry: {
-    finding: { severity: Severity };
+    finding: { severity: Severity; agreement?: number };
     score: ActionabilityScore;
     index: number;
     pathCrowding?: number;
   }): RankKey => ({
     severityRank: SEVERITY_ORDER[entry.finding.severity],
+    agreement: agreementOf(entry.finding.agreement),
     pathCrowding: entry.pathCrowding ?? 0,
     score: entry.score.score,
     index: entry.index,
