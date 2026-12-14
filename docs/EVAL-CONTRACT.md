@@ -29160,3 +29160,80 @@ was red. **Cost: `$0`** - no model call, no dispatch; `fast-check` is a devDepen
 `test:property`. The Scorecard run on the pushed commit (`49289665680`) reports Fuzzing `10`; the owner's ruleset
 change also moved Branch-Protection to `8`, leaving three alerts: Branch-Protection (tiers 4-5), Code-Review, and CII
 Best Practices (badge `InProgress`).
+
+### 289 The second comment on a file waits behind the first comment on another
+
+**The measurement this round acted on.** R-259 made severity the first key of the ranking and left the additive
+actionability score as the tie-break inside one severity class; on the R-259 matrix (`50` pull requests, `510` comments,
+`173` goldens, `4 230` judged pairs, run `49224675085`) that order read `F1 0.2928` at `k = 3` against a ceiling of
+`0.4860` - so `0.1932` of ranking was still on the table. The next offline search over the same rows found the largest
+transfer to be **breadth across paths**: after sorting inside one severity class by how many earlier comments already
+name the same path, the same comments and verdicts read:
+
+| budget `k` | R-259 order TP | R-259 order F1 | Breadth order TP | Breadth order F1 |    delta F1 |
+| ---------: | -------------: | -------------: | ---------------: | ---------------: | ----------: |
+|          1 |             23 |         0.2063 |               23 |           0.2063 |     +0.0000 |
+|          2 |             37 |         0.2721 |               39 |           0.2868 |     +0.0147 |
+|          3 |             47 |         0.2928 |           **50** |       **0.3115** | **+0.0187** |
+|          4 |             54 |         0.2919 |               57 |           0.3081 |     +0.0162 |
+|          5 |             61 |         0.2926 |               64 |           0.3070 |     +0.0144 |
+|          6 |             66 |         0.2863 |               68 |           0.2950 |     +0.0087 |
+|          7 |             71 |         0.2823 |               72 |           0.2863 |     +0.0040 |
+|          8 |             75 |         0.2757 |               78 |           0.2868 |     +0.0111 |
+|         10 |             84 |         0.2718 |               85 |           0.2751 |     +0.0033 |
+|         12 |             87 |         0.2548 |               87 |           0.2548 |     +0.0000 |
+
+**It is a product change, not a score re-weighting.** `rankFindings` now sorts by `(severityRank desc, pathCrowding asc,
+score desc, arrival)`, and the policy is named in the exported constant
+`RANKING_POLICY = 'severity desc, path-crowding asc, score desc, arrival'`. The crowding count is static and reproducible:
+sort the findings by the un-crowded order `(severity, score, arrival)`, give each finding the number of earlier findings on
+the same path, then sort by the full key. **The static count is equivalent to the iterative penalty** (penalise each row by
+how many earlier rows share its path, re-sort, repeat): on all `50` pull requests the two orders differ in `0` rows, and
+the static form has the property a re-cut needs - it is a pure function of the input set, so a permutation of the records
+gets the same crowding values. An empty path is not a file and never crowds.
+
+**Validation on the one purchase.** Leave-one-pull-request-out over the `50` pull requests selected a path penalty of
+`0.2` on `49` of `50` folds; the held-out `k = 3` reading was `0.3115` (`50` true positives). Split-half: the first `25`
+pull requests were unchanged and the second `25` moved from `0.2573` to `0.2924` at `k = 3` and from `0.2755` to `0.2959`
+at `k = 4`. Paired at `k = 3`, the breadth order wins `4` pull requests and loses `1` (`4` wins:
+`grafana#80329`, `discourse-graphite#8`, `calcom#14740`, `calcom#10967`; `1` loss: `keycloak#37038`). **At the published
+point `k = 12` nothing moves**, because every comment is kept; the gain is at the budgets where ranking decides which
+comments reach a reader, and `0.1745` of ranking loss remains against the same `0.4860` ceiling.
+
+**What carries the result forward.** `scripts/lib/judge-matrix.mjs` exports `byCrowdedRankKey`, which re-cuts a recorded
+arm from its rows alone (grouped by severity rank so only the breadth key changes an order) and returns an unscored arm
+untouched; `scripts/martian-selection-curve.mjs` is `martian-selection-curve-v3` and records the breadth arm beside
+`legacy` and `reordered` with its own best cut, ceiling and remaining loss. The harness writes `configuration.ranking:
+RANKING_POLICY` beside the switches, `scripts/martian-field.mjs` reads it back (and omits the key for runs that predate
+it), and `docs/martian-field.html` draws the breadth-order column and the recorded policy. **Cost of the re-cut: `$0`** —
+every number above is a re-ordering of the verdicts run `49224675085` already paid for. The confirming dispatch for the
+shipped emission is recorded below once its artifact is read back.
+
+**The first confirming dispatch failed before its first model call, at zero cost.** Run `49305780602` wrote the harness's
+base record before the dynamic import of the engine module, so naming `RANKING_POLICY` in that object literal read the
+binding in its temporal dead zone: `Cannot access 'RANKING_POLICY' before initialization`. The write moved after the
+import, and `the-ranking-policy-reaches-the-artifact-and-the-board` now asserts the import precedes the write so the
+ordering cannot regress silently. The re-dispatch is run `49306363406`.
+
+**The confirming run (`49306363406`, artifact `16763840650`) spent `$0.6081` over `250` model calls** and read back
+`50` pull requests, `504` comments (`27` pull requests reached the `12`-comment cap), `90` credited goldens,
+`414` false positives and `83` misses over `4 200` judged pairs: precision `0.1786`, recall `0.5202`, **F1 `0.2659`**
+at the shipped point, against `open-code-review-deepseek` replaying `524` comments / `94` credited goldens at
+`P 0.1794`, `R 0.5434`, **F1 `0.2697`**. The shipped reader still trails the competitor by `0.0038` F1 on this
+matrix, but the shipped ranking is now the one the offline re-cut priced, and its own selection curve records both
+the best budget and what remains:
+
+| arm on the new matrix                 | best cut |  best-cut F1 | F1 at `k = 3` | ceiling at best cut | still owed |
+| ------------------------------------- | -------- | -----------: | ------------: | ------------------: | ---------: |
+| shipped (`severity, crowding, score`) | `k = 5`  | **`0.3405`** |      `0.3240` |            `0.4269` |   `0.0864` |
+| legacy (severity then score)          | `k = 7`  |     `0.2891` |      `0.2243` |                   - |          - |
+| severity + score only                 | `k = 5`  |     `0.3213` |      `0.3115` |                   - |          - |
+
+The `crowded` arm equals the emitted arm (`gainAtBestCut = 0`) because the harness now emits the crowded order; the
+remaining `0.0864` at `k = 5` is what a better ranker still owes the `0.4269` ceiling, and the `k = 3` reading fell
+from the offline `0.3115` to `0.3240` only because the emitted set itself changed under the cap (`504` comments and
+`90` credited goldens instead of `510` and `87`). `benchmarks/martian-selection-curve.json` (v3),
+`benchmarks/martian-judge-matrix.json`, `benchmarks/field-comparison.json`,
+`benchmarks/martian-field-pr-scope.json` and `docs/martian-field.html` were regenerated from that artifact;
+`martian-selection-curve.mjs --check`, `martian-field.mjs --check` and `martian-field-page.mjs --check` all pass on
+the committed files.

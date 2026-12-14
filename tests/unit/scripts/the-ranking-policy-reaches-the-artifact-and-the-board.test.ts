@@ -56,21 +56,31 @@ describe('the ranking policy is written by the harness and read back by the reco
 });
 
 describe('the selection curve carries the breadth order as its own arm', () => {
-  it('is version v3 and prices crowding at k=3 against the emitted order', () => {
+  it('records the shipped breadth curve and the best cut it reaches on the paid matrix', () => {
     const curve = SELECTION();
     expect(curve.version).toBe('martian-selection-curve-v3');
     const ours = curve.arms['agentix-e'];
     expect(ours.crowded.order).toBe('severity-rank desc, path-crowding asc, score desc, arrival');
     expect(ours.crowded.available).toBe(true);
     expect(ours.crowded.scored).toBe(true);
-    expect(ours.crowded.bestCut).toEqual({ budget: 3, f1: 0.3115 });
-    expect(ours.crowded.gainAtBestCut).toBe(0.0187);
-    expect(ours.crowded.remainingLoss).toBe(0.1745);
-    expect(ours.crowded.curve.find((point: any) => point.budget === 3).f1).toBe(0.3115);
-    // **At the published budget every comment is kept**, so the breadth order changes nothing there.
-    expect(ours.crowded.curve.find((point: any) => point.budget === 12).f1).toBe(0.2548);
+    expect(ours.shipped.f1).toBe(0.2659);
+    expect(ours.shipped.truePositives).toBe(90);
+    expect(ours.shipped.emitted).toBe(504);
+    // **The harness emitted the crowded order**, so re-cutting the same rows into that order changes nothing: the
+    // breadth arm and the emitted arm meet at `k = 5` and the `0.0864` loss is what a better ranker still owes the
+    // `0.4269` ceiling.
+    expect(ours.crowded.bestCut).toEqual({ budget: 5, f1: 0.3405 });
+    expect(ours.crowded.gainAtBestCut).toBe(0);
+    expect(ours.crowded.remainingLoss).toBe(0.0864);
+    expect(ours.crowded.ceilingAtBestCut.f1).toBe(0.4269);
+    expect(ours.crowded.curve.find((point: any) => point.budget === 3).f1).toBe(0.324);
+    // **At the published budget every comment is kept**, so breadth is exercised only below it.
+    expect(ours.crowded.curve.find((point: any) => point.budget === 12).f1).toBe(0.2659);
     // The competitor arm records no rank keys and is not re-cut.
-    expect(curve.arms['open-code-review-deepseek'].crowded.available).toBe(false);
+    const theirs = curve.arms['open-code-review-deepseek'];
+    expect(theirs.shipped.f1).toBe(0.2697);
+    expect(theirs.shipped.truePositives).toBe(94);
+    expect(theirs.crowded.available).toBe(false);
   });
 
   it('reproduces the committed curve from the committed matrix', () => {
@@ -97,8 +107,8 @@ describe('the board page draws the breadth order and the ranking policy', () => 
     const drawn = page(RECORD(), null, null, null, null, SELECTION());
     expect(drawn).toContain('F1 breadth order');
     expect(drawn).toContain('Breadth order, best cut');
-    expect(drawn).toContain('k = 3 · 31.15% (+1.87 pts)');
-    expect(drawn).toContain('0.1745 pts');
+    expect(drawn).toContain('k = 5 · 34.05% (0.00 pts)');
+    expect(drawn).toContain('0.0864 pts');
   });
 
   it('shows a dash and says so when a selection record carries no breadth arm', () => {
@@ -127,5 +137,19 @@ describe('the board page draws the breadth order and the ranking policy', () => 
       'Ranking: <code>severity desc, path-crowding asc, score desc, arrival</code>',
     );
     expect(page(RECORD())).not.toContain('Ranking: <code>');
+
+    // **The entry-point arm carries its own policy**, because its row is the one the new ranking produced and the main
+    // board is the historical file-scope record whose footer has no policy to name.
+    const view = JSON.parse(readFileSync('benchmarks/martian-field-pr-scope.json', 'utf8'));
+    const rankedView = {
+      ...view,
+      configuration: {
+        ...view.configuration,
+        ranking: 'severity desc, path-crowding asc, score desc, arrival',
+      },
+    };
+    expect(page(RECORD(), null, null, rankedView)).toContain(
+      ', ranking <code>severity desc, path-crowding asc, score desc, arrival</code>.',
+    );
   });
 });

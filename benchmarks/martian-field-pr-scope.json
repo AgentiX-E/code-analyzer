@@ -6,8 +6,8 @@
   ],
   "measuredAt": "2026-12-14",
   "run": {
-    "id": "49224675085",
-    "artifact": "16723527888"
+    "id": "49306363406",
+    "artifact": "16763840650"
   },
   "corpus": {
     "repository": "withmartian/code-review-benchmark",
@@ -35,42 +35,43 @@
     "shown": {
       "chars": 1221702,
       "of": 1533099
-    }
+    },
+    "ranking": "severity desc, path-crowding asc, score desc, arrival"
   },
   "rows": [
     {
       "tool": "open-code-review-deepseek",
       "isOurs": false,
       "candidates": 524,
-      "tp": 96,
-      "fp": 428,
-      "fn": 77,
+      "tp": 94,
+      "fp": 430,
+      "fn": 79,
       "goldens": 173,
-      "precision": 0.1832,
-      "recall": 0.5549,
-      "f1": 0.2755,
-      "f05": 0.2115,
-      "f2": 0.3947
+      "precision": 0.1794,
+      "recall": 0.5434,
+      "f1": 0.2697,
+      "f05": 0.2071,
+      "f2": 0.3865
     },
     {
       "tool": "agentix-e",
       "isOurs": true,
-      "candidates": 510,
-      "tp": 87,
-      "fp": 423,
-      "fn": 86,
+      "candidates": 504,
+      "tp": 90,
+      "fp": 414,
+      "fn": 83,
       "goldens": 173,
-      "precision": 0.1706,
-      "recall": 0.5029,
-      "f1": 0.2548,
-      "f05": 0.1966,
-      "f2": 0.3619
+      "precision": 0.1786,
+      "recall": 0.5202,
+      "f1": 0.2659,
+      "f05": 0.2056,
+      "f2": 0.3763
     }
   ],
   "lead": {
-    "f1": -0.020699999999999996,
-    "precision": -0.0126,
-    "recall": -0.051999999999999935,
-    "volumeRatio": 0.9732824427480916
+    "f1": -0.00379999999999997,
+    "precision": -0.0007999999999999952,
+    "recall": -0.0232,
+    "volumeRatio": 0.9618320610687023
   }
 }
