@@ -4,4 +4,5 @@ export function page(
   breadth?: unknown | null,
   view?: unknown | null,
   profile?: unknown | null,
+  selection?: unknown | null,
 ): string;

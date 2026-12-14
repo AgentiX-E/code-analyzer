@@ -15,6 +15,8 @@ import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
+import type { JudgeMatrix } from '../../../scripts/lib/judge-matrix.mjs';
+
 import {
   MATRIX_VERSION,
   armOf,
@@ -28,6 +30,19 @@ import {
 } from '../../../scripts/lib/judge-matrix.mjs';
 
 const ROOT = join(import.meta.dirname, '..', '..', '..');
+
+/**
+ * **One entry of a hand-written fixture, with the question the compiler asks answered once.**
+ *
+ * Every list below is written by this file, so an index that does not exist is a mistake in the fixture rather than a
+ * case the code under test has to survive - and `noUncheckedIndexedAccess` is right to ask. Answering it in one helper
+ * keeps the cases readable and turns a missing entry into a sentence rather than a `TypeError` five lines later.
+ */
+function pick<T>(list: readonly T[], at: number): T {
+  const value = list[at];
+  if (value === undefined) throw new Error(`the fixture has no entry ${String(at)}`);
+  return value;
+}
 const row = (i: number, matches: number[]) => ({
   i,
   text: `comment ${String(i)}`,
@@ -69,10 +84,12 @@ describe('how many goldens a set of comments covers', () => {
       [2, 1, 0],
     ];
     for (const ordering of orderings) {
-      expect(matchingOf(ordering.map((at) => rows[at])).truePositives).toBe(credit);
+      expect(matchingOf(ordering.map((at) => pick(rows, at))).truePositives).toBe(credit);
     }
     // **And the walk is the thing that moves**, which is why it is recorded beside the matching rather than instead of it.
-    const walked = new Set(orderings.map((ordering) => greedyCount(ordering.map((at) => rows[at]))));
+    const walked = new Set(
+      orderings.map((ordering) => greedyCount(ordering.map((at) => pick(rows, at)))),
+    );
     expect(walked.size).toBeGreaterThan(1);
   });
 
@@ -91,13 +108,13 @@ describe('the curve a recorded order produces', () => {
   });
 
   it('reports a budget larger than the arm as the arm, not as an error', () => {
-    const point = curveOf(armOf3, [12])[0];
+    const point = pick(curveOf(armOf3, [12]), 0);
     expect(point.emitted).toBe(3);
     expect(point.truePositives).toBe(2);
   });
 
   it('carries all three weightings, because one F1 hides which trade a tool is making', () => {
-    const [point] = curveOf(armOf3, [1]);
+    const point = pick(curveOf(armOf3, [1]), 0);
     expect(point.f05).toBeGreaterThan(point.f1);
     expect(point.f1).toBeGreaterThan(point.f2);
   });
@@ -114,11 +131,11 @@ describe('the ceiling no ordering can beat', () => {
   it('reaches a golden the recorded order spends two comments on', () => {
     // Three goldens, three comments: two about the first. The full matching is two, so at k=2 a perfect ordering could
     // already hold both - and the recorded order holds one.
-    const curve = curveOf(armOf3, [2]);
-    const ceiling = ceilingOf(armOf3, [2]);
-    expect(curve[0].truePositives).toBe(1);
-    expect(ceiling[0].truePositives).toBe(2);
-    expect(ceiling[0].f1).toBeGreaterThan(curve[0].f1);
+    const curve = pick(curveOf(armOf3, [2]), 0);
+    const ceiling = pick(ceilingOf(armOf3, [2]), 0);
+    expect(curve.truePositives).toBe(1);
+    expect(ceiling.truePositives).toBe(2);
+    expect(ceiling.f1).toBeGreaterThan(curve.f1);
   });
 
   it('is the sum of min(k, the pull request’s own reach), not a greedy choice', () => {
@@ -131,10 +148,10 @@ describe('the ceiling no ordering can beat', () => {
       ],
     };
     // p1 can reach 3 at k=3; p2 can reach 1 at k=1 and never more.
-    expect(ceilingOf(two, [1]).at(0)?.truePositives).toBe(1 + 1);
-    expect(ceilingOf(two, [2]).at(0)?.truePositives).toBe(2 + 1);
-    expect(ceilingOf(two, [3]).at(0)?.truePositives).toBe(3 + 1);
-    expect(ceilingOf(two, [4]).at(0)?.truePositives).toBe(3 + 1);
+    expect(pick(ceilingOf(two, [1]), 0).truePositives).toBe(1 + 1);
+    expect(pick(ceilingOf(two, [2]), 0).truePositives).toBe(2 + 1);
+    expect(pick(ceilingOf(two, [3]), 0).truePositives).toBe(3 + 1);
+    expect(pick(ceilingOf(two, [4]), 0).truePositives).toBe(3 + 1);
   });
 
   it('dominates every permutation of the same rows', () => {
@@ -151,11 +168,13 @@ describe('the ceiling no ordering can beat', () => {
       const arm = {
         tool: 'ours',
         goldens: 3,
-        pullRequests: [{ pr: 'p1', goldens: 3, ranked: true, rows: permutation.map((at) => rows[at]) }],
+        pullRequests: [
+          { pr: 'p1', goldens: 3, ranked: true, rows: permutation.map((at) => pick(rows, at)) },
+        ],
       };
       for (const budget of [1, 2, 3]) {
-        const [point] = curveOf(arm, [budget]);
-        const [ceiling] = ceilingOf(arm, [budget]);
+        const point = pick(curveOf(arm, [budget]), 0);
+        const ceiling = pick(ceilingOf(arm, [budget]), 0);
         expect(point.truePositives).toBeLessThanOrEqual(ceiling.truePositives);
       }
     }
@@ -163,7 +182,9 @@ describe('the ceiling no ordering can beat', () => {
 });
 
 describe('a record is checked before it is believed', () => {
-  const base = (tools: Record<string, { ranked: boolean; rows: unknown[] }>) => ({
+  const base = (
+    tools: Record<string, { ranked: boolean; rows: ReturnType<typeof row>[] }>,
+  ): JudgeMatrix => ({
     version: MATRIX_VERSION,
     prs: { p1: { goldens: 2, tools } },
   });

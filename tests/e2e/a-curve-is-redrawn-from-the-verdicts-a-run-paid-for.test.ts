@@ -50,7 +50,11 @@ function fixture(options: { publishedTp?: number } = {}): {
   const dir = mkdtempSync(join(tmpdir(), 'martian-curve-e2e-'));
   const matrix = {
     version: 'judge-matrix-v1',
-    judge: { model: 'deepseek-chat', endpoint: 'https://api.deepseek.com/v1', prompt: 'step3_judge_comments' },
+    judge: {
+      model: 'deepseek-chat',
+      endpoint: 'https://api.deepseek.com/v1',
+      prompt: 'step3_judge_comments',
+    },
     measuredAt: '2026-12-14',
     prs: {
       'https://github.com/o/r/pull/1': {
@@ -121,7 +125,10 @@ function run(args: string[]): { stdout: string; status: number } {
     return { stdout, status: 0 };
   } catch (error) {
     const failure = error as { stdout?: string; stderr?: string; status?: number };
-    return { stdout: `${failure.stdout ?? ''}${failure.stderr ?? ''}`, status: failure.status ?? 1 };
+    return {
+      stdout: `${failure.stdout ?? ''}${failure.stderr ?? ''}`,
+      status: failure.status ?? 1,
+    };
   }
 }
 
@@ -136,17 +143,31 @@ describe('a curve is redrawn from the verdicts a run paid for', () => {
     // The ceiling column is what the ranking is priced against, and it is printed at every budget.
     expect(stdout).toMatch(/budget\s+emitted\s+tp\s+ceiling/);
     expect(stdout).toContain('best cut');
-    expect(stdout).toContain('perfect ordering at the shipped budget');
+    expect(stdout).toContain('perfect ordering at k=');
+    expect(stdout).toContain('can reach');
 
     const record = JSON.parse(readFileSync(files.json, 'utf8')) as {
-      arms: Record<string, { shipped: { truePositives: number }; ceiling: { f1: number }[]; curve: { f1: number }[]; verdict: { reproduces: boolean } }>;
+      arms: Record<
+        string,
+        {
+          shipped: { truePositives: number };
+          ceiling: { f1: number }[];
+          curve: { f1: number }[];
+          verdict: { reproduces: boolean };
+        }
+      >;
     };
+    // **One arm, written by the fixture two lines above**, and a missing one is a failure of this case rather than a
+    // case the code under test has to survive.
     const ours = record.arms['agentix-e'];
+    if (ours === undefined) throw new Error('the fixture wrote no row for agentix-e');
     expect(ours.shipped.truePositives).toBe(3);
     expect(ours.verdict.reproduces).toBe(true);
     // **The ceiling dominates the curve at every budget**, which is the one relation the whole table is read for.
     for (const [at, point] of ours.curve.entries()) {
-      expect(ours.ceiling[at].f1).toBeGreaterThanOrEqual(point.f1 - 1e-4);
+      const top = ours.ceiling[at];
+      expect(top).toBeDefined();
+      expect(top?.f1 ?? 0).toBeGreaterThanOrEqual(point.f1 - 1e-4);
     }
   });
 

@@ -26,11 +26,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-import {
-  MATRIX_VERSION,
-  greedyCount,
-  matchingOf,
-} from '../../scripts/lib/judge-matrix.mjs';
+import { MATRIX_VERSION, greedyCount, matchingOf } from '../../scripts/lib/judge-matrix.mjs';
 
 const MARTIAN = process.env['MARTIAN_DIR'] ?? '/tmp/martian';
 const OFFLINE = join(MARTIAN, 'offline');
@@ -432,7 +428,14 @@ async function main() {
       // **The metric is the maximum matching over the row set**, and the greedy count is kept beside it because it is the
       // protocol the previously published figure used - one number telling the reader how large the correction is.
       const truePositives = matchingOf(rows).truePositives;
-      const acc = per.get(tool) ?? { tp: 0, fp: 0, fn: 0, judgeFailed: 0, tpGreedyMatched: 0, candidates: 0 };
+      const acc = per.get(tool) ?? {
+        tp: 0,
+        fp: 0,
+        fn: 0,
+        judgeFailed: 0,
+        tpGreedyMatched: 0,
+        candidates: 0,
+      };
       acc.tp += truePositives;
       acc.fn += Math.max(0, goldens.length - truePositives);
       acc.fp += Math.max(0, candidates.length - truePositives);

@@ -58,8 +58,7 @@ function parseArgs(argv) {
     else options.matrix = arg;
   }
   if (options.matrix === null) options.matrix = 'benchmarks/martian-judge-matrix.json';
-  if (options.budgets.length === 0)
-    options.budgets = [1, 2, 3, 4, 5, 6, 7, 8, 10, 12];
+  if (options.budgets.length === 0) options.budgets = [1, 2, 3, 4, 5, 6, 7, 8, 10, 12];
   return options;
 }
 
@@ -80,7 +79,9 @@ const audited = auditMatrix(matrix);
  * dispatch with `competitor: off` carries ours alone, and a curve that invented a second arm would divide by a corpus
  * that was never judged.
  */
-const tools = [...new Set(pullRequestsOf(matrix).flatMap(([, entry]) => Object.keys(entry?.tools ?? {})))].sort();
+const tools = [
+  ...new Set(pullRequestsOf(matrix).flatMap(([, entry]) => Object.keys(entry?.tools ?? {}))),
+].sort();
 const wanted = options.tool === null ? tools : tools.filter((tool) => tool === options.tool);
 if (wanted.length === 0) {
   process.stderr.write(`${options.matrix} carries no arm named ${String(options.tool)}\n`);
@@ -91,7 +92,9 @@ if (wanted.length === 0) {
 const published = (() => {
   if (options.field === null) return null;
   if (!existsSync(options.field)) {
-    process.stderr.write(`${options.field} does not exist, so there is no published figure to reproduce\n`);
+    process.stderr.write(
+      `${options.field} does not exist, so there is no published figure to reproduce\n`,
+    );
     process.exit(2);
   }
   return JSON.parse(readFileSync(options.field, 'utf8'));
@@ -120,7 +123,14 @@ for (const tool of wanted) {
   const reproduces = row === null ? null : row.tp === shipped.truePositives;
   if (reproduces === false) mismatched += 1;
   const best = curve.reduce((left, right) => (right.f1 > left.f1 ? right : left), curve[0]);
-  const bestCeiling = ceiling.reduce((left, right) => (right.f1 > left.f1 ? right : left), ceiling[0]);
+  const bestCeiling = ceiling.reduce(
+    (left, right) => (right.f1 > left.f1 ? right : left),
+    ceiling[0],
+  );
+  // **The ceiling at the budget this ranking actually chose**, which is the head-to-head the ranking change is accepted
+  // against: the same number of comments, ordered perfectly. The ceiling's own best budget is a different question - it
+  // asks what the corpus would pay for a smaller emission - and both are reported because a reader will ask both.
+  const ceilingAtBestCut = ceiling.find((point) => point.budget === best.budget) ?? null;
   record.arms[tool] = {
     ranked: arm.pullRequests.every((pull) => pull.ranked),
     goldens: arm.goldens,
@@ -134,8 +144,14 @@ for (const tool of wanted) {
     verdict: {
       bestCut: { budget: best.budget, f1: best.f1 },
       bestCutGain: round4(best.f1 - shipped.f1),
-      ceilingAtShipped: ceiling[ceiling.length - 1] ?? null,
-      ceilingAtShippedGain: round4((ceiling[ceiling.length - 1]?.f1 ?? 0) - shipped.f1),
+      // **How many goldens these comments can reach at all**, which is the full matching and therefore the number no
+      // budget and no ordering can exceed: `Σ ν` over the pull requests.
+      reachable: ceiling[ceiling.length - 1] ?? null,
+      bestCeiling: { budget: bestCeiling.budget, f1: bestCeiling.f1 },
+      ceilingAtBestCut,
+      // **What a perfect ordering of the same comments, at the same budget, would have scored** - the number the next
+      // round's ranker is accepted against.
+      gainFromRanking: round4((ceilingAtBestCut?.f1 ?? 0) - best.f1),
       publishedTp: row?.tp ?? null,
       reproduces,
     },
@@ -170,16 +186,19 @@ for (const [tool, arm] of Object.entries(record.arms)) {
       `${pad(point.budget, 6)}${pad(point.emitted, 9)}${pad(point.truePositives, 8)}${pad(top.truePositives, 9)}` +
         `${point.precision.toFixed(4).padStart(8)}${point.recall.toFixed(4).padStart(8)}` +
         `${point.f1.toFixed(4).padStart(8)}${top.f1.toFixed(4).padStart(9)}` +
-        `${round4(top.f1 - point.f1).toFixed(4).padStart(8)}` +
+        `${round4(top.f1 - point.f1)
+          .toFixed(4)
+          .padStart(8)}` +
         `${point.budget === arm.verdict.bestCut.budget ? '  <- best cut' : ''}\n`,
     );
   }
   process.stdout.write(
     `  best cut ${String(arm.verdict.bestCut.budget)} (F1 ${arm.verdict.bestCut.f1.toFixed(4)}, ` +
       `${arm.verdict.bestCutGain >= 0 ? '+' : ''}${arm.verdict.bestCutGain.toFixed(4)} against shipped) · ` +
-      `perfect ordering at the shipped budget ` +
-      `${(arm.verdict.ceilingAtShipped?.f1 ?? 0).toFixed(4)} ` +
-      `(${arm.verdict.ceilingAtShippedGain >= 0 ? '+' : ''}${arm.verdict.ceilingAtShippedGain.toFixed(4)})\n\n`,
+      `perfect ordering at k=${String(arm.verdict.ceilingAtBestCut?.budget ?? '—')} ` +
+      `${(arm.verdict.ceilingAtBestCut?.f1 ?? 0).toFixed(4)} ` +
+      `(+${(arm.verdict.gainFromRanking ?? 0).toFixed(4)} from ranking) · ` +
+      `these comments can reach ${String(arm.verdict.reachable?.truePositives ?? 0)} goldens at any budget\n\n`,
   );
 }
 
@@ -221,4 +240,3 @@ if (options.json !== null) {
   writeFileSync(resolve(options.json), `${JSON.stringify(record, null, 2)}\n`);
   process.stdout.write(`wrote ${options.json}\n`);
 }
-

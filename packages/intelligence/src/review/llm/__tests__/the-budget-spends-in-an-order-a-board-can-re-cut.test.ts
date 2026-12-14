@@ -31,7 +31,10 @@ const SECTION: DiffSection = {
     '--- a/src/load.ts',
     '+++ b/src/load.ts',
     '@@ -1,0 +1,20 @@',
-    ...Array.from({ length: 20 }, (_, index) => `+const value${String(index + 1)} = read(${String(index + 1)});`),
+    ...Array.from(
+      { length: 20 },
+      (_, index) => `+const value${String(index + 1)} = read(${String(index + 1)});`,
+    ),
   ].join('\n'),
 };
 
@@ -114,7 +117,8 @@ async function reviewAt(budget?: number): Promise<{
     .map((finding) => finding.title);
   return {
     arrival,
-    ranking: engine.lastRanking === null ? null : engine.lastRanking.map((finding) => finding.title),
+    ranking:
+      engine.lastRanking === null ? null : engine.lastRanking.map((finding) => finding.title),
     emitted: arrival,
   };
 }
@@ -155,10 +159,7 @@ describe('the order the budget spent', () => {
     const engine = new LLMReviewEngine(provider, { dedupThreshold: 1 });
     await engine.reviewPullRequest([SECTION]);
     const { createDiff } = await import('../../../benchmark/benchmark-runner.js');
-    await engine.reviewDiff(
-      createDiff(SECTION.path, 'added', SECTION.diffText),
-      SECTION.diffText,
-    );
+    await engine.reviewDiff(createDiff(SECTION.path, 'added', SECTION.diffText), SECTION.diffText);
     // **Absent rather than stale**, which is the difference between "this scope does not rank" and "this scope ranked
     // the previous pull request and is handing its order to a file that was never scored".
     expect(engine.lastRanking).toBeNull();

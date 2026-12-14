@@ -184,6 +184,14 @@ export function recordOf({ comparison, candidates, commit, run, configuration })
     },
     route: comparison.route,
     caveat: comparison.caveat,
+    /**
+     * **Which protocol turned the pair verdicts into "how many goldens are covered".**
+     *
+     * The arms measured before R-258 used a first-match walk, which is order-dependent and under-counts; the runs after
+     * it use a maximum matching. **Both are honest figures and they are not comparable**, so the protocol travels with
+     * the record instead of with a changelog - and `null` is what a record written before the field existed says.
+     */
+    protocol: comparison.matchProtocol ?? null,
     /** **The engine that produced our row**, because `remarks: on` and `remarks: off` are two products. */
     configuration,
     rows,

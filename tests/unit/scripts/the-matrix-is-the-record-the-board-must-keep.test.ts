@@ -56,8 +56,12 @@ describe('the judge asks every pair and keeps the answers', () => {
   it('writes the matrix, and writes it after the table it belongs to', () => {
     // **Order matters and is asserted**: a matrix on disk with no table is a record nobody can interpret, while a table
     // with no matrix is what the previous version shipped - the verdicts paid for and thrown away.
-    const table = program.indexOf("writeJson(join('benchmarks', 'field-comparison.json'), payload)");
-    const matrix = program.indexOf("writeJson(join('benchmarks', 'martian-judge-matrix.json'), matrix)");
+    const table = program.indexOf(
+      "writeJson(join('benchmarks', 'field-comparison.json'), payload)",
+    );
+    const matrix = program.indexOf(
+      "writeJson(join('benchmarks', 'martian-judge-matrix.json'), matrix)",
+    );
     expect(table).toBeGreaterThan(-1);
     expect(matrix).toBeGreaterThan(-1);
     expect(matrix).toBeGreaterThan(program.indexOf('write({'));
@@ -83,7 +87,9 @@ describe('the judge asks every pair and keeps the answers', () => {
   it('carries the order the arm was written in, read from the harness that wrote it', () => {
     // **A cut over an arrival order is not a curve about the product**, and the harness is the only party that knows
     // which of the two produced the file. `null` when the record is missing, because absent is not `false`.
-    expect(program).toContain("order === 'engine-rank' ? true : order === 'arrival' ? false : null");
+    expect(program).toContain(
+      "order === 'engine-rank' ? true : order === 'arrival' ? false : null",
+    );
     expect(program).toContain('ranked: tool === TOOL && RANKED === true');
   });
 });
@@ -93,21 +99,23 @@ describe('the harness writes the candidates in the order the budget spent', () =
 
   it('sorts the emitted findings by the engine’s ranking before writing them', () => {
     expect(program).toContain('engine.lastRanking');
-    expect(program).toContain('.sort((left, right) => left.rank - right.rank || left.at - right.at)');
+    expect(program).toContain(
+      '.sort((left, right) => left.rank - right.rank || left.at - right.at)',
+    );
     // **The rank is read from the pre-correction array**, because the verifier returns a rewritten object for a comment
     // it changed and an identity map would miss exactly those.
     expect(program).toContain('rankOf.get(finding) ?? Number.MAX_SAFE_INTEGER');
   });
 
   it('records which order it used', () => {
-    expect(program).toContain("base.configuration.order =");
+    expect(program).toContain('base.configuration.order =');
     expect(program).toContain("'engine-rank' : 'arrival'");
   });
 
   it('writes the location and the lane on every candidate', () => {
     // **A candidate without a location is a sentence**, and the matrix needs to attribute a false positive to a file and
     // a lane if the next iteration is going to do anything about it.
-    expect(program).toContain('path: row.path === \'\' ? null : row.path');
+    expect(program).toContain("path: row.path === '' ? null : row.path");
     expect(program).toContain('lane: row.lane');
     expect(program).toContain('severity: row.severity');
   });

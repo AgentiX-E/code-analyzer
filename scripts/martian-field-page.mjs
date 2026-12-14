@@ -34,9 +34,120 @@ const BREADTH = join(ROOT, 'benchmarks', 'martian-field-breadth-lane.json');
 const SHIPPED_SCOPE = join(ROOT, 'benchmarks', 'martian-field-pr-scope.json');
 const PROFILE = join(ROOT, 'benchmarks', 'martian-corpus-view.json');
 const TARGET = join(ROOT, 'docs', 'martian-field.html');
+/**
+ * **The curve the same verdicts draw when they are re-cut at every budget**, written by `scripts/martian-selection-curve.mjs`
+ * from `benchmarks/martian-judge-matrix.json`. Also absent until a round buys the run that records the matrix.
+ */
+const SELECTION = join(ROOT, 'benchmarks', 'martian-selection-curve.json');
 const pct = (value) => `${(Number(value) * 100).toFixed(2)}%`;
 const signed = (value) =>
   `${value > 0 ? '+' : value < 0 ? '−' : ''}${Math.abs(Number(value) * 100).toFixed(2)}`;
+
+/**
+ * **Which constraint is binding, said from the volume rather than from memory.**
+ *
+ * The first version of this paragraph asserted *"generation, not ranking"* unconditionally, and it was right when it was
+ * written: §279.2 measured `3.26` comments per pull request against a twelve-comment cap that never bound. §284 then
+ * fixed the entry point, the same engine emitted `10.32` per pull request, and **a sentence that had not changed became a
+ * claim the data had left behind** - the same failure shape as a metric left stale beside fresh counts.
+ *
+ * So the sentence is chosen by the arithmetic. Below `8` of the cap the reviewer is not selecting and no cut can help;
+ * above it the budget is spending and the question is which comments spend it, which is what the next section prices.
+ */
+function optionSentence(ours, perPullRequest) {
+  const cap = 12;
+  if (perPullRequest < 8)
+    return `<b>The binding constraint is generation, not ranking</b>: the twelve-comment budget never bound (${perPullRequest.toFixed(2)}
+    comments per pull request were emitted), so no selection change can reach the missing ${String(ours.fn)}.`;
+  return `<b>The budget is spending, so the constraint has moved.</b> ${perPullRequest.toFixed(2)} comments per pull
+    request against a cap of ${String(cap)} — the budget that never bound is now close to binding, and the missing
+    ${String(ours.fn)} goldens are no longer only a question of how much is written. <b>What selection is worth is priced
+    below</b>, from these very comments re-cut rather than re-produced.`;
+}
+
+/**
+ * **What selection is worth, drawn from a re-cut of the comments the board already scored.**
+ *
+ * The board's own result raised this question and could not answer it: recall doubled when the entry point was fixed
+ * (§284), the precision fell with it, and F1 did not move - so the constraint had moved from *which comments are written*
+ * to *which of them reach a reader*. **The answer is arithmetic over verdicts a run has already paid for**: cut the
+ * recorded comments at `k` per pull request and re-score, which costs nothing and carries no sampling noise because the
+ * same rows are being re-arranged rather than re-produced.
+ *
+ * **The third column is a bound rather than an optimiser.** Per pull request the best any ordering can reach at a budget
+ * of `k` is `min(k, ν)`, where `ν` is the maximum matching over *all* of that pull request's comments: a matching of size
+ * `t` spends `t` comments, so no ordering can credit more than `k` goldens at `k`, and the pull request's own full
+ * matching is reachable once `k ≥ ν`. **So the gap between the two columns is exactly what ranking is worth**, and it is
+ * the number the next iteration's acceptance criterion is written against.
+ */
+function selectionSection(selection) {
+  if (selection === null) return '';
+  const ours = selection.arms?.['agentix-e'] ?? null;
+  if (ours === null) return '';
+  const rows = ours.curve
+    .map((point, at) => {
+      const top = ours.ceiling[at] ?? point;
+      const best = point.budget === ours.verdict.bestCut.budget;
+      return `      <tr class="${best ? 'ours' : ''}">
+        <th scope="row">${String(point.budget)}</th>
+        <td class="num">${String(point.emitted)}</td>
+        <td class="num">${String(point.truePositives)}</td>
+        <td class="num">${String(top.truePositives)}</td>
+        <td class="num">${pct(point.precision)}</td>
+        <td class="num">${pct(point.recall)}</td>
+        <td class="num"><b>${pct(point.f1)}</b></td>
+        <td class="num">${pct(top.f1)}</td>
+        <td class="num">${signed(top.f1 - point.f1)}</td>
+      </tr>`;
+    })
+    .join('\n');
+  const lanes = (ours.lanes ?? [])
+    .map(
+      (lane) =>
+        `        <li><code>${lane.lane}</code> — <b>${String(lane.emitted)}</b> comments, ` +
+        `<b>${String(lane.carrying)}</b> of them carrying a golden ` +
+        `(${pct(lane.emitted === 0 ? 0 : lane.carrying / lane.emitted)})</li>`,
+    )
+    .join('\n');
+  const shipped = ours.shipped;
+  const atBest = ours.verdict.ceilingAtBestCut ?? shipped;
+  return `  <h2>What selection is worth, priced at zero</h2>
+  <p>
+    The same ${String(shipped.emitted)} comments the board scored, cut to <b>k per pull request</b> and re-scored from
+    the recorded verdicts — no model call, no new sample, so any movement is the ordering and nothing else.
+    <b>The ceiling column is a bound, not an optimiser</b>: at a budget of <code>k</code> no ordering can credit more
+    than <code>min(k, ν)</code> goldens per pull request, where <code>ν</code> is the maximum matching over every comment
+    that pull request wrote. The gap between the two F1 columns is therefore everything a ranker can win.
+  </p>
+  <div class="cards">
+    <div class="card"><div class="k">Best cut of these comments</div><div class="v ${ours.verdict.bestCutGain >= 0 ? 'win' : 'loss'}">k = ${String(ours.verdict.bestCut.budget)}</div></div>
+    <div class="card"><div class="k">F1 at that cut</div><div class="v ${ours.verdict.bestCutGain >= 0 ? 'win' : 'loss'}">${pct(ours.verdict.bestCut.f1)} (${signed(ours.verdict.bestCutGain)} pts)</div></div>
+    <div class="card"><div class="k">Perfect ordering, same budget</div><div class="v">${pct(atBest.f1)} (${signed(ours.verdict.gainFromRanking)} pts)</div></div>
+    <div class="card"><div class="k">Goldens these comments can reach</div><div class="v">${String(ours.verdict.reachable?.truePositives ?? 0)} / ${String(ours.goldens)}</div></div>
+  </div>
+  <table>
+    <thead>
+      <tr><th scope="col">k</th><th class="num" scope="col">Comments</th><th class="num" scope="col">TP</th>
+      <th class="num" scope="col">Reachable</th><th class="num" scope="col">Precision</th><th class="num" scope="col">Recall</th>
+      <th class="num" scope="col">F1</th><th class="num" scope="col">F1 at ceiling</th><th class="num" scope="col">Ranking's loss</th></tr>
+    </thead>
+    <tbody>
+${rows}
+    </tbody>
+  </table>
+  <h2>Which lane's comments carry the goldens</h2>
+  <ul>
+${lanes}
+  </ul>
+  <p>
+    A lane that writes many comments and carries few is the one a ranker has to learn to discount, and a lane that writes
+    few and carries most of them needs no help. <b>This breakdown is the input to the ranking change rather than a
+    description of it</b>: the next dispatch replaces the score with one fitted to these rows and is accepted or refused
+    against the ceiling column above.
+  </p>
+
+`;
+}
 
 /** **The bars on one scale**, because three metrics over two arms drawn at two maxima is three charts pretending to be one. */
 function barRow(label, value, widest, tone) {
@@ -378,7 +489,14 @@ ${row(`<code>${theirs.tool}</code> (the bar, as this run judged it)`, theirs, 't
  * compared across two runs**. When it is absent the page is the two-arm board it was before, so a round that bought no
  * ablation still has a page.
  */
-export function page(record, ablation = null, breadth = null, view = null, profile = null) {
+export function page(
+  record,
+  ablation = null,
+  breadth = null,
+  view = null,
+  profile = null,
+  selection = null,
+) {
   const ours = record.rows.find((row) => row.isOurs);
   const theirs = record.rows.find((row) => !row.isOurs);
   if (ours === undefined || theirs === undefined)
@@ -507,9 +625,8 @@ ${volumes}
     We win <b>precision</b> — ${pct(ours.precision)} against ${pct(theirs.precision)}, ${String(ours.tp)} of
     ${String(ours.candidates)} comments credited against ${String(theirs.tp)} of ${String(theirs.candidates)} — and
     <b>F0.5</b>, which weights precision. We lose <b>recall</b> by ${Math.abs(Number(lead.recall) * 100).toFixed(2)} points
-    because ${String(theirs.fn)} goldens are unaddressed by ours against ${String(ours.fn)} by theirs. <b>The binding
-    constraint is generation, not ranking</b>: the twelve-comment budget never bound (${(ours.candidates / record.corpus.pullRequests).toFixed(2)}
-    comments per pull request were emitted), so no selection change can reach the missing ${String(ours.fn)}.
+    because ${String(theirs.fn)} goldens are unaddressed by ours against ${String(ours.fn)} by theirs.
+    ${optionSentence(ours, ours.candidates / record.corpus.pullRequests)}
     ${
       view === null
         ? ''
@@ -518,12 +635,13 @@ ${volumes}
     }
   </p>
 
-${switchSection(record, ablation)}${breadthSection(record, breadth)}${viewSection(record, view, profile)}
+${switchSection(record, ablation)}${breadthSection(record, breadth)}${viewSection(record, view, profile)}${selectionSection(selection)}
 
   <footer>
     Record: <code>benchmarks/martian-field.json</code> (run <code>${String(record.run.id ?? '—')}</code>, artifact
     <code>${String(record.run.artifact ?? '—')}</code>, benchmark commit <code>${String(record.corpus.commit ?? '—').slice(0, 12)}</code>).
-    Engine: <code>remarks: ${record.configuration.remarks}</code> (${record.configuration.source}).${
+    Engine: <code>remarks: ${record.configuration.remarks}</code> (${record.configuration.source}).
+    Metric: <code>${record.protocol ?? 'first-match'}</code>${record.protocol === null ? ' (measured before R-258, whose arms used a first-match walk)' : ''}.${
       breadth === null
         ? ''
         : ` Second switch: <code>benchmarks/martian-field-breadth-lane.json</code> (run <code>${String(breadth.run.id ?? '—')}</code>).`
@@ -577,7 +695,22 @@ function main() {
     profilePath !== undefined && existsSync(profilePath)
       ? JSON.parse(readFileSync(profilePath, 'utf8'))
       : null;
-  const html = page(JSON.parse(readFileSync(source, 'utf8')), ablation, breadth, view, profile);
+  // **The curve follows the same rule as the other arms**: a page drawn from a caller's own artifact has one run behind
+  // it, so the committed curve is borrowed only when the committed record is the one being drawn.
+  const selectionPath =
+    value('--selection') ?? (source === SOURCE && existsSync(SELECTION) ? SELECTION : undefined);
+  const selection =
+    selectionPath !== undefined && existsSync(selectionPath)
+      ? JSON.parse(readFileSync(selectionPath, 'utf8'))
+      : null;
+  const html = page(
+    JSON.parse(readFileSync(source, 'utf8')),
+    ablation,
+    breadth,
+    view,
+    profile,
+    selection,
+  );
   if (argv.includes('--check')) {
     const target = value('--check') ?? TARGET;
     const shipped = readFileSync(target, 'utf8');
