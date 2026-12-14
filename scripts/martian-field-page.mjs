@@ -738,7 +738,11 @@ ${switchSection(record, ablation)}${breadthSection(record, breadth)}${viewSectio
     }${
       view === null
         ? ''
-        : ` Entry-point arm: <code>benchmarks/martian-field-pr-scope.json</code> (run <code>${String(view.run.id ?? '—')}</code>).`
+        : ` Entry-point arm: <code>benchmarks/martian-field-pr-scope.json</code> (run <code>${String(view.run.id ?? '—')}</code>)${
+            typeof view.configuration?.ranking === 'string'
+              ? `, ranking <code>${view.configuration.ranking}</code>`
+              : ''
+          }.`
     } Regenerate with <code>node scripts/martian-field-page.mjs</code>; CI compares bytes with <code>--check</code>.
   </footer>
 </main>
