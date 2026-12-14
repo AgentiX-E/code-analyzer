@@ -137,6 +137,14 @@ const crowdedArm = byCrowdedRankKey(arm);
 const agreementArm = byAgreementRankKey(arm);
 const legacyArm = orderedBy(arm, byLegacyRankKey);
 const shippedAt12 = pointAt(shippedCurve, 12);
+const shippedOrderReproduced = JSON.stringify(orderOf(arm)) === JSON.stringify(orderOf(crowdedArm));
+if (!shippedOrderReproduced) {
+  process.stderr.write(
+    `${options.matrix} records rank keys that do not reproduce its shipped order, so a re-cut over it would price ` +
+      'a different ranking than the one the arm emitted\n',
+  );
+  process.exit(1);
+}
 
 const policyOf = (policyArm, order, available) => {
   const curve = curveOf(policyArm, options.budgets);
@@ -212,7 +220,7 @@ const record = {
   judge: matrix.judge ?? null,
   comparison: options.comparison,
   budgets: options.budgets,
-  shippedOrderReproduced: JSON.stringify(orderOf(arm)) === JSON.stringify(orderOf(crowdedArm)),
+  shippedOrderReproduced,
   arms,
   ceiling,
   reachable: { truePositives: reachable?.truePositives ?? 0, emitted: reachable?.emitted ?? 0 },

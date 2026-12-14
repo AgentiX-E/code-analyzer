@@ -452,7 +452,10 @@ async function main() {
         ? (candidateRows[pr.url] ?? []).map((row) => ({ ...row, emitted: true }))
         : engine.lastRanked.map((entry, rank) => {
             const f = correctedFor.get(entry.finding) ?? entry.finding;
-            const weighed = weighFinding({ finding: f, path: String(f.path ?? '') }, rankFacts);
+            // **The engine's own keys, not a second reading of the diff**, because the engine ranks from the view it
+            // actually showed (`showPullRequestDiff` clips a large section) while this script's full-diff facts can
+            // differ on the clipped PRs. Recording the recomputed score made the stored order differ on 4 of 50 pull
+            // requests in run `49335672895`; the entry carries the score, terms and crowding the order really spent.
             return {
               text: String(f.title ?? '').slice(0, 300),
               path: String(f.path ?? ''),
@@ -460,14 +463,14 @@ async function main() {
               lane: String(f.lane ?? ''),
               severity: String(f.severity ?? ''),
               severityRank: SEVERITY_ORDER[f.severity] ?? 0,
-              score: weighed.score,
+              score: entry.score.score,
               evidence: {
-                grounded: weighed.features.grounded,
-                proposesChange: weighed.features.proposesChange,
-                quotesDiff: weighed.features.quotesDiff,
-                namesSymbol: weighed.features.namesSymbol,
-                hedged: weighed.features.hedged,
-                agreement: weighed.features.agreement,
+                grounded: entry.score.features.grounded,
+                proposesChange: entry.score.features.proposesChange,
+                quotesDiff: entry.score.features.quotesDiff,
+                namesSymbol: entry.score.features.namesSymbol,
+                hedged: entry.score.features.hedged,
+                agreement: entry.score.features.agreement,
               },
               emitted: emittedBeforeCap.has(entry.finding),
               arrival: entry.index,

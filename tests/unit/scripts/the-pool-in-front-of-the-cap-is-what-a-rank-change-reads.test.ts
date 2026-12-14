@@ -270,6 +270,8 @@ describe('the harness records the pool and the workflow lets the judge buy it', 
     expect(harness).toContain('emittedBeforeCap.has(entry.finding)');
     expect(harness).toContain('arrival: entry.index');
     expect(harness).toContain('pathCrowding: entry.pathCrowding');
+    expect(harness).toContain('score: entry.score.score');
+    expect(harness).toContain('grounded: entry.score.features.grounded');
     expect(harness).toContain("join(modelDir, 'precap.json')");
   });
 
