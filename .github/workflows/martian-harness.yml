@@ -66,6 +66,18 @@ on:
         type: choice
         default: 'shared'
         options: ['shared', 'lane']
+      # **Which questions the arm asks, recorded so two reviewer products cannot share one row.** R-264's generation gap
+      # put `29` competitor-only and `43` neither goldens in the corpus's `bug` category, the question the shipped five
+      # lanes never ask; `wide` is the shipped set plus `behaviour`, six calls at the same twelve-comment shared budget.
+      # The falsifier is registered in `docs/EVAL-CONTRACT.md` §294 before dispatch: the emitted F1 on these fifty pull
+      # requests must clear the shipped `0.2754` by more than the judge's ±2-golden noise and the pool reach must not
+      # narrow.
+      lane_set:
+        description: 'shipped (the five lanes every figure was measured under) or wide (shipped plus behaviour)'
+        required: false
+        type: choice
+        default: 'shipped'
+        options: ['shipped', 'wide', 'behaviour', 'reviewer', 'stateful', 'lean']
       # **Which engine entry point the arm is measured through, and the default is the shipped one.**
       #
       # `pull-request` is `reviewPullRequest`: the pull request's own sections, one twelve-finding budget, the entry point
@@ -223,6 +235,7 @@ jobs:
           MAX_PRS: ${{ inputs.max_pull_requests || '50' }}
           MARTIAN_REMARKS: ${{ inputs.remarks || 'off' }}
           MARTIAN_BREADTH: ${{ inputs.breadth == 'lane' && 'on' || 'off' }}
+          MARTIAN_LANE_SET: ${{ inputs.lane_set || 'shipped' }}
           MARTIAN_SCOPE: ${{ inputs.scope || 'pull-request' }}
           LLM_MAX_USD: ${{ inputs.max_usd || '6' }}
           MARTIAN_REPLAY: ${{ inputs.competitor == 'replay' && 'benchmarks/martian-candidates-open-code-review-deepseek.json' || '' }}

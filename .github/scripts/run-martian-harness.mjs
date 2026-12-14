@@ -99,6 +99,16 @@ const REMARKS = String(process.env['MARTIAN_REMARKS'] ?? 'off').toLowerCase() ==
  */
 const BREADTH = String(process.env['MARTIAN_BREADTH'] ?? 'off').toLowerCase() === 'on';
 /**
+ * **Which questions the arm put to each diff, named as a key of the engine's own `LANE_SETS`.**
+ *
+ * R-264's generation gap partitioned the corpus's `173` goldens across both pools and found `29` competitor-only and
+ * `43` neither goldens concentrated in the corpus's `bug` category - the question the shipped five lanes never ask. **A
+ * lane set is a reviewer**: the same corpus, judge and twelve-comment contract produce a different product when
+ * `behaviour` joins the five lanes, so a run that changed the set without recording it would publish a figure nobody
+ * could attribute. The default is `shipped`, the set every published figure was measured under.
+ */
+const LANE_SET = String(process.env['MARTIAN_LANE_SET'] ?? 'shipped').toLowerCase();
+/**
  * **Which entry point the arm is measured through, and why the default is the product rather than the cheaper call.**
  *
  * The engine has two scopes. `reviewPullRequest` reads a list of `{path, diffText}` sections with one twelve-finding
@@ -128,6 +138,13 @@ if (SCOPE !== 'pull-request' && SCOPE !== 'file')
 // because this harness is now one of two arms writing the same file - and a second copy of the merge would be a second
 // definition of what "our row" means. `readGolden` and `fetchDiff` moved there with it.
 async function main() {
+  const { LANE_SETS } = await import('../../packages/intelligence/dist/review/llm/prompts.js');
+  if (!Object.hasOwn(LANE_SETS, LANE_SET))
+    throw new Error(
+      `MARTIAN_LANE_SET is ${JSON.stringify(LANE_SET)}, which is not a lane set: use one of ` +
+        Object.keys(LANE_SETS).join(', '),
+    );
+  const LANES = [...LANE_SETS[LANE_SET]];
   const prs = readGolden(GOLDEN);
   const base = {
     comment: [
@@ -155,6 +172,9 @@ async function main() {
     configuration: {
       remarks: REMARKS ? 'on' : 'off',
       breadth: BREADTH ? 'lane' : 'shared',
+      // **The questions asked, beside the switches that shape how they are asked.** Without this key a wide arm and the
+      // shipped arm would carry identical configuration fields and be compared as one product sampled twice.
+      laneSet: LANE_SET,
       // **The third key, and the one that was missing from every row before R-257.** A figure whose entry point is not
       // recorded cannot be attributed to a product: the same engine, the same corpus and the same judge produce two
       // different reviews through `reviewDiff` and `reviewPullRequest`, and only one of them is what a user runs.
@@ -238,7 +258,11 @@ async function main() {
           maxPerPullRequest: Number(process.env['SYMBOL_CROSSCHECK_PER_PR'] ?? '5'),
         });
   const crosscheckReports = [];
-  const engine = new LLMReviewEngine(provider, { remarks: REMARKS, breadthContract: BREADTH });
+  const engine = new LLMReviewEngine(provider, {
+    remarks: REMARKS,
+    breadthContract: BREADTH,
+    lanes: LANES,
+  });
   console.log(
     'MARTIAN-HARNESS ceiling ' +
       String(CEILING_USD) +
@@ -247,7 +271,9 @@ async function main() {
       ', breadth ' +
       (BREADTH ? 'per lane' : 'shared') +
       ', scope ' +
-      SCOPE,
+      SCOPE +
+      ', lanes ' +
+      LANE_SET,
   );
   // **And what it spent, printed on the way out.** The ledger is registered rather than summarised at the end because
   // these scripts have several exits - a corpus that fails to clone, an account out of credit, a thrown error - and a

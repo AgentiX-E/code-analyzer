@@ -727,6 +727,10 @@ ${switchSection(record, ablation)}${breadthSection(record, breadth)}${viewSectio
     Record: <code>benchmarks/martian-field.json</code> (run <code>${String(record.run.id ?? '—')}</code>, artifact
     <code>${String(record.run.artifact ?? '—')}</code>, benchmark commit <code>${String(record.corpus.commit ?? '—').slice(0, 12)}</code>).
     Engine: <code>remarks: ${record.configuration.remarks}</code> (${record.configuration.source}).${
+      typeof record.configuration.laneSet === 'string'
+        ? ` Lanes: <code>${record.configuration.laneSet}</code>.`
+        : ''
+    }${
       typeof record.configuration.ranking === 'string'
         ? ` Ranking: <code>${record.configuration.ranking}</code>.`
         : ''

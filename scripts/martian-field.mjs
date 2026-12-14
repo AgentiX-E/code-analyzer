@@ -99,6 +99,10 @@ export function engineOf(harness, constructorLine, scriptSource = null) {
   // **The entry point and what it showed**, because `remarks` alone does not identify a review: the same engine produced
   // 8 000-character prompts through `reviewDiff` and 48 000-character ones through `reviewPullRequest`, and every figure
   // this board published before R-257 was the first while being read as the second.
+  // **The questions asked**, recorded by R-265's harness and absent on every run before it. A wide row that named its
+  // switches but not its lane set would be indistinguishable from the shipped arm in a configuration-keyed comparison.
+  const laneSet = harness?.configuration?.laneSet;
+  const lanes = typeof laneSet === 'string' && laneSet !== '' ? { laneSet } : {};
   const scope = harness?.configuration?.scope;
   const entryPoint =
     scope === 'pull-request' || scope === 'file'
@@ -121,7 +125,15 @@ export function engineOf(harness, constructorLine, scriptSource = null) {
       ? { ranking: harness.configuration.ranking }
       : {};
   if (recorded === 'on' || recorded === 'off')
-    return { remarks: recorded, source: 'recorded', ...slots, ...entryPoint, ...view, ...ranking };
+    return {
+      remarks: recorded,
+      source: 'recorded',
+      ...slots,
+      ...lanes,
+      ...entryPoint,
+      ...view,
+      ...ranking,
+    };
   if (typeof constructorLine === 'string') {
     // **Only the no-options form answers `off`.** A line passing options is a line whose switches this cannot see, so it
     // refuses rather than reading a default into an expression that overrode it.
@@ -130,6 +142,7 @@ export function engineOf(harness, constructorLine, scriptSource = null) {
         remarks: 'off',
         source: 'script-default',
         ...slots,
+        ...lanes,
         ...entryPoint,
         ...view,
         ...ranking,

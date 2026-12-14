@@ -29463,3 +29463,37 @@ shipped, crowded and agreement choose the same `517` comments and the same `95` 
 no policy change alone moves the published point. **Verdict recorded by the script**: keep the shipped order and the
 twelve-comment cap; the next device has to change what is generated (R-264 §292's `29` competitor-only and `43` neither
 goldens) rather than reorder the existing pool. Cost of both R-264 analyses: `$0`.
+
+### 294 R-265: the lane set is the next generation device, registered before the dispatch
+
+**What R-264 left open.** The pre-cap pool showed the ranking side exhausted - at `k = 12` shipped, crowded and
+`agreement` select the same `517` comments and `95` credited goldens, and every wider cap loses F1 (§291, §293) - while
+the golden-level partition left `29` competitor-only and `43` neither goldens, **`18` of `29` and `19` of `43` in the
+corpus's own `bug` category** (§292). The shipped `shipped` lane set asks security, architecture, performance,
+maintainability and testing questions; no lane asks the general behavioural question the misses sit on.
+
+**The device.** `lane_set: wide` - the shipped five lanes plus `behaviour`, which asks _which value, state or sequence
+that can actually reach this line makes it produce something other than what the surrounding code expects_ - dispatched
+with `competitor: replay`, `max_pull_requests: 50`, `remarks: off`, `breadth: shared`, `scope: pull-request`,
+`precap: on`, `max_usd: 1`, `max_pairs: 8000`. Six calls at the same shared twelve-comment budget and the same judge as
+the R-263 confirmation (`deepseek-chat`, `5017` pairs, `benchmarks/martian-pool-matrix.json`). **Why `wide` and not a
+swap**: the pre-R-257 six-lane arms put `wide` (`0.3221`) above `reviewer` (`0.2879`) and `shipped` (`0.2732`) (§165),
+`stateful` was refused on AACR (§179), and `reviewer` drops `testing`, which owns `7` exclusive pool goldens in R-263
+(§292); `wide` adds the question without removing one. No non-shipped lane set has been measured under the fixed
+pull-request scope, so this is the first paid test of one. The switch is wired end to end and tested before the
+dispatch: `MARTIAN_LANE_SET` is validated against the engine's own `LANE_SETS`, passed as `lanes` to
+`LLMReviewEngine`, recorded as `configuration.laneSet`, carried by `engineOf` into the board record and named in the
+`docs/martian-field.html` footer - a wide row can never be mistaken for the shipped one.
+
+**The decision table, written before the run** (baseline: R-263 confirmation run `49340307370`, emitted `517` comments
+/ `95` tp / F1 `0.2754` / pool reach `101`; judge noise ±`2` goldens ≈ ±`0.006` F1):
+
+| emitted F1 at the 12-comment cap                                  | pool reach | verdict    | next                                                                                                                                                                                                    |
+| ----------------------------------------------------------------- | ---------: | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **≥ `0.2840`** (≥ +3 goldens over baseline)                       |  **> 101** | **accept** | promote `wide` after the same guard, and attribute the gain per lane                                                                                                                                    |
+| **> `0.2696`** and below `0.2840`, or reach rises without F1 gain |          — | **tie**    | no default change; read `behaviour`'s exclusive goldens from `martian-generation-gap.mjs` and decide whether a one-slot swap (`behaviour` for `testing`, or `crosscheck`) is the next registered device |
+| **≤ `0.2696`** (≤ −2 goldens), or no F1 gain with reach ≤ `101`   |          — | **reject** | `wide` is not the generation answer; the next device targets the missed `bug` shapes inside the shipped lanes rather than adding a sixth call                                                           |
+
+**Cost, predictable before dispatch.** Our arm is six calls per section instead of five (`300` calls against `250`,
+review `≈ $0.13` against `$0.109`); the judge sees roughly `20 %` more candidates (from `676` to about `810`), so the
+pair count rises from `5017` to about `6000`, mostly the new `behaviour` pairs. Ceiling `$1`, expected `≈ $0.36`.

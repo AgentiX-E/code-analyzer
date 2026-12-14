@@ -62,20 +62,20 @@
   point — a row without one is not accepted, whatever its unit coverage, because the last three defects here were joins
   between components that each passed their own tests.</p>
   <ul class="tiles">
-    <li><b>119</b><span>capabilities</span></li>
-    <li><b>116</b><span>done</span></li>
+    <li><b>120</b><span>capabilities</span></li>
+    <li><b>117</b><span>done</span></li>
     <li><b>3</b><span>partial</span></li>
     <li><b>0</b><span>not built</span></li>
-    <li><b>113</b><span>with an end-to-end case</span></li>
-    <li><b>105</b><span>ours only</span></li>
+    <li><b>114</b><span>with an end-to-end case</span></li>
+    <li><b>106</b><span>ours only</span></li>
     <li><b>0</b><span>competitor only</span></li>
   </ul>
 </header>
 <nav>
-  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">119</span></button>
+  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">120</span></button>
   <button data-filter="NONE" aria-pressed="false">Not built <span style="opacity:.6">0</span></button>
   <button data-filter="PART" aria-pressed="false">Partial <span style="opacity:.6">3</span></button>
-  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">116</span></button>
+  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">117</span></button>
   <button data-filter="C" aria-pressed="false">Competitor only <span style="opacity:.6">0</span></button>
   <button data-filter="no-e2e" aria-pressed="false">No end-to-end case <span style="opacity:.6">6</span></button>
   <input id="q" type="search" placeholder="filter by capability, file or surface" aria-label="filter">
@@ -544,9 +544,9 @@
     </table>
   </section>
   <section>
-    <h2>researcher, I want every number to be reproducible and every difference to be real<span class="count">76</span></h2>
+    <h2>researcher, I want every number to be reproducible and every difference to be real<span class="count">77</span></h2>
     <p class="mix">
-      <span class="mine">ours-only 75</span>
+      <span class="mine">ours-only 76</span>
       <span class="public">public 1</span>
       <span class="rival">competitor-only 0</span>
       <span class="gap">6 without an end-to-end case</span>
@@ -1238,6 +1238,15 @@
         <td class="proof"><code>the-ranking-holdout-is-read-from-the-pool-without-an-emission — a two-pull-request fixture whose agreement order leads at k = 2 and ties at k = 12, whose LOO fold choice and held-out score are written, whose drifted record and published-table mismatch are refused</code></td>
         <td><span class="state DONE">DONE</span></td>
         <td class="why">DONE (§293) — R-264. scripts/lib/ranking-holdout.mjs (martian-ranking-holdout-v1) reads shipped, crowded, agreement and legacy at budgets 3, 4, 5, 6, 7, 8, 12 over the whole 50-pull-request pool, the halves and the parity split, paired per PR and LOO-selected; benchmarks/martian-ranking-holdout.json is byte-checked by martian-field.yml and held to the published comparison's tp 95 / 517 candidates. At k = 12 shipped/crowded/agreement tie at 0.2754; agreement's k = 6 0.3384 leads by 0.0019 over shipped's best k = 5 0.3365, wins 6 / 3 paired PRs and all LOO folds, but loses the odd split (0.3305 vs 0.3390), so the recommendation stays keep shipped order and the 12-comment cap.</td>
+      </tr>
+      <tr data-state="DONE" data-who="O" data-e2e="true">
+        <td class="id">120</td>
+        <td class="cap">A researcher can ask the Martian board a different lane set and read which set produced each figure<span class="surface">Research (Martian lane set), harness, CI</span></td>
+        <td><span class="tag O">ours only</span></td>
+        <td class="proof"><code>the-lane-set-reaches-the-engine-the-artifact-and-the-board</code></td>
+        <td class="proof"><code>a-lane-set-is-read-off-the-run-that-ran-it — a fixture whose wide configuration survives into the derived record and the page footer, and whose older record is drawn without inventing a lane set</code></td>
+        <td><span class="state DONE">DONE</span></td>
+        <td class="why">DONE (§294) — R-265. MARTIAN_LANE_SET is validated against the engine's own LANE_SETS, passed as lanes to LLMReviewEngine, and recorded as configuration.laneSet; engineOf carries laneSet into the board record and martian-field-page.mjs names it in the footer. Default shipped; wide (shipped plus behaviour) is the R-265 registered arm; the dispatch input is lane_set with options shipped, wide, behaviour, reviewer, stateful, lean.</td>
       </tr>
       </tbody>
     </table>
