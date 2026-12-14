@@ -197,6 +197,7 @@ ${capRows || '<tr><td colspan="7">No cap points recorded.</td></tr>'}
   </table>
 
   <nav>
+    <a href="martian-generation-gap.html">Before generation — reach and misses →</a>
     <a href="martian-field.html">Martian field board →</a>
     <a href="capability-register.html">Capability register →</a>
     <a href="competitor-board.html">Competitor board →</a>

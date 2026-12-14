@@ -1,0 +1,1456 @@
+{
+  "version": "martian-ranking-holdout-v1",
+  "measuredAt": "2026-12-14",
+  "matrix": {
+    "path": "benchmarks/martian-pool-matrix.json",
+    "version": "judge-matrix-v1",
+    "prs": 50,
+    "goldens": 173,
+    "poolRows": 676,
+    "emittedRows": 517
+  },
+  "tool": "agentix-e",
+  "judge": {
+    "model": "deepseek-chat",
+    "endpoint": "https://api.deepseek.com/v1",
+    "prompt": "step3_judge_comments"
+  },
+  "comparison": "benchmarks/martian-pool-comparison.json",
+  "budgets": [
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    12
+  ],
+  "policies": {
+    "shipped": {
+      "order": "as recorded (severity-rank desc, path-crowding asc, score desc, arrival)"
+    },
+    "crowded": {
+      "order": "severity-rank desc, path-crowding asc, score desc, arrival"
+    },
+    "agreement": {
+      "order": "severity-rank desc, agreement desc, path-crowding asc, score desc, arrival"
+    },
+    "legacy": {
+      "order": "score desc, agreement desc, severity-rank desc, arrival"
+    }
+  },
+  "corpus": {
+    "pullRequests": 50,
+    "goldens": 173
+  },
+  "evaluations": [
+    {
+      "budget": 3,
+      "full": {
+        "shipped": {
+          "truePositives": 50,
+          "emitted": 148,
+          "precision": 0.3378,
+          "recall": 0.289,
+          "f1": 0.3115
+        },
+        "crowded": {
+          "truePositives": 50,
+          "emitted": 148,
+          "precision": 0.3378,
+          "recall": 0.289,
+          "f1": 0.3115
+        },
+        "agreement": {
+          "truePositives": 50,
+          "emitted": 148,
+          "precision": 0.3378,
+          "recall": 0.289,
+          "f1": 0.3115
+        },
+        "legacy": {
+          "truePositives": 44,
+          "emitted": 148,
+          "precision": 0.2973,
+          "recall": 0.2543,
+          "f1": 0.2741
+        }
+      },
+      "splits": {
+        "first": {
+          "shipped": {
+            "truePositives": 22,
+            "emitted": 73,
+            "precision": 0.3014,
+            "recall": 0.2857,
+            "f1": 0.2933
+          },
+          "crowded": {
+            "truePositives": 22,
+            "emitted": 73,
+            "precision": 0.3014,
+            "recall": 0.2857,
+            "f1": 0.2933
+          },
+          "agreement": {
+            "truePositives": 23,
+            "emitted": 73,
+            "precision": 0.3151,
+            "recall": 0.2987,
+            "f1": 0.3067
+          },
+          "legacy": {
+            "truePositives": 21,
+            "emitted": 73,
+            "precision": 0.2877,
+            "recall": 0.2727,
+            "f1": 0.28
+          }
+        },
+        "second": {
+          "shipped": {
+            "truePositives": 28,
+            "emitted": 75,
+            "precision": 0.3733,
+            "recall": 0.2917,
+            "f1": 0.3275
+          },
+          "crowded": {
+            "truePositives": 28,
+            "emitted": 75,
+            "precision": 0.3733,
+            "recall": 0.2917,
+            "f1": 0.3275
+          },
+          "agreement": {
+            "truePositives": 27,
+            "emitted": 75,
+            "precision": 0.36,
+            "recall": 0.2813,
+            "f1": 0.3158
+          },
+          "legacy": {
+            "truePositives": 23,
+            "emitted": 75,
+            "precision": 0.3067,
+            "recall": 0.2396,
+            "f1": 0.269
+          }
+        },
+        "odd": {
+          "shipped": {
+            "truePositives": 26,
+            "emitted": 75,
+            "precision": 0.3467,
+            "recall": 0.2889,
+            "f1": 0.3152
+          },
+          "crowded": {
+            "truePositives": 26,
+            "emitted": 75,
+            "precision": 0.3467,
+            "recall": 0.2889,
+            "f1": 0.3152
+          },
+          "agreement": {
+            "truePositives": 26,
+            "emitted": 75,
+            "precision": 0.3467,
+            "recall": 0.2889,
+            "f1": 0.3152
+          },
+          "legacy": {
+            "truePositives": 20,
+            "emitted": 75,
+            "precision": 0.2667,
+            "recall": 0.2222,
+            "f1": 0.2424
+          }
+        },
+        "even": {
+          "shipped": {
+            "truePositives": 24,
+            "emitted": 73,
+            "precision": 0.3288,
+            "recall": 0.2892,
+            "f1": 0.3077
+          },
+          "crowded": {
+            "truePositives": 24,
+            "emitted": 73,
+            "precision": 0.3288,
+            "recall": 0.2892,
+            "f1": 0.3077
+          },
+          "agreement": {
+            "truePositives": 24,
+            "emitted": 73,
+            "precision": 0.3288,
+            "recall": 0.2892,
+            "f1": 0.3077
+          },
+          "legacy": {
+            "truePositives": 24,
+            "emitted": 73,
+            "precision": 0.3288,
+            "recall": 0.2892,
+            "f1": 0.3077
+          }
+        }
+      },
+      "pairedVsShipped": {
+        "crowded": {
+          "wins": 0,
+          "losses": 0,
+          "ties": 50,
+          "netTruePositives": 0
+        },
+        "agreement": {
+          "wins": 4,
+          "losses": 4,
+          "ties": 42,
+          "netTruePositives": 0
+        },
+        "legacy": {
+          "wins": 5,
+          "losses": 11,
+          "ties": 34,
+          "netTruePositives": -6
+        }
+      },
+      "leaveOneOut": {
+        "folds": 50,
+        "chosenByPolicy": {
+          "shipped": 46,
+          "agreement": 4
+        },
+        "outOfSample": {
+          "chosen": {
+            "truePositives": 46,
+            "emitted": 148,
+            "precision": 0.3108,
+            "recall": 0.2659,
+            "f1": 0.2866
+          },
+          "shipped": {
+            "truePositives": 50,
+            "emitted": 148,
+            "precision": 0.3378,
+            "recall": 0.289,
+            "f1": 0.3115
+          },
+          "deltaF1": -0.0249
+        }
+      }
+    },
+    {
+      "budget": 4,
+      "full": {
+        "shipped": {
+          "truePositives": 61,
+          "emitted": 196,
+          "precision": 0.3112,
+          "recall": 0.3526,
+          "f1": 0.3306
+        },
+        "crowded": {
+          "truePositives": 61,
+          "emitted": 196,
+          "precision": 0.3112,
+          "recall": 0.3526,
+          "f1": 0.3306
+        },
+        "agreement": {
+          "truePositives": 58,
+          "emitted": 196,
+          "precision": 0.2959,
+          "recall": 0.3353,
+          "f1": 0.3144
+        },
+        "legacy": {
+          "truePositives": 52,
+          "emitted": 196,
+          "precision": 0.2653,
+          "recall": 0.3006,
+          "f1": 0.2818
+        }
+      },
+      "splits": {
+        "first": {
+          "shipped": {
+            "truePositives": 29,
+            "emitted": 96,
+            "precision": 0.3021,
+            "recall": 0.3766,
+            "f1": 0.3353
+          },
+          "crowded": {
+            "truePositives": 29,
+            "emitted": 96,
+            "precision": 0.3021,
+            "recall": 0.3766,
+            "f1": 0.3353
+          },
+          "agreement": {
+            "truePositives": 26,
+            "emitted": 96,
+            "precision": 0.2708,
+            "recall": 0.3377,
+            "f1": 0.3006
+          },
+          "legacy": {
+            "truePositives": 25,
+            "emitted": 96,
+            "precision": 0.2604,
+            "recall": 0.3247,
+            "f1": 0.289
+          }
+        },
+        "second": {
+          "shipped": {
+            "truePositives": 32,
+            "emitted": 100,
+            "precision": 0.32,
+            "recall": 0.3333,
+            "f1": 0.3265
+          },
+          "crowded": {
+            "truePositives": 32,
+            "emitted": 100,
+            "precision": 0.32,
+            "recall": 0.3333,
+            "f1": 0.3265
+          },
+          "agreement": {
+            "truePositives": 32,
+            "emitted": 100,
+            "precision": 0.32,
+            "recall": 0.3333,
+            "f1": 0.3265
+          },
+          "legacy": {
+            "truePositives": 27,
+            "emitted": 100,
+            "precision": 0.27,
+            "recall": 0.2813,
+            "f1": 0.2755
+          }
+        },
+        "odd": {
+          "shipped": {
+            "truePositives": 33,
+            "emitted": 100,
+            "precision": 0.33,
+            "recall": 0.3667,
+            "f1": 0.3474
+          },
+          "crowded": {
+            "truePositives": 33,
+            "emitted": 100,
+            "precision": 0.33,
+            "recall": 0.3667,
+            "f1": 0.3474
+          },
+          "agreement": {
+            "truePositives": 32,
+            "emitted": 100,
+            "precision": 0.32,
+            "recall": 0.3556,
+            "f1": 0.3368
+          },
+          "legacy": {
+            "truePositives": 24,
+            "emitted": 100,
+            "precision": 0.24,
+            "recall": 0.2667,
+            "f1": 0.2526
+          }
+        },
+        "even": {
+          "shipped": {
+            "truePositives": 28,
+            "emitted": 96,
+            "precision": 0.2917,
+            "recall": 0.3373,
+            "f1": 0.3128
+          },
+          "crowded": {
+            "truePositives": 28,
+            "emitted": 96,
+            "precision": 0.2917,
+            "recall": 0.3373,
+            "f1": 0.3128
+          },
+          "agreement": {
+            "truePositives": 26,
+            "emitted": 96,
+            "precision": 0.2708,
+            "recall": 0.3133,
+            "f1": 0.2905
+          },
+          "legacy": {
+            "truePositives": 28,
+            "emitted": 96,
+            "precision": 0.2917,
+            "recall": 0.3373,
+            "f1": 0.3128
+          }
+        }
+      },
+      "pairedVsShipped": {
+        "crowded": {
+          "wins": 0,
+          "losses": 0,
+          "ties": 50,
+          "netTruePositives": 0
+        },
+        "agreement": {
+          "wins": 5,
+          "losses": 7,
+          "ties": 38,
+          "netTruePositives": -3
+        },
+        "legacy": {
+          "wins": 5,
+          "losses": 13,
+          "ties": 32,
+          "netTruePositives": -9
+        }
+      },
+      "leaveOneOut": {
+        "folds": 50,
+        "chosenByPolicy": {
+          "shipped": 50
+        },
+        "outOfSample": {
+          "chosen": {
+            "truePositives": 61,
+            "emitted": 196,
+            "precision": 0.3112,
+            "recall": 0.3526,
+            "f1": 0.3306
+          },
+          "shipped": {
+            "truePositives": 61,
+            "emitted": 196,
+            "precision": 0.3112,
+            "recall": 0.3526,
+            "f1": 0.3306
+          },
+          "deltaF1": 0
+        }
+      }
+    },
+    {
+      "budget": 5,
+      "full": {
+        "shipped": {
+          "truePositives": 70,
+          "emitted": 243,
+          "precision": 0.2881,
+          "recall": 0.4046,
+          "f1": 0.3365
+        },
+        "crowded": {
+          "truePositives": 70,
+          "emitted": 243,
+          "precision": 0.2881,
+          "recall": 0.4046,
+          "f1": 0.3365
+        },
+        "agreement": {
+          "truePositives": 68,
+          "emitted": 243,
+          "precision": 0.2798,
+          "recall": 0.3931,
+          "f1": 0.3269
+        },
+        "legacy": {
+          "truePositives": 61,
+          "emitted": 243,
+          "precision": 0.251,
+          "recall": 0.3526,
+          "f1": 0.2933
+        }
+      },
+      "splits": {
+        "first": {
+          "shipped": {
+            "truePositives": 30,
+            "emitted": 119,
+            "precision": 0.2521,
+            "recall": 0.3896,
+            "f1": 0.3061
+          },
+          "crowded": {
+            "truePositives": 30,
+            "emitted": 119,
+            "precision": 0.2521,
+            "recall": 0.3896,
+            "f1": 0.3061
+          },
+          "agreement": {
+            "truePositives": 29,
+            "emitted": 119,
+            "precision": 0.2437,
+            "recall": 0.3766,
+            "f1": 0.2959
+          },
+          "legacy": {
+            "truePositives": 30,
+            "emitted": 119,
+            "precision": 0.2521,
+            "recall": 0.3896,
+            "f1": 0.3061
+          }
+        },
+        "second": {
+          "shipped": {
+            "truePositives": 40,
+            "emitted": 124,
+            "precision": 0.3226,
+            "recall": 0.4167,
+            "f1": 0.3636
+          },
+          "crowded": {
+            "truePositives": 40,
+            "emitted": 124,
+            "precision": 0.3226,
+            "recall": 0.4167,
+            "f1": 0.3636
+          },
+          "agreement": {
+            "truePositives": 39,
+            "emitted": 124,
+            "precision": 0.3145,
+            "recall": 0.4063,
+            "f1": 0.3545
+          },
+          "legacy": {
+            "truePositives": 31,
+            "emitted": 124,
+            "precision": 0.25,
+            "recall": 0.3229,
+            "f1": 0.2818
+          }
+        },
+        "odd": {
+          "shipped": {
+            "truePositives": 37,
+            "emitted": 124,
+            "precision": 0.2984,
+            "recall": 0.4111,
+            "f1": 0.3458
+          },
+          "crowded": {
+            "truePositives": 37,
+            "emitted": 124,
+            "precision": 0.2984,
+            "recall": 0.4111,
+            "f1": 0.3458
+          },
+          "agreement": {
+            "truePositives": 34,
+            "emitted": 124,
+            "precision": 0.2742,
+            "recall": 0.3778,
+            "f1": 0.3178
+          },
+          "legacy": {
+            "truePositives": 30,
+            "emitted": 124,
+            "precision": 0.2419,
+            "recall": 0.3333,
+            "f1": 0.2804
+          }
+        },
+        "even": {
+          "shipped": {
+            "truePositives": 33,
+            "emitted": 119,
+            "precision": 0.2773,
+            "recall": 0.3976,
+            "f1": 0.3267
+          },
+          "crowded": {
+            "truePositives": 33,
+            "emitted": 119,
+            "precision": 0.2773,
+            "recall": 0.3976,
+            "f1": 0.3267
+          },
+          "agreement": {
+            "truePositives": 34,
+            "emitted": 119,
+            "precision": 0.2857,
+            "recall": 0.4096,
+            "f1": 0.3366
+          },
+          "legacy": {
+            "truePositives": 31,
+            "emitted": 119,
+            "precision": 0.2605,
+            "recall": 0.3735,
+            "f1": 0.3069
+          }
+        }
+      },
+      "pairedVsShipped": {
+        "crowded": {
+          "wins": 0,
+          "losses": 0,
+          "ties": 50,
+          "netTruePositives": 0
+        },
+        "agreement": {
+          "wins": 4,
+          "losses": 5,
+          "ties": 41,
+          "netTruePositives": -2
+        },
+        "legacy": {
+          "wins": 4,
+          "losses": 10,
+          "ties": 36,
+          "netTruePositives": -9
+        }
+      },
+      "leaveOneOut": {
+        "folds": 50,
+        "chosenByPolicy": {
+          "shipped": 50
+        },
+        "outOfSample": {
+          "chosen": {
+            "truePositives": 70,
+            "emitted": 243,
+            "precision": 0.2881,
+            "recall": 0.4046,
+            "f1": 0.3365
+          },
+          "shipped": {
+            "truePositives": 70,
+            "emitted": 243,
+            "precision": 0.2881,
+            "recall": 0.4046,
+            "f1": 0.3365
+          },
+          "deltaF1": 0
+        }
+      }
+    },
+    {
+      "budget": 6,
+      "full": {
+        "shipped": {
+          "truePositives": 75,
+          "emitted": 288,
+          "precision": 0.2604,
+          "recall": 0.4335,
+          "f1": 0.3254
+        },
+        "crowded": {
+          "truePositives": 75,
+          "emitted": 288,
+          "precision": 0.2604,
+          "recall": 0.4335,
+          "f1": 0.3254
+        },
+        "agreement": {
+          "truePositives": 78,
+          "emitted": 288,
+          "precision": 0.2708,
+          "recall": 0.4509,
+          "f1": 0.3384
+        },
+        "legacy": {
+          "truePositives": 65,
+          "emitted": 288,
+          "precision": 0.2257,
+          "recall": 0.3757,
+          "f1": 0.282
+        }
+      },
+      "splits": {
+        "first": {
+          "shipped": {
+            "truePositives": 31,
+            "emitted": 142,
+            "precision": 0.2183,
+            "recall": 0.4026,
+            "f1": 0.2831
+          },
+          "crowded": {
+            "truePositives": 31,
+            "emitted": 142,
+            "precision": 0.2183,
+            "recall": 0.4026,
+            "f1": 0.2831
+          },
+          "agreement": {
+            "truePositives": 32,
+            "emitted": 142,
+            "precision": 0.2254,
+            "recall": 0.4156,
+            "f1": 0.2922
+          },
+          "legacy": {
+            "truePositives": 31,
+            "emitted": 142,
+            "precision": 0.2183,
+            "recall": 0.4026,
+            "f1": 0.2831
+          }
+        },
+        "second": {
+          "shipped": {
+            "truePositives": 44,
+            "emitted": 146,
+            "precision": 0.3014,
+            "recall": 0.4583,
+            "f1": 0.3636
+          },
+          "crowded": {
+            "truePositives": 44,
+            "emitted": 146,
+            "precision": 0.3014,
+            "recall": 0.4583,
+            "f1": 0.3636
+          },
+          "agreement": {
+            "truePositives": 46,
+            "emitted": 146,
+            "precision": 0.3151,
+            "recall": 0.4792,
+            "f1": 0.3802
+          },
+          "legacy": {
+            "truePositives": 34,
+            "emitted": 146,
+            "precision": 0.2329,
+            "recall": 0.3542,
+            "f1": 0.281
+          }
+        },
+        "odd": {
+          "shipped": {
+            "truePositives": 40,
+            "emitted": 146,
+            "precision": 0.274,
+            "recall": 0.4444,
+            "f1": 0.339
+          },
+          "crowded": {
+            "truePositives": 40,
+            "emitted": 146,
+            "precision": 0.274,
+            "recall": 0.4444,
+            "f1": 0.339
+          },
+          "agreement": {
+            "truePositives": 39,
+            "emitted": 146,
+            "precision": 0.2671,
+            "recall": 0.4333,
+            "f1": 0.3305
+          },
+          "legacy": {
+            "truePositives": 31,
+            "emitted": 146,
+            "precision": 0.2123,
+            "recall": 0.3444,
+            "f1": 0.2627
+          }
+        },
+        "even": {
+          "shipped": {
+            "truePositives": 35,
+            "emitted": 142,
+            "precision": 0.2465,
+            "recall": 0.4217,
+            "f1": 0.3111
+          },
+          "crowded": {
+            "truePositives": 35,
+            "emitted": 142,
+            "precision": 0.2465,
+            "recall": 0.4217,
+            "f1": 0.3111
+          },
+          "agreement": {
+            "truePositives": 39,
+            "emitted": 142,
+            "precision": 0.2746,
+            "recall": 0.4699,
+            "f1": 0.3467
+          },
+          "legacy": {
+            "truePositives": 34,
+            "emitted": 142,
+            "precision": 0.2394,
+            "recall": 0.4096,
+            "f1": 0.3022
+          }
+        }
+      },
+      "pairedVsShipped": {
+        "crowded": {
+          "wins": 0,
+          "losses": 0,
+          "ties": 50,
+          "netTruePositives": 0
+        },
+        "agreement": {
+          "wins": 6,
+          "losses": 3,
+          "ties": 41,
+          "netTruePositives": 3
+        },
+        "legacy": {
+          "wins": 4,
+          "losses": 11,
+          "ties": 35,
+          "netTruePositives": -10
+        }
+      },
+      "leaveOneOut": {
+        "folds": 50,
+        "chosenByPolicy": {
+          "agreement": 50
+        },
+        "outOfSample": {
+          "chosen": {
+            "truePositives": 78,
+            "emitted": 288,
+            "precision": 0.2708,
+            "recall": 0.4509,
+            "f1": 0.3384
+          },
+          "shipped": {
+            "truePositives": 75,
+            "emitted": 288,
+            "precision": 0.2604,
+            "recall": 0.4335,
+            "f1": 0.3254
+          },
+          "deltaF1": 0.013
+        }
+      }
+    },
+    {
+      "budget": 7,
+      "full": {
+        "shipped": {
+          "truePositives": 84,
+          "emitted": 330,
+          "precision": 0.2545,
+          "recall": 0.4855,
+          "f1": 0.334
+        },
+        "crowded": {
+          "truePositives": 84,
+          "emitted": 330,
+          "precision": 0.2545,
+          "recall": 0.4855,
+          "f1": 0.334
+        },
+        "agreement": {
+          "truePositives": 84,
+          "emitted": 330,
+          "precision": 0.2545,
+          "recall": 0.4855,
+          "f1": 0.334
+        },
+        "legacy": {
+          "truePositives": 71,
+          "emitted": 330,
+          "precision": 0.2152,
+          "recall": 0.4104,
+          "f1": 0.2823
+        }
+      },
+      "splits": {
+        "first": {
+          "shipped": {
+            "truePositives": 35,
+            "emitted": 164,
+            "precision": 0.2134,
+            "recall": 0.4545,
+            "f1": 0.2905
+          },
+          "crowded": {
+            "truePositives": 35,
+            "emitted": 164,
+            "precision": 0.2134,
+            "recall": 0.4545,
+            "f1": 0.2905
+          },
+          "agreement": {
+            "truePositives": 35,
+            "emitted": 164,
+            "precision": 0.2134,
+            "recall": 0.4545,
+            "f1": 0.2905
+          },
+          "legacy": {
+            "truePositives": 31,
+            "emitted": 164,
+            "precision": 0.189,
+            "recall": 0.4026,
+            "f1": 0.2573
+          }
+        },
+        "second": {
+          "shipped": {
+            "truePositives": 49,
+            "emitted": 166,
+            "precision": 0.2952,
+            "recall": 0.5104,
+            "f1": 0.374
+          },
+          "crowded": {
+            "truePositives": 49,
+            "emitted": 166,
+            "precision": 0.2952,
+            "recall": 0.5104,
+            "f1": 0.374
+          },
+          "agreement": {
+            "truePositives": 49,
+            "emitted": 166,
+            "precision": 0.2952,
+            "recall": 0.5104,
+            "f1": 0.374
+          },
+          "legacy": {
+            "truePositives": 40,
+            "emitted": 166,
+            "precision": 0.241,
+            "recall": 0.4167,
+            "f1": 0.3053
+          }
+        },
+        "odd": {
+          "shipped": {
+            "truePositives": 43,
+            "emitted": 167,
+            "precision": 0.2575,
+            "recall": 0.4778,
+            "f1": 0.3346
+          },
+          "crowded": {
+            "truePositives": 43,
+            "emitted": 167,
+            "precision": 0.2575,
+            "recall": 0.4778,
+            "f1": 0.3346
+          },
+          "agreement": {
+            "truePositives": 43,
+            "emitted": 167,
+            "precision": 0.2575,
+            "recall": 0.4778,
+            "f1": 0.3346
+          },
+          "legacy": {
+            "truePositives": 35,
+            "emitted": 167,
+            "precision": 0.2096,
+            "recall": 0.3889,
+            "f1": 0.2724
+          }
+        },
+        "even": {
+          "shipped": {
+            "truePositives": 41,
+            "emitted": 163,
+            "precision": 0.2515,
+            "recall": 0.494,
+            "f1": 0.3333
+          },
+          "crowded": {
+            "truePositives": 41,
+            "emitted": 163,
+            "precision": 0.2515,
+            "recall": 0.494,
+            "f1": 0.3333
+          },
+          "agreement": {
+            "truePositives": 41,
+            "emitted": 163,
+            "precision": 0.2515,
+            "recall": 0.494,
+            "f1": 0.3333
+          },
+          "legacy": {
+            "truePositives": 36,
+            "emitted": 163,
+            "precision": 0.2209,
+            "recall": 0.4337,
+            "f1": 0.2927
+          }
+        }
+      },
+      "pairedVsShipped": {
+        "crowded": {
+          "wins": 0,
+          "losses": 0,
+          "ties": 50,
+          "netTruePositives": 0
+        },
+        "agreement": {
+          "wins": 3,
+          "losses": 3,
+          "ties": 44,
+          "netTruePositives": 0
+        },
+        "legacy": {
+          "wins": 3,
+          "losses": 12,
+          "ties": 35,
+          "netTruePositives": -13
+        }
+      },
+      "leaveOneOut": {
+        "folds": 50,
+        "chosenByPolicy": {
+          "shipped": 47,
+          "agreement": 3
+        },
+        "outOfSample": {
+          "chosen": {
+            "truePositives": 81,
+            "emitted": 330,
+            "precision": 0.2455,
+            "recall": 0.4682,
+            "f1": 0.3221
+          },
+          "shipped": {
+            "truePositives": 84,
+            "emitted": 330,
+            "precision": 0.2545,
+            "recall": 0.4855,
+            "f1": 0.334
+          },
+          "deltaF1": -0.0119
+        }
+      }
+    },
+    {
+      "budget": 8,
+      "full": {
+        "shipped": {
+          "truePositives": 86,
+          "emitted": 371,
+          "precision": 0.2318,
+          "recall": 0.4971,
+          "f1": 0.3162
+        },
+        "crowded": {
+          "truePositives": 86,
+          "emitted": 371,
+          "precision": 0.2318,
+          "recall": 0.4971,
+          "f1": 0.3162
+        },
+        "agreement": {
+          "truePositives": 89,
+          "emitted": 371,
+          "precision": 0.2399,
+          "recall": 0.5145,
+          "f1": 0.3272
+        },
+        "legacy": {
+          "truePositives": 74,
+          "emitted": 371,
+          "precision": 0.1995,
+          "recall": 0.4277,
+          "f1": 0.2721
+        }
+      },
+      "splits": {
+        "first": {
+          "shipped": {
+            "truePositives": 37,
+            "emitted": 185,
+            "precision": 0.2,
+            "recall": 0.4805,
+            "f1": 0.2824
+          },
+          "crowded": {
+            "truePositives": 37,
+            "emitted": 185,
+            "precision": 0.2,
+            "recall": 0.4805,
+            "f1": 0.2824
+          },
+          "agreement": {
+            "truePositives": 37,
+            "emitted": 185,
+            "precision": 0.2,
+            "recall": 0.4805,
+            "f1": 0.2824
+          },
+          "legacy": {
+            "truePositives": 31,
+            "emitted": 185,
+            "precision": 0.1676,
+            "recall": 0.4026,
+            "f1": 0.2366
+          }
+        },
+        "second": {
+          "shipped": {
+            "truePositives": 49,
+            "emitted": 186,
+            "precision": 0.2634,
+            "recall": 0.5104,
+            "f1": 0.3475
+          },
+          "crowded": {
+            "truePositives": 49,
+            "emitted": 186,
+            "precision": 0.2634,
+            "recall": 0.5104,
+            "f1": 0.3475
+          },
+          "agreement": {
+            "truePositives": 52,
+            "emitted": 186,
+            "precision": 0.2796,
+            "recall": 0.5417,
+            "f1": 0.3688
+          },
+          "legacy": {
+            "truePositives": 43,
+            "emitted": 186,
+            "precision": 0.2312,
+            "recall": 0.4479,
+            "f1": 0.305
+          }
+        },
+        "odd": {
+          "shipped": {
+            "truePositives": 44,
+            "emitted": 188,
+            "precision": 0.234,
+            "recall": 0.4889,
+            "f1": 0.3165
+          },
+          "crowded": {
+            "truePositives": 44,
+            "emitted": 188,
+            "precision": 0.234,
+            "recall": 0.4889,
+            "f1": 0.3165
+          },
+          "agreement": {
+            "truePositives": 45,
+            "emitted": 188,
+            "precision": 0.2394,
+            "recall": 0.5,
+            "f1": 0.3237
+          },
+          "legacy": {
+            "truePositives": 37,
+            "emitted": 188,
+            "precision": 0.1968,
+            "recall": 0.4111,
+            "f1": 0.2662
+          }
+        },
+        "even": {
+          "shipped": {
+            "truePositives": 42,
+            "emitted": 183,
+            "precision": 0.2295,
+            "recall": 0.506,
+            "f1": 0.3158
+          },
+          "crowded": {
+            "truePositives": 42,
+            "emitted": 183,
+            "precision": 0.2295,
+            "recall": 0.506,
+            "f1": 0.3158
+          },
+          "agreement": {
+            "truePositives": 44,
+            "emitted": 183,
+            "precision": 0.2404,
+            "recall": 0.5301,
+            "f1": 0.3308
+          },
+          "legacy": {
+            "truePositives": 37,
+            "emitted": 183,
+            "precision": 0.2022,
+            "recall": 0.4458,
+            "f1": 0.2782
+          }
+        }
+      },
+      "pairedVsShipped": {
+        "crowded": {
+          "wins": 0,
+          "losses": 0,
+          "ties": 50,
+          "netTruePositives": 0
+        },
+        "agreement": {
+          "wins": 4,
+          "losses": 1,
+          "ties": 45,
+          "netTruePositives": 3
+        },
+        "legacy": {
+          "wins": 4,
+          "losses": 13,
+          "ties": 33,
+          "netTruePositives": -12
+        }
+      },
+      "leaveOneOut": {
+        "folds": 50,
+        "chosenByPolicy": {
+          "agreement": 50
+        },
+        "outOfSample": {
+          "chosen": {
+            "truePositives": 89,
+            "emitted": 371,
+            "precision": 0.2399,
+            "recall": 0.5145,
+            "f1": 0.3272
+          },
+          "shipped": {
+            "truePositives": 86,
+            "emitted": 371,
+            "precision": 0.2318,
+            "recall": 0.4971,
+            "f1": 0.3162
+          },
+          "deltaF1": 0.011
+        }
+      }
+    },
+    {
+      "budget": 12,
+      "full": {
+        "shipped": {
+          "truePositives": 95,
+          "emitted": 517,
+          "precision": 0.1838,
+          "recall": 0.5491,
+          "f1": 0.2754
+        },
+        "crowded": {
+          "truePositives": 95,
+          "emitted": 517,
+          "precision": 0.1838,
+          "recall": 0.5491,
+          "f1": 0.2754
+        },
+        "agreement": {
+          "truePositives": 95,
+          "emitted": 517,
+          "precision": 0.1838,
+          "recall": 0.5491,
+          "f1": 0.2754
+        },
+        "legacy": {
+          "truePositives": 89,
+          "emitted": 517,
+          "precision": 0.1721,
+          "recall": 0.5145,
+          "f1": 0.258
+        }
+      },
+      "splits": {
+        "first": {
+          "shipped": {
+            "truePositives": 39,
+            "emitted": 261,
+            "precision": 0.1494,
+            "recall": 0.5065,
+            "f1": 0.2308
+          },
+          "crowded": {
+            "truePositives": 39,
+            "emitted": 261,
+            "precision": 0.1494,
+            "recall": 0.5065,
+            "f1": 0.2308
+          },
+          "agreement": {
+            "truePositives": 39,
+            "emitted": 261,
+            "precision": 0.1494,
+            "recall": 0.5065,
+            "f1": 0.2308
+          },
+          "legacy": {
+            "truePositives": 38,
+            "emitted": 261,
+            "precision": 0.1456,
+            "recall": 0.4935,
+            "f1": 0.2249
+          }
+        },
+        "second": {
+          "shipped": {
+            "truePositives": 56,
+            "emitted": 256,
+            "precision": 0.2188,
+            "recall": 0.5833,
+            "f1": 0.3182
+          },
+          "crowded": {
+            "truePositives": 56,
+            "emitted": 256,
+            "precision": 0.2188,
+            "recall": 0.5833,
+            "f1": 0.3182
+          },
+          "agreement": {
+            "truePositives": 56,
+            "emitted": 256,
+            "precision": 0.2188,
+            "recall": 0.5833,
+            "f1": 0.3182
+          },
+          "legacy": {
+            "truePositives": 51,
+            "emitted": 256,
+            "precision": 0.1992,
+            "recall": 0.5313,
+            "f1": 0.2898
+          }
+        },
+        "odd": {
+          "shipped": {
+            "truePositives": 49,
+            "emitted": 263,
+            "precision": 0.1863,
+            "recall": 0.5444,
+            "f1": 0.2776
+          },
+          "crowded": {
+            "truePositives": 49,
+            "emitted": 263,
+            "precision": 0.1863,
+            "recall": 0.5444,
+            "f1": 0.2776
+          },
+          "agreement": {
+            "truePositives": 49,
+            "emitted": 263,
+            "precision": 0.1863,
+            "recall": 0.5444,
+            "f1": 0.2776
+          },
+          "legacy": {
+            "truePositives": 46,
+            "emitted": 263,
+            "precision": 0.1749,
+            "recall": 0.5111,
+            "f1": 0.2606
+          }
+        },
+        "even": {
+          "shipped": {
+            "truePositives": 46,
+            "emitted": 254,
+            "precision": 0.1811,
+            "recall": 0.5542,
+            "f1": 0.273
+          },
+          "crowded": {
+            "truePositives": 46,
+            "emitted": 254,
+            "precision": 0.1811,
+            "recall": 0.5542,
+            "f1": 0.273
+          },
+          "agreement": {
+            "truePositives": 46,
+            "emitted": 254,
+            "precision": 0.1811,
+            "recall": 0.5542,
+            "f1": 0.273
+          },
+          "legacy": {
+            "truePositives": 43,
+            "emitted": 254,
+            "precision": 0.1693,
+            "recall": 0.5181,
+            "f1": 0.2552
+          }
+        }
+      },
+      "pairedVsShipped": {
+        "crowded": {
+          "wins": 0,
+          "losses": 0,
+          "ties": 50,
+          "netTruePositives": 0
+        },
+        "agreement": {
+          "wins": 0,
+          "losses": 0,
+          "ties": 50,
+          "netTruePositives": 0
+        },
+        "legacy": {
+          "wins": 1,
+          "losses": 7,
+          "ties": 42,
+          "netTruePositives": -6
+        }
+      },
+      "leaveOneOut": {
+        "folds": 50,
+        "chosenByPolicy": {
+          "shipped": 50
+        },
+        "outOfSample": {
+          "chosen": {
+            "truePositives": 95,
+            "emitted": 517,
+            "precision": 0.1838,
+            "recall": 0.5491,
+            "f1": 0.2754
+          },
+          "shipped": {
+            "truePositives": 95,
+            "emitted": 517,
+            "precision": 0.1838,
+            "recall": 0.5491,
+            "f1": 0.2754
+          },
+          "deltaF1": 0
+        }
+      }
+    }
+  ],
+  "verdict": {
+    "capBudget": 12,
+    "capTied": [
+      "shipped",
+      "crowded",
+      "agreement"
+    ],
+    "shippedBestCut": {
+      "budget": 5,
+      "f1": 0.3365
+    },
+    "bestCut": {
+      "policy": "agreement",
+      "budget": 6,
+      "f1": 0.3384
+    },
+    "bestCutGainAgainstShippedBestCut": 0.0019,
+    "bestCutStable": false,
+    "recommendation": "keep shipped order and the 12-comment cap"
+  }
+}

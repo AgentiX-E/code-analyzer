@@ -29359,3 +29359,107 @@ The curve and its cap pricing are committed as `benchmarks/martian-pool-matrix.j
 `benchmarks/martian-pool-comparison.json`, `benchmarks/martian-pool-curve.json` and `docs/martian-pool.html`; the
 `martian-field.yml` guards now refuse a drifted pool record or page on every push. Cost of the round: `$0.60986` across
 both dispatches (the first was a paid rehearsal that found the key-clipping defect).
+
+### 292 R-264: the gap before generation is measured from the pool both reviewers were judged on
+
+**What R-263 left open.** The pre-cap pool priced the ranking and the cap: on run `49340307370`, the best re-cut was
+noise-sized ahead of the shipped order (`agreement` `+0.0019`), and raising the cap lost F1 at every step. The loss left
+is upstream of both - **which reference goldens each reviewer's candidate pool can reach at all**, and which shapes only
+one side or neither reaches. R-264 makes that gap a committed `$0` record derived from the matrix the pool run already
+paid for (`benchmarks/martian-pool-matrix.json`) and the golden corpus both arms were judged against
+(`benchmarks/martian/golden_comments`): `scripts/lib/generation-gap.mjs` (`martian-generation-gap-v1`) partitions the
+`173` goldens across the two pools, `scripts/martian-generation-gap.mjs` writes
+`benchmarks/martian-generation-gap.json`, and `scripts/martian-generation-gap-page.mjs` renders
+`docs/martian-generation-gap.html` byte-checked by CI. The module refuses a corpus that disagrees with its matrix
+(golden count or pull-request set), the script holds the scored counts to the published comparison's `tp` (ours `95`,
+competitor `93`), and `martian-field.yml` re-derives both the record and the page on every push.
+
+**The partition over the 173 goldens** (maximum matching over emitted candidates is the published score; the pool
+reach is the union of `matches` over all candidates, including those dropped at the cap):
+
+| arm                                                | candidates | pool reachable | emitted reachable | scored | capped-only |
+| -------------------------------------------------- | ---------: | -------------: | ----------------: | -----: | ----------: |
+| agentix-e (`shipped` five lanes, `12`-comment cap) |        676 |        **101** |                98 |     95 |           3 |
+| open-code-review-deepseek, replayed                |        524 |         **93** |                93 |     93 |           0 |
+
+| partition       | goldens |
+| --------------- | ------: |
+| both            |      64 |
+| ours only       |      37 |
+| competitor only |  **29** |
+| neither         |  **43** |
+
+**The gap is concentrated in defect-shaped comments**, read from the category the corpus itself assigns to each golden
+(not a keyword rule invented here):
+
+| corpus category | goldens | both | ours only | competitor only | neither |
+| --------------- | ------: | ---: | --------: | --------------: | ------: |
+| bug             |      94 |   36 |        21 |          **18** |  **19** |
+| concurrency     |      14 |    7 |         3 |               2 |       2 |
+| api             |      13 |    4 |         4 |               2 |       3 |
+| security        |      11 |    4 |         2 |               1 |       4 |
+| style           |      10 |    2 |         2 |               2 |       4 |
+| doc_defect      |       9 |    3 |         0 |               1 |       5 |
+| data            |       7 |    2 |         1 |               2 |       2 |
+| perf            |       6 |    3 |         0 |               1 |       2 |
+| speculative     |       5 |    3 |         1 |               0 |       1 |
+| test_gap        |       4 |    0 |         3 |               0 |       1 |
+
+Twenty-nine competitor-only misses are eighteen `bug` comments (`62 %`) and forty-three neither misses are nineteen
+`bug` plus nine `doc_defect`/`style` comments. By repository the competitor-only gap sits in
+`ai-code-review-evaluation/discourse-graphite` `8`, `calcom/cal.com` `7`, `keycloak/keycloak` `5`,
+`grafana/grafana` `4`, `ai-code-review-evaluation/sentry-greptile` `4`, `ai-code-review-evaluation/keycloak-greptile`
+`1`; `getsentry/sentry` has `0` (our pool reaches `12` of its `19` goldens against their `3`).
+
+**Our lanes over the pool** (credit attributed through the same maximum matching; `poolScored` sums to `98`,
+`emittedScored` sums to `95`):
+
+| lane            | pool rows | emitted rows | pool reachable | pool scored | emitted scored | exclusive pool |
+| --------------- | --------: | -----------: | -------------: | ----------: | -------------: | -------------: |
+| security        |       202 |          174 |             64 |          56 |         **53** |             46 |
+| architecture    |       179 |          146 |             31 |          20 |         **20** |             15 |
+| testing         |       161 |          118 |             11 |           8 |              8 |              7 |
+| maintainability |        73 |           46 |             12 |           8 |              8 |              6 |
+| performance     |        61 |           33 |              8 |           6 |              6 |              4 |
+
+**Reading and the next step.** The `shipped` lane set asks security, architecture, performance, maintainability and
+testing questions; no lane asks the general behavioural question where the competitor's `bug` misses sit, and the
+`18` competitor-only / `19` neither `bug` goldens name concrete shapes (method-name typos, docstring/implementation
+divergence, unused private methods or discarded values, nil/unchecked-return guards, parameter-name mismatches,
+stale credentials after refresh, hardcoded locale/OS assumptions). The history this document already records rules out
+re-running the sixth lane (`reviewer`/`crosscheck`, refused in §165) or the `behaviour` substitution (§72.1) as
+unqualified arms; what the record changes is that the deficit is now priced at the golden level before any paid run and
+can be used to pick one generation-side change and a registered falsifier before dispatching `martian-harness.yml`
+(`competitor: replay`, `50` pull requests, `≈ $1`). The ranking side stays as shipped: R-263's pool matrix is the only
+candidate set for any `$0` LOO/split-half re-cut and agrees with the shipped order.
+
+### 293 R-264: the ranking candidate is read out of sample before any emission is bought
+
+**The same recorded pool, asked the question a leaderboard fold asks.** R-263 priced `agreement` at `+0.0019` F1 over
+the shipped order at its best cut (`k = 6`, `0.3384` against shipped `k = 5`, `0.3365`) and saw the two orders tie at
+the shipped twelve-comment cap. R-264 turns that into an out-of-sample table from the same `676` pre-cap candidates
+without a model call: `scripts/lib/ranking-holdout.mjs` (`martian-ranking-holdout-v1`) evaluates `shipped`, `crowded`,
+`agreement` and `legacy` at budgets `3, 4, 5, 6, 7, 8, 12` over the whole pool, the first/second `25`-pull-request
+halves and the odd/even split, pairs each candidate against shipped per pull request, and runs a
+leave-one-pull-request-out selection where the policy is chosen on `49` pull requests and scored on the held-out one.
+`scripts/martian-ranking-holdout.mjs` writes `benchmarks/martian-ranking-holdout.json`, holds the shipped cap point to
+`benchmarks/martian-pool-comparison.json`'s `tp` `95` / `517` candidates, and `martian-field.yml` re-derives it byte for
+byte.
+
+| budget `k` | shipped F1 | agreement F1 | paired agreement vs shipped (`w / l / t`, net tp) | LOO choice                  | LOO out-of-sample ΔF1 |
+| ---------: | ---------: | -----------: | ------------------------------------------------: | --------------------------- | --------------------: |
+|          3 |     0.3115 |       0.3115 |                                 `4 / 4 / 42`, `0` | shipped `46`, agreement `4` |             `-0.0249` |
+|          4 |     0.3306 |       0.3144 |                                `5 / 7 / 38`, `-3` | shipped `50`                |              `0.0000` |
+|          5 |     0.3365 |       0.3269 |                                `4 / 5 / 41`, `-2` | shipped `50`                |              `0.0000` |
+|          6 |     0.3254 |   **0.3384** |                                `6 / 3 / 41`, `+3` | agreement `50`              |         **`+0.0130`** |
+|          7 |     0.3340 |       0.3340 |                                 `3 / 3 / 44`, `0` | shipped `47`, agreement `3` |             `-0.0119` |
+|          8 |     0.3162 |       0.3272 |                                `4 / 1 / 45`, `+3` | agreement `50`              |             `+0.0110` |
+|         12 |     0.2754 |       0.2754 |                                 `0 / 0 / 50`, `0` | shipped `50`                |              `0.0000` |
+
+**The split reading is where the `k = 6` lead fails to stand.** At `k = 6` agreement beats shipped on the first half
+(`0.2922` vs `0.2831`) and the second (`0.3802` vs `0.3636`) and on the even split (`0.3467` vs `0.3111`), but **loses
+on the odd split** (`0.3305` vs `0.3390`); at `k = 5` it loses on three of the four splits. At the shipped cap `k = 12`
+shipped, crowded and agreement choose the same `517` comments and the same `95` credited goldens (legacy `0.2580`), so
+no policy change alone moves the published point. **Verdict recorded by the script**: keep the shipped order and the
+twelve-comment cap; the next device has to change what is generated (R-264 §292's `29` competitor-only and `43` neither
+goldens) rather than reorder the existing pool. Cost of both R-264 analyses: `$0`.

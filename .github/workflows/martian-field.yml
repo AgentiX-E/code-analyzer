@@ -34,6 +34,21 @@ on:
       - 'scripts/martian-pool-curve.mjs'
       - 'scripts/martian-pool-page.mjs'
       - 'docs/martian-pool.html'
+      - 'scripts/lib/generation-gap.mjs'
+      - 'scripts/lib/generation-gap.d.mts'
+      - 'scripts/martian-generation-gap.mjs'
+      - 'scripts/martian-generation-gap-page.mjs'
+      - 'benchmarks/martian-generation-gap.json'
+      - 'benchmarks/martian/golden_comments/**'
+      - 'docs/martian-generation-gap.html'
+      - 'tests/unit/scripts/the-goldens-one-reviewer-reaches-are-what-generation-reads.test.ts'
+      - 'tests/e2e/the-gap-a-reviewer-leaves-is-measured-from-the-pool-it-published.test.ts'
+      - 'scripts/lib/ranking-holdout.mjs'
+      - 'scripts/lib/ranking-holdout.d.mts'
+      - 'scripts/martian-ranking-holdout.mjs'
+      - 'benchmarks/martian-ranking-holdout.json'
+      - 'tests/unit/scripts/a-ranking-policy-read-out-of-sample-is-what-a-cut-would-buy.test.ts'
+      - 'tests/e2e/the-ranking-holdout-is-read-from-the-pool-without-an-emission.test.ts'
       - 'docs/martian-field.html'
       - 'tests/unit/scripts/the-martian-board-is-derived-from-the-run.test.ts'
       - '.github/workflows/martian-field.yml'
@@ -93,3 +108,18 @@ jobs:
 
       - name: Refuse a pool page that is not what the pool record draws
         run: node scripts/martian-pool-page.mjs --check docs/martian-pool.html
+
+      # **The generation gap and its page**, held to the same rule and to the published comparison: the partition of
+      # the 173 goldens across both pools is read from the judged matches and the corpus's own categories, so a corpus
+      # edited beside a matrix or a record drifted from either is a red job rather than a quiet number.
+      - name: Re-derive the generation gap and refuse a record that drifted
+        run: node scripts/martian-generation-gap.mjs benchmarks/martian-pool-matrix.json --goldens benchmarks/martian/golden_comments --comparison benchmarks/martian-pool-comparison.json --json benchmarks/martian-generation-gap.json --check
+
+      - name: Refuse a generation gap page that is not what the gap record draws
+        run: node scripts/martian-generation-gap-page.mjs --check docs/martian-generation-gap.html
+
+      # **And the ranking holdout**, held to the same rule and to the published cap point: the split-half and
+      # leave-one-pull-request-out table is pure arithmetic over the judged pool matrix, so a drifted record or a
+      # comparison the shipped cap no longer reproduces is refused here.
+      - name: Read the ranking policies out of sample and refuse a drifted holdout record
+        run: node scripts/martian-ranking-holdout.mjs benchmarks/martian-pool-matrix.json --comparison benchmarks/martian-pool-comparison.json --json benchmarks/martian-ranking-holdout.json --check

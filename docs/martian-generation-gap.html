@@ -1,0 +1,833 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Before generation — the goldens each pool reaches and the shapes left over</title>
+<style>
+  :root { --ink:#12161c; --muted:#5b6673; --line:#dfe4ea; --bg:#fbfcfd; --pass:#0d7a43; --fail:#a3231b; --ours:#2f5d9e; }
+  * { box-sizing:border-box; }
+  body { margin:0; padding:40px 24px 72px; background:var(--bg); color:var(--ink);
+         font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Helvetica,Arial,sans-serif; }
+  main { max-width:1080px; margin:0 auto; }
+  h1 { font-size:26px; line-height:1.25; margin:0 0 6px; letter-spacing:-0.01em; }
+  .lede { color:var(--muted); margin:0 0 28px; max-width:88ch; }
+  h2 { font-size:15px; text-transform:uppercase; letter-spacing:0.08em; color:var(--muted); margin:34px 0 10px; }
+  table { border-collapse:collapse; width:100%; background:#fff; border:1px solid var(--line); border-radius:10px; overflow:hidden; }
+  th, td { text-align:left; padding:10px 12px; border-bottom:1px solid var(--line); vertical-align:top; }
+  thead th { font-size:12px; text-transform:uppercase; letter-spacing:0.06em; color:var(--muted); background:#f5f7fa; }
+  tbody tr:last-child th, tbody tr:last-child td { border-bottom:0; }
+  tr.ours { background:#f6f9ff; }
+  .num { font-variant-numeric:tabular-nums; text-align:right; white-space:nowrap; }
+  .cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:12px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:10px; padding:14px 16px; }
+  .card .k { font-size:12px; text-transform:uppercase; letter-spacing:0.06em; color:var(--muted); }
+  .card .v { font-size:22px; font-variant-numeric:tabular-nums; margin-top:2px; }
+  .card .v.win { color:var(--pass); }
+  .card .v.loss { color:var(--fail); }
+  code { font-size:13px; }
+  nav { margin-top:26px; font-size:13px; color:var(--muted); }
+  nav a { color:var(--ours); text-decoration:none; margin-right:14px; }
+  footer { margin-top:36px; color:var(--muted); font-size:13px; }
+  footer a { color:var(--ours); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Before generation — which goldens each reviewer can reach, and what is left over</h1>
+  <p class="lede">
+    Every candidate in the pre-cap pool was judged against the same reference goldens the field board scores. A golden is
+    <b>reachable</b> when at least one candidate of an arm's pool matched it, and <b>scored</b> when the maximum matching
+    over that arm's emitted comments credits it. This record reads that partition over <b>50</b>
+    pull requests carrying <b>173</b> goldens with one judge
+    (<code>deepseek-chat</code>, <code>step3_judge_comments</code>), groups the misses by
+    the category and severity the corpus itself assigns, and attributes our pool and emission credit to the lane each
+    matching comment came from.
+  </p>
+
+  <div class="cards">
+    <div class="card"><div class="k">Reference goldens</div><div class="v">173</div>
+      <div class="k">50 pull requests</div></div>
+    <div class="card"><div class="k">Ours, pool reachable</div><div class="v">101</div>
+      <div class="k">95 scored from 517 emitted · 3 capped-only</div></div>
+    <div class="card"><div class="k">Competitor, pool reachable</div><div class="v">93</div>
+      <div class="k">93 scored from 524 emitted</div></div>
+    <div class="card"><div class="k">Competitor-only / neither</div>
+      <div class="v loss">29 / 43</div>
+      <div class="k">both 64 · ours-only 37</div></div>
+  </div>
+
+  <h2>Partition of the goldens</h2>
+  <table>
+    <thead><tr><th scope="col">Partition</th><th class="num" scope="col">Goldens</th><th scope="col">Meaning</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">Both</th><td class="num">64</td><td>Reached by at least one candidate in both pools.</td></tr>
+      <tr><th scope="row">Ours only</th><td class="num">37</td><td>Reached by our pool, not by the competitor's comments.</td></tr>
+      <tr><th scope="row">Competitor only</th><td class="num">29</td><td>Reached by the competitor, not by any candidate our lanes produced.</td></tr>
+      <tr><th scope="row">Neither</th><td class="num">43</td><td>Reached by neither reviewer.</td></tr>
+    </tbody>
+  </table>
+
+  <h2>By repository</h2>
+  <table>
+    <thead><tr><th scope="col">Repository</th><th class="num" scope="col">Goldens</th>
+      <th class="num" scope="col">Ours pool</th><th class="num" scope="col">Competitor pool</th>
+      <th class="num" scope="col">Both</th><th class="num" scope="col">Ours only</th>
+      <th class="num" scope="col">Competitor only</th><th class="num" scope="col">Neither</th></tr></thead>
+    <tbody>
+<tr>
+        <th scope="row"><code>ai-code-review-evaluation/discourse-graphite</code></th>
+        <td class="num">41</td>
+        <td class="num">26</td>
+        <td class="num">25</td>
+        <td class="num">17</td>
+        <td class="num">9</td>
+        <td class="num">8</td>
+        <td class="num">7</td>
+      </tr>
+<tr>
+        <th scope="row"><code>ai-code-review-evaluation/keycloak-greptile</code></th>
+        <td class="num">2</td>
+        <td class="num">1</td>
+        <td class="num">2</td>
+        <td class="num">1</td>
+        <td class="num">0</td>
+        <td class="num">1</td>
+        <td class="num">0</td>
+      </tr>
+<tr>
+        <th scope="row"><code>ai-code-review-evaluation/sentry-greptile</code></th>
+        <td class="num">17</td>
+        <td class="num">5</td>
+        <td class="num">6</td>
+        <td class="num">2</td>
+        <td class="num">3</td>
+        <td class="num">4</td>
+        <td class="num">8</td>
+      </tr>
+<tr>
+        <th scope="row"><code>calcom/cal.com</code></th>
+        <td class="num">41</td>
+        <td class="num">26</td>
+        <td class="num">30</td>
+        <td class="num">23</td>
+        <td class="num">3</td>
+        <td class="num">7</td>
+        <td class="num">8</td>
+      </tr>
+<tr>
+        <th scope="row"><code>getsentry/sentry</code></th>
+        <td class="num">19</td>
+        <td class="num">12</td>
+        <td class="num">3</td>
+        <td class="num">3</td>
+        <td class="num">9</td>
+        <td class="num">0</td>
+        <td class="num">7</td>
+      </tr>
+<tr>
+        <th scope="row"><code>grafana/grafana</code></th>
+        <td class="num">25</td>
+        <td class="num">15</td>
+        <td class="num">15</td>
+        <td class="num">11</td>
+        <td class="num">4</td>
+        <td class="num">4</td>
+        <td class="num">6</td>
+      </tr>
+<tr>
+        <th scope="row"><code>keycloak/keycloak</code></th>
+        <td class="num">28</td>
+        <td class="num">16</td>
+        <td class="num">12</td>
+        <td class="num">7</td>
+        <td class="num">9</td>
+        <td class="num">5</td>
+        <td class="num">7</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h2>Our lanes over the pool</h2>
+  <table>
+    <thead><tr><th scope="col">Lane</th><th class="num" scope="col">Pool rows</th>
+      <th class="num" scope="col">Emitted rows</th><th class="num" scope="col">Reachable</th>
+      <th class="num" scope="col">Pool scored</th><th class="num" scope="col">Emitted scored</th>
+      <th class="num" scope="col">Exclusive pool</th></tr></thead>
+    <tbody>
+<tr class="ours">
+        <th scope="row"><code>security</code></th>
+        <td class="num">202</td>
+        <td class="num">174</td>
+        <td class="num">64</td>
+        <td class="num">56</td>
+        <td class="num">53</td>
+        <td class="num">46</td>
+      </tr>
+<tr class="ours">
+        <th scope="row"><code>architecture</code></th>
+        <td class="num">179</td>
+        <td class="num">146</td>
+        <td class="num">31</td>
+        <td class="num">20</td>
+        <td class="num">20</td>
+        <td class="num">15</td>
+      </tr>
+<tr class="ours">
+        <th scope="row"><code>testing</code></th>
+        <td class="num">161</td>
+        <td class="num">118</td>
+        <td class="num">11</td>
+        <td class="num">8</td>
+        <td class="num">8</td>
+        <td class="num">7</td>
+      </tr>
+<tr class="ours">
+        <th scope="row"><code>maintainability</code></th>
+        <td class="num">73</td>
+        <td class="num">46</td>
+        <td class="num">12</td>
+        <td class="num">8</td>
+        <td class="num">8</td>
+        <td class="num">6</td>
+      </tr>
+<tr class="ours">
+        <th scope="row"><code>performance</code></th>
+        <td class="num">61</td>
+        <td class="num">33</td>
+        <td class="num">8</td>
+        <td class="num">6</td>
+        <td class="num">6</td>
+        <td class="num">4</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h2>By the corpus's own category</h2>
+  <table>
+    <thead><tr><th scope="col">Category</th><th class="num" scope="col">Goldens</th>
+      <th class="num" scope="col">Both</th><th class="num" scope="col">Ours only</th>
+      <th class="num" scope="col">Competitor only</th><th class="num" scope="col">Neither</th></tr></thead>
+    <tbody>
+<tr>
+        <th scope="row"><code>bug</code></th>
+        <td class="num">94</td>
+        <td class="num">36</td>
+        <td class="num">21</td>
+        <td class="num">18</td>
+        <td class="num">19</td>
+      </tr>
+<tr>
+        <th scope="row"><code>concurrency</code></th>
+        <td class="num">14</td>
+        <td class="num">7</td>
+        <td class="num">3</td>
+        <td class="num">2</td>
+        <td class="num">2</td>
+      </tr>
+<tr>
+        <th scope="row"><code>api</code></th>
+        <td class="num">13</td>
+        <td class="num">4</td>
+        <td class="num">4</td>
+        <td class="num">2</td>
+        <td class="num">3</td>
+      </tr>
+<tr>
+        <th scope="row"><code>security</code></th>
+        <td class="num">11</td>
+        <td class="num">4</td>
+        <td class="num">2</td>
+        <td class="num">1</td>
+        <td class="num">4</td>
+      </tr>
+<tr>
+        <th scope="row"><code>style</code></th>
+        <td class="num">10</td>
+        <td class="num">2</td>
+        <td class="num">2</td>
+        <td class="num">2</td>
+        <td class="num">4</td>
+      </tr>
+<tr>
+        <th scope="row"><code>doc_defect</code></th>
+        <td class="num">9</td>
+        <td class="num">3</td>
+        <td class="num">0</td>
+        <td class="num">1</td>
+        <td class="num">5</td>
+      </tr>
+<tr>
+        <th scope="row"><code>data</code></th>
+        <td class="num">7</td>
+        <td class="num">2</td>
+        <td class="num">1</td>
+        <td class="num">2</td>
+        <td class="num">2</td>
+      </tr>
+<tr>
+        <th scope="row"><code>perf</code></th>
+        <td class="num">6</td>
+        <td class="num">3</td>
+        <td class="num">0</td>
+        <td class="num">1</td>
+        <td class="num">2</td>
+      </tr>
+<tr>
+        <th scope="row"><code>speculative</code></th>
+        <td class="num">5</td>
+        <td class="num">3</td>
+        <td class="num">1</td>
+        <td class="num">0</td>
+        <td class="num">1</td>
+      </tr>
+<tr>
+        <th scope="row"><code>test_gap</code></th>
+        <td class="num">4</td>
+        <td class="num">0</td>
+        <td class="num">3</td>
+        <td class="num">0</td>
+        <td class="num">1</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h2>What only the competitor reaches (29)</h2>
+  <table>
+    <thead><tr><th scope="col">Repository</th><th class="num" scope="col">Golden</th>
+      <th scope="col">Category</th><th scope="col">Severity</th><th scope="col">Reference comment</th></tr></thead>
+    <tbody>
+<tr>
+        <td><code>keycloak/keycloak</code></td>
+        <td class="num">3</td>
+        <td><code>style</code></td>
+        <td>Low</td>
+        <td>The method name 'santizeAnchors' should be 'sanitizeAnchors' (missing 'i').</td>
+      </tr>
+<tr>
+        <td><code>keycloak/keycloak</code></td>
+        <td class="num">2</td>
+        <td><code>doc_defect</code></td>
+        <td>Low</td>
+        <td>Javadoc mentions &quot;usually like 3-letters shortcut&quot; but some implementations use 2-letter shortcuts (&quot;ac&quot;, &quot;cc&quot;, &quot;rt&quot;, &quot;te&quot;, &quot;pc&quot;, &quot;ci&quot;, &quot;ro&quot;). Consider updating documentation to reflect actual usage pattern.</td>
+      </tr>
+<tr>
+        <td><code>keycloak/keycloak</code></td>
+        <td class="num">4</td>
+        <td><code>style</code></td>
+        <td>Low</td>
+        <td>Remove unused getEvaluationContext private method in ClientPermissionsV2 - it is defined but never called</td>
+      </tr>
+<tr>
+        <td><code>keycloak/keycloak</code></td>
+        <td class="num">1</td>
+        <td><code>perf</code></td>
+        <td>Low</td>
+        <td>Dead code exists where ASN1Encoder instances are created and written to, but their results are immediately discarded. The actual encoding is performed by new ASN1Encoder instances created in the subsequent return statement, rendering the earlier operations useless.</td>
+      </tr>
+<tr>
+        <td><code>keycloak/keycloak</code></td>
+        <td class="num">2</td>
+        <td><code>bug</code></td>
+        <td>Medium</td>
+        <td>When length starts at -1 from indefinite-length encoding, the arithmetic 'length = length - bytes.length' will behave unexpectedly, potentially leading to incorrect processing of encoded data.</td>
+      </tr>
+<tr>
+        <td><code>ai-code-review-evaluation/keycloak-greptile</code></td>
+        <td class="num">0</td>
+        <td><code>api</code></td>
+        <td>Medium</td>
+        <td>In UsernameForm.authenticate(), isConditionalPasskeysEnabled() is called without passing the required UserModel parameter.</td>
+      </tr>
+<tr>
+        <td><code>ai-code-review-evaluation/sentry-greptile</code></td>
+        <td class="num">3</td>
+        <td><code>bug</code></td>
+        <td>Medium</td>
+        <td>Hardcoded empty data passed to TableWidgetVisualization causes it to always render an empty table instead of displaying actual results when the feature flag is enabled.</td>
+      </tr>
+<tr>
+        <td><code>ai-code-review-evaluation/sentry-greptile</code></td>
+        <td class="num">4</td>
+        <td><code>bug</code></td>
+        <td>High</td>
+        <td>Validation logic incorrectly uses .get('timestamp'), which treats a timestamp of 0 as absent. It should directly check 'timestamp' in self.initial_data to ensure proper field presence detection, preventing both 'age=0' and 'timestamp' from passing mutual-exclusion validation.</td>
+      </tr>
+<tr>
+        <td><code>grafana/grafana</code></td>
+        <td class="num">1</td>
+        <td><code>concurrency</code></td>
+        <td>High</td>
+        <td>Calling s.search.TotalDocs() here may race with concurrent index creation: TotalDocs iterates b.cache without synchronization, and the event watcher goroutine started just above could trigger BuildIndex writes concurrently, potentially causing a concurrent map read/write panic.</td>
+      </tr>
+<tr>
+        <td><code>ai-code-review-evaluation/sentry-greptile</code></td>
+        <td class="num">1</td>
+        <td><code>data</code></td>
+        <td>Low</td>
+        <td>Using Python’s built-in hash() to build cache keys is non-deterministic across processes (hash randomization), so keys won’t match across workers and invalidate_upsampling_cache may fail to delete them. Use a deterministic serialization of project_ids for the cache key.</td>
+      </tr>
+<tr>
+        <td><code>ai-code-review-evaluation/sentry-greptile</code></td>
+        <td class="num">2</td>
+        <td><code>bug</code></td>
+        <td>Medium</td>
+        <td>The upsampling eligibility check passes the outer dataset instead of the actual dataset used by scoped_dataset. In paths where the query ultimately runs against discover (e.g., dashboard split) while the original dataset is metrics, upsampling may be skipped even when all projects are allowlisted.</td>
+      </tr>
+<tr>
+        <td><code>grafana/grafana</code></td>
+        <td class="num">1</td>
+        <td><code>bug</code></td>
+        <td>Medium</td>
+        <td>Anonymous authentication now fails entirely if anonDeviceService.TagDevice returns ErrDeviceLimitReached. Previously, device tagging was asynchronous and non-blocking. This change prevents anonymous users from authenticating when the device limit is reached.</td>
+      </tr>
+<tr>
+        <td><code>grafana/grafana</code></td>
+        <td class="num">4</td>
+        <td><code>bug</code></td>
+        <td>High</td>
+        <td>The `tagDeviceUI` function populates the local cache with the device ID before the `CreateOrUpdateDevice` call. If `ErrDeviceLimitReached` is returned, the cache entry remains set, allowing subsequent requests to bypass the device limit until the cache expires after 29 minutes.</td>
+      </tr>
+<tr>
+        <td><code>grafana/grafana</code></td>
+        <td class="num">0</td>
+        <td><code>bug</code></td>
+        <td>High</td>
+        <td>The ContextualLoggerMiddleware methods (QueryData, CallResource, CheckHealth, CollectMetrics) panic when a nil request is received. This occurs because they directly access req.PluginContext (via the instrumentContext function) without first checking if req is nil. This is a regression, as previous middleware layers gracefully handled nil requests.</td>
+      </tr>
+<tr>
+        <td><code>ai-code-review-evaluation/discourse-graphite</code></td>
+        <td class="num">2</td>
+        <td><code>bug</code></td>
+        <td>Medium</td>
+        <td>record_for_host compares lower(host) = ? but does not normalize the parameter’s case, so mixed‑case referer hosts may fail to match even though comparison intends to be case‑insensitive.</td>
+      </tr>
+<tr>
+        <td><code>ai-code-review-evaluation/discourse-graphite</code></td>
+        <td class="num">5</td>
+        <td><code>bug</code></td>
+        <td>High</td>
+        <td>The route provides the group's ID in params[:id], but the code attempts to read it from params[:group_id], causing the action to fail. This results in a broken feature when trying to access group memberships.</td>
+      </tr>
+<tr>
+        <td><code>ai-code-review-evaluation/discourse-graphite</code></td>
+        <td class="num">1</td>
+        <td><code>bug</code></td>
+        <td>Medium</td>
+        <td>The regex pattern @(#{domains}) in email_in_restriction_setting? method only matches domain suffixes, not full domains with proper boundary anchoring. An attacker can register evil.example.com to bypass a whitelist entry for example.com.</td>
+      </tr>
+<tr>
+        <td><code>ai-code-review-evaluation/discourse-graphite</code></td>
+        <td class="num">2</td>
+        <td><code>security</code></td>
+        <td>Critical</td>
+        <td>The case-sensitive email lookup in `BlockedEmail.should_block?` creates a bypass risk, allowing 'User@Example.com' to bypass a block on 'user@example.com'. This can lead to unauthorized access to blocked users.</td>
+      </tr>
+<tr>
+        <td><code>ai-code-review-evaluation/discourse-graphite</code></td>
+        <td class="num">0</td>
+        <td><code>bug</code></td>
+        <td>Low</td>
+        <td>Mixing float: left with flexbox causes layout issues. Further this PR removes the float-based right alignment for .d-header .panel, which may cause the login panel in the non-Ember/noscript header (where .panel is nested inside .row and not a flex item) to stack under the title instead of remaining right-aligned.</td>
+      </tr>
+<tr>
+        <td><code>ai-code-review-evaluation/discourse-graphite</code></td>
+        <td class="num">0</td>
+        <td><code>api</code></td>
+        <td>Medium</td>
+        <td>The include_website_name method is missing the required ? suffix. Rails serializers expect include_ methods to end with ? for conditional attribute inclusion, a convention followed by other methods in this serializer. Without it, the website_name attribute may not be conditionally included as intended. Additionally, the '.' &lt;&lt; website_host string concatenation should be replaced with '.' + website_host or '.#{website_host}' to avoid mutating string literals, which can lead to issues.</td>
+      </tr>
+<tr>
+        <td><code>ai-code-review-evaluation/discourse-graphite</code></td>
+        <td class="num">5</td>
+        <td><code>bug</code></td>
+        <td>Medium</td>
+        <td>The ERB block closes with end if, which is invalid Ruby/ERB and will raise at render; it should just be end to close the if block.</td>
+      </tr>
+<tr>
+        <td><code>ai-code-review-evaluation/discourse-graphite</code></td>
+        <td class="num">6</td>
+        <td><code>bug</code></td>
+        <td>High</td>
+        <td>Calling `i.content.scrub` assumes that `i.content` is always populated. However, many RSS feeds do not provide a `content` field, leading to a potential nil pointer exception when `i.content` is nil. A fallback to `description` should be implemented to prevent crashes.</td>
+      </tr>
+<tr>
+        <td><code>calcom/cal.com</code></td>
+        <td class="num">1</td>
+        <td><code>bug</code></td>
+        <td>Low</td>
+        <td>logic: macOS-specific sed syntax with empty string after -i flag will fail on Linux systems</td>
+      </tr>
+<tr>
+        <td><code>calcom/cal.com</code></td>
+        <td class="num">3</td>
+        <td><code>bug</code></td>
+        <td>Medium</td>
+        <td>Date is formatted with hardcoded 'en-US' locale instead of using the user's locale from useLocale, which can lead to incorrect date representation for users in different locales.</td>
+      </tr>
+<tr>
+        <td><code>calcom/cal.com</code></td>
+        <td class="num">0</td>
+        <td><code>concurrency</code></td>
+        <td>High</td>
+        <td>Using retryCount: reminder.retryCount + 1 reads a possibly stale value and can lose increments under concurrency; consider an atomic increment via Prisma (increment: 1) to avoid race conditions (also applies to the similar update in the catch block).</td>
+      </tr>
+<tr>
+        <td><code>calcom/cal.com</code></td>
+        <td class="num">6</td>
+        <td><code>bug</code></td>
+        <td>High</td>
+        <td>The Salesforce integration checks `response.statusText` instead of `response.ok` when handling OAuth token refresh responses. This can lead to unreliable behavior, as a successful response may not be correctly identified, resulting in the use of stale credentials and potential authentication failures.</td>
+      </tr>
+<tr>
+        <td><code>calcom/cal.com</code></td>
+        <td class="num">7</td>
+        <td><code>bug</code></td>
+        <td>High</td>
+        <td>The `jsforce.Connection` is created using stale `credentialKey.access_token` and `credentialKey.instance_url` after a token refresh, which can lead to authentication failures and incorrect data access. Ensure that the connection is established using the refreshed token values instead.</td>
+      </tr>
+<tr>
+        <td><code>calcom/cal.com</code></td>
+        <td class="num">1</td>
+        <td><code>data</code></td>
+        <td>High</td>
+        <td>When immediateDelete is true, the deleteScheduledEmailReminder function cancels the SendGrid email but fails to delete the corresponding WorkflowReminder record from the database. This creates orphaned database entries and is inconsistent with the immediateDelete: false path, which marks the record as cancelled. The SendGrid DELETE API call is also omitted in this path.</td>
+      </tr>
+<tr>
+        <td><code>calcom/cal.com</code></td>
+        <td class="num">5</td>
+        <td><code>bug</code></td>
+        <td>High</td>
+        <td>The `credential` may be undefined when passed to `updateEvent` if `reference.credentialId` is set but the credential is not found. This can lead to a runtime error when `updateEvent` is called with an undefined credential, which should be handled to prevent crashes.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h2>What neither reaches (43)</h2>
+  <table>
+    <thead><tr><th scope="col">Repository</th><th class="num" scope="col">Golden</th>
+      <th scope="col">Category</th><th scope="col">Severity</th><th scope="col">Reference comment</th></tr></thead>
+    <tbody>
+<tr>
+        <td><code>keycloak/keycloak</code></td>
+        <td class="num">2</td>
+        <td><code>security</code></td>
+        <td>Low</td>
+        <td>The anchor sanitization logic has a potential issue where it consumes English matcher groups without proper validation. If the translated text has more anchor tags than the English text, this could lead to incorrect validation results.</td>
+      </tr>
+<tr>
+        <td><code>keycloak/keycloak</code></td>
+        <td class="num">4</td>
+        <td><code>style</code></td>
+        <td>Low</td>
+        <td>Field HTML_TAGS should be declared as 'private static final' following Java naming conventions for constants</td>
+      </tr>
+<tr>
+        <td><code>keycloak/keycloak</code></td>
+        <td class="num">3</td>
+        <td><code>bug</code></td>
+        <td>Low</td>
+        <td> Catching generic RuntimeException is too broad. The implementation throws IllegalArgumentException specifically - catch that instead for more precise testing.</td>
+      </tr>
+<tr>
+        <td><code>keycloak/keycloak</code></td>
+        <td class="num">1</td>
+        <td><code>bug</code></td>
+        <td>Low</td>
+        <td>After creating the RecoveryAuthnCodesCredentialModel, consider setting its id from the stored credential (e.g., myUser.recoveryCodes.getId()); otherwise getId() will be null and downstream removal by id (e.g., removeStoredCredentialById in the authenticator flow) may not work.</td>
+      </tr>
+<tr>
+        <td><code>keycloak/keycloak</code></td>
+        <td class="num">0</td>
+        <td><code>bug</code></td>
+        <td>Medium</td>
+        <td>Incorrect method call for exit codes. The picocli.exit() method calls System.exit() directly, which is problematic:</td>
+      </tr>
+<tr>
+        <td><code>keycloak/keycloak</code></td>
+        <td class="num">1</td>
+        <td><code>doc_defect</code></td>
+        <td>Low</td>
+        <td>Need to add changelog/release notes documenting the exit code change and migration guidance</td>
+      </tr>
+<tr>
+        <td><code>getsentry/sentry</code></td>
+        <td class="num">2</td>
+        <td><code>bug</code></td>
+        <td>High</td>
+        <td>Because flusher processes are created via multiprocessing.get_context('spawn').Process, they are instances of multiprocessing.context.SpawnProcess, which on POSIX is not a subclass of multiprocessing.Process, so this isinstance check will always be false and hung processes won't be killed here.</td>
+      </tr>
+<tr>
+        <td><code>ai-code-review-evaluation/sentry-greptile</code></td>
+        <td class="num">0</td>
+        <td><code>api</code></td>
+        <td>Medium</td>
+        <td>The BrowserReportingCollectorEndpoint returns HttpResponse objects but the endpoint inherits from Endpoint which expects rest_framework.response.Response objects.</td>
+      </tr>
+<tr>
+        <td><code>ai-code-review-evaluation/sentry-greptile</code></td>
+        <td class="num">1</td>
+        <td><code>bug</code></td>
+        <td>Medium</td>
+        <td>In BaseDetectorTypeValidator.update(), the validator incorrectly updates instance.type using validated_data.get('detector_type') instead of validated_data.get('type').</td>
+      </tr>
+<tr>
+        <td><code>ai-code-review-evaluation/sentry-greptile</code></td>
+        <td class="num">2</td>
+        <td><code>bug</code></td>
+        <td>Low</td>
+        <td>Using zip(error_ids, events.values()) assumes the get_multi result preserves the input order; dict value order is not guaranteed to match error_ids, so event data can be paired with the wrong ID (missing nodes also shift alignment).</td>
+      </tr>
+<tr>
+        <td><code>ai-code-review-evaluation/sentry-greptile</code></td>
+        <td class="num">1</td>
+        <td><code>bug</code></td>
+        <td>High</td>
+        <td>When requests are authenticated with API keys or org auth tokens (which have user_id=None), organization_context.member is None. Line 71 attempts to access organization_context.member.has_global_access without checking if member is None, causing an AttributeError crash when optimized_pagination=true is used, even though the request passed all permission checks with valid org:write scope.</td>
+      </tr>
+<tr>
+        <td><code>ai-code-review-evaluation/sentry-greptile</code></td>
+        <td class="num">3</td>
+        <td><code>bug</code></td>
+        <td>Low</td>
+        <td>Importing non-existent OptimizedCursorPaginator</td>
+      </tr>
+<tr>
+        <td><code>getsentry/sentry</code></td>
+        <td class="num">1</td>
+        <td><code>doc_defect</code></td>
+        <td>Low</td>
+        <td>Docstring says this returns a list of DetectorEvaluationResult, but the method now returns a dict keyed by DetectorGroupKey. Consider updating the docstring to match the new return type.</td>
+      </tr>
+<tr>
+        <td><code>getsentry/sentry</code></td>
+        <td class="num">1</td>
+        <td><code>perf</code></td>
+        <td>Low</td>
+        <td>The code fetches MonitorCheckIn objects by ID when the required data already exists in previous_checkins. This creates an unnecessary database query.</td>
+      </tr>
+<tr>
+        <td><code>getsentry/sentry</code></td>
+        <td class="num">1</td>
+        <td><code>style</code></td>
+        <td>Low</td>
+        <td>The method name has a typo: test_from_dict_inalid_data should be test_from_dict_invalid_data.</td>
+      </tr>
+<tr>
+        <td><code>getsentry/sentry</code></td>
+        <td class="num">0</td>
+        <td><code>style</code></td>
+        <td>Low</td>
+        <td>The magic number 50 for max_wait is used repeatedly throughout the tests. Consider extracting this as a named constant to improve maintainability.</td>
+      </tr>
+<tr>
+        <td><code>getsentry/sentry</code></td>
+        <td class="num">1</td>
+        <td><code>doc_defect</code></td>
+        <td>Low</td>
+        <td>The test test_thread_queue_parallel_error_handling has a docstring that doesn't match the test implementation.</td>
+      </tr>
+<tr>
+        <td><code>ai-code-review-evaluation/sentry-greptile</code></td>
+        <td class="num">2</td>
+        <td><code>bug</code></td>
+        <td>High</td>
+        <td>OptimizedCursorPaginator.get_item_key uses floor/ceil on a datetime key (order_by='-datetime'), causing TypeError.</td>
+      </tr>
+<tr>
+        <td><code>ai-code-review-evaluation/sentry-greptile</code></td>
+        <td class="num">3</td>
+        <td><code>bug</code></td>
+        <td>High</td>
+        <td>Accessing .has_global_access on organization_context.member can raise an AttributeError when organization_context is None, particularly for non-superuser non-member users.</td>
+      </tr>
+<tr>
+        <td><code>ai-code-review-evaluation/sentry-greptile</code></td>
+        <td class="num">0</td>
+        <td><code>bug</code></td>
+        <td>Low</td>
+        <td>In _set_sample_rate_from_error_sampling(), the check `if client_sample_rate:` treats 0.0 as falsy, so a sample_rate of 0.0 is silently skipped and never set on normalized_data.</td>
+      </tr>
+<tr>
+        <td><code>grafana/grafana</code></td>
+        <td class="num">0</td>
+        <td><code>security</code></td>
+        <td>High</td>
+        <td>The Check operation exhibits asymmetric cache trust logic: cached permission grants are trusted and returned immediately, but cached denials from the same permission cache are ignored, leading to a fresh database lookup. This allows stale cached grants to provide access to revoked resources, posing a security risk. </td>
+      </tr>
+<tr>
+        <td><code>grafana/grafana</code></td>
+        <td class="num">1</td>
+        <td><code>doc_defect</code></td>
+        <td>Low</td>
+        <td>The test comment says the cached permissions 'allow access', but the map stores false for dashboards:uid:dash1, so checkPermission will still treat this scope as not allowed.</td>
+      </tr>
+<tr>
+        <td><code>getsentry/sentry</code></td>
+        <td class="num">1</td>
+        <td><code>security</code></td>
+        <td>Medium</td>
+        <td>OAuth state uses pipeline.signature (static) instead of a per-request random value</td>
+      </tr>
+<tr>
+        <td><code>keycloak/keycloak</code></td>
+        <td class="num">0</td>
+        <td><code>bug</code></td>
+        <td>Critical</td>
+        <td>InfinispanIdentityProviderStorageProvider.getForLogin() recursively calls session.identityProviders().getById() instead of idpDelegate.getById(), causing the cache lookup to re-enter the same caching layer.</td>
+      </tr>
+<tr>
+        <td><code>grafana/grafana</code></td>
+        <td class="num">1</td>
+        <td><code>bug</code></td>
+        <td>High</td>
+        <td>In addition to the missing double-check, the function has a critical flaw in its error handling: it unconditionally assigns the fetch result to the cache (line 69: entryPointAssetsCache = result) regardless of whether the fetch succeeded or failed. When an error occurs during asset fetching, result is nil, and this nil value overwrites any previously valid cache entry.</td>
+      </tr>
+<tr>
+        <td><code>grafana/grafana</code></td>
+        <td class="num">2</td>
+        <td><code>api</code></td>
+        <td>Medium</td>
+        <td>Inconsistency: using name instead of options.Kind for metrics recording differs from other methods.</td>
+      </tr>
+<tr>
+        <td><code>grafana/grafana</code></td>
+        <td class="num">0</td>
+        <td><code>test_gap</code></td>
+        <td>Low</td>
+        <td>The applyTemplateVariables method is called with request.filters as the third parameter, but this parameter is not used in the corresponding test setup.</td>
+      </tr>
+<tr>
+        <td><code>grafana/grafana</code></td>
+        <td class="num">3</td>
+        <td><code>bug</code></td>
+        <td>Low</td>
+        <td>Time window calculation inconsistency: Using device.UpdatedAt.UTC().Add(-anonymousDeviceExpiration) as the lower bound but device.UpdatedAt as the current time may not match the intended logic. Consider using time.Now().UTC() consistently.</td>
+      </tr>
+<tr>
+        <td><code>ai-code-review-evaluation/discourse-graphite</code></td>
+        <td class="num">0</td>
+        <td><code>concurrency</code></td>
+        <td>Low</td>
+        <td>The @loaded_locales instance variable in translate_accelerator.rb is lazily initialized and accessed by multiple concurrent threads without synchronization.</td>
+      </tr>
+<tr>
+        <td><code>ai-code-review-evaluation/discourse-graphite</code></td>
+        <td class="num">1</td>
+        <td><code>perf</code></td>
+        <td>Low</td>
+        <td>Consider normalizing the input locale (e.g., to a symbol) when checking/loading here to avoid double-loading if the same locale is passed as a String vs Symbol (also applies to other locations in the PR).</td>
+      </tr>
+<tr>
+        <td><code>ai-code-review-evaluation/discourse-graphite</code></td>
+        <td class="num">3</td>
+        <td><code>data</code></td>
+        <td>High</td>
+        <td>Because this migration inserts embeddable_hosts rows with raw SQL, any existing embeddable_hosts values that include http:// or /https:// or path segments won’t go through the EmbeddableHost model’s normalization, so the new host lookup (which compares only the bare host) may fail for migrated data. Consider ensuring that migrated hosts are normalized to the same format as newly created EmbeddableHost records so existing embedding configurations keep working.</td>
+      </tr>
+<tr>
+        <td><code>ai-code-review-evaluation/discourse-graphite</code></td>
+        <td class="num">4</td>
+        <td><code>bug</code></td>
+        <td>Medium</td>
+        <td>Expected to return a value at the end of function - code paths without explicit returns will return undefined</td>
+      </tr>
+<tr>
+        <td><code>ai-code-review-evaluation/discourse-graphite</code></td>
+        <td class="num">3</td>
+        <td><code>security</code></td>
+        <td>Medium</td>
+        <td>The code sets X-Frame-Options: ALLOWALL which completely disables clickjacking protection. The referer validation can be bypassed (referer headers are easily spoofed), and the fallback to empty string for nil referer masks validation failures.</td>
+      </tr>
+<tr>
+        <td><code>ai-code-review-evaluation/discourse-graphite</code></td>
+        <td class="num">2</td>
+        <td><code>data</code></td>
+        <td>Medium</td>
+        <td>Passing 80% as the dimensions can fail for animated GIFs when allow_animated_thumbnails is true, since the animated path uses gifsicle --resize-fit which expects WxH geometry, not a percentage; downsizing would then silently fail.</td>
+      </tr>
+<tr>
+        <td><code>ai-code-review-evaluation/discourse-graphite</code></td>
+        <td class="num">3</td>
+        <td><code>bug</code></td>
+        <td>Medium</td>
+        <td>The loop checking `tempfile.size` may never terminate correctly due to stale cached size, leading to potential infinite loops or incorrect file handling after modifications.</td>
+      </tr>
+<tr>
+        <td><code>calcom/cal.com</code></td>
+        <td class="num">2</td>
+        <td><code>api</code></td>
+        <td>High</td>
+        <td>Throwing a generic Error for authentication failures results in a 500 response in tRPC. Instead, it should return a structured TRPCError with an appropriate code, such as FORBIDDEN, to accurately reflect the error type.</td>
+      </tr>
+<tr>
+        <td><code>calcom/cal.com</code></td>
+        <td class="num">0</td>
+        <td><code>bug</code></td>
+        <td>Low</td>
+        <td>In getBaseConditions(), the else if (filterConditions) and final else branches are unreachable. This is because getAuthorizationConditions() always returns a non-null Prisma.Sql object, making authConditions always truthy, which means only the first two if/else if conditions are ever evaluated.</td>
+      </tr>
+<tr>
+        <td><code>calcom/cal.com</code></td>
+        <td class="num">1</td>
+        <td><code>speculative</code></td>
+        <td>Medium</td>
+        <td>Fetching userIdsFromOrg only when teamsFromOrg.length &gt; 0 can exclude org-level members for orgs without child teams; consider deriving from teamIds (which includes orgId) or removing the guard so org-only orgs still include member user bookings.</td>
+      </tr>
+<tr>
+        <td><code>calcom/cal.com</code></td>
+        <td class="num">5</td>
+        <td><code>bug</code></td>
+        <td>Medium</td>
+        <td>The `sendAddGuestsEmails` function does not check the `disableStandardEmails` flags in the `EventType` metadata, which may result in sending emails to hosts/attendees even when standard emails are disabled for the event type.</td>
+      </tr>
+<tr>
+        <td><code>calcom/cal.com</code></td>
+        <td class="num">1</td>
+        <td><code>doc_defect</code></td>
+        <td>Low</td>
+        <td>Error message mentions 'backup code login' but this is a disable endpoint, not login</td>
+      </tr>
+<tr>
+        <td><code>calcom/cal.com</code></td>
+        <td class="num">2</td>
+        <td><code>bug</code></td>
+        <td>Medium</td>
+        <td>Backup code validation is case-sensitive due to the use of indexOf(). This causes validation to fail if a user enters uppercase hex characters, as backup codes should be case-insensitive for a better user experience.</td>
+      </tr>
+<tr>
+        <td><code>calcom/cal.com</code></td>
+        <td class="num">3</td>
+        <td><code>concurrency</code></td>
+        <td>High</td>
+        <td>Because backupCodes are decrypted and mutated in memory before being written back, two concurrent login requests using the same backupCode could both pass this check and update, so a single backup code may effectively be accepted more than once if used concurrently, weakening the intended one-time-use semantics.</td>
+      </tr>
+<tr>
+        <td><code>calcom/cal.com</code></td>
+        <td class="num">1</td>
+        <td><code>style</code></td>
+        <td>Low</td>
+        <td>The optional chaining on mainHostDestinationCalendar?.integration is redundant since you already check mainHostDestinationCalendar in the ternary condition.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <nav>
+    <a href="martian-pool.html">Before the cap — pool curve and cap pricing →</a>
+    <a href="martian-field.html">Martian field board →</a>
+    <a href="capability-register.html">Capability register →</a>
+    <a href="competitor-board.html">Competitor board →</a>
+  </nav>
+
+  <footer>
+    Record: <code>benchmarks/martian-pool-matrix.json</code> ·
+    golden corpus: <code>benchmarks/martian/golden_comments</code> (5 files) ·
+    tools: <code>agentix-e</code> against <code>open-code-review-deepseek</code> ·
+    measured 2026-12-14.
+    Goldens are partitioned by the corpus's own <code>category</code> and <code>severity</code> fields; lane credit is
+    attributed through the same maximum matching as the published score. This page is derived from its record by
+    <code>scripts/martian-generation-gap-page.mjs</code> and checked byte for byte.
+  </footer>
+</main>
+</body>
+</html>

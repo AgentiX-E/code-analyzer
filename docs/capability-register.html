@@ -62,20 +62,20 @@
   point — a row without one is not accepted, whatever its unit coverage, because the last three defects here were joins
   between components that each passed their own tests.</p>
   <ul class="tiles">
-    <li><b>117</b><span>capabilities</span></li>
-    <li><b>114</b><span>done</span></li>
+    <li><b>119</b><span>capabilities</span></li>
+    <li><b>116</b><span>done</span></li>
     <li><b>3</b><span>partial</span></li>
     <li><b>0</b><span>not built</span></li>
-    <li><b>111</b><span>with an end-to-end case</span></li>
-    <li><b>103</b><span>ours only</span></li>
+    <li><b>113</b><span>with an end-to-end case</span></li>
+    <li><b>105</b><span>ours only</span></li>
     <li><b>0</b><span>competitor only</span></li>
   </ul>
 </header>
 <nav>
-  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">117</span></button>
+  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">119</span></button>
   <button data-filter="NONE" aria-pressed="false">Not built <span style="opacity:.6">0</span></button>
   <button data-filter="PART" aria-pressed="false">Partial <span style="opacity:.6">3</span></button>
-  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">114</span></button>
+  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">116</span></button>
   <button data-filter="C" aria-pressed="false">Competitor only <span style="opacity:.6">0</span></button>
   <button data-filter="no-e2e" aria-pressed="false">No end-to-end case <span style="opacity:.6">6</span></button>
   <input id="q" type="search" placeholder="filter by capability, file or surface" aria-label="filter">
@@ -109,7 +109,7 @@
         <td class="proof"><code>a-reader-spends-their-first-comment-on-the-worst-reading, a-second-comment-on-one-file-waits-behind-the-first-on-another, a-score-term-is-worth-what-removing-it-costs, the-ranking-policy-reaches-the-artifact-and-the-board, the-same-verdicts-in-a-new-order-are-a-different-question</code></td>
         <td class="proof"><code>review-reads-in-the-order-a-developer-would — leads with the finding that stops a merge, though the trivia is the better sentence</code></td>
         <td><span class="state DONE">DONE</span></td>
-        <td class="why">DONE (§286, §289) — R-259 + R-261. Severity leads the order, then path crowding, then score, then arrival (RANKING_POLICY = 'severity desc, path-crowding asc, score desc, arrival'). Severity became the first key in R-259 because the matrix's own rows put 0.750 of critical comments on a golden against 0.024 of low ones — 31.25 to one — while the single additive score priced that field at 0.12 of 1.0; R-261 added breadth across paths after the same matrix answered the next question offline for $0: on the identical 510 comments and verdicts, ordering inside a severity by the number of earlier comments on the same path raised k = 3 F1 from 0.2928 to 0.3115 (+0.0187, 47 → 50 credited goldens) and k = 4 from 0.2919 to 0.3081. The paid confirming run 49306363406 ($0.6081, 250 calls) emitted 504 comments / 90 credited goldens at P 0.1786, R 0.5202, F1 0.2659 (competitor 0.2697); its best cut is k = 5 at 0.3405 against a 0.4269 ceiling, leaving 0.0864 for a better ranker (k = 3 0.3240 vs legacy 0.2243 and severity+score 0.3115). byLegacyRankKey and byCrowdedRankKey re-cut the same purchase, and the harness writes RANKING_POLICY into configuration.ranking, which the record reads back and the board draws. R-262 tried moving the fold count agreement ahead of path crowding; the offline re-cut on the 504 recorded rows read 0.3549 at k = 5 (+0.0144), but the paid emission (run 49318666638, $0.3031) regressed shipped F1 from 0.2659 to 0.2349 (90 → 80 true positives, reachable 90 → 80) because ranking precedes the twelve-comment cap and changes which comments are emitted; reverted, R-261 remains shipped (§290). R-263 records the pre-cap pool (676 candidates / 517 emitted / 159 dropped, 29 capped) and re-prices ranking offline: the confirming run 49340307370 ($0.30309) ships 517 comments / 95 tp at P 0.1838, R 0.5491, F1 0.2754 (vs replayed competitor 0.2669), best cut k = 5 0.3365, and raising the cap loses F1 at every step (§291).</td>
+        <td class="why">DONE (§286, §289) — R-259 + R-261. Severity leads the order, then path crowding, then score, then arrival (RANKING_POLICY = 'severity desc, path-crowding asc, score desc, arrival'). Severity became the first key in R-259 because the matrix's own rows put 0.750 of critical comments on a golden against 0.024 of low ones — 31.25 to one — while the single additive score priced that field at 0.12 of 1.0; R-261 added breadth across paths after the same matrix answered the next question offline for $0: on the identical 510 comments and verdicts, ordering inside a severity by the number of earlier comments on the same path raised k = 3 F1 from 0.2928 to 0.3115 (+0.0187, 47 → 50 credited goldens) and k = 4 from 0.2919 to 0.3081. The paid confirming run 49306363406 ($0.6081, 250 calls) emitted 504 comments / 90 credited goldens at P 0.1786, R 0.5202, F1 0.2659 (competitor 0.2697); its best cut is k = 5 at 0.3405 against a 0.4269 ceiling, leaving 0.0864 for a better ranker (k = 3 0.3240 vs legacy 0.2243 and severity+score 0.3115). byLegacyRankKey and byCrowdedRankKey re-cut the same purchase, and the harness writes RANKING_POLICY into configuration.ranking, which the record reads back and the board draws. R-262 tried moving the fold count agreement ahead of path crowding; the offline re-cut on the 504 recorded rows read 0.3549 at k = 5 (+0.0144), but the paid emission (run 49318666638, $0.3031) regressed shipped F1 from 0.2659 to 0.2349 (90 → 80 true positives, reachable 90 → 80) because ranking precedes the twelve-comment cap and changes which comments are emitted; reverted, R-261 remains shipped (§290). R-263 records the pre-cap pool (676 candidates / 517 emitted / 159 dropped, 29 capped) and re-prices ranking offline: the confirming run 49340307370 ($0.30309) ships 517 comments / 95 tp at P 0.1838, R 0.5491, F1 0.2754 (vs replayed competitor 0.2669), best cut k = 5 0.3365, and raising the cap loses F1 at every step (§291). R-264 reads the gap upstream of ranking and generation: over the same 173 goldens, our pool reaches 101 (98 emitted reachable, 95 scored, 3 capped-only) and the competitor's 93; 64 are reached by both, 37 ours-only, 29 competitor-only and 43 neither, concentrated in the corpus's bug category (18 of 29 competitor-only, 19 of 43 neither) (§292). R-264 also reads every ranking policy out of sample from the same pool: at k = 12 shipped, crowded and agreement select the same 517 comments / 95 tp, and agreement's +0.0019 lead at k = 6 loses the odd split (0.3305 vs 0.3390), so the shipped order and the 12-comment cap stay (§293).</td>
       </tr>
       <tr data-state="DONE" data-who="O" data-e2e="true">
         <td class="id">3</td>
@@ -544,9 +544,9 @@
     </table>
   </section>
   <section>
-    <h2>researcher, I want every number to be reproducible and every difference to be real<span class="count">74</span></h2>
+    <h2>researcher, I want every number to be reproducible and every difference to be real<span class="count">76</span></h2>
     <p class="mix">
-      <span class="mine">ours-only 73</span>
+      <span class="mine">ours-only 75</span>
       <span class="public">public 1</span>
       <span class="rival">competitor-only 0</span>
       <span class="gap">6 without an end-to-end case</span>
@@ -1220,6 +1220,24 @@
         <td class="proof"><code>a-ranking-change-is-priced-from-the-pool-in-front-of-the-cap — a 13-row fixture (12 emitted + 1 dropped) whose curve reproduces the published point, whose drifted record and un-reproducible order are refused, and whose page --check rejects a hand edit</code></td>
         <td><span class="state DONE">DONE</span></td>
         <td class="why">DONE (§291) — R-263. The engine exposes lastRanked after ranking and before the twelve-comment cap; the harness records precap.json with emitted, arrival, pathCrowding and the engine's own score/features; the pool mode judges every candidate once (5 017 pairs, $0.30309) and martian-pool-curve.mjs re-cuts it with a hard shippedOrderReproduced guard (the first run's recomputed keys failed on 4 / 50 pull requests because sections are clipped). Confirmed run 49340307370: 676 candidates, 517 emitted, 159 dropped, 29 capped, 95 tp, P 0.1838 / R 0.5491 / F1 0.2754; pool ceiling 0.2841 at k = 12, best emitted cut k = 5 0.3365; cap 14 / 16 / 32 reads 0.2601 / 0.2490 / 0.2311 — the cap stays at 12.</td>
+      </tr>
+      <tr data-state="DONE" data-who="O" data-e2e="true">
+        <td class="id">118</td>
+        <td class="cap">A researcher can see which reference goldens each reviewer's pool reaches at all, and which shapes sit only with the competitor or with neither<span class="surface">Research (Martian gap), harness, CI</span></td>
+        <td><span class="tag O">ours only</span></td>
+        <td class="proof"><code>the-goldens-one-reviewer-reaches-are-what-generation-reads</code></td>
+        <td class="proof"><code>the-gap-a-reviewer-leaves-is-measured-from-the-pool-it-published — a two-pull-request fixture whose partition, lane credit, corpus-category counts and miss lists are written, whose corpus/matrix mismatch and published-table drift are refused, and whose page --check rejects a hand edit</code></td>
+        <td><span class="state DONE">DONE</span></td>
+        <td class="why">DONE (§292) — R-264. scripts/lib/generation-gap.mjs partitions the corpus's 173 goldens across both pools from the judged matches and the corpus's own category/severity fields: ours pool 101 reachable (98 emitted reachable, 95 scored, 3 capped-only), competitor 93; both 64 / ours-only 37 / competitor-only 29 / neither 43; lane credit is attributed through the same maximum matching (security 53, architecture 20, testing 8, maintainability 8, performance 6 emitted-scored). benchmarks/martian-generation-gap.json is re-derived and byte-checked by martian-field.yml and held to the published comparison's tp, with docs/martian-generation-gap.html rendered from it.</td>
+      </tr>
+      <tr data-state="DONE" data-who="O" data-e2e="true">
+        <td class="id">119</td>
+        <td class="cap">A researcher can read a ranking candidate out of sample - split-half, paired per pull request and leave-one-pull-request-out - from the pool that was already judged<span class="surface">Research (Martian holdout), CI</span></td>
+        <td><span class="tag O">ours only</span></td>
+        <td class="proof"><code>a-ranking-policy-read-out-of-sample-is-what-a-cut-would-buy</code></td>
+        <td class="proof"><code>the-ranking-holdout-is-read-from-the-pool-without-an-emission — a two-pull-request fixture whose agreement order leads at k = 2 and ties at k = 12, whose LOO fold choice and held-out score are written, whose drifted record and published-table mismatch are refused</code></td>
+        <td><span class="state DONE">DONE</span></td>
+        <td class="why">DONE (§293) — R-264. scripts/lib/ranking-holdout.mjs (martian-ranking-holdout-v1) reads shipped, crowded, agreement and legacy at budgets 3, 4, 5, 6, 7, 8, 12 over the whole 50-pull-request pool, the halves and the parity split, paired per PR and LOO-selected; benchmarks/martian-ranking-holdout.json is byte-checked by martian-field.yml and held to the published comparison's tp 95 / 517 candidates. At k = 12 shipped/crowded/agreement tie at 0.2754; agreement's k = 6 0.3384 leads by 0.0019 over shipped's best k = 5 0.3365, wins 6 / 3 paired PRs and all LOO folds, but loses the odd split (0.3305 vs 0.3390), so the recommendation stays keep shipped order and the 12-comment cap.</td>
       </tr>
       </tbody>
     </table>

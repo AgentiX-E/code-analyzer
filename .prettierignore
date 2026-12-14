@@ -309,3 +309,12 @@ benchmarks/martian-pool-matrix.json
 benchmarks/martian-pool-comparison.json
 benchmarks/martian-pool-curve.json
 docs/martian-pool.html
+# **The generation gap's record and page, by the same rule.** `benchmarks/martian-generation-gap.json` is written by
+# `scripts/martian-generation-gap.mjs` with `JSON.stringify(…, null, 2)` and re-derived byte for byte by CI;
+# `docs/martian-generation-gap.html` is rendered by `scripts/martian-generation-gap-page.mjs` and compared byte for byte.
+# The generator is the author of both and the formatter is not a second one.
+benchmarks/martian-generation-gap.json
+docs/martian-generation-gap.html
+# **The ranking holdout record**, written by `scripts/martian-ranking-holdout.mjs` with `JSON.stringify(…, null, 2)`
+# and re-derived byte for byte by `martian-field.yml`; the generator is its author.
+benchmarks/martian-ranking-holdout.json
