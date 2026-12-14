@@ -28973,8 +28973,10 @@ board-must-keep` refuses a `path: candidate?.path` anywhere in `field-comparison
 harmless is exactly how this happens again. `candidateRowOf` also returns `null` for _not measured_ rather than `0`, so an
 unmeasured candidate cannot be sorted as a measured zero.
 
-**Cost: `$0.3401` for the first dispatch and `$0.6859` for the second** (`250` calls each; the second judge loop ran colder
-and its cache did not cover the first). The second dispatch is the one every number below comes from: `run 49224675085`,
+**Cost: `$0.3401` for the first dispatch and `$0.6859` for the second** - `250` calls each, the same judge, the same
+model, and **the difference is not recorded anywhere**: the judge cache is a key on the runner's temporary disk and the
+artifact does not carry what it hit. That is this round's own argument in miniature - a bill nobody can derive from the
+record is a bill nobody can check. The second dispatch is the one every number below comes from: `run 49224675085`,
 artifact `16723527888`, `50` pull requests, `173` goldens, `1 034` candidates, `4 230` pairs asked, `271` matched,
 `0` unanswered.
 
@@ -29021,6 +29023,10 @@ ordering rather than about generation: once both arms stop choosing, the order s
   (`524`, `98 → 96`), so their `−2` is judge noise on a fixed set while our `+5` is a set the ranking chose. **The
   ordering's own contribution is the `k = 3` column and nothing else** (`+0.0436`), and the two effects must not be
   added together.
+- **The board's headline is still a record bought before this change.** `benchmarks/martian-field.json` (the `file`-scope
+  arm, `run 49057210921`) was measured under the previous order; the entry-point card on the same page is this round's
+  `run 49224675085`. **Neither record says which ordering produced it**, so the page cannot tell a reader which one it is
+  looking at - that field is what the next dispatch writes, and until then §286.2's argument applies to this board too.
 
 **The `87` against `96` is generation, not selection**: reach is a property of an emitted set and is the same number under
 _every_ ordering of it - our `510` comments can reach `87` goldens, their `524` can reach `96`. R-258 published a gap of
