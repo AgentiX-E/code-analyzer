@@ -12,7 +12,7 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { LLMReviewEngine } from '@code-analyzer/intelligence';
+import { LLMReviewEngine, collectDiffFacts, weighFinding } from '@code-analyzer/intelligence';
 
 import type { LLMProvider, CompletionResult } from '@code-analyzer/intelligence';
 import type { GitDiff } from '@code-analyzer/shared';
@@ -104,10 +104,48 @@ const ANSWER = JSON.stringify({
   ],
 });
 
+/**
+ * **The same pull request, answered by a model that wrote the cosmetic comment well and the serious one badly.**
+ *
+ * The `low` finding is the better sentence by every measure the ranking can see: it points at the added lines, it quotes
+ * one of them, it names the identifiers, and it proposes a replacement. The `critical` finding does none of that except
+ * point at the added lines. **Under a single additive score the cosmetic one wins by `0.34`** - and a maintainer reading
+ * one comment per pull request would spend it on a style note while a guard that never fires sits unread.
+ */
+const ANSWER_WELL_PUT_TRIVIA = JSON.stringify({
+  findings: [
+    {
+      startLine: 12,
+      endLine: 12,
+      severity: 'low',
+      category: 'style',
+      title: 'The new branch can return the comparison directly',
+      description:
+        'The added line `return false;` is correct; the if/return pair reads better as an early exit returning the comparison.',
+      suggestion: 'return total <= limit;',
+    },
+    {
+      startLine: 11,
+      endLine: 11,
+      severity: 'critical',
+      category: 'bug',
+      title: 'limit is undefined when the key is missing, and every comparison against it is false',
+      description:
+        'readConfig returns undefined for a missing key, so the guard passes every total and the caller never sees a refusal.',
+      suggestion: null,
+    },
+  ],
+});
+
 function scriptedProvider(): LLMProvider {
-  const answer = (): Promise<CompletionResult> =>
+  return scriptedProviderFor(ANSWER);
+}
+
+/** The same provider, answering with another review - used by the story that is about severity rather than phrasing. */
+function scriptedProviderFor(answer: string): LLMProvider {
+  const complete = (): Promise<CompletionResult> =>
     Promise.resolve({
-      content: ANSWER,
+      content: answer,
       model: 'scripted',
       createdAt: new Date(0).toISOString(),
       finishReason: 'stop',
@@ -115,8 +153,8 @@ function scriptedProvider(): LLMProvider {
   return {
     name: 'Scripted',
     model: 'scripted',
-    complete: answer,
-    completeWithTools: answer,
+    complete,
+    completeWithTools: complete,
     healthCheck: () => Promise.resolve(true),
   };
 }
@@ -143,6 +181,55 @@ describe('E2E — the review a developer reads after opening a pull request', ()
     expect(comments[2]?.content).toBe(
       'The naming here could be more consistent with the rest of the module',
     );
+  });
+
+  it('leads with the finding that stops a merge, though the trivia is the better sentence', async () => {
+    const engine = new LLMReviewEngine(scriptedProviderFor(ANSWER_WELL_PUT_TRIVIA), {
+      lanes: ['maintainability'],
+    });
+
+    // **The premise, asserted rather than assumed**: on the ranking's own arithmetic the style note outscores the defect.
+    // A test that only asserted the order would pass just as well if the weights had been changed to produce it, and
+    // this round's change is a policy - severity leads - rather than a re-weighting.
+    const facts = collectDiffFacts(PATCH);
+    const trivia = weighFinding(
+      {
+        finding: {
+          startLine: 12,
+          endLine: 12,
+          severity: 'low',
+          category: 'style',
+          title: 'The new branch can return the comparison directly',
+          description: 'The added line `return false;` is correct.',
+          suggestion: 'return total <= limit;',
+        },
+        path: 'src/limit.ts',
+      },
+      facts,
+    );
+    const defect = weighFinding(
+      {
+        finding: {
+          startLine: 11,
+          endLine: 11,
+          severity: 'critical',
+          category: 'bug',
+          title: 'limit is undefined when the key is missing',
+          description: 'The guard passes every total.',
+          suggestion: null,
+        },
+        path: 'src/limit.ts',
+      },
+      facts,
+    );
+    expect(trivia.score).toBeGreaterThan(defect.score);
+
+    const comments = await engine.reviewDiffRanked(DIFF, PATCH);
+
+    expect(comments).toHaveLength(2);
+    // The defect first **because of what it is**, and the account of why it matters still readable second.
+    expect(comments[0]?.content).toContain('every comparison against it is false');
+    expect(comments[1]?.content).toContain('return the comparison directly');
   });
 
   it('points every comment at the file the review was asked about', async () => {

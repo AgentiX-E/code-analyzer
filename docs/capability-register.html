@@ -106,10 +106,10 @@
         <td class="id">2</td>
         <td class="cap">Findings ranked so the first comment read is the most actionable<span class="surface">GitHub App, CLI</span></td>
         <td><span class="tag O">ours only</span></td>
-        <td class="proof"><code>a-score-term-is-worth-what-removing-it-costs</code></td>
-        <td class="proof"><code>review-reads-in-the-order-a-developer-would</code></td>
+        <td class="proof"><code>a-reader-spends-their-first-comment-on-the-worst-reading, a-score-term-is-worth-what-removing-it-costs</code></td>
+        <td class="proof"><code>review-reads-in-the-order-a-developer-would — leads with the finding that stops a merge, though the trivia is the better sentence</code></td>
         <td><span class="state DONE">DONE</span></td>
-        <td class="why">DONE</td>
+        <td class="why">DONE (§286) — R-259. Severity leads the order (severityRank → score → arrival), because the matrix's own rows put 0.750 of critical comments on a golden against 0.024 of low ones — 31.25 to one — while the single additive score priced that whole field at 0.12 of 1.0. On one purchase cut two ways, k = 3 reads F1 0.2928 against the previous order's 0.2492 (+0.0436), and at k = 12 both read 0.2548 because no ordering can help once every comment is kept. The score survives inside a severity class, so the change is a policy rather than a re-weighting, and byLegacyRankKey re-derives the old order from the same rows so the comparison costs nothing. Second on volume, disclosed: 87 credited goldens against 96.</td>
       </tr>
       <tr data-state="DONE" data-who="O" data-e2e="true">
         <td class="id">3</td>

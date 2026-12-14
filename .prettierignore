@@ -294,3 +294,8 @@ docs/aacr-confirm.html
 benchmarks/field-comparison.json
 benchmarks/martian-judge-matrix.json
 benchmarks/martian-selection-curve.json
+# **A record kept as it was read.** `benchmarks/martian-judge-matrix-r258.json` is the R-258 matrix under its round's name,
+# byte-identical to what that run uploaded, kept because R-259's matrix replaces the live file with a different set and the
+# severity table that justified the re-ordering is a measurement of *that* set. Reformatting it would make the archive a
+# second, differently-shaped copy of the same numbers - the rule every artifact above follows.
+benchmarks/martian-judge-matrix-r258.json

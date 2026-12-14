@@ -28891,3 +28891,159 @@ run. **The Martian Field job now re-cuts the curve on every push** - the same `$
 edited by hand or a record left behind is refused by CI rather than discovered in the next round's comparison.
 
 **Cost: `$0`.** Both defects were found in files the previous dispatch had already paid for.
+
+## 286 · R-259: the ranker could not say what a maintainer reads first
+
+### 286.1 A signal measured at thirty-one to one was weighted as a rounding term
+
+**The ranker was one additive score over seven terms**, weighted `grounded 0.3`, `proposesChange 0.2`, `quotesDiff 0.14`,
+`namesSymbol 0.08`, `agreement 0.1`, **`severity 0.12`**, `lane 0.06`, minus `0.1` for hedged language. So the two terms a
+comment earns by _being about the change_ and _saying what to change_ were worth `0.5` together, and severity was worth
+**at most `0.12` of a possible `1.0`** - under a quarter of what "is it about the diff and does it propose a change" buys,
+and `2.2` times what the whole distance from `medium` to `critical` is worth.
+
+**The matrix already held the measurement that contradicts that weighting.** Over our `512` comments in
+`benchmarks/martian-judge-matrix-r258.json` - the R-258 purchase, kept under its round's name because this round's matrix
+replaces the live file with a different set - the share carrying at least one golden is:
+
+| severity   | comments | carrying a golden |        rate |
+| ---------- | -------: | ----------------: | ----------: |
+| `critical` |       12 |                 9 | **`0.750`** |
+| `high`     |      194 |                72 | **`0.371`** |
+| `medium`   |      224 |                29 | **`0.129`** |
+| `low`      |       82 |                 2 | **`0.024`** |
+
+**That is `31.25` to one across a field of four values** - `0.750 / 0.024`, the ratio of the ends - and the ranking was
+treating that field as worth less than "does the comment quote the line" (`0.14`). **Nothing about this was hidden**: the
+table is a `node -e` one-liner over a file this repository had already paid for, and it had never been run because the
+ranking had not been written as a thing anyone could compare it against.
+
+**So the order becomes lexicographic**: `severityRank`, then the additive score, then arrival. The score is not deleted -
+inside one severity class the phrasing evidence is what separates two comments about equally serious problems, and there it
+is a fair comparison. **`compareRankKeys` is exported** so the engine's `rankFindings` and a script that re-cuts a record
+are the same function rather than two implementations that agree today.
+
+### 286.2 The keys travel with the record, so a weighting is a `$0` question
+
+**A matrix that records only `path`, `line`, `lane` and `severity` can test exactly one hypothesis** - whether severity
+matters - and R-259 is the round that spends it. The next hypothesis (_would a different weighting of the same six facts
+have read better_) needs the six facts, and they were not in the record. **That is §285.5's defect one level up**: the paid
+answer was kept as an aggregate and the numerators behind it were thrown away, so the only way to ask a second question was
+to buy the corpus again.
+
+**So three things are recorded now, and each has one job.**
+
+1. **`score` and `evidence` per candidate.** `evidence` carries the six observable facts (`grounded`, `proposesChange`,
+   `quotesDiff`, `namesSymbol`, `hedged`, `agreement`) and `score` carries what the current weights made of them. The
+   harness computes them with `weighFinding` imported from the package - **not re-implemented** - because a second scorer
+   in the harness would be a second answer to what a comment's evidence is worth.
+2. **`severityRank` per candidate**, the number this build assigned. **A re-ordering reader sorts three numbers and holds no
+   opinion about whether `critical` outranks `high`**, which is what keeps `byRecordedRankKey` from becoming a second copy
+   of `SEVERITY_ORDER`.
+3. **`byLegacyRankKey` beside it**, re-deriving the previous policy (`score`, then `agreement`, then `severity`, then
+   arrival) from the same rows, so "before and after" is two cuts of one purchase rather than two purchases.
+
+**And the arithmetic carries an invariant that makes the device trustworthy rather than merely convenient**: re-ordering
+does not change the maximum matching - that is a property of the bipartite graph, not of the listing - while it does change
+the greedy count, which is the order-dependence §285 removed from the metric. **`the-same-verdicts-in-a-new-order-are-a-
+different-question` asserts both in one file**, with the smallest counterexample to the walk: a row that can take either of
+two goldens, read before the row that can only take the first, credits one of two, and the matching credits two in either
+order.
+
+### 286.3 The dispatch that recorded the keys and shipped without them
+
+**The first dispatch of this round succeeded and taught the device's own lesson.** `run 49220607537`, `$0.3401` over `250`
+calls, `4 236` pairs asked, fifty pull requests - and the curve step printed **"this matrix records no rank keys"** about a
+run whose `candidates.json` carried `severityRank` and `score` on all `512` comments.
+
+**The shape of a candidate row was written out five times.** Three in `candidatesFor` (the file branch, the inline branch,
+the `review_comments` fallback) and a fourth inline expression for **our own candidates file, which is the only arm that
+scores itself**. The fourth copy listed `text`, `path`, `line`, `lane`, `severity` and stopped - so the two fields this
+round added were dropped at the last hop, after being computed, serialised, uploaded and read back.
+
+**So the shape is now one function.** `candidateRowOf` lives in `judge-matrix.mjs` beside the matching, all four call sites
+use it, and **the assertion is a reading of the script rather than a count of fields**: `the-matrix-is-the-record-the-
+board-must-keep` refuses a `path: candidate?.path` anywhere in `field-comparison.mjs`, because a sixth copy added somewhere
+harmless is exactly how this happens again. `candidateRowOf` also returns `null` for _not measured_ rather than `0`, so an
+unmeasured candidate cannot be sorted as a measured zero.
+
+**Cost: `$0.3401` for the first dispatch and `$0.6859` for the second** (`250` calls each; the second judge loop ran colder
+and its cache did not cover the first). The second dispatch is the one every number below comes from: `run 49224675085`,
+artifact `16723527888`, `50` pull requests, `173` goldens, `1 034` candidates, `4 230` pairs asked, `271` matched,
+`0` unanswered.
+
+### 286.4 What severity-first reads: the same comments at a third of the budget
+
+**The comparison is one purchase and two orderings.** Every number below is cut from that matrix: the same `510` comments,
+the same `4 230` verdicts, the same judge - the only difference between the two F1 columns is which rows a budget keeps.
+
+| per pull request | comments | current order F1 | previous order F1 | for severity-first |
+| ---------------: | -------: | ---------------: | ----------------: | -----------------: |
+|            **3** |      148 |     **`0.2928`** |          `0.2492` |      **`+0.0436`** |
+|                6 |      288 |         `0.2907` |          `0.2777` |          `+0.0130` |
+|         12 (all) |      510 |         `0.2548` |          `0.2548` |                `0` |
+
+_`k = 6` is the previous order's own best cut; at `k = 12` both orders keep every comment, so no ordering can differ. The
+other eight budgets are in `benchmarks/martian-selection-curve.json`, which carries both curves at every point._
+
+**And against the competitor on the same axis** - how good are the first `k` comments on this pull request, which is the
+axis a reviewer actually experiences:
+
+| per pull request |   ours | theirs |      lead |
+| ---------------: | -----: | -----: | --------: |
+|                1 | 0.2063 | 0.0543 | `+0.1520` |
+|                3 | 0.2928 | 0.1613 | `+0.1315` |
+|                5 | 0.2926 | 0.1979 | `+0.0947` |
+|                8 | 0.2757 | 0.2303 | `+0.0454` |
+|               12 | 0.2548 | 0.2459 | `+0.0089` |
+
+**Ours leads at every budget and the lead narrows as the budget grows**, which is the correct sign for a claim about
+ordering rather than about generation: once both arms stop choosing, the order stops mattering.
+
+**Three numbers must be stated beside that.**
+
+- **On volume we are second.** At each arm's own full output, ours is `P 0.1706 / R 0.5029 / F1 0.2548` with `87` credited
+  goldens against `P 0.1832 / R 0.5549 / F1 0.2755` with `96`. The `k = 12` row above is `12` comments per pull request,
+  not their full `524`, and reading it as a win would be the §283 error again.
+- **The ranking still owes `0.1932`.** A perfect order over our own `510` comments at `k = 3` reaches `0.4860`; severity
+  reaches `0.2928`. The ceiling knows the answer and is not a reachable target - but it says the next lever is ordering
+  rather than volume, and it is the number the next ranker is accepted against.
+- **Two effects, and the curve separates them.** The shipped score moved `0.2394 → 0.2548` with `82 → 87` credited
+  goldens - but at `k = 12` every emitted comment is kept, so **no part of that movement is the ordering of posted
+  comments**. The engine fills a twelve-finding budget per pull request _with the ranking_, so severity-first changes
+  **which** twelve were posted (`512 → 510` comments) as well as their order. The competitor's comments did not change
+  (`524`, `98 → 96`), so their `−2` is judge noise on a fixed set while our `+5` is a set the ranking chose. **The
+  ordering's own contribution is the `k = 3` column and nothing else** (`+0.0436`), and the two effects must not be
+  added together.
+
+**The `87` against `96` is generation, not selection**: reach is a property of an emitted set and is the same number under
+_every_ ordering of it - our `510` comments can reach `87` goldens, their `524` can reach `96`. R-258 published a gap of
+`16`; on this run it is `9`. **The narrowing is not claimed as this round's result** - part of it is a different emitted
+set and part is judging variance on the competitor's unchanged comments - but what the round can state is that **the
+whole of the remaining `9` is unreachable at any budget**, which is the part no ranker can fix.
+
+### 286.5 What the re-order costs, stated rather than discovered
+
+**A `low` comment that is grounded, quotes the diff and proposes a replacement now sits behind a `critical` comment that does
+none of those three.** That is the intended order and it is not free: the old ranking's best case - a well-phrased reading
+of a cosmetic problem - is now spent late. Three of this repository's own tests asserted the old policy and all three were
+rewritten rather than adjusted:
+
+- **`llm-review-engine.test.ts` · "puts the critical finding first even though the milder one is grounded"** replaces "puts
+  the grounded finding first", and its comment states the measurement the reversal rests on.
+- **`llm-review-engine.test.ts` · "ranks an empty patch by severity"** replaces a case whose premise was that the two
+  placement terms decide the order when there is no patch. **A severity cannot be taken away by an empty patch**, which is
+  now the term that survives.
+- **`a-folded-comment-carries-every-concern-at-the-site.test.ts`** asserted that the no-fold control spends both slots on
+  `line 11, line 11`. It spends them on the first site rather than on one line of it, and the assertion now says **"both
+  slots are inside the first site"** - the property it was defending, and one that does not have to be rewritten every time
+  the ranking inside a site changes.
+
+**What is not claimed.** The `0.0436` at `k = 3` is one corpus, one judge, fifty pull requests; the previous order's best
+cut (`k = 6`, `0.2777`) is still below the current order's `k = 6` (`0.2907`), so the change is not a tautology of where
+the cut was taken. And no claim is made about `k = 1`: severity cannot do more there than pick which single comment is the
+most serious, and the printed curve does not carry the legacy order at that budget.
+
+**Cost: `$0.3401 + $0.6859` for the two dispatches.** The severity table above came out of the R-258 matrix; the change it
+justifies was measured on one new purchase; and what that purchase additionally bought is the device that makes the _next_
+ranking question free.
