@@ -67,6 +67,11 @@ export interface MatrixArmView {
   pullRequests: { pr: string; goldens: number; ranked: boolean; rows: MatrixRow[] }[];
 }
 
+/**
+ * One candidate as a matrix row, whatever shape it arrives in. **The only place the shape is decided** - five copies of
+ * this map existed and the one that read our own candidates file dropped the fields this round added.
+ */
+export function candidateRowOf(candidate: unknown): Omit<MatrixRow, 'i' | 'matches' | 'unanswered'>;
 export function matchingOf(rows: MatrixRow[]): {
   truePositives: number;
   owners: Map<number, number>;
@@ -103,6 +108,16 @@ export function orderedBy(
  * Severity rank descending, then score descending, then arrival - the comparison that re-orders a matrix the way the
  * engine's current ranker would. **No domain table lives here**: both keys were assigned by the arm's build.
  */
+/**
+ * The ranking the engine shipped before R-259: the additive score first, then agreement, then severity, then arrival.
+ * Re-derived from the same rows so that a change of policy is a comparison over one purchase.
+ */
+export function byLegacyRankKey(
+  left: MatrixRow,
+  leftAt: number,
+  right: MatrixRow,
+  rightAt: number,
+): number;
 export function byRecordedRankKey(
   left: MatrixRow,
   leftAt: number,

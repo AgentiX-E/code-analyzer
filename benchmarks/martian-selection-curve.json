@@ -289,6 +289,149 @@
           "f2": 0.3405
         }
       ],
+      "legacy": {
+        "order": "score desc, agreement desc, severity-rank desc, arrival",
+        "available": false,
+        "curve": [
+          {
+            "budget": 1,
+            "emitted": 50,
+            "truePositives": 17,
+            "falsePositives": 33,
+            "falseNegatives": 156,
+            "precision": 0.34,
+            "recall": 0.0983,
+            "f05": 0.2279,
+            "f1": 0.1525,
+            "f2": 0.1146
+          },
+          {
+            "budget": 2,
+            "emitted": 99,
+            "truePositives": 29,
+            "falsePositives": 70,
+            "falseNegatives": 144,
+            "precision": 0.2929,
+            "recall": 0.1676,
+            "f05": 0.2548,
+            "f1": 0.2132,
+            "f2": 0.1833
+          },
+          {
+            "budget": 3,
+            "emitted": 148,
+            "truePositives": 39,
+            "falsePositives": 109,
+            "falseNegatives": 134,
+            "precision": 0.2635,
+            "recall": 0.2254,
+            "f05": 0.2549,
+            "f1": 0.243,
+            "f2": 0.2321
+          },
+          {
+            "budget": 4,
+            "emitted": 197,
+            "truePositives": 46,
+            "falsePositives": 151,
+            "falseNegatives": 127,
+            "precision": 0.2335,
+            "recall": 0.2659,
+            "f05": 0.2393,
+            "f1": 0.2486,
+            "f2": 0.2587
+          },
+          {
+            "budget": 5,
+            "emitted": 244,
+            "truePositives": 52,
+            "falsePositives": 192,
+            "falseNegatives": 121,
+            "precision": 0.2131,
+            "recall": 0.3006,
+            "f05": 0.2263,
+            "f1": 0.2494,
+            "f2": 0.2778
+          },
+          {
+            "budget": 6,
+            "emitted": 288,
+            "truePositives": 59,
+            "falsePositives": 229,
+            "falseNegatives": 114,
+            "precision": 0.2049,
+            "recall": 0.341,
+            "f05": 0.2226,
+            "f1": 0.256,
+            "f2": 0.301
+          },
+          {
+            "budget": 7,
+            "emitted": 329,
+            "truePositives": 67,
+            "falsePositives": 262,
+            "falseNegatives": 106,
+            "precision": 0.2036,
+            "recall": 0.3873,
+            "f05": 0.225,
+            "f1": 0.2669,
+            "f2": 0.3281
+          },
+          {
+            "budget": 8,
+            "emitted": 369,
+            "truePositives": 73,
+            "falsePositives": 296,
+            "falseNegatives": 100,
+            "precision": 0.1978,
+            "recall": 0.422,
+            "f05": 0.2213,
+            "f1": 0.2694,
+            "f2": 0.344
+          },
+          {
+            "budget": 10,
+            "emitted": 445,
+            "truePositives": 79,
+            "falsePositives": 366,
+            "falseNegatives": 94,
+            "precision": 0.1775,
+            "recall": 0.4566,
+            "f05": 0.2023,
+            "f1": 0.2557,
+            "f2": 0.3474
+          },
+          {
+            "budget": 12,
+            "emitted": 512,
+            "truePositives": 82,
+            "falsePositives": 430,
+            "falseNegatives": 91,
+            "precision": 0.1602,
+            "recall": 0.474,
+            "f05": 0.1846,
+            "f1": 0.2394,
+            "f2": 0.3405
+          }
+        ],
+        "bestCut": {
+          "budget": 8,
+          "f1": 0.2694
+        },
+        "atEmittedCut": {
+          "budget": 8,
+          "emitted": 369,
+          "truePositives": 73,
+          "falsePositives": 296,
+          "falseNegatives": 100,
+          "precision": 0.1978,
+          "recall": 0.422,
+          "f05": 0.2213,
+          "f1": 0.2694,
+          "f2": 0.344
+        },
+        "gainAtEmittedCut": 0
+      },
       "reordered": {
         "order": "severity-rank desc, score desc, arrival",
         "available": false,
@@ -741,6 +884,149 @@
           "f2": 0.4605
         }
       ],
+      "legacy": {
+        "order": "score desc, agreement desc, severity-rank desc, arrival",
+        "available": false,
+        "curve": [
+          {
+            "budget": 1,
+            "emitted": 48,
+            "truePositives": 6,
+            "falsePositives": 42,
+            "falseNegatives": 167,
+            "precision": 0.125,
+            "recall": 0.0347,
+            "f05": 0.0822,
+            "f1": 0.0543,
+            "f2": 0.0405
+          },
+          {
+            "budget": 2,
+            "emitted": 94,
+            "truePositives": 16,
+            "falsePositives": 78,
+            "falseNegatives": 157,
+            "precision": 0.1702,
+            "recall": 0.0925,
+            "f05": 0.1457,
+            "f1": 0.1199,
+            "f2": 0.1018
+          },
+          {
+            "budget": 3,
+            "emitted": 137,
+            "truePositives": 26,
+            "falsePositives": 111,
+            "falseNegatives": 147,
+            "precision": 0.1898,
+            "recall": 0.1503,
+            "f05": 0.1803,
+            "f1": 0.1677,
+            "f2": 0.1568
+          },
+          {
+            "budget": 4,
+            "emitted": 176,
+            "truePositives": 30,
+            "falsePositives": 146,
+            "falseNegatives": 143,
+            "precision": 0.1705,
+            "recall": 0.1734,
+            "f05": 0.171,
+            "f1": 0.1719,
+            "f2": 0.1728
+          },
+          {
+            "budget": 5,
+            "emitted": 211,
+            "truePositives": 38,
+            "falsePositives": 173,
+            "falseNegatives": 135,
+            "precision": 0.1801,
+            "recall": 0.2197,
+            "f05": 0.1868,
+            "f1": 0.1979,
+            "f2": 0.2104
+          },
+          {
+            "budget": 6,
+            "emitted": 242,
+            "truePositives": 43,
+            "falsePositives": 199,
+            "falseNegatives": 130,
+            "precision": 0.1777,
+            "recall": 0.2486,
+            "f05": 0.1884,
+            "f1": 0.2072,
+            "f2": 0.2302
+          },
+          {
+            "budget": 7,
+            "emitted": 271,
+            "truePositives": 50,
+            "falsePositives": 221,
+            "falseNegatives": 123,
+            "precision": 0.1845,
+            "recall": 0.289,
+            "f05": 0.1989,
+            "f1": 0.2252,
+            "f2": 0.2596
+          },
+          {
+            "budget": 8,
+            "emitted": 296,
+            "truePositives": 54,
+            "falsePositives": 242,
+            "falseNegatives": 119,
+            "precision": 0.1824,
+            "recall": 0.3121,
+            "f05": 0.199,
+            "f1": 0.2303,
+            "f2": 0.2733
+          },
+          {
+            "budget": 10,
+            "emitted": 337,
+            "truePositives": 61,
+            "falsePositives": 276,
+            "falseNegatives": 112,
+            "precision": 0.181,
+            "recall": 0.3526,
+            "f05": 0.2005,
+            "f1": 0.2392,
+            "f2": 0.2964
+          },
+          {
+            "budget": 12,
+            "emitted": 372,
+            "truePositives": 67,
+            "falsePositives": 305,
+            "falseNegatives": 106,
+            "precision": 0.1801,
+            "recall": 0.3873,
+            "f05": 0.2017,
+            "f1": 0.2459,
+            "f2": 0.3148
+          }
+        ],
+        "bestCut": {
+          "budget": 12,
+          "f1": 0.2459
+        },
+        "atEmittedCut": {
+          "budget": 12,
+          "emitted": 372,
+          "truePositives": 67,
+          "falsePositives": 305,
+          "falseNegatives": 106,
+          "precision": 0.1801,
+          "recall": 0.3873,
+          "f05": 0.2017,
+          "f1": 0.2459,
+          "f2": 0.3148
+        },
+        "gainAtEmittedCut": 0
+      },
       "reordered": {
         "order": "severity-rank desc, score desc, arrival",
         "available": false,

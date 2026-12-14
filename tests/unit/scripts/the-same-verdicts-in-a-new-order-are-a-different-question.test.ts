@@ -14,7 +14,9 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  byLegacyRankKey,
   byRecordedRankKey,
+  candidateRowOf,
   ceilingOf,
   curveOf,
   greedyCount,
@@ -29,7 +31,7 @@ import type { MatrixArmView, MatrixRow } from '../../../scripts/lib/judge-matrix
 function row(
   index: number,
   matches: number[],
-  keys: { severityRank?: number | null; score?: number | null } = {},
+  keys: { severityRank?: number | null; score?: number | null; agreement?: number } = {},
 ): MatrixRow {
   return {
     i: index,
@@ -40,6 +42,14 @@ function row(
     severity: '',
     severityRank: keys.severityRank ?? null,
     score: keys.score ?? null,
+    evidence: {
+      grounded: false,
+      proposesChange: false,
+      quotesDiff: false,
+      namesSymbol: false,
+      hedged: false,
+      agreement: keys.agreement ?? 1,
+    },
     matches,
     unanswered: 0,
   };
@@ -186,5 +196,97 @@ describe('byRecordedRankKey', () => {
         0.1, 0.7, 0.4, 0.9,
       ]);
     }
+  });
+});
+
+describe('byLegacyRankKey', () => {
+  it('reads the additive score before severity, which is the policy R-259 replaced', () => {
+    // **The same two comments the new comparison reads the other way.** This is what makes the change measurable on one
+    // purchase: the old policy puts the well-phrased mild comment first, the new one puts the critical first, and both
+    // orders are derivable from the same two rows.
+    const severeButVague = row(0, [], { severityRank: 4, score: 0.1, agreement: 1 });
+    const mildButGrounded = row(1, [], { severityRank: 1, score: 0.72, agreement: 1 });
+
+    const legacy = orderedBy(armOf([[severeButVague, mildButGrounded]], 1), byLegacyRankKey);
+    const current = orderedBy(armOf([[severeButVague, mildButGrounded]], 1), byRecordedRankKey);
+
+    expect(legacy.pullRequests[0]?.rows.map((entry) => entry.i)).toEqual([1, 0]);
+    expect(current.pullRequests[0]?.rows.map((entry) => entry.i)).toEqual([0, 1]);
+  });
+
+  it('breaks a score tie by agreement, then by severity, exactly as the old comparator did', () => {
+    const shared = row(0, [], { severityRank: 1, score: 0.4, agreement: 1 });
+    const corroborated = row(1, [], { severityRank: 1, score: 0.4, agreement: 3 });
+    const corroboratedSevere = row(2, [], { severityRank: 4, score: 0.4, agreement: 3 });
+
+    const legacy = orderedBy(
+      armOf([[shared, corroborated, corroboratedSevere]], 1),
+      byLegacyRankKey,
+    );
+    // Agreement outranks severity under the old policy, so the two corroborated rows lead and severity orders them.
+    expect(legacy.pullRequests[0]?.rows.map((entry) => entry.i)).toEqual([2, 1, 0]);
+  });
+
+  it('falls back to arrival on a matrix that records no score, so the column is not an invented order', () => {
+    const rows = [row(0, []), row(1, []), row(2, [])];
+    const legacy = orderedBy(armOf([rows], 1), byLegacyRankKey);
+    expect(legacy.pullRequests[0]?.rows.map((entry) => entry.i)).toEqual([0, 1, 2]);
+  });
+});
+
+describe('candidateRowOf', () => {
+  it('carries the rank keys through every shape a candidate arrives in', () => {
+    // **One mapping point, because there were four and each dropped something.** The matrix's rank keys travelled from
+    // the harness into `candidates.json` and were then lost by the *third* copy of this map - the one that reads our own
+    // file - which is why the R-259 dispatch recorded `score` and `severityRank` on every candidate and shipped a matrix
+    // with neither. **A field that has to be remembered in four places is remembered in three.**
+    const written = candidateRowOf({
+      text: 'the guard reads an unvalidated value',
+      path: 'src/geom.ts',
+      line: 12,
+      lane: 'security',
+      severity: 'high',
+      severityRank: 3,
+      score: 0.71,
+      evidence: {
+        grounded: true,
+        proposesChange: true,
+        quotesDiff: true,
+        namesSymbol: false,
+        hedged: false,
+        agreement: 2,
+      },
+    });
+    expect(written).toMatchObject({
+      text: 'the guard reads an unvalidated value',
+      path: 'src/geom.ts',
+      line: 12,
+      lane: 'security',
+      severity: 'high',
+      severityRank: 3,
+      score: 0.71,
+    });
+    expect(written.evidence?.agreement).toBe(2);
+  });
+
+  it('turns a bare sentence into a row with no location and no score, rather than dropping it', () => {
+    // **Their `review.candidates` is a list of strings**, and a comparison that discarded those would report a
+    // field-wide silence - which is the defect the fallback in `candidatesFor` exists to prevent.
+    expect(candidateRowOf('a comment with no row')).toMatchObject({
+      text: 'a comment with no row',
+      path: null,
+      line: null,
+      lane: '',
+      severity: '',
+      severityRank: null,
+      score: null,
+      evidence: null,
+    });
+  });
+
+  it('keeps a null score as null rather than as zero, because an absent measurement is not an empty one', () => {
+    const theirs = candidateRowOf({ text: 'their comment', score: null, severityRank: null });
+    expect(theirs.score).toBeNull();
+    expect(theirs.severityRank).toBeNull();
   });
 });

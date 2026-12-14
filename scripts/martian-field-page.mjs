@@ -84,6 +84,17 @@ function selectionSection(selection) {
   if (selection === null) return '';
   const ours = selection.arms?.['agentix-e'] ?? null;
   if (ours === null) return '';
+  // **The comparison the change is read on: the same comments in the order the engine used to emit them.**
+  // A dispatch made *after* a ranking change emits the new order, so re-using the current ranker here would repeat the
+  // emitted column and a reader could not tell "no effect" from "not measured". `legacy` is the previous policy
+  // re-derived from each row's own score, agreement and severity, so the two F1 columns differ in one thing only.
+  // **When the record carries no score the column is `—`**, which is a state and not a number.
+  const legacy = ours.legacy ?? null;
+  const legacyCells = (point, at) => {
+    if (legacy === null || legacy.available !== true) return '<td class="num">—</td>';
+    const before = legacy.curve[at] ?? point;
+    return `<td class="num">${pct(before.f1)}</td>`;
+  };
   const rows = ours.curve
     .map((point, at) => {
       const top = ours.ceiling[at] ?? point;
@@ -96,6 +107,7 @@ function selectionSection(selection) {
         <td class="num">${pct(point.precision)}</td>
         <td class="num">${pct(point.recall)}</td>
         <td class="num"><b>${pct(point.f1)}</b></td>
+        ${legacyCells(point, at)}
         <td class="num">${pct(top.f1)}</td>
         <td class="num">${signed(top.f1 - point.f1)}</td>
       </tr>`;
@@ -147,19 +159,43 @@ ${lanes}
     the recorded verdicts — no model call, no new sample, so any movement is the ordering and nothing else.
     <b>The ceiling column is a bound, not an optimiser</b>: at a budget of <code>k</code> no ordering can credit more
     than <code>min(k, ν)</code> goldens per pull request, where <code>ν</code> is the maximum matching over every comment
-    that pull request wrote. The gap between the two F1 columns is therefore everything a ranker can win.
+    that pull request wrote. The gap between the emitted and ceiling columns is therefore everything a ranker can win.
+  </p>
+  <p>
+    <b>F1 legacy order is the same comments, cut the same way, in the order the engine emitted them before R-259</b> —
+    the additive actionability score first, then agreement, then severity, then arrival. It is re-derived from each
+    row's own recorded score and evidence, so <b>the two F1 columns differ in the ordering and in nothing else</b>:
+    same comments, same verdicts, same budget, one purchase.
+    ${
+      legacy?.available === true
+        ? `At the cut the current order chose, the previous policy read <b>${pct(legacy.atEmittedCut?.f1 ?? 0)}</b>
+    against <b>${pct(ours.verdict.bestCut.f1)}</b> — <b>${signed(ours.legacy.gainAtEmittedCut)}</b> for putting severity
+    first. Its own best cut was <code>k = ${String(legacy.bestCut.budget)}</code> at <b>${pct(legacy.bestCut.f1)}</b>.`
+        : `This matrix carries no score per candidate, so the previous policy cannot be re-derived from it and the
+    column is <code>—</code> rather than a repeat of the emitted numbers. The R-259 dispatch fills it.`
+    }
   </p>
   <div class="cards">
     <div class="card"><div class="k">Best cut of these comments</div><div class="v ${ours.verdict.bestCutGain >= 0 ? 'win' : 'loss'}">k = ${String(ours.verdict.bestCut.budget)}</div></div>
     <div class="card"><div class="k">F1 at that cut</div><div class="v ${ours.verdict.bestCutGain >= 0 ? 'win' : 'loss'}">${pct(ours.verdict.bestCut.f1)} (${signed(ours.verdict.bestCutGain)} pts)</div></div>
     <div class="card"><div class="k">Perfect ordering, same budget</div><div class="v">${pct(atBest.f1)} (${signed(ours.verdict.gainFromRanking)} pts)</div></div>
     <div class="card"><div class="k">Goldens these comments can reach</div><div class="v">${String(ours.verdict.reachable?.truePositives ?? 0)} / ${String(ours.goldens)}</div></div>
+    <div class="card"><div class="k">Legacy order, at this cut</div><div class="v ${
+      legacy?.available === true && legacy.gainAtEmittedCut > 0 ? 'win' : ''
+    }">${
+      legacy?.available === true
+        ? `${pct(legacy.atEmittedCut?.f1 ?? 0)} (${signed(-legacy.gainAtEmittedCut)} pts)`
+        : 'not recorded'
+    }</div></div>
+    <div class="card"><div class="k">Ranking still owes</div><div class="v">${
+      ours.reordered?.available === true ? `${ours.reordered.remainingLoss.toFixed(4)} pts` : '—'
+    }</div></div>
   </div>
   <table>
     <thead>
       <tr><th scope="col">k</th><th class="num" scope="col">Comments</th><th class="num" scope="col">TP</th>
       <th class="num" scope="col">Reachable</th><th class="num" scope="col">Precision</th><th class="num" scope="col">Recall</th>
-      <th class="num" scope="col">F1</th><th class="num" scope="col">F1 at ceiling</th><th class="num" scope="col">Ranking's loss</th></tr>
+      <th class="num" scope="col">F1 emitted</th><th class="num" scope="col">F1 legacy order</th><th class="num" scope="col">F1 at ceiling</th><th class="num" scope="col">Ranking's loss</th></tr>
     </thead>
     <tbody>
 ${rows}

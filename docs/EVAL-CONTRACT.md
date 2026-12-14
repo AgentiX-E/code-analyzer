@@ -1486,7 +1486,10 @@ thirty-eight** and published `prsWithoutDiff: 12`.
 different failures - a URL that is not a pull request, and a request that was refused - and the loop did:
 
 ```js
-if (diff === null) { unfetched += 1; continue; }
+if (diff === null) {
+  unfetched += 1;
+  continue;
+}
 ```
 
 **So the run could not distinguish a rate limit from a typo in the corpus from a network fault, and the three have
@@ -11246,8 +11249,8 @@ reference crosses no name** - the same reason `import a.b.*` is a resolution wit
 
 ### 104.4b The tenth checkout, and the YAML refusal measured rather than assumed
 
-§103.3 said the YAML `$ref` reader had no corpus evidence: *"eight of these nine checkouts hold YAML and none of them
-$refs another file"*. `OAI/OpenAPI-Specification` at `4f86429` is the corpus that answers it, and **the answer is that the
+§103.3 said the YAML `$ref` reader had no corpus evidence: _"eight of these nine checkouts hold YAML and none of them
+$refs another file"_. `OAI/OpenAPI-Specification` at `4f86429` is the corpus that answers it, and **the answer is that the
 reader's zero is right**: 25 YAML documents, **147 `$ref` occurrences, every one of them a same-document pointer**
 (`#/components/schemas/user`), which is `stripFragment`'s refusal and not a miss. The 14 JSON schema files beside them
 name 50 references, **12 of which resolve to a file in the checkout** and 38 of which are absolute URLs.

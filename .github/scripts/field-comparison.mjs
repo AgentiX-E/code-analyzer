@@ -26,7 +26,12 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-import { MATRIX_VERSION, greedyCount, matchingOf } from '../../scripts/lib/judge-matrix.mjs';
+import {
+  MATRIX_VERSION,
+  candidateRowOf,
+  greedyCount,
+  matchingOf,
+} from '../../scripts/lib/judge-matrix.mjs';
 
 const MARTIAN = process.env['MARTIAN_DIR'] ?? '/tmp/martian';
 const OFFLINE = join(MARTIAN, 'offline');
@@ -261,56 +266,29 @@ async function main() {
   }
 
   /** The issue statements for one tool on one PR, from whichever source has them. */
+  /**
+   * **Where a tool's candidates come from, in three sources and one shape.** The shape is `candidateRowOf`'s - the matrix
+   * library's - because **this function used to decide it twice and the caller a third time**, and the third copy is the
+   * one that dropped the rank keys the whole re-cut depends on.
+   */
   function candidatesFor(url, tool, shipped) {
-    const rowOf = (candidate) =>
-      typeof candidate === 'string'
-        ? {
-            text: candidate,
-            path: null,
-            line: null,
-            lane: '',
-            severity: '',
-            severityRank: null,
-            score: null,
-            evidence: null,
-          }
-        : {
-            text: String(candidate?.text ?? ''),
-            path: candidate?.path ?? null,
-            line: candidate?.line ?? null,
-            lane: String(candidate?.lane ?? ''),
-            severity: String(candidate?.severity ?? ''),
-            // **The severity as a number, assigned by the arm's own build**, so that re-ordering this file needs no
-            // table of which severity outranks which - the ordering travels with the row that was ordered by it.
-            severityRank:
-              typeof candidate?.severityRank === 'number' ? candidate.severityRank : null,
-            // **The ranker's score and the facts behind it**, carried through so the matrix is a record of *why* a
-            // comment sat where it sat and not only of where it sat. A tool that does not score its candidates - which
-            // is every arm but ours - arrives with `null`, and a reader that treats `null` as zero would be inventing a
-            // score rather than reporting an absent one.
-            score: typeof candidate?.score === 'number' ? candidate.score : null,
-            evidence: candidate?.evidence ?? null,
-          };
     const fromFile = shippedCandidates[url]?.[tool];
     if (Array.isArray(fromFile) && fromFile.length > 0)
-      return fromFile.map(rowOf).filter((row) => row.text !== '');
+      return fromFile.map(candidateRowOf).filter((row) => row.text !== '');
     const inline = shipped?.candidates;
     if (Array.isArray(inline) && inline.length > 0)
-      return inline.map(rowOf).filter((row) => row.text !== '');
+      return inline.map(candidateRowOf).filter((row) => row.text !== '');
     // **The fallback reads the comment bodies**, because **a tool whose candidates were never extracted still made
     // comments**, and **a comparison that counts them as silent would report a field-wide zero** - which is exactly
     // what the first run did.
     return (shipped?.review_comments ?? [])
-      .map((comment) => ({
-        text: String(comment?.body ?? ''),
-        path: comment?.path ?? null,
-        line: comment?.line ?? null,
-        lane: '',
-        severity: '',
-        severityRank: null,
-        score: null,
-        evidence: null,
-      }))
+      .map((comment) =>
+        candidateRowOf({
+          text: String(comment?.body ?? ''),
+          path: comment?.path,
+          line: comment?.line,
+        }),
+      )
       .filter((row) => row.text !== '');
   }
 
@@ -363,13 +341,10 @@ async function main() {
       // **And "ours" is two arms rather than one**: `ours[url]` is the file the harness writes, and since §276 it carries
       // `agentix-e` *and* the competitor we ran. Reading it only for `TOOL` is what left the competitor's 48 sets of
       // candidates unread while the log said they existed.
-      const fromOurs = (ours[url]?.[tool] ?? []).map((candidate) => ({
-        text: String(candidate?.text ?? ''),
-        path: candidate?.path ?? null,
-        line: candidate?.line ?? null,
-        lane: String(candidate?.lane ?? ''),
-        severity: String(candidate?.severity ?? ''),
-      }));
+      // **The shared map, not a fourth copy of it.** This expression used to spell the shape out, and it is the one that
+      // lost `severityRank` and `score` on the only arm that has them - a matrix that records no rank keys while the file
+      // it was built from carries one on every row.
+      const fromOurs = (ours[url]?.[tool] ?? []).map(candidateRowOf);
       const candidates =
         fromOurs.filter((candidate) => candidate.text !== '').length > 0
           ? fromOurs.filter((candidate) => candidate.text !== '')

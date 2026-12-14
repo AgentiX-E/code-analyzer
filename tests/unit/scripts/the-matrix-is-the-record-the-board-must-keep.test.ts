@@ -131,3 +131,32 @@ describe('the artifact carries the matrix', () => {
     expect(upload).toContain('path: benchmarks/');
   });
 });
+
+describe('a candidate is mapped in one place', () => {
+  const source = readFileSync(FIELD, 'utf8');
+  const program = code(source);
+
+  it('never spells the row shape out beside the shared map', () => {
+    // **The defect this asserts against is the one that cost a dispatch.** The shape of a candidate row was written out
+    // five times - the file branch, the inline branch, the comment fallback, and an inline copy for our own candidates
+    // file - and **the fourth one dropped `severityRank` and `score`**, so the R-259 run wrote both for all 512
+    // comments, `candidates.json` carried them, and the matrix was assembled from the copy that had neither. The curve
+    // then said "this matrix records no rank keys" about a run that recorded them.
+    expect(program).not.toContain('path: candidate?.path');
+    expect(program).not.toContain('severity: String(candidate?.severity');
+  });
+
+  it('maps our own candidates file through it, which is the copy that was missing', () => {
+    // **`fromOurs` is the arm that has the keys**, so a fallback elsewhere cannot repair this one: the assertion names the
+    // expression rather than a count, because a count passes when a second copy is added somewhere harmless.
+    expect(program).toContain('(ours[url]?.[tool] ?? []).map(candidateRowOf)');
+    expect(program).toContain('fromFile.map(candidateRowOf)');
+    expect(program).toContain('inline.map(candidateRowOf)');
+  });
+
+  it('keeps the rank keys on the row it builds, beside the verdicts the run paid for', () => {
+    expect(program).toContain('severityRank: candidate.severityRank ?? null');
+    expect(program).toContain('score: candidate.score ?? null');
+    expect(program).toContain('evidence: candidate.evidence ?? null');
+  });
+});

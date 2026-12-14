@@ -35,6 +35,7 @@ import {
   MATRIX_VERSION,
   armOf,
   auditMatrix,
+  byLegacyRankKey,
   byRecordedRankKey,
   ceilingOf,
   curveOf,
@@ -137,6 +138,7 @@ for (const tool of wanted) {
   const curve = curveOf(arm, options.budgets);
   const ceiling = ceilingOf(arm, options.budgets);
   const reordered = curveOf(orderedBy(arm, byRecordedRankKey), options.budgets);
+  const legacy = curveOf(orderedBy(arm, byLegacyRankKey), options.budgets);
   const row = published?.rows?.find((candidate) => candidate.tool === tool) ?? null;
   // **Guard.** The rebuilt shipped point has to be the published one, because every other point in this table is a cut
   // of the same rows. A run whose matrix says 79 and whose table says 97 is two records about two emissions, and the
@@ -145,6 +147,7 @@ for (const tool of wanted) {
   if (reproduces === false) mismatched += 1;
   const best = bestPointOf(curve);
   const bestReordered = bestPointOf(reordered);
+  const bestLegacy = bestPointOf(legacy);
   const bestCeiling = bestPointOf(ceiling);
   // **The ceiling at the budget this ranking actually chose**, which is the head-to-head the ranking change is accepted
   // against: the same number of comments, ordered perfectly. The ceiling's own best budget is a different question - it
@@ -159,6 +162,23 @@ for (const tool of wanted) {
     ceiling,
     // **What the current ranker reads on the same verdicts**, which is the number the next dispatch is accepted against
     // and the reason this file grew a fourth column instead of a new script.
+    // **The ranking the engine shipped before R-259, re-derived from the same rows.** The emitted order of a dispatch
+    // made *after* the change is the new order, so reading the change against itself would show a gain of zero - the
+    // comparison this field exists for is the same comments in the old order at the same budget.
+    legacy: {
+      order: 'score desc, agreement desc, severity-rank desc, arrival',
+      available: arm.pullRequests.some((pull) =>
+        pull.rows.some((row) => typeof row.score === 'number'),
+      ),
+      curve: legacy,
+      bestCut: { budget: bestLegacy.budget, f1: bestLegacy.f1 },
+      // **The number the change is accepted or refused against**: at the budget the emitted order chose, what did the
+      // old order read? A positive value means severity-first found goldens the score could not.
+      atEmittedCut: legacy.find((point) => point.budget === best.budget) ?? null,
+      gainAtEmittedCut: round4(
+        best.f1 - (legacy.find((point) => point.budget === best.budget)?.f1 ?? best.f1),
+      ),
+    },
     reordered: {
       order: 'severity-rank desc, score desc, arrival',
       // **Whether this matrix carries the keys to re-order at all.** A matrix written before R-259 records neither the
@@ -265,6 +285,13 @@ for (const [tool, arm] of Object.entries(record.arms)) {
       `${arm.reordered.gainAgainstBestEmitted.toFixed(4)} against its best cut) · ` +
       `perfect ordering there ${(arm.reordered.ceilingAtBestCut?.f1 ?? 0).toFixed(4)} ` +
       `(ranking still owes ${arm.reordered.remainingLoss.toFixed(4)})\n`,
+  );
+  process.stdout.write(
+    arm.legacy.available
+      ? `  legacy order (score first) at the same cut: F1 ${(arm.legacy.atEmittedCut?.f1 ?? 0).toFixed(4)} ` +
+          `(${arm.legacy.gainAtEmittedCut >= 0 ? '+' : ''}${arm.legacy.gainAtEmittedCut.toFixed(4)} for the emitted ` +
+          `order), its own best cut k=${String(arm.legacy.bestCut.budget)} F1 ${arm.legacy.bestCut.f1.toFixed(4)}\n`
+      : '  legacy order: this matrix records no score, so the previous policy cannot be re-derived —\n',
   );
   process.stdout.write(
     `  best cut ${String(arm.verdict.bestCut.budget)} (F1 ${arm.verdict.bestCut.f1.toFixed(4)}, ` +

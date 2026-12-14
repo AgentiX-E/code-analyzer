@@ -311,19 +311,29 @@
     the recorded verdicts — no model call, no new sample, so any movement is the ordering and nothing else.
     <b>The ceiling column is a bound, not an optimiser</b>: at a budget of <code>k</code> no ordering can credit more
     than <code>min(k, ν)</code> goldens per pull request, where <code>ν</code> is the maximum matching over every comment
-    that pull request wrote. The gap between the two F1 columns is therefore everything a ranker can win.
+    that pull request wrote. The gap between the emitted and ceiling columns is therefore everything a ranker can win.
+  </p>
+  <p>
+    <b>F1 legacy order is the same comments, cut the same way, in the order the engine emitted them before R-259</b> —
+    the additive actionability score first, then agreement, then severity, then arrival. It is re-derived from each
+    row's own recorded score and evidence, so <b>the two F1 columns differ in the ordering and in nothing else</b>:
+    same comments, same verdicts, same budget, one purchase.
+    This matrix carries no score per candidate, so the previous policy cannot be re-derived from it and the
+    column is <code>—</code> rather than a repeat of the emitted numbers. The R-259 dispatch fills it.
   </p>
   <div class="cards">
     <div class="card"><div class="k">Best cut of these comments</div><div class="v win">k = 8</div></div>
     <div class="card"><div class="k">F1 at that cut</div><div class="v win">26.94% (+3.00 pts)</div></div>
     <div class="card"><div class="k">Perfect ordering, same budget</div><div class="v">30.26% (+3.32 pts)</div></div>
     <div class="card"><div class="k">Goldens these comments can reach</div><div class="v">82 / 173</div></div>
+    <div class="card"><div class="k">Legacy order, at this cut</div><div class="v ">not recorded</div></div>
+    <div class="card"><div class="k">Ranking still owes</div><div class="v">—</div></div>
   </div>
   <table>
     <thead>
       <tr><th scope="col">k</th><th class="num" scope="col">Comments</th><th class="num" scope="col">TP</th>
       <th class="num" scope="col">Reachable</th><th class="num" scope="col">Precision</th><th class="num" scope="col">Recall</th>
-      <th class="num" scope="col">F1</th><th class="num" scope="col">F1 at ceiling</th><th class="num" scope="col">Ranking's loss</th></tr>
+      <th class="num" scope="col">F1 emitted</th><th class="num" scope="col">F1 legacy order</th><th class="num" scope="col">F1 at ceiling</th><th class="num" scope="col">Ranking's loss</th></tr>
     </thead>
     <tbody>
       <tr class="">
@@ -334,6 +344,7 @@
         <td class="num">34.00%</td>
         <td class="num">9.83%</td>
         <td class="num"><b>15.25%</b></td>
+        <td class="num">—</td>
         <td class="num">38.57%</td>
         <td class="num">+23.32</td>
       </tr>
@@ -345,6 +356,7 @@
         <td class="num">29.29%</td>
         <td class="num">16.76%</td>
         <td class="num"><b>21.32%</b></td>
+        <td class="num">—</td>
         <td class="num">49.26%</td>
         <td class="num">+27.94</td>
       </tr>
@@ -356,6 +368,7 @@
         <td class="num">26.35%</td>
         <td class="num">22.54%</td>
         <td class="num"><b>24.30%</b></td>
+        <td class="num">—</td>
         <td class="num">46.73%</td>
         <td class="num">+22.43</td>
       </tr>
@@ -367,6 +380,7 @@
         <td class="num">23.35%</td>
         <td class="num">26.59%</td>
         <td class="num"><b>24.86%</b></td>
+        <td class="num">—</td>
         <td class="num">42.70%</td>
         <td class="num">+17.84</td>
       </tr>
@@ -378,6 +392,7 @@
         <td class="num">21.31%</td>
         <td class="num">30.06%</td>
         <td class="num"><b>24.94%</b></td>
+        <td class="num">—</td>
         <td class="num">38.37%</td>
         <td class="num">+13.43</td>
       </tr>
@@ -389,6 +404,7 @@
         <td class="num">20.49%</td>
         <td class="num">34.10%</td>
         <td class="num"><b>25.60%</b></td>
+        <td class="num">—</td>
         <td class="num">35.14%</td>
         <td class="num">+9.54</td>
       </tr>
@@ -400,6 +416,7 @@
         <td class="num">20.36%</td>
         <td class="num">38.73%</td>
         <td class="num"><b>26.69%</b></td>
+        <td class="num">—</td>
         <td class="num">32.67%</td>
         <td class="num">+5.98</td>
       </tr>
@@ -411,6 +428,7 @@
         <td class="num">19.78%</td>
         <td class="num">42.20%</td>
         <td class="num"><b>26.94%</b></td>
+        <td class="num">—</td>
         <td class="num">30.26%</td>
         <td class="num">+3.32</td>
       </tr>
@@ -422,6 +440,7 @@
         <td class="num">17.75%</td>
         <td class="num">45.66%</td>
         <td class="num"><b>25.57%</b></td>
+        <td class="num">—</td>
         <td class="num">26.54%</td>
         <td class="num">+0.97</td>
       </tr>
@@ -433,6 +452,7 @@
         <td class="num">16.02%</td>
         <td class="num">47.40%</td>
         <td class="num"><b>23.94%</b></td>
+        <td class="num">—</td>
         <td class="num">23.94%</td>
         <td class="num">0.00</td>
       </tr>

@@ -69,6 +69,44 @@ export function greedyCount(rows) {
   return held.size;
 }
 
+/**
+ * **One candidate as a matrix row, whatever shape it arrives in - and the only place that shape is decided.**
+ *
+ * There were four copies of this map: `candidatesFor`'s object branch, its string branch, its fallback over
+ * `review_comments`, and a fifth written inline for our own candidates file. **Every one of them had to remember every
+ * field, and the one that reads our own file forgot the two this round added** - so the R-259 dispatch wrote `score` and
+ * `severityRank` for all `512` comments, `candidates.json` carried them, and the matrix shipped with neither. A field
+ * that has to be remembered in five places is remembered in four.
+ *
+ * **`null` is a state and `0` is a measurement**, so a number is copied only when it is one: an arm that does not score
+ * its candidates must read as unmeasured rather than as scoring zero, or a reader comparing two arms would compare a
+ * measurement with an absence.
+ */
+export function candidateRowOf(candidate) {
+  if (typeof candidate === 'string') {
+    return {
+      text: candidate,
+      path: null,
+      line: null,
+      lane: '',
+      severity: '',
+      severityRank: null,
+      score: null,
+      evidence: null,
+    };
+  }
+  return {
+    text: String(candidate?.text ?? ''),
+    path: candidate?.path ?? null,
+    line: candidate?.line ?? null,
+    lane: String(candidate?.lane ?? ''),
+    severity: String(candidate?.severity ?? ''),
+    severityRank: typeof candidate?.severityRank === 'number' ? candidate.severityRank : null,
+    score: typeof candidate?.score === 'number' ? candidate.score : null,
+    evidence: candidate?.evidence ?? null,
+  };
+}
+
 /** The pull requests of a matrix, in the order the record holds them. */
 export function pullRequestsOf(matrix) {
   return Object.entries(matrix?.prs ?? {});
@@ -107,6 +145,28 @@ export function byRecordedRankKey(left, leftAt, right, rightAt) {
   return (
     (right.severityRank ?? -1) - (left.severityRank ?? -1) ||
     (right.score ?? -1) - (left.score ?? -1) ||
+    leftAt - rightAt
+  );
+}
+
+/**
+ * **The order the ranking *used to* put the same rows in**, which is what makes a ranking change a comparison rather
+ * than a claim.
+ *
+ * The R-259 dispatch emits severity-first. **A matrix written by that dispatch therefore cannot show what the change
+ * bought by being read against itself** - its emitted order *is* the new order - so the previous policy is re-derived
+ * from the same rows: the additive score first, then agreement, then severity, then arrival, which is the comparator
+ * `rankFindings` shipped before this round. Every one of those numbers is in the row (`score`, `evidence.agreement`,
+ * `severityRank`), so the comparison is arithmetic over one purchase and not a second measurement.
+ *
+ * **Two reviewers are not compared across two dispatches here**, and that distinction is the point: a fresh run would
+ * put fresh model output on both sides and call the difference a ranking effect.
+ */
+export function byLegacyRankKey(left, leftAt, right, rightAt) {
+  return (
+    (right.score ?? -1) - (left.score ?? -1) ||
+    (right.evidence?.agreement ?? 0) - (left.evidence?.agreement ?? 0) ||
+    (right.severityRank ?? -1) - (left.severityRank ?? -1) ||
     leftAt - rightAt
   );
 }
