@@ -28566,3 +28566,108 @@ chance per character, which is why the same commit failed on `Unit Tests (Node 2
 change, always valid hex, so the format check still passes and only the value differs. **The test was testing the
 generator's luck**, and the shape it had is worth naming because this campaign keeps finding it: a fixture that reads
 the output it is about to corrupt, and silently does nothing when the output is not in the shape it assumed.
+
+## §284 R-257: the budget was computed, and then a smaller one clipped it away
+
+**This round found that the Martian board had never measured the product.** Two independent defects, one in the harness
+and one in the engine, each of which alone would have been enough to make every figure on that board a measurement of
+something other than what a user runs.
+
+### 284.1 The harness handed a pull request to the single-file entry point
+
+The line was:
+
+```js
+const lanes = await engine.reviewDiff(createDiff('PR.diff', 'added', diff), diff);
+```
+
+A fifty-file pull request, given to `reviewDiff` as the content of one file named after the document type. **Two
+consequences**, and neither is visible in a table of precision and recall:
+
+1. **the diff was clipped at 8 000 characters** - the single-file budget - and
+2. **every comment was filed under `path: 'unknown'`**, because the only path available was the synthetic one, so no
+   comment could be grounded against the change it described.
+
+**And the repository had already found this exact defect, in the other harness, and written it down.** `aacr-bench.mjs`
+carries the two lines with their diagnosis:
+
+> **Two defects in two lines.** **The path came from the answer key** - **so the engine was told where the first labelled
+> issue lives** - and **a multi-file pull request diff was handed over as the content of one file**, so **the engine read
+> one file's story and emitted one file's findings.**
+
+**The fix was made in one harness and not in the other**, which is why the cut now lives in one module
+(`scripts/lib/diff-sections.mjs`) and is tested against the two harnesses' sources rather than inside whichever file
+happens to import it.
+
+### 284.2 The engine did it too, and there the discarded work is visible
+
+`reviewPullRequest` has its own budget - `maxDiffLengthPerPullRequest`, 48 000 characters - and a real allocator behind
+it: `showPullRequestDiff` gives every section an equal share, returns the share a small file did not need to the sections
+that wanted more, **in file order and to completion**, so a pull request of ninety-nine small files and one large one
+shows the small ones whole. Then it did this:
+
+```js
+diffContent: this.truncateDiff(diffContent),
+```
+
+and `truncateDiff` read **`maxDiffLength`** - 8 000 - and kept the first four thousand characters and the last four
+thousand. **The allocation was computed, tested, and thrown away one line later.** This is the defect the engine's own
+comment above `maxDiffLengthPerPullRequest` describes ("two files out of a hundred, shown perfectly, and ninety-eight not
+shown at all"), reintroduced by the line that comment was written to prevent.
+
+**So the product shipped a pull-request review that read at most 8 000 characters of it**, and the board could not tell
+the difference, because both entry points produced prompts of the same size.
+
+### 284.3 The corpus, measured before anything was dispatched
+
+| quantity                                  |                                         value |
+| ----------------------------------------- | --------------------------------------------: |
+| rows                                      |                                        **50** |
+| median diff                               |                         **22 396** characters |
+| longest diff                              |                        **252 075** characters |
+| rows longer than the 8 000-character clip |                            **41 of 50 (82%)** |
+| diff text the model never saw             | **1 163 600 of 1 533 094 characters (75.9%)** |
+
+`benchmarks/martian-corpus-view.json` carries the fifty sizes and the totals, `scripts/martian-corpus-view.mjs --check`
+recomputes them from the rows, and `martian-field.yml` runs that check on every push. **A sentence about a clip is worth
+what its arithmetic is worth**, and this one is three quarters of the corpus.
+
+### 284.4 §283 is corrected: the device it published did not exist
+
+`breadthContract` is read by `pullRequestRules`, which is composed only when `ctx.scope === 'pull-request'`.
+`reviewDiff` never sets that field. **So run `49132348361`, dispatched as the ablation of the breadth switch, ran the
+shipped arm**, and the difference it published - `163` comments to `177`, `0.2381` F1 to `0.2343` - is one arm sampled
+twice.
+
+**Which makes it the most useful accident in this file**: it is the first direct measurement of the reviewer's own
+run-to-run variance, on the same corpus, with the same prompt and the same judge.
+
+| arm                    | run           | comments |   TP / FP / FN |  precision |     recall |         F1 |
+| ---------------------- | ------------- | -------: | -------------: | ---------: | ---------: | ---------: |
+| ours, draw 1 (clipped) | `49057210921` |      163 | 40 / 123 / 133 |   `0.2454` |   `0.2312` |   `0.2381` |
+| ours, draw 2 (clipped) | `49132348361` |      177 | 41 / 136 / 132 |   `0.2316` |   `0.2370` |   `0.2343` |
+| **ours, spread**       |               |   **14** |                | **0.0138** | **0.0058** | **0.0038** |
+| theirs, draw 1         | `49057210921` |      524 |  96 / 428 / 77 |   `0.1832` |   `0.5549` |   `0.2755` |
+| theirs, draw 2         | `49132348361` |      524 |  98 / 426 / 75 |   `0.1870` |   `0.5665` |   `0.2812` |
+| **theirs, spread**     |               |    **0** |                | **0.0038** | **0.0116** | **0.0057** |
+
+**An arm at `0.2381` and an arm at `0.2343` are the same arm**, and a device whose whole effect is `−0.38` F1 on a spread
+of `0.38` is a device measured to zero. §283 said the delta was inside the noise and drew the right conclusion for the
+wrong reason; §283.2's "three devices, one ceiling" is **two devices and a repeat**, and the ceiling it named has not been
+tested.
+
+### 284.5 The repair, in three parts
+
+1. **`sectionsOf(diff)`** - one definition of the cut, used by the harness, tested for renames, empty sections and
+   round-tripping.
+2. **`MARTIAN_SCOPE`** - `pull-request` by default (the entry point the CLI ships) and `file` reachable by name (five calls
+   per file, aggregated). **The default is the product**, and the arm that produced the invalid figures has to be asked
+   for.
+3. **`truncateDiff(content, budget)`** and **`engine.lastBudget`** - the clip takes the budget the scope computed, and the
+   engine reports, in characters, what the last call showed and through which scope. The harness sums that over the corpus
+   into `configuration.shown = {chars, of}`, so **a record can no longer say `pull-request` while the prompt held a
+   quarter of the pull request**. `engineOf` carries `scope` and `shown` into the derived record, and refuses to invent
+   either.
+
+**The falsifier was written before the second dispatch**: _our F1 at or below `0.2381`_ - the higher of the clipped arm's
+two draws - means the view was not the constraint either, and the next device is a question about the corpus.

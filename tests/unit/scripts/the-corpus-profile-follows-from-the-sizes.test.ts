@@ -52,9 +52,12 @@ describe('the profile of a corpus against a budget', () => {
     const record = recordOf({
       corpus: { board: 'test' },
       clip: 8000,
-      rows: [{ chars: 100 }, { chars: 9000 }],
+      rows: [
+        { pr: 'https://github.com/o/r/pull/1', chars: 100 },
+        { pr: 'https://github.com/o/r/pull/2', chars: 9000 },
+      ],
       measuredAt: '2026-12-14',
-    }) as Record<string, unknown>;
+    }) as unknown as Record<string, unknown>;
     expect(() => audit(record)).not.toThrow();
     expect(() => audit({ ...record, charsClipped: 0 })).toThrow(/does not follow from the rows/u);
     expect(() => audit({ ...record, clippedFraction: 0.5 })).toThrow(/clipped fraction/u);

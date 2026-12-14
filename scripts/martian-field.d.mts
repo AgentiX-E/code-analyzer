@@ -8,15 +8,41 @@ export declare function metricsOf(
   fn: number,
 ): { precision: number; recall: number; f1: number; f05: number; f2: number };
 
+/**
+ * Which entry point a harness script called, read from its source rather than assumed.
+ *
+ * A script that calls both is refused rather than guessed at, and a script that calls neither is refused as unattributable.
+ */
+export declare function entryPointOf(source: string): 'pull-request' | 'file';
+
+/**
+ * **The engine a row was produced by**, as far as the run recorded it.
+ *
+ * `scope` and `shown` are present only when the run wrote them or, for `scope`, when the script that bought the run can be
+ * read - a run that predates the field has no entry point and the record says nothing rather than defaulting one.
+ */
 export declare function engineOf(
   harness: unknown,
   constructorLine: string | null,
-): { remarks: 'on' | 'off'; source: 'recorded' | 'script-default' };
+  scriptSource?: string | null,
+): {
+  remarks: 'on' | 'off';
+  source: 'recorded' | 'script-default';
+  breadth?: 'lane' | 'shared';
+  scope?: 'pull-request' | 'file';
+  shown?: { chars: number; of: number };
+};
 
 export declare function recordOf(input: {
   comparison: any;
   candidates: any;
   commit: string | null;
   run: { id: string | null; artifact: string | null };
-  configuration: { remarks: 'on' | 'off'; source: 'recorded' | 'script-default' };
+  configuration: {
+    remarks: 'on' | 'off';
+    source: 'recorded' | 'script-default';
+    breadth?: 'lane' | 'shared';
+    scope?: 'pull-request' | 'file';
+    shown?: { chars: number; of: number };
+  };
 }): any;
