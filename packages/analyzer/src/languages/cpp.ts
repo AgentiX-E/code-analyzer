@@ -287,11 +287,7 @@ export class CppProvider extends TreeSitterBaseProvider {
       // declares a function that returns a function pointer, and its name sits inside a `parenthesized_declarator >
       // pointer_declarator > function_declarator`, one level too deep for `extractFunctionNameNode` to reach. That is
       // the case the guard below exists for.
-      // **A repaired tree can hold a `function_definition` with no declarator.** Malformed text like
-      // `class function ${` becomes a function_definition whose declarator child is absent; reading `[0]` off the
-      // empty list and handing `undefined` to `extractFunctionNameNode` threw out of every capture in the file.
-      const declarator = this.functionDeclarators(node)[0];
-      const nameNode = declarator ? this.extractFunctionNameNode(declarator) : null;
+      const nameNode = this.extractFunctionNameNode(this.functionDeclarators(node)[0]!);
       if (nameNode && this.isValidFnName(nameNode.text)) {
         captures.push({
           tag: CAPTURE_TAGS.FUNCTION_DEF,

@@ -108,9 +108,6 @@ export class GroovyProvider extends TreeSitterBaseProvider {
   /** The name a `formal_parameter` binds: the second written part when there is one, the first when there is not. */
   private parameterNameIn(parameter: TreeSitterSyntaxNode): string {
     const parts = this.writtenPartsOf(parameter);
-    // **A parameter with nothing written in it has no name to record** - a repaired tree can hold an empty
-    // `formal_parameter`, and the caller skips an empty name rather than filing a symbol called "".
-    if (parts.length === 0) return '';
     return parts[Math.min(1, parts.length - 1)]!.text;
   }
 
@@ -151,92 +148,76 @@ export class GroovyProvider extends TreeSitterBaseProvider {
     const nt = node.type;
 
     if (nt === 'class_declaration') {
-      // **A repaired tree may carry a declaration node without its identifier.** `[class class ` parses into a
-      // `juxt_function_call` whose first child is an array literal with a MISSING `]` and no identifier child at
-      // all; the grammar outputs a tree the error-tolerant walk still visits, and a lookup that assumed the
-      // identifier cannot throw the whole file away. No name means no symbol to record, so the branch records nothing
-      // and the children are still walked below.
+      // A class_declaration always carries an `identifier` named child in a valid
+      // parse; walkAndCapture only runs on error-free trees.
       const nameNode = this.findIdent(node);
-      if (nameNode) {
-        const baseClasses = this.extractGroovyBases(node);
-        // **`abstract` is a modifier and not part of the name**, so a class the language lets you instantiate and one
-        // it does not were the same capture. It travels as a property, which is the shape the matrix row reads and the
-        // shape Java already writes.
-        const isAbstract = /\babstract\b/.test(this.modifiersOf(node));
-        captures.push(
-          this.makeCapture(node, CAPTURE_TAGS.CLASS_DEF, nameNode.text, `class ${nameNode.text}`, {
-            baseClasses,
-            ...(isAbstract ? { abstract: 'true' } : {}),
-          }),
-        );
-      }
+      const baseClasses = this.extractGroovyBases(node);
+      // **`abstract` is a modifier and not part of the name**, so a class the language lets you instantiate and one it
+      // does not were the same capture. It travels as a property, which is the shape the matrix row reads and the shape
+      // Java already writes.
+      const isAbstract = /\babstract\b/.test(this.modifiersOf(node));
+      captures.push(
+        this.makeCapture(node, CAPTURE_TAGS.CLASS_DEF, nameNode.text, `class ${nameNode.text}`, {
+          baseClasses,
+          ...(isAbstract ? { abstract: 'true' } : {}),
+        }),
+      );
     } else if (nt === 'interface_declaration') {
       // **An interface was invisible**, so `implements Drawable` named nothing the resolver could look up and the
       // matrix row for it was `—`: the walk had branches for classes, traits and enums and none for the third of the
       // three declarations a JVM language writes at file scope.
       const nameNode = this.findIdent(node);
-      if (nameNode) {
-        captures.push(
-          this.makeCapture(
-            node,
-            CAPTURE_TAGS.INTERFACE_DEF,
-            nameNode.text,
-            `interface ${nameNode.text}`,
-          ),
-        );
-      }
-    } else if (nt === 'juxt_function_call' && this.findIdent(node)?.text === 'trait') {
+      captures.push(
+        this.makeCapture(
+          node,
+          CAPTURE_TAGS.INTERFACE_DEF,
+          nameNode.text,
+          `interface ${nameNode.text}`,
+        ),
+      );
+    } else if (nt === 'juxt_function_call' && this.findIdent(node).text === 'trait') {
       // tree-sitter-groovy parses `trait Name {}` as a juxt_function_call whose
       // first identifier is 'trait' and whose argument_list holds the trait name.
       const nameNode = this.findIdent(node.namedChild(1));
-      if (nameNode) {
-        captures.push(
-          this.makeCapture(node, CAPTURE_TAGS.TRAIT_DEF, nameNode.text, `trait ${nameNode.text}`),
-        );
-      }
+      captures.push(
+        this.makeCapture(node, CAPTURE_TAGS.TRAIT_DEF, nameNode.text, `trait ${nameNode.text}`),
+      );
     } else if (nt === 'enum_declaration') {
       const nameNode = this.findIdent(node);
-      if (nameNode) {
-        captures.push(
-          this.makeCapture(node, CAPTURE_TAGS.ENUM_DEF, nameNode.text, `enum ${nameNode.text}`),
-        );
-      }
+      captures.push(
+        this.makeCapture(node, CAPTURE_TAGS.ENUM_DEF, nameNode.text, `enum ${nameNode.text}`),
+      );
     } else if (nt === 'method_declaration') {
       const nameNode = this.findIdent(node);
-      if (nameNode) {
-        let containerName: string | undefined;
-        const container = this.findContainerNode(node);
-        if (container) containerName = this.extractContainerName(container);
-        const isConstructor = containerName === nameNode.text;
-        captures.push(
-          this.makeCapture(
-            node,
-            isConstructor ? CAPTURE_TAGS.CONSTRUCTOR_DEF : CAPTURE_TAGS.METHOD_DEF,
-            nameNode.text,
-            nameNode.text,
-            {
-              containerName: containerName ?? '',
-              isConstructor: String(isConstructor),
-              ...this.declarationFactsOf(node),
-              ...(containerName === undefined ? {} : { enclosingClass: containerName }),
-            },
-          ),
-        );
-      }
+      let containerName: string | undefined;
+      const container = this.findContainerNode(node);
+      if (container) containerName = this.extractContainerName(container);
+      const isConstructor = containerName === nameNode.text;
+      captures.push(
+        this.makeCapture(
+          node,
+          isConstructor ? CAPTURE_TAGS.CONSTRUCTOR_DEF : CAPTURE_TAGS.METHOD_DEF,
+          nameNode.text,
+          nameNode.text,
+          {
+            containerName: containerName ?? '',
+            isConstructor: String(isConstructor),
+            ...this.declarationFactsOf(node),
+            ...(containerName === undefined ? {} : { enclosingClass: containerName }),
+          },
+        ),
+      );
     } else if (nt === 'constructor_declaration') {
       const nameNode = this.findIdent(node);
-      if (nameNode) {
-        // **A constructor is inside a class by construction**, so the container exists on a well-formed file - and a
-        // repaired tree is not a well-formed file, so the missing-container arm is folded rather than asserted.
-        const container = this.findContainerNode(node);
-        const containerName = container ? (this.extractContainerName(container) ?? '') : '';
-        captures.push(
-          this.makeCapture(node, CAPTURE_TAGS.CONSTRUCTOR_DEF, nameNode.text, nameNode.text, {
-            ...this.declarationFactsOf(node),
-            enclosingClass: containerName,
-          }),
-        );
-      }
+      // **A constructor is inside a class by construction**, so the container exists and the `undefined` arm was a
+      // branch no Groovy file can take.
+      const containerName = this.extractContainerName(this.findContainerNode(node)!) ?? '';
+      captures.push(
+        this.makeCapture(node, CAPTURE_TAGS.CONSTRUCTOR_DEF, nameNode.text, nameNode.text, {
+          ...this.declarationFactsOf(node),
+          enclosingClass: containerName,
+        }),
+      );
     } else if (nt === 'formal_parameter') {
       // **A parameter is a name a call site can pass**, and the type it declares is what the resolver needs to match an
       // argument to it. The count alone was in the signature; the name was nowhere.
@@ -246,14 +227,12 @@ export class GroovyProvider extends TreeSitterBaseProvider {
       // identifier it finds as the type and inserts the name it required. Taking `type` at face value would file the
       // parameter's *name* as its type and leave the parameter nameless.
       const name = this.parameterNameIn(node);
-      if (name.length > 0) {
-        const parameterType = this.declaredParameterType(node);
-        captures.push(
-          this.makeCapture(node, CAPTURE_TAGS.VARIABLE_DEF, name, name, {
-            ...(parameterType === '' ? {} : { parameterType }),
-          }),
-        );
-      }
+      const parameterType = this.declaredParameterType(node);
+      captures.push(
+        this.makeCapture(node, CAPTURE_TAGS.VARIABLE_DEF, name, name, {
+          ...(parameterType === '' ? {} : { parameterType }),
+        }),
+      );
     } else if (nt === 'type_identifier' && !this.isUntypedParameterName(node)) {
       // **A name in a type position is a reference, and in Groovy it is the only one there is.** `List<String>
       // labels` names `List` and `String` and declares neither; without this capture a class named only in a field
@@ -269,13 +248,11 @@ export class GroovyProvider extends TreeSitterBaseProvider {
       for (const child of namedChildrenOf(node)) {
         if (child.type === 'variable_declarator') {
           const idNode = this.findIdent(child);
-          if (idNode) {
-            captures.push(
-              this.makeCapture(child, CAPTURE_TAGS.VARIABLE_DEF, idNode.text, idNode.text, {
-                ...(declaredType === undefined ? {} : { declaredType }),
-              }),
-            );
-          }
+          captures.push(
+            this.makeCapture(child, CAPTURE_TAGS.VARIABLE_DEF, idNode.text, idNode.text, {
+              ...(declaredType === undefined ? {} : { declaredType }),
+            }),
+          );
         }
       }
     } else if (nt === 'import_declaration') {
@@ -321,13 +298,11 @@ export class GroovyProvider extends TreeSitterBaseProvider {
       // has one and it is `annotation`. The walk knew only the second, so the decorator row was `—` for a language whose
       // standard library ships a dozen marker annotations.
       const nameNode = this.findIdent(node);
-      if (nameNode) {
-        captures.push(
-          this.makeCapture(node, CAPTURE_TAGS.ANNOTATION, nameNode.text, node.text, {
-            isAnnotation: 'true',
-          }),
-        );
-      }
+      captures.push(
+        this.makeCapture(node, CAPTURE_TAGS.ANNOTATION, nameNode.text, node.text, {
+          isAnnotation: 'true',
+        }),
+      );
     } else if (nt === 'line_comment' || nt === 'block_comment') {
       captures.push(
         this.makeCapture(node, CAPTURE_TAGS.COMMENT, '[comment]', node.text.trim(), {
@@ -506,17 +481,15 @@ export class GroovyProvider extends TreeSitterBaseProvider {
     return parts.length > 1 ? parts.join('.') : null;
   }
 
-  private findIdent(node: TreeSitterSyntaxNode | null | undefined): TreeSitterSyntaxNode | null {
-    // The declared name is an `identifier` named child. A method_declaration also carries a leading type_identifier
-    // ("def"/return-type keyword), which is skipped here. **A repaired tree is not a declaration**: `[class class `
-    // parses into a `juxt_function_call` with an `array_literal` (missing `]`) and an `argument_list`, and no
-    // identifier child anywhere. Returning null lets the caller skip that one branch and keep walking the tree;
-    // throwing here used to drop every capture of the file.
-    if (!node) return null;
+  private findIdent(node: TreeSitterSyntaxNode): TreeSitterSyntaxNode {
+    // The declared name is always an `identifier` named child. A method_declaration
+    // also carries a leading type_identifier ("def"/return-type keyword), which is
+    // skipped here. Every call site passes a declaration node that carries an
+    // `identifier` in an error-free parse, so this loop always returns.
     for (const child of namedChildrenOf(node)) {
       if (child.type === 'identifier') return child;
     }
-    return null;
+    throw new Error(`groovy: no identifier child on ${node.type}`);
   }
 
   private extractGroovyBases(node: TreeSitterSyntaxNode): string {

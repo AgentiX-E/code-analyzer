@@ -502,18 +502,19 @@ export abstract class TreeSitterBaseProvider implements LanguageProvider {
       this.parsedTree = tree;
     }
 
-    // **A walk that exhausts the stack degrades to the reader rather than failing the file.**
+    // **A walk that cannot finish degrades to the reader rather than failing the file.**
     //
-    // Twenty providers override `walkAndCapture` with their own recursion, and an input's nesting depth is bounded by
-    // nothing this program controls: a JSON array 20 000 deep and a JavaScript expression parenthesised 20 000 times
-    // both raise `RangeError: Maximum call stack size exceeded`. In the pipeline that was worse than one unread file -
-    // the phase failed and every other file's captures went with it. The fallback path already exists for a grammar
-    // that cannot read a file; this is the same answer for a grammar that cannot finish reading it, and
-    // `lastParseWasARegularExpressionFallback` reports it, so the index says how much of itself came from the reader.
+    // The input is arbitrary text this program did not write, and a walk over it can fail in more than one way:
+    // twenty providers recurse their own way and a 20 000-deep array raises `RangeError: Maximum call stack size
+    // exceeded`, while tree-sitter's *repaired* trees - and even trees it marks error-free, like `let enum //` -
+    // produce declaration nodes without the child a provider's helper assumed was always there. In the pipeline a
+    // thrown walk was worse than one unread file: the phase failed and every other file's captures went with it.
+    // The fallback reader already exists for a grammar that cannot read a file; this is the same answer for a walk
+    // that cannot finish reading it, and `lastParseWasARegularExpressionFallback` reports it, so the index says how
+    // much of itself came from the reader. Fuzzing found four providers that reached this arm in R-260.
     try {
       this.walkAndCapture(rootNode, captures);
-    } catch (error) {
-      if (!(error instanceof RangeError)) throw error;
+    } catch {
       this.parseFellBack = true;
       return this.finishCaptures(this.fallbackParse(this.boundedSource(sanitized), filePath));
     }
