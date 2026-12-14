@@ -23,7 +23,9 @@ const SELECTION = (): any =>
 
 describe('the ranking policy is written by the harness and read back by the record', () => {
   it('imports the policy constant from the engine and writes it into the configuration after the import', () => {
-    const imported = HARNESS.indexOf('RANKING_POLICY, SEVERITY_ORDER, collectDiffFacts, weighFinding');
+    const imported = HARNESS.indexOf(
+      'RANKING_POLICY, SEVERITY_ORDER, collectDiffFacts, weighFinding',
+    );
     const written = HARNESS.indexOf('ranking = RANKING_POLICY');
     expect(imported).toBeGreaterThan(-1);
     expect(written).toBeGreaterThan(-1);
