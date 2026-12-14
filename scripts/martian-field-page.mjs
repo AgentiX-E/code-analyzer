@@ -660,7 +660,7 @@ ${switchSection(record, ablation)}${breadthSection(record, breadth)}${viewSectio
     Record: <code>benchmarks/martian-field.json</code> (run <code>${String(record.run.id ?? '—')}</code>, artifact
     <code>${String(record.run.artifact ?? '—')}</code>, benchmark commit <code>${String(record.corpus.commit ?? '—').slice(0, 12)}</code>).
     Engine: <code>remarks: ${record.configuration.remarks}</code> (${record.configuration.source}).
-    Metric: <code>${record.protocol ?? 'first-match'}</code>${record.protocol === null ? ' (measured before R-258, whose arms used a first-match walk)' : ''}.${
+    Metric: <code>${record.protocol ?? 'first-match'}</code>${(record.protocol ?? null) === null ? ' (measured before R-258, whose arms used a first-match walk; the entry-point arm and the curve below are a maximum matching)' : ''}.${
       breadth === null
         ? ''
         : ` Second switch: <code>benchmarks/martian-field-breadth-lane.json</code> (run <code>${String(breadth.run.id ?? '—')}</code>).`

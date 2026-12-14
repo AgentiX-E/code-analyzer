@@ -76,6 +76,10 @@ describe('the idiom lane is a lane a caller turns on', () => {
     expect(idiom[0]?.findings.map((finding) => finding.id)).toEqual(
       expect.arrayContaining(['commented-out-code', 'loose-equality']),
     );
+    // **Filed under the pass rather than under the lane whose number it borrows** (§285.5): the deterministic lane is
+    // not a model lane, and a `maintainability` label on a remark no model wrote is exactly the credit a lane table
+    // must not give.
+    for (const finding of idiom[0]?.findings ?? []) expect(finding.lane).toBe('idioms');
     // **The model lane is still there.** `quietProvider` returns no findings, so the assertion is about the result
     // existing at all: a lane whose result was replaced by the deterministic one would have made this list shorter.
     expect(
