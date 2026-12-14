@@ -29080,3 +29080,35 @@ it is the same class as §285.5: an assertion that encodes a policy rather than 
 will pass for as long as the policy holds and then report the change as a defect.
 
 **Cost: `$0`.** No dispatch, no model call; the failure is a CI job's own arithmetic.
+
+### 287 The four open Scorecard findings, decided on 2026-12-14
+
+**They are governance checks, not code findings**, and they split by who holds the authority to change them. The
+fine-grained token the delivery channel uses has no repository-administration permission: `PUT /rulesets/19338288`
+and `PUT /automated-security-fixes` both answer `403 Resource not accessible by personal access token`. **So every
+switch below belongs to the repository owner**, and this section records the decision and the order so no later round
+re-asks it.
+
+- **Fuzzing (`0`) - this repository's work, next iteration.** Scorecard recognises TypeScript fuzzing by a `fast-check`
+  import in `.ts` files (`checks/raw/fuzzing.go`, the `TypeScript` language spec), and
+  `tests/property/graph-invariants.test.ts` **already claims "Uses fast-check" in its header and then says it does not
+  import it**. The comment is not true, and that is the defect. The next iteration adds genuine property/fuzz suites
+  (`fast-check` with its vitest adapter) over parser round-trips and the ranking invariants, wires them into the
+  existing `test:property` job, and removes the false comment. Nothing here needs the owner.
+- **Branch-Protection (`6`, tiers 1-2 met) - owner, in the ruleset UI.** Tier 3 adds at least one required status
+  check, which can be done today; tier 4 adds a second required approver and CODEOWNERS review; tier 5 needs
+  **no bypass actors** and stale-review dismissal (already on). **The honest ceiling for a single maintainer who pushes
+  through the Git Data API is tier 3: `8`.** Tiers 4 and 5 make every change depend on approvers other than the author
+  (two for tier 4), and Scorecard excludes bots from review credit by name. The owner's choice is to add real
+  collaborators or accept `8` as a recorded exception.
+- **Code-Review (`0/30`) - owner, and blocked on the same second human reviewer.** It counts changesets among the
+  last thirty that carry an approval from someone other than the author, or a merger other than the committer.
+  Direct pushes by one account can never produce one. Moving to pull requests with a reviewer would also turn
+  `CI-Tests` from inconclusive (`-1`, "no pull request found") into a measurement.
+- **CII-Best-Practices (`0`) - owner, login-bound.** Registering the project and answering the Passing questionnaire
+  at bestpractices.dev require the account holder's session. Every criterion the Passing level asks for in repository
+  terms already exists: MIT `LICENSE`, `SECURITY.md`, `CONTRIBUTING.md`, public history.
+- **Not an alert but the same permission boundary**: `secret_scanning`, `secret_scanning_push_protection` and
+  `dependabot_security_updates` all report `disabled` in the repository record, and the delivery token cannot enable
+  them either. The owner enables them once in Settings -> Code security and analysis; enabling push protection does
+  **not** affect the Git Data API channel, which is the reason to do it before the ruleset change rather than after.
