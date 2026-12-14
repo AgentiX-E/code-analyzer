@@ -14,6 +14,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  byCrowdedRankKey,
   byLegacyRankKey,
   byRecordedRankKey,
   candidateRowOf,
@@ -288,5 +289,56 @@ describe('candidateRowOf', () => {
     const theirs = candidateRowOf({ text: 'their comment', score: null, severityRank: null });
     expect(theirs.score).toBeNull();
     expect(theirs.severityRank).toBeNull();
+  });
+});
+
+describe('byCrowdedRankKey', () => {
+  it('puts the weak first comment on a fresh file ahead of a strong second comment on a crowded one', () => {
+    // **The breadth trade inside one severity class.** Rows 0 and 1 are on the same path; row 2 is on a fresh path.
+    // The un-crowded order gives row 0 crowding 0, row 1 crowding 1 and row 2 crowding 0, so the breadth order is
+    // row 0, row 2, row 1 even though row 1 scores above row 2.
+    const rows = [
+      { ...row(0, [], { severityRank: 3, score: 0.8 }), path: 'src/a.ts' },
+      { ...row(1, [], { severityRank: 3, score: 0.7 }), path: 'src/a.ts' },
+      { ...row(2, [], { severityRank: 3, score: 0.1 }), path: 'src/b.ts' },
+    ];
+    const crowded = byCrowdedRankKey(armOf([rows], 1));
+    expect(crowded.pullRequests[0]?.rows.map((entry) => entry.i)).toEqual([0, 2, 1]);
+  });
+
+  it('keeps the score order on equally fresh paths and inside one path', () => {
+    const rows = [
+      { ...row(0, [], { severityRank: 3, score: 0.2 }), path: 'src/a.ts' },
+      { ...row(1, [], { severityRank: 3, score: 0.9 }), path: 'src/b.ts' },
+      { ...row(2, [], { severityRank: 3, score: 0.5 }), path: 'src/a.ts' },
+      { ...row(3, [], { severityRank: 3, score: 0.4 }), path: 'src/b.ts' },
+    ];
+    const crowded = byCrowdedRankKey(armOf([rows], 1));
+    expect(crowded.pullRequests[0]?.rows.map((entry) => entry.i)).toEqual([1, 2, 3, 0]);
+  });
+
+  it('never crowds an empty path, because there is no file to revisit', () => {
+    const rows = [
+      { ...row(0, [], { severityRank: 3, score: 0.2 }), path: null },
+      { ...row(1, [], { severityRank: 3, score: 0.9 }), path: '' },
+    ];
+    const crowded = byCrowdedRankKey(armOf([rows], 1));
+    expect(crowded.pullRequests[0]?.rows.map((entry) => entry.i)).toEqual([1, 0]);
+  });
+
+  it('keeps the order of severity classes the arm already held', () => {
+    // **Only the order inside a class is re-cut**, so a matrix written under an older ordering is not moved on two axes
+    // at once: a low-severity row stays where it was relative to a critical one.
+    const rows = [
+      { ...row(0, [], { severityRank: 1, score: 0.9 }), path: 'src/a.ts' },
+      { ...row(1, [], { severityRank: 4, score: 0.1 }), path: 'src/b.ts' },
+    ];
+    const crowded = byCrowdedRankKey(armOf([rows], 1));
+    expect(crowded.pullRequests[0]?.rows.map((entry) => entry.i)).toEqual([0, 1]);
+  });
+
+  it('returns an arm with no recorded rank keys untouched, because it has no ranking to re-cut', () => {
+    const arm = armOf([[row(0, [0]), row(1, [1]), row(2, [])]], 2);
+    expect(byCrowdedRankKey(arm)).toBe(arm);
   });
 });

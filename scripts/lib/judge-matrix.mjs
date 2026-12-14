@@ -172,6 +172,68 @@ export function byLegacyRankKey(left, leftAt, right, rightAt) {
 }
 
 /**
+ * **The same rows in the order the breadth policy puts them: severity, then how crowded the path already is, then
+ * score.**
+ *
+ * The breadth key is a count rather than a pairwise comparison, so this function takes an arm rather than a comparator:
+ * crowding is the number of earlier rows on the same path in the un-crowded order, and a row's count therefore depends
+ * on the whole list. **It is computed exactly as `rankFindings` computes it** - sort by the recorded key (severity rank
+ * descending, score descending, arrival), walk that order counting earlier rows per path, then order by severity rank,
+ * crowding, score, arrival.
+ *
+ * **Only the order inside a severity class is re-cut**, and the order of the severity classes themselves is the one the
+ * arm already held. That is what the product's comparator does - severity is its first key - and it keeps this re-cut
+ * honest on a matrix produced by an older ordering: a key that changes two things at once could not be attributed to
+ * either. An empty or absent path is not a file and never crowds.
+ *
+ * **An arm that records no severity rank is returned untouched**, because it has no ranking to re-cut: crowding over an
+ * unscored arm would invent an ordering for a reviewer who chose its own.
+ */
+export function byCrowdedRankKey(arm) {
+  if (
+    !arm.pullRequests.some((pull) => pull.rows.some((row) => typeof row.severityRank === 'number'))
+  )
+    return arm;
+  return {
+    ...arm,
+    pullRequests: arm.pullRequests.map((pull) => {
+      const indexed = pull.rows.map((row, index) => ({ row, index }));
+      const unCrowded = indexed
+        .slice()
+        .sort((left, right) => byRecordedRankKey(left.row, left.index, right.row, right.index));
+      const seen = new Map();
+      const crowding = new Map();
+      for (const entry of unCrowded) {
+        const path = typeof entry.row.path === 'string' ? entry.row.path : '';
+        const count = path === '' ? 0 : (seen.get(path) ?? 0);
+        crowding.set(entry.index, count);
+        if (path !== '') seen.set(path, count + 1);
+      }
+      // **Grouped by the severity rank the row recorded**, preserving the order in which the classes appeared so the
+      // re-cut touches only what the breadth key can decide.
+      const classes = new Map();
+      for (const entry of indexed) {
+        const rank = entry.row.severityRank ?? -1;
+        const members = classes.get(rank);
+        if (members) members.push(entry);
+        else classes.set(rank, [entry]);
+      }
+      const ordered = [...classes.values()].flatMap((members) =>
+        members
+          .slice()
+          .sort(
+            (left, right) =>
+              crowding.get(left.index) - crowding.get(right.index) ||
+              (right.row.score ?? -1) - (left.row.score ?? -1) ||
+              left.index - right.index,
+          ),
+      );
+      return { ...pull, rows: ordered.map((entry) => entry.row) };
+    }),
+  };
+}
+
+/**
  * **The same comments in a different order, which is what makes a ranker a `$0` question.**
  *
  * A matrix is one row per candidate with its verdicts attached, so the order the rows sit in is the *only* thing a

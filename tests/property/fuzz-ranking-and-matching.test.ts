@@ -95,6 +95,7 @@ const diffArb = fc.array(diffLineArb, { maxLength: 24 }).map((lines) => lines.jo
 
 const keyArb: fc.Arbitrary<RankKey> = fc.record({
   severityRank: fc.integer({ min: -1, max: 5 }),
+  pathCrowding: fc.integer({ min: 0, max: 10 }),
   score: fc.integer({ min: -20, max: 20 }).map((n) => n / 4),
   index: fc.integer({ min: 0, max: 50 }),
 });
@@ -129,18 +130,21 @@ describe('fuzz: rankFindings preserves the set and orders by the three keys', ()
           expect(entry.score).toEqual(weighFinding(items[entry.index]!, facts));
         }
 
-        // Adjacent entries are in non-increasing lexicographic order: severity, then score, then arrival.
+        // Adjacent entries are in non-increasing lexicographic order: severity, then path crowding, then score,
+        // then arrival.
         for (let i = 1; i < ranked.length; i += 1) {
           const prev = ranked[i - 1]!;
           const cur = ranked[i]!;
           const cmp = compareRankKeys(
             {
               severityRank: SEVERITY_ORDER[prev.finding.severity],
+              pathCrowding: prev.pathCrowding,
               score: prev.score.score,
               index: prev.index,
             },
             {
               severityRank: SEVERITY_ORDER[cur.finding.severity],
+              pathCrowding: cur.pathCrowding,
               score: cur.score.score,
               index: cur.index,
             },
@@ -213,15 +217,111 @@ describe('fuzz: compareRankKeys is a strict total order', () => {
     );
   });
 
-  it('answers zero only when all three keys are equal', () => {
+  it('answers zero only when all four keys are equal', () => {
     fc.assert(
       fc.property(keyArb, keyArb, (a, b) => {
         const equal = compareRankKeys(a, b) === 0;
         expect(equal).toBe(
-          a.severityRank === b.severityRank && a.score === b.score && a.index === b.index,
+          a.severityRank === b.severityRank &&
+            (a.pathCrowding ?? 0) === (b.pathCrowding ?? 0) &&
+            a.score === b.score &&
+            a.index === b.index,
         );
       }),
       { numRuns: 200 },
+    );
+  });
+
+  it('reads crowding before score inside one severity', () => {
+    fc.assert(
+      fc.property(
+        fc.integer({ min: -1, max: 5 }),
+        fc.integer({ min: 0, max: 6 }),
+        fc.integer({ min: 0, max: 6 }),
+        fc.integer({ min: 0, max: 20 }),
+        (severityRank, crowdA, crowdB, score) => {
+          const crowded = { severityRank, pathCrowding: crowdA, score: score / 4, index: 0 };
+          const fresh = {
+            severityRank,
+            pathCrowding: crowdB,
+            score: (20 - score) / 4,
+            index: 1,
+          };
+          const expected = crowdA < crowdB ? -1 : crowdA > crowdB ? 1 : 0;
+          if (expected !== 0) expect(Math.sign(compareRankKeys(crowded, fresh))).toBe(expected);
+        },
+      ),
+      { numRuns: 200 },
+    );
+  });
+});
+
+describe('fuzz: path crowding is a pure count over the un-crowded order', () => {
+  it('assigns each finding the number of earlier same-path findings and never crowds an empty path', () => {
+    fc.assert(
+      fc.property(fc.array(findingArb, { maxLength: 14 }), diffArb, (items, diff) => {
+        const facts = collectDiffFacts(diff);
+        const ranked = rankFindings(items, facts);
+        const unCrowded = items
+          .map((item, index) => ({ item, index, score: weighFinding(item, facts).score }))
+          .sort(
+            (left, right) =>
+              SEVERITY_ORDER[right.item.finding.severity] -
+                SEVERITY_ORDER[left.item.finding.severity] ||
+              right.score - left.score ||
+              left.index - right.index,
+          );
+        const seen = new Map<string, number>();
+        const expected = new Map<number, number>();
+        for (const entry of unCrowded) {
+          const path = entry.item.path;
+          const count = path === '' ? 0 : (seen.get(path) ?? 0);
+          expected.set(entry.index, count);
+          if (path !== '') seen.set(path, count + 1);
+        }
+        for (const entry of ranked) {
+          expect(entry.pathCrowding).toBe(expected.get(entry.index));
+          if (entry.path === '') expect(entry.pathCrowding).toBe(0);
+        }
+      }),
+      { numRuns: 150 },
+    );
+  });
+
+  it('gives the same crowding values to every permutation of the same findings', () => {
+    fc.assert(
+      fc.property(fc.array(findingArb, { maxLength: 10 }), diffArb, (items, diff) => {
+        // **The count is a property of the set, not of the arrival order**: two permutations must assign the same
+        // crowding to the same finding whenever the finding's severity and score are unique in the set.
+        const tagged = items.map((item, index) => ({
+          ...item,
+          finding: { ...item.finding, title: `item-${index}` },
+        }));
+        const facts = collectDiffFacts(diff);
+        // **Only findings whose (severity, score) key is unique** have a crowding count independent of arrival: two rows
+        // that tie on both keys are ordered by arrival, so a permutation is entitled to swap which one is the first on
+        // its path.
+        const counts = new Map<string, number>();
+        for (const entry of tagged) {
+          const key = `${entry.finding.severity}:${weighFinding(entry, facts).score}`;
+          counts.set(key, (counts.get(key) ?? 0) + 1);
+        }
+        const unique = new Set([...counts.entries()].filter(([, n]) => n === 1).map(([k]) => k));
+        const keyOfEntry = (entry: LocatedFinding): string =>
+          `${entry.finding.severity}:${weighFinding(entry, facts).score}`;
+        const crowdingByTitle = (list: LocatedFinding[]): Map<string, number> => {
+          const ranked = rankFindings(list, facts);
+          return new Map(
+            ranked
+              .filter((entry) => unique.has(keyOfEntry(entry)))
+              .map((entry) => [entry.finding.title, entry.pathCrowding]),
+          );
+        };
+        const forward = crowdingByTitle(tagged);
+        const reversed = crowdingByTitle(tagged.slice().reverse());
+        expect([...reversed.entries()].sort()).toEqual([...forward.entries()].sort());
+      }),
+      { numRuns: 100 },
     );
   });
 });

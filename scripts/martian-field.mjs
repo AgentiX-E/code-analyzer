@@ -113,13 +113,27 @@ export function engineOf(harness, constructorLine, scriptSource = null) {
     typeof shown?.chars === 'number' && typeof shown?.of === 'number'
       ? { shown: { chars: shown.chars, of: shown.of } }
       : {};
+  // **The ranking policy the arm ranked by**, recorded by R-261's harness and absent on every run before it. A row that
+  // named its remarks and scope but not its ordering could not say which of two orderings produced its figures, so the
+  // field travels beside the others and is never defaulted.
+  const ranking =
+    typeof harness?.configuration?.ranking === 'string' && harness.configuration.ranking !== ''
+      ? { ranking: harness.configuration.ranking }
+      : {};
   if (recorded === 'on' || recorded === 'off')
-    return { remarks: recorded, source: 'recorded', ...slots, ...entryPoint, ...view };
+    return { remarks: recorded, source: 'recorded', ...slots, ...entryPoint, ...view, ...ranking };
   if (typeof constructorLine === 'string') {
     // **Only the no-options form answers `off`.** A line passing options is a line whose switches this cannot see, so it
     // refuses rather than reading a default into an expression that overrode it.
     if (/new LLMReviewEngine\([^,)]*\)\s*;?\s*$/m.test(constructorLine.trim()))
-      return { remarks: 'off', source: 'script-default', ...slots, ...entryPoint, ...view };
+      return {
+        remarks: 'off',
+        source: 'script-default',
+        ...slots,
+        ...entryPoint,
+        ...view,
+        ...ranking,
+      };
   }
   throw new Error('the run did not record which side of the remark switch its engine was on');
 }
@@ -248,7 +262,9 @@ function main() {
     const engine = record.configuration ?? {};
     if (
       (engine.remarks !== 'on' && engine.remarks !== 'off') ||
-      (engine.source !== 'recorded' && engine.source !== 'script-default')
+      (engine.source !== 'recorded' && engine.source !== 'script-default') ||
+      (engine.ranking !== undefined &&
+        (typeof engine.ranking !== 'string' || engine.ranking === ''))
     )
       throw new Error(`the record does not name its engine: ${JSON.stringify(engine)}`);
     const before = JSON.stringify(record.rows);

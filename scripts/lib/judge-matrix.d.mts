@@ -124,6 +124,12 @@ export function byRecordedRankKey(
   right: MatrixRow,
   rightAt: number,
 ): number;
+/**
+ * The same rows under the breadth policy: severity rank descending, then path crowding ascending, then score descending,
+ * then arrival. A count is not a pairwise comparison, so this takes the whole arm and returns it re-ordered; an arm
+ * that records no rank keys is returned unchanged.
+ */
+export function byCrowdedRankKey(arm: MatrixArmView): MatrixArmView;
 export function laneBreakdown(arm: MatrixArmView): {
   lane: string;
   emitted: number;

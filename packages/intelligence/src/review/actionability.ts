@@ -429,6 +429,11 @@ export interface RankedFinding extends LocatedFinding {
   score: ActionabilityScore;
   /** The input position, which is what makes a tie-break stable across runs. */
   index: number;
+  /**
+   * **How many findings on the same path already precede this one in the un-crowded order**, so the
+   * comparator can spread a review across files without knowing which part of the list it is sorting.
+   */
+  pathCrowding: number;
 }
 
 /**
@@ -445,7 +450,15 @@ export const SEVERITY_ORDER: Record<Severity, number> = {
 };
 
 /**
- * **The three keys a ranking is decided by, as a value rather than as a closure.**
+ * **The ranking policy this build ships, named so a record can say which ordering produced it.**
+ *
+ * A figure whose ordering is not recorded cannot be attributed to a product: two orderings over the same comments
+ * are two different reviews, and the harness writes this string into the artifact beside the score it gives the rows.
+ */
+export const RANKING_POLICY = 'severity desc, path-crowding asc, score desc, arrival';
+
+/**
+ * **The four keys a ranking is decided by, as a value rather than as a closure.**
  *
  * A record that keeps a list in an order can be re-ordered by anything that knows this comparison, and **two orderings
  * that claim to be the same ranking must be the same function** - so the comparison is exported and both callers use it.
@@ -455,17 +468,30 @@ export const SEVERITY_ORDER: Record<Severity, number> = {
  *
  * **`severityRank` is a number rather than the severity itself**, so that a record can be re-ordered without the reader
  * owning the ordering of a domain field: the harness writes the rank this build assigned, and a script that only sorts
- * three numbers is not a second opinion about whether `critical` outranks `high`.
+ * numbers is not a second opinion about whether `critical` outranks `high`.
  */
 export interface RankKey {
   severityRank: number;
+  /**
+   * **How many comments on the same path outrank this one**, which is the breadth device: inside a severity class the
+   * reader hears about another file before hearing a second time about a file already mentioned. Absent reads as `0`,
+   * which keeps an ordering over the older three keys unchanged for callers that do not record paths.
+   */
+  pathCrowding?: number;
   score: number;
   /** The position in the input, which makes a full tie stable across runs. */
   index: number;
 }
 
 /**
- * Severity first, then the additive score, then arrival - the ordering `rankFindings` produces.
+ * Severity first, then breadth across paths, then the additive score, then arrival - the ordering `rankFindings`
+ * produces.
+ *
+ * **The breadth key is what R-261 found on the R-259 matrix at zero cost.** Holding severity first and re-cutting the
+ * same `510` comments, ordering by how many earlier comments share the path raises `k = 3` F1 from `0.2928` to
+ * `0.3115` (`+0.0187`, `47` to `50` credited goldens) and `k = 4` from `0.2919` to `0.3081`, while leaving `k = 12`
+ * untouched because every emitted comment is kept there. The paired count at `k = 3` is four pull requests better and
+ * one worse; the ceiling is still `0.4860`, so this spends `0.0187` of the `0.1932` the ranking owed.
  *
  * An unknown severity arrives as the rank the caller assigned it, so nothing here throws: a record being re-ordered may
  * carry a severity this build has never heard of, and **a reader that refuses the whole matrix over one unrecognised
@@ -473,53 +499,73 @@ export interface RankKey {
  */
 export function compareRankKeys(left: RankKey, right: RankKey): number {
   return (
-    right.severityRank - left.severityRank || right.score - left.score || left.index - right.index
+    right.severityRank - left.severityRank ||
+    (left.pathCrowding ?? 0) - (right.pathCrowding ?? 0) ||
+    right.score - left.score ||
+    left.index - right.index
   );
 }
 
 /**
  * Order findings by the probability a developer would act on them.
  *
- * **Severity is the first key and the additive score is its tie-break**, which is a decision about what a reader spends
- * their first comment on rather than a re-weighting of the same sum. The score used to be the only key, and severity was
- * worth at most `0.12` of it - less than the `0.5` that being grounded and proposing a change are worth together - so a
- * well-phrased reading of a cosmetic problem outranked a badly-phrased reading of a critical one.
+ * **Severity is the first key; breadth across paths is the second; the additive score is the third**, which is a
+ * decision about what a reader spends their first comments on rather than a re-weighting of the same sum. Severity
+ * became the first key in R-259 after the Martian matrix showed a thirty-one-fold swing in golden-carrying rate across
+ * the four severities. **R-261 added the breadth key** after the same matrix answered the next question at `$0`: the
+ * six phrasing evidence terms move a same-severity ordering by at most `0.0125`, while **spreading the reader across
+ * other files raises `k = 3` F1 from `0.2928` to `0.3115`** on the identical `510` comments and verdicts. A file with
+ * one finding is the thing a maintainer opens; the second finding on that file can wait until the other files have been
+ * named once.
  *
- * **The Martian matrix prices that trade at `$0` and says the old order was wrong.** Over the `512` comments of the
- * R-258 run, the share of comments carrying a golden at least once is `0.750` for `critical`, `0.371` for `high`,
- * `0.129` for `medium` and `0.024` for `low` - a factor of thirty-one across a field the ranker was treating as a
- * rounding term. Re-sorted by severity alone, the same comments read `0.2841` at eight per pull request where the emitted
- * order reads `0.2694`, and `0.3080` at six where it reads `0.2560`.
+ * **How the crowding count is computed, stated so a re-cut can reproduce it.** Sort the findings by the un-crowded
+ * order (severity, score, arrival), then give each finding the number of earlier findings on the same path. That count
+ * is a pure function of the set, so two permutations of one input receive the same values; the final sort is
+ * `severityRank`, then `pathCrowding`, then score, then arrival. An empty path is not a file and never crowds.
  *
- * **What this costs is stated rather than hidden**: a `low` comment that is grounded, quotes the diff and proposes a
- * replacement now sits behind a `critical` comment that does none of those. That is the intended order - a maintainer
- * reads the worst reading first - and the score still decides inside a severity class, which is where the phrasing
- * evidence is comparable because the stakes are.
+ * **What this costs is stated rather than hidden**: within one severity a weaker comment on a fresh file can precede a
+ * stronger comment on an already-mentioned file. That is the intended breadth order, and the score still decides when
+ * two candidates are on equally new files - or equally crowded ones - which is where the phrasing evidence is
+ * comparable because the stakes are.
  *
- * **The tie-breaks are stated rather than left to the sort**: severity, then score, then input order. **A ranking whose
- * output depends on the engine's sort stability is a ranking two runs cannot compare**, and this project has already paid
- * for that once with a deduplication order that had to be pinned to severity and lane.
+ * **The tie-breaks are stated rather than left to the sort**: severity, path crowding, score, input order. **A ranking
+ * whose output depends on the engine's sort stability is a ranking two runs cannot compare**, and this project has
+ * already paid for that once with a deduplication order that had to be pinned to severity and lane.
  */
 export function rankFindings(
   items: ReadonlyArray<LocatedFinding>,
   facts: DiffFacts,
 ): RankedFinding[] {
-  return items
-    .map((item, index) => ({ ...item, index, score: weighFinding(item, facts) }))
-    .sort((a, b) =>
-      compareRankKeys(
-        {
-          severityRank: SEVERITY_ORDER[a.finding.severity],
-          score: a.score.score,
-          index: a.index,
-        },
-        {
-          severityRank: SEVERITY_ORDER[b.finding.severity],
-          score: b.score.score,
-          index: b.index,
-        },
-      ),
-    );
+  const weighed = items.map((item, index) => ({
+    ...item,
+    index,
+    score: weighFinding(item, facts),
+  }));
+  const keyOf = (entry: {
+    finding: { severity: Severity };
+    score: ActionabilityScore;
+    index: number;
+    pathCrowding?: number;
+  }): RankKey => ({
+    severityRank: SEVERITY_ORDER[entry.finding.severity],
+    pathCrowding: entry.pathCrowding ?? 0,
+    score: entry.score.score,
+    index: entry.index,
+  });
+  const unCrowded = weighed
+    .slice()
+    .sort((left, right) => compareRankKeys(keyOf(left), keyOf(right)));
+  const seenOnPath = new Map<string, number>();
+  const crowding = new Map<number, number>();
+  for (const entry of unCrowded) {
+    const path = entry.path;
+    const count = path === '' ? 0 : (seenOnPath.get(path) ?? 0);
+    crowding.set(entry.index, count);
+    if (path !== '') seenOnPath.set(path, count + 1);
+  }
+  return weighed
+    .map((entry) => ({ ...entry, pathCrowding: crowding.get(entry.index) ?? 0 }))
+    .sort((left, right) => compareRankKeys(keyOf(left), keyOf(right)));
 }
 
 // ---------------------------------------------------------------------------

@@ -159,6 +159,9 @@ async function main() {
       // recorded cannot be attributed to a product: the same engine, the same corpus and the same judge produce two
       // different reviews through `reviewDiff` and `reviewPullRequest`, and only one of them is what a user runs.
       scope: SCOPE,
+      // **The ranking policy the arm ranked by**, named so a figure can be attributed to an ordering rather than to a
+      // date. The string is imported from the engine's own module, which is the one place the ordering is defined.
+      ranking: RANKING_POLICY,
       // **How much of the corpus's diff text this run actually showed**, filled in after the loop from the engine's own
       // report. A record that named the entry point without the number would say `pull-request` for a run whose prompts
       // held a quarter of each pull request - which is what the previous round's figure did, and why it read as a review.
@@ -195,7 +198,7 @@ async function main() {
   // So the score and its terms are written beside the verdicts, which makes every future weighting a `$0` re-cut of the
   // same purchase. **The function is imported rather than re-implemented**: a second scorer here would be a second answer
   // to what one comment's evidence is worth, which is the defect this file's matrix exists to remove one level down.
-  const { SEVERITY_ORDER, collectDiffFacts, weighFinding } =
+  const { RANKING_POLICY, SEVERITY_ORDER, collectDiffFacts, weighFinding } =
     await import('../../packages/intelligence/dist/review/actionability.js');
   // **The ceiling this script did not have, and the reason it now does.** On 2026-11-10 a single benchmark run cost
   // 8.53 USD and this repository could not say which job spent what - **four of the five scripts that construct a

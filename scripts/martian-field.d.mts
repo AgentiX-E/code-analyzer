@@ -31,6 +31,7 @@ export declare function engineOf(
   breadth?: 'lane' | 'shared';
   scope?: 'pull-request' | 'file';
   shown?: { chars: number; of: number };
+  ranking?: string;
 };
 
 export declare function recordOf(input: {
@@ -44,5 +45,6 @@ export declare function recordOf(input: {
     breadth?: 'lane' | 'shared';
     scope?: 'pull-request' | 'file';
     shown?: { chars: number; of: number };
+    ranking?: string;
   };
 }): any;

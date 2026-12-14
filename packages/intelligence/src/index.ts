@@ -554,6 +554,7 @@ export {
   matchedGoldenIndices,
   maximumMatchingCount,
   point,
+  RANKING_POLICY,
   rankFindings,
   scoreSubset,
   topKCurve,

@@ -90,10 +90,16 @@ function selectionSection(selection) {
   // re-derived from each row's own score, agreement and severity, so the two F1 columns differ in one thing only.
   // **When the record carries no score the column is `—`**, which is a state and not a number.
   const legacy = ours.legacy ?? null;
+  const crowded = ours.crowded ?? null;
   const legacyCells = (point, at) => {
     if (legacy === null || legacy.available !== true) return '<td class="num">—</td>';
     const before = legacy.curve[at] ?? point;
     return `<td class="num">${pct(before.f1)}</td>`;
+  };
+  const crowdedCells = (point, at) => {
+    if (crowded === null || crowded.available !== true) return '<td class="num">—</td>';
+    const spread = crowded.curve[at] ?? point;
+    return `<td class="num">${pct(spread.f1)}</td>`;
   };
   const rows = ours.curve
     .map((point, at) => {
@@ -108,6 +114,7 @@ function selectionSection(selection) {
         <td class="num">${pct(point.recall)}</td>
         <td class="num"><b>${pct(point.f1)}</b></td>
         ${legacyCells(point, at)}
+        ${crowdedCells(point, at)}
         <td class="num">${pct(top.f1)}</td>
         <td class="num">${signed(top.f1 - point.f1)}</td>
       </tr>`;
@@ -175,6 +182,19 @@ ${lanes}
     column is <code>—</code> rather than a repeat of the emitted numbers. The R-259 dispatch fills it.`
     }
   </p>
+  <p>
+    <b>F1 breadth order is the R-261 policy on the same rows</b> — severity first, then the number of earlier comments
+    on the same path, then score, then arrival. ${
+      crowded?.available === true
+        ? `At its own best cut <code>k = ${String(crowded.bestCut.budget)}</code> it reads
+    <b>${pct(crowded.bestCut.f1)}</b> against
+    <b>${pct(crowded.curve.find((point) => point.budget === crowded.bestCut.budget)?.f1 ?? 0)}</b> for the emitted
+    order at the same budget (<b>${signed(crowded.gainAtBestCut)}</b>), with
+    <b>${crowded.remainingLoss.toFixed(4)}</b> points still owed to a perfect ordering there.`
+        : `This matrix records no rank keys, so the breadth order cannot be re-derived from it and the column is
+    <code>—</code> rather than a repeat of the emitted numbers. The R-261 dispatch fills it.`
+    }
+  </p>
   <div class="cards">
     <div class="card"><div class="k">Best cut of these comments</div><div class="v ${ours.verdict.bestCutGain >= 0 ? 'win' : 'loss'}">k = ${String(ours.verdict.bestCut.budget)}</div></div>
     <div class="card"><div class="k">F1 at that cut</div><div class="v ${ours.verdict.bestCutGain >= 0 ? 'win' : 'loss'}">${pct(ours.verdict.bestCut.f1)} (${signed(ours.verdict.bestCutGain)} pts)</div></div>
@@ -187,15 +207,26 @@ ${lanes}
         ? `${pct(legacy.atEmittedCut?.f1 ?? 0)} (${signed(-legacy.gainAtEmittedCut)} pts)`
         : 'not recorded'
     }</div></div>
+    <div class="card"><div class="k">Breadth order, best cut</div><div class="v ${
+      crowded?.available === true && crowded.gainAtBestCut > 0 ? 'win' : ''
+    }">${
+      crowded?.available === true
+        ? `k = ${String(crowded.bestCut.budget)} · ${pct(crowded.bestCut.f1)} (${signed(crowded.gainAtBestCut)} pts)`
+        : 'not recorded'
+    }</div></div>
     <div class="card"><div class="k">Ranking still owes</div><div class="v">${
-      ours.reordered?.available === true ? `${ours.reordered.remainingLoss.toFixed(4)} pts` : '—'
+      crowded?.available === true
+        ? `${crowded.remainingLoss.toFixed(4)} pts`
+        : ours.reordered?.available === true
+          ? `${ours.reordered.remainingLoss.toFixed(4)} pts`
+          : '—'
     }</div></div>
   </div>
   <table>
     <thead>
       <tr><th scope="col">k</th><th class="num" scope="col">Comments</th><th class="num" scope="col">TP</th>
       <th class="num" scope="col">Reachable</th><th class="num" scope="col">Precision</th><th class="num" scope="col">Recall</th>
-      <th class="num" scope="col">F1 emitted</th><th class="num" scope="col">F1 legacy order</th><th class="num" scope="col">F1 at ceiling</th><th class="num" scope="col">Ranking's loss</th></tr>
+      <th class="num" scope="col">F1 emitted</th><th class="num" scope="col">F1 legacy order</th><th class="num" scope="col">F1 breadth order</th><th class="num" scope="col">F1 at ceiling</th><th class="num" scope="col">Ranking's loss</th></tr>
     </thead>
     <tbody>
 ${rows}
@@ -695,7 +726,11 @@ ${switchSection(record, ablation)}${breadthSection(record, breadth)}${viewSectio
   <footer>
     Record: <code>benchmarks/martian-field.json</code> (run <code>${String(record.run.id ?? '—')}</code>, artifact
     <code>${String(record.run.artifact ?? '—')}</code>, benchmark commit <code>${String(record.corpus.commit ?? '—').slice(0, 12)}</code>).
-    Engine: <code>remarks: ${record.configuration.remarks}</code> (${record.configuration.source}).
+    Engine: <code>remarks: ${record.configuration.remarks}</code> (${record.configuration.source}).${
+      typeof record.configuration.ranking === 'string'
+        ? ` Ranking: <code>${record.configuration.ranking}</code>.`
+        : ''
+    }
     Metric: <code>${record.protocol ?? 'first-match'}</code>${(record.protocol ?? null) === null ? ' (measured before R-258, whose arms used a first-match walk; the entry-point arm and the curve below are a maximum matching)' : ''}.${
       breadth === null
         ? ''

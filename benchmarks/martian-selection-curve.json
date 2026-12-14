@@ -1,5 +1,5 @@
 {
-  "version": "martian-selection-curve-v2",
+  "version": "martian-selection-curve-v3",
   "matrix": {
     "path": "benchmarks/martian-judge-matrix.json",
     "version": "judge-matrix-v1",
@@ -578,6 +578,152 @@
         },
         "remainingLoss": 0.1932
       },
+      "crowded": {
+        "order": "severity-rank desc, path-crowding asc, score desc, arrival",
+        "available": true,
+        "scored": true,
+        "curve": [
+          {
+            "budget": 1,
+            "emitted": 50,
+            "truePositives": 23,
+            "falsePositives": 27,
+            "falseNegatives": 150,
+            "precision": 0.46,
+            "recall": 0.1329,
+            "f05": 0.3083,
+            "f1": 0.2063,
+            "f2": 0.155
+          },
+          {
+            "budget": 2,
+            "emitted": 99,
+            "truePositives": 39,
+            "falsePositives": 60,
+            "falseNegatives": 134,
+            "precision": 0.3939,
+            "recall": 0.2254,
+            "f05": 0.3427,
+            "f1": 0.2868,
+            "f2": 0.2465
+          },
+          {
+            "budget": 3,
+            "emitted": 148,
+            "truePositives": 50,
+            "falsePositives": 98,
+            "falseNegatives": 123,
+            "precision": 0.3378,
+            "recall": 0.289,
+            "f05": 0.3268,
+            "f1": 0.3115,
+            "f2": 0.2976
+          },
+          {
+            "budget": 4,
+            "emitted": 197,
+            "truePositives": 57,
+            "falsePositives": 140,
+            "falseNegatives": 116,
+            "precision": 0.2893,
+            "recall": 0.3295,
+            "f05": 0.2966,
+            "f1": 0.3081,
+            "f2": 0.3206
+          },
+          {
+            "budget": 5,
+            "emitted": 244,
+            "truePositives": 64,
+            "falsePositives": 180,
+            "falseNegatives": 109,
+            "precision": 0.2623,
+            "recall": 0.3699,
+            "f05": 0.2785,
+            "f1": 0.307,
+            "f2": 0.3419
+          },
+          {
+            "budget": 6,
+            "emitted": 288,
+            "truePositives": 68,
+            "falsePositives": 220,
+            "falseNegatives": 105,
+            "precision": 0.2361,
+            "recall": 0.3931,
+            "f05": 0.2566,
+            "f1": 0.295,
+            "f2": 0.3469
+          },
+          {
+            "budget": 7,
+            "emitted": 330,
+            "truePositives": 72,
+            "falsePositives": 258,
+            "falseNegatives": 101,
+            "precision": 0.2182,
+            "recall": 0.4162,
+            "f05": 0.2411,
+            "f1": 0.2863,
+            "f2": 0.3523
+          },
+          {
+            "budget": 8,
+            "emitted": 371,
+            "truePositives": 78,
+            "falsePositives": 293,
+            "falseNegatives": 95,
+            "precision": 0.2102,
+            "recall": 0.4509,
+            "f05": 0.2354,
+            "f1": 0.2868,
+            "f2": 0.3669
+          },
+          {
+            "budget": 10,
+            "emitted": 445,
+            "truePositives": 85,
+            "falsePositives": 360,
+            "falseNegatives": 88,
+            "precision": 0.191,
+            "recall": 0.4913,
+            "f05": 0.2176,
+            "f1": 0.2751,
+            "f2": 0.3738
+          },
+          {
+            "budget": 12,
+            "emitted": 510,
+            "truePositives": 87,
+            "falsePositives": 423,
+            "falseNegatives": 86,
+            "precision": 0.1706,
+            "recall": 0.5029,
+            "f05": 0.1966,
+            "f1": 0.2548,
+            "f2": 0.3619
+          }
+        ],
+        "bestCut": {
+          "budget": 3,
+          "f1": 0.3115
+        },
+        "gainAtBestCut": 0.0187,
+        "gainAgainstBestEmitted": 0.0187,
+        "ceilingAtBestCut": {
+          "budget": 3,
+          "emitted": 148,
+          "truePositives": 78,
+          "falsePositives": 70,
+          "falseNegatives": 95,
+          "precision": 0.527,
+          "recall": 0.4509,
+          "f05": 0.5098,
+          "f1": 0.486,
+          "f2": 0.4643
+        },
+        "remainingLoss": 0.1745
+      },
       "verdict": {
         "bestCut": {
           "budget": 3,
@@ -1049,6 +1195,152 @@
       },
       "reordered": {
         "order": "severity-rank desc, score desc, arrival",
+        "available": false,
+        "scored": false,
+        "curve": [
+          {
+            "budget": 1,
+            "emitted": 48,
+            "truePositives": 6,
+            "falsePositives": 42,
+            "falseNegatives": 167,
+            "precision": 0.125,
+            "recall": 0.0347,
+            "f05": 0.0822,
+            "f1": 0.0543,
+            "f2": 0.0405
+          },
+          {
+            "budget": 2,
+            "emitted": 94,
+            "truePositives": 16,
+            "falsePositives": 78,
+            "falseNegatives": 157,
+            "precision": 0.1702,
+            "recall": 0.0925,
+            "f05": 0.1457,
+            "f1": 0.1199,
+            "f2": 0.1018
+          },
+          {
+            "budget": 3,
+            "emitted": 137,
+            "truePositives": 25,
+            "falsePositives": 112,
+            "falseNegatives": 148,
+            "precision": 0.1825,
+            "recall": 0.1445,
+            "f05": 0.1734,
+            "f1": 0.1613,
+            "f2": 0.1508
+          },
+          {
+            "budget": 4,
+            "emitted": 176,
+            "truePositives": 30,
+            "falsePositives": 146,
+            "falseNegatives": 143,
+            "precision": 0.1705,
+            "recall": 0.1734,
+            "f05": 0.171,
+            "f1": 0.1719,
+            "f2": 0.1728
+          },
+          {
+            "budget": 5,
+            "emitted": 211,
+            "truePositives": 38,
+            "falsePositives": 173,
+            "falseNegatives": 135,
+            "precision": 0.1801,
+            "recall": 0.2197,
+            "f05": 0.1868,
+            "f1": 0.1979,
+            "f2": 0.2104
+          },
+          {
+            "budget": 6,
+            "emitted": 242,
+            "truePositives": 44,
+            "falsePositives": 198,
+            "falseNegatives": 129,
+            "precision": 0.1818,
+            "recall": 0.2543,
+            "f05": 0.1928,
+            "f1": 0.212,
+            "f2": 0.2355
+          },
+          {
+            "budget": 7,
+            "emitted": 271,
+            "truePositives": 51,
+            "falsePositives": 220,
+            "falseNegatives": 122,
+            "precision": 0.1882,
+            "recall": 0.2948,
+            "f05": 0.2029,
+            "f1": 0.2297,
+            "f2": 0.2648
+          },
+          {
+            "budget": 8,
+            "emitted": 296,
+            "truePositives": 54,
+            "falsePositives": 242,
+            "falseNegatives": 119,
+            "precision": 0.1824,
+            "recall": 0.3121,
+            "f05": 0.199,
+            "f1": 0.2303,
+            "f2": 0.2733
+          },
+          {
+            "budget": 10,
+            "emitted": 337,
+            "truePositives": 61,
+            "falsePositives": 276,
+            "falseNegatives": 112,
+            "precision": 0.181,
+            "recall": 0.3526,
+            "f05": 0.2005,
+            "f1": 0.2392,
+            "f2": 0.2964
+          },
+          {
+            "budget": 12,
+            "emitted": 372,
+            "truePositives": 67,
+            "falsePositives": 305,
+            "falseNegatives": 106,
+            "precision": 0.1801,
+            "recall": 0.3873,
+            "f05": 0.2017,
+            "f1": 0.2459,
+            "f2": 0.3148
+          }
+        ],
+        "bestCut": {
+          "budget": 12,
+          "f1": 0.2459
+        },
+        "gainAtBestCut": 0,
+        "gainAgainstBestEmitted": 0,
+        "ceilingAtBestCut": {
+          "budget": 12,
+          "emitted": 372,
+          "truePositives": 96,
+          "falsePositives": 276,
+          "falseNegatives": 77,
+          "precision": 0.2581,
+          "recall": 0.5549,
+          "f05": 0.289,
+          "f1": 0.3523,
+          "f2": 0.4511
+        },
+        "remainingLoss": 0.1064
+      },
+      "crowded": {
+        "order": "severity-rank desc, path-crowding asc, score desc, arrival",
         "available": false,
         "scored": false,
         "curve": [

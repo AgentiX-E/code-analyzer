@@ -35,6 +35,7 @@ import {
   MATRIX_VERSION,
   armOf,
   auditMatrix,
+  byCrowdedRankKey,
   byLegacyRankKey,
   byRecordedRankKey,
   ceilingOf,
@@ -104,7 +105,7 @@ const published = (() => {
 })();
 
 const record = {
-  version: 'martian-selection-curve-v2',
+  version: 'martian-selection-curve-v3',
   matrix: { path: options.matrix, version: MATRIX_VERSION, ...audited },
   judge: matrix.judge ?? null,
   budgets: options.budgets,
@@ -139,6 +140,12 @@ for (const tool of wanted) {
   const ceiling = ceilingOf(arm, options.budgets);
   const reordered = curveOf(orderedBy(arm, byRecordedRankKey), options.budgets);
   const legacy = curveOf(orderedBy(arm, byLegacyRankKey), options.budgets);
+  // **The breadth arm: severity first, then how crowded the path is, then score.** Re-cut from the same rows in the same
+  // purchase, and only over an arm that recorded the rank keys to re-cut - an unscored arm has no ranking of its own.
+  const crowdedAvailable = arm.pullRequests.some((pull) =>
+    pull.rows.some((row) => typeof row.severityRank === 'number'),
+  );
+  const crowded = curveOf(crowdedAvailable ? byCrowdedRankKey(arm) : arm, options.budgets);
   const row = published?.rows?.find((candidate) => candidate.tool === tool) ?? null;
   // **Guard.** The rebuilt shipped point has to be the published one, because every other point in this table is a cut
   // of the same rows. A run whose matrix says 79 and whose table says 97 is two records about two emissions, and the
@@ -148,6 +155,7 @@ for (const tool of wanted) {
   const best = bestPointOf(curve);
   const bestReordered = bestPointOf(reordered);
   const bestLegacy = bestPointOf(legacy);
+  const bestCrowded = bestPointOf(crowded);
   const bestCeiling = bestPointOf(ceiling);
   // **The ceiling at the budget this ranking actually chose**, which is the head-to-head the ranking change is accepted
   // against: the same number of comments, ordered perfectly. The ceiling's own best budget is a different question - it
@@ -210,6 +218,26 @@ for (const tool of wanted) {
           bestReordered.f1,
       ),
     },
+    // **The breadth policy, re-cut from the same verdicts.** Severity first, then the number of earlier rows on the same
+    // path, then score. It is a sequence rather than a comparator because crowding is a count over the un-crowded order,
+    // and `byCrowdedRankKey` is the one implementation of that count.
+    crowded: {
+      order: 'severity-rank desc, path-crowding asc, score desc, arrival',
+      available: crowdedAvailable,
+      scored: arm.pullRequests.every((pull) =>
+        pull.rows.every((row) => typeof row.score === 'number'),
+      ),
+      curve: crowded,
+      bestCut: { budget: bestCrowded.budget, f1: bestCrowded.f1 },
+      gainAtBestCut: round4(
+        bestCrowded.f1 - (curve.find((point) => point.budget === bestCrowded.budget)?.f1 ?? 0),
+      ),
+      gainAgainstBestEmitted: round4(bestCrowded.f1 - best.f1),
+      ceilingAtBestCut: ceiling.find((point) => point.budget === bestCrowded.budget) ?? null,
+      remainingLoss: round4(
+        (ceiling.find((point) => point.budget === bestCrowded.budget)?.f1 ?? 0) - bestCrowded.f1,
+      ),
+    },
     // **The three numbers the next iteration is aimed with**, computed here rather than transcribed: what the shipped
     // point is, what the best cut of the same comments is, and what a perfect ordering would have reached at the same
     // budget as the shipped one.
@@ -260,16 +288,18 @@ for (const [tool, arm] of Object.entries(record.arms)) {
       '\n',
   );
   process.stdout.write(
-    'budget  emitted      tp  ceiling       P       R      F1   F1rank   F1ceil    loss\n',
+    'budget  emitted      tp  ceiling       P       R      F1   F1rank  F1crowd   F1ceil    loss\n',
   );
   for (const [at, point] of arm.curve.entries()) {
     const top = arm.ceiling[at] ?? point;
     const again = arm.reordered.curve[at] ?? point;
+    const spread = arm.crowded.curve[at] ?? point;
     process.stdout.write(
       `${pad(point.budget, 6)}${pad(point.emitted, 9)}${pad(point.truePositives, 8)}${pad(top.truePositives, 9)}` +
         `${point.precision.toFixed(4).padStart(8)}${point.recall.toFixed(4).padStart(8)}` +
-        `${point.f1.toFixed(4).padStart(8)}${again.f1.toFixed(4).padStart(9)}${top.f1.toFixed(4).padStart(9)}` +
-        `${round4(top.f1 - again.f1)
+        `${point.f1.toFixed(4).padStart(8)}${again.f1.toFixed(4).padStart(9)}${spread.f1.toFixed(4).padStart(10)}` +
+        `${top.f1.toFixed(4).padStart(9)}` +
+        `${round4(top.f1 - spread.f1)
           .toFixed(4)
           .padStart(8)}` +
         `${point.budget === arm.verdict.bestCut.budget ? '  <- best cut' : ''}\n`,
@@ -285,6 +315,17 @@ for (const [tool, arm] of Object.entries(record.arms)) {
       `${arm.reordered.gainAgainstBestEmitted.toFixed(4)} against its best cut) · ` +
       `perfect ordering there ${(arm.reordered.ceilingAtBestCut?.f1 ?? 0).toFixed(4)} ` +
       `(ranking still owes ${arm.reordered.remainingLoss.toFixed(4)})\n`,
+  );
+  process.stdout.write(
+    arm.crowded.available
+      ? `  breadth order (path crowding) ${arm.crowded.scored ? 'on severity, crowding and score' : 'on severity and crowding (no score recorded)'}: ` +
+          `best cut k=${String(arm.crowded.bestCut.budget)} F1 ${arm.crowded.bestCut.f1.toFixed(4)} ` +
+          `(${arm.crowded.gainAtBestCut >= 0 ? '+' : ''}${arm.crowded.gainAtBestCut.toFixed(4)} against the emitted ` +
+          `order at the same budget, ${arm.crowded.gainAgainstBestEmitted >= 0 ? '+' : ''}` +
+          `${arm.crowded.gainAgainstBestEmitted.toFixed(4)} against its best cut) · ` +
+          `perfect ordering there ${(arm.crowded.ceilingAtBestCut?.f1 ?? 0).toFixed(4)} ` +
+          `(ranking still owes ${arm.crowded.remainingLoss.toFixed(4)})\n`
+      : '  breadth order: this matrix records no rank keys, so there is nothing to re-cut —\n',
   );
   process.stdout.write(
     arm.legacy.available
