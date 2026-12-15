@@ -1,887 +1,565 @@
 {
- "provenance": {
-  "description": "Real cross-repository change set: two merged pull requests from pallets/flask and pallets/werkzeug, plus the dependency topology extracted by indexing the released 3.0.3 checkouts into one workspace.",
-  "license": "BSD-3-Clause (pallets/flask, pallets/werkzeug)",
-  "retrievedAt": "2026-12-15",
+  "provenance": {
+    "description": "Real cross-repository change set: two merged pull requests from pallets/flask and pallets/werkzeug, plus the dependency topology extracted by indexing the released 3.0.3 checkouts into one workspace.",
+    "license": "BSD-3-Clause (pallets/flask, pallets/werkzeug)",
+    "retrievedAt": "2026-12-15",
+    "pullRequests": [
+      "https://github.com/pallets/flask/pull/5499",
+      "https://github.com/pallets/werkzeug/pull/3341"
+    ],
+    "topology": {
+      "sourceRepos": [
+        {
+          "repo": "pallets/flask",
+          "tag": "3.0.3",
+          "tarballSha256": "d4d25a9b939b5e0e14b3dbc118805101a01eff0b47b1456b4a775a568af2ecd6"
+        },
+        {
+          "repo": "pallets/werkzeug",
+          "tag": "3.0.3",
+          "tarballSha256": "756fad67d0b2ada0cc26ee3d87717922769be8fd7085eb6687710e60164531be"
+        }
+      ],
+      "method": "CrossRepoIndexer.indexGroup on the two checkouts, then buildCrossRepoTopologyFromGraph; 49 cross-repository file pairs, the same floor the cross-repo-real workflow records.",
+      "edgeCount": 49
+    },
+    "relatedWork": [
+      "CodeRabbit multi-repo analysis and Security Blast Radius (linked repositories, changed/upstream/downstream/test relationships with evidence)",
+      "Greptile graph-based codebase context (files/functions/dependencies graph for impact analysis)",
+      "Cross-Repository Contract Testing and Change Impact Analysis in Microservice CI/CD (IJECS 2026): consumer -> provider graph, N-hop traversal, per-hop decay 0.70, monotone max composition",
+      "Software World Models (arXiv:2610.04940): static reachability vs learned blast sets",
+      "DepRadar (ICSE 2026): defect impact analysis across library consumers"
+    ]
+  },
   "pullRequests": [
-   "https://github.com/pallets/flask/pull/5499",
-   "https://github.com/pallets/werkzeug/pull/3341"
+    {
+      "repo": "pallets/flask",
+      "number": 5499,
+      "title": "add SESSION_COOKIE_PARTITIONED config",
+      "author": "Josecespedesant",
+      "baseRef": "main",
+      "headRef": "main",
+      "baseSha": "6f2014d353d514e404c1f40e8f0a24e2bf62b941",
+      "headSha": "9efc1ebeeb431769897798cdf8de2c67dcbbc9c0",
+      "url": "https://github.com/pallets/flask/pull/5499",
+      "mergedAt": "2024-11-01T23:26:38Z",
+      "files": [
+        {
+          "path": "CHANGES.rst",
+          "status": "modified",
+          "additions": 2,
+          "deletions": 0,
+          "patch": "@@ -15,6 +15,8 @@ Unreleased\n     through the ``MAX_CONTENT_LENGTH`` config. Added\n     ``MAX_FORM_MEMORY_SIZE`` and ``MAX_FORM_PARTS`` config. Added documentation\n     about resource limits to the security page. :issue:`5625`\n+-   Add support for the ``Partitioned`` cookie attribute (CHIPS), with the\n+    ``SESSION_COOKIE_PARTITIONED`` config. :issue`5472`\n \n \n Version 3.0.3"
+        },
+        {
+          "path": "docs/config.rst",
+          "status": "modified",
+          "additions": 17,
+          "deletions": 0,
+          "patch": "@@ -173,6 +173,23 @@ The following configuration values are used internally by Flask:\n \n     Default: ``False``\n \n+.. py:data:: SESSION_COOKIE_PARTITIONED\n+\n+    Browsers will send cookies based on the top-level document's domain, rather\n+    than only the domain of the document setting the cookie. This prevents third\n+    party cookies set in iframes from \"leaking\" between separate sites.\n+\n+    Browsers are beginning to disallow non-partitioned third party cookies, so\n+    you need to mark your cookies partitioned if you expect them to work in such\n+    embedded situations.\n+\n+    Enabling this implicitly enables :data:`SESSION_COOKIE_SECURE` as well, as\n+    it is only valid when served over HTTPS.\n+\n+    Default: ``False``\n+\n+    .. versionadded:: 3.1\n+\n .. py:data:: SESSION_COOKIE_SAMESITE\n \n     Restrict how cookies are sent with requests from external sites. Can"
+        },
+        {
+          "path": "src/flask/app.py",
+          "status": "modified",
+          "additions": 1,
+          "deletions": 0,
+          "patch": "@@ -189,6 +189,7 @@ class Flask(App):\n             \"SESSION_COOKIE_PATH\": None,\n             \"SESSION_COOKIE_HTTPONLY\": True,\n             \"SESSION_COOKIE_SECURE\": False,\n+            \"SESSION_COOKIE_PARTITIONED\": False,\n             \"SESSION_COOKIE_SAMESITE\": None,\n             \"SESSION_REFRESH_EACH_REQUEST\": True,\n             \"MAX_CONTENT_LENGTH\": None,"
+        },
+        {
+          "path": "src/flask/sessions.py",
+          "status": "modified",
+          "additions": 11,
+          "deletions": 0,
+          "patch": "@@ -224,6 +224,14 @@ def get_cookie_samesite(self, app: Flask) -> str | None:\n         \"\"\"\n         return app.config[\"SESSION_COOKIE_SAMESITE\"]  # type: ignore[no-any-return]\n \n+    def get_cookie_partitioned(self, app: Flask) -> bool:\n+        \"\"\"Returns True if the cookie should be partitioned. By default, uses\n+        the value of :data:`SESSION_COOKIE_PARTITIONED`.\n+\n+        .. versionadded:: 3.1\n+        \"\"\"\n+        return app.config[\"SESSION_COOKIE_PARTITIONED\"]  # type: ignore[no-any-return]\n+\n     def get_expiration_time(self, app: Flask, session: SessionMixin) -> datetime | None:\n         \"\"\"A helper method that returns an expiration date for the session\n         or ``None`` if the session is linked to the browser session.  The\n@@ -338,6 +346,7 @@ def save_session(\n         domain = self.get_cookie_domain(app)\n         path = self.get_cookie_path(app)\n         secure = self.get_cookie_secure(app)\n+        partitioned = self.get_cookie_partitioned(app)\n         samesite = self.get_cookie_samesite(app)\n         httponly = self.get_cookie_httponly(app)\n \n@@ -354,6 +363,7 @@ def save_session(\n                     domain=domain,\n                     path=path,\n                     secure=secure,\n+                    partitioned=partitioned,\n                     samesite=samesite,\n                     httponly=httponly,\n                 )\n@@ -374,6 +384,7 @@ def save_session(\n             domain=domain,\n             path=path,\n             secure=secure,\n+            partitioned=partitioned,\n             samesite=samesite,\n         )\n         response.vary.add(\"Cookie\")"
+        },
+        {
+          "path": "tests/test_basic.py",
+          "status": "modified",
+          "additions": 3,
+          "deletions": 0,
+          "patch": "@@ -293,6 +293,7 @@ def test_session_using_session_settings(app, client):\n         SESSION_COOKIE_DOMAIN=\".example.com\",\n         SESSION_COOKIE_HTTPONLY=False,\n         SESSION_COOKIE_SECURE=True,\n+        SESSION_COOKIE_PARTITIONED=True,\n         SESSION_COOKIE_SAMESITE=\"Lax\",\n         SESSION_COOKIE_PATH=\"/\",\n     )\n@@ -315,6 +316,7 @@ def clear():\n     assert \"secure\" in cookie\n     assert \"httponly\" not in cookie\n     assert \"samesite\" in cookie\n+    assert \"partitioned\" in cookie\n \n     rv = client.get(\"/clear\", \"http://www.example.com:8080/test/\")\n     cookie = rv.headers[\"set-cookie\"].lower()\n@@ -324,6 +326,7 @@ def clear():\n     assert \"path=/\" in cookie\n     assert \"secure\" in cookie\n     assert \"samesite\" in cookie\n+    assert \"partitioned\" in cookie\n \n \n def test_session_using_samesite_attribute(app, client):"
+        }
+      ]
+    },
+    {
+      "repo": "pallets/werkzeug",
+      "number": 3341,
+      "title": "move `TestResponse.text` to `Response`",
+      "author": "davidism",
+      "baseRef": "main",
+      "headRef": "text",
+      "baseSha": "2adaad1ab68312fa46efb07ff072b15b720e2444",
+      "headSha": "1e15a0322ff951e4bdcb7a74ee6c5c99d584caa1",
+      "url": "https://github.com/pallets/werkzeug/pull/3341",
+      "mergedAt": "2026-11-05T14:51:02Z",
+      "files": [
+        {
+          "path": "CHANGES.rst",
+          "status": "modified",
+          "additions": 3,
+          "deletions": 0,
+          "patch": "@@ -298,6 +298,9 @@ Version 3.2.0\n     :issue:`3328`\n -   Colorama is never used. Modern Windows terminals support ANSI styles\n     natively. :pr:`3331`\n+-   The ``Response.text`` property is a shortcut for\n+    ``r.get_data(as_text=True)``. This is useful during tests, but was\n+    previously only on ``TestResponse``. :pr:`3341`\n \n \n Version 3.1.9"
+        },
+        {
+          "path": "src/werkzeug/test.py",
+          "status": "modified",
+          "additions": 0,
+          "deletions": 10,
+          "patch": "@@ -41,7 +41,6 @@\n from .urls import _urlencode\n from .urls import iri_to_uri\n from .utils import _get_content_type\n-from .utils import cached_property\n from .wrappers.request import Request\n from .wrappers.response import Response\n from .wsgi import ClosingIterator\n@@ -1354,15 +1353,6 @@ def __init__(\n         self.history = history\n         self._compat_tuple = response, status, headers\n \n-    @cached_property\n-    def text(self) -> str:\n-        \"\"\"The response data as text. A shortcut for\n-        ``response.get_data(as_text=True)``.\n-\n-        .. versionadded:: 2.1\n-        \"\"\"\n-        return self.get_data(as_text=True)\n-\n \n @dataclasses.dataclass\n class Cookie:"
+        },
+        {
+          "path": "src/werkzeug/wrappers/response.py",
+          "status": "modified",
+          "additions": 20,
+          "deletions": 10,
+          "patch": "@@ -384,15 +384,26 @@ def set_data(self, value: str | bytes) -> None:\n \n     @property\n     def data(self) -> bytes:\n-        \"\"\"The data from the response body. See :meth:`get_data` and\n-        :meth:`set_data`.\n+        \"\"\"The response body as bytes. Useful during testing.\n+\n+        See :meth:`get_data` and :meth:`set_data`.\n         \"\"\"\n         return self.get_data()\n \n     @data.setter\n     def data(self, value: str | bytes) -> None:\n         self.set_data(value)\n \n+    @property\n+    def text(self) -> str:\n+        \"\"\"The response data decoded as UTF-8 text. Useful during testing.\n+\n+        See :meth:`get_data`.\n+\n+        .. versionadded:: 3.2\n+        \"\"\"\n+        return self.get_data(as_text=True)\n+\n     def calculate_content_length(self) -> int | None:\n         \"\"\"Calculate the total bytes returned by the :attr:`response` iterable.\n \n@@ -803,16 +814,16 @@ def __call__(\n \n     # JSON\n \n-    #: A module or other object that has ``dumps`` and ``loads``\n-    #: functions that match the API of the built-in :mod:`json` module.\n     json_module = json\n+    \"\"\"A module or other object that has ``dumps`` and ``loads`` functions that\n+    match the API of the built-in :mod:`json` module.\n+    \"\"\"\n \n     @property\n     def json(self) -> t.Any | None:\n-        \"\"\"The parsed JSON data if :attr:`mimetype` indicates JSON\n-        (:mimetype:`application/json`, see :attr:`is_json`).\n+        \"\"\"The response data parsed as JSON. Useful during testing.\n \n-        Calls :meth:`get_json` with default arguments.\n+        See :meth:`get_json`.\n         \"\"\"\n         return self.get_json()\n \n@@ -829,11 +840,10 @@ def get_json(self, force: bool = False, silent: bool = False) -> t.Any | None:\n         (:mimetype:`application/json`, see :attr:`is_json`), this\n         returns ``None``.\n \n-        Unlike :meth:`Request.get_json`, the result is not cached.\n+        Unlike :meth:`.Request.get_json`, the result is not cached.\n \n         :param force: Ignore the mimetype and always try to parse JSON.\n-        :param silent: Silence parsing errors and return ``None``\n-            instead.\n+        :param silent: Silence parsing errors and return ``None`` instead.\n         \"\"\"\n         if not (force or self.is_json):\n             return None"
+        },
+        {
+          "path": "tests/test_apply_range.py",
+          "status": "modified",
+          "additions": 1,
+          "deletions": 1,
+          "patch": "@@ -59,7 +59,7 @@ def test_range() -> None:\n     assert response.accept_ranges == \"bytes\"\n     assert response.content_range.to_header() == \"bytes 0-4/10\"\n     assert response.content_length == 5\n-    assert response.get_data(as_text=True) == \"01234\"\n+    assert response.text == \"01234\"\n \n \n def test_clamp_stop() -> None:"
+        },
+        {
+          "path": "tests/test_debug.py",
+          "status": "modified",
+          "additions": 1,
+          "deletions": 1,
+          "patch": "@@ -230,7 +230,7 @@ def do_something():\n         debugged = DebuggedApplication(app)\n         client = Client(debugged)\n         response = client.get(\"/\")\n-        data = response.get_data(as_text=True)\n+        data = response.text\n         assert 'raise ValueError(\"inner\")' in data\n         assert '<div class=\"exc-divider\">' in data\n         assert 'raise KeyError(\"outer\")' in data"
+        },
+        {
+          "path": "tests/test_exceptions.py",
+          "status": "modified",
+          "additions": 3,
+          "deletions": 3,
+          "patch": "@@ -38,12 +38,12 @@ def test_abort_kwargs() -> None:\n     with pytest.raises(exceptions.NotFound) as exc_info:\n         exceptions.abort(404, description=\"Not There\")\n \n-    assert \"Not There\" in exc_info.value.get_response().get_data(as_text=True)\n+    assert \"Not There\" in exc_info.value.get_response().text\n \n \n def test_description_markup() -> None:\n     error = exceptions.BadRequest(Markup(\"<b>&lt;</b>\"))\n-    assert \"<b>&lt;</b>\" in error.get_response().get_data(as_text=True)\n+    assert \"<b>&lt;</b>\" in error.get_response().text\n \n \n def test_aborter() -> None:\n@@ -126,7 +126,7 @@ def test_service_unavailable() -> None:\n def test_default_response(cls: type[exceptions.HTTPException]) -> None:\n     error = cls()\n     response = error.get_response()\n-    body = response.get_data(as_text=True)\n+    body = response.text\n     assert response.status_code == error.code\n     assert response.content_type == \"text/html; charset=utf-8\"\n     assert body.startswith(\"<!doctype html>\\n<html lang=en>\")"
+        },
+        {
+          "path": "tests/test_formparser.py",
+          "status": "modified",
+          "additions": 3,
+          "deletions": 3,
+          "patch": "@@ -242,7 +242,7 @@ def test_basic(self):\n                     content_type=f'multipart/form-data; boundary=\"{boundary}\"',\n                     content_length=len(data),\n                 ) as response:\n-                    lines = response.get_data().split(b\"\\n\", 3)\n+                    lines = response.data.split(b\"\\n\", 3)\n                     assert lines[0] == repr(filename).encode(\"ascii\")\n                     assert lines[1] == repr(field).encode(\"ascii\")\n                     assert lines[2] == repr(content_type).encode(\"ascii\")\n@@ -254,7 +254,7 @@ def test_basic(self):\n                 content_type=f'multipart/form-data; boundary=\"{boundary}\"',\n                 content_length=len(data),\n             ) as response:\n-                assert response.get_data() == repr(text).encode()\n+                assert response.text == repr(text)\n \n     def test_ie7_unc_path(self):\n         client = Client(form_data_consumer)\n@@ -267,7 +267,7 @@ def test_ie7_unc_path(self):\n             content_type=f'multipart/form-data; boundary=\"{boundary}\"',\n             content_length=len(data),\n         ) as response:\n-            lines = response.get_data().split(b\"\\n\", 3)\n+            lines = response.data.split(b\"\\n\", 3)\n             assert lines[0] == b\"'Sellersburg Town Council Meeting 02-22-2010doc.doc'\"\n \n     def test_premature_end_of_file(self):"
+        },
+        {
+          "path": "tests/test_test.py",
+          "status": "modified",
+          "additions": 1,
+          "deletions": 2,
+          "patch": "@@ -1,5 +1,4 @@\n import io\n-import json\n import sys\n from functools import partial\n from io import BytesIO\n@@ -192,7 +191,7 @@ def test_environ_builder_json():\n     @Request.application\n     def app(request):\n         assert request.content_type == \"application/json\"\n-        return Response(json.loads(request.get_data(as_text=True))[\"foo\"])\n+        return Response(request.json[\"foo\"])\n \n     c = Client(app)\n     response = c.post(\"/\", json={\"foo\": \"bar\"})"
+        },
+        {
+          "path": "tests/test_utils.py",
+          "status": "modified",
+          "additions": 3,
+          "deletions": 5,
+          "patch": "@@ -34,19 +34,17 @@ def test_redirect(url: str, code: int | None, expect: str) -> None:\n         assert resp.status_code == code\n \n     assert resp.headers[\"Location\"] == expect\n-    assert resp.get_data(as_text=True).count(url) == 2\n+    assert resp.text.count(url) == 2\n \n \n def test_redirect_xss():\n     location = 'http://example.com/?xss=\"><script>alert(1)</script>'\n     resp = utils.redirect(location)\n-    assert b\"<script>alert(1)</script>\" not in resp.get_data()\n+    assert \"<script>alert(1)</script>\" not in resp.text\n \n     location = 'http://example.com/?xss=\"onmouseover=\"alert(1)'\n     resp = utils.redirect(location)\n-    assert (\n-        b'href=\"http://example.com/?xss=\"onmouseover=\"alert(1)\"' not in resp.get_data()\n-    )\n+    assert 'href=\"http://example.com/?xss=\"onmouseover=\"alert(1)\"' not in resp.text\n \n \n def test_redirect_with_custom_response_class():"
+        },
+        {
+          "path": "tests/test_wrappers.py",
+          "status": "modified",
+          "additions": 12,
+          "deletions": 12,
+          "patch": "@@ -224,7 +224,7 @@ def test_response_access_control():\n \n def test_base_response():\n     response = wrappers.Response(\"\u00f6\u00e4\u00fc\")\n-    assert response.get_data() == \"\u00f6\u00e4\u00fc\".encode()\n+    assert response.text == \"\u00f6\u00e4\u00fc\"\n \n     # set cookie\n     response = wrappers.Response()\n@@ -354,7 +354,7 @@ def foo(self):\n         response = SpecialResponse.force_type(orig_resp, fake_env)\n         assert response.__class__ is SpecialResponse\n         assert response.foo() == 42\n-        assert response.get_data() == b\"Hello World!\"\n+        assert response.text == \"Hello World!\"\n         assert response.content_type == \"text/html\"\n \n     # without env, no arbitrary conversion\n@@ -535,7 +535,7 @@ def test_response_stream():\n         response.stream.write(b\"World!\")\n \n     assert response.response == [b\"Hello \", b\"World!\"]\n-    assert response.get_data() == b\"Hello World!\"\n+    assert response.data == b\"Hello World!\"\n \n \n def test_common_response_descriptors():\n@@ -713,7 +713,7 @@ def generator():\n     del resp.headers[\"Content-Length\"]\n     resp.response = uppercasing(resp.iter_encoded())\n     actual_resp = wrappers.Response.from_app(resp, req.environ, buffered=True)\n-    assert actual_resp.get_data() == b\"FOOBAR\"\n+    assert actual_resp.data == b\"FOOBAR\"\n \n \n def test_response_freeze():\n@@ -739,7 +739,7 @@ def test_other_method_payload():\n         content_type=\"text/plain\",\n         method=\"MADE_UP\",\n     )\n-    assert req.get_data() == data\n+    assert req.data == data\n     assert isinstance(req.stream, _LimitedStream)\n \n \n@@ -757,15 +757,15 @@ def test_urlfication():\n def test_response_iterator():\n     resp = wrappers.Response(\"Hello W\u00f6rld!\")\n     assert resp.response == [\"Hello W\u00f6rld!\".encode()]\n-    assert resp.get_data() == \"Hello W\u00f6rld!\".encode()\n+    assert resp.text == \"Hello W\u00f6rld!\"\n     assert resp.content_length == 13\n     assert not resp.is_streamed\n     assert resp.is_sequence\n \n     # try the same for manual assignment\n     resp.set_data(\"W\u00f6rd\")\n     assert resp.response == [\"W\u00f6rd\".encode()]\n-    assert resp.get_data() == \"W\u00f6rd\".encode()\n+    assert resp.text == \"W\u00f6rd\"\n     assert resp.content_length == 5\n     assert not resp.is_streamed\n     assert resp.is_sequence\n@@ -774,7 +774,7 @@ def test_response_iterator():\n     resp.response = iter((\"Hello \", \"W\u00f6rld!\"))\n     assert resp.is_streamed\n     assert not resp.is_sequence\n-    assert resp.get_data() == \"Hello W\u00f6rld!\".encode()\n+    assert resp.text == \"Hello W\u00f6rld!\"\n     assert resp.response == [\"Hello W\u00f6rld!\".encode()]\n     assert not resp.is_streamed\n     assert resp.is_sequence\n@@ -789,7 +789,7 @@ def test_response_iterator():\n         resp.get_data()\n \n     resp.make_sequence()\n-    assert resp.get_data() == \"Hello W\u00f6rld!\".encode()\n+    assert resp.text == \"Hello W\u00f6rld!\"\n     assert resp.response == [\"Hello W\u00f6rld!\".encode()]\n     assert not resp.is_streamed\n     assert resp.is_sequence\n@@ -976,7 +976,7 @@ def test_stream_zip():\n         with zipfile.ZipFile(response.stream, mode=\"w\") as z:\n             z.writestr(\"foo\", b\"bar\")\n \n-    with zipfile.ZipFile(BytesIO(response.get_data()), mode=\"r\") as z:\n+    with zipfile.ZipFile(BytesIO(response.data), mode=\"r\") as z:\n         assert z.namelist() == [\"foo\"]\n         assert z.read(\"foo\") == b\"bar\"\n \n@@ -1078,7 +1078,7 @@ def test_request(self):\n         value = {\"\u00e4\": \"b\"}\n         request = wrappers.Request.from_values(json=value)\n         assert request.json == value\n-        assert request.get_data()\n+        assert request.data\n \n     def test_response(self):\n         value = {\"\u00e4\": \"b\"}\n@@ -1110,7 +1110,7 @@ def test_cache_disabled(self):\n         value = [1, 2, 3]\n         request = wrappers.Request.from_values(json=value)\n         assert request.get_json(cache=False) == [1, 2, 3]\n-        assert not request.get_data()\n+        assert not request.data\n \n         with pytest.raises(BadRequest):\n             request.get_json()"
+        }
+      ]
+    }
   ],
   "topology": {
-   "sourceRepos": [
-    {
-     "repo": "pallets/flask",
-     "tag": "3.0.3",
-     "tarballSha256": "d4d25a9b939b5e0e14b3dbc118805101a01eff0b47b1456b4a775a568af2ecd6"
-    },
-    {
-     "repo": "pallets/werkzeug",
-     "tag": "3.0.3",
-     "tarballSha256": "756fad67d0b2ada0cc26ee3d87717922769be8fd7085eb6687710e60164531be"
-    }
-   ],
-   "method": "CrossRepoIndexer.indexGroup on the two checkouts, then buildCrossRepoTopologyFromGraph; 49 cross-repository file pairs, the same floor the cross-repo-real workflow records.",
-   "edgeCount": 49
-  },
-  "relatedWork": [
-   "CodeRabbit multi-repo analysis and Security Blast Radius (linked repositories, changed/upstream/downstream/test relationships with evidence)",
-   "Greptile graph-based codebase context (files/functions/dependencies graph for impact analysis)",
-   "Cross-Repository Contract Testing and Change Impact Analysis in Microservice CI/CD (IJECS 2026): consumer -> provider graph, N-hop traversal, per-hop decay 0.70, monotone max composition",
-   "Software World Models (arXiv:2610.04940): static reachability vs learned blast sets",
-   "DepRadar (ICSE 2026): defect impact analysis across library consumers"
-  ]
- },
- "pullRequests": [
-  {
-   "repo": "pallets/flask",
-   "number": 5499,
-   "title": "add SESSION_COOKIE_PARTITIONED config",
-   "author": "Josecespedesant",
-   "baseRef": "main",
-   "headRef": "main",
-   "baseSha": "6f2014d353d514e404c1f40e8f0a24e2bf62b941",
-   "headSha": "9efc1ebeeb431769897798cdf8de2c67dcbbc9c0",
-   "url": "https://github.com/pallets/flask/pull/5499",
-   "mergedAt": "2024-11-01T23:26:38Z",
-   "files": [
-    {
-     "path": "CHANGES.rst",
-     "status": "modified",
-     "additions": 2,
-     "deletions": 0,
-     "patch": "@@ -15,6 +15,8 @@ Unreleased\n     through the ``MAX_CONTENT_LENGTH`` config. Added\n     ``MAX_FORM_MEMORY_SIZE`` and ``MAX_FORM_PARTS`` config. Added documentation\n     about resource limits to the security page. :issue:`5625`\n+-   Add support for the ``Partitioned`` cookie attribute (CHIPS), with the\n+    ``SESSION_COOKIE_PARTITIONED`` config. :issue`5472`\n \n \n Version 3.0.3"
-    },
-    {
-     "path": "docs/config.rst",
-     "status": "modified",
-     "additions": 17,
-     "deletions": 0,
-     "patch": "@@ -173,6 +173,23 @@ The following configuration values are used internally by Flask:\n \n     Default: ``False``\n \n+.. py:data:: SESSION_COOKIE_PARTITIONED\n+\n+    Browsers will send cookies based on the top-level document's domain, rather\n+    than only the domain of the document setting the cookie. This prevents third\n+    party cookies set in iframes from \"leaking\" between separate sites.\n+\n+    Browsers are beginning to disallow non-partitioned third party cookies, so\n+    you need to mark your cookies partitioned if you expect them to work in such\n+    embedded situations.\n+\n+    Enabling this implicitly enables :data:`SESSION_COOKIE_SECURE` as well, as\n+    it is only valid when served over HTTPS.\n+\n+    Default: ``False``\n+\n+    .. versionadded:: 3.1\n+\n .. py:data:: SESSION_COOKIE_SAMESITE\n \n     Restrict how cookies are sent with requests from external sites. Can"
-    },
-    {
-     "path": "src/flask/app.py",
-     "status": "modified",
-     "additions": 1,
-     "deletions": 0,
-     "patch": "@@ -189,6 +189,7 @@ class Flask(App):\n             \"SESSION_COOKIE_PATH\": None,\n             \"SESSION_COOKIE_HTTPONLY\": True,\n             \"SESSION_COOKIE_SECURE\": False,\n+            \"SESSION_COOKIE_PARTITIONED\": False,\n             \"SESSION_COOKIE_SAMESITE\": None,\n             \"SESSION_REFRESH_EACH_REQUEST\": True,\n             \"MAX_CONTENT_LENGTH\": None,"
-    },
-    {
-     "path": "src/flask/sessions.py",
-     "status": "modified",
-     "additions": 11,
-     "deletions": 0,
-     "patch": "@@ -224,6 +224,14 @@ def get_cookie_samesite(self, app: Flask) -> str | None:\n         \"\"\"\n         return app.config[\"SESSION_COOKIE_SAMESITE\"]  # type: ignore[no-any-return]\n \n+    def get_cookie_partitioned(self, app: Flask) -> bool:\n+        \"\"\"Returns True if the cookie should be partitioned. By default, uses\n+        the value of :data:`SESSION_COOKIE_PARTITIONED`.\n+\n+        .. versionadded:: 3.1\n+        \"\"\"\n+        return app.config[\"SESSION_COOKIE_PARTITIONED\"]  # type: ignore[no-any-return]\n+\n     def get_expiration_time(self, app: Flask, session: SessionMixin) -> datetime | None:\n         \"\"\"A helper method that returns an expiration date for the session\n         or ``None`` if the session is linked to the browser session.  The\n@@ -338,6 +346,7 @@ def save_session(\n         domain = self.get_cookie_domain(app)\n         path = self.get_cookie_path(app)\n         secure = self.get_cookie_secure(app)\n+        partitioned = self.get_cookie_partitioned(app)\n         samesite = self.get_cookie_samesite(app)\n         httponly = self.get_cookie_httponly(app)\n \n@@ -354,6 +363,7 @@ def save_session(\n                     domain=domain,\n                     path=path,\n                     secure=secure,\n+                    partitioned=partitioned,\n                     samesite=samesite,\n                     httponly=httponly,\n                 )\n@@ -374,6 +384,7 @@ def save_session(\n             domain=domain,\n             path=path,\n             secure=secure,\n+            partitioned=partitioned,\n             samesite=samesite,\n         )\n         response.vary.add(\"Cookie\")"
-    },
-    {
-     "path": "tests/test_basic.py",
-     "status": "modified",
-     "additions": 3,
-     "deletions": 0,
-     "patch": "@@ -293,6 +293,7 @@ def test_session_using_session_settings(app, client):\n         SESSION_COOKIE_DOMAIN=\".example.com\",\n         SESSION_COOKIE_HTTPONLY=False,\n         SESSION_COOKIE_SECURE=True,\n+        SESSION_COOKIE_PARTITIONED=True,\n         SESSION_COOKIE_SAMESITE=\"Lax\",\n         SESSION_COOKIE_PATH=\"/\",\n     )\n@@ -315,6 +316,7 @@ def clear():\n     assert \"secure\" in cookie\n     assert \"httponly\" not in cookie\n     assert \"samesite\" in cookie\n+    assert \"partitioned\" in cookie\n \n     rv = client.get(\"/clear\", \"http://www.example.com:8080/test/\")\n     cookie = rv.headers[\"set-cookie\"].lower()\n@@ -324,6 +326,7 @@ def clear():\n     assert \"path=/\" in cookie\n     assert \"secure\" in cookie\n     assert \"samesite\" in cookie\n+    assert \"partitioned\" in cookie\n \n \n def test_session_using_samesite_attribute(app, client):"
-    }
-   ]
-  },
-  {
-   "repo": "pallets/werkzeug",
-   "number": 3341,
-   "title": "move `TestResponse.text` to `Response`",
-   "author": "davidism",
-   "baseRef": "main",
-   "headRef": "text",
-   "baseSha": "2adaad1ab68312fa46efb07ff072b15b720e2444",
-   "headSha": "1e15a0322ff951e4bdcb7a74ee6c5c99d584caa1",
-   "url": "https://github.com/pallets/werkzeug/pull/3341",
-   "mergedAt": "2026-11-05T14:51:02Z",
-   "files": [
-    {
-     "path": "CHANGES.rst",
-     "status": "modified",
-     "additions": 3,
-     "deletions": 0,
-     "patch": "@@ -298,6 +298,9 @@ Version 3.2.0\n     :issue:`3328`\n -   Colorama is never used. Modern Windows terminals support ANSI styles\n     natively. :pr:`3331`\n+-   The ``Response.text`` property is a shortcut for\n+    ``r.get_data(as_text=True)``. This is useful during tests, but was\n+    previously only on ``TestResponse``. :pr:`3341`\n \n \n Version 3.1.9"
-    },
-    {
-     "path": "src/werkzeug/test.py",
-     "status": "modified",
-     "additions": 0,
-     "deletions": 10,
-     "patch": "@@ -41,7 +41,6 @@\n from .urls import _urlencode\n from .urls import iri_to_uri\n from .utils import _get_content_type\n-from .utils import cached_property\n from .wrappers.request import Request\n from .wrappers.response import Response\n from .wsgi import ClosingIterator\n@@ -1354,15 +1353,6 @@ def __init__(\n         self.history = history\n         self._compat_tuple = response, status, headers\n \n-    @cached_property\n-    def text(self) -> str:\n-        \"\"\"The response data as text. A shortcut for\n-        ``response.get_data(as_text=True)``.\n-\n-        .. versionadded:: 2.1\n-        \"\"\"\n-        return self.get_data(as_text=True)\n-\n \n @dataclasses.dataclass\n class Cookie:"
-    },
-    {
-     "path": "src/werkzeug/wrappers/response.py",
-     "status": "modified",
-     "additions": 20,
-     "deletions": 10,
-     "patch": "@@ -384,15 +384,26 @@ def set_data(self, value: str | bytes) -> None:\n \n     @property\n     def data(self) -> bytes:\n-        \"\"\"The data from the response body. See :meth:`get_data` and\n-        :meth:`set_data`.\n+        \"\"\"The response body as bytes. Useful during testing.\n+\n+        See :meth:`get_data` and :meth:`set_data`.\n         \"\"\"\n         return self.get_data()\n \n     @data.setter\n     def data(self, value: str | bytes) -> None:\n         self.set_data(value)\n \n+    @property\n+    def text(self) -> str:\n+        \"\"\"The response data decoded as UTF-8 text. Useful during testing.\n+\n+        See :meth:`get_data`.\n+\n+        .. versionadded:: 3.2\n+        \"\"\"\n+        return self.get_data(as_text=True)\n+\n     def calculate_content_length(self) -> int | None:\n         \"\"\"Calculate the total bytes returned by the :attr:`response` iterable.\n \n@@ -803,16 +814,16 @@ def __call__(\n \n     # JSON\n \n-    #: A module or other object that has ``dumps`` and ``loads``\n-    #: functions that match the API of the built-in :mod:`json` module.\n     json_module = json\n+    \"\"\"A module or other object that has ``dumps`` and ``loads`` functions that\n+    match the API of the built-in :mod:`json` module.\n+    \"\"\"\n \n     @property\n     def json(self) -> t.Any | None:\n-        \"\"\"The parsed JSON data if :attr:`mimetype` indicates JSON\n-        (:mimetype:`application/json`, see :attr:`is_json`).\n+        \"\"\"The response data parsed as JSON. Useful during testing.\n \n-        Calls :meth:`get_json` with default arguments.\n+        See :meth:`get_json`.\n         \"\"\"\n         return self.get_json()\n \n@@ -829,11 +840,10 @@ def get_json(self, force: bool = False, silent: bool = False) -> t.Any | None:\n         (:mimetype:`application/json`, see :attr:`is_json`), this\n         returns ``None``.\n \n-        Unlike :meth:`Request.get_json`, the result is not cached.\n+        Unlike :meth:`.Request.get_json`, the result is not cached.\n \n         :param force: Ignore the mimetype and always try to parse JSON.\n-        :param silent: Silence parsing errors and return ``None``\n-            instead.\n+        :param silent: Silence parsing errors and return ``None`` instead.\n         \"\"\"\n         if not (force or self.is_json):\n             return None"
-    },
-    {
-     "path": "tests/test_apply_range.py",
-     "status": "modified",
-     "additions": 1,
-     "deletions": 1,
-     "patch": "@@ -59,7 +59,7 @@ def test_range() -> None:\n     assert response.accept_ranges == \"bytes\"\n     assert response.content_range.to_header() == \"bytes 0-4/10\"\n     assert response.content_length == 5\n-    assert response.get_data(as_text=True) == \"01234\"\n+    assert response.text == \"01234\"\n \n \n def test_clamp_stop() -> None:"
-    },
-    {
-     "path": "tests/test_debug.py",
-     "status": "modified",
-     "additions": 1,
-     "deletions": 1,
-     "patch": "@@ -230,7 +230,7 @@ def do_something():\n         debugged = DebuggedApplication(app)\n         client = Client(debugged)\n         response = client.get(\"/\")\n-        data = response.get_data(as_text=True)\n+        data = response.text\n         assert 'raise ValueError(\"inner\")' in data\n         assert '<div class=\"exc-divider\">' in data\n         assert 'raise KeyError(\"outer\")' in data"
-    },
-    {
-     "path": "tests/test_exceptions.py",
-     "status": "modified",
-     "additions": 3,
-     "deletions": 3,
-     "patch": "@@ -38,12 +38,12 @@ def test_abort_kwargs() -> None:\n     with pytest.raises(exceptions.NotFound) as exc_info:\n         exceptions.abort(404, description=\"Not There\")\n \n-    assert \"Not There\" in exc_info.value.get_response().get_data(as_text=True)\n+    assert \"Not There\" in exc_info.value.get_response().text\n \n \n def test_description_markup() -> None:\n     error = exceptions.BadRequest(Markup(\"<b>&lt;</b>\"))\n-    assert \"<b>&lt;</b>\" in error.get_response().get_data(as_text=True)\n+    assert \"<b>&lt;</b>\" in error.get_response().text\n \n \n def test_aborter() -> None:\n@@ -126,7 +126,7 @@ def test_service_unavailable() -> None:\n def test_default_response(cls: type[exceptions.HTTPException]) -> None:\n     error = cls()\n     response = error.get_response()\n-    body = response.get_data(as_text=True)\n+    body = response.text\n     assert response.status_code == error.code\n     assert response.content_type == \"text/html; charset=utf-8\"\n     assert body.startswith(\"<!doctype html>\\n<html lang=en>\")"
-    },
-    {
-     "path": "tests/test_formparser.py",
-     "status": "modified",
-     "additions": 3,
-     "deletions": 3,
-     "patch": "@@ -242,7 +242,7 @@ def test_basic(self):\n                     content_type=f'multipart/form-data; boundary=\"{boundary}\"',\n                     content_length=len(data),\n                 ) as response:\n-                    lines = response.get_data().split(b\"\\n\", 3)\n+                    lines = response.data.split(b\"\\n\", 3)\n                     assert lines[0] == repr(filename).encode(\"ascii\")\n                     assert lines[1] == repr(field).encode(\"ascii\")\n                     assert lines[2] == repr(content_type).encode(\"ascii\")\n@@ -254,7 +254,7 @@ def test_basic(self):\n                 content_type=f'multipart/form-data; boundary=\"{boundary}\"',\n                 content_length=len(data),\n             ) as response:\n-                assert response.get_data() == repr(text).encode()\n+                assert response.text == repr(text)\n \n     def test_ie7_unc_path(self):\n         client = Client(form_data_consumer)\n@@ -267,7 +267,7 @@ def test_ie7_unc_path(self):\n             content_type=f'multipart/form-data; boundary=\"{boundary}\"',\n             content_length=len(data),\n         ) as response:\n-            lines = response.get_data().split(b\"\\n\", 3)\n+            lines = response.data.split(b\"\\n\", 3)\n             assert lines[0] == b\"'Sellersburg Town Council Meeting 02-22-2010doc.doc'\"\n \n     def test_premature_end_of_file(self):"
-    },
-    {
-     "path": "tests/test_test.py",
-     "status": "modified",
-     "additions": 1,
-     "deletions": 2,
-     "patch": "@@ -1,5 +1,4 @@\n import io\n-import json\n import sys\n from functools import partial\n from io import BytesIO\n@@ -192,7 +191,7 @@ def test_environ_builder_json():\n     @Request.application\n     def app(request):\n         assert request.content_type == \"application/json\"\n-        return Response(json.loads(request.get_data(as_text=True))[\"foo\"])\n+        return Response(request.json[\"foo\"])\n \n     c = Client(app)\n     response = c.post(\"/\", json={\"foo\": \"bar\"})"
-    },
-    {
-     "path": "tests/test_utils.py",
-     "status": "modified",
-     "additions": 3,
-     "deletions": 5,
-     "patch": "@@ -34,19 +34,17 @@ def test_redirect(url: str, code: int | None, expect: str) -> None:\n         assert resp.status_code == code\n \n     assert resp.headers[\"Location\"] == expect\n-    assert resp.get_data(as_text=True).count(url) == 2\n+    assert resp.text.count(url) == 2\n \n \n def test_redirect_xss():\n     location = 'http://example.com/?xss=\"><script>alert(1)</script>'\n     resp = utils.redirect(location)\n-    assert b\"<script>alert(1)</script>\" not in resp.get_data()\n+    assert \"<script>alert(1)</script>\" not in resp.text\n \n     location = 'http://example.com/?xss=\"onmouseover=\"alert(1)'\n     resp = utils.redirect(location)\n-    assert (\n-        b'href=\"http://example.com/?xss=\"onmouseover=\"alert(1)\"' not in resp.get_data()\n-    )\n+    assert 'href=\"http://example.com/?xss=\"onmouseover=\"alert(1)\"' not in resp.text\n \n \n def test_redirect_with_custom_response_class():"
-    },
-    {
-     "path": "tests/test_wrappers.py",
-     "status": "modified",
-     "additions": 12,
-     "deletions": 12,
-     "patch": "@@ -224,7 +224,7 @@ def test_response_access_control():\n \n def test_base_response():\n     response = wrappers.Response(\"\u00f6\u00e4\u00fc\")\n-    assert response.get_data() == \"\u00f6\u00e4\u00fc\".encode()\n+    assert response.text == \"\u00f6\u00e4\u00fc\"\n \n     # set cookie\n     response = wrappers.Response()\n@@ -354,7 +354,7 @@ def foo(self):\n         response = SpecialResponse.force_type(orig_resp, fake_env)\n         assert response.__class__ is SpecialResponse\n         assert response.foo() == 42\n-        assert response.get_data() == b\"Hello World!\"\n+        assert response.text == \"Hello World!\"\n         assert response.content_type == \"text/html\"\n \n     # without env, no arbitrary conversion\n@@ -535,7 +535,7 @@ def test_response_stream():\n         response.stream.write(b\"World!\")\n \n     assert response.response == [b\"Hello \", b\"World!\"]\n-    assert response.get_data() == b\"Hello World!\"\n+    assert response.data == b\"Hello World!\"\n \n \n def test_common_response_descriptors():\n@@ -713,7 +713,7 @@ def generator():\n     del resp.headers[\"Content-Length\"]\n     resp.response = uppercasing(resp.iter_encoded())\n     actual_resp = wrappers.Response.from_app(resp, req.environ, buffered=True)\n-    assert actual_resp.get_data() == b\"FOOBAR\"\n+    assert actual_resp.data == b\"FOOBAR\"\n \n \n def test_response_freeze():\n@@ -739,7 +739,7 @@ def test_other_method_payload():\n         content_type=\"text/plain\",\n         method=\"MADE_UP\",\n     )\n-    assert req.get_data() == data\n+    assert req.data == data\n     assert isinstance(req.stream, _LimitedStream)\n \n \n@@ -757,15 +757,15 @@ def test_urlfication():\n def test_response_iterator():\n     resp = wrappers.Response(\"Hello W\u00f6rld!\")\n     assert resp.response == [\"Hello W\u00f6rld!\".encode()]\n-    assert resp.get_data() == \"Hello W\u00f6rld!\".encode()\n+    assert resp.text == \"Hello W\u00f6rld!\"\n     assert resp.content_length == 13\n     assert not resp.is_streamed\n     assert resp.is_sequence\n \n     # try the same for manual assignment\n     resp.set_data(\"W\u00f6rd\")\n     assert resp.response == [\"W\u00f6rd\".encode()]\n-    assert resp.get_data() == \"W\u00f6rd\".encode()\n+    assert resp.text == \"W\u00f6rd\"\n     assert resp.content_length == 5\n     assert not resp.is_streamed\n     assert resp.is_sequence\n@@ -774,7 +774,7 @@ def test_response_iterator():\n     resp.response = iter((\"Hello \", \"W\u00f6rld!\"))\n     assert resp.is_streamed\n     assert not resp.is_sequence\n-    assert resp.get_data() == \"Hello W\u00f6rld!\".encode()\n+    assert resp.text == \"Hello W\u00f6rld!\"\n     assert resp.response == [\"Hello W\u00f6rld!\".encode()]\n     assert not resp.is_streamed\n     assert resp.is_sequence\n@@ -789,7 +789,7 @@ def test_response_iterator():\n         resp.get_data()\n \n     resp.make_sequence()\n-    assert resp.get_data() == \"Hello W\u00f6rld!\".encode()\n+    assert resp.text == \"Hello W\u00f6rld!\"\n     assert resp.response == [\"Hello W\u00f6rld!\".encode()]\n     assert not resp.is_streamed\n     assert resp.is_sequence\n@@ -976,7 +976,7 @@ def test_stream_zip():\n         with zipfile.ZipFile(response.stream, mode=\"w\") as z:\n             z.writestr(\"foo\", b\"bar\")\n \n-    with zipfile.ZipFile(BytesIO(response.get_data()), mode=\"r\") as z:\n+    with zipfile.ZipFile(BytesIO(response.data), mode=\"r\") as z:\n         assert z.namelist() == [\"foo\"]\n         assert z.read(\"foo\") == b\"bar\"\n \n@@ -1078,7 +1078,7 @@ def test_request(self):\n         value = {\"\u00e4\": \"b\"}\n         request = wrappers.Request.from_values(json=value)\n         assert request.json == value\n-        assert request.get_data()\n+        assert request.data\n \n     def test_response(self):\n         value = {\"\u00e4\": \"b\"}\n@@ -1110,7 +1110,7 @@ def test_cache_disabled(self):\n         value = [1, 2, 3]\n         request = wrappers.Request.from_values(json=value)\n         assert request.get_json(cache=False) == [1, 2, 3]\n-        assert not request.get_data()\n+        assert not request.data\n \n         with pytest.raises(BadRequest):\n             request.get_json()"
-    }
-   ]
+    "edges": [
+      {
+        "consumerRepo": "pallets/flask",
+        "providerRepo": "pallets/werkzeug",
+        "kind": "import",
+        "symbols": ["check_password_hash", "generate_password_hash"],
+        "consumerFiles": ["examples/tutorial/flaskr/auth.py"],
+        "providerFiles": ["src/werkzeug/security.py"]
+      },
+      {
+        "consumerRepo": "pallets/flask",
+        "providerRepo": "pallets/werkzeug",
+        "kind": "import",
+        "symbols": ["abort"],
+        "consumerFiles": ["examples/tutorial/flaskr/blog.py"],
+        "providerFiles": ["src/werkzeug/exceptions.py"]
+      },
+      {
+        "consumerRepo": "pallets/flask",
+        "providerRepo": "pallets/werkzeug",
+        "kind": "import",
+        "symbols": ["Headers", "ImmutableDict"],
+        "consumerFiles": ["src/flask/app.py"],
+        "providerFiles": ["src/werkzeug/datastructures/__init__.py"]
+      },
+      {
+        "consumerRepo": "pallets/flask",
+        "providerRepo": "pallets/werkzeug",
+        "kind": "import",
+        "symbols": ["BadRequestKeyError", "HTTPException", "InternalServerError"],
+        "consumerFiles": ["src/flask/app.py"],
+        "providerFiles": ["src/werkzeug/exceptions.py"]
+      },
+      {
+        "consumerRepo": "pallets/flask",
+        "providerRepo": "pallets/werkzeug",
+        "kind": "import",
+        "symbols": ["BuildError", "MapAdapter", "RequestRedirect", "RoutingException", "Rule"],
+        "consumerFiles": ["src/flask/app.py"],
+        "providerFiles": ["src/werkzeug/routing/__init__.py"]
+      },
+      {
+        "consumerRepo": "pallets/flask",
+        "providerRepo": "pallets/werkzeug",
+        "kind": "import",
+        "symbols": ["is_running_from_reloader", "run_simple"],
+        "consumerFiles": ["src/flask/app.py"],
+        "providerFiles": ["src/werkzeug/serving.py"]
+      },
+      {
+        "consumerRepo": "pallets/flask",
+        "providerRepo": "pallets/werkzeug",
+        "kind": "import",
+        "symbols": ["Response"],
+        "consumerFiles": ["src/flask/app.py"],
+        "providerFiles": ["src/werkzeug/wrappers/__init__.py"]
+      },
+      {
+        "consumerRepo": "pallets/flask",
+        "providerRepo": "pallets/werkzeug",
+        "kind": "import",
+        "symbols": ["run_simple"],
+        "consumerFiles": ["src/flask/cli.py"],
+        "providerFiles": ["src/werkzeug/__init__.py"]
+      },
+      {
+        "consumerRepo": "pallets/flask",
+        "providerRepo": "pallets/werkzeug",
+        "kind": "import",
+        "symbols": ["is_running_from_reloader"],
+        "consumerFiles": ["src/flask/cli.py"],
+        "providerFiles": ["src/werkzeug/serving.py"]
+      },
+      {
+        "consumerRepo": "pallets/flask",
+        "providerRepo": "pallets/werkzeug",
+        "kind": "import",
+        "symbols": ["import_string"],
+        "consumerFiles": ["src/flask/cli.py"],
+        "providerFiles": ["src/werkzeug/utils.py"]
+      },
+      {
+        "consumerRepo": "pallets/flask",
+        "providerRepo": "pallets/werkzeug",
+        "kind": "import",
+        "symbols": ["import_string"],
+        "consumerFiles": ["src/flask/config.py"],
+        "providerFiles": ["src/werkzeug/utils.py"]
+      },
+      {
+        "consumerRepo": "pallets/flask",
+        "providerRepo": "pallets/werkzeug",
+        "kind": "import",
+        "symbols": ["HTTPException"],
+        "consumerFiles": ["src/flask/ctx.py"],
+        "providerFiles": ["src/werkzeug/exceptions.py"]
+      },
+      {
+        "consumerRepo": "pallets/flask",
+        "providerRepo": "pallets/werkzeug",
+        "kind": "import",
+        "symbols": ["RequestRedirect"],
+        "consumerFiles": ["src/flask/debughelpers.py"],
+        "providerFiles": ["src/werkzeug/routing/__init__.py"]
+      },
+      {
+        "consumerRepo": "pallets/flask",
+        "providerRepo": "pallets/werkzeug",
+        "kind": "import",
+        "symbols": ["LocalProxy"],
+        "consumerFiles": ["src/flask/globals.py"],
+        "providerFiles": ["src/werkzeug/local.py"]
+      },
+      {
+        "consumerRepo": "pallets/flask",
+        "providerRepo": "pallets/werkzeug",
+        "kind": "import",
+        "symbols": ["abort"],
+        "consumerFiles": ["src/flask/helpers.py"],
+        "providerFiles": ["src/werkzeug/exceptions.py"]
+      },
+      {
+        "consumerRepo": "pallets/flask",
+        "providerRepo": "pallets/werkzeug",
+        "kind": "import",
+        "symbols": ["redirect"],
+        "consumerFiles": ["src/flask/helpers.py"],
+        "providerFiles": ["src/werkzeug/utils.py"]
+      },
+      {
+        "consumerRepo": "pallets/flask",
+        "providerRepo": "pallets/werkzeug",
+        "kind": "import",
+        "symbols": ["Response"],
+        "consumerFiles": ["src/flask/helpers.py"],
+        "providerFiles": ["src/werkzeug/wrappers/__init__.py"]
+      },
+      {
+        "consumerRepo": "pallets/flask",
+        "providerRepo": "pallets/werkzeug",
+        "kind": "import",
+        "symbols": ["http_date"],
+        "consumerFiles": ["src/flask/json/provider.py"],
+        "providerFiles": ["src/werkzeug/http.py"]
+      },
+      {
+        "consumerRepo": "pallets/flask",
+        "providerRepo": "pallets/werkzeug",
+        "kind": "import",
+        "symbols": ["Response"],
+        "consumerFiles": ["src/flask/json/provider.py"],
+        "providerFiles": ["src/werkzeug/sansio/response.py"]
+      },
+      {
+        "consumerRepo": "pallets/flask",
+        "providerRepo": "pallets/werkzeug",
+        "kind": "import",
+        "symbols": ["http_date", "parse_date"],
+        "consumerFiles": ["src/flask/json/tag.py"],
+        "providerFiles": ["src/werkzeug/http.py"]
+      },
+      {
+        "consumerRepo": "pallets/flask",
+        "providerRepo": "pallets/werkzeug",
+        "kind": "import",
+        "symbols": ["LocalProxy"],
+        "consumerFiles": ["src/flask/logging.py"],
+        "providerFiles": ["src/werkzeug/local.py"]
+      },
+      {
+        "consumerRepo": "pallets/flask",
+        "providerRepo": "pallets/werkzeug",
+        "kind": "import",
+        "symbols": ["Aborter", "BadRequest", "BadRequestKeyError"],
+        "consumerFiles": ["src/flask/sansio/app.py"],
+        "providerFiles": ["src/werkzeug/exceptions.py"]
+      },
+      {
+        "consumerRepo": "pallets/flask",
+        "providerRepo": "pallets/werkzeug",
+        "kind": "import",
+        "symbols": ["BuildError", "Map", "Rule"],
+        "consumerFiles": ["src/flask/sansio/app.py"],
+        "providerFiles": ["src/werkzeug/routing/__init__.py"]
+      },
+      {
+        "consumerRepo": "pallets/flask",
+        "providerRepo": "pallets/werkzeug",
+        "kind": "import",
+        "symbols": ["Response"],
+        "consumerFiles": ["src/flask/sansio/app.py"],
+        "providerFiles": ["src/werkzeug/sansio/response.py"]
+      },
+      {
+        "consumerRepo": "pallets/flask",
+        "providerRepo": "pallets/werkzeug",
+        "kind": "import",
+        "symbols": ["cached_property", "redirect"],
+        "consumerFiles": ["src/flask/sansio/app.py"],
+        "providerFiles": ["src/werkzeug/utils.py"]
+      },
+      {
+        "consumerRepo": "pallets/flask",
+        "providerRepo": "pallets/werkzeug",
+        "kind": "import",
+        "symbols": ["Response"],
+        "consumerFiles": ["src/flask/sansio/app.py"],
+        "providerFiles": ["src/werkzeug/wrappers/__init__.py"]
+      },
+      {
+        "consumerRepo": "pallets/flask",
+        "providerRepo": "pallets/werkzeug",
+        "kind": "import",
+        "symbols": ["HTTPException", "default_exceptions"],
+        "consumerFiles": ["src/flask/sansio/scaffold.py"],
+        "providerFiles": ["src/werkzeug/exceptions.py"]
+      },
+      {
+        "consumerRepo": "pallets/flask",
+        "providerRepo": "pallets/werkzeug",
+        "kind": "import",
+        "symbols": ["cached_property"],
+        "consumerFiles": ["src/flask/sansio/scaffold.py"],
+        "providerFiles": ["src/werkzeug/utils.py"]
+      },
+      {
+        "consumerRepo": "pallets/flask",
+        "providerRepo": "pallets/werkzeug",
+        "kind": "import",
+        "symbols": ["CallbackDict"],
+        "consumerFiles": ["src/flask/sessions.py"],
+        "providerFiles": ["src/werkzeug/datastructures/__init__.py"]
+      },
+      {
+        "consumerRepo": "pallets/flask",
+        "providerRepo": "pallets/werkzeug",
+        "kind": "import",
+        "symbols": ["Client", "TestResponse"],
+        "consumerFiles": ["src/flask/testing.py"],
+        "providerFiles": ["src/werkzeug/test.py"]
+      },
+      {
+        "consumerRepo": "pallets/flask",
+        "providerRepo": "pallets/werkzeug",
+        "kind": "import",
+        "symbols": ["Request"],
+        "consumerFiles": ["src/flask/testing.py"],
+        "providerFiles": ["src/werkzeug/wrappers/__init__.py"]
+      },
+      {
+        "consumerRepo": "pallets/flask",
+        "providerRepo": "pallets/werkzeug",
+        "kind": "import",
+        "symbols": ["Headers"],
+        "consumerFiles": ["src/flask/typing.py"],
+        "providerFiles": ["src/werkzeug/datastructures/__init__.py"]
+      },
+      {
+        "consumerRepo": "pallets/flask",
+        "providerRepo": "pallets/werkzeug",
+        "kind": "import",
+        "symbols": ["Response"],
+        "consumerFiles": ["src/flask/typing.py"],
+        "providerFiles": ["src/werkzeug/sansio/response.py"]
+      },
+      {
+        "consumerRepo": "pallets/flask",
+        "providerRepo": "pallets/werkzeug",
+        "kind": "import",
+        "symbols": ["BadRequest", "HTTPException"],
+        "consumerFiles": ["src/flask/wrappers.py"],
+        "providerFiles": ["src/werkzeug/exceptions.py"]
+      },
+      {
+        "consumerRepo": "pallets/flask",
+        "providerRepo": "pallets/werkzeug",
+        "kind": "import",
+        "symbols": ["Rule"],
+        "consumerFiles": ["src/flask/wrappers.py"],
+        "providerFiles": ["src/werkzeug/routing/__init__.py"]
+      },
+      {
+        "consumerRepo": "pallets/flask",
+        "providerRepo": "pallets/werkzeug",
+        "kind": "import",
+        "symbols": ["Request", "Response"],
+        "consumerFiles": ["src/flask/wrappers.py"],
+        "providerFiles": ["src/werkzeug/wrappers/__init__.py"]
+      },
+      {
+        "consumerRepo": "pallets/flask",
+        "providerRepo": "pallets/werkzeug",
+        "kind": "import",
+        "symbols": ["BadRequest", "Forbidden", "NotFound"],
+        "consumerFiles": ["tests/test_basic.py"],
+        "providerFiles": ["src/werkzeug/exceptions.py"]
+      },
+      {
+        "consumerRepo": "pallets/flask",
+        "providerRepo": "pallets/werkzeug",
+        "kind": "import",
+        "symbols": ["parse_date"],
+        "consumerFiles": ["tests/test_basic.py"],
+        "providerFiles": ["src/werkzeug/http.py"]
+      },
+      {
+        "consumerRepo": "pallets/flask",
+        "providerRepo": "pallets/werkzeug",
+        "kind": "import",
+        "symbols": ["BuildError", "RequestRedirect", "Rule", "Submount"],
+        "consumerFiles": ["tests/test_basic.py"],
+        "providerFiles": ["src/werkzeug/routing/__init__.py"]
+      },
+      {
+        "consumerRepo": "pallets/flask",
+        "providerRepo": "pallets/werkzeug",
+        "kind": "import",
+        "symbols": ["serving.py"],
+        "consumerFiles": ["tests/test_basic.py"],
+        "providerFiles": ["src/werkzeug/serving.py"]
+      },
+      {
+        "consumerRepo": "pallets/flask",
+        "providerRepo": "pallets/werkzeug",
+        "kind": "import",
+        "symbols": ["parse_cache_control_header"],
+        "consumerFiles": ["tests/test_blueprints.py"],
+        "providerFiles": ["src/werkzeug/http.py"]
+      },
+      {
+        "consumerRepo": "pallets/flask",
+        "providerRepo": "pallets/werkzeug",
+        "kind": "import",
+        "symbols": ["Rule"],
+        "consumerFiles": ["tests/test_blueprints.py"],
+        "providerFiles": ["src/werkzeug/routing/__init__.py"]
+      },
+      {
+        "consumerRepo": "pallets/flask",
+        "providerRepo": "pallets/werkzeug",
+        "kind": "import",
+        "symbols": ["BaseConverter"],
+        "consumerFiles": ["tests/test_converters.py"],
+        "providerFiles": ["src/werkzeug/routing/__init__.py"]
+      },
+      {
+        "consumerRepo": "pallets/flask",
+        "providerRepo": "pallets/werkzeug",
+        "kind": "import",
+        "symbols": ["exceptions.py"],
+        "consumerFiles": ["tests/test_helpers.py"],
+        "providerFiles": ["src/werkzeug/exceptions.py"]
+      },
+      {
+        "consumerRepo": "pallets/flask",
+        "providerRepo": "pallets/werkzeug",
+        "kind": "import",
+        "symbols": ["http_date"],
+        "consumerFiles": ["tests/test_json.py"],
+        "providerFiles": ["src/werkzeug/http.py"]
+      },
+      {
+        "consumerRepo": "pallets/flask",
+        "providerRepo": "pallets/werkzeug",
+        "kind": "import",
+        "symbols": ["serving.py"],
+        "consumerFiles": ["tests/test_templating.py"],
+        "providerFiles": ["src/werkzeug/serving.py"]
+      },
+      {
+        "consumerRepo": "pallets/flask",
+        "providerRepo": "pallets/werkzeug",
+        "kind": "import",
+        "symbols": ["Forbidden", "HTTPException", "InternalServerError", "NotFound"],
+        "consumerFiles": ["tests/test_user_error_handler.py"],
+        "providerFiles": ["src/werkzeug/exceptions.py"]
+      },
+      {
+        "consumerRepo": "pallets/flask",
+        "providerRepo": "pallets/werkzeug",
+        "kind": "import",
+        "symbols": ["parse_set_header"],
+        "consumerFiles": ["tests/test_views.py"],
+        "providerFiles": ["src/werkzeug/http.py"]
+      },
+      {
+        "consumerRepo": "pallets/flask",
+        "providerRepo": "pallets/werkzeug",
+        "kind": "import",
+        "symbols": ["BadRequest", "NotFound"],
+        "consumerFiles": ["tests/typing/typing_error_handler.py"],
+        "providerFiles": ["src/werkzeug/exceptions.py"]
+      }
+    ]
   }
- ],
- "topology": {
-  "edges": [
-   {
-    "consumerRepo": "pallets/flask",
-    "providerRepo": "pallets/werkzeug",
-    "kind": "import",
-    "symbols": [
-     "check_password_hash",
-     "generate_password_hash"
-    ],
-    "consumerFiles": [
-     "examples/tutorial/flaskr/auth.py"
-    ],
-    "providerFiles": [
-     "src/werkzeug/security.py"
-    ]
-   },
-   {
-    "consumerRepo": "pallets/flask",
-    "providerRepo": "pallets/werkzeug",
-    "kind": "import",
-    "symbols": [
-     "abort"
-    ],
-    "consumerFiles": [
-     "examples/tutorial/flaskr/blog.py"
-    ],
-    "providerFiles": [
-     "src/werkzeug/exceptions.py"
-    ]
-   },
-   {
-    "consumerRepo": "pallets/flask",
-    "providerRepo": "pallets/werkzeug",
-    "kind": "import",
-    "symbols": [
-     "Headers",
-     "ImmutableDict"
-    ],
-    "consumerFiles": [
-     "src/flask/app.py"
-    ],
-    "providerFiles": [
-     "src/werkzeug/datastructures/__init__.py"
-    ]
-   },
-   {
-    "consumerRepo": "pallets/flask",
-    "providerRepo": "pallets/werkzeug",
-    "kind": "import",
-    "symbols": [
-     "BadRequestKeyError",
-     "HTTPException",
-     "InternalServerError"
-    ],
-    "consumerFiles": [
-     "src/flask/app.py"
-    ],
-    "providerFiles": [
-     "src/werkzeug/exceptions.py"
-    ]
-   },
-   {
-    "consumerRepo": "pallets/flask",
-    "providerRepo": "pallets/werkzeug",
-    "kind": "import",
-    "symbols": [
-     "BuildError",
-     "MapAdapter",
-     "RequestRedirect",
-     "RoutingException",
-     "Rule"
-    ],
-    "consumerFiles": [
-     "src/flask/app.py"
-    ],
-    "providerFiles": [
-     "src/werkzeug/routing/__init__.py"
-    ]
-   },
-   {
-    "consumerRepo": "pallets/flask",
-    "providerRepo": "pallets/werkzeug",
-    "kind": "import",
-    "symbols": [
-     "is_running_from_reloader",
-     "run_simple"
-    ],
-    "consumerFiles": [
-     "src/flask/app.py"
-    ],
-    "providerFiles": [
-     "src/werkzeug/serving.py"
-    ]
-   },
-   {
-    "consumerRepo": "pallets/flask",
-    "providerRepo": "pallets/werkzeug",
-    "kind": "import",
-    "symbols": [
-     "Response"
-    ],
-    "consumerFiles": [
-     "src/flask/app.py"
-    ],
-    "providerFiles": [
-     "src/werkzeug/wrappers/__init__.py"
-    ]
-   },
-   {
-    "consumerRepo": "pallets/flask",
-    "providerRepo": "pallets/werkzeug",
-    "kind": "import",
-    "symbols": [
-     "run_simple"
-    ],
-    "consumerFiles": [
-     "src/flask/cli.py"
-    ],
-    "providerFiles": [
-     "src/werkzeug/__init__.py"
-    ]
-   },
-   {
-    "consumerRepo": "pallets/flask",
-    "providerRepo": "pallets/werkzeug",
-    "kind": "import",
-    "symbols": [
-     "is_running_from_reloader"
-    ],
-    "consumerFiles": [
-     "src/flask/cli.py"
-    ],
-    "providerFiles": [
-     "src/werkzeug/serving.py"
-    ]
-   },
-   {
-    "consumerRepo": "pallets/flask",
-    "providerRepo": "pallets/werkzeug",
-    "kind": "import",
-    "symbols": [
-     "import_string"
-    ],
-    "consumerFiles": [
-     "src/flask/cli.py"
-    ],
-    "providerFiles": [
-     "src/werkzeug/utils.py"
-    ]
-   },
-   {
-    "consumerRepo": "pallets/flask",
-    "providerRepo": "pallets/werkzeug",
-    "kind": "import",
-    "symbols": [
-     "import_string"
-    ],
-    "consumerFiles": [
-     "src/flask/config.py"
-    ],
-    "providerFiles": [
-     "src/werkzeug/utils.py"
-    ]
-   },
-   {
-    "consumerRepo": "pallets/flask",
-    "providerRepo": "pallets/werkzeug",
-    "kind": "import",
-    "symbols": [
-     "HTTPException"
-    ],
-    "consumerFiles": [
-     "src/flask/ctx.py"
-    ],
-    "providerFiles": [
-     "src/werkzeug/exceptions.py"
-    ]
-   },
-   {
-    "consumerRepo": "pallets/flask",
-    "providerRepo": "pallets/werkzeug",
-    "kind": "import",
-    "symbols": [
-     "RequestRedirect"
-    ],
-    "consumerFiles": [
-     "src/flask/debughelpers.py"
-    ],
-    "providerFiles": [
-     "src/werkzeug/routing/__init__.py"
-    ]
-   },
-   {
-    "consumerRepo": "pallets/flask",
-    "providerRepo": "pallets/werkzeug",
-    "kind": "import",
-    "symbols": [
-     "LocalProxy"
-    ],
-    "consumerFiles": [
-     "src/flask/globals.py"
-    ],
-    "providerFiles": [
-     "src/werkzeug/local.py"
-    ]
-   },
-   {
-    "consumerRepo": "pallets/flask",
-    "providerRepo": "pallets/werkzeug",
-    "kind": "import",
-    "symbols": [
-     "abort"
-    ],
-    "consumerFiles": [
-     "src/flask/helpers.py"
-    ],
-    "providerFiles": [
-     "src/werkzeug/exceptions.py"
-    ]
-   },
-   {
-    "consumerRepo": "pallets/flask",
-    "providerRepo": "pallets/werkzeug",
-    "kind": "import",
-    "symbols": [
-     "redirect"
-    ],
-    "consumerFiles": [
-     "src/flask/helpers.py"
-    ],
-    "providerFiles": [
-     "src/werkzeug/utils.py"
-    ]
-   },
-   {
-    "consumerRepo": "pallets/flask",
-    "providerRepo": "pallets/werkzeug",
-    "kind": "import",
-    "symbols": [
-     "Response"
-    ],
-    "consumerFiles": [
-     "src/flask/helpers.py"
-    ],
-    "providerFiles": [
-     "src/werkzeug/wrappers/__init__.py"
-    ]
-   },
-   {
-    "consumerRepo": "pallets/flask",
-    "providerRepo": "pallets/werkzeug",
-    "kind": "import",
-    "symbols": [
-     "http_date"
-    ],
-    "consumerFiles": [
-     "src/flask/json/provider.py"
-    ],
-    "providerFiles": [
-     "src/werkzeug/http.py"
-    ]
-   },
-   {
-    "consumerRepo": "pallets/flask",
-    "providerRepo": "pallets/werkzeug",
-    "kind": "import",
-    "symbols": [
-     "Response"
-    ],
-    "consumerFiles": [
-     "src/flask/json/provider.py"
-    ],
-    "providerFiles": [
-     "src/werkzeug/sansio/response.py"
-    ]
-   },
-   {
-    "consumerRepo": "pallets/flask",
-    "providerRepo": "pallets/werkzeug",
-    "kind": "import",
-    "symbols": [
-     "http_date",
-     "parse_date"
-    ],
-    "consumerFiles": [
-     "src/flask/json/tag.py"
-    ],
-    "providerFiles": [
-     "src/werkzeug/http.py"
-    ]
-   },
-   {
-    "consumerRepo": "pallets/flask",
-    "providerRepo": "pallets/werkzeug",
-    "kind": "import",
-    "symbols": [
-     "LocalProxy"
-    ],
-    "consumerFiles": [
-     "src/flask/logging.py"
-    ],
-    "providerFiles": [
-     "src/werkzeug/local.py"
-    ]
-   },
-   {
-    "consumerRepo": "pallets/flask",
-    "providerRepo": "pallets/werkzeug",
-    "kind": "import",
-    "symbols": [
-     "Aborter",
-     "BadRequest",
-     "BadRequestKeyError"
-    ],
-    "consumerFiles": [
-     "src/flask/sansio/app.py"
-    ],
-    "providerFiles": [
-     "src/werkzeug/exceptions.py"
-    ]
-   },
-   {
-    "consumerRepo": "pallets/flask",
-    "providerRepo": "pallets/werkzeug",
-    "kind": "import",
-    "symbols": [
-     "BuildError",
-     "Map",
-     "Rule"
-    ],
-    "consumerFiles": [
-     "src/flask/sansio/app.py"
-    ],
-    "providerFiles": [
-     "src/werkzeug/routing/__init__.py"
-    ]
-   },
-   {
-    "consumerRepo": "pallets/flask",
-    "providerRepo": "pallets/werkzeug",
-    "kind": "import",
-    "symbols": [
-     "Response"
-    ],
-    "consumerFiles": [
-     "src/flask/sansio/app.py"
-    ],
-    "providerFiles": [
-     "src/werkzeug/sansio/response.py"
-    ]
-   },
-   {
-    "consumerRepo": "pallets/flask",
-    "providerRepo": "pallets/werkzeug",
-    "kind": "import",
-    "symbols": [
-     "cached_property",
-     "redirect"
-    ],
-    "consumerFiles": [
-     "src/flask/sansio/app.py"
-    ],
-    "providerFiles": [
-     "src/werkzeug/utils.py"
-    ]
-   },
-   {
-    "consumerRepo": "pallets/flask",
-    "providerRepo": "pallets/werkzeug",
-    "kind": "import",
-    "symbols": [
-     "Response"
-    ],
-    "consumerFiles": [
-     "src/flask/sansio/app.py"
-    ],
-    "providerFiles": [
-     "src/werkzeug/wrappers/__init__.py"
-    ]
-   },
-   {
-    "consumerRepo": "pallets/flask",
-    "providerRepo": "pallets/werkzeug",
-    "kind": "import",
-    "symbols": [
-     "HTTPException",
-     "default_exceptions"
-    ],
-    "consumerFiles": [
-     "src/flask/sansio/scaffold.py"
-    ],
-    "providerFiles": [
-     "src/werkzeug/exceptions.py"
-    ]
-   },
-   {
-    "consumerRepo": "pallets/flask",
-    "providerRepo": "pallets/werkzeug",
-    "kind": "import",
-    "symbols": [
-     "cached_property"
-    ],
-    "consumerFiles": [
-     "src/flask/sansio/scaffold.py"
-    ],
-    "providerFiles": [
-     "src/werkzeug/utils.py"
-    ]
-   },
-   {
-    "consumerRepo": "pallets/flask",
-    "providerRepo": "pallets/werkzeug",
-    "kind": "import",
-    "symbols": [
-     "CallbackDict"
-    ],
-    "consumerFiles": [
-     "src/flask/sessions.py"
-    ],
-    "providerFiles": [
-     "src/werkzeug/datastructures/__init__.py"
-    ]
-   },
-   {
-    "consumerRepo": "pallets/flask",
-    "providerRepo": "pallets/werkzeug",
-    "kind": "import",
-    "symbols": [
-     "Client",
-     "TestResponse"
-    ],
-    "consumerFiles": [
-     "src/flask/testing.py"
-    ],
-    "providerFiles": [
-     "src/werkzeug/test.py"
-    ]
-   },
-   {
-    "consumerRepo": "pallets/flask",
-    "providerRepo": "pallets/werkzeug",
-    "kind": "import",
-    "symbols": [
-     "Request"
-    ],
-    "consumerFiles": [
-     "src/flask/testing.py"
-    ],
-    "providerFiles": [
-     "src/werkzeug/wrappers/__init__.py"
-    ]
-   },
-   {
-    "consumerRepo": "pallets/flask",
-    "providerRepo": "pallets/werkzeug",
-    "kind": "import",
-    "symbols": [
-     "Headers"
-    ],
-    "consumerFiles": [
-     "src/flask/typing.py"
-    ],
-    "providerFiles": [
-     "src/werkzeug/datastructures/__init__.py"
-    ]
-   },
-   {
-    "consumerRepo": "pallets/flask",
-    "providerRepo": "pallets/werkzeug",
-    "kind": "import",
-    "symbols": [
-     "Response"
-    ],
-    "consumerFiles": [
-     "src/flask/typing.py"
-    ],
-    "providerFiles": [
-     "src/werkzeug/sansio/response.py"
-    ]
-   },
-   {
-    "consumerRepo": "pallets/flask",
-    "providerRepo": "pallets/werkzeug",
-    "kind": "import",
-    "symbols": [
-     "BadRequest",
-     "HTTPException"
-    ],
-    "consumerFiles": [
-     "src/flask/wrappers.py"
-    ],
-    "providerFiles": [
-     "src/werkzeug/exceptions.py"
-    ]
-   },
-   {
-    "consumerRepo": "pallets/flask",
-    "providerRepo": "pallets/werkzeug",
-    "kind": "import",
-    "symbols": [
-     "Rule"
-    ],
-    "consumerFiles": [
-     "src/flask/wrappers.py"
-    ],
-    "providerFiles": [
-     "src/werkzeug/routing/__init__.py"
-    ]
-   },
-   {
-    "consumerRepo": "pallets/flask",
-    "providerRepo": "pallets/werkzeug",
-    "kind": "import",
-    "symbols": [
-     "Request",
-     "Response"
-    ],
-    "consumerFiles": [
-     "src/flask/wrappers.py"
-    ],
-    "providerFiles": [
-     "src/werkzeug/wrappers/__init__.py"
-    ]
-   },
-   {
-    "consumerRepo": "pallets/flask",
-    "providerRepo": "pallets/werkzeug",
-    "kind": "import",
-    "symbols": [
-     "BadRequest",
-     "Forbidden",
-     "NotFound"
-    ],
-    "consumerFiles": [
-     "tests/test_basic.py"
-    ],
-    "providerFiles": [
-     "src/werkzeug/exceptions.py"
-    ]
-   },
-   {
-    "consumerRepo": "pallets/flask",
-    "providerRepo": "pallets/werkzeug",
-    "kind": "import",
-    "symbols": [
-     "parse_date"
-    ],
-    "consumerFiles": [
-     "tests/test_basic.py"
-    ],
-    "providerFiles": [
-     "src/werkzeug/http.py"
-    ]
-   },
-   {
-    "consumerRepo": "pallets/flask",
-    "providerRepo": "pallets/werkzeug",
-    "kind": "import",
-    "symbols": [
-     "BuildError",
-     "RequestRedirect",
-     "Rule",
-     "Submount"
-    ],
-    "consumerFiles": [
-     "tests/test_basic.py"
-    ],
-    "providerFiles": [
-     "src/werkzeug/routing/__init__.py"
-    ]
-   },
-   {
-    "consumerRepo": "pallets/flask",
-    "providerRepo": "pallets/werkzeug",
-    "kind": "import",
-    "symbols": [
-     "serving.py"
-    ],
-    "consumerFiles": [
-     "tests/test_basic.py"
-    ],
-    "providerFiles": [
-     "src/werkzeug/serving.py"
-    ]
-   },
-   {
-    "consumerRepo": "pallets/flask",
-    "providerRepo": "pallets/werkzeug",
-    "kind": "import",
-    "symbols": [
-     "parse_cache_control_header"
-    ],
-    "consumerFiles": [
-     "tests/test_blueprints.py"
-    ],
-    "providerFiles": [
-     "src/werkzeug/http.py"
-    ]
-   },
-   {
-    "consumerRepo": "pallets/flask",
-    "providerRepo": "pallets/werkzeug",
-    "kind": "import",
-    "symbols": [
-     "Rule"
-    ],
-    "consumerFiles": [
-     "tests/test_blueprints.py"
-    ],
-    "providerFiles": [
-     "src/werkzeug/routing/__init__.py"
-    ]
-   },
-   {
-    "consumerRepo": "pallets/flask",
-    "providerRepo": "pallets/werkzeug",
-    "kind": "import",
-    "symbols": [
-     "BaseConverter"
-    ],
-    "consumerFiles": [
-     "tests/test_converters.py"
-    ],
-    "providerFiles": [
-     "src/werkzeug/routing/__init__.py"
-    ]
-   },
-   {
-    "consumerRepo": "pallets/flask",
-    "providerRepo": "pallets/werkzeug",
-    "kind": "import",
-    "symbols": [
-     "exceptions.py"
-    ],
-    "consumerFiles": [
-     "tests/test_helpers.py"
-    ],
-    "providerFiles": [
-     "src/werkzeug/exceptions.py"
-    ]
-   },
-   {
-    "consumerRepo": "pallets/flask",
-    "providerRepo": "pallets/werkzeug",
-    "kind": "import",
-    "symbols": [
-     "http_date"
-    ],
-    "consumerFiles": [
-     "tests/test_json.py"
-    ],
-    "providerFiles": [
-     "src/werkzeug/http.py"
-    ]
-   },
-   {
-    "consumerRepo": "pallets/flask",
-    "providerRepo": "pallets/werkzeug",
-    "kind": "import",
-    "symbols": [
-     "serving.py"
-    ],
-    "consumerFiles": [
-     "tests/test_templating.py"
-    ],
-    "providerFiles": [
-     "src/werkzeug/serving.py"
-    ]
-   },
-   {
-    "consumerRepo": "pallets/flask",
-    "providerRepo": "pallets/werkzeug",
-    "kind": "import",
-    "symbols": [
-     "Forbidden",
-     "HTTPException",
-     "InternalServerError",
-     "NotFound"
-    ],
-    "consumerFiles": [
-     "tests/test_user_error_handler.py"
-    ],
-    "providerFiles": [
-     "src/werkzeug/exceptions.py"
-    ]
-   },
-   {
-    "consumerRepo": "pallets/flask",
-    "providerRepo": "pallets/werkzeug",
-    "kind": "import",
-    "symbols": [
-     "parse_set_header"
-    ],
-    "consumerFiles": [
-     "tests/test_views.py"
-    ],
-    "providerFiles": [
-     "src/werkzeug/http.py"
-    ]
-   },
-   {
-    "consumerRepo": "pallets/flask",
-    "providerRepo": "pallets/werkzeug",
-    "kind": "import",
-    "symbols": [
-     "BadRequest",
-     "NotFound"
-    ],
-    "consumerFiles": [
-     "tests/typing/typing_error_handler.py"
-    ],
-    "providerFiles": [
-     "src/werkzeug/exceptions.py"
-    ]
-   }
-  ]
- }
 }
