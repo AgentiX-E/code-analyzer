@@ -29605,3 +29605,76 @@ generation devices are comparable):
 paragraph (about `1 900` characters per call, in the constant prefix every lane already shares, so the cached prefix
 keeps it). The judge sees about the same number of candidates; ceiling `$1`, `max_pairs: 8000`, expected
 `≈ $0.45` including judge pairs not already cached.
+
+### 297 R-266: the defect-shape sweep is accepted by the table registered before it ran
+
+**The run.** Dispatch `49431695152` (artifact `16829884228`, commit `01fb3d0e09a6`) executed `defect_shapes: on`
+inside the shipped five lanes on the same fifty pull requests, `173` goldens and `deepseek-chat` judge as the R-263
+confirmation: `remarks: off`, `breadth: shared`, `lane_set: shipped`, `scope: pull-request`, `precap: on`, competitor
+replayed, `max_usd: 1`, `max_pairs: 8000`. It spent **`$0.57752` over `250` calls** (`97,792` cached prompt tokens,
+`0` unpriced), judged **`4824` candidate-golden pairs** (`0` unanswered, `4805` cached), wrote **`616` pre-cap
+candidates / `478` emitted / `138` dropped at the cap** (`25 / 50` pull requests capped), and its pool record
+reproduced the shipped order (`shippedOrderReproduced: true`, `budget 12 matches published emitted point: true`).
+
+| arm (one judge, one corpus, `deepseek-chat`, maximum matching) | comments |  TP |      P |      R |         F1 |
+| -------------------------------------------------------------- | -------: | --: | -----: | -----: | ---------: |
+| agentix-e · `defectShapes: off` (R-263 confirm, baseline)      |      517 |  95 | 0.1838 | 0.5491 |     0.2754 |
+| agentix-e · `defectShapes: on` (R-266)                         |      478 | 101 | 0.2113 | 0.5838 | **0.3103** |
+| open-code-review-deepseek · replayed in R-266                  |      524 |  91 | 0.1737 | 0.5260 |     0.2611 |
+| open-code-review-deepseek · replayed in R-263                  |      524 |  93 | 0.1775 | 0.5376 |     0.2669 |
+
+**The paired delta against the registered baseline**: F1 `+0.0349`, precision `+0.0275`, recall `+0.0347`, comments
+`−39`, true positives `+6`, pool reach `+9`. The competitor replay moved `93 → 91` true positives on identical
+recorded candidates, so the judge itself varies by about `±2` goldens between runs; the sweep's `+6` true positives
+and `+9` pool-reach gain are larger than that noise, and the verdict does not depend on the margin: the arm clears
+both acceptance criteria named in §296.
+
+**What each pool reaches before the cap** (`benchmarks/martian-defect-shape-generation-gap.json`; baseline §292):
+
+| arm                | pool rows | emitted rows | pool reachable | emitted reachable | pool scored | emitted scored | capped only |
+| ------------------ | --------: | -----------: | -------------: | ----------------: | ----------: | -------------: | ----------: |
+| `shipped` (R-263)  |       676 |          517 |        **101** |                98 |          98 |         **95** |           3 |
+| `defectShapes: on` |       616 |          478 |        **110** |               103 |         108 |        **101** |           7 |
+
+| partition (173 goldens) | both | ours only | competitor only | neither |
+| ----------------------- | ---: | --------: | --------------: | ------: |
+| `shipped` (R-263)       |   64 |        37 |              29 |      43 |
+| `defectShapes: on`      |   72 |        38 |              19 |      44 |
+
+**The gain by category.** Pool reach rose on five categories and was flat on the rest: `data +3`, `api +2`,
+`doc_defect +2`, `security +1`, `bug +1`; `bug`'s competitor-only goldens fell `18 → 11` and `both` rose `36 → 42`,
+while `both` over all categories rose `64 → 72` and `competitor only` fell `29 → 19`. The sweep is not only a bug
+finder: it also recovers data, API and doc defects the previous prompt missed.
+
+**The gain and the loss by lane** (`emittedScored` sums to `101`; baseline lane reads are §292):
+
+| lane            | pool rows | emitted rows | pool reachable | pool scored | emitted scored | exclusive pool |
+| --------------- | --------: | -----------: | -------------: | ----------: | -------------: | -------------: |
+| security        |       210 |          182 |             65 |          59 |             55 |             52 |
+| architecture    |       151 |          126 |             32 |          27 |             26 |             22 |
+| testing         |       142 |          101 |              8 |           6 |              6 |              6 |
+| performance     |        64 |           41 |             17 |          10 |             10 |              8 |
+| maintainability |        49 |           28 |             10 |           6 |              4 |              4 |
+
+Against the baseline, emitted-scored credit moved `architecture 20 → 26`, `performance 6 → 10`,
+`security 53 → 55`, `testing 8 → 6` and `maintainability 8 → 4`: the sweep sharpened architectural and performance
+findings while reducing testing and maintainability credit. The emitted order keeps its shape: at `k = 12` the pool
+curve reproduces `478` comments / `101` tp / F1 `0.3103`, the best emitted cut is `k = 4` at F1 `0.3750`, and a
+perfect ordering at `k = 12` could reach `0.3318` (`108` max-matching goldens; union reach `110`).
+
+**Verdict: accepted by the registered table.** The table's accept row fired (`F1 0.3103 ≥ 0.2840` and pool reach
+`110 > 101`), so the sweep is promoted toward the shipped prompt after the same guard and the gain is attributed above
+by category and lane. The product default remains `defectShapes: off` in this commit so every previously published
+figure stays byte-identical; flipping the default and re-checking the guarded fixtures is the next registered device.
+The round cost `$0.57752` against the `≈ $0.45` pre-registration estimate because cache hits were far lower than the
+prior run (`97,792` cached prompt tokens against `2,109,795` in R-265) - a cold cache cost, not a larger call count;
+the `$1` ceiling was not approached.
+
+**Records and page.** `scripts/lib/defect-shape-verdict.mjs` (`martian-defect-shape-verdict-v1`) pairs the two board
+records (`benchmarks/martian-field-shipped-pool.json`, `benchmarks/martian-field-defect-shapes.json`) and the two gap
+records and applies the table; `scripts/martian-defect-shape-verdict.mjs` writes
+`benchmarks/martian-defect-shape-verdict.json`; `scripts/martian-defect-shape-page.mjs` renders
+`docs/martian-defect-shape.html`. The sweep pool records are `benchmarks/martian-defect-shape-pool-matrix.json`,
+`benchmarks/martian-defect-shape-pool-comparison.json`, `benchmarks/martian-defect-shape-pool-curve.json` and
+`benchmarks/martian-defect-shape-generation-gap.json` (rendered as `docs/martian-defect-shape-generation-gap.html`).
+`martian-field.yml` re-derives every one of them byte for byte on every push. Cost of the round: `$0.57752`.

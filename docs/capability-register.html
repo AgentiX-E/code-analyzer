@@ -62,20 +62,20 @@
   point — a row without one is not accepted, whatever its unit coverage, because the last three defects here were joins
   between components that each passed their own tests.</p>
   <ul class="tiles">
-    <li><b>121</b><span>capabilities</span></li>
-    <li><b>118</b><span>done</span></li>
+    <li><b>122</b><span>capabilities</span></li>
+    <li><b>119</b><span>done</span></li>
     <li><b>3</b><span>partial</span></li>
     <li><b>0</b><span>not built</span></li>
-    <li><b>115</b><span>with an end-to-end case</span></li>
-    <li><b>107</b><span>ours only</span></li>
+    <li><b>116</b><span>with an end-to-end case</span></li>
+    <li><b>108</b><span>ours only</span></li>
     <li><b>0</b><span>competitor only</span></li>
   </ul>
 </header>
 <nav>
-  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">121</span></button>
+  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">122</span></button>
   <button data-filter="NONE" aria-pressed="false">Not built <span style="opacity:.6">0</span></button>
   <button data-filter="PART" aria-pressed="false">Partial <span style="opacity:.6">3</span></button>
-  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">118</span></button>
+  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">119</span></button>
   <button data-filter="C" aria-pressed="false">Competitor only <span style="opacity:.6">0</span></button>
   <button data-filter="no-e2e" aria-pressed="false">No end-to-end case <span style="opacity:.6">6</span></button>
   <input id="q" type="search" placeholder="filter by capability, file or surface" aria-label="filter">
@@ -544,9 +544,9 @@
     </table>
   </section>
   <section>
-    <h2>researcher, I want every number to be reproducible and every difference to be real<span class="count">78</span></h2>
+    <h2>researcher, I want every number to be reproducible and every difference to be real<span class="count">79</span></h2>
     <p class="mix">
-      <span class="mine">ours-only 77</span>
+      <span class="mine">ours-only 78</span>
       <span class="public">public 1</span>
       <span class="rival">competitor-only 0</span>
       <span class="gap">6 without an end-to-end case</span>
@@ -1256,6 +1256,15 @@
         <td class="proof"><code>the-wide-lane-verdict-is-derived-from-the-two-runs-and-drawn — a shipped/wide fixture whose verdict, deltas and partition are written, whose hand-edited page is refused by --check, and whose wide record with the wrong lane set is refused</code></td>
         <td><span class="state DONE">DONE</span></td>
         <td class="why">DONE (§295) — R-265. Runes 49411263334 (wide, 708 pre-cap / 499 emitted / 209 dropped, 5196 pairs, $0.42155 over 300 calls) gave F1 0.2679 (90 tp) against shipped 0.2754 (95 tp) and narrowed pool reach 101 → 98 (cappedOnly 3 → 8); behaviour named 6 goldens (3 exclusive) and was credited 2 emitted. Verdict reject by the pre-registered table; shipped five lanes and the 12-comment cap stay, lane_set stays reachable.</td>
+      </tr>
+      <tr data-state="DONE" data-who="O" data-e2e="true">
+        <td class="id">122</td>
+        <td class="cap">A researcher can sweep the five shipped lanes for concrete defect shapes and read the paired accept/reject verdict, pool reach and category/lane attribution on one page<span class="surface">Research (Martian defect shapes), harness, CI</span></td>
+        <td><span class="tag O">ours only</span></td>
+        <td class="proof"><code>the-defect-shape-sweep-reaches-the-engine-the-artifact-and-the-board, the-defect-shape-verdict-applies-the-table-registered-before-it-ran</code></td>
+        <td class="proof"><code>the-defect-shape-verdict-is-derived-from-the-two-runs-and-drawn — a shipped/swept fixture whose verdict, deltas and partition are written, whose hand-edited page is refused by --check, and whose swept record without defectShapes: on is refused</code></td>
+        <td><span class="state DONE">DONE</span></td>
+        <td class="why">DONE (§297) — R-266. DEFECT_SHAPES_RULE adds one shared paragraph to every shipped lane (five calls unchanged); MARTIAN_DEFECT_SHAPES reaches the engine, artifact and board footer. Run 49431695152 (defect_shapes: on, 616 pre-cap / 478 emitted / 138 dropped, 4824 pairs, $0.57752 over 250 calls) scored F1 0.3103 (101 tp) against shipped 0.2754 (95 tp), with pool reach 101 → 110 (cappedOnly 3 → 7) and competitor-only goldens 29 → 19; lane credit architecture 20 → 26, performance 6 → 10, security 53 → 55, testing 8 → 6, maintainability 8 → 4. Verdict accept by the pre-registered table; default remains off until the promotion guard.</td>
       </tr>
       </tbody>
     </table>

@@ -330,3 +330,14 @@ benchmarks/martian-field-wide-lanes.json
 benchmarks/martian-wide-lane-verdict.json
 docs/martian-wide-lane.html
 docs/martian-wide-generation-gap.html
+# **The R-266 defect-shape records and pages.** The pool matrix, comparison, curve, board record, generation gap,
+# verdict and two pages are generator output re-derived byte for byte by `martian-field.yml`; the generator is the
+# author of every one and prettier is not a second one.
+benchmarks/martian-field-defect-shapes.json
+benchmarks/martian-defect-shape-pool-matrix.json
+benchmarks/martian-defect-shape-pool-comparison.json
+benchmarks/martian-defect-shape-pool-curve.json
+benchmarks/martian-defect-shape-generation-gap.json
+benchmarks/martian-defect-shape-verdict.json
+docs/martian-defect-shape.html
+docs/martian-defect-shape-generation-gap.html

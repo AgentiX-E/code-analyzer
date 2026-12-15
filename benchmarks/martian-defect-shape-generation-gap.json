@@ -1,0 +1,765 @@
+{
+  "version": "martian-generation-gap-v1",
+  "measuredAt": "2026-12-15",
+  "matrix": {
+    "path": "benchmarks/martian-defect-shape-pool-matrix.json",
+    "version": "judge-matrix-v1",
+    "prs": 50,
+    "goldens": 173
+  },
+  "goldens": {
+    "path": "benchmarks/martian/golden_comments",
+    "files": 5
+  },
+  "tools": {
+    "ours": "agentix-e",
+    "competitor": "open-code-review-deepseek"
+  },
+  "judge": {
+    "model": "deepseek-chat",
+    "endpoint": "https://api.deepseek.com/v1",
+    "prompt": "step3_judge_comments"
+  },
+  "comparison": "benchmarks/martian-defect-shape-pool-comparison.json",
+  "corpus": {
+    "pullRequests": 50,
+    "goldens": 173
+  },
+  "coverage": {
+    "ours": {
+      "poolRows": 616,
+      "emittedRows": 478,
+      "poolReachable": 110,
+      "emittedReachable": 103,
+      "poolScored": 108,
+      "emittedScored": 101,
+      "cappedOnly": 7
+    },
+    "competitor": {
+      "poolRows": 524,
+      "emittedRows": 524,
+      "poolReachable": 91,
+      "emittedReachable": 91,
+      "poolScored": 91,
+      "emittedScored": 91,
+      "cappedOnly": 0
+    },
+    "partition": {
+      "both": 72,
+      "oursOnly": 38,
+      "competitorOnly": 19,
+      "neither": 44
+    }
+  },
+  "repositories": [
+    {
+      "repository": "ai-code-review-evaluation/discourse-graphite",
+      "goldens": 41,
+      "oursPoolReachable": 29,
+      "competitorPoolReachable": 25,
+      "both": 22,
+      "oursOnly": 7,
+      "competitorOnly": 3,
+      "neither": 9
+    },
+    {
+      "repository": "ai-code-review-evaluation/keycloak-greptile",
+      "goldens": 2,
+      "oursPoolReachable": 2,
+      "competitorPoolReachable": 1,
+      "both": 1,
+      "oursOnly": 1,
+      "competitorOnly": 0,
+      "neither": 0
+    },
+    {
+      "repository": "ai-code-review-evaluation/sentry-greptile",
+      "goldens": 17,
+      "oursPoolReachable": 7,
+      "competitorPoolReachable": 7,
+      "both": 3,
+      "oursOnly": 4,
+      "competitorOnly": 4,
+      "neither": 6
+    },
+    {
+      "repository": "calcom/cal.com",
+      "goldens": 41,
+      "oursPoolReachable": 29,
+      "competitorPoolReachable": 28,
+      "both": 24,
+      "oursOnly": 5,
+      "competitorOnly": 4,
+      "neither": 8
+    },
+    {
+      "repository": "getsentry/sentry",
+      "goldens": 19,
+      "oursPoolReachable": 10,
+      "competitorPoolReachable": 3,
+      "both": 3,
+      "oursOnly": 7,
+      "competitorOnly": 0,
+      "neither": 9
+    },
+    {
+      "repository": "grafana/grafana",
+      "goldens": 25,
+      "oursPoolReachable": 17,
+      "competitorPoolReachable": 15,
+      "both": 12,
+      "oursOnly": 5,
+      "competitorOnly": 3,
+      "neither": 5
+    },
+    {
+      "repository": "keycloak/keycloak",
+      "goldens": 28,
+      "oursPoolReachable": 16,
+      "competitorPoolReachable": 12,
+      "both": 7,
+      "oursOnly": 9,
+      "competitorOnly": 5,
+      "neither": 7
+    }
+  ],
+  "categories": [
+    {
+      "category": "bug",
+      "goldens": 94,
+      "both": 42,
+      "oursOnly": 16,
+      "competitorOnly": 11,
+      "neither": 25
+    },
+    {
+      "category": "concurrency",
+      "goldens": 14,
+      "both": 6,
+      "oursOnly": 4,
+      "competitorOnly": 3,
+      "neither": 1
+    },
+    {
+      "category": "api",
+      "goldens": 13,
+      "both": 5,
+      "oursOnly": 5,
+      "competitorOnly": 1,
+      "neither": 2
+    },
+    {
+      "category": "security",
+      "goldens": 11,
+      "both": 5,
+      "oursOnly": 2,
+      "competitorOnly": 0,
+      "neither": 4
+    },
+    {
+      "category": "style",
+      "goldens": 10,
+      "both": 2,
+      "oursOnly": 2,
+      "competitorOnly": 2,
+      "neither": 4
+    },
+    {
+      "category": "doc_defect",
+      "goldens": 9,
+      "both": 3,
+      "oursOnly": 2,
+      "competitorOnly": 1,
+      "neither": 3
+    },
+    {
+      "category": "data",
+      "goldens": 7,
+      "both": 4,
+      "oursOnly": 2,
+      "competitorOnly": 0,
+      "neither": 1
+    },
+    {
+      "category": "perf",
+      "goldens": 6,
+      "both": 3,
+      "oursOnly": 0,
+      "competitorOnly": 1,
+      "neither": 2
+    },
+    {
+      "category": "speculative",
+      "goldens": 5,
+      "both": 2,
+      "oursOnly": 2,
+      "competitorOnly": 0,
+      "neither": 1
+    },
+    {
+      "category": "test_gap",
+      "goldens": 4,
+      "both": 0,
+      "oursOnly": 3,
+      "competitorOnly": 0,
+      "neither": 1
+    }
+  ],
+  "lanes": [
+    {
+      "lane": "security",
+      "poolRows": 210,
+      "emittedRows": 182,
+      "poolReachable": 65,
+      "poolScored": 59,
+      "emittedScored": 55,
+      "exclusivePool": 52
+    },
+    {
+      "lane": "architecture",
+      "poolRows": 151,
+      "emittedRows": 126,
+      "poolReachable": 32,
+      "poolScored": 27,
+      "emittedScored": 26,
+      "exclusivePool": 22
+    },
+    {
+      "lane": "testing",
+      "poolRows": 142,
+      "emittedRows": 101,
+      "poolReachable": 8,
+      "poolScored": 6,
+      "emittedScored": 6,
+      "exclusivePool": 6
+    },
+    {
+      "lane": "performance",
+      "poolRows": 64,
+      "emittedRows": 41,
+      "poolReachable": 17,
+      "poolScored": 10,
+      "emittedScored": 10,
+      "exclusivePool": 8
+    },
+    {
+      "lane": "maintainability",
+      "poolRows": 49,
+      "emittedRows": 28,
+      "poolReachable": 10,
+      "poolScored": 6,
+      "emittedScored": 4,
+      "exclusivePool": 4
+    }
+  ],
+  "misses": {
+    "competitorOnly": [
+      {
+        "pullRequest": "https://github.com/keycloak/keycloak/pull/37429",
+        "repository": "keycloak/keycloak",
+        "index": 3,
+        "text": "The method name 'santizeAnchors' should be 'sanitizeAnchors' (missing 'i').",
+        "category": "style",
+        "severity": "Low"
+      },
+      {
+        "pullRequest": "https://github.com/keycloak/keycloak/pull/37634",
+        "repository": "keycloak/keycloak",
+        "index": 2,
+        "text": "Javadoc mentions \"usually like 3-letters shortcut\" but some implementations use 2-letter shortcuts (\"ac\", \"cc\", \"rt\", \"te\", \"pc\", \"ci\", \"ro\"). Consider updating documentation to reflect actual usage pattern.",
+        "category": "doc_defect",
+        "severity": "Low"
+      },
+      {
+        "pullRequest": "https://github.com/keycloak/keycloak/pull/36880",
+        "repository": "keycloak/keycloak",
+        "index": 3,
+        "text": "In ClientPermissionsV2.hasPermission, the method getResourceTypeResource could return null, leading to a NullPointerException in findByResource. Defensive null checks are needed to prevent this issue.",
+        "category": "bug",
+        "severity": "High"
+      },
+      {
+        "pullRequest": "https://github.com/keycloak/keycloak/pull/36880",
+        "repository": "keycloak/keycloak",
+        "index": 4,
+        "text": "Remove unused getEvaluationContext private method in ClientPermissionsV2 - it is defined but never called",
+        "category": "style",
+        "severity": "Low"
+      },
+      {
+        "pullRequest": "https://github.com/keycloak/keycloak/pull/33832",
+        "repository": "keycloak/keycloak",
+        "index": 2,
+        "text": "When length starts at -1 from indefinite-length encoding, the arithmetic 'length = length - bytes.length' will behave unexpectedly, potentially leading to incorrect processing of encoded data.",
+        "category": "bug",
+        "severity": "Medium"
+      },
+      {
+        "pullRequest": "https://github.com/ai-code-review-evaluation/sentry-greptile/pull/5",
+        "repository": "ai-code-review-evaluation/sentry-greptile",
+        "index": 2,
+        "text": "Using zip(error_ids, events.values()) assumes the get_multi result preserves the input order; dict value order is not guaranteed to match error_ids, so event data can be paired with the wrong ID (missing nodes also shift alignment).",
+        "category": "bug",
+        "severity": "Low"
+      },
+      {
+        "pullRequest": "https://github.com/ai-code-review-evaluation/sentry-greptile/pull/5",
+        "repository": "ai-code-review-evaluation/sentry-greptile",
+        "index": 3,
+        "text": "Hardcoded empty data passed to TableWidgetVisualization causes it to always render an empty table instead of displaying actual results when the feature flag is enabled.",
+        "category": "bug",
+        "severity": "Medium"
+      },
+      {
+        "pullRequest": "https://github.com/ai-code-review-evaluation/sentry-greptile/pull/5",
+        "repository": "ai-code-review-evaluation/sentry-greptile",
+        "index": 4,
+        "text": "Validation logic incorrectly uses .get('timestamp'), which treats a timestamp of 0 as absent. It should directly check 'timestamp' in self.initial_data to ensure proper field presence detection, preventing both 'age=0' and 'timestamp' from passing mutual-exclusion validation.",
+        "category": "bug",
+        "severity": "High"
+      },
+      {
+        "pullRequest": "https://github.com/grafana/grafana/pull/97529",
+        "repository": "grafana/grafana",
+        "index": 1,
+        "text": "Calling s.search.TotalDocs() here may race with concurrent index creation: TotalDocs iterates b.cache without synchronization, and the event watcher goroutine started just above could trigger BuildIndex writes concurrently, potentially causing a concurrent map read/write panic.",
+        "category": "concurrency",
+        "severity": "High"
+      },
+      {
+        "pullRequest": "https://github.com/ai-code-review-evaluation/sentry-greptile/pull/3",
+        "repository": "ai-code-review-evaluation/sentry-greptile",
+        "index": 2,
+        "text": "The upsampling eligibility check passes the outer dataset instead of the actual dataset used by scoped_dataset. In paths where the query ultimately runs against discover (e.g., dashboard split) while the original dataset is metrics, upsampling may be skipped even when all projects are allowlisted.",
+        "category": "bug",
+        "severity": "Medium"
+      },
+      {
+        "pullRequest": "https://github.com/grafana/grafana/pull/79265",
+        "repository": "grafana/grafana",
+        "index": 0,
+        "text": "Race condition: Multiple concurrent requests could pass the device count check simultaneously and create devices beyond the limit. Consider using a database transaction or lock.",
+        "category": "concurrency",
+        "severity": "High"
+      },
+      {
+        "pullRequest": "https://github.com/grafana/grafana/pull/79265",
+        "repository": "grafana/grafana",
+        "index": 4,
+        "text": "The `tagDeviceUI` function populates the local cache with the device ID before the `CreateOrUpdateDevice` call. If `ErrDeviceLimitReached` is returned, the cache entry remains set, allowing subsequent requests to bypass the device limit until the cache expires after 29 minutes.",
+        "category": "bug",
+        "severity": "High"
+      },
+      {
+        "pullRequest": "https://github.com/ai-code-review-evaluation/discourse-graphite/pull/8",
+        "repository": "ai-code-review-evaluation/discourse-graphite",
+        "index": 5,
+        "text": "The route provides the group's ID in params[:id], but the code attempts to read it from params[:group_id], causing the action to fail. This results in a broken feature when trying to access group memberships.",
+        "category": "bug",
+        "severity": "High"
+      },
+      {
+        "pullRequest": "https://github.com/ai-code-review-evaluation/discourse-graphite/pull/6",
+        "repository": "ai-code-review-evaluation/discourse-graphite",
+        "index": 0,
+        "text": "The include_website_name method is missing the required ? suffix. Rails serializers expect include_ methods to end with ? for conditional attribute inclusion, a convention followed by other methods in this serializer. Without it, the website_name attribute may not be conditionally included as intended. Additionally, the '.' << website_host string concatenation should be replaced with '.' + website_host or '.#{website_host}' to avoid mutating string literals, which can lead to issues.",
+        "category": "api",
+        "severity": "Medium"
+      },
+      {
+        "pullRequest": "https://github.com/ai-code-review-evaluation/discourse-graphite/pull/4",
+        "repository": "ai-code-review-evaluation/discourse-graphite",
+        "index": 6,
+        "text": "Calling `i.content.scrub` assumes that `i.content` is always populated. However, many RSS feeds do not provide a `content` field, leading to a potential nil pointer exception when `i.content` is nil. A fallback to `description` should be implemented to prevent crashes.",
+        "category": "bug",
+        "severity": "High"
+      },
+      {
+        "pullRequest": "https://github.com/calcom/cal.com/pull/22532",
+        "repository": "calcom/cal.com",
+        "index": 1,
+        "text": "logic: macOS-specific sed syntax with empty string after -i flag will fail on Linux systems",
+        "category": "bug",
+        "severity": "Low"
+      },
+      {
+        "pullRequest": "https://github.com/calcom/cal.com/pull/14943",
+        "repository": "calcom/cal.com",
+        "index": 0,
+        "text": "Using retryCount: reminder.retryCount + 1 reads a possibly stale value and can lose increments under concurrency; consider an atomic increment via Prisma (increment: 1) to avoid race conditions (also applies to the similar update in the catch block).",
+        "category": "concurrency",
+        "severity": "High"
+      },
+      {
+        "pullRequest": "https://github.com/calcom/cal.com/pull/11059",
+        "repository": "calcom/cal.com",
+        "index": 7,
+        "text": "The `jsforce.Connection` is created using stale `credentialKey.access_token` and `credentialKey.instance_url` after a token refresh, which can lead to authentication failures and incorrect data access. Ensure that the connection is established using the refreshed token values instead.",
+        "category": "bug",
+        "severity": "High"
+      },
+      {
+        "pullRequest": "https://github.com/calcom/cal.com/pull/10600",
+        "repository": "calcom/cal.com",
+        "index": 4,
+        "text": "Object URL for backup codes is not revoked on component unmount, leading to a potential memory leak. This can cause increased memory usage over time, especially if the component is mounted and unmounted frequently.",
+        "category": "perf",
+        "severity": "Low"
+      }
+    ],
+    "neither": [
+      {
+        "pullRequest": "https://github.com/keycloak/keycloak/pull/37429",
+        "repository": "keycloak/keycloak",
+        "index": 2,
+        "text": "The anchor sanitization logic has a potential issue where it consumes English matcher groups without proper validation. If the translated text has more anchor tags than the English text, this could lead to incorrect validation results.",
+        "category": "security",
+        "severity": "Low"
+      },
+      {
+        "pullRequest": "https://github.com/keycloak/keycloak/pull/37429",
+        "repository": "keycloak/keycloak",
+        "index": 4,
+        "text": "Field HTML_TAGS should be declared as 'private static final' following Java naming conventions for constants",
+        "category": "style",
+        "severity": "Low"
+      },
+      {
+        "pullRequest": "https://github.com/keycloak/keycloak/pull/37634",
+        "repository": "keycloak/keycloak",
+        "index": 3,
+        "text": " Catching generic RuntimeException is too broad. The implementation throws IllegalArgumentException specifically - catch that instead for more precise testing.",
+        "category": "bug",
+        "severity": "Low"
+      },
+      {
+        "pullRequest": "https://github.com/keycloak/keycloak/pull/38446",
+        "repository": "keycloak/keycloak",
+        "index": 1,
+        "text": "After creating the RecoveryAuthnCodesCredentialModel, consider setting its id from the stored credential (e.g., myUser.recoveryCodes.getId()); otherwise getId() will be null and downstream removal by id (e.g., removeStoredCredentialById in the authenticator flow) may not work.",
+        "category": "bug",
+        "severity": "Low"
+      },
+      {
+        "pullRequest": "https://github.com/keycloak/keycloak/pull/36882",
+        "repository": "keycloak/keycloak",
+        "index": 0,
+        "text": "Incorrect method call for exit codes. The picocli.exit() method calls System.exit() directly, which is problematic:",
+        "category": "bug",
+        "severity": "Medium"
+      },
+      {
+        "pullRequest": "https://github.com/keycloak/keycloak/pull/36880",
+        "repository": "keycloak/keycloak",
+        "index": 0,
+        "text": "Inconsistent feature flag bug causing orphaned permissions. The AdminPermissions event listener, responsible for cleaning up permissions upon role, client, or group removal, is incorrectly guarded by the ADMIN_FINE_GRAINED_AUTHZ (V1) feature flag. This is inconsistent with other methods in the class that use ADMIN_FINE_GRAINED_AUTHZ_V2. Consequently, if ADMIN_FINE_GRAINED_AUTHZ_V2 is enabled but V1 is not, the permission cleanup logic will not execute, leading to orphaned permission data. Cleanup should occur regardless of which fine-grained authorization version is enabled.",
+        "category": "bug",
+        "severity": "High"
+      },
+      {
+        "pullRequest": "https://github.com/getsentry/sentry/pull/93824",
+        "repository": "getsentry/sentry",
+        "index": 0,
+        "text": "In the SpanFlusher flush loop, metric tags inconsistently use 'shard' (e.g., in spans.buffer.flusher.produce and spans.buffer.segment_size_bytes) and 'shards' (in spans.buffer.flusher.wait_produce) for the same shard identifier value. This prevents correct metric aggregation across flush stages — dashboards and alerts filtering by tag 'shard' will miss data tagged as 'shards' and vice versa.",
+        "category": "bug",
+        "severity": "Medium"
+      },
+      {
+        "pullRequest": "https://github.com/getsentry/sentry/pull/93824",
+        "repository": "getsentry/sentry",
+        "index": 1,
+        "text": "The test_basic function in test_consumer.py uses a monkeypatched time.sleep that returns immediately, but then calls time.sleep(0.1) expecting it to actually wait.",
+        "category": "test_gap",
+        "severity": "Low"
+      },
+      {
+        "pullRequest": "https://github.com/getsentry/sentry/pull/93824",
+        "repository": "getsentry/sentry",
+        "index": 2,
+        "text": "Because flusher processes are created via multiprocessing.get_context('spawn').Process, they are instances of multiprocessing.context.SpawnProcess, which on POSIX is not a subclass of multiprocessing.Process, so this isinstance check will always be false and hung processes won't be killed here.",
+        "category": "bug",
+        "severity": "High"
+      },
+      {
+        "pullRequest": "https://github.com/ai-code-review-evaluation/sentry-greptile/pull/5",
+        "repository": "ai-code-review-evaluation/sentry-greptile",
+        "index": 0,
+        "text": "The BrowserReportingCollectorEndpoint returns HttpResponse objects but the endpoint inherits from Endpoint which expects rest_framework.response.Response objects.",
+        "category": "api",
+        "severity": "Medium"
+      },
+      {
+        "pullRequest": "https://github.com/ai-code-review-evaluation/sentry-greptile/pull/5",
+        "repository": "ai-code-review-evaluation/sentry-greptile",
+        "index": 1,
+        "text": "In BaseDetectorTypeValidator.update(), the validator incorrectly updates instance.type using validated_data.get('detector_type') instead of validated_data.get('type').",
+        "category": "bug",
+        "severity": "Medium"
+      },
+      {
+        "pullRequest": "https://github.com/ai-code-review-evaluation/sentry-greptile/pull/1",
+        "repository": "ai-code-review-evaluation/sentry-greptile",
+        "index": 1,
+        "text": "When requests are authenticated with API keys or org auth tokens (which have user_id=None), organization_context.member is None. Line 71 attempts to access organization_context.member.has_global_access without checking if member is None, causing an AttributeError crash when optimized_pagination=true is used, even though the request passed all permission checks with valid org:write scope.",
+        "category": "bug",
+        "severity": "High"
+      },
+      {
+        "pullRequest": "https://github.com/ai-code-review-evaluation/sentry-greptile/pull/1",
+        "repository": "ai-code-review-evaluation/sentry-greptile",
+        "index": 3,
+        "text": "Importing non-existent OptimizedCursorPaginator",
+        "category": "bug",
+        "severity": "Low"
+      },
+      {
+        "pullRequest": "https://github.com/getsentry/sentry/pull/80528",
+        "repository": "getsentry/sentry",
+        "index": 1,
+        "text": "The code fetches MonitorCheckIn objects by ID when the required data already exists in previous_checkins. This creates an unnecessary database query.",
+        "category": "perf",
+        "severity": "Low"
+      },
+      {
+        "pullRequest": "https://github.com/getsentry/sentry/pull/77754",
+        "repository": "getsentry/sentry",
+        "index": 1,
+        "text": "The method name has a typo: test_from_dict_inalid_data should be test_from_dict_invalid_data.",
+        "category": "style",
+        "severity": "Low"
+      },
+      {
+        "pullRequest": "https://github.com/getsentry/sentry/pull/95633",
+        "repository": "getsentry/sentry",
+        "index": 0,
+        "text": "The magic number 50 for max_wait is used repeatedly throughout the tests. Consider extracting this as a named constant to improve maintainability.",
+        "category": "style",
+        "severity": "Low"
+      },
+      {
+        "pullRequest": "https://github.com/getsentry/sentry/pull/95633",
+        "repository": "getsentry/sentry",
+        "index": 1,
+        "text": "The test test_thread_queue_parallel_error_handling has a docstring that doesn't match the test implementation.",
+        "category": "doc_defect",
+        "severity": "Low"
+      },
+      {
+        "pullRequest": "https://github.com/ai-code-review-evaluation/sentry-greptile/pull/2",
+        "repository": "ai-code-review-evaluation/sentry-greptile",
+        "index": 3,
+        "text": "Accessing .has_global_access on organization_context.member can raise an AttributeError when organization_context is None, particularly for non-superuser non-member users.",
+        "category": "bug",
+        "severity": "High"
+      },
+      {
+        "pullRequest": "https://github.com/ai-code-review-evaluation/sentry-greptile/pull/3",
+        "repository": "ai-code-review-evaluation/sentry-greptile",
+        "index": 0,
+        "text": "In _set_sample_rate_from_error_sampling(), the check `if client_sample_rate:` treats 0.0 as falsy, so a sample_rate of 0.0 is silently skipped and never set on normalized_data.",
+        "category": "bug",
+        "severity": "Low"
+      },
+      {
+        "pullRequest": "https://github.com/grafana/grafana/pull/103633",
+        "repository": "grafana/grafana",
+        "index": 0,
+        "text": "The Check operation exhibits asymmetric cache trust logic: cached permission grants are trusted and returned immediately, but cached denials from the same permission cache are ignored, leading to a fresh database lookup. This allows stale cached grants to provide access to revoked resources, posing a security risk. ",
+        "category": "security",
+        "severity": "High"
+      },
+      {
+        "pullRequest": "https://github.com/grafana/grafana/pull/103633",
+        "repository": "grafana/grafana",
+        "index": 1,
+        "text": "The test comment says the cached permissions 'allow access', but the map stores false for dashboards:uid:dash1, so checkPermission will still treat this scope as not allowed.",
+        "category": "doc_defect",
+        "severity": "Low"
+      },
+      {
+        "pullRequest": "https://github.com/getsentry/sentry/pull/67876",
+        "repository": "getsentry/sentry",
+        "index": 0,
+        "text": "Null reference if github_authenticated_user state is missing",
+        "category": "bug",
+        "severity": "Medium"
+      },
+      {
+        "pullRequest": "https://github.com/getsentry/sentry/pull/67876",
+        "repository": "getsentry/sentry",
+        "index": 1,
+        "text": "OAuth state uses pipeline.signature (static) instead of a per-request random value",
+        "category": "security",
+        "severity": "Medium"
+      },
+      {
+        "pullRequest": "https://github.com/keycloak/keycloak/pull/32918",
+        "repository": "keycloak/keycloak",
+        "index": 0,
+        "text": "InfinispanIdentityProviderStorageProvider.getForLogin() recursively calls session.identityProviders().getById() instead of idpDelegate.getById(), causing the cache lookup to re-enter the same caching layer.",
+        "category": "bug",
+        "severity": "Critical"
+      },
+      {
+        "pullRequest": "https://github.com/grafana/grafana/pull/90939",
+        "repository": "grafana/grafana",
+        "index": 1,
+        "text": "In addition to the missing double-check, the function has a critical flaw in its error handling: it unconditionally assigns the fetch result to the cache (line 69: entryPointAssetsCache = result) regardless of whether the fetch succeeded or failed. When an error occurs during asset fetching, result is nil, and this nil value overwrites any previously valid cache entry.",
+        "category": "bug",
+        "severity": "High"
+      },
+      {
+        "pullRequest": "https://github.com/grafana/grafana/pull/79265",
+        "repository": "grafana/grafana",
+        "index": 3,
+        "text": "Time window calculation inconsistency: Using device.UpdatedAt.UTC().Add(-anonymousDeviceExpiration) as the lower bound but device.UpdatedAt as the current time may not match the intended logic. Consider using time.Now().UTC() consistently.",
+        "category": "bug",
+        "severity": "Low"
+      },
+      {
+        "pullRequest": "https://github.com/ai-code-review-evaluation/discourse-graphite/pull/9",
+        "repository": "ai-code-review-evaluation/discourse-graphite",
+        "index": 0,
+        "text": "The @loaded_locales instance variable in translate_accelerator.rb is lazily initialized and accessed by multiple concurrent threads without synchronization.",
+        "category": "concurrency",
+        "severity": "Low"
+      },
+      {
+        "pullRequest": "https://github.com/ai-code-review-evaluation/discourse-graphite/pull/9",
+        "repository": "ai-code-review-evaluation/discourse-graphite",
+        "index": 1,
+        "text": "Consider normalizing the input locale (e.g., to a symbol) when checking/loading here to avoid double-loading if the same locale is passed as a String vs Symbol (also applies to other locations in the PR).",
+        "category": "perf",
+        "severity": "Low"
+      },
+      {
+        "pullRequest": "https://github.com/grafana/grafana/pull/76186",
+        "repository": "grafana/grafana",
+        "index": 1,
+        "text": "The traceID is no longer logged for plugin requests. During a refactoring, the tracing import and the logic to extract and add traceID from the context to log parameters were removed from the LoggerMiddleware. The newly introduced ContextualLoggerMiddleware does not add this information, resulting in missing traceID in plugin request logs and impacting debugging and request tracing capabilities.",
+        "category": "bug",
+        "severity": "Low"
+      },
+      {
+        "pullRequest": "https://github.com/ai-code-review-evaluation/discourse-graphite/pull/10",
+        "repository": "ai-code-review-evaluation/discourse-graphite",
+        "index": 3,
+        "text": "Because this migration inserts embeddable_hosts rows with raw SQL, any existing embeddable_hosts values that include http:// or /https:// or path segments won’t go through the EmbeddableHost model’s normalization, so the new host lookup (which compares only the bare host) may fail for migrated data. Consider ensuring that migrated hosts are normalized to the same format as newly created EmbeddableHost records so existing embedding configurations keep working.",
+        "category": "data",
+        "severity": "High"
+      },
+      {
+        "pullRequest": "https://github.com/ai-code-review-evaluation/discourse-graphite/pull/8",
+        "repository": "ai-code-review-evaluation/discourse-graphite",
+        "index": 1,
+        "text": "In the next action, capping the next offset at user_count can produce an empty page (e.g., total equal to limit results in offset == total, showing 2/2 with no members). This can cause confusing UX on the last page.",
+        "category": "bug",
+        "severity": "Medium"
+      },
+      {
+        "pullRequest": "https://github.com/ai-code-review-evaluation/discourse-graphite/pull/8",
+        "repository": "ai-code-review-evaluation/discourse-graphite",
+        "index": 3,
+        "text": "The `totalPages` calculation using `Math.floor(user_count / limit) + 1` produces an extra page when `user_count` is an exact multiple of `limit`, leading to incorrect pagination. For example, with 100 users and a limit of 50, it reports 3 pages instead of 2, allowing navigation to an empty page.",
+        "category": "bug",
+        "severity": "Medium"
+      },
+      {
+        "pullRequest": "https://github.com/ai-code-review-evaluation/discourse-graphite/pull/8",
+        "repository": "ai-code-review-evaluation/discourse-graphite",
+        "index": 4,
+        "text": "Expected to return a value at the end of function - code paths without explicit returns will return undefined",
+        "category": "bug",
+        "severity": "Medium"
+      },
+      {
+        "pullRequest": "https://github.com/ai-code-review-evaluation/discourse-graphite/pull/3",
+        "repository": "ai-code-review-evaluation/discourse-graphite",
+        "index": 1,
+        "text": "The regex pattern @(#{domains}) in email_in_restriction_setting? method only matches domain suffixes, not full domains with proper boundary anchoring. An attacker can register evil.example.com to bypass a whitelist entry for example.com.",
+        "category": "bug",
+        "severity": "Medium"
+      },
+      {
+        "pullRequest": "https://github.com/ai-code-review-evaluation/discourse-graphite/pull/4",
+        "repository": "ai-code-review-evaluation/discourse-graphite",
+        "index": 3,
+        "text": "The code sets X-Frame-Options: ALLOWALL which completely disables clickjacking protection. The referer validation can be bypassed (referer headers are easily spoofed), and the fallback to empty string for nil referer masks validation failures.",
+        "category": "security",
+        "severity": "Medium"
+      },
+      {
+        "pullRequest": "https://github.com/ai-code-review-evaluation/discourse-graphite/pull/1",
+        "repository": "ai-code-review-evaluation/discourse-graphite",
+        "index": 3,
+        "text": "The loop checking `tempfile.size` may never terminate correctly due to stale cached size, leading to potential infinite loops or incorrect file handling after modifications.",
+        "category": "bug",
+        "severity": "Medium"
+      },
+      {
+        "pullRequest": "https://github.com/calcom/cal.com/pull/22532",
+        "repository": "calcom/cal.com",
+        "index": 2,
+        "text": "Throwing a generic Error for authentication failures results in a 500 response in tRPC. Instead, it should return a structured TRPCError with an appropriate code, such as FORBIDDEN, to accurately reflect the error type.",
+        "category": "api",
+        "severity": "High"
+      },
+      {
+        "pullRequest": "https://github.com/calcom/cal.com/pull/22345",
+        "repository": "calcom/cal.com",
+        "index": 0,
+        "text": "In getBaseConditions(), the else if (filterConditions) and final else branches are unreachable. This is because getAuthorizationConditions() always returns a non-null Prisma.Sql object, making authConditions always truthy, which means only the first two if/else if conditions are ever evaluated.",
+        "category": "bug",
+        "severity": "Low"
+      },
+      {
+        "pullRequest": "https://github.com/calcom/cal.com/pull/22345",
+        "repository": "calcom/cal.com",
+        "index": 1,
+        "text": "Fetching userIdsFromOrg only when teamsFromOrg.length > 0 can exclude org-level members for orgs without child teams; consider deriving from teamIds (which includes orgId) or removing the guard so org-only orgs still include member user bookings.",
+        "category": "speculative",
+        "severity": "Medium"
+      },
+      {
+        "pullRequest": "https://github.com/calcom/cal.com/pull/14740",
+        "repository": "calcom/cal.com",
+        "index": 3,
+        "text": "uniqueGuests filters out existing attendees and blacklisted emails but does not deduplicate duplicates within the input; createMany can insert duplicate attendee rows if the client submits repeated emails.",
+        "category": "bug",
+        "severity": "Medium"
+      },
+      {
+        "pullRequest": "https://github.com/calcom/cal.com/pull/14740",
+        "repository": "calcom/cal.com",
+        "index": 5,
+        "text": "The `sendAddGuestsEmails` function does not check the `disableStandardEmails` flags in the `EventType` metadata, which may result in sending emails to hosts/attendees even when standard emails are disabled for the event type.",
+        "category": "bug",
+        "severity": "Medium"
+      },
+      {
+        "pullRequest": "https://github.com/calcom/cal.com/pull/10600",
+        "repository": "calcom/cal.com",
+        "index": 1,
+        "text": "Error message mentions 'backup code login' but this is a disable endpoint, not login",
+        "category": "doc_defect",
+        "severity": "Low"
+      },
+      {
+        "pullRequest": "https://github.com/calcom/cal.com/pull/10600",
+        "repository": "calcom/cal.com",
+        "index": 2,
+        "text": "Backup code validation is case-sensitive due to the use of indexOf(). This causes validation to fail if a user enters uppercase hex characters, as backup codes should be case-insensitive for a better user experience.",
+        "category": "bug",
+        "severity": "Medium"
+      },
+      {
+        "pullRequest": "https://github.com/calcom/cal.com/pull/10967",
+        "repository": "calcom/cal.com",
+        "index": 1,
+        "text": "The optional chaining on mainHostDestinationCalendar?.integration is redundant since you already check mainHostDestinationCalendar in the ternary condition.",
+        "category": "style",
+        "severity": "Low"
+      }
+    ]
+  }
+}

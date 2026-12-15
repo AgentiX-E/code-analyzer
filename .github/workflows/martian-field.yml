@@ -66,6 +66,21 @@ on:
       - 'tests/e2e/a-lane-set-is-read-off-the-run-that-ran-it.test.ts'
       - 'tests/unit/scripts/the-lane-set-verdict-applies-the-table-registered-before-it-ran.test.ts'
       - 'tests/e2e/the-wide-lane-verdict-is-derived-from-the-two-runs-and-drawn.test.ts'
+      - 'scripts/lib/defect-shape-verdict.mjs'
+      - 'scripts/lib/defect-shape-verdict.d.mts'
+      - 'scripts/martian-defect-shape-verdict.mjs'
+      - 'scripts/martian-defect-shape-page.mjs'
+      - 'benchmarks/martian-defect-shape-pool-matrix.json'
+      - 'benchmarks/martian-defect-shape-pool-comparison.json'
+      - 'benchmarks/martian-defect-shape-pool-curve.json'
+      - 'benchmarks/martian-defect-shape-generation-gap.json'
+      - 'benchmarks/martian-field-defect-shapes.json'
+      - 'benchmarks/martian-defect-shape-verdict.json'
+      - 'docs/martian-defect-shape.html'
+      - 'docs/martian-defect-shape-generation-gap.html'
+      - 'tests/unit/scripts/the-defect-shape-sweep-reaches-the-engine-the-artifact-and-the-board.test.ts'
+      - 'tests/unit/scripts/the-defect-shape-verdict-applies-the-table-registered-before-it-ran.test.ts'
+      - 'tests/e2e/the-defect-shape-verdict-is-derived-from-the-two-runs-and-drawn.test.ts'
       - 'docs/martian-field.html'
       - 'tests/unit/scripts/the-martian-board-is-derived-from-the-run.test.ts'
       - '.github/workflows/martian-field.yml'
@@ -163,3 +178,24 @@ jobs:
 
       - name: Refuse a lane-set page that is not what the verdict draws
         run: node scripts/martian-lane-set-page.mjs --from benchmarks/martian-wide-lane-verdict.json --out docs/martian-wide-lane.html --check
+
+      # **The R-266 defect-shape sweep**, held by the same byte-for-byte rule: the swept board record against its own
+      # arithmetic, the swept pool curve and generation gap against their own derivations, the registered verdict
+      # against the band it applies, and the two pages against the bytes their records draw.
+      - name: Hold the swept board record to its own arithmetic
+        run: node scripts/martian-field.mjs --check benchmarks/martian-field-defect-shapes.json
+
+      - name: Re-derive the sweep pool curve from the pre-cap pool and refuse a record that drifted
+        run: node scripts/martian-pool-curve.mjs benchmarks/martian-defect-shape-pool-matrix.json --comparison benchmarks/martian-defect-shape-pool-comparison.json --json benchmarks/martian-defect-shape-pool-curve.json --check
+
+      - name: Re-derive the sweep generation gap and refuse a record that drifted
+        run: node scripts/martian-generation-gap.mjs benchmarks/martian-defect-shape-pool-matrix.json --goldens benchmarks/martian/golden_comments --comparison benchmarks/martian-defect-shape-pool-comparison.json --json benchmarks/martian-defect-shape-generation-gap.json --check
+
+      - name: Refuse a sweep generation gap page that is not what the gap record draws
+        run: node scripts/martian-generation-gap-page.mjs --from benchmarks/martian-defect-shape-generation-gap.json --out docs/martian-defect-shape-generation-gap.html --check
+
+      - name: Apply the registered defect-shape table and refuse a drifted verdict
+        run: node scripts/martian-defect-shape-verdict.mjs --baseline benchmarks/martian-field-shipped-pool.json --sweep benchmarks/martian-field-defect-shapes.json --baseline-gap benchmarks/martian-generation-gap.json --sweep-gap benchmarks/martian-defect-shape-generation-gap.json --json benchmarks/martian-defect-shape-verdict.json --check
+
+      - name: Refuse a defect-shape page that is not what the verdict draws
+        run: node scripts/martian-defect-shape-page.mjs --from benchmarks/martian-defect-shape-verdict.json --out docs/martian-defect-shape.html --check

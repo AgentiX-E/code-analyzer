@@ -1,0 +1,275 @@
+{
+  "version": "martian-defect-shape-verdict-v1",
+  "measuredAt": "2026-12-15",
+  "device": {
+    "baseline": "off",
+    "candidate": "on"
+  },
+  "corpus": {
+    "pullRequests": 50,
+    "goldens": 173
+  },
+  "judge": {
+    "model": "deepseek-chat",
+    "endpoint": "https://api.deepseek.com/v1",
+    "prompt": "step3_judge_comments",
+    "unanswered": 0
+  },
+  "table": {
+    "acceptF1": 0.284,
+    "rejectF1": 0.2696,
+    "baselineF1": 0.2754,
+    "baselinePoolReach": 101
+  },
+  "runs": {
+    "baseline": {
+      "id": "49340307370",
+      "artifact": "16788865616"
+    },
+    "sweep": {
+      "id": "49431695152",
+      "artifact": "16829884228"
+    }
+  },
+  "arms": {
+    "shipped": {
+      "tool": "agentix-e",
+      "isOurs": true,
+      "candidates": 517,
+      "tp": 95,
+      "fp": 422,
+      "fn": 78,
+      "goldens": 173,
+      "precision": 0.1838,
+      "recall": 0.5491,
+      "f1": 0.2754,
+      "f05": 0.212,
+      "f2": 0.3929
+    },
+    "sweep": {
+      "tool": "agentix-e",
+      "isOurs": true,
+      "candidates": 478,
+      "tp": 101,
+      "fp": 377,
+      "fn": 72,
+      "goldens": 173,
+      "precision": 0.2113,
+      "recall": 0.5838,
+      "f1": 0.3103,
+      "f05": 0.2422,
+      "f2": 0.4316
+    },
+    "competitor": {
+      "baseline": {
+        "tool": "open-code-review-deepseek",
+        "isOurs": false,
+        "candidates": 524,
+        "tp": 93,
+        "fp": 431,
+        "fn": 80,
+        "goldens": 173,
+        "precision": 0.1775,
+        "recall": 0.5376,
+        "f1": 0.2669,
+        "f05": 0.2049,
+        "f2": 0.3824
+      },
+      "sweep": {
+        "tool": "open-code-review-deepseek",
+        "isOurs": false,
+        "candidates": 524,
+        "tp": 91,
+        "fp": 433,
+        "fn": 82,
+        "goldens": 173,
+        "precision": 0.1737,
+        "recall": 0.526,
+        "f1": 0.2611,
+        "f05": 0.2005,
+        "f2": 0.3742
+      }
+    }
+  },
+  "delta": {
+    "f1": 0.0349,
+    "precision": 0.0275,
+    "recall": 0.0347,
+    "candidates": -39,
+    "truePositives": 6,
+    "poolReachable": 9,
+    "poolScored": 10,
+    "emittedScored": 6
+  },
+  "coverage": {
+    "shipped": {
+      "poolRows": 676,
+      "emittedRows": 517,
+      "poolReachable": 101,
+      "emittedReachable": 98,
+      "poolScored": 98,
+      "emittedScored": 95,
+      "cappedOnly": 3
+    },
+    "sweep": {
+      "poolRows": 616,
+      "emittedRows": 478,
+      "poolReachable": 110,
+      "emittedReachable": 103,
+      "poolScored": 108,
+      "emittedScored": 101,
+      "cappedOnly": 7
+    },
+    "partition": {
+      "shipped": {
+        "both": 64,
+        "oursOnly": 37,
+        "competitorOnly": 29,
+        "neither": 43
+      },
+      "sweep": {
+        "both": 72,
+        "oursOnly": 38,
+        "competitorOnly": 19,
+        "neither": 44
+      }
+    }
+  },
+  "lanes": [
+    {
+      "lane": "security",
+      "poolRows": 210,
+      "emittedRows": 182,
+      "poolReachable": 65,
+      "poolScored": 59,
+      "emittedScored": 55,
+      "exclusivePool": 52
+    },
+    {
+      "lane": "architecture",
+      "poolRows": 151,
+      "emittedRows": 126,
+      "poolReachable": 32,
+      "poolScored": 27,
+      "emittedScored": 26,
+      "exclusivePool": 22
+    },
+    {
+      "lane": "testing",
+      "poolRows": 142,
+      "emittedRows": 101,
+      "poolReachable": 8,
+      "poolScored": 6,
+      "emittedScored": 6,
+      "exclusivePool": 6
+    },
+    {
+      "lane": "performance",
+      "poolRows": 64,
+      "emittedRows": 41,
+      "poolReachable": 17,
+      "poolScored": 10,
+      "emittedScored": 10,
+      "exclusivePool": 8
+    },
+    {
+      "lane": "maintainability",
+      "poolRows": 49,
+      "emittedRows": 28,
+      "poolReachable": 10,
+      "poolScored": 6,
+      "emittedScored": 4,
+      "exclusivePool": 4
+    }
+  ],
+  "categories": [
+    {
+      "category": "bug",
+      "goldens": 94,
+      "both": 42,
+      "oursOnly": 16,
+      "competitorOnly": 11,
+      "neither": 25
+    },
+    {
+      "category": "concurrency",
+      "goldens": 14,
+      "both": 6,
+      "oursOnly": 4,
+      "competitorOnly": 3,
+      "neither": 1
+    },
+    {
+      "category": "api",
+      "goldens": 13,
+      "both": 5,
+      "oursOnly": 5,
+      "competitorOnly": 1,
+      "neither": 2
+    },
+    {
+      "category": "security",
+      "goldens": 11,
+      "both": 5,
+      "oursOnly": 2,
+      "competitorOnly": 0,
+      "neither": 4
+    },
+    {
+      "category": "style",
+      "goldens": 10,
+      "both": 2,
+      "oursOnly": 2,
+      "competitorOnly": 2,
+      "neither": 4
+    },
+    {
+      "category": "doc_defect",
+      "goldens": 9,
+      "both": 3,
+      "oursOnly": 2,
+      "competitorOnly": 1,
+      "neither": 3
+    },
+    {
+      "category": "data",
+      "goldens": 7,
+      "both": 4,
+      "oursOnly": 2,
+      "competitorOnly": 0,
+      "neither": 1
+    },
+    {
+      "category": "perf",
+      "goldens": 6,
+      "both": 3,
+      "oursOnly": 0,
+      "competitorOnly": 1,
+      "neither": 2
+    },
+    {
+      "category": "speculative",
+      "goldens": 5,
+      "both": 2,
+      "oursOnly": 2,
+      "competitorOnly": 0,
+      "neither": 1
+    },
+    {
+      "category": "test_gap",
+      "goldens": 4,
+      "both": 0,
+      "oursOnly": 3,
+      "competitorOnly": 0,
+      "neither": 1
+    }
+  ],
+  "decision": {
+    "verdict": "accept",
+    "reasons": [
+      "emitted F1 0.3103 clears the accepted line 0.2840",
+      "pool reach 110 is wider than the baseline 101"
+    ],
+    "next": "promote the defect-shape sweep to the shipped prompt after the same guard, and attribute the gain by category and lane"
+  }
+}
