@@ -202,8 +202,10 @@ describe('session_memory handler', () => {
     );
     expect(recalled['count']).toBe(1);
     expect(recalled['matches']).toEqual([
-      expect.objectContaining({ kind: 'pr', sessionId: 'owner/repo#42', score: 1 }),
+      expect.objectContaining({ kind: 'pr', sessionId: 'owner/repo#42' }),
     ]);
+    const matches = recalled['matches'] as Array<{ score: number }>;
+    expect(matches[0]?.score).toBeGreaterThan(0);
 
     // Limit clamps to 20, and a non-positive limit clamps to 1.
     expect(

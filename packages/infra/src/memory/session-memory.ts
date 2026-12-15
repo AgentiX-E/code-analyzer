@@ -4,11 +4,13 @@
 // answer "what did we decide about this last week", "which pull request changed this", or "what is the reviewer in
 // this thread asking for". Those live in turns: a past chat, a recorded pull-request summary, an ingested code note.
 // This module stores them in the corpus with provenance encoded in the session key and recalls the turns relevant to
-// a new question by deterministic lexical overlap.
+// a new question by deterministic BM25 over a cached inverted index.
 //
 // **No model is involved in recall.** A memory that only finds what a model guessed it would find is neither
-// measurable nor reproducible; the score is token overlap over the corpus, so a test can compute it by hand and a
-// benchmark can replay it. The model, when present, receives the recalled turns as context beside the code blocks.
+// measurable nor reproducible; the ranking is Okapi BM25 (k1 = 1.2, b = 0.75) over tokens the corpus already holds,
+// so a benchmark can replay it. The index is built once per memory instance, updated as turns are appended, and
+// invalidated on erase; recall touches only the postings of the query's terms rather than every stored turn. The
+// model, when present, receives the recalled turns as context beside the code blocks.
 //
 // **Provenance is in the session key**, `${kind}:${sessionId}` (for example `pr:owner/repo#42` or `chat:session-1`).
 // Cortex's corpus rows carry no field beside text, session and ordinal, and adding a second schema would break the
@@ -75,23 +77,62 @@ export function sessionKey(kind: MemoryKind, sessionId: string): string {
   return `${kind}:${sessionId}`;
 }
 
+/** BM25 term-frequency saturation and length-normalisation constants, matching SQLite FTS5's defaults. */
+const BM25_K1 = 1.2;
+const BM25_B = 0.75;
+
+/** A run of CJK ideographs or kana: languages written without spaces between words. */
+const CJK_RUN = /([\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]+)/u;
+
 /**
- * Split text into lowercase alphanumeric tokens, splitting camelCase and punctuation.
+ * Split text into lowercase tokens, splitting camelCase and punctuation.
  *
  * **Identifiers are the vocabulary of this corpus**: `parse_token` and `parseToken` must both match `parse` and
- * `token`, or a question typed in prose would not reach a turn that quoted a function name.
+ * `token`, or a question typed in prose would not reach a turn that quoted a function name. **CJK runs become
+ * overlapping character bigrams** (the rule the recall-eval baseline uses): a Chinese sentence has no spaces, so
+ * treating it as one token would make every question miss every message that shares half its characters.
  */
 export function tokenize(text: string): string[] {
-  const spaced = text.replace(/([a-z0-9])([A-Z])/g, '$1 $2');
-  return spaced.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
+  const spaced = text.replace(/([a-z0-9])([A-Z])/g, '$1 $2').toLowerCase();
+  const tokens: string[] = [];
+  const pieces = spaced.split(CJK_RUN);
+  for (let index = 0; index < pieces.length; index += 2) {
+    const plain = pieces[index] as string;
+    for (const token of plain.match(/[\p{L}\p{N}]+/gu) ?? []) tokens.push(token);
+    const cjk = pieces[index + 1];
+    if (cjk === undefined) continue;
+    if (cjk.length === 1) {
+      tokens.push(cjk);
+    } else {
+      for (let offset = 0; offset < cjk.length - 1; offset += 1) {
+        tokens.push(cjk.slice(offset, offset + 2));
+      }
+    }
+  }
+  return tokens;
 }
 
-/** Score one turn against the query's non-empty distinct tokens: fraction present, 0..1. */
-function scoreTurn(queryTokens: readonly string[], text: string): number {
-  const turnTokens = new Set(tokenize(text));
-  let matched = 0;
-  for (const token of queryTokens) if (turnTokens.has(token)) matched += 1;
-  return matched / queryTokens.length;
+/** One turn as the recall index holds it, with provenance already split. */
+interface IndexedTurn {
+  readonly key: string;
+  readonly kind: MemoryKind;
+  readonly sessionId: string;
+  readonly ordinal: number;
+  readonly text: string;
+  /** Session order: first-seen sequence, matching the corpus row order. */
+  readonly seq: number;
+}
+
+/** The cached lexical index over the corpus. Rebuilt after an erase. */
+interface MemorySnapshot {
+  readonly turns: IndexedTurn[];
+  /** Term → flat `[turnIndex, termFrequency, …]` postings. */
+  readonly postings: Map<string, number[]>;
+  readonly lengths: number[];
+  readonly maxOrdinal: Map<string, number>;
+  readonly seqByKey: Map<string, number>;
+  nextSeq: number;
+  totalTokens: number;
 }
 
 /** The cross-session memory a question surface reads and writes. */
@@ -99,6 +140,7 @@ export class SessionMemory {
   readonly #corpus: CorpusLike;
   readonly #store: SqliteMemoryStorage;
   readonly #opened: OpenedCorpus;
+  #snapshot: MemorySnapshot | null = null;
 
   private constructor(opened: OpenedCorpus, store: SqliteMemoryStorage) {
     this.#opened = opened;
@@ -144,8 +186,11 @@ export class SessionMemory {
     if (texts.length === 0) {
       return { appended: 0, duplicates: 0, ordinals: [], implementation: this.implementation };
     }
+    const snapshot = await this.#ensureSnapshot();
     const key = sessionKey(kind, sessionId);
-    const ordinals = await this.#nextOrdinals(key, texts.length);
+    const highest = snapshot.maxOrdinal.get(key) ?? -1;
+    const ordinals: number[] = [];
+    for (let offset = 1; offset <= texts.length; offset += 1) ordinals.push(highest + offset);
     const report = await this.#corpus.append(
       texts.map((text, index) => ({
         sessionId: key,
@@ -153,6 +198,26 @@ export class SessionMemory {
         text,
       })),
     );
+    let seq = snapshot.seqByKey.get(key);
+    if (seq === undefined) {
+      seq = snapshot.nextSeq;
+      snapshot.nextSeq += 1;
+      snapshot.seqByKey.set(key, seq);
+    }
+    let highestOrdinal = highest;
+    for (let index = 0; index < report.appended; index += 1) {
+      const ordinal = ordinals[index] as number;
+      this.#indexTurn(snapshot, {
+        key,
+        kind,
+        sessionId,
+        ordinal,
+        text: texts[index] as string,
+        seq,
+      });
+      highestOrdinal = ordinal;
+    }
+    snapshot.maxOrdinal.set(key, highestOrdinal);
     return {
       appended: report.appended,
       duplicates: report.duplicates,
@@ -161,54 +226,139 @@ export class SessionMemory {
     };
   }
 
-  /** The next ordinals for a session: one past its highest stored ordinal, or from zero. */
-  async #nextOrdinals(key: string, count: number): Promise<number[]> {
-    const stored = (await this.#corpus.turns())
-      .filter((turn) => turn.sessionId === key)
-      .map((turn) => turn.ordinal);
-    const highest = stored.length === 0 ? -1 : Math.max(...stored);
-    const ordinals: number[] = [];
-    for (let offset = 1; offset <= count; offset += 1) ordinals.push(highest + offset);
-    return ordinals;
+  /** Build the index once from the corpus, or return the live one. */
+  async #ensureSnapshot(): Promise<MemorySnapshot> {
+    if (this.#snapshot !== null) return this.#snapshot;
+    const snapshot: MemorySnapshot = {
+      turns: [],
+      postings: new Map(),
+      lengths: [],
+      maxOrdinal: new Map(),
+      seqByKey: new Map(),
+      nextSeq: 0,
+      totalTokens: 0,
+    };
+    for (const turn of await this.#corpus.turns()) {
+      let seq = snapshot.seqByKey.get(turn.sessionId);
+      if (seq === undefined) {
+        seq = snapshot.nextSeq;
+        snapshot.nextSeq += 1;
+        snapshot.seqByKey.set(turn.sessionId, seq);
+      }
+      const { kind, sessionId } = parseSessionKey(turn.sessionId);
+      this.#indexTurn(snapshot, {
+        key: turn.sessionId,
+        kind,
+        sessionId,
+        ordinal: turn.ordinal,
+        text: turn.text,
+        seq,
+      });
+      // Corpus order is session sequence then ascending ordinal, so the last turn seen is the highest.
+      snapshot.maxOrdinal.set(turn.sessionId, turn.ordinal);
+    }
+    this.#snapshot = snapshot;
+    return snapshot;
+  }
+
+  /** Add one turn's tokens to the postings and length statistics. */
+  #indexTurn(snapshot: MemorySnapshot, turn: IndexedTurn): void {
+    const tokens = tokenize(turn.text);
+    const termFrequency = new Map<string, number>();
+    for (const token of tokens) {
+      termFrequency.set(token, (termFrequency.get(token) ?? 0) + 1);
+    }
+    const turnIndex = snapshot.turns.length;
+    snapshot.turns.push(turn);
+    snapshot.lengths.push(tokens.length);
+    snapshot.totalTokens += tokens.length;
+    for (const [token, tf] of termFrequency) {
+      const posting = snapshot.postings.get(token);
+      if (posting === undefined) snapshot.postings.set(token, [turnIndex, tf]);
+      else posting.push(turnIndex, tf);
+    }
   }
 
   /**
    * Recall the turns most relevant to `query`, best first.
    *
-   * **A tie is broken toward the more recent turn** - corpus order reversed - because when two turns match a query
-   * equally the last thing said is the one a conversation is still about. An empty query recalls the most recent
-   * turns rather than nothing, which is what "what did we talk about" asks for.
+   * **BM25 ranks the candidates, and a tie is broken toward the more recent turn** - session sequence, then ordinal -
+   * because when two turns match a query equally the last thing said is the one a conversation is still about. An
+   * empty query recalls the most recent turns rather than nothing, which is what "what did we talk about" asks for.
    */
   async recall(
     query: string,
     options: { kind?: MemoryKind; limit?: number; excludeSession?: string } = {},
   ): Promise<RecalledTurn[]> {
+    const snapshot = await this.#ensureSnapshot();
     const limit = options.limit ?? 5;
-    const queryTokens = [...new Set(tokenize(query))];
-    const turns = await this.#corpus.turns();
-    const scored: Array<{ turn: (typeof turns)[number]; score: number; order: number }> = [];
-    for (let order = 0; order < turns.length; order += 1) {
-      const turn = turns[order]!;
-      const { kind, sessionId } = parseSessionKey(turn.sessionId);
-      if (options.kind !== undefined && kind !== options.kind) continue;
+    const eligible = (turn: IndexedTurn): boolean => {
+      if (options.kind !== undefined && turn.kind !== options.kind) return false;
       if (
         options.excludeSession !== undefined &&
-        kind === 'chat' &&
-        sessionId === options.excludeSession
+        turn.kind === 'chat' &&
+        turn.sessionId === options.excludeSession
       ) {
-        continue;
+        return false;
       }
-      const score = queryTokens.length === 0 ? 1 : scoreTurn(queryTokens, turn.text);
-      if (score <= 0) continue;
-      scored.push({ turn, score, order });
+      return true;
+    };
+    const queryTokens = [...new Set(tokenize(query))];
+    if (queryTokens.length === 0) {
+      const recent: RecalledTurn[] = [];
+      for (let index = snapshot.turns.length - 1; index >= 0 && recent.length < limit; index -= 1) {
+        const turn = snapshot.turns[index] as IndexedTurn;
+        if (!eligible(turn)) continue;
+        recent.push({
+          kind: turn.kind,
+          sessionId: turn.sessionId,
+          ordinal: turn.ordinal,
+          text: turn.text,
+          score: 1,
+        });
+      }
+      return recent;
     }
-    scored.sort((left, right) =>
-      left.score === right.score ? right.order - left.order : right.score - left.score,
-    );
-    return scored.slice(0, limit).map(({ turn, score }) => {
-      const { kind, sessionId } = parseSessionKey(turn.sessionId);
-      return { kind, sessionId, ordinal: turn.ordinal, text: turn.text, score };
-    });
+    const docCount = snapshot.turns.length;
+    if (docCount === 0) return [];
+    const averageLength = snapshot.totalTokens / docCount;
+    const scores = new Map<number, number>();
+    for (const token of queryTokens) {
+      const posting = snapshot.postings.get(token);
+      if (posting === undefined) continue;
+      const documentFrequency = posting.length / 2;
+      const idf = Math.log(1 + (docCount - documentFrequency + 0.5) / (documentFrequency + 0.5));
+      for (let offset = 0; offset < posting.length; offset += 2) {
+        const turnIndex = posting[offset] as number;
+        const termFrequency = posting[offset + 1] as number;
+        const turn = snapshot.turns[turnIndex] as IndexedTurn;
+        if (!eligible(turn)) continue;
+        const length = snapshot.lengths[turnIndex] as number;
+        const saturation = termFrequency * (BM25_K1 + 1);
+        const normalisation =
+          termFrequency + BM25_K1 * (1 - BM25_B + (BM25_B * length) / averageLength);
+        scores.set(turnIndex, (scores.get(turnIndex) ?? 0) + (idf * saturation) / normalisation);
+      }
+    }
+    return [...scores.entries()]
+      .sort((left, right) => {
+        if (left[1] !== right[1]) return right[1] - left[1];
+        const leftTurn = snapshot.turns[left[0]] as IndexedTurn;
+        const rightTurn = snapshot.turns[right[0]] as IndexedTurn;
+        if (leftTurn.seq !== rightTurn.seq) return rightTurn.seq - leftTurn.seq;
+        return rightTurn.ordinal - leftTurn.ordinal;
+      })
+      .slice(0, limit)
+      .map(([turnIndex, score]) => {
+        const turn = snapshot.turns[turnIndex] as IndexedTurn;
+        return {
+          kind: turn.kind,
+          sessionId: turn.sessionId,
+          ordinal: turn.ordinal,
+          text: turn.text,
+          score,
+        };
+      });
   }
 
   /** Every session in arrival order, grouped with its kind and turn count. */
@@ -244,6 +394,7 @@ export class SessionMemory {
 
   /** Erase turns whose exact text is listed. **The count is the number of erased rows.** */
   async forget(texts: readonly string[]): Promise<number> {
+    this.#snapshot = null;
     return this.#corpus.forget(texts);
   }
 

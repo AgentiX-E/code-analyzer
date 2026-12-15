@@ -147,6 +147,15 @@ describe('SessionMemory', () => {
       'bar',
     ]);
     expect(tokenize('...')).toEqual([]);
+    expect(tokenize('令牌解析 parseToken 中文')).toEqual([
+      '令牌',
+      '牌解',
+      '解析',
+      'parse',
+      'token',
+      '中文',
+    ]);
+    expect(tokenize('单 a')).toEqual(['单', 'a']);
   });
 
   it('forwards a clock function and table prefix to the corpus', async () => {
@@ -197,6 +206,7 @@ describe('SessionMemory', () => {
 
       const second = await SessionMemory.open({ path, cortexRoot: null });
       expect(await second.history('conv-1')).toEqual(['User: hello', 'Assistant: hi']);
+      expect((await second.recall('hello')).map((turn) => turn.text)).toEqual(['User: hello']);
       await second.close();
     } finally {
       rmSync(dir, { recursive: true, force: true });
@@ -216,20 +226,26 @@ describe('SessionMemory', () => {
     await memory.close();
   });
 
-  it('recalls by token overlap, breaking ties toward the more recent turn, with kind and session filters', async () => {
+  it('recalls by BM25 relevance, breaking ties toward the more recent turn, with kind and session filters', async () => {
     const memory = await SessionMemory.open({ path: ':memory:', cortexRoot: null });
+    expect(await memory.recall('anything')).toEqual([]);
     await memory.remember('chat', 'a', ['parse token failed in auth']);
     await memory.remember('chat', 'b', ['parse token retried']);
     await memory.remember('pr', 'a', ['parse token refactor pull request']);
     const ranked = await memory.recall('parse token');
-    expect(ranked.map((turn) => turn.kind)).toEqual(['pr', 'chat', 'chat']);
-    expect(ranked[0]?.score).toBe(1);
-    expect(ranked[2]?.sessionId).toBe('a');
+    // **BM25's length normalisation puts the shorter turn first**; the two five-token turns then tie and the later
+    // session sequence wins (`pr:a` arrives after `chat:a`).
+    expect(ranked.map((turn) => `${turn.kind}:${turn.sessionId}`)).toEqual([
+      'chat:b',
+      'pr:a',
+      'chat:a',
+    ]);
+    expect(ranked[0]?.score).toBeGreaterThan(0);
+    expect(ranked[2]?.score).toBeLessThan(ranked[0]?.score ?? 0);
 
     const partial = await memory.recall('parse token auth');
     expect(partial[0]?.text).toBe('parse token failed in auth');
-    expect(partial[0]?.score).toBe(1);
-    expect(partial[1]?.score).toBeLessThan(1);
+    expect(partial[0]?.score).toBeGreaterThan(partial[1]?.score ?? 0);
 
     const narrowed = await memory.recall('parse token', { kind: 'chat' });
     expect(narrowed.every((turn) => turn.kind === 'chat')).toBe(true);
@@ -237,13 +253,38 @@ describe('SessionMemory', () => {
 
     const excluded = await memory.recall('parse token', { excludeSession: 'a' });
     // `excludeSession` filters the chat transcript being continued; pull-request notes are separate sessions.
-    expect(excluded.map((turn) => `${turn.kind}:${turn.sessionId}`)).toEqual(['pr:a', 'chat:b']);
+    expect(new Set(excluded.map((turn) => `${turn.kind}:${turn.sessionId}`))).toEqual(
+      new Set(['pr:a', 'chat:b']),
+    );
 
     const recent = await memory.recall('', { limit: 2 });
     expect(recent).toHaveLength(2);
     expect(recent[0]?.text).toBe('parse token refactor pull request');
+    expect(await memory.recall('', { kind: 'pr' })).toEqual([
+      expect.objectContaining({ kind: 'pr', sessionId: 'a' }),
+    ]);
 
     expect(await memory.recall('nonexistentterm')).toEqual([]);
+    await memory.close();
+  });
+
+  it('ranks a rarer query term above a common one and breaks ties by ordinal inside a session', async () => {
+    const memory = await SessionMemory.open({ path: ':memory:', cortexRoot: null });
+    await memory.remember('chat', 'common', ['common token']);
+    await memory.remember('chat', 'common-two', ['common other']);
+    await memory.remember('chat', 'rare', ['rare other']);
+    const weighted = await memory.recall('common rare');
+    expect(weighted.map((turn) => turn.sessionId)).toEqual(['rare', 'common-two', 'common']);
+
+    await memory.remember('chat', 'same', ['alpha beta', 'beta alpha']);
+    const tied = await memory.recall('alpha', { kind: 'chat', excludeSession: 'common' });
+    expect(tied[0]).toMatchObject({ sessionId: 'same', ordinal: 1, text: 'beta alpha' });
+
+    const erased = await memory.forget(['alpha beta', 'beta alpha']);
+    expect(erased).toBe(2);
+    expect(await memory.recall('alpha')).toEqual([]);
+    const appended = await memory.remember('chat', 'same', ['gamma']);
+    expect(appended.ordinals).toEqual([0]);
     await memory.close();
   });
 

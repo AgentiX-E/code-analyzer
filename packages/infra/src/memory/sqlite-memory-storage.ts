@@ -18,6 +18,7 @@ import type {
   MemoryStorage,
   MemoryStorageTransaction,
 } from './storage.js';
+import type { StatementSync } from 'node:sqlite';
 
 /** One bound parameter: what SQLite accepts from this module. */
 type SqlValue = string | number | null;
@@ -99,17 +100,26 @@ function selectPage<T>(rows: readonly KvRow[], predicate: MemoryQueryPredicate):
 export class SqliteMemoryStorage implements MemoryStorage {
   private readonly db: DatabaseSync;
   private readonly clock: () => number;
+  /** Prepared once: a batch append issues one statement per turn, and preparing it every time dominated ingestion. */
+  private readonly purgeStmt: StatementSync;
+  private readonly putStmt: StatementSync;
+  private readonly getStmt: StatementSync;
+  private readonly delStmt: StatementSync;
   private closed = false;
 
   constructor(options: SqliteMemoryStorageOptions) {
     this.db = new DatabaseSync(options.path);
     this.clock = options.now ?? (() => Date.now());
     this.db.exec(KV_SCHEMA);
+    this.purgeStmt = this.db.prepare(KV_PURGE);
+    this.putStmt = this.db.prepare(KV_PUT);
+    this.getStmt = this.db.prepare(KV_GET);
+    this.delStmt = this.db.prepare(KV_DEL);
   }
 
   /** Remove expired rows from one table. Called on every read and write of that table. */
   private purge(table: string): void {
-    this.db.prepare(KV_PURGE).run(table, this.clock());
+    this.purgeStmt.run(table, this.clock());
   }
 
   async put(table: string, key: string, value: unknown, opts?: MemoryPutOptions): Promise<void> {
@@ -117,19 +127,19 @@ export class SqliteMemoryStorage implements MemoryStorage {
     const tags = JSON.stringify(opts?.tags ?? []);
     const expiresAt = opts?.ttlMs === undefined ? null : this.clock() + opts.ttlMs;
     const params: SqlValue[] = [table, key, JSON.stringify(value), tags, expiresAt];
-    this.db.prepare(KV_PUT).run(...params);
+    this.putStmt.run(...params);
   }
 
   async get<T>(table: string, key: string): Promise<T | undefined> {
     this.purge(table);
-    const row = this.db.prepare(KV_GET).get(table, key) as { value: string } | undefined;
+    const row = this.getStmt.get(table, key) as { value: string } | undefined;
     if (row === undefined) return undefined;
     return JSON.parse(row.value) as T;
   }
 
   async del(table: string, key: string): Promise<void> {
     this.purge(table);
-    this.db.prepare(KV_DEL).run(table, key);
+    this.delStmt.run(table, key);
   }
 
   async query<T>(table: string, predicate: MemoryQueryPredicate = {}): Promise<T[]> {
