@@ -72,7 +72,7 @@ jobs:
         run: |
           set -euo pipefail
           python3 -m venv .work/recall-eval/venv
-          .work/recall-eval/venv/bin/pip install --disable-pip-version-check pyarrow==26.0.1 huggingface_hub==1.4.0
+          .work/recall-eval/venv/bin/pip install --disable-pip-version-check --require-hashes -r benchmarks/recall-eval/requirements.txt
 
       - name: Prepare the official set at its pinned revision
         run: |
