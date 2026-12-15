@@ -30034,3 +30034,76 @@ and land the artifact before any comparison is published.
 **Boundary.** This section claims no SOTA placement on any memory or code-Q&A leaderboard, no unified-layer file that
 does not exist, and no number copied from the annex. What it does claim is the contract, the implementation, the link
 evidence, the E2E user story and the registered evaluation path above.
+
+### 305 R-271 (2026-12-15): how cross-session Q&A is tested and accepted, and the first recall-eval reading
+
+**The answer to "how is cross-session Q&A tested and accepted" is six layers, each producing a fact rather than a
+claim.**
+
+1. **Contract parity against Cortex's real corpus.** `memory-session.test.ts` constructs a temporary TypeScript
+   checkout with `packages/cortex-memory/src/corpus.ts` and a relative `.js` import, registers the module hook,
+   and asserts `openSessionCorpus` loads the linked `Corpus` (`implementation: cortex-link`), forwards `store`,
+   `table` and clock options, and throws on a directory without the corpus file. The same case was replayed against
+   the real `AgentiX-E/cortex` checkout (679 files; 237 ontology exports, 39-entry manifest) where
+   append/turns/sessions/session/size/forget matched the compatible implementation on ids and text. Unset
+   `CORTEX_LINK` selects the compatible corpus; an invalid path fails loud rather than degrading silently.
+2. **Deterministic unit cases for storage, corpus and recall.** `memory-storage.test.ts` (15 cases: KV round-trip,
+   table isolation, code-point prefixes, tag filtering before pagination, TTL via injected clock, transactional
+   rollback, malformed-tag refusal, idempotent close; corpus replay idempotence, in-batch and stored rewrite
+   refusal, missing index/turn row refusal, exact-text forget without rewinding the head) and
+   `memory-session.test.ts` (13 cases: provenance parsing, camelCase and CJK-bigram tokenisation, ordinals after the
+   highest stored value, BM25 ordering with a rarer-term preference, recency tie-breaks across and within sessions,
+   kind/exclude filters, empty-query recency, persistence across reopen, erase and re-append, linked/unlinked open).
+3. **MCP surface contract.** `packages/mcp/src/__tests__/session-memory.test.ts` (14 cases) asserts the schema,
+   profile `analysis`, effect `write`, read-only denial, every action's validation and result, limit clamping,
+   per-path context caching, default database resolution under project root/root/cwd, `cortexRoot` forwarding, and
+   `ask_codebase` integration (`recall`/`remember` toggles, prompt contains the labelled prior-context block,
+   recorded `Sources:`, error paths, and a byte-identical response when `sessionId` is absent).
+4. **User-story end-to-end cases through the real MCP registry.** `tests/e2e/cross-session-qanda.test.ts` indexes a
+   real checkout, records a past PR, current PR and earlier chat, asks with `sessionId`, asserts the ranked file and
+   recalled sources, then closes the context and reopens the SQLite file in a new context to read today's turns,
+   forget one sentence and check stats. `tests/e2e/cross-repo-multilang-session-qanda.test.ts` adds the
+   cross-repository, multi-language story: a Python service and a TypeScript/Java console are indexed by the shipped
+   `CrossRepoIndexer` with `{ pipeline: true }`; past PR, current PR, code-note and chat turns are recorded; one
+   `ask_codebase` call with `scope: workspace` ranks files from both repositories and recalls all four sources; a
+   follow-up asks for the Java class and recalls the previous exchange; a fresh tool context reads the exchange
+   from disk after a restart.
+5. **Authoritative external retrieval benchmark on a GitHub Runner.** `.github/workflows/recall-eval.yml` fetches
+   `huggingface/recall-eval` at pinned revision `c0ca65188034c9dada6c0001aaf9be7d72306515`, prepares each set's
+   official questions, session list and Parquet traces (message index preserved, including empty messages), runs
+   the product `SessionMemory` through `benchmarks/recall-eval/run.ts` over all six sets, and scores the first eight
+   turns with the dataset's own stdlib `score.py`. No model is called and no credential is used (¥0). Run
+   49535967449 on commit `f2d2d382` produced the table below (also in `docs/LEADERBOARDS.md` §5 (measured subsection) and
+   `benchmarks/recall-eval/results-2026-12-15.json`).
+
+| set                       | questions |   hit@1 |   hit@5 | found@8 |       MRR | reply chars p50 |
+| ------------------------- | --------: | ------: | ------: | ------: | --------: | --------------: |
+| funes-memory              |       240 |      38 |      89 |     108 |     0.249 |          17,884 |
+| sharegpt-en               |       100 |      30 |      90 |      94 |     0.554 |           9,118 |
+| sharegpt-zh               |       100 |      14 |      82 |      87 |     0.417 |           3,527 |
+| swe-chat-pt               |        36 |      10 |      23 |      27 |     0.439 |          20,120 |
+| swe-chat-zh               |       100 |      13 |      57 |      69 |     0.323 |           4,894 |
+| thomasmustier-pi-sessions |       100 |      30 |      52 |      56 |     0.387 |          22,168 |
+| **total**                 |   **676** | **135** | **393** | **441** | **0.360** |               — |
+
+**Reading.** This is the shipped deterministic memory measured end to end on the official questions; it is not
+a leaderboard placement or a competitor comparison — no baseline or competitor arm was rerun in this round and
+the dataset card notes its companion tool was tuned on these questions. The next arm is an official baseline.py
+rerun on the same runner, then query-side improvements under a pre-registered table. 6. **Repository gates and coverage.** Changed memory files (`session-memory.ts`, `sqlite-memory-storage.ts`) close at
+100 % statements/branches/functions/lines; the adapter test `recall-eval-harness.test.ts` exercises the hit-line
+shape and `prepare.py` text extraction locally without downloading data; `doc-code-sync-gate`, `docs:numbers`,
+`gate:wiring`, `gate:actions`, `gate:permissions`, `gate:node-version`, `readme-status-gate`, `lint:ratchet`
+and the TypeScript test compile are the acceptance gates. The first CI run on `f2d2d382` failed only
+`a-dependency-with-no-version-is-not-a-dependency` because the workflow used a line-continuation pip install;
+the repair pins `pyarrow==26.0.1` and `huggingface_hub==1.4.0` inline on one line and is the follow-up commit.
+
+**What changed in the product this round.** `SessionMemory.recall` now ranks by Okapi BM25 (k1 = 1.2, b = 0.75) over
+a cached inverted index built once per memory instance, updated on append and invalidated on erase, instead of
+scanning and tokenising every stored turn per query; ties stay ordered by session sequence then ordinal, and empty
+queries still walk recent turns. `tokenize` splits CJK runs into overlapping character bigrams (single characters
+stay one token) alongside camelCase identifier splitting. `SqliteMemoryStorage` prepares its four KV statements once
+per store, which made ingestion of the largest set (161,068 messages, 715 sessions) finish in 23.7 s on the runner.
+The cross-repo multi-language E2E above is the user-story proof for the new surface.
+
+**Boundary.** No SOTA claim on any memory leaderboard is made; no external published figure is copied as our
+measurement; the unified-layer annex remains unbuilt and its figures unverified.

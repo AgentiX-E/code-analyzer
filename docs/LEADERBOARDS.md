@@ -355,3 +355,29 @@ participant scores, LongMemEval leader figures) is reproduced as a fact here bec
 a pinned harness/reader/judge tuple. The next step is a pre-registered arm for `recall-eval` (found@8, deterministic
 reader, no judge model) using our corpus and an existing workflow secret only where an LLM is in the loop, then the same
 six-tuple comparability table this document uses in §2b and §4.
+
+### Measured in this repository: recall-eval on code-analyzer SessionMemory (R-271, 2026-12-15)
+
+The first official-harness run of the deterministic memory behind `session_memory`/`ask_codebase`, executed on a
+GitHub Runner by `.github/workflows/recall-eval.yml` at dataset revision `c0ca65188034c9dada6c0001aaf9be7d72306515`
+and scored by the dataset's own stdlib `score.py`. All six sets were downloaded and scored verbatim; 676 questions,
+no LLM call, cost ¥0. The adapter is `benchmarks/recall-eval/run.ts` over
+`packages/infra/src/memory/session-memory.ts`; the run is 49535967449 on code commit `f2d2d382` and the values are
+committed in `benchmarks/recall-eval/results-2026-12-15.json`.
+
+| set                       | questions |   hit@1 |   hit@5 | found@8 |       MRR | reply chars p50 |
+| ------------------------- | --------: | ------: | ------: | ------: | --------: | --------------: |
+| funes-memory              |       240 |      38 |      89 |     108 |     0.249 |          17,884 |
+| sharegpt-en               |       100 |      30 |      90 |      94 |     0.554 |           9,118 |
+| sharegpt-zh               |       100 |      14 |      82 |      87 |     0.417 |           3,527 |
+| swe-chat-pt               |        36 |      10 |      23 |      27 |     0.439 |          20,120 |
+| swe-chat-zh               |       100 |      13 |      57 |      69 |     0.323 |           4,894 |
+| thomasmustier-pi-sessions |       100 |      30 |      52 |      56 |     0.387 |          22,168 |
+| **total**                 |   **676** | **135** | **393** | **441** | **0.360** |               — |
+
+**What this reading does and does not say.** It is a measured, repeatable baseline of the shipped product memory on
+the official corpus, not a leaderboard placement: no competitor arm and no reranker arm was run in this round, and
+the dataset card notes its companion `funes` tool was tuned on these questions. The next arms are an official
+`baseline.py` rerun on the same runner for a same-run reference, then query-side improvements (exchange framing,
+conservative pool and semantic rerank where an embedding provider is available) judged against a pre-registered
+acceptance table before any ranking claim is published.

@@ -550,7 +550,7 @@ server**, one per tool at least.
 | ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `session_memory` | Remember and recall cross-session context (past chats, pull requests, code notes) through the Cortex session corpus; `ask_codebase` accepts `sessionId` to recall and record turns |
 
-**`session_memory`** persists an append-only transcript on SQLite through the Cortex `Corpus` contract: provenance is encoded in the session key (`chat:`, `pr:`, `code:`), replay of an identical turn is idempotent, rewriting a stored turn is refused, and `forget` erases turns by exact text. With `CORTEX_LINK` pointing at a Cortex checkout, the linked `@agentix-e/cortex-memory` `Corpus` implementation is loaded through local linking; without it, the in-repo compatible corpus is used over the same rows.
+**`session_memory`** persists an append-only transcript on SQLite through the Cortex `Corpus` contract: provenance is encoded in the session key (`chat:`, `pr:`, `code:`), replay of an identical turn is idempotent, rewriting a stored turn is refused, and `forget` erases turns by exact text. Recall ranks turns with deterministic Okapi BM25 over a cached inverted index refreshed on append and invalidated on erase, tokenising camelCase identifiers and CJK bigrams; the official `recall-eval` workflow measures it on six pinned sets with no model call. With `CORTEX_LINK` pointing at a Cortex checkout, the linked `@agentix-e/cortex-memory` `Corpus` implementation is loaded through local linking; without it, the in-repo compatible corpus is used over the same rows.
 
 ### Formal Verification (1 tool)
 

@@ -62,20 +62,20 @@
   point — a row without one is not accepted, whatever its unit coverage, because the last three defects here were joins
   between components that each passed their own tests.</p>
   <ul class="tiles">
-    <li><b>126</b><span>capabilities</span></li>
-    <li><b>122</b><span>done</span></li>
+    <li><b>127</b><span>capabilities</span></li>
+    <li><b>123</b><span>done</span></li>
     <li><b>4</b><span>partial</span></li>
     <li><b>0</b><span>not built</span></li>
-    <li><b>120</b><span>with an end-to-end case</span></li>
-    <li><b>111</b><span>ours only</span></li>
+    <li><b>121</b><span>with an end-to-end case</span></li>
+    <li><b>112</b><span>ours only</span></li>
     <li><b>0</b><span>competitor only</span></li>
   </ul>
 </header>
 <nav>
-  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">126</span></button>
+  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">127</span></button>
   <button data-filter="NONE" aria-pressed="false">Not built <span style="opacity:.6">0</span></button>
   <button data-filter="PART" aria-pressed="false">Partial <span style="opacity:.6">4</span></button>
-  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">122</span></button>
+  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">123</span></button>
   <button data-filter="C" aria-pressed="false">Competitor only <span style="opacity:.6">0</span></button>
   <button data-filter="no-e2e" aria-pressed="false">No end-to-end case <span style="opacity:.6">6</span></button>
   <input id="q" type="search" placeholder="filter by capability, file or surface" aria-label="filter">
@@ -442,9 +442,9 @@
     </table>
   </section>
   <section>
-    <h2>platform owner, I want several repositories and several languages<span class="count">5</span></h2>
+    <h2>platform owner, I want several repositories and several languages<span class="count">6</span></h2>
     <p class="mix">
-      <span class="mine">ours-only 4</span>
+      <span class="mine">ours-only 5</span>
       <span class="public">public 1</span>
       <span class="rival">competitor-only 0</span>
       <span class="ok">every row has an end-to-end case</span>
@@ -497,6 +497,15 @@
         <td class="proof"><code>a-push-rescans-only-what-changed</code></td>
         <td><span class="state DONE">DONE</span></td>
         <td class="why">DONE (§184) — the three engines already shipped (IncrementalIndexer, IncrementalReindexer, ParseCache) had zero callers in the indexing lifecycle; analyze_repository re-ran the whole pipeline on every push. The new incremental-index-coordinator is a pure decision layer (full/skip/reindex, 100 % four-dimension coverage) wired into analyze_repository behind an opt-in incremental + cacheDir. A stable checkout is a zero-work skip (the pipeline is never constructed); a changed file is reindex, a vanished path is removed for pruning. A real-git-checkout E2E drives the full push cycle; a MCP-level case proves the skip never calls the pipeline. Off by default so every published figure is unchanged.</td>
+      </tr>
+      <tr data-state="DONE" data-who="O" data-e2e="true">
+        <td class="id">127</td>
+        <td class="cap">A question asked across two repositories and three languages reaches the code graph plus recalled past-PR, code-note and earlier-chat turns, and recall is measured on the official recall-eval harness over all six pinned sets<span class="surface">MCP, infra, benchmark</span></td>
+        <td><span class="tag O">ours only</span></td>
+        <td class="proof"><code>memory-session, session-memory, recall-eval-harness</code></td>
+        <td class="proof"><code>cross-repo-multilang-session-qanda</code></td>
+        <td><span class="state DONE">DONE</span></td>
+        <td class="why">DONE (§305) — R-271. SessionMemory ranks with deterministic Okapi BM25 (k1 = 1.2, b = 0.75) over a cached inverted index updated on append and invalidated on forget, tokenises CJK runs into overlapping bigrams, and orders ties by session sequence then ordinal; precompiled SQLite statements keep batch ingestion linear. E2E cross-repo-multilang-session-qanda indexes a Python service and a TypeScript/Java console with the shipped cross-repo indexer and pipeline, records past PR, current PR, code-note and chat memory, answers across both repositories through ask_codebase, records the exchange and reads it after a restart. benchmarks/recall-eval/ prepares the official questions, session lists and Parquet traces at revision c0ca6518 and maps the first eight recalled turns into the official scorer's hits format; workflow recall-eval.yml ran all six sets (676 questions) at ¥0 with 441 found@8, 135 hit@1, 393 hit@5 and MRR 0.360, recorded in benchmarks/recall-eval/results-2026-12-15.json. Changed memory files closed at 100 % four-dimension coverage.</td>
       </tr>
       </tbody>
     </table>
