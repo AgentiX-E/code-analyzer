@@ -62,20 +62,20 @@
   point — a row without one is not accepted, whatever its unit coverage, because the last three defects here were joins
   between components that each passed their own tests.</p>
   <ul class="tiles">
-    <li><b>131</b><span>capabilities</span></li>
-    <li><b>127</b><span>done</span></li>
+    <li><b>132</b><span>capabilities</span></li>
+    <li><b>128</b><span>done</span></li>
     <li><b>4</b><span>partial</span></li>
     <li><b>0</b><span>not built</span></li>
-    <li><b>125</b><span>with an end-to-end case</span></li>
-    <li><b>112</b><span>ours only</span></li>
+    <li><b>126</b><span>with an end-to-end case</span></li>
+    <li><b>113</b><span>ours only</span></li>
     <li><b>0</b><span>competitor only</span></li>
   </ul>
 </header>
 <nav>
-  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">131</span></button>
+  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">132</span></button>
   <button data-filter="NONE" aria-pressed="false">Not built <span style="opacity:.6">0</span></button>
   <button data-filter="PART" aria-pressed="false">Partial <span style="opacity:.6">4</span></button>
-  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">127</span></button>
+  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">128</span></button>
   <button data-filter="C" aria-pressed="false">Competitor only <span style="opacity:.6">0</span></button>
   <button data-filter="no-e2e" aria-pressed="false">No end-to-end case <span style="opacity:.6">6</span></button>
   <input id="q" type="search" placeholder="filter by capability, file or surface" aria-label="filter">
@@ -460,9 +460,9 @@
     </table>
   </section>
   <section>
-    <h2>platform owner, I want several repositories and several languages<span class="count">8</span></h2>
+    <h2>platform owner, I want several repositories and several languages<span class="count">9</span></h2>
     <p class="mix">
-      <span class="mine">ours-only 5</span>
+      <span class="mine">ours-only 6</span>
       <span class="public">public 3</span>
       <span class="rival">competitor-only 0</span>
       <span class="ok">every row has an end-to-end case</span>
@@ -542,6 +542,15 @@
         <td class="proof"><code>concurrent-cross-repo-prs-are-ingested-and-notified — the real pallets/flask #5499 and pallets/werkzeug #3341 HTTP payloads over the 49-edge topology post one marker-tagged comment per author and a second run posts none; two real local checkouts build their single import edge in the same call and notify both authors of a critical contract break</code></td>
         <td><span class="state DONE">DONE</span></td>
         <td class="why">DONE (§308) — R-274. GitHubCoordinationClient reads pull requests, files and issue comments over REST; ingestCrossRepoPullRequests converts them to PullRequestChange; publishCrossRepoNotifications creates, updates or leaves unchanged one comment per notification keyed by an invisible marker; review cross-repo accepts --pull-request, --topology or --workspace, --post, --format and --output, deterministic at ¥0 with no model call.</td>
+      </tr>
+      <tr data-state="DONE" data-who="O" data-e2e="true">
+        <td class="id">132</td>
+        <td class="cap">The official recall-eval BM25 baseline and the product memory are scored by one shared comparator on the same runner over the same pinned set, so a found@8 difference is a measurement of the retrievers and not of run order<span class="surface">infra, benchmarks</span></td>
+        <td><span class="tag O">ours only</span></td>
+        <td class="proof"><code>recall-baseline-comparison, recall-eval-official-baseline</code></td>
+        <td class="proof"><code>recall-eval-baseline-comparison-is-reproducible — both arms and the comparator run over their real CLIs, both hits are accepted by the same official scorer, and a second run reproduces byte-identical hits; the Runner run scored 441/676 product vs 444/676 official BM25 at ¥0</code></td>
+        <td><span class="state DONE">DONE</span></td>
+        <td class="why">DONE (§309) — R-275. recall-comparison.ts holds the single 100%-covered rank/metric arithmetic; official score.py/baseline.py are vendored verbatim; baseline_local.py reuses the official BM25 on prepared traces with no network; the recall-eval workflow runs both arms in each of six sets at one pinned revision through one scorer.</td>
       </tr>
       </tbody>
     </table>

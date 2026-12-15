@@ -83,6 +83,7 @@ a register that only lists what exists cannot be used to decide what to build.**
 
 | 130 | **Two concurrent pull requests in different repositories are analysed against a dependency topology: each gets a hop-decayed blast radius and both authors are told which contract they are racing on** | MCP, intelligence | P (CodeRabbit multi-repo analysis & blast radius, Greptile graph context) | `cross-repo-changes-reach-consumers-and-warn-authors` | `cross-repo-pr-conflict-maps-blast-radius` — the real pallets/flask #5499 and pallets/werkzeug #3341 pair over 49 real file-level import edges reports a flask blast radius (score 0.75, high) and one `contract_break_race` naming both files, plus notifications for Josecespedesant and davidism; an empty topology produces no conflict | DONE (§307) — R-273. `coordinate_cross_repo_prs` traverses consumer -> provider edges to depth 3 with per-hop decay 0.7 and monotone max composition, infers declaration and identifier changes from patches, and detects contract races, competing declarations, mutual dependency cycles and shared blast-radius overlaps; same-repository pairs are skipped to `coordinate_prs`. A graph adapter builds the topology from real workspace import/call edges. Deterministic, zero model call. |
 | 131 | **One command ingests concurrent pull-request patches from GitHub, builds the dependency topology from local checkouts or a file, and posts one idempotent notification per author** | CLI, intelligence | P (CodeRabbit/Greptile linked-repository comments) | `cross-repo-change-set-is-ingested-and-published`, `cross-repo-coordination-command` | `concurrent-cross-repo-prs-are-ingested-and-notified` — the real pallets/flask #5499 and pallets/werkzeug #3341 HTTP payloads over the 49-edge topology post one marker-tagged comment per author and a second run posts none; two real local checkouts build their single import edge in the same call and notify both authors of a critical contract break | DONE (§308) — R-274. `GitHubCoordinationClient` reads pull requests, files and issue comments over REST; `ingestCrossRepoPullRequests` converts them to `PullRequestChange`; `publishCrossRepoNotifications` creates, updates or leaves unchanged one comment per notification keyed by an invisible marker; `review cross-repo` accepts `--pull-request`, `--topology` or `--workspace`, `--post`, `--format` and `--output`, deterministic at ¥0 with no model call. |
+| 132 | **The official recall-eval BM25 baseline and the product memory are scored by one shared comparator on the same runner over the same pinned set, so a found@8 difference is a measurement of the retrievers and not of run order** | infra, benchmarks | O (the official harness scores only its own arms; scoring the shipped memory beside it with one tested comparator in CI is ours) | `recall-baseline-comparison`, `recall-eval-official-baseline` | `recall-eval-baseline-comparison-is-reproducible` — both arms and the comparator run over their real CLIs, both hits are accepted by the same official scorer, and a second run reproduces byte-identical hits; the Runner run scored 441/676 product vs 444/676 official BM25 at ¥0 | DONE (§309) — R-275. `recall-comparison.ts` holds the single 100%-covered rank/metric arithmetic; official `score.py`/`baseline.py` are vendored verbatim; `baseline_local.py` reuses the official BM25 on prepared traces with no network; the recall-eval workflow runs both arms in each of six sets at one pinned revision through one scorer. |
 
 ## 5. As a security owner, I want to know what the code exposes
 
@@ -188,12 +189,12 @@ a register that only lists what exists cannot be used to decide what to build.**
 
 |                             | rows | share |
 | --------------------------- | ---: | ----: |
-| `DONE`                      |  127 |  97 % |
+| `DONE`                      |  128 |  97 % |
 | `PART`                      |    4 |   3 % |
 | `NONE`                      |    0 |   0 % |
-| **with an end-to-end case** |  119 |  91 % |
-| **with a unit case**        |  108 |  82 % |
-| **`O` ours-only**           |  112 |  86 % |
+| **with an end-to-end case** |  120 |  91 % |
+| **with a unit case**        |  109 |  83 % |
+| **`O` ours-only**           |  113 |  86 % |
 | **`P` public**              |   19 |  15 % |
 | **`C` competitor-only**     |    0 |   0 % |
 
@@ -205,10 +206,10 @@ stories are complete, and the four open `PART` rows sit in stories 5 and 6.
 | 1. As a developer opening a pull request, I want a review I can act on                     |   21 |   21 |    0 |  15 |   6 |   0 |  21 |   17 |
 | 2. As a maintainer, I want the review to be right about my language                        |    6 |    6 |    0 |   5 |   1 |   0 |   6 |    2 |
 | 3. As an agent, I want one answer from whichever surface I ask                             |   10 |   10 |    0 |   7 |   3 |   0 |  10 |    3 |
-| 4. As a platform owner, I want several repositories and several languages                  |    7 |    7 |    0 |   5 |   2 |   0 |   7 |    3 |
+| 4. As a platform owner, I want several repositories and several languages                  |    8 |    8 |    0 |   5 |   3 |   0 |   8 |    4 |
 | 5. As a security owner, I want to know what the code exposes                               |    4 |    3 |    1 |   0 |   4 |   0 |   4 |    3 |
-| 6. As a researcher, I want every number to be reproducible and every difference to be real |   82 |   79 |    3 |  80 |   2 |   0 |  70 |   79 |
-| **total**                                                                                  |  131 |  127 |    4 | 112 |  19 |   0 | 119 |  108 |
+| 6. As a researcher, I want every number to be reproducible and every difference to be real |   83 |   80 |    3 |  81 |   2 |   0 |  71 |   80 |
+| **total**                                                                                  |  132 |  128 |    4 | 113 |  19 |   0 | 120 |  109 |
 
 **The four open rows are named rather than counted**: #32 (dead-code precision, green under the corrected oracle and still
 `PART` because flask's ambiguity-corrected precision is 0.5 and the TypeScript corpora have no decidable dead symbol), #51
@@ -222,12 +223,12 @@ instrument whose entry point is the harness rather than the product, which is st
 this repository: static application-security testing is the one area where every serious competitor ships the same
 promise. It is recorded so the next round does not read 91 ours-only as "nothing is left".
 
-**Counted, not estimated**: one hundred and thirty-one rows, and **the two case rows are counted by the stricter of the two rules** - a
+**Counted, not estimated**: one hundred and thirty-two rows, and **the two case rows are counted by the stricter of the two rules** - a
 cell that names a file in backticks, which is the rule the test beside the renderer applies - while the page's tile counts
-every cell that is not `—` (125 end-to-end, 110 unit; the stricter count is 119 and 108). The two rules now differ by six on end-to-end and two on unit,
+every cell that is not `—` (126 end-to-end, 111 unit; the stricter count is 120 and 109). The two rules now differ by six on end-to-end and two on unit,
 they are both true, and **writing down which rule produces
 which is the point**: the previous block said `41` end-to-end and `21` unit cases while the stricter count was `44` and `27`,
-because the prose was typed by hand and drifted every round a row was added. **The interesting number is the last pair**: 112 capabilities no competitor in this register ships, against 0 that only
+because the prose was typed by hand and drifted every round a row was added. **The interesting number is the last pair**: 113 capabilities no competitor in this register ships, against 0 that only
 a competitor ships (down from 1 — R-191/§197 moved #32 from `C` to `P`: the last "competitor-only" row was dead-code
 precision, whose sole stated gap — ioredis recall 0 — was a false oracle positive, not a product gap; R-187/§193 had
 earlier moved #33 from `C` to `P` by pricing the cross-service HTTP-taint join).

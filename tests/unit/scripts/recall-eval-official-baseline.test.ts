@@ -43,8 +43,15 @@ const PROMPTS = [
 // Reads the fixture files written by the test, runs the official algorithm via baseline_local, and reports both
 // the equivalence check and the official scorer's numbers plus the raw hits for the production comparator.
 const SCRIPT = `
-import json, os, sys
+import json, os, sys, types
 root = os.getcwd()
+# baseline.py imports pyarrow and huggingface_hub at module scope for its Parquet path, which this
+# FTS5-only test does not use. Stub them so the vendored official Retriever/tokens load with the stdlib alone.
+sys.modules.setdefault('pyarrow', types.ModuleType('pyarrow'))
+parquet = types.ModuleType('pyarrow.parquet'); parquet.read_table = lambda *a, **k: None
+sys.modules.setdefault('pyarrow.parquet', parquet)
+hub = types.ModuleType('huggingface_hub'); hub.hf_hub_download = lambda *a, **k: None
+sys.modules.setdefault('huggingface_hub', hub)
 sys.path.insert(0, os.path.join(root, 'benchmarks', 'recall-eval', 'official'))
 sys.path.insert(0, os.path.join(root, 'benchmarks', 'recall-eval'))
 import baseline, score, baseline_local

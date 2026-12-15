@@ -1,0 +1,95 @@
+{
+  "dataset": "huggingface/recall-eval",
+  "revision": "c0ca65188034c9dada6c0001aaf9be7d72306515",
+  "date": "2026-12-16",
+  "workflow": ".github/workflows/recall-eval.yml",
+  "workflow_run": 49599761246,
+  "code_commit": "178749571634a43969e9019b506a3270f8758f59",
+  "scorer": "vendored official score.py (stdlib), identical for both arms",
+  "arms": {
+    "ours": "benchmarks/recall-eval/run.ts over packages/infra/src/memory/recall-comparison.ts + session-memory.ts",
+    "official": "benchmarks/recall-eval/baseline_local.py reusing vendored official baseline.py BM25 (--rerankers empty)"
+  },
+  "comparator": "packages/infra/src/memory/recall-comparison.ts compareArms (K=8)",
+  "same_run": true,
+  "cost_usd": 0,
+  "llm_calls": 0,
+  "sets": [
+    {
+      "set": "funes-memory",
+      "questions": 240,
+      "ours_found": 108,
+      "official_found": 112,
+      "delta": -4,
+      "ours_hit1": 38,
+      "official_hit1": 43,
+      "ours_mrr": 0.249,
+      "official_mrr": 0.261,
+      "winner": "official"
+    },
+    {
+      "set": "sharegpt-en",
+      "questions": 100,
+      "ours_found": 94,
+      "official_found": 94,
+      "delta": 0,
+      "ours_hit1": 30,
+      "official_hit1": 30,
+      "ours_mrr": 0.554,
+      "official_mrr": 0.512,
+      "winner": "ours"
+    },
+    {
+      "set": "sharegpt-zh",
+      "questions": 100,
+      "ours_found": 87,
+      "official_found": 85,
+      "delta": 2,
+      "ours_hit1": 14,
+      "official_hit1": 13,
+      "ours_mrr": 0.417,
+      "official_mrr": 0.403,
+      "winner": "ours"
+    },
+    {
+      "set": "swe-chat-zh",
+      "questions": 100,
+      "ours_found": 69,
+      "official_found": 67,
+      "delta": 2,
+      "ours_hit1": 13,
+      "official_hit1": 13,
+      "ours_mrr": 0.323,
+      "official_mrr": 0.299,
+      "winner": "ours"
+    },
+    {
+      "set": "swe-chat-pt",
+      "questions": 36,
+      "ours_found": 27,
+      "official_found": 28,
+      "delta": -1,
+      "ours_hit1": 10,
+      "official_hit1": 11,
+      "ours_mrr": 0.439,
+      "official_mrr": 0.444,
+      "winner": "official"
+    },
+    {
+      "set": "thomasmustier-pi-sessions",
+      "questions": 100,
+      "ours_found": 56,
+      "official_found": 58,
+      "delta": -2,
+      "ours_hit1": 30,
+      "official_hit1": 30,
+      "ours_mrr": 0.387,
+      "official_mrr": 0.369,
+      "winner": "official"
+    }
+  ],
+  "total": { "questions": 676, "ours_found": 441, "official_found": 444, "delta": -3 },
+  "sets_won": 3,
+  "sets_lost": 3,
+  "reading": "Same retriever family (SQLite FTS5 BM25, k1=1.2/b=0.75, CJK bigrams). Product differs by camelCase identifier splitting and a recency tie-break; the official arm uses verbatim official tokens and BM25 ordering. Our found@8 is 3 questions (0.44%) below the official baseline in aggregate, ahead on MRR on the two chat sets and behind on the two large coding-agent transcript sets."
+}

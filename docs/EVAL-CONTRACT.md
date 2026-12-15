@@ -30285,3 +30285,42 @@ indexes the checkouts into one workspace graph and derives consumer -> provider 
 would need pagination. Notification delivery comments on the recipient pull request, not on a specific diff line.
 No model call, credential or network at test time: ¥0. The LLM semantic-conflict lane remains a pre-registered
 next step (§307).
+
+### 309 R-275 (2026-12-16): the official recall-eval baseline and the product memory scored by one comparator on the same runner
+
+**The gap closed.** Since R-271 the repository published only the product memory's recall-eval numbers; `docs/LEADERBOARDS.md`
+named the official `baseline.py` rerun as the next arm, but R-272/273/274 each deferred it. Re-examining that omission
+(docs plan §4.1) found it operational rather than principled: the baseline's BM25 arm calls no model, needs no new
+secret, runs on the already-pinned six sets and costs ¥0. R-275 builds it and publishes the same-run reference.
+
+**What shipped.** The production `packages/infra/src/memory/recall-comparison.ts` holds the single rank/metric
+arithmetic (K = 8; rank = first hit in the first K whose `{session_id, message}` is in `gold`; MRR divided by every
+question; median reply size), exported from the infra entry and tested to 100 % on all four dimensions.
+`benchmarks/recall-eval/official/score.py` and `baseline.py` are the official Hub files at the pinned revision,
+vendored verbatim. `baseline_local.py` reuses the official `tokens`/FTS5 `Retriever`/`write_hits` on the traces that
+`prepare.py` already resolved, so it runs identically on a laptop and a Runner with no network. `compare.ts` feeds
+both arms' hits into `compareArms` and renders the declared table. `.github/workflows/recall-eval.yml` now runs both
+arms in each of the six matrix jobs on the same prepared set, same pinned revision and same official scorer, and
+uploads both hit files, both score texts and the comparison record.
+
+**Same-run reading (Runner `49599761246`, commit `17874957`, ¥0, no LLM).** found@8, product vs official BM25:
+funes-memory 108/240 vs 112/240 (−4); sharegpt-en 94/100 vs 94/100 (0, product MRR 0.554 vs 0.512); sharegpt-zh
+87/100 vs 85/100 (+2); swe-chat-zh 69/100 vs 67/100 (+2); swe-chat-pt 27/36 vs 28/36 (−1);
+thomasmustier-pi-sessions 56/100 vs 58/100 (−2). **Total 441/676 vs 444/676 (−3, −0.44 %); three sets won, three
+lost.** The record with per-set hit@1/MRR and provenance is
+`benchmarks/recall-eval/baseline-comparison-2026-12-16.json`; both arms' score texts are in the run's artifacts.
+
+**Honest interpretation and root cause.** Both arms are the same retriever family — SQLite FTS5 BM25 with
+k1 = 1.2, b = 0.75 and CJK character bigrams — so a small gap is expected, not a defect. The product diverges in two
+deliberate ways: it splits camelCase identifiers (`parseToken` → `parse token`) and applies a recency tie-break on
+equal BM25 scores. On the two large coding-agent transcript sets (funes-memory, thomasmustier) those choices cost
+four and two found questions respectively; on the two chat-control sets the product's MRR is higher even where
+found@8 ties or improves. This is a measured **slight deficit**, not a ranking claim: no competitor arm and no
+reranker was run, and the dataset card notes its companion tool was tuned on these questions. The next arms are
+exchange framing and a conservative candidate pool (Step C), each judged against this pre-registered same-run
+reference before any claim is published.
+
+**Acceptance.** 13 unit cases on the comparator (four-dimension 100 %), one offline harness acceptance proving
+`baseline_local` equals the official `Retriever` verbatim and that `armMetrics` equals official `score.py`, the
+existing adapter contract suite, module-reachability 38, and all gates: typecheck, lint ratchet, prettier,
+docs:code-sync, docs:numbers, docs:status, wiring. The recall-eval matrix ran all six sets green with both arms.

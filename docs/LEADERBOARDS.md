@@ -378,6 +378,35 @@ committed in `benchmarks/recall-eval/results-2026-12-15.json`.
 **What this reading does and does not say.** It is a measured, repeatable baseline of the shipped product memory on
 the official corpus, not a leaderboard placement: no competitor arm and no reranker arm was run in this round, and
 the dataset card notes its companion `funes` tool was tuned on these questions. The next arms are an official
-`baseline.py` rerun on the same runner for a same-run reference, then query-side improvements (exchange framing,
-conservative pool and semantic rerank where an embedding provider is available) judged against a pre-registered
-acceptance table before any ranking claim is published.
+`baseline.py` rerun on the same runner for a same-run reference (delivered in R-275 below), then query-side
+improvements (exchange framing, conservative pool and semantic rerank where an embedding provider is available)
+judged against a pre-registered acceptance table before any ranking claim is published.
+
+### Same-run reference: product memory vs official BM25 baseline (R-275, 2026-12-16)
+
+The gap above — a product number with no same-run authority — was closed by running the official BM25 baseline and
+the product SessionMemory through **one vendored official `score.py`**, on the **same prepared set**, at the **same
+pinned revision**, in **one recall-eval workflow run** (`49599761246`, code `17874957`). The only variable is the
+retriever: `baseline_local.py` reuses the verbatim official `baseline.py` BM25 (`--rerankers` empty, no cross-encoder,
+no model, ¥0); the product arm is the shipped `run.ts`. The comparator is the shipped `compareArms` (K=8).
+
+| set                       | questions | ours found@8 | official BM25 found@8 |  delta | winner     | ours MRR | official MRR |
+| ------------------------- | --------: | -----------: | --------------------: | -----: | ---------- | -------: | -----------: |
+| funes-memory              |       240 |          108 |                   112 |     -4 | official   |    0.249 |        0.261 |
+| sharegpt-en               |       100 |           94 |                    94 |     +0 | ours (MRR) |    0.554 |        0.512 |
+| sharegpt-zh               |       100 |           87 |                    85 |     +2 | ours       |    0.417 |        0.403 |
+| swe-chat-zh               |       100 |           69 |                    67 |     +2 | ours       |    0.323 |        0.299 |
+| swe-chat-pt               |        36 |           27 |                    28 |     -1 | official   |    0.439 |        0.444 |
+| thomasmustier-pi-sessions |       100 |           56 |                    58 |     -2 | official   |    0.387 |        0.369 |
+| **total**                 |   **676** |      **441** |               **444** | **-3** | —          |        — |            — |
+
+**Reading and root cause.** The two arms are the same retriever family (SQLite FTS5 Okapi BM25, k1=1.2/b=0.75,
+CJK character bigrams) — the product's `tokenize` was written to match the official rule. The product differs in two
+deliberate ways: camelCase identifier splitting (`parseToken` → `parse token`) and a recency tie-break; the official
+arm uses verbatim official `tokens()` and BM25 order. The product is **3 questions (0.44 %) behind in aggregate**:
+ahead on the two ShareGPT chat controls and swe-chat-zh (including a higher MRR on sharegpt-en), behind on the two
+large tool-heavy coding-agent sets (funes-memory -4, thomasmustier -2). The plausible cause is the extra identifier
+splitting and recency tie-break, which help short chat queries but add vocabulary noise over long transcript pools —
+a hypothesis to test, not a claim. Recorded in `benchmarks/recall-eval/baseline-comparison-2026-12-16.json`;
+acceptance in `docs/EVAL-CONTRACT.md` §309. This is a same-run reference, not a leaderboard placement; no reranker
+arm (which needs a cross-encoder) was run, and `funes` was tuned on these questions.
