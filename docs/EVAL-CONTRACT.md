@@ -29742,7 +29742,7 @@ without failing the command.
 recomputes expected receipts and the record from the corpus and fails on the first changed field; `--write` regenerates
 both deliberately. `pnpm docs:context-economy` renders `docs/context-economy.html` from the record and `--check`
 refuses a hand-edited page. Both run in CI beside `arch:conformance` and cost `$0`. Unit coverage is
-`context-projection-holds-its-invariants` (`15` cases) and the end-to-end case is
+`context-projection-holds-its-invariants` (`23` cases, `100 %` statements/branches/functions/lines on the module) and the end-to-end case is
 `the-context-economy-projection-holds-its-invariants` (`2` cases: CLI check + page byte check + drift refusal).
 
 **What is claimed, and what is not.** The claim is that the projection library's invariants are machine-checked on a

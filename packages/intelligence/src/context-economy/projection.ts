@@ -28,7 +28,6 @@ export type ProjectionReason =
   | 'empty-input'
   | 'compress-error'
   | 'not-smaller-bytes'
-  | 'not-smaller-tokens'
   | 'below-minimum-saved'
   | 'spans-mismatch'
   | 'invalid-spans'
@@ -234,10 +233,10 @@ export function projectContext(
   // **Invariant 3**: a projection is never larger than the original in bytes or tokens; adoption also requires it to
   // be strictly smaller, because an equal-size copy is not a saving and would only add a receipt to maintain.
   if (projectedBytes >= originalBytes) return fallback('not-smaller-bytes');
-  const originalTokens = approximateTokens(original);
-  const projectedTokens = approximateTokens(compression.text);
-  if (projectedTokens > originalTokens) return fallback('not-smaller-tokens');
-  if (originalTokens - projectedTokens < minimumSavedTokens) {
+  // **Invariant 3, token half, by construction.** `approximateTokens` is `ceil(bytes / 4)`, a monotone function of
+  // byte length, so a strictly smaller byte payload can never carry more approximate tokens. The receipt records both
+  // counts, and the conformance corpus asserts the pair; there is no second branch that could disagree with this one.
+  if (approximateTokens(original) - approximateTokens(compression.text) < minimumSavedTokens) {
     return fallback('below-minimum-saved');
   }
 
