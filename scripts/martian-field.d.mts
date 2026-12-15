@@ -36,6 +36,13 @@ export declare function engineOf(
   ranking?: string;
 };
 
+/**
+ * Which comparison table carries the published point for this run: a pre-cap artifact packages the stale committed
+ * `field-comparison.json` beside the fresh pool table, so the harness's own `preCap` record decides, and a pre-cap run
+ * without the pool table refuses rather than reading the previous round's file.
+ */
+export declare function comparisonNameOf(harness: unknown, hasPoolComparison: boolean): string;
+
 export declare function recordOf(input: {
   comparison: any;
   candidates: any;
@@ -46,7 +53,6 @@ export declare function recordOf(input: {
     source: 'recorded' | 'script-default';
     breadth?: 'lane' | 'shared';
     laneSet?: string;
-    defectShapes?: 'on' | 'off';
     defectShapes?: 'on' | 'off';
     scope?: 'pull-request' | 'file';
     shown?: { chars: number; of: number };

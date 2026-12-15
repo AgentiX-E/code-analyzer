@@ -23,7 +23,7 @@
 //   4. the run recorded **which side of the remark switch** its engine was on, because the two sides are two products.
 
 import { execFileSync } from 'node:child_process';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -155,6 +155,26 @@ export function engineOf(harness, constructorLine, scriptSource = null) {
       };
   }
   throw new Error('the run did not record which side of the remark switch its engine was on');
+}
+
+/**
+ * **Which comparison table holds the published point for this run.**
+ *
+ * A pre-cap run writes `martian-pool-comparison.json` (the emitted subset of the judged pool) and leaves the committed
+ * `field-comparison.json` in `benchmarks/` untouched - and the artifact uploads the whole directory, so that stale file
+ * is packaged beside the fresh one. Reading it by name would turn a pre-cap run into the previous round's table; the
+ * harness's own `preCap` record decides which file is the published point, and a pre-cap run without the pool table
+ * refuses rather than falling back to the stale one.
+ */
+export function comparisonNameOf(harness, hasPoolComparison) {
+  const preCap =
+    harness?.configuration?.preCap !== undefined && harness?.configuration?.preCap !== null;
+  if (!preCap) return 'field-comparison.json';
+  if (!hasPoolComparison)
+    throw new Error(
+      'the run recorded a pre-cap pool but no martian-pool-comparison.json was packaged beside it',
+    );
+  return 'martian-pool-comparison.json';
 }
 
 export function recordOf({ comparison, candidates, commit, run, configuration }) {
@@ -310,6 +330,11 @@ function main() {
     }
   })();
   const harness = read('martian-harness.json');
+  const comparisonFile = comparisonNameOf(
+    harness,
+    existsSync(join(from, 'martian-pool-comparison.json')),
+  );
+  const comparison = read(comparisonFile);
   // **The constructor line, from the commit that ran**, because a board produced before the switch existed has no field to
   // read and the answer is in the source that ran rather than in a default this round assumes.
   // **The whole script, because two facts are read from it now**: the constructor line (which switches the engine was
@@ -337,7 +362,7 @@ function main() {
           .filter((line) => line.includes('new LLMReviewEngine'))
           .join('\n');
   const record = recordOf({
-    comparison: read('field-comparison.json'),
+    comparison,
     candidates: read('candidates-deepseek-chat.json'),
     commit,
     run: { id: value('--run') ?? null, artifact: value('--artifact') ?? null },

@@ -29677,4 +29677,4 @@ records and applies the table; `scripts/martian-defect-shape-verdict.mjs` writes
 `docs/martian-defect-shape.html`. The sweep pool records are `benchmarks/martian-defect-shape-pool-matrix.json`,
 `benchmarks/martian-defect-shape-pool-comparison.json`, `benchmarks/martian-defect-shape-pool-curve.json` and
 `benchmarks/martian-defect-shape-generation-gap.json` (rendered as `docs/martian-defect-shape-generation-gap.html`).
-`martian-field.yml` re-derives every one of them byte for byte on every push. Cost of the round: `$0.57752`.
+`martian-field.yml` re-derives every one of them byte for byte on every push. **The published point is read from `martian-defect-shape-pool-comparison.json`** (a pre-cap run writes that table and leaves the committed `field-comparison.json` in the artifact beside it; `comparisonNameOf` now selects the pool table from the harness's own `preCap` record and refuses rather than reading the stale file). Cost of the round: `$0.57752`.

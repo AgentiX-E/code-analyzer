@@ -17,7 +17,13 @@ import { readFileSync } from 'node:fs';
 
 import { describe, expect, it } from 'vitest';
 
-import { engineOf, entryPointOf, metricsOf, recordOf } from '../../../scripts/martian-field.mjs';
+import {
+  comparisonNameOf,
+  engineOf,
+  entryPointOf,
+  metricsOf,
+  recordOf,
+} from '../../../scripts/martian-field.mjs';
 import { page } from '../../../scripts/martian-field-page.mjs';
 
 const RECORD = 'benchmarks/martian-field.json';
@@ -110,6 +116,22 @@ describe('the Martian board record', () => {
       engineOf({}, 'const engine = new LLMReviewEngine(provider, { remarks: true });'),
     ).toThrow(/did not record/u);
     expect(() => engineOf({}, null)).toThrow(/did not record/u);
+  });
+
+  it('reads the published point from the pool table when the run bought a pre-cap pool', () => {
+    // **A pre-cap artifact packages the committed field-comparison.json beside the fresh pool table**, because the
+    // artifact uploads `benchmarks/` whole. Reading the stale file by name turns the run into the previous round's
+    // table; the harness's own `preCap` record selects the table and a missing pool table refuses instead of falling back.
+    expect(comparisonNameOf({ configuration: { preCap: null } }, false)).toBe(
+      'field-comparison.json',
+    );
+    expect(comparisonNameOf({}, false)).toBe('field-comparison.json');
+    expect(
+      comparisonNameOf({ configuration: { preCap: { candidates: 616, emitted: 478 } } }, true),
+    ).toBe('martian-pool-comparison.json');
+    expect(() =>
+      comparisonNameOf({ configuration: { preCap: { candidates: 616, emitted: 478 } } }, false),
+    ).toThrow(/no martian-pool-comparison\.json/u);
   });
 
   it('is what the committed record rebuilds to, and the page is what the record draws', () => {
