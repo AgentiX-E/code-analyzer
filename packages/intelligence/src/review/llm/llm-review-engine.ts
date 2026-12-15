@@ -15,6 +15,8 @@ import {
   type ReviewLane,
 } from './prompts.js';
 import { REVIEW_DEFAULTS } from './review-defaults.generated.js';
+import { diffContextCompressor } from '../../context-economy/diff-context.js';
+import { projectContext, type ProjectionReceipt } from '../../context-economy/projection.js';
 import {
   collectDiffFacts,
   diffHeaderPaths,
@@ -44,8 +46,6 @@ import {
 import { applyNarrationVeto, type NarrationVetoReport } from '../adjudication/narration.js';
 import { addedLinesOf, numberedAddedLines } from '../adjudication/patch-lines.js';
 import { selectIndexedContext } from '../index/symbols.js';
-import { projectContext, type ProjectionReceipt } from '../../context-economy/projection.js';
-import { diffContextCompressor } from '../../context-economy/diff-context.js';
 
 import type { LLMProvider, CompletionOptions } from './provider.js';
 import type { FileSymbolIndex } from '../index/symbols.js';
