@@ -384,7 +384,8 @@ describe('every module a package compiles is reachable from an entry its manifes
       // storage adapter, the local-linking hook and the recall layer, all exported from the package entry.
       // (30 since iteration 119 added `git/assert-git-argument.ts`: the check that a ref reaching git cannot be read
       // as an option. 29 was iteration 113.)
-      infra: 36,
+      // **37 since R-272**, which added `memory/precedent-store.ts`: the SQLite catalogue of learned review precedents.
+      infra: 37,
       // **159 since iteration 119**, which added `review/category-prior.ts`: **the measured acceptance of each category,
       // and the profile that emits the ones a corpus with an answer key accepted** - data with a provenance rather than
       // a weight in `actionability.ts`, because the table is a measurement and a measurement that lives inside a score
@@ -596,7 +597,9 @@ describe('every module a package compiles is reachable from an entry its manifes
       // (`invariants.ts`) and the barrel that exports them. Every projection module is a pure function over strings
       // and a compressor, so it is testable without a provider, a diff or a network; the corpus and the CLI beside it
       // in `scripts/` remain the versioned proof.
-      intelligence: 222,
+      // **224 since R-272**, which added `review/pr-coordination.ts` and `review/review-precedent.ts`: the
+      // cross-PR conflict detector and the review precedent learner.
+      intelligence: 224,
       // **41 since R-214**, which added `tools/formal-verify.ts`: the 52nd MCP tool, the agent-facing surface for the
       // grounded formal verdict. It is a module rather than a handler inside index.ts because it wraps the single
       // `deliverFormalVerdict` gate and must be unit-tested on its own — the surface an agent calls is the one place a
@@ -607,7 +610,9 @@ describe('every module a package compiles is reachable from an entry its manifes
       // the same model is what a later evidence/scope gate will read. (41 since R-214's `tools/formal-verify.ts`.)
       // **43 since R-270**, which added `tools/session-memory.ts`: the 53rd tool, the record/recall surface over the
       // session corpus.
-      mcp: 43,
+      // **44 since R-272**, which added `tools/pr-coordination.ts`: the `coordinate_prs` and `review_precedent`
+      // handlers.
+      mcp: 44,
       server: 24,
       // **11 since iteration 121**, which added `utils/type-text.ts`: the depth-counted removal of type arguments and
       // the simple name that follows it. It is a module rather than a private function because **five readers across
@@ -616,7 +621,8 @@ describe('every module a package compiles is reachable from an entry its manifes
       // **12 since iteration 134**, which added `utils/concurrency.ts`. A bounded queue is a module rather than a loop
       // inside the harness because the recursion it replaces was the reason a wider ladder was unaffordable, and the
       // property that makes it safe - results in input order - is the property a second caller will need too.
-      shared: 12,
+      // **13 since R-272**, which added `types/review-coordination.ts`.
+      shared: 13,
       vscode: 16,
       web: 18,
     });
