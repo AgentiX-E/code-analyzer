@@ -201,7 +201,7 @@ stories are complete, and the four open `PART` rows sit in stories 5 and 6.
 | ------------------------------------------------------------------------------------------ | ---: | ---: | ---: | --: | --: | --: | --: | ---: |
 | 1. As a developer opening a pull request, I want a review I can act on                     |   21 |   21 |    0 |  15 |   6 |   0 |  21 |   17 |
 | 2. As a maintainer, I want the review to be right about my language                        |    6 |    6 |    0 |   5 |   1 |   0 |   6 |    2 |
-| 3. As an agent, I want one answer from whichever surface I ask                             |    9 |    9 |    0 |   6 |   3 |   0 |   9 |    2 |
+| 3. As an agent, I want one answer from whichever surface I ask                             |   10 |   10 |    0 |   7 |   3 |   0 |  10 |    3 |
 | 4. As a platform owner, I want several repositories and several languages                  |    6 |    6 |    0 |   5 |   1 |   0 |   6 |    2 |
 | 5. As a security owner, I want to know what the code exposes                               |    4 |    3 |    1 |   0 |   4 |   0 |   4 |    3 |
 | 6. As a researcher, I want every number to be reproducible and every difference to be real |   82 |   79 |    3 |  80 |   2 |   0 |  70 |   79 |
