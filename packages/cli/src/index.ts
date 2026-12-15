@@ -14,6 +14,7 @@ import { createAgentCommand } from './commands/agent.js';
 import { analyzeRepository, formatAnalyzeResult, type AnalyzeOptions } from './commands/analyze.js';
 import { extensionsForLanguages } from './commands/change-set.js';
 import { runConfigCommand } from './commands/config.js';
+import { coordinateCrossRepoAction } from './commands/coordinate-cross-repo.js';
 import { createFormalAnnotateCommand } from './commands/formal-annotate.js';
 import { createFormalCommand } from './commands/formal.js';
 import { initProject, type InitOptions } from './commands/init.js';
@@ -659,6 +660,38 @@ prReviewOptionFlags(
 ).action(async (opts: Record<string, unknown>) => {
   await reviewPullRequest(opts);
 });
+
+// `review cross-repo` — one call ingests concurrent pull requests across repositories, builds the topology from a
+// file or local checkouts, analyses conflicts and blast radius, and optionally posts one comment per author.
+reviewCommand
+  .command('cross-repo')
+  .description(
+    'Coordinate concurrent pull requests across repositories: ingest patches, build the topology, notify both authors',
+  )
+  .option(
+    '--pull-request <ref>',
+    'Pull request as owner/name#number (repeatable)',
+    collectValues,
+    [] as string[],
+  )
+  .option(
+    '--workspace <repo=path>',
+    'Local checkout as owner/name=path (repeatable; builds the topology from the workspace)',
+    collectValues,
+    [] as string[],
+  )
+  .option('--topology <file>', 'Topology JSON file with an edges array')
+  .option(
+    '--token <token>',
+    'GitHub token for reading pull requests and posting comments (default: $GITHUB_TOKEN)',
+  )
+  .option('--api-url <url>', 'GitHub API base URL (default: https://api.github.com)')
+  .option('--post', 'Post or update one coordination comment per author notification')
+  .option('--max-depth <number>', 'Propagation depth (default: 3)')
+  .option('--decay <number>', 'Per-hop score decay between 0 and 1 (default: 0.7)')
+  .option('-f, --format <format>', 'Output format: text or json', 'text')
+  .option('-o, --output <file>', 'Write the report to this file instead of stdout')
+  .action(coordinateCrossRepoAction);
 
 // `review-pr` — the spelling `docs/USER_GUIDE.md` and the composite action use, with `--from`/`--to` as ref names.
 // **A second name for one behaviour, not a second implementation**: the moment these diverge, one of the two

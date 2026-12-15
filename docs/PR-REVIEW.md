@@ -301,3 +301,24 @@ it reports `contract_break_race`, `competing_contract_change`, `mutual_dependenc
 author. Topologies can be built from a real workspace graph with `buildCrossRepoTopologyFromGraph`. Acceptance over
 the real pallets/flask #5499 and pallets/werkzeug #3341 pair and 49 real file-level import edges is in
 `docs/EVAL-CONTRACT.md` §307.
+
+## Live ingestion and notification delivery (R-274)
+
+`code-analyzer review cross-repo` takes the same deterministic engine from the command line without a model call:
+
+```bash
+code-analyzer review cross-repo \
+  --pull-request pallets/flask#5499 \
+  --pull-request pallets/werkzeug#3341 \
+  --workspace pallets/flask=/checkouts/flask \
+  --workspace pallets/werkzeug=/checkouts/werkzeug \
+  --post --format json
+```
+
+`--topology <file>` accepts a prepared topology (an object with an `edges` array) instead of `--workspace`;
+each `--workspace owner/name=path` checkout is indexed into one workspace graph and the consumer -> provider
+topology is derived from its cross-repository import/call edges. With `--post`, each notification is written as a
+marker-tagged comment on the recipient pull request; a re-run updates the same comment or reports it unchanged
+rather than posting a duplicate. `--token` falls back to `GITHUB_TOKEN` and `--api-url` overrides the GitHub API
+root. Acceptance over the real flask/werkzeug payloads and a two-checkout workspace is in `docs/EVAL-CONTRACT.md`
+§308.

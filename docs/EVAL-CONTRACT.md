@@ -30238,3 +30238,50 @@ Patch-level inference sees declaration changes and identifiers in changed lines,
 body is caught through a changed identifier rather than full AST scope. Semantic conflicts that require reasoning
 about design intent beyond graph reachability and identifier overlap remain a candidate for an LLM lane over the
 deterministic candidates (ConflictLens is the design reference). No paid arm ran and no external board figure moved.
+
+### 308 R-274 (2026-12-15): one command ingests concurrent cross-repository pull requests, builds the topology and notifies both authors
+
+**The gap closed.** R-273 shipped the deterministic cross-repository engine but left the caller to assemble two
+ingredients — the pull-request patches and the dependency topology — and to deliver the notifications. R-274 adds
+the ingestion and delivery layer with no model call: `GitHubCoordinationClient` reads pull requests, their files
+and issue comments over the GitHub REST API; `ingestCrossRepoPullRequests` converts each payload into the shared
+`PullRequestChange` shape; `publishCrossRepoNotifications` creates, updates or leaves unchanged one comment per
+notification keyed by an invisible marker; and the shipped CLI command `review cross-repo` accepts repeatable
+`--pull-request owner/name#number`, either `--topology <file>` or repeatable `--workspace owner/name=path` (which
+indexes the checkouts into one workspace graph and derives consumer -> provider edges with
+`buildCrossRepoTopologyFromGraph`), `--post`, `--max-depth`, `--decay`, `--format` and `--output`.
+
+**Acceptance, layer by layer.**
+
+1. **Unit — `tests/unit/review/cross-repo-change-set-is-ingested-and-published.test.ts` (9 cases).** The GitHub
+   client is measured over a real local HTTP server: GET pull request, GET files, GET comments, POST create, PATCH
+   update, the `Bearer` header on every call, and a non-2xx response mapped to `GitHubCoordinationError` carrying the
+   status and body detail. Reference parsing accepts `owner/name#number` and refuses six malformed forms; payload
+   conversion fills a missing patch with an empty string and refuses a missing author, base ref, head ref, empty
+   file list and blank filename; ingestion keeps reference order. Notification rendering carries the stable marker
+   and evidence bullets; publishing creates one comment, reports `unchanged` when the body is identical, updates
+   when the same marker has new wording, reuses one comment listing across notifications for the same PR, and
+   returns zero counts for an empty batch.
+2. **Unit — `tests/unit/cli/cross-repo-coordination-command.test.ts` (23 cases).** Workspace declarations and
+   topology documents are validated; two real temporary Python checkouts with manifests derive their one
+   `acme/app -> acme/lib` import edge (`Response` in `provider/mod.py` -> `src/app.py`) in one call; a topology
+   file produces the real 49-edge flask/werkzeug report; publishing twice posts two comments and then reports
+   `unchanged: 2`; explicit `GITHUB_TOKEN` fallback, a workspace topology, every refused option (`--format`,
+   `--max-depth`, `--decay`, `--workspace`, `--pull-request`, missing token, both/no topology sources), `--output`
+   file writing and the JSON/text renderers are covered.
+3. **E2E — `tests/e2e/concurrent-cross-repo-prs-are-ingested-and-notified.test.ts` (2 cases).** Through the shipped
+   command path over a real HTTP server: the real pallets/flask #5499 and pallets/werkzeug #3341 payloads with the
+   49 real import edges return the `contract_break_race` (high) with its file evidence, post one marker-tagged
+   comment on each pull request naming that author and the counterpart `repo#number`, and a second run posts no
+   duplicate; a two-checkout workspace builds its own topology in the same call, detects a critical
+   `contract_break_race` on a removed `Response` class and notifies both authors.
+4. **Coverage and gates.** `cross-repo-coordination-ingest.ts` and `commands/coordinate-cross-repo.ts` close at
+   100 % statements/branches/functions/lines on their targeted suites. The capability register gains row 131
+   (story 4; totals 131 rows, DONE 127, PART 4, O 112, P 19, C 0, e2e 119, unit 108), the register HTML is
+   regenerated, reachability counts (shared 14, intelligence 226, MCP 56, CLI command module) are updated, and
+   the typecheck, lint ratchet, format, docs:code-sync, docs:numbers, docs:status and wiring gates pass.
+
+**Boundaries.** The GitHub client reads the first 100 files and comments per endpoint page; larger pull requests
+would need pagination. Notification delivery comments on the recipient pull request, not on a specific diff line.
+No model call, credential or network at test time: ¥0. The LLM semantic-conflict lane remains a pre-registered
+next step (§307).

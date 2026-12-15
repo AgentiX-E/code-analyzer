@@ -82,6 +82,7 @@ a register that only lists what exists cannot be used to decide what to build.**
 | 127 | **A question asked across two repositories and three languages reaches the code graph plus recalled past-PR, code-note and earlier-chat turns, and recall is measured on the official recall-eval harness over all six pinned sets** | MCP, infra, benchmark | O                                                            | `memory-session`, `session-memory`, `recall-eval-harness` | `cross-repo-multilang-session-qanda` | DONE (§305) — R-271. `SessionMemory` ranks with deterministic Okapi BM25 (k1 = 1.2, b = 0.75) over a cached inverted index updated on append and invalidated on forget, tokenises CJK runs into overlapping bigrams, and orders ties by session sequence then ordinal; precompiled SQLite statements keep batch ingestion linear. E2E `cross-repo-multilang-session-qanda` indexes a Python service and a TypeScript/Java console with the shipped cross-repo indexer and pipeline, records past PR, current PR, code-note and chat memory, answers across both repositories through `ask_codebase`, records the exchange and reads it after a restart. `benchmarks/recall-eval/` prepares the official questions, session lists and Parquet traces at revision `c0ca6518` and maps the first eight recalled turns into the official scorer's hits format; workflow `recall-eval.yml` ran all six sets (676 questions) at ¥0 with 441 found@8, 135 hit@1, 393 hit@5 and MRR 0.360, recorded in `benchmarks/recall-eval/results-2026-12-15.json`. Changed memory files closed at 100 % four-dimension coverage. |
 
 | 130 | **Two concurrent pull requests in different repositories are analysed against a dependency topology: each gets a hop-decayed blast radius and both authors are told which contract they are racing on** | MCP, intelligence | P (CodeRabbit multi-repo analysis & blast radius, Greptile graph context) | `cross-repo-changes-reach-consumers-and-warn-authors` | `cross-repo-pr-conflict-maps-blast-radius` — the real pallets/flask #5499 and pallets/werkzeug #3341 pair over 49 real file-level import edges reports a flask blast radius (score 0.75, high) and one `contract_break_race` naming both files, plus notifications for Josecespedesant and davidism; an empty topology produces no conflict | DONE (§307) — R-273. `coordinate_cross_repo_prs` traverses consumer -> provider edges to depth 3 with per-hop decay 0.7 and monotone max composition, infers declaration and identifier changes from patches, and detects contract races, competing declarations, mutual dependency cycles and shared blast-radius overlaps; same-repository pairs are skipped to `coordinate_prs`. A graph adapter builds the topology from real workspace import/call edges. Deterministic, zero model call. |
+| 131 | **One command ingests concurrent pull-request patches from GitHub, builds the dependency topology from local checkouts or a file, and posts one idempotent notification per author** | CLI, intelligence | P (CodeRabbit/Greptile linked-repository comments) | `cross-repo-change-set-is-ingested-and-published`, `cross-repo-coordination-command` | `concurrent-cross-repo-prs-are-ingested-and-notified` — the real pallets/flask #5499 and pallets/werkzeug #3341 HTTP payloads over the 49-edge topology post one marker-tagged comment per author and a second run posts none; two real local checkouts build their single import edge in the same call and notify both authors of a critical contract break | DONE (§308) — R-274. `GitHubCoordinationClient` reads pull requests, files and issue comments over REST; `ingestCrossRepoPullRequests` converts them to `PullRequestChange`; `publishCrossRepoNotifications` creates, updates or leaves unchanged one comment per notification keyed by an invisible marker; `review cross-repo` accepts `--pull-request`, `--topology` or `--workspace`, `--post`, `--format` and `--output`, deterministic at ¥0 with no model call. |
 
 ## 5. As a security owner, I want to know what the code exposes
 
@@ -187,13 +188,13 @@ a register that only lists what exists cannot be used to decide what to build.**
 
 |                             | rows | share |
 | --------------------------- | ---: | ----: |
-| `DONE`                      |  126 |  97 % |
+| `DONE`                      |  127 |  97 % |
 | `PART`                      |    4 |   3 % |
 | `NONE`                      |    0 |   0 % |
-| **with an end-to-end case** |  118 |  91 % |
-| **with a unit case**        |  107 |  82 % |
-| **`O` ours-only**           |  112 |  88 % |
-| **`P` public**              |   18 |  14 % |
+| **with an end-to-end case** |  119 |  91 % |
+| **with a unit case**        |  108 |  82 % |
+| **`O` ours-only**           |  112 |  86 % |
+| **`P` public**              |   19 |  15 % |
 | **`C` competitor-only**     |    0 |   0 % |
 
 **And the same count by the user story the row belongs to**, because the totals hide where the gaps are: four of the six
@@ -207,7 +208,7 @@ stories are complete, and the four open `PART` rows sit in stories 5 and 6.
 | 4. As a platform owner, I want several repositories and several languages                  |    7 |    7 |    0 |   5 |   2 |   0 |   7 |    3 |
 | 5. As a security owner, I want to know what the code exposes                               |    4 |    3 |    1 |   0 |   4 |   0 |   4 |    3 |
 | 6. As a researcher, I want every number to be reproducible and every difference to be real |   82 |   79 |    3 |  80 |   2 |   0 |  70 |   79 |
-| **total**                                                                                  |  130 |  126 |    4 | 112 |  18 |   0 | 118 |  107 |
+| **total**                                                                                  |  131 |  127 |    4 | 112 |  19 |   0 | 119 |  108 |
 
 **The four open rows are named rather than counted**: #32 (dead-code precision, green under the corrected oracle and still
 `PART` because flask's ambiguity-corrected precision is 0.5 and the TypeScript corpora have no decidable dead symbol), #51
@@ -221,9 +222,9 @@ instrument whose entry point is the harness rather than the product, which is st
 this repository: static application-security testing is the one area where every serious competitor ships the same
 promise. It is recorded so the next round does not read 91 ours-only as "nothing is left".
 
-**Counted, not estimated**: one hundred and thirty rows, and **the two case rows are counted by the stricter of the two rules** - a
+**Counted, not estimated**: one hundred and thirty-one rows, and **the two case rows are counted by the stricter of the two rules** - a
 cell that names a file in backticks, which is the rule the test beside the renderer applies - while the page's tile counts
-every cell that is not `—` (124 end-to-end, 109 unit; the stricter count is 118 and 107). The two rules now differ by six on end-to-end and two on unit,
+every cell that is not `—` (125 end-to-end, 110 unit; the stricter count is 119 and 108). The two rules now differ by six on end-to-end and two on unit,
 they are both true, and **writing down which rule produces
 which is the point**: the previous block said `41` end-to-end and `21` unit cases while the stricter count was `44` and `27`,
 because the prose was typed by hand and drifted every round a row was added. **The interesting number is the last pair**: 112 capabilities no competitor in this register ships, against 0 that only

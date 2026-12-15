@@ -730,6 +730,28 @@ export {
 } from './review/cross-repo-change-set.js';
 export type { CrossRepoGraphReader } from './review/cross-repo-change-set.js';
 
+// Cross-repository coordination ingestion and notification delivery (R-274)
+export {
+  GitHubCoordinationClient,
+  GitHubCoordinationError,
+  crossRepoNotificationMarker,
+  formatCrossRepoNotification,
+  ingestCrossRepoPullRequests,
+  parsePullRequestReference,
+  publishCrossRepoNotifications,
+  pullRequestChangeFromGitHub,
+} from './review/cross-repo-coordination-ingest.js';
+export type {
+  CommentDeliveryClient,
+  CrossRepoDeliverySummary,
+  GitHubCoordinationClientOptions,
+  GitHubIssueComment,
+  GitHubPullRequestFile,
+  GitHubPullRequestPayload,
+  PullRequestReader,
+  PullRequestReference,
+} from './review/cross-repo-coordination-ingest.js';
+
 // Rules Engine
 export { RulesEngine, getFileLanguage, runRules, DEFAULT_RULES } from './rules/rule-runner.js';
 export type {

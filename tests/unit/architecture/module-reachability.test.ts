@@ -373,7 +373,9 @@ describe('every module a package compiles is reachable from an entry its manifes
       // `formal verify` CLI surface over the R-203 delivery bundle, the first surface a maintainer can actually run.
       // 14 was iteration 112, which added `commands/config.ts`; 13 was iteration 111, which added the three commands
       // five documents already called — `change-set.ts`, `pr-review.ts`, `standards-check.ts` — and their severity bridge.)
-      cli: 16,
+      // **17 since R-274**, which added `commands/coordinate-cross-repo.ts`: `review cross-repo` ingestion, workspace
+      // topology derivation and notification delivery.
+      cli: 17,
       core: 45,
       // **31 since iteration 177**, which added `cache/incremental-index-coordinator.ts`: the decision layer that makes
       // the three existing incremental engines reachable from the indexing lifecycle (capability #30). It is a module
@@ -599,7 +601,9 @@ describe('every module a package compiles is reachable from an entry its manifes
       // in `scripts/` remain the versioned proof.
       // **225 since R-273**, which added `review/cross-repo-change-set.ts`: cross-repository blast radius and
       // change-set conflicts (224 was R-272).
-      intelligence: 225,
+      // **226 since R-274**, which added `review/cross-repo-coordination-ingest.ts`: GitHub pull-request reading,
+      // change conversion and idempotent notification delivery.
+      intelligence: 226,
       // **41 since R-214**, which added `tools/formal-verify.ts`: the 52nd MCP tool, the agent-facing surface for the
       // grounded formal verdict. It is a module rather than a handler inside index.ts because it wraps the single
       // `deliverFormalVerdict` gate and must be unit-tested on its own — the surface an agent calls is the one place a
