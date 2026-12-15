@@ -346,3 +346,10 @@ docs/martian-defect-shape-generation-gap.html
 benchmarks/context-economy-conformance.json
 conformance/context-economy/expected.v1.json
 docs/context-economy.html
+
+# **The R-268 context-projection records and page.** The arm board record, the harness receipt record, the verdict and
+# the page are generator/artifact output re-derived byte for byte by `martian-field.yml`; prettier is not their author.
+benchmarks/martian-field-context-projection.json
+benchmarks/martian-harness-context-projection.json
+benchmarks/martian-context-projection-verdict.json
+docs/martian-context-projection.html

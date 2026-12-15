@@ -1,0 +1,54 @@
+{
+  "comment": [
+    "Our review engine's output, in the schema Martian's pipeline documents, for their judge to score.",
+    "",
+    "**The route matters and is recorded**: their `step0_fork_prs` installs a bot account and a tool on 50 forked",
+    "PRs. **This job has no bot account**, so **our reviews come from the engine reading each PR's diff** - the same",
+    "input every other tool saw. **The profile and judge model are theirs and are recorded by their pipeline**, not",
+    "by this file."
+  ],
+  "measuredAt": "2026-12-15",
+  "tool": "agentix-e",
+  "martianDir": "/tmp/martian",
+  "route": "engine-reads-diff (no bot account installed)",
+  "configuration": {
+    "remarks": "off",
+    "breadth": "shared",
+    "laneSet": "shipped",
+    "defectShapes": "on",
+    "contextProjection": "on",
+    "scope": "pull-request",
+    "shown": {
+      "chars": 1174730,
+      "of": 1532813
+    },
+    "ranking": "severity desc, path-crowding asc, score desc, arrival",
+    "order": "engine-rank",
+    "preCap": {
+      "candidates": 609,
+      "emitted": 486
+    }
+  },
+  "prsInGolden": 50,
+  "prsScored": 50,
+  "prsWithoutDiff": 0,
+  "replayedFrom": null,
+  "symbolCrosscheck": null,
+  "totalFindings": 486,
+  "contextProjection": {
+    "calls": 50,
+    "projected": 47,
+    "fallback": 3,
+    "originalBytes": 1225484,
+    "projectedBytes": 1178307,
+    "savedBytes": 47177,
+    "originalTokens": 306394,
+    "projectedTokens": 294596,
+    "savedTokens": 11798,
+    "reasons": {
+      "projected": 47,
+      "not-smaller-bytes": 3
+    }
+  },
+  "skipped": null
+}

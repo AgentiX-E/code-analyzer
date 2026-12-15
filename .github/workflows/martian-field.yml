@@ -81,6 +81,17 @@ on:
       - 'tests/unit/scripts/the-defect-shape-sweep-reaches-the-engine-the-artifact-and-the-board.test.ts'
       - 'tests/unit/scripts/the-defect-shape-verdict-applies-the-table-registered-before-it-ran.test.ts'
       - 'tests/e2e/the-defect-shape-verdict-is-derived-from-the-two-runs-and-drawn.test.ts'
+      - 'scripts/lib/context-projection-verdict.mjs'
+      - 'scripts/lib/context-projection-verdict.d.mts'
+      - 'scripts/martian-context-projection-verdict.mjs'
+      - 'scripts/martian-context-projection-page.mjs'
+      - 'benchmarks/martian-field-context-projection.json'
+      - 'benchmarks/martian-harness-context-projection.json'
+      - 'benchmarks/martian-context-projection-verdict.json'
+      - 'docs/martian-context-projection.html'
+      - 'tests/unit/scripts/the-context-projection-reaches-the-engine-the-artifact-and-the-board.test.ts'
+      - 'tests/unit/scripts/the-context-projection-verdict-applies-the-table-registered-before-it-ran.test.ts'
+      - 'tests/e2e/the-context-projection-verdict-is-derived-from-the-run-and-drawn.test.ts'
       - 'docs/martian-field.html'
       - 'tests/unit/scripts/the-martian-board-is-derived-from-the-run.test.ts'
       - '.github/workflows/martian-field.yml'
@@ -199,3 +210,15 @@ jobs:
 
       - name: Refuse a defect-shape page that is not what the verdict draws
         run: node scripts/martian-defect-shape-page.mjs --from benchmarks/martian-defect-shape-verdict.json --out docs/martian-defect-shape.html --check
+
+      # **The R-268 context-projection arm**, held by the same byte-for-byte rule: the arm board record against its own
+      # arithmetic, the registered verdict against the table §300 wrote before the dispatch, and the page against the
+      # bytes the verdict draws.
+      - name: Hold the context-projection arm record to its own arithmetic
+        run: node scripts/martian-field.mjs --check benchmarks/martian-field-context-projection.json
+
+      - name: Apply the registered context-projection table and refuse a drifted verdict
+        run: node scripts/martian-context-projection-verdict.mjs --baseline benchmarks/martian-field-defect-shapes.json --arm benchmarks/martian-field-context-projection.json --harness benchmarks/martian-harness-context-projection.json --json benchmarks/martian-context-projection-verdict.json --check
+
+      - name: Refuse a context-projection page that is not what the verdict draws
+        run: node scripts/martian-context-projection-page.mjs --from benchmarks/martian-context-projection-verdict.json --out docs/martian-context-projection.html --check

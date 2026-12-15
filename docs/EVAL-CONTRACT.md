@@ -29800,3 +29800,46 @@ prices. The projection never touches a change line, so quoting and line-anchored
 added lines the judge reads. Dispatch command, once the workflow is on the remote default branch: `gh workflow run
 martian-harness.yml -f max_pull_requests=50 -f defect_shapes=on -f context_projection=on -f scope=pull-request
 -f max_usd=2 -f max_pairs=6000`.
+
+### 301 R-268: the context-projection arm is inconclusive by the table registered before it ran
+
+**The run.** Dispatch `49465582944` (artifact `16844383719`, head commit `9754aa125d5e`) executed the §300 table
+unchanged: `max_pull_requests: 50`, `defect_shapes: on`, `context_projection: on`, `scope: pull-request`,
+`competitor: off`, `max_usd: 2`, `max_pairs: 6000`. All `50` pull requests were scored (`0` without a diff) by
+`deepseek-chat` as both reviewer and judge: `1,790` candidate-golden pairs, `0` unanswered, `486` emitted comments.
+The competitor arm was not re-bought, so the arm board record carries our row only and the comparator remains the
+`524` comment / `91` TP / F1 `0.2611` row recorded in §297.
+
+**The paired point.**
+
+| arm                                                       | comments |  TP | precision | recall |     F1 | delta F1 |
+| --------------------------------------------------------- | -------: | --: | --------: | -----: | -----: | -------: |
+| agentix-e · shipped (R-266 §297, `contextProjection` off) |      478 | 101 |    0.2113 | 0.5838 | 0.3103 |        — |
+| agentix-e · R-268 `contextProjection` on                  |      486 |  99 |    0.2037 | 0.5723 | 0.3005 |  −0.0098 |
+| open-code-review-deepseek · §297 (not re-bought)          |      524 |  91 |    0.1737 | 0.5260 | 0.2611 |  −0.0492 |
+
+**The projection receipt totals** from the arm's own `martian-harness.json`: `50` calls, `47` projected, `3` fallback
+(`not-smaller-bytes`); bytes `1,225,484 → 1,178,307`, saved `47,177` (`3.85 %`); approximate tokens `306,394 →
+294,596`, saved `11,798` (`3.85 %`). The shown diff budget fell from `1,221,624` to `1,174,730` characters of the same
+`1,532,813` offered. Generation spend was `$0.48845` over `250` calls (`627,840` cached prompt tokens, `0` unpriced).
+
+**The verdict.** `inconclusive`: saved tokens are positive and `47` receipts projected, but emitted F1 `0.3005` sits
+between the rejection line `0.2965` and the shipped point `0.3103` (`101 → 99` true positives, `478 → 486` comments).
+The pre-registered consequence follows: **no promotion** — `contextProjection` stays `false` at the engine default —
+and no second arm is bought until a larger corpus is registered. The `-0.0098` delta is inside the approximately ±2
+golden judge noise noted in §300, so it is neither evidence of a real regression nor evidence of non-inferiority; the
+registered rule, not a post-hoc reading, decides.
+
+**Records and page.** `scripts/lib/context-projection-verdict.mjs` (`martian-context-projection-verdict-v1`) pairs
+`benchmarks/martian-field-defect-shapes.json`, `benchmarks/martian-field-context-projection.json` and
+`benchmarks/martian-harness-context-projection.json`; `scripts/martian-context-projection-verdict.mjs` writes
+`benchmarks/martian-context-projection-verdict.json`; `scripts/martian-context-projection-page.mjs` renders
+`docs/martian-context-projection.html`; `martian-field.yml` re-derives all three byte for byte on every push.
+
+**The comparison-table defect the artifact exposed.** `martian-field.mjs --from` selected the pool table whenever the
+harness carried `configuration.preCap`, but the harness writes that block on every run (it only says pre-cap candidates
+existed). This artifact packaged a fresh `field-comparison.json` beside the stale committed
+`martian-pool-comparison.json`, so reading the pool table would have re-published R-265's `517`-comment row under this
+run's id. The harness now records `configuration.preCapJudged` (`on`/`off`) from `MARTIAN_PRECAP`, `comparisonNameOf`
+prefers it (and an explicit `--precap` override for artifacts written before the key existed), and this record was
+generated with `--precap off`; the paired verdict is over the fresh table.

@@ -137,6 +137,15 @@ const DEFECT_SHAPES =
 const CONTEXT_PROJECTION =
   String(process.env['MARTIAN_CONTEXT_PROJECTION'] ?? 'off').toLowerCase() === 'on';
 /**
+ * **Whether this dispatch asked the judge to score the pre-cap pool or only the emitted candidates.**
+ *
+ * Recorded because the artifact uploads the whole `benchmarks/` directory: a non-pre-cap run leaves the committed
+ * `martian-pool-comparison.json` beside its fresh `field-comparison.json`, so the presence of a pre-cap candidate
+ * block in this file cannot tell a later readback which table this run published. `martian-field.mjs` reads this key
+ * when present and still accepts an explicit `--precap` for artifacts written before it existed.
+ */
+const PRECAP_JUDGED = String(process.env['MARTIAN_PRECAP'] ?? 'off').toLowerCase() === 'on';
+/**
  * **Which entry point the arm is measured through, and why the default is the product rather than the cheaper call.**
  *
  * The engine has two scopes. `reviewPullRequest` reads a list of `{path, diffText}` sections with one twelve-finding
@@ -207,6 +216,8 @@ async function main() {
       defectShapes: DEFECT_SHAPES ? 'on' : 'off',
       // **The context-economy switch**, so a projected arm cannot be compared as if it were the shipped prompt.
       contextProjection: CONTEXT_PROJECTION ? 'on' : 'off',
+      // **Which table this run publishes**, so an artifact's stale sibling comparison file cannot be read in its place.
+      preCapJudged: PRECAP_JUDGED ? 'on' : 'off',
       // **The third key, and the one that was missing from every row before R-257.** A figure whose entry point is not
       // recorded cannot be attributed to a product: the same engine, the same corpus and the same judge produce two
       // different reviews through `reviewDiff` and `reviewPullRequest`, and only one of them is what a user runs.

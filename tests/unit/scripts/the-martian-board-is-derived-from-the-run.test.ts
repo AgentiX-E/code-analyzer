@@ -134,6 +134,32 @@ describe('the Martian board record', () => {
     ).toThrow(/no martian-pool-comparison\.json/u);
   });
 
+  it('reads the judged pre-cap flag rather than the mere presence of a pre-cap candidate block', () => {
+    // **R-268's artifact packaged a fresh non-pre-cap table beside the stale committed pool table.** The harness now
+    // records which table the dispatch published, and `--precap` overrides records that predate the key.
+    const both = { configuration: { preCap: { candidates: 609, emitted: 486 } } };
+    expect(
+      comparisonNameOf(
+        { ...both, configuration: { ...both.configuration, preCapJudged: 'off' } },
+        true,
+      ),
+    ).toBe('field-comparison.json');
+    expect(
+      comparisonNameOf(
+        { ...both, configuration: { ...both.configuration, preCapJudged: 'on' } },
+        true,
+      ),
+    ).toBe('martian-pool-comparison.json');
+    expect(() =>
+      comparisonNameOf(
+        { configuration: { preCapJudged: 'on', preCap: { candidates: 1, emitted: 1 } } },
+        false,
+      ),
+    ).toThrow(/judged the pre-cap pool/u);
+    expect(comparisonNameOf(both, true, 'off')).toBe('field-comparison.json');
+    expect(() => comparisonNameOf({}, false, 'on')).toThrow(/judged the pre-cap pool/u);
+  });
+
   it('is what the committed record rebuilds to, and the page is what the record draws', () => {
     // **The two commands CI runs.** A hand edit to a committed row fails the first, a stale page fails the second.
     expect(() =>

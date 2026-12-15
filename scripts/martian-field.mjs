@@ -174,7 +174,28 @@ export function engineOf(harness, constructorLine, scriptSource = null) {
  * harness's own `preCap` record decides which file is the published point, and a pre-cap run without the pool table
  * refuses rather than falling back to the stale one.
  */
-export function comparisonNameOf(harness, hasPoolComparison) {
+export function comparisonNameOf(harness, hasPoolComparison, precapJudged = undefined) {
+  // **Whether the run judged the pre-cap pool, not merely whether one existed.** The harness writes
+  // `configuration.preCap` whenever it produced candidate rows before the cap, which is every run; so that block is
+  // not evidence of which table `field-comparison.mjs` published. R-268 read an artifact where a non-pre-cap run
+  // carried both a fresh `field-comparison.json` and the stale committed `martian-pool-comparison.json`.
+  // The explicit override (from the dispatch's own `precap` input) and the harness's `preCapJudged` record decide
+  // when present; the pre-cap block remains only the fallback for records written before that field existed.
+  const explicit =
+    precapJudged === 'on' || precapJudged === 'off'
+      ? precapJudged
+      : harness?.configuration?.preCapJudged === 'on' ||
+          harness?.configuration?.preCapJudged === 'off'
+        ? harness.configuration.preCapJudged
+        : null;
+  if (explicit === 'off') return 'field-comparison.json';
+  if (explicit === 'on') {
+    if (!hasPoolComparison)
+      throw new Error(
+        'the run judged the pre-cap pool but no martian-pool-comparison.json was packaged beside it',
+      );
+    return 'martian-pool-comparison.json';
+  }
   const preCap =
     harness?.configuration?.preCap !== undefined && harness?.configuration?.preCap !== null;
   if (!preCap) return 'field-comparison.json';
@@ -332,6 +353,9 @@ function main() {
 
   const from = value('--from');
   if (from === undefined) throw new Error('--from <artifact dir> or --check <record> is required');
+  const precapJudged = value('--precap');
+  if (precapJudged !== undefined && precapJudged !== 'on' && precapJudged !== 'off')
+    throw new Error(`--precap must be 'on' or 'off', not ${JSON.stringify(precapJudged)}`);
   const read = (name) => JSON.parse(readFileSync(join(from, name), 'utf8'));
   const commit = (() => {
     try {
@@ -344,6 +368,7 @@ function main() {
   const comparisonFile = comparisonNameOf(
     harness,
     existsSync(join(from, 'martian-pool-comparison.json')),
+    precapJudged,
   );
   const comparison = read(comparisonFile);
   // **The constructor line, from the commit that ran**, because a board produced before the switch existed has no field to

@@ -1,0 +1,111 @@
+{
+  "version": "martian-context-projection-verdict-v1",
+  "measuredAt": "2026-12-15",
+  "device": {
+    "baseline": "off",
+    "candidate": "on"
+  },
+  "corpus": {
+    "pullRequests": 50,
+    "goldens": 173
+  },
+  "judge": {
+    "model": "deepseek-chat",
+    "endpoint": "https://api.deepseek.com/v1",
+    "prompt": "step3_judge_comments",
+    "unanswered": 0
+  },
+  "table": {
+    "acceptF1": 0.3103,
+    "rejectF1": 0.2965,
+    "baselineF1": 0.3103,
+    "baselineCandidates": 478,
+    "baselineTruePositives": 101
+  },
+  "runs": {
+    "baseline": {
+      "id": "49431695152",
+      "artifact": "16829884228"
+    },
+    "arm": {
+      "id": "49465582944",
+      "artifact": "16844383719"
+    }
+  },
+  "arms": {
+    "shipped": {
+      "tool": "agentix-e",
+      "isOurs": true,
+      "candidates": 478,
+      "tp": 101,
+      "fp": 377,
+      "fn": 72,
+      "goldens": 173,
+      "precision": 0.2113,
+      "recall": 0.5838,
+      "f1": 0.3103,
+      "f05": 0.2422,
+      "f2": 0.4316
+    },
+    "projected": {
+      "tool": "agentix-e",
+      "isOurs": true,
+      "candidates": 486,
+      "tp": 99,
+      "fp": 387,
+      "fn": 74,
+      "goldens": 173,
+      "precision": 0.2037,
+      "recall": 0.5723,
+      "f1": 0.3005,
+      "f05": 0.2338,
+      "f2": 0.4202
+    },
+    "competitor": {
+      "baseline": {
+        "tool": "open-code-review-deepseek",
+        "isOurs": false,
+        "candidates": 524,
+        "tp": 91,
+        "fp": 433,
+        "fn": 82,
+        "goldens": 173,
+        "precision": 0.1737,
+        "recall": 0.526,
+        "f1": 0.2611,
+        "f05": 0.2005,
+        "f2": 0.3742
+      },
+      "arm": null
+    }
+  },
+  "delta": {
+    "f1": -0.0098,
+    "precision": -0.0076,
+    "recall": -0.0115,
+    "candidates": 8,
+    "truePositives": -2
+  },
+  "projection": {
+    "calls": 50,
+    "projected": 47,
+    "fallback": 3,
+    "originalBytes": 1225484,
+    "projectedBytes": 1178307,
+    "savedBytes": 47177,
+    "originalTokens": 306394,
+    "projectedTokens": 294596,
+    "savedTokens": 11798,
+    "reasons": {
+      "projected": 47,
+      "not-smaller-bytes": 3
+    }
+  },
+  "decision": {
+    "verdict": "inconclusive",
+    "reasons": [
+      "the projection saved 11798 tokens but emitted F1 0.3005 sits between the rejection line 0.2965 and the shipped point 0.3103"
+    ],
+    "next": "no promotion; register a larger corpus before spending a second arm"
+  }
+}

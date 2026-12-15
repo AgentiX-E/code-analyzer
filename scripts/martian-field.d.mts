@@ -42,7 +42,11 @@ export declare function engineOf(
  * `field-comparison.json` beside the fresh pool table, so the harness's own `preCap` record decides, and a pre-cap run
  * without the pool table refuses rather than reading the previous round's file.
  */
-export declare function comparisonNameOf(harness: unknown, hasPoolComparison: boolean): string;
+export declare function comparisonNameOf(
+  harness: unknown,
+  hasPoolComparison: boolean,
+  precapJudged?: 'on' | 'off',
+): string;
 
 export declare function recordOf(input: {
   comparison: any;
@@ -56,6 +60,7 @@ export declare function recordOf(input: {
     laneSet?: string;
     defectShapes?: 'on' | 'off';
     contextProjection?: 'on' | 'off';
+    preCapJudged?: 'on' | 'off';
     scope?: 'pull-request' | 'file';
     shown?: { chars: number; of: number };
     ranking?: string;
