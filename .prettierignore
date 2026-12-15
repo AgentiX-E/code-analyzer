@@ -341,3 +341,8 @@ benchmarks/martian-defect-shape-generation-gap.json
 benchmarks/martian-defect-shape-verdict.json
 docs/martian-defect-shape.html
 docs/martian-defect-shape-generation-gap.html
+# **The R-267 context-economy conformance assets.** The expectation and record are generator output re-derived byte for
+# byte by `conformance:context-economy`, and the page is drawn from the record; the generators are their authors.
+benchmarks/context-economy-conformance.json
+conformance/context-economy/expected.v1.json
+docs/context-economy.html

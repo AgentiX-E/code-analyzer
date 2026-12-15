@@ -2595,6 +2595,15 @@ async function main() {
   const REMARKS =
     String(process.env['AACR_REMARKS'] ?? onOff(SHIPPED.knobs.remarks)).toLowerCase() === 'on';
   /**
+   * **The shared defect-shape sweep, shipped on since R-267** after R-266's table accepted it (F1 0.3103 against the
+   * shipped 0.2754, §297). It reads the file like the other shipped knobs, so a dispatch that names nothing measures the
+   * product; `AACR_DEFECT_SHAPES=off` remains the pre-R-266 control every earlier figure was measured under, and the
+   * artifact records which side of the switch produced its numbers.
+   */
+  const DEFECT_SHAPES =
+    String(process.env['AACR_DEFECT_SHAPES'] ?? onOff(SHIPPED.knobs.defectShapes)).toLowerCase() ===
+    'on';
+  /**
    * **Whether the maintainability lane is asked for the remark its question names rather than for a defect.**
    *
    * The five lanes share one selection contract, and its first rule - *a review that reports only improvements has
@@ -2768,6 +2777,9 @@ async function main() {
     // **The fold**, passed to the engine that will merge and recorded in the artifact below: a run whose line said
     // `fold` while the engine emitted three comments would be §58.1 again, one device later.
     foldSameSite: FOLD_SAME_SITE,
+    // **The generation-prompt sweep**, read from the shipped file through the same switch the artifact records: an arm
+    // whose configuration said on while the engine ran the pre-sweep prompt would be the §58.1 shape one device later.
+    defectShapes: DEFECT_SHAPES,
     // **The cap on findings per site**, and it is passed here as well as recorded in the artifact: a run whose
     // configuration line said three while the engine merged at one would be the §58.1 shape - an artifact internally
     // consistent and about a different reviewer.

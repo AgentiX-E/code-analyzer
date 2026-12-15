@@ -242,10 +242,10 @@ export interface LLMReviewOptions {
   /**
    * **Whether every lane prompt sweeps the added lines for the concrete defect shapes R-264's gap left uncovered.**
    *
-   * Defaults to false, the byte-identical shipped prompt; `true` prepends one shared `DEFECT-SHAPE SWEEP` paragraph to
-   * the selection contract of every lane, so the five calls stay five calls and the comparison is one variable wide.
-   * See `prompts.ts` and `docs/EVAL-CONTRACT.md` §296: the device is off by default so turning it on is a priced
-   * experiment rather than a silent re-pricing of every figure already published.
+   * Shipped default is `REVIEW_DEFAULTS.knobs.defectShapes` (`true` since R-267, after the R-266 table in
+   * `docs/EVAL-CONTRACT.md` §296 accepted F1 `0.3103` against `0.2754`); `false` stays reachable as the pre-R-266
+   * control and leaves every prompt byte-identical to what those figures measured. `true` prepends the shared
+   * `DEFECT-SHAPE SWEEP` paragraph to the selection contract of every lane, so the five calls stay five calls.
    */
   defectShapes?: boolean;
   /**
@@ -564,7 +564,11 @@ const DEFAULT_OPTIONS: Required<LLMReviewOptions> = {
   promptOrder: 'boilerplate-first',
   quoteGrounding: false,
   determinism: false,
-  defectShapes: false,
+  // **The shipped default, read from the one file that owns it** (R-267): R-266's table accepted the shared sweep at
+  // F1 0.3103 against the shipped 0.2754, and the promotion moved this switch rather than leaving a measured device
+  // reachable only by an environment variable. `defectShapes: false` remains the historical control every figure before
+  // R-266 was measured under, and is still constructible.
+  defectShapes: REVIEW_DEFAULTS.knobs.defectShapes,
   improvementContract: false,
   breadthContract: false,
   laneWaves: 1,

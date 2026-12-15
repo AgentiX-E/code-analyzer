@@ -1,0 +1,382 @@
+{
+  "version": 1,
+  "measuredAt": "2026-12-15",
+  "corpus": {
+    "version": 1,
+    "cases": 20,
+    "sha256": "580ade612984d13454b19e89367914457fd952eb6942ac58f25329ba7226abd4"
+  },
+  "expected": {
+    "file": "conformance/context-economy/expected.v1.json",
+    "version": 1
+  },
+  "invariants": [
+    {
+      "id": 1,
+      "name": "conformance-bytes",
+      "statement": "Byte-identical projections to the versioned conformance corpus.",
+      "enforcedBy": "conformance/context-economy/corpus.json + expected.v1.json, checked by scripts/context-economy-conformance.ts and CI",
+      "cases": [
+        "node-crash-log",
+        "unicode-payload"
+      ]
+    },
+    {
+      "id": 2,
+      "name": "passthrough",
+      "statement": "Empty or non-projectable payloads pass through untouched; exit codes, signals and binary output are never rewritten.",
+      "enforcedBy": "projectContext empty-input fallback; the layer is string-in/string-out and callers never route binary through it",
+      "cases": [
+        "empty-payload"
+      ]
+    },
+    {
+      "id": 3,
+      "name": "never-larger",
+      "statement": "A projection is never larger than the original in bytes or tokens.",
+      "enforcedBy": "projectContext byte and approximate-token guards; admitCheckpoint strict size guard",
+      "cases": [
+        "grown-by-compressor",
+        "equal-size",
+        "below-minimum-saved"
+      ]
+    },
+    {
+      "id": 4,
+      "name": "copied-spans",
+      "statement": "Every copied span of a projection matches the original byte for byte.",
+      "enforcedBy": "copiedSpansMatch over UTF-8 byte offsets, checked by projectContext before adoption",
+      "cases": [
+        "node-crash-log",
+        "lying-spans",
+        "invalid-spans"
+      ]
+    },
+    {
+      "id": 5,
+      "name": "conservative-fallback",
+      "statement": "Disabled, observe and failure paths deliver the original byte-for-byte.",
+      "enforcedBy": "projectContext mode gates and every refusal returning the original instance with a reason",
+      "cases": [
+        "observe-mode",
+        "disabled-mode",
+        "throwing-compressor"
+      ]
+    },
+    {
+      "id": 6,
+      "name": "recall-exact",
+      "statement": "Recall returns exactly the text the model read, or within the limit a substring of the saved original around the query.",
+      "enforcedBy": "recallOf; exact when the saved text fits, byte-bounded substring otherwise",
+      "cases": [
+        "recall-exact",
+        "recall-window"
+      ]
+    },
+    {
+      "id": 7,
+      "name": "checkpoint-smaller",
+      "statement": "A compaction checkpoint is adopted only when smaller than the span it replaces, otherwise unused.",
+      "enforcedBy": "admitCheckpoint strict byte and token guard",
+      "cases": [
+        "checkpoint-smaller",
+        "checkpoint-not-smaller"
+      ]
+    },
+    {
+      "id": 8,
+      "name": "learned-rule-monotonic",
+      "statement": "A learned rule never raises any recorded observation cost and must save on deterministic held-back observations.",
+      "enforcedBy": "admitRuleProposal: per-observation non-increase, total saving floor, deterministic held-back tail",
+      "cases": [
+        "rule-admitted",
+        "rule-cost-increase",
+        "rule-holdback-flat",
+        "rule-single-observation"
+      ]
+    }
+  ],
+  "summary": {
+    "cases": 20,
+    "projectCases": 12,
+    "projectedCases": 3,
+    "fallbackCases": 9,
+    "checkpointCases": 2,
+    "recallCases": 2,
+    "ruleCases": 4,
+    "originalBytes": 926,
+    "projectedBytes": 643,
+    "savedBytes": 283,
+    "reasons": {
+      "admitted": 1,
+      "below-minimum-saved": 1,
+      "checkpoint-admitted": 1,
+      "checkpoint-not-smaller": 1,
+      "compress-error": 1,
+      "cost-increased": 1,
+      "empty-input": 1,
+      "held-back-not-improved": 1,
+      "insufficient-observations": 1,
+      "invalid-spans": 1,
+      "mode-disabled": 1,
+      "mode-observe": 1,
+      "not-smaller-bytes": 2,
+      "projected": 3,
+      "spans-mismatch": 1
+    }
+  },
+  "cases": [
+    {
+      "id": "node-crash-log",
+      "kind": "project",
+      "outcome": "projected",
+      "reason": "projected",
+      "originalBytes": 189,
+      "projectedBytes": 121,
+      "savedBytes": 68,
+      "originalTokens": 48,
+      "projectedTokens": 31,
+      "spansChecked": 4,
+      "textIsOriginal": false,
+      "projectedSha256": "ae06928396e6246b"
+    },
+    {
+      "id": "ansi-colored-failures",
+      "kind": "project",
+      "outcome": "projected",
+      "reason": "projected",
+      "originalBytes": 156,
+      "projectedBytes": 102,
+      "savedBytes": 54,
+      "originalTokens": 39,
+      "projectedTokens": 26,
+      "spansChecked": 3,
+      "textIsOriginal": false,
+      "projectedSha256": "8d96354f2be38894"
+    },
+    {
+      "id": "unicode-payload",
+      "kind": "project",
+      "outcome": "projected",
+      "reason": "projected",
+      "originalBytes": 131,
+      "projectedBytes": 85,
+      "savedBytes": 46,
+      "originalTokens": 33,
+      "projectedTokens": 22,
+      "spansChecked": 3,
+      "textIsOriginal": false,
+      "projectedSha256": "bec9e67da7621e70"
+    },
+    {
+      "id": "grown-by-compressor",
+      "kind": "project",
+      "outcome": "original",
+      "reason": "not-smaller-bytes",
+      "originalBytes": 17,
+      "projectedBytes": 17,
+      "savedBytes": 0,
+      "originalTokens": 5,
+      "projectedTokens": 5,
+      "spansChecked": 0,
+      "textIsOriginal": true,
+      "projectedSha256": null
+    },
+    {
+      "id": "equal-size",
+      "kind": "project",
+      "outcome": "original",
+      "reason": "not-smaller-bytes",
+      "originalBytes": 17,
+      "projectedBytes": 17,
+      "savedBytes": 0,
+      "originalTokens": 5,
+      "projectedTokens": 5,
+      "spansChecked": 0,
+      "textIsOriginal": true,
+      "projectedSha256": null
+    },
+    {
+      "id": "lying-spans",
+      "kind": "project",
+      "outcome": "original",
+      "reason": "spans-mismatch",
+      "originalBytes": 122,
+      "projectedBytes": 122,
+      "savedBytes": 0,
+      "originalTokens": 31,
+      "projectedTokens": 31,
+      "spansChecked": 0,
+      "textIsOriginal": true,
+      "projectedSha256": null
+    },
+    {
+      "id": "invalid-spans",
+      "kind": "project",
+      "outcome": "original",
+      "reason": "invalid-spans",
+      "originalBytes": 22,
+      "projectedBytes": 22,
+      "savedBytes": 0,
+      "originalTokens": 6,
+      "projectedTokens": 6,
+      "spansChecked": 0,
+      "textIsOriginal": true,
+      "projectedSha256": null
+    },
+    {
+      "id": "throwing-compressor",
+      "kind": "project",
+      "outcome": "original",
+      "reason": "compress-error",
+      "originalBytes": 26,
+      "projectedBytes": 26,
+      "savedBytes": 0,
+      "originalTokens": 7,
+      "projectedTokens": 7,
+      "spansChecked": 0,
+      "textIsOriginal": true,
+      "projectedSha256": null
+    },
+    {
+      "id": "below-minimum-saved",
+      "kind": "project",
+      "outcome": "original",
+      "reason": "below-minimum-saved",
+      "originalBytes": 51,
+      "projectedBytes": 51,
+      "savedBytes": 0,
+      "originalTokens": 13,
+      "projectedTokens": 13,
+      "spansChecked": 0,
+      "textIsOriginal": true,
+      "projectedSha256": null
+    },
+    {
+      "id": "empty-payload",
+      "kind": "project",
+      "outcome": "original",
+      "reason": "empty-input",
+      "originalBytes": 0,
+      "projectedBytes": 0,
+      "savedBytes": 0,
+      "originalTokens": 0,
+      "projectedTokens": 0,
+      "spansChecked": 0,
+      "textIsOriginal": true,
+      "projectedSha256": null
+    },
+    {
+      "id": "observe-mode",
+      "kind": "project",
+      "outcome": "original",
+      "reason": "mode-observe",
+      "originalBytes": 25,
+      "projectedBytes": 25,
+      "savedBytes": 0,
+      "originalTokens": 7,
+      "projectedTokens": 7,
+      "spansChecked": 0,
+      "textIsOriginal": true,
+      "projectedSha256": null
+    },
+    {
+      "id": "disabled-mode",
+      "kind": "project",
+      "outcome": "original",
+      "reason": "mode-disabled",
+      "originalBytes": 25,
+      "projectedBytes": 25,
+      "savedBytes": 0,
+      "originalTokens": 7,
+      "projectedTokens": 7,
+      "spansChecked": 0,
+      "textIsOriginal": true,
+      "projectedSha256": null
+    },
+    {
+      "id": "checkpoint-smaller",
+      "kind": "checkpoint",
+      "outcome": "projected",
+      "reason": "checkpoint-admitted",
+      "originalBytes": 135,
+      "projectedBytes": 20,
+      "savedBytes": 115,
+      "selected": "checkpoint"
+    },
+    {
+      "id": "checkpoint-not-smaller",
+      "kind": "checkpoint",
+      "outcome": "original",
+      "reason": "checkpoint-not-smaller",
+      "originalBytes": 10,
+      "projectedBytes": 10,
+      "savedBytes": 0,
+      "selected": "original"
+    },
+    {
+      "id": "recall-exact",
+      "kind": "recall",
+      "exact": true,
+      "truncated": false,
+      "bytes": 20,
+      "withinLimit": true,
+      "isSubstringOfSaved": true,
+      "textLength": 20
+    },
+    {
+      "id": "recall-window",
+      "kind": "recall",
+      "exact": false,
+      "truncated": true,
+      "bytes": 96,
+      "withinLimit": true,
+      "isSubstringOfSaved": true,
+      "textLength": 96
+    },
+    {
+      "id": "rule-admitted",
+      "kind": "rule-proposal",
+      "admitted": true,
+      "reason": "admitted",
+      "observations": 4,
+      "heldBack": 2,
+      "trained": 2,
+      "saving": 150,
+      "heldBackSaving": 80
+    },
+    {
+      "id": "rule-cost-increase",
+      "kind": "rule-proposal",
+      "admitted": false,
+      "reason": "cost-increased",
+      "observations": 4,
+      "heldBack": 2,
+      "trained": 2,
+      "saving": 60,
+      "heldBackSaving": 10
+    },
+    {
+      "id": "rule-holdback-flat",
+      "kind": "rule-proposal",
+      "admitted": false,
+      "reason": "held-back-not-improved",
+      "observations": 4,
+      "heldBack": 2,
+      "trained": 2,
+      "saving": 90,
+      "heldBackSaving": 0
+    },
+    {
+      "id": "rule-single-observation",
+      "kind": "rule-proposal",
+      "admitted": false,
+      "reason": "insufficient-observations",
+      "observations": 1,
+      "heldBack": 0,
+      "trained": 1,
+      "saving": 60,
+      "heldBackSaving": 0
+    }
+  ]
+}

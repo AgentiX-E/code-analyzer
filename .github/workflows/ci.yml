@@ -326,6 +326,16 @@ jobs:
       - name: Enforce that the architecture model still matches its committed corpus
         run: npm run arch:conformance
 
+      # **The context-economy projection is pinned by a versioned corpus and eight invariants (R-267, §299).** The
+      # command recomputes every receipt and fallback reason from `conformance/context-economy/corpus.json` and fails
+      # on the first changed field; the page check fails when `docs/context-economy.html` was hand-edited. Both are
+      # ¥0 - file reads and pure functions - and mirror the architecture conformance gate above.
+      - name: Enforce that context projection still matches its committed corpus
+        run: npm run conformance:context-economy -- --check
+
+      - name: Enforce that the context-economy page is rendered from its record
+        run: npm run docs:context-economy -- --check
+
       # **The figures a reader quotes are rendered from the artifact, not typed beside it.** The Long Code Arena tables
       # in `docs/BENCHMARK_REPORT.md` sit between markers and are written by `scripts/lca-report.js`; this step fails when
       # the report and `benchmarks/lca-bug-localization.json` disagree, which is the only version of that section that

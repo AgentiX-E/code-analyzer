@@ -1,6 +1,35 @@
 // @code-analyzer/intelligence — Public API
 // Search, Embeddings, Similarity, Review, and Impact Analysis
 
+// Context economy (R-267): the byte-level projection contract borrowed from TokenWise's eight invariants, with
+// conservative fallback to the original on every disabled, observe or failing path.
+export {
+  PROJECTION_VERSION,
+  admitCheckpoint,
+  admitRuleProposal,
+  approximateTokens,
+  copiedSpansMatch,
+  projectContext,
+  recallOf,
+  utf8Bytes,
+  CONTEXT_ECONOMY_INVARIANTS,
+} from './context-economy/index.js';
+export type {
+  Compression,
+  Compressor,
+  ContextEconomyInvariant,
+  CopiedSpan,
+  ProjectionMode,
+  ProjectionOptions,
+  ProjectionReceipt,
+  ProjectionReason,
+  ProjectionResult,
+  RecallResult,
+  RuleObservation,
+  RuleProposalReason,
+  RuleProposalVerdict,
+} from './context-economy/index.js';
+
 // Search
 export { HybridSearchEngine, tokenize, cosineSimilarity } from './search/hybrid-search.js';
 export {

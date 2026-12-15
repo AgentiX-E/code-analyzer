@@ -5,7 +5,7 @@
  * R-265 rejected a sixth lane (§295). R-266's device adds one shared `DEFECT-SHAPE SWEEP` paragraph to the shipped five
  * lanes. **A switch that reaches the engine and not the artifact is a measurement of nothing**, so this file asserts:
  *
- *   1. the environment variable and its dispatch input, default off;
+ *   1. the environment variable and its dispatch input, defaulting to the shipped file's switch (on since R-267);
  *   2. validation against the engine option and the constructor argument;
  *   3. the `configuration.defectShapes` key that keeps the swept prompt from being mistaken for the shipped one;
  *   4. the record reader that carries the key and leaves older records without inventing it.
@@ -28,11 +28,12 @@ function constructorOptions(): string {
 }
 
 describe('the defect-shape sweep reaches the engine, the artifact and the board', () => {
-  it('is read from the environment the workflow sets, defaulting off', () => {
+  it('is read from the environment the workflow sets, defaulting to the shipped file switch', () => {
     expect(HARNESS).toContain("process.env['MARTIAN_DEFECT_SHAPES']");
-    expect(HARNESS).toContain("MARTIAN_DEFECT_SHAPES'] ?? 'off'");
+    expect(HARNESS).toContain('readReviewDefaults()');
+    expect(HARNESS).toContain('SHIPPED.knobs.defectShapes');
     expect(WORKFLOW).toContain('MARTIAN_DEFECT_SHAPES:');
-    expect(WORKFLOW).toContain("inputs.defect_shapes || 'off'");
+    expect(WORKFLOW).toContain("inputs.defect_shapes || 'on'");
   });
 
   it('is passed to the engine constructor beside the lane set and breadth switch', () => {
@@ -45,9 +46,9 @@ describe('the defect-shape sweep reaches the engine, the artifact and the board'
     expect(HARNESS).toContain("defectShapes: DEFECT_SHAPES ? 'on' : 'off'");
   });
 
-  it('is declared as a dispatch input with off as its default', () => {
+  it('is declared as a dispatch input with on as its default and off still dispatchable', () => {
     expect(WORKFLOW).toMatch(
-      /defect_shapes:\n\s+description: '[^']*'\n\s+required: false\n\s+type: choice\n\s+default: 'off'\n\s+options: \['off', 'on'\]/u,
+      /defect_shapes:\n\s+description: '[^']*'\n\s+required: false\n\s+type: choice\n\s+default: 'on'\n\s+options: \['off', 'on'\]/u,
     );
   });
 

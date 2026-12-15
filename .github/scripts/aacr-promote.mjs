@@ -154,6 +154,23 @@ export const KNOB_EVIDENCE = Object.freeze({
     where:
       'configuration.foldSameSite, proven by a ranked finding whose foldedConcerns is above one',
   },
+  /**
+   * **The generation-prompt sweep (R-267).** A pre-R-267 artifact carries a configuration block with no
+   * `defectShapes` key and ran the prompt before the sweep existed, so absence reads as `false` for the same reason
+   * `foldSameSite` does: the old engine had no sweep to run. An artifact with no configuration block is still refused.
+   * A `true` arm proves itself by the boolean the harness wrote from the same switch it passed to the engine; a `false`
+   * arm needs no evidence beyond being recorded, because there is no sweep to have happened.
+   */
+  defectShapes: {
+    read: (c) =>
+      c?.configuration?.defectShapes ?? (c?.configuration === undefined ? undefined : false),
+    applied: (c, value) => {
+      if (typeof value !== 'boolean') return false;
+      if (!value) return true;
+      return typeof c?.configuration?.defectShapes === 'boolean';
+    },
+    where: 'configuration.defectShapes',
+  },
 });
 
 /** The knobs an artifact actually describes, with the evidence that the run read them. */
@@ -467,6 +484,7 @@ export function selfTest() {
     remarks: false,
     languageChecklist: false,
     foldSameSite: false,
+    defectShapes: false,
   };
   const fixture = (
     label,
@@ -483,6 +501,7 @@ export function selfTest() {
         secondConcern: false,
         sameSiteConcerns: 1,
         foldSameSite: false,
+        defectShapes: knobs.defectShapes,
         pullRequestArmBudget: knobs.maxFindingsPerPullRequest,
         ...overrides,
       },

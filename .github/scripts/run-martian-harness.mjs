@@ -20,6 +20,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
 import { sectionsOf } from '../../scripts/lib/diff-sections.mjs';
+import { readReviewDefaults } from './lib/review-defaults.mjs';
 import {
   fetchDiff,
   mergeCandidates,
@@ -115,10 +116,15 @@ const LANE_SET = String(process.env['MARTIAN_LANE_SET'] ?? 'shipped').toLowerCas
  * R-265 (§295) bought a sixth lane (`behaviour`) and was rejected because the shared twelve-comment budget displaced
  * rather than widened. **This is the next device inside the five calls**: one shared `DEFECT-SHAPE SWEEP` paragraph
  * added to every lane's selection contract, recorded as `configuration.defectShapes` so the arm cannot be mistaken for
- * the shipped prompt. Off unless asked; the decision table is registered in `docs/EVAL-CONTRACT.md` §296 before the
- * dispatch.
+ * the pre-sweep prompt. **Shipped on since R-267** (R-266's table in `docs/EVAL-CONTRACT.md` §296 accepted the sweep at
+ * F1 0.3103 against 0.2754, §297), read from `review-defaults.json` like every other shipped knob so an unset variable
+ * measures the product; `off` remains dispatchable as the pre-R-266 control.
  */
-const DEFECT_SHAPES = String(process.env['MARTIAN_DEFECT_SHAPES'] ?? 'off').toLowerCase() === 'on';
+const SHIPPED = readReviewDefaults();
+const DEFECT_SHAPES =
+  String(
+    process.env['MARTIAN_DEFECT_SHAPES'] ?? (SHIPPED.knobs.defectShapes ? 'on' : 'off'),
+  ).toLowerCase() === 'on';
 /**
  * **Which entry point the arm is measured through, and why the default is the product rather than the cheaper call.**
  *

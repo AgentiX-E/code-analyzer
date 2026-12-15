@@ -67,6 +67,11 @@ export const KNOB_SPEC = Object.freeze({
   // **The only knob whose reader is new in R-235**, and the reason the spec is a closed set: before the fold there was
   // no way for this file to name a setting the engine did not read, and a knob nobody reads is a config that lies.
   foldSameSite: Object.freeze({ kind: 'boolean' }),
+  // **The generation-prompt sweep R-266 registered and accepted, promoted in R-267** (§297, §298). It is in this closed
+  // set because it is a shipped reviewer switch like the others: the engine reads it from the generated module, the
+  // harness defaults to it, and the promoter's baseline compares it. A knob recorded nowhere is a reviewer nobody can
+  // name, which is the defect this file exists to refuse.
+  defectShapes: Object.freeze({ kind: 'boolean' }),
 });
 
 export const KNOB_NAMES = Object.freeze(Object.keys(KNOB_SPEC));

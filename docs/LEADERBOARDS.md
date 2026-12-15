@@ -306,3 +306,30 @@ deployment this project does not have. The offline key answers the same question
 - Greptile v4 and the graph index: Greptile's product and engineering pages, retrieved 2026-11-19.
 - Difftastic: `github.com/Wilfred/difftastic` (MIT) and its internals documentation on parsing and the shortest-path
   search.
+
+---
+
+## 4. Re-checked on 2026-12-15: the 2026-12-15 optimisation annex's external figures
+
+The design-optimization annex publishes five external leaderboard figures. They were re-queried against the publishers'
+own pages on 2026-12-15. **A figure this section could not verify is marked unverified and is not used as a target.**
+
+| claim in the annex                                                                         | source page read on 2026-12-15    | what the page actually supports                                                                                                                                                                                                                                                               | status                                           |
+| ------------------------------------------------------------------------------------------ | --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
+| CoIR ten-task average nDCG@10 leader `SFR-Embedding-Code-2B_R` at `67.41`, BM25 at `29.79` | `archersama.github.io/coir/`      | the page lists `Salesforce/SFR-Embedding-Code-2B_R` first with a `67.41` average across 13 listed models; **the metric name is not printed on the page, no retrieval date is shown, and BM25 is not in the list**                                                                             | leader figure public, BM25 figure **unverified** |
+| SWE-bench-Live Python Verified `71.0%`                                                     | `swe-bench-live.github.io/`       | the leaderboard table failed to load ("Error loading data"); the page confirms Lite/Full/Verified are Python-only, the Aug 2025 lite/verified sets were frozen, submissions need agent rollout trajectories since Aug 2026, and the agent sees only the problem statement plus a Docker image | **unverified**                                   |
+| Aider Polyglot `88.0%`                                                                     | `aider.org.cn/docs/leaderboards/` | Polyglot is `225` exercises in six languages; the top row is `gpt-5 (high)` at `88.0%` (`$29.08`); **DeepSeek rows on the same board: V3.2-Exp (Reasoner) `74.2%`, V3.2-Exp (Chat) `70.2%`, R1 `71.4%`, V3 (0324) `55.1%`**                                                                   | confirmed                                        |
+| BigCodeBench `35.8`                                                                        | `bigcode-bench.github.io/`        | the page confirms v0.1.0, `1 140` tasks, the calibrated Pass@1 greedy metric and the Instruct (Vibe Check)/Complete splits; **no leaderboard table is published on that page**                                                                                                                | figure **unverified**                            |
+| CodeRAG-Bench SWE-bench-Loc `67.4`                                                         | not re-queried this round         | recorded in the annex without a publisher URL                                                                                                                                                                                                                                                 | **unverified**                                   |
+
+**Two repository facts that were confirmed rather than assumed.** `HKUDS/FastCode` now resolves through GitHub to
+`HKUDS/TokenWise` (description "TokenWise: Self-Evolving Context with Up to 50% Token Savings", MIT, pushed
+2026-12-15); its `docs/architecture.md` contains the eight invariants and the `conformance/economy` corpus implemented
+in `packages/intelligence/src/context-economy/` (§299). `Qiuner/birdview` is MIT, TypeScript, updated 2026-11-30,
+described as architecture-as-code / code visualisation; **its numeric claims were not re-measured and are not targets**.
+
+**The reading rule that follows.** These boards measure retrieval, patch generation or standalone function synthesis,
+not pull-request review. A figure from any of them is evidence about the field's frontier, not a number this engine is
+scored on, and a `71.0%` that cannot be loaded is not a bar to raise. The two boards this repository is actually scored
+on remain the Martian Code Review Bench (offline, `173` goldens) and the AACR-Bench shared rows (§262, §265, §297);
+the next paid arm is therefore chosen from those, not from this table.

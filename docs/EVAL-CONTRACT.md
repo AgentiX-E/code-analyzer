@@ -29678,3 +29678,79 @@ records and applies the table; `scripts/martian-defect-shape-verdict.mjs` writes
 `benchmarks/martian-defect-shape-pool-comparison.json`, `benchmarks/martian-defect-shape-pool-curve.json` and
 `benchmarks/martian-defect-shape-generation-gap.json` (rendered as `docs/martian-defect-shape-generation-gap.html`).
 `martian-field.yml` re-derives every one of them byte for byte on every push. **The published point is read from `martian-defect-shape-pool-comparison.json`** (a pre-cap run writes that table and leaves the committed `field-comparison.json` in the artifact beside it; `comparisonNameOf` now selects the pool table from the harness's own `preCap` record and refuses rather than reading the stale file). Cost of the round: `$0.57752`.
+
+### 298 R-267: the accepted defect-shape sweep is promoted to the shipped default
+
+**The device §297 named.** R-266 accepted `defectShapes: on` (`run 49431695152`, artifact `16829884228`, F1 `0.3103`
+against `0.2754`, pool reach `101 → 110`) and left the product default `off` so every published figure stayed
+byte-identical. R-267 performs the promotion itself at **`$0` and zero model calls**: no new judge pair, no new
+generation run, no change to any recorded artifact. What changes is which arm the product, the two harnesses and the
+promoter read as shipped.
+
+- **One configuration, one source.** `packages/intelligence/config/review-defaults.json` now carries
+  `knobs.defectShapes: true`; `.github/scripts/lib/review-defaults.mjs` adds the knob to `KNOB_SPEC`, and
+  `review-defaults.generated.ts` is regenerated (`--check` passes). The existing AACR provenance block is preserved
+  beside a new `provenance.martianPromotion` record naming the accept verdict, the baseline and sweep run ids, the
+  paired delta (`F1 +0.0349`, `TP +6`, pool reach `+9`) and `benchmarks/martian-defect-shape-verdict.json`.
+- **The engine reads the shipped value.** `DEFAULT_OPTIONS.defectShapes` is `REVIEW_DEFAULTS.knobs.defectShapes`
+  instead of the literal `false`. `PromptContext.defectShapes === true` adds the shared `DEFECT-SHAPE SWEEP` paragraph
+  to all five lanes; omitted and `false` leave every shipped prompt byte-identical, so the pre-R-266 control stays
+  constructible through the engine constructor for an ablation.
+- **Both harnesses follow.** `run-martian-harness.mjs` defaults `MARTIAN_DEFECT_SHAPES` to
+  `readReviewDefaults().knobs.defectShapes`; `martian-harness.yml` defaults `defect_shapes` to `on`. `aacr-bench.mjs`
+  defaults `AACR_DEFECT_SHAPES` to `SHIPPED.knobs.defectShapes` and writes `configuration.defectShapes` into its
+  artifact; `aacr-promote.mjs` adds `defectShapes` to `KNOB_EVIDENCE` (read from and applied to the run configuration)
+  and its self-test fixture.
+- **The guards that could drift are updated, not loosened.** The six suites named on register row 122 assert the new
+  default, the prompt-level byte identity for `false`/omitted, the engine-level equality of unset and `on`, the
+  artifact field, the promoter evidence and the refusal path when a challenger cannot be named. The published product
+  point is therefore the R-266 swept arm: `478` emitted comments, `101` true positives, precision `0.2113`, recall
+  `0.5838`, F1 `0.3103`; the same-LLM replay of `open-code-review-deepseek` stays at `524` comments, `91` true
+  positives, F1 `0.2611` (§297).
+- **What this round did not do.** It did not re-run the paid Martian harness on the promoted default: the on-arm
+  artifact is the same configuration the default now names, and a confirmation run would buy only judge noise
+  (`±2` goldens). It did not touch the AACR baseline artifacts: their `configuration.defectShapes` is already recorded
+  and the promoter refuses a missing field.
+
+### 299 R-267: context economy, borrowed from TokenWise 2.0.0 and pinned by a versioned corpus
+
+**Where the device came from.** The 2026-12-15 design-optimization annex points at `HKUDS/FastCode`, which now
+resolves to **`HKUDS/TokenWise` 2.0.0** (MIT; renamed and released 2026-11-23). Its `docs/architecture.md` states
+eight invariants for context projections and ships a `conformance/economy` corpus; the repository's architecture
+conformance gate (§233) already borrows the same corpus pattern. R-267 implements the layer in
+`packages/intelligence/src/context-economy/` and exports it from the package entry point.
+
+| #   | invariant                | what the implementation enforces                                                              |
+| --- | ------------------------ | --------------------------------------------------------------------------------------------- |
+| 1   | `conformance-bytes`      | every case is byte-compared against `conformance/context-economy/expected.v1.json`            |
+| 2   | `passthrough`            | a disabled or observing projection returns the original text, not a copy                      |
+| 3   | `never-larger`           | neither UTF-8 bytes nor approximate tokens may increase                                       |
+| 4   | `copied-spans`           | each declared span is byte-for-byte equal at its UTF-8 offsets in the source                  |
+| 5   | `conservative-fallback`  | every failure path returns the original string instance with a named reason                   |
+| 6   | `recall-exact`           | within `limitBytes` the saved text is exact; beyond it a byte-bounded window around the query |
+| 7   | `checkpoint-smaller`     | a checkpoint is admitted only when strictly smaller in bytes and tokens                       |
+| 8   | `learned-rule-monotonic` | no observation's cost may rise, total saving ≥ the minimum, held-back tail improves           |
+
+**The corpus and the record.** `conformance/context-economy/corpus.json` (version `1`, measured `2026-12-15`) holds
+`20` cases: `12` project, `2` checkpoint, `2` recall and `4` rule-proposal. The committed record is
+`benchmarks/context-economy-conformance.json`: `3` projected cases and `9` fallback cases, `926` original bytes against
+`643` projected bytes (`283` saved), with all `14` fallback/outcome reason classes exercised. The record also asserts
+that every one of the eight invariants names at least one case, so an invariant cannot be retired by deleting its test
+without failing the command.
+
+**The gate.** `pnpm conformance:context-economy` (`scripts/context-economy-conformance.ts`, `--check` by default)
+recomputes expected receipts and the record from the corpus and fails on the first changed field; `--write` regenerates
+both deliberately. `pnpm docs:context-economy` renders `docs/context-economy.html` from the record and `--check`
+refuses a hand-edited page. Both run in CI beside `arch:conformance` and cost `$0`. Unit coverage is
+`context-projection-holds-its-invariants` (`15` cases) and the end-to-end case is
+`the-context-economy-projection-holds-its-invariants` (`2` cases: CLI check + page byte check + drift refusal).
+
+**What is claimed, and what is not.** The claim is that the projection library's invariants are machine-checked on a
+versioned corpus. **It is not yet a product token-saving claim**: the reviewer prompt path does not call the
+projection layer in R-267, so no prompt-token reduction is attributed to it. Register row 123 records the capability as
+public (`P`) because TokenWise ships the same promise, and section 8 registers **R-268** as the next step: wire the
+projection behind a flag and price both token saving and answer change on the Martian corpus before changing a default.
+
+**External claims re-checked.** The annex's benchmark figures were re-queried on 2026-12-15 and the outcome - what was
+confirmed, what had no machine-readable source, and what the sources actually measure - is recorded in
+`docs/LEADERBOARDS.md` §4 rather than restated here.

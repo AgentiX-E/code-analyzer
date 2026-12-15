@@ -77,7 +77,10 @@ async function promptsFor(options: {
   fileText?: string;
 }): Promise<string[]> {
   const provider = new RecordingProvider();
-  const engine = new LLMReviewEngine(provider);
+  // **The pre-R-267 prompt is the control this file compares against**: the engine's shipped default now includes the
+  // defect-shape sweep, so turning that switch off at the constructor keeps this a test about the surrounding-code
+  // window and leaves the byte-for-byte comparison against `LANE_PROMPTS.security` meaning what it says.
+  const engine = new LLMReviewEngine(provider, { defectShapes: false });
   await engine.reviewPullRequest(
     [
       {

@@ -83,10 +83,10 @@ on:
       # to every lane's selection contract without adding a call or moving the lane set. The decision table is in
       # `docs/EVAL-CONTRACT.md` §296 before dispatch, and `configuration.defectShapes` records which prompt a row ran.
       defect_shapes:
-        description: 'off (the shipped prompt) or on (the shared defect-shape sweep inside the five lanes)'
+        description: 'on (the shipped prompt since R-267) or off (the pre-R-266 control)'
         required: false
         type: choice
-        default: 'off'
+        default: 'on'
         options: ['off', 'on']
       # **Which engine entry point the arm is measured through, and the default is the shipped one.**
       #
@@ -246,7 +246,7 @@ jobs:
           MARTIAN_REMARKS: ${{ inputs.remarks || 'off' }}
           MARTIAN_BREADTH: ${{ inputs.breadth == 'lane' && 'on' || 'off' }}
           MARTIAN_LANE_SET: ${{ inputs.lane_set || 'shipped' }}
-          MARTIAN_DEFECT_SHAPES: ${{ inputs.defect_shapes || 'off' }}
+          MARTIAN_DEFECT_SHAPES: ${{ inputs.defect_shapes || 'on' }}
           MARTIAN_SCOPE: ${{ inputs.scope || 'pull-request' }}
           LLM_MAX_USD: ${{ inputs.max_usd || '6' }}
           MARTIAN_REPLAY: ${{ inputs.competitor == 'replay' && 'benchmarks/martian-candidates-open-code-review-deepseek.json' || '' }}

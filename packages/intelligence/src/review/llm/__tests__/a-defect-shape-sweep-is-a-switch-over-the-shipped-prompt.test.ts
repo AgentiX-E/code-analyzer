@@ -3,12 +3,14 @@
 // R-264's generation gap left 29 competitor-only and 43 neither goldens, with 18 of 29 and 19 of 43 in the corpus's
 // `bug` category (§292). R-265 bought a sixth lane and was rejected because the shared twelve-comment budget displaced
 // rather than widened (§295). This device stays inside the five shipped calls: one shared `DEFECT-SHAPE SWEEP` paragraph
-// prepended to every lane's selection contract, off by default so every figure already published stays byte-identical.
+// prepended to every lane's selection contract. R-266's table in `docs/EVAL-CONTRACT.md` §296 accepted the sweep at F1
+// 0.3103 against the shipped 0.2754, so **R-267 promotes it to the shipped default** while `false` stays the
+// byte-identical pre-R-266 control.
 //
-// **What these tests settle without a model.** The switch exists, it is off unless asked for, it adds one marker to every
-// lane and to both scopes, the marker names the concrete failure shapes the gap recorded, and the engine carries the
-// option from its constructor to every lane call. **They do not claim an F1 gain**: that is the paid measurement the
-// decision table in `docs/EVAL-CONTRACT.md` §296 registers.
+// **What these tests settle without a model.** The switch exists, the shipped default is on, turning it off leaves every
+// lane prompt byte-identical to the pre-sweep prompt, it adds one marker to every lane and to both scopes, the marker
+// names the concrete failure shapes the gap recorded, and the engine carries the option from its constructor to every
+// lane call.
 
 import { describe, expect, it } from 'vitest';
 
@@ -105,8 +107,12 @@ async function promptsFor(defectShapes: boolean | undefined): Promise<string[]> 
 }
 
 describe('defectShapes is a switch over the shipped prompt', () => {
-  it('leaves every shipped lane prompt byte-identical when it is not asked for', () => {
+  it('leaves every pre-R-266 lane prompt byte-identical when the switch is false', () => {
     for (const fn of LANE_FNS) {
+      expect(fn(ctx({ defectShapes: false }))).not.toContain('DEFECT-SHAPE SWEEP');
+      // **The prompt function is pure over its context**: an omitted field is the pre-sweep text, and the shipped
+      // default is applied by the engine's option table rather than silently inside a prompt builder a caller may have
+      // frozen for a fingerprint.
       expect(fn(ctx())).toBe(fn(ctx({ defectShapes: false })));
       expect(fn(ctx({ defectShapes: undefined }))).toBe(fn(ctx({ defectShapes: false })));
       expect(fn(ctx())).not.toContain('DEFECT-SHAPE SWEEP');
@@ -173,6 +179,8 @@ describe('the engine carries defectShapes to every lane call', () => {
     for (const prompt of off) expect(prompt).not.toContain('DEFECT-SHAPE SWEEP');
 
     const unset = await promptsFor(undefined);
-    expect(unset).toEqual(off);
+    // **Unset measures the product**: after the R-267 promotion the shipped five calls carry the sweep, and only an
+    // explicit `defectShapes: false` reproduces the pre-R-266 control.
+    expect(unset).toEqual(on);
   });
 });

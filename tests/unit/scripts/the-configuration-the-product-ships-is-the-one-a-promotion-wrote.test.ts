@@ -91,6 +91,10 @@ describe('the shipped reviewer configuration', () => {
       'export const DEFAULT_PULL_REQUEST_BUDGET: number = REVIEW_DEFAULTS.knobs.maxFindingsPerPullRequest;',
     );
     expect(engine).not.toMatch(/export const DEFAULT_PULL_REQUEST_BUDGET = \d+;/u);
+    // **The swept prompt is a shipped switch now** (R-267), so the engine must read it from the file rather than carry
+    // the literal `false` the pre-promotion experiment used.
+    expect(engine).toContain('defectShapes: REVIEW_DEFAULTS.knobs.defectShapes');
+    expect(defaults.knobs['defectShapes']).toBe(true);
 
     // The harness reads the same file rather than naming its own copy.
     expect(bench).toContain('const DEFAULT_PR_BUDGET = SHIPPED.knobs.maxFindingsPerPullRequest;');
@@ -109,6 +113,7 @@ describe('the shipped reviewer configuration', () => {
       ['AACR_CODE_CONTEXT', 'codeContext'],
       ['AACR_ADJUDICATE', 'adjudicate'],
       ['AACR_REMARKS', 'remarks'],
+      ['AACR_DEFECT_SHAPES', 'defectShapes'],
     ] as const) {
       expect(bench, `${variable} no longer falls back to the shipped ${knob}`).toContain(
         `process.env['${variable}'] ?? onOff(SHIPPED.knobs.${knob})`,

@@ -36,6 +36,7 @@ const KNOBS = {
   remarks: false,
   languageChecklist: false,
   foldSameSite: false,
+  defectShapes: false,
 };
 
 const RULE = {

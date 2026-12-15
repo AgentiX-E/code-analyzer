@@ -22,6 +22,7 @@ export const REVIEW_DEFAULTS = {
     remarks: false,
     languageChecklist: false,
     foldSameSite: true,
+    defectShapes: true,
   },
   provenance: {
     "decision": "promoted",
@@ -60,7 +61,42 @@ export const REVIEW_DEFAULTS = {
       "runId": "48661820314",
       "runUrl": "https://github.com/AgentiX-E/code-analyzer/actions/runs/48661820314"
     },
-    "whyHeld": []
+    "whyHeld": [],
+    "martianPromotion": {
+      "device": "defectShapes",
+      "verdict": "accept",
+      "resolvedBy": "martian-defect-shape-verdict.mjs",
+      "resolvedAt": "2026-12-15",
+      "table": {
+        "acceptF1": 0.284,
+        "rejectF1": 0.2696,
+        "baselineF1": 0.2754,
+        "baselinePoolReach": 101
+      },
+      "baseline": {
+        "runId": "49340307370",
+        "f1": 0.2754,
+        "poolReach": 101,
+        "truePositives": 95,
+        "candidates": 517
+      },
+      "sweep": {
+        "runId": "49431695152",
+        "artifact": "16829884228",
+        "f1": 0.3103,
+        "poolReach": 110,
+        "truePositives": 101,
+        "candidates": 478
+      },
+      "delta": {
+        "f1": 0.0349,
+        "precision": 0.0275,
+        "recall": 0.0347,
+        "truePositives": 6,
+        "poolReachable": 9
+      },
+      "record": "benchmarks/martian-defect-shape-verdict.json"
+    }
   },
 } as const;
 

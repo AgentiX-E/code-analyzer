@@ -93,23 +93,53 @@ describe('the wall §260.5 recorded — a dispatch can name the product', () => 
 describe('the wall §260.5 recorded — the promoter finds the product', () => {
   it('recognises a committed arm as the baseline: its knobs are the file’s knobs', () => {
     const shipped = readReviewDefaults();
+    // **R-267 promoted the defect-shape sweep**, and the committed R-241 champion predates it: its configuration has
+    // no `defectShapes` key, which reads as `false` because the old engine had no sweep to run. An arm that carries the
+    // shipped switch is therefore the baseline, and the champion stays readable as the historical control rather than
+    // being rewritten.
     const read = knobsOf(CHAMPION);
     expect(read.missing).toEqual([]);
     expect(read.unproven).toEqual([]);
-    expect(read.knobs).toEqual(shipped.knobs);
+    expect(read.knobs).toEqual({ ...shipped.knobs, defectShapes: false });
+    const current = {
+      ...CHAMPION,
+      configuration: { ...CHAMPION.configuration, defectShapes: shipped.knobs['defectShapes'] },
+    };
+    const currentRead = knobsOf(current);
+    expect(currentRead.missing).toEqual([]);
+    expect(currentRead.unproven).toEqual([]);
+    expect(currentRead.knobs).toEqual(shipped.knobs);
   });
 
-  it('answers `no-challenger` rather than `no-baseline` for two copies of it, which is the difference the wall made', () => {
+  it('answers `no-challenger` rather than `no-baseline` for two copies of the shipped arm, which is the difference the wall made', () => {
+    const shipped = readReviewDefaults();
+    const current = {
+      ...CHAMPION,
+      configuration: { ...CHAMPION.configuration, defectShapes: shipped.knobs['defectShapes'] },
+    };
     const decision = promote({
       arms: [
-        { label: 'shipped', artifact: CHAMPION },
-        { label: 'same reviewer again', artifact: CHAMPION },
+        { label: 'shipped', artifact: current },
+        { label: 'same reviewer again', artifact: current },
       ],
-      defaults: readReviewDefaults(),
+      defaults: shipped,
       rule: RULE,
     });
     expect(decision.reason).toBe('no-challenger');
     expect(decision.reason).not.toBe('no-baseline');
+  });
+
+  it('reads the pre-R-267 champion as a historical arm rather than as the product', () => {
+    // The knob moved; the retired prompt must not silently become the baseline a challenger is measured against.
+    const decision = promote({
+      arms: [
+        { label: 'pre-sweep', artifact: CHAMPION },
+        { label: 'pre-sweep again', artifact: CHAMPION },
+      ],
+      defaults: readReviewDefaults(),
+      rule: RULE,
+    });
+    expect(decision.reason).toBe('no-baseline');
   });
 
   it('still answers `no-baseline` when no arm equals the product, which is the refusal that must not be lost', () => {

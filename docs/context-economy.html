@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Context economy · conformance · code-analyzer</title>
+  <style>
+    :root { --bg:#0f1117; --panel:#171a23; --ink:#e6e8ef; --muted:#98a0b3; --line:#2a2f3c; --accent:#6ea8fe; --ok:#7ee787; }
+    * { box-sizing: border-box; }
+    body { margin:0; background:var(--bg); color:var(--ink); font: 15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; }
+    header, main { max-width: 1140px; margin: 0 auto; padding: 20px; }
+    nav a { color: var(--accent); margin-right: 14px; }
+    h1 { font-size: 26px; margin: 8px 0; }
+    h2 { font-size: 18px; margin-top: 28px; }
+    .lede { color: var(--muted); max-width: 900px; }
+    .cards { display:flex; flex-wrap:wrap; gap:12px; margin:18px 0; }
+    .card { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:12px 16px; min-width:140px; }
+    .card b { display:block; font-size:22px; }
+    .card span { color:var(--muted); font-size:12px; text-transform:uppercase; letter-spacing:.04em; }
+    table { width:100%; border-collapse:collapse; background:var(--panel); border:1px solid var(--line); border-radius:10px; overflow:hidden; }
+    th, td { padding:8px 10px; border-bottom:1px solid var(--line); text-align:left; vertical-align:top; font-size:13px; }
+    thead th { color:var(--muted); font-weight:600; }
+    .num { text-align:right; font-variant-numeric: tabular-nums; }
+    code { color: var(--ok); }
+    footer { color:var(--muted); margin-top:28px; font-size:12px; }
+  </style>
+</head>
+<body>
+<header>
+  <nav><a href="capability-register.html">Capability register</a><a href="martian-defect-shape.html">Defect-shape sweep verdict</a><a href="martian-pool.html">Martian pool</a><a href="comparison-dashboard.html">Comparison dashboard</a></nav>
+  <h1>Context economy: byte-level projection invariants</h1>
+  <p class="lede">The projection contract borrowed from TokenWise 2.0.0's eight tested invariants (R-267): a projection is
+  never larger than its original in UTF-8 bytes or approximate tokens, copied spans match byte for byte, and every
+  disabled, observe or failing path returns the original with a named reason. Drawn from
+  <code>conformance/context-economy/expected.v1.json</code> v1 over a 20-case corpus.</p>
+</header>
+<main>
+  <section class="cards">
+    <div class="card"><b>20</b><span>corpus cases</span></div>
+    <div class="card"><b>3</b><span>projected</span></div>
+    <div class="card"><b>9</b><span>conservative fallbacks</span></div>
+    <div class="card"><b>283</b><span>bytes saved</span></div>
+    <div class="card"><b>8</b><span>invariants held</span></div>
+  </section>
+
+  <h2>The eight invariants</h2>
+  <table>
+    <thead><tr><th class="num">#</th><th>Name</th><th>Statement</th><th>Enforced by</th><th>Cases</th></tr></thead>
+    <tbody>
+      <tr>
+        <td class="num">1</td>
+        <th scope="row"><code>conformance-bytes</code></th>
+        <td>Byte-identical projections to the versioned conformance corpus.</td>
+        <td>conformance/context-economy/corpus.json + expected.v1.json, checked by scripts/context-economy-conformance.ts and CI</td>
+        <td><code>node-crash-log</code> <code>unicode-payload</code></td>
+      </tr>
+      <tr>
+        <td class="num">2</td>
+        <th scope="row"><code>passthrough</code></th>
+        <td>Empty or non-projectable payloads pass through untouched; exit codes, signals and binary output are never rewritten.</td>
+        <td>projectContext empty-input fallback; the layer is string-in/string-out and callers never route binary through it</td>
+        <td><code>empty-payload</code></td>
+      </tr>
+      <tr>
+        <td class="num">3</td>
+        <th scope="row"><code>never-larger</code></th>
+        <td>A projection is never larger than the original in bytes or tokens.</td>
+        <td>projectContext byte and approximate-token guards; admitCheckpoint strict size guard</td>
+        <td><code>grown-by-compressor</code> <code>equal-size</code> <code>below-minimum-saved</code></td>
+      </tr>
+      <tr>
+        <td class="num">4</td>
+        <th scope="row"><code>copied-spans</code></th>
+        <td>Every copied span of a projection matches the original byte for byte.</td>
+        <td>copiedSpansMatch over UTF-8 byte offsets, checked by projectContext before adoption</td>
+        <td><code>node-crash-log</code> <code>lying-spans</code> <code>invalid-spans</code></td>
+      </tr>
+      <tr>
+        <td class="num">5</td>
+        <th scope="row"><code>conservative-fallback</code></th>
+        <td>Disabled, observe and failure paths deliver the original byte-for-byte.</td>
+        <td>projectContext mode gates and every refusal returning the original instance with a reason</td>
+        <td><code>observe-mode</code> <code>disabled-mode</code> <code>throwing-compressor</code></td>
+      </tr>
+      <tr>
+        <td class="num">6</td>
+        <th scope="row"><code>recall-exact</code></th>
+        <td>Recall returns exactly the text the model read, or within the limit a substring of the saved original around the query.</td>
+        <td>recallOf; exact when the saved text fits, byte-bounded substring otherwise</td>
+        <td><code>recall-exact</code> <code>recall-window</code></td>
+      </tr>
+      <tr>
+        <td class="num">7</td>
+        <th scope="row"><code>checkpoint-smaller</code></th>
+        <td>A compaction checkpoint is adopted only when smaller than the span it replaces, otherwise unused.</td>
+        <td>admitCheckpoint strict byte and token guard</td>
+        <td><code>checkpoint-smaller</code> <code>checkpoint-not-smaller</code></td>
+      </tr>
+      <tr>
+        <td class="num">8</td>
+        <th scope="row"><code>learned-rule-monotonic</code></th>
+        <td>A learned rule never raises any recorded observation cost and must save on deterministic held-back observations.</td>
+        <td>admitRuleProposal: per-observation non-increase, total saving floor, deterministic held-back tail</td>
+        <td><code>rule-admitted</code> <code>rule-cost-increase</code> <code>rule-holdback-flat</code> <code>rule-single-observation</code></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h2>Corpus cases</h2>
+  <table>
+    <thead><tr><th>Case</th><th>Kind</th><th>Outcome</th><th>Reason</th><th class="num">Orig bytes</th><th class="num">Proj bytes</th><th class="num">Saved</th><th>Detail</th></tr></thead>
+    <tbody>
+      <tr>
+        <th scope="row"><code>node-crash-log</code></th>
+        <td>project</td>
+        <td>projected</td>
+        <td><code>projected</code></td>
+        <td class="num">189</td>
+        <td class="num">121</td>
+        <td class="num">68</td>
+        <td>spans 4 · sha ae06928396e6246b</td>
+      </tr>
+      <tr>
+        <th scope="row"><code>ansi-colored-failures</code></th>
+        <td>project</td>
+        <td>projected</td>
+        <td><code>projected</code></td>
+        <td class="num">156</td>
+        <td class="num">102</td>
+        <td class="num">54</td>
+        <td>spans 3 · sha 8d96354f2be38894</td>
+      </tr>
+      <tr>
+        <th scope="row"><code>unicode-payload</code></th>
+        <td>project</td>
+        <td>projected</td>
+        <td><code>projected</code></td>
+        <td class="num">131</td>
+        <td class="num">85</td>
+        <td class="num">46</td>
+        <td>spans 3 · sha bec9e67da7621e70</td>
+      </tr>
+      <tr>
+        <th scope="row"><code>grown-by-compressor</code></th>
+        <td>project</td>
+        <td>original</td>
+        <td><code>not-smaller-bytes</code></td>
+        <td class="num">17</td>
+        <td class="num">17</td>
+        <td class="num">0</td>
+        <td>spans 0 · text = original</td>
+      </tr>
+      <tr>
+        <th scope="row"><code>equal-size</code></th>
+        <td>project</td>
+        <td>original</td>
+        <td><code>not-smaller-bytes</code></td>
+        <td class="num">17</td>
+        <td class="num">17</td>
+        <td class="num">0</td>
+        <td>spans 0 · text = original</td>
+      </tr>
+      <tr>
+        <th scope="row"><code>lying-spans</code></th>
+        <td>project</td>
+        <td>original</td>
+        <td><code>spans-mismatch</code></td>
+        <td class="num">122</td>
+        <td class="num">122</td>
+        <td class="num">0</td>
+        <td>spans 0 · text = original</td>
+      </tr>
+      <tr>
+        <th scope="row"><code>invalid-spans</code></th>
+        <td>project</td>
+        <td>original</td>
+        <td><code>invalid-spans</code></td>
+        <td class="num">22</td>
+        <td class="num">22</td>
+        <td class="num">0</td>
+        <td>spans 0 · text = original</td>
+      </tr>
+      <tr>
+        <th scope="row"><code>throwing-compressor</code></th>
+        <td>project</td>
+        <td>original</td>
+        <td><code>compress-error</code></td>
+        <td class="num">26</td>
+        <td class="num">26</td>
+        <td class="num">0</td>
+        <td>spans 0 · text = original</td>
+      </tr>
+      <tr>
+        <th scope="row"><code>below-minimum-saved</code></th>
+        <td>project</td>
+        <td>original</td>
+        <td><code>below-minimum-saved</code></td>
+        <td class="num">51</td>
+        <td class="num">51</td>
+        <td class="num">0</td>
+        <td>spans 0 · text = original</td>
+      </tr>
+      <tr>
+        <th scope="row"><code>empty-payload</code></th>
+        <td>project</td>
+        <td>original</td>
+        <td><code>empty-input</code></td>
+        <td class="num">0</td>
+        <td class="num">0</td>
+        <td class="num">0</td>
+        <td>spans 0 · text = original</td>
+      </tr>
+      <tr>
+        <th scope="row"><code>observe-mode</code></th>
+        <td>project</td>
+        <td>original</td>
+        <td><code>mode-observe</code></td>
+        <td class="num">25</td>
+        <td class="num">25</td>
+        <td class="num">0</td>
+        <td>spans 0 · text = original</td>
+      </tr>
+      <tr>
+        <th scope="row"><code>disabled-mode</code></th>
+        <td>project</td>
+        <td>original</td>
+        <td><code>mode-disabled</code></td>
+        <td class="num">25</td>
+        <td class="num">25</td>
+        <td class="num">0</td>
+        <td>spans 0 · text = original</td>
+      </tr>
+      <tr>
+        <th scope="row"><code>checkpoint-smaller</code></th>
+        <td>checkpoint</td>
+        <td>projected</td>
+        <td><code>checkpoint-admitted</code></td>
+        <td class="num">135</td>
+        <td class="num">20</td>
+        <td class="num">115</td>
+        <td>selected checkpoint</td>
+      </tr>
+      <tr>
+        <th scope="row"><code>checkpoint-not-smaller</code></th>
+        <td>checkpoint</td>
+        <td>original</td>
+        <td><code>checkpoint-not-smaller</code></td>
+        <td class="num">10</td>
+        <td class="num">10</td>
+        <td class="num">0</td>
+        <td>selected original</td>
+      </tr>
+      <tr>
+        <th scope="row"><code>recall-exact</code></th>
+        <td>recall</td>
+        <td>—</td>
+        <td><code>—</code></td>
+        <td class="num">—</td>
+        <td class="num">—</td>
+        <td class="num">—</td>
+        <td>exact true · truncated false · bytes 20</td>
+      </tr>
+      <tr>
+        <th scope="row"><code>recall-window</code></th>
+        <td>recall</td>
+        <td>—</td>
+        <td><code>—</code></td>
+        <td class="num">—</td>
+        <td class="num">—</td>
+        <td class="num">—</td>
+        <td>exact false · truncated true · bytes 96</td>
+      </tr>
+      <tr>
+        <th scope="row"><code>rule-admitted</code></th>
+        <td>rule-proposal</td>
+        <td>admitted</td>
+        <td><code>admitted</code></td>
+        <td class="num">—</td>
+        <td class="num">—</td>
+        <td class="num">—</td>
+        <td>admitted true · held back 2/4</td>
+      </tr>
+      <tr>
+        <th scope="row"><code>rule-cost-increase</code></th>
+        <td>rule-proposal</td>
+        <td>refused</td>
+        <td><code>cost-increased</code></td>
+        <td class="num">—</td>
+        <td class="num">—</td>
+        <td class="num">—</td>
+        <td>admitted false · held back 2/4</td>
+      </tr>
+      <tr>
+        <th scope="row"><code>rule-holdback-flat</code></th>
+        <td>rule-proposal</td>
+        <td>refused</td>
+        <td><code>held-back-not-improved</code></td>
+        <td class="num">—</td>
+        <td class="num">—</td>
+        <td class="num">—</td>
+        <td>admitted false · held back 2/4</td>
+      </tr>
+      <tr>
+        <th scope="row"><code>rule-single-observation</code></th>
+        <td>rule-proposal</td>
+        <td>refused</td>
+        <td><code>insufficient-observations</code></td>
+        <td class="num">—</td>
+        <td class="num">—</td>
+        <td class="num">—</td>
+        <td>admitted false · held back 0/1</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h2>Fallback and verdict reasons</h2>
+  <table>
+    <thead><tr><th>Reason</th><th class="num">Cases</th></tr></thead>
+    <tbody>
+      <tr><th scope="row"><code>admitted</code></th><td class="num">1</td></tr>
+      <tr><th scope="row"><code>below-minimum-saved</code></th><td class="num">1</td></tr>
+      <tr><th scope="row"><code>checkpoint-admitted</code></th><td class="num">1</td></tr>
+      <tr><th scope="row"><code>checkpoint-not-smaller</code></th><td class="num">1</td></tr>
+      <tr><th scope="row"><code>compress-error</code></th><td class="num">1</td></tr>
+      <tr><th scope="row"><code>cost-increased</code></th><td class="num">1</td></tr>
+      <tr><th scope="row"><code>empty-input</code></th><td class="num">1</td></tr>
+      <tr><th scope="row"><code>held-back-not-improved</code></th><td class="num">1</td></tr>
+      <tr><th scope="row"><code>insufficient-observations</code></th><td class="num">1</td></tr>
+      <tr><th scope="row"><code>invalid-spans</code></th><td class="num">1</td></tr>
+      <tr><th scope="row"><code>mode-disabled</code></th><td class="num">1</td></tr>
+      <tr><th scope="row"><code>mode-observe</code></th><td class="num">1</td></tr>
+      <tr><th scope="row"><code>not-smaller-bytes</code></th><td class="num">2</td></tr>
+      <tr><th scope="row"><code>projected</code></th><td class="num">3</td></tr>
+      <tr><th scope="row"><code>spans-mismatch</code></th><td class="num">1</td></tr>
+    </tbody>
+  </table>
+</main>
+<footer>
+  Generated from <code>benchmarks/context-economy-conformance.json</code> (measured 2026-12-15, corpus SHA-256
+  <code>580ade612984d134</code>). Re-run <code>pnpm conformance:context-economy -- --check</code>
+  and <code>pnpm docs:context-economy -- --check</code>; a byte that differs is a red build.
+</footer>
+</body>
+</html>

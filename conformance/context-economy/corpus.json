@@ -1,0 +1,207 @@
+{
+  "version": 1,
+  "measuredAt": "2026-12-15",
+  "about": [
+    "A committed input corpus for the context-economy projection, not a fixture: every case names a payload and a",
+    "built-in compressor the conformance script understands, so the expected model is a versioned output on disk.",
+    "Changing a compressor or an invariant moves expected.v1.json and the CI check fails until the diff is reviewed."
+  ],
+  "cases": [
+    {
+      "id": "node-crash-log",
+      "kind": "project",
+      "compressor": "drop-debug-lines",
+      "input": "[debug] loading config\nError: token expired at line 42\n[debug] reading cache /tmp/x\nTraceback: TypeError: cannot read property id of undefined\n[debug] closing\nFATAL: retry budget exhausted\n"
+    },
+    {
+      "id": "ansi-colored-failures",
+      "kind": "project",
+      "compressor": "drop-debug-lines",
+      "input": "[debug] $ npm test\n\u001b[31mFAIL\u001b[0m src/a.test.ts > rejects a stale token\n[debug] retrying once\n\u001b[31mFAIL\u001b[0m src/b.test.ts > retries the refresh\n[debug] done\n"
+    },
+    {
+      "id": "unicode-payload",
+      "kind": "project",
+      "compressor": "drop-debug-lines",
+      "input": "[debug] 日志 noise 🧪\nERROR: 失败原因 — token 已过期 🔥\n[debug] more 噪声\nWARN: retry 鉯仍然使用旧的凭证\n"
+    },
+    {
+      "id": "grown-by-compressor",
+      "kind": "project",
+      "compressor": "prefix-marker",
+      "input": "Error: disk full\n"
+    },
+    {
+      "id": "equal-size",
+      "kind": "project",
+      "compressor": "identity-copy",
+      "input": "Error: disk full\n"
+    },
+    {
+      "id": "lying-spans",
+      "kind": "project",
+      "compressor": "lying-spans",
+      "input": "[debug] noise line\nError: first line is real\nError: second line is a placeholder\nError: third line has a different suffix\n"
+    },
+    {
+      "id": "invalid-spans",
+      "kind": "project",
+      "compressor": "invalid-spans",
+      "input": "Error: one\nError: two\n"
+    },
+    {
+      "id": "throwing-compressor",
+      "kind": "project",
+      "compressor": "throw",
+      "input": "Error: compressor crashes\n"
+    },
+    {
+      "id": "below-minimum-saved",
+      "kind": "project",
+      "compressor": "drop-debug-lines",
+      "minimumSavedTokens": 12,
+      "input": "keep this error line\n[debug] a\n[debug] b\n[debug] c\n"
+    },
+    {
+      "id": "empty-payload",
+      "kind": "project",
+      "compressor": "drop-debug-lines",
+      "input": ""
+    },
+    {
+      "id": "observe-mode",
+      "kind": "project",
+      "compressor": "drop-debug-lines",
+      "mode": "observe",
+      "input": "Error: keep\n[debug] drop\n"
+    },
+    {
+      "id": "disabled-mode",
+      "kind": "project",
+      "compressor": "drop-debug-lines",
+      "mode": "disabled",
+      "input": "Error: keep\n[debug] drop\n"
+    },
+    {
+      "id": "checkpoint-smaller",
+      "kind": "checkpoint",
+      "input": "Full output of a long command: error at line 12; error at line 44; error at line 90; the rest is boilerplate that repeats twelve times.",
+      "checkpoint": "errors at 12, 44, 90"
+    },
+    {
+      "id": "checkpoint-not-smaller",
+      "kind": "checkpoint",
+      "input": "short text",
+      "checkpoint": "a checkpoint that is much longer than the span it would replace"
+    },
+    {
+      "id": "recall-exact",
+      "kind": "recall",
+      "limitBytes": 8192,
+      "query": "error",
+      "input": "error: token expired"
+    },
+    {
+      "id": "recall-window",
+      "kind": "recall",
+      "limitBytes": 96,
+      "query": "token",
+      "input": "noise noise noise noise noise noise noise noise noise noise noise noise noise noise noise noise noise noise noise noise token expired because refresh returned nil tail tail tail tail tail tail tail tail tail tail tail tail tail tail tail tail tail tail tail tail "
+    },
+    {
+      "id": "rule-admitted",
+      "kind": "rule-proposal",
+      "holdBackRatio": 0.3,
+      "minimumSaving": 1,
+      "observations": [
+        {
+          "id": "o1",
+          "baselineCost": 120,
+          "proposedCost": 80
+        },
+        {
+          "id": "o2",
+          "baselineCost": 100,
+          "proposedCost": 70
+        },
+        {
+          "id": "o3",
+          "baselineCost": 140,
+          "proposedCost": 90
+        },
+        {
+          "id": "o4",
+          "baselineCost": 90,
+          "proposedCost": 60
+        }
+      ]
+    },
+    {
+      "id": "rule-cost-increase",
+      "kind": "rule-proposal",
+      "holdBackRatio": 0.3,
+      "minimumSaving": 1,
+      "observations": [
+        {
+          "id": "o1",
+          "baselineCost": 100,
+          "proposedCost": 60
+        },
+        {
+          "id": "o2",
+          "baselineCost": 100,
+          "proposedCost": 90
+        },
+        {
+          "id": "o3",
+          "baselineCost": 100,
+          "proposedCost": 80
+        },
+        {
+          "id": "o4",
+          "baselineCost": 100,
+          "proposedCost": 110
+        }
+      ]
+    },
+    {
+      "id": "rule-holdback-flat",
+      "kind": "rule-proposal",
+      "holdBackRatio": 0.3,
+      "minimumSaving": 1,
+      "observations": [
+        {
+          "id": "o1",
+          "baselineCost": 100,
+          "proposedCost": 50
+        },
+        {
+          "id": "o2",
+          "baselineCost": 100,
+          "proposedCost": 60
+        },
+        {
+          "id": "o3",
+          "baselineCost": 100,
+          "proposedCost": 100
+        },
+        {
+          "id": "o4",
+          "baselineCost": 100,
+          "proposedCost": 100
+        }
+      ]
+    },
+    {
+      "id": "rule-single-observation",
+      "kind": "rule-proposal",
+      "observations": [
+        {
+          "id": "o1",
+          "baselineCost": 100,
+          "proposedCost": 40
+        }
+      ]
+    }
+  ]
+}

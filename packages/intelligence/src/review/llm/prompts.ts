@@ -284,8 +284,9 @@ export interface PromptContext {
    * refresh, an unreachable branch or unanchored rule, and a call or import that does not match what it names.
    *
    * **Undefined and `false` leave every shipped prompt byte-identical**, held to its own fingerprint beside the other
-   * prompt devices. The switch is off by default so the arm is a priced experiment rather than a silent re-pricing of
-   * every figure already published; the decision table is registered in `docs/EVAL-CONTRACT.md` §296 before dispatch.
+   * prompt devices. **Shipped default is `true` since R-267**: R-266's table (`docs/EVAL-CONTRACT.md` §296) accepted the
+   * sweep at F1 `0.3103` against `0.2754` (§297), so the promotion moved the shipped switch and the pre-R-266 control
+   * stays constructible with `false`.
    */
   defectShapes?: boolean;
 }
