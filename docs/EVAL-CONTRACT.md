@@ -29843,3 +29843,50 @@ existed). This artifact packaged a fresh `field-comparison.json` beside the stal
 run's id. The harness now records `configuration.preCapJudged` (`on`/`off`) from `MARTIAN_PRECAP`, `comparisonNameOf`
 prefers it (and an explicit `--precap` override for artifacts written before the key existed), and this record was
 generated with `--precap off`; the paired verdict is over the fresh table.
+
+### 302 R-269: the cache-aligned pull-request contract, registered before the dispatch
+
+**What R-266's bill exposed.** R-266 spent `$0.57752` over `250` calls with only `97,792` cached prompt tokens, while
+R-265 had spent `$0.42155` over `300` calls with `2,109,795` cached prompt tokens (§295, §297). The difference is the
+vendor's automatic prefix cache, which reuses a request only up to its first differing byte: R-265 re-bought prompts
+whose bytes R-263 had already cached on the same fifty pull requests, R-266 changed the prompt text and had a cold
+cache, and R-268 changed only the diff at the tail and re-used `627,840` cached prompt tokens of the unchanged
+boilerplate. The shipped pull-request contract itself caps the in-run reusable prefix: `pullRequestRules` interpolates
+the file count and the enumerated path list into rule 2, about `3 200` characters into a lane's `9 500`-character
+prompt, so two pull requests in the same lane share only about `3 000` characters (roughly `750`–`800` tokens) of a
+`2 400`-token instruction block. Those two interpolated facts are the only per-pull-request bytes in the contract.
+
+**The device.** `LLMReviewOptions.cachePrefix` (default `false`, shipped prompt byte-identical; `PromptContext.cachePrefix`)
+leaves every rule, the twelve-finding budget, the defect-shape sweep and the schema intact but states the file count
+as `every file in the diff below` and points rule 2 (and the schema's path reference) at the `Paths in this pull
+request` list already printed in the target block after the contract. The instruction block then ends at the same byte
+for every pull request in a lane: measured on a two-file fixture the shared prefix rises from `3 238` to `8 163`
+characters for the security lane (`3 028 → 7 547` architecture, `2 987 → 7 481` performance, `2 976 → 7 363`
+maintainability, `3 057 → 7 502` testing), and every path stays in the prompt exactly once. `MARTIAN_CACHE_PREFIX`
+reaches the engine constructor, `configuration.cachePrefix` and the startup line; the harness also records a
+`generationSpend` block in `martian-harness.json` (`calls`, `failures`, `retries`, `unpricedCalls`, `promptTokens`,
+`cacheHitTokens`, `cacheMissTokens`, `completionTokens`, `costUsd`, `cacheNeutralUsd`, `cacheHitRatio`, `byTag`) so a
+verdict can read the cache split from the artifact instead of a log line; `martian-field.mjs`'s `engineOf` carries
+`cachePrefix` and refuses an unknown value.
+
+**The dispatch, one variable wide.** `martian-harness.yml` with `max_pull_requests: 50`, `defect_shapes: on`,
+`context_projection: off`, `cache_prefix: on`, `scope: pull-request`, `competitor: off`, `precap: off`, `max_usd: 1`,
+`max_pairs: 6000`. Baseline: the R-266 shipped point `49431695152` (§297) — emitted F1 `0.3103`, `478` comments,
+`101` true positives, precision `0.2113`, recall `0.5838`, generation `$0.57752` over `250` calls with `97,792` cached
+prompt tokens. Expected spend `≈ $0.45–0.55` (`≈ 400–500 k` cached tokens restored); ceiling `$1`.
+
+**The decision table, written before the run** (judge noise ±`2` goldens ≈ ±`0.006` F1, the same bands as §300):
+
+| condition                                                                                                      | verdict          | next                                                                                                                                       |
+| -------------------------------------------------------------------------------------------------------------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `cacheHitTokens >= 400,000` (≥ `4×` the §297 baseline) **and** emitted F1 `>= 0.3103`                          | **accept**       | promote `cachePrefix` to the shipped default in the next round after adding it to the `review-defaults.json` knob, codegen and guard tests |
+| emitted F1 `<= 0.2965` **or** `cacheHitTokens < 200,000` (the prefix was not restored)                         | **reject**       | keep `cachePrefix` off at the engine default, record the artifact and close the device                                                     |
+| otherwise (`cacheHitTokens >= 200,000` with F1 in `(0.2965, 0.3103)`, or `200–400 k` hits with F1 `>= 0.3103`) | **inconclusive** | no promotion; read which part of the prefix failed to hit and register the next device before spending again                               |
+
+**Command.**
+
+```bash
+gh workflow run martian-harness.yml --ref master \
+  -f max_pull_requests=50 -f defect_shapes=on -f context_projection=off -f cache_prefix=on \
+  -f scope=pull-request -f competitor=off -f precap=off -f max_usd=1 -f max_pairs=6000
+```

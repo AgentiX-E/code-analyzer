@@ -113,6 +113,11 @@ export function engineOf(harness, constructorLine, scriptSource = null) {
   const contextProjection = harness?.configuration?.contextProjection;
   const projection =
     contextProjection === 'on' || contextProjection === 'off' ? { contextProjection } : {};
+  // **The cache-aligned contract switch**, recorded by R-269's harness and absent on every earlier record. A row that
+  // named its projection and prompt devices but not its contract layout would compare a cache-aligned arm with the
+  // shipped one as if they were one product.
+  const cachePrefix = harness?.configuration?.cachePrefix;
+  const aligned = cachePrefix === 'on' || cachePrefix === 'off' ? { cachePrefix } : {};
   const scope = harness?.configuration?.scope;
   const entryPoint =
     scope === 'pull-request' || scope === 'file'
@@ -142,6 +147,7 @@ export function engineOf(harness, constructorLine, scriptSource = null) {
       ...lanes,
       ...shapes,
       ...projection,
+      ...aligned,
       ...entryPoint,
       ...view,
       ...ranking,
@@ -157,6 +163,7 @@ export function engineOf(harness, constructorLine, scriptSource = null) {
         ...lanes,
         ...shapes,
         ...projection,
+        ...aligned,
         ...entryPoint,
         ...view,
         ...ranking,
@@ -338,7 +345,10 @@ function main() {
         engine.defectShapes !== 'off') ||
       (engine.contextProjection !== undefined &&
         engine.contextProjection !== 'on' &&
-        engine.contextProjection !== 'off')
+        engine.contextProjection !== 'off') ||
+      (engine.cachePrefix !== undefined &&
+        engine.cachePrefix !== 'on' &&
+        engine.cachePrefix !== 'off')
     )
       throw new Error(`the record does not name its engine: ${JSON.stringify(engine)}`);
     const before = JSON.stringify(record.rows);

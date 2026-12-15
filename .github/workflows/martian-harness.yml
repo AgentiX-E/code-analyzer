@@ -100,6 +100,19 @@ on:
         type: choice
         default: 'off'
         options: ['off', 'on']
+      # **The cache-aligned pull-request contract, off until a paid arm measures it (R-269, §302).**
+      #
+      # `off` is the shipped prompt byte for byte; `on` moves the file count and the enumerated path list out of the
+      # selection contract's rule 2 and states them from the target block, so a lane's instruction block is one
+      # cacheable prefix across pull requests. Every rule, the budget, the defect-shape sweep and the schema stay
+      # identical; `configuration.cachePrefix` and the artifact's `generationSpend` block record which arm ran and
+      # its cache split.
+      cache_prefix:
+        description: 'off (the shipped prompt) or on (cache-aligned pull-request contract)'
+        required: false
+        type: choice
+        default: 'off'
+        options: ['off', 'on']
       # **Which engine entry point the arm is measured through, and the default is the shipped one.**
       #
       # `pull-request` is `reviewPullRequest`: the pull request's own sections, one twelve-finding budget, the entry point
@@ -260,6 +273,7 @@ jobs:
           MARTIAN_LANE_SET: ${{ inputs.lane_set || 'shipped' }}
           MARTIAN_DEFECT_SHAPES: ${{ inputs.defect_shapes || 'on' }}
           MARTIAN_CONTEXT_PROJECTION: ${{ inputs.context_projection || 'off' }}
+          MARTIAN_CACHE_PREFIX: ${{ inputs.cache_prefix || 'off' }}
           MARTIAN_PRECAP: ${{ inputs.precap || 'off' }}
           MARTIAN_SCOPE: ${{ inputs.scope || 'pull-request' }}
           LLM_MAX_USD: ${{ inputs.max_usd || '6' }}

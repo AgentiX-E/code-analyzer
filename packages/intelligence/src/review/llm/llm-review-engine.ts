@@ -264,6 +264,18 @@ export interface LLMReviewOptions {
    */
   contextProjection?: boolean;
   /**
+   * **Whether per-pull-request material leaves the instruction block so the block is one cacheable prefix.**
+   *
+   * Defaults to `false`, which leaves every shipped prompt byte-identical. `true` moves the file count and the
+   * enumerated path list out of the pull-request selection contract: the contract keeps every rule and the same
+   * budget but refers to the `Paths in this pull request` list already printed in the target block, so a lane's
+   * entire instruction block ends at the same byte for every pull request. The provider's automatic prefix cache can
+   * then reuse about `7 500` characters of instruction per lane call instead of about `3 000` (measured on a two-file
+   * pull request), which is a cost device rather than a quality device and is registered for a paid arm in
+   * `docs/EVAL-CONTRACT.md` §302 before dispatch.
+   */
+  cachePrefix?: boolean;
+  /**
    * **Whether the maintainability lane is asked for the remark its question names rather than for a defect.**
    *
    * Defaults to false, which is the byte-identical prompt every published figure was measured on. `true` swaps rule 1
@@ -587,6 +599,9 @@ const DEFAULT_OPTIONS: Required<LLMReviewOptions> = {
   // **Off until a paid arm measures it** (R-268, §300): a default that was on would silently re-price every
   // published figure with a projection no board has scored.
   contextProjection: false,
+  // **Off until a paid arm measures it** (R-269, §302): moving per-pull-request material out of the instruction
+  // block changes prompt bytes, so a default that was on would silently re-price every published figure.
+  cachePrefix: false,
   improvementContract: false,
   breadthContract: false,
   laneWaves: 1,
@@ -801,6 +816,7 @@ export class LLMReviewEngine {
       quoteGrounding: this.options.quoteGrounding,
       determinism: this.options.determinism,
       defectShapes: this.options.defectShapes,
+      cachePrefix: this.options.cachePrefix,
       improvementContract: this.options.improvementContract,
     };
 
@@ -892,6 +908,7 @@ export class LLMReviewEngine {
       quoteGrounding: this.options.quoteGrounding,
       determinism: this.options.determinism,
       defectShapes: this.options.defectShapes,
+      cachePrefix: this.options.cachePrefix,
       improvementContract: this.options.improvementContract,
     };
     try {
@@ -1674,6 +1691,9 @@ export class LLMReviewEngine {
       quoteGrounding: this.options.quoteGrounding,
       determinism: this.options.determinism,
       defectShapes: this.options.defectShapes,
+      // **The cache-aligned contract switch**, read only by the pull-request contract and carried here so the
+      // dispatch's arm reaches every lane prompt it measures.
+      cachePrefix: this.options.cachePrefix,
       // **Carried into the pull-request scope and read only by the file contract.** The pair is bought on the file arm,
       // and a field that vanished in one of three call sites would be a device measured on the wrong one.
       improvementContract: this.options.improvementContract,

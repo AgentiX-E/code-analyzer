@@ -190,6 +190,22 @@ export interface PromptContext {
    */
   promptOrder?: PromptOrder;
   /**
+   * **Whether per-pull-request material leaves the instruction block so the instruction block is one cacheable prefix.**
+   *
+   * The shipped pull-request contract interpolates the file count and the enumerated path list into rule 2, about
+   * `3 200` characters into a lane's boilerplate. **Those two facts differ for every pull request**, so the prefix a
+   * provider's automatic prefix cache can reuse across pull requests in one lane stops at the beginning of rule 2 -
+   * only about `800` tokens of a `2 400`-token boilerplate. `true` keeps every rule, the budget, the defect-shape
+   * sweep and the schema intact, but states the file count without the number and points rule 2 at the
+   * `Paths in this pull request` list that already follows the contract in the target block. The instruction block
+   * then ends at the same byte for every pull request in a lane, so all five lanes' calls after their first share
+   * their whole boilerplate through the vendor's prefix cache.
+   *
+   * **Undefined and `false` leave the shipped prompt byte-identical**, held to the fingerprint test; the paid arm is
+   * registered in `docs/EVAL-CONTRACT.md` §302 before dispatch and decides whether it may become a default.
+   */
+  cachePrefix?: boolean;
+  /**
    * **Whether the finding's description must quote, verbatim, the added line it is about.**
    *
    * Undefined and `false` leave every shipped prompt byte-identical; `true` adds exactly one instruction. The device
@@ -541,11 +557,47 @@ const IMPROVEMENT_RULES = `${SELECTION_HEADER}${RULE_ONE_IMPROVEMENT}${RULES_TWO
 function pullRequestRules(ctx: PromptContext): string {
   const budget = ctx.maxFindings ?? 3;
   const paths = ctx.paths ?? [];
-  const fileCount = paths.length;
-  const listed = paths.map((path) => `   - ${path}`).join('\n');
+  // **Cache-aligned mode withholds the per-pull-request material from the contract.** The file count and the
+  // enumerated path list are the first bytes that differ between two pull requests in the same lane, so leaving
+  // them in the instruction block caps the reusable prefix at the start of rule 2. `null` tells the rule builders
+  // to keep the same rules and point at the target block's own `Paths in this pull request` list instead.
+  const aligned = ctx.cachePrefix === true;
+  const fileCount = aligned ? null : paths.length;
+  const listed = aligned ? null : paths.map((path) => `   - ${path}`).join('\n');
   return ctx.breadthContract === true
     ? perLaneRules(budget, fileCount, listed)
     : sharedRules(budget, fileCount, listed);
+}
+
+/** **The opening sentence of the shared contract**, with the file count only when the prompt is not cache-aligned. */
+function sharedRulesCover(fileCount: number | null): string {
+  if (fileCount === null)
+    return 'This call covers one pull request - every file in the diff below - and you return';
+  return `This call covers one pull request - ${fileCount} file${fileCount === 1 ? '' : 's'} in one diff - and you return`;
+}
+
+/** **The opening sentence of the per-lane contract**, with the file count only when the prompt is not cache-aligned. */
+function perLaneRulesCover(fileCount: number | null): string {
+  if (fileCount === null)
+    return 'This call covers one pull request - every file in the diff below - and asks **your';
+  return `This call covers one pull request - ${fileCount} file${fileCount === 1 ? '' : 's'} in one diff - and asks **your`;
+}
+
+/**
+ * **Rule 2, with the enumerated list inline for the shipped prompt and a reference below for the cache-aligned one.**
+ *
+ * A reference rather than a shortened rule: the model has already been handed the list under `Paths in this pull
+ * request` in the target block, and repeating it here is the only thing that splits the instruction prefix.
+ */
+function fileRule(listed: string | null): string {
+  if (listed !== null)
+    return `2. **Every finding names its file.** "path" is required and must be exactly one of these strings, character for
+   character:
+${listed}
+`;
+  return `2. **Every finding names its file.** "path" is required and must be exactly one of the paths listed under "Paths in
+   this pull request" below, character for character:
+`;
 }
 
 /**
@@ -555,9 +607,9 @@ function pullRequestRules(ctx: PromptContext): string {
  * the device has to be the arm every published figure was measured on** - which is a property this file's fingerprint
  * test checks rather than a promise this comment makes.
  */
-function sharedRules(budget: number, fileCount: number, listed: string): string {
+function sharedRules(budget: number, fileCount: number | null, listed: string | null): string {
   return `
-This call covers one pull request - ${fileCount} file${fileCount === 1 ? '' : 's'} in one diff - and you return
+${sharedRulesCover(fileCount)}
 at most ${budget} findings for all of it. That is a contract, not advice:
 
 1. **${budget} findings for the pull request, not per file.** The budget is shared: a finding spent in one file is one
@@ -565,10 +617,7 @@ at most ${budget} findings for all of it. That is a contract, not advice:
    sentence**: the same five lanes filling three slots **per file** over 199 files emitted **183 findings and matched
    21 goldens**; filling three slots **per pull request** over five pull requests they emitted **15 and matched 6**.
    **Precision doubled and recall fell by two thirds**, and the whole difference is that the budget competes.
-2. **Every finding names its file.** "path" is required and must be exactly one of these strings, character for
-   character:
-${listed}
-   **A finding with no "path", or with a path that is not in that list, is discarded before anybody reads it** - it is
+${fileRule(listed)}   **A finding with no "path", or with a path that is not in that list, is discarded before anybody reads it** - it is
    not moved to a neighbouring file, because **a comment filed against a file the model did not choose is worse than
    no comment.**
 3. **A defect that spans files is one finding, anchored where the change has to be made.** Seeing several files at once
@@ -613,9 +662,9 @@ ${listed}
  * claim about one question rather than about the diff. **Rules 2, 3, 5, 6, 7 and 9 and the schema are byte-identical
  * to the shipped contract**, which is what makes a paired run one variable wide.
  */
-function perLaneRules(budget: number, fileCount: number, listed: string): string {
+function perLaneRules(budget: number, fileCount: number | null, listed: string | null): string {
   return `
-This call covers one pull request - ${fileCount} file${fileCount === 1 ? '' : 's'} in one diff - and asks **your
+${perLaneRulesCover(fileCount)}
 question**, which the four other lanes are asked separately. You return at most ${budget} findings, and they are your
 lane's rather than the pull request's. That is a contract, not advice:
 
@@ -626,10 +675,7 @@ lane's rather than the pull request's. That is a contract, not advice:
    **3.26 comments per pull request** where a reviewer on the same corpus with the same model returns **10.48**, and
    its twelve-comment cap **never bound** - not one pull request reached eight. **What limits this review is how much
    the lanes say, not how much is kept.**
-2. **Every finding names its file.** "path" is required and must be exactly one of these strings, character for
-   character:
-${listed}
-   **A finding with no "path", or with a path that is not in that list, is discarded before anybody reads it** - it is
+${fileRule(listed)}   **A finding with no "path", or with a path that is not in that list, is discarded before anybody reads it** - it is
    not moved to a neighbouring file, because **a comment filed against a file the model did not choose is worse than
    no comment.**
 3. **A defect that spans files is one finding, anchored where the change has to be made.** Seeing several files at once
@@ -675,6 +721,21 @@ const PULL_REQUEST_SCHEMA = `{
 }`;
 
 /**
+ * **The pull-request schema with its path reference matching where the list actually sits.**
+ *
+ * The shipped schema says `listed above` because rule 2 enumerates the paths just above it. In the cache-aligned
+ * contract the enumeration moves to the target block below the schema, so a schema that still said `above` would
+ * point at nothing; the replacement keeps the rest of the schema byte-identical and only names the block.
+ */
+function pullRequestSchema(cachePrefix: boolean): string {
+  if (!cachePrefix) return PULL_REQUEST_SCHEMA;
+  return PULL_REQUEST_SCHEMA.replace(
+    '<one of the paths listed above, exactly>',
+    '<one of the paths listed under Paths in this pull request below, exactly>',
+  );
+}
+
+/**
  * **The contract and the schema, chosen by what the call covers.**
  *
  * One function rather than a condition in five lanes: **the two scopes differ in the selection contract and in the
@@ -689,7 +750,7 @@ export function selectionContract(
   const grounding = quoteGroundingRule(ctx);
   const shapes = defectShapesRule(ctx);
   if (ctx.scope === 'pull-request')
-    return `${determinism}${grounding}${shapes}${pullRequestRules(ctx)}${PULL_REQUEST_SCHEMA}`;
+    return `${determinism}${grounding}${shapes}${pullRequestRules(ctx)}${pullRequestSchema(ctx.cachePrefix === true)}`;
   const rules =
     question === 'improvement' && ctx.improvementContract === true
       ? IMPROVEMENT_RULES

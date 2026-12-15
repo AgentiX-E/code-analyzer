@@ -32,6 +32,7 @@ export declare function engineOf(
   laneSet?: string;
   defectShapes?: 'on' | 'off';
   contextProjection?: 'on' | 'off';
+  cachePrefix?: 'on' | 'off';
   scope?: 'pull-request' | 'file';
   shown?: { chars: number; of: number };
   ranking?: string;
@@ -60,6 +61,7 @@ export declare function recordOf(input: {
     laneSet?: string;
     defectShapes?: 'on' | 'off';
     contextProjection?: 'on' | 'off';
+    cachePrefix?: 'on' | 'off';
     preCapJudged?: 'on' | 'off';
     scope?: 'pull-request' | 'file';
     shown?: { chars: number; of: number };

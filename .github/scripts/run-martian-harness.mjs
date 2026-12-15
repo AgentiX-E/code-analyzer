@@ -146,6 +146,15 @@ const CONTEXT_PROJECTION =
  */
 const PRECAP_JUDGED = String(process.env['MARTIAN_PRECAP'] ?? 'off').toLowerCase() === 'on';
 /**
+ * **Whether the arm moves per-pull-request material out of the lane's instruction block (R-269, §302).**
+ *
+ * `off` keeps the shipped pull-request contract byte for byte; `on` asks the engine for the cache-aligned contract,
+ * in which the file count and the enumerated path list leave rule 2 and are stated by the target block below the
+ * contract. Every rule, the budget, the defect-shape sweep and the schema stay identical. Recorded as
+ * `configuration.cachePrefix` so a cache-aligned row can never be mistaken for the shipped one.
+ */
+const CACHE_PREFIX = String(process.env['MARTIAN_CACHE_PREFIX'] ?? 'off').toLowerCase() === 'on';
+/**
  * **Which entry point the arm is measured through, and why the default is the product rather than the cheaper call.**
  *
  * The engine has two scopes. `reviewPullRequest` reads a list of `{path, diffText}` sections with one twelve-finding
@@ -216,6 +225,8 @@ async function main() {
       defectShapes: DEFECT_SHAPES ? 'on' : 'off',
       // **The context-economy switch**, so a projected arm cannot be compared as if it were the shipped prompt.
       contextProjection: CONTEXT_PROJECTION ? 'on' : 'off',
+      // **The cache-aligned contract switch**, so a cache-prefix arm cannot be compared as if it were the shipped one.
+      cachePrefix: CACHE_PREFIX ? 'on' : 'off',
       // **Which table this run publishes**, so an artifact's stale sibling comparison file cannot be read in its place.
       preCapJudged: PRECAP_JUDGED ? 'on' : 'off',
       // **The third key, and the one that was missing from every row before R-257.** A figure whose entry point is not
@@ -324,6 +335,7 @@ async function main() {
     lanes: LANES,
     defectShapes: DEFECT_SHAPES,
     contextProjection: CONTEXT_PROJECTION,
+    cachePrefix: CACHE_PREFIX,
   });
   console.log(
     'MARTIAN-HARNESS ceiling ' +
@@ -339,7 +351,9 @@ async function main() {
       ', defectShapes ' +
       (DEFECT_SHAPES ? 'on' : 'off') +
       ', contextProjection ' +
-      (CONTEXT_PROJECTION ? 'on' : 'off'),
+      (CONTEXT_PROJECTION ? 'on' : 'off') +
+      ', cachePrefix ' +
+      (CACHE_PREFIX ? 'on' : 'off'),
   );
   // **And what it spent, printed on the way out.** The ledger is registered rather than summarised at the end because
   // these scripts have several exits - a corpus that fails to clone, an account out of credit, a thrown error - and a
@@ -750,6 +764,8 @@ async function main() {
     // **The projection's own accounting**, present only when the switch was on; every number comes from the engine's
     // receipt for that pull request, and the reason histogram records fallbacks beside the savings.
     contextProjection: CONTEXT_PROJECTION ? projectionTotals : null,
+    // **What the review calls cost**, so the verdict reads the cache split from the artifact rather than from a log line.
+    generationSpend: generationSpendOf(ledger),
     skipped: null,
   });
   console.log(
@@ -758,6 +774,40 @@ async function main() {
         ? ` · projection ${String(projectionTotals.projected)}/${String(projectionTotals.calls)} calls, saved ${String(projectionTotals.savedBytes)} bytes (${String(projectionTotals.savedTokens)} tokens)`
         : ''),
   );
+}
+
+/**
+ * **What the review calls cost, as an artifact block rather than only a log line.**
+ *
+ * The ledger's own `CostTotals` already carries the vendor's cache split; the exit handler has printed it since
+ * R-258, but a log line is not a record a script can read back. The cache-aligned verdict (R-269) needs the hit
+ * token count and the priced totals beside the board row, so the same totals are written here with the per-lane
+ * split: money is rounded to micro-USD and the ratio to four decimals so a re-read is byte-stable.
+ */
+function generationSpendOf(ledger) {
+  const totals = ledger.totals();
+  const round = (value, places) => Number(value.toFixed(places));
+  return {
+    calls: totals.calls,
+    failures: totals.failures,
+    retries: totals.retries,
+    unpricedCalls: totals.unpricedCalls,
+    promptTokens: totals.promptTokens,
+    cacheHitTokens: totals.cacheHitTokens,
+    cacheMissTokens: totals.cacheMissTokens,
+    completionTokens: totals.completionTokens,
+    costUsd: round(totals.costUsd, 6),
+    cacheNeutralUsd: round(totals.cacheNeutralUsd, 6),
+    cacheHitRatio: totals.cacheHitRatio === null ? null : round(totals.cacheHitRatio, 4),
+    byTag: ledger.byTag().map(({ tag, totals: tagTotals }) => ({
+      tag,
+      calls: tagTotals.calls,
+      promptTokens: tagTotals.promptTokens,
+      cacheHitTokens: tagTotals.cacheHitTokens,
+      completionTokens: tagTotals.completionTokens,
+      costUsd: round(tagTotals.costUsd, 6),
+    })),
+  };
 }
 
 function write(payload) {
