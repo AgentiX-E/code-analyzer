@@ -62,19 +62,19 @@
   point — a row without one is not accepted, whatever its unit coverage, because the last three defects here were joins
   between components that each passed their own tests.</p>
   <ul class="tiles">
-    <li><b>123</b><span>capabilities</span></li>
+    <li><b>124</b><span>capabilities</span></li>
     <li><b>120</b><span>done</span></li>
-    <li><b>3</b><span>partial</span></li>
+    <li><b>4</b><span>partial</span></li>
     <li><b>0</b><span>not built</span></li>
-    <li><b>117</b><span>with an end-to-end case</span></li>
-    <li><b>108</b><span>ours only</span></li>
+    <li><b>118</b><span>with an end-to-end case</span></li>
+    <li><b>109</b><span>ours only</span></li>
     <li><b>0</b><span>competitor only</span></li>
   </ul>
 </header>
 <nav>
-  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">123</span></button>
+  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">124</span></button>
   <button data-filter="NONE" aria-pressed="false">Not built <span style="opacity:.6">0</span></button>
-  <button data-filter="PART" aria-pressed="false">Partial <span style="opacity:.6">3</span></button>
+  <button data-filter="PART" aria-pressed="false">Partial <span style="opacity:.6">4</span></button>
   <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">120</span></button>
   <button data-filter="C" aria-pressed="false">Competitor only <span style="opacity:.6">0</span></button>
   <button data-filter="no-e2e" aria-pressed="false">No end-to-end case <span style="opacity:.6">6</span></button>
@@ -544,13 +544,13 @@
     </table>
   </section>
   <section>
-    <h2>researcher, I want every number to be reproducible and every difference to be real<span class="count">80</span></h2>
+    <h2>researcher, I want every number to be reproducible and every difference to be real<span class="count">81</span></h2>
     <p class="mix">
-      <span class="mine">ours-only 78</span>
+      <span class="mine">ours-only 79</span>
       <span class="public">public 2</span>
       <span class="rival">competitor-only 0</span>
       <span class="gap">6 without an end-to-end case</span>
-      <span>4 partial</span>
+      <span>5 partial</span>
     </p>
     <table>
       <thead><tr><th>#</th><th>Capability</th><th>Ships at</th><th>Unit</th><th>End-to-end</th><th>State</th><th>What the state means</th></tr></thead>
@@ -1274,6 +1274,15 @@
         <td class="proof"><code>the-context-economy-projection-holds-its-invariants — a 20-case corpus whose expected receipts, fallback reasons and page are byte-checked, whose record requires every invariant to name a case, and whose hand-edited page is refused by --check</code></td>
         <td><span class="state DONE">DONE</span></td>
         <td class="why">DONE (§299) — R-267. Borrowed from TokenWise 2.0.0's conformance/economy: eight invariants (conformance-bytes, passthrough, never-larger, copied-spans, conservative-fallback, recall-exact, checkpoint-smaller, learned-rule-monotonic), a 20-case corpus of 12 project / 2 checkpoint / 2 recall / 4 rule-proposal cases, 3 projected / 9 fallback outcomes, 283 saved bytes over 926 original bytes, and a record whose 8 invariants each name a case. conformance:context-economy --check and docs:context-economy --check run on every push.</td>
+      </tr>
+      <tr data-state="PART" data-who="O" data-e2e="true">
+        <td class="id">124</td>
+        <td class="cap">A reviewer prompt can project long unchanged diff context lines to one line-numbered marker under eight byte-level invariants, behind an off-by-default switch with a pre-registered paid arm<span class="surface">Review prompt, context economy, harness, CI</span></td>
+        <td><span class="tag O">ours only</span></td>
+        <td class="proof"><code>diff-context-projection-keeps-every-change-and-coordinate, the-context-projection-shrinks-context-without-touching-a-change, the-context-projection-reaches-the-engine-the-artifact-and-the-board</code></td>
+        <td class="proof"><code>— (the paid Martian arm in §300 is the E2E acceptance; unit prompt-scope, engine-scope, byte-span, fallback and wiring cases are in place)</code></td>
+        <td><span class="state PART">PART</span></td>
+        <td class="why">PART (§300) — R-268. diffContextCompressor keeps every added/removed line, hunk header and file header verbatim and replaces only long context runs with a line-numbered marker (... [K unchanged context lines omitted; next new-file line is N] ...), keeping runs whose replacement would not be smaller; projectContext enforces the eight invariants and falls back to the original string on any refusal; LLMReviewEngine.contextProjection (default false) exposes the receipt on lastProjection; MARTIAN_CONTEXT_PROJECTION reaches the engine, configuration.contextProjection, and a receipt-total block in the artifact; engineOf carries the key; diff-context.ts is at 100% statements/branches/functions/lines. Promotes to a shipped default only if the pre-registered table in docs/EVAL-CONTRACT.md §300 accepts the arm (savedTokens &gt; 0 and F1 ≥ 0.3103).</td>
       </tr>
       </tbody>
     </table>

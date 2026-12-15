@@ -172,6 +172,7 @@ a register that only lists what exists cannot be used to decide what to build.**
 | 121 | **A researcher can read a lane-set ablation against the table registered before it ran, with pool reach, partition and per-lane credit on one page** | Research (Martian lane set), harness, CI | O | `the-lane-set-verdict-applies-the-table-registered-before-it-ran` | `the-wide-lane-verdict-is-derived-from-the-two-runs-and-drawn` — a shipped/wide fixture whose verdict, deltas and partition are written, whose hand-edited page is refused by `--check`, and whose wide record with the wrong lane set is refused | DONE (§295) — R-265. Runes `49411263334` (`wide`, `708` pre-cap / `499` emitted / `209` dropped, `5196` pairs, `$0.42155` over `300` calls) gave F1 `0.2679` (`90` tp) against shipped `0.2754` (`95` tp) and narrowed pool reach `101 → 98` (`cappedOnly 3 → 8`); `behaviour` named `6` goldens (`3` exclusive) and was credited `2` emitted. Verdict **reject** by the pre-registered table; shipped five lanes and the 12-comment cap stay, `lane_set` stays reachable. |
 | 122 | **A researcher can sweep the five shipped lanes for concrete defect shapes and read the paired accept/reject verdict, pool reach and category/lane attribution on one page** | Research (Martian defect shapes), harness, CI | O | `the-defect-shape-sweep-reaches-the-engine-the-artifact-and-the-board`, `the-defect-shape-verdict-applies-the-table-registered-before-it-ran` | `the-defect-shape-verdict-is-derived-from-the-two-runs-and-drawn` — a shipped/swept fixture whose verdict, deltas and partition are written, whose hand-edited page is refused by `--check`, and whose swept record without `defectShapes: on` is refused | DONE (§297) — R-266. `DEFECT_SHAPES_RULE` adds one shared paragraph to every shipped lane (five calls unchanged); `MARTIAN_DEFECT_SHAPES` reaches the engine, artifact and board footer. Run `49431695152` (`defect_shapes: on`, `616` pre-cap / `478` emitted / `138` dropped, `4824` pairs, `$0.57752` over `250` calls) scored F1 `0.3103` (`101` tp) against shipped `0.2754` (`95` tp), with pool reach `101 → 110` (`cappedOnly 3 → 7`) and competitor-only goldens `29 → 19`; lane credit `architecture 20 → 26`, `performance 6 → 10`, `security 53 → 55`, `testing 8 → 6`, `maintainability 8 → 4`. Verdict **accept** by the pre-registered table; default remains `off` until the promotion guard. **R-267 (§298)**: the promotion ran at `$0` — `knobs.defectShapes` is `true` in `review-defaults.json` and `DEFAULT_OPTIONS.defectShapes` reads it; `AACR_DEFECT_SHAPES` and `MARTIAN_DEFECT_SHAPES` fall back to the shipped default; `false` keeps every pre-R-266 prompt byte-identical. |
 | 123 | **A researcher can project context under eight byte-level invariants and re-derive every case, fallback reason and copied-span audit from a versioned corpus on one page** | Context economy, CI | P | `context-projection-holds-its-invariants` | `the-context-economy-projection-holds-its-invariants` — a 20-case corpus whose expected receipts, fallback reasons and page are byte-checked, whose record requires every invariant to name a case, and whose hand-edited page is refused by `--check` | DONE (§299) — R-267. Borrowed from TokenWise 2.0.0's `conformance/economy`: eight invariants (conformance-bytes, passthrough, never-larger, copied-spans, conservative-fallback, recall-exact, checkpoint-smaller, learned-rule-monotonic), a 20-case corpus of 12 project / 2 checkpoint / 2 recall / 4 rule-proposal cases, 3 projected / 9 fallback outcomes, `283` saved bytes over `926` original bytes, and a record whose 8 invariants each name a case. `conformance:context-economy --check` and `docs:context-economy --check` run on every push. |
+| 124 | **A reviewer prompt can project long unchanged diff context lines to one line-numbered marker under eight byte-level invariants, behind an off-by-default switch with a pre-registered paid arm** | Review prompt, context economy, harness, CI | O | `diff-context-projection-keeps-every-change-and-coordinate`, `the-context-projection-shrinks-context-without-touching-a-change`, `the-context-projection-reaches-the-engine-the-artifact-and-the-board` | — (the paid Martian arm in §300 is the E2E acceptance; unit prompt-scope, engine-scope, byte-span, fallback and wiring cases are in place) | PART (§300) — R-268. `diffContextCompressor` keeps every added/removed line, hunk header and file header verbatim and replaces only long context runs with a line-numbered marker (`... [K unchanged context lines omitted; next new-file line is N] ...`), keeping runs whose replacement would not be smaller; `projectContext` enforces the eight invariants and falls back to the original string on any refusal; `LLMReviewEngine.contextProjection` (default `false`) exposes the receipt on `lastProjection`; `MARTIAN_CONTEXT_PROJECTION` reaches the engine, `configuration.contextProjection`, and a receipt-total block in the artifact; `engineOf` carries the key; `diff-context.ts` is at 100% statements/branches/functions/lines. Promotes to a shipped default only if the pre-registered table in `docs/EVAL-CONTRACT.md` §300 accepts the arm (`savedTokens > 0` and F1 ≥ `0.3103`). |
 
 ---
 
@@ -179,17 +180,17 @@ a register that only lists what exists cannot be used to decide what to build.**
 
 |                             | rows | share |
 | --------------------------- | ---: | ----: |
-| `DONE`                      |  120 |  98 % |
-| `PART`                      |    3 |   2 % |
+| `DONE`                      |  120 |  97 % |
+| `PART`                      |    4 |   3 % |
 | `NONE`                      |    0 |   0 % |
-| **with an end-to-end case** |  112 |  91 % |
-| **with a unit case**        |  100 |  81 % |
-| **`O` ours-only**           |  108 |  88 % |
+| **with an end-to-end case** |  112 |  90 % |
+| **with a unit case**        |  101 |  81 % |
+| **`O` ours-only**           |  109 |  88 % |
 | **`P` public**              |   15 |  12 % |
 | **`C` competitor-only**     |    0 |   0 % |
 
 **And the same count by the user story the row belongs to**, because the totals hide where the gaps are: four of the six
-stories are complete, and the three open `PART` rows sit in stories 5 and 6.
+stories are complete, and the four open `PART` rows sit in stories 5 and 6.
 
 | story                                                                                      | rows | DONE | PART |   O |   P |   C | e2e | unit |
 | ------------------------------------------------------------------------------------------ | ---: | ---: | ---: | --: | --: | --: | --: | ---: |
@@ -198,25 +199,26 @@ stories are complete, and the three open `PART` rows sit in stories 5 and 6.
 | 3. As an agent, I want one answer from whichever surface I ask                             |    9 |    9 |    0 |   6 |   3 |   0 |   9 |    2 |
 | 4. As a platform owner, I want several repositories and several languages                  |    5 |    5 |    0 |   4 |   1 |   0 |   5 |    1 |
 | 5. As a security owner, I want to know what the code exposes                               |    4 |    3 |    1 |   0 |   4 |   0 |   4 |    3 |
-| 6. As a researcher, I want every number to be reproducible and every difference to be real |   80 |   78 |    2 |  78 |   2 |   0 |  69 |   77 |
-| **total**                                                                                  |  123 |  120 |    3 | 108 |  15 |   0 | 112 |  100 |
+| 6. As a researcher, I want every number to be reproducible and every difference to be real |   81 |   78 |    3 |  79 |   2 |   0 |  69 |   78 |
+| **total**                                                                                  |  124 |  120 |    4 | 109 |  15 |   0 | 112 |  101 |
 
-**The three open rows are named rather than counted**: #32 (dead-code precision, green under the corrected oracle and still
+**The four open rows are named rather than counted**: #32 (dead-code precision, green under the corrected oracle and still
 `PART` because flask's ambiguity-corrected precision is 0.5 and the TypeScript corpora have no decidable dead symbol), #51
-(the reviewer lane, built and dispatched and **refused as a default** in §165 because it did not clear its own bar), and
+(the reviewer lane, built and dispatched and **refused as a default** in §165 because it did not clear its own bar),
 #54 (the two-sides contract, `PART` at S53/S54 because the second contract moved the figure by less than the corpus
-resolves). **Six rows carry no end-to-end case** — 36, 37, 42, 43, 60, 96 — and every one of them is a research
+resolves), and #124 (`PART` at R-268 because the context-economy projection is wired behind an off-by-default switch
+with its arm pre-registered in §300 and no product claim until that arm lands). **Seven rows carry no end-to-end case** — 36, 37, 42, 43, 60, 96, 124 — and every one of them is a research
 instrument whose entry point is the harness rather than the product, which is stated on the row rather than excused here.
 **Story 5 is the only story with no ours-only capability at all**, and that is a fact about the field rather than about
 this repository: static application-security testing is the one area where every serious competitor ships the same
 promise. It is recorded so the next round does not read 91 ours-only as "nothing is left".
 
-**Counted, not estimated**: one hundred and twenty-three rows, and **the two case rows are counted by the stricter of the two rules** - a
+**Counted, not estimated**: one hundred and twenty-four rows, and **the two case rows are counted by the stricter of the two rules** - a
 cell that names a file in backticks, which is the rule the test beside the renderer applies - while the page's tile counts
-every cell that is not `—` (117 end-to-end, 102 unit; the stricter count is 112 and 100). The two rules now differ by five on end-to-end and two on unit,
+every cell that is not `—` (118 end-to-end, 103 unit; the stricter count is 112 and 101). The two rules now differ by six on end-to-end and two on unit,
 they are both true, and **writing down which rule produces
 which is the point**: the previous block said `41` end-to-end and `21` unit cases while the stricter count was `44` and `27`,
-because the prose was typed by hand and drifted every round a row was added. **The interesting number is the last pair**: 108 capabilities no competitor in this register ships, against 0 that only
+because the prose was typed by hand and drifted every round a row was added. **The interesting number is the last pair**: 109 capabilities no competitor in this register ships, against 0 that only
 a competitor ships (down from 1 — R-191/§197 moved #32 from `C` to `P`: the last "competitor-only" row was dead-code
 precision, whose sole stated gap — ioredis recall 0 — was a false oracle positive, not a product gap; R-187/§193 had
 earlier moved #33 from `C` to `P` by pricing the cross-service HTTP-taint join).
@@ -278,7 +280,7 @@ leaderboard scores it, but whether the cheapest testable mechanism is reachable 
 
 | ~~P0~~ **DONE §298** | **Ship the defect-shape sweep as the product default (R-266 → R-267)** | the last accepted arm that still had to be promoted by hand | §298: `knobs.defectShapes` is `true` in `review-defaults.json`, `DEFAULT_OPTIONS.defectShapes` reads it, both harnesses default to shipped, and `false` keeps the pre-R-266 prompt byte-identical at `$0`. |
 | ~~P1~~ **DONE §299** | **Pin context projection with eight byte-level invariants and a versioned corpus (TokenWise 2.0.0)** | a compression promise with no byte-level proof | §299: 20 cases, 3 projected / 9 fallback, `283` saved bytes over `926`, `conformance:context-economy --check` and `docs:context-economy --check` in CI. |
-| **P1** | **Wire the context projection into the review prompt path behind a flag and price its token saving on the Martian corpus (R-268)** | the eight invariants currently protect a library the reviewer does not call | §299 leaves the product path untouched until a paid arm measures both the token saving and the answer change. |
+| ~~P1~~ **WIRED §300** | **Wire the context projection into the review prompt path behind a flag and price its token saving on the Martian corpus (R-268)** | the eight invariants now guard a projector the reviewer can call; no default moved | §300: `diffContextCompressor` + `contextProjection` (default off) + `MARTIAN_CONTEXT_PROJECTION` + artifact receipt totals + `engineOf` key + pre-registered accept/reject table. The paid arm is the next step; promotion follows only on accept. |
 
 **The rule this register exists to enforce:** a capability may not be refused because a leaderboard does not score it,
 and may not be added because a competitor has it. **It is refused when its cheapest testable mechanism is more expensive
