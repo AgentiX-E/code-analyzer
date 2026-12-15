@@ -387,7 +387,9 @@ describe('every module a package compiles is reachable from an entry its manifes
       // (30 since iteration 119 added `git/assert-git-argument.ts`: the check that a ref reaching git cannot be read
       // as an option. 29 was iteration 113.)
       // **37 since R-272**, which added `memory/precedent-store.ts`: the SQLite catalogue of learned review precedents.
-      infra: 37,
+      // **38 since R-275**, which added `memory/recall-comparison.ts`: the single rank/metric arithmetic shared by the
+      // shipped comparator and the official recall-eval baseline, exported from the entry so it is reachable.
+      infra: 38,
       // **159 since iteration 119**, which added `review/category-prior.ts`: **the measured acceptance of each category,
       // and the profile that emits the ones a corpus with an answer key accepted** - data with a provenance rather than
       // a weight in `actionability.ts`, because the table is a measurement and a measurement that lives inside a score

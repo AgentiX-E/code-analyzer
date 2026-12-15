@@ -7,8 +7,11 @@
 # scored by the dataset's own stdlib scorer. **No model is called and no credential is used**, so a run repeats
 # exactly and costs nothing.
 #
-# Six matrix jobs hold one set each so a slow set does not hide the others; every job publishes its score table
-# to the run summary and uploads its hits, score text and adapter log.
+# Six matrix jobs hold one set each so a slow set does not hide the others. Each job scores BOTH the product
+# SessionMemory and the official BM25 baseline (vendored baseline/score verbatim, network-free) on the same prepared
+# set at the same pinned revision through the same official scorer, assembles the side-by-side comparison with the
+# shipped `compareArms`, and publishes both score tables and the comparison to the run summary; every job uploads
+# both arms' hits, both score texts, the comparison record and the adapter log.
 
 name: recall-eval
 
@@ -20,8 +23,11 @@ on:
       - 'packages/infra/src/memory/session-memory.ts'
       - 'packages/infra/src/memory/session-corpus.ts'
       - 'packages/infra/src/memory/sqlite-memory-storage.ts'
+      - 'packages/infra/src/memory/recall-comparison.ts'
       - 'benchmarks/recall-eval/**'
       - 'tests/unit/scripts/recall-eval-harness.test.ts'
+      - 'tests/unit/scripts/recall-eval-official-baseline.test.ts'
+      - 'tests/unit/memory/recall-baseline-comparison.test.ts'
       - '.github/workflows/recall-eval.yml'
 
 concurrency:
@@ -94,27 +100,73 @@ jobs:
             ".work/recall-eval/data/${{ matrix.set }}/questions.jsonl" \
             ".work/recall-eval/hits.jsonl" --ranks 2>&1 | tee /tmp/recall-score.txt
 
-      - name: Publish the score to the run summary
+      # The official baseline arm runs on the SAME prepared set, at the SAME pinned revision and through the
+      # SAME official score.py as the product arm; the only variable is the retriever. `baseline_local.py`
+      # reuses the vendored official baseline/score verbatim and needs no network or model.
+      - name: Measure the official BM25 baseline on the same prepared set
+        run: |
+          set -o pipefail
+          .work/recall-eval/venv/bin/python benchmarks/recall-eval/baseline_local.py \
+            --dir ".work/recall-eval/data/${{ matrix.set }}" \
+            --hits ".work/recall-eval/official-hits.jsonl" 2>&1 | tee /tmp/recall-baseline.log
+
+      - name: Score the official baseline with the same official scorer
+        run: |
+          set -o pipefail
+          python3 .work/recall-eval/data/score.py \
+            ".work/recall-eval/data/${{ matrix.set }}/questions.jsonl" \
+            ".work/recall-eval/official-hits.jsonl" 2>&1 | tee /tmp/recall-official-score.txt
+
+      - name: Assemble the same-run comparison with the shipped comparator
+        run: |
+          set -o pipefail
+          npx tsx benchmarks/recall-eval/compare.ts \
+            --set "${{ matrix.set }}" \
+            --questions ".work/recall-eval/data/${{ matrix.set }}/questions.jsonl" \
+            --ours ".work/recall-eval/hits.jsonl" \
+            --official ".work/recall-eval/official-hits.jsonl" \
+            --out ".work/recall-eval/compare-${{ matrix.set }}.json" 2>&1 | tee /tmp/recall-compare.txt
+
+      - name: Publish the scores and comparison to the run summary
         if: always()
         run: |
           {
             echo "### recall-eval · ${{ matrix.set }}"
             echo ''
+            echo '#### Same-run comparison (product SessionMemory vs official BM25 baseline)'
+            echo ''
+            echo '```'
+            cat /tmp/recall-compare.txt 2>/dev/null || echo 'comparison missing'
+            echo '```'
+            echo ''
+            echo '#### Product SessionMemory · official score.py'
+            echo ''
             echo '```'
             cat /tmp/recall-score.txt 2>/dev/null || echo 'score text missing'
+            echo '```'
+            echo ''
+            echo '#### Official BM25 baseline · official score.py'
+            echo ''
+            echo '```'
+            cat /tmp/recall-official-score.txt 2>/dev/null || echo 'official score text missing'
             echo '```'
             echo ''
             cat /tmp/recall-run.log 2>/dev/null || true
           } >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Upload hits, score and adapter log
+      - name: Upload hits, both scores, comparison and adapter log
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: recall-eval-${{ matrix.set }}
           path: |
             .work/recall-eval/hits.jsonl
+            .work/recall-eval/official-hits.jsonl
+            .work/recall-eval/compare-${{ matrix.set }}.json
             /tmp/recall-score.txt
+            /tmp/recall-official-score.txt
+            /tmp/recall-compare.txt
+            /tmp/recall-baseline.log
             /tmp/recall-run.log
           if-no-files-found: warn
           retention-days: 90

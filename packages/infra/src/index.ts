@@ -128,6 +128,20 @@ export type {
   OpenSessionCorpusOptions,
 } from './memory/cortex-link.js';
 export { SessionMemory, parseSessionKey, sessionKey, tokenize } from './memory/session-memory.js';
+export {
+  RECALL_K,
+  rankOf,
+  armMetrics,
+  compareArms,
+  renderComparisonTable,
+} from './memory/recall-comparison.js';
+export type {
+  MessageRef,
+  Question,
+  HitLine,
+  ArmMetrics,
+  ArmComparison,
+} from './memory/recall-comparison.js';
 export type {
   MemoryKind,
   RecalledTurn,
