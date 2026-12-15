@@ -333,3 +333,25 @@ not pull-request review. A figure from any of them is evidence about the field's
 scored on, and a `71.0%` that cannot be loaded is not a bar to raise. The two boards this repository is actually scored
 on remain the Martian Code Review Bench (offline, `173` goldens) and the AACR-Bench shared rows (§262, §265, §297);
 the next paid arm is therefore chosen from those, not from this table.
+
+---
+
+## 5. Cross-session and code-memory boards registered on 2026-12-15 (external figures unverified)
+
+The R-270 memory work needs boards that score the capability it adds rather than pull-request review. The candidates
+below were located on 2026-12-15; **their published figures were read from secondary pages or repository descriptions
+and are not targets or comparisons until an official harness runs on a GitHub Runner and lands its artifact.**
+
+| board / harness                                                                                                                | scope as described on its page                                                                                                                                                 | why it is relevant to this product                                                                                               | status here                                                |
+| ------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| HuggingFace `recall-eval` (`huggingface/recall-eval`)                                                                          | 676 questions in six English/Chinese/Portuguese groups over coding-agent session transcripts; scored by found@8 and median reply length; BM25 and bge-reranker-v2-m3 baselines | closest public task to "answer from past chats/PRs across sessions"; question construction avoids answer leakage                 | registered; no arm run                                     |
+| `CMB` (Tencent Hunyuan `Hy-Memory` paper/repo)                                                                                 | coding-memory benchmark for long-horizon and interleaved coding agents; the paper contrasts itself with CodeIF-Bench and SWE-ContextBench                                      | measures memory _inside_ coding tasks, the multi-source story R-270 serves                                                       | registered; no arm run                                     |
+| `SWE-ContextBench`                                                                                                             | 1,100 base + 376 related tasks across 51 repositories and nine languages; context-reuse evaluation                                                                             | multi-repository, multi-language context reuse with real checkouts                                                               | registered; no runnable harness located yet                |
+| `CAPA`                                                                                                                         | cross-session personalisation ambiguity with prior sessions; reports executable success rate with history                                                                      | tests whether prior sessions change the answer at all, not only retrieval recall                                                 | registered; not adopted                                    |
+| `LongMemEval`, `LoCoMo`, `BEAM`, `MERIT`, `STALE`, `DolphinBench`, `STATE-Bench`, `MemoryAgentBench`, `PersonaMem`, `MemBench` | long-term conversational memory boards with different scoring rules                                                                                                            | the field's leaders live here, but their tasks are personal/assistant memory rather than code Q&A; judged not the primary target | catalogued; deliberately not mixed into code-memory claims |
+
+**Reading rule.** None of the numbers seen during the scan (for example recall-eval baseline percentages, SWE-ContextBench
+participant scores, LongMemEval leader figures) is reproduced as a fact here because each was either secondary or lacked
+a pinned harness/reader/judge tuple. The next step is a pre-registered arm for `recall-eval` (found@8, deterministic
+reader, no judge model) using our corpus and an existing workflow secret only where an LLM is in the loop, then the same
+six-tuple comparability table this document uses in §2b and §4.

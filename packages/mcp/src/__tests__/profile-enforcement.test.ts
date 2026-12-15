@@ -43,10 +43,10 @@ function registry(): ToolRegistry {
 }
 
 describe('the advertised set and the callable set are the same set', () => {
-  it('**holds for all 52 tools under all three profiles**', () => {
+  it('**holds for all 53 tools under all three profiles**', () => {
     const tools = registry();
     const all = tools.list();
-    expect(all).toHaveLength(52);
+    expect(all).toHaveLength(53);
 
     const mismatches: string[] = [];
     for (const profile of PROFILES) {
@@ -81,7 +81,7 @@ describe('the advertised set and the callable set are the same set', () => {
     // 52nd tool, `verify_fsm`, to `analysis`).
     expect(visible).toHaveLength(9);
     expect(callable.sort()).toEqual([...visible].sort());
-    expect(52 - visible.length).toBe(43);
+    expect(53 - visible.length).toBe(44);
   });
 
   it('**a name that does not exist is refused for a different reason than a name that is not yours**', () => {
@@ -218,14 +218,15 @@ describe('what a call changes is a second axis, and the catalog declares it', ()
     expect(destroyers).toEqual(['delete_project']);
   });
 
-  it('**the six writers are the six the handlers prove**', () => {
+  it('**the seven writers are the seven the handlers prove**', () => {
     const writers = registry()
       .list()
       .filter((tool) => tool.effect === 'write')
       .map((tool) => tool.name)
       .sort();
-    // Each of these was checked against its handler: the store, `standardsStore`, `adrStore`, the group manager and
-    // the filesystem. `sync_contracts` is not among them even though its name says otherwise — it computes and reports.
+    // Each of these was checked against its handler: the store, `standardsStore`, `adrStore`, the group manager, the
+    // filesystem and the session-memory corpus. `sync_contracts` is not among them even though its name says
+    // otherwise — it computes and reports.
     expect(writers).toEqual([
       'analyze_repository',
       'create_standard',
@@ -233,6 +234,7 @@ describe('what a call changes is a second axis, and the catalog declares it', ()
       'install_skills',
       'manage_adr',
       'manage_repo_group',
+      'session_memory',
     ]);
   });
 

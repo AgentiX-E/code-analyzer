@@ -380,7 +380,7 @@ function populateStore(store: InMemoryGraphStore): void {
 // Test Suite
 // ---------------------------------------------------------------------------
 
-describe('MCP E2E — All 52 Tools Integration', () => {
+describe('MCP E2E — All 53 Tools Integration', () => {
   let store: InMemoryGraphStore;
   let ctx: ToolContext;
   let registry: ToolRegistry;
@@ -407,13 +407,13 @@ describe('MCP E2E — All 52 Tools Integration', () => {
   // =========================================================================
 
   describe('Tool Registry Structure', () => {
-    it('should register exactly 52 tools', () => {
-      expect(registry.size).toBe(52);
+    it('should register exactly 53 tools', () => {
+      expect(registry.size).toBe(53);
     });
 
     it('should list all tools without handlers in output', () => {
       const list = registry.list();
-      expect(list.length).toBe(52);
+      expect(list.length).toBe(53);
       for (const tool of list) {
         expect(tool.name).toBeTruthy();
         expect(tool.description).toBeTruthy();

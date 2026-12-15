@@ -62,20 +62,20 @@
   point — a row without one is not accepted, whatever its unit coverage, because the last three defects here were joins
   between components that each passed their own tests.</p>
   <ul class="tiles">
-    <li><b>125</b><span>capabilities</span></li>
-    <li><b>121</b><span>done</span></li>
+    <li><b>126</b><span>capabilities</span></li>
+    <li><b>122</b><span>done</span></li>
     <li><b>4</b><span>partial</span></li>
     <li><b>0</b><span>not built</span></li>
-    <li><b>119</b><span>with an end-to-end case</span></li>
-    <li><b>110</b><span>ours only</span></li>
+    <li><b>120</b><span>with an end-to-end case</span></li>
+    <li><b>111</b><span>ours only</span></li>
     <li><b>0</b><span>competitor only</span></li>
   </ul>
 </header>
 <nav>
-  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">125</span></button>
+  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">126</span></button>
   <button data-filter="NONE" aria-pressed="false">Not built <span style="opacity:.6">0</span></button>
   <button data-filter="PART" aria-pressed="false">Partial <span style="opacity:.6">4</span></button>
-  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">121</span></button>
+  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">122</span></button>
   <button data-filter="C" aria-pressed="false">Competitor only <span style="opacity:.6">0</span></button>
   <button data-filter="no-e2e" aria-pressed="false">No end-to-end case <span style="opacity:.6">6</span></button>
   <input id="q" type="search" placeholder="filter by capability, file or surface" aria-label="filter">
@@ -337,9 +337,9 @@
     </table>
   </section>
   <section>
-    <h2>agent, I want one answer from whichever surface I ask<span class="count">9</span></h2>
+    <h2>agent, I want one answer from whichever surface I ask<span class="count">10</span></h2>
     <p class="mix">
-      <span class="mine">ours-only 6</span>
+      <span class="mine">ours-only 7</span>
       <span class="public">public 3</span>
       <span class="rival">competitor-only 0</span>
       <span class="ok">every row has an end-to-end case</span>
@@ -350,7 +350,7 @@
       <tbody>
       <tr data-state="DONE" data-who="P" data-e2e="true">
         <td class="id">17</td>
-        <td class="cap">52 MCP tools behind one registry and one context<span class="surface">MCP</span></td>
+        <td class="cap">53 MCP tools behind one registry and one context<span class="surface">MCP</span></td>
         <td><span class="tag P">public</span></td>
         <td class="proof"><code>tests/unit/mcp</code></td>
         <td class="proof"><code>mcp-e2e</code></td>
@@ -428,6 +428,15 @@
         <td class="proof"><code>hash-space-does-not-rank</code></td>
         <td><span class="state DONE">DONE</span></td>
         <td class="why">DONE</td>
+      </tr>
+      <tr data-state="DONE" data-who="O" data-e2e="true">
+        <td class="id">126</td>
+        <td class="cap">Past chats, pull-request notes and code notes are remembered across sessions and recalled into the next answer, on a corpus that local-links Cortex's own implementation when one is checked out<span class="surface">MCP, infra</span></td>
+        <td><span class="tag O">ours only</span></td>
+        <td class="proof"><code>memory-storage, memory-session, session-memory, ask-tool</code></td>
+        <td class="proof"><code>cross-session-qanda</code></td>
+        <td><span class="state DONE">DONE</span></td>
+        <td class="why">DONE (§304) — R-270. SqliteMemoryStorage implements the Cortex Storage port on Node's built-in node:sqlite (lazy TTL, tag filters before pagination, code-point key prefixes, transactional rollback); SessionCorpus implements the Cortex Corpus schema-1 contract (id ${sessionId}/${ordinal padded to 6}, tables &lt;table&gt;.turn/.session/.meta, replay idempotent, rewrite refused, forget by exact text, missing index/turn rows refused); openSessionCorpus loads @agentix-e/cortex-memory's real Corpus from a local CORTEX_LINK checkout through Node module hooks (register + stripTypeScriptTypes), and falls back to the compatible corpus only when the variable is unset (a wrong path is an error). Verified against AgentiX-E/cortex sources: linked Corpus appended, read, grouped, and erased identically to the compatible one (parity ids: true). The 53rd MCP tool session_memory records/recalls/lists/history/forgets/stats over chat, pr and code provenance encoded in the session key, and ask_codebase accepts sessionId/remember/recall to recall up to four prior turns into the prompt (labelled non-evidence, byte-identical prompt when absent) and record the exchange. 52 unit/E2E cases across infra, MCP and QA prompt, all new files at 100 % four-dimension coverage; E2E cross-session-qanda drives the registry over a real indexed checkout, records a past PR, current PR and earlier chat, answers from code with memory recalled, reads today's turn after a context restart, erases a sentence and checks stats. ¥0, no LLM call, no new dependency.</td>
       </tr>
       </tbody>
     </table>

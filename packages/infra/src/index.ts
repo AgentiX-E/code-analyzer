@@ -102,3 +102,42 @@ export type {
 } from './performance/batch-processor.js';
 export { BatchFileReader } from './performance/batch-file-reader.js';
 export type { FileReadResult, BatchFileReaderOptions } from './performance/batch-file-reader.js';
+
+// Session Memory (cross-session Q&A over the Cortex corpus contract)
+export { SqliteMemoryStorage } from './memory/sqlite-memory-storage.js';
+export type { SqliteMemoryStorageOptions } from './memory/sqlite-memory-storage.js';
+export { SessionCorpus, CORPUS_SCHEMA, CorpusError, turnId } from './memory/session-corpus.js';
+export type {
+  AppendReport,
+  CorpusErrorCode,
+  CorpusLike,
+  CorpusSessionRow,
+  CorpusTurn,
+  SessionCorpusOptions,
+  StoredTurn,
+} from './memory/session-corpus.js';
+export {
+  CORTEX_LINK_PACKAGES,
+  isCortexCheckout,
+  openSessionCorpus,
+  registerCortexLink,
+} from './memory/cortex-link.js';
+export type {
+  CorpusImplementation,
+  OpenedCorpus,
+  OpenSessionCorpusOptions,
+} from './memory/cortex-link.js';
+export { SessionMemory, parseSessionKey, sessionKey, tokenize } from './memory/session-memory.js';
+export type {
+  MemoryKind,
+  RecalledTurn,
+  RememberReport,
+  SessionMemoryOptions,
+  SessionSummary,
+} from './memory/session-memory.js';
+export type {
+  MemoryPutOptions,
+  MemoryQueryPredicate,
+  MemoryStorage,
+  MemoryStorageTransaction,
+} from './memory/storage.js';

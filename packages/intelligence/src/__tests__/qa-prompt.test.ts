@@ -108,6 +108,25 @@ describe('answerPrompt', () => {
   it('ends on the answer marker, because a completion continues it', () => {
     expect(answerPrompt('q', blocks).trimEnd().endsWith('Answer:')).toBe(true);
   });
+
+  it('adds prior conversation turns as labelled context when history is given', () => {
+    const prompt = answerPrompt('q', blocks, [
+      'User: earlier question',
+      'Assistant: earlier answer',
+    ]);
+    expect(prompt).toContain('Prior conversation context');
+    expect(prompt).toContain('- User: earlier question');
+    expect(prompt).toContain('never cite it as a block');
+    expect(prompt).toContain('5. The prior conversation above is context only');
+    expect(prompt).toContain('[1] app.auth.parse_token');
+  });
+
+  it('is byte-identical to the history-free prompt when history is absent or empty', () => {
+    const plain = answerPrompt('q', blocks);
+    expect(answerPrompt('q', blocks, [])).toBe(plain);
+    expect(answerPrompt('q', blocks, undefined)).toBe(plain);
+    expect(plain).not.toContain('Prior conversation context');
+  });
 });
 
 describe('ABSTAIN_REASONS', () => {

@@ -1,5 +1,5 @@
 // @code-analyzer/mcp — Tools Index
-// Registers all 52 MCP tools into the ToolRegistry.
+// Registers all 53 MCP tools into the ToolRegistry.
 
 // **The question-answering surface**, first in the local group because that is where its path sorts.
 import { askCodebaseSchema, askCodebaseTool } from './ask.js';
@@ -104,6 +104,7 @@ import {
   explainTaint,
   explainTaintSchema,
 } from './pdg.js';
+import { sessionMemoryTool } from './session-memory.js';
 
 // Standards, ADR, Agent
 import {
@@ -133,7 +134,7 @@ import { hallucinationDetectionTool } from './hallucination-detection.js';
 // Register All Tools
 // ---------------------------------------------------------------------------
 
-/** Create and configure a ToolRegistry with all 52 tools. */
+/** Create and configure a ToolRegistry with all 53 tools. */
 export function createToolRegistry(): ToolRegistry {
   const registry = new ToolRegistry();
 
@@ -572,6 +573,16 @@ export function createToolRegistry(): ToolRegistry {
     askCodebaseTool,
     'analysis',
     'read',
+  );
+
+  // **The cross-session memory surface: past chats, pull requests and code notes behind one corpus.**
+  registry.register(
+    sessionMemoryTool.name,
+    sessionMemoryTool.description,
+    sessionMemoryTool.inputSchema,
+    sessionMemoryTool.handler,
+    'analysis',
+    'write',
   );
 
   // **Story 10: what can never run.** Registered after the answering surface because it reads the graph the same way,

@@ -379,9 +379,12 @@ describe('every module a package compiles is reachable from an entry its manifes
       // the three existing incremental engines reachable from the indexing lifecycle (capability #30). It is a module
       // rather than a branch inside the MCP tool because the decision is pure and must be testable without a pipeline —
       // and a rule copied into a second place is a rule that will diverge from the first.
+      // **36 since R-270**, which added the five `memory/` modules: `storage.ts`, `sqlite-memory-storage.ts`,
+      // `session-corpus.ts`, `cortex-link.ts`, `session-memory.ts` - the cross-session corpus, its `node:sqlite`
+      // storage adapter, the local-linking hook and the recall layer, all exported from the package entry.
       // (30 since iteration 119 added `git/assert-git-argument.ts`: the check that a ref reaching git cannot be read
       // as an option. 29 was iteration 113.)
-      infra: 31,
+      infra: 36,
       // **159 since iteration 119**, which added `review/category-prior.ts`: **the measured acceptance of each category,
       // and the profile that emits the ones a corpus with an answer key accepted** - data with a provenance rather than
       // a weight in `actionability.ts`, because the table is a measurement and a measurement that lives inside a score
@@ -602,7 +605,9 @@ describe('every module a package compiles is reachable from an entry its manifes
       // pass and its section renderer. A module rather than helpers inside the evidence report because the projector and
       // the validator are pure decisions over `GraphNode`/`GraphEdge` that must be tested without a store, and because
       // the same model is what a later evidence/scope gate will read. (41 since R-214's `tools/formal-verify.ts`.)
-      mcp: 42,
+      // **43 since R-270**, which added `tools/session-memory.ts`: the 53rd tool, the record/recall surface over the
+      // session corpus.
+      mcp: 43,
       server: 24,
       // **11 since iteration 121**, which added `utils/type-text.ts`: the depth-counted removal of type arguments and
       // the simple name that follows it. It is a module rather than a private function because **five readers across

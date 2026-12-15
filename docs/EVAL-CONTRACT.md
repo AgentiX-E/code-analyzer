@@ -29943,3 +29943,94 @@ a `−0.0281` F1 drop.
 `scripts/martian-cache-prefix-verdict.mjs` writes `benchmarks/martian-cache-prefix-verdict.json`;
 `scripts/martian-cache-prefix-page.mjs` renders `docs/martian-cache-prefix.html`; `martian-field.yml` re-derives all
 three byte for byte on every push.
+
+### 304 R-270: cross-session memory on the Cortex corpus contract, local linking, and the verified gap between the design annex and this repository
+
+**What was checked before building.** The design annex (`code-analyzer技术设计优化与实现推进计划`, 2026-12-15) describes
+a unified RDF-quad layer under `packages/infra/src/unified/` (16 files) and an experiment suite under `benchmarks/unified/`
+(`acceptance_gate.py` 624 lines, `statement_gate.py`, `sota_campaign.py`, ontology-ablation, cortex-link-experiment,
+cortex-adoption-gate, cortex-enhancements, cortex-latest-capabilities, cortex-storage-integration). **Neither directory
+exists in this repository's working tree or on its remote branches**, and no commit in `AgentiX-E/code-analyzer` has
+contained them. The annex is therefore treated as a design specification to land and verify, **not as evidence**: every
+number it quotes (E1–E7, A1–A5, X1–X7, O1–O7, 36/36, 34/34, 39 exports, 78/17 rules, W3C SHACL 98/98, performance
+2.95×/4153×/16402×) is recorded as unverified here and is not cited as a measurement of this repository until re-run.
+
+**The annex's architecture, kept as the target shape.** A single truth of RDF quads (Σ) with five projections
+(quad/graph/lexical/vector/inferred), four retrieval arms (lexical/vector/graph/reasoning) fused with RRF(k=10),
+`f(Σ, rules, placement)` pure evaluation, `bulkLoad`/`IncrementalEngine`/`XorDigest`/`DeltaSnapshotStore`,
+PostgreSQL truth tables plus `pg_notify` catch-up, a stateless cold start, constant response envelope
+`data/meta/errors`, NLPlan, a self-contained SPA/HTML report with three-hop graph interaction, and 36 capability rows
+F01–F36. Its Cortex consumption contract is also the design followed here: `@agentix-e/cortex-core/ontology` is a pure
+value kernel (39 guaranteed exports, no runtime I/O), `@agentix-e/cortex-storage/{sqlite,pg}` carries the one `Storage`
+port, and `@agentix-e/cortex-memory`'s `Corpus` is the append-only interaction plane (schema 1, identity
+`${sessionId}/${six-digit ordinal}`, table prefix `corpus.{turn,session,meta}`) without importing the disclosure
+triage, reader assembly, provider/ONNX rerankers or browser backends.
+
+**Local linking, verified rather than assumed.** `CORTEX_LINK` points at a checkout of `AgentiX-E/cortex`. On the first
+linked open, `registerCortexLink` registers Node module hooks as a data URL module (`module.register` + `initialize`,
+because `module.registerHooks` is absent on the sandbox's Node 22.13.1) that map
+`@agentix-e/cortex-core`, `@agentix-e/cortex-core/ontology`, `@agentix-e/cortex-memory`,
+`@agentix-e/cortex-memory/corpus`, `@agentix-e/cortex-storage` to their `src/index.ts` or `src/corpus.ts`, map relative
+`.js` specifiers to a sibling `.ts` when present, and load `.ts` through `stripTypeScriptTypes(..., { mode: 'strip' })`.
+With the variable unset the hook is never registered and every existing code path is byte-identical; a set variable
+pointing at a directory without `packages/cortex-memory/src/corpus.ts` is an error rather than a silent downgrade.
+Verified against a selective GitHub-API download of `AgentiX-E/cortex` (679 files at 2026-12-15): the ontology module
+loaded with 237 exports, and `openSessionCorpus({ store, root })` returned `implementation: 'cortex-link'`; the real
+linked `Corpus` appended, replayed, grouped, read and erased (`append`, `turns`, `sessions`, `session`, `size`,
+`forget`) with the same row ids and texts as the compatible corpus (`parity ids: true`). The pull request that adds this
+iteration ran the link check against a temporary TypeScript checkout in the unit suite, so CI does not depend on a
+network clone.
+
+**The cross-session memory shipped in this iteration (R-270).** Four modules under `packages/infra/src/memory/`:
+`SqliteMemoryStorage` (a `Storage` implementation on Node's built-in `node:sqlite`, same `kv` schema as Cortex's
+`sql.ts`, lazy TTL, code-point key prefixes, tags filtered before pagination, transactional rollback),
+`SessionCorpus` (the Cortex `Corpus` schema-1 contract: replay idempotent, rewrite refused with `CorpusError`,
+`forget` by exact text, malformed schema/index rows refused), `cortex-link.ts` (the local link above), and
+`SessionMemory` (provenance encoded as `${kind}:${sessionId}` with `kind ∈ {chat, pr, code}`, deterministic token-overlap
+recall that breaks ties toward the more recent turn, history, erase, stats). The 53rd MCP tool `session_memory` exposes
+actions `record | recall | list | history | forget | stats` (profile `analysis`, effect `write`). `ask_codebase` gained
+optional `sessionId`, `remember` and `recall`: with a session id it recalls up to four turns from any provenance before
+answering, passes them to the prompt under an explicit "Prior conversation context (not code evidence; never cite it)"
+label, and records `User:`/`Assistant:` turns plus cited `Sources:` afterwards. With no session id the response shape
+and prompt are byte-identical to before. The three sources the user story names are covered by E2E
+`tests/e2e/cross-session-qanda.test.ts`: a real indexed checkout answers from the code graph while recalling a past PR,
+the current PR and an earlier chat; a second session recalls the first; a fresh `ToolContextImpl` over the same SQLite
+file reads today's turn after the first context is closed; erasure removes a sentence across sessions and stats follow.
+
+**Acceptance.** 52 unit and E2E cases (infra storage 15, infra link/memory 12, MCP memory tool and ask integration 14,
+QA prompt 2 new among 15, E2E story 1 with real pipeline indexing). Every new source file in `packages/infra/src/memory/`
+and `packages/mcp/src/tools/session-memory.ts` closed at 100 % statements/branches/functions/lines when measured in
+isolation and the whole new surface was exercised through the registry under the `analysis` profile; a read-only client
+is refused `session_memory` with `denied: read-only`. Cost ¥0, no LLM call, no network, no new package dependency;
+the only new tool count is 52 → 53, propagated through the registry tests and the documents that state it.
+
+**Authoritative evaluation registered for the next arms (external figures unverified until re-run).** The annex's
+benchmark list and the 2026-12-15 web pass agree on the following candidates for cross-session and code-memory Q&A:
+HuggingFace `recall-eval` (676 questions over six English/Chinese/Portuguese groups, found@8 scoring, BM25 and
+reranked baselines), Tencent Hunyuan `Hy-Memory` and its `CMB` coding-memory benchmark (long-horizon interleaved coding
+agents), `SWE-ContextBench` (1,100 base + 376 related tasks across 51 repositories and nine languages), `CAPA`
+(cross-session personalisation ambiguity), and the long-memory boards (`LongMemEval`, `LoCoMo`, `BEAM`, `MERIT`,
+`STALE`, `DolphinBench`, `STATE-Bench`, `MemoryAgentBench`, `PersonaMem`, `MemBench`). The annex's conformance suites
+remain the reference for the future unified layer: W3C RDF 1.1 / SPARQL 1.1 entailment / SHACL 1.0–1.2 Core (98
+approved) / OWL 2 RL tables / PROV-O / RDFC-1.0, scale suites LUBM 14, SP²Bench, BSBM, WatDiv, alignment LLMs4OL and
+OAEI 2025, and code benchmarks BEIR, MTEB Retrieval, CoSQA 500, multirepo-qa 400, Long Code Arena, CrossCodeEval,
+RepoBench, SWE-bench Verified/Live, Defects4J, OWASP Benchmark 2740. **No number from these boards is claimed here**;
+the next evaluation arm must purchase or replay an official harness on a GitHub Runner using the existing workflow
+secret pattern (`DEEPSEEK_API_KEY` where an LLM judge/reader is needed, `ZHIPU_API_KEY` only where an embedding judge is
+needed and available — the 429 quota exhaustion is still an open owner action), pre-register its accept/reject table,
+and land the artifact before any comparison is published.
+
+**Optimisation path from this point (P0–P2).**
+
+| priority                | step                                                                                                                                                                                     | cost / time                                                         | output                                                                                                                         |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| ~~P0~~ **DONE (R-270)** | Cross-session memory on Cortex corpus contract + local linking + docs                                                                                                                    | ¥0 / one iteration                                                  | `packages/infra/src/memory/*`, `session_memory` tool, `ask_codebase` `sessionId`, 52 tests, E2E `cross-session-qanda`, row 126 |
+| **P1**                  | Official harness workflow for `recall-eval` (and `SWE-ContextBench` where a runnable harness exists) with pre-registered targets and the existing `DEEPSEEK_API_KEY` secret              | ¥0 for harness bring-up until an LLM arm is registered; ≈ 0.5–1 day | GitHub workflow + artifact with found@8 and a comparable table, no self-reported numbers                                       |
+| **P1**                  | Unified layer first slice: quad store + five projections on `Storage` + RRF four-arm retrieval + SHACL/RL gate against W3C-pinned fixtures, using the annex's F01–F36 as acceptance rows | ¥0 / 2–3 iterations                                                 | `packages/infra/src/unified/*` with conformance artifacts and capability rows                                                  |
+| **P1**                  | Ingest helpers for past/current PRs and code notes into `session_memory` sessions (GitHub PR payload → `pr:` turns)                                                                      | ¥0 / 0.5 iteration                                                  | ingestion path + E2E on a real PR payload                                                                                      |
+| **P2**                  | Embedding-backed recall measured against lexical recall on `recall-eval`/CoSQA, gated on Zhipu quota or the offline ONNX fallback                                                        | depends on owner recharge / model budget                            | measured delta and a verdict by pre-registered table                                                                           |
+| **P2**                  | Full Cortex design-parity roadmap from the annex (NLPlan, SPA report, PG truth + `pg_notify`, incremental XorDigest)                                                                     | multi-iteration                                                     | planning document in `code-analyzer-docs`, no claim before artifacts                                                           |
+
+**Boundary.** This section claims no SOTA placement on any memory or code-Q&A leaderboard, no unified-layer file that
+does not exist, and no number copied from the annex. What it does claim is the contract, the implementation, the link
+evidence, the E2E user story and the registered evaluation path above.

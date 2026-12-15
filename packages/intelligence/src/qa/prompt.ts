@@ -37,14 +37,37 @@ export function renderBlock(block: ContextBlock): string {
  *
  * **`reachedBy` is rendered**, because a structural block that appears without saying why it is there reads as a
  * non-sequitur and a model will invent a relationship to explain it.
+ *
+ * **`history` is prior conversation turns, when the caller has a session memory.** It is labelled as context that is
+ * not code evidence so the citation contract stays about the numbered blocks; with no history the prompt is
+ * byte-identical to the one before the parameter existed.
  */
-export function answerPrompt(question: string, blocks: ContextBlock[]): string {
+export function answerPrompt(
+  question: string,
+  blocks: ContextBlock[],
+  history?: readonly string[],
+): string {
+  const historyLines =
+    history === undefined || history.length === 0
+      ? []
+      : [
+          'Prior conversation context (not code evidence; never cite it as a block):',
+          ...history.map((turn) => `- ${turn}`),
+          '',
+        ];
+  const historyRule =
+    historyLines.length === 0
+      ? []
+      : [
+          '5. The prior conversation above is context only; factual claims still need block citations.',
+        ];
   return [
     'You are answering a question about a codebase. The numbered blocks below are excerpts from that codebase and',
     'they are the only evidence you have.',
     '',
     `Question: ${question}`,
     '',
+    ...historyLines,
     'Context:',
     blocks.map(renderBlock).join('\n\n'),
     '',
@@ -55,6 +78,7 @@ export function answerPrompt(question: string, blocks: ContextBlock[]): string {
     '3. Cite only numbers that appear above. There are ' + String(blocks.length) + ' blocks.',
     '4. Be concrete: name the function, the file, and the line. Two or three sentences plus citations is usually',
     '   enough; a list is fine when the answer is a set.',
+    ...historyRule,
     '',
     'Answer:',
   ].join('\n');

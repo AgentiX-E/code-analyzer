@@ -1,12 +1,14 @@
 // @code-analyzer/mcp — ToolContext
 // Wraps the InMemoryGraphStore and all analysis services for use by tool handlers.
 
+import { join } from 'node:path';
+
 import {
   createQueryEmbedder,
   embedderUnavailableReason,
   hasSimilaritySpace,
 } from '@code-analyzer/analyzer';
-import { InMemoryGraphStore } from '@code-analyzer/infra';
+import { InMemoryGraphStore, SessionMemory } from '@code-analyzer/infra';
 import {
   HybridSearchEngine,
   CodeReviewEngine,
@@ -59,6 +61,13 @@ export interface ToolContextOptions {
    * hybrid search reachable offline would be the hash one, which ranks nothing.
    */
   queryEmbedderLoader?: (backend: EmbeddingBackendName) => Promise<QueryEmbedder | null>;
+  /**
+   * Where session memory is stored. **Absent means `<project root>/.code-analyzer/session-memory.sqlite`.**
+   * A test supplies `:memory:` or a temporary file so a suite never writes into the working tree.
+   */
+  memoryPath?: string;
+  /** Overrides `CORTEX_LINK` for the memory corpus. **`null` forces the in-repo compatible corpus.** */
+  cortexRoot?: string | null;
 }
 
 /** Context provided to every MCP tool handler. Wraps all core services. */
@@ -165,6 +174,14 @@ export interface ToolContext {
 
   /** Current analysis result if one is in progress. */
   currentAnalysis?: PipelineResult;
+
+  /**
+   * The cross-session memory corpus behind `ask_codebase` and `session_memory`.
+   *
+   * Optional on the interface because the lightweight contexts tests build for other tools do not need memory; the
+   * real `ToolContextImpl` always provides it.
+   */
+  getSessionMemory?(projectId?: string): Promise<SessionMemory>;
 }
 
 export interface GraphStats {
@@ -214,12 +231,65 @@ export class ToolContextImpl implements ToolContext {
   public currentAnalysis?: PipelineResult;
   /** Where each project's files are, keyed by the id it was indexed under. */
   private readonly projectRoots = new Map<string, string>();
+  private readonly memoryPath?: string;
+  private readonly cortexRoot?: string | null;
+  private readonly memories = new Map<string, Promise<SessionMemory>>();
 
   constructor(store: InMemoryGraphStore, options: ToolContextOptions = {}) {
     this.store = store;
     this.llmOverride = options.llm;
     this.queryEmbedderLoader =
       options.queryEmbedderLoader ?? ((backend) => createQueryEmbedder(backend));
+    if (options.memoryPath !== undefined) this.memoryPath = options.memoryPath;
+    if (options.cortexRoot !== undefined) this.cortexRoot = options.cortexRoot;
+  }
+
+  /**
+   * Open (or reuse) the session memory for a project.
+   *
+   * **One database per root, cached by path**, so two tool calls in one server process share one connection and a
+   * restart reads what the previous process wrote. The path is `<project root>/.code-analyzer/session-memory.sqlite`
+   * unless `memoryPath` pins one.
+   */
+  getSessionMemory(projectId?: string): Promise<SessionMemory> {
+    const path =
+      this.memoryPath ??
+      join(this.memoryRoot(projectId), '.code-analyzer', 'session-memory.sqlite');
+    const existing = this.memories.get(path);
+    if (existing !== undefined) return existing;
+    const opened = SessionMemory.open({
+      path,
+      ...(this.cortexRoot === undefined ? {} : { cortexRoot: this.cortexRoot }),
+    }).catch((error: unknown) => {
+      // **A failed open is not cached**: the next call may succeed after the cause is fixed, and a cached rejection
+      // would also make shutdown try to close a memory that never opened.
+      this.memories.delete(path);
+      throw error;
+    });
+    this.memories.set(path, opened);
+    return opened;
+  }
+
+  /** The directory a memory database lives under: the project's root, else the first indexed root, else cwd. */
+  private memoryRoot(projectId?: string): string {
+    if (projectId !== undefined) {
+      const named = this.projectRoots.get(projectId);
+      if (named !== undefined) return named;
+    }
+    const first = this.projectRoots.values().next().value;
+    return typeof first === 'string' ? first : process.cwd();
+  }
+
+  /** Close every memory opened by this context. **Used at server shutdown and by suites that want no open handle.** */
+  async closeSessionMemories(): Promise<void> {
+    for (const pending of this.memories.values()) {
+      try {
+        await (await pending).close();
+      } catch {
+        // The open failed; there is no handle to close and the failure was already reported to the caller.
+      }
+    }
+    this.memories.clear();
   }
 
   /**

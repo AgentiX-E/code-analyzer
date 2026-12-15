@@ -118,8 +118,11 @@ describe('askCodebaseSchema', () => {
       'maxBlocks',
       'projectId',
       'question',
+      'recall',
+      'remember',
       'rerank',
       'scope',
+      'sessionId',
     ]);
   });
 });

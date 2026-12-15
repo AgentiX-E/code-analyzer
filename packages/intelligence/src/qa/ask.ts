@@ -56,6 +56,11 @@ export interface AskInput {
    * this one with code that is not here. **A group-wide question leaves it unset**, which is the cross-repository case.
    */
   projectId?: string;
+  /**
+   * Prior conversation turns from session memory, if the caller has any. **Not code evidence**: they are rendered as
+   * context beside the blocks and the citation contract still applies only to blocks.
+   */
+  history?: readonly string[];
 }
 
 /** How many candidates retrieval returns before assembly trims them. **Sixty, because the rerank pool is fifty.** */
@@ -253,6 +258,9 @@ export async function askCodebase(input: AskInput): Promise<AnswerResult> {
   const started = Date.now();
   const options = input.options ?? {};
   const notes: string[] = [];
+  if (input.history !== undefined && input.history.length > 0) {
+    notes.push(`recalled ${String(input.history.length)} prior turn(s) as conversation context`);
+  }
 
   const {
     blocks,
@@ -342,13 +350,16 @@ export async function askCodebase(input: AskInput): Promise<AnswerResult> {
 
   let answer: string;
   try {
-    const completion = await input.provider.complete(answerPrompt(input.question, blocks), {
-      maxTokens: options.maxAnswerTokens ?? 700,
-      temperature: 0,
-      // **The answer is the one call a user causes directly**, so it is the tag a per-question cost is built from.
-      tag: 'qa:answer',
-      ...(options.timeoutMs === undefined ? {} : { timeout: options.timeoutMs }),
-    });
+    const completion = await input.provider.complete(
+      answerPrompt(input.question, blocks, input.history),
+      {
+        maxTokens: options.maxAnswerTokens ?? 700,
+        temperature: 0,
+        // **The answer is the one call a user causes directly**, so it is the tag a per-question cost is built from.
+        tag: 'qa:answer',
+        ...(options.timeoutMs === undefined ? {} : { timeout: options.timeoutMs }),
+      },
+    );
     answer = completion.content.trim();
   } catch (error) {
     return finish({

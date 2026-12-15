@@ -17,7 +17,7 @@ import { HybridSearchEngine, askCodebase } from '@code-analyzer/intelligence';
 import { ToolContextImpl } from './tool-context.js';
 
 import type { ToolResult } from './registry.js';
-import type { InMemoryGraphStore } from '@code-analyzer/infra';
+import type { InMemoryGraphStore, SessionMemory } from '@code-analyzer/infra';
 import type { AnswerResult } from '@code-analyzer/intelligence';
 
 export const askCodebaseSchema = {
@@ -53,6 +53,21 @@ export const askCodebaseSchema = {
       description:
         'Whether a repository named in the question narrows the answer to it (default: auto). Pass "workspace" to search every indexed repository even when the question names one.',
     },
+    sessionId: {
+      type: 'string',
+      description:
+        'A conversation id for cross-session memory. When given, relevant past turns are recalled into the prompt and this exchange is recorded.',
+    },
+    remember: {
+      type: 'boolean',
+      description:
+        'Whether to record this question and answer in session memory when sessionId is given (default: true).',
+    },
+    recall: {
+      type: 'boolean',
+      description:
+        'Whether to recall prior turns from session memory when sessionId is given (default: true).',
+    },
   },
   required: ['question'],
 };
@@ -64,6 +79,26 @@ interface AskCodebaseParams {
   generate?: boolean;
   rerank?: boolean;
   scope?: string;
+  sessionId?: string;
+  remember?: boolean;
+  recall?: boolean;
+}
+
+/** How many prior turns a question pulls from session memory. **Four**, so the prompt's code budget is unchanged. */
+const MEMORY_RECALL_LIMIT = 4;
+
+/** What session memory did around this answer. **Reported, never inferred from the prose.** */
+export interface AskMemoryReport {
+  sessionId: string;
+  implementation: 'cortex-link' | 'cortex-compatible';
+  recalled: Array<{
+    kind: 'chat' | 'pr' | 'code';
+    sessionId: string;
+    ordinal: number;
+    text: string;
+    score: number;
+  }>;
+  recorded: { appended: number; duplicates: number } | null;
 }
 
 /** What the tool hands back. **A shape rather than a string of prose**, because every field is separately useful. */
@@ -116,6 +151,8 @@ export interface AskCodebaseResponse {
   }>;
   notes: string[];
   stats: AnswerResult['stats'];
+  /** Present only when the caller supplied a `sessionId`. */
+  memory?: AskMemoryReport;
 }
 
 /** Reduce an answer to what a client needs to act on, **keeping every block's place so a claim can be followed**. */
@@ -211,12 +248,30 @@ export async function askCodebaseTool(
 
   const provider = context?.getLLMProvider?.() ?? null;
 
+  const sessionId =
+    typeof params.sessionId === 'string' && params.sessionId.length > 0 ? params.sessionId : null;
+  const memory = sessionId === null ? null : await openMemory(context, params.projectId);
+  if (memory !== null && 'error' in memory) {
+    return {
+      content: [{ type: 'text', text: JSON.stringify({ error: memory.error }, null, 2) }],
+      isError: true,
+    };
+  }
+
+  // **Recall happens before retrieval, and the turns are history rather than blocks.** The question is unchanged, so
+  // the retrieval ranking stays a function of the question and the graph; the recalled turns only reach the prompt.
+  const recalled =
+    memory !== null && sessionId !== null && params.recall !== false
+      ? await memory.memory.recall(question, { limit: MEMORY_RECALL_LIMIT })
+      : [];
+
   const result = await askCodebase({
     question,
     store,
     search: engine,
     ...(provider ? { provider } : {}),
     ...(typeof params.projectId === 'string' ? { projectId: params.projectId } : {}),
+    ...(recalled.length > 0 ? { history: recalled.map((turn) => turn.text) } : {}),
     options: {
       ...(typeof params.maxBlocks === 'number'
         ? { maxBlocks: Math.min(Math.max(params.maxBlocks, 1), 40) }
@@ -227,9 +282,59 @@ export async function askCodebaseTool(
     },
   });
 
+  let recorded: { appended: number; duplicates: number } | null = null;
+  if (memory !== null && sessionId !== null && params.remember !== false) {
+    const answerLine =
+      result.answer.length > 0
+        ? `Assistant: ${result.answer}`
+        : `Assistant: (no answer: ${result.abstained ?? 'unknown'})`;
+    const sources = result.files.length > 0 ? `\nSources: ${result.files.join(', ')}` : '';
+    const report = await memory.memory.remember('chat', sessionId, [
+      `User: ${question}`,
+      `${answerLine}${sources}`,
+    ]);
+    recorded = { appended: report.appended, duplicates: report.duplicates };
+  }
+
+  const response = toResponse(result);
+  if (memory !== null && sessionId !== null) {
+    response.memory = {
+      sessionId,
+      implementation: memory.memory.implementation,
+      recalled,
+      recorded,
+    };
+  }
   return {
-    content: [{ type: 'text', text: JSON.stringify(toResponse(result), null, 2) }],
+    content: [{ type: 'text', text: JSON.stringify(response, null, 2) }],
   };
+}
+
+/** Open the context's session memory, or explain why it cannot. **Only called when the caller named a session.** */
+async function openMemory(
+  context: unknown,
+  projectId: unknown,
+): Promise<{ memory: SessionMemory } | { error: string }> {
+  if (context === null || typeof context !== 'object' || !('getSessionMemory' in context)) {
+    return { error: 'sessionId was given but this tool context has no session memory' };
+  }
+  const opener = (
+    context as {
+      getSessionMemory?: (id?: string) => Promise<SessionMemory>;
+    }
+  ).getSessionMemory;
+  if (typeof opener !== 'function') {
+    return { error: 'sessionId was given but this tool context has no session memory' };
+  }
+  try {
+    return {
+      memory: await opener.call(context, typeof projectId === 'string' ? projectId : undefined),
+    };
+  } catch (error) {
+    return {
+      error: `session memory could not be opened: ${error instanceof Error ? error.message : String(error)}`,
+    };
+  }
 }
 
 /**
