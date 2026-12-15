@@ -30089,13 +30089,19 @@ claim.**
 **Reading.** This is the shipped deterministic memory measured end to end on the official questions; it is not
 a leaderboard placement or a competitor comparison — no baseline or competitor arm was rerun in this round and
 the dataset card notes its companion tool was tuned on these questions. The next arm is an official baseline.py
-rerun on the same runner, then query-side improvements under a pre-registered table. 6. **Repository gates and coverage.** Changed memory files (`session-memory.ts`, `sqlite-memory-storage.ts`) close at
-100 % statements/branches/functions/lines; the adapter test `recall-eval-harness.test.ts` exercises the hit-line
-shape and `prepare.py` text extraction locally without downloading data; `doc-code-sync-gate`, `docs:numbers`,
-`gate:wiring`, `gate:actions`, `gate:permissions`, `gate:node-version`, `readme-status-gate`, `lint:ratchet`
-and the TypeScript test compile are the acceptance gates. The first CI run on `f2d2d382` failed only
-`a-dependency-with-no-version-is-not-a-dependency` because the workflow used a line-continuation pip install;
-the repair pins `pyarrow==26.0.1` and `huggingface_hub==1.4.0` inline on one line and is the follow-up commit.
+rerun on the same runner, then query-side improvements under a pre-registered table.
+
+6. **Repository gates and coverage.** Changed memory files (`session-memory.ts`, `sqlite-memory-storage.ts`) close at
+   100 % statements/branches/functions/lines; the adapter test `recall-eval-harness.test.ts` exercises the hit-line
+   shape and `prepare.py` text extraction locally without downloading data; `doc-code-sync-gate`, `docs:numbers`,
+   `gate:wiring`, `gate:actions`, `gate:permissions`, `gate:node-version`, `readme-status-gate`, `lint:ratchet`
+   and the TypeScript test compile are the acceptance gates. The first CI run on `f2d2d382` failed only
+   `a-dependency-with-no-version-is-not-a-dependency` because the workflow used a line-continuation pip install;
+   `363e9af` repaired it with a single-line exact-version install, and `7f2c8c5` moved the environment to
+   `pip install --require-hashes -r benchmarks/recall-eval/requirements.txt` (27 packages, every transitive dependency
+   included). That run then showed the runner's `python3` is 3.14, so `a400490` adds the cp314 wheel hashes for
+   `pyarrow`, `pydantic-core` and `pyyaml` alongside the 3.11/3.12 hashes; the local install passed under
+   `--require-hashes` and all six recall-eval matrix jobs completed successfully on run 49541817044.
 
 **What changed in the product this round.** `SessionMemory.recall` now ranks by Okapi BM25 (k1 = 1.2, b = 0.75) over
 a cached inverted index built once per memory instance, updated on append and invalidated on erase, instead of
