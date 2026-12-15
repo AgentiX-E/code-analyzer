@@ -587,7 +587,11 @@ describe('every module a package compiles is reachable from an entry its manifes
       // site as one comment. A module rather than a branch inside `deduplicateAcrossLanes` because the text it composes
       // is the only part of the device a judge ever reads, so it has to be testable without a provider, a diff or a
       // merge; and because the engine's own merge is already the longest function in the file.
-      intelligence: 218,
+      // **221 since R-267**, which added the three modules of `context-economy/`: the byte-level projection
+      // (`projection.ts`), its eight frozen invariants (`invariants.ts`) and the barrel that exports them. The
+      // projection is a pure function over strings and a compressor, so it is testable without a provider, a diff
+      // or a network; the corpus and the CLI beside it in `scripts/` remain the versioned proof.
+      intelligence: 221,
       // **41 since R-214**, which added `tools/formal-verify.ts`: the 52nd MCP tool, the agent-facing surface for the
       // grounded formal verdict. It is a module rather than a handler inside index.ts because it wraps the single
       // `deliverFormalVerdict` gate and must be unit-tested on its own — the surface an agent calls is the one place a

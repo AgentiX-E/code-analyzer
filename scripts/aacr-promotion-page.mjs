@@ -50,8 +50,14 @@ if (Math.abs(difference - delta) > 1e-9)
     `the record's delta (${String(delta)}) is not its champion minus its baseline (${String(difference)})`,
   );
 
+// **The guard reads the knobs this record describes, not knobs a later promotion added.** R-267 promoted
+// `defectShapes` after this record was written; the page names only the knobs in `champion.knobs`, so a later knob
+// neither invalidates the history nor hides a reverted one. Every knob the record names must still be what ships.
 const knobsOf = (source) => JSON.stringify(Object.entries(source).sort());
-if (knobsOf(champion.knobs) !== knobsOf(defaults.knobs))
+const shippedNamed = Object.fromEntries(
+  Object.keys(champion.knobs).map((knob) => [knob, defaults.knobs[knob]]),
+);
+if (knobsOf(champion.knobs) !== knobsOf(shippedNamed))
   fail(
     'the champion is not the configuration that ships: this page describes a promotion the tree no longer carries',
   );

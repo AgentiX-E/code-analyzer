@@ -93,6 +93,21 @@ describe('a promotion page is drawn only from a promotion the tree still carries
     expect(err).toContain('no longer carries');
   });
 
+  it('still renders when a later promotion adds a knob the record does not name', () => {
+    // **R-267 promoted `defectShapes` after this record was written.** The page names the knobs the record describes;
+    // a knob added later must neither invalidate the history nor weaken the check on the knobs the record does name.
+    const { cwd } = fixture();
+    const defaultsPath = join(cwd, 'packages/intelligence/config/review-defaults.json');
+    const defaults = JSON.parse(readFileSync(defaultsPath, 'utf-8')) as {
+      knobs: Record<string, unknown>;
+    };
+    writeFileSync(
+      defaultsPath,
+      `${JSON.stringify({ ...defaults, knobs: { ...defaults.knobs, laterPromotionKnob: true } }, null, 2)}\n`,
+    );
+    expect(render(cwd)).toEqual({ code: 0, err: '' });
+  });
+
   it('refuses a record whose delta is not its champion minus its baseline', () => {
     const { cwd, record } = fixture();
     const { code, err } = render(cwd, { ...record, delta: 0.5 });
