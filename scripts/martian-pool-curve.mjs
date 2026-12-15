@@ -206,7 +206,7 @@ const reachable = ceilingOf(arm, [
 
 const record = {
   version: 'martian-pool-curve-v1',
-  measuredAt: new Date().toISOString().slice(0, 10),
+  measuredAt: matrix.measuredAt ?? new Date().toISOString().slice(0, 10),
   matrix: {
     path: options.matrix,
     version: MATRIX_VERSION,

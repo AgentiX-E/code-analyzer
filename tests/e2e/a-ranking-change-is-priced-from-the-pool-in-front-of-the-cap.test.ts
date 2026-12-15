@@ -44,7 +44,7 @@ function fixture(options: { publishedTp?: number; publishedPairs?: number } = {}
       endpoint: 'https://api.deepseek.com/v1',
       prompt: 'step3_judge_comments',
     },
-    measuredAt: '2026-12-15',
+    measuredAt: '2026-12-14',
     prs: {
       'https://github.com/o/r/pull/1': {
         goldens: 1,
@@ -160,6 +160,9 @@ describe('a pool curve prices the cap and the ranking over the pool', () => {
     expect(stdout).toContain('shipped order reproduced from recorded keys: true');
 
     const record = JSON.parse(readFileSync(files.json, 'utf8')) as RecordShape;
+    // **The date travels from the matrix rather than the wall clock**, because a `--check` on the next day must
+    // re-derive the same bytes; a derived record that changes when the calendar does fails every CI run at midnight.
+    expect((record as RecordShape & { measuredAt: string }).measuredAt).toBe('2026-12-14');
     expect(record.matrix).toMatchObject({
       poolRows: 13,
       emittedRows: 12,
