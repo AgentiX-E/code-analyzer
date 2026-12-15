@@ -13,6 +13,9 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import { createToolRegistry } from '../tools/index.js';
 import {
+  coordinateCrossRepoPrsHandler,
+  coordinateCrossRepoPrsSchema,
+  coordinateCrossRepoPrsTool,
   coordinatePrsHandler,
   coordinatePrsSchema,
   coordinatePrsTool,
@@ -318,6 +321,148 @@ describe('review_precedent', () => {
     expect(ctx.getPrecedentStore('proj')).toBe(first);
     const registry = createToolRegistry();
     expect(registry.get(tool.name)).toMatchObject({ profile: 'analysis', effect: 'write' });
-    expect(registry.size).toBe(55);
+    expect(registry.size).toBe(56);
+  });
+});
+
+describe('coordinate_cross_repo_prs', () => {
+  const tool = coordinateCrossRepoPrsTool;
+
+  it('analyses the real flask/werkzeug change set and names both authors', async () => {
+    const cross = JSON.parse(
+      readFileSync(
+        resolve(process.cwd(), 'tests', 'fixtures', 'cross-repo-coordination-real.json'),
+        'utf8',
+      ),
+    ) as { pullRequests: PullRequestChange[]; topology: { edges: unknown[] } };
+    const result = await tool.handler({
+      changes: cross.pullRequests,
+      topology: cross.topology,
+    });
+    expect(result.isError).toBeUndefined();
+    const body = bodyOf(result);
+    expect(body['conflictCount']).toBe(1);
+    expect(body['notificationCount']).toBe(2);
+    expect(body['checkedPairs']).toBe(1);
+    const conflicts = body['conflicts'] as { kind: string; evidence: string[] }[];
+    expect(conflicts[0]!.kind).toBe('contract_break_race');
+    expect(conflicts[0]!.evidence[0]).toContain('pallets/werkzeug#3341 edits Response');
+    const notifications = body['notifications'] as { recipient: string; message: string }[];
+    expect(notifications.map((entry) => entry.recipient).sort()).toEqual([
+      'Josecespedesant',
+      'davidism',
+    ]);
+    for (const notification of notifications) {
+      expect(notification.message).toContain('pallets/flask#5499');
+      expect(notification.message).toContain('pallets/werkzeug#3341');
+    }
+    const radii = body['blastRadii'] as { pr: { repo: string }; totalAffected: number }[];
+    expect(radii.find((entry) => entry.pr.repo === 'pallets/werkzeug')!.totalAffected).toBe(1);
+  });
+
+  it('validates changes, topology, depth and decay with precise refusals', async () => {
+    const changes = [
+      {
+        repo: 'acme/lib',
+        number: 1,
+        title: 'Change',
+        author: 'alice',
+        baseRef: 'main',
+        headRef: 'pr-1',
+        files: [{ path: 'src/lib.ts', patch: '@@ -1,1 +1,1 @@\n+const api = 1;' }],
+      },
+    ];
+    const validTopology = {
+      edges: [
+        {
+          consumerRepo: 'acme/app',
+          providerRepo: 'acme/lib',
+          kind: 'import',
+          symbols: ['api'],
+          consumerFiles: ['src/app.ts'],
+          providerFiles: ['src/lib.ts'],
+        },
+      ],
+    };
+    expect(bodyOf(await tool.handler({ changes: 'nope', topology: validTopology }))).toEqual({
+      error: 'changes must be an array',
+    });
+    expect(bodyOf(await tool.handler({ changes: [1], topology: validTopology }))).toEqual({
+      error: 'changes[0] must be an object',
+    });
+    expect(bodyOf(await tool.handler({ changes, topology: 1 }))).toEqual({
+      error: 'topology must be an object',
+    });
+    expect(bodyOf(await tool.handler({ changes, topology: {} }))).toEqual({
+      error: 'topology.edges must be an array',
+    });
+    expect(bodyOf(await tool.handler({ changes, topology: { edges: [1] } }))).toEqual({
+      error: 'topology.edges[0] must be an object',
+    });
+    const badEdge = (overrides: Record<string, unknown>): Record<string, unknown> => ({
+      changes,
+      topology: { edges: [{ ...validTopology.edges[0]!, ...overrides }] },
+    });
+    expect(bodyOf(await tool.handler(badEdge({ consumerRepo: '' })))).toEqual({
+      error: 'topology.edges[0].consumerRepo must be a non-empty string',
+    });
+    expect(bodyOf(await tool.handler(badEdge({ providerRepo: 3 })))).toEqual({
+      error: 'topology.edges[0].providerRepo must be a non-empty string',
+    });
+    expect(bodyOf(await tool.handler(badEdge({ kind: 'smoke' })))).toEqual({
+      error: 'topology.edges[0].kind must be one of import, call, http, event, schema',
+    });
+    expect(bodyOf(await tool.handler(badEdge({ symbols: ['api', 1] })))).toEqual({
+      error: 'topology.edges[0].symbols must be an array of strings',
+    });
+    expect(bodyOf(await tool.handler(badEdge({ consumerFiles: 'src/app.ts' })))).toEqual({
+      error: 'topology.edges[0].consumerFiles must be an array of strings',
+    });
+    expect(bodyOf(await tool.handler(badEdge({ providerFiles: ['src/lib.ts', 2] })))).toEqual({
+      error: 'topology.edges[0].providerFiles must be an array of strings',
+    });
+    expect(bodyOf(await tool.handler({ changes, topology: validTopology, maxDepth: 0 }))).toEqual({
+      error: 'maxDepth must be a positive integer',
+    });
+    expect(bodyOf(await tool.handler({ changes, topology: validTopology, maxDepth: 1.5 }))).toEqual(
+      {
+        error: 'maxDepth must be a positive integer',
+      },
+    );
+    expect(bodyOf(await tool.handler({ changes, topology: validTopology, decay: 0 }))).toEqual({
+      error: 'decay must be a number in (0, 1]',
+    });
+    expect(bodyOf(await tool.handler({ changes, topology: validTopology, decay: 2 }))).toEqual({
+      error: 'decay must be a number in (0, 1]',
+    });
+
+    const accepted = bodyOf(
+      await tool.handler({
+        changes,
+        topology: validTopology,
+        maxDepth: 1,
+        decay: 0.5,
+      }),
+    );
+    expect(accepted['conflictCount']).toBe(0);
+    expect((accepted['blastRadii'] as { totalAffected: number }[])[0]!.totalAffected).toBe(1);
+
+    const omittedFiles = bodyOf(
+      await tool.handler({
+        changes: [],
+        topology: {
+          edges: [{ consumerRepo: 'a', providerRepo: 'b', kind: 'event', symbols: [] }],
+        },
+      }),
+    );
+    expect(omittedFiles['checkedPairs']).toBe(0);
+    expect(omittedFiles['conflicts']).toEqual([]);
+  });
+
+  it('is registered as a read analysis tool with a narrow required schema', () => {
+    const registry = createToolRegistry();
+    expect(registry.get(tool.name)).toMatchObject({ profile: 'analysis', effect: 'read' });
+    expect(coordinateCrossRepoPrsSchema.required).toEqual(['changes', 'topology']);
+    expect(coordinateCrossRepoPrsHandler).toBe(tool.handler);
   });
 });

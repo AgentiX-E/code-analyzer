@@ -290,3 +290,14 @@ turns accepted, resolved or closed review comments into structured standards per
 `.code-analyzer/review-precedents.sqlite`, then applies them to a later change's added lines so the new comment keeps the
 original commenter, pull request, standard and direction; rejected and open threads are refused with a reason. Both run
 without a model call; acceptance over the real cal.com PR #7232/#8087 fixture is in `docs/EVAL-CONTRACT.md` §306.
+
+## Cross-repository change-set coordination (R-273)
+
+`coordinate_cross_repo_prs` extends concurrent-PR reasoning across repository boundaries over a consumer -> provider
+topology (`import`, `call`, `http`, `event`, `schema`). For each pull request it returns the blast radius with
+direct and transitive hops (depth 3 by default, per-hop decay 0.7, monotone max composition) and the evidence chain;
+it reports `contract_break_race`, `competing_contract_change`, `mutual_dependency_cycle` and
+`blast_radius_overlap` conflicts, each naming both `repo#number` pull requests, and emits one notification per
+author. Topologies can be built from a real workspace graph with `buildCrossRepoTopologyFromGraph`. Acceptance over
+the real pallets/flask #5499 and pallets/werkzeug #3341 pair and 49 real file-level import edges is in
+`docs/EVAL-CONTRACT.md` §307.

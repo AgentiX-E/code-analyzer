@@ -188,7 +188,7 @@ Base URL: `http://localhost:3000/api/v1`
 
 ## MCP Tools Reference
 
-Code Analyzer exposes **55 tools** via the MCP (Model Context Protocol) interface.
+Code Analyzer exposes **56 tools** via the MCP (Model Context Protocol) interface.
 
 > **On the counts in this section.** The headings below are _this document's_ grouping, and they add up to 41. The
 > registry declares three categories — `analysis` (35), `all` (9) and `scout` (1) — which add up to 45. The two
@@ -253,12 +253,13 @@ that names exactly one indexed repository is answered about that repository — 
 | `review_pr`       | Review a pull request                | `analysis` |
 | `check_standards` | Check code against project standards | `analysis` |
 
-### Cross-PR Coordination & Precedent (2 tools)
+### Cross-PR Coordination & Precedent (3 tools)
 
-| Tool               | Description                                                                                            | Profile    |
-| ------------------ | ------------------------------------------------------------------------------------------------------ | ---------- |
-| `coordinate_prs`   | Detect conflicts between concurrent pull requests and return each author's notification                | `analysis` |
-| `review_precedent` | Learn a standard from a resolved review comment and apply it to a later change with the same direction | `analysis` |
+| Tool                        | Description                                                                                                  | Profile    |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------ | ---------- |
+| `coordinate_prs`            | Detect conflicts between concurrent pull requests and return each author's notification                      | `analysis` |
+| `coordinate_cross_repo_prs` | Detect conflicts between concurrent cross-repository pull requests, map blast radius and notify both authors | `analysis` |
+| `review_precedent`          | Learn a standard from a resolved review comment and apply it to a later change with the same direction       | `analysis` |
 
 ### Reports (3 tools)
 

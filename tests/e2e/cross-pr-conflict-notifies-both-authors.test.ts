@@ -38,7 +38,7 @@ describe('two authors whose concurrent pull requests conflict are both notified'
   const registry = createToolRegistry();
 
   it('is advertised to the analysis profile and counted in the registry', async () => {
-    expect(registry.size).toBe(55);
+    expect(registry.size).toBe(56);
     expect(registry.listByProfile('analysis').some((tool) => tool.name === 'coordinate_prs')).toBe(
       true,
     );

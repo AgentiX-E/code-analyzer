@@ -1,15 +1,15 @@
 # MCP Server Guide
 
-> Setup and usage guide for the Code Analyzer MCP server — expose 55 tools, 15 resources, and 5 prompts to AI coding agents.
+> Setup and usage guide for the Code Analyzer MCP server — expose 56 tools, 15 resources, and 5 prompts to AI coding agents.
 
 > **Alpha Status**: The MCP server framework, middleware, transports, and Cypher query engine are fully functional. The 51 tool definitions exist and are callable, but most tool implementations currently return placeholder or empty data. The table below summarizes per-tool status. Use the legends `[Functional]` (tested and working), `[Partial]` (may return real data in some cases), and `[Experimental]` (placeholder data only) to understand what to expect.
 
 ### The tool surface
 
-**55 tools.** Three facts about them are enforced by CI rather than asserted here: the count is read from the code by
+**56 tools.** Three facts about them are enforced by CI rather than asserted here: the count is read from the code by
 `scripts/doc-code-sync-gate.js`, every tool is called through the server by `e2e-all-tools` (66 cases), and each
 tool's own suite covers the behaviour a client sees. **The complete, generated inventory is
-[All 55 tools](#all-55-tools).**
+[All 56 tools](#all-56-tools).**
 
 ---
 
@@ -44,9 +44,9 @@ Code Analyzer works with every major MCP-compatible AI coding client. Below are 
 }
 ```
 
-**After restarting Claude Desktop**, you'll see a hammer icon in the chat input indicating 55 tools are available.
+**After restarting Claude Desktop**, you'll see a hammer icon in the chat input indicating 56 tools are available.
 
-**Tools available:** All 55 tools across 8 categories — `analyze_repository`, `search_graph`, `search_code`, `semantic_search`, `trace_call_path`, `query_graph`, `get_code_snippet`, `get_architecture`, `explore_symbol`, `find_implementations`, `impact_analysis`, `review_pr`, `review_file`, `review_diff`, `check_standards`, `generate_report`, `pdg_query`, `taint_analysis`, `cross_repo_search`, `cross_repo_trace`, and more.
+**Tools available:** All 56 tools across 8 categories — `analyze_repository`, `search_graph`, `search_code`, `semantic_search`, `trace_call_path`, `query_graph`, `get_code_snippet`, `get_architecture`, `explore_symbol`, `find_implementations`, `impact_analysis`, `review_pr`, `review_file`, `review_diff`, `check_standards`, `generate_report`, `pdg_query`, `taint_analysis`, `cross_repo_search`, `cross_repo_trace`, and more.
 
 **Example queries you can ask Claude:**
 
@@ -418,7 +418,7 @@ npx @code-analyzer/mcp --transport http
 
 ---
 
-## All 55 tools
+## All 56 tools
 
 **Generated from the registry, not written by hand.** The list below is what `createToolRegistry()` returns, in
 registration order, with the description each tool declares; `tools/list` returns the same inventory with each
@@ -544,7 +544,7 @@ server**, one per tool at least.
 | `report_generation`       | Generate formatted reports from code review results. Supports markdown and JSON output formats with category/severity breakdowns and actionable recommendations.                |
 | `ask_codebase`            | Ask a natural-language question about the indexed code and get an answer with the code blocks each claim came from                                                              |
 
-### Cross-PR Coordination & Precedent (2 tools)
+### Cross-PR Coordination & Precedent (3 tools)
 
 | Tool               | Description                                                                                                              |
 | ------------------ | ------------------------------------------------------------------------------------------------------------------------ |
@@ -556,6 +556,13 @@ notification per author of each conflicting pair, naming both pull requests, the
 action. The deterministic lanes follow Mira's overlap detector (Apache-2.0) with stacked branches suppressed, and split
 overlapping hunks (`merge_conflict`), shared declarations (`competing_design`), shared changed tokens
 (`semantic_interference`) and similar titles (`duplicate_effort`). No model call.
+
+**`coordinate_cross_repo_prs` (R-273)** analyses concurrent pull requests in different repositories against a
+consumer -> provider topology (`import`, `call`, `http`, `event`, `schema`) with per-file evidence. It returns each
+pull request's blast radius (direct and transitive hops, per-hop decay 0.7 by default, monotone max composition) and
+deterministic cross-repository conflicts (`contract_break_race`, `competing_contract_change`,
+`mutual_dependency_cycle`, `blast_radius_overlap`) plus one notification per author naming both `repo#number`
+pull requests. Same-repository pairs are skipped with a reason because `coordinate_prs` owns them. No model call.
 
 **`review_precedent` (R-272)** turns settled human review comments into structured standards persisted in SQLite
 (`.code-analyzer/review-precedents.sqlite`): `learn` extracts standard, direction, pattern and keywords; `apply` matches
@@ -789,7 +796,7 @@ const policy = new ToolPolicy('analysis');
 // Only analysis-profile tools are available
 
 policy.setProfile('all');
-// All 55 tools are now available
+// All 56 tools are now available
 ```
 
 ---

@@ -30176,3 +30176,65 @@ literature's ConflictLens pattern-driven static analysis is the design reference
 reviewed defect shapes today (async fire-and-forget, swallowed error); other comments still become keyword-only
 precedents. Posting the returned notifications/comments to GitHub is a caller action; the tools return the exact
 message, evidence and citation to post.
+
+### 307 R-273 (2026-12-15): cross-repository concurrent pull requests — blast radius and potential conflicts
+
+**The question.** Can code-analyzer reason across repositories and across pull requests at once: map each pull
+request's blast radius through a dependency topology, detect potential conflicts between concurrent changes, and
+tell both authors? Before R-273 the answer was partial: `CrossRepoIndexer`/`ImpactGraphBuilder` reasoned about one
+repository's impact inside an indexed group, and `coordinate_prs` compared concurrent pull requests only inside one
+repository. Nothing analysed a cross-repository change set over a supplied topology. R-273 adds the deterministic
+core `analyzeCrossRepoChangeSet` and `buildCrossRepoTopologyFromGraph` in
+`packages/intelligence/src/review/cross-repo-change-set.ts`, the shared types in
+`packages/shared/src/types/cross-repo-coordination.ts`, and the MCP tool `coordinate_cross_repo_prs` (registry 56).
+
+**Competitors and literature that shaped the design.** CodeRabbit's Multi-Repo Analysis links repositories and
+reviews a branch or pull request of a linked repository, surfacing cross-repository findings in inline comments;
+its Security Blast Radius map shows changed, upstream, downstream, test and supporting relationships with evidence
+and explicitly does not fill gaps with inferred relationships. Greptile builds a codebase graph and reads related
+repositories for impact analysis. The agentic cross-repository contract-testing study (IJECS 2026) supplies the
+consumer -> provider reverse graph, configurable N-hop traversal, per-hop confidence decay (0.70) and monotone
+max() composition, with deterministic static diffing before any model call. Software World Models
+(arXiv:2610.04940) reports static reachability blast-set F1 0.431 and shows reachability is strong on edges the
+graph represents while learned models recover couplings the graph misses. DepRadar (ICSE 2026) models defect
+impact across downstream consumers; ConflictLens (SEKE 2025) frames semantic conflicts as invariant violations;
+ByteBell's field guide stresses a cross-repository map of symbols/config/payload fields for blast radius. R-273
+therefore ships a deterministic, zero-model floor and leaves an LLM semantic lane for a later pre-registered arm.
+
+**Real corpus.** `tests/fixtures/cross-repo-coordination-real.json` (BSD-3-Clause) contains two real merged pull
+requests — pallets/flask #5499 by Josecespedesant (`base 6f2014d353…`, `head 9efc1ebeeb…`, merged 2024-11-01) and
+pallets/werkzeug #3341 by davidism (`base 2adaad1ab6…`, `head 1e15a0322f…`, merged 2026-11-05) — and the topology
+produced by indexing the released flask 3.0.3 and werkzeug 3.0.3 checkouts into one workspace with
+`CrossRepoIndexer.indexGroup` and reading it through `buildCrossRepoTopologyFromGraph`: 49 real file-level
+cross-repository edges, the same floor the cross-repo-real workflow records. No edge or patch text is authored.
+
+**Acceptance, layer by layer.**
+
+1. **Unit — `tests/unit/review/cross-repo-changes-reach-consumers-and-warn-authors.test.ts` (18 cases).** The graph
+   adapter flips real `provider -> consumer` import/call edges into `consumer -> provider`, merges symbol sets per
+   file pair, filters `*`/blanks, falls back to the provider node name, and drops same-repository, missing-node and
+   non-import/call edges. The real pair asserts flask blast radius `none`, werkzeug blast radius `high` with direct
+   flask hop score `0.75` via `Request/Response/TestResponse/cached_property`, one `contract_break_race` (high,
+   confidence 0.85) with real file evidence, and notifications for both real authors; reverse input order keeps the
+   canonical pair. Synthetic cases cover removed (1.0, critical), modified (0.95), added (0.85) and token-only
+   (0.75) contracts; per-hop decay, depth limit, monotone max, cycles, diamonds and equal-strength aggregation;
+   contract race (critical and high), mutual dependency cycle priority, competing declarations, shared blast-radius
+   overlap and reach in both directions; same-repository/same-PR skips, deterministic sorting and an empty report.
+2. **MCP — `packages/mcp/src/__tests__/pr-coordination.test.ts` (+3 cases).** The registered tool runs the real
+   fixture through the handler, refuses every malformed field (changes, topology edges, kind, symbols, files,
+   `maxDepth`, `decay`) with the offending path, accepts empty changes, and is registered as `analysis`/`read`.
+3. **E2E — `tests/e2e/cross-repo-pr-conflict-maps-blast-radius.test.ts` (3 cases).** Executed through the public
+   registry under the `analysis` profile: advertised and authorized (registry size 56), returns the real blast radius
+   and both real author notifications, and invents no conflict when the topology has no edges.
+4. **Coverage and gates.** `cross-repo-change-set.ts` and `packages/mcp/src/tools/pr-coordination.ts` close at 100 %
+   statements/branches/functions/lines on their targeted suites. The 56-tool count, README/docs figures, capability
+   register (130 rows; story 4 +1), register HTML, reachability counts (shared 14, intelligence 225) and the
+   doc-code-sync, numbers, wiring, lint, format and typecheck gates are updated together. No model call, credential
+   or network at test time: ¥0.
+
+**Boundaries.** The topology is supplied by the caller; the workspace-graph adapter exists, while automatic
+ingestion of GitHub PR patches plus topology and automatic posting of notifications remain caller/workflow work.
+Patch-level inference sees declaration changes and identifiers in changed lines, so an edit deep inside a class
+body is caught through a changed identifier rather than full AST scope. Semantic conflicts that require reasoning
+about design intent beyond graph reachability and identifier overlap remain a candidate for an LLM lane over the
+deterministic candidates (ConflictLens is the design reference). No paid arm ran and no external board figure moved.

@@ -724,6 +724,12 @@ export {
 } from './review/review-precedent.js';
 export type { ApplyPrecedentsInput, PrecedentCommentInput } from './review/review-precedent.js';
 
+export {
+  analyzeCrossRepoChangeSet,
+  buildCrossRepoTopologyFromGraph,
+} from './review/cross-repo-change-set.js';
+export type { CrossRepoGraphReader } from './review/cross-repo-change-set.js';
+
 // Rules Engine
 export { RulesEngine, getFileLanguage, runRules, DEFAULT_RULES } from './rules/rule-runner.js';
 export type {

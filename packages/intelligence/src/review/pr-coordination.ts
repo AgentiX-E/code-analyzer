@@ -114,7 +114,7 @@ export function codeTokens(text: string): string[] {
 }
 
 /** Extract declaration names introduced by added lines, across the languages this repository prioritises. */
-function declarationsOf(line: string): string[] {
+export function declarationsOf(line: string): string[] {
   const found: string[] = [];
   const patterns: readonly RegExp[] = [
     /\b(?:export\s+)?(?:default\s+)?(?:async\s+)?(?:function|class|interface|type|enum|struct|fun|func)\s+([A-Za-z_$][\w$]*)/g,

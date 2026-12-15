@@ -62,20 +62,20 @@
   point — a row without one is not accepted, whatever its unit coverage, because the last three defects here were joins
   between components that each passed their own tests.</p>
   <ul class="tiles">
-    <li><b>129</b><span>capabilities</span></li>
-    <li><b>125</b><span>done</span></li>
+    <li><b>130</b><span>capabilities</span></li>
+    <li><b>126</b><span>done</span></li>
     <li><b>4</b><span>partial</span></li>
     <li><b>0</b><span>not built</span></li>
-    <li><b>123</b><span>with an end-to-end case</span></li>
+    <li><b>124</b><span>with an end-to-end case</span></li>
     <li><b>112</b><span>ours only</span></li>
     <li><b>0</b><span>competitor only</span></li>
   </ul>
 </header>
 <nav>
-  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">129</span></button>
+  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">130</span></button>
   <button data-filter="NONE" aria-pressed="false">Not built <span style="opacity:.6">0</span></button>
   <button data-filter="PART" aria-pressed="false">Partial <span style="opacity:.6">4</span></button>
-  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">125</span></button>
+  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">126</span></button>
   <button data-filter="C" aria-pressed="false">Competitor only <span style="opacity:.6">0</span></button>
   <button data-filter="no-e2e" aria-pressed="false">No end-to-end case <span style="opacity:.6">6</span></button>
   <input id="q" type="search" placeholder="filter by capability, file or surface" aria-label="filter">
@@ -368,7 +368,7 @@
       <tbody>
       <tr data-state="DONE" data-who="P" data-e2e="true">
         <td class="id">17</td>
-        <td class="cap">55 MCP tools behind one registry and one context<span class="surface">MCP</span></td>
+        <td class="cap">56 MCP tools behind one registry and one context<span class="surface">MCP</span></td>
         <td><span class="tag P">public</span></td>
         <td class="proof"><code>tests/unit/mcp</code></td>
         <td class="proof"><code>mcp-e2e</code></td>
@@ -460,10 +460,10 @@
     </table>
   </section>
   <section>
-    <h2>platform owner, I want several repositories and several languages<span class="count">6</span></h2>
+    <h2>platform owner, I want several repositories and several languages<span class="count">7</span></h2>
     <p class="mix">
       <span class="mine">ours-only 5</span>
-      <span class="public">public 1</span>
+      <span class="public">public 2</span>
       <span class="rival">competitor-only 0</span>
       <span class="ok">every row has an end-to-end case</span>
       <span>0 partial</span>
@@ -524,6 +524,15 @@
         <td class="proof"><code>cross-repo-multilang-session-qanda</code></td>
         <td><span class="state DONE">DONE</span></td>
         <td class="why">DONE (§305) — R-271. SessionMemory ranks with deterministic Okapi BM25 (k1 = 1.2, b = 0.75) over a cached inverted index updated on append and invalidated on forget, tokenises CJK runs into overlapping bigrams, and orders ties by session sequence then ordinal; precompiled SQLite statements keep batch ingestion linear. E2E cross-repo-multilang-session-qanda indexes a Python service and a TypeScript/Java console with the shipped cross-repo indexer and pipeline, records past PR, current PR, code-note and chat memory, answers across both repositories through ask_codebase, records the exchange and reads it after a restart. benchmarks/recall-eval/ prepares the official questions, session lists and Parquet traces at revision c0ca6518 and maps the first eight recalled turns into the official scorer's hits format; workflow recall-eval.yml ran all six sets (676 questions) at ¥0 with 441 found@8, 135 hit@1, 393 hit@5 and MRR 0.360, recorded in benchmarks/recall-eval/results-2026-12-15.json. Changed memory files closed at 100 % four-dimension coverage.</td>
+      </tr>
+      <tr data-state="DONE" data-who="P" data-e2e="true">
+        <td class="id">130</td>
+        <td class="cap">Two concurrent pull requests in different repositories are analysed against a dependency topology: each gets a hop-decayed blast radius and both authors are told which contract they are racing on<span class="surface">MCP, intelligence</span></td>
+        <td><span class="tag P">public</span></td>
+        <td class="proof"><code>cross-repo-changes-reach-consumers-and-warn-authors</code></td>
+        <td class="proof"><code>cross-repo-pr-conflict-maps-blast-radius — the real pallets/flask #5499 and pallets/werkzeug #3341 pair over 49 real file-level import edges reports a flask blast radius (score 0.75, high) and one contract_break_race naming both files, plus notifications for Josecespedesant and davidism; an empty topology produces no conflict</code></td>
+        <td><span class="state DONE">DONE</span></td>
+        <td class="why">DONE (§307) — R-273. coordinate_cross_repo_prs traverses consumer -&gt; provider edges to depth 3 with per-hop decay 0.7 and monotone max composition, infers declaration and identifier changes from patches, and detects contract races, competing declarations, mutual dependency cycles and shared blast-radius overlaps; same-repository pairs are skipped to coordinate_prs. A graph adapter builds the topology from real workspace import/call edges. Deterministic, zero model call.</td>
       </tr>
       </tbody>
     </table>

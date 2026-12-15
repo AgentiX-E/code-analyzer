@@ -43,10 +43,10 @@ function registry(): ToolRegistry {
 }
 
 describe('the advertised set and the callable set are the same set', () => {
-  it('**holds for all 55 tools under all three profiles**', () => {
+  it('**holds for all 56 tools under all three profiles**', () => {
     const tools = registry();
     const all = tools.list();
-    expect(all).toHaveLength(55);
+    expect(all).toHaveLength(56);
 
     const mismatches: string[] = [];
     for (const profile of PROFILES) {
@@ -81,7 +81,7 @@ describe('the advertised set and the callable set are the same set', () => {
     // 52nd tool, `verify_fsm`, to `analysis`).
     expect(visible).toHaveLength(9);
     expect(callable.sort()).toEqual([...visible].sort());
-    expect(55 - visible.length).toBe(46);
+    expect(56 - visible.length).toBe(47);
   });
 
   it('**a name that does not exist is refused for a different reason than a name that is not yours**', () => {

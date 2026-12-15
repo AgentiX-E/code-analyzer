@@ -11,6 +11,7 @@
 // values is refused rather than coerced, so a rejected thread can never be stored as accepted by typo.
 
 import {
+  analyzeCrossRepoChangeSet,
   applyReviewPrecedents,
   detectCrossPrConflicts,
   learnReviewPrecedents,
@@ -21,6 +22,9 @@ import { ToolContextImpl } from './tool-context.js';
 import type { ToolResult } from './registry.js';
 import type { PrecedentCommentInput } from '@code-analyzer/intelligence';
 import type {
+  CrossRepoDependencyEdge,
+  CrossRepoDependencyKind,
+  CrossRepoTopology,
   PrecedentOutcome,
   PrFilePatch,
   PullRequestChange,
@@ -200,6 +204,165 @@ export async function coordinatePrsHandler(args: Record<string, unknown>): Promi
     notificationCount: report.notifications.length,
   });
 }
+
+const CROSS_REPO_KINDS: readonly CrossRepoDependencyKind[] = [
+  'import',
+  'call',
+  'http',
+  'event',
+  'schema',
+];
+
+/** Schema of `coordinate_cross_repo_prs`. */
+export const coordinateCrossRepoPrsSchema = {
+  type: 'object',
+  properties: {
+    changes: {
+      type: 'array',
+      description:
+        'Concurrent pull requests across repositories, each with repo, number, title, author, baseRef, headRef and files[{path, patch}].',
+      items: {
+        type: 'object',
+        properties: {
+          repo: { type: 'string' },
+          number: { type: 'number' },
+          title: { type: 'string' },
+          author: { type: 'string' },
+          baseRef: { type: 'string' },
+          headRef: { type: 'string' },
+          files: {
+            type: 'array',
+            items: {
+              type: 'object',
+              properties: { path: { type: 'string' }, patch: { type: 'string' } },
+              required: ['path', 'patch'],
+            },
+          },
+        },
+        required: ['repo', 'number', 'title', 'author', 'baseRef', 'headRef', 'files'],
+      },
+    },
+    topology: {
+      type: 'object',
+      description:
+        'Consumer -> provider dependency edges: { consumerRepo, providerRepo, kind, symbols, consumerFiles?, providerFiles? }.',
+      properties: {
+        edges: {
+          type: 'array',
+          items: {
+            type: 'object',
+            properties: {
+              consumerRepo: { type: 'string' },
+              providerRepo: { type: 'string' },
+              kind: { type: 'string', enum: [...CROSS_REPO_KINDS] },
+              symbols: { type: 'array', items: { type: 'string' } },
+              consumerFiles: { type: 'array', items: { type: 'string' } },
+              providerFiles: { type: 'array', items: { type: 'string' } },
+            },
+            required: ['consumerRepo', 'providerRepo', 'kind', 'symbols'],
+          },
+        },
+      },
+      required: ['edges'],
+    },
+    maxDepth: { type: 'number', description: 'Propagation depth, default 3.' },
+    decay: { type: 'number', description: 'Per-hop score decay in (0, 1], default 0.7.' },
+  },
+  required: ['changes', 'topology'],
+};
+
+function parseTopology(raw: unknown): CrossRepoTopology | string {
+  if (!isRecord(raw)) return 'topology must be an object';
+  if (!Array.isArray(raw['edges'])) return 'topology.edges must be an array';
+  const edges: CrossRepoDependencyEdge[] = [];
+  for (const [index, entry] of raw['edges'].entries()) {
+    const label = `topology.edges[${index}]`;
+    if (!isRecord(entry)) return `${label} must be an object`;
+    if (typeof entry['consumerRepo'] !== 'string' || entry['consumerRepo'].length === 0) {
+      return `${label}.consumerRepo must be a non-empty string`;
+    }
+    if (typeof entry['providerRepo'] !== 'string' || entry['providerRepo'].length === 0) {
+      return `${label}.providerRepo must be a non-empty string`;
+    }
+    if (
+      typeof entry['kind'] !== 'string' ||
+      !(CROSS_REPO_KINDS as readonly string[]).includes(entry['kind'])
+    ) {
+      return `${label}.kind must be one of ${CROSS_REPO_KINDS.join(', ')}`;
+    }
+    if (
+      !Array.isArray(entry['symbols']) ||
+      entry['symbols'].some((value) => typeof value !== 'string')
+    ) {
+      return `${label}.symbols must be an array of strings`;
+    }
+    const files = (key: 'consumerFiles' | 'providerFiles'): string[] | string | undefined => {
+      const value = entry[key];
+      if (value === undefined) return undefined;
+      if (!Array.isArray(value) || value.some((item) => typeof item !== 'string')) {
+        return `${label}.${key} must be an array of strings`;
+      }
+      return value as string[];
+    };
+    const consumerFiles = files('consumerFiles');
+    if (typeof consumerFiles === 'string') return consumerFiles;
+    const providerFiles = files('providerFiles');
+    if (typeof providerFiles === 'string') return providerFiles;
+    edges.push({
+      consumerRepo: entry['consumerRepo'],
+      providerRepo: entry['providerRepo'],
+      kind: entry['kind'] as CrossRepoDependencyKind,
+      symbols: entry['symbols'] as string[],
+      ...(consumerFiles === undefined ? {} : { consumerFiles }),
+      ...(providerFiles === undefined ? {} : { providerFiles }),
+    });
+  }
+  return { edges };
+}
+
+/** Execute one `coordinate_cross_repo_prs` call. */
+export async function coordinateCrossRepoPrsHandler(
+  args: Record<string, unknown>,
+): Promise<ToolResult> {
+  if (!Array.isArray(args['changes'])) return failure('changes must be an array');
+  const changes: PullRequestChange[] = [];
+  for (const [index, raw] of args['changes'].entries()) {
+    const parsed = parsePullRequest(raw, `changes[${index}]`);
+    if (typeof parsed === 'string') return failure(parsed);
+    changes.push(parsed);
+  }
+  const topology = parseTopology(args['topology']);
+  if (typeof topology === 'string') return failure(topology);
+  const maxDepth = args['maxDepth'];
+  if (
+    maxDepth !== undefined &&
+    (typeof maxDepth !== 'number' || !Number.isInteger(maxDepth) || maxDepth < 1)
+  ) {
+    return failure('maxDepth must be a positive integer');
+  }
+  const decay = args['decay'];
+  if (decay !== undefined && (typeof decay !== 'number' || decay <= 0 || decay > 1)) {
+    return failure('decay must be a number in (0, 1]');
+  }
+  const report = analyzeCrossRepoChangeSet(changes, topology, {
+    ...(maxDepth === undefined ? {} : { maxDepth }),
+    ...(decay === undefined ? {} : { decay }),
+  });
+  return success({
+    ...report,
+    conflictCount: report.conflicts.length,
+    notificationCount: report.notifications.length,
+  });
+}
+
+/** The registered definition. **Effect `read`**, because analysing supplied changes mutates nothing.** */
+export const coordinateCrossRepoPrsTool = {
+  name: 'coordinate_cross_repo_prs',
+  description:
+    'Detect conflicts between concurrent pull requests in different repositories, map blast radius and return the notification each author is owed',
+  inputSchema: coordinateCrossRepoPrsSchema,
+  handler: coordinateCrossRepoPrsHandler,
+} as const;
 
 /** The registered definition. **Effect `read`**, because comparing supplied changes mutates nothing.** */
 export const coordinatePrsTool = {

@@ -597,9 +597,9 @@ describe('every module a package compiles is reachable from an entry its manifes
       // (`invariants.ts`) and the barrel that exports them. Every projection module is a pure function over strings
       // and a compressor, so it is testable without a provider, a diff or a network; the corpus and the CLI beside it
       // in `scripts/` remain the versioned proof.
-      // **224 since R-272**, which added `review/pr-coordination.ts` and `review/review-precedent.ts`: the
-      // cross-PR conflict detector and the review precedent learner.
-      intelligence: 224,
+      // **225 since R-273**, which added `review/cross-repo-change-set.ts`: cross-repository blast radius and
+      // change-set conflicts (224 was R-272).
+      intelligence: 225,
       // **41 since R-214**, which added `tools/formal-verify.ts`: the 52nd MCP tool, the agent-facing surface for the
       // grounded formal verdict. It is a module rather than a handler inside index.ts because it wraps the single
       // `deliverFormalVerdict` gate and must be unit-tested on its own — the surface an agent calls is the one place a
@@ -621,8 +621,8 @@ describe('every module a package compiles is reachable from an entry its manifes
       // **12 since iteration 134**, which added `utils/concurrency.ts`. A bounded queue is a module rather than a loop
       // inside the harness because the recursion it replaces was the reason a wider ladder was unaffordable, and the
       // property that makes it safe - results in input order - is the property a second caller will need too.
-      // **13 since R-272**, which added `types/review-coordination.ts`.
-      shared: 13,
+      // **14 since R-273**, which added `types/cross-repo-coordination.ts` (13 was R-272).
+      shared: 14,
       vscode: 16,
       web: 18,
     });

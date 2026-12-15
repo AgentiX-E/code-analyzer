@@ -79,7 +79,7 @@ describe('a past review comment becomes the comment a later pull request receive
   const database = join(dir, 'review-precedents.sqlite');
 
   it('learns from the earlier pull request and survives a restart', async () => {
-    expect(registry.size).toBe(55);
+    expect(registry.size).toBe(56);
     const first = new ToolContextImpl(new InMemoryGraphStore(), { precedentPath: database });
     const learned = bodyOf(
       await registry.execute('review_precedent', { action: 'learn', comments }, first, {

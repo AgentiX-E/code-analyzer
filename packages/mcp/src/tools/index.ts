@@ -1,11 +1,15 @@
 // @code-analyzer/mcp — Tools Index
-// Registers all 55 MCP tools into the ToolRegistry.
+// Registers all 56 MCP tools into the ToolRegistry.
 
 // **The question-answering surface**, first in the local group because that is where its path sorts.
 import { askCodebaseSchema, askCodebaseTool } from './ask.js';
 import { deadCodeDetectionTool } from './dead-code-detection.js';
 import { verifyFsmTool } from './formal-verify.js';
-import { coordinatePrsTool, reviewPrecedentTool } from './pr-coordination.js';
+import {
+  coordinateCrossRepoPrsTool,
+  coordinatePrsTool,
+  reviewPrecedentTool,
+} from './pr-coordination.js';
 import { ToolRegistry } from './registry.js';
 
 export { ToolRegistry };
@@ -135,7 +139,7 @@ import { hallucinationDetectionTool } from './hallucination-detection.js';
 // Register All Tools
 // ---------------------------------------------------------------------------
 
-/** Create and configure a ToolRegistry with all 55 tools. */
+/** Create and configure a ToolRegistry with all 56 tools. */
 export function createToolRegistry(): ToolRegistry {
   const registry = new ToolRegistry();
 
@@ -586,8 +590,17 @@ export function createToolRegistry(): ToolRegistry {
     'write',
   );
 
-  // **R-272: concurrent pull requests and the standards learned from settled review threads.** Both are
-  // read-mostly analysis surfaces; the precedent tool is a write because `learn` persists rows.
+  // **R-272/R-273: concurrent pull requests, cross-repository change sets and the standards learned from settled
+  // review threads.** All are read-mostly analysis surfaces; the precedent tool is a write because `learn`
+  // persists rows.
+  registry.register(
+    coordinateCrossRepoPrsTool.name,
+    coordinateCrossRepoPrsTool.description,
+    coordinateCrossRepoPrsTool.inputSchema,
+    coordinateCrossRepoPrsTool.handler,
+    'analysis',
+    'read',
+  );
   registry.register(
     coordinatePrsTool.name,
     coordinatePrsTool.description,
