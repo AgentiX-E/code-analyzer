@@ -2,6 +2,7 @@
 
 export * from './types/graph.js';
 export * from './types/capture-tags.js';
+export * from './types/review-coordination.js';
 export * from './constants/index.js';
 export * from './constants/edge-types.js';
 export * from './validation/index.js';

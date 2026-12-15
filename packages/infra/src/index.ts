@@ -141,3 +141,5 @@ export type {
   MemoryStorage,
   MemoryStorageTransaction,
 } from './memory/storage.js';
+export { ReviewPrecedentStore } from './memory/precedent-store.js';
+export type { PrecedentListFilter, PrecedentStoreStats } from './memory/precedent-store.js';

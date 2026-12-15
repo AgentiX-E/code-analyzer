@@ -1,10 +1,11 @@
 // @code-analyzer/mcp — Tools Index
-// Registers all 53 MCP tools into the ToolRegistry.
+// Registers all 55 MCP tools into the ToolRegistry.
 
 // **The question-answering surface**, first in the local group because that is where its path sorts.
 import { askCodebaseSchema, askCodebaseTool } from './ask.js';
 import { deadCodeDetectionTool } from './dead-code-detection.js';
 import { verifyFsmTool } from './formal-verify.js';
+import { coordinatePrsTool, reviewPrecedentTool } from './pr-coordination.js';
 import { ToolRegistry } from './registry.js';
 
 export { ToolRegistry };
@@ -134,7 +135,7 @@ import { hallucinationDetectionTool } from './hallucination-detection.js';
 // Register All Tools
 // ---------------------------------------------------------------------------
 
-/** Create and configure a ToolRegistry with all 53 tools. */
+/** Create and configure a ToolRegistry with all 55 tools. */
 export function createToolRegistry(): ToolRegistry {
   const registry = new ToolRegistry();
 
@@ -581,6 +582,25 @@ export function createToolRegistry(): ToolRegistry {
     sessionMemoryTool.description,
     sessionMemoryTool.inputSchema,
     sessionMemoryTool.handler,
+    'analysis',
+    'write',
+  );
+
+  // **R-272: concurrent pull requests and the standards learned from settled review threads.** Both are
+  // read-mostly analysis surfaces; the precedent tool is a write because `learn` persists rows.
+  registry.register(
+    coordinatePrsTool.name,
+    coordinatePrsTool.description,
+    coordinatePrsTool.inputSchema,
+    coordinatePrsTool.handler,
+    'analysis',
+    'read',
+  );
+  registry.register(
+    reviewPrecedentTool.name,
+    reviewPrecedentTool.description,
+    reviewPrecedentTool.inputSchema,
+    reviewPrecedentTool.handler,
     'analysis',
     'write',
   );

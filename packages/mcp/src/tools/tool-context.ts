@@ -1,14 +1,15 @@
 // @code-analyzer/mcp — ToolContext
 // Wraps the InMemoryGraphStore and all analysis services for use by tool handlers.
 
-import { join } from 'node:path';
+import { mkdirSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 
 import {
   createQueryEmbedder,
   embedderUnavailableReason,
   hasSimilaritySpace,
 } from '@code-analyzer/analyzer';
-import { InMemoryGraphStore, SessionMemory } from '@code-analyzer/infra';
+import { InMemoryGraphStore, ReviewPrecedentStore, SessionMemory } from '@code-analyzer/infra';
 import {
   HybridSearchEngine,
   CodeReviewEngine,
@@ -68,6 +69,11 @@ export interface ToolContextOptions {
   memoryPath?: string;
   /** Overrides `CORTEX_LINK` for the memory corpus. **`null` forces the in-repo compatible corpus.** */
   cortexRoot?: string | null;
+  /**
+   * Where learned review precedents are stored. **Absent means
+   * `<project root>/.code-analyzer/review-precedents.sqlite`.** A test supplies `:memory:` or a temporary file.
+   */
+  precedentPath?: string;
 }
 
 /** Context provided to every MCP tool handler. Wraps all core services. */
@@ -182,6 +188,14 @@ export interface ToolContext {
    * real `ToolContextImpl` always provides it.
    */
   getSessionMemory?(projectId?: string): Promise<SessionMemory>;
+
+  /**
+   * The durable precedent catalogue behind `review_precedent`.
+   *
+   * Optional for the same reason as `getSessionMemory`: contexts built by tool tests for unrelated tools do not
+   * carry memory, and the real `ToolContextImpl` always provides it.
+   */
+  getPrecedentStore?(projectId?: string): ReviewPrecedentStore;
 }
 
 export interface GraphStats {
@@ -234,6 +248,8 @@ export class ToolContextImpl implements ToolContext {
   private readonly memoryPath?: string;
   private readonly cortexRoot?: string | null;
   private readonly memories = new Map<string, Promise<SessionMemory>>();
+  private readonly precedentPath?: string;
+  private readonly precedentStores = new Map<string, ReviewPrecedentStore>();
 
   constructor(store: InMemoryGraphStore, options: ToolContextOptions = {}) {
     this.store = store;
@@ -242,6 +258,7 @@ export class ToolContextImpl implements ToolContext {
       options.queryEmbedderLoader ?? ((backend) => createQueryEmbedder(backend));
     if (options.memoryPath !== undefined) this.memoryPath = options.memoryPath;
     if (options.cortexRoot !== undefined) this.cortexRoot = options.cortexRoot;
+    if (options.precedentPath !== undefined) this.precedentPath = options.precedentPath;
   }
 
   /**
@@ -280,8 +297,26 @@ export class ToolContextImpl implements ToolContext {
     return typeof first === 'string' ? first : process.cwd();
   }
 
+  /**
+   * Open (or reuse) the precedent store for a project. **One database per path, cached by path**, so a `learn` call and
+   * a later `apply` call in one server process see the same rows and a restart reads what the previous process wrote.
+   */
+  getPrecedentStore(projectId?: string): ReviewPrecedentStore {
+    const path =
+      this.precedentPath ??
+      join(this.memoryRoot(projectId), '.code-analyzer', 'review-precedents.sqlite');
+    const existing = this.precedentStores.get(path);
+    if (existing !== undefined) return existing;
+    if (path !== ':memory:') mkdirSync(dirname(path), { recursive: true });
+    const store = new ReviewPrecedentStore(path);
+    this.precedentStores.set(path, store);
+    return store;
+  }
+
   /** Close every memory opened by this context. **Used at server shutdown and by suites that want no open handle.** */
   async closeSessionMemories(): Promise<void> {
+    for (const store of this.precedentStores.values()) store.close();
+    this.precedentStores.clear();
     for (const pending of this.memories.values()) {
       try {
         await (await pending).close();

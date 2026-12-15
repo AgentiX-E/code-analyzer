@@ -267,13 +267,26 @@ The VS Code extension automatically reviews supported files on save (`.ts`, `.ts
 
 ## MCP Tools
 
-| Tool                   | Description                                      |
-| ---------------------- | ------------------------------------------------ |
-| `review_diff`          | Review a git diff with full pipeline analysis    |
-| `review_file`          | Review a single file with standards checking     |
-| `review_pr`            | Full PR review with optional cross-repo analysis |
-| `check_standards`      | Check file against project standards             |
-| `cross_repo_review_pr` | Cross-repo PR review with impact analysis        |
-| `generate_report`      | Generate review report in multiple formats       |
-| `list_review_sessions` | List past review sessions                        |
-| `get_review_session`   | Get a specific review session detail             |
+| Tool                   | Description                                                                   |
+| ---------------------- | ----------------------------------------------------------------------------- |
+| `review_diff`          | Review a git diff with full pipeline analysis                                 |
+| `review_file`          | Review a single file with standards checking                                  |
+| `review_pr`            | Full PR review with optional cross-repo analysis                              |
+| `check_standards`      | Check file against project standards                                          |
+| `cross_repo_review_pr` | Cross-repo PR review with impact analysis                                     |
+| `generate_report`      | Generate review report in multiple formats                                    |
+| `list_review_sessions` | List past review sessions                                                     |
+| `get_review_session`   | Get a specific review session detail                                          |
+| `coordinate_prs`       | Compare concurrent pull requests and notify both authors of conflicts         |
+| `review_precedent`     | Learn a standard from a settled review comment and apply it to a later change |
+
+## Cross-PR coordination and review precedent reuse (R-272)
+
+Two review behaviours look past one pull request. `coordinate_prs` takes concurrent pull requests against a shared base and
+returns deterministic conflicts (overlapping base hunks, shared added declarations, shared changed tokens, similar
+titles) plus one notification per author naming the counterpart, the colliding paths and the action; stacked branches,
+different repositories and duplicate pull requests are reported as skipped rather than compared. `review_precedent`
+turns accepted, resolved or closed review comments into structured standards persisted in
+`.code-analyzer/review-precedents.sqlite`, then applies them to a later change's added lines so the new comment keeps the
+original commenter, pull request, standard and direction; rejected and open threads are refused with a reason. Both run
+without a model call; acceptance over the real cal.com PR #7232/#8087 fixture is in `docs/EVAL-CONTRACT.md` §306.

@@ -106,7 +106,7 @@ function fakeProvider(answer: string, prompts: string[] = []): LLMProvider {
 }
 
 describe('session_memory schema and registration', () => {
-  it('declares every parameter and registers as the 53rd analysis tool', () => {
+  it('declares every parameter and registers inside the analysis tool set', () => {
     expect(sessionMemorySchema.required).toEqual(['action']);
     expect(Object.keys(sessionMemorySchema.properties).sort()).toEqual([
       'action',
@@ -120,7 +120,7 @@ describe('session_memory schema and registration', () => {
     ]);
     expect(sessionMemoryTool.name).toBe('session_memory');
     const registry = createToolRegistry();
-    expect(registry.size).toBe(53);
+    expect(registry.size).toBe(55);
     const registered = registry.get('session_memory');
     expect(registered?.profile).toBe('analysis');
     expect(registered?.effect).toBe('write');

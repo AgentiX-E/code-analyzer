@@ -710,6 +710,20 @@ export type {
   SessionRoundDigest,
 } from './review/multi-round-review-session.js';
 
+// Cross-PR coordination and review precedent reuse (R-272)
+export {
+  codeTokens,
+  detectCrossPrConflicts,
+  parsePrFilePatches,
+} from './review/pr-coordination.js';
+export type { ParsedAddedLine, ParsedHunk, ParsedPrFile } from './review/pr-coordination.js';
+export {
+  applyReviewPrecedents,
+  extractReviewPrecedent,
+  learnReviewPrecedents,
+} from './review/review-precedent.js';
+export type { ApplyPrecedentsInput, PrecedentCommentInput } from './review/review-precedent.js';
+
 // Rules Engine
 export { RulesEngine, getFileLanguage, runRules, DEFAULT_RULES } from './rules/rule-runner.js';
 export type {

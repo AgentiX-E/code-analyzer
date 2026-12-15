@@ -62,30 +62,30 @@
   point — a row without one is not accepted, whatever its unit coverage, because the last three defects here were joins
   between components that each passed their own tests.</p>
   <ul class="tiles">
-    <li><b>127</b><span>capabilities</span></li>
-    <li><b>123</b><span>done</span></li>
+    <li><b>129</b><span>capabilities</span></li>
+    <li><b>125</b><span>done</span></li>
     <li><b>4</b><span>partial</span></li>
     <li><b>0</b><span>not built</span></li>
-    <li><b>121</b><span>with an end-to-end case</span></li>
+    <li><b>123</b><span>with an end-to-end case</span></li>
     <li><b>112</b><span>ours only</span></li>
     <li><b>0</b><span>competitor only</span></li>
   </ul>
 </header>
 <nav>
-  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">127</span></button>
+  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">129</span></button>
   <button data-filter="NONE" aria-pressed="false">Not built <span style="opacity:.6">0</span></button>
   <button data-filter="PART" aria-pressed="false">Partial <span style="opacity:.6">4</span></button>
-  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">123</span></button>
+  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">125</span></button>
   <button data-filter="C" aria-pressed="false">Competitor only <span style="opacity:.6">0</span></button>
   <button data-filter="no-e2e" aria-pressed="false">No end-to-end case <span style="opacity:.6">6</span></button>
   <input id="q" type="search" placeholder="filter by capability, file or surface" aria-label="filter">
 </nav>
 <main>
   <section>
-    <h2>developer opening a pull request, I want a review I can act on<span class="count">19</span></h2>
+    <h2>developer opening a pull request, I want a review I can act on<span class="count">21</span></h2>
     <p class="mix">
       <span class="mine">ours-only 15</span>
-      <span class="public">public 4</span>
+      <span class="public">public 6</span>
       <span class="rival">competitor-only 0</span>
       <span class="ok">every row has an end-to-end case</span>
       <span>0 partial</span>
@@ -264,6 +264,24 @@
         <td><span class="state DONE">DONE</span></td>
         <td class="why">DONE (§280) — R-256. The defect was the shipped rule reading a diff it had no positive case for: coversAddedLine intersects with the added lines, so a deletion-only change answered false for every comment and require-grounded emptied the review - §277.4's failure arriving through the input instead of through a missing field, and found by writing the test rather than by reading the code. The fix is a sentence, not a verdict: applyEmissionPolicy gained absentReason(step), the step stays inapplicable and keeps everything, and only the words change. And the report stopped being silent when nothing was removed: explainsMissingFindings prints the sentence at N = 0 too, because a count of removals was the only reason the note existed. Six unit cases and three end-to-end cases, $0.</td>
       </tr>
+      <tr data-state="DONE" data-who="P" data-e2e="true">
+        <td class="id">128</td>
+        <td class="cap">Two concurrent pull requests whose changes collide are both told, naming the counterpart, the colliding paths and the action<span class="surface">MCP, CLI, intelligence</span></td>
+        <td><span class="tag P">public</span></td>
+        <td class="proof"><code>cross-pr-conflicts-name-both-authors</code></td>
+        <td class="proof"><code>cross-pr-conflict-notifies-both-authors — the real cal.com pair #7232/#8087 reports one overlapping-hunk merge conflict and one notification addressed to each author; a stacked branch is skipped</code></td>
+        <td><span class="state DONE">DONE</span></td>
+        <td class="why">DONE (§306) — R-272. coordinate_prs parses unified patches, compares them against their shared base with deterministic lanes (hunk base-line overlap, shared added declarations, shared changed tokens, title Jaccard) and returns a conflict plus one PrConflictNotification per author. Mira's files/symbols/title prefilter and stacked-branch suppression are the borrowed part; naming both authors and splitting merge/competing/semantic/duplicate kinds are this repository's extension. No model call.</td>
+      </tr>
+      <tr data-state="DONE" data-who="P" data-e2e="true">
+        <td class="id">129</td>
+        <td class="cap">A settled review comment becomes a standard applied to a later pull request with the same direction and wording<span class="surface">MCP, intelligence, infra</span></td>
+        <td><span class="tag P">public</span></td>
+        <td class="proof"><code>a-settled-comment-becomes-the-standard-for-a-later-change</code></td>
+        <td class="proof"><code>a-past-review-comment-is-applied-to-a-new-pull-request — the four real ron-x5labs comments on PR #8087 are learned into SQLite, survive a restart and produce comments carrying the same standard and direction; rejected threads are refused with a reason</code></td>
+        <td><span class="state DONE">DONE</span></td>
+        <td class="why">DONE (§306) — R-272. review_precedent extracts ReviewPrecedent records from accepted/resolved/closed threads (standard and direction kept verbatim, pattern from a reviewed defect-shape catalogue, keywords from code tokens), persists them in ReviewPrecedentStore and matches added lines on the new change; rejected/open threads, another repository and invalid patterns are skipped. CodeRabbit Learnings and Greptile Memory are the product reference; LAURA (ASE 2025) and the RAG review study (MDPI 2026) supply the retrieval evidence. No model call.</td>
+      </tr>
       </tbody>
     </table>
   </section>
@@ -350,7 +368,7 @@
       <tbody>
       <tr data-state="DONE" data-who="P" data-e2e="true">
         <td class="id">17</td>
-        <td class="cap">53 MCP tools behind one registry and one context<span class="surface">MCP</span></td>
+        <td class="cap">55 MCP tools behind one registry and one context<span class="surface">MCP</span></td>
         <td><span class="tag P">public</span></td>
         <td class="proof"><code>tests/unit/mcp</code></td>
         <td class="proof"><code>mcp-e2e</code></td>

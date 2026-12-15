@@ -30113,3 +30113,66 @@ The cross-repo multi-language E2E above is the user-story proof for the new surf
 
 **Boundary.** No SOTA claim on any memory leaderboard is made; no external published figure is copied as our
 measurement; the unified-layer annex remains unbuilt and its figures unverified.
+
+### 306 R-272 (2026-12-15): two cross-PR scenarios — conflicting concurrent pull requests and a review standard learned from a settled thread
+
+**The question this round answers is a product question, not a leaderboard one.** Can code-analyzer (1) warn both
+authors when two concurrent pull requests conflict in logic or design, and (2) turn a settled review comment into a
+standard that is applied to a later pull request with the same direction and wording? Before R-272 the product had
+neither capability: `session_memory` stored explicit turns and recalled them lexically, but nothing compared two pull
+requests deterministically and nothing extracted a structured standard from a review comment. Both now exist as
+zero-model-call cores in `intelligence`, a SQLite store in `infra`, and two MCP tools (`coordinate_prs`,
+`review_precedent`) in the 55-tool registry.
+
+**Competitor and literature grounding.** The deterministic overlap lanes follow Mira (Apache-2.0, `src/mira/core/overlap.py`:
+files/symbols/title prefilter and stacked-branch suppression); CodeRabbit Learnings and Greptile Memory are the product
+references for learning from resolved review comments; the semantic conflict framing comes from Leuson Da Silva et al.
+(ICSME 2020), ConflictLens (SEKE 2025), and the exemplar/retrieval evidence from LAURA (ASE 2025) and the
+retrieval-augmented review study (MDPI Applied Sciences 2026). The local implementation adds two things those
+references do not: one notification per author naming the counterpart, and a deterministic pattern/keyword match that
+replays identically with zero model cost.
+
+**Real corpus.** `tests/fixtures/pr-coordination-real.json` copies two real cal.com pull requests (MIT) from the GitHub
+REST API at pinned SHAs — PR #7232 by CarinaWolli (`base d1440bb5…`, `head 6048e2a8…`) and PR #8087 by emrysal
+(`base ba9688a0…`, `head 820d7fa8…`) — plus the four review comments left by `ron-x5labs` on PR #8087 with their
+coordinates, URLs and outcomes. No fixture text is authored.
+
+**Acceptance, layer by layer.**
+
+1. **Deterministic core unit cases.** `tests/unit/review/cross-pr-conflicts-name-both-authors.test.ts` (16 cases)
+   covers hunk parsing (base vs new coordinates, bare headers, empty old/new side, declaration extraction in
+   TypeScript/Python), tokenisation, all four conflict kinds, title threshold, disjoint pairs, skipped pairs (different
+   repository, same pull request, stacked branches), canonical pair ordering and multi-conflict sorting; on the real
+   pair it asserts one `merge_conflict` on `packages/features/bookings/lib/handleCancelBooking.ts` with base-line
+   evidence and one notification per author. `tests/unit/review/a-settled-comment-becomes-the-standard-for-a-later-change.test.ts`
+   (12 cases) asserts extraction from all four real comments (category, pattern, standard, direction, symbol, id,
+   keyword anchors), a later change receiving four suggestions carrying the original commenter, PR, standard and
+   direction, refusal of rejected/open threads, other repositories and invalid patterns, the unmatched-precedent
+   reason, keyword-only matching, threshold refusal, severity cues, generated ids, path-only prior locations, snippet
+   truncation and multi-line prior locations.
+2. **Durable store unit cases.** `packages/infra/src/__tests__/review-precedent-store.test.ts` (7 cases) covers field
+   round-trip with nullable coordinates, upsert replacement, atomic batch write with rollback on a serialisation
+   failure, repository/outcome filters in id order, stats on empty and populated stores, loud failure on corrupted
+   keyword cells, and idempotent close.
+3. **MCP surface.** `packages/mcp/src/__tests__/pr-coordination.test.ts` (9 cases) drives both handlers through the real
+   registry with real SQLite: the real pair, malformed-request refusals for every field, validation of learn/apply/list,
+   missing or incapable contexts, unknown action, per-path store caching, project-root default path, and persistence
+   across two contexts opening the same file.
+4. **User-story E2E.** `tests/e2e/cross-pr-conflict-notifies-both-authors.test.ts` calls the registered
+   `coordinate_prs` tool under the `analysis` profile on the real pair and asserts both author notifications plus
+   stacked-branch suppression. `tests/e2e/a-past-review-comment-is-applied-to-a-new-pull-request.test.ts` learns the
+   four real comments plus one rejected thread into SQLite, reopens the database in a new context, applies the
+   precedents to a new change (both a new author `carol` and the original `CarinaWolli`), asserts four comments with
+   the same standard/direction and the prior commenter/PR citation, asserts the rejected thread is skipped with a
+   reason, and asserts a clean change receives no comment.
+5. **Coverage and gates.** The four new product modules close at 100 % statements/branches/functions/lines on the
+   targeted suite; the 55-tool count, README/docs/API/MCP-SERVER figures, capability register (129 rows), the register
+   HTML and the doc-code-sync, numbers, wiring and status gates were updated together. No model call, no credential,
+   no network: ¥0.
+
+**Boundaries.** The detector is deterministic over supplied patches, so semantic conflicts that require reasoning
+about intent beyond overlapping hunks/shared declarations/words remain a candidate for a future LLM-backed lane (the
+literature's ConflictLens pattern-driven static analysis is the design reference). The pattern catalogue carries two
+reviewed defect shapes today (async fire-and-forget, swallowed error); other comments still become keyword-only
+precedents. Posting the returned notifications/comments to GitHub is a caller action; the tools return the exact
+message, evidence and citation to post.
