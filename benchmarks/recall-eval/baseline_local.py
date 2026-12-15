@@ -16,8 +16,20 @@ import os
 import sqlite3
 import sys
 import tempfile
+import types
 
-# The vendored official scorer and baseline live beside this runner.
+# The vendored official scorer and baseline live beside this runner. `baseline.py` imports pyarrow and
+# huggingface_hub at module scope for its Parquet-from-Hub path, which this runner does not use (it reads the
+# prepared trace instead). Stub those two modules when absent so the FTS5 path needs only the standard library —
+# setdefault never masks the real packages when the pinned venv installed them.
+sys.modules.setdefault("pyarrow", types.ModuleType("pyarrow"))
+_parquet = types.ModuleType("pyarrow.parquet")
+_parquet.read_table = lambda *args, **kwargs: None
+sys.modules.setdefault("pyarrow.parquet", _parquet)
+_hub = types.ModuleType("huggingface_hub")
+_hub.hf_hub_download = lambda *args, **kwargs: None
+sys.modules.setdefault("huggingface_hub", _hub)
+
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "official"))
 
 import score  # noqa: E402
