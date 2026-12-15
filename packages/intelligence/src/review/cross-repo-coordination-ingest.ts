@@ -68,7 +68,12 @@ export class GitHubCoordinationClient {
     if (options.token.trim() === '') {
       throw new Error('GitHub token is required for cross-repository coordination');
     }
-    this.baseUrl = (options.baseUrl ?? DEFAULT_API_BASE).replace(/\/+$/, '');
+    // Trim trailing slashes without a backtracking regular expression: a superlinear `\/+$` on an
+    // untrusted base URL was flagged by CodeQL (js/polynomial-redos). A bounded loop has the same result.
+    const raw = options.baseUrl ?? DEFAULT_API_BASE;
+    let end = raw.length;
+    while (end > 0 && raw[end - 1] === '/') end -= 1;
+    this.baseUrl = raw.slice(0, end);
   }
 
   async getPullRequest(repo: string, number: number): Promise<GitHubPullRequestPayload> {

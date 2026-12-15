@@ -155,6 +155,13 @@ describe('the GitHub coordination client reads pull requests and writes comments
     expect(patch?.body).toBe(JSON.stringify({ body: 'second body' }));
   });
 
+  it('trims any number of trailing slashes from the base URL without a backtracking regex', async () => {
+    const client = new GitHubCoordinationClient({ token: 't', baseUrl: `${baseUrl}///` });
+    await client.getPullRequest('acme/app', 7);
+    // The server saw one clean slash between the port and /repos, never a doubled one.
+    expect(requests.at(-1)?.url).toBe('/repos/acme/app/pulls/7');
+  });
+
   it('maps a non-2xx response to a GitHubCoordinationError with the status and detail', async () => {
     const client = new GitHubCoordinationClient({ token: 't', baseUrl });
     await expect(client.getPullRequest('acme/missing', 9)).rejects.toMatchObject({
