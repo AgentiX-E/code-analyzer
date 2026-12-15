@@ -29567,3 +29567,41 @@ applies the table; `scripts/martian-lane-set-verdict.mjs` writes
 `benchmarks/martian-wide-pool-comparison.json`, `benchmarks/martian-wide-pool-curve.json` and
 `benchmarks/martian-wide-generation-gap.json` (rendered as `docs/martian-wide-generation-gap.html`). `martian-field.yml`
 re-derives every one of them byte for byte on every push. Cost of the round: `$0.42155`.
+
+### 296 R-266: the defect-shape sweep inside the five shipped lanes, registered before the dispatch
+
+**What R-265 left open.** The wide arm was rejected on the registered table: adding `behaviour` as a sixth call emitted
+`499` comments instead of `517`, credited `90` goldens instead of `95`, and narrowed pool reach from `101` to `98`
+(§295). The table's rejection branch names the next device: target the missed `bug` shapes inside the shipped lanes
+rather than adding a sixth call. R-264's gap (§292) had already localised them - of the `29` competitor-only and `43`
+neither goldens, `18` and `19` belong to the corpus's own `bug` category, with concrete shapes: a key read under the
+wrong spelling or with a falsy-zero presence check; a receiver or return assumed present; a value still stale after a
+refresh or cache write; an unreachable branch, unanchored pattern or locale/OS assumption; a misspelled member, wrong
+receiver or malformed syntax.
+
+**The device.** `defect_shapes: on` keeps the shipped five lanes, the shared twelve-comment budget, the R-261 ranking,
+`scope: pull-request`, `remarks: off`, `breadth: shared` and all five calls, and prepends one shared `DEFECT-SHAPE
+SWEEP` paragraph to every lane's selection contract before that lane's own question. The paragraph asks the lane to
+check each added line once for those five families of concrete failure, to report a real one as a `bug` finding whose
+description states the concrete failure, and to report nothing for the sweep when none is real. It is a prompt-level
+switch in the product (`PromptContext.defectShapes` / `LLMReviewOptions.defectShapes`), off by default so every
+published figure stays byte-identical; `MARTIAN_DEFECT_SHAPES` reads it in `run-martian-harness.mjs`, validates
+nothing by name because it is a boolean, passes it to the engine constructor, records `configuration.defectShapes` in
+`martian-harness.json`, `scripts/martian-field.mjs`'s `engineOf` carries it into the board record and
+`scripts/martian-field-page.mjs` names it in the footer when present - a swept row can never be mistaken for the shipped
+one.
+
+**The decision table, written before the run** (baseline: R-263 confirmation run `49340307370`, emitted `517` comments
+/ `95` tp / F1 `0.2754` / pool reach `101`; judge noise ±`2` goldens ≈ ±`0.006` F1; the same bands as §294 so the two
+generation devices are comparable):
+
+| emitted F1 at the 12-comment cap                                  | pool reach | verdict    | next                                                                                                                                                        |
+| ----------------------------------------------------------------- | ---------: | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **≥ `0.2840`** (≥ +3 goldens over baseline)                       |  **> 101** | **accept** | promote the sweep to the shipped prompt after the same guard, and attribute the gain by category and lane                                                   |
+| **> `0.2696`** and below `0.2840`, or reach rises without F1 gain |          — | **tie**    | no default change; read which shapes were still missed from the new generation gap and register one narrower sweep or a one-slot lane swap                  |
+| **≤ `0.2696`** (≤ −2 goldens), or no F1 gain with reach ≤ `101`   |          — | **reject** | the prompt sweep is not the generation answer; the next device changes the candidate budget or the corpus rather than adding wording to the same five calls |
+
+**Cost, predictable before dispatch.** Five calls per pull request stays `250` review calls, each adding the shared
+paragraph (about `1 900` characters per call, in the constant prefix every lane already shares, so the cached prefix
+keeps it). The judge sees about the same number of candidates; ceiling `$1`, `max_pairs: 8000`, expected
+`≈ $0.45` including judge pairs not already cached.

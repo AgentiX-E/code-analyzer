@@ -271,6 +271,23 @@ export interface PromptContext {
    * hypothesis was wrong too, and the next question is the corpus rather than the reviewer.
    */
   breadthContract?: boolean;
+  /**
+   * **Whether every lane prompt sweeps the added lines for the concrete defect shapes R-264's gap left uncovered.**
+   *
+   * R-264 partitioned the `173` reference goldens on the Martian corpus and found `29` competitor-only and `43`
+   * neither goldens, with `18` of `29` and `19` of `43` in the corpus's `bug` category (§292). The shipped five lanes
+   * ask security, architecture, performance, maintainability and testing questions; R-265 bought a sixth lane
+   * (`behaviour`) and was rejected because it displaced the shared twelve-comment budget rather than widening the pool
+   * (§295). **So the next device stays inside the five calls**: one shared instruction that asks each lane, before its
+   * own question, to check the added lines for the failure shapes those misses name - a key read under the wrong
+   * spelling, a falsy-zero presence check, an assumed-present receiver or unchecked return, a value captured before a
+   * refresh, an unreachable branch or unanchored rule, and a call or import that does not match what it names.
+   *
+   * **Undefined and `false` leave every shipped prompt byte-identical**, held to its own fingerprint beside the other
+   * prompt devices. The switch is off by default so the arm is a priced experiment rather than a silent re-pricing of
+   * every figure already published; the decision table is registered in `docs/EVAL-CONTRACT.md` §296 before dispatch.
+   */
+  defectShapes?: boolean;
 }
 
 // ---------------------------------------------------------------------------
@@ -378,6 +395,35 @@ const DETERMINISM_RULE =
 /** The determinism instruction, or the empty string - off leaves the shipped prompt byte-identical. */
 function determinismRule(ctx: PromptContext): string {
   return ctx.determinism === true ? `${DETERMINISM_RULE}\n` : '';
+}
+
+/**
+ * **The one instruction the defect-shape sweep adds, and nothing else.**
+ *
+ * It is a single paragraph shared by all five lanes rather than a sixth call: R-265 bought the sixth call and the
+ * shared budget turned it into a substitution (§295). Every shape names a failure a reviewer can check against the
+ * added lines, in the vocabulary those goldens use, and the last sentence keeps the sweep from becoming a licence to
+ * invent comments where no shape is real.
+ */
+const DEFECT_SHAPES_RULE = `**DEFECT-SHAPE SWEEP.** Before answering your lane's question, check each added line once for the failures a
+reviewer finds in a change even when it compiles:
+- a name read under a different spelling than its producer writes it - route or request key, object or field name,
+  header, config key - or a presence check that treats 0, false or the empty string as absent;
+- a receiver, lookup or return assumed present: a nil/null/undefined value, a missing map entry, an unchecked error or
+  response, or a lookup checked by the wrong signal (status text instead of status);
+- a value captured before it is updated: a token, cache entry, timestamp, size, counter or id still read after a refresh
+  or write, or a write that runs before the call that can fail;
+- a branch, loop or comparison that cannot do what it appears to: an unreachable branch, a condition that treats a
+  numeric zero as false, a loop bound that never advances, a case-sensitive comparison of a case-insensitive value, an
+  unanchored pattern, or an OS/locale-specific command or format;
+- a call, import or declaration that does not match what it names: a misspelled or missing member, the wrong receiver or
+  argument order, recursion into the same cache, or malformed syntax.
+When one of these is real, report it as a "bug" finding whose description states the concrete failure; when none is
+real, report nothing for this sweep.`;
+
+/** The defect-shape sweep instruction, or the empty string - off leaves the shipped prompt byte-identical. */
+function defectShapesRule(ctx: PromptContext): string {
+  return ctx.defectShapes === true ? `${DEFECT_SHAPES_RULE}\n` : '';
 }
 
 const SELECTION_HEADER = `
@@ -640,13 +686,14 @@ export function selectionContract(
 ): string {
   const determinism = determinismRule(ctx);
   const grounding = quoteGroundingRule(ctx);
+  const shapes = defectShapesRule(ctx);
   if (ctx.scope === 'pull-request')
-    return `${determinism}${grounding}${pullRequestRules(ctx)}${PULL_REQUEST_SCHEMA}`;
+    return `${determinism}${grounding}${shapes}${pullRequestRules(ctx)}${PULL_REQUEST_SCHEMA}`;
   const rules =
     question === 'improvement' && ctx.improvementContract === true
       ? IMPROVEMENT_RULES
       : SELECTION_RULES;
-  return `${determinism}${grounding}${rules}${OUTPUT_SCHEMA}`;
+  return `${determinism}${grounding}${shapes}${rules}${OUTPUT_SCHEMA}`;
 }
 
 /**
@@ -659,7 +706,8 @@ export function selectionContract(
 export function selectionRulesOnly(ctx: PromptContext): string {
   const determinism = determinismRule(ctx);
   const grounding = quoteGroundingRule(ctx);
-  return `${determinism}${grounding}${ctx.scope === 'pull-request' ? pullRequestRules(ctx) : SELECTION_RULES}`;
+  const shapes = defectShapesRule(ctx);
+  return `${determinism}${grounding}${shapes}${ctx.scope === 'pull-request' ? pullRequestRules(ctx) : SELECTION_RULES}`;
 }
 
 /**

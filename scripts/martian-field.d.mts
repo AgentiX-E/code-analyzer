@@ -30,6 +30,7 @@ export declare function engineOf(
   source: 'recorded' | 'script-default';
   breadth?: 'lane' | 'shared';
   laneSet?: string;
+  defectShapes?: 'on' | 'off';
   scope?: 'pull-request' | 'file';
   shown?: { chars: number; of: number };
   ranking?: string;
@@ -45,6 +46,8 @@ export declare function recordOf(input: {
     source: 'recorded' | 'script-default';
     breadth?: 'lane' | 'shared';
     laneSet?: string;
+    defectShapes?: 'on' | 'off';
+    defectShapes?: 'on' | 'off';
     scope?: 'pull-request' | 'file';
     shown?: { chars: number; of: number };
     ranking?: string;

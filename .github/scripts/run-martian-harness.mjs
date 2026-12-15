@@ -109,6 +109,17 @@ const BREADTH = String(process.env['MARTIAN_BREADTH'] ?? 'off').toLowerCase() ==
  */
 const LANE_SET = String(process.env['MARTIAN_LANE_SET'] ?? 'shipped').toLowerCase();
 /**
+ * **Whether every lane prompt sweeps the added lines for the concrete defect shapes R-264's gap left uncovered.**
+ *
+ * R-264 (§292) measured `29` competitor-only and `43` neither goldens, concentrated in the corpus's `bug` category;
+ * R-265 (§295) bought a sixth lane (`behaviour`) and was rejected because the shared twelve-comment budget displaced
+ * rather than widened. **This is the next device inside the five calls**: one shared `DEFECT-SHAPE SWEEP` paragraph
+ * added to every lane's selection contract, recorded as `configuration.defectShapes` so the arm cannot be mistaken for
+ * the shipped prompt. Off unless asked; the decision table is registered in `docs/EVAL-CONTRACT.md` §296 before the
+ * dispatch.
+ */
+const DEFECT_SHAPES = String(process.env['MARTIAN_DEFECT_SHAPES'] ?? 'off').toLowerCase() === 'on';
+/**
  * **Which entry point the arm is measured through, and why the default is the product rather than the cheaper call.**
  *
  * The engine has two scopes. `reviewPullRequest` reads a list of `{path, diffText}` sections with one twelve-finding
@@ -175,6 +186,8 @@ async function main() {
       // **The questions asked, beside the switches that shape how they are asked.** Without this key a wide arm and the
       // shipped arm would carry identical configuration fields and be compared as one product sampled twice.
       laneSet: LANE_SET,
+      // **The prompt device that keeps the five lanes**, beside the lane set that names the questions asked.
+      defectShapes: DEFECT_SHAPES ? 'on' : 'off',
       // **The third key, and the one that was missing from every row before R-257.** A figure whose entry point is not
       // recorded cannot be attributed to a product: the same engine, the same corpus and the same judge produce two
       // different reviews through `reviewDiff` and `reviewPullRequest`, and only one of them is what a user runs.
@@ -262,6 +275,7 @@ async function main() {
     remarks: REMARKS,
     breadthContract: BREADTH,
     lanes: LANES,
+    defectShapes: DEFECT_SHAPES,
   });
   console.log(
     'MARTIAN-HARNESS ceiling ' +
@@ -273,7 +287,9 @@ async function main() {
       ', scope ' +
       SCOPE +
       ', lanes ' +
-      LANE_SET,
+      LANE_SET +
+      ', defectShapes ' +
+      (DEFECT_SHAPES ? 'on' : 'off'),
   );
   // **And what it spent, printed on the way out.** The ledger is registered rather than summarised at the end because
   // these scripts have several exits - a corpus that fails to clone, an account out of credit, a thrown error - and a

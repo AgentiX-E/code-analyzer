@@ -78,6 +78,16 @@ on:
         type: choice
         default: 'shipped'
         options: ['shipped', 'wide', 'behaviour', 'reviewer', 'stateful', 'lean']
+      # **The prompt device R-264's gap registers inside the shipped five calls, and why it is a dispatch input.**
+      # R-265 bought the sixth lane and was rejected (§295); this switch adds one shared `DEFECT-SHAPE SWEEP` paragraph
+      # to every lane's selection contract without adding a call or moving the lane set. The decision table is in
+      # `docs/EVAL-CONTRACT.md` §296 before dispatch, and `configuration.defectShapes` records which prompt a row ran.
+      defect_shapes:
+        description: 'off (the shipped prompt) or on (the shared defect-shape sweep inside the five lanes)'
+        required: false
+        type: choice
+        default: 'off'
+        options: ['off', 'on']
       # **Which engine entry point the arm is measured through, and the default is the shipped one.**
       #
       # `pull-request` is `reviewPullRequest`: the pull request's own sections, one twelve-finding budget, the entry point
@@ -236,6 +246,7 @@ jobs:
           MARTIAN_REMARKS: ${{ inputs.remarks || 'off' }}
           MARTIAN_BREADTH: ${{ inputs.breadth == 'lane' && 'on' || 'off' }}
           MARTIAN_LANE_SET: ${{ inputs.lane_set || 'shipped' }}
+          MARTIAN_DEFECT_SHAPES: ${{ inputs.defect_shapes || 'off' }}
           MARTIAN_SCOPE: ${{ inputs.scope || 'pull-request' }}
           LLM_MAX_USD: ${{ inputs.max_usd || '6' }}
           MARTIAN_REPLAY: ${{ inputs.competitor == 'replay' && 'benchmarks/martian-candidates-open-code-review-deepseek.json' || '' }}

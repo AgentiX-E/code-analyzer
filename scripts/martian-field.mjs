@@ -103,6 +103,10 @@ export function engineOf(harness, constructorLine, scriptSource = null) {
   // switches but not its lane set would be indistinguishable from the shipped arm in a configuration-keyed comparison.
   const laneSet = harness?.configuration?.laneSet;
   const lanes = typeof laneSet === 'string' && laneSet !== '' ? { laneSet } : {};
+  // **The prompt device that keeps the five lanes**, recorded by R-266's harness and absent on every run before it.
+  // A row that named its lane set but not the defect-shape sweep would compare two prompts as one product.
+  const defectShapes = harness?.configuration?.defectShapes;
+  const shapes = defectShapes === 'on' || defectShapes === 'off' ? { defectShapes } : {};
   const scope = harness?.configuration?.scope;
   const entryPoint =
     scope === 'pull-request' || scope === 'file'
@@ -130,6 +134,7 @@ export function engineOf(harness, constructorLine, scriptSource = null) {
       source: 'recorded',
       ...slots,
       ...lanes,
+      ...shapes,
       ...entryPoint,
       ...view,
       ...ranking,
@@ -143,6 +148,7 @@ export function engineOf(harness, constructorLine, scriptSource = null) {
         source: 'script-default',
         ...slots,
         ...lanes,
+        ...shapes,
         ...entryPoint,
         ...view,
         ...ranking,
@@ -277,7 +283,10 @@ function main() {
       (engine.remarks !== 'on' && engine.remarks !== 'off') ||
       (engine.source !== 'recorded' && engine.source !== 'script-default') ||
       (engine.ranking !== undefined &&
-        (typeof engine.ranking !== 'string' || engine.ranking === ''))
+        (typeof engine.ranking !== 'string' || engine.ranking === '')) ||
+      (engine.defectShapes !== undefined &&
+        engine.defectShapes !== 'on' &&
+        engine.defectShapes !== 'off')
     )
       throw new Error(`the record does not name its engine: ${JSON.stringify(engine)}`);
     const before = JSON.stringify(record.rows);

@@ -240,6 +240,15 @@ export interface LLMReviewOptions {
    */
   determinism?: boolean;
   /**
+   * **Whether every lane prompt sweeps the added lines for the concrete defect shapes R-264's gap left uncovered.**
+   *
+   * Defaults to false, the byte-identical shipped prompt; `true` prepends one shared `DEFECT-SHAPE SWEEP` paragraph to
+   * the selection contract of every lane, so the five calls stay five calls and the comparison is one variable wide.
+   * See `prompts.ts` and `docs/EVAL-CONTRACT.md` §296: the device is off by default so turning it on is a priced
+   * experiment rather than a silent re-pricing of every figure already published.
+   */
+  defectShapes?: boolean;
+  /**
    * **Whether the maintainability lane is asked for the remark its question names rather than for a defect.**
    *
    * Defaults to false, which is the byte-identical prompt every published figure was measured on. `true` swaps rule 1
@@ -555,6 +564,7 @@ const DEFAULT_OPTIONS: Required<LLMReviewOptions> = {
   promptOrder: 'boilerplate-first',
   quoteGrounding: false,
   determinism: false,
+  defectShapes: false,
   improvementContract: false,
   breadthContract: false,
   laneWaves: 1,
@@ -751,6 +761,7 @@ export class LLMReviewEngine {
       promptOrder: this.options.promptOrder,
       quoteGrounding: this.options.quoteGrounding,
       determinism: this.options.determinism,
+      defectShapes: this.options.defectShapes,
       improvementContract: this.options.improvementContract,
     };
 
@@ -841,6 +852,7 @@ export class LLMReviewEngine {
       promptOrder: this.options.promptOrder,
       quoteGrounding: this.options.quoteGrounding,
       determinism: this.options.determinism,
+      defectShapes: this.options.defectShapes,
       improvementContract: this.options.improvementContract,
     };
     try {
@@ -1618,6 +1630,7 @@ export class LLMReviewEngine {
       promptOrder: this.options.promptOrder,
       quoteGrounding: this.options.quoteGrounding,
       determinism: this.options.determinism,
+      defectShapes: this.options.defectShapes,
       // **Carried into the pull-request scope and read only by the file contract.** The pair is bought on the file arm,
       // and a field that vanished in one of three call sites would be a device measured on the wrong one.
       improvementContract: this.options.improvementContract,

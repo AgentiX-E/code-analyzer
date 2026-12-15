@@ -731,6 +731,10 @@ ${switchSection(record, ablation)}${breadthSection(record, breadth)}${viewSectio
         ? ` Lanes: <code>${record.configuration.laneSet}</code>.`
         : ''
     }${
+      typeof record.configuration.defectShapes === 'string'
+        ? ` Defect-shape sweep: <code>${record.configuration.defectShapes}</code>.`
+        : ''
+    }${
       typeof record.configuration.ranking === 'string'
         ? ` Ranking: <code>${record.configuration.ranking}</code>.`
         : ''
