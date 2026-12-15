@@ -44,6 +44,8 @@ import {
 import { applyNarrationVeto, type NarrationVetoReport } from '../adjudication/narration.js';
 import { addedLinesOf, numberedAddedLines } from '../adjudication/patch-lines.js';
 import { selectIndexedContext } from '../index/symbols.js';
+import { projectContext, type ProjectionReceipt } from '../../context-economy/projection.js';
+import { diffContextCompressor } from '../../context-economy/diff-context.js';
 
 import type { LLMProvider, CompletionOptions } from './provider.js';
 import type { FileSymbolIndex } from '../index/symbols.js';
@@ -248,6 +250,19 @@ export interface LLMReviewOptions {
    * `DEFECT-SHAPE SWEEP` paragraph to the selection contract of every lane, so the five calls stay five calls.
    */
   defectShapes?: boolean;
+  /**
+   * **Whether the unchanged context lines of the diff are projected under the context-economy invariants.**
+   *
+   * Defaults to `false`, which leaves every shipped prompt byte-identical: the projection is an experimental device
+   * in R-268 and the paid Martian arm registered in `docs/EVAL-CONTRACT.md` §300 is what decides whether it may
+   * become a shipped default. `true` runs `projectContext` over the diff block after clipping and before the
+   * prompt is assembled: every added and removed line, hunk header and file header is copied verbatim, while long
+   * runs of unchanged context lines are replaced by one line-numbered marker (`diffContextCompressor`). Any
+   * refusal - a compression error, a payload that is not strictly smaller, malformed or lying spans - returns the
+   * original diff string and is reported in `lastProjection`, so a caller can price the saving without trusting the
+   * compressor.
+   */
+  contextProjection?: boolean;
   /**
    * **Whether the maintainability lane is asked for the remark its question names rather than for a defect.**
    *
@@ -569,6 +584,9 @@ const DEFAULT_OPTIONS: Required<LLMReviewOptions> = {
   // reachable only by an environment variable. `defectShapes: false` remains the historical control every figure before
   // R-266 was measured under, and is still constructible.
   defectShapes: REVIEW_DEFAULTS.knobs.defectShapes,
+  // **Off until a paid arm measures it** (R-268, §300): a default that was on would silently re-price every
+  // published figure with a projection no board has scored.
+  contextProjection: false,
   improvementContract: false,
   breadthContract: false,
   laneWaves: 1,
@@ -736,6 +754,21 @@ export class LLMReviewEngine {
    * downstream of it would be a figure about a review that silently lost its context; this is the one place in the
    * engine where failing loudly is cheaper than the alternative.
    */
+  /**
+   * **The diff block the prompt carries, projected when the switch is on.**
+   *
+   * A disabled switch returns the string it was given unchanged and records `null` rather than a zero receipt, because
+   * a receipt that says nothing was saved is what a run that never asked for the device would report. When the switch
+   * is on, `projectContext` enforces the invariants and returns the original on any refusal; the receipt travels on
+   * `lastProjection` so a harness can sum saved bytes without re-running the compressor.
+   */
+  private projectPromptDiff(text: string): { text: string; receipt: ProjectionReceipt | null } {
+    if (this.options.contextProjection !== true) return { text, receipt: null };
+    const projected = projectContext(text, diffContextCompressor);
+    this.lastProjection = projected.receipt;
+    return { text: projected.text, receipt: projected.receipt };
+  }
+
   private reachFor(paths: readonly string[]): string | undefined {
     const lines: string[] = [];
     for (const path of paths) {
@@ -754,10 +787,12 @@ export class LLMReviewEngine {
    */
   async reviewDiff(diff: GitDiff, fileContext?: string): Promise<LLMReviewResult[]> {
     this.resetSpend();
+    this.lastProjection = null;
     const diffContent = this.buildDiffContent(diff);
+    const shownDiff = this.projectPromptDiff(this.truncateDiff(diffContent));
 
     const ctx: PromptContext = {
-      diffContent: this.truncateDiff(diffContent),
+      diffContent: shownDiff.text,
       filePath: diff.filePath,
       changeType: diff.changeType,
       fileContext,
@@ -1566,6 +1601,7 @@ export class LLMReviewEngine {
     options?: PullRequestReviewOptions,
   ): Promise<LLMReviewResult[]> {
     this.resetSpend();
+    this.lastProjection = null;
     const paths = sections.map((section) => section.path);
     // **Each call explains itself**, so a sample from the previous pull request cannot be read as this one's.
     this.droppedSamples = [];
@@ -1616,8 +1652,11 @@ export class LLMReviewEngine {
           )
         : '';
 
+    const shownDiff = this.projectPromptDiff(
+      this.truncateDiff(diffContent, this.options.maxDiffLengthPerPullRequest),
+    );
     const ctx: PromptContext = {
-      diffContent: this.truncateDiff(diffContent, this.options.maxDiffLengthPerPullRequest),
+      diffContent: shownDiff.text,
       // **A label rather than a path**, because there is no single file. `convertToReviewComments` prefers the
       // finding's own path, so this is only what a caller logs.
       filePath:
@@ -1958,6 +1997,16 @@ export class LLMReviewEngine {
    * has to come from the code that did the clipping**, and this is that code.
    */
   lastBudget: { scope: 'file' | 'pull-request'; chars: number } | null = null;
+
+  /**
+   * **The context-economy receipt of the last call, or `null` when the projection switch was off.**
+   *
+   * The receipt is the engine's own report of what `projectContext` did to the diff block: `projected` with saved bytes
+   * or `original` with the reason it fell back. It is reset at the start of every public review call and `null` rather
+   * than an empty receipt when the switch is off, so an artifact can distinguish "not asked" from "asked and saved
+   * nothing".
+   */
+  lastProjection: ProjectionReceipt | null = null;
 
   /**
    * **The order the budget spent, as the findings themselves, and `null` for a scope that does not rank.**

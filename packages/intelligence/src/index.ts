@@ -13,6 +13,7 @@ export {
   recallOf,
   utf8Bytes,
   CONTEXT_ECONOMY_INVARIANTS,
+  diffContextCompressor,
 } from './context-economy/index.js';
 export type {
   Compression,

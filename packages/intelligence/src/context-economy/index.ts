@@ -24,4 +24,5 @@ export type {
   RuleProposalVerdict,
 } from './projection.js';
 export { CONTEXT_ECONOMY_INVARIANTS } from './invariants.js';
+export { diffContextCompressor } from './diff-context.js';
 export type { ContextEconomyInvariant } from './invariants.js';

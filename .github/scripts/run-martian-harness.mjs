@@ -126,6 +126,17 @@ const DEFECT_SHAPES =
     process.env['MARTIAN_DEFECT_SHAPES'] ?? (SHIPPED.knobs.defectShapes ? 'on' : 'off'),
   ).toLowerCase() === 'on';
 /**
+ * **Whether the unchanged diff context lines are projected before the prompt is assembled.**
+ *
+ * R-268 wires the context-economy contract (R-267, §299) into the review prompt path behind an off-by-default switch.
+ * The paid arm registered in `docs/EVAL-CONTRACT.md` §300 is what decides whether it may become a default; until then
+ * `off` is the shipped prompt byte for byte, and the run's `configuration.contextProjection` key keeps the arm from
+ * being mistaken for a shipped row. The projection receipts travel in the artifact's `contextProjection` block so the
+ * saved bytes and any fallback reason can be priced from the same purchase that bought the score.
+ */
+const CONTEXT_PROJECTION =
+  String(process.env['MARTIAN_CONTEXT_PROJECTION'] ?? 'off').toLowerCase() === 'on';
+/**
  * **Which entry point the arm is measured through, and why the default is the product rather than the cheaper call.**
  *
  * The engine has two scopes. `reviewPullRequest` reads a list of `{path, diffText}` sections with one twelve-finding
@@ -194,6 +205,8 @@ async function main() {
       laneSet: LANE_SET,
       // **The prompt device that keeps the five lanes**, beside the lane set that names the questions asked.
       defectShapes: DEFECT_SHAPES ? 'on' : 'off',
+      // **The context-economy switch**, so a projected arm cannot be compared as if it were the shipped prompt.
+      contextProjection: CONTEXT_PROJECTION ? 'on' : 'off',
       // **The third key, and the one that was missing from every row before R-257.** A figure whose entry point is not
       // recorded cannot be attributed to a product: the same engine, the same corpus and the same judge produce two
       // different reviews through `reviewDiff` and `reviewPullRequest`, and only one of them is what a user runs.
@@ -277,11 +290,29 @@ async function main() {
           maxPerPullRequest: Number(process.env['SYMBOL_CROSSCHECK_PER_PR'] ?? '5'),
         });
   const crosscheckReports = [];
+  /**
+   * **What the context-economy projection did across this run**, summed from the engine's own receipts rather than
+   * re-compressed here. `null` when the switch was off, so an artifact distinguishes "not asked" from "asked and saved
+   * nothing"; the reason histogram names every conservative fallback the projection took.
+   */
+  const projectionTotals = {
+    calls: 0,
+    projected: 0,
+    fallback: 0,
+    originalBytes: 0,
+    projectedBytes: 0,
+    savedBytes: 0,
+    originalTokens: 0,
+    projectedTokens: 0,
+    savedTokens: 0,
+    reasons: {},
+  };
   const engine = new LLMReviewEngine(provider, {
     remarks: REMARKS,
     breadthContract: BREADTH,
     lanes: LANES,
     defectShapes: DEFECT_SHAPES,
+    contextProjection: CONTEXT_PROJECTION,
   });
   console.log(
     'MARTIAN-HARNESS ceiling ' +
@@ -295,7 +326,9 @@ async function main() {
       ', lanes ' +
       LANE_SET +
       ', defectShapes ' +
-      (DEFECT_SHAPES ? 'on' : 'off'),
+      (DEFECT_SHAPES ? 'on' : 'off') +
+      ', contextProjection ' +
+      (CONTEXT_PROJECTION ? 'on' : 'off'),
   );
   // **And what it spent, printed on the way out.** The ledger is registered rather than summarised at the end because
   // these scripts have several exits - a corpus that fails to clone, an account out of credit, a thrown error - and a
@@ -400,6 +433,20 @@ async function main() {
               Promise.resolve([]),
             )
           ).flatMap((lane) => lane.findings);
+    const receipt = engine.lastProjection;
+    if (receipt !== null) {
+      projectionTotals.calls += 1;
+      if (receipt.outcome === 'projected') projectionTotals.projected += 1;
+      else projectionTotals.fallback += 1;
+      projectionTotals.originalBytes += receipt.originalBytes;
+      projectionTotals.projectedBytes += receipt.projectedBytes;
+      projectionTotals.savedBytes += receipt.savedBytes;
+      projectionTotals.originalTokens += receipt.originalTokens;
+      projectionTotals.projectedTokens += receipt.projectedTokens;
+      projectionTotals.savedTokens += receipt.savedTokens;
+      projectionTotals.reasons[receipt.reason] =
+        (projectionTotals.reasons[receipt.reason] ?? 0) + 1;
+    }
     const findings = CROSSCHECK ? await correctByTwoSides(reviewed, diff) : reviewed;
     // **The correction returns a rewritten object for a sentence it changed**, so the map from pre-correction to
     // post-correction findings is built by position before either list is turned into a row.
@@ -689,10 +736,16 @@ async function main() {
       (n, p) => n + (p.reviews?.[0]?.candidates?.length ?? 0),
       0,
     ),
+    // **The projection's own accounting**, present only when the switch was on; every number comes from the engine's
+    // receipt for that pull request, and the reason histogram records fallbacks beside the savings.
+    contextProjection: CONTEXT_PROJECTION ? projectionTotals : null,
     skipped: null,
   });
   console.log(
-    `MARTIAN-HARNESS scored ${scored} PRs, ${noDiff} without a diff, written to their results/`,
+    `MARTIAN-HARNESS scored ${scored} PRs, ${noDiff} without a diff, written to their results/` +
+      (CONTEXT_PROJECTION
+        ? ` · projection ${String(projectionTotals.projected)}/${String(projectionTotals.calls)} calls, saved ${String(projectionTotals.savedBytes)} bytes (${String(projectionTotals.savedTokens)} tokens)`
+        : ''),
   );
 }
 

@@ -107,6 +107,12 @@ export function engineOf(harness, constructorLine, scriptSource = null) {
   // A row that named its lane set but not the defect-shape sweep would compare two prompts as one product.
   const defectShapes = harness?.configuration?.defectShapes;
   const shapes = defectShapes === 'on' || defectShapes === 'off' ? { defectShapes } : {};
+  // **The context-economy projection switch**, recorded by R-268's harness and absent on every earlier record. A row
+  // that named its prompt devices but not its context projection would compare a projected reviewer with the shipped
+  // one as if they were one product.
+  const contextProjection = harness?.configuration?.contextProjection;
+  const projection =
+    contextProjection === 'on' || contextProjection === 'off' ? { contextProjection } : {};
   const scope = harness?.configuration?.scope;
   const entryPoint =
     scope === 'pull-request' || scope === 'file'
@@ -135,6 +141,7 @@ export function engineOf(harness, constructorLine, scriptSource = null) {
       ...slots,
       ...lanes,
       ...shapes,
+      ...projection,
       ...entryPoint,
       ...view,
       ...ranking,
@@ -149,6 +156,7 @@ export function engineOf(harness, constructorLine, scriptSource = null) {
         ...slots,
         ...lanes,
         ...shapes,
+        ...projection,
         ...entryPoint,
         ...view,
         ...ranking,
@@ -306,7 +314,10 @@ function main() {
         (typeof engine.ranking !== 'string' || engine.ranking === '')) ||
       (engine.defectShapes !== undefined &&
         engine.defectShapes !== 'on' &&
-        engine.defectShapes !== 'off')
+        engine.defectShapes !== 'off') ||
+      (engine.contextProjection !== undefined &&
+        engine.contextProjection !== 'on' &&
+        engine.contextProjection !== 'off')
     )
       throw new Error(`the record does not name its engine: ${JSON.stringify(engine)}`);
     const before = JSON.stringify(record.rows);

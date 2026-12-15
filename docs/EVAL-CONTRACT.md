@@ -29754,3 +29754,49 @@ projection behind a flag and price both token saving and answer change on the Ma
 **External claims re-checked.** The annex's benchmark figures were re-queried on 2026-12-15 and the outcome - what was
 confirmed, what had no machine-readable source, and what the sources actually measure - is recorded in
 `docs/LEADERBOARDS.md` §4 rather than restated here.
+
+### 300 R-268: the context-economy projection enters the review prompt path behind a switch, registered before dispatch
+
+**The device and why it is off by default.** R-267 (§299) implemented the eight context-economy invariants and their
+versioned corpus but did not connect the projection to any prompt. R-268 adds `contextProjection` to `LLMReviewOptions`
+(`false` by default, byte-identical prompts when off) and `diffContextCompressor`: inside a hunk, a run of more than two
+unchanged context lines is replaced by one line-numbered marker (`... [K unchanged context lines omitted; next new-file
+line is N] ...`) while every added line, removed line, hunk header and file header is copied verbatim; a run whose
+replacement would not be strictly byte-smaller is kept whole, and `projectContext`'s conservative fallback returns the
+original diff string on any refusal with the reason recorded on `LLMReviewEngine.lastProjection`. The Martian harness
+reads `MARTIAN_CONTEXT_PROJECTION` (default `off`), passes it to the engine constructor, records
+`configuration.contextProjection` and writes a `contextProjection` block summing the receipts (`calls`, `projected`,
+`fallback`, bytes, approximate tokens, and a reason histogram). `scripts/martian-field.mjs` carries the new key in
+`engineOf` and refuses a record whose value is neither `on` nor `off`.
+
+**The arm, registered before the paid dispatch.** One dispatch of `martian-harness.yml` on the frozen 50-PR corpus,
+`deepseek-chat` as both reviewer and judge (`step3_judge_comments`), same protocol as R-266:
+
+| input                | value          | why                                                                          |
+| -------------------- | -------------- | ---------------------------------------------------------------------------- |
+| `max_pull_requests`  | `50`           | the frozen corpus, comparable with §297                                      |
+| `defect_shapes`      | `on`           | the shipped default since R-267 (§298)                                       |
+| `context_projection` | `on`           | the single varied device                                                     |
+| `scope`              | `pull-request` | the shipped entry point                                                      |
+| `competitor`         | `off`          | no second reviewer is bought; the paired comparator is the §297 sweep arm    |
+| `max_usd`            | `2`            | generation ceiling; R-266's 250 calls cost `$0.57752`, a refusal is an error |
+| `max_pairs`          | `6000`         | judge ceiling; the same bound R-266 ran under                                |
+
+**The baseline comparator, from §297 rather than a fresh purchase.** Shipped since R-267 = R-266's sweep arm: `478`
+candidates, `101` true positives, precision `0.2113`, recall `0.5838`, F1 `0.3103` over `173` goldens (pool reach
+`110`). The paired competitor under the same LLM stays `524` candidates, `91` true positives, F1 `0.2611`.
+
+**The decision table, written before the dispatch.**
+
+| outcome          | condition                                                                                                                                                            | consequence                                                                                                        |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| **accept**       | `contextProjection.savedTokens > 0` on the corpus and at least one receipt `projected`, **and** the arm's emitted F1 `>= 0.3103` (non-inferior to the shipped point) | promote `contextProjection` into `review-defaults.json` in R-269 after the same promoter and guard checks §298 ran |
+| **reject**       | `savedTokens <= 0` or no receipt `projected`, **or** the arm's emitted F1 `<= 0.2965` (more than four goldens below the shipped point, outside judge noise)          | keep the switch off at the engine default; record the artifact and close the device                                |
+| **inconclusive** | saved tokens are positive but F1 lands between `0.2965` and `0.3103`                                                                                                 | no promotion; do not spend a second arm until a larger corpus is registered                                        |
+
+**What is not claimed before the run.** No token saving is attributed to the product until the arm records it, and no F1
+improvement is expected from dropping context lines; the device is a cost bet whose accuracy cost is what the table
+prices. The projection never touches a change line, so quoting and line-anchored evidence remain grounded in the same
+added lines the judge reads. Dispatch command, once the workflow is on the remote default branch: `gh workflow run
+martian-harness.yml -f max_pull_requests=50 -f defect_shapes=on -f context_projection=on -f scope=pull-request
+-f max_usd=2 -f max_pairs=6000`.
