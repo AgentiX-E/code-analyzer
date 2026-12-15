@@ -29890,3 +29890,56 @@ gh workflow run martian-harness.yml --ref master \
   -f max_pull_requests=50 -f defect_shapes=on -f context_projection=off -f cache_prefix=on \
   -f scope=pull-request -f competitor=off -f precap=off -f max_usd=1 -f max_pairs=6000
 ```
+
+### 303 R-269: the cache-aligned contract restores the prefix and is rejected by the table registered before it
+
+**The run.** Dispatch `49473408610` (artifact `16849211234`, head commit `da016aaa1040`) executed the §302 table
+unchanged: `max_pull_requests: 50`, `defect_shapes: on`, `context_projection: off`, `cache_prefix: on`,
+`scope: pull-request`, `competitor: off`, `precap: off`, `max_usd: 1`, `max_pairs: 6000`. All `50` pull requests were
+scored (`0` without a diff) by `deepseek-chat` as both reviewer and judge: `1,772` candidate-golden pairs, `0`
+unanswered, `479` emitted comments (`617` pre-cap candidates). The competitor arm was not re-bought, so the arm board
+record carries our row only and the comparator remains the `524` comment / `91` TP / F1 `0.2611` row recorded in §297.
+
+**The paired point.**
+
+| arm                                                 | comments |  TP | precision | recall |     F1 | delta F1 |
+| --------------------------------------------------- | -------: | --: | --------: | -----: | -----: | -------: |
+| agentix-e · shipped (R-266 §297, `cachePrefix` off) |      478 | 101 |    0.2113 | 0.5838 | 0.3103 |        — |
+| agentix-e · R-269 `cachePrefix` on                  |      479 |  92 |    0.1921 | 0.5318 | 0.2822 |  −0.0281 |
+| open-code-review-deepseek · §297 (not re-bought)    |      524 |  91 |    0.1737 | 0.5260 | 0.2611 |  −0.0492 |
+
+**The cache split** is read from the artifact's own new `generationSpend` block rather than from a log: `250` calls,
+`0` failures, `0` retries, `0` unpriced; `2,170,170` prompt tokens (`384,128` hit + `1,786,042` miss, hit ratio
+`0.177`), `411,144` completion tokens; cost `$0.515745` against the §297 baseline `$0.57752` (`−$0.061775`, `10.7 %`);
+cache-neutral cost `$0.572212`. Cached prompt tokens are `384,128` against `97,792` — `+286,336`, `3.93×` the §297
+baseline. Per lane, each of fifty calls:
+
+| lane            | prompt tokens | cached tokens | completion tokens |   cost |
+| --------------- | ------------: | ------------: | ----------------: | -----: |
+| security        |       440,644 |        82,048 |            73,265 | $0.098 |
+| testing         |       433,294 |        75,520 |           102,167 | $0.115 |
+| maintainability |       431,444 |        75,520 |            87,669 | $0.106 |
+| architecture    |       431,344 |        75,520 |            81,192 | $0.102 |
+| performance     |       433,444 |        75,520 |            66,851 | $0.094 |
+
+**The verdict.** `reject`: emitted F1 `0.2822` is below the rejection line `0.2965` (`101 → 92` true positives,
+`478 → 479` comments, `−0.0281` F1, more than two judge-noise goldens), and the cached tokens `384,128` also fell short
+of the `400,000` acceptance line. The prefix was restored to within `3.93×` of the shipped baseline (above the
+`200,000` lower band line), but the accuracy cost of removing the enumerated paths from rule 2 — the pool stayed the
+same size (`617` pre-cap / `479` emitted against `616` / `478`) while nine credited goldens were lost — is outside
+what the table prices as noise. The hypothesis worth recording for a later device is that rule 2's explicit path list
+carried grounding the model used when naming files; the registered table does not depend on the hypothesis, and no
+post-hoc reading overrides it.
+
+**The pre-registered consequence follows**: keep `cachePrefix` off at the engine default (shipped prompts stay
+byte-identical), record the artifact and close the device. The observed `−$0.061775` is a real saving and does not buy
+a `−0.0281` F1 drop.
+
+**Records and page.** `scripts/lib/cache-prefix-verdict.mjs` (`martian-cache-prefix-verdict-v1`) pairs
+`benchmarks/martian-field-defect-shapes.json`, `benchmarks/martian-field-cache-prefix.json` and
+`benchmarks/martian-harness-cache-prefix.json` under the same corpus and judge, baseline `cachePrefix` off, arm
+`cachePrefix: on` with `contextProjection: off`, `defectShapes: on`, `laneSet: shipped`, `scope: pull-request`,
+`prsScored === corpus.pullRequests`, `cacheHitTokens + cacheMissTokens === promptTokens` and finite `byTag` totals;
+`scripts/martian-cache-prefix-verdict.mjs` writes `benchmarks/martian-cache-prefix-verdict.json`;
+`scripts/martian-cache-prefix-page.mjs` renders `docs/martian-cache-prefix.html`; `martian-field.yml` re-derives all
+three byte for byte on every push.

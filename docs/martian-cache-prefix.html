@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cache-aligned contract — Martian Code Review Bench</title>
+<style>
+  :root { color-scheme: light dark; --ink: #14212b; --muted: #5a6b78; --line: #d7dee5; --bg: #ffffff; --panel: #f5f8fa; --ours: #e8f4ff; --accent: #1769aa; --bad: #b3261e; --good: #146c2e; }
+  @media (prefers-color-scheme: dark) { :root { --ink: #e6edf3; --muted: #9fb0bf; --line: #303a44; --bg: #0d1117; --panel: #161b22; --ours: #13283d; --accent: #58a6ff; --bad: #ff7b72; --good: #3fb950; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 1080px; margin: 0 auto; padding: 2rem 1.25rem 4rem; }
+  h1 { font-size: 1.8rem; line-height: 1.2; margin: 0 0 .5rem; }
+  h2 { font-size: 1.2rem; margin: 2rem 0 .6rem; }
+  p { margin: .5rem 0; }
+  .lede { color: var(--muted); max-width: 70ch; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: .75rem; margin: 1.25rem 0; }
+  .card { border: 1px solid var(--line); border-radius: 10px; padding: .9rem 1rem; background: var(--panel); }
+  .card b { display: block; font-size: 1.55rem; }
+  .card span { color: var(--muted); font-size: .85rem; }
+  .verdict { border-left: 4px solid var(--accent); padding-left: .75rem; }
+  .verdict.accept { border-color: var(--good); }
+  .verdict.reject { border-color: var(--bad); }
+  table { width: 100%; border-collapse: collapse; margin: .75rem 0; font-variant-numeric: tabular-nums; }
+  th, td { text-align: left; padding: .45rem .55rem; border-bottom: 1px solid var(--line); }
+  th[scope="row"] { font-weight: 600; }
+  td.num, th.num { text-align: right; }
+  tr.ours { background: var(--ours); }
+  code { font-size: .9em; }
+  nav { display: flex; flex-wrap: wrap; gap: .6rem 1rem; margin: 2rem 0 1rem; }
+  a { color: var(--accent); }
+  footer { color: var(--muted); font-size: .85rem; border-top: 1px solid var(--line); padding-top: .75rem; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Cache-aligned contract on the Martian corpus</h1>
+  <p class="lede">R-269 moved the per-pull-request file count and enumerated path list out of the pull-request selection contract's rule 2, into the target block that already lists the paths. Every rule, the twelve-finding budget, the defect-shape sweep and the schema stay identical; a lane's instruction block now ends at the same byte for every pull request, so the vendor's automatic prefix cache can reuse it. This page reads the pre-registered verdict from the run's own records.</p>
+
+  <div class="grid">
+    <div class="card"><span>Verdict</span><b>Rejected</b></div>
+    <div class="card"><span>Shipped F1 (§297)</span><b>31.03%</b></div>
+    <div class="card"><span>Cache-aligned F1</span><b>28.22%</b></div>
+    <div class="card"><span>Cached prompt tokens</span><b>384128</b></div>
+    <div class="card"><span>Cached tokens vs §297</span><b>3.93×</b></div>
+  </div>
+
+  <p class="verdict reject"><b>Rejected.</b> keep cachePrefix off at the engine default, record the artifact and close the device</p>
+  <ul>
+<li>emitted F1 0.2822 is at or below the rejection line 0.2965</li>
+  </ul>
+
+  <h2>Emitted point, one judge on the same 50 pull requests</h2>
+  <table>
+    <thead><tr><th>arm</th><th class="num">comments</th><th class="num">TP / FP / FN</th><th class="num">precision</th><th class="num">recall</th><th class="num">F1</th></tr></thead>
+    <tbody>
+<tr>
+        <th scope="row">agentix-e · shipped (§297, run 49431695152)</th>
+        <td class="num">478</td>
+        <td class="num">101 / 377 / 72</td>
+        <td class="num">21.13%</td>
+        <td class="num">58.38%</td>
+        <td class="num"><b>31.03%</b></td>
+      </tr>
+<tr class="ours">
+        <th scope="row">agentix-e · cache-aligned contract on (run 49473408610)</th>
+        <td class="num">479</td>
+        <td class="num">92 / 387 / 81</td>
+        <td class="num">19.21%</td>
+        <td class="num">53.18%</td>
+        <td class="num"><b>28.22%</b></td>
+      </tr>
+<tr>
+        <th scope="row">open-code-review-deepseek · replayed in baseline</th>
+        <td class="num">524</td>
+        <td class="num">91 / 433 / 82</td>
+        <td class="num">17.37%</td>
+        <td class="num">52.60%</td>
+        <td class="num"><b>26.11%</b></td>
+      </tr>
+<tr><th scope="row">open-code-review-deepseek · not re-bought in arm (competitor off, §302)</th><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">—</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Paired delta against the shipped point</h2>
+  <table>
+    <tbody>
+      <tr><th scope="row">F1</th><td class="num">−0.0281</td></tr>
+      <tr><th scope="row">precision</th><td class="num">−0.0192</td></tr>
+      <tr><th scope="row">recall</th><td class="num">−0.0520</td></tr>
+      <tr><th scope="row">comments</th><td class="num">+1</td></tr>
+      <tr><th scope="row">true positives</th><td class="num">−9</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Generation spend and prefix-cache split</h2>
+  <table>
+    <thead><tr><th>measure</th><th class="num">shipped §297</th><th class="num">cache-aligned arm</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">calls</th><td class="num">250</td><td class="num">250</td></tr>
+      <tr><th scope="row">prompt tokens</th><td class="num">—</td><td class="num">2170170</td></tr>
+      <tr><th scope="row">cached prompt tokens</th><td class="num">97792</td><td class="num">384128</td></tr>
+      <tr><th scope="row">cache miss tokens</th><td class="num">—</td><td class="num">1786042</td></tr>
+      <tr><th scope="row">completion tokens</th><td class="num">—</td><td class="num">411144</td></tr>
+      <tr><th scope="row">cache hit ratio</th><td class="num">—</td><td class="num">17.70%</td></tr>
+      <tr><th scope="row">billed generation cost</th><td class="num">$0.57752</td><td class="num">$0.515745</td></tr>
+      <tr><th scope="row">cache-neutral cost</th><td class="num">—</td><td class="num">$0.572212</td></tr>
+      <tr><th scope="row">unpriced calls</th><td class="num">—</td><td class="num">0</td></tr>
+    </tbody>
+  </table>
+  <p>Delta cached tokens: <b>+286336</b> · delta billed generation cost: <b>$-0.061775</b>.</p>
+
+  <h2>Cached tokens by lane</h2>
+  <table>
+    <thead><tr><th>lane</th><th class="num">calls</th><th class="num">prompt tokens</th><th class="num">cached</th><th class="num">hit ratio</th><th class="num">completion</th><th class="num">cost</th></tr></thead>
+    <tbody>
+<tr>
+        <th scope="row"><code>review:testing</code></th>
+        <td class="num">50</td>
+        <td class="num">433294</td>
+        <td class="num">75520</td>
+        <td class="num">17.43%</td>
+        <td class="num">102167</td>
+        <td class="num">$0.115193</td>
+      </tr>
+<tr>
+        <th scope="row"><code>review:maintainability</code></th>
+        <td class="num">50</td>
+        <td class="num">431444</td>
+        <td class="num">75520</td>
+        <td class="num">17.50%</td>
+        <td class="num">87669</td>
+        <td class="num">$0.106217</td>
+      </tr>
+<tr>
+        <th scope="row"><code>review:architecture</code></th>
+        <td class="num">50</td>
+        <td class="num">431344</td>
+        <td class="num">75520</td>
+        <td class="num">17.51%</td>
+        <td class="num">81192</td>
+        <td class="num">$0.102315</td>
+      </tr>
+<tr>
+        <th scope="row"><code>review:security</code></th>
+        <td class="num">50</td>
+        <td class="num">440644</td>
+        <td class="num">82048</td>
+        <td class="num">18.62%</td>
+        <td class="num">73265</td>
+        <td class="num">$0.097995</td>
+      </tr>
+<tr>
+        <th scope="row"><code>review:performance</code></th>
+        <td class="num">50</td>
+        <td class="num">433444</td>
+        <td class="num">75520</td>
+        <td class="num">17.42%</td>
+        <td class="num">66851</td>
+        <td class="num">$0.094026</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <nav>
+    <a href="context-economy.html">Context economy — eight invariants and the versioned corpus →</a>
+    <a href="martian-context-projection.html">Context-projection arm verdict →</a>
+    <a href="martian-defect-shape.html">Defect-shape sweep verdict →</a>
+    <a href="martian-pool.html">Shipped pool curve and cap pricing →</a>
+    <a href="martian-field.html">Martian field board →</a>
+    <a href="capability-register.html">Capability register →</a>
+  </nav>
+
+  <footer>
+    Record: <code>benchmarks/martian-cache-prefix-verdict.json</code> (runner <code>node scripts/martian-cache-prefix-verdict.mjs</code>,
+    rendered by <code>scripts/martian-cache-prefix-page.mjs</code>; CI compares bytes with <code>--check</code>). Sources:
+    <code>benchmarks/martian-field-defect-shapes.json</code> (run <code>49431695152</code>),
+    <code>benchmarks/martian-field-cache-prefix.json</code> (run <code>49473408610</code>) and
+    <code>benchmarks/martian-harness-cache-prefix.json</code>. Pre-registration: <code>docs/EVAL-CONTRACT.md</code> §302.
+  </footer>
+</main>
+</body>
+</html>

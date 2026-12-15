@@ -1,0 +1,166 @@
+{
+  "version": "martian-cache-prefix-verdict-v1",
+  "measuredAt": "2026-12-15",
+  "device": {
+    "baseline": "off",
+    "candidate": "on"
+  },
+  "corpus": {
+    "pullRequests": 50,
+    "goldens": 173
+  },
+  "judge": {
+    "model": "deepseek-chat",
+    "endpoint": "https://api.deepseek.com/v1",
+    "prompt": "step3_judge_comments",
+    "unanswered": 0
+  },
+  "table": {
+    "acceptF1": 0.3103,
+    "rejectF1": 0.2965,
+    "baselineF1": 0.3103,
+    "baselineCandidates": 478,
+    "baselineTruePositives": 101,
+    "baselineCacheHitTokens": 97792,
+    "baselineCostUsd": 0.57752,
+    "baselineCalls": 250,
+    "acceptCacheHitTokens": 400000,
+    "rejectCacheHitTokens": 200000
+  },
+  "runs": {
+    "baseline": {
+      "id": "49431695152",
+      "artifact": "16829884228"
+    },
+    "arm": {
+      "id": "49473408610",
+      "artifact": "16849211234"
+    }
+  },
+  "arms": {
+    "shipped": {
+      "tool": "agentix-e",
+      "isOurs": true,
+      "candidates": 478,
+      "tp": 101,
+      "fp": 377,
+      "fn": 72,
+      "goldens": 173,
+      "precision": 0.2113,
+      "recall": 0.5838,
+      "f1": 0.3103,
+      "f05": 0.2422,
+      "f2": 0.4316
+    },
+    "aligned": {
+      "tool": "agentix-e",
+      "isOurs": true,
+      "candidates": 479,
+      "tp": 92,
+      "fp": 387,
+      "fn": 81,
+      "goldens": 173,
+      "precision": 0.1921,
+      "recall": 0.5318,
+      "f1": 0.2822,
+      "f05": 0.2202,
+      "f2": 0.3928
+    },
+    "competitor": {
+      "baseline": {
+        "tool": "open-code-review-deepseek",
+        "isOurs": false,
+        "candidates": 524,
+        "tp": 91,
+        "fp": 433,
+        "fn": 82,
+        "goldens": 173,
+        "precision": 0.1737,
+        "recall": 0.526,
+        "f1": 0.2611,
+        "f05": 0.2005,
+        "f2": 0.3742
+      },
+      "arm": null
+    }
+  },
+  "delta": {
+    "f1": -0.0281,
+    "precision": -0.0192,
+    "recall": -0.052,
+    "candidates": 1,
+    "truePositives": -9
+  },
+  "cache": {
+    "baseline": {
+      "cachedTokens": 97792,
+      "costUsd": 0.57752,
+      "calls": 250
+    },
+    "arm": {
+      "calls": 250,
+      "failures": 0,
+      "retries": 0,
+      "unpricedCalls": 0,
+      "promptTokens": 2170170,
+      "cacheHitTokens": 384128,
+      "cacheMissTokens": 1786042,
+      "completionTokens": 411144,
+      "costUsd": 0.515745,
+      "cacheNeutralUsd": 0.572212,
+      "cacheHitRatio": 0.177,
+      "byTag": [
+        {
+          "tag": "review:testing",
+          "calls": 50,
+          "promptTokens": 433294,
+          "cacheHitTokens": 75520,
+          "completionTokens": 102167,
+          "costUsd": 0.115193
+        },
+        {
+          "tag": "review:maintainability",
+          "calls": 50,
+          "promptTokens": 431444,
+          "cacheHitTokens": 75520,
+          "completionTokens": 87669,
+          "costUsd": 0.106217
+        },
+        {
+          "tag": "review:architecture",
+          "calls": 50,
+          "promptTokens": 431344,
+          "cacheHitTokens": 75520,
+          "completionTokens": 81192,
+          "costUsd": 0.102315
+        },
+        {
+          "tag": "review:security",
+          "calls": 50,
+          "promptTokens": 440644,
+          "cacheHitTokens": 82048,
+          "completionTokens": 73265,
+          "costUsd": 0.097995
+        },
+        {
+          "tag": "review:performance",
+          "calls": 50,
+          "promptTokens": 433444,
+          "cacheHitTokens": 75520,
+          "completionTokens": 66851,
+          "costUsd": 0.094026
+        }
+      ]
+    },
+    "deltaCachedTokens": 286336,
+    "cachedTokensMultiple": 3.93,
+    "spendDeltaUsd": -0.061775
+  },
+  "decision": {
+    "verdict": "reject",
+    "reasons": [
+      "emitted F1 0.2822 is at or below the rejection line 0.2965"
+    ],
+    "next": "keep cachePrefix off at the engine default, record the artifact and close the device"
+  }
+}

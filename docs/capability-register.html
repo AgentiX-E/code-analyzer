@@ -62,20 +62,20 @@
   point — a row without one is not accepted, whatever its unit coverage, because the last three defects here were joins
   between components that each passed their own tests.</p>
   <ul class="tiles">
-    <li><b>124</b><span>capabilities</span></li>
-    <li><b>120</b><span>done</span></li>
+    <li><b>125</b><span>capabilities</span></li>
+    <li><b>121</b><span>done</span></li>
     <li><b>4</b><span>partial</span></li>
     <li><b>0</b><span>not built</span></li>
-    <li><b>118</b><span>with an end-to-end case</span></li>
-    <li><b>109</b><span>ours only</span></li>
+    <li><b>119</b><span>with an end-to-end case</span></li>
+    <li><b>110</b><span>ours only</span></li>
     <li><b>0</b><span>competitor only</span></li>
   </ul>
 </header>
 <nav>
-  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">124</span></button>
+  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">125</span></button>
   <button data-filter="NONE" aria-pressed="false">Not built <span style="opacity:.6">0</span></button>
   <button data-filter="PART" aria-pressed="false">Partial <span style="opacity:.6">4</span></button>
-  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">120</span></button>
+  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">121</span></button>
   <button data-filter="C" aria-pressed="false">Competitor only <span style="opacity:.6">0</span></button>
   <button data-filter="no-e2e" aria-pressed="false">No end-to-end case <span style="opacity:.6">6</span></button>
   <input id="q" type="search" placeholder="filter by capability, file or surface" aria-label="filter">
@@ -544,9 +544,9 @@
     </table>
   </section>
   <section>
-    <h2>researcher, I want every number to be reproducible and every difference to be real<span class="count">81</span></h2>
+    <h2>researcher, I want every number to be reproducible and every difference to be real<span class="count">82</span></h2>
     <p class="mix">
-      <span class="mine">ours-only 79</span>
+      <span class="mine">ours-only 80</span>
       <span class="public">public 2</span>
       <span class="rival">competitor-only 0</span>
       <span class="gap">6 without an end-to-end case</span>
@@ -1283,6 +1283,15 @@
         <td class="proof"><code>— (the paid Martian arm in §300 ran and was inconclusive in §301: 47,177 bytes / 11,798 tokens saved across 47/50 projected calls, emitted F1 0.3005 against 0.3103; a larger-corpus arm is the remaining E2E acceptance; unit prompt-scope, engine-scope, byte-span, fallback and wiring cases are in place)</code></td>
         <td><span class="state PART">PART</span></td>
         <td class="why">PART (§300 inconclusive) — R-268. diffContextCompressor keeps every added/removed line, hunk header and file header verbatim and replaces only long context runs with a line-numbered marker (... [K unchanged context lines omitted; next new-file line is N] ...), keeping runs whose replacement would not be smaller; projectContext enforces the eight invariants and falls back to the original string on any refusal; LLMReviewEngine.contextProjection (default false) exposes the receipt on lastProjection; MARTIAN_CONTEXT_PROJECTION reaches the engine, configuration.contextProjection, and a receipt-total block in the artifact; engineOf carries the key; diff-context.ts is at 100% statements/branches/functions/lines. The §300 arm saved 11,798 tokens but landed at F1 0.3005, between the registered 0.2965 rejection line and the 0.3103 accept line: the default stays false and a second arm waits for a larger registered corpus; promotion still requires the §300 table to accept.</td>
+      </tr>
+      <tr data-state="DONE" data-who="O" data-e2e="true">
+        <td class="id">125</td>
+        <td class="cap">A reviewer prompt can keep one cross-pull-request instruction prefix per lane behind an off-by-default switch whose paid arm was rejected by its pre-registered table<span class="surface">Review prompt, harness, CI</span></td>
+        <td><span class="tag O">ours only</span></td>
+        <td class="proof"><code>the-cache-aligned-contract-keeps-a-lanes-instruction-prefix-stable, the-cache-aligned-contract-reaches-the-engine-the-artifact-and-the-board, the-cache-prefix-verdict-applies-the-table-registered-before-it-ran</code></td>
+        <td class="proof"><code>the-cache-prefix-verdict-is-derived-from-the-run-and-drawn — a shipped/aligned fixture whose verdict, deltas and cache split are written, whose hand-edited page is refused by --check, and whose baseline or arm carries the wrong switch</code></td>
+        <td><span class="state DONE">DONE</span></td>
+        <td class="why">DONE (§302 rejected) — R-269. LLMReviewOptions.cachePrefix (default false, shipped prompt byte-identical) states the file count as every file in the diff below and points rule 2 and the schema's path reference at the target block's existing Paths in this pull request list, leaving every rule, budget, defect-shape sweep and schema byte intact; measured on a two-file fixture the shared prefix rises from 3,238 to 8,163 characters for the security lane (3,028 → 7,547 architecture, 2,987 → 7,481 performance, 2,976 → 7,363 maintainability, 3,057 → 7,502 testing) with every path still printed exactly once. MARTIAN_CACHE_PREFIX reaches the engine, configuration.cachePrefix and engineOf; the harness records generationSpend (calls/failures/retries/unpricedCalls/promptTokens/cacheHitTokens/cacheMissTokens/completionTokens/costUsd/cacheNeutralUsd/cacheHitRatio/byTag). Run 49473408610 (cache_prefix: on, 250 calls, 0 unpriced, 2,170,170 prompt tokens with 384,128 hit and 1,786,042 miss) scored F1 0.2822 (92 tp, 479 comments) against shipped 0.3103 (101 tp, 478 comments): cached tokens 3.93× the §297 baseline 97,792, cost $0.515745 against $0.57752 (−$0.061775, cache-neutral $0.572212). Verdict reject by the §302 table (F1 ≤ 0.2965, cached tokens below the 400,000 acceptance line): the switch stays off at the engine default and the device is closed.</td>
       </tr>
       </tbody>
     </table>

@@ -353,3 +353,11 @@ benchmarks/martian-field-context-projection.json
 benchmarks/martian-harness-context-projection.json
 benchmarks/martian-context-projection-verdict.json
 docs/martian-context-projection.html
+
+# **The R-269 cache-aligned-contract records and page.** The arm board record, the harness spend record, the verdict
+# and the page are generator/artifact output re-derived byte for byte by `martian-field.yml`; prettier is not their
+# author.
+benchmarks/martian-field-cache-prefix.json
+benchmarks/martian-harness-cache-prefix.json
+benchmarks/martian-cache-prefix-verdict.json
+docs/martian-cache-prefix.html

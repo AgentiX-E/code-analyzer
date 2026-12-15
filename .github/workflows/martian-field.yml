@@ -92,6 +92,17 @@ on:
       - 'tests/unit/scripts/the-context-projection-reaches-the-engine-the-artifact-and-the-board.test.ts'
       - 'tests/unit/scripts/the-context-projection-verdict-applies-the-table-registered-before-it-ran.test.ts'
       - 'tests/e2e/the-context-projection-verdict-is-derived-from-the-run-and-drawn.test.ts'
+      - 'scripts/lib/cache-prefix-verdict.mjs'
+      - 'scripts/lib/cache-prefix-verdict.d.mts'
+      - 'scripts/martian-cache-prefix-verdict.mjs'
+      - 'scripts/martian-cache-prefix-page.mjs'
+      - 'benchmarks/martian-field-cache-prefix.json'
+      - 'benchmarks/martian-harness-cache-prefix.json'
+      - 'benchmarks/martian-cache-prefix-verdict.json'
+      - 'docs/martian-cache-prefix.html'
+      - 'tests/unit/scripts/the-cache-aligned-contract-reaches-the-engine-the-artifact-and-the-board.test.ts'
+      - 'tests/unit/scripts/the-cache-prefix-verdict-applies-the-table-registered-before-it-ran.test.ts'
+      - 'tests/e2e/the-cache-prefix-verdict-is-derived-from-the-run-and-drawn.test.ts'
       - 'docs/martian-field.html'
       - 'tests/unit/scripts/the-martian-board-is-derived-from-the-run.test.ts'
       - '.github/workflows/martian-field.yml'
@@ -222,3 +233,15 @@ jobs:
 
       - name: Refuse a context-projection page that is not what the verdict draws
         run: node scripts/martian-context-projection-page.mjs --from benchmarks/martian-context-projection-verdict.json --out docs/martian-context-projection.html --check
+
+      # **The R-269 cache-aligned-contract arm**, held by the same byte-for-byte rule: the arm board record against
+      # its own arithmetic, the registered verdict against the table §302 wrote before the dispatch, and the page
+      # against the bytes the verdict draws.
+      - name: Hold the cache-aligned arm record to its own arithmetic
+        run: node scripts/martian-field.mjs --check benchmarks/martian-field-cache-prefix.json
+
+      - name: Apply the registered cache-prefix table and refuse a drifted verdict
+        run: node scripts/martian-cache-prefix-verdict.mjs --baseline benchmarks/martian-field-defect-shapes.json --arm benchmarks/martian-field-cache-prefix.json --harness benchmarks/martian-harness-cache-prefix.json --json benchmarks/martian-cache-prefix-verdict.json --check
+
+      - name: Refuse a cache-prefix page that is not what the verdict draws
+        run: node scripts/martian-cache-prefix-page.mjs --from benchmarks/martian-cache-prefix-verdict.json --out docs/martian-cache-prefix.html --check

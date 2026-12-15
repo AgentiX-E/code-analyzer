@@ -1,0 +1,97 @@
+{
+  "comment": [
+    "Our review engine's output, in the schema Martian's pipeline documents, for their judge to score.",
+    "",
+    "**The route matters and is recorded**: their `step0_fork_prs` installs a bot account and a tool on 50 forked",
+    "PRs. **This job has no bot account**, so **our reviews come from the engine reading each PR's diff** - the same",
+    "input every other tool saw. **The profile and judge model are theirs and are recorded by their pipeline**, not",
+    "by this file."
+  ],
+  "measuredAt": "2026-12-15",
+  "tool": "agentix-e",
+  "martianDir": "/tmp/martian",
+  "route": "engine-reads-diff (no bot account installed)",
+  "configuration": {
+    "remarks": "off",
+    "breadth": "shared",
+    "laneSet": "shipped",
+    "defectShapes": "on",
+    "contextProjection": "off",
+    "cachePrefix": "on",
+    "preCapJudged": "off",
+    "scope": "pull-request",
+    "shown": {
+      "chars": 1221624,
+      "of": 1532813
+    },
+    "ranking": "severity desc, path-crowding asc, score desc, arrival",
+    "order": "engine-rank",
+    "preCap": {
+      "candidates": 617,
+      "emitted": 479
+    }
+  },
+  "prsInGolden": 50,
+  "prsScored": 50,
+  "prsWithoutDiff": 0,
+  "replayedFrom": null,
+  "symbolCrosscheck": null,
+  "totalFindings": 479,
+  "contextProjection": null,
+  "generationSpend": {
+    "calls": 250,
+    "failures": 0,
+    "retries": 0,
+    "unpricedCalls": 0,
+    "promptTokens": 2170170,
+    "cacheHitTokens": 384128,
+    "cacheMissTokens": 1786042,
+    "completionTokens": 411144,
+    "costUsd": 0.515745,
+    "cacheNeutralUsd": 0.572212,
+    "cacheHitRatio": 0.177,
+    "byTag": [
+      {
+        "tag": "review:testing",
+        "calls": 50,
+        "promptTokens": 433294,
+        "cacheHitTokens": 75520,
+        "completionTokens": 102167,
+        "costUsd": 0.115193
+      },
+      {
+        "tag": "review:maintainability",
+        "calls": 50,
+        "promptTokens": 431444,
+        "cacheHitTokens": 75520,
+        "completionTokens": 87669,
+        "costUsd": 0.106217
+      },
+      {
+        "tag": "review:architecture",
+        "calls": 50,
+        "promptTokens": 431344,
+        "cacheHitTokens": 75520,
+        "completionTokens": 81192,
+        "costUsd": 0.102315
+      },
+      {
+        "tag": "review:security",
+        "calls": 50,
+        "promptTokens": 440644,
+        "cacheHitTokens": 82048,
+        "completionTokens": 73265,
+        "costUsd": 0.097995
+      },
+      {
+        "tag": "review:performance",
+        "calls": 50,
+        "promptTokens": 433444,
+        "cacheHitTokens": 75520,
+        "completionTokens": 66851,
+        "costUsd": 0.094026
+      }
+    ]
+  },
+  "skipped": null
+}
