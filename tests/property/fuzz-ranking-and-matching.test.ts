@@ -208,7 +208,10 @@ describe('fuzz: compareRankKeys is a strict total order', () => {
     fc.assert(
       fc.property(keyArb, keyArb, keyArb, (a, b, c) => {
         expect(compareRankKeys(a, a)).toBe(0);
-        expect(Math.sign(compareRankKeys(a, b))).toBe(-Math.sign(compareRankKeys(b, a)));
+        // Antisymmetry is sign(f(a,b)) + sign(f(b,a)) === 0. Expressing it as
+        // sign(f(a,b)) === -sign(f(b,a)) trips on Object.is(+0, -0) when a === b,
+        // because -Math.sign(0) is -0 while Math.sign(0) is +0.
+        expect(Math.sign(compareRankKeys(a, b)) + Math.sign(compareRankKeys(b, a))).toBe(0);
         if (compareRankKeys(a, b) <= 0 && compareRankKeys(b, c) <= 0) {
           expect(compareRankKeys(a, c)).toBeLessThanOrEqual(0);
         }
