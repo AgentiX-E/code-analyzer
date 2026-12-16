@@ -62,20 +62,20 @@
   point — a row without one is not accepted, whatever its unit coverage, because the last three defects here were joins
   between components that each passed their own tests.</p>
   <ul class="tiles">
-    <li><b>147</b><span>capabilities</span></li>
-    <li><b>143</b><span>done</span></li>
+    <li><b>148</b><span>capabilities</span></li>
+    <li><b>144</b><span>done</span></li>
     <li><b>4</b><span>partial</span></li>
     <li><b>0</b><span>not built</span></li>
-    <li><b>141</b><span>with an end-to-end case</span></li>
+    <li><b>142</b><span>with an end-to-end case</span></li>
     <li><b>128</b><span>ours only</span></li>
     <li><b>0</b><span>competitor only</span></li>
   </ul>
 </header>
 <nav>
-  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">147</span></button>
+  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">148</span></button>
   <button data-filter="NONE" aria-pressed="false">Not built <span style="opacity:.6">0</span></button>
   <button data-filter="PART" aria-pressed="false">Partial <span style="opacity:.6">4</span></button>
-  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">143</span></button>
+  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">144</span></button>
   <button data-filter="C" aria-pressed="false">Competitor only <span style="opacity:.6">0</span></button>
   <button data-filter="no-e2e" aria-pressed="false">No end-to-end case <span style="opacity:.6">6</span></button>
   <input id="q" type="search" placeholder="filter by capability, file or surface" aria-label="filter">
@@ -652,10 +652,10 @@
     </table>
   </section>
   <section>
-    <h2>researcher, I want every number to be reproducible and every difference to be real<span class="count">92</span></h2>
+    <h2>researcher, I want every number to be reproducible and every difference to be real<span class="count">93</span></h2>
     <p class="mix">
       <span class="mine">ours-only 90</span>
-      <span class="public">public 2</span>
+      <span class="public">public 3</span>
       <span class="rival">competitor-only 0</span>
       <span class="gap">6 without an end-to-end case</span>
       <span>5 partial</span>
@@ -1489,7 +1489,16 @@
         <td class="proof"><code>reviewbench (15 cases)</code></td>
         <td class="proof"><code>a-reviewbench-adapter-refuses-invalid-contract-input — spawns the delivered adapter with ten missing or malformed contract environments and asserts non-zero exit, a named message and no output file; workflow run 49839259054 scores the produced findings directory with the official judge and uploads the artifact</code></td>
         <td><span class="state DONE">DONE</span></td>
-        <td class="why">DONE (§322) — R-288. reviewbench.ts implements ReviewBench's contract fail-closed (diff headers parsed by a linear scan after CodeQL alert #1734 js/polynomial-redos was fixed) (parseReviewBenchTasks*, reviewBenchPathErrors, reviewBenchFindingErrors, reviewBenchSubmissionErrors, assertReviewBenchSubmission, reviewBenchSubmissionFromFindings, composeReviewBenchMessage, parseReviewBenchGolden, splitUnifiedDiffByFile, corpus summaries, parseReviewBenchOptionalPositiveInt); scripts/reviewbench-anatomy.ts pins review-bench/ReviewBench commit e8321ec0… (MIT, 219 PRs / 187 repos / 19 languages, 4,549 findings; 25-task test set 555 findings) by tarball SHA-256 and recomputes benchmarks/reviewbench-corpus.json in CI; scripts/reviewbench-adapter.ts validates the RB_* contract, runs the product's runPrReview --agent path with a ledger ceiling (REVIEWBENCH_MAX_USD) and file cap (REVIEWBENCH_MAX_FILES, truncation reported), composes messages without repeated titles and writes the submission atomically; scripts/reviewbench-run.ts stages the PR from the benchmark mirror, checks base/head, writes pr.json and a three-dot diff, bounds the adapter with REVIEWBENCH_PR_TIMEOUT_MS and re-validates its output; .github/workflows/reviewbench.yml dispatches the slice with DEEPSEEK_API_KEY and runs the official npm run judge with pi-registry model deepseek-v4-flash. Frozen 3-PR test-set slice (49839259054, commit d1d55f2f, max_files=40): 2 candidates, 1 matched TP of 28 golden TPs, macro grounded P 1 / R 0.037037, augmented P 0.5 / R 0.037037, micro grounded P 1 / R 0.035714, reviewer cost $0.030410 (mean $0.010137/PR), 0 judge errors; the 408-file PR simnaut/emdash#2 was reviewed on 40 files with 368 reported truncated because an uncapped dispatch (49836068952) ran over five minutes and was cancelled; the 1-PR slice (49834995942) read P 1 / R 0.222222 at $0.013323 and the same PR re-run produced 1 candidate instead of 2 (temperature 0.1 nondeterminism). Not a leaderboard placement: judge is deepseek-v4-flash rather than Claude Sonnet 5, 3 of 25 test PRs, no container image yet; board leaders sit at 87.8 P / 26.0 R and this slice's gap is recall volume (0.67 comments/PR). $0.043733 reviewer cost across completed dispatches; corpus anatomy ¥0, no LLM.</td>
+        <td class="why">DONE (§322) — R-288. reviewbench.ts implements ReviewBench's contract fail-closed (diff headers parsed by a linear scan after CodeQL alert #1734 js/polynomial-redos was fixed) (parseReviewBenchTasks*, reviewBenchPathErrors, reviewBenchFindingErrors, reviewBenchSubmissionErrors, assertReviewBenchSubmission, reviewBenchSubmissionFromFindings, composeReviewBenchMessage, parseReviewBenchGolden, splitUnifiedDiffByFile, corpus summaries, parseReviewBenchOptionalPositiveInt); scripts/reviewbench-anatomy.ts pins review-bench/ReviewBench commit e8321ec0… (MIT, 219 PRs / 187 repos / 19 languages, 4,549 findings; 25-task test set 555 findings) by tarball SHA-256 and recomputes benchmarks/reviewbench-corpus.json in CI; scripts/reviewbench-adapter.ts validates the RB_* contract, runs the product's runPrReview --agent path with a ledger ceiling (REVIEWBENCH_MAX_USD) and file cap (REVIEWBENCH_MAX_FILES, truncation reported), composes messages without repeated titles and writes the submission atomically; scripts/reviewbench-run.ts stages the PR from the benchmark mirror, checks base/head, writes pr.json and a three-dot diff, bounds the adapter with REVIEWBENCH_PR_TIMEOUT_MS and re-validates its output; .github/workflows/reviewbench.yml dispatches the slice with DEEPSEEK_API_KEY and runs the official npm run judge with pi-registry model deepseek-v4-flash. Frozen 3-PR test-set slice (49924134748, commit ff498792, max_files=40, R-289): 14 candidates, 1 matched TP of 28 golden TPs, 6 judge-certified novel TPs and 7 classified FPs, macro grounded P 1 / R 0.037037, augmented P 0.5 / R 0.203704, micro grounded P 1 / R 0.035714, augmented P 0.5 / R 0.205882, reviewer cost $0.119132 (mean $0.039711/PR), 0 judge errors; the R-288 baseline (49839259054, commit d1d55f2f) on the same slice read 2 candidates, 1 matched TP, augmented recall 0.037037 at $0.030410; the 408-file PR simnaut/emdash#2 is reviewed on 40 files with 368 reported truncated after an uncapped dispatch (49836068952) ran over five minutes and was cancelled; the 1-PR slice (49834995942) read P 1 / R 0.222222 at $0.013323. Not a leaderboard placement: judge is deepseek-v4-flash rather than Claude Sonnet 5, 3 of 25 test PRs, no container image yet; board leaders sit at 87.8 P / 26.0 R. $0.162865 reviewer cost across completed dispatches; corpus anatomy ¥0, no LLM.</td>
+      </tr>
+      <tr data-state="DONE" data-who="P" data-e2e="true">
+        <td class="id">148</td>
+        <td class="cap">A review capped by --max-files keeps the highest-yield changed files — source before docs before generated, vendored, locked and binary — and reports every file the cap skipped<span class="surface">CLI</span></td>
+        <td><span class="tag P">public</span></td>
+        <td class="proof"><code>change-set (42 cases, including 4 for rankChangedFiles)</code></td>
+        <td class="proof"><code>a-capped-review-keeps-the-files-most-likely-to-have-defects — drives runPrReview on a real git repository whose alphabetically first paths are docs, an asset and a lockfile with maxFiles=2; asserts analyzedFileCount=2, truncatedFileCount=3, every finding on the kept source path</code></td>
+        <td><span class="state DONE">DONE</span></td>
+        <td class="why">DONE (§323) — R-289. rankChangedFiles(files, diffs) in packages/cli/src/commands/change-set.ts orders filtered paths before slicing: tier 0 source (the eleven priority languages in LANGUAGES plus common source extensions), tier 1 other text, tier 2 generated / vendored / locked / binary (lockfile basenames, node_modules/, vendor/, dist/, coverage/, __snapshots__/, .min.*, .map, .snap, .d.ts, media and archive suffixes); larger parsed hunks first inside a tier and the path as deterministic tie-break; an uncapped call keeps its previous order. Measured on the pinned ReviewBench 3-PR test-set slice: the 408-file PR whose forty alphabetically first paths produced zero findings under R-288 produced 12 findings after the change (49924134748), 6 judged novel true positives, raising macro augmented recall from 0.037037 to 0.203704 while candidate cost rose from $0.010137 to $0.039711 per PR, inside the $0.50 ceiling. scripts/reviewbench-adapter.ts now logs the reviewer's counters (draftsFiled, grounding/filter rejections, emission-policy drops, file accounts). ¥0.119132 reviewer cost in the frozen slice; no LLM in the test suite.</td>
       </tr>
       </tbody>
     </table>

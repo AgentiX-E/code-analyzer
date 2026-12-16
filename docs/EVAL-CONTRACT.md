@@ -31034,3 +31034,64 @@ vary; no container image yet (the adapter runs in the Actions runner, not Review
 usage fields are not reported (only `time_in_ms` and `cost_usd`); judge spend is not in the product ledger; competitor
 figures are vendor-published and were not re-run here. Cost: **$0.043733** across the two completed dispatches
 ($0.030410 + $0.013323, plus the cancelled run's unmeasured spend); CI anatomy recomputation is ¥0, no LLM.
+
+### 323 R-289 (2026-12-17): a capped review keeps the files most likely to carry defects, and the adapter logs where findings were lost
+
+**The measured defect.** ReviewBench slice `49839259054` (R-288) produced **zero findings** from the 408-file pull request
+`simnaut/emdash#2` while its golden set held six `tp` findings. `resolveChangeSet` capped `--max-files` with
+`kept.slice(0, maxFiles)`, so the forty reviewed files were whichever paths git emitted first. Which files a cap keeps
+is therefore a product decision, not an implementation detail.
+
+**Selection by review yield (`packages/cli/src/commands/change-set.ts`).** `rankChangedFiles(files, diffs)` orders the
+filtered paths before slicing when `maxFiles` is set: tier 0 is source (the eleven priority languages in `LANGUAGES`,
+plus common source extensions such as `.rs`, `.cs`, `.go`, `.rb`, `.php`, `.sh`), tier 1 is other text, tier 2 is
+generated / vendored / locked / binary (lockfile basenames, `node_modules/`, `vendor/`, `dist/`, `coverage/`,
+`__snapshots__/`, `.min.*`, `.map`, `.snap`, `.d.ts`, media and archive extensions). Inside a tier larger changes
+(parsed hunk range length) come first and the path itself is the final tie-break, so the same change always selects the
+same files. `truncatedFileCount` keeps counting what the cap skipped; an uncapped call keeps its previous order.
+Acceptance: `packages/cli/src/__tests__/change-set.test.ts` adds four cases (42 in the file) and
+`tests/e2e/a-capped-review-keeps-the-files-most-likely-to-have-defects.test.ts` drives `runPrReview` on a real git
+repository whose alphabetically first paths are docs, an asset and a lockfile, asserting `analyzedFileCount=2`,
+`truncatedFileCount=3`, and findings only on the kept source file.
+
+**Adapter diagnostics (`scripts/reviewbench-adapter.ts`).** Each run now prints one extra line carrying the reviewer's
+own counters: `modeled`, `toolCalls`, `readChars`, `draftsFiled`, file accounts (`commented`, `reviewed-clean`,
+`skipped`, `unaccounted`), `evidenceRejected`, `adversarialRejected`, `iouDeduped`, `truncatedFindings` and the
+emission-policy drop counts. This turned three single-number outputs into an explanation: on `TechDebtMCP#135` four
+drafts became one (one quote not found, one filtered, one `test` category); on `konturio/disaster-ninja-fe#1230` two
+drafts became one (one `test` category); on `simnaut/emdash#2` 22 drafts became 12 (one `test` category, eight cut by the
+twelve-comment budget) after 121 model calls and 250 tool calls reading 1,199,932 characters — the per-review read
+ceiling of 1,200,000.
+
+**Frozen reading (run `49924134748`, commit `ff498792`, 2026-12-16/17).** `start=0`, `limit=3`, product model
+`deepseek-chat`, judge `deepseek/deepseek-v4-flash`, `max_usd=0.50`, `max_files=40`; the official judge reported 3 PRs,
+0 errors:
+
+| PR                                | language   | files (reviewed / changed) | candidates | golden TP | matched TP | novel TP | grounded P / R | augmented P / R | drafts | cost USD | time ms |
+| --------------------------------- | ---------- | -------------------------- | ---------: | --------: | ---------: | -------: | -------------- | --------------- | -----: | -------: | ------: |
+| `PierreJanineh/TechDebtMCP#135`   | TypeScript | 2 / 2                      |          1 |         9 |          1 |        0 | 1 / 0.111111   | 1 / 0.111111    |      4 | 0.016854 |  21,500 |
+| `simnaut/emdash#2`                | TypeScript | 40 / 408 (`368` truncated) |         12 |         6 |          0 |        6 | n/a / 0        | 0.5 / 0.5       |     22 | 0.099356 | 131,314 |
+| `konturio/disaster-ninja-fe#1230` | TypeScript | 2 / 2                      |          1 |        13 |          0 |        0 | n/a / 0        | 0 / 0           |      2 | 0.002922 |   6,259 |
+
+Macro over 3 PRs: grounded **P 1 / R 0.037037**, augmented **P 0.5 / R 0.203704**; micro: grounded **P 1 / R
+0.035714**, augmented **P 0.5 / R 0.205882**; 14 candidates, 1 matched TP, 13 unmatched of which the judge classified
+**6 as novel true positives and 7 as false positives** (novel-TP yield 0.428571 of unmatched candidates); golden `tp`
+in the slice 28; reviewer cost **$0.119132** total (**mean $0.039711**/PR, 159,073 ms; the large PR alone is
+$0.099356 in 131 s, inside both the $0.50 PR ceiling and the 600 s adapter timeout).
+
+**Delta against R-288's slice (`49839259054`).** The same three PRs and the same cap: candidates **2 → 14**; the large
+PR **0 → 12** findings, **6 judged novel true positives**; macro augmented recall **0.037037 → 0.203704** (+0.166667);
+augmented precision unchanged at macro 0.5 / micro 0.5 (1 matched + 6 novel / 14); grounded recall unchanged at
+0.037037 because none of the twelve new findings matches the golden key; cost per PR **$0.010137 → $0.039711**
+(3.92×) and wall time **76.9 s → 159.1 s**, still bounded. The six novel TPs the judge accepted are concrete: the
+`isFirstUser` admin-role gate in `packages/auth-atproto/src/routes/callback.ts` (two findings), unescaped labels in
+`i18n/build.ts`, nested interactive `<Button>` inside `<Link>` in `AllowedDomainsSettings.tsx` and
+`SecuritySettings.tsx`, and the `requestIdleCallback` polyfill dropping its `IdleDeadline` argument in
+`packages/admin/src/router.tsx`.
+
+**What remains.** The slice still is not a leaderboard placement (judge `deepseek-v4-flash`, 3 of 25 test PRs, all
+TypeScript, one run with temperature 0.1). Grounded recall did not move because the new findings are real defects
+absent from the golden annotations rather than matches to them; the precision half of the augmented column is now the
+open question (7 of 13 unmatched classified false positives). Cost kept under the per-PR ceiling but the read ceiling
+was reached on the large PR, and eight drafts were lost to the twelve-comment policy budget. Cumulative reviewer cost
+over the three completed ReviewBench dispatches: **$0.162865**.
