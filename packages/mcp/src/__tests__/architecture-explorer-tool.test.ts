@@ -264,10 +264,16 @@ describe('explore_architecture', () => {
       });
       expect(result.isError).toBeUndefined();
       const text = (result.content as Array<{ text?: string }>)[0]?.text ?? '';
-      const payload = JSON.parse(text) as { root: string; scope: string; view: { nodes: unknown[] } };
+      const payload = JSON.parse(text) as {
+        root: string;
+        scope: string;
+        view: { nodes: unknown[] };
+      };
       expect(payload.root).toBe('system.acme');
       expect(payload.scope).toBe('system.acme');
-      expect(payload.view).toEqual(viewArchitecture(buildArchitectureExplorer(topology, { systemName: 'acme' })));
+      expect(payload.view).toEqual(
+        viewArchitecture(buildArchitectureExplorer(topology, { systemName: 'acme' })),
+      );
     } finally {
       await client.close();
       await server.shutdown();
