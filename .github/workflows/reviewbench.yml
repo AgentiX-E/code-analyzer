@@ -24,8 +24,8 @@ on:
         default: 'deepseek-chat'
         type: string
       judge_model:
-        description: 'Model id for the official ReviewBench judge (DeepSeek)'
-        default: 'deepseek-chat'
+        description: 'Model id for the official ReviewBench judge (a pi-registry DeepSeek id)'
+        default: 'deepseek-v4-flash'
         type: string
       max_usd:
         description: 'Reviewer spend ceiling in USD per pull request'
@@ -69,8 +69,6 @@ jobs:
           git -C /tmp/reviewbench checkout --quiet e8321ec0d744cc948464129c46fb746b82225106
           test "$(git -C /tmp/reviewbench rev-parse HEAD)" = "e8321ec0d744cc948464129c46fb746b82225106"
           (cd /tmp/reviewbench && npm ci --no-audit --no-fund)
-          (cd /tmp/reviewbench && npx --no-install pi --list-models > /tmp/pi-models.txt)
-          sed -n '/deepseek/Ip' /tmp/pi-models.txt | head -5
 
       - name: Produce findings with the product adapter
         env:
@@ -104,6 +102,8 @@ jobs:
             exit 1
           fi
           cd /tmp/reviewbench
+          npx --no-install pi --list-models > /tmp/pi-models.txt
+          sed -n '/deepseek/Ip' /tmp/pi-models.txt | head -5
           npm run judge -- \
             --candidate /tmp/rb-run/findings \
             --golden ./golden \
