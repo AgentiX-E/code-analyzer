@@ -120,7 +120,7 @@ describe('session_memory schema and registration', () => {
     ]);
     expect(sessionMemoryTool.name).toBe('session_memory');
     const registry = createToolRegistry();
-    expect(registry.size).toBe(56);
+    expect(registry.size).toBe(57);
     const registered = registry.get('session_memory');
     expect(registered?.profile).toBe('analysis');
     expect(registered?.effect).toBe('write');

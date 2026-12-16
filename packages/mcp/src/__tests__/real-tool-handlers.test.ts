@@ -1463,7 +1463,7 @@ describe('MCP Server Integration', () => {
     server = new CodeAnalyzerMCPServer();
     expect(server.getToolContext()).toBeDefined();
     expect(server.getStore()).toBeDefined();
-    expect(server.getRegistry().size).toBe(56);
+    expect(server.getRegistry().size).toBe(57);
   });
 
   it('should execute tools through ToolContext', async () => {
