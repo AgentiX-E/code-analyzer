@@ -3,9 +3,11 @@
 # ReviewBench (review-bench/ReviewBench, MIT) publishes 25 test-set pull requests and an offline judge. This workflow
 # runs the product adapter (`scripts/reviewbench-run.ts` + `scripts/reviewbench-adapter.ts`) over a selected slice of
 # the pinned test set with DeepSeek, then scores the produced findings directory with the benchmark's own
-# `npm run judge`. The spend per pull request is capped by REVIEWBENCH_MAX_USD through the provider ledger, and the
-# whole slice is bounded by the inputs below. Findings and judge results are uploaded as an artifact; no secret is
-# written to disk or into the findings files.
+# `npm run judge`. The spend per pull request is capped by REVIEWBENCH_MAX_USD through the provider ledger, the
+# changed-file count reviewed per pull request is capped by REVIEWBENCH_MAX_FILES (the product reports the truncation
+# and the adapter prints it), and a hung adapter is bounded by REVIEWBENCH_PR_TIMEOUT_MS. The whole slice is bounded by
+# the inputs below. Findings and judge results are uploaded as an artifact; no secret is written to disk or into the
+# findings files.
 name: ReviewBench Offline Evaluation
 
 on:
@@ -30,6 +32,10 @@ on:
       max_usd:
         description: 'Reviewer spend ceiling in USD per pull request'
         default: '1.00'
+        type: string
+      max_files:
+        description: 'Changed files reviewed per pull request (the pin includes a 408-file PR)'
+        default: '40'
         type: string
 
 permissions: {}
@@ -80,6 +86,8 @@ jobs:
           REVIEWBENCH_AGENT: code-analyzer
           REVIEWBENCH_MODEL: ${{ inputs.model }}
           REVIEWBENCH_MAX_USD: ${{ inputs.max_usd }}
+          REVIEWBENCH_MAX_FILES: ${{ inputs.max_files }}
+          REVIEWBENCH_PR_TIMEOUT_MS: '600000'
           LLM_PROVIDER: deepseek
         run: |
           set -euo pipefail

@@ -1299,6 +1299,7 @@ export {
   assertReviewBenchSubmission,
   composeReviewBenchMessage,
   parseReviewBenchGolden,
+  parseReviewBenchOptionalPositiveInt,
   parseReviewBenchTasks,
   parseReviewBenchTasksJson,
   reviewBenchFindingErrors,

@@ -222,6 +222,25 @@ export function parseReviewBenchTasksJson(text: string): ReviewBenchTask[] {
 }
 
 /**
+ * Parse an optional positive-integer harness setting (a file cap or a per-PR timeout in ms).
+ * Absent or blank means "no bound"; a malformed value is refused with the variable named, never
+ * coerced, because a typo that silently turns a bound off is a run that spends without a ceiling.
+ */
+export function parseReviewBenchOptionalPositiveInt(
+  name: string,
+  raw: string | undefined,
+): number | undefined {
+  if (raw === undefined || raw.trim().length === 0) return undefined;
+  const trimmed = raw.trim();
+  if (!/^\d+$/.test(trimmed) || Number(trimmed) < 1) {
+    throw new ReviewBenchProtocolError(
+      `${name} must be a positive integer, received ${JSON.stringify(raw)}`,
+    );
+  }
+  return Number(trimmed);
+}
+
+/**
  * The key ReviewBench uses for a task in `findings/` and `golden/`:
  * `<owner>_<repo>_<pr_number>-<first eight head characters>`.
  */

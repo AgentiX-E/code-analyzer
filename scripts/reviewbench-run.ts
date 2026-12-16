@@ -13,6 +13,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import {
+  parseReviewBenchOptionalPositiveInt,
   parseReviewBenchTasksJson,
   reviewBenchPrKey,
   reviewBenchSubmissionErrors,
@@ -64,7 +65,13 @@ function stageRepository(task: ReviewBenchTask, repoDir: string): void {
   }
 }
 
-function runAdapter(task: ReviewBenchTask, repoDir: string, work: string, agent: string): number {
+function runAdapter(
+  task: ReviewBenchTask,
+  repoDir: string,
+  work: string,
+  agent: string,
+  timeoutMs: number | undefined,
+): number {
   const key = reviewBenchPrKey(task);
   const prDir = join(work, 'pr', key);
   mkdirSync(prDir, { recursive: true });
@@ -91,22 +98,33 @@ function runAdapter(task: ReviewBenchTask, repoDir: string, work: string, agent:
     `${git(['-C', repoDir, 'diff', '--no-color', '--unified=3', `${task.base}...${task.head}`])}\n`,
   );
   const out = join(work, 'findings', `${key}.json`);
-  execFileSync(TSX, [ADAPTER], {
-    cwd: repoDir,
-    stdio: 'inherit',
-    env: {
-      ...process.env,
-      TSX_TSCONFIG_PATH: join(ROOT, 'tsconfig.tests.json'),
-      RB_NWO: task.nwo,
-      RB_PR_NUMBER: String(task.pr_number),
-      RB_BASE: task.base,
-      RB_HEAD: task.head,
-      RB_AGENT: agent,
-      RB_PR_JSON: prJson,
-      RB_DIFF: diffPatch,
-      RB_OUT: out,
-    },
-  });
+  try {
+    execFileSync(TSX, [ADAPTER], {
+      cwd: repoDir,
+      stdio: 'inherit',
+      ...(timeoutMs === undefined ? {} : { timeout: timeoutMs }),
+      env: {
+        ...process.env,
+        TSX_TSCONFIG_PATH: join(ROOT, 'tsconfig.tests.json'),
+        RB_NWO: task.nwo,
+        RB_PR_NUMBER: String(task.pr_number),
+        RB_BASE: task.base,
+        RB_HEAD: task.head,
+        RB_AGENT: agent,
+        RB_PR_JSON: prJson,
+        RB_DIFF: diffPatch,
+        RB_OUT: out,
+      },
+    });
+  } catch (error) {
+    const code = (error as NodeJS.ErrnoException).code;
+    if (timeoutMs !== undefined && code === 'ETIMEDOUT') {
+      throw new Error(
+        `adapter for ${task.nwo}#${String(task.pr_number)} exceeded REVIEWBENCH_PR_TIMEOUT_MS=${String(timeoutMs)}`,
+      );
+    }
+    throw error;
+  }
   if (!existsSync(out)) throw new Error(`adapter exit 0 did not produce ${out}`);
   const submission = JSON.parse(readFileSync(out, 'utf-8')) as unknown;
   const errors = reviewBenchSubmissionErrors(submission, task);
@@ -129,6 +147,10 @@ async function main(): Promise<void> {
   const limit = integerEnv('REVIEWBENCH_LIMIT', 1, 1);
   const agent = process.env.REVIEWBENCH_AGENT ?? 'code-analyzer';
   if (agent.trim().length === 0) throw new Error('REVIEWBENCH_AGENT must not be empty');
+  const timeoutMs = parseReviewBenchOptionalPositiveInt(
+    'REVIEWBENCH_PR_TIMEOUT_MS',
+    process.env.REVIEWBENCH_PR_TIMEOUT_MS,
+  );
 
   const tasks = parseReviewBenchTasksJson(
     readFileSync(join(benchmarkDir, 'corpus', 'test', 'test.json'), 'utf-8'),
@@ -146,7 +168,7 @@ async function main(): Promise<void> {
     const repoDir = join(work, 'repos', reviewBenchPrKey(task));
     console.log(`staging ${task.nwo}#${String(task.pr_number)} at ${task.head.slice(0, 8)}`);
     stageRepository(task, repoDir);
-    produced += runAdapter(task, repoDir, work, agent);
+    produced += runAdapter(task, repoDir, work, agent, timeoutMs);
   }
   console.log(
     `reviewbench run: ${String(selected.length)} PR(s), ${String(produced)} finding(s) in ${join(work, 'findings')}`,

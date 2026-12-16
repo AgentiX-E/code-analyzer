@@ -10,7 +10,8 @@
 //     RB_OUT=/tmp/out/findings.json node --import tsx scripts/reviewbench-adapter.ts
 //
 // Optional: REVIEWBENCH_MODEL selects the model id, REVIEWBENCH_MAX_USD bounds the provider's spend per pull
-// request, RB_MODEL_BASE_URL overrides the provider endpoint, LLM_PROVIDER selects the registered provider.
+// request, REVIEWBENCH_MAX_FILES caps the number of changed files a single review covers (the product reports the
+// truncation), RB_MODEL_BASE_URL overrides the provider endpoint, LLM_PROVIDER selects the registered provider.
 
 import { mkdirSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
@@ -19,6 +20,7 @@ import { CostLedger } from '../packages/intelligence/src/review/llm/cost.js';
 import { createLLMProvider } from '../packages/intelligence/src/review/llm/provider-factory.js';
 import {
   composeReviewBenchMessage,
+  parseReviewBenchOptionalPositiveInt,
   reviewBenchSubmissionFromFindings,
 } from '../packages/intelligence/src/review/reviewbench.js';
 import type { ReviewBenchTask } from '../packages/intelligence/src/review/reviewbench.js';
@@ -75,6 +77,10 @@ async function main(): Promise<void> {
 
   const ledger = new CostLedger();
   const ceilingUsd = parseCeiling(process.env.REVIEWBENCH_MAX_USD);
+  const maxFiles = parseReviewBenchOptionalPositiveInt(
+    'REVIEWBENCH_MAX_FILES',
+    process.env.REVIEWBENCH_MAX_FILES,
+  );
   const model = process.env.REVIEWBENCH_MODEL;
   const baseUrl = process.env.RB_MODEL_BASE_URL;
   const provider = createLLMProvider(process.env.LLM_PROVIDER ?? 'deepseek', undefined, {
@@ -102,6 +108,7 @@ async function main(): Promise<void> {
               description: string;
               suggestion?: string;
             }[];
+            summary?: { truncatedFileCount?: number };
           };
         }
       | { ok: false; error: string }
@@ -114,6 +121,7 @@ async function main(): Promise<void> {
     sourceBranch: head,
     agent: true,
     provider,
+    ...(maxFiles === undefined ? {} : { maxFiles }),
   });
   if (!run.ok) throw new Error(`product review failed: ${run.error}`);
 
@@ -139,9 +147,12 @@ async function main(): Promise<void> {
   writeFileSync(temporary, `${JSON.stringify(submission, null, 2)}\n`);
   renameSync(temporary, out);
 
+  const truncatedFiles = run.report.summary?.truncatedFileCount ?? 0;
   console.log(
     `reviewbench agent=${agent} provider=${provider.name} model=${provider.model} ` +
       `pr=${nwo}#${String(prNumber)} findings=${String(submission.findings.length)} ` +
+      `max_files=${maxFiles === undefined ? 'all' : String(maxFiles)} ` +
+      `truncated_files=${String(truncatedFiles)} ` +
       `cost_usd=${ledger.spentUsd.toFixed(6)} max_usd=${String(ceilingUsd)} duration_ms=${String(Date.now() - started)}`,
   );
 }

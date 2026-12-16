@@ -14,6 +14,7 @@ import {
   assertReviewBenchSubmission,
   composeReviewBenchMessage,
   parseReviewBenchGolden,
+  parseReviewBenchOptionalPositiveInt,
   parseReviewBenchTasks,
   parseReviewBenchTasksJson,
   reviewBenchFindingErrors,
@@ -534,5 +535,18 @@ describe('ReviewBench protocol: diff sections', () => {
     expect(sections[1]?.diffText).not.toContain('old');
     expect(splitUnifiedDiffByFile('not a diff\n+line')).toEqual([]);
     expect(splitUnifiedDiffByFile('')).toEqual([]);
+  });
+});
+
+describe('ReviewBench protocol: harness limits', () => {
+  it('parses an optional positive integer and refuses malformed bounds', () => {
+    expect(parseReviewBenchOptionalPositiveInt('REVIEWBENCH_MAX_FILES', undefined)).toBeUndefined();
+    expect(parseReviewBenchOptionalPositiveInt('REVIEWBENCH_MAX_FILES', '   ')).toBeUndefined();
+    expect(parseReviewBenchOptionalPositiveInt('REVIEWBENCH_MAX_FILES', ' 40 ')).toBe(40);
+    for (const bad of ['0', '-1', '3.5', 'abc', '4 files']) {
+      expect(
+        rejection(() => parseReviewBenchOptionalPositiveInt('REVIEWBENCH_MAX_FILES', bad)),
+      ).toContain('REVIEWBENCH_MAX_FILES must be a positive integer');
+    }
   });
 });
