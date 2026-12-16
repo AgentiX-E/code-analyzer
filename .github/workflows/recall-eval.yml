@@ -7,11 +7,13 @@
 # scored by the dataset's own stdlib scorer. **No model is called and no credential is used**, so a run repeats
 # exactly and costs nothing.
 #
-# Six matrix jobs hold one set each so a slow set does not hide the others. Each job scores BOTH the product
-# SessionMemory and the official BM25 baseline (vendored baseline/score verbatim, network-free) on the same prepared
-# set at the same pinned revision through the same official scorer, assembles the side-by-side comparison with the
-# shipped `compareArms`, and publishes both score tables and the comparison to the run summary; every job uploads
-# both arms' hits, both score texts, the comparison record and the adapter log.
+# Six matrix jobs hold one set each so a slow set does not hide the others. Each job scores the product SessionMemory
+# floor, the official BM25 baseline (vendored baseline/score verbatim, network-free), and two Step C query-side arms
+# (literal tokenization, stable tie-break) on the same prepared set at the same pinned revision through the SAME
+# official scorer. It assembles the same-run comparison with `compareArms` and the four-arm sweep with `sweep.ts`,
+# publishes both tables to the run summary, and uploads every arm's hits, every score text and both records. The final
+# `finalize` job downloads all six sweep records and applies the shipped `decidePolicyAdoption` rule across sets:
+# a candidate becomes the new default only if it lifts found@8 in aggregate and regresses no set.
 
 name: recall-eval
 
@@ -28,6 +30,8 @@ on:
       - 'tests/unit/scripts/recall-eval-harness.test.ts'
       - 'tests/unit/scripts/recall-eval-official-baseline.test.ts'
       - 'tests/unit/memory/recall-baseline-comparison.test.ts'
+      - 'tests/unit/memory/recall-policy-sweep.test.ts'
+      - 'tests/e2e/recall-policy-sweep-is-reproducible.test.ts'
       - '.github/workflows/recall-eval.yml'
 
 concurrency:
@@ -127,6 +131,58 @@ jobs:
             --official ".work/recall-eval/official-hits.jsonl" \
             --out ".work/recall-eval/compare-${{ matrix.set }}.json" 2>&1 | tee /tmp/recall-compare.txt
 
+      # Step C — two query-side arms isolated from R-275's root cause, run on the SAME prepared set, at the SAME
+      # pinned revision, through the SAME official score.py as the product floor and the official baseline. The
+      # literal arm keeps identifiers whole (the official tokenizer family); the stable arm drops the recency
+      # nudge on equal BM25 scores. Neither calls a model. The floor (`hits.jsonl`) is unchanged.
+      - name: Step C — measure the literal-tokenization arm
+        run: |
+          set -o pipefail
+          npx tsx benchmarks/recall-eval/run.ts \
+            --dir ".work/recall-eval/data/${{ matrix.set }}" \
+            --hits ".work/recall-eval/literal-hits.jsonl" \
+            --db ".work/recall-eval/literal.sqlite" \
+            --tokenization literal 2>&1 | tee /tmp/recall-literal.log
+
+      - name: Step C — measure the stable-tie-break arm
+        run: |
+          set -o pipefail
+          npx tsx benchmarks/recall-eval/run.ts \
+            --dir ".work/recall-eval/data/${{ matrix.set }}" \
+            --hits ".work/recall-eval/stable-hits.jsonl" \
+            --db ".work/recall-eval/stable.sqlite" \
+            --tie-break stable 2>&1 | tee /tmp/recall-stable.log
+
+      - name: Step C — score both policy arms with the same official scorer
+        run: |
+          set -o pipefail
+          python3 .work/recall-eval/data/score.py \
+            ".work/recall-eval/data/${{ matrix.set }}/questions.jsonl" \
+            ".work/recall-eval/literal-hits.jsonl" > /tmp/recall-literal-score.txt
+          cat /tmp/recall-literal-score.txt
+          python3 .work/recall-eval/data/score.py \
+            ".work/recall-eval/data/${{ matrix.set }}/questions.jsonl" \
+            ".work/recall-eval/stable-hits.jsonl" > /tmp/recall-stable-score.txt
+          cat /tmp/recall-stable-score.txt
+
+      - name: Step C — assemble the per-set policy sweep
+        env:
+          RECALL_REVISION: c0ca65188034c9dada6c0001aaf9be7d72306515
+          RECALL_ARM_PRODUCT: identifier/recency (R-275 floor)
+          RECALL_ARM_LITERAL: literal/recency
+          RECALL_ARM_STABLE: identifier/stable
+          RECALL_ARM_OFFICIAL: official BM25 (vendored baseline.py)
+        run: |
+          set -o pipefail
+          npx tsx benchmarks/recall-eval/sweep.ts \
+            --set "${{ matrix.set }}" \
+            --questions ".work/recall-eval/data/${{ matrix.set }}/questions.jsonl" \
+            --arm "product=.work/recall-eval/hits.jsonl" \
+            --arm "literal=.work/recall-eval/literal-hits.jsonl" \
+            --arm "stable=.work/recall-eval/stable-hits.jsonl" \
+            --arm "official=.work/recall-eval/official-hits.jsonl" \
+            --out ".work/recall-eval/sweep-${{ matrix.set }}.json" 2>&1 | tee /tmp/recall-sweep.txt
+
       - name: Publish the scores and comparison to the run summary
         if: always()
         run: |
@@ -151,10 +207,16 @@ jobs:
             cat /tmp/recall-official-score.txt 2>/dev/null || echo 'official score text missing'
             echo '```'
             echo ''
+            echo '#### Step C — four-arm policy sweep (same set, same scorer)'
+            echo ''
+            echo '```'
+            cat /tmp/recall-sweep.txt 2>/dev/null || echo 'sweep missing'
+            echo '```'
+            echo ''
             cat /tmp/recall-run.log 2>/dev/null || true
           } >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Upload hits, both scores, comparison and adapter log
+      - name: Upload hits, all scores, comparisons, sweep and adapter logs
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
@@ -162,11 +224,80 @@ jobs:
           path: |
             .work/recall-eval/hits.jsonl
             .work/recall-eval/official-hits.jsonl
+            .work/recall-eval/literal-hits.jsonl
+            .work/recall-eval/stable-hits.jsonl
             .work/recall-eval/compare-${{ matrix.set }}.json
+            .work/recall-eval/sweep-${{ matrix.set }}.json
             /tmp/recall-score.txt
             /tmp/recall-official-score.txt
+            /tmp/recall-literal-score.txt
+            /tmp/recall-stable-score.txt
             /tmp/recall-compare.txt
+            /tmp/recall-sweep.txt
             /tmp/recall-baseline.log
             /tmp/recall-run.log
           if-no-files-found: warn
+          retention-days: 90
+
+  finalize:
+    name: 'recall-eval · Step C verdict'
+    needs: measure
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
+        with:
+          version: 9.15.0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version-file: .nvmrc
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Download all six sweep records
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          pattern: recall-eval-*
+          path: .work/recall-eval/sweeps
+
+      - name: Apply the pre-registered adoption rule across all sets
+        run: |
+          set -o pipefail
+          mapfile -t RECORDS < <(find .work/recall-eval/sweeps -name 'sweep-*.json' | sort)
+          if [ "${#RECORDS[@]}" -ne 6 ]; then
+            echo "expected six sweep records, found ${#RECORDS[@]}" >&2
+            exit 1
+          fi
+          ARGS=()
+          for record in "${RECORDS[@]}"; do ARGS+=(--record "$record"); done
+          npx tsx benchmarks/recall-eval/sweep-finalize.ts \
+            "${ARGS[@]}" --out .work/recall-eval/verdict.json 2>&1 | tee /tmp/recall-finalize.txt
+          {
+            echo '### recall-eval · Step C adoption verdict'
+            echo ''
+            echo '```'
+            cat /tmp/recall-finalize.txt
+            echo '```'
+            echo ''
+            echo '```json'
+            cat .work/recall-eval/verdict.json
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload the cross-set verdict
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: recall-eval-stepc-verdict
+          path: |
+            .work/recall-eval/verdict.json
+            /tmp/recall-finalize.txt
+          if-no-files-found: error
           retention-days: 90

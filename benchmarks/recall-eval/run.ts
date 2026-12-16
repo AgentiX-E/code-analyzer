@@ -11,7 +11,12 @@ import { createReadStream, existsSync, readFileSync, rmSync, writeFileSync } fro
 import { join } from 'node:path';
 import { createInterface } from 'node:readline';
 
-import { SessionMemory } from '../../packages/infra/src/memory/session-memory.js';
+import {
+  SessionMemory,
+  type RecallPolicy,
+  type RecallTieBreak,
+  type RecallTokenization,
+} from '../../packages/infra/src/memory/session-memory.js';
 
 interface TraceLine {
   readonly session_id: string;
@@ -41,10 +46,19 @@ async function main(): Promise<void> {
   const dir = argument('--dir');
   const hitsPath = argument('--hits');
   const db = process.argv.includes('--db') ? argument('--db') : join(dir, 'memory.sqlite');
+  // Step C arms are two isolated query-side knobs. Absent flags reproduce the R-275 product floor exactly, so
+  // existing callers and the official-baseline comparison are byte-identical; only an explicit sweep sets them.
+  const tokenization = process.argv.includes('--tokenization')
+    ? (argument('--tokenization') as RecallTokenization)
+    : 'identifier';
+  const tieBreak = process.argv.includes('--tie-break')
+    ? (argument('--tie-break') as RecallTieBreak)
+    : 'recency';
+  const policy: RecallPolicy = { tokenization, tieBreak };
   if (existsSync(db)) rmSync(db);
   const tracesPath = join(dir, 'traces.jsonl');
   const questionsPath = join(dir, 'questions.jsonl');
-  const memory = await SessionMemory.open({ path: db, cortexRoot: null });
+  const memory = await SessionMemory.open({ path: db, cortexRoot: null, policy });
 
   const ingestStarted = Date.now();
   let sessions = 0;
@@ -79,7 +93,8 @@ async function main(): Promise<void> {
   await memory.close();
   console.log(
     `RECALL_EVAL ran sessions=${String(sessions)} messages=${String(messages)} ` +
-      `questions=${String(questions.length)} ingest_ms=${String(ingestMs)} query_ms=${String(queryMs)}`,
+      `questions=${String(questions.length)} ingest_ms=${String(ingestMs)} query_ms=${queryMs} ` +
+      `policy=${tokenization}/${tieBreak}`,
   );
 }
 

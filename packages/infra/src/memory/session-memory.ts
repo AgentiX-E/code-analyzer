@@ -29,6 +29,32 @@ import type { CorpusLike } from './session-corpus.js';
 /** What a turn came from. **The three sources the product promises to remember from.** */
 export type MemoryKind = 'chat' | 'pr' | 'code';
 
+/**
+ * How text becomes index and query terms. `identifier` is the product default: camelCase identifiers split so a
+ * prose query reaches a turn that quoted `parseToken` (R-271). `literal` keeps the whole lowercase identifier,
+ * matching the official recall-eval tokenizer family; Step C measures whether that family wins on tool-heavy sets.
+ */
+export type RecallTokenization = 'identifier' | 'literal';
+
+/**
+ * How equal BM25 scores are ordered. `recency` is the product default: the latest session, then the latest turn,
+ * because a conversation is still about the last thing said. `stable` orders by first insertion, matching an FTS5
+ * rowid tie-break; Step C measures whether the recency nudge costs more than it gains.
+ */
+export type RecallTieBreak = 'recency' | 'stable';
+
+/** The two isolated query-side knobs Step C sweeps, held constant across ingest and query of one memory. */
+export interface RecallPolicy {
+  readonly tokenization: RecallTokenization;
+  readonly tieBreak: RecallTieBreak;
+}
+
+/** The product floor: the exact configuration R-275 measured at 441/676 found@8. Never changed by a sweep. */
+export const DEFAULT_RECALL_POLICY: RecallPolicy = {
+  tokenization: 'identifier',
+  tieBreak: 'recency',
+};
+
 /** One recalled turn, with the provenance a reader needs to open the source. */
 export interface RecalledTurn {
   readonly kind: MemoryKind;
@@ -63,6 +89,12 @@ export interface SessionMemoryOptions {
   readonly cortexRoot?: string | null;
   /** Clock for corpus turn timestamps and storage TTL. */
   readonly now?: number | (() => number);
+  /**
+   * The two isolated query-side knobs, held constant across ingest and query. Defaults to
+   * {@link DEFAULT_RECALL_POLICY}, the exact configuration the R-275 floor was measured at. A sweep opens one memory
+   * per arm so the tokenizer that built the postings is the same one that tokenises the question.
+   */
+  readonly policy?: RecallPolicy;
 }
 
 /** Split a stored session key into kind and caller-facing session id. */
@@ -92,8 +124,13 @@ const CJK_RUN = /([\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]+)/u;
  * overlapping character bigrams** (the rule the recall-eval baseline uses): a Chinese sentence has no spaces, so
  * treating it as one token would make every question miss every message that shares half its characters.
  */
-export function tokenize(text: string): string[] {
-  const spaced = text.replace(/([a-z0-9])([A-Z])/g, '$1 $2').toLowerCase();
+export function tokenize(text: string, tokenization: RecallTokenization = 'identifier'): string[] {
+  // Split camelCase BEFORE lowercasing: the boundary regex needs the original capitals. `identifier` inserts the
+  // boundary so prose reaches an identifier; `literal` keeps the whole word, matching the official tokenizer.
+  // CJK bigramming is common to both families.
+  const spaced = (
+    tokenization === 'identifier' ? text.replace(/([a-z0-9])([A-Z])/g, '$1 $2') : text
+  ).toLowerCase();
   const tokens: string[] = [];
   const pieces = spaced.split(CJK_RUN);
   for (let index = 0; index < pieces.length; index += 2) {
@@ -140,12 +177,14 @@ export class SessionMemory {
   readonly #corpus: CorpusLike;
   readonly #store: SqliteMemoryStorage;
   readonly #opened: OpenedCorpus;
+  readonly #policy: RecallPolicy;
   #snapshot: MemorySnapshot | null = null;
 
-  private constructor(opened: OpenedCorpus, store: SqliteMemoryStorage) {
+  private constructor(opened: OpenedCorpus, store: SqliteMemoryStorage, policy: RecallPolicy) {
     this.#opened = opened;
     this.#corpus = opened.corpus;
     this.#store = store;
+    this.#policy = policy;
   }
 
   /** Open a durable (or in-memory) session memory. */
@@ -164,7 +203,7 @@ export class SessionMemory {
       ...(options.table === undefined ? {} : { table: options.table }),
       ...(options.now === undefined ? {} : { now: options.now }),
     });
-    return new SessionMemory(opened, store);
+    return new SessionMemory(opened, store, options.policy ?? DEFAULT_RECALL_POLICY);
   }
 
   /** Which implementation is answering: the linked Cortex corpus or the compatible one. */
@@ -263,7 +302,7 @@ export class SessionMemory {
 
   /** Add one turn's tokens to the postings and length statistics. */
   #indexTurn(snapshot: MemorySnapshot, turn: IndexedTurn): void {
-    const tokens = tokenize(turn.text);
+    const tokens = tokenize(turn.text, this.#policy.tokenization);
     const termFrequency = new Map<string, number>();
     for (const token of tokens) {
       termFrequency.set(token, (termFrequency.get(token) ?? 0) + 1);
@@ -303,7 +342,7 @@ export class SessionMemory {
       }
       return true;
     };
-    const queryTokens = [...new Set(tokenize(query))];
+    const queryTokens = [...new Set(tokenize(query, this.#policy.tokenization))];
     if (queryTokens.length === 0) {
       const recent: RecalledTurn[] = [];
       for (let index = snapshot.turns.length - 1; index >= 0 && recent.length < limit; index -= 1) {
@@ -340,13 +379,18 @@ export class SessionMemory {
         scores.set(turnIndex, (scores.get(turnIndex) ?? 0) + (idf * saturation) / normalisation);
       }
     }
+    const recency = this.#policy.tieBreak === 'recency';
     return [...scores.entries()]
       .sort((left, right) => {
         if (left[1] !== right[1]) return right[1] - left[1];
         const leftTurn = snapshot.turns[left[0]] as IndexedTurn;
         const rightTurn = snapshot.turns[right[0]] as IndexedTurn;
-        if (leftTurn.seq !== rightTurn.seq) return rightTurn.seq - leftTurn.seq;
-        return rightTurn.ordinal - leftTurn.ordinal;
+        if (leftTurn.seq !== rightTurn.seq) {
+          return recency ? rightTurn.seq - leftTurn.seq : leftTurn.seq - rightTurn.seq;
+        }
+        return recency
+          ? rightTurn.ordinal - leftTurn.ordinal
+          : leftTurn.ordinal - rightTurn.ordinal;
       })
       .slice(0, limit)
       .map(([turnIndex, score]) => {

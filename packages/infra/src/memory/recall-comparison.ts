@@ -139,6 +139,104 @@ export function compareArms(
   };
 }
 
+/** One set's per-arm scores in the Step C policy sweep. Arms are named (e.g. `product`, `literal`, `stable`). */
+export interface PolicySetResult {
+  readonly set: string;
+  readonly arms: Readonly<Record<string, ArmMetrics>>;
+}
+
+/** The pre-registered verdict of the Step C sweep: keep the floor or adopt a strictly better, regression-free arm. */
+export interface PolicyAdoption {
+  /** The arm selected as the new product default: the candidate when adopted, otherwise the floor. */
+  readonly arm: string;
+  readonly adopted: boolean;
+  readonly defaultFoundAt8: number;
+  readonly candidateFoundAt8: number;
+  readonly defaultMrr: number;
+  readonly candidateMrr: number;
+  /** Sets where the candidate found fewer gold messages than the floor; empty is required to adopt. */
+  readonly regressedSets: readonly string[];
+  /** Sets that carried both arms and were actually compared. */
+  readonly setsCompared: number;
+  /** Human-readable justification, naming the rule that decided it. */
+  readonly reason: string;
+}
+
+/**
+ * Decide whether a candidate query-side policy may replace the product default.
+ *
+ * **The rule is pre-registered and conservative.** R-275 held the same-LLM board lead and measured a three-question
+ * aggregate deficit; a single lucky set is not permission to move the deterministic floor. A candidate is adopted
+ * only when, over every set carrying both arms, it (1) raises the total found@8 over the floor, (2) regresses no
+ * set, and (3) on an equal found@8 total wins on aggregate MRR. A missing floor arm is a broken sweep, not a zero.
+ * Sets lacking either arm are skipped so an arm cannot win by simply being absent where it would lose.
+ */
+export function decidePolicyAdoption(
+  rows: readonly PolicySetResult[],
+  defaultArm: string,
+  candidateArm: string,
+): PolicyAdoption {
+  let defaultFoundAt8 = 0;
+  let candidateFoundAt8 = 0;
+  let defaultMrr = 0;
+  let candidateMrr = 0;
+  let setsCompared = 0;
+  const regressedSets: string[] = [];
+  for (const row of rows) {
+    const floor = row.arms[defaultArm];
+    const candidate = row.arms[candidateArm];
+    if (floor === undefined || candidate === undefined) continue;
+    setsCompared += 1;
+    defaultFoundAt8 += floor.foundAt8;
+    candidateFoundAt8 += candidate.foundAt8;
+    defaultMrr += floor.mrr;
+    candidateMrr += candidate.mrr;
+    if (candidate.foundAt8 < floor.foundAt8) regressedSets.push(row.set);
+  }
+  const totals = { defaultFoundAt8, candidateFoundAt8, defaultMrr, candidateMrr, setsCompared };
+  if (setsCompared === 0) {
+    throw new Error(`no set carries both ${defaultArm} and ${candidateArm}`);
+  }
+  if (regressedSets.length > 0) {
+    return {
+      arm: defaultArm,
+      adopted: false,
+      ...totals,
+      regressedSets,
+      reason: `rejected: regresses found@8 on ${regressedSets.join(', ')}`,
+    };
+  }
+  if (candidateFoundAt8 < defaultFoundAt8) {
+    return {
+      arm: defaultArm,
+      adopted: false,
+      ...totals,
+      regressedSets,
+      reason: `rejected: aggregate found@8 ${candidateFoundAt8} < floor ${defaultFoundAt8}`,
+    };
+  }
+  if (candidateFoundAt8 === defaultFoundAt8 && candidateMrr <= defaultMrr) {
+    return {
+      arm: defaultArm,
+      adopted: false,
+      ...totals,
+      regressedSets,
+      reason: `rejected: equal aggregate found@8 and no MRR gain`,
+    };
+  }
+  const why =
+    candidateFoundAt8 > defaultFoundAt8
+      ? `adopted: aggregate found@8 ${candidateFoundAt8} > floor ${defaultFoundAt8}, no set regressed`
+      : `adopted: equal found@8, aggregate MRR ${candidateMrr.toFixed(4)} > floor ${defaultMrr.toFixed(4)}`;
+  return {
+    arm: candidateArm,
+    adopted: true,
+    ...totals,
+    regressedSets,
+    reason: why,
+  };
+}
+
 /** Render the side-by-side result as the markdown table printed into the workflow summary. */
 export function renderComparisonTable(rows: readonly ArmComparison[]): string {
   const lines = [
