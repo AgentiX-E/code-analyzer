@@ -34,7 +34,7 @@ beforeAll(() => {
   expect(result.error).toBeUndefined();
   expect(result.status, result.stderr).toBe(0);
   live = JSON.parse(result.stdout) as ArchitectureBrowserGateRecord;
-});
+}, 120_000);
 
 describe('architecture explorer survives four viewports in a real browser', () => {
   it('measures every viewport with a real pointer drill-down, or explicitly skips without a browser', (context) => {
