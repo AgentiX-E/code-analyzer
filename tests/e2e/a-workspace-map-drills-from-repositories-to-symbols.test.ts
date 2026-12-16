@@ -460,7 +460,29 @@ describe('a workspace map that drills from repositories down to symbols', () => 
     });
     expect(checked.status, checked.stderr).toBe(0);
     expect(checked.stdout).toContain(
-      'ARCHITECTURE-EXPLORER edgeF1=1 evidenceRecall=1 roleAccuracy=1 scopes=169 overlaps=0 deterministic=true evidenceReopenable=22/22 drift=+1-1 differential=3/4 queue=2',
+      'ARCHITECTURE-EXPLORER edgeF1=1 evidenceRecall=1 roleAccuracy=1 scopes=169 overlaps=0 deterministic=true evidenceReopenable=22/22 drift=+1-1 differential=3/4 queue=2 mojoFm=0.342105 boundaryF1=0.831169',
     );
+    const record = committed as {
+      recovery: {
+        files: number;
+        mojoFm: number;
+        boundaryF1: number;
+        mojoFmLower: number;
+        mojoFmUpper: number;
+        boundaryF1Lower: number;
+        boundaryF1Upper: number;
+        deterministic: boolean;
+      };
+    };
+    expect(record.recovery).toMatchObject({
+      files: 39,
+      mojoFm: 0.342105,
+      boundaryF1: 0.831169,
+      deterministic: true,
+    });
+    expect(record.recovery.mojoFmLower).toBeLessThanOrEqual(record.recovery.mojoFm);
+    expect(record.recovery.mojoFmUpper).toBeGreaterThanOrEqual(record.recovery.mojoFm);
+    expect(record.recovery.boundaryF1Lower).toBeLessThanOrEqual(record.recovery.boundaryF1);
+    expect(record.recovery.boundaryF1Upper).toBeGreaterThanOrEqual(record.recovery.boundaryF1);
   });
 });

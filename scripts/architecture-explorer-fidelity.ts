@@ -31,6 +31,7 @@ import {
   type ArchitectureExplorer,
   type CrossRepoTopologyLike,
 } from '../packages/intelligence/src/architecture/architecture-explorer.js';
+import { measureArchitectureRecovery } from '../packages/intelligence/src/architecture/architecture-recovery.js';
 import {
   createWorkspaceEvidenceReader,
   locateArchitectureEvidence,
@@ -105,6 +106,24 @@ export interface ArchitectureExplorerFidelityRecord {
     readonly relationsAdded: number;
     readonly relationsRemoved: number;
     readonly roundTripEmpty: boolean;
+  };
+  readonly recovery: {
+    readonly fixture: string;
+    readonly files: number;
+    readonly couplings: number;
+    readonly goldClusters: number;
+    readonly recoveredClusters: number;
+    readonly mojoFm: number;
+    readonly boundaryPrecision: number;
+    readonly boundaryRecall: number;
+    readonly boundaryF1: number;
+    readonly bootstrapResamples: number;
+    readonly bootstrapSeed: number;
+    readonly mojoFmLower: number;
+    readonly mojoFmUpper: number;
+    readonly boundaryF1Lower: number;
+    readonly boundaryF1Upper: number;
+    readonly deterministic: boolean;
   };
   readonly differential: {
     readonly fixture: string;
@@ -311,6 +330,10 @@ export function measureArchitectureExplorer(
     reader: tamperedReader,
   });
 
+  // Architecture recovery against physical-boundary gold: files are clustered from dependency couplings and scored
+  // against the package layout the explorer derived from paths; the interval is a deterministic bootstrap over files.
+  const recovery = measureArchitectureRecovery(explorer);
+
   // Differential oracle (G2): the same checkouts are scanned independently of the topology. The fixture carries two
   // deliberate discrepancies: the broker-mediated event has no source marker (kind-mismatch against the traced
   // http pair) and the orders manifest declares @acme/ledger, which the topology does not record (source-only).
@@ -385,6 +408,24 @@ export function measureArchitectureExplorer(
       relationsRemoved: drift.summary.relationsRemoved,
       roundTripEmpty,
     },
+    recovery: {
+      fixture: 'tests/fixtures/cross-repo-coordination-real.json',
+      files: recovery.files,
+      couplings: recovery.couplings,
+      goldClusters: recovery.goldClusters,
+      recoveredClusters: recovery.recoveredClusters,
+      mojoFm: recovery.mojoFm,
+      boundaryPrecision: recovery.boundaryPrecision,
+      boundaryRecall: recovery.boundaryRecall,
+      boundaryF1: recovery.boundaryF1,
+      bootstrapResamples: recovery.bootstrap.resamples,
+      bootstrapSeed: recovery.bootstrap.seed,
+      mojoFmLower: recovery.bootstrap.mojoFm.low,
+      mojoFmUpper: recovery.bootstrap.mojoFm.high,
+      boundaryF1Lower: recovery.bootstrap.boundaryF1.low,
+      boundaryF1Upper: recovery.bootstrap.boundaryF1.high,
+      deterministic: recovery.deterministic,
+    },
     differential: {
       fixture: 'tests/fixtures/architecture-workspace/topology.json',
       scannedFiles: scanFirst.filesScanned,
@@ -425,7 +466,8 @@ function main(): void {
       `evidenceReopenable=${String(record.evidence.reopenable)}/${String(record.evidence.entries)} ` +
       `drift=+${String(record.drift.relationsAdded)}-${String(record.drift.relationsRemoved)} ` +
       `differential=${String(record.differential.corroborated)}/${String(record.differential.topologyFacts)} ` +
-      `queue=${String(record.differential.queueLength)}\n`,
+      `queue=${String(record.differential.queueLength)} ` +
+      `mojoFm=${String(record.recovery.mojoFm)} boundaryF1=${String(record.recovery.boundaryF1)}\n`,
   );
 }
 

@@ -515,3 +515,21 @@ controlled three-service workspace:
 
 Related work (LikeC4, Archify, EMSE 2025 SAR comparison) stays recorded in `docs/ARCHITECTURE-EXPLORER.md`;
 acceptance is in `docs/EVAL-CONTRACT.md` §314.
+
+### Architecture recovery against physical-boundary gold (R-281, 2026-12-16)
+
+**A controlled proxy, not a leaderboard placement**: no public board scores "recover file communities from a
+dependency coupling graph and compare with directory/package layout with a bootstrap interval". The artifact is the
+frozen record `benchmarks/architecture-explorer-fidelity.json`, recomputed by `pnpm arch:explorer` in CI, extended
+with a `recovery` section on the real two-repository Pallets fixture (flask 3.0.3 + werkzeug 3.0.3):
+
+| metric                             |                      reading | what it measures                                                                         |
+| ---------------------------------- | ---------------------------: | ---------------------------------------------------------------------------------------- |
+| files / file couplings             |                      39 / 49 | every file node from relation evidence; couplings are deduplicated canonical file pairs  |
+| gold clusters / recovered clusters |                       11 / 8 | gold = package (directory) parents; recovered = deterministic weighted label propagation |
+| MoJoFM (95 % bootstrap CI)         | 0.342105 (0.342105–0.526316) | `1 - (N - max weight matching)/(N - 1)`; 200 resamples, fixed seed 280281                |
+| Boundary-F1 (95 % CI)              | 0.831169 (0.773006–0.880632) | unordered file-pair boundary classification precision/recall/F1                          |
+| deterministic                      |                          yes | recomputed bytes match the committed record; checker exits non-zero on drift             |
+
+The gold is physical layout rather than a human semantic gold; human-labelled partition recovery (a2c/c2c/ARI/NMI),
+a larger multi-language corpus and paired-commit DriftF1 remain open. Acceptance is in `docs/EVAL-CONTRACT.md` §315.

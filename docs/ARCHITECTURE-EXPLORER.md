@@ -160,9 +160,12 @@ The design was fused from three sources: the deep-study attachment (CA-ARC in
   roles before drill-down, fidelity record checked in CI, independent checkout corroboration (R-279), live workspace
   compilation via `--workspace` that feeds the topology and evidence roots directly (R-280), and the read-only
   `explore_architecture` MCP tool answering the same map over the agent surface (R-280).
-- **Not yet delivered**: human gold partition recovery (MojoFM/a2a/c2c/ARI/NMI), boundary gold, paired-commit drift,
-  multi-size browser geometry gate (G5 — verified with a headless screenshot, no CI browser gate yet), LikeC4/Archify
-  dual projection, and a web dashboard tab. These remain named gaps rather than claims.
+- **Delivered in R-281**: recovery scoring against physical-boundary gold — MoJoFM and Boundary-F1 with a deterministic
+  bootstrap 95 % interval, recomputed by `pnpm arch:explorer` (controlled proxy: 39 files, MoJoFM 0.342105, Boundary-F1
+  0.831169; see below).
+- **Not yet delivered**: human-labelled semantic gold partition recovery (a2c/c2c/ARI/NMI), paired-commit drift on
+  human commit pairs, multi-size browser geometry gate (G5 — verified with a headless screenshot, no CI browser gate
+  yet), LikeC4/Archify dual projection, and a web dashboard tab. These remain named gaps rather than claims.
 
 ## Evidence you can re-open (R-278)
 
@@ -236,3 +239,37 @@ linked in-memory MCP transport as well as in-process. On the controlled three-se
 repositories and 2 import relations (the fixture's inventory→ledger import plus an orders→ledger import injected in
 the E2E scratch copy), pins and reopens 10/10 evidence entries, refuses a one-byte tamper with exit 2, and the MCP
 summary and every level 0..4 view equal the CLI model. Acceptance is in `docs/EVAL-CONTRACT.md` §314.
+
+### One model, two entry points
+
+The same compiled model answers two audiences without a second analyser. The two entry points are:
+
+1. **CLI**: `code-analyzer architecture explore` (with `--topology` or `--workspace`, `--output`, `--json`, `--source`,
+   `--commit`), plus the `verify`, `diff` and `reconcile` follow-ups. This is the human/CI surface.
+2. **MCP tool**: `explore_architecture` (`packages/mcp/src/tools/architecture-explorer.ts`), read-only under the
+   `analysis` profile and invisible to `scout`, taking the topology object (never a filesystem path) and returning
+   `summary`, a `scope` view or the self-contained HTML page. This is the agent surface.
+
+Both run the identical pipeline: `parseArchitectureTopologyValue` → `buildArchitectureExplorer` →
+`validateArchitectureExplorer` / `assertArchitectureModelValid` → `viewArchitecture` →
+`renderArchitectureExplorerHtml`. The agent-surface E2E asserts the MCP summary, every level 0..4 scope view and the
+HTML answer are field-equal to the CLI model, so a future web tab reuses the same model rather than becoming a third
+implementation.
+
+## Recovery against physical-boundary gold (R-281)
+
+`architecture-recovery.ts` measures whether the recovered file communities agree with how the checkouts are physically
+organised. The gold partition is derived from the model's own file → package parents (directory layout); the recovered
+partition comes from deterministic weighted label propagation over a canonical file coupling graph built from relation
+evidence. Two standard measures are reported:
+
+- **MoJoFM** = `1 - (N - maximum weight bipartite matching between cluster intersections) / (N - 1)`.
+- **Boundary-F1** over every unordered pair of files: gold boundary = different package, predicted = different
+  recovered community.
+
+A deterministic bootstrap over files (mulberry32, 200 resamples, fixed seed) reports 95 % percentile intervals. On the
+real Pallets fixture the frozen reading is 39 files, 49 couplings, 11 gold packages, 8 recovered communities,
+MoJoFM 0.342105 (0.342105–0.526316) and Boundary-F1 0.831169 (0.773006–0.880632), deterministic `true`; on the
+controlled three-service workspace it is 6 files / 3 packages / 2 communities / MoJoFM 0.6 / Boundary-F1 0.761905.
+The gold is physical layout rather than a human semantic gold, so this is a controlled proxy and not a leaderboard
+claim; acceptance is in `docs/EVAL-CONTRACT.md` §315.

@@ -48,6 +48,24 @@
     "relationsRemoved": 1,
     "roundTripEmpty": true
   },
+  "recovery": {
+    "fixture": "tests/fixtures/cross-repo-coordination-real.json",
+    "files": 39,
+    "couplings": 49,
+    "goldClusters": 11,
+    "recoveredClusters": 8,
+    "mojoFm": 0.342105,
+    "boundaryPrecision": 0.831169,
+    "boundaryRecall": 0.831169,
+    "boundaryF1": 0.831169,
+    "bootstrapResamples": 200,
+    "bootstrapSeed": 280281,
+    "mojoFmLower": 0.342105,
+    "mojoFmUpper": 0.526316,
+    "boundaryF1Lower": 0.773006,
+    "boundaryF1Upper": 0.880632,
+    "deterministic": true
+  },
   "differential": {
     "fixture": "tests/fixtures/architecture-workspace/topology.json",
     "scannedFiles": 11,

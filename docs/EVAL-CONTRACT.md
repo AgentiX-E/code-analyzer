@@ -30557,3 +30557,45 @@ five drill levels, HTML, fail-closed and profile boundary). Updated counts: MCP 
 docs:numbers, docs:code-sync, docs:status, docs:cli-gate, gate:wiring, gate:actions, gate:permissions, arch:explorer.
 `explore_architecture` accepts only the topology object (not a path) so it cannot read arbitrary files; MoJoFM/
 Boundary-F1 gold partition, LikeC4/Archify projection comparison and the G5 browser gate remain named work.
+
+### 315 R-281 (2026-12-16): architecture recovery against physical-boundary gold with MoJoFM, Boundary-F1 and bootstrap intervals
+
+**What shipped.** `packages/intelligence/src/architecture/architecture-recovery.ts` scores the recovered architecture
+against an objective baseline instead of only against the topology that built it:
+
+- `physicalBoundaryPartition(model)` derives the gold partition from the model itself: every file node is assigned to
+  its package (directory) parent, with a parentless file kept as its own cluster.
+- `buildFileCouplingGraph(model)` attributes each relation's evidence entries to the relation's source/target
+  repository and emits a deduplicated, canonical (`left <= right`) weighted file coupling graph.
+- `recoverCommunities(elements, couplings, maxIterations)` runs deterministic weighted label propagation in sorted id
+  order (ties broken by the lexicographically smaller label, isolated files remain singleton communities).
+- `mojoFmFromLabels(recovered, gold)` computes the MoJo distance as `N - maximum weight bipartite matching` on the
+  intersection matrix (`maximumWeightMatching` via Hungarian) and returns `1 - distance / (N - 1)`.
+- `boundaryF1FromLabels(recovered, gold)` treats every unordered pair of files as a boundary classification (gold
+  boundary = different package, predicted = different community) and returns precision/recall/F1.
+- `measureArchitectureRecovery(model, { resamples, seed })` runs a deterministic bootstrap over files (mulberry32
+  PRNG, default 200 resamples, seed 280281) and reports 95 % percentile intervals for MoJoFM and Boundary-F1 plus a
+  determinism check. It is exported from `@code-analyzer/intelligence`.
+
+**Frozen reading (`pnpm arch:explorer`, record `benchmarks/architecture-explorer-fidelity.json`).** On the real
+two-repository Pallets fixture (flask 3.0.3 + werkzeug 3.0.3, 49 topology edges): 39 files, 49 file couplings,
+11 physical gold packages, 8 recovered communities, **MoJoFM 0.342105 (95 % CI 0.342105–0.526316)**,
+**Boundary-F1 0.831169 (precision 0.831169, recall 0.831169; 95 % CI 0.773006–0.880632)**, deterministic `true`.
+The controlled three-service workspace reads 6 files, 4 couplings, 3 gold packages, 2 communities, MoJoFM 0.6,
+Boundary-F1 0.761905. All prior readings are unchanged (169 nodes / 77 relations / edge F1 1 / evidence 22/22 /
+differential 3/4 queue 2). ¥0, no LLM, no network.
+
+**Honest scope.** The gold is physical directory/package layout — objective and reproducible, but a package is not
+always a module and a module is not always a package; this is a controlled proxy on one fixture, not a human semantic
+gold partition and not a leaderboard score (a2c/c2c/ARI/NMI and a human-labelled semantic gold remain named work).
+The 49-coupling graph is sparse, so the interval is wide; a larger multi-language corpus is the next honest step.
+
+**Acceptance.** 23 new unit cases (`tests/unit/architecture/architecture-recovery.test.ts`) cover MoJoFM on identical,
+crossed, singleton/single-cluster, single-element and greedy-trap partitions, Boundary-F1 pair classification and edge
+cases, label propagation separation/tie-break/isolated/zero-iteration/empty input, file identity fallback and error,
+physical gold on both fixtures, coupling dedupe/self-loop/unknown-node handling, labels-in-order error, the frozen
+Pallets reading with bootstrap bounds, the workspace repeat determinism, and the fidelity script record sync; the
+existing fidelity E2E now asserts the record carries the recovery section and the stdout line ends with
+`mojoFm=0.342105 boundaryF1=0.831169`. Coverage: `architecture-recovery.ts` 100/100/100/100 (statements/branches/
+functions/lines). Gates: typecheck, tsc tests, eslint, prettier, lint ratchet, docs:numbers, docs:code-sync,
+docs:status, docs:cli-gate, gate:wiring, gate:actions, gate:permissions, arch:explorer.

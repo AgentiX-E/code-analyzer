@@ -1268,3 +1268,25 @@ export type {
   DerivedArchitectureEdge,
   RenderArchitectureDifferentialOptions,
 } from './architecture/architecture-differential.js';
+
+// R-281: architecture recovery against a physical-boundary gold — deterministic file coupling, label-propagation
+// communities, MoJoFM and Boundary-F1 with a deterministic bootstrap interval. The gold is directory/package layout,
+// an objective controlled baseline rather than a human semantic gold.
+export {
+  boundaryF1FromLabels,
+  buildFileCouplingGraph,
+  fileIdentity,
+  labelsInOrder,
+  measureArchitectureRecovery,
+  mojoFmFromLabels,
+  physicalBoundaryPartition,
+  recoverCommunities,
+} from './architecture/architecture-recovery.js';
+export type {
+  ArchitecturePartition,
+  ArchitectureRecoveryReading,
+  BoundaryReading,
+  FileCoupling,
+  RecoveryMetric,
+  RecoveryOptions,
+} from './architecture/architecture-recovery.js';
