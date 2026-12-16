@@ -30537,7 +30537,7 @@ is refused if it calls it. The registry now holds 57 tools.
 
 **Frozen reading.** On the three-service fixture workspace `orders` → `inventory` → `ledger` (via
 `orders/src/order-service.ts` importing and calling `@acme/ledger/src/ledger-api`, plus the existing topology facts),
-`--workspace` derives 3 repositories and the import relation, pins 4/4 evidence entries (all located and reopenable),
+`--workspace` derives 3 repositories and 2 import relations (the fixture's inventory→ledger import, plus an orders→ledger import injected into a scratch copy so all three checkouts appear), pins 10/10 evidence entries (all located and reopenable),
 refuses a one-byte tamper with exit 2 `content-sha256-mismatch`, and writes byte-identical pages on repeat. The MCP
 summary and every drilled view (levels 0..4) equal the CLI model; the HTML answer equals
 `renderArchitectureExplorerHtml`. The manifest import path in `tests/fixtures/architecture-workspace/repos/inventory/src/ledger-client.ts`

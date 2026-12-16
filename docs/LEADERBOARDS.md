@@ -507,8 +507,8 @@ controlled three-service workspace:
 
 | metric                                        |                 reading | what it measures                                                                                                                 |
 | --------------------------------------------- | ----------------------: | -------------------------------------------------------------------------------------------------------------------------------- |
-| `--workspace` repositories / import relations |                   3 / 1 | topology derived from real checkouts through the repository indexer; no hand-written topology file                               |
-| pinned evidence located / reopenable          |               4 / 4 / 4 | `--commit` pins every derived evidence entry and reopens it; tamper exits 2, missing digest fails closed                         |
+| `--workspace` repositories / import relations |                   3 / 2 | topology derived from real checkouts through the repository indexer; no hand-written topology file                               |
+| pinned evidence located / reopenable          |            10 / 10 / 10 | `--commit` pins every derived evidence entry and reopens it; tamper exits 2, missing digest fails closed                         |
 | repeated renders byte-identical               |                     yes | deterministic compiler and renderer; no network strings in the page                                                              |
 | MCP `explore_architecture` vs CLI model       | identical at all levels | summary counts/roles/root view, levels 0..4 scopes and HTML equal the CLI output; read-only under `analysis`, refused to `scout` |
 | tool surface                                  |                57 tools | one shared topology parser; the tool accepts the topology object only, never a filesystem path                                   |

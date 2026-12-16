@@ -233,5 +233,6 @@ shared parser (`parseArchitectureTopologyValue`), builds and validates the model
 drill-down scope view or the identical self-contained HTML page. It is read-only under the `analysis` profile — a
 `scout` client neither sees it nor may call it — uses no store, no network and no model call, and was verified over a
 linked in-memory MCP transport as well as in-process. On the controlled three-service workspace the CLI compiles 3
-repositories and 1 import relation, pins and reopens 4/4 evidence entries, refuses a one-byte tamper with exit 2, and
-the MCP summary and every level 0..4 view equal the CLI model. Acceptance is in `docs/EVAL-CONTRACT.md` §314.
+repositories and 2 import relations (the fixture's inventory→ledger import plus an orders→ledger import injected in
+the E2E scratch copy), pins and reopens 10/10 evidence entries, refuses a one-byte tamper with exit 2, and the MCP
+summary and every level 0..4 view equal the CLI model. Acceptance is in `docs/EVAL-CONTRACT.md` §314.
