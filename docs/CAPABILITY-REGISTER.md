@@ -232,14 +232,14 @@ no default moved and a larger corpus is required before a second arm). **Twelve 
 instrument whose entry point is the harness rather than the product, which is stated on the row rather than excused here.
 **Story 5 is the only story with no ours-only capability at all**, and that is a fact about the field rather than about
 this repository: static application-security testing is the one area where every serious competitor ships the same
-promise. It is recorded so the next round does not read 123 ours-only as "nothing is left".
+promise. It is recorded so the next round does not read 124 ours-only as "nothing is left".
 
 **Counted, not estimated**: one hundred and forty-two rows, and **the two case rows are counted by the stricter of the two rules** - a
 cell that names a file in backticks, which is the rule the test beside the renderer applies - while the page's tile counts
 every cell that is not `—` (136 end-to-end, 121 unit; the stricter count is 130 and 119). The two rules now differ by six on end-to-end and two on unit,
 they are both true, and **writing down which rule produces
 which is the point**: the previous block said `41` end-to-end and `21` unit cases while the stricter count was `44` and `27`,
-because the prose was typed by hand and drifted every round a row was added. **The interesting number is the last pair**: 123 capabilities no competitor in this register ships, against 0 that only
+because the prose was typed by hand and drifted every round a row was added. **The interesting number is the last pair**: 124 capabilities no competitor in this register ships, against 0 that only
 a competitor ships (down from 1 — R-191/§197 moved #32 from `C` to `P`: the last "competitor-only" row was dead-code
 precision, whose sole stated gap — ioredis recall 0 — was a false oracle positive, not a product gap; R-187/§193 had
 earlier moved #33 from `C` to `P` by pricing the cross-service HTTP-taint join).
