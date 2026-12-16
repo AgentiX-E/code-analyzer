@@ -423,15 +423,34 @@ export function parseReviewBenchGolden(value: unknown): ReviewBenchGoldenFile {
   return { pr_key: prKey, pr, findings };
 }
 
+/**
+ * The destination path of a `diff --git a/<old> b/<new>` header, or null for any other line.
+ *
+ * **No regular expression**, because the patch is untrusted input: the previous `/^diff --git a\/(.+?) b\/(.+)$/`
+ * was flagged by CodeQL (`js/polynomial-redos`) as ambiguous on lines that repeat ` b/`. A linear scan over the line
+ * splits at the first ` b/` after the `a/` prefix, which is the same boundary the non-greedy group matched and cannot
+ * backtrack.
+ */
+function diffHeaderPath(line: string): string | null {
+  const PREFIX = 'diff --git a/';
+  if (!line.startsWith(PREFIX)) return null;
+  const separator = line.indexOf(' b/', PREFIX.length);
+  if (separator === -1) return null;
+  const oldPath = line.slice(PREFIX.length, separator);
+  const newPath = line.slice(separator + ' b/'.length);
+  if (oldPath.length === 0 || newPath.length === 0) return null;
+  return newPath;
+}
+
 /** Split a unified diff into per-file sections, the same grouping the product review receives. */
 export function splitUnifiedDiffByFile(unified: string): ReviewBenchDiffSection[] {
   const sections: Array<{ path: string; lines: string[] }> = [];
   let current: { path: string; lines: string[] } | null = null;
   for (const line of unified.split('\n')) {
-    const header = /^diff --git a\/(.+?) b\/(.+)$/.exec(line);
-    if (header !== null) {
+    const path = diffHeaderPath(line);
+    if (path !== null) {
       if (current !== null) sections.push(current);
-      current = { path: header[2] as string, lines: [line] };
+      current = { path, lines: [line] };
       continue;
     }
     if (current !== null) current.lines.push(line);

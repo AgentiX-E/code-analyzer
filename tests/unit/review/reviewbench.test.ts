@@ -536,6 +536,23 @@ describe('ReviewBench protocol: diff sections', () => {
     expect(splitUnifiedDiffByFile('not a diff\n+line')).toEqual([]);
     expect(splitUnifiedDiffByFile('')).toEqual([]);
   });
+
+  it('reads diff headers with spaces in paths and refuses malformed headers without backtracking', () => {
+    const diff = [
+      'diff --git a/src/a b.ts b/src/a b.ts',
+      'index 1..2 100644',
+      '+const a = 1;',
+      'diff --git a/ b/x',
+      '+orphan',
+      'diff --git a/x b/',
+      'diff --git a/x',
+      '+orphan',
+      `diff --git a/${'a b/'.repeat(2000)}`,
+    ].join('\n');
+    const sections = splitUnifiedDiffByFile(diff);
+    expect(sections).toHaveLength(1);
+    expect(sections[0]?.path).toBe('src/a b.ts');
+  });
 });
 
 describe('ReviewBench protocol: harness limits', () => {
