@@ -375,7 +375,9 @@ describe('every module a package compiles is reachable from an entry its manifes
       // five documents already called — `change-set.ts`, `pr-review.ts`, `standards-check.ts` — and their severity bridge.)
       // **17 since R-274**, which added `commands/coordinate-cross-repo.ts`: `review cross-repo` ingestion, workspace
       // topology derivation and notification delivery.
-      cli: 17,
+      // **18 since R-277**, which added `commands/architecture-explore.ts`: the `architecture explore` CLI surface
+      // that compiles a deterministic five-level architecture explorer SPA from a cross-repo topology.
+      cli: 18,
       core: 45,
       // **31 since iteration 177**, which added `cache/incremental-index-coordinator.ts`: the decision layer that makes
       // the three existing incremental engines reachable from the indexing lifecycle (capability #30). It is a module
@@ -605,7 +607,9 @@ describe('every module a package compiles is reachable from an entry its manifes
       // change-set conflicts (224 was R-272).
       // **226 since R-274**, which added `review/cross-repo-coordination-ingest.ts`: GitHub pull-request reading,
       // change conversion and idempotent notification delivery.
-      intelligence: 226,
+      // **227 since R-277**, which added `architecture/architecture-explorer.ts`: the deterministic five-level
+      // explorer model, second validation pass, semantic view builder, layout and self-contained SPA renderer.
+      intelligence: 227,
       // **41 since R-214**, which added `tools/formal-verify.ts`: the 52nd MCP tool, the agent-facing surface for the
       // grounded formal verdict. It is a module rather than a handler inside index.ts because it wraps the single
       // `deliverFormalVerdict` gate and must be unit-tested on its own — the surface an agent calls is the one place a
