@@ -208,6 +208,7 @@ export interface ArchitectureExplorerFidelityRecord {
     readonly boundaryF1: number;
     readonly a2a: number;
     readonly c2cCoverage66: number;
+    readonly c2cCoverage50: number;
     readonly ari: number;
     readonly nmi: number;
     readonly failures: {
