@@ -1273,20 +1273,29 @@ export type {
 // communities, MoJoFM and Boundary-F1 with a deterministic bootstrap interval. The gold is directory/package layout,
 // an objective controlled baseline rather than a human semantic gold.
 export {
+  a2aSimilarityFromLabels,
+  adjustedRandIndexFromLabels,
   boundaryF1FromLabels,
   buildFileCouplingGraph,
+  c2cCoverageFromLabels,
+  classifyRecoveryFailuresFromLabels,
   fileIdentity,
   labelsInOrder,
   measureArchitectureRecovery,
   mojoFmFromLabels,
+  normalizedMutualInformationFromLabels,
   physicalBoundaryPartition,
   recoverCommunities,
+  semanticGoldPartition,
 } from './architecture/architecture-recovery.js';
 export type {
+  ArchitectureGoldCluster,
+  ArchitectureGoldDocument,
   ArchitecturePartition,
   ArchitectureRecoveryReading,
   BoundaryReading,
   FileCoupling,
+  RecoveryFailureReading,
   RecoveryMetric,
   RecoveryOptions,
 } from './architecture/architecture-recovery.js';

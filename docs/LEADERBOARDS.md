@@ -570,3 +570,22 @@ The gate found a real renderer bug: `render()` raised an uncaught `TypeError` on
 `#scope-title` span inside `#inspector` was destroyed by `renderInspector`'s `innerHTML` before the assignment. The
 dead span and assignment were removed, refreshing the frozen HTML to 388823 bytes /
 `91c259922695701c3a4ef3e6334e969f1fe76cdbdb0d89c0f6782d32460779ab`. Acceptance is in `docs/EVAL-CONTRACT.md` §317.
+
+### Architecture recovery metric suite, curated semantic gold and polyglot corpus (R-284, 2026-12-16)
+
+**Not a leaderboard placement**: no public board scores recovery against a curated semantic gold of the Pallets
+sources or over a controlled polyglot workspace. The artifact is the committed `recovery`, `semanticGold` and
+`multilingual` sections of `benchmarks/architecture-explorer-fidelity.json`, recomputed by `pnpm arch:explorer` in CI:
+
+| corpus / gold                     | files | clusters (gold / recovered) | MoJoFM | Boundary-F1 |    a2a | c2c@0.66 | c2c@0.50 |      ARI |    NMI | failures (match / split / merge / split-merge) |
+| --------------------------------- | ----: | --------------------------: | -----: | ----------: | -----: | -------: | -------: | -------: | -----: | ---------------------------------------------- |
+| Pallets physical boundary         |    39 |                      11 / 8 | 0.3421 |      0.8312 | 0.7113 |        0 |    0.375 | -0.00083 | 0.3606 | 0 / 0 / 5 / 34                                 |
+| Pallets curated semantic gold     |    39 |                      10 / 8 | 0.3158 |      0.8634 | 0.7083 |        0 |    0.375 |  0.03332 | 0.4223 | 0 / 0 / 1 / 38                                 |
+| Polyglot corpus physical boundary |    18 |                      15 / 4 | 0.2353 |      0.8397 | 0.5636 |        0 |     0.25 |  0.00925 | 0.5691 | 0 / 0 / 14 / 4                                 |
+
+The polyglot corpus has 6 repositories and 18 files spanning Java, JavaScript, TypeScript, Python, Groovy, XML, YAML,
+JSON, Kotlin, Swift and ArkTS, with 15 relations and 77/77 reopenable evidence entries. The metrics are reported
+honestly: the deterministic label-propagation baseline scores near zero ARI on both Pallets golds and the multilingual
+corpus, which is the baseline's limitation exposed by the richer metric family rather than a claim of recovery quality.
+The semantic gold is a single-curator reference with explicit provenance and no measured inter-annotator agreement.
+Acceptance is in `docs/EVAL-CONTRACT.md` §318.

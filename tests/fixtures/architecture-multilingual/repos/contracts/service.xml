@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<service name="order-service" version="1.0.0">
+  <endpoint name="createOrder" method="POST" path="/orders" request="Order" response="OrderId"/>
+  <endpoint name="loadOrder" method="GET" path="/orders/{id}" response="Order"/>
+  <dependency artifact="order-service-xml" group="com.atlas" version="1.0.0"/>
+</service>

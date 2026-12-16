@@ -30697,3 +30697,58 @@ arch:browser-gate.
 `architecture-projection.ts`: `(?:\\.|[^'])*` was ambiguous because a backslash could match either branch. The
 pattern is now the disjoint `(?:[^'\\]|\\.)*`, and the validator acceptance case includes a labelled relation with an
 escaped quote (`a.x -[imports]-> a.y 'it\'s fine'`). All other R-282 projection readings are unchanged.
+
+### 318 R-284 (2026-12-16): architecture recovery gains the full metric suite, a curated semantic gold, a failure taxonomy and a polyglot eleven-language corpus
+
+`architecture-recovery.ts` now reports the metric family used by the software architecture recovery literature in
+addition to MoJoFM and Boundary-F1:
+
+- **a2a** (Le et al. 2015): `1 - mto(A, B) / (aco(A) + aco(B))`, where both partitions cover the same files, `mto` is
+  the number of files that must move (`N - maximum weight matching`) plus added/removed clusters
+  (`|kRecovered - kGold|`), and `aco(partition) = N + k`.
+- **c2c coverage** (Le et al. 2015) at thresholds 0.66 and 0.50: fraction of recovered clusters whose best overlap with
+  a gold cluster, `|c ∩ g| / max(|c|, |g|)`, reaches the threshold.
+- **ARI** (Hubert & Arabie 1985): chance-corrected unordered-pair agreement; a zero denominator (both partitions are
+  all singletons or a single cluster) is exact agreement and returns 1.
+- **NMI** (Strehl & Ghosh 2002): mutual information normalised by the arithmetic mean of the two entropies.
+- **File-level failure taxonomy** (`classifyRecoveryFailuresFromLabels`): every file is `matched`, `split` (its gold
+  cluster spans several recovered communities), `merge` (its recovered community mixes several gold clusters) or
+  `split-merge` (both); the four counts always sum to the file count.
+- **Semantic gold validation** (`semanticGoldPartition`): fail-closed on empty/duplicate labels, empty clusters,
+  unknown files, duplicate files and uncovered files, so a typo in a gold document cannot shrink the evaluation.
+
+**Curated semantic gold.** `tests/fixtures/architecture-semantic-gold.json` partitions the 39 Pallets files into ten
+modules grouped by documented responsibility (flask-application-core, flask-http-routing, flask-config-cli,
+flask-sessions-testing, flask-tutorial-example, flask-tests, werkzeug-http-core, werkzeug-routing,
+werkzeug-datastructures-context, werkzeug-testing-serving) with a rationale per cluster and explicit provenance: one
+curator, inter-annotator agreement not measured. It is a curated reference, not an adjudicated multi-annotator gold.
+
+**Polyglot corpus.** `tests/fixtures/architecture-multilingual/` is a controlled six-repository workspace with 18 real
+syntax files across the eleven priority languages (Java, JavaScript, TypeScript, Python, Groovy, XML, YAML, JSON,
+Kotlin, Swift, ArkTS) and 15 relations covering all five relation kinds. Every file is real syntax and every evidence
+path is reopened at a pinned commit; the fixture states in its provenance that it is a controlled fixture rather than a
+public corpus.
+
+**Frozen reading** (`benchmarks/architecture-explorer-fidelity.json`, recomputed by `pnpm arch:explorer`):
+
+| Gold / corpus                     | Files | Gold clusters | Recovered |   MoJoFM | Boundary-F1 |      a2a | c2c@0.66 | c2c@0.50 |       ARI |      NMI | Failures (match/split/merge/split-merge) |
+| --------------------------------- | ----: | ------------: | --------: | -------: | ----------: | -------: | -------: | -------: | --------: | -------: | ---------------------------------------- |
+| Pallets physical boundary         |    39 |            11 |         8 | 0.342105 |    0.831169 | 0.711340 |        0 |    0.375 | -0.000831 | 0.360630 | 0/0/5/34                                 |
+| Pallets curated semantic gold     |    39 |            10 |         8 | 0.315789 |    0.863422 | 0.708333 |        0 |    0.375 |  0.033319 | 0.422290 | 0/0/1/38                                 |
+| Polyglot corpus physical boundary |    18 |            15 |         4 | 0.235294 |    0.839695 | 0.563636 |        0 |     0.25 |  0.009251 | 0.569123 | 0/0/14/4                                 |
+
+The polyglot c2c coverage is `0` at 0.66 and `0.25` at 0.50 in the frozen record (one of four recovered communities
+reaches half overlap with a gold cluster); every value in the table is read directly from the committed JSON. Semantic-gold bootstrap
+intervals are MoJoFM 0.368421–0.552632 and Boundary-F1 0.800338–0.905098; every existing fidelity, projection,
+recovery, drift and browser reading is unchanged except for the new fields. Evidence on the polyglot fixture is
+77/77 located and reopenable at `abcdef0123456789abcdef0123456789abcdef01`; the CLI refuses a one-byte tamper in the
+ArkTS page with exit 2.
+
+**Acceptance.** `tests/unit/architecture/architecture-recovery.test.ts` grows to 35 cases (a2a, c2c, ARI, NMI hand
+computations including degenerate partitions, failure taxonomy, semantic-gold validation errors, semantic-gold and
+polyglot frozen readings); `tests/e2e/a-polyglot-workspace-pins-all-priority-languages.test.ts` adds 2 E2E cases
+driving the delivered CLI. Coverage `architecture-recovery.ts` 100/100/100/100. Honest limits: the semantic gold has a
+single curator; the polyglot fixture is controlled rather than external; the recovered partition is still the
+deterministic label propagation baseline, so the new metrics expose the baseline's low agreement (ARI near zero) rather
+than claiming a better recovery algorithm. Multi-annotator adjudicated gold, external microservice corpora (EMSE 2025 /
+PolyEats) and a recovery algorithm that moves these numbers remain named work.

@@ -1,0 +1,16 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: atlas-web
+spec:
+  replicas: 2
+  template:
+    spec:
+      containers:
+        - name: web
+          image: atlas/web:1.4.0
+          env:
+            - name: ORDERS_URL
+              value: http://orders:8080
+            - name: ORDER_WEBHOOK
+              value: https://web.atlas.internal/hooks/order-charged

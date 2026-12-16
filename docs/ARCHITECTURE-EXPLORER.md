@@ -352,3 +352,34 @@ geometry, drill, console or network change does. When no Chromium/Chrome executa
 `CHROMIUM_EXECUTABLE`, `CHROME_BIN`, `PLAYWRIGHT_CHROMIUM_EXECUTABLE`, standard install paths and the Playwright
 browser cache), the gate records `skipped` with a reason and exits 0 — it never reports `pass` without a browser.
 CI runs `pnpm arch:browser-gate` beside `pnpm arch:explorer`. Acceptance is in `docs/EVAL-CONTRACT.md` §317.
+
+## Recovery metrics, curated semantic gold and polyglot corpus (R-284)
+
+The recovery evaluator now reports the full metric family used in the architecture-recovery literature, alongside a
+deterministic failure taxonomy:
+
+- **MoJoFM** (Move/Join distance, optimal bipartite matching) and **Boundary-F1** (every unordered file pair), as before.
+- **a2a** (Le et al. 2015): `1 - mto(A, B) / (aco(A) + aco(B))` with `aco = N + k` and `mto = (N - matched) + |kA - kB|`
+  for partitions over the same files.
+- **c2c coverage** (Le et al. 2015) at overlap thresholds 0.66 and 0.50: `|c ∩ g| / max(|c|, |g|)`.
+- **ARI** (Hubert & Arabie 1985) and **NMI** (arithmetic-mean normalisation, Strehl & Ghosh 2002).
+- **Failure taxonomy**: each file is classified `matched`, `split` (gold cluster spans recovered communities), `merge`
+  (recovered community mixes gold clusters) or `split-merge`; counts sum to the file count.
+
+`semanticGoldPartition(model, document)` builds a fail-closed gold partition from a document that must cover every file
+exactly once. `tests/fixtures/architecture-semantic-gold.json` partitions the 39 Pallets files into ten modules by
+documented responsibility (single curator; inter-annotator agreement not measured; rationale and provenance are in the
+file). `tests/fixtures/architecture-multilingual/` is a controlled six-repository workspace with 18 real-syntax files
+covering all eleven priority languages (Java, JavaScript, TypeScript, Python, Groovy, XML, YAML, JSON, Kotlin, Swift,
+ArkTS) and 15 relations across all five relation kinds; the delivered CLI pins and reopens 77/77 evidence entries at a
+commit and refuses a one-byte ArkTS tamper with exit 2.
+
+Frozen reading from `benchmarks/architecture-explorer-fidelity.json`:
+
+| corpus / gold                     | files | gold / recovered clusters | MoJoFM | Boundary-F1 |    a2a | c2c@0.66 | c2c@0.50 |      ARI |    NMI | failures |
+| --------------------------------- | ----: | ------------------------: | -----: | ----------: | -----: | -------: | -------: | -------: | -----: | -------- |
+| Pallets physical boundary         |    39 |                      11/8 | 0.3421 |      0.8312 | 0.7113 |        0 |    0.375 | -0.00083 | 0.3606 | 0/0/5/34 |
+| Pallets curated semantic gold     |    39 |                      10/8 | 0.3158 |      0.8634 | 0.7083 |        0 |    0.375 |  0.03332 | 0.4223 | 0/0/1/38 |
+| Polyglot corpus physical boundary |    18 |                      15/4 | 0.2353 |      0.8397 | 0.5636 |        0 |     0.25 |  0.00925 | 0.5691 | 0/0/14/4 |
+
+Acceptance is in `docs/EVAL-CONTRACT.md` §318.

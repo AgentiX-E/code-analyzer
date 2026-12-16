@@ -191,19 +191,20 @@ a register that only lists what exists cannot be used to decide what to build.**
 | 139 | **One architecture explorer model projects byte-deterministically into validated LikeC4 sources and an Archify architecture diagram, accepted by both upstream validators** | CLI, intelligence, CI | O (LikeC4 emits `.c4` and Archify emits typed JSON IR; projecting one pinned, validated explorer model into both formats from one command with fail-closed structural checks is not offered by any competitor) | `architecture-projection` (31 cases), `architecture-project-command` (7 cases) | `a-model-projects-into-likec4-and-archify` — the delivered CLI runs explore -> explorer JSON -> both projections, asserts byte-identical repeats and field equality with the pure functions, and exits 2 on malformed invocations; `pnpm arch:explorer` recomputes the projection hashes in CI | DONE (§316) — R-282. `architecture-projection.ts` maps the five-level tree onto nested LikeC4 `system`/`container`/`component` elements (file-with-symbol becomes container), declares all five relationship kinds, sanitises reserved/non-letter identifiers, escapes titles and skips self/ancestor relations; the Archify projection emits schema v1 JSON IR with package components (repository then system fallback), one region per repository, aggregated connections with count suffixes and up to three sorted source references. CLI adds `architecture project --explorer --format likec4 (or archify) --output`. Frozen reading on the real Pallets fixture: LikeC4 169 elements / 77 relationships / 0 issues; Archify 11 components / 2 boundaries / 15 connections / 0 issues; deterministic true; upstream `likec4` 1.38.1 validate exit 0 with 0 warnings and Archify schema v1 (`694919b8b402`) 0 errors. Coverage 100/95.87/100/100 on the projection module and 100/96.77/100/100 on the CLI command. ¥0, no LLM, no network. |
 | 140 | **The architecture explorer is verified in a real Chromium at four viewports with a real pointer drill-down, zero console errors, zero external requests, and explicit skipped state without a browser** | Intelligence, CLI harness, CI | O (diagram tools publish screenshots; none ships a deterministic four-viewport browser gate with geometry, console and network assertions, pointer-driven drill-down and a drift-checked committed record) | `architecture-viewport` (17 cases), `architecture-browser-gate` (5 cases) | `a-architecture-map-survives-four-viewports-in-a-real-browser` — drives the shipped G5 gate in Chromium, asserts four viewport observations, geometry within tolerance, zero overlaps, zero console errors, zero external requests, depth-4 drill-down and equality with the committed record; CI runs `pnpm arch:browser-gate` | DONE (§317) — R-283. `architecture-viewport.ts` owns the four-viewport matrix (1440x900, 1024x768, 768x1024, 390x844), pure observation evaluation and `summarizeBrowserGate`, which returns `pass` only with a browser and complete clean coverage and `skipped` with a reason when no Chromium exists. The DevTools-protocol driver uses only Node 22 built-ins, measures page and panel overflow, node overlap, console errors, requests beyond the document, and clicks through the drill-down with real mouse events to depth 4. It found a real renderer bug: a hidden `#scope-title` span inside `#inspector` was destroyed by `renderInspector` before assignment, raising an uncaught TypeError on every render; the dead span and assignment were removed and the frozen HTML moved to 388823 bytes and sha256 `91c259922695701c3a4ef3e6334e969f1fe76cdbdb0d89c0f6782d32460779ab`. Frozen reading: Chrome 144.0.7559.132, 4 viewports, 0 issues, drillDepthMin 4, 0 overlaps, 0 console errors. ¥0, no LLM, no network, no new dependency. |
 
+| 141 | **Architecture recovery is scored with the full SARIF metric suite (MoJoFM, Boundary-F1, a2a, c2c coverage, ARI, NMI) against both a physical-boundary gold and a curated semantic gold, with a deterministic failure taxonomy, and verified over a polyglot eleven-language corpus** | intelligence, CLI, CI | O (no competitor publishes one deterministic command that reports this metric suite against both a directory gold and a curated semantic gold, classifies every file's failure type and pins evidence across all eleven priority languages) | `architecture-recovery` (35 cases) | `a-polyglot-workspace-pins-all-priority-languages` — the delivered CLI maps a six-repository fixture covering Java, JavaScript, TypeScript, Python, Groovy, XML, YAML, JSON, Kotlin, Swift and ArkTS, pins and reopens 77/77 evidence entries at a commit, refuses a tampered ArkTS byte with exit 2, and `pnpm arch:explorer` recomputes the semantic-gold and multilingual readings in CI | DONE (§318) — R-284. `architecture-recovery.ts` adds `a2aSimilarityFromLabels` (`1 - mto/(aco(R)+aco(G))`, `aco = N + k`), `c2cCoverageFromLabels` at 0.66/0.50, `adjustedRandIndexFromLabels`, `normalizedMutualInformationFromLabels` (arithmetic-mean NMI), `classifyRecoveryFailuresFromLabels` (matched/split/merge/split-merge, summing to the file count) and fail-closed `semanticGoldPartition`. Frozen Pallets readings (39 files): physical gold MoJoFM 0.342105, Boundary-F1 0.831169, a2a 0.71134, c2c@0.66 0, c2c@0.50 0.375, ARI -0.000831, NMI 0.36063, failures 0/0/5/34; semantic gold (10 curated clusters, single curator, inter-annotator agreement not measured) MoJoFM 0.315789, Boundary-F1 0.863422, a2a 0.708333, c2c@0.66 0, c2c@0.50 0.375, ARI 0.033319, NMI 0.42229, failures 0/0/1/38. Polyglot corpus: 6 repositories, 18 files, 15 relations, 11 priority languages, evidence 77/77 reopenable, MoJoFM 0.235294, Boundary-F1 0.839695, a2a 0.563636, ARI 0.009251, NMI 0.569123, failures 0/0/14/4, deterministic true. Coverage 100/100/100/100. ¥0, no LLM, no network. |
 ---
 
 ## 7. Coverage, counted
 
 |                             | rows | share |
 | --------------------------- | ---: | ----: |
-| `DONE`                      |  136 |  97 % |
+| `DONE`                      |  137 |  97 % |
 | `PART`                      |    4 |   3 % |
 | `NONE`                      |    0 |   0 % |
-| **with an end-to-end case** |  128 |  91 % |
-| **with a unit case**        |  117 |  84 % |
-| **`O` ours-only**           |  121 |  86 % |
-| **`P` public**              |   19 |  14 % |
+| **with an end-to-end case** |  129 |  91 % |
+| **with a unit case**        |  118 |  84 % |
+| **`O` ours-only**           |  122 |  87 % |
+| **`P` public**              |   19 |  13 % |
 | **`C` competitor-only**     |    0 |   0 % |
 
 **And the same count by the user story the row belongs to**, because the totals hide where the gaps are: four of the six
@@ -216,8 +217,8 @@ stories are complete, and the four open `PART` rows sit in stories 5 and 6.
 | 3. As an agent, I want one answer from whichever surface I ask                             |   10 |   10 |    0 |   7 |   3 |   0 |  10 |    3 |
 | 4. As a platform owner, I want several repositories and several languages                  |   12 |   12 |    0 |   9 |   3 |   0 |  12 |    8 |
 | 5. As a security owner, I want to know what the code exposes                               |    4 |    3 |    1 |   0 |   4 |   0 |   4 |    3 |
-| 6. As a researcher, I want every number to be reproducible and every difference to be real |   86 |   83 |    3 |  84 |   2 |   0 |  74 |   83 |
-| **total**                                                                                  |  140 |  136 |    4 | 121 |  19 |   0 | 128 |  117 |
+| 6. As a researcher, I want every number to be reproducible and every difference to be real |   87 |   84 |    3 |  85 |   2 |   0 |  75 |   84 |
+| **total**                                                                                  |  141 |  137 |    4 | 122 |  19 |   0 | 129 |  118 |
 
 **The four open rows are named rather than counted**: #32 (dead-code precision, green under the corrected oracle and still
 `PART` because flask's ambiguity-corrected precision is 0.5 and the TypeScript corpora have no decidable dead symbol), #51
@@ -229,14 +230,14 @@ no default moved and a larger corpus is required before a second arm). **Twelve 
 instrument whose entry point is the harness rather than the product, which is stated on the row rather than excused here.
 **Story 5 is the only story with no ours-only capability at all**, and that is a fact about the field rather than about
 this repository: static application-security testing is the one area where every serious competitor ships the same
-promise. It is recorded so the next round does not read 91 ours-only as "nothing is left".
+promise. It is recorded so the next round does not read 122 ours-only as "nothing is left".
 
-**Counted, not estimated**: one hundred and forty rows, and **the two case rows are counted by the stricter of the two rules** - a
+**Counted, not estimated**: one hundred and forty-one rows, and **the two case rows are counted by the stricter of the two rules** - a
 cell that names a file in backticks, which is the rule the test beside the renderer applies - while the page's tile counts
-every cell that is not `—` (134 end-to-end, 119 unit; the stricter count is 128 and 117). The two rules now differ by six on end-to-end and two on unit,
+every cell that is not `—` (135 end-to-end, 120 unit; the stricter count is 129 and 118). The two rules now differ by six on end-to-end and two on unit,
 they are both true, and **writing down which rule produces
 which is the point**: the previous block said `41` end-to-end and `21` unit cases while the stricter count was `44` and `27`,
-because the prose was typed by hand and drifted every round a row was added. **The interesting number is the last pair**: 121 capabilities no competitor in this register ships, against 0 that only
+because the prose was typed by hand and drifted every round a row was added. **The interesting number is the last pair**: 122 capabilities no competitor in this register ships, against 0 that only
 a competitor ships (down from 1 — R-191/§197 moved #32 from `C` to `P`: the last "competitor-only" row was dead-code
 precision, whose sole stated gap — ioredis recall 0 — was a false oracle positive, not a product gap; R-187/§193 had
 earlier moved #33 from `C` to `P` by pricing the cross-service HTTP-taint join).

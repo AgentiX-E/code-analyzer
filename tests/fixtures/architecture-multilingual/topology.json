@@ -1,0 +1,142 @@
+{
+  "provenance": {
+    "description": "Controlled polyglot workspace authored for this repository covering the eleven priority languages (Java, JavaScript, TypeScript, Python, Groovy, XML, YAML, JSON, Kotlin, Swift, ArkTS) with real syntax in every file and cross-repository http/event/schema/call/imports relations. It is a controlled fixture, not a public corpus.",
+    "license": "MIT",
+    "retrievedAt": "2026-12-16",
+    "languages": [
+      "java",
+      "javascript",
+      "typescript",
+      "python",
+      "groovy",
+      "xml",
+      "yaml",
+      "json",
+      "kotlin",
+      "swift",
+      "arkts"
+    ]
+  },
+  "edges": [
+    {
+      "consumerRepo": "atlas/web",
+      "providerRepo": "atlas/orders",
+      "kind": "http",
+      "symbols": ["createOrder"],
+      "consumerFiles": ["src/checkout.ts"],
+      "providerFiles": ["src/main/java/com/atlas/orders/OrderService.java"]
+    },
+    {
+      "consumerRepo": "atlas/web",
+      "providerRepo": "atlas/contracts",
+      "kind": "schema",
+      "symbols": ["Order"],
+      "consumerFiles": ["src/types/order.ts"],
+      "providerFiles": ["schemas/order.json"]
+    },
+    {
+      "consumerRepo": "atlas/web",
+      "providerRepo": "atlas/orders",
+      "kind": "event",
+      "symbols": ["cartAbandoned"],
+      "consumerFiles": ["src/cart-legacy.js"],
+      "providerFiles": ["src/main/kotlin/com/atlas/orders/BillingClient.kt"]
+    },
+    {
+      "consumerRepo": "atlas/web",
+      "providerRepo": "atlas/orders",
+      "kind": "import",
+      "symbols": ["@atlas/orders-client"],
+      "consumerFiles": ["package.json"],
+      "providerFiles": ["build.gradle"]
+    },
+    {
+      "consumerRepo": "atlas/orders",
+      "providerRepo": "atlas/contracts",
+      "kind": "schema",
+      "symbols": ["OrderDocument"],
+      "consumerFiles": ["src/main/java/com/atlas/orders/OrderService.java"],
+      "providerFiles": ["api/order-api.yaml"]
+    },
+    {
+      "consumerRepo": "atlas/orders",
+      "providerRepo": "atlas/contracts",
+      "kind": "import",
+      "symbols": ["order-service-xml"],
+      "consumerFiles": ["build.gradle"],
+      "providerFiles": ["service.xml"]
+    },
+    {
+      "consumerRepo": "atlas/orders",
+      "providerRepo": "atlas/analytics",
+      "kind": "event",
+      "symbols": ["order-charged"],
+      "consumerFiles": ["src/main/kotlin/com/atlas/orders/BillingClient.kt"],
+      "providerFiles": ["analytics/report.py"]
+    },
+    {
+      "consumerRepo": "atlas/contracts",
+      "providerRepo": "atlas/orders",
+      "kind": "schema",
+      "symbols": ["DataSourceConfig"],
+      "consumerFiles": ["service.xml"],
+      "providerFiles": ["src/main/resources/application.yaml"]
+    },
+    {
+      "consumerRepo": "atlas/analytics",
+      "providerRepo": "atlas/orders",
+      "kind": "call",
+      "symbols": ["loadOrder"],
+      "consumerFiles": ["analytics/report.py"],
+      "providerFiles": ["src/main/java/com/atlas/orders/OrderService.java"]
+    },
+    {
+      "consumerRepo": "atlas/analytics",
+      "providerRepo": "atlas/contracts",
+      "kind": "schema",
+      "symbols": ["LedgerEntry"],
+      "consumerFiles": ["analytics/ledger.py"],
+      "providerFiles": ["schemas/order.json"]
+    },
+    {
+      "consumerRepo": "atlas/orders",
+      "providerRepo": "atlas/web",
+      "kind": "http",
+      "symbols": ["orderWebhook"],
+      "consumerFiles": ["src/main/java/com/atlas/orders/OrderService.java"],
+      "providerFiles": ["deploy/web.yaml"]
+    },
+    {
+      "consumerRepo": "atlas/mobile",
+      "providerRepo": "atlas/orders",
+      "kind": "http",
+      "symbols": ["fetchOrder"],
+      "consumerFiles": ["Sources/Checkout/CheckoutClient.swift"],
+      "providerFiles": ["src/main/java/com/atlas/orders/OrderService.java"]
+    },
+    {
+      "consumerRepo": "atlas/mobile",
+      "providerRepo": "atlas/contracts",
+      "kind": "schema",
+      "symbols": ["Order"],
+      "consumerFiles": ["Sources/Checkout/OrderModels.swift"],
+      "providerFiles": ["schemas/order.json"]
+    },
+    {
+      "consumerRepo": "atlas/harmony",
+      "providerRepo": "atlas/web",
+      "kind": "http",
+      "symbols": ["submitCheckout"],
+      "consumerFiles": ["entry/src/main/ets/pages/CheckoutPage.ets"],
+      "providerFiles": ["src/checkout.ts"]
+    },
+    {
+      "consumerRepo": "atlas/harmony",
+      "providerRepo": "atlas/contracts",
+      "kind": "schema",
+      "symbols": ["OrderModel"],
+      "consumerFiles": ["entry/src/main/ets/model/OrderModel.ets"],
+      "providerFiles": ["api/order-api.yaml"]
+    }
+  ]
+}

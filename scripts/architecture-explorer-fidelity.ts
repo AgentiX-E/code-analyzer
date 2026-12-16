@@ -37,7 +37,11 @@ import {
   validateArchifyArchitecture,
   validateLikeC4Projection,
 } from '../packages/intelligence/src/architecture/architecture-projection.js';
-import { measureArchitectureRecovery } from '../packages/intelligence/src/architecture/architecture-recovery.js';
+import {
+  measureArchitectureRecovery,
+  semanticGoldPartition,
+  type ArchitectureGoldDocument,
+} from '../packages/intelligence/src/architecture/architecture-recovery.js';
 import {
   createWorkspaceEvidenceReader,
   locateArchitectureEvidence,
@@ -48,7 +52,26 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const FIXTURE = resolve(HERE, '../tests/fixtures/cross-repo-coordination-real.json');
 const WORKSPACE = resolve(HERE, '../tests/fixtures/architecture-workspace');
 const RECORD = resolve(HERE, '../benchmarks/architecture-explorer-fidelity.json');
+const SEMANTIC_GOLD = resolve(HERE, '../tests/fixtures/architecture-semantic-gold.json');
+const MULTILINGUAL = resolve(HERE, '../tests/fixtures/architecture-multilingual');
 const WORKSPACE_COMMIT = '0123456789abcdef0123456789abcdef01234567';
+const MULTILINGUAL_COMMIT = 'abcdef0123456789abcdef0123456789abcdef01';
+
+const PRIORITY_EXTENSIONS: Readonly<Record<string, string>> = {
+  '.java': 'java',
+  '.js': 'javascript',
+  '.ts': 'typescript',
+  '.py': 'python',
+  '.groovy': 'groovy',
+  '.gradle': 'groovy',
+  '.xml': 'xml',
+  '.yaml': 'yaml',
+  '.yml': 'yaml',
+  '.json': 'json',
+  '.kt': 'kotlin',
+  '.swift': 'swift',
+  '.ets': 'arkts',
+};
 
 interface FixtureEdge {
   readonly consumerRepo: string;
@@ -115,6 +138,7 @@ export interface ArchitectureExplorerFidelityRecord {
   };
   readonly recovery: {
     readonly fixture: string;
+    readonly gold: string;
     readonly files: number;
     readonly couplings: number;
     readonly goldClusters: number;
@@ -123,12 +147,75 @@ export interface ArchitectureExplorerFidelityRecord {
     readonly boundaryPrecision: number;
     readonly boundaryRecall: number;
     readonly boundaryF1: number;
+    readonly a2a: number;
+    readonly c2cCoverage66: number;
+    readonly c2cCoverage50: number;
+    readonly ari: number;
+    readonly nmi: number;
+    readonly failures: {
+      readonly matched: number;
+      readonly split: number;
+      readonly merge: number;
+      readonly splitAndMerge: number;
+    };
     readonly bootstrapResamples: number;
     readonly bootstrapSeed: number;
     readonly mojoFmLower: number;
     readonly mojoFmUpper: number;
     readonly boundaryF1Lower: number;
     readonly boundaryF1Upper: number;
+    readonly deterministic: boolean;
+  };
+  readonly semanticGold: {
+    readonly fixture: string;
+    readonly annotators: number;
+    readonly files: number;
+    readonly goldClusters: number;
+    readonly recoveredClusters: number;
+    readonly mojoFm: number;
+    readonly boundaryPrecision: number;
+    readonly boundaryRecall: number;
+    readonly boundaryF1: number;
+    readonly a2a: number;
+    readonly c2cCoverage66: number;
+    readonly c2cCoverage50: number;
+    readonly ari: number;
+    readonly nmi: number;
+    readonly failures: {
+      readonly matched: number;
+      readonly split: number;
+      readonly merge: number;
+      readonly splitAndMerge: number;
+    };
+    readonly mojoFmLower: number;
+    readonly mojoFmUpper: number;
+    readonly boundaryF1Lower: number;
+    readonly boundaryF1Upper: number;
+    readonly deterministic: boolean;
+  };
+  readonly multilingual: {
+    readonly fixture: string;
+    readonly repositories: number;
+    readonly files: number;
+    readonly relations: number;
+    readonly edges: number;
+    readonly languages: readonly string[];
+    readonly evidenceEntries: number;
+    readonly evidenceReopenable: number;
+    readonly goldClusters: number;
+    readonly recoveredClusters: number;
+    readonly mojoFm: number;
+    readonly boundaryF1: number;
+    readonly a2a: number;
+    readonly c2cCoverage66: number;
+    readonly ari: number;
+    readonly nmi: number;
+    readonly failures: {
+      readonly matched: number;
+      readonly split: number;
+      readonly merge: number;
+      readonly splitAndMerge: number;
+    };
     readonly deterministic: boolean;
   };
   readonly differential: {
@@ -353,6 +440,58 @@ export function measureArchitectureExplorer(
   // against the package layout the explorer derived from paths; the interval is a deterministic bootstrap over files.
   const recovery = measureArchitectureRecovery(explorer);
 
+  // Architecture recovery against the curated semantic gold: the same recovered communities scored against modules
+  // grouped by documented responsibility (single-curator reference, see the fixture provenance).
+  const semanticDocument = JSON.parse(
+    readFileSync(SEMANTIC_GOLD, 'utf8'),
+  ) as ArchitectureGoldDocument & {
+    provenance: { annotators: number };
+  };
+  const semantic = measureArchitectureRecovery(explorer, {
+    gold: semanticGoldPartition(explorer, semanticDocument),
+    goldLabel: 'semantic',
+  });
+
+  // Multilingual corpus: the explorer and evidence locator over a polyglot six-repository workspace covering all
+  // eleven priority languages, scored against its physical-boundary gold.
+  const multilingualTopology = JSON.parse(
+    readFileSync(resolve(MULTILINGUAL, 'topology.json'), 'utf8'),
+  ) as CrossRepoTopologyLike;
+  const multilingualModel = buildArchitectureExplorer(multilingualTopology, {
+    systemName: 'atlas',
+    commit: MULTILINGUAL_COMMIT,
+  });
+  const multilingualRoots = new Map([
+    ['atlas/web', resolve(MULTILINGUAL, 'repos/web')],
+    ['atlas/orders', resolve(MULTILINGUAL, 'repos/orders')],
+    ['atlas/contracts', resolve(MULTILINGUAL, 'repos/contracts')],
+    ['atlas/mobile', resolve(MULTILINGUAL, 'repos/mobile')],
+    ['atlas/harmony', resolve(MULTILINGUAL, 'repos/harmony')],
+    ['atlas/analytics', resolve(MULTILINGUAL, 'repos/analytics')],
+  ]);
+  const multilingualReader = createWorkspaceEvidenceReader(multilingualRoots);
+  const multilingualLocated = locateArchitectureEvidence(multilingualModel, {
+    commit: MULTILINGUAL_COMMIT,
+    reader: multilingualReader,
+  });
+  const multilingualVerified = verifyArchitectureEvidence(multilingualLocated.model, {
+    commit: MULTILINGUAL_COMMIT,
+    reader: multilingualReader,
+  });
+  const multilingualRecovery = measureArchitectureRecovery(multilingualModel);
+  const multilingualFiles = multilingualModel.nodes.filter((node) => node.kind === 'file');
+  const multilingualLanguages = [
+    ...new Set(
+      multilingualFiles
+        .map((node) => {
+          const path = node.evidence[0]?.path ?? '';
+          const dot = path.lastIndexOf('.');
+          return dot === -1 ? undefined : PRIORITY_EXTENSIONS[path.slice(dot)];
+        })
+        .filter((language): language is string => language !== undefined),
+    ),
+  ].sort((a, b) => a.localeCompare(b));
+
   // Dual projection (R-282): the same explorer model becomes LikeC4 sources and an Archify architecture diagram.
   // Both projections are pure functions of the model; the structural validators must report zero issues.
   const likeC4 = projectArchitectureToLikeC4(explorer);
@@ -438,6 +577,7 @@ export function measureArchitectureExplorer(
     },
     recovery: {
       fixture: 'tests/fixtures/cross-repo-coordination-real.json',
+      gold: recovery.gold,
       files: recovery.files,
       couplings: recovery.couplings,
       goldClusters: recovery.goldClusters,
@@ -446,6 +586,17 @@ export function measureArchitectureExplorer(
       boundaryPrecision: recovery.boundaryPrecision,
       boundaryRecall: recovery.boundaryRecall,
       boundaryF1: recovery.boundaryF1,
+      a2a: recovery.a2a,
+      c2cCoverage66: recovery.c2cCoverage66,
+      c2cCoverage50: recovery.c2cCoverage50,
+      ari: recovery.ari,
+      nmi: recovery.nmi,
+      failures: {
+        matched: recovery.failures.matched,
+        split: recovery.failures.split,
+        merge: recovery.failures.merge,
+        splitAndMerge: recovery.failures.splitAndMerge,
+      },
       bootstrapResamples: recovery.bootstrap.resamples,
       bootstrapSeed: recovery.bootstrap.seed,
       mojoFmLower: recovery.bootstrap.mojoFm.low,
@@ -453,6 +604,60 @@ export function measureArchitectureExplorer(
       boundaryF1Lower: recovery.bootstrap.boundaryF1.low,
       boundaryF1Upper: recovery.bootstrap.boundaryF1.high,
       deterministic: recovery.deterministic,
+    },
+    semanticGold: {
+      fixture: 'tests/fixtures/architecture-semantic-gold.json',
+      annotators: semanticDocument.provenance.annotators,
+      files: semantic.files,
+      goldClusters: semantic.goldClusters,
+      recoveredClusters: semantic.recoveredClusters,
+      mojoFm: semantic.mojoFm,
+      boundaryPrecision: semantic.boundaryPrecision,
+      boundaryRecall: semantic.boundaryRecall,
+      boundaryF1: semantic.boundaryF1,
+      a2a: semantic.a2a,
+      c2cCoverage66: semantic.c2cCoverage66,
+      c2cCoverage50: semantic.c2cCoverage50,
+      ari: semantic.ari,
+      nmi: semantic.nmi,
+      failures: {
+        matched: semantic.failures.matched,
+        split: semantic.failures.split,
+        merge: semantic.failures.merge,
+        splitAndMerge: semantic.failures.splitAndMerge,
+      },
+      mojoFmLower: semantic.bootstrap.mojoFm.low,
+      mojoFmUpper: semantic.bootstrap.mojoFm.high,
+      boundaryF1Lower: semantic.bootstrap.boundaryF1.low,
+      boundaryF1Upper: semantic.bootstrap.boundaryF1.high,
+      deterministic: semantic.deterministic,
+    },
+    multilingual: {
+      fixture: 'tests/fixtures/architecture-multilingual/topology.json',
+      repositories: multilingualModel.nodes.filter((node) => node.level === 'repository').length,
+      files: multilingualFiles.length,
+      relations: multilingualModel.relations.length,
+      edges: multilingualTopology.edges.length,
+      languages: multilingualLanguages,
+      evidenceEntries: multilingualLocated.total,
+      evidenceReopenable:
+        multilingualVerified.mismatches.length === 0 ? multilingualVerified.checked : 0,
+      goldClusters: multilingualRecovery.goldClusters,
+      recoveredClusters: multilingualRecovery.recoveredClusters,
+      mojoFm: multilingualRecovery.mojoFm,
+      boundaryF1: multilingualRecovery.boundaryF1,
+      a2a: multilingualRecovery.a2a,
+      c2cCoverage66: multilingualRecovery.c2cCoverage66,
+      c2cCoverage50: multilingualRecovery.c2cCoverage50,
+      ari: multilingualRecovery.ari,
+      nmi: multilingualRecovery.nmi,
+      failures: {
+        matched: multilingualRecovery.failures.matched,
+        split: multilingualRecovery.failures.split,
+        merge: multilingualRecovery.failures.merge,
+        splitAndMerge: multilingualRecovery.failures.splitAndMerge,
+      },
+      deterministic: multilingualRecovery.deterministic,
     },
     projection: {
       fixture: 'tests/fixtures/cross-repo-coordination-real.json',
@@ -511,6 +716,9 @@ function main(): void {
       `differential=${String(record.differential.corroborated)}/${String(record.differential.topologyFacts)} ` +
       `queue=${String(record.differential.queueLength)} ` +
       `mojoFm=${String(record.recovery.mojoFm)} boundaryF1=${String(record.recovery.boundaryF1)} ` +
+      `ari=${String(record.recovery.ari)} nmi=${String(record.recovery.nmi)} ` +
+      `semanticAri=${String(record.semanticGold.ari)} semanticNmi=${String(record.semanticGold.nmi)} ` +
+      `multilingual=${String(record.multilingual.languages.length)}langs/${String(record.multilingual.files)}files ` +
       `likec4=${String(record.projection.likec4Elements)}/${String(record.projection.likec4Relationships)} ` +
       `archify=${String(record.projection.archifyComponents)}/${String(record.projection.archifyConnections)}\n`,
   );

@@ -1,0 +1,10 @@
+spring:
+  application:
+    name: atlas-orders
+  datasource:
+    url: jdbc:postgresql://ledger:5432/atlas
+    username: atlas
+  kafka:
+    bootstrap-servers: broker:9092
+    consumer:
+      group-id: orders-billing

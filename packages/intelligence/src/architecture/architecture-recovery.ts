@@ -10,6 +10,19 @@
 //     computed as `N - maximum weight bipartite matching` between the two clusterings' intersection matrix.
 //   - Boundary-F1: treating every unordered pair of files, gold boundary = different package, predicted boundary =
 //     different recovered community; precision/recall/F1 over those pairs.
+//   - a2a (Le et al. 2015, as used by the SARIF evaluation): `1 - mto(A, B) / (aco(A) + aco(B))`, where `mto` is the
+//     minimum number of entity moves plus cluster add/remove operations and `aco` is the cost of building an
+//     architecture from null. With both partitions covering the same files, `mto = (N - matchedClusters) + |kA - kB|`.
+//   - c2c coverage (Le et al. 2015): fraction of recovered clusters whose best overlap with a gold cluster,
+//     `|c| / max(|c|, |g|)`, reaches a fixed threshold (reported at 0.66 and 0.50).
+//   - ARI (Hubert & Arabie 1985, recommended for architecture recovery by Zhang et al. 2023): chance-corrected pair
+//     agreement between the two partitions.
+//   - NMI (Strehl & Ghosh 2002): mutual information normalised by the arithmetic mean of the two entropies.
+//
+// Each metric is paired with a deterministic failure taxonomy at file level: a file is `matched` when its gold
+// cluster maps onto one recovered community and its recovered community holds one gold cluster; `split` when its gold
+// cluster spans several recovered communities; `merge` when its recovered community mixes several gold clusters; and
+// `split-merge` when both happen at once.
 //
 // **The gold is physical, not semantic.** Directories and packages are an objective, reproducible baseline, but a
 // package is not always a module and a module is not always a package; the reading is therefore a controlled proxy
@@ -36,15 +49,30 @@ export interface RecoveryMetric {
   readonly high: number;
 }
 
+export interface RecoveryFailureReading {
+  readonly total: number;
+  readonly matched: number;
+  readonly split: number;
+  readonly merge: number;
+  readonly splitAndMerge: number;
+}
+
 export interface ArchitectureRecoveryReading {
   readonly files: number;
   readonly couplings: number;
+  readonly gold: string;
   readonly goldClusters: number;
   readonly recoveredClusters: number;
   readonly mojoFm: number;
   readonly boundaryPrecision: number;
   readonly boundaryRecall: number;
   readonly boundaryF1: number;
+  readonly a2a: number;
+  readonly c2cCoverage66: number;
+  readonly c2cCoverage50: number;
+  readonly ari: number;
+  readonly nmi: number;
+  readonly failures: RecoveryFailureReading;
   readonly bootstrap: {
     readonly resamples: number;
     readonly seed: number;
@@ -57,6 +85,22 @@ export interface ArchitectureRecoveryReading {
 export interface RecoveryOptions {
   readonly resamples?: number;
   readonly seed?: number;
+  /** Override the default physical-boundary gold with a curated partition. */
+  readonly gold?: ArchitecturePartition;
+  /** Label recorded for the gold partition in the reading (default `physical-boundary`). */
+  readonly goldLabel?: string;
+}
+
+/** One cluster of a curated semantic gold partition: label, optional rationale and the file identities it owns. */
+export interface ArchitectureGoldCluster {
+  readonly label: string;
+  readonly rationale?: string;
+  readonly files: readonly string[];
+}
+
+/** A semantic gold document covering every file of an architecture explorer model exactly once. */
+export interface ArchitectureGoldDocument {
+  readonly clusters: readonly ArchitectureGoldCluster[];
 }
 
 const DEFAULT_RESAMPLES = 200;
@@ -99,6 +143,44 @@ export function physicalBoundaryPartition(model: ArchitectureExplorer): Architec
     labels[element] = file.parent ?? `file:${file.fqn}`;
   }
   return { elements, labels };
+}
+
+/**
+ * Curated semantic gold: every model file must be claimed by exactly one cluster, and every claimed file must exist
+ * in the model. Validation is fail-closed so a typo in a gold document cannot silently shrink the evaluation set.
+ */
+export function semanticGoldPartition(
+  model: ArchitectureExplorer,
+  document: ArchitectureGoldDocument,
+): ArchitecturePartition {
+  const files = model.nodes
+    .filter((node) => node.kind === 'file')
+    .sort((a, b) => a.fqn.localeCompare(b.fqn))
+    .map((node) => fileIdentity(model, node.fqn));
+  const known = new Set(files);
+  const labels: Record<string, string> = {};
+  const seenLabels = new Set<string>();
+  for (const cluster of document.clusters) {
+    const label = cluster.label.trim();
+    if (label.length === 0) throw new Error('gold cluster label must not be empty');
+    if (seenLabels.has(label)) throw new Error(`duplicate gold cluster label: ${label}`);
+    seenLabels.add(label);
+    if (cluster.files.length === 0) throw new Error(`gold cluster ${label} has no files`);
+    for (const element of cluster.files) {
+      if (!known.has(element))
+        throw new Error(`gold cluster ${label} names unknown file: ${element}`);
+      if (labels[element] !== undefined) {
+        throw new Error(`file ${element} is listed in more than one gold cluster`);
+      }
+      labels[element] = label;
+    }
+  }
+  for (const element of files) {
+    if (labels[element] === undefined) {
+      throw new Error(`gold document does not cover file: ${element}`);
+    }
+  }
+  return { elements: files, labels };
 }
 
 /**
@@ -330,6 +412,164 @@ export function boundaryF1FromLabels(
   return { precision, recall, f1 };
 }
 
+function choose2(count: number): number {
+  return count < 2 ? 0 : (count * (count - 1)) / 2;
+}
+
+/**
+ * Adjusted Rand Index (Hubert & Arabie 1985): chance-corrected unordered-pair agreement. Returns 1 when the
+ * denominator is zero (both partitions consist of singletons or of one cluster, which agree exactly).
+ */
+export function adjustedRandIndexFromLabels(
+  recovered: readonly string[],
+  gold: readonly string[],
+): number {
+  const { total, pairs } = contingency(recovered, gold);
+  if (total < 2) return 1;
+  const index = pairs.reduce((sum, [count]) => sum + choose2(count), 0);
+  const recoveredTotals = new Map<string, number>();
+  const goldTotals = new Map<string, number>();
+  for (const [count, r, g] of pairs) {
+    recoveredTotals.set(r, (recoveredTotals.get(r) ?? 0) + count);
+    goldTotals.set(g, (goldTotals.get(g) ?? 0) + count);
+  }
+  const sumRecovered = [...recoveredTotals.values()].reduce((sum, n) => sum + choose2(n), 0);
+  const sumGold = [...goldTotals.values()].reduce((sum, n) => sum + choose2(n), 0);
+  const totalPairs = choose2(total);
+  const expected = (sumRecovered * sumGold) / totalPairs;
+  const maximum = 0.5 * (sumRecovered + sumGold);
+  const denominator = maximum - expected;
+  if (denominator === 0) return 1;
+  return (index - expected) / denominator;
+}
+
+/**
+ * Normalised Mutual Information with arithmetic-mean normalisation (Strehl & Ghosh 2002; the default in common
+ * clustering toolkits): `MI / ((H(recovered) + H(gold)) / 2)`. Returns 1 for two trivial single-cluster partitions.
+ */
+export function normalizedMutualInformationFromLabels(
+  recovered: readonly string[],
+  gold: readonly string[],
+): number {
+  const { total, pairs } = contingency(recovered, gold);
+  if (total === 0) return 1;
+  const recoveredTotals = new Map<string, number>();
+  const goldTotals = new Map<string, number>();
+  for (const [count, r, g] of pairs) {
+    recoveredTotals.set(r, (recoveredTotals.get(r) ?? 0) + count);
+    goldTotals.set(g, (goldTotals.get(g) ?? 0) + count);
+  }
+  const entropy = (map: Map<string, number>): number => {
+    let value = 0;
+    for (const count of map.values()) {
+      const p = count / total;
+      value -= p * Math.log(p);
+    }
+    return value;
+  };
+  const hRecovered = entropy(recoveredTotals);
+  const hGold = entropy(goldTotals);
+  let mutual = 0;
+  for (const [count, r, g] of pairs) {
+    const p = count / total;
+    const numerator = count * total;
+    const denominator = (recoveredTotals.get(r) as number) * (goldTotals.get(g) as number);
+    mutual += p * Math.log(numerator / denominator);
+  }
+  const normaliser = 0.5 * (hRecovered + hGold);
+  if (normaliser === 0) return 1;
+  return Math.min(1, Math.max(0, mutual) / normaliser);
+}
+
+/**
+ * Architecture-to-architecture similarity (Le et al. 2015):
+ * `a2a = 1 - mto / (aco(recovered) + aco(gold))`.
+ * Both partitions cover the same files, so entity additions/removals are zero; `mto` is the number of files that
+ * must move (`N - maximum weight matching`) plus added or removed clusters (`|kRecovered - kGold|`), and
+ * `aco(partition) = N + k` (one entity add and one cluster add per element/cluster).
+ */
+export function a2aSimilarityFromLabels(
+  recovered: readonly string[],
+  gold: readonly string[],
+): number {
+  const { total, pairs, recoveredLabels, goldLabels } = contingency(recovered, gold);
+  if (total === 0) return 1;
+  const recoveredIndex = new Map(recoveredLabels.map((label, index) => [label, index]));
+  const goldIndex = new Map(goldLabels.map((label, index) => [label, index]));
+  const weights = recoveredLabels.map(() => goldLabels.map(() => 0));
+  for (const [count, r, g] of pairs) {
+    weights[recoveredIndex.get(r)!]![goldIndex.get(g)!] = count;
+  }
+  const matched = maximumWeightMatching(weights);
+  const mto = total - matched + Math.abs(recoveredLabels.length - goldLabels.length);
+  const aco = 2 * total + recoveredLabels.length + goldLabels.length;
+  return Math.max(0, Math.min(1, 1 - mto / aco));
+}
+
+/**
+ * Cluster-to-cluster coverage (Le et al. 2015): fraction of recovered clusters that have at least one gold cluster
+ * with `|c ∩ g| / max(|c|, |g|) >= threshold`.
+ */
+export function c2cCoverageFromLabels(
+  recovered: readonly string[],
+  gold: readonly string[],
+  threshold = 0.66,
+): number {
+  const { total, pairs, recoveredLabels } = contingency(recovered, gold);
+  if (total === 0) return 1;
+  const recoveredTotals = new Map<string, number>();
+  const goldTotals = new Map<string, number>();
+  for (const [count, r, g] of pairs) {
+    recoveredTotals.set(r, (recoveredTotals.get(r) ?? 0) + count);
+    goldTotals.set(g, (goldTotals.get(g) ?? 0) + count);
+  }
+  const best = new Map<string, number>();
+  for (const [count, r, g] of pairs) {
+    const c2c = count / Math.max(recoveredTotals.get(r) as number, goldTotals.get(g) as number);
+    best.set(r, Math.max(best.get(r) ?? 0, c2c));
+  }
+  let covered = 0;
+  for (const label of recoveredLabels) {
+    if ((best.get(label) as number) >= threshold) covered += 1;
+  }
+  return covered / recoveredLabels.length;
+}
+
+/**
+ * Deterministic file-level failure taxonomy between a recovered partition and a gold partition. Every file is
+ * classified as matched, split (its gold cluster spans several recovered communities), merge (its recovered
+ * community mixes several gold clusters) or split-merge (both).
+ */
+export function classifyRecoveryFailuresFromLabels(
+  recovered: readonly string[],
+  gold: readonly string[],
+): RecoveryFailureReading {
+  const { total, pairs } = contingency(recovered, gold);
+  const recoveredSets = new Map<string, Set<string>>();
+  const goldSets = new Map<string, Set<string>>();
+  for (const [, r, g] of pairs) {
+    const recoveredSet = recoveredSets.get(r) ?? new Set<string>();
+    recoveredSet.add(g);
+    recoveredSets.set(r, recoveredSet);
+    const goldSet = goldSets.get(g) ?? new Set<string>();
+    goldSet.add(r);
+    goldSets.set(g, goldSet);
+  }
+  let matched = 0;
+  let split = 0;
+  let merge = 0;
+  let splitAndMerge = 0;
+  for (const [count, r, g] of pairs) {
+    const goldSplit = (goldSets.get(g) as Set<string>).size > 1;
+    const recoveredMerged = (recoveredSets.get(r) as Set<string>).size > 1;
+    if (goldSplit && recoveredMerged) splitAndMerge += count;
+    else if (goldSplit) split += count;
+    else if (recoveredMerged) merge += count;
+    else matched += count;
+  }
+  return { total, matched, split, merge, splitAndMerge };
+}
+
 /** Label array in `elements` order for one partition; throws when an element has no label. */
 export function labelsInOrder(partition: ArchitecturePartition): string[] {
   return partition.elements.map((element) => {
@@ -369,13 +609,20 @@ export function measureArchitectureRecovery(
 ): ArchitectureRecoveryReading {
   const resamples = Math.max(1, options.resamples ?? DEFAULT_RESAMPLES);
   const seed = options.seed ?? DEFAULT_SEED;
-  const gold = physicalBoundaryPartition(model);
+  const gold = options.gold ?? physicalBoundaryPartition(model);
+  const goldLabel = options.goldLabel ?? 'physical-boundary';
   const couplings = buildFileCouplingGraph(model);
   const recovered = recoverCommunities(gold.elements, couplings);
   const recoveredLabels = labelsInOrder(recovered);
   const goldLabels = labelsInOrder(gold);
   const mojoFm = round(mojoFmFromLabels(recoveredLabels, goldLabels));
   const boundary = boundaryF1FromLabels(recoveredLabels, goldLabels);
+  const a2a = round(a2aSimilarityFromLabels(recoveredLabels, goldLabels));
+  const c2cCoverage66 = round(c2cCoverageFromLabels(recoveredLabels, goldLabels, 0.66));
+  const c2cCoverage50 = round(c2cCoverageFromLabels(recoveredLabels, goldLabels, 0.5));
+  const ari = round(adjustedRandIndexFromLabels(recoveredLabels, goldLabels));
+  const nmi = round(normalizedMutualInformationFromLabels(recoveredLabels, goldLabels));
+  const failures = classifyRecoveryFailuresFromLabels(recoveredLabels, goldLabels);
 
   const random = mulberry32(seed);
   const total = gold.elements.length;
@@ -395,21 +642,32 @@ export function measureArchitectureRecovery(
   mojoSamples.sort((a, b) => a - b);
   boundarySamples.sort((a, b) => a - b);
 
-  const again = measureWithoutBootstrap(model);
+  const again = measureWithoutBootstrap(model, gold);
   const deterministic =
     again.mojoFm === mojoFm &&
     again.boundaryF1 === round(boundary.f1) &&
-    again.recoveredClusters === new Set(recoveredLabels).size;
+    again.recoveredClusters === new Set(recoveredLabels).size &&
+    again.a2a === a2a &&
+    again.c2cCoverage66 === c2cCoverage66 &&
+    again.ari === ari &&
+    again.nmi === nmi;
 
   return {
     files: total,
     couplings: couplings.length,
+    gold: goldLabel,
     goldClusters: new Set(goldLabels).size,
     recoveredClusters: new Set(recoveredLabels).size,
     mojoFm,
     boundaryPrecision: round(boundary.precision),
     boundaryRecall: round(boundary.recall),
     boundaryF1: round(boundary.f1),
+    a2a,
+    c2cCoverage66,
+    c2cCoverage50,
+    ari,
+    nmi,
+    failures,
     bootstrap: {
       resamples,
       seed,
@@ -426,12 +684,18 @@ export function measureArchitectureRecovery(
   };
 }
 
-function measureWithoutBootstrap(model: ArchitectureExplorer): {
+function measureWithoutBootstrap(
+  model: ArchitectureExplorer,
+  gold: ArchitecturePartition,
+): {
   mojoFm: number;
   boundaryF1: number;
   recoveredClusters: number;
+  a2a: number;
+  c2cCoverage66: number;
+  ari: number;
+  nmi: number;
 } {
-  const gold = physicalBoundaryPartition(model);
   const recovered = recoverCommunities(gold.elements, buildFileCouplingGraph(model));
   const recoveredLabels = labelsInOrder(recovered);
   const goldLabels = labelsInOrder(gold);
@@ -439,5 +703,9 @@ function measureWithoutBootstrap(model: ArchitectureExplorer): {
     mojoFm: round(mojoFmFromLabels(recoveredLabels, goldLabels)),
     boundaryF1: round(boundaryF1FromLabels(recoveredLabels, goldLabels).f1),
     recoveredClusters: new Set(recoveredLabels).size,
+    a2a: round(a2aSimilarityFromLabels(recoveredLabels, goldLabels)),
+    c2cCoverage66: round(c2cCoverageFromLabels(recoveredLabels, goldLabels, 0.66)),
+    ari: round(adjustedRandIndexFromLabels(recoveredLabels, goldLabels)),
+    nmi: round(normalizedMutualInformationFromLabels(recoveredLabels, goldLabels)),
   };
 }

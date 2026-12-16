@@ -62,20 +62,20 @@
   point — a row without one is not accepted, whatever its unit coverage, because the last three defects here were joins
   between components that each passed their own tests.</p>
   <ul class="tiles">
-    <li><b>140</b><span>capabilities</span></li>
-    <li><b>136</b><span>done</span></li>
+    <li><b>141</b><span>capabilities</span></li>
+    <li><b>137</b><span>done</span></li>
     <li><b>4</b><span>partial</span></li>
     <li><b>0</b><span>not built</span></li>
-    <li><b>134</b><span>with an end-to-end case</span></li>
-    <li><b>121</b><span>ours only</span></li>
+    <li><b>135</b><span>with an end-to-end case</span></li>
+    <li><b>122</b><span>ours only</span></li>
     <li><b>0</b><span>competitor only</span></li>
   </ul>
 </header>
 <nav>
-  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">140</span></button>
+  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">141</span></button>
   <button data-filter="NONE" aria-pressed="false">Not built <span style="opacity:.6">0</span></button>
   <button data-filter="PART" aria-pressed="false">Partial <span style="opacity:.6">4</span></button>
-  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">136</span></button>
+  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">137</span></button>
   <button data-filter="C" aria-pressed="false">Competitor only <span style="opacity:.6">0</span></button>
   <button data-filter="no-e2e" aria-pressed="false">No end-to-end case <span style="opacity:.6">6</span></button>
   <input id="q" type="search" placeholder="filter by capability, file or surface" aria-label="filter">
@@ -652,9 +652,9 @@
     </table>
   </section>
   <section>
-    <h2>researcher, I want every number to be reproducible and every difference to be real<span class="count">85</span></h2>
+    <h2>researcher, I want every number to be reproducible and every difference to be real<span class="count">86</span></h2>
     <p class="mix">
-      <span class="mine">ours-only 83</span>
+      <span class="mine">ours-only 84</span>
       <span class="public">public 2</span>
       <span class="rival">competitor-only 0</span>
       <span class="gap">6 without an end-to-end case</span>
@@ -1427,6 +1427,15 @@
         <td class="proof"><code>a-architecture-map-survives-four-viewports-in-a-real-browser — drives the shipped G5 gate in Chromium, asserts four viewport observations, geometry within tolerance, zero overlaps, zero console errors, zero external requests, depth-4 drill-down and equality with the committed record; CI runs pnpm arch:browser-gate</code></td>
         <td><span class="state DONE">DONE</span></td>
         <td class="why">DONE (§317) — R-283. architecture-viewport.ts owns the four-viewport matrix (1440x900, 1024x768, 768x1024, 390x844), pure observation evaluation and summarizeBrowserGate, which returns pass only with a browser and complete clean coverage and skipped with a reason when no Chromium exists. The DevTools-protocol driver uses only Node 22 built-ins, measures page and panel overflow, node overlap, console errors, requests beyond the document, and clicks through the drill-down with real mouse events to depth 4. It found a real renderer bug: a hidden #scope-title span inside #inspector was destroyed by renderInspector before assignment, raising an uncaught TypeError on every render; the dead span and assignment were removed and the frozen HTML moved to 388823 bytes and sha256 91c259922695701c3a4ef3e6334e969f1fe76cdbdb0d89c0f6782d32460779ab. Frozen reading: Chrome 144.0.7559.132, 4 viewports, 0 issues, drillDepthMin 4, 0 overlaps, 0 console errors. ¥0, no LLM, no network, no new dependency.</td>
+      </tr>
+      <tr data-state="DONE" data-who="O" data-e2e="true">
+        <td class="id">141</td>
+        <td class="cap">Architecture recovery is scored with the full SARIF metric suite (MoJoFM, Boundary-F1, a2a, c2c coverage, ARI, NMI) against both a physical-boundary gold and a curated semantic gold, with a deterministic failure taxonomy, and verified over a polyglot eleven-language corpus<span class="surface">intelligence, CLI, CI</span></td>
+        <td><span class="tag O">ours only</span></td>
+        <td class="proof"><code>architecture-recovery (35 cases)</code></td>
+        <td class="proof"><code>a-polyglot-workspace-pins-all-priority-languages — the delivered CLI maps a six-repository fixture covering Java, JavaScript, TypeScript, Python, Groovy, XML, YAML, JSON, Kotlin, Swift and ArkTS, pins and reopens 77/77 evidence entries at a commit, refuses a tampered ArkTS byte with exit 2, and pnpm arch:explorer recomputes the semantic-gold and multilingual readings in CI</code></td>
+        <td><span class="state DONE">DONE</span></td>
+        <td class="why">DONE (§318) — R-284. architecture-recovery.ts adds a2aSimilarityFromLabels (1 - mto/(aco(R)+aco(G)), aco = N + k), c2cCoverageFromLabels at 0.66/0.50, adjustedRandIndexFromLabels, normalizedMutualInformationFromLabels (arithmetic-mean NMI), classifyRecoveryFailuresFromLabels (matched/split/merge/split-merge, summing to the file count) and fail-closed semanticGoldPartition. Frozen Pallets readings (39 files): physical gold MoJoFM 0.342105, Boundary-F1 0.831169, a2a 0.71134, c2c@0.66 0, c2c@0.50 0.375, ARI -0.000831, NMI 0.36063, failures 0/0/5/34; semantic gold (10 curated clusters, single curator, inter-annotator agreement not measured) MoJoFM 0.315789, Boundary-F1 0.863422, a2a 0.708333, c2c@0.66 0, c2c@0.50 0.375, ARI 0.033319, NMI 0.42229, failures 0/0/1/38. Polyglot corpus: 6 repositories, 18 files, 15 relations, 11 priority languages, evidence 77/77 reopenable, MoJoFM 0.235294, Boundary-F1 0.839695, a2a 0.563636, ARI 0.009251, NMI 0.569123, failures 0/0/14/4, deterministic true. Coverage 100/100/100/100. ¥0, no LLM, no network.</td>
       </tr>
       </tbody>
     </table>
