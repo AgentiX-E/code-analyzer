@@ -30324,3 +30324,48 @@ reference before any claim is published.
 `baseline_local` equals the official `Retriever` verbatim and that `armMetrics` equals official `score.py`, the
 existing adapter contract suite, module-reachability 38, and all gates: typecheck, lint ratchet, prettier,
 docs:code-sync, docs:numbers, docs:status, wiring. The recall-eval matrix ran all six sets green with both arms.
+
+### 310 R-276 (2026-12-16): the two query-side levers are swept on the same runner and both are refused
+
+**The question §309 left open.** R-275 located the three-question found@8 deficit in two deliberate product choices —
+camelCase identifier splitting and the recency tie-break — and named query-side framing as the next arm, judged
+against the same-run reference. R-276 turns that into a measured sweep instead of a paragraph: the two knobs become
+explicit policy options on the shipped `SessionMemory`, and every arm runs through the same ingest, the same pinned
+revision and the same official `score.py` as the floor and the official baseline.
+
+**What shipped.** `RecallPolicy` (`tokenization: identifier | literal | hybrid`, `tieBreak: recency | stable`) is an
+optional `SessionMemory.open` option defaulting to `DEFAULT_RECALL_POLICY = identifier/recency`, the exact R-275 floor,
+so no existing caller moves. `tokenize(text, mode)` keeps camelCase splitting as its default, adds `literal` (whole
+identifier, the official tokenizer family) and `hybrid` (the deduplicated union). `decidePolicyAdoption` in
+`recall-comparison.ts` is the pre-registered rule: adopt a candidate only if it raises aggregate found@8, regresses no
+set, and — on a found@8 tie — wins MRR; sets lacking either arm are skipped, never scored as zero. `run.ts` gained
+`--tokenization`/`--tie-break`; `sweep.ts` scores every arm's hits with the shipped `armMetrics`; `sweep-finalize.ts`
+applies the rule across all six sets. The recall-eval workflow runs four product arms plus the official baseline per
+set via one matrix, and a `finalize` job downloads all six sweep records and publishes the cross-set verdict.
+
+**Same-run reading (Runner `49689801025` and `49691557841`, commit `17d3951a`/`1492b25e`, ¥0, no LLM).** found@8 by
+set, product floor / literal / stable / hybrid / official: funes-memory `108/112/108/68/112`, sharegpt-en `94/94/94/90/94`,
+sharegpt-zh `87/85/87/74/85`, swe-chat-pt `27/27/27/25/28`, swe-chat-zh `69/67/69/39/67`,
+thomasmustier `56/56/56/42/58`. Aggregate floor `441`, official `444`, hybrid `338`. Verdicts:
+
+| candidate | found@8 | Δ vs floor | regressed sets           | adopted |
+| --------- | ------: | ---------: | ------------------------ | ------- |
+| literal   |     441 |         +0 | sharegpt-zh, swe-chat-zh | no      |
+| stable    |     441 |         +0 | none (identical MRR)     | no      |
+| hybrid    |     338 |       −103 | all six                  | no      |
+
+**Honest interpretation — three refusals, one sharpened cause.** `literal` exactly reproduced the official arm on the
+two tool-heavy sets (funes `108→112`) but gave back the two chat wins (`sharegpt-zh 87→85`, `swe-chat-zh 69→67`): a
+perfect wash, so the camelCase split is a real preference on chat controls, not noise to delete. `stable` was
+byte-identical on every set and every MRR — on the official questions no equal-score tie crosses the top-8 boundary,
+so the recency tie-break is **inert for found@8/MRR** and cannot account for the deficit. `hybrid` was the obvious
+"keep both forms" fix and it collapsed to `338`: indexing each identifier twice inflates document length, and under
+BM25's b = 0.75 normalisation a longer message scores lower on the very terms that matched, so vocabulary expansion
+is not monotone. The pre-registered rule rejected all three and the floor stands at `441`. The deficit is therefore
+structural to the retriever family, not reachable by these query-side knobs; the next arm is a reranker or a genuinely
+different retrieval family, not another tokenizer flip. No claim of parity or lead is made.
+
+**Acceptance.** 15 unit cases on the two policies and the rule (four-dimension ≥98 % on both changed source files),
+one E2E that runs all five arms over their real CLIs, accepts every arm's hits through the same official scorer,
+applies the finalize verdict, and repeats byte-identically, plus typecheck, lint ratchet, prettier, action-pin,
+workflow-permission and wiring gates. All GitHub workflows on commits `17d3951a` and `1492b25e` are green. ¥0.

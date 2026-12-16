@@ -410,3 +410,28 @@ splitting and recency tie-break, which help short chat queries but add vocabular
 a hypothesis to test, not a claim. Recorded in `benchmarks/recall-eval/baseline-comparison-2026-12-16.json`;
 acceptance in `docs/EVAL-CONTRACT.md` §309. This is a same-run reference, not a leaderboard placement; no reranker
 arm (which needs a cross-encoder) was run, and `funes` was tuned on these questions.
+
+### Step C query-side sweep — same-run, all three arms refused (R-276)
+
+§309's same-run reference named query-side framing as the next arm. R-276 ran the two levers it located — camelCase
+splitting and recency tie-break — plus their union, on the same six pinned sets, same runner and same official
+`score.py` as the floor and the official BM25 arm. found@8, product floor / literal / stable / hybrid / official:
+
+| set                       |       q |   floor | literal |  stable |  hybrid | official |
+| ------------------------- | ------: | ------: | ------: | ------: | ------: | -------: |
+| funes-memory              |     240 |     108 |     112 |     108 |      68 |      112 |
+| sharegpt-en               |     100 |      94 |      94 |      94 |      90 |       94 |
+| sharegpt-zh               |     100 |      87 |      85 |      87 |      74 |       85 |
+| swe-chat-pt               |      36 |      27 |      27 |      27 |      25 |       28 |
+| swe-chat-zh               |     100 |      69 |      67 |      69 |      39 |       67 |
+| thomasmustier-pi-sessions |     100 |      56 |      56 |      56 |      54 |       58 |
+| **total**                 | **676** | **441** | **441** | **441** | **338** |  **444** |
+
+The pre-registered `decidePolicyAdoption` rule (aggregate gain **and** no set regression, MRR tie-break) refused every
+arm: **literal** matches official on the tool-heavy sets but returns the two chat wins (wash, two regressions);
+**stable** is byte-identical (no tie crosses the top-8 boundary, so recency is inert); **hybrid** collapses to 338
+because doubling each identifier's tokens lengthens messages and BM25's length normalisation punishes the match. The
+**floor stays at 441/676**; no tokenizer flip closes the three-question gap. The deficit is structural to the retriever
+family — the next arm is a cross-encoder reranker or a different retrieval family, not another lexical toggle. This is
+a same-run diagnostic, not a leaderboard placement; the record is the run's `recall-eval-stepc-verdict` artifact and
+acceptance is `docs/EVAL-CONTRACT.md` §310. ¥0, no LLM, reproducible from the pinned revision.
