@@ -12,6 +12,7 @@ import {
   REVIEWBENCH_PROTOCOL_VERSION,
   ReviewBenchProtocolError,
   assertReviewBenchSubmission,
+  composeReviewBenchMessage,
   parseReviewBenchGolden,
   parseReviewBenchTasks,
   parseReviewBenchTasksJson,
@@ -491,6 +492,21 @@ describe('ReviewBench protocol: submission validation', () => {
         findings: [{ file: './a.ts', line: 1, message: 'bad' }],
       }),
     ).toThrow(ReviewBenchProtocolError);
+  });
+});
+
+describe('ReviewBench protocol: message composition', () => {
+  it('keeps a description that already starts with the title and joins distinct parts', () => {
+    expect(
+      composeReviewBenchMessage(
+        'Race condition',
+        'Race condition: conns is read without the mutex.',
+      ),
+    ).toBe('Race condition: conns is read without the mutex.');
+    expect(composeReviewBenchMessage('  Title  ', '  Body text  ')).toBe('Title\n\nBody text');
+    expect(composeReviewBenchMessage('Title only', '   ')).toBe('Title only');
+    expect(composeReviewBenchMessage('', 'Body only')).toBe('Body only');
+    expect(composeReviewBenchMessage('', '')).toBe('');
   });
 });
 

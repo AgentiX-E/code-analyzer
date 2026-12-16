@@ -1297,6 +1297,7 @@ export {
   REVIEWBENCH_PROTOCOL_VERSION,
   ReviewBenchProtocolError,
   assertReviewBenchSubmission,
+  composeReviewBenchMessage,
   parseReviewBenchGolden,
   parseReviewBenchTasks,
   parseReviewBenchTasksJson,

@@ -17,7 +17,10 @@ import { dirname, resolve } from 'node:path';
 
 import { CostLedger } from '../packages/intelligence/src/review/llm/cost.js';
 import { createLLMProvider } from '../packages/intelligence/src/review/llm/provider-factory.js';
-import { reviewBenchSubmissionFromFindings } from '../packages/intelligence/src/review/reviewbench.js';
+import {
+  composeReviewBenchMessage,
+  reviewBenchSubmissionFromFindings,
+} from '../packages/intelligence/src/review/reviewbench.js';
 import type { ReviewBenchTask } from '../packages/intelligence/src/review/reviewbench.js';
 
 const SHA40 = /^[0-9a-f]{40}$/;
@@ -114,22 +117,12 @@ async function main(): Promise<void> {
   });
   if (!run.ok) throw new Error(`product review failed: ${run.error}`);
 
-  const findings = run.report.findings.map((finding) => {
-    const title = finding.title.trim();
-    const description = finding.description.trim();
-    const message =
-      title.length === 0
-        ? description
-        : description.length === 0
-          ? title
-          : `${title}\n\n${description}`;
-    return {
-      file: finding.file,
-      line: finding.line,
-      endLine: finding.endLine,
-      message,
-    };
-  });
+  const findings = run.report.findings.map((finding) => ({
+    file: finding.file,
+    line: finding.line,
+    endLine: finding.endLine,
+    message: composeReviewBenchMessage(finding.title, finding.description),
+  }));
 
   const submission = reviewBenchSubmissionFromFindings({
     task,

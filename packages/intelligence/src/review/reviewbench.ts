@@ -354,6 +354,20 @@ export function reviewBenchSubmissionFromFindings(input: {
   return submission;
 }
 
+/**
+ * Compose one finding message without repeating a title that the description already starts with.
+ *
+ * The product's reading reviewer writes `description` as the full comment text and `title` as its first line, so
+ * joining the two unconditionally would duplicate the opening sentence in every message the judge reads.
+ */
+export function composeReviewBenchMessage(title: string, description: string): string {
+  const heading = title.trim();
+  const body = description.trim();
+  if (body.length === 0) return heading;
+  if (heading.length === 0 || body.startsWith(heading)) return body;
+  return `${heading}\n\n${body}`;
+}
+
 /** Parse one golden file from `golden/*.json`, refusing malformed shapes. */
 export function parseReviewBenchGolden(value: unknown): ReviewBenchGoldenFile {
   if (!isRecord(value))
