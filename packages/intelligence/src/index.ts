@@ -1291,6 +1291,38 @@ export type {
   ServiceGraphRecoveryOptions,
 } from './architecture/service-graph-recovery.js';
 
+// R-288: ReviewBench contract — fail-closed corpus and golden parsers, submission validation and deterministic
+// corpus summaries for the offline evaluation board.
+export {
+  REVIEWBENCH_PROTOCOL_VERSION,
+  ReviewBenchProtocolError,
+  assertReviewBenchSubmission,
+  parseReviewBenchGolden,
+  parseReviewBenchTasks,
+  parseReviewBenchTasksJson,
+  reviewBenchFindingErrors,
+  reviewBenchPathErrors,
+  reviewBenchPrKey,
+  reviewBenchSubmissionErrors,
+  reviewBenchSubmissionFromFindings,
+  splitUnifiedDiffByFile,
+  summarizeReviewBenchGoldens,
+  summarizeReviewBenchTasks,
+} from './review/reviewbench.js';
+export type {
+  ReviewBenchDiffSection,
+  ReviewBenchFinding,
+  ReviewBenchFindingInput,
+  ReviewBenchGoldenFile,
+  ReviewBenchGoldenFinding,
+  ReviewBenchGoldenSummary,
+  ReviewBenchPrIdentity,
+  ReviewBenchSubmission,
+  ReviewBenchTask,
+  ReviewBenchTaskSummary,
+  ReviewBenchUsage,
+} from './review/reviewbench.js';
+
 // R-279: architecture differential oracle (G2) — an independent checkout scanner derives cross-repository edges from
 // manifests, module imports, endpoint literals and JSON Schema refs; the comparator against the traced topology
 // produces corroborated facts and a deterministic, classified conflict queue. The renderer emits one self-contained

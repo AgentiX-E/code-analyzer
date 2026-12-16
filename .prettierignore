@@ -372,3 +372,8 @@ benchmarks/architecture-explorer-fidelity.json
 # `scripts/architecture-polyeats.ts` with `JSON.stringify(…, null, 2)` and re-derived byte for byte from the pinned
 # corpus by `pnpm arch:polyeats` in CI; the generator is the author of the artifact.
 benchmarks/architecture-polyeats.json
+
+# **The R-288 ReviewBench corpus anatomy record.** `benchmarks/reviewbench-corpus.json` is written by
+# `scripts/reviewbench-anatomy.ts` with `JSON.stringify(…, null, 2)` and re-derived byte for byte from the pinned
+# snapshot by `pnpm reviewbench:anatomy` in CI; the generator is the author of the artifact.
+benchmarks/reviewbench-corpus.json

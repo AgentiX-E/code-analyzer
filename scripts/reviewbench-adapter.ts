@@ -1,0 +1,161 @@
+// @code-analyzer — ReviewBench agent adapter
+//
+// Runs the product's own LLM review path (`runPrReview` in `--agent` mode) on a checked-out pull request and writes
+// the normalized findings file the ReviewBench agent contract specifies. The contract's environment variables are
+// read here; the model key stays in the provider it belongs to (`DEEPSEEK_API_KEY`), and no key is logged or written.
+//
+// Usage (inside or beside a checkout at RB_HEAD with RB_BASE reachable in its git history):
+//
+//     RB_NWO=owner/repo RB_PR_NUMBER=135 RB_BASE=<sha> RB_HEAD=<sha> RB_AGENT=code-analyzer \
+//     RB_OUT=/tmp/out/findings.json node --import tsx scripts/reviewbench-adapter.ts
+//
+// Optional: REVIEWBENCH_MODEL selects the model id, REVIEWBENCH_MAX_USD bounds the provider's spend per pull
+// request, RB_MODEL_BASE_URL overrides the provider endpoint, LLM_PROVIDER selects the registered provider.
+
+import { mkdirSync, renameSync, writeFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+
+import { CostLedger } from '../packages/intelligence/src/review/llm/cost.js';
+import { createLLMProvider } from '../packages/intelligence/src/review/llm/provider-factory.js';
+import { reviewBenchSubmissionFromFindings } from '../packages/intelligence/src/review/reviewbench.js';
+import type { ReviewBenchTask } from '../packages/intelligence/src/review/reviewbench.js';
+
+const SHA40 = /^[0-9a-f]{40}$/;
+const NWO = /^[^/\s]+\/[^/\s]+$/;
+
+function requiredEnv(name: string): string {
+  const value = process.env[name];
+  if (value === undefined || value.trim().length === 0) {
+    throw new Error(`${name} is required by the ReviewBench agent contract`);
+  }
+  return value.trim();
+}
+
+function parsePrNumber(raw: string): number {
+  if (!/^\d+$/.test(raw) || Number(raw) < 1) {
+    throw new Error(`RB_PR_NUMBER must be a positive integer, received ${JSON.stringify(raw)}`);
+  }
+  return Number(raw);
+}
+
+function parseCeiling(raw: string | undefined): number {
+  if (raw === undefined || raw.trim().length === 0) return 1;
+  const value = Number(raw);
+  if (!Number.isFinite(value) || value <= 0) {
+    throw new Error(
+      `REVIEWBENCH_MAX_USD must be a positive number, received ${JSON.stringify(raw)}`,
+    );
+  }
+  return value;
+}
+
+async function main(): Promise<void> {
+  const started = Date.now();
+  const nwo = requiredEnv('RB_NWO');
+  if (!NWO.test(nwo)) throw new Error(`RB_NWO must be owner/repo, received ${JSON.stringify(nwo)}`);
+  const base = requiredEnv('RB_BASE');
+  const head = requiredEnv('RB_HEAD');
+  if (!SHA40.test(base)) throw new Error(`RB_BASE must be a 40-character lowercase SHA`);
+  if (!SHA40.test(head)) throw new Error(`RB_HEAD must be a 40-character lowercase SHA`);
+  const agent = requiredEnv('RB_AGENT');
+  const out = resolve(requiredEnv('RB_OUT'));
+  const prNumber = parsePrNumber(requiredEnv('RB_PR_NUMBER'));
+
+  const task: ReviewBenchTask = {
+    repo: `https://github.com/${nwo}`,
+    pr_number: prNumber,
+    base,
+    head,
+    nwo,
+    title: `ReviewBench ${nwo}#${String(prNumber)}`,
+  };
+
+  const ledger = new CostLedger();
+  const ceilingUsd = parseCeiling(process.env.REVIEWBENCH_MAX_USD);
+  const model = process.env.REVIEWBENCH_MODEL;
+  const baseUrl = process.env.RB_MODEL_BASE_URL;
+  const provider = createLLMProvider(process.env.LLM_PROVIDER ?? 'deepseek', undefined, {
+    ledger,
+    ceilingUsd,
+    ...(model === undefined || model.trim().length === 0 ? {} : { model: model.trim() }),
+    ...(baseUrl === undefined || baseUrl.trim().length === 0 ? {} : { baseUrl: baseUrl.trim() }),
+  });
+  if (provider === null) {
+    throw new Error(
+      'no LLM provider could be built: set DEEPSEEK_API_KEY (or LLM_PROVIDER=zhipu with ZHIPU_API_KEY)',
+    );
+  }
+
+  const { runPrReview } = (await import('../packages/cli/src/commands/pr-review.js')) as {
+    runPrReview: (options: Record<string, unknown>) => Promise<
+      | {
+          ok: true;
+          report: {
+            findings: readonly {
+              file: string;
+              line: number;
+              endLine: number;
+              title: string;
+              description: string;
+              suggestion?: string;
+            }[];
+          };
+        }
+      | { ok: false; error: string }
+    >;
+  };
+
+  const run = await runPrReview({
+    checkout: process.cwd(),
+    targetBranch: base,
+    sourceBranch: head,
+    agent: true,
+    provider,
+  });
+  if (!run.ok) throw new Error(`product review failed: ${run.error}`);
+
+  const findings = run.report.findings.map((finding) => {
+    const title = finding.title.trim();
+    const description = finding.description.trim();
+    const message =
+      title.length === 0
+        ? description
+        : description.length === 0
+          ? title
+          : `${title}\n\n${description}`;
+    return {
+      file: finding.file,
+      line: finding.line,
+      endLine: finding.endLine,
+      message,
+    };
+  });
+
+  const submission = reviewBenchSubmissionFromFindings({
+    task,
+    agent,
+    findings,
+    usage: {
+      time_in_ms: Date.now() - started,
+      cost_usd: Number(ledger.spentUsd.toFixed(6)),
+    },
+  });
+
+  mkdirSync(dirname(out), { recursive: true });
+  const temporary = `${out}.tmp-${String(process.pid)}`;
+  writeFileSync(temporary, `${JSON.stringify(submission, null, 2)}\n`);
+  renameSync(temporary, out);
+
+  console.log(
+    `reviewbench agent=${agent} provider=${provider.name} model=${provider.model} ` +
+      `pr=${nwo}#${String(prNumber)} findings=${String(submission.findings.length)} ` +
+      `cost_usd=${ledger.spentUsd.toFixed(6)} max_usd=${String(ceilingUsd)} duration_ms=${String(Date.now() - started)}`,
+  );
+}
+
+main().catch((error: unknown) => {
+  console.error(
+    `reviewbench adapter failed: ${error instanceof Error ? error.message : String(error)}`,
+  );
+  process.exit(1);
+});

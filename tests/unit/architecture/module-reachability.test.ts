@@ -620,7 +620,9 @@ describe('every module a package compiles is reachable from an entry its manifes
       // lifecycle-aware drift classification.
       // **236 since R-287**, which added `architecture/service-graph-recovery.ts`: deterministic service-level
       // dependency recovery from deployment manifest bindings and source literals.
-      intelligence: 236,
+      // **237 since R-288**, which added `review/reviewbench.ts`: the ReviewBench contract — fail-closed corpus and
+      // golden parsers, submission validation and deterministic corpus summaries.
+      intelligence: 237,
       // **41 since R-214**, which added `tools/formal-verify.ts`: the 52nd MCP tool, the agent-facing surface for the
       // grounded formal verdict. It is a module rather than a handler inside index.ts because it wraps the single
       // `deliverFormalVerdict` gate and must be unit-tested on its own — the surface an agent calls is the one place a

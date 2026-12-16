@@ -1,0 +1,150 @@
+{
+  "version": "1.0",
+  "corpus": {
+    "repo": "review-bench/ReviewBench",
+    "url": "https://github.com/review-bench/ReviewBench",
+    "commit": "e8321ec0d744cc948464129c46fb746b82225106",
+    "tarballSha256": "4178231770e8e7f48bdfae92a8b47960d8fd67c5f4d07165865e57793c87cdb8",
+    "license": "MIT"
+  },
+  "testSet": {
+    "tasks": {
+      "prs": 25,
+      "repos": 25,
+      "languages": {
+        "C#": 3,
+        "Go": 3,
+        "Java": 1,
+        "JavaScript": 1,
+        "Jupyter Notebook": 1,
+        "Kotlin": 1,
+        "PHP": 1,
+        "Python": 4,
+        "Ruby": 1,
+        "Rust": 2,
+        "Shell": 1,
+        "Swift": 1,
+        "TypeScript": 5
+      },
+      "filesChanged": 750,
+      "linesAdded": 32712,
+      "linesRemoved": 6654
+    },
+    "golden": {
+      "files": 25,
+      "findings": 555,
+      "byVerdict": {
+        "fp": 213,
+        "tp": 342
+      },
+      "bySeverity": {
+        "high": 39,
+        "low": 382,
+        "medium": 134
+      },
+      "byCategory": {
+        "accessibility": 12,
+        "api-architecture": 14,
+        "correctness": 190,
+        "documentation": 29,
+        "maintainability": 87,
+        "other": 5,
+        "performance": 14,
+        "reliability": 97,
+        "security": 56,
+        "testing": 51
+      },
+      "byProducer": {
+        "ccr:claude-opus-4.7[ReasoningEffort=medium]": 41,
+        "ccr:gpt-5.5[ReasoningEffort=medium]": 109,
+        "deterministic_tool:semgrep": 17,
+        "human_review": 24,
+        "llm_review:claude-sonnet-4.6": 185,
+        "llm_review:gemini-2.5-pro": 85,
+        "llm_review:gpt-4o": 94
+      },
+      "findingsPerFile": {
+        "min": 7,
+        "median": 19,
+        "max": 52
+      }
+    }
+  },
+  "fullSet": {
+    "tasks": {
+      "prs": 219,
+      "repos": 187,
+      "languages": {
+        "C": 1,
+        "C#": 25,
+        "C++": 2,
+        "Dart": 1,
+        "Go": 19,
+        "Go Template": 1,
+        "HCL": 2,
+        "Java": 7,
+        "JavaScript": 15,
+        "Jupyter Notebook": 3,
+        "Kotlin": 4,
+        "PHP": 7,
+        "PowerShell": 1,
+        "Python": 41,
+        "Ruby": 1,
+        "Rust": 11,
+        "Shell": 7,
+        "Swift": 2,
+        "TypeScript": 68,
+        "unknown": 1
+      },
+      "filesChanged": 6223,
+      "linesAdded": 389836,
+      "linesRemoved": 95705
+    },
+    "golden": {
+      "files": 219,
+      "findings": 4549,
+      "byVerdict": {
+        "fp": 1958,
+        "tp": 2591
+      },
+      "bySeverity": {
+        "high": 205,
+        "low": 3380,
+        "medium": 964
+      },
+      "byCategory": {
+        "accessibility": 63,
+        "api-architecture": 126,
+        "correctness": 1656,
+        "documentation": 504,
+        "maintainability": 717,
+        "other": 12,
+        "performance": 122,
+        "reliability": 681,
+        "security": 300,
+        "testing": 368
+      },
+      "byProducer": {
+        "ccr:claude-opus-4.7[ReasoningEffort=medium]": 270,
+        "ccr:gpt-5.5[ReasoningEffort=medium]": 1007,
+        "deterministic_tool:semgrep": 140,
+        "human_review": 186,
+        "llm_review:claude-sonnet-4.6": 1469,
+        "llm_review:gemini-2.5-pro": 700,
+        "llm_review:gpt-4o": 777
+      },
+      "findingsPerFile": {
+        "min": 0,
+        "median": 19,
+        "max": 63
+      }
+    }
+  },
+  "integrity": {
+    "manifestTasks": 219,
+    "testTasks": 25,
+    "goldenFiles": 219,
+    "testGoldenFiles": 25,
+    "mismatches": 0
+  }
+}

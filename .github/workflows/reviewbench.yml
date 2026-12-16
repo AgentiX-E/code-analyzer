@@ -1,0 +1,142 @@
+# ReviewBench offline evaluation — test-set slice with the official judging CLI.
+#
+# ReviewBench (review-bench/ReviewBench, MIT) publishes 25 test-set pull requests and an offline judge. This workflow
+# runs the product adapter (`scripts/reviewbench-run.ts` + `scripts/reviewbench-adapter.ts`) over a selected slice of
+# the pinned test set with DeepSeek, then scores the produced findings directory with the benchmark's own
+# `npm run judge`. The spend per pull request is capped by REVIEWBENCH_MAX_USD through the provider ledger, and the
+# whole slice is bounded by the inputs below. Findings and judge results are uploaded as an artifact; no secret is
+# written to disk or into the findings files.
+name: ReviewBench Offline Evaluation
+
+on:
+  workflow_dispatch:
+    inputs:
+      start:
+        description: 'Zero-based offset into the 25-task ReviewBench test set'
+        default: '0'
+        type: string
+      limit:
+        description: 'Number of test-set pull requests to review and judge (bounded to 25)'
+        default: '1'
+        type: string
+      model:
+        description: 'Model id for the product reviewer (DeepSeek)'
+        default: 'deepseek-chat'
+        type: string
+      judge_model:
+        description: 'Model id for the official ReviewBench judge (DeepSeek)'
+        default: 'deepseek-chat'
+        type: string
+      max_usd:
+        description: 'Reviewer spend ceiling in USD per pull request'
+        default: '1.00'
+        type: string
+
+permissions: {}
+
+jobs:
+  reviewbench:
+    name: ReviewBench offline slice
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
+        with:
+          version: 9.15.0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version-file: .nvmrc
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build all packages
+        run: pnpm build
+
+      - name: Stage the pinned ReviewBench snapshot
+        run: |
+          set -euo pipefail
+          git clone --quiet https://github.com/review-bench/ReviewBench /tmp/reviewbench
+          git -C /tmp/reviewbench checkout --quiet e8321ec0d744cc948464129c46fb746b82225106
+          test "$(git -C /tmp/reviewbench rev-parse HEAD)" = "e8321ec0d744cc948464129c46fb746b82225106"
+          (cd /tmp/reviewbench && npm ci --no-audit --no-fund)
+          (cd /tmp/reviewbench && npx --no-install pi --list-models > /tmp/pi-models.txt)
+          sed -n '/deepseek/Ip' /tmp/pi-models.txt | head -5
+
+      - name: Produce findings with the product adapter
+        env:
+          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+          REVIEWBENCH_DIR: /tmp/reviewbench
+          REVIEWBENCH_WORK: /tmp/rb-run
+          REVIEWBENCH_START: ${{ inputs.start }}
+          REVIEWBENCH_LIMIT: ${{ inputs.limit }}
+          REVIEWBENCH_AGENT: code-analyzer
+          REVIEWBENCH_MODEL: ${{ inputs.model }}
+          REVIEWBENCH_MAX_USD: ${{ inputs.max_usd }}
+          LLM_PROVIDER: deepseek
+        run: |
+          set -euo pipefail
+          if [ -z "$DEEPSEEK_API_KEY" ]; then
+            echo "::error::DEEPSEEK_API_KEY is not available to this workflow"
+            exit 1
+          fi
+          rm -rf /tmp/rb-run
+          mkdir -p /tmp/rb-run
+          pnpm reviewbench:run
+
+      - name: Judge with the official ReviewBench CLI
+        env:
+          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+          JUDGE_MODEL: ${{ inputs.judge_model }}
+        run: |
+          set -euo pipefail
+          if [ -z "$DEEPSEEK_API_KEY" ]; then
+            echo "::error::DEEPSEEK_API_KEY is not available to this workflow"
+            exit 1
+          fi
+          cd /tmp/reviewbench
+          npm run judge -- \
+            --candidate /tmp/rb-run/findings \
+            --golden ./golden \
+            --manifest ./corpus/manifest.json \
+            --provider deepseek \
+            --model "$JUDGE_MODEL" \
+            --output /tmp/rb-run/scoring/results.json \
+            --concurrency 2
+
+      - name: Summarize the scoring artifact
+        run: |
+          set -euo pipefail
+          node - <<'NODE'
+          const fs = require('node:fs');
+          const r = JSON.parse(fs.readFileSync('/tmp/rb-run/scoring/results.json', 'utf8'));
+          const macro = (r && r.macro && r.macro.overall) || (r && r.micro && r.micro.overall) || {};
+          console.log(JSON.stringify({
+            pr_count: r && r.pr_count,
+            grounded: { precision: macro.grounded_precision ?? null, recall: macro.grounded_recall ?? null },
+            augmented: { precision: macro.augmented_precision ?? null, recall: macro.augmented_recall ?? null },
+            candidate_count: macro.candidate_count ?? null,
+            golden_tp_count: macro.golden_tp_count ?? null,
+            eval_config: r && r.eval_config,
+          }, null, 2));
+          NODE
+
+      - name: Upload findings and scores
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: reviewbench-results
+          path: |
+            /tmp/rb-run/findings
+            /tmp/rb-run/scoring
+            /tmp/pi-models.txt
+          if-no-files-found: warn
