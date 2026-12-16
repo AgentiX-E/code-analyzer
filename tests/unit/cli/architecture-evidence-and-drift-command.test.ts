@@ -373,3 +373,59 @@ describe('architecture verify', () => {
     expect(outcome.stderr).toContain('unlocated');
   });
 });
+
+describe('architecture inventory flags', () => {
+  it('writes the checkout inventory from explore and lifecycle-compiles the diff from it', async () => {
+    const base = scratch();
+    const explorer = join(base, 'explorer.json');
+    const inventory = join(base, 'inventory.json');
+    const explored = await executeArchitectureExploreCommand({
+      topology: join(WORKSPACE, 'topology.json'),
+      output: join(base, 'explorer.html'),
+      json: explorer,
+      inventory,
+      systemName: 'acme',
+      commit: COMMIT,
+      source: sourceOptions(base),
+    });
+    expect(explored.exitCode, explored.stderr).toBe(0);
+    const parsed = JSON.parse(readFileSync(inventory, 'utf8')) as {
+      version: string;
+      files: string[];
+    };
+    expect(parsed.version).toBe('1.0');
+    expect(parsed.files).toContain('acme/orders|src/order-service.ts');
+    expect(parsed.files).toContain('acme/inventory|package.json');
+
+    const diff = executeArchitectureDiffCommand({
+      before: explorer,
+      after: explorer,
+      beforeInventory: inventory,
+      afterInventory: inventory,
+      json: join(base, 'drift.json'),
+    });
+    expect(diff.exitCode, diff.stderr).toBe(0);
+    expect(diff.stdout).toContain('File lifecycle: +0 -0 ~0 (graph entered 0 / left 0)');
+
+    const oneSided = executeArchitectureDiffCommand({
+      before: explorer,
+      after: explorer,
+      beforeInventory: inventory,
+    });
+    expect(oneSided.exitCode).toBe(2);
+    expect(oneSided.stderr).toContain(
+      '--before-inventory and --after-inventory must be supplied together',
+    );
+  });
+
+  it('refuses --inventory without checkouts', async () => {
+    const base = scratch();
+    const outcome = await executeArchitectureExploreCommand({
+      topology: join(WORKSPACE, 'topology.json'),
+      output: join(base, 'no-checkout.html'),
+      inventory: join(base, 'never-written.json'),
+    });
+    expect(outcome.exitCode).toBe(2);
+    expect(outcome.stderr).toContain('--inventory requires --workspace or --source checkouts');
+  });
+});
