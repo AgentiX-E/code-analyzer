@@ -1,8 +1,8 @@
 // @code-analyzer/web — Enhanced Component Tests
 // Tests for MetricCards, Toast, and Dashboard enhancements (trends, refresh, last-updated).
-import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import React from 'react';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 
 // ---------------------------------------------------------------------------
 // MetricCards Tests

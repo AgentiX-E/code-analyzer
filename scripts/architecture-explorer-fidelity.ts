@@ -21,7 +21,9 @@ import {
   scanArchitectureSources,
 } from '../packages/intelligence/src/architecture/architecture-differential.js';
 import {
+  parseArchitectureRelationDriftGold,
   scoreArchitectureDriftF1,
+  scoreArchitectureRelationDriftF1,
   type ArchitectureDriftGold,
 } from '../packages/intelligence/src/architecture/architecture-drift-score.js';
 import { diffArchitectureExplorers } from '../packages/intelligence/src/architecture/architecture-drift.js';
@@ -64,6 +66,7 @@ const RECORD = resolve(HERE, '../benchmarks/architecture-explorer-fidelity.json'
 const SEMANTIC_GOLD = resolve(HERE, '../tests/fixtures/architecture-semantic-gold.json');
 const MULTILINGUAL = resolve(HERE, '../tests/fixtures/architecture-multilingual');
 const DRIFT_CORPUS = resolve(HERE, '../tests/fixtures/architecture-drift-corpus.json');
+const RELATION_GOLD = resolve(HERE, '../tests/fixtures/architecture-relation-drift-gold.json');
 const WORKSPACE_COMMIT = '0123456789abcdef0123456789abcdef01234567';
 const MULTILINGUAL_COMMIT = 'abcdef0123456789abcdef0123456789abcdef01';
 
@@ -197,6 +200,42 @@ export interface ArchitectureExplorerFidelityRecord {
       readonly deterministic: boolean;
       readonly unexpected: readonly string[];
       readonly missed: readonly string[];
+    };
+    readonly relationDrift: {
+      readonly gold: string;
+      readonly added: {
+        readonly gold: number;
+        readonly predicted: number;
+        readonly truePositive: number;
+        readonly falsePositive: number;
+        readonly falseNegative: number;
+        readonly precision: number;
+        readonly recall: number;
+        readonly f1: number;
+      };
+      readonly removed: {
+        readonly gold: number;
+        readonly predicted: number;
+        readonly truePositive: number;
+        readonly falsePositive: number;
+        readonly falseNegative: number;
+        readonly precision: number;
+        readonly recall: number;
+        readonly f1: number;
+      };
+      readonly overall: {
+        readonly gold: number;
+        readonly predicted: number;
+        readonly truePositive: number;
+        readonly falsePositive: number;
+        readonly falseNegative: number;
+        readonly precision: number;
+        readonly recall: number;
+        readonly f1: number;
+      };
+      readonly unexpected: readonly string[];
+      readonly missed: readonly string[];
+      readonly deterministic: boolean;
     };
   };
   readonly recoveryAlgorithms: {
@@ -633,7 +672,29 @@ export function measureArchitectureExplorer(
   const lifecycleMissed: string[] = [];
   const graphEntered: string[] = [];
   const graphLeft: string[] = [];
+  const relationGoldRaw = JSON.parse(readFileSync(RELATION_GOLD, 'utf8')) as {
+    readonly pairId?: unknown;
+  };
+  const relationGold = parseArchitectureRelationDriftGold(relationGoldRaw);
+  let relationAddedGold = 0;
+  let relationAddedPredicted = 0;
+  let relationAddedTruePositive = 0;
+  let relationAddedFalsePositive = 0;
+  let relationAddedFalseNegative = 0;
+  let relationRemovedGold = 0;
+  let relationRemovedPredicted = 0;
+  let relationRemovedTruePositive = 0;
+  let relationRemovedFalsePositive = 0;
+  let relationRemovedFalseNegative = 0;
+  let relationDeterministic = true;
+  const relationUnexpected: string[] = [];
+  const relationMissed: string[] = [];
   for (const pair of driftCorpus.pairs) {
+    if (relationGoldRaw.pairId !== pair.id) {
+      throw new Error(
+        `relation drift gold pair "${String(relationGoldRaw.pairId)}" does not match "${pair.id}"`,
+      );
+    }
     const pairBefore = buildArchitectureExplorer(pair.beforeTopology, {
       systemName: pair.systemName,
     });
@@ -703,7 +764,59 @@ export function measureArchitectureExplorer(
     lifecycleFalseNegative += lifecycleScored.files.overall.falseNegative;
     lifecycleUnexpected.push(...lifecycleScored.unexpected);
     lifecycleMissed.push(...lifecycleScored.missed);
+
+    // Relation-drift gold (R-287): the same paired revisions scored on symbol-level import facts produced by the
+    // independent Python AST oracle, not by the topology producer the explorer reads.
+    const relationScored = scoreArchitectureRelationDriftF1(
+      pairBefore,
+      pairAfter,
+      lifecycleDrift,
+      relationGold,
+    );
+    relationDeterministic = relationDeterministic && relationScored.deterministic;
+    relationAddedGold += relationScored.relations.added.gold;
+    relationAddedPredicted += relationScored.relations.added.predicted;
+    relationAddedTruePositive += relationScored.relations.added.truePositive;
+    relationAddedFalsePositive += relationScored.relations.added.falsePositive;
+    relationAddedFalseNegative += relationScored.relations.added.falseNegative;
+    relationRemovedGold += relationScored.relations.removed.gold;
+    relationRemovedPredicted += relationScored.relations.removed.predicted;
+    relationRemovedTruePositive += relationScored.relations.removed.truePositive;
+    relationRemovedFalsePositive += relationScored.relations.removed.falsePositive;
+    relationRemovedFalseNegative += relationScored.relations.removed.falseNegative;
+    relationUnexpected.push(...relationScored.unexpected);
+    relationMissed.push(...relationScored.missed);
   }
+  const relationOverall = (
+    gold: number,
+    predicted: number,
+    truePositive: number,
+    falsePositive: number,
+    falseNegative: number,
+  ): {
+    gold: number;
+    predicted: number;
+    truePositive: number;
+    falsePositive: number;
+    falseNegative: number;
+    precision: number;
+    recall: number;
+    f1: number;
+  } => {
+    const precision = predicted === 0 ? 1 : truePositive / predicted;
+    const recall = gold === 0 ? 1 : truePositive / gold;
+    const f1 = precision + recall === 0 ? 0 : (2 * precision * recall) / (precision + recall);
+    return {
+      gold,
+      predicted,
+      truePositive,
+      falsePositive,
+      falseNegative,
+      precision: round(precision),
+      recall: round(recall),
+      f1: round(f1),
+    };
+  };
   const driftGoldTotal = goldAdded + goldRemoved + goldMoved;
   const driftPredictedTotal = predictedAdded + predictedRemoved + predictedMoved;
   const driftPrecision = driftPredictedTotal === 0 ? 1 : truePositive / driftPredictedTotal;
@@ -852,6 +965,33 @@ export function measureArchitectureExplorer(
         deterministic: lifecycleDeterministic,
         unexpected: [...lifecycleUnexpected].sort((a, b) => a.localeCompare(b)),
         missed: [...lifecycleMissed].sort((a, b) => a.localeCompare(b)),
+      },
+      relationDrift: {
+        gold: 'tests/fixtures/architecture-relation-drift-gold.json',
+        added: relationOverall(
+          relationAddedGold,
+          relationAddedPredicted,
+          relationAddedTruePositive,
+          relationAddedFalsePositive,
+          relationAddedFalseNegative,
+        ),
+        removed: relationOverall(
+          relationRemovedGold,
+          relationRemovedPredicted,
+          relationRemovedTruePositive,
+          relationRemovedFalsePositive,
+          relationRemovedFalseNegative,
+        ),
+        overall: relationOverall(
+          relationAddedGold + relationRemovedGold,
+          relationAddedPredicted + relationRemovedPredicted,
+          relationAddedTruePositive + relationRemovedTruePositive,
+          relationAddedFalsePositive + relationRemovedFalsePositive,
+          relationAddedFalseNegative + relationRemovedFalseNegative,
+        ),
+        unexpected: [...relationUnexpected].sort((a, b) => a.localeCompare(b)),
+        missed: [...relationMissed].sort((a, b) => a.localeCompare(b)),
+        deterministic: relationDeterministic,
       },
     },
     recoveryAlgorithms: {
@@ -1018,6 +1158,7 @@ function main(): void {
       `ari=${String(record.recovery.ari)} nmi=${String(record.recovery.nmi)} ` +
       `driftF1=${String(record.pairedCommitDrift.f1)} ` +
       `driftLifecycleF1=${String(record.pairedCommitDrift.lifecycle.f1)} ` +
+      `driftRelationF1=${String(record.pairedCommitDrift.relationDrift.overall.f1)} ` +
       `semanticAri=${String(record.semanticGold.ari)} semanticNmi=${String(record.semanticGold.nmi)} ` +
       `multilingual=${String(record.multilingual.languages.length)}langs/${String(record.multilingual.files)}files ` +
       `likec4=${String(record.projection.likec4Elements)}/${String(record.projection.likec4Relationships)} ` +

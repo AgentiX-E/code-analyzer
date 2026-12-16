@@ -146,12 +146,29 @@ Manage groups of related repositories for cross-repo analysis.
 - **Role Assignment**: Classify repos as Primary, Dependency, or Consumer
 - **Actions**: Index all repos, sync from GitHub, export configuration
 
+### 7. Architecture Explorer
+
+Compile a cross-repository topology into the same deterministic five-level explorer the CLI and MCP tool render.
+
+**Features:**
+
+- **JSON topology input**: A textarea prefilled with a three-service sample (`Load sample topology` restores it); malformed JSON is refused locally with a named error and no request is sent
+- **Optional overrides**: Title, system name and commit can be supplied alongside the topology
+- **Summary chips**: Title, nodes, relations, scopes, five levels, validation issues and root children
+- **Offline drill-down map**: The compiled self-contained page is embedded in a sandboxed iframe (`sandbox="allow-scripts"`, no network), so the dashboard does not maintain a second view model
+- **Explicit failure**: A server refusal (HTTP 400 `INVALID_TOPOLOGY`) clears any previous map and announces the parser/validator message with `role="alert"`
+
+**Backend**: `POST {apiPrefix}/architecture/explore` accepts `{ topology, title?, systemName?, commit? }` and returns
+`{ html, summary }` from one shared compiler — the same `buildArchitectureExplorer` / `renderArchitectureExplorerHtml`
+path the CLI (`architecture explore`) and MCP tool (`explore_architecture`) call. Malformed or missing topology,
+non-string overrides and validation issues are refused as HTTP 400 `INVALID_TOPOLOGY`.
+
 ## API Client
 
 The web dashboard communicates with the code-analyzer server via a typed API client (`packages/web/src/api/client.ts`):
 
 ```typescript
-import { getHealth, searchCode, getIndexStatus } from '@code-analyzer/web';
+import { exploreArchitecture, getHealth, searchCode, getIndexStatus } from '@code-analyzer/web';
 
 // Check server health
 const health = await getHealth();
@@ -161,6 +178,9 @@ const results = await searchCode('authentication', { limit: 20 });
 
 // Get graph statistics
 const stats = await getIndexStatus('my-project');
+
+// Compile a topology into the shared architecture explorer page
+const { html, summary } = await exploreArchitecture(topology, { title: 'My workspace' });
 ```
 
 The client handles `NetworkError` and `ApiError` with typed error classes and proper HTTP status code handling.

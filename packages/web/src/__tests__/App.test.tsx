@@ -1,7 +1,6 @@
 // @code-analyzer/web — App Integration Tests
-import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
-import React from 'react';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 
 // Mock hooks used by child components
 vi.mock('../hooks', () => ({
@@ -120,6 +119,16 @@ describe('App Integration', () => {
     await waitFor(() => {
       expect(screen.getByText('Server Status')).toBeInTheDocument();
     });
+  });
+
+  it('should render the Architecture explorer tab on click', async () => {
+    const { default: App } = await import('../App');
+    render(<App />);
+
+    fireEvent.click(screen.getByText('Architecture'));
+
+    expect(screen.getByText('Architecture explorer')).toBeInTheDocument();
+    expect(screen.getByLabelText('Topology JSON')).toBeInTheDocument();
   });
 
   it('should toggle between tabs correctly', async () => {

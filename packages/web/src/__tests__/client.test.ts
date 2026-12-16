@@ -648,3 +648,68 @@ describe('NetworkError', () => {
     expect(err.message).toBe('Offline');
   });
 });
+
+describe('exploreArchitecture', () => {
+  let client: typeof import('../api/client');
+
+  beforeEach(async () => {
+    vi.resetModules();
+    vi.clearAllMocks();
+    client = await import('../api/client.js');
+  });
+
+  it('posts only the topology by default and returns html plus summary', async () => {
+    const payload = {
+      html: '<html></html>',
+      summary: {
+        title: 'Acme',
+        root: 'system.acme',
+        commit: null,
+        nodes: 5,
+        relations: 1,
+        scopes: 5,
+        levels: 5,
+        issues: 0,
+        rootChildren: 1,
+      },
+    };
+    mockFetch.mockResolvedValueOnce({ ok: true, json: () => Promise.resolve(payload) });
+    const result = await client.exploreArchitecture({ edges: [] });
+    expect(result.summary.relations).toBe(1);
+    const [url, init] = mockFetch.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe('/api/v1/architecture/explore');
+    expect(JSON.parse(init.body as string)).toEqual({ topology: { edges: [] } });
+  });
+
+  it('forwards title, systemName and commit when provided', async () => {
+    mockFetch.mockResolvedValueOnce({
+      ok: true,
+      json: () =>
+        Promise.resolve({
+          html: '<html></html>',
+          summary: {
+            title: 'T',
+            root: 'system.x',
+            commit: '0123456789abcdef0123456789abcdef01234567',
+            nodes: 1,
+            relations: 0,
+            scopes: 1,
+            levels: 1,
+            issues: 0,
+            rootChildren: 0,
+          },
+        }),
+    });
+    await client.exploreArchitecture(
+      { edges: [] },
+      { title: 'T', systemName: 'x', commit: '0123456789abcdef0123456789abcdef01234567' },
+    );
+    const [, init] = mockFetch.mock.calls[0] as [string, RequestInit];
+    expect(JSON.parse(init.body as string)).toEqual({
+      topology: { edges: [] },
+      title: 'T',
+      systemName: 'x',
+      commit: '0123456789abcdef0123456789abcdef01234567',
+    });
+  });
+});

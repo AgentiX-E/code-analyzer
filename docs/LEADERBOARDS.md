@@ -630,3 +630,45 @@ graph entries, `tests/test_cli.py` and `tests/test_testing.py` are graph exits �
 repository inventories (564 before / 560 after files across the two checkouts) are part of the fixture provenance and are
 supplied through `architecture explore --inventory` and `architecture diff --before-inventory --after-inventory`.
 Acceptance is in `docs/EVAL-CONTRACT.md` §320.
+
+### Service dependency recovery on PolyEats against the corpus's own grader (R-287, 2026-12-16)
+
+**External corpus, official grader, official baseline.** PolyEats (`Graph3x/PolyEats`, Apache-2.0, release v0.5.4,
+commit `42cf244568e6b147fa54456238dd0380dc120eae`, snapshot SHA-256 `2311471c…`, dataset SHA-256 `59f3ca41…`) is a
+25-service polyglot microservice benchmark (Go/Java/Python) that publishes a ground-truth service dependency graph and
+its own `grading/grader/grader.py`. Both readings below are scored by the benchmark's default protocol (no `--dbs`, no
+`--async`): hidden destination/broker nodes and query/async edges are excluded, derived-only pairs are ignored and
+`db:` submission edges are stripped. The official naive baseline is the benchmark's own `baseline.py` (grep of URL and
+`host:port` literals); our submission is the deterministic manifest-binding plus source-literal recovery in
+`service-graph-recovery.ts`. The TypeScript mirror of the grader agrees with the real `grader.py` on both submissions.
+
+| reading                                 | correct / missing / additional | precision |   recall |       F1 |
+| --------------------------------------- | ------------------------------ | --------: | -------: | -------: |
+| ours (manifest bindings + literals)     | 67 / 2 / 0                     |         1 | 0.971014 | 0.985294 |
+| official naive baseline (`baseline.py`) | 23 / 46 / 0                    |         1 | 0.333333 |      0.5 |
+
+Delta F1 **+0.485294**, correct **+44**, recall **+0.637681**; recovery is deterministic (two runs byte-identical),
+25 services / 67 edges / 18 bindings / 54 manifest-env + 24 literal-url + 1 literal-host-port markers. The two missing
+pairs are external stubs (`notification-feed -> notify-external-stub`, `payment -> payment-external-stub`) that are not
+services in the repository. The record is committed in `benchmarks/architecture-polyeats.json` and recomputed by
+`pnpm arch:polyeats` in CI. Honest limit: no runtime tracing, only manifest environment bindings and literal URLs/hosts
+in source. Acceptance is in `docs/EVAL-CONTRACT.md` §321.
+
+### Independent relation-drift gold on the real release pair (R-287, 2026-12-16)
+
+**Not a leaderboard placement**: no public board scores import-level relation drift between two releases. The gold is
+independently derived from the real flask 2.2.5 + werkzeug 2.3.8 → flask 3.0.3 + werkzeug 3.0.3 checkouts with the
+Python standard library `ast` module (`scripts/architecture-relation-drift-oracle.py`), not from the explorer model or
+the drift compiler; the committed reading is `pairedCommitDrift.relationDrift` in
+`benchmarks/architecture-explorer-fidelity.json`.
+
+| kind    | gold | predicted |  TP |  FP |  FN | precision | recall |       F1 |
+| ------- | ---: | --------: | --: | --: | --: | --------: | -----: | -------: |
+| added   |   17 |        17 |  17 |   0 |   0 |         1 |      1 |        1 |
+| removed |    8 |         9 |   8 |   1 |   0 |  0.888889 |      1 | 0.941176 |
+| overall |   25 |        26 |  25 |   1 |   0 |  0.961538 |      1 | 0.980392 |
+
+The single unexpected fact is `removed:…tests/test_testing.py…src/werkzeug/__init__.py|__init__.py|import`: the model
+reports a module-level symbol as removed while the AST gold counts explicit imported symbols only. The scoring fix
+required by this case resolved consumer/provider by the longest repository prefix of the relation FQN, because
+evidence order had swapped them. Acceptance is in `docs/EVAL-CONTRACT.md` §321.

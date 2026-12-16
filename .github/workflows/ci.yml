@@ -333,6 +333,15 @@ jobs:
       - name: Enforce that the architecture explorer still matches its committed fidelity record
         run: npm run arch:explorer
 
+      # **PolyEats service-level recovery is scored by the benchmark's own grader on every push** (R-287, §321).
+      # The pinned snapshot and released ground-truth graph are downloaded, the deterministic service graph is
+      # recovered, and both the official baseline and the recovered graph are graded by `grading/grader/grader.py`.
+      # The job passes its GitHub token so the GitHub API download is not rate-limited; no model call is made.
+      - name: Enforce that PolyEats service recovery still matches its committed record
+        run: npm run arch:polyeats
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
       # **The architecture explorer is opened in a real Chromium at four viewports on every push** (R-283, §317).
       # The G5 gate measures page and panel overflow, node overlap, console errors, external requests and a real
       # pointer drill-down from the system root to depth 4, then compares the live record with the committed one.

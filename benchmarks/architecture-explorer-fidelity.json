@@ -94,6 +94,44 @@
       "deterministic": true,
       "unexpected": [],
       "missed": []
+    },
+    "relationDrift": {
+      "gold": "tests/fixtures/architecture-relation-drift-gold.json",
+      "added": {
+        "gold": 17,
+        "predicted": 17,
+        "truePositive": 17,
+        "falsePositive": 0,
+        "falseNegative": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "removed": {
+        "gold": 8,
+        "predicted": 9,
+        "truePositive": 8,
+        "falsePositive": 1,
+        "falseNegative": 0,
+        "precision": 0.888889,
+        "recall": 1,
+        "f1": 0.941176
+      },
+      "overall": {
+        "gold": 25,
+        "predicted": 26,
+        "truePositive": 25,
+        "falsePositive": 1,
+        "falseNegative": 0,
+        "precision": 0.961538,
+        "recall": 1,
+        "f1": 0.980392
+      },
+      "unexpected": [
+        "removed:pallets/flask|tests/test_testing.py|pallets/werkzeug|src/werkzeug/__init__.py|__init__.py|import"
+      ],
+      "missed": [],
+      "deterministic": true
     }
   },
   "recoveryAlgorithms": {

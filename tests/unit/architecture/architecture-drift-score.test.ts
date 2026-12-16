@@ -14,11 +14,16 @@ import {
   diffArchitectureExplorers,
   fileDriftFacts,
   parseArchitectureFileInventory,
+  parseArchitectureRelationDriftGold,
+  relationFactKey,
   scoreArchitectureDriftF1,
+  scoreArchitectureRelationDriftF1,
 } from '@code-analyzer/intelligence';
 import type {
   ArchitectureDrift,
   ArchitectureDriftGold,
+  ArchitectureRelationDriftGold,
+  ArchitectureRelationFact,
   CrossRepoTopologyLike,
 } from '@code-analyzer/intelligence';
 
@@ -459,6 +464,276 @@ describe('lifecycle-aware DriftF1 on the real release corpus', () => {
       f1: 1,
     });
     expect(scored.unexpected).toEqual([]);
+    expect(scored.missed).toEqual([]);
+    expect(scored.deterministic).toBe(true);
+  });
+});
+
+function relationFact(overrides: Partial<ArchitectureRelationFact> = {}): ArchitectureRelationFact {
+  return {
+    consumerRepo: 'acme/orders',
+    consumerPath: 'src/orders.ts',
+    providerRepo: 'acme/inventory',
+    providerPath: 'src/inventory-api.ts',
+    symbol: 'reserveStock',
+    kind: 'call',
+    ...overrides,
+  };
+}
+
+describe('relation-drift gold parsing', () => {
+  it('refuses malformed documents and facts with named errors', () => {
+    expect(() => parseArchitectureRelationDriftGold(null)).toThrow(/must be an object/);
+    expect(() => parseArchitectureRelationDriftGold({ version: '2.0' })).toThrow(/version/);
+    expect(() => parseArchitectureRelationDriftGold({ version: '1.0', after: [] })).toThrow(
+      /"before" must be an array/,
+    );
+    expect(() =>
+      parseArchitectureRelationDriftGold({ version: '1.0', before: [null], after: [] }),
+    ).toThrow(/before\[0\]: must be an object/);
+    expect(() =>
+      parseArchitectureRelationDriftGold({
+        version: '1.0',
+        before: [{ ...relationFact(), symbol: '' }],
+        after: [],
+      }),
+    ).toThrow(/"symbol" must be a non-empty string/);
+    expect(() =>
+      parseArchitectureRelationDriftGold({
+        version: '1.0',
+        before: [{ ...relationFact(), kind: 'unknown' }],
+        after: [],
+      }),
+    ).toThrow(/"kind" must be a declared relation kind/);
+  });
+
+  it('refuses non-normalized paths and duplicate facts', () => {
+    for (const badPath of ['/abs.ts', 'src\\win.ts', 'src//x.ts', './x.ts', 'src/../x.ts']) {
+      expect(() =>
+        parseArchitectureRelationDriftGold({
+          version: '1.0',
+          before: [{ ...relationFact(), consumerPath: badPath }],
+          after: [],
+        }),
+      ).toThrow(/must be a normalized repository-relative path/);
+    }
+    const fact = relationFact();
+    expect(() =>
+      parseArchitectureRelationDriftGold({
+        version: '1.0',
+        before: [fact, fact],
+        after: [],
+      }),
+    ).toThrow(/duplicate fact/);
+  });
+
+  it('returns the parsed fact sets and a stable key', () => {
+    const fact = relationFact();
+    const parsed = parseArchitectureRelationDriftGold({
+      version: '1.0',
+      before: [fact],
+      after: [fact],
+    });
+    expect(parsed.before).toEqual([fact]);
+    expect(parsed.after).toEqual([fact]);
+    expect(relationFactKey(fact)).toBe(
+      'acme/orders|src/orders.ts|acme/inventory|src/inventory-api.ts|reserveStock|call',
+    );
+  });
+});
+
+describe('relation-drift F1 scoring', () => {
+  it('scores an exact empty change as F1 1 and a missed fact as a full miss', () => {
+    const before = explorer(['src/orders.ts']);
+    const after = explorer(['src/orders.ts']);
+    const drift = diffArchitectureExplorers(before, after);
+    const gold: ArchitectureRelationDriftGold = {
+      before: [relationFact()],
+      after: [relationFact()],
+    };
+    const empty = scoreArchitectureRelationDriftF1(before, after, drift, gold);
+    expect(empty.relations.overall).toEqual({
+      gold: 0,
+      predicted: 0,
+      truePositive: 0,
+      falsePositive: 0,
+      falseNegative: 0,
+      precision: 1,
+      recall: 1,
+      f1: 1,
+    });
+    expect(empty.deterministic).toBe(true);
+
+    const missed = scoreArchitectureRelationDriftF1(before, after, drift, {
+      before: [relationFact()],
+      after: [relationFact({ symbol: 'reserveStock' }), relationFact({ symbol: 'releaseStock' })],
+    });
+    expect(missed.relations.added).toEqual({
+      gold: 1,
+      predicted: 0,
+      truePositive: 0,
+      falsePositive: 0,
+      falseNegative: 1,
+      precision: 1,
+      recall: 0,
+      f1: 0,
+    });
+    expect(missed.missed).toEqual([
+      'added:acme/orders|src/orders.ts|acme/inventory|src/inventory-api.ts|releaseStock|call',
+    ]);
+  });
+
+  it('sorts lifecycle file facts and reports both unexpected and missed relation facts', () => {
+    const before = explorer(['src/orders.ts']);
+    const after = explorer(['src/orders.ts']);
+    const filesDrift: ArchitectureDrift = {
+      ...emptyDrift(),
+      files: {
+        added: ['acme/b|src/z.ts', 'acme/a|src/a.ts'],
+        removed: ['acme/c|src/c.ts', 'acme/a|src/b.ts'],
+        moved: [
+          { from: 'acme/a|src/old.ts', to: 'acme/a|src/new.ts' },
+          { from: 'acme/a|src/old2.ts', to: 'acme/a|src/new2.ts' },
+        ],
+        graphEntered: [],
+        graphLeft: [],
+      },
+    };
+    expect(fileDriftFacts(before, after, filesDrift)).toEqual({
+      added: ['acme/a|src/a.ts', 'acme/b|src/z.ts'],
+      removed: ['acme/a|src/b.ts', 'acme/c|src/c.ts'],
+      moved: ['acme/a|src/old.ts -> acme/a|src/new.ts', 'acme/a|src/old2.ts -> acme/a|src/new2.ts'],
+    });
+
+    const actual = explorer(['src/orders.ts']);
+    const changed = buildArchitectureExplorer(
+      {
+        edges: [
+          {
+            consumerRepo: 'acme/orders',
+            providerRepo: 'acme/inventory',
+            kind: 'call',
+            symbols: ['reserveStock', 'extra'],
+            consumerFiles: ['src/orders.ts'],
+            providerFiles: ['src/inventory-api.ts'],
+          },
+        ],
+      },
+      { systemName: 'acme' },
+    );
+    const drift = diffArchitectureExplorers(actual, changed);
+    const scored = scoreArchitectureRelationDriftF1(actual, changed, drift, {
+      before: [relationFact({ symbol: 'removedSymbol' })],
+      after: [relationFact()],
+    });
+    expect(scored.relations.added.falsePositive).toBe(1);
+    expect(scored.relations.removed.falseNegative).toBe(1);
+    expect(scored.unexpected).toEqual([
+      'added:acme/orders|src/orders.ts|acme/inventory|src/inventory-api.ts|extra|call',
+    ]);
+    expect(scored.missed).toEqual([
+      'added:acme/orders|src/orders.ts|acme/inventory|src/inventory-api.ts|reserveStock|call',
+      'removed:acme/orders|src/orders.ts|acme/inventory|src/inventory-api.ts|removedSymbol|call',
+    ]);
+    expect(scored.relations.overall.f1).toBe(0);
+  });
+
+  it('ignores relation refs missing from the model and relations without evidence', () => {
+    const before = explorer(['src/orders.ts']);
+    const after = explorer(['src/orders.ts']);
+    const base = diffArchitectureExplorers(before, after);
+    const withUnknown: ArchitectureDrift = {
+      ...base,
+      relations: {
+        added: [
+          {
+            id: 'e-missing',
+            source: 's',
+            target: 't',
+            kind: 'call',
+          },
+        ],
+        removed: [],
+      },
+    };
+    const scored = scoreArchitectureRelationDriftF1(before, after, withUnknown, {
+      before: [],
+      after: [],
+    });
+    expect(scored.relations.overall.predicted).toBe(0);
+
+    const evidenceLess = {
+      ...before,
+      relations: before.relations.map((relation) => ({ ...relation, evidence: [] })),
+    };
+    const withEvidenceLess: ArchitectureDrift = {
+      ...base,
+      relations: {
+        added: [{ id: evidenceLess.relations[0]!.id, source: 's', target: 't', kind: 'call' }],
+        removed: [],
+      },
+    };
+    const skipped = scoreArchitectureRelationDriftF1(before, evidenceLess, withEvidenceLess, {
+      before: [],
+      after: [],
+    });
+    expect(skipped.relations.overall.predicted).toBe(0);
+  });
+
+  it('reports the frozen reading on the real release pair against the independent AST gold', () => {
+    const pair = corpus.pairs[0]!;
+    const before = buildArchitectureExplorer(pair.beforeTopology, {
+      systemName: pair.systemName,
+    });
+    const after = buildArchitectureExplorer(pair.afterTopology, {
+      systemName: pair.systemName,
+    });
+    const drift = diffArchitectureExplorers(before, after, {
+      beforeInventory: parseArchitectureFileInventory(pair.beforeInventory),
+      afterInventory: parseArchitectureFileInventory(pair.afterInventory),
+    });
+    const gold = parseArchitectureRelationDriftGold(
+      JSON.parse(
+        readFileSync(
+          join(ROOT, 'tests', 'fixtures', 'architecture-relation-drift-gold.json'),
+          'utf8',
+        ),
+      ),
+    );
+    const scored = scoreArchitectureRelationDriftF1(before, after, drift, gold);
+    expect(scored.relations.added).toEqual({
+      gold: 17,
+      predicted: 17,
+      truePositive: 17,
+      falsePositive: 0,
+      falseNegative: 0,
+      precision: 1,
+      recall: 1,
+      f1: 1,
+    });
+    expect(scored.relations.removed).toEqual({
+      gold: 8,
+      predicted: 9,
+      truePositive: 8,
+      falsePositive: 1,
+      falseNegative: 0,
+      precision: 8 / 9,
+      recall: 1,
+      f1: (2 * (8 / 9)) / (8 / 9 + 1),
+    });
+    expect(scored.relations.overall).toEqual({
+      gold: 25,
+      predicted: 26,
+      truePositive: 25,
+      falsePositive: 1,
+      falseNegative: 0,
+      precision: 25 / 26,
+      recall: 1,
+      f1: (2 * (25 / 26)) / (25 / 26 + 1),
+    });
+    expect(scored.unexpected).toEqual([
+      'removed:pallets/flask|tests/test_testing.py|pallets/werkzeug|src/werkzeug/__init__.py|__init__.py|import',
+    ]);
     expect(scored.missed).toEqual([]);
     expect(scored.deterministic).toBe(true);
   });

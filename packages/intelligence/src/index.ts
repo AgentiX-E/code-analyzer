@@ -1260,14 +1260,36 @@ export type { ArchitectureFileInventory } from './architecture/architecture-life
 // them against independent gold facts (tree diff projected onto the modelled file universe).
 export {
   fileDriftFacts,
+  parseArchitectureRelationDriftGold,
+  relationFactKey,
   scoreArchitectureDriftF1,
+  scoreArchitectureRelationDriftF1,
 } from './architecture/architecture-drift-score.js';
 export type {
   ArchitectureDriftF1Reading,
   ArchitectureDriftGold,
   ArchitectureDriftMoveFact,
   ArchitectureDriftOperationScore,
+  ArchitectureRelationDriftF1Reading,
+  ArchitectureRelationDriftGold,
+  ArchitectureRelationFact,
 } from './architecture/architecture-drift-score.js';
+
+// R-287: service-level architecture recovery for polyglot microservice workspaces — manifest bindings and source
+// literals recover caller → callee service edges with file/line markers.
+export {
+  SERVICE_GRAPH_MARKER_KINDS,
+  recoverServiceGraph,
+  summarizeServiceGraph,
+} from './architecture/service-graph-recovery.js';
+export type {
+  ServiceGraphBinding,
+  ServiceGraphEdge,
+  ServiceGraphMarker,
+  ServiceGraphMarkerKind,
+  ServiceGraphRecovery,
+  ServiceGraphRecoveryOptions,
+} from './architecture/service-graph-recovery.js';
 
 // R-279: architecture differential oracle (G2) — an independent checkout scanner derives cross-repository edges from
 // manifests, module imports, endpoint literals and JSON Schema refs; the comparator against the traced topology

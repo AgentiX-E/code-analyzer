@@ -12,6 +12,7 @@ import { registerErrorHandler } from './middleware/error-handler.js';
 import { registerLogging } from './middleware/logging.js';
 import { registerMtls } from './middleware/mtls.js';
 import { registerRateLimit } from './middleware/rate-limit.js';
+import { registerArchitectureRoutes } from './routes/architecture.js';
 import { registerGraphRoutes } from './routes/graph.js';
 import { registerHealthRoutes } from './routes/health.js';
 import { registerSSERoutes } from './routes/sse.js';
@@ -148,6 +149,9 @@ export async function createServer(options: ServerOptions): Promise<ServerInstan
   if (options.graphStore) {
     registerGraphRoutes(app, config, () => options.graphStore!);
   }
+
+  // Architecture explorer compiles inline topologies and shares one compiler with the CLI and MCP tool.
+  registerArchitectureRoutes(app, config);
 
   // Register GraphQL endpoint if enabled and store is available
   if (options.graphql && options.graphStore) {

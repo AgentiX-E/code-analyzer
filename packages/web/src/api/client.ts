@@ -289,3 +289,48 @@ export async function analyzeRepository(
   const data = parseToolJSON<AnalyzeResult>(res.content);
   return data ?? { status: 'unknown' };
 }
+
+// ---------------------------------------------------------------------------
+// Architecture explorer API
+// ---------------------------------------------------------------------------
+
+export interface ArchitectureExploreSummary {
+  title: string;
+  root: string;
+  commit: string | null;
+  nodes: number;
+  relations: number;
+  scopes: number;
+  levels: number;
+  issues: number;
+  rootChildren: number;
+}
+
+export interface ArchitectureExploreResponse {
+  html: string;
+  summary: ArchitectureExploreSummary;
+}
+
+export interface ArchitectureExploreOptions {
+  title?: string;
+  systemName?: string;
+  commit?: string;
+}
+
+/**
+ * Compile an inline cross-repository topology through the shared server compiler. The response carries the
+ * self-contained explorer page and the counted summary; the dashboard renders the same model the CLI and MCP tool use.
+ */
+export async function exploreArchitecture(
+  topology: unknown,
+  options: ArchitectureExploreOptions = {},
+): Promise<ArchitectureExploreResponse> {
+  const body: Record<string, unknown> = { topology };
+  if (options.title) body['title'] = options.title;
+  if (options.systemName) body['systemName'] = options.systemName;
+  if (options.commit) body['commit'] = options.commit;
+  return request<ArchitectureExploreResponse>('/architecture/explore', {
+    method: 'POST',
+    body: JSON.stringify(body),
+  });
+}

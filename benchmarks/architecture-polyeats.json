@@ -1,0 +1,65 @@
+{
+  "version": 1,
+  "measuredAt": "2026-12-16",
+  "kind": "polyeats-service-graph",
+  "corpus": {
+    "repo": "Graph3x/PolyEats",
+    "commit": "42cf244568e6b147fa54456238dd0380dc120eae",
+    "snapshotSha256": "2311471c5d32bad7fd1a58ae49feaa34d797b7a74518da7b1df0807866f8a635",
+    "datasetVersion": "0.5.4",
+    "datasetSha256": "59f3ca418931848240dc639927b4b2e05fb5ac2ab1ce71714a1393ba4abed51f",
+    "license": "Apache-2.0",
+    "services": 25,
+    "gradingProtocol": "default grader.py (no --dbs, no --async)"
+  },
+  "recovery": {
+    "services": 25,
+    "edges": 67,
+    "bindings": 18,
+    "markers": {
+      "manifest-env": 54,
+      "literal-url": 24,
+      "literal-host-port": 1
+    },
+    "deterministic": true
+  },
+  "score": {
+    "correct": 67,
+    "missing": 2,
+    "additional": 0,
+    "goldPairs": 69,
+    "precision": 1,
+    "recall": 0.971014,
+    "f1": 0.985294
+  },
+  "baseline": {
+    "correct": 23,
+    "missing": 46,
+    "additional": 0,
+    "goldPairs": 69,
+    "precision": 1,
+    "recall": 0.333333,
+    "f1": 0.5
+  },
+  "officialGrader": {
+    "submission": {
+      "version": "0.5.4",
+      "correct": 67,
+      "missing": 2,
+      "additional": 0
+    },
+    "baseline": {
+      "version": "0.5.4",
+      "correct": 23,
+      "missing": 46,
+      "additional": 0
+    },
+    "matchesTsScore": true
+  },
+  "comparison": {
+    "correctGain": 44,
+    "precisionDelta": 0,
+    "recallDelta": 0.637681,
+    "f1Delta": 0.485294
+  }
+}

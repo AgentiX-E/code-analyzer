@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 
+import ArchitecturePanel from './components/ArchitecturePanel';
 import CrossRepoDashboard from './components/CrossRepoDashboard';
 import Dashboard from './components/Dashboard';
 import GraphExplorer from './components/GraphExplorer';
@@ -7,12 +8,14 @@ import PRReviewPanel from './components/PRReviewPanel';
 import RepoGroupManager from './components/RepoGroupManager';
 import SearchView from './components/SearchView';
 
-type Tab = 'graph' | 'search' | 'dashboard' | 'cross-repo' | 'pr-review' | 'repo-groups';
+type Tab =
+  'graph' | 'search' | 'dashboard' | 'architecture' | 'cross-repo' | 'pr-review' | 'repo-groups';
 
 const TAB_LABELS: Record<Tab, string> = {
   graph: 'Graph',
   search: 'Search',
   dashboard: 'Dashboard',
+  architecture: 'Architecture',
   'cross-repo': 'Cross-Repo',
   'pr-review': 'PR Review',
   'repo-groups': 'Repo Groups',
@@ -41,6 +44,7 @@ const App: React.FC = () => {
         {activeTab === 'graph' && <GraphExplorer />}
         {activeTab === 'search' && <SearchView />}
         {activeTab === 'dashboard' && <Dashboard />}
+        {activeTab === 'architecture' && <ArchitecturePanel />}
         {activeTab === 'cross-repo' && <CrossRepoDashboard />}
         {activeTab === 'pr-review' && <PRReviewPanel />}
         {activeTab === 'repo-groups' && <RepoGroupManager />}

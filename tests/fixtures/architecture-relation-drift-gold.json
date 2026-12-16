@@ -1,0 +1,1156 @@
+{
+  "version": "1.0",
+  "pairId": "pallets-flask-2.2.5-werkzeug-2.3.8-to-flask-3.0.3-werkzeug-3.0.3",
+  "provenance": {
+    "description": "Independent symbol-level relation drift gold for the paired release corpus. Every fact is a Python `from <provider> import <symbol>` statement in the consumer repository resolved to a provider source file by module-path probing; the gold never reads the explorer model, topology fixture or drift compiler.",
+    "license": "BSD-3-Clause (pallets/flask, pallets/werkzeug)",
+    "retrievedAt": "2026-12-16",
+    "method": "Python standard-library ast.parse over the extracted release tarballs, resolving module paths under src/, the repository root and lib/ to <module>.py or <module>/__init__.py.",
+    "repos": {
+      "before": [
+        {
+          "repo": "pallets/flask",
+          "tag": "2.2.5",
+          "commit": "47af817c8fe01045c641b97f8fb784c7ad864eee",
+          "tarballSha256": "c7327489ba8149c67e851179d7985b8ed63b08701a70c64c03243b35ca4fcea6"
+        },
+        {
+          "repo": "pallets/werkzeug",
+          "tag": "2.3.8",
+          "commit": "dc909431a6b399f341364233382aad73fb0ea56a",
+          "tarballSha256": "1deeb091e3c8ea0338fde2967195b32c3d885473a1640b12c5f38de32c67f3d7"
+        }
+      ],
+      "after": [
+        {
+          "repo": "pallets/flask",
+          "tag": "3.0.3",
+          "commit": "c12a5d874c5a014495eb2db8a73f40037bc813ac",
+          "tarballSha256": "3665bb6e78d3729b989be852c3b258a2d1a442c9262ff95d26e6c6490473da31"
+        },
+        {
+          "repo": "pallets/werkzeug",
+          "tag": "3.0.3",
+          "commit": "f9995e967979eb694d6b31536cc65314fd7e9c8c",
+          "tarballSha256": "e4db179ba8cded4e4ede08af01bb48f445e90f9cc5e30efd91bce094720b0138"
+        }
+      ]
+    }
+  },
+  "before": [
+    {
+      "consumerRepo": "pallets/flask",
+      "consumerPath": "examples/tutorial/flaskr/auth.py",
+      "providerRepo": "pallets/werkzeug",
+      "providerPath": "src/werkzeug/security.py",
+      "symbol": "check_password_hash",
+      "kind": "import"
+    },
+    {
+      "consumerRepo": "pallets/flask",
+      "consumerPath": "examples/tutorial/flaskr/auth.py",
+      "providerRepo": "pallets/werkzeug",
+      "providerPath": "src/werkzeug/security.py",
+      "symbol": "generate_password_hash",
+      "kind": "import"
+    },
+    {
+      "consumerRepo": "pallets/flask",
+      "consumerPath": "examples/tutorial/flaskr/blog.py",
+      "providerRepo": "pallets/werkzeug",
+      "providerPath": "src/werkzeug/exceptions.py",
+      "symbol": "abort",
+      "kind": "import"
+    },
+    {
+      "consumerRepo": "pallets/flask",
+      "consumerPath": "src/flask/app.py",
+      "providerRepo": "pallets/werkzeug",
+      "providerPath": "src/werkzeug/datastructures/__init__.py",
+      "symbol": "Headers",
+      "kind": "import"
+    },
+    {
+      "consumerRepo": "pallets/flask",
+      "consumerPath": "src/flask/app.py",
+      "providerRepo": "pallets/werkzeug",
+      "providerPath": "src/werkzeug/datastructures/__init__.py",
+      "symbol": "ImmutableDict",
+      "kind": "import"
+    },
+    {
+      "consumerRepo": "pallets/flask",
+      "consumerPath": "src/flask/app.py",
+      "providerRepo": "pallets/werkzeug",
+      "providerPath": "src/werkzeug/exceptions.py",
+      "symbol": "Aborter",
+      "kind": "import"
+    },
+    {
+      "consumerRepo": "pallets/flask",
+      "consumerPath": "src/flask/app.py",
+      "providerRepo": "pallets/werkzeug",
+      "providerPath": "src/werkzeug/exceptions.py",
+      "symbol": "BadRequest",
+      "kind": "import"
+    },
+    {
+      "consumerRepo": "pallets/flask",
+      "consumerPath": "src/flask/app.py",
+      "providerRepo": "pallets/werkzeug",
+      "providerPath": "src/werkzeug/exceptions.py",
+      "symbol": "BadRequestKeyError",
+      "kind": "import"
+    },
+    {
+      "consumerRepo": "pallets/flask",
+      "consumerPath": "src/flask/app.py",
+      "providerRepo": "pallets/werkzeug",
+      "providerPath": "src/werkzeug/exceptions.py",
+      "symbol": "HTTPException",
+      "kind": "import"
+    },
+    {
+      "consumerRepo": "pallets/flask",
+      "consumerPath": "src/flask/app.py",
+      "providerRepo": "pallets/werkzeug",
+      "providerPath": "src/werkzeug/exceptions.py",
+      "symbol": "InternalServerError",
+      "kind": "import"
+    },
+    {
+      "consumerRepo": "pallets/flask",
+      "consumerPath": "src/flask/app.py",
+      "providerRepo": "pallets/werkzeug",
+      "providerPath": "src/werkzeug/routing/__init__.py",
+      "symbol": "BuildError",
+      "kind": "import"
+    },
+    {
+      "consumerRepo": "pallets/flask",
+      "consumerPath": "src/flask/app.py",
+      "providerRepo": "pallets/werkzeug",
+      "providerPath": "src/werkzeug/routing/__init__.py",
+      "symbol": "Map",
+      "kind": "import"
+    },
+    {
+      "consumerRepo": "pallets/flask",
+      "consumerPath": "src/flask/app.py",
+      "providerRepo": "pallets/werkzeug",
+      "providerPath": "src/werkzeug/routing/__init__.py",
+      "symbol": "MapAdapter",
+      "kind": "import"
+    },
+    {
+      "consumerRepo": "pallets/flask",
+      "consumerPath": "src/flask/app.py",
+      "providerRepo": "pallets/werkzeug",
+      "providerPath": "src/werkzeug/routing/__init__.py",
+      "symbol": "RequestRedirect",
+      "kind": "import"
+    },
+    {
+      "consumerRepo": "pallets/flask",
+      "consumerPath": "src/flask/app.py",
+      "providerRepo": "pallets/werkzeug",
+      "providerPath": "src/werkzeug/routing/__init__.py",
+      "symbol": "RoutingException",
+      "kind": "import"
+    },
+    {
+      "consumerRepo": "pallets/flask",
+      "consumerPath": "src/flask/app.py",
+      "providerRepo": "pallets/werkzeug",
+      "providerPath": "src/werkzeug/routing/__init__.py",
+      "symbol": "Rule",
+      "kind": "import"
+    },
+    {
+      "consumerRepo": "pallets/flask",
+      "consumerPath": "src/flask/app.py",
+      "providerRepo": "pallets/werkzeug",
+      "providerPath": "src/werkzeug/serving.py",
+      "symbol": "is_running_from_reloader",
+      "kind": "import"
+    },
+    {
+      "consumerRepo": "pallets/flask",
+      "consumerPath": "src/flask/app.py",
+      "providerRepo": "pallets/werkzeug",
+      "providerPath": "src/werkzeug/serving.py",
+      "symbol": "run_simple",
+      "kind": "import"
+    },
+    {
+      "consumerRepo": "pallets/flask",
+      "consumerPath": "src/flask/app.py",
+      "providerRepo": "pallets/werkzeug",
+      "providerPath": "src/werkzeug/utils.py",
+      "symbol": "redirect",
+      "kind": "import"
+    },
+    {
+      "consumerRepo": "pallets/flask",
+      "consumerPath": "src/flask/app.py",
+      "providerRepo": "pallets/werkzeug",
+      "providerPath": "src/werkzeug/wrappers/__init__.py",
+      "symbol": "Response",
+      "kind": "import"
+    },
+    {
+      "consumerRepo": "pallets/flask",
+      "consumerPath": "src/flask/cli.py",
+      "providerRepo": "pallets/werkzeug",
+      "providerPath": "src/werkzeug/__init__.py",
+      "symbol": "run_simple",
+      "kind": "import"
+    },
+    {
+      "consumerRepo": "pallets/flask",
+      "consumerPath": "src/flask/cli.py",
+      "providerRepo": "pallets/werkzeug",
+      "providerPath": "src/werkzeug/serving.py",
+      "symbol": "is_running_from_reloader",
+      "kind": "import"
+    },
+    {
+      "consumerRepo": "pallets/flask",
+      "consumerPath": "src/flask/cli.py",
+      "providerRepo": "pallets/werkzeug",
+      "providerPath": "src/werkzeug/utils.py",
+      "symbol": "import_string",
+      "kind": "import"
+    },
+    {
+      "consumerRepo": "pallets/flask",
+      "consumerPath": "src/flask/config.py",
+      "providerRepo": "pallets/werkzeug",
+      "providerPath": "src/werkzeug/utils.py",
+      "symbol": "import_string",
+      "kind": "import"
+    },
+    {
+      "consumerRepo": "pallets/flask",
+      "consumerPath": "src/flask/ctx.py",
+      "providerRepo": "pallets/werkzeug",
+      "providerPath": "src/werkzeug/exceptions.py",
+      "symbol": "HTTPException",
+      "kind": "import"
+    },
+    {
+      "consumerRepo": "pallets/flask",
+      "consumerPath": "src/flask/globals.py",
+      "providerRepo": "pallets/werkzeug",
+      "providerPath": "src/werkzeug/local.py",
+      "symbol": "LocalProxy",
+      "kind": "import"
+    },
+    {
+      "consumerRepo": "pallets/flask",
+      "consumerPath": "src/flask/helpers.py",
+      "providerRepo": "pallets/werkzeug",
+      "providerPath": "src/werkzeug/exceptions.py",
+      "symbol": "abort",
+      "kind": "import"
+    },
+    {
+      "consumerRepo": "pallets/flask",
+      "consumerPath": "src/flask/helpers.py",
+      "providerRepo": "pallets/werkzeug",
+      "providerPath": "src/werkzeug/utils.py",
+      "symbol": "redirect",
+      "kind": "import"
+    },
+    {
+      "consumerRepo": "pallets/flask",
+      "consumerPath": "src/flask/helpers.py",
+      "providerRepo": "pallets/werkzeug",
+      "providerPath": "src/werkzeug/wrappers/__init__.py",
+      "symbol": "Response",
+      "kind": "import"
+    },
+    {
+      "consumerRepo": "pallets/flask",
+      "consumerPath": "src/flask/json/provider.py",
+      "providerRepo": "pallets/werkzeug",
+      "providerPath": "src/werkzeug/http.py",
+      "symbol": "http_date",
+      "kind": "import"
+    },
+    {
+      "consumerRepo": "pallets/flask",
+      "consumerPath": "src/flask/json/tag.py",
+      "providerRepo": "pallets/werkzeug",
+      "providerPath": "src/werkzeug/http.py",
+      "symbol": "http_date",
+      "kind": "import"
+    },
+    {
+      "consumerRepo": "pallets/flask",
+      "consumerPath": "src/flask/json/tag.py",
+      "providerRepo": "pallets/werkzeug",
+      "providerPath": "src/werkzeug/http.py",
+      "symbol": "parse_date",
+      "kind": "import"
+    },
+    {
+      "consumerRepo": "pallets/flask",
+      "consumerPath": "src/flask/logging.py",
+      "providerRepo": "pallets/werkzeug",
+      "providerPath": "src/werkzeug/local.py",
+      "symbol": "LocalProxy",
+      "kind": "import"
+    },
+    {
+      "consumerRepo": "pallets/flask",
+      "consumerPath": "src/flask/scaffold.py",
+      "providerRepo": "pallets/werkzeug",
+      "providerPath": "src/werkzeug/exceptions.py",
+      "symbol": "HTTPException",
+      "kind": "import"
+    },
+    {
+      "consumerRepo": "pallets/flask",
+      "consumerPath": "src/flask/scaffold.py",
+      "providerRepo": "pallets/werkzeug",
+      "providerPath": "src/werkzeug/exceptions.py",
+      "symbol": "default_exceptions",
+      "kind": "import"
+    },
+    {
+      "consumerRepo": "pallets/flask",
+      "consumerPath": "src/flask/sessions.py",
+      "providerRepo": "pallets/werkzeug",
+      "providerPath": "src/werkzeug/datastructures/__init__.py",
+      "symbol": "CallbackDict",
+      "kind": "import"
+    },
+    {
+      "consumerRepo": "pallets/flask",
+      "consumerPath": "src/flask/testing.py",
+      "providerRepo": "pallets/werkzeug",
+      "providerPath": "src/werkzeug/test.py",
+      "symbol": "Client",
+      "kind": "import"
+    },
+    {
+      "consumerRepo": "pallets/flask",
+      "consumerPath": "src/flask/testing.py",
+      "providerRepo": "pallets/werkzeug",
+      "providerPath": "src/werkzeug/test.py",
+      "symbol": "TestResponse",
+      "kind": "import"
+    },
+    {
+      "consumerRepo": "pallets/flask",
+      "consumerPath": "src/flask/testing.py",
+      "providerRepo": "pallets/werkzeug",
+      "providerPath": "src/werkzeug/wrappers/__init__.py",
+      "symbol": "Request",
+      "kind": "import"
+    },
+    {
+      "consumerRepo": "pallets/flask",
+      "consumerPath": "src/flask/typing.py",
+      "providerRepo": "pallets/werkzeug",
+      "providerPath": "src/werkzeug/datastructures/__init__.py",
+      "symbol": "Headers",
+      "kind": "import"
+    },
+    {
+      "consumerRepo": "pallets/flask",
+      "consumerPath": "src/flask/typing.py",
+      "providerRepo": "pallets/werkzeug",
+      "providerPath": "src/werkzeug/wrappers/__init__.py",
+      "symbol": "Response",
+      "kind": "import"
+    },
+    {
+      "consumerRepo": "pallets/flask",
+      "consumerPath": "src/flask/wrappers.py",
+      "providerRepo": "pallets/werkzeug",
+      "providerPath": "src/werkzeug/exceptions.py",
+      "symbol": "BadRequest",
+      "kind": "import"
+    },
+    {
+      "consumerRepo": "pallets/flask",
+      "consumerPath": "src/flask/wrappers.py",
+      "providerRepo": "pallets/werkzeug",
+      "providerPath": "src/werkzeug/routing/__init__.py",
+      "symbol": "Rule",
+      "kind": "import"
+    },
+    {
+      "consumerRepo": "pallets/flask",
+      "consumerPath": "src/flask/wrappers.py",
+      "providerRepo": "pallets/werkzeug",
+      "providerPath": "src/werkzeug/wrappers/__init__.py",
+      "symbol": "Request",
+      "kind": "import"
+    },
+    {
+      "consumerRepo": "pallets/flask",
+      "consumerPath": "src/flask/wrappers.py",
+      "providerRepo": "pallets/werkzeug",
+      "providerPath": "src/werkzeug/wrappers/__init__.py",
+      "symbol": "Response",
+      "kind": "import"
+    },
+    {
+      "consumerRepo": "pallets/flask",
+      "consumerPath": "tests/test_basic.py",
+      "providerRepo": "pallets/werkzeug",
+      "providerPath": "src/werkzeug/exceptions.py",
+      "symbol": "BadRequest",
+      "kind": "import"
+    },
+    {
+      "consumerRepo": "pallets/flask",
+      "consumerPath": "tests/test_basic.py",
+      "providerRepo": "pallets/werkzeug",
+      "providerPath": "src/werkzeug/exceptions.py",
+      "symbol": "Forbidden",
+      "kind": "import"
+    },
+    {
+      "consumerRepo": "pallets/flask",
+      "consumerPath": "tests/test_basic.py",
+      "providerRepo": "pallets/werkzeug",
+      "providerPath": "src/werkzeug/exceptions.py",
+      "symbol": "NotFound",
+      "kind": "import"
+    },
+    {
+      "consumerRepo": "pallets/flask",
+      "consumerPath": "tests/test_basic.py",
+      "providerRepo": "pallets/werkzeug",
+      "providerPath": "src/werkzeug/http.py",
+      "symbol": "parse_date",
+      "kind": "import"
+    },
+    {
+      "consumerRepo": "pallets/flask",
+      "consumerPath": "tests/test_basic.py",
+      "providerRepo": "pallets/werkzeug",
+      "providerPath": "src/werkzeug/routing/__init__.py",
+      "symbol": "BuildError",
+      "kind": "import"
+    },
+    {
+      "consumerRepo": "pallets/flask",
+      "consumerPath": "tests/test_basic.py",
+      "providerRepo": "pallets/werkzeug",
+      "providerPath": "src/werkzeug/routing/__init__.py",
+      "symbol": "RequestRedirect",
+      "kind": "import"
+    },
+    {
+      "consumerRepo": "pallets/flask",
+      "consumerPath": "tests/test_basic.py",
+      "providerRepo": "pallets/werkzeug",
+      "providerPath": "src/werkzeug/routing/__init__.py",
+      "symbol": "Rule",
+      "kind": "import"
+    },
+    {
+      "consumerRepo": "pallets/flask",
+      "consumerPath": "tests/test_basic.py",
+      "providerRepo": "pallets/werkzeug",
+      "providerPath": "src/werkzeug/routing/__init__.py",
+      "symbol": "Submount",
+      "kind": "import"
+    },
+    {
+      "consumerRepo": "pallets/flask",
+      "consumerPath": "tests/test_blueprints.py",
+      "providerRepo": "pallets/werkzeug",
+      "providerPath": "src/werkzeug/http.py",
+      "symbol": "parse_cache_control_header",
+      "kind": "import"
+    },
+    {
+      "consumerRepo": "pallets/flask",
+      "consumerPath": "tests/test_blueprints.py",
+      "providerRepo": "pallets/werkzeug",
+      "providerPath": "src/werkzeug/routing/__init__.py",
+      "symbol": "Rule",
+      "kind": "import"
+    },
+    {
+      "consumerRepo": "pallets/flask",
+      "consumerPath": "tests/test_cli.py",
+      "providerRepo": "pallets/werkzeug",
+      "providerPath": "src/werkzeug/__init__.py",
+      "symbol": "__version__",
+      "kind": "import"
+    },
+    {
+      "consumerRepo": "pallets/flask",
+      "consumerPath": "tests/test_converters.py",
+      "providerRepo": "pallets/werkzeug",
+      "providerPath": "src/werkzeug/routing/__init__.py",
+      "symbol": "BaseConverter",
+      "kind": "import"
+    },
+    {
+      "consumerRepo": "pallets/flask",
+      "consumerPath": "tests/test_json.py",
+      "providerRepo": "pallets/werkzeug",
+      "providerPath": "src/werkzeug/http.py",
+      "symbol": "http_date",
+      "kind": "import"
+    },
+    {
+      "consumerRepo": "pallets/flask",
+      "consumerPath": "tests/test_user_error_handler.py",
+      "providerRepo": "pallets/werkzeug",
+      "providerPath": "src/werkzeug/exceptions.py",
+      "symbol": "Forbidden",
+      "kind": "import"
+    },
+    {
+      "consumerRepo": "pallets/flask",
+      "consumerPath": "tests/test_user_error_handler.py",
+      "providerRepo": "pallets/werkzeug",
+      "providerPath": "src/werkzeug/exceptions.py",
+      "symbol": "HTTPException",
+      "kind": "import"
+    },
+    {
+      "consumerRepo": "pallets/flask",
+      "consumerPath": "tests/test_user_error_handler.py",
+      "providerRepo": "pallets/werkzeug",
+      "providerPath": "src/werkzeug/exceptions.py",
+      "symbol": "InternalServerError",
+      "kind": "import"
+    },
+    {
+      "consumerRepo": "pallets/flask",
+      "consumerPath": "tests/test_user_error_handler.py",
+      "providerRepo": "pallets/werkzeug",
+      "providerPath": "src/werkzeug/exceptions.py",
+      "symbol": "NotFound",
+      "kind": "import"
+    },
+    {
+      "consumerRepo": "pallets/flask",
+      "consumerPath": "tests/test_views.py",
+      "providerRepo": "pallets/werkzeug",
+      "providerPath": "src/werkzeug/http.py",
+      "symbol": "parse_set_header",
+      "kind": "import"
+    },
+    {
+      "consumerRepo": "pallets/flask",
+      "consumerPath": "tests/typing/typing_error_handler.py",
+      "providerRepo": "pallets/werkzeug",
+      "providerPath": "src/werkzeug/exceptions.py",
+      "symbol": "BadRequest",
+      "kind": "import"
+    },
+    {
+      "consumerRepo": "pallets/flask",
+      "consumerPath": "tests/typing/typing_error_handler.py",
+      "providerRepo": "pallets/werkzeug",
+      "providerPath": "src/werkzeug/exceptions.py",
+      "symbol": "NotFound",
+      "kind": "import"
+    }
+  ],
+  "after": [
+    {
+      "consumerRepo": "pallets/flask",
+      "consumerPath": "examples/tutorial/flaskr/auth.py",
+      "providerRepo": "pallets/werkzeug",
+      "providerPath": "src/werkzeug/security.py",
+      "symbol": "check_password_hash",
+      "kind": "import"
+    },
+    {
+      "consumerRepo": "pallets/flask",
+      "consumerPath": "examples/tutorial/flaskr/auth.py",
+      "providerRepo": "pallets/werkzeug",
+      "providerPath": "src/werkzeug/security.py",
+      "symbol": "generate_password_hash",
+      "kind": "import"
+    },
+    {
+      "consumerRepo": "pallets/flask",
+      "consumerPath": "examples/tutorial/flaskr/blog.py",
+      "providerRepo": "pallets/werkzeug",
+      "providerPath": "src/werkzeug/exceptions.py",
+      "symbol": "abort",
+      "kind": "import"
+    },
+    {
+      "consumerRepo": "pallets/flask",
+      "consumerPath": "src/flask/app.py",
+      "providerRepo": "pallets/werkzeug",
+      "providerPath": "src/werkzeug/datastructures/__init__.py",
+      "symbol": "Headers",
+      "kind": "import"
+    },
+    {
+      "consumerRepo": "pallets/flask",
+      "consumerPath": "src/flask/app.py",
+      "providerRepo": "pallets/werkzeug",
+      "providerPath": "src/werkzeug/datastructures/__init__.py",
+      "symbol": "ImmutableDict",
+      "kind": "import"
+    },
+    {
+      "consumerRepo": "pallets/flask",
+      "consumerPath": "src/flask/app.py",
+      "providerRepo": "pallets/werkzeug",
+      "providerPath": "src/werkzeug/exceptions.py",
+      "symbol": "BadRequestKeyError",
+      "kind": "import"
+    },
+    {
+      "consumerRepo": "pallets/flask",
+      "consumerPath": "src/flask/app.py",
+      "providerRepo": "pallets/werkzeug",
+      "providerPath": "src/werkzeug/exceptions.py",
+      "symbol": "HTTPException",
+      "kind": "import"
+    },
+    {
+      "consumerRepo": "pallets/flask",
+      "consumerPath": "src/flask/app.py",
+      "providerRepo": "pallets/werkzeug",
+      "providerPath": "src/werkzeug/exceptions.py",
+      "symbol": "InternalServerError",
+      "kind": "import"
+    },
+    {
+      "consumerRepo": "pallets/flask",
+      "consumerPath": "src/flask/app.py",
+      "providerRepo": "pallets/werkzeug",
+      "providerPath": "src/werkzeug/routing/__init__.py",
+      "symbol": "BuildError",
+      "kind": "import"
+    },
+    {
+      "consumerRepo": "pallets/flask",
+      "consumerPath": "src/flask/app.py",
+      "providerRepo": "pallets/werkzeug",
+      "providerPath": "src/werkzeug/routing/__init__.py",
+      "symbol": "MapAdapter",
+      "kind": "import"
+    },
+    {
+      "consumerRepo": "pallets/flask",
+      "consumerPath": "src/flask/app.py",
+      "providerRepo": "pallets/werkzeug",
+      "providerPath": "src/werkzeug/routing/__init__.py",
+      "symbol": "RequestRedirect",
+      "kind": "import"
+    },
+    {
+      "consumerRepo": "pallets/flask",
+      "consumerPath": "src/flask/app.py",
+      "providerRepo": "pallets/werkzeug",
+      "providerPath": "src/werkzeug/routing/__init__.py",
+      "symbol": "RoutingException",
+      "kind": "import"
+    },
+    {
+      "consumerRepo": "pallets/flask",
+      "consumerPath": "src/flask/app.py",
+      "providerRepo": "pallets/werkzeug",
+      "providerPath": "src/werkzeug/routing/__init__.py",
+      "symbol": "Rule",
+      "kind": "import"
+    },
+    {
+      "consumerRepo": "pallets/flask",
+      "consumerPath": "src/flask/app.py",
+      "providerRepo": "pallets/werkzeug",
+      "providerPath": "src/werkzeug/serving.py",
+      "symbol": "is_running_from_reloader",
+      "kind": "import"
+    },
+    {
+      "consumerRepo": "pallets/flask",
+      "consumerPath": "src/flask/app.py",
+      "providerRepo": "pallets/werkzeug",
+      "providerPath": "src/werkzeug/serving.py",
+      "symbol": "run_simple",
+      "kind": "import"
+    },
+    {
+      "consumerRepo": "pallets/flask",
+      "consumerPath": "src/flask/app.py",
+      "providerRepo": "pallets/werkzeug",
+      "providerPath": "src/werkzeug/wrappers/__init__.py",
+      "symbol": "Response",
+      "kind": "import"
+    },
+    {
+      "consumerRepo": "pallets/flask",
+      "consumerPath": "src/flask/cli.py",
+      "providerRepo": "pallets/werkzeug",
+      "providerPath": "src/werkzeug/__init__.py",
+      "symbol": "run_simple",
+      "kind": "import"
+    },
+    {
+      "consumerRepo": "pallets/flask",
+      "consumerPath": "src/flask/cli.py",
+      "providerRepo": "pallets/werkzeug",
+      "providerPath": "src/werkzeug/serving.py",
+      "symbol": "is_running_from_reloader",
+      "kind": "import"
+    },
+    {
+      "consumerRepo": "pallets/flask",
+      "consumerPath": "src/flask/cli.py",
+      "providerRepo": "pallets/werkzeug",
+      "providerPath": "src/werkzeug/utils.py",
+      "symbol": "import_string",
+      "kind": "import"
+    },
+    {
+      "consumerRepo": "pallets/flask",
+      "consumerPath": "src/flask/config.py",
+      "providerRepo": "pallets/werkzeug",
+      "providerPath": "src/werkzeug/utils.py",
+      "symbol": "import_string",
+      "kind": "import"
+    },
+    {
+      "consumerRepo": "pallets/flask",
+      "consumerPath": "src/flask/ctx.py",
+      "providerRepo": "pallets/werkzeug",
+      "providerPath": "src/werkzeug/exceptions.py",
+      "symbol": "HTTPException",
+      "kind": "import"
+    },
+    {
+      "consumerRepo": "pallets/flask",
+      "consumerPath": "src/flask/debughelpers.py",
+      "providerRepo": "pallets/werkzeug",
+      "providerPath": "src/werkzeug/routing/__init__.py",
+      "symbol": "RequestRedirect",
+      "kind": "import"
+    },
+    {
+      "consumerRepo": "pallets/flask",
+      "consumerPath": "src/flask/globals.py",
+      "providerRepo": "pallets/werkzeug",
+      "providerPath": "src/werkzeug/local.py",
+      "symbol": "LocalProxy",
+      "kind": "import"
+    },
+    {
+      "consumerRepo": "pallets/flask",
+      "consumerPath": "src/flask/helpers.py",
+      "providerRepo": "pallets/werkzeug",
+      "providerPath": "src/werkzeug/exceptions.py",
+      "symbol": "abort",
+      "kind": "import"
+    },
+    {
+      "consumerRepo": "pallets/flask",
+      "consumerPath": "src/flask/helpers.py",
+      "providerRepo": "pallets/werkzeug",
+      "providerPath": "src/werkzeug/utils.py",
+      "symbol": "redirect",
+      "kind": "import"
+    },
+    {
+      "consumerRepo": "pallets/flask",
+      "consumerPath": "src/flask/helpers.py",
+      "providerRepo": "pallets/werkzeug",
+      "providerPath": "src/werkzeug/wrappers/__init__.py",
+      "symbol": "Response",
+      "kind": "import"
+    },
+    {
+      "consumerRepo": "pallets/flask",
+      "consumerPath": "src/flask/json/provider.py",
+      "providerRepo": "pallets/werkzeug",
+      "providerPath": "src/werkzeug/http.py",
+      "symbol": "http_date",
+      "kind": "import"
+    },
+    {
+      "consumerRepo": "pallets/flask",
+      "consumerPath": "src/flask/json/provider.py",
+      "providerRepo": "pallets/werkzeug",
+      "providerPath": "src/werkzeug/sansio/response.py",
+      "symbol": "Response",
+      "kind": "import"
+    },
+    {
+      "consumerRepo": "pallets/flask",
+      "consumerPath": "src/flask/json/tag.py",
+      "providerRepo": "pallets/werkzeug",
+      "providerPath": "src/werkzeug/http.py",
+      "symbol": "http_date",
+      "kind": "import"
+    },
+    {
+      "consumerRepo": "pallets/flask",
+      "consumerPath": "src/flask/json/tag.py",
+      "providerRepo": "pallets/werkzeug",
+      "providerPath": "src/werkzeug/http.py",
+      "symbol": "parse_date",
+      "kind": "import"
+    },
+    {
+      "consumerRepo": "pallets/flask",
+      "consumerPath": "src/flask/logging.py",
+      "providerRepo": "pallets/werkzeug",
+      "providerPath": "src/werkzeug/local.py",
+      "symbol": "LocalProxy",
+      "kind": "import"
+    },
+    {
+      "consumerRepo": "pallets/flask",
+      "consumerPath": "src/flask/sansio/app.py",
+      "providerRepo": "pallets/werkzeug",
+      "providerPath": "src/werkzeug/exceptions.py",
+      "symbol": "Aborter",
+      "kind": "import"
+    },
+    {
+      "consumerRepo": "pallets/flask",
+      "consumerPath": "src/flask/sansio/app.py",
+      "providerRepo": "pallets/werkzeug",
+      "providerPath": "src/werkzeug/exceptions.py",
+      "symbol": "BadRequest",
+      "kind": "import"
+    },
+    {
+      "consumerRepo": "pallets/flask",
+      "consumerPath": "src/flask/sansio/app.py",
+      "providerRepo": "pallets/werkzeug",
+      "providerPath": "src/werkzeug/exceptions.py",
+      "symbol": "BadRequestKeyError",
+      "kind": "import"
+    },
+    {
+      "consumerRepo": "pallets/flask",
+      "consumerPath": "src/flask/sansio/app.py",
+      "providerRepo": "pallets/werkzeug",
+      "providerPath": "src/werkzeug/routing/__init__.py",
+      "symbol": "BuildError",
+      "kind": "import"
+    },
+    {
+      "consumerRepo": "pallets/flask",
+      "consumerPath": "src/flask/sansio/app.py",
+      "providerRepo": "pallets/werkzeug",
+      "providerPath": "src/werkzeug/routing/__init__.py",
+      "symbol": "Map",
+      "kind": "import"
+    },
+    {
+      "consumerRepo": "pallets/flask",
+      "consumerPath": "src/flask/sansio/app.py",
+      "providerRepo": "pallets/werkzeug",
+      "providerPath": "src/werkzeug/routing/__init__.py",
+      "symbol": "Rule",
+      "kind": "import"
+    },
+    {
+      "consumerRepo": "pallets/flask",
+      "consumerPath": "src/flask/sansio/app.py",
+      "providerRepo": "pallets/werkzeug",
+      "providerPath": "src/werkzeug/sansio/response.py",
+      "symbol": "Response",
+      "kind": "import"
+    },
+    {
+      "consumerRepo": "pallets/flask",
+      "consumerPath": "src/flask/sansio/app.py",
+      "providerRepo": "pallets/werkzeug",
+      "providerPath": "src/werkzeug/utils.py",
+      "symbol": "cached_property",
+      "kind": "import"
+    },
+    {
+      "consumerRepo": "pallets/flask",
+      "consumerPath": "src/flask/sansio/app.py",
+      "providerRepo": "pallets/werkzeug",
+      "providerPath": "src/werkzeug/utils.py",
+      "symbol": "redirect",
+      "kind": "import"
+    },
+    {
+      "consumerRepo": "pallets/flask",
+      "consumerPath": "src/flask/sansio/app.py",
+      "providerRepo": "pallets/werkzeug",
+      "providerPath": "src/werkzeug/wrappers/__init__.py",
+      "symbol": "Response",
+      "kind": "import"
+    },
+    {
+      "consumerRepo": "pallets/flask",
+      "consumerPath": "src/flask/sansio/scaffold.py",
+      "providerRepo": "pallets/werkzeug",
+      "providerPath": "src/werkzeug/exceptions.py",
+      "symbol": "HTTPException",
+      "kind": "import"
+    },
+    {
+      "consumerRepo": "pallets/flask",
+      "consumerPath": "src/flask/sansio/scaffold.py",
+      "providerRepo": "pallets/werkzeug",
+      "providerPath": "src/werkzeug/exceptions.py",
+      "symbol": "default_exceptions",
+      "kind": "import"
+    },
+    {
+      "consumerRepo": "pallets/flask",
+      "consumerPath": "src/flask/sansio/scaffold.py",
+      "providerRepo": "pallets/werkzeug",
+      "providerPath": "src/werkzeug/utils.py",
+      "symbol": "cached_property",
+      "kind": "import"
+    },
+    {
+      "consumerRepo": "pallets/flask",
+      "consumerPath": "src/flask/sessions.py",
+      "providerRepo": "pallets/werkzeug",
+      "providerPath": "src/werkzeug/datastructures/__init__.py",
+      "symbol": "CallbackDict",
+      "kind": "import"
+    },
+    {
+      "consumerRepo": "pallets/flask",
+      "consumerPath": "src/flask/testing.py",
+      "providerRepo": "pallets/werkzeug",
+      "providerPath": "src/werkzeug/test.py",
+      "symbol": "Client",
+      "kind": "import"
+    },
+    {
+      "consumerRepo": "pallets/flask",
+      "consumerPath": "src/flask/testing.py",
+      "providerRepo": "pallets/werkzeug",
+      "providerPath": "src/werkzeug/test.py",
+      "symbol": "TestResponse",
+      "kind": "import"
+    },
+    {
+      "consumerRepo": "pallets/flask",
+      "consumerPath": "src/flask/testing.py",
+      "providerRepo": "pallets/werkzeug",
+      "providerPath": "src/werkzeug/wrappers/__init__.py",
+      "symbol": "Request",
+      "kind": "import"
+    },
+    {
+      "consumerRepo": "pallets/flask",
+      "consumerPath": "src/flask/typing.py",
+      "providerRepo": "pallets/werkzeug",
+      "providerPath": "src/werkzeug/datastructures/__init__.py",
+      "symbol": "Headers",
+      "kind": "import"
+    },
+    {
+      "consumerRepo": "pallets/flask",
+      "consumerPath": "src/flask/typing.py",
+      "providerRepo": "pallets/werkzeug",
+      "providerPath": "src/werkzeug/sansio/response.py",
+      "symbol": "Response",
+      "kind": "import"
+    },
+    {
+      "consumerRepo": "pallets/flask",
+      "consumerPath": "src/flask/wrappers.py",
+      "providerRepo": "pallets/werkzeug",
+      "providerPath": "src/werkzeug/exceptions.py",
+      "symbol": "BadRequest",
+      "kind": "import"
+    },
+    {
+      "consumerRepo": "pallets/flask",
+      "consumerPath": "src/flask/wrappers.py",
+      "providerRepo": "pallets/werkzeug",
+      "providerPath": "src/werkzeug/exceptions.py",
+      "symbol": "HTTPException",
+      "kind": "import"
+    },
+    {
+      "consumerRepo": "pallets/flask",
+      "consumerPath": "src/flask/wrappers.py",
+      "providerRepo": "pallets/werkzeug",
+      "providerPath": "src/werkzeug/routing/__init__.py",
+      "symbol": "Rule",
+      "kind": "import"
+    },
+    {
+      "consumerRepo": "pallets/flask",
+      "consumerPath": "src/flask/wrappers.py",
+      "providerRepo": "pallets/werkzeug",
+      "providerPath": "src/werkzeug/wrappers/__init__.py",
+      "symbol": "Request",
+      "kind": "import"
+    },
+    {
+      "consumerRepo": "pallets/flask",
+      "consumerPath": "src/flask/wrappers.py",
+      "providerRepo": "pallets/werkzeug",
+      "providerPath": "src/werkzeug/wrappers/__init__.py",
+      "symbol": "Response",
+      "kind": "import"
+    },
+    {
+      "consumerRepo": "pallets/flask",
+      "consumerPath": "tests/test_basic.py",
+      "providerRepo": "pallets/werkzeug",
+      "providerPath": "src/werkzeug/exceptions.py",
+      "symbol": "BadRequest",
+      "kind": "import"
+    },
+    {
+      "consumerRepo": "pallets/flask",
+      "consumerPath": "tests/test_basic.py",
+      "providerRepo": "pallets/werkzeug",
+      "providerPath": "src/werkzeug/exceptions.py",
+      "symbol": "Forbidden",
+      "kind": "import"
+    },
+    {
+      "consumerRepo": "pallets/flask",
+      "consumerPath": "tests/test_basic.py",
+      "providerRepo": "pallets/werkzeug",
+      "providerPath": "src/werkzeug/exceptions.py",
+      "symbol": "NotFound",
+      "kind": "import"
+    },
+    {
+      "consumerRepo": "pallets/flask",
+      "consumerPath": "tests/test_basic.py",
+      "providerRepo": "pallets/werkzeug",
+      "providerPath": "src/werkzeug/http.py",
+      "symbol": "parse_date",
+      "kind": "import"
+    },
+    {
+      "consumerRepo": "pallets/flask",
+      "consumerPath": "tests/test_basic.py",
+      "providerRepo": "pallets/werkzeug",
+      "providerPath": "src/werkzeug/routing/__init__.py",
+      "symbol": "BuildError",
+      "kind": "import"
+    },
+    {
+      "consumerRepo": "pallets/flask",
+      "consumerPath": "tests/test_basic.py",
+      "providerRepo": "pallets/werkzeug",
+      "providerPath": "src/werkzeug/routing/__init__.py",
+      "symbol": "RequestRedirect",
+      "kind": "import"
+    },
+    {
+      "consumerRepo": "pallets/flask",
+      "consumerPath": "tests/test_basic.py",
+      "providerRepo": "pallets/werkzeug",
+      "providerPath": "src/werkzeug/routing/__init__.py",
+      "symbol": "Rule",
+      "kind": "import"
+    },
+    {
+      "consumerRepo": "pallets/flask",
+      "consumerPath": "tests/test_basic.py",
+      "providerRepo": "pallets/werkzeug",
+      "providerPath": "src/werkzeug/routing/__init__.py",
+      "symbol": "Submount",
+      "kind": "import"
+    },
+    {
+      "consumerRepo": "pallets/flask",
+      "consumerPath": "tests/test_blueprints.py",
+      "providerRepo": "pallets/werkzeug",
+      "providerPath": "src/werkzeug/http.py",
+      "symbol": "parse_cache_control_header",
+      "kind": "import"
+    },
+    {
+      "consumerRepo": "pallets/flask",
+      "consumerPath": "tests/test_blueprints.py",
+      "providerRepo": "pallets/werkzeug",
+      "providerPath": "src/werkzeug/routing/__init__.py",
+      "symbol": "Rule",
+      "kind": "import"
+    },
+    {
+      "consumerRepo": "pallets/flask",
+      "consumerPath": "tests/test_converters.py",
+      "providerRepo": "pallets/werkzeug",
+      "providerPath": "src/werkzeug/routing/__init__.py",
+      "symbol": "BaseConverter",
+      "kind": "import"
+    },
+    {
+      "consumerRepo": "pallets/flask",
+      "consumerPath": "tests/test_json.py",
+      "providerRepo": "pallets/werkzeug",
+      "providerPath": "src/werkzeug/http.py",
+      "symbol": "http_date",
+      "kind": "import"
+    },
+    {
+      "consumerRepo": "pallets/flask",
+      "consumerPath": "tests/test_user_error_handler.py",
+      "providerRepo": "pallets/werkzeug",
+      "providerPath": "src/werkzeug/exceptions.py",
+      "symbol": "Forbidden",
+      "kind": "import"
+    },
+    {
+      "consumerRepo": "pallets/flask",
+      "consumerPath": "tests/test_user_error_handler.py",
+      "providerRepo": "pallets/werkzeug",
+      "providerPath": "src/werkzeug/exceptions.py",
+      "symbol": "HTTPException",
+      "kind": "import"
+    },
+    {
+      "consumerRepo": "pallets/flask",
+      "consumerPath": "tests/test_user_error_handler.py",
+      "providerRepo": "pallets/werkzeug",
+      "providerPath": "src/werkzeug/exceptions.py",
+      "symbol": "InternalServerError",
+      "kind": "import"
+    },
+    {
+      "consumerRepo": "pallets/flask",
+      "consumerPath": "tests/test_user_error_handler.py",
+      "providerRepo": "pallets/werkzeug",
+      "providerPath": "src/werkzeug/exceptions.py",
+      "symbol": "NotFound",
+      "kind": "import"
+    },
+    {
+      "consumerRepo": "pallets/flask",
+      "consumerPath": "tests/test_views.py",
+      "providerRepo": "pallets/werkzeug",
+      "providerPath": "src/werkzeug/http.py",
+      "symbol": "parse_set_header",
+      "kind": "import"
+    },
+    {
+      "consumerRepo": "pallets/flask",
+      "consumerPath": "tests/typing/typing_error_handler.py",
+      "providerRepo": "pallets/werkzeug",
+      "providerPath": "src/werkzeug/exceptions.py",
+      "symbol": "BadRequest",
+      "kind": "import"
+    },
+    {
+      "consumerRepo": "pallets/flask",
+      "consumerPath": "tests/typing/typing_error_handler.py",
+      "providerRepo": "pallets/werkzeug",
+      "providerPath": "src/werkzeug/exceptions.py",
+      "symbol": "NotFound",
+      "kind": "import"
+    }
+  ]
+}

@@ -247,6 +247,42 @@ describe('paired real commits are compared by the delivered CLI and scored again
           readonly unexpected: readonly string[];
           readonly missed: readonly string[];
         };
+        readonly relationDrift: {
+          readonly gold: string;
+          readonly added: {
+            readonly gold: number;
+            readonly predicted: number;
+            readonly truePositive: number;
+            readonly falsePositive: number;
+            readonly falseNegative: number;
+            readonly precision: number;
+            readonly recall: number;
+            readonly f1: number;
+          };
+          readonly removed: {
+            readonly gold: number;
+            readonly predicted: number;
+            readonly truePositive: number;
+            readonly falsePositive: number;
+            readonly falseNegative: number;
+            readonly precision: number;
+            readonly recall: number;
+            readonly f1: number;
+          };
+          readonly overall: {
+            readonly gold: number;
+            readonly predicted: number;
+            readonly truePositive: number;
+            readonly falsePositive: number;
+            readonly falseNegative: number;
+            readonly precision: number;
+            readonly recall: number;
+            readonly f1: number;
+          };
+          readonly unexpected: readonly string[];
+          readonly missed: readonly string[];
+          readonly deterministic: boolean;
+        };
       };
     };
     expect(record.pairedCommitDrift).toEqual({
@@ -292,6 +328,44 @@ describe('paired real commits are compared by the delivered CLI and scored again
         deterministic: true,
         unexpected: [],
         missed: [],
+      },
+      relationDrift: {
+        gold: 'tests/fixtures/architecture-relation-drift-gold.json',
+        added: {
+          gold: 17,
+          predicted: 17,
+          truePositive: 17,
+          falsePositive: 0,
+          falseNegative: 0,
+          precision: 1,
+          recall: 1,
+          f1: 1,
+        },
+        removed: {
+          gold: 8,
+          predicted: 9,
+          truePositive: 8,
+          falsePositive: 1,
+          falseNegative: 0,
+          precision: 0.888889,
+          recall: 1,
+          f1: 0.941176,
+        },
+        overall: {
+          gold: 25,
+          predicted: 26,
+          truePositive: 25,
+          falsePositive: 1,
+          falseNegative: 0,
+          precision: 0.961538,
+          recall: 1,
+          f1: 0.980392,
+        },
+        unexpected: [
+          'removed:pallets/flask|tests/test_testing.py|pallets/werkzeug|src/werkzeug/__init__.py|__init__.py|import',
+        ],
+        missed: [],
+        deterministic: true,
       },
     });
   });

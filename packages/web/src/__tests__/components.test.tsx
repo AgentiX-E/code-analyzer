@@ -1,10 +1,9 @@
 // @code-analyzer/web — Component Tests
-import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
-import React from 'react';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 
 const mockFetch = vi.fn();
-global.fetch = mockFetch as unknown as typeof fetch;
+global.fetch = mockFetch;
 
 // Mock the hooks module
 vi.mock('../hooks', () => ({

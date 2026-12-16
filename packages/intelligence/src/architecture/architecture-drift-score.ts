@@ -14,10 +14,16 @@
 // not count as misses. A modelled file that still exists in the repository but left the relation graph shows up as a
 // compiler false positive, which is honest: the drift compiler compares models, not repositories.
 
+import { ARCHITECTURE_RELATION_LABELS } from './architecture-explorer.js';
 import { fileIdentity } from './architecture-recovery.js';
 
-import type { ArchitectureDrift } from './architecture-drift.js';
-import type { ArchitectureExplorer, ArchitectureNode } from './architecture-explorer.js';
+import type { ArchitectureDrift, ArchitectureDriftRelationRef } from './architecture-drift.js';
+import type {
+  ArchitectureExplorer,
+  ArchitectureNode,
+  ArchitectureRelation,
+} from './architecture-explorer.js';
+import type { CrossRepoDependencyKind } from '@code-analyzer/shared';
 
 /** One file-move fact in the gold set: both sides are `repository|path` identities. */
 export interface ArchitectureDriftMoveFact {
@@ -227,6 +233,232 @@ export function scoreArchitectureDriftF1(
   const second = scoreOnce(before, after, drift, gold);
   return {
     files: first.files,
+    unexpected: first.unexpected,
+    missed: first.missed,
+    deterministic: JSON.stringify(first) === JSON.stringify(second),
+  };
+}
+
+/** One independent relation fact: a consumer symbol importing a provider symbol from one source file to another. */
+export interface ArchitectureRelationFact {
+  readonly consumerRepo: string;
+  readonly consumerPath: string;
+  readonly providerRepo: string;
+  readonly providerPath: string;
+  readonly symbol: string;
+  readonly kind: CrossRepoDependencyKind;
+}
+
+/** Independent gold relation sets for a paired-commit evaluation (both revisions, never the drift output). */
+export interface ArchitectureRelationDriftGold {
+  readonly before: readonly ArchitectureRelationFact[];
+  readonly after: readonly ArchitectureRelationFact[];
+}
+
+/** Relation-level DriftF1 reading for one paired-commit evaluation. */
+export interface ArchitectureRelationDriftF1Reading {
+  readonly relations: {
+    readonly added: ArchitectureDriftOperationScore;
+    readonly removed: ArchitectureDriftOperationScore;
+    readonly overall: ArchitectureDriftOperationScore;
+  };
+  readonly unexpected: readonly string[];
+  readonly missed: readonly string[];
+  readonly deterministic: boolean;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function requiredFactString(record: Record<string, unknown>, key: string, where: string): string {
+  const value = record[key];
+  if (typeof value !== 'string' || value.trim() === '') {
+    throw new Error(`${where}: "${key}" must be a non-empty string`);
+  }
+  return value;
+}
+
+function validateFactPath(path: string, key: string, where: string): void {
+  if (
+    path.startsWith('/') ||
+    path.includes('\\') ||
+    path.split('/').some((segment) => segment === '' || segment === '.' || segment === '..')
+  ) {
+    throw new Error(`${where}: "${key}" must be a normalized repository-relative path`);
+  }
+}
+
+function parseRelationFact(raw: unknown, where: string): ArchitectureRelationFact {
+  if (!isRecord(raw)) throw new Error(`${where}: must be an object`);
+  const consumerRepo = requiredFactString(raw, 'consumerRepo', where);
+  const consumerPath = requiredFactString(raw, 'consumerPath', where);
+  const providerRepo = requiredFactString(raw, 'providerRepo', where);
+  const providerPath = requiredFactString(raw, 'providerPath', where);
+  const symbol = requiredFactString(raw, 'symbol', where);
+  const kind = requiredFactString(raw, 'kind', where);
+  if (!Object.hasOwn(ARCHITECTURE_RELATION_LABELS, kind)) {
+    throw new Error(`${where}: "kind" must be a declared relation kind`);
+  }
+  validateFactPath(consumerPath, 'consumerPath', where);
+  validateFactPath(providerPath, 'providerPath', where);
+  return {
+    consumerRepo,
+    consumerPath,
+    providerRepo,
+    providerPath,
+    symbol,
+    kind: kind as CrossRepoDependencyKind,
+  };
+}
+
+/** Parse a stored relation-drift gold document fail-closed with named refusals. */
+export function parseArchitectureRelationDriftGold(value: unknown): ArchitectureRelationDriftGold {
+  if (!isRecord(value)) throw new Error('relation drift gold must be an object');
+  if (value['version'] !== '1.0') throw new Error('relation drift gold version must be "1.0"');
+  const parseSide = (side: 'before' | 'after'): ArchitectureRelationFact[] => {
+    const raw = value[side];
+    if (!Array.isArray(raw)) throw new Error(`relation drift gold "${side}" must be an array`);
+    const facts = raw.map((entry, index) =>
+      parseRelationFact(entry, `relation drift gold ${side}[${String(index)}]`),
+    );
+    const seen = new Set<string>();
+    for (const fact of facts) {
+      const key = relationFactKey(fact);
+      if (seen.has(key)) throw new Error(`relation drift gold ${side}: duplicate fact "${key}"`);
+      seen.add(key);
+    }
+    return facts;
+  };
+  return { before: parseSide('before'), after: parseSide('after') };
+}
+
+/** Stable identity of one relation fact, carrying every field that makes it a distinct dependency. */
+export function relationFactKey(fact: ArchitectureRelationFact): string {
+  return [
+    fact.consumerRepo,
+    fact.consumerPath,
+    fact.providerRepo,
+    fact.providerPath,
+    fact.symbol,
+    fact.kind,
+  ].join('|');
+}
+
+function repositoryNameFor(repos: ReadonlyMap<string, string>, fqn: string): string | null {
+  let best: string | null = null;
+  for (const prefix of repos.keys()) {
+    if (fqn.startsWith(`${prefix}.`) && (best === null || prefix.length > best.length))
+      best = prefix;
+  }
+  return best === null ? null : (repos.get(best) as string);
+}
+
+function relationFactOf(
+  relation: ArchitectureRelation,
+  repos: ReadonlyMap<string, string>,
+): ArchitectureRelationFact | null {
+  const consumerRepo = repositoryNameFor(repos, relation.source);
+  const providerRepo = repositoryNameFor(repos, relation.target);
+  const symbol = relation.symbols[0];
+  if (consumerRepo === null || providerRepo === null || symbol === undefined) return null;
+  const consumer = relation.evidence.find((entry) => entry.repo === consumerRepo);
+  const provider = relation.evidence.find((entry) => entry.repo === providerRepo);
+  if (consumer === undefined || provider === undefined) return null;
+  return {
+    consumerRepo,
+    consumerPath: consumer.path,
+    providerRepo,
+    providerPath: provider.path,
+    symbol,
+    kind: relation.kind,
+  };
+}
+
+function relationRefFacts(
+  model: ArchitectureExplorer,
+  refs: readonly ArchitectureDriftRelationRef[],
+): string[] {
+  const byId = new Map(model.relations.map((relation) => [relation.id, relation] as const));
+  const repos = new Map(
+    model.nodes
+      .filter((node) => node.level === 'repository')
+      .map((node) => [node.fqn, node.name] as const),
+  );
+  const facts: string[] = [];
+  for (const ref of refs) {
+    const relation = byId.get(ref.id);
+    if (relation === undefined) continue;
+    const fact = relationFactOf(relation, repos);
+    if (fact === null) continue;
+    facts.push(relationFactKey(fact));
+  }
+  return facts;
+}
+
+function scoreRelationsOnce(
+  before: ArchitectureExplorer,
+  after: ArchitectureExplorer,
+  drift: ArchitectureDrift,
+  gold: ArchitectureRelationDriftGold,
+): Omit<ArchitectureRelationDriftF1Reading, 'deterministic'> {
+  const goldBefore = new Set(gold.before.map(relationFactKey));
+  const goldAfter = new Set(gold.after.map(relationFactKey));
+  const goldAdded = new Set([...goldAfter].filter((fact) => !goldBefore.has(fact)));
+  const goldRemoved = new Set([...goldBefore].filter((fact) => !goldAfter.has(fact)));
+  const predictedAdded = new Set(relationRefFacts(after, drift.relations.added));
+  const predictedRemoved = new Set(relationRefFacts(before, drift.relations.removed));
+  const added = scoreSets(goldAdded, predictedAdded);
+  const removed = scoreSets(goldRemoved, predictedRemoved);
+  const goldTotal = added.score.gold + removed.score.gold;
+  const predictedTotal = added.score.predicted + removed.score.predicted;
+  const truePositive = added.score.truePositive + removed.score.truePositive;
+  const falsePositive = added.score.falsePositive + removed.score.falsePositive;
+  const falseNegative = added.score.falseNegative + removed.score.falseNegative;
+  const precision = predictedTotal === 0 ? 1 : truePositive / predictedTotal;
+  const recall = goldTotal === 0 ? 1 : truePositive / goldTotal;
+  const f1 = precision + recall === 0 ? 0 : (2 * precision * recall) / (precision + recall);
+  return {
+    relations: {
+      added: added.score,
+      removed: removed.score,
+      overall: {
+        gold: goldTotal,
+        predicted: predictedTotal,
+        truePositive,
+        falsePositive,
+        falseNegative,
+        precision,
+        recall,
+        f1,
+      },
+    },
+    unexpected: [
+      ...added.unexpected.map((fact) => `added:${fact}`),
+      ...removed.unexpected.map((fact) => `removed:${fact}`),
+    ],
+    missed: [
+      ...added.missed.map((fact) => `added:${fact}`),
+      ...removed.missed.map((fact) => `removed:${fact}`),
+    ],
+  };
+}
+
+/**
+ * Score a compiled drift document's relation changes against an independent symbol-level gold. Both sides are
+ * reduced to the same fact identity (consumer repo/path, provider repo/path, symbol, kind), so a model-space
+ * artefact such as a module-level symbol is an honest false positive instead of a silent match.
+ */
+export function scoreArchitectureRelationDriftF1(
+  before: ArchitectureExplorer,
+  after: ArchitectureExplorer,
+  drift: ArchitectureDrift,
+  gold: ArchitectureRelationDriftGold,
+): ArchitectureRelationDriftF1Reading {
+  const first = scoreRelationsOnce(before, after, drift, gold);
+  const second = scoreRelationsOnce(before, after, drift, gold);
+  return {
+    relations: first.relations,
     unexpected: first.unexpected,
     missed: first.missed,
     deterministic: JSON.stringify(first) === JSON.stringify(second),

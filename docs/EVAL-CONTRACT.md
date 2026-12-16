@@ -30848,3 +30848,93 @@ record and the exit-2 refusals; `a-polyglot-workspace-pins-all-priority-language
 facts are tree presence projected onto the modelled file universe, so F1 1 validates the classifier, move rule, ordering
 and projection given presence rather than inferring absence from the graph; relation-graph drift still has no independent
 gold; one real release pair; external EMSE 2025 corpora and a web dashboard tab remain open. ¥0, no LLM, no network.
+
+### 321 R-287 (2026-12-16): dashboard tab, independent relation-drift gold, and PolyEats service recovery
+
+Three named gaps from §320 are closed without an LLM call on the recovery or scoring path.
+
+**Web dashboard Architecture tab.** `packages/server/src/routes/architecture.ts` exposes
+`POST {apiPrefix}/architecture/explore` (mounted beside the graph routes in `createServer`) and shares one
+compiler with the CLI and the MCP tool: `parseArchitectureTopologyValue` -> `buildArchitectureExplorer` -> a second
+`validateArchitectureExplorer` pass -> `renderArchitectureExplorerHtml`. A request carries
+`{ topology, title?, systemName?, commit? }`; a non-object body, a missing topology, an empty or non-string
+override, or any validation issue is refused with HTTP 400 and `{ error: 'INVALID_TOPOLOGY', message }`. A valid
+request returns `{ html, summary }` where the summary names `title`, `root`, `commit`, `nodes`, `relations`, `scopes`,
+`levels`, `issues` and `rootChildren`. On the web side `packages/web/src/components/ArchitecturePanel.tsx` parses the
+textarea JSON locally first (a syntax error never reaches the server), posts through `exploreArchitecture` in the
+typed API client, renders summary chips and embeds the self-contained page in
+`<iframe sandbox="allow-scripts" srcDoc={html}>`; the app gains a seventh `Architecture` tab and no second view model.
+Acceptance: `architecture-route.test.ts` 8 cases, `architecture-panel.test.tsx` 6 cases, `client.test.ts` 2 new
+`exploreArchitecture` cases, `App.test.tsx` 1 new case (web suite 132 passing), coverage 100/100/100/100 for
+`routes/architecture.ts` and `ArchitecturePanel.tsx` (`client.ts` 100/98.11/100/100), and E2E
+`a-dashboard-client-compiles-the-shared-explorer-model.test.ts` starts the delivered server on a real port, asserts
+the returned HTML is byte-identical to `renderArchitectureExplorerHtml` and refuses a malformed topology with 400
+`INVALID_TOPOLOGY`.
+
+**Independent relation-drift gold.** `scripts/architecture-relation-drift-oracle.py` derives relation facts from the
+real flask 2.2.5 + werkzeug 2.3.8 and flask 3.0.3 + werkzeug 3.0.3 checkouts with only the Python standard library
+(`ast.parse`): it keeps level-0 `ImportFrom` statements whose module is or is prefixed by the provider package,
+expands non-star aliases to imported symbols, and resolves the provider file against `src/`, the repository root and
+`lib/` (`<module>.py` or `<module>/__init__.py`); an unresolved import exits non-zero rather than dropping a fact.
+The frozen fixture `tests/fixtures/architecture-relation-drift-gold.json` (version 1.0, provenance with the corpus
+description, license, retrieval time, method and repositories) holds 65 before and 74 after facts.
+`architecture-drift-score.ts` adds fail-closed `parseArchitectureRelationDriftGold` (version, array fields, non-empty
+strings, declared relation kind, normalized relative paths without absolute, backslash, empty, `.` or `..` segments,
+duplicate-fact refusal), `relationFactKey`, `scoreArchitectureRelationDriftF1`, and `relationFactOf` — which resolves
+the consumer and provider by the longest repository prefix of the relation's source/target FQNs rather than by
+evidence order (evidence is sorted by `repo|path`, so alphabetical order previously swapped the roles for
+`acme/inventory` vs `acme/orders`; the new unit case caught and fixed that real defect). Frozen reading in
+`benchmarks/architecture-explorer-fidelity.json` (`pairedCommitDrift.relationDrift`), recomputed by `pnpm arch:explorer`:
+
+| kind    | gold | predicted |  TP |  FP |  FN | precision | recall |       F1 |
+| ------- | ---: | --------: | --: | --: | --: | --------: | -----: | -------: |
+| added   |   17 |        17 |  17 |   0 |   0 |         1 |      1 |        1 |
+| removed |    8 |         9 |   8 |   1 |   0 |  0.888889 |      1 | 0.941176 |
+| overall |   25 |        26 |  25 |   1 |   0 |  0.961538 |      1 | 0.980392 |
+
+The one unexpected fact is
+`removed:pallets/flask|tests/test_testing.py|pallets/werkzeug|src/werkzeug/__init__.py|__init__.py|import`: the
+model reports a module-level symbol as removed while the AST gold counts only explicitly imported symbols; it is
+recorded rather than excused. Deterministic true, missed empty. Acceptance: `architecture-drift-score.test.ts`
+grows to 18 cases (parse refusals, keys, empty and disjoint F1 conventions, missing-id and no-evidence relation
+skipping, the frozen real reading, synthetic unexpected/missed) and
+`a-paired-commits-are-scored-against-the-real-tree-diff.test.ts` pins the `relationDrift` block through the delivered
+CLI and `pnpm arch:explorer`.
+
+**PolyEats service-level recovery.** `service-graph-recovery.ts` recovers a service dependency graph from a polyglot
+workspace without an LLM: `recoverServiceGraph({ serviceRoots, manifests })` parses compose-style `KEY=VALUE` /
+`KEY: VALUE` environment bindings for sibling-service hosts (URL host, `host:port`, or a bare service name when the
+variable ends in `_HOST`), scans every source file (skipping `.git`, `node_modules`, `vendor`, `dist`, `build`,
+`target`, `.cache`, `coverage`, `__pycache__`) for variable references, HTTP URL literals and `host:port` literals,
+skips self-edges and unknown hosts, records `{ kind, path, line, probe }` markers per edge, and returns a
+deterministic sorted `{ version: '1.0', services, manifests, bindings, edges }`; `summarizeServiceGraph` prints the
+marker counts. `scripts/architecture-polyeats.ts` stages the pinned Apache-2.0 `Graph3x/PolyEats` snapshot (commit
+`42cf244568e6b147fa54456238dd0380dc120eae`, tarball SHA-256
+`2311471c5d32bad7fd1a58ae49feaa34d797b7a74518da7b1df0807866f8a635`) and dataset v0.5.4 (`connections.json`,
+SHA-256 `59f3ca418931848240dc639927b4b2e05fb5ac2ab1ce71714a1393ba4abed51f`), runs recovery twice for determinism,
+scores with a TypeScript mirror of the benchmark's default grader protocol (`grading/grader/grader.py` without
+`--dbs` or `--async`) and cross-checks both the submission and the official naive baseline with the real
+`grader.py`, refusing a mismatch. Frozen record `benchmarks/architecture-polyeats.json`, recomputed by
+`pnpm arch:polyeats` in CI (with `GITHUB_TOKEN` for the pinned downloads):
+
+| reading                 | services | edges | markers (manifest-env / literal-url / literal-host-port) | correct / missing / additional | precision |   recall |       F1 |
+| ----------------------- | -------: | ----: | -------------------------------------------------------- | ------------------------------ | --------: | -------: | -------: |
+| ours                    |       25 |    67 | 54 / 24 / 1                                              | 67 / 2 / 0                     |         1 | 0.971014 | 0.985294 |
+| official naive baseline |        — |     — | —                                                        | 23 / 46 / 0                    |         1 | 0.333333 |      0.5 |
+
+Delta F1 +0.485294, correct +44, recall +0.637681; `officialGrader.matchesTsScore` is true for both submissions; the
+two missing pairs are external stubs (`notification-feed -> notify-external-stub`, `payment -> payment-external-stub`)
+that are not services in the repository. Acceptance: `tests/unit/architecture/service-graph-recovery.test.ts` 6 cases
+(bindings, three marker classes, vendored-directory and symlink skipping, self-reference and unknown-host refusal,
+determinism, summary and empty inputs) and E2E
+`a-service-graph-is-recovered-and-scored-by-the-corpus-grader.test.ts` (three-service Go/Java/Python workspace
+recovered on disk, markers pinned, byte-identical repeats, protocol scoring). Coverage 100/100/100/100 for
+`service-graph-recovery.ts` and `routes/architecture.ts`; `architecture-drift-score.ts` 99.44/96.73/100/100 with the
+remainder defensive branches.
+
+**Honest limits.** The relation gold is one Python-AST oracle over one real release pair: it counts explicit imports
+only, which is why the model's module-level `__init__.py` removal is a recorded false positive, and Java/TypeScript/
+Kotlin import drift is still unscored. PolyEats recovery has no runtime tracing and reads only manifest environment
+bindings plus literal URLs and hosts in source; dynamic configuration and non-compose deployment descriptors are not
+resolved. The corpus snapshot and dataset remain external, SHA-256-pinned downloads (Apache-2.0) rather than committed
+bytes. The EMSE 2025 tool-comparison corpora and a multi-annotator adjudicated semantic gold remain open. ¥0, no LLM.

@@ -179,9 +179,12 @@ The design was fused from three sources: the deep-study attachment (CA-ARC in
   corpus (§R-284), paired-commit DriftF1 against the real repository tree diff with a second deterministic recovery
   algorithm (§R-285), and lifecycle-aware drift that separates a file's on-disk lifecycle from its relation-graph
   participation using a fail-closed repository inventory (§R-286).
-- **Not yet delivered**: multi-annotator adjudicated semantic gold, external microservice corpora (EMSE 2025 /
-  PolyEats), an independently labelled relation-drift gold, and a web dashboard tab. These remain named gaps rather than
-  claims.
+- **Delivered in R-287**: the web dashboard `Architecture` tab over the same shared compiler
+  (`POST /api/v1/architecture/explore`), an independently derived Python-AST relation-drift gold with a frozen DriftF1
+  of 0.980392 on the real release pair, and service-level dependency recovery scored by the PolyEats benchmark's own
+  official grader (F1 0.985294 against its official naive baseline 0.5).
+- **Not yet delivered**: multi-annotator adjudicated semantic gold and the EMSE 2025 tool-comparison corpora beyond
+  PolyEats. These remain named gaps rather than claims.
 
 ## Evidence you can re-open (R-278)
 
@@ -463,3 +466,55 @@ lifecycle drift repeats byte-identically and the identical-model diff stays empt
 pins the polyglot fixture's 18-file inventory collected through the delivered CLI.
 
 Acceptance is in `docs/EVAL-CONTRACT.md` §320.
+
+## The web dashboard tab (R-287)
+
+`POST {apiPrefix}/architecture/explore` (`packages/server/src/routes/architecture.ts`, mounted in `createServer` beside
+the graph routes) accepts `{ topology, title?, systemName?, commit? }` and returns `{ html, summary }`. It calls the
+same compiler the CLI and the MCP tool call — `parseArchitectureTopologyValue` → `buildArchitectureExplorer` → a second
+`validateArchitectureExplorer` pass → `renderArchitectureExplorerHtml` — and maps every failure (non-object body,
+missing topology, non-string or empty overrides, validation issues) to HTTP 400 `INVALID_TOPOLOGY` with the parser or
+validator message. The summary reports `title`, `root`, `commit`, `nodes`, `relations`, `scopes`, `levels`, `issues`
+and `rootChildren`.
+
+`packages/web/src/components/ArchitecturePanel.tsx` is the seventh dashboard tab. It parses the textarea JSON locally
+before any request, posts through `exploreArchitecture`, renders one chip per summary count, and embeds the returned
+page in `<iframe sandbox="allow-scripts" srcDoc={html}>`; a failed compile clears the previous result and announces the
+error with `role="alert"`. The E2E case `a-dashboard-client-compiles-the-shared-explorer-model` starts the delivered
+server on a real port, posts the committed multilingual topology and asserts the response HTML is byte-identical to
+`renderArchitectureExplorerHtml`, then pins the 400 refusal. Acceptance is in `docs/EVAL-CONTRACT.md` §321.
+
+## Independently derived relation-drift gold (R-287)
+
+R-286 scored file lifecycle against a real tree inventory, but relation drift was still read only through the model's
+own space. `scripts/architecture-relation-drift-oracle.py` adds a second, independent reading: it parses only the real
+flask/werkzeug checkouts with the Python standard library `ast` module, resolves `from werkzeug... import <symbol>`
+with aliases expanded against `src/`, repository root and `lib/`, and writes
+`tests/fixtures/architecture-relation-drift-gold.json` (65 before / 74 after facts with full provenance).
+`architecture-drift-score.ts` parses that gold fail-closed, keys each fact by
+`consumerRepo|consumerPath|providerRepo|providerPath|symbol|kind`, and determines consumer and provider from the
+longest repository prefix of the relation FQN (evidence order is `repo|path`-sorted and previously swapped the roles).
+`pnpm arch:explorer` recomputes the reading:
+
+| kind    | gold | predicted |  TP |  FP |  FN | precision | recall |       F1 |
+| ------- | ---: | --------: | --: | --: | --: | --------: | -----: | -------: |
+| added   |   17 |        17 |  17 |   0 |   0 |         1 |      1 |        1 |
+| removed |    8 |         9 |   8 |   1 |   0 |  0.888889 |      1 | 0.941176 |
+| overall |   25 |        26 |  25 |   1 |   0 |  0.961538 |      1 | 0.980392 |
+
+The one unexpected fact is `removed:…tests/test_testing.py…src/werkzeug/__init__.py|__init__.py|import`: the model
+reports a module-level symbol as removed while the AST gold counts explicit imported symbols only. Deterministic true.
+
+## Service-level recovery on PolyEats (R-287)
+
+`service-graph-recovery.ts` recovers a service graph from deployment manifest bindings plus source literals without an
+LLM: compose `KEY=VALUE` bindings map environment variables to sibling services (URL host, `host:port`, or a bare name
+for `_HOST` variables); sources are scanned for variable references, HTTP URLs and `host:port` literals; every edge
+carries `{ kind, path, line, probe }` markers from `manifest-env`, `literal-url` or `literal-host-port`.
+`scripts/architecture-polyeats.ts` stages the SHA-256-pinned PolyEats v0.5.4 snapshot and dataset, recovers twice for
+determinism, scores with a TypeScript mirror of the benchmark's default grader protocol, and cross-checks both the
+submission and the official naive baseline with the real `grading/grader/grader.py`. Frozen reading in
+`benchmarks/architecture-polyeats.json` (25 services, 67 edges, 18 bindings, markers 54/24/1): correct 67 / missing 2 /
+additional 0, precision 1, recall 0.971014, F1 0.985294 against the official baseline 23 / 46 / 0, F1 0.5 (ΔF1
++0.485294). The two missing pairs are external stubs outside the repository. `pnpm arch:polyeats` recomputes the
+record in CI. Acceptance is in `docs/EVAL-CONTRACT.md` §321.
