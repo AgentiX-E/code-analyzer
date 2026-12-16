@@ -62,20 +62,20 @@
   point — a row without one is not accepted, whatever its unit coverage, because the last three defects here were joins
   between components that each passed their own tests.</p>
   <ul class="tiles">
-    <li><b>146</b><span>capabilities</span></li>
-    <li><b>142</b><span>done</span></li>
+    <li><b>147</b><span>capabilities</span></li>
+    <li><b>143</b><span>done</span></li>
     <li><b>4</b><span>partial</span></li>
     <li><b>0</b><span>not built</span></li>
-    <li><b>140</b><span>with an end-to-end case</span></li>
-    <li><b>127</b><span>ours only</span></li>
+    <li><b>141</b><span>with an end-to-end case</span></li>
+    <li><b>128</b><span>ours only</span></li>
     <li><b>0</b><span>competitor only</span></li>
   </ul>
 </header>
 <nav>
-  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">146</span></button>
+  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">147</span></button>
   <button data-filter="NONE" aria-pressed="false">Not built <span style="opacity:.6">0</span></button>
   <button data-filter="PART" aria-pressed="false">Partial <span style="opacity:.6">4</span></button>
-  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">142</span></button>
+  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">143</span></button>
   <button data-filter="C" aria-pressed="false">Competitor only <span style="opacity:.6">0</span></button>
   <button data-filter="no-e2e" aria-pressed="false">No end-to-end case <span style="opacity:.6">6</span></button>
   <input id="q" type="search" placeholder="filter by capability, file or surface" aria-label="filter">
@@ -652,9 +652,9 @@
     </table>
   </section>
   <section>
-    <h2>researcher, I want every number to be reproducible and every difference to be real<span class="count">91</span></h2>
+    <h2>researcher, I want every number to be reproducible and every difference to be real<span class="count">92</span></h2>
     <p class="mix">
-      <span class="mine">ours-only 89</span>
+      <span class="mine">ours-only 90</span>
       <span class="public">public 2</span>
       <span class="rival">competitor-only 0</span>
       <span class="gap">6 without an end-to-end case</span>
@@ -1481,6 +1481,15 @@
         <td class="proof"><code>a-service-graph-is-recovered-and-scored-by-the-corpus-grader — recovers a three-service Go/Java/Python workspace from its compose bindings and URL literal, pins markers and byte-identical repeats, then scores a submission under the benchmark's default protocol (hidden destination and broker, excluded query and async, ignored derived-only pairs, stripped db: edges)</code></td>
         <td><span class="state DONE">DONE</span></td>
         <td class="why">DONE (§321) — R-287. service-graph-recovery.ts resolves manifest environment bindings (URL host, host:port, and bare service names for _HOST variables) against sibling service names, scans source files (skipping vendored, build and test-cache directories) for variable reads, HTTP URL literals and host:port literals, records manifest-env, literal-url and literal-host-port file-line markers and returns a deterministic sorted graph. On PolyEats v0.5.4 (25 services, pinned commit and SHA-256): 67 edges, 18 bindings, markers 54/24/1; score correct 67 / missing 2 / additional 0, precision 1, recall 0.971014, F1 0.985294 against the official naive baseline correct 23 / missing 46, F1 0.5 (delta +0.485294); the TS mirror and the official grader.py agree on both submissions; the two missing pairs are external stubs outside the repository. pnpm arch:polyeats recomputes the record in CI. ¥0, no LLM; snapshot and dataset are SHA-256 pinned and cached.</td>
+      </tr>
+      <tr data-state="DONE" data-who="O" data-e2e="true">
+        <td class="id">147</td>
+        <td class="cap">A researcher can run a pinned external review benchmark end to end on a GitHub Runner — fail-closed protocol, bounded product adapter, official judge and artifact<span class="surface">intelligence (ReviewBench protocol), CLI harness, GitHub Actions, CI</span></td>
+        <td><span class="tag O">ours only</span></td>
+        <td class="proof"><code>reviewbench (14 cases)</code></td>
+        <td class="proof"><code>a-reviewbench-adapter-refuses-invalid-contract-input — spawns the delivered adapter with ten missing or malformed contract environments and asserts non-zero exit, a named message and no output file; workflow run 49839259054 scores the produced findings directory with the official judge and uploads the artifact</code></td>
+        <td><span class="state DONE">DONE</span></td>
+        <td class="why">DONE (§322) — R-288. reviewbench.ts implements ReviewBench's contract fail-closed (parseReviewBenchTasks*, reviewBenchPathErrors, reviewBenchFindingErrors, reviewBenchSubmissionErrors, assertReviewBenchSubmission, reviewBenchSubmissionFromFindings, composeReviewBenchMessage, parseReviewBenchGolden, splitUnifiedDiffByFile, corpus summaries, parseReviewBenchOptionalPositiveInt); scripts/reviewbench-anatomy.ts pins review-bench/ReviewBench commit e8321ec0… (MIT, 219 PRs / 187 repos / 19 languages, 4,549 findings; 25-task test set 555 findings) by tarball SHA-256 and recomputes benchmarks/reviewbench-corpus.json in CI; scripts/reviewbench-adapter.ts validates the RB_* contract, runs the product's runPrReview --agent path with a ledger ceiling (REVIEWBENCH_MAX_USD) and file cap (REVIEWBENCH_MAX_FILES, truncation reported), composes messages without repeated titles and writes the submission atomically; scripts/reviewbench-run.ts stages the PR from the benchmark mirror, checks base/head, writes pr.json and a three-dot diff, bounds the adapter with REVIEWBENCH_PR_TIMEOUT_MS and re-validates its output; .github/workflows/reviewbench.yml dispatches the slice with DEEPSEEK_API_KEY and runs the official npm run judge with pi-registry model deepseek-v4-flash. Frozen 3-PR test-set slice (49839259054, commit d1d55f2f, max_files=40): 2 candidates, 1 matched TP of 28 golden TPs, macro grounded P 1 / R 0.037037, augmented P 0.5 / R 0.037037, micro grounded P 1 / R 0.035714, reviewer cost $0.030410 (mean $0.010137/PR), 0 judge errors; the 408-file PR simnaut/emdash#2 was reviewed on 40 files with 368 reported truncated because an uncapped dispatch (49836068952) ran over five minutes and was cancelled; the 1-PR slice (49834995942) read P 1 / R 0.222222 at $0.013323 and the same PR re-run produced 1 candidate instead of 2 (temperature 0.1 nondeterminism). Not a leaderboard placement: judge is deepseek-v4-flash rather than Claude Sonnet 5, 3 of 25 test PRs, no container image yet; board leaders sit at 87.8 P / 26.0 R and this slice's gap is recall volume (0.67 comments/PR). $0.043733 reviewer cost across completed dispatches; corpus anatomy ¥0, no LLM.</td>
       </tr>
       </tbody>
     </table>

@@ -30938,3 +30938,97 @@ Kotlin import drift is still unscored. PolyEats recovery has no runtime tracing 
 bindings plus literal URLs and hosts in source; dynamic configuration and non-compose deployment descriptors are not
 resolved. The corpus snapshot and dataset remain external, SHA-256-pinned downloads (Apache-2.0) rather than committed
 bytes. The EMSE 2025 tool-comparison corpora and a multi-annotator adjudicated semantic gold remain open. ¥0, no LLM.
+
+### 322 R-288 (2026-12-16): ReviewBench offline evaluation — fail-closed contract, pinned corpus anatomy, bounded product adapter and a GitHub Runner slice
+
+**External corpus and contract.** ReviewBench (`review-bench/ReviewBench`, MIT) publishes **219 pull requests over 187
+repositories in 19 languages** with **4,549 golden findings** (2,591 `tp` / 1,958 `fp`); its 25-task test set holds
+**555 findings** (342 `tp` / 213 `fp`). We pin commit `e8321ec0d744cc948464129c46fb746b82225106` (2026-12-15) and its
+tarball SHA-256 `4178231770e8e7f48bdfae92a8b47960d8fd67c5f4d07165865e57793c87cdb8`.
+`packages/intelligence/src/review/reviewbench.ts` is the pure protocol layer: fail-closed `parseReviewBenchTasks` /
+`parseReviewBenchTasksJson` (array, identity, non-negative counts, duplicate `nwo#pr` refusal),
+`reviewBenchPrKey` (`<owner>_<repo>_<pr>-<head8>`), `reviewBenchPathErrors` (relative, forward slashes, no empty/`.`/`..`
+segments, no leading `./`, no surrounding whitespace), `reviewBenchFindingErrors` (positive integer lines, `end_line >=
+start_line`, non-empty `message` and `producer`), `reviewBenchSubmissionErrors` / `assertReviewBenchSubmission`
+(identity equality, optional usage field allowlist and non-negative numbers, singular/plural issue counts),
+`reviewBenchSubmissionFromFindings` (`end_line` defaults to `line`, `producer` defaults to the agent name),
+`composeReviewBenchMessage` (never repeats a title the description already starts with), `parseReviewBenchGolden`
+(`pr_key`, `tp_fp ∈ {tp,fp}`, required producer and severity/category), `splitUnifiedDiffByFile`,
+`summarizeReviewBenchTasks` / `summarizeReviewBenchGoldens`, and `parseReviewBenchOptionalPositiveInt` for harness
+bounds. Acceptance: `tests/unit/review/reviewbench.test.ts` **14 cases** against
+`tests/fixtures/reviewbench/corpus-sample.json` (a verbatim pinned excerpt: two test tasks, their manifest entries and
+one full golden of 19 findings, 9 `tp` / 10 `fp`), coverage 100/100/100/100.
+
+**Corpus anatomy is a CI gate.** `scripts/reviewbench-anatomy.ts` downloads the pinned tarball with `GITHUB_TOKEN`,
+verifies the SHA-256, stages it, checks that the test set is a subset of the manifest and that every manifest identity
+has one golden (refusing duplicate keys, filename/key mismatches and missing goldens) and writes the deterministic
+record `benchmarks/reviewbench-corpus.json` (frozen summary: 25 test tasks / 219 full tasks / 219 golden files / 4,549
+findings / 555 in the test set / `tp=2591 fp=1958`). `pnpm reviewbench:anatomy` recomputes it byte for byte in CI
+(`ci.yml`, `GITHUB_TOKEN`, no model call); without `--write` a stale record fails the job.
+
+**Product adapter and bounded run.** `scripts/reviewbench-adapter.ts` implements the benchmark's agent contract:
+`RB_NWO`, `RB_PR_NUMBER`, `RB_BASE`, `RB_HEAD`, `RB_AGENT`, `RB_OUT` are validated fail-closed (owner/repo shape,
+positive integer PR, 40-character lowercase SHAs); `RB_PR_JSON` and `RB_DIFF` are read from the runner's staging. It
+builds a `CostLedger` and a provider through the provider-agnostic `createLLMProvider` (DeepSeek by default, model
+overridable through `REVIEWBENCH_MODEL`, endpoint through `RB_MODEL_BASE_URL`), then runs the product's own review path
+`runPrReview({ checkout, targetBranch: base, sourceBranch: head, agent: true, provider, maxFiles })` in local refs mode.
+Findings map to `{ file, start_line, end_line, message }` with `composeReviewBenchMessage(title, description)`, usage
+carries measured `time_in_ms` and ledger `cost_usd`, and the submission is written atomically through a temp file and
+rename. Reviewer spend is bounded by `REVIEWBENCH_MAX_USD` through the provider ledger (default `1` USD); the number of
+changed files reviewed is bounded by `REVIEWBENCH_MAX_FILES` forwarded to the product's own `maxFiles` and the
+truncation is printed (`truncated_files`). `scripts/reviewbench-run.ts` stages each task from the benchmark's mirror
+`review-bench/<owner>_<repo>` (falling back to the upstream URL), refuses before review when the base commit is absent
+or the head differs, writes `pr/pr.json` and a three-dot unified diff, runs the adapter under
+`REVIEWBENCH_PR_TIMEOUT_MS`, and validates the produced submission against the contract before continuing.
+
+**Why the bounds exist, as a measured failure.** Dispatch `49836068952` (2026-12-16, `limit=3`, no file cap) spent more
+than five minutes inside the second test PR, `simnaut/emdash#2` — a real **408-file / 13,279-added-line** pull request
+in the test set — while the 4-file-group agent loop worked through its groups; it was cancelled rather than allowed to
+run into the spend ceiling and lose the slice. The test set's remaining 24 PRs hold 1–69 changed files. Hence
+`REVIEWBENCH_MAX_FILES` defaults to `40` in the workflow and is reported by the adapter and the product's own
+`truncatedFileCount`.
+
+**GitHub Runner loop.** `.github/workflows/reviewbench.yml` is a `workflow_dispatch` job (inputs `start`, `limit`,
+`model`, `judge_model`, `max_usd`, `max_files`; `permissions: {}` with job `contents: read`): it checks out pinned
+actions, builds the monorepo, stages the pinned ReviewBench snapshot and runs `npm ci`, executes the product adapter
+with `secrets.DEEPSEEK_API_KEY` (`LLM_PROVIDER: deepseek`), then the benchmark's own
+`npm run judge -- --candidate … --golden ./golden --manifest ./corpus/manifest.json --provider deepseek --model
+deepseek-v4-flash --concurrency 2`. The first dispatch `49834102288` failed because the judge model `deepseek-chat` is
+not in pi's registry (`Requested matcher model is unavailable: deepseek/deepseek-chat`); the registry lists
+`deepseek-v4-flash` and `deepseek-v4-pro`, and the default judge model was corrected to `deepseek-v4-flash` with the
+pi model listing printed for diagnosis. Findings, scoring output and the pi listing upload as artifact
+`reviewbench-results` (`if: always()`); no key is written into any artifact.
+
+**Frozen readings (run `49839259054`, commit `d1d55f2f`, 2026-12-16).** `start=0`, `limit=3`, product model
+`deepseek-chat`, judge model `deepseek/deepseek-v4-flash`, `max_usd=0.50`, `max_files=40`; the official judge reported
+`3 PRs, 0 errors`, golden hash `3488dc3d8ef6`, evaluated PRs hash `3f6b1d9b8aad`, matcher prompt hash `b47f849fa616`,
+classifier prompt hash `366ed8de8403`:
+
+| PR                                | language   | files (reviewed / changed) | candidates | golden TP | matched TP | grounded P / R | augmented P / R | cost USD | time ms |
+| --------------------------------- | ---------- | -------------------------- | ---------: | --------: | ---------: | -------------- | --------------- | -------: | ------: |
+| `PierreJanineh/TechDebtMCP#135`   | TypeScript | 2 / 2                      |          1 |         9 |          1 | 1 / 0.111111   | 1 / 0.111111    | 0.016967 |  25,237 |
+| `simnaut/emdash#2`                | TypeScript | 40 / 408 (`368` truncated) |          0 |         6 |          0 | n/a / 0        | n/a / 0         | 0.010098 |  45,377 |
+| `konturio/disaster-ninja-fe#1230` | TypeScript | 2 / 2                      |          1 |        13 |          0 | n/a / 0        | 0 / 0           | 0.003345 |   6,314 |
+
+Macro over 3 PRs: grounded **P 1 / R 0.037037**, augmented **P 0.5 / R 0.037037**; micro: grounded **P 1 / R
+0.035714**, augmented **P 0.5 / R 0.035714**; 2 candidates, 1 matched TP (50.0 %), 1 unmatched classified FP, 28 golden
+`tp` in the slice; reviewer cost **$0.03041** total (mean **$0.010137**/PR, 76,926 ms). The first 1-PR dispatch
+`49834995942` on `TechDebtMCP#135` produced 2 candidates, both matched TP: grounded and augmented **P 1 / R 0.222222**
+(2/9 golden TPs), cost **$0.013323** in 27,692 ms — the same PR re-run inside the 3-PR slice produced 1 candidate (the
+model runs at temperature 0.1 and is not deterministic), which is recorded rather than averaged away. Acceptance:
+`tests/e2e/a-reviewbench-adapter-refuses-invalid-contract-input.test.ts` spawns the delivered adapter with 10
+missing/malformed contract environments and asserts non-zero exit, a named message on stderr and no output file.
+
+**What this is and is not.** The slice is a real end-to-end measurement: pinned corpus → product `--agent` review →
+official judge → artifact, reproducible from a GitHub dispatch with no local environment. It is **not** a leaderboard
+placement. The published board uses **Claude Sonnet 5** as judge while our runner uses `deepseek/deepseek-v4-flash`
+(the pi registry exposed to the benchmark has no other DeepSeek ids), and the board covers 219 PRs with a sampled
+language mix while this slice covers 3 TypeScript PRs of 25. The published leaders sit at **87.8 % precision / 26.0 %
+recall** (Copilot Code Review Balanced) — a "stay quiet" band — and this slice's single-candidate outcome shows the
+mirror-image problem: grounded precision is 100 % on the one matched candidate but recall is 3.7 %, and one of two
+candidates is an unmatched FP under the augmented column. Honest limits: the 408-file PR is truncated by the default
+file cap (the uncapped run is unbounded in wall time and cost and was cancelled); LLM nondeterminism means repeated runs
+vary; no container image yet (the adapter runs in the Actions runner, not ReviewBench's container contract); token
+usage fields are not reported (only `time_in_ms` and `cost_usd`); judge spend is not in the product ledger; competitor
+figures are vendor-published and were not re-run here. Cost: **$0.043733** across the two completed dispatches
+($0.030410 + $0.013323, plus the cancelled run's unmeasured spend); CI anatomy recomputation is ¥0, no LLM.
