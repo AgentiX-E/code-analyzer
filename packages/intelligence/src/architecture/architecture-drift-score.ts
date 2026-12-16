@@ -84,6 +84,15 @@ export function fileDriftFacts(
   after: ArchitectureExplorer,
   drift: ArchitectureDrift,
 ): FileFacts {
+  if (drift.files !== null) {
+    return {
+      added: [...drift.files.added].sort((a, b) => a.localeCompare(b)),
+      removed: [...drift.files.removed].sort((a, b) => a.localeCompare(b)),
+      moved: drift.files.moved
+        .map((move) => `${move.from} -> ${move.to}`)
+        .sort((a, b) => a.localeCompare(b)),
+    };
+  }
   const beforeNodes = fileNodesByFqn(before);
   const afterNodes = fileNodesByFqn(after);
   const added: string[] = [];

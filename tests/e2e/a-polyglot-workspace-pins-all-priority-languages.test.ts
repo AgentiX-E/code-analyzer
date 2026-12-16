@@ -159,3 +159,65 @@ describe('a polyglot workspace is mapped and every language is pinned and reopen
     writeFileSync(target, original, 'utf8');
   });
 });
+
+describe('the checkouts supply a repository file inventory for lifecycle-aware drift', () => {
+  it('writes every regular checkout file and refuses to invent one without checkouts', () => {
+    const inventoryFile = join(scratch, 'atlas-inventory.json');
+    const outcome = runCli([
+      'architecture',
+      'explore',
+      '--topology',
+      join(FIXTURE, 'topology.json'),
+      '-o',
+      join(scratch, 'atlas-inventory.html'),
+      '--inventory',
+      inventoryFile,
+      '--system-name',
+      'atlas',
+      '--commit',
+      COMMIT,
+      ...sourceArgs(),
+    ]);
+    expect(outcome.status, outcome.stderr).toBe(0);
+    const inventory = JSON.parse(readFileSync(inventoryFile, 'utf8')) as {
+      readonly version: string;
+      readonly files: readonly string[];
+    };
+    expect(inventory).toEqual({
+      version: '1.0',
+      files: [
+        'atlas/analytics|analytics/ledger.py',
+        'atlas/analytics|analytics/report.py',
+        'atlas/contracts|api/order-api.yaml',
+        'atlas/contracts|schemas/order.json',
+        'atlas/contracts|service.xml',
+        'atlas/harmony|entry/src/main/ets/model/OrderModel.ets',
+        'atlas/harmony|entry/src/main/ets/pages/CheckoutPage.ets',
+        'atlas/mobile|Sources/Checkout/CheckoutClient.swift',
+        'atlas/mobile|Sources/Checkout/OrderModels.swift',
+        'atlas/orders|build.gradle',
+        'atlas/orders|src/main/java/com/atlas/orders/OrderService.java',
+        'atlas/orders|src/main/kotlin/com/atlas/orders/BillingClient.kt',
+        'atlas/orders|src/main/resources/application.yaml',
+        'atlas/web|deploy/web.yaml',
+        'atlas/web|package.json',
+        'atlas/web|src/cart-legacy.js',
+        'atlas/web|src/checkout.ts',
+        'atlas/web|src/types/order.ts',
+      ],
+    });
+
+    const refused = runCli([
+      'architecture',
+      'explore',
+      '--topology',
+      join(FIXTURE, 'topology.json'),
+      '-o',
+      join(scratch, 'atlas-no-inventory.html'),
+      '--inventory',
+      join(scratch, 'never-written.json'),
+    ]);
+    expect(refused.status).toBe(2);
+    expect(refused.stderr).toContain('--inventory requires --workspace or --source checkouts');
+  });
+});

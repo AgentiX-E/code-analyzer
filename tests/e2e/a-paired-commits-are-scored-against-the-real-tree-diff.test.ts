@@ -27,6 +27,8 @@ interface Corpus {
     readonly systemName: string;
     readonly beforeTopology: unknown;
     readonly afterTopology: unknown;
+    readonly beforeInventory: { readonly version: '1.0'; readonly files: readonly string[] };
+    readonly afterInventory: { readonly version: '1.0'; readonly files: readonly string[] };
     readonly gold: {
       readonly added: readonly string[];
       readonly removed: readonly string[];
@@ -80,6 +82,24 @@ describe('paired real commits are compared by the delivered CLI and scored again
       expect(explored.status, explored.stderr).toBe(0);
     }
 
+    const beforeInventory = join(scratch, 'before-inventory.json');
+    const afterInventory = join(scratch, 'after-inventory.json');
+    writeFileSync(beforeInventory, JSON.stringify(pair.beforeInventory), 'utf8');
+    writeFileSync(afterInventory, JSON.stringify(pair.afterInventory), 'utf8');
+
+    const legacyDiff = runCli([
+      'architecture',
+      'diff',
+      '--before',
+      beforeModel,
+      '--after',
+      afterModel,
+    ]);
+    expect(legacyDiff.status, legacyDiff.stderr).toBe(0);
+    expect(legacyDiff.stdout).toBe(
+      'Architecture drift: nodes +17 -7 ~6, relations +17 -9 (unchanged 146 nodes / 60 relations)\n',
+    );
+
     const diff = runCli([
       'architecture',
       'diff',
@@ -87,6 +107,10 @@ describe('paired real commits are compared by the delivered CLI and scored again
       beforeModel,
       '--after',
       afterModel,
+      '--before-inventory',
+      beforeInventory,
+      '--after-inventory',
+      afterInventory,
       '--json',
       driftFile,
     ]);
@@ -94,6 +118,7 @@ describe('paired real commits are compared by the delivered CLI and scored again
     expect(diff.stdout).toContain(
       'Architecture drift: nodes +17 -7 ~6, relations +17 -9 (unchanged 146 nodes / 60 relations)',
     );
+    expect(diff.stdout).toContain('File lifecycle: +1 -0 ~1 (graph entered 2 / left 2)');
 
     const drift = JSON.parse(readFileSync(driftFile, 'utf8')) as {
       readonly nodes: {
@@ -105,7 +130,29 @@ describe('paired real commits are compared by the delivered CLI and scored again
         readonly added: readonly unknown[];
         readonly removed: readonly unknown[];
       };
+      readonly files: {
+        readonly added: readonly string[];
+        readonly removed: readonly string[];
+        readonly moved: readonly { readonly from: string; readonly to: string }[];
+        readonly graphEntered: readonly string[];
+        readonly graphLeft: readonly string[];
+      };
     };
+    expect(drift.files).toEqual({
+      added: ['pallets/flask|src/flask/sansio/app.py'],
+      removed: [],
+      moved: [
+        {
+          from: 'pallets/flask|src/flask/scaffold.py',
+          to: 'pallets/flask|src/flask/sansio/scaffold.py',
+        },
+      ],
+      graphEntered: [
+        'pallets/flask|src/flask/debughelpers.py',
+        'pallets/werkzeug|src/werkzeug/sansio/response.py',
+      ],
+      graphLeft: ['pallets/flask|tests/test_cli.py', 'pallets/flask|tests/test_testing.py'],
+    });
     expect(drift.nodes.moved.filter((node) => node.kind === 'file')).toEqual([
       {
         name: 'scaffold.py',
@@ -119,6 +166,47 @@ describe('paired real commits are compared by the delivered CLI and scored again
     );
     expect(drift.relations.added.length).toBe(17);
     expect(drift.relations.removed.length).toBe(9);
+
+    const oneSided = runCli([
+      'architecture',
+      'diff',
+      '--before',
+      beforeModel,
+      '--after',
+      afterModel,
+      '--before-inventory',
+      beforeInventory,
+    ]);
+    expect(oneSided.status).toBe(2);
+    expect(oneSided.stderr).toContain(
+      '--before-inventory and --after-inventory must be supplied together',
+    );
+
+    const incomplete = join(scratch, 'incomplete-inventory.json');
+    writeFileSync(
+      incomplete,
+      JSON.stringify({
+        version: '1.0',
+        files: pair.afterInventory.files.filter(
+          (identity) => identity !== 'pallets/flask|src/flask/sansio/app.py',
+        ),
+      }),
+      'utf8',
+    );
+    const uncovered = runCli([
+      'architecture',
+      'diff',
+      '--before',
+      beforeModel,
+      '--after',
+      afterModel,
+      '--before-inventory',
+      beforeInventory,
+      '--after-inventory',
+      incomplete,
+    ]);
+    expect(uncovered.status).toBe(2);
+    expect(uncovered.stderr).toContain('after inventory does not cover modelled file');
   });
 
   it('pins the committed DriftF1 reading and its false-positive classification', () => {
@@ -143,6 +231,22 @@ describe('paired real commits are compared by the delivered CLI and scored again
         readonly deterministic: boolean;
         readonly unexpected: readonly string[];
         readonly missed: readonly string[];
+        readonly lifecycle: {
+          readonly predictedAdded: number;
+          readonly predictedRemoved: number;
+          readonly predictedMoved: number;
+          readonly truePositive: number;
+          readonly falsePositive: number;
+          readonly falseNegative: number;
+          readonly precision: number;
+          readonly recall: number;
+          readonly f1: number;
+          readonly graphEntered: readonly string[];
+          readonly graphLeft: readonly string[];
+          readonly deterministic: boolean;
+          readonly unexpected: readonly string[];
+          readonly missed: readonly string[];
+        };
       };
     };
     expect(record.pairedCommitDrift).toEqual({
@@ -170,6 +274,25 @@ describe('paired real commits are compared by the delivered CLI and scored again
         'removed:pallets/flask|tests/test_testing.py',
       ],
       missed: [],
+      lifecycle: {
+        predictedAdded: 1,
+        predictedRemoved: 0,
+        predictedMoved: 1,
+        truePositive: 2,
+        falsePositive: 0,
+        falseNegative: 0,
+        precision: 1,
+        recall: 1,
+        f1: 1,
+        graphEntered: [
+          'pallets/flask|src/flask/debughelpers.py',
+          'pallets/werkzeug|src/werkzeug/sansio/response.py',
+        ],
+        graphLeft: ['pallets/flask|tests/test_cli.py', 'pallets/flask|tests/test_testing.py'],
+        deterministic: true,
+        unexpected: [],
+        missed: [],
+      },
     });
   });
 });

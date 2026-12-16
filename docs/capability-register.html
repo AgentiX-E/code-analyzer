@@ -62,20 +62,20 @@
   point — a row without one is not accepted, whatever its unit coverage, because the last three defects here were joins
   between components that each passed their own tests.</p>
   <ul class="tiles">
-    <li><b>142</b><span>capabilities</span></li>
-    <li><b>138</b><span>done</span></li>
+    <li><b>143</b><span>capabilities</span></li>
+    <li><b>139</b><span>done</span></li>
     <li><b>4</b><span>partial</span></li>
     <li><b>0</b><span>not built</span></li>
-    <li><b>136</b><span>with an end-to-end case</span></li>
-    <li><b>123</b><span>ours only</span></li>
+    <li><b>137</b><span>with an end-to-end case</span></li>
+    <li><b>124</b><span>ours only</span></li>
     <li><b>0</b><span>competitor only</span></li>
   </ul>
 </header>
 <nav>
-  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">142</span></button>
+  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">143</span></button>
   <button data-filter="NONE" aria-pressed="false">Not built <span style="opacity:.6">0</span></button>
   <button data-filter="PART" aria-pressed="false">Partial <span style="opacity:.6">4</span></button>
-  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">138</span></button>
+  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">139</span></button>
   <button data-filter="C" aria-pressed="false">Competitor only <span style="opacity:.6">0</span></button>
   <button data-filter="no-e2e" aria-pressed="false">No end-to-end case <span style="opacity:.6">6</span></button>
   <input id="q" type="search" placeholder="filter by capability, file or surface" aria-label="filter">
@@ -652,9 +652,9 @@
     </table>
   </section>
   <section>
-    <h2>researcher, I want every number to be reproducible and every difference to be real<span class="count">87</span></h2>
+    <h2>researcher, I want every number to be reproducible and every difference to be real<span class="count">88</span></h2>
     <p class="mix">
-      <span class="mine">ours-only 85</span>
+      <span class="mine">ours-only 86</span>
       <span class="public">public 2</span>
       <span class="rival">competitor-only 0</span>
       <span class="gap">6 without an end-to-end case</span>
@@ -1436,6 +1436,15 @@
         <td class="proof"><code>a-polyglot-workspace-pins-all-priority-languages — the delivered CLI maps a six-repository fixture covering Java, JavaScript, TypeScript, Python, Groovy, XML, YAML, JSON, Kotlin, Swift and ArkTS, pins and reopens 77/77 evidence entries at a commit, refuses a tampered ArkTS byte with exit 2, and pnpm arch:explorer recomputes the semantic-gold and multilingual readings in CI</code></td>
         <td><span class="state DONE">DONE</span></td>
         <td class="why">DONE (§318) — R-284. architecture-recovery.ts adds a2aSimilarityFromLabels (1 - mto/(aco(R)+aco(G)), aco = N + k), c2cCoverageFromLabels at 0.66/0.50, adjustedRandIndexFromLabels, normalizedMutualInformationFromLabels (arithmetic-mean NMI), classifyRecoveryFailuresFromLabels (matched/split/merge/split-merge, summing to the file count) and fail-closed semanticGoldPartition. Frozen Pallets readings (39 files): physical gold MoJoFM 0.342105, Boundary-F1 0.831169, a2a 0.71134, c2c@0.66 0, c2c@0.50 0.375, ARI -0.000831, NMI 0.36063, failures 0/0/5/34; semantic gold (10 curated clusters, single curator, inter-annotator agreement not measured) MoJoFM 0.315789, Boundary-F1 0.863422, a2a 0.708333, c2c@0.66 0, c2c@0.50 0.375, ARI 0.033319, NMI 0.42229, failures 0/0/1/38. Polyglot corpus: 6 repositories, 18 files, 15 relations, 11 priority languages, evidence 77/77 reopenable, MoJoFM 0.235294, Boundary-F1 0.839695, a2a 0.563636, ARI 0.009251, NMI 0.569123, failures 0/0/14/4, deterministic true. Coverage 100/100/100/100. ¥0, no LLM, no network.</td>
+      </tr>
+      <tr data-state="DONE" data-who="O" data-e2e="true">
+        <td class="id">143</td>
+        <td class="cap">A reviewer comparing two real releases can see which files were created, deleted or renamed on disk versus which stayed on disk while entering or leaving the relation graph, compiled from a fail-closed repository file inventory<span class="surface">intelligence, CLI, CI</span></td>
+        <td><span class="tag O">ours only</span></td>
+        <td class="proof"><code>architecture-lifecycle (10 cases), architecture-drift-score (11 cases)</code></td>
+        <td class="proof"><code>a-paired-commits-are-scored-against-the-real-tree-diff — the delivered CLI runs architecture explore --inventory and architecture diff --before-inventory --after-inventory and pins the lifecycle reading (F1 1, TP 2, FP 4→0), while a-polyglot-workspace-pins-all-priority-languages pins the 18-file polyglot inventory through the CLI</code></td>
+        <td><span class="state DONE">DONE</span></td>
+        <td class="why">DONE (§320) — R-286. architecture-lifecycle.ts collects a sorted unique (repository, path) inventory of every regular file outside .git and parses stored inventories fail-closed (version, types, malformed identity, duplicates). diffArchitectureExplorers accepts both-or-neither inventories, refuses an inventory missing a modelled file, keeps model-space nodes byte-identical, and emits files: { added, removed, moved, graphEntered, graphLeft }; a non-clean rename falls back to presence facts. architecture explore --inventory requires checkouts; architecture diff --before-inventory/--after-inventory refuses one-sided flags with exit 2. Frozen on the real flask/werkzeug release pair (42 modelled files; real 564-file before / 560-file after inventories): model-space DriftF1 0.5 (TP 2 / FP 4 / FN 0) vs lifecycle DriftF1 1 (predicted 1/0/1, TP 2 / FP 0 / FN 0, precision 1, recall 1); graphEntered debughelpers.py + werkzeug sansio/response.py, graphLeft tests/test_cli.py + tests/test_testing.py; deterministic true, identical-model drift empty. Coverage 100/100/100/100 for lifecycle, drift and drift-score. Honest limits: lifecycle facts are tree presence projected onto the modelled universe, so F1 validates classification/move rule/ordering given presence; relation-drift gold is not independently labelled; one real release pair; EMSE 2025 external corpus and web dashboard tab remain open. ¥0, no LLM, no network.</td>
       </tr>
       <tr data-state="DONE" data-who="O" data-e2e="true">
         <td class="id">142</td>

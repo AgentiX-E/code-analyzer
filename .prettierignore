@@ -361,3 +361,9 @@ benchmarks/martian-field-cache-prefix.json
 benchmarks/martian-harness-cache-prefix.json
 benchmarks/martian-cache-prefix-verdict.json
 docs/martian-cache-prefix.html
+
+# **The R-286 architecture explorer fidelity record.** `benchmarks/architecture-explorer-fidelity.json` is written by
+# `scripts/architecture-explorer-fidelity.ts` with `JSON.stringify(…, null, 2)` and re-derived byte for byte by
+# `pnpm arch:explorer` in CI; Prettier's only disagreement is collapsing the short `graphEntered` / `graphLeft` arrays,
+# so the generator is the author of the artifact and the formatter is not a second one.
+benchmarks/architecture-explorer-fidelity.json

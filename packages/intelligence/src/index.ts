@@ -1240,10 +1240,21 @@ export {
 } from './architecture/architecture-drift.js';
 export type {
   ArchitectureDrift,
+  ArchitectureDriftFileClassification,
+  ArchitectureDriftFileMove,
   ArchitectureDriftNodeMove,
   ArchitectureDriftNodeRef,
+  ArchitectureDriftOptions,
   ArchitectureDriftRelationRef,
 } from './architecture/architecture-drift.js';
+
+// R-286: repository file inventory and lifecycle-aware drift — separates files created/deleted/renamed on disk from
+// files that stayed on disk and entered or left the relation graph.
+export {
+  collectWorkspaceFileInventory,
+  parseArchitectureFileInventory,
+} from './architecture/architecture-lifecycle.js';
+export type { ArchitectureFileInventory } from './architecture/architecture-lifecycle.js';
 
 // R-285: paired-commit DriftF1 scoring — resolves drift file facts back to repository|path identities and scores
 // them against independent gold facts (tree diff projected onto the modelled file universe).

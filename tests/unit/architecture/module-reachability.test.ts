@@ -616,7 +616,9 @@ describe('every module a package compiles is reachable from an entry its manifes
       // label-propagation recovery, MoJoFM and Boundary-F1 with a bootstrap interval.
       // **234 since R-285**, which added `architecture/architecture-drift-score.ts`: paired-commit DriftF1 scoring
       // against independent tree-diff gold facts (the recovery metric suite extended the existing module in R-282/284).
-      intelligence: 234,
+      // **235 since R-286**, which added `architecture/architecture-lifecycle.ts`: repository file inventory and
+      // lifecycle-aware drift classification.
+      intelligence: 235,
       // **41 since R-214**, which added `tools/formal-verify.ts`: the 52nd MCP tool, the agent-facing surface for the
       // grounded formal verdict. It is a module rather than a handler inside index.ts because it wraps the single
       // `deliverFormalVerdict` gate and must be unit-tested on its own — the surface an agent calls is the one place a

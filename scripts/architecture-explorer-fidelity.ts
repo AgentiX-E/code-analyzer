@@ -26,6 +26,10 @@ import {
 } from '../packages/intelligence/src/architecture/architecture-drift-score.js';
 import { diffArchitectureExplorers } from '../packages/intelligence/src/architecture/architecture-drift.js';
 import {
+  parseArchitectureFileInventory,
+  type ArchitectureFileInventory,
+} from '../packages/intelligence/src/architecture/architecture-lifecycle.js';
+import {
   ARCHITECTURE_LEVELS,
   buildArchitectureExplorer,
   layoutArchitectureView,
@@ -178,6 +182,22 @@ export interface ArchitectureExplorerFidelityRecord {
     readonly deterministic: boolean;
     readonly unexpected: readonly string[];
     readonly missed: readonly string[];
+    readonly lifecycle: {
+      readonly predictedAdded: number;
+      readonly predictedRemoved: number;
+      readonly predictedMoved: number;
+      readonly truePositive: number;
+      readonly falsePositive: number;
+      readonly falseNegative: number;
+      readonly precision: number;
+      readonly recall: number;
+      readonly f1: number;
+      readonly graphEntered: readonly string[];
+      readonly graphLeft: readonly string[];
+      readonly deterministic: boolean;
+      readonly unexpected: readonly string[];
+      readonly missed: readonly string[];
+    };
   };
   readonly recoveryAlgorithms: {
     readonly physical: {
@@ -583,6 +603,8 @@ export function measureArchitectureExplorer(
       systemName: string;
       beforeTopology: CrossRepoTopologyLike;
       afterTopology: CrossRepoTopologyLike;
+      beforeInventory: ArchitectureFileInventory;
+      afterInventory: ArchitectureFileInventory;
       gold: ArchitectureDriftGold;
     }[];
   };
@@ -600,6 +622,17 @@ export function measureArchitectureExplorer(
   let falseNegative = 0;
   const driftUnexpected: string[] = [];
   const driftMissed: string[] = [];
+  let lifecyclePredictedAdded = 0;
+  let lifecyclePredictedRemoved = 0;
+  let lifecyclePredictedMoved = 0;
+  let lifecycleTruePositive = 0;
+  let lifecycleFalsePositive = 0;
+  let lifecycleFalseNegative = 0;
+  let lifecycleDeterministic = true;
+  const lifecycleUnexpected: string[] = [];
+  const lifecycleMissed: string[] = [];
+  const graphEntered: string[] = [];
+  const graphLeft: string[] = [];
   for (const pair of driftCorpus.pairs) {
     const pairBefore = buildArchitectureExplorer(pair.beforeTopology, {
       systemName: pair.systemName,
@@ -635,6 +668,41 @@ export function measureArchitectureExplorer(
     falseNegative += scored.files.overall.falseNegative;
     driftUnexpected.push(...scored.unexpected);
     driftMissed.push(...scored.missed);
+
+    // Lifecycle-aware drift (R-286): the same pair compiled with each revision's repository file inventory, so a
+    // file that stayed on disk while entering or leaving the relation graph is not reported as created or deleted.
+    const beforeInventory = parseArchitectureFileInventory(pair.beforeInventory);
+    const afterInventory = parseArchitectureFileInventory(pair.afterInventory);
+    const lifecycleDrift = diffArchitectureExplorers(pairBefore, pairAfter, {
+      beforeInventory,
+      afterInventory,
+    });
+    const lifecycleDriftAgain = diffArchitectureExplorers(pairBefore, pairAfter, {
+      beforeInventory,
+      afterInventory,
+    });
+    lifecycleDeterministic =
+      lifecycleDeterministic &&
+      JSON.stringify(lifecycleDrift) === JSON.stringify(lifecycleDriftAgain);
+    const lifecycleFiles = lifecycleDrift.files;
+    if (lifecycleFiles === null) throw new Error('lifecycle drift did not carry file facts');
+    graphEntered.push(...lifecycleFiles.graphEntered);
+    graphLeft.push(...lifecycleFiles.graphLeft);
+    const lifecycleScored = scoreArchitectureDriftF1(
+      pairBefore,
+      pairAfter,
+      lifecycleDrift,
+      pair.gold,
+    );
+    lifecycleDeterministic = lifecycleDeterministic && lifecycleScored.deterministic;
+    lifecyclePredictedAdded += lifecycleScored.files.added.predicted;
+    lifecyclePredictedRemoved += lifecycleScored.files.removed.predicted;
+    lifecyclePredictedMoved += lifecycleScored.files.moved.predicted;
+    lifecycleTruePositive += lifecycleScored.files.overall.truePositive;
+    lifecycleFalsePositive += lifecycleScored.files.overall.falsePositive;
+    lifecycleFalseNegative += lifecycleScored.files.overall.falseNegative;
+    lifecycleUnexpected.push(...lifecycleScored.unexpected);
+    lifecycleMissed.push(...lifecycleScored.missed);
   }
   const driftGoldTotal = goldAdded + goldRemoved + goldMoved;
   const driftPredictedTotal = predictedAdded + predictedRemoved + predictedMoved;
@@ -644,6 +712,15 @@ export function measureArchitectureExplorer(
     driftPrecision + driftRecall === 0
       ? 0
       : (2 * driftPrecision * driftRecall) / (driftPrecision + driftRecall);
+  const lifecyclePredictedTotal =
+    lifecyclePredictedAdded + lifecyclePredictedRemoved + lifecyclePredictedMoved;
+  const lifecyclePrecision =
+    lifecyclePredictedTotal === 0 ? 1 : lifecycleTruePositive / lifecyclePredictedTotal;
+  const lifecycleRecall = driftGoldTotal === 0 ? 1 : lifecycleTruePositive / driftGoldTotal;
+  const lifecycleF1 =
+    lifecyclePrecision + lifecycleRecall === 0
+      ? 0
+      : (2 * lifecyclePrecision * lifecycleRecall) / (lifecyclePrecision + lifecycleRecall);
   const multilingualFiles = multilingualModel.nodes.filter((node) => node.kind === 'file');
   const multilingualLanguages = [
     ...new Set(
@@ -760,6 +837,22 @@ export function measureArchitectureExplorer(
       deterministic: driftDeterministic,
       unexpected: [...driftUnexpected].sort((a, b) => a.localeCompare(b)),
       missed: [...driftMissed].sort((a, b) => a.localeCompare(b)),
+      lifecycle: {
+        predictedAdded: lifecyclePredictedAdded,
+        predictedRemoved: lifecyclePredictedRemoved,
+        predictedMoved: lifecyclePredictedMoved,
+        truePositive: lifecycleTruePositive,
+        falsePositive: lifecycleFalsePositive,
+        falseNegative: lifecycleFalseNegative,
+        precision: round(lifecyclePrecision),
+        recall: round(lifecycleRecall),
+        f1: round(lifecycleF1),
+        graphEntered: graphEntered.sort((a, b) => a.localeCompare(b)),
+        graphLeft: graphLeft.sort((a, b) => a.localeCompare(b)),
+        deterministic: lifecycleDeterministic,
+        unexpected: [...lifecycleUnexpected].sort((a, b) => a.localeCompare(b)),
+        missed: [...lifecycleMissed].sort((a, b) => a.localeCompare(b)),
+      },
     },
     recoveryAlgorithms: {
       physical: {
@@ -923,7 +1016,8 @@ function main(): void {
       `queue=${String(record.differential.queueLength)} ` +
       `mojoFm=${String(record.recovery.mojoFm)} boundaryF1=${String(record.recovery.boundaryF1)} ` +
       `ari=${String(record.recovery.ari)} nmi=${String(record.recovery.nmi)} ` +
-      `modularityF1=${String(record.pairedCommitDrift.f1)} ` +
+      `driftF1=${String(record.pairedCommitDrift.f1)} ` +
+      `driftLifecycleF1=${String(record.pairedCommitDrift.lifecycle.f1)} ` +
       `semanticAri=${String(record.semanticGold.ari)} semanticNmi=${String(record.semanticGold.nmi)} ` +
       `multilingual=${String(record.multilingual.languages.length)}langs/${String(record.multilingual.files)}files ` +
       `likec4=${String(record.projection.likec4Elements)}/${String(record.projection.likec4Relationships)} ` +

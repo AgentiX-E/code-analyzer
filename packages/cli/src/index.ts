@@ -724,6 +724,10 @@ architectureCommand
   )
   .option('-o, --output <file>', 'Write the self-contained explorer HTML to this file')
   .option('--json <file>', 'Also write the explorer JSON model to this file')
+  .option(
+    '--inventory <file>',
+    'Also write the repository file inventory of the checkouts (requires --workspace or --source)',
+  )
   .option('--title <title>', 'Explorer document title')
   .option('--system-name <name>', 'System display name (default: workspace)')
   .option(
@@ -753,6 +757,14 @@ architectureCommand
   )
   .requiredOption('--before <file>', 'Explorer JSON of the earlier revision')
   .requiredOption('--after <file>', 'Explorer JSON of the later revision')
+  .option(
+    '--before-inventory <file>',
+    'File inventory JSON of the earlier revision (lifecycle-aware drift)',
+  )
+  .option(
+    '--after-inventory <file>',
+    'File inventory JSON of the later revision (lifecycle-aware drift)',
+  )
   .option('--json <file>', 'Also write the drift JSON document to this file')
   .action((opts: Record<string, unknown>) => {
     const outcome = executeArchitectureDiffCommand(opts);

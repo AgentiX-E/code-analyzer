@@ -72,7 +72,29 @@
       "removed:pallets/flask|tests/test_cli.py",
       "removed:pallets/flask|tests/test_testing.py"
     ],
-    "missed": []
+    "missed": [],
+    "lifecycle": {
+      "predictedAdded": 1,
+      "predictedRemoved": 0,
+      "predictedMoved": 1,
+      "truePositive": 2,
+      "falsePositive": 0,
+      "falseNegative": 0,
+      "precision": 1,
+      "recall": 1,
+      "f1": 1,
+      "graphEntered": [
+        "pallets/flask|src/flask/debughelpers.py",
+        "pallets/werkzeug|src/werkzeug/sansio/response.py"
+      ],
+      "graphLeft": [
+        "pallets/flask|tests/test_cli.py",
+        "pallets/flask|tests/test_testing.py"
+      ],
+      "deterministic": true,
+      "unexpected": [],
+      "missed": []
+    }
   },
   "recoveryAlgorithms": {
     "physical": {

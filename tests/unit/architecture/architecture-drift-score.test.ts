@@ -13,6 +13,7 @@ import {
   buildArchitectureExplorer,
   diffArchitectureExplorers,
   fileDriftFacts,
+  parseArchitectureFileInventory,
   scoreArchitectureDriftF1,
 } from '@code-analyzer/intelligence';
 import type {
@@ -29,6 +30,8 @@ interface DriftCorpus {
     readonly systemName: string;
     readonly beforeTopology: CrossRepoTopologyLike;
     readonly afterTopology: CrossRepoTopologyLike;
+    readonly beforeInventory: { readonly version: '1.0'; readonly files: readonly string[] };
+    readonly afterInventory: { readonly version: '1.0'; readonly files: readonly string[] };
     readonly gold: ArchitectureDriftGold;
   }[];
 }
@@ -63,6 +66,7 @@ function emptyDrift(): ArchitectureDrift {
     after: null,
     nodes: { added: [], removed: [], moved: [] },
     relations: { added: [], removed: [] },
+    files: null,
     summary: {
       nodesAdded: 0,
       nodesRemoved: 0,
@@ -406,5 +410,56 @@ describe('file drift fact extraction is defensive', () => {
       removed: [],
       moved: [],
     });
+  });
+});
+
+describe('lifecycle-aware DriftF1 on the real release corpus', () => {
+  const pair = corpus.pairs[0]!;
+  const before = buildArchitectureExplorer(pair.beforeTopology, {
+    systemName: pair.systemName,
+  });
+  const after = buildArchitectureExplorer(pair.afterTopology, {
+    systemName: pair.systemName,
+  });
+
+  it('reports only lifecycle facts and scores F1 1 when the inventories are supplied', () => {
+    const drift = diffArchitectureExplorers(before, after, {
+      beforeInventory: parseArchitectureFileInventory(pair.beforeInventory),
+      afterInventory: parseArchitectureFileInventory(pair.afterInventory),
+    });
+    expect(drift.files).toEqual({
+      added: ['pallets/flask|src/flask/sansio/app.py'],
+      removed: [],
+      moved: [
+        {
+          from: 'pallets/flask|src/flask/scaffold.py',
+          to: 'pallets/flask|src/flask/sansio/scaffold.py',
+        },
+      ],
+      graphEntered: [
+        'pallets/flask|src/flask/debughelpers.py',
+        'pallets/werkzeug|src/werkzeug/sansio/response.py',
+      ],
+      graphLeft: ['pallets/flask|tests/test_cli.py', 'pallets/flask|tests/test_testing.py'],
+    });
+    expect(fileDriftFacts(before, after, drift)).toEqual({
+      added: ['pallets/flask|src/flask/sansio/app.py'],
+      removed: [],
+      moved: ['pallets/flask|src/flask/scaffold.py -> pallets/flask|src/flask/sansio/scaffold.py'],
+    });
+    const scored = scoreArchitectureDriftF1(before, after, drift, pair.gold);
+    expect(scored.files.overall).toEqual({
+      gold: 2,
+      predicted: 2,
+      truePositive: 2,
+      falsePositive: 0,
+      falseNegative: 0,
+      precision: 1,
+      recall: 1,
+      f1: 1,
+    });
+    expect(scored.unexpected).toEqual([]);
+    expect(scored.missed).toEqual([]);
+    expect(scored.deterministic).toBe(true);
   });
 });

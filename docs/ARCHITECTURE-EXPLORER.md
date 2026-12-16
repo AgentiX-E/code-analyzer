@@ -175,8 +175,13 @@ The design was fused from three sources: the deep-study attachment (CA-ARC in
   and a real pointer drill-down to depth 4; a committed record is drift-checked by `pnpm arch:browser-gate` in CI, and
   a missing browser is recorded as explicit `skipped`, never as `pass`. The gate found a real renderer bug (an
   uncaught TypeError on every render from a hidden span destroyed by the inspector's `innerHTML`), now fixed.
-- **Not yet delivered**: human-labelled semantic gold partition recovery (a2c/c2c/ARI/NMI), paired-commit drift on
-  human commit pairs, and a web dashboard tab. These remain named gaps rather than claims.
+- **Delivered in R-284..R-286**: the full recovery metric suite with a curated semantic gold and a polyglot eleven-language
+  corpus (§R-284), paired-commit DriftF1 against the real repository tree diff with a second deterministic recovery
+  algorithm (§R-285), and lifecycle-aware drift that separates a file's on-disk lifecycle from its relation-graph
+  participation using a fail-closed repository inventory (§R-286).
+- **Not yet delivered**: multi-annotator adjudicated semantic gold, external microservice corpora (EMSE 2025 /
+  PolyEats), an independently labelled relation-drift gold, and a web dashboard tab. These remain named gaps rather than
+  claims.
 
 ## Evidence you can re-open (R-278)
 
@@ -413,3 +418,48 @@ drift conflates lifecycle with relation-graph participation, which is the named 
 | Polyglot physical | modularity        | 0.235294 |    0.895307 | -0.036440 | 0.632223 |   0.637778 |
 
 Acceptance is in `docs/EVAL-CONTRACT.md` §319.
+
+## Lifecycle-aware drift with a repository file inventory (R-286)
+
+`architecture-lifecycle.ts` defines an `ArchitectureFileInventory` — the sorted, unique `repository|path` identities of
+every regular file outside `.git` in the checkouts at one revision — with two entry points:
+
+- `collectWorkspaceFileInventory({ repo: checkoutDir, ... })` walks one checkout per repository (skipping `.git` and
+  non-regular entries such as symlinks), validates each repository name and directory, and returns the deterministically
+  sorted inventory.
+- `parseArchitectureFileInventory(document)` parses a stored inventory fail-closed: wrong version, non-array or
+  non-string entries, malformed identities (missing repository or path, extra `|`, absolute or backslash paths, empty
+  or `.`/`..` path segments) and duplicate identities are all refused with named messages.
+
+`diffArchitectureExplorers(before, after, options)` now accepts `{ beforeInventory, afterInventory }` (both or neither;
+one side alone throws, and an inventory that does not cover every file node the explorer models throws with the missing
+identity). When supplied, the drift document gains a `files` section that separates two phenomena the model-space node
+lists conflate:
+
+- `added` / `removed` / `moved`: files created, deleted or cleanly relocated on disk (old path absent from the after
+  inventory, new path absent from the before inventory).
+- `graphEntered` / `graphLeft`: files present in both inventories that entered or left the relation graph the explorer
+  models.
+
+A conservative model-space move that is not a clean rename on disk falls back to the corresponding lifecycle or
+participation facts instead of claiming a relocation. The model-space `nodes` lists remain complete and unchanged for
+existing callers; `files` is `null` when no inventories are supplied, so the legacy model-space semantics and the
+one-line summary are byte-identical without inventories. With inventories, `summarizeArchitectureDrift` appends a second
+line: `File lifecycle: +1 -0 ~1 (graph entered 2 / left 2)`. `architecture explore --workspace|--source ... --inventory
+<file>` writes the checkout inventory; `architecture diff --before-inventory <file> --after-inventory <file>` compiles
+the lifecycle-aware drift, and `fileDriftFacts` prefers the lifecycle facts when the drift carries them.
+
+Frozen reading on the real release pair (`tests/fixtures/architecture-drift-corpus.json`, 42 modelled files; the
+fixtures now record the real before/after checkouts' inventories — 564 and 560 files across flask + werkzeug):
+
+| reading                     | predicted add/remove/move |  TP |  FP |  FN | precision | recall |  F1 |
+| --------------------------- | ------------------------- | --: | --: | --: | --------: | -----: | --: |
+| model-space (no inventory)  | 3 / 2 / 1                 |   2 |   4 |   0 |  0.333333 |      1 | 0.5 |
+| lifecycle-aware (inventory) | 1 / 0 / 1                 |   2 |   0 |   0 |         1 |      1 |   1 |
+
+The four model-space false positives are now reported as participation facts rather than errors: `debughelpers.py` and
+werkzeug `sansio/response.py` are `graphEntered`; `tests/test_cli.py` and `tests/test_testing.py` are `graphLeft`. The
+lifecycle drift repeats byte-identically and the identical-model diff stays empty. One `architecture explore` E2E also
+pins the polyglot fixture's 18-file inventory collected through the delivered CLI.
+
+Acceptance is in `docs/EVAL-CONTRACT.md` §320.

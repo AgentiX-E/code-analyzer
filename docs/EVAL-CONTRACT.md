@@ -30806,3 +30806,45 @@ gold, disjoint facts, missing fields, defensive fact extraction) and `architectu
 `architecture-drift-score.ts` 100/100/100/100. Honest limits: one real release pair; gold projected onto modelled
 files; relation-drift gold is not independently labelled; external EMSE 2025 corpora and a lifecycle-aware drift
 compiler remain open. ¥0, no LLM, no network.
+
+### 320 R-286 (2026-12-16): lifecycle-aware architecture drift against the repository file inventory
+
+**Root cause closed.** R-285's paired-commit DriftF1 was 0.5 because file-node drift compared two explorer models, so a
+file that existed in both repositories but entered or left the cross-repository relation graph was reported as created
+or deleted. `architecture-lifecycle.ts` adds a repository file inventory — sorted unique `repository|path` identities of
+every regular file outside `.git` — collected by `collectWorkspaceFileInventory` from the checkouts and parsed
+fail-closed by `parseArchitectureFileInventory` (bad version, non-array files, malformed identity, duplicate identity
+each refused with a named message).
+
+`diffArchitectureExplorers(before, after, { beforeInventory, afterInventory })` requires both inventories or neither,
+refuses an inventory that omits a modelled file, and emits `files: { added, removed, moved, graphEntered, graphLeft }`
+alongside the unchanged model-space `nodes` / `relations` lists; `files` is `null` without inventories, preserving the
+legacy document and one-line summary byte for byte. Lifecycle `added`/`removed`/`moved` require real presence changes on
+disk; files present in both inventories that entered or left the relation graph become `graphEntered` / `graphLeft`; a
+model-space move that is not a clean rename on disk falls back to the corresponding presence facts. The CLI gains
+`architecture explore --workspace|--source ... --inventory <file>` (refused without checkouts) and `architecture diff
+--before-inventory <file> --after-inventory <file>` (one-sided flags refused, exit 2). `architecture-drift-score.ts`
+reads the lifecycle facts when present and keeps resolving model-space node facts otherwise.
+
+**Frozen reading** (`benchmarks/architecture-explorer-fidelity.json`, recomputed by `pnpm arch:explorer`; fixture
+`tests/fixtures/architecture-drift-corpus.json` records the real 564-file before and 560-file after inventories):
+
+| pair                                                        | modelled files | gold add/remove/move | model-space predicted / TP / FP / FN / P / R / F1 | lifecycle predicted / TP / FP / FN / P / R / F1 |
+| ----------------------------------------------------------- | -------------: | -------------------- | ------------------------------------------------- | ----------------------------------------------- |
+| flask 2.2.5 + werkzeug 2.3.8 → flask 3.0.3 + werkzeug 3.0.3 |             42 | 1 / 0 / 1            | 3 / 2 / 1, 2 / 4 / 0, 0.333333 / 1 / 0.5          | 1 / 0 / 1, 2 / 0 / 0, 1 / 1 / 1                 |
+
+`graphEntered`: `pallets/flask|src/flask/debughelpers.py`, `pallets/werkzeug|src/werkzeug/sansio/response.py`.
+`graphLeft`: `pallets/flask|tests/test_cli.py`, `pallets/flask|tests/test_testing.py`. Lifecycle drift is deterministic,
+the identical-model diff is empty, and the reading is repeated in CI.
+
+**Acceptance.** `tests/unit/architecture/architecture-lifecycle.test.ts` adds 10 cases (inventory parse refusals,
+collector walk with `.git`/symlink skipping, one-sided/incomplete inventories, create/delete/rename versus graph
+entry/exit, non-clean rename fallback, multiple-rename and add/remove sorting, lifecycle DriftF1 = 1 on a synthetic gold);
+`architecture-drift-score.test.ts` grows to 11 cases including the real lifecycle reading;
+`a-paired-commits-are-scored-against-the-real-tree-diff.test.ts` drives the CLI with inventory flags, pins the committed
+record and the exit-2 refusals; `a-polyglot-workspace-pins-all-priority-languages.test.ts` adds one E2E case pinning the
+18-file polyglot inventory through the CLI and its refusal without checkouts. Coverage 100/100/100/100 for
+`architecture-lifecycle.ts`, `architecture-drift.ts` and `architecture-drift-score.ts`. Honest limits: the lifecycle
+facts are tree presence projected onto the modelled file universe, so F1 1 validates the classifier, move rule, ordering
+and projection given presence rather than inferring absence from the graph; relation-graph drift still has no independent
+gold; one real release pair; external EMSE 2025 corpora and a web dashboard tab remain open. ¥0, no LLM, no network.

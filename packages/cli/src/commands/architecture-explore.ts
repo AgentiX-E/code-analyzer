@@ -12,11 +12,13 @@ import {
   ARCHITECTURE_LEVELS,
   EVIDENCE_COMMIT_PATTERN,
   buildArchitectureExplorer,
+  collectWorkspaceFileInventory,
   compareArchitectureOracle,
   createWorkspaceEvidenceReader,
   diffArchitectureExplorers,
   formatArchitectureDifferentialQueue,
   locateArchitectureEvidence,
+  parseArchitectureFileInventory,
   parseArchitectureTopologyValue,
   renderArchitectureDifferentialHtml,
   renderArchitectureExplorerHtml,
@@ -29,6 +31,7 @@ import {
   type ArchitectureDifferential,
   type ArchitectureDrift,
   type ArchitectureExplorer,
+  type ArchitectureFileInventory,
 } from '@code-analyzer/intelligence';
 
 import { parseWorkspaceDeclaration, topologyFromWorkspace } from './coordinate-cross-repo.js';
@@ -109,6 +112,7 @@ export function assertValidArchitectureExplorer(explorer: ArchitectureExplorer):
 interface ExplorerWriteOptions {
   readonly outputFile: string;
   readonly jsonFile?: string;
+  readonly inventoryFile?: string;
   readonly title?: string;
   readonly systemName?: string;
   readonly commit?: string;
@@ -128,6 +132,7 @@ function compileArchitectureExplorer(
   topology: CrossRepoTopology,
   options: ExplorerWriteOptions,
   pin: EvidencePin | null,
+  checkoutRoots: ReadonlyMap<string, string> | null,
 ): ArchitectureExploreResult {
   let explorer = buildArchitectureExplorer(topology, {
     ...(options.title === undefined ? {} : { title: options.title }),
@@ -165,6 +170,14 @@ function compileArchitectureExplorer(
     evidence = { total: located.total, located: located.located };
   }
 
+  let inventory: ArchitectureFileInventory | null = null;
+  if (options.inventoryFile !== undefined) {
+    if (checkoutRoots === null) {
+      throw new Error('--inventory requires --workspace or --source checkouts');
+    }
+    inventory = collectWorkspaceFileInventory(checkoutRoots);
+  }
+
   const html = renderArchitectureExplorerHtml(
     explorer,
     options.title === undefined ? {} : { title: options.title },
@@ -174,6 +187,10 @@ function compileArchitectureExplorer(
   if (options.jsonFile !== undefined) {
     mkdirSync(dirname(options.jsonFile), { recursive: true });
     writeFileSync(options.jsonFile, `${JSON.stringify(explorer, null, 2)}\n`, 'utf8');
+  }
+  if (options.inventoryFile !== undefined && inventory !== null) {
+    mkdirSync(dirname(options.inventoryFile), { recursive: true });
+    writeFileSync(options.inventoryFile, `${JSON.stringify(inventory, null, 2)}\n`, 'utf8');
   }
   return {
     explorer,
@@ -202,7 +219,7 @@ export function runArchitectureExplore(
           missingCommit: '--commit <40-hex sha> is required with --source',
         }
       : null;
-  return compileArchitectureExplorer(topology, options, pin);
+  return compileArchitectureExplorer(topology, options, pin, pin === null ? null : pin.roots);
 }
 
 /**
@@ -237,7 +254,7 @@ export async function runArchitectureWorkspaceExplore(
           roots,
           missingCommit: '--commit <40-hex sha> is required to pin evidence from --workspace',
         };
-  return compileArchitectureExplorer(topology, options, pin);
+  return compileArchitectureExplorer(topology, options, pin, roots);
 }
 
 /** Format the one-line summary printed by the command. */
@@ -276,6 +293,7 @@ function optionStringList(raw: Record<string, unknown>, key: string): string[] |
 interface ExploreWrites {
   readonly outputFile: string;
   readonly jsonFile?: string;
+  readonly inventoryFile?: string;
   readonly title?: string;
   readonly systemName?: string;
   readonly commit?: string;
@@ -287,6 +305,7 @@ function readExploreWrites(raw: Record<string, unknown>): ExploreWrites {
   const outputFile = optionString(raw, 'output');
   if (outputFile === undefined) throw new Error('--output <file> is required');
   const jsonFile = optionString(raw, 'json');
+  const inventoryFile = optionString(raw, 'inventory');
   const title = optionString(raw, 'title');
   const systemName = optionString(raw, 'systemName');
   const commit = optionString(raw, 'commit');
@@ -294,6 +313,7 @@ function readExploreWrites(raw: Record<string, unknown>): ExploreWrites {
   return {
     outputFile,
     ...(jsonFile === undefined ? {} : { jsonFile }),
+    ...(inventoryFile === undefined ? {} : { inventoryFile }),
     ...(title === undefined ? {} : { title }),
     ...(systemName === undefined ? {} : { systemName }),
     ...(commit === undefined ? {} : { commit }),
@@ -344,7 +364,13 @@ export async function executeArchitectureExploreCommand(raw: Record<string, unkn
 export interface ArchitectureDiffOptions {
   readonly beforeFile: string;
   readonly afterFile: string;
+  readonly beforeInventoryFile?: string;
+  readonly afterInventoryFile?: string;
   readonly jsonFile?: string;
+}
+
+function readInventory(file: string): ArchitectureFileInventory {
+  return parseArchitectureFileInventory(JSON.parse(readFileSync(file, 'utf8')) as unknown);
 }
 
 /** Read two explorer JSON documents, validate both and return their deterministic drift. */
@@ -354,7 +380,21 @@ export function runArchitectureDiff(options: ArchitectureDiffOptions): Architect
     assertValidArchitectureExplorer(parsed);
     return parsed;
   };
-  const drift = diffArchitectureExplorers(read(options.beforeFile), read(options.afterFile));
+  const beforeInventory =
+    options.beforeInventoryFile === undefined
+      ? undefined
+      : readInventory(options.beforeInventoryFile);
+  const afterInventory =
+    options.afterInventoryFile === undefined
+      ? undefined
+      : readInventory(options.afterInventoryFile);
+  const drift = diffArchitectureExplorers(
+    read(options.beforeFile),
+    read(options.afterFile),
+    beforeInventory === undefined || afterInventory === undefined
+      ? {}
+      : { beforeInventory, afterInventory },
+  );
   if (options.jsonFile !== undefined) {
     mkdirSync(dirname(options.jsonFile), { recursive: true });
     writeFileSync(options.jsonFile, `${JSON.stringify(drift, null, 2)}\n`, 'utf8');
@@ -375,9 +415,16 @@ export function executeArchitectureDiffCommand(raw: Record<string, unknown>): {
     const afterFile = optionString(raw, 'after');
     if (afterFile === undefined) throw new Error('--after <file> is required');
     const jsonFile = optionString(raw, 'json');
+    const beforeInventoryFile = optionString(raw, 'beforeInventory');
+    const afterInventoryFile = optionString(raw, 'afterInventory');
+    if ((beforeInventoryFile === undefined) !== (afterInventoryFile === undefined)) {
+      throw new Error('--before-inventory and --after-inventory must be supplied together');
+    }
     const drift = runArchitectureDiff({
       beforeFile,
       afterFile,
+      ...(beforeInventoryFile === undefined ? {} : { beforeInventoryFile }),
+      ...(afterInventoryFile === undefined ? {} : { afterInventoryFile }),
       ...(jsonFile === undefined ? {} : { jsonFile }),
     });
     return {

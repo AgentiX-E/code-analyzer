@@ -613,3 +613,20 @@ root cause and next fix. The recovery algorithm comparison on the same golds is:
 
 Label propagation remains the default because the modularity algorithm trades a lower physical-gold MoJoFM for higher
 semantic-gold agreement. Acceptance is in `docs/EVAL-CONTRACT.md` §319.
+
+### Lifecycle-aware drift against the repository file inventory (R-286, 2026-12-16)
+
+**Not a leaderboard placement**: no public board scores paired-commit architecture drift against a repository tree
+diff. The artifact is the `pairedCommitDrift.lifecycle` section of `benchmarks/architecture-explorer-fidelity.json`,
+recomputed by `pnpm arch:explorer` in CI.
+
+| pair                                                        | modelled files | gold add/remove/move | predicted add/remove/move | TP / FP / FN | precision | recall |  F1 |
+| ----------------------------------------------------------- | -------------: | -------------------- | ------------------------- | ------------ | --------: | -----: | --: |
+| flask 2.2.5 + werkzeug 2.3.8 → flask 3.0.3 + werkzeug 3.0.3 |             42 | 1 / 0 / 1            | 1 / 0 / 1                 | 2 / 0 / 0    |         1 |      1 |   1 |
+
+The model-space reading remains in `pairedCommitDrift` (F1 0.5, TP 2 / FP 4 / FN 0) as the ablation reference: the
+four false positives are now reported as participation facts — `debughelpers.py` and werkzeug `sansio/response.py` are
+graph entries, `tests/test_cli.py` and `tests/test_testing.py` are graph exits — rather than as lifecycle changes. The
+repository inventories (564 before / 560 after files across the two checkouts) are part of the fixture provenance and are
+supplied through `architecture explore --inventory` and `architecture diff --before-inventory --after-inventory`.
+Acceptance is in `docs/EVAL-CONTRACT.md` §320.
