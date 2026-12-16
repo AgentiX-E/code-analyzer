@@ -103,7 +103,7 @@ describe('checkout scanner derives cross-repository edges independently of the t
       parser: 'module-import',
       repo: 'acme/inventory',
       path: 'src/ledger-client.ts',
-      line: 2,
+      line: 3,
       probe: '@acme/ledger',
     });
     const schema = first.edges.find((edge) => edge.kind === 'schema');

@@ -1,4 +1,5 @@
 // Client for the ledger service contract.
+// @ts-expect-error -- controlled fixture resolves this sibling package inside its own workspace
 import { applyLedgerEntry } from '@acme/ledger';
 
 export { applyLedgerEntry };
