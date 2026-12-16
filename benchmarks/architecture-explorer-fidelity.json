@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "measuredAt": "2026-12-16",
+  "kind": "architecture-explorer-fidelity",
+  "input": {
+    "fixture": "tests/fixtures/cross-repo-coordination-real.json",
+    "sha256": "ffcf82353dbc2d1d8f562fec77f6c11f633bd1baae71d11ec5d4c4e28c73c8b5",
+    "edges": 49,
+    "repositories": 2
+  },
+  "model": {
+    "nodes": 169,
+    "relations": 77,
+    "levels": 5,
+    "scopes": 169,
+    "validationIssues": 0
+  },
+  "metrics": {
+    "edgePrecision": 1,
+    "edgeRecall": 1,
+    "edgeF1": 1,
+    "evidenceRecall": 1,
+    "evidencePrecision": 1,
+    "roleAccuracy": 1,
+    "scopeCoverage": 1,
+    "breadcrumbIntegrity": 1,
+    "layoutOverlaps": 0,
+    "deterministic": true,
+    "externalUrls": 0,
+    "htmlBytes": 367000,
+    "htmlSha256": "953b198a74f19adc7eb772566a584074742acbeb5c0f3c2aa5eb892f6769988e"
+  }
+}

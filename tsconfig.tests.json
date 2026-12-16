@@ -47,6 +47,7 @@
     "scripts/owasp-benchmark.ts",
     "scripts/lca-merge.ts",
     "scripts/lca-instance.ts",
+    "scripts/architecture-explorer-fidelity.ts",
     "scripts/polyglot-bench.ts",
     "scripts/polyglot-scale.ts"
   ],

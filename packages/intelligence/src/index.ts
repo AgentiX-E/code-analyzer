@@ -1176,3 +1176,39 @@ export {
   toChecksAnnotationsJson,
 } from './formal/annotation.js';
 export type { AnnotationLevel, AnnotationMeta, CheckRunAnnotation } from './formal/annotation.js';
+
+// R-277: progressive architecture explorer — one deterministic five-level tree (system -> repository ->
+// package -> file -> symbol) compiled from the cross-repository topology, per-scope drill-down views with
+// semantic upstream/downstream roles and file evidence, dependency-column layout, and a self-contained SPA.
+export {
+  ARCHITECTURE_LEVELS,
+  ARCHITECTURE_LEVEL_LABELS,
+  ARCHITECTURE_NODE_KINDS,
+  ARCHITECTURE_RELATION_LABELS,
+  buildArchitectureExplorer,
+  layoutArchitectureView,
+  renderArchitectureExplorerHtml,
+  validateArchitectureExplorer,
+  viewArchitecture,
+} from './architecture/architecture-explorer.js';
+export type {
+  ArchitectureBuildOptions,
+  ArchitectureEvidence,
+  ArchitectureExplorer,
+  ArchitectureIncident,
+  ArchitectureIssue,
+  ArchitectureIssueCode,
+  ArchitectureLayout,
+  ArchitectureLayoutNode,
+  ArchitectureLayoutOptions,
+  ArchitectureLevel,
+  ArchitectureNode,
+  ArchitectureNodeKind,
+  ArchitectureRelation,
+  ArchitectureRoleSummary,
+  CrossRepoTopologyLike,
+  DrillDownEdge,
+  DrillDownNode,
+  DrillDownView,
+  RenderArchitectureHtmlOptions,
+} from './architecture/architecture-explorer.js';

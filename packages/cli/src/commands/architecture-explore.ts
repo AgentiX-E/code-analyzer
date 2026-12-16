@@ -1,0 +1,217 @@
+// @code-analyzer/cli — `architecture explore`: compile a drill-down architecture SPA from a topology
+//
+// **The one command a reviewer runs to go from a multi-repository workspace to a clickable map.** It reads a
+// cross-repository topology document (either `{ edges }` or the fixture envelope `{ topology: { edges } }`),
+// compiles the deterministic five-level explorer, validates it with the second pass, and writes one self-contained
+// HTML document plus an optional explorer JSON. It makes no network call and no model call.
+
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname } from 'node:path';
+
+import {
+  ARCHITECTURE_LEVELS,
+  buildArchitectureExplorer,
+  renderArchitectureExplorerHtml,
+  validateArchitectureExplorer,
+  viewArchitecture,
+  type ArchitectureExplorer,
+} from '@code-analyzer/intelligence';
+
+import type {
+  CrossRepoDependencyEdge,
+  CrossRepoDependencyKind,
+  CrossRepoTopology,
+} from '@code-analyzer/shared';
+
+const DEPENDENCY_KINDS: readonly CrossRepoDependencyKind[] = [
+  'import',
+  'call',
+  'http',
+  'event',
+  'schema',
+];
+
+export interface ArchitectureExploreOptions {
+  readonly topologyFile: string;
+  readonly outputFile: string;
+  readonly jsonFile?: string;
+  readonly title?: string;
+  readonly systemName?: string;
+  readonly commit?: string;
+}
+
+export interface ArchitectureExploreResult {
+  readonly explorer: ArchitectureExplorer;
+  readonly html: string;
+  readonly summary: {
+    readonly nodes: number;
+    readonly relations: number;
+    readonly scopes: number;
+    readonly levels: number;
+    readonly issues: number;
+    readonly rootChildren: number;
+  };
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function requiredString(record: Record<string, unknown>, key: string, where: string): string {
+  const value = record[key];
+  if (typeof value !== 'string' || value.trim() === '') {
+    throw new Error(`${where}: "${key}" must be a non-empty string`);
+  }
+  return value;
+}
+
+function optionalStringList(
+  record: Record<string, unknown>,
+  key: string,
+  where: string,
+): string[] | undefined {
+  const value = record[key];
+  if (value === undefined) return undefined;
+  if (!Array.isArray(value) || value.some((entry) => typeof entry !== 'string')) {
+    throw new Error(`${where}: "${key}" must be an array of strings`);
+  }
+  return value as string[];
+}
+
+function parseEdge(raw: unknown, index: number): CrossRepoDependencyEdge {
+  const where = `topology.edges[${String(index)}]`;
+  if (!isRecord(raw)) throw new Error(`${where}: must be an object`);
+  const consumerRepo = requiredString(raw, 'consumerRepo', where);
+  const providerRepo = requiredString(raw, 'providerRepo', where);
+  const kind = raw['kind'];
+  if (typeof kind !== 'string' || !DEPENDENCY_KINDS.includes(kind as CrossRepoDependencyKind)) {
+    throw new Error(`${where}: "kind" must be one of ${DEPENDENCY_KINDS.join(', ')}`);
+  }
+  const symbols = raw['symbols'];
+  if (!Array.isArray(symbols) || symbols.some((entry) => typeof entry !== 'string')) {
+    throw new Error(`${where}: "symbols" must be an array of strings`);
+  }
+  const consumerFiles = optionalStringList(raw, 'consumerFiles', where);
+  const providerFiles = optionalStringList(raw, 'providerFiles', where);
+  return {
+    consumerRepo,
+    providerRepo,
+    kind: kind as CrossRepoDependencyKind,
+    symbols: symbols as string[],
+    ...(consumerFiles === undefined ? {} : { consumerFiles }),
+    ...(providerFiles === undefined ? {} : { providerFiles }),
+  };
+}
+
+/** Read a topology document, accepting either `{ edges }` or the fixture envelope `{ topology: { edges } }`. */
+export function parseArchitectureTopology(text: string): CrossRepoTopology {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(text);
+  } catch (error) {
+    throw new Error(`topology is not valid JSON: ${String(error)}`);
+  }
+  if (!isRecord(parsed)) throw new Error('topology document must be a JSON object');
+  const holder = isRecord(parsed['topology']) ? parsed['topology'] : parsed;
+  const edges = holder['edges'];
+  if (!Array.isArray(edges)) throw new Error('topology must contain an "edges" array');
+  return { edges: edges.map((edge, index) => parseEdge(edge, index)) };
+}
+
+/** Fail closed when the second validation pass reports an issue. */
+export function assertValidArchitectureExplorer(explorer: ArchitectureExplorer): void {
+  const issues = validateArchitectureExplorer(explorer);
+  if (issues.length > 0) {
+    throw new Error(
+      `architecture model failed validation: ${issues.map((issue) => `${issue.code}@${issue.location}`).join(', ')}`,
+    );
+  }
+}
+
+/** Build, validate and write the explorer HTML (and optional JSON) from a topology file. */
+export function runArchitectureExplore(
+  options: ArchitectureExploreOptions,
+): ArchitectureExploreResult {
+  const topology = parseArchitectureTopology(readFileSync(options.topologyFile, 'utf8'));
+  const explorer = buildArchitectureExplorer(topology, {
+    ...(options.title === undefined ? {} : { title: options.title }),
+    ...(options.systemName === undefined ? {} : { systemName: options.systemName }),
+    ...(options.commit === undefined ? {} : { commit: options.commit }),
+  });
+  assertValidArchitectureExplorer(explorer);
+  const html = renderArchitectureExplorerHtml(
+    explorer,
+    options.title === undefined ? {} : { title: options.title },
+  );
+  mkdirSync(dirname(options.outputFile), { recursive: true });
+  writeFileSync(options.outputFile, html, 'utf8');
+  if (options.jsonFile !== undefined) {
+    mkdirSync(dirname(options.jsonFile), { recursive: true });
+    writeFileSync(options.jsonFile, `${JSON.stringify(explorer, null, 2)}\n`, 'utf8');
+  }
+  return {
+    explorer,
+    html,
+    summary: {
+      nodes: explorer.nodes.length,
+      relations: explorer.relations.length,
+      scopes: explorer.nodes.length,
+      levels: ARCHITECTURE_LEVELS.length,
+      issues: 0,
+      rootChildren: viewArchitecture(explorer).nodes.length,
+    },
+  };
+}
+
+/** Format the one-line summary printed by the command. */
+export function formatArchitectureExploreSummary(result: ArchitectureExploreResult): string {
+  return (
+    `Architecture explorer: ${String(result.summary.nodes)} nodes, ` +
+    `${String(result.summary.relations)} facts, ${String(result.summary.scopes)} drill-down scopes, ` +
+    `${String(result.summary.rootChildren)} top-level repositories across ` +
+    `${String(result.summary.levels)} levels; validation ${String(result.summary.issues)} issue(s)\n`
+  );
+}
+
+function optionString(raw: Record<string, unknown>, key: string): string | undefined {
+  const value = raw[key];
+  if (value === undefined) return undefined;
+  if (typeof value !== 'string' || value.trim() === '') {
+    throw new Error(`--${key} must be a non-empty string`);
+  }
+  return value;
+}
+
+/** Run one parsed invocation and return streams and exit status, mirroring the other CLI commands. */
+export function executeArchitectureExploreCommand(raw: Record<string, unknown>): {
+  readonly stdout: string;
+  readonly stderr: string;
+  readonly exitCode: number;
+} {
+  try {
+    const topologyFile = optionString(raw, 'topology');
+    if (topologyFile === undefined) throw new Error('--topology <file> is required');
+    const outputFile = optionString(raw, 'output');
+    if (outputFile === undefined) throw new Error('--output <file> is required');
+    const jsonFile = optionString(raw, 'json');
+    const title = optionString(raw, 'title');
+    const systemName = optionString(raw, 'systemName');
+    const commit = optionString(raw, 'commit');
+    const result = runArchitectureExplore({
+      topologyFile,
+      outputFile,
+      ...(jsonFile === undefined ? {} : { jsonFile }),
+      ...(title === undefined ? {} : { title }),
+      ...(systemName === undefined ? {} : { systemName }),
+      ...(commit === undefined ? {} : { commit }),
+    });
+    return {
+      stdout: formatArchitectureExploreSummary(result),
+      stderr: `Wrote ${outputFile}\n`,
+      exitCode: 0,
+    };
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    return { stdout: '', stderr: `[code-analyzer] ${message}\n`, exitCode: 2 };
+  }
+}

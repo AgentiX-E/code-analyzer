@@ -435,3 +435,28 @@ because doubling each identifier's tokens lengthens messages and BM25's length n
 family — the next arm is a cross-encoder reranker or a different retrieval family, not another lexical toggle. This is
 a same-run diagnostic, not a leaderboard placement; the record is the run's `recall-eval-stepc-verdict` artifact and
 acceptance is `docs/EVAL-CONTRACT.md` §310. ¥0, no LLM, reproducible from the pinned revision.
+
+### Architecture explorer fidelity — a workspace map measured against its own topology (R-277, 2026-12-16)
+
+This is **not a leaderboard placement**. No competitor arm was run in this round, and no public board scores
+"repository → package → file → symbol drill-down with per-edge file evidence". The reading is a frozen internal
+measurement (`benchmarks/architecture-explorer-fidelity.json`) recomputed by `pnpm arch:explorer` in CI on the real
+49-edge `pallets/flask`/`pallets/werkzeug` topology fixture, so a model or renderer change fails instead of quietly
+moving the picture.
+
+| metric                                |   reading | what it measures                                                                                        |
+| ------------------------------------- | --------: | ------------------------------------------------------------------------------------------------------- |
+| edge precision / recall / F1          | 1 / 1 / 1 | distinct (consumer repo, provider repo, kind) pairs vs the input topology                               |
+| evidence recall / precision           |     1 / 1 | listed consumer/provider files present in relation evidence / evidence paths in the input file universe |
+| semantic role accuracy                |         1 | per-repository upstream/downstream role signatures vs the topology                                      |
+| scope coverage / breadcrumb integrity |     1 / 1 | every model node has a view whose breadcrumb reaches the system root                                    |
+| layout overlaps                       |         0 | distinct positions across every view's layout                                                           |
+| deterministic render / external URLs  |   yes / 0 | two renders byte-identical; no `http(s)://` in the page                                                 |
+
+Model: 169 nodes, 77 relations, 169 scopes, 5 levels, 0 validation issues; HTML 367000 bytes, SHA-256
+`953b198a74f19adc7eb772566a584074742acbeb5c0f3c2aa5eb892f6769988e`. These are fidelity numbers on one two-repository
+fixture, not human-gold recovery: the `ARC-F1` components MojoFM, Boundary-F1 and DriftF1 require a gold partition, a
+boundary gold and a paired-commit corpus and are not claimed. The EMSE 2025 SAR comparison (best single tool F1 0.86,
+four-tool combination 0.91 on microservice applications), SemRef (MoJoFM 0.3935 → 0.6684), PolyEats and AACR-Bench are
+recorded as related work in `docs/ARCHITECTURE-EXPLORER.md`; AACR-Bench remains the review-finding board and is not
+mixed into architecture quality. Acceptance is in `docs/EVAL-CONTRACT.md` §311.

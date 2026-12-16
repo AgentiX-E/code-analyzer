@@ -85,6 +85,7 @@ a register that only lists what exists cannot be used to decide what to build.**
 | 131 | **One command ingests concurrent pull-request patches from GitHub, builds the dependency topology from local checkouts or a file, and posts one idempotent notification per author** | CLI, intelligence | P (CodeRabbit/Greptile linked-repository comments) | `cross-repo-change-set-is-ingested-and-published`, `cross-repo-coordination-command` | `concurrent-cross-repo-prs-are-ingested-and-notified` — the real pallets/flask #5499 and pallets/werkzeug #3341 HTTP payloads over the 49-edge topology post one marker-tagged comment per author and a second run posts none; two real local checkouts build their single import edge in the same call and notify both authors of a critical contract break | DONE (§308) — R-274. `GitHubCoordinationClient` reads pull requests, files and issue comments over REST; `ingestCrossRepoPullRequests` converts them to `PullRequestChange`; `publishCrossRepoNotifications` creates, updates or leaves unchanged one comment per notification keyed by an invisible marker; `review cross-repo` accepts `--pull-request`, `--topology` or `--workspace`, `--post`, `--format` and `--output`, deterministic at ¥0 with no model call. |
 | 132 | **The official recall-eval BM25 baseline and the product memory are scored by one shared comparator on the same runner over the same pinned set, so a found@8 difference is a measurement of the retrievers and not of run order** | infra, benchmarks | O (the official harness scores only its own arms; scoring the shipped memory beside it with one tested comparator in CI is ours) | `recall-baseline-comparison`, `recall-eval-official-baseline` | `recall-eval-baseline-comparison-is-reproducible` — both arms and the comparator run over their real CLIs, both hits are accepted by the same official scorer, and a second run reproduces byte-identical hits; the Runner run scored 441/676 product vs 444/676 official BM25 at ¥0 | DONE (§309) — R-275. `recall-comparison.ts` holds the single 100%-covered rank/metric arithmetic; official `score.py`/`baseline.py` are vendored verbatim; `baseline_local.py` reuses the official BM25 on prepared traces with no network; the recall-eval workflow runs both arms in each of six sets at one pinned revision through one scorer. |
 | 133 | **The two query-side recall levers are swept on the same runner and the pre-registered regression-free rule refuses every arm, so the 441 floor cannot move on a tokenizer flip** | infra, benchmarks, CI | O (the official harness has no policy arms and no adoption rule; a measured sweep with a declared accept/refuse gate is ours) | `recall-policy-sweep` (15 cases) | `recall-policy-sweep-is-reproducible` — four product arms plus the official baseline run over their real CLIs, every arm's hits accepted by the same official scorer, the finalize verdict applied and repeated byte-identically; Runner `49691557841` at ¥0 | DONE (§310) — R-276. `RecallPolicy` (`identifier`/`literal`/`hybrid` × `recency`/`stable`) is an optional `SessionMemory.open` option defaulting to the exact R-275 floor; `decidePolicyAdoption` adopts only on aggregate found@8 gain, zero set regressions and an MRR tie-break. Measured: literal 441 (two chat regressions), stable 441 (identical), hybrid 338 (all six regress) — all three refused, floor held at 441/676 vs official 444/676. |
+| 134 | **One command compiles a self-contained architecture explorer from a cross-repository topology: semantic upstream/downstream roles first, then clickable drill-down system → repositories → packages → files → symbols with per-edge file evidence and byte-deterministic output** | CLI, intelligence, CI | O (LikeC4's code-to-likec4 emits C4 DSL without per-edge schema evidence or drill-down navigation; every competitor review product stops at a text topology) | `architecture-explorer-drills-from-system-to-symbol` (30 cases), `architecture-explore-command` (34 cases) | `a-workspace-map-drills-from-repositories-to-symbols` — the real CLI runs over the 49-edge fixture and a four-service HTTP/event topology, byte-identical repeat, no network, every node a scope with breadcrumb, upstream/downstream roles, layout direction and evidence; `pnpm arch:explorer` recomputes the committed fidelity record in CI | DONE (§311) — R-277. `architecture-explorer.ts` builds the five-level model from topology facts with deterministic IDs (`n`/`e`/`v` + SHA-256 prefix) and consumer/provider `{path}` evidence, validates it in a second independent pass (11 stable codes, fail-closed), returns semantic views with folded edges, external boundary nodes, leaf incident facts and upstream/downstream role summaries, lays every view out deterministically (providers left, consumers right, 0 overlaps) and renders one self-contained SPA driven only by an embedded `DATA` payload (`<` escaped, no `http(s)://`, keyboard-operable). Frozen fidelity on 49 real edges: 169 nodes, 77 relations, 169 scopes, edgeF1 1, evidenceRecall 1, roleAccuracy 1, deterministic, 0 issues. Coverage 99.69/98.3/98.52/99.44 on the explorer and 100/100/100/100 on the CLI; ¥0, no LLM, no network. MoJoFM/Boundary-F1/DriftF1 require a gold partition and are named as remaining work, not claimed. |
 
 ## 5. As a security owner, I want to know what the code exposes
 
@@ -190,13 +191,13 @@ a register that only lists what exists cannot be used to decide what to build.**
 
 |                             | rows | share |
 | --------------------------- | ---: | ----: |
-| `DONE`                      |  128 |  97 % |
+| `DONE`                      |  130 |  97 % |
 | `PART`                      |    4 |   3 % |
 | `NONE`                      |    0 |   0 % |
-| **with an end-to-end case** |  120 |  91 % |
-| **with a unit case**        |  109 |  83 % |
-| **`O` ours-only**           |  113 |  86 % |
-| **`P` public**              |   19 |  15 % |
+| **with an end-to-end case** |  122 |  91 % |
+| **with a unit case**        |  111 |  83 % |
+| **`O` ours-only**           |  115 |  86 % |
+| **`P` public**              |   19 |  14 % |
 | **`C` competitor-only**     |    0 |   0 % |
 
 **And the same count by the user story the row belongs to**, because the totals hide where the gaps are: four of the six
@@ -207,10 +208,10 @@ stories are complete, and the four open `PART` rows sit in stories 5 and 6.
 | 1. As a developer opening a pull request, I want a review I can act on                     |   21 |   21 |    0 |  15 |   6 |   0 |  21 |   17 |
 | 2. As a maintainer, I want the review to be right about my language                        |    6 |    6 |    0 |   5 |   1 |   0 |   6 |    2 |
 | 3. As an agent, I want one answer from whichever surface I ask                             |   10 |   10 |    0 |   7 |   3 |   0 |  10 |    3 |
-| 4. As a platform owner, I want several repositories and several languages                  |    8 |    8 |    0 |   5 |   3 |   0 |   8 |    4 |
+| 4. As a platform owner, I want several repositories and several languages                  |   11 |   11 |    0 |   8 |   3 |   0 |  11 |    7 |
 | 5. As a security owner, I want to know what the code exposes                               |    4 |    3 |    1 |   0 |   4 |   0 |   4 |    3 |
-| 6. As a researcher, I want every number to be reproducible and every difference to be real |   83 |   80 |    3 |  81 |   2 |   0 |  71 |   80 |
-| **total**                                                                                  |  132 |  128 |    4 | 113 |  19 |   0 | 120 |  109 |
+| 6. As a researcher, I want every number to be reproducible and every difference to be real |   82 |   79 |    3 |  80 |   2 |   0 |  70 |   79 |
+| **total**                                                                                  |  134 |  130 |    4 | 115 |  19 |   0 | 122 |  111 |
 
 **The four open rows are named rather than counted**: #32 (dead-code precision, green under the corrected oracle and still
 `PART` because flask's ambiguity-corrected precision is 0.5 and the TypeScript corpora have no decidable dead symbol), #51
@@ -218,18 +219,18 @@ stories are complete, and the four open `PART` rows sit in stories 5 and 6.
 #54 (the two-sides contract, `PART` at S53/S54 because the second contract moved the figure by less than the corpus
 resolves), and #124 (`PART` at R-268 because the context-economy projection is wired behind an off-by-default switch
 whose paid arm in §301 saved `11,798` tokens but landed at F1 `0.3005` — inconclusive by the pre-registered table — so
-no default moved and a larger corpus is required before a second arm). **Seven rows carry no end-to-end case** — 36, 37, 42, 43, 60, 96, 124 — and every one of them is a research
+no default moved and a larger corpus is required before a second arm). **Twelve rows carry no end-to-end case** — 35, 36, 37, 41, 42, 43, 44, 60, 64, 96, 105, 124 — and every one of them is a research
 instrument whose entry point is the harness rather than the product, which is stated on the row rather than excused here.
 **Story 5 is the only story with no ours-only capability at all**, and that is a fact about the field rather than about
 this repository: static application-security testing is the one area where every serious competitor ships the same
 promise. It is recorded so the next round does not read 91 ours-only as "nothing is left".
 
-**Counted, not estimated**: one hundred and thirty-two rows, and **the two case rows are counted by the stricter of the two rules** - a
+**Counted, not estimated**: one hundred and thirty-four rows, and **the two case rows are counted by the stricter of the two rules** - a
 cell that names a file in backticks, which is the rule the test beside the renderer applies - while the page's tile counts
-every cell that is not `—` (126 end-to-end, 111 unit; the stricter count is 120 and 109). The two rules now differ by six on end-to-end and two on unit,
+every cell that is not `—` (128 end-to-end, 113 unit; the stricter count is 122 and 111). The two rules now differ by six on end-to-end and two on unit,
 they are both true, and **writing down which rule produces
 which is the point**: the previous block said `41` end-to-end and `21` unit cases while the stricter count was `44` and `27`,
-because the prose was typed by hand and drifted every round a row was added. **The interesting number is the last pair**: 113 capabilities no competitor in this register ships, against 0 that only
+because the prose was typed by hand and drifted every round a row was added. **The interesting number is the last pair**: 115 capabilities no competitor in this register ships, against 0 that only
 a competitor ships (down from 1 — R-191/§197 moved #32 from `C` to `P`: the last "competitor-only" row was dead-code
 precision, whose sole stated gap — ioredis recall 0 — was a false oracle positive, not a product gap; R-187/§193 had
 earlier moved #33 from `C` to `P` by pricing the cross-service HTTP-taint join).

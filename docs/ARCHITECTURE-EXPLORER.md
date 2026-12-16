@@ -1,0 +1,145 @@
+# Architecture explorer — the workspace map that drills from repositories to symbols
+
+**The user story.** I own several repositories (or services) that depend on each other. I want one file I can open from
+disk, with no server, no CDN and no model call, that first shows me the semantic map — which repository depends on
+which, and in which direction — and then lets me drill down at my own pace:
+system → repositories/services → packages → files → symbols. Every box and every arrow must be traceable to a file
+path from the topology that produced it.
+
+**The command.** One invocation compiles the deterministic explorer from a cross-repository topology document and
+writes one self-contained HTML file (plus an optional JSON model):
+
+```bash
+code-analyzer architecture explore \
+  --topology tests/fixtures/cross-repo-coordination-real.json \
+  --output r277-architecture-explorer.html \
+  --json explorer.json \
+  --title "Pallets workspace architecture" \
+  --system-name "pallets workspace" \
+  --commit frozen-fixture
+```
+
+`--topology` accepts either `{ "edges": [...] }` or the fixture envelope `{ "topology": { "edges": [...] } }`; each
+edge carries `consumerRepo`, `providerRepo`, `kind` (`import` | `call` | `http` | `event` | `schema`), `symbols` and
+optional `consumerFiles` / `providerFiles`. Malformed input is refused with exit code 2 and no partial page is written.
+The command costs ¥0 and performs no network call and no model call.
+
+## The model: facts, not pixels
+
+`@code-analyzer/intelligence` exports the whole pipeline from one module,
+`packages/intelligence/src/architecture/architecture-explorer.ts`:
+
+| Stage    | Export                                            | What it guarantees                                                                                                                                                         |
+| -------- | ------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Compile  | `buildArchitectureExplorer(topology, options)`    | Builds the five-level tree and one relation per consumer-symbol → provider-symbol fact; every relation carries consumer and provider file evidence                         |
+| Validate | `validateArchitectureExplorer(model)`             | A second, independent pass over the built model — fail-closed in the CLI via `assertValidArchitectureExplorer`                                                             |
+| View     | `viewArchitecture(model, scope?)`                 | Returns the semantic view for any scope: child nodes, folded edges, external boundary nodes, upstream/downstream role summaries, leaf incident facts, breadcrumb and stats |
+| Layout   | `layoutArchitectureView(view, options?)`          | Deterministic layered columns: upstream providers left, consumers right; no two nodes share a position; cycles terminate                                                   |
+| Render   | `renderArchitectureExplorerHtml(model, options?)` | One self-contained HTML document whose script is driven only by an embedded `const DATA = ...` payload                                                                     |
+
+**Three invariants** (the same ones CA-ARC states for the wider architecture layer):
+
+1. **Facts are not produced by an LLM.** Nodes, relations, direction and kind all come from the deterministic topology
+   compiler. The command has no model parameter.
+2. **IDs are deterministic.** Node ID = `n` + first 16 hex of SHA-256(FQN); relation ID = `e` + first 16 hex of
+   SHA-256(`source|target|kind`); view edge ID = `v` + first 16 hex of SHA-256 of its folded key. FQNs are built with
+   reversible segment escaping (`_<hex>_` for non-identifier characters), so `9-svc/under_score` and `x/` round-trip
+   without collisions.
+3. **Evidence can be re-opened.** Every node and every relation names `{ "path": ... }` entries that came from the
+   input topology's file lists; an edge without file lists falls back to `(unresolved)` rather than inventing a path.
+
+**Five levels, one vocabulary.** `ARCHITECTURE_LEVELS` is
+`system → repository → package → file → symbol`; `ARCHITECTURE_RELATION_LABELS` maps the five dependency kinds to the
+user-facing semantic labels: `import → imports`, `call → calls`, `http → HTTP request`,
+`event → subscribes to events`, `schema → validates schema`.
+
+**Validation (G0) codes.** The validator reports `invalid-fqn`, `duplicate-fqn`, `duplicate-id`, `id-mismatch`,
+`undeclared-kind`, `dangling-parent`, `containment-cycle`, `invalid-level`, `undeclared-relation-kind`,
+`dangling-relation`, `missing-evidence`. The CLI refuses to write a page when any issue is reported; a rendered page
+with no issues says `G0 valid`.
+
+## The views: semantic first, then drill down
+
+The root view is the **system view**: its nodes are repositories/services, the arrows between them are labelled with
+the semantic relation label (for example `HTTP request` or `subscribes to events`) and a fact count, and the inspector
+leads with the two questions a reader asks before opening anything:
+
+- **Upstream (providers we depend on)** — repository, relation kinds and count.
+- **Downstream (consumers that depend on us)** — repository, relation kinds and count.
+
+Drilling into a repository shows its packages, and the folded edges to sibling packages or to explicit dashed
+**external boundary nodes** (`external.<escaped-repo>`, not expandable). Drilling again shows files, then symbols. A
+file view lists its symbols; a symbol view is a leaf and lists its **incident facts** in both directions with the
+consumer and provider evidence paths. A breadcrumb trail returns to any ancestor, and the `↑ Up` button moves one level
+up (disabled at the system root).
+
+**Layout.** `layoutArchitectureView` ranks nodes along internal edges (provider left, consumer right) with a bounded
+relaxation that terminates on cycles, places columns left to right and rows top to bottom with fixed gaps, and never
+lets two nodes overlap. The layout is a pure function of the view — the same inputs produce the same coordinates.
+
+**Self-contained SPA.** The page embeds the model, every drill-down view and every layout as one `const DATA = ...`
+JSON payload, with `<` escaped to `\u003c` so a topology value cannot close the script tag. The page contains no
+`http://` or `https://` string, no `<script src>`, no `<link href>` and no `fetch(`. Nodes are focusable
+(`tabindex="0"`, `role="button"`) and respond to click, Enter and Space; edges, inspector rows, contents rows and
+breadcrumbs are buttons driven by `data-drill`, `data-scope`, `data-edge`, `data-edge-row` and `data-fqn-row`.
+
+## The frozen reading
+
+`benchmarks/architecture-explorer-fidelity.json` is recomputed from the real two-repository fixture
+(`tests/fixtures/cross-repo-coordination-real.json`: 49 real import edges between `pallets/flask` and
+`pallets/werkzeug`) by `scripts/architecture-explorer-fidelity.ts`. `pnpm arch:explorer` checks the committed record; CI
+runs it beside `arch:conformance`. The reading on 2026-12-16:
+
+| Field                                 |                                                                             Value |
+| ------------------------------------- | --------------------------------------------------------------------------------: |
+| Input edges / repositories            |                                                                            49 / 2 |
+| Nodes / relations / scopes / levels   |                                                                169 / 77 / 169 / 5 |
+| Validation issues                     |                                                                                 0 |
+| Edge precision / recall / F1          |                                                                         1 / 1 / 1 |
+| Evidence recall / precision           |                                                                             1 / 1 |
+| Semantic role accuracy                |                                                                                 1 |
+| Scope coverage / breadcrumb integrity |                                                                             1 / 1 |
+| Layout overlaps                       |                                                                                 0 |
+| Deterministic render / external URLs  |                                                                           yes / 0 |
+| HTML size / SHA-256                   | 367000 bytes / `953b198a74f19adc7eb772566a584074742acbeb5c0f3c2aa5eb892f6769988e` |
+
+**What the metrics mean and what they do not.** Edge precision/recall compare the distinct
+(consumer repo, provider repo, kind) pairs in the model with the pairs in the input topology; evidence recall is the
+mean share of an input edge's listed consumer/provider files present in the matching relations' evidence;
+evidence precision is the share of relation evidence paths that exist in the input file universe; role accuracy
+compares each repository's upstream/downstream role signatures with the ones derived directly from the topology. All
+of these are **fidelity to the input facts** on a two-repository Python fixture — not a recovery benchmark against a
+human gold partition or a multi-language corpus. `ARC-F1`'s MojoFM, Boundary-F1 and DriftF1 components require a gold
+partition, a boundary gold and a paired-commit corpus, and are deliberately **not** claimed here (see below).
+
+## How this relates to the research and the competitors
+
+The design was fused from three sources: the deep-study attachment (CA-ARC in
+`code-analyzer-docs/planning/design-architecture-explorer-2026-12-16-r277.md`), the latest source of
+`likec4/likec4` and `tt-a1i/archify`, and the online literature.
+
+- **LikeC4's `skills/code-to-likec4/`** (main `e8c39095`, 2026-12-14) already does deterministic
+  scan → group → emit → validate with fail-closed FQN rules and a `proposals[]` list that is never auto-added. What it
+  does not do — and what this explorer does — is carry schema-level evidence per edge, semantic upstream/downstream
+  roles, and drill-down navigation as one embedded model. The `proposals[]` discipline matches our invariant that
+  facts (and topology mutations) are never produced by an LLM.
+- **Archify v3.3.5** (main `694919b8b402`) contributes the delivery discipline: typed JSON IR, `finalize` gates,
+  receipts, repository/commit pinning and drift verification. This round adopts the IR + second validation pass +
+  deterministic-hash + corpus-replay parts (G0 and the fidelity record); it does not vendor Archify or claim its
+  browser gate.
+- **Literature**: the EMSE 2025 static-analysis SAR comparison (DOI `10.1007/s10664-025-10686-2`, replication
+  `M3SOulu/EMSE2025SAR-Replication`) reports executable tools reaching F1 0.86 singly and 0.91 combined, and is the
+  reason a single edge-F1 on one fixture is not a leaderboard claim; SemRef reports MoJoFM 0.3935 → 0.6684 with LLM
+  semantic hints (not adopted: facts stay model-free by invariant 1); PolyEats provides a multi-language microservice
+  SAR benchmark; AACR-Bench (arXiv 2601.19494, Hugging Face `Alibaba-Aone/aacr-bench`) scores review findings, not
+  architecture recovery, and is kept as the review board axis rather than mixed into architecture quality.
+
+## Gates and honest limits
+
+- **Delivered this round**: G0 schema validation (second pass, fail-closed in the CLI), path-level evidence (G1
+  partial: `{path}` only — no line, commit pin or content hash yet), determinism (byte-identical repeat), self-contained
+  SPA, semantic roles before drill-down, fidelity record checked in CI.
+- **Not yet delivered**: human gold partition recovery (MojoFM/a2a/c2c/ARI/NMI), boundary gold, paired-commit drift,
+  multi-size browser geometry gate (G5 — this round verified the page with a headless screenshot but exposes no CI
+  browser gate), LikeC4/Archify dual projection, live workspace scanning that feeds the topology directly, MCP tool
+  exposure and a web dashboard tab. These are P1–P4 in the plan and remain named gaps rather than claims.

@@ -62,20 +62,20 @@
   point — a row without one is not accepted, whatever its unit coverage, because the last three defects here were joins
   between components that each passed their own tests.</p>
   <ul class="tiles">
-    <li><b>133</b><span>capabilities</span></li>
-    <li><b>129</b><span>done</span></li>
+    <li><b>134</b><span>capabilities</span></li>
+    <li><b>130</b><span>done</span></li>
     <li><b>4</b><span>partial</span></li>
     <li><b>0</b><span>not built</span></li>
-    <li><b>127</b><span>with an end-to-end case</span></li>
-    <li><b>114</b><span>ours only</span></li>
+    <li><b>128</b><span>with an end-to-end case</span></li>
+    <li><b>115</b><span>ours only</span></li>
     <li><b>0</b><span>competitor only</span></li>
   </ul>
 </header>
 <nav>
-  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">133</span></button>
+  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">134</span></button>
   <button data-filter="NONE" aria-pressed="false">Not built <span style="opacity:.6">0</span></button>
   <button data-filter="PART" aria-pressed="false">Partial <span style="opacity:.6">4</span></button>
-  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">129</span></button>
+  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">130</span></button>
   <button data-filter="C" aria-pressed="false">Competitor only <span style="opacity:.6">0</span></button>
   <button data-filter="no-e2e" aria-pressed="false">No end-to-end case <span style="opacity:.6">6</span></button>
   <input id="q" type="search" placeholder="filter by capability, file or surface" aria-label="filter">
@@ -460,9 +460,9 @@
     </table>
   </section>
   <section>
-    <h2>platform owner, I want several repositories and several languages<span class="count">10</span></h2>
+    <h2>platform owner, I want several repositories and several languages<span class="count">11</span></h2>
     <p class="mix">
-      <span class="mine">ours-only 7</span>
+      <span class="mine">ours-only 8</span>
       <span class="public">public 3</span>
       <span class="rival">competitor-only 0</span>
       <span class="ok">every row has an end-to-end case</span>
@@ -560,6 +560,15 @@
         <td class="proof"><code>recall-policy-sweep-is-reproducible — four product arms plus the official baseline run over their real CLIs, every arm's hits accepted by the same official scorer, the finalize verdict applied and repeated byte-identically; Runner 49691557841 at ¥0</code></td>
         <td><span class="state DONE">DONE</span></td>
         <td class="why">DONE (§310) — R-276. RecallPolicy (identifier/literal/hybrid × recency/stable) is an optional SessionMemory.open option defaulting to the exact R-275 floor; decidePolicyAdoption adopts only on aggregate found@8 gain, zero set regressions and an MRR tie-break. Measured: literal 441 (two chat regressions), stable 441 (identical), hybrid 338 (all six regress) — all three refused, floor held at 441/676 vs official 444/676.</td>
+      </tr>
+      <tr data-state="DONE" data-who="O" data-e2e="true">
+        <td class="id">134</td>
+        <td class="cap">One command compiles a self-contained architecture explorer from a cross-repository topology: semantic upstream/downstream roles first, then clickable drill-down system → repositories → packages → files → symbols with per-edge file evidence and byte-deterministic output<span class="surface">CLI, intelligence, CI</span></td>
+        <td><span class="tag O">ours only</span></td>
+        <td class="proof"><code>architecture-explorer-drills-from-system-to-symbol (30 cases), architecture-explore-command (34 cases)</code></td>
+        <td class="proof"><code>a-workspace-map-drills-from-repositories-to-symbols — the real CLI runs over the 49-edge fixture and a four-service HTTP/event topology, byte-identical repeat, no network, every node a scope with breadcrumb, upstream/downstream roles, layout direction and evidence; pnpm arch:explorer recomputes the committed fidelity record in CI</code></td>
+        <td><span class="state DONE">DONE</span></td>
+        <td class="why">DONE (§311) — R-277. architecture-explorer.ts builds the five-level model from topology facts with deterministic IDs (n/e/v + SHA-256 prefix) and consumer/provider {path} evidence, validates it in a second independent pass (11 stable codes, fail-closed), returns semantic views with folded edges, external boundary nodes, leaf incident facts and upstream/downstream role summaries, lays every view out deterministically (providers left, consumers right, 0 overlaps) and renders one self-contained SPA driven only by an embedded DATA payload (&lt; escaped, no http(s)://, keyboard-operable). Frozen fidelity on 49 real edges: 169 nodes, 77 relations, 169 scopes, edgeF1 1, evidenceRecall 1, roleAccuracy 1, deterministic, 0 issues. Coverage 99.69/98.3/98.52/99.44 on the explorer and 100/100/100/100 on the CLI; ¥0, no LLM, no network. MoJoFM/Boundary-F1/DriftF1 require a gold partition and are named as remaining work, not claimed.</td>
       </tr>
       </tbody>
     </table>

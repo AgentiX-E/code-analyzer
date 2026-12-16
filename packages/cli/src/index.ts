@@ -14,6 +14,7 @@ import { createAgentCommand } from './commands/agent.js';
 import { analyzeRepository, formatAnalyzeResult, type AnalyzeOptions } from './commands/analyze.js';
 import { extensionsForLanguages } from './commands/change-set.js';
 import { runConfigCommand } from './commands/config.js';
+import { executeArchitectureExploreCommand } from './commands/architecture-explore.js';
 import { coordinateCrossRepoAction } from './commands/coordinate-cross-repo.js';
 import { createFormalAnnotateCommand } from './commands/formal-annotate.js';
 import { createFormalCommand } from './commands/formal.js';
@@ -692,6 +693,31 @@ reviewCommand
   .option('-f, --format <format>', 'Output format: text or json', 'text')
   .option('-o, --output <file>', 'Write the report to this file instead of stdout')
   .action(coordinateCrossRepoAction);
+
+// `architecture explore` — compile a deterministic five-level drill-down architecture explorer SPA from a
+// cross-repository topology: semantic upstream/downstream roles first, then repository/package/file/symbol scopes.
+program
+  .command('architecture')
+  .description('Architecture explorer: a clickable, drill-down map compiled from cross-repo facts')
+  .command('explore')
+  .description(
+    'Compile a topological, evidence-carrying architecture SPA from a cross-repo topology file (no network, no model)',
+  )
+  .requiredOption(
+    '--topology <file>',
+    'Topology JSON file with an edges array (or { topology: { edges } })',
+  )
+  .requiredOption('-o, --output <file>', 'Write the self-contained explorer HTML to this file')
+  .option('--json <file>', 'Also write the explorer JSON model to this file')
+  .option('--title <title>', 'Explorer document title')
+  .option('--system-name <name>', 'System display name (default: workspace)')
+  .option('--commit <sha>', 'Commit SHA to record on the explorer')
+  .action((opts: Record<string, unknown>) => {
+    const outcome = executeArchitectureExploreCommand(opts);
+    if (outcome.stdout !== '') process.stdout.write(outcome.stdout);
+    if (outcome.stderr !== '') process.stderr.write(outcome.stderr);
+    process.exitCode = outcome.exitCode;
+  });
 
 // `review-pr` — the spelling `docs/USER_GUIDE.md` and the composite action use, with `--from`/`--to` as ref names.
 // **A second name for one behaviour, not a second implementation**: the moment these diverge, one of the two

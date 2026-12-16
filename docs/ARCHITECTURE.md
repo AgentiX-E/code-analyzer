@@ -457,6 +457,13 @@ a caller can tell which of the two answered. A group registered through `manage_
 manager; `groupFor` copies it into the `ToolContextImpl` manager the engines were built against, which is the same
 copy `cross_repo_review_pr` used to do on its own.
 
+**The same topology compiles to a drill-down map.** `packages/intelligence/src/architecture/architecture-explorer.ts`
+turns the cross-repository topology into a deterministic five-level explorer (`system → repository → package → file →
+symbol`) with semantic upstream/downstream roles, external boundary nodes, leaf incident facts and `{path}` evidence,
+validated in a second pass and rendered as one self-contained SPA by `code-analyzer architecture explore`
+(`packages/cli/src/commands/architecture-explore.ts`). See [ARCHITECTURE-EXPLORER.md](ARCHITECTURE-EXPLORER.md) and
+`benchmarks/architecture-explorer-fidelity.json` (gated by `pnpm arch:explorer` in CI).
+
 ---
 
 ## Taint Analysis Across a Servlet

@@ -30369,3 +30369,51 @@ different retrieval family, not another tokenizer flip. No claim of parity or le
 one E2E that runs all five arms over their real CLIs, accepts every arm's hits through the same official scorer,
 applies the finalize verdict, and repeats byte-identically, plus typecheck, lint ratchet, prettier, action-pin,
 workflow-permission and wiring gates. All GitHub workflows on commits `17d3951a` and `1492b25e` are green. ¥0.
+
+### 311 R-277 (2026-12-16): a deterministic, evidence-carrying architecture explorer drills from repositories to symbols
+
+**The gap this round closes.** R-223's architecture view stopped at package/file level and had no clickable page; the
+cross-repo coordination layer (R-273/R-274) knows the consumer → provider topology but could only print it as a text
+report. A reviewer with several repositories had no single artefact that opens from disk, shows the semantic map first
+(which service depends on which) and then drills system → repositories → packages → files → symbols with evidence.
+
+**What shipped.** `packages/intelligence/src/architecture/architecture-explorer.ts` compiles a five-level model from a
+cross-repository topology (`buildArchitectureExplorer`), validates it in a second independent pass
+(`validateArchitectureExplorer`: eleven stable issue codes, fail-closed), builds any scope's semantic view with folded
+edges, external boundary nodes, leaf incident facts and upstream/downstream role summaries (`viewArchitecture`), lays
+every view out deterministically with providers on the left and consumers on the right
+(`layoutArchitectureView`), and renders one self-contained SPA whose script is driven only by an embedded `DATA`
+payload with `<` escaped (`renderArchitectureExplorerHtml`). `packages/cli/src/commands/architecture-explore.ts` adds
+`code-analyzer architecture explore --topology <file> -o <file> [--json <file>] [--title] [--system-name] [--commit]`
+(exit 2 on malformed input, no partial page, no network, no model). Node IDs are `n` + SHA-256(fqn)[:16], relation IDs
+`e` + SHA-256(source|target|kind)[:16], view edge IDs `v` + SHA-256(key)[:16]; every relation carries consumer and
+provider `{path}` evidence; topology segments are escaped reversibly so `9-svc/under_score` and `x/` round-trip.
+
+**Frozen reading (`pnpm arch:explorer`, record `benchmarks/architecture-explorer-fidelity.json`).** On the real
+fixture (49 real import edges, `pallets/flask` → `pallets/werkzeug`): 169 nodes, 77 relations, 169 scopes, 5 levels,
+0 validation issues; edge precision/recall/F1 `1/1/1`; evidence recall/precision `1/1`; semantic role accuracy `1`;
+scope coverage and breadcrumb integrity `1`; layout overlaps `0`; deterministic render `true`; external URLs `0`; HTML
+`367000` bytes, SHA-256 `953b198a74f19adc7eb772566a584074742acbeb5c0f3c2aa5eb892f6769988e`. The script is recomputed by
+`pnpm arch:explorer` in CI beside `arch:conformance`; a changed model or renderer fails the step and prints the first
+moved field.
+
+**Honest scope of the numbers.** These are **fidelity to the input topology** on a two-repository Python fixture —
+edge pairs, evidence paths, role signatures, scope/breadcrumb integrity and layout overlap. They are not a recovery
+benchmark against a human gold partition: `ARC-F1`'s MoJoFM, Boundary-F1 and DriftF1 components require a gold
+partition, boundary gold and a paired-commit corpus and are **not** claimed. No competitor arm was run; the EMSE 2025
+SAR comparison (DOI `10.1007/s10664-025-10686-2`) and SemRef/PolyEats/AACR-Bench context is recorded in
+`docs/ARCHITECTURE-EXPLORER.md` and the internal design doc, not as a ranking claim. G1 is path-level only (no line,
+commit pin or content hash); G2–G6 (differential oracle, view contract, multi-size browser gate, drift) are named
+remaining work.
+
+**Acceptance.** 74 new tests, all green: 30 unit cases on the explorer module (five-level tree, reachability, evidence,
+order-independent determinism, view/drill-down, external boundaries, incidents, semantic labels, all eleven validation
+codes, layout overlap and cycles, SPA self-containment and escaping, edge cases `9-svc/under_score` / `x/` / empty
+symbols), 34 unit cases on the CLI command (both document shapes, every malformed edge field, every refused option,
+fail-closed validation, nested output dirs, summary line), 10 E2E cases running the real CLI via `tsx` over the real
+fixture (byte-identical repeat, no network strings, every model node a view with breadcrumb, repository → package →
+file → symbol drill with external nodes and evidence, layout direction, clickable affordances, four-service
+HTTP/event semantics with upstream/downstream panels, refused invocations, committed fidelity record and checker CLI).
+Coverage on the new modules: `architecture-explorer.ts` lines 99.69 / branches 98.3 / functions 98.52 / statements
+99.44; `architecture-explore.ts` 100/100/100/100. Gates: typecheck, eslint, prettier, wiring, docs:numbers,
+docs:code-sync, docs:status.

@@ -121,6 +121,7 @@ export default tseslint.config(
       // **The child process the bug-localisation harness supervises**, enrolled for the same reason as the merge beside
       // it: a script that runs only inside a killed process is a script no `tsc` gate would otherwise see.
       'scripts/lca-instance.ts',
+      'scripts/architecture-explorer-fidelity.ts',
     ],
   },
   {

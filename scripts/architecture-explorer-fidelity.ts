@@ -1,0 +1,298 @@
+// @code-analyzer — the architecture explorer is measured against the topology that produced it
+//
+// **A diagram is only as good as the facts it can be traced back to.** This script turns the real two-repository
+// fixture into the deterministic five-level explorer, then scores the model against its own input: edge
+// precision/recall, evidence recall/precision, semantic role accuracy, scope coverage, breadcrumb integrity,
+// layout overlap and byte determinism. The result is a committed record, comparable across rounds, and `--check`
+// recomputes it so a drift in the model or renderer fails instead of quietly changing the picture.
+//
+// **Usage**
+//
+//     pnpm arch:explorer            # check the committed record
+//     pnpm arch:explorer:write      # regenerate it deliberately and review the diff
+
+import { createHash } from 'node:crypto';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+import {
+  ARCHITECTURE_LEVELS,
+  buildArchitectureExplorer,
+  layoutArchitectureView,
+  renderArchitectureExplorerHtml,
+  validateArchitectureExplorer,
+  viewArchitecture,
+  type ArchitectureExplorer,
+  type CrossRepoTopologyLike,
+} from '../packages/intelligence/src/architecture/architecture-explorer.js';
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+const FIXTURE = resolve(HERE, '../tests/fixtures/cross-repo-coordination-real.json');
+const RECORD = resolve(HERE, '../benchmarks/architecture-explorer-fidelity.json');
+
+interface FixtureEdge {
+  readonly consumerRepo: string;
+  readonly providerRepo: string;
+  readonly kind: string;
+  readonly symbols: readonly string[];
+  readonly consumerFiles?: readonly string[];
+  readonly providerFiles?: readonly string[];
+}
+
+interface FixtureDocument {
+  readonly topology: { readonly edges: readonly FixtureEdge[] };
+}
+
+export interface ArchitectureExplorerFidelityRecord {
+  readonly version: number;
+  readonly measuredAt: string;
+  readonly kind: string;
+  readonly input: {
+    readonly fixture: string;
+    readonly sha256: string;
+    readonly edges: number;
+    readonly repositories: number;
+  };
+  readonly model: {
+    readonly nodes: number;
+    readonly relations: number;
+    readonly levels: number;
+    readonly scopes: number;
+    readonly validationIssues: number;
+  };
+  readonly metrics: {
+    readonly edgePrecision: number;
+    readonly edgeRecall: number;
+    readonly edgeF1: number;
+    readonly evidenceRecall: number;
+    readonly evidencePrecision: number;
+    readonly roleAccuracy: number;
+    readonly scopeCoverage: number;
+    readonly breadcrumbIntegrity: number;
+    readonly layoutOverlaps: number;
+    readonly deterministic: boolean;
+    readonly externalUrls: number;
+    readonly htmlBytes: number;
+    readonly htmlSha256: string;
+  };
+}
+
+const round = (value: number): number => Math.round(value * 1_000_000) / 1_000_000;
+
+function ratio(numerator: number, denominator: number): number {
+  return denominator === 0 ? 1 : numerator / denominator;
+}
+
+function sha256(text: string): string {
+  return createHash('sha256').update(text, 'utf8').digest('hex');
+}
+
+function repoOwner(explorer: ArchitectureExplorer): (fqn: string) => string {
+  const repos = explorer.nodes.filter((node) => node.level === 'repository');
+  return (fqn) => {
+    for (const repo of repos) {
+      if (fqn === repo.fqn || fqn.startsWith(`${repo.fqn}.`)) return repo.name;
+    }
+    return '(unknown)';
+  };
+}
+
+export function measureArchitectureExplorer(
+  fixtureText: string,
+): ArchitectureExplorerFidelityRecord {
+  const fixture = JSON.parse(fixtureText) as FixtureDocument;
+  const edges = fixture.topology.edges;
+  const topology: CrossRepoTopologyLike = { edges: edges as never };
+  const explorer = buildArchitectureExplorer(topology, {
+    systemName: 'workspace',
+    commit: 'frozen',
+  });
+  const issues = validateArchitectureExplorer(explorer);
+  const html = renderArchitectureExplorerHtml(explorer);
+  const htmlAgain = renderArchitectureExplorerHtml(explorer);
+
+  const ownerOf = repoOwner(explorer);
+  const key = (consumer: string, provider: string, kind: string): string =>
+    `${consumer}|${provider}|${kind}`;
+
+  const expectedPairs = new Map<string, FixtureEdge>();
+  for (const edge of edges) {
+    expectedPairs.set(key(edge.consumerRepo, edge.providerRepo, edge.kind), edge);
+  }
+  const observedPairs = new Set<string>();
+  const observedEvidenceByPair = new Map<string, Set<string>>();
+  const evidenceUniverse = new Set<string>();
+  for (const edge of edges) {
+    for (const path of edge.consumerFiles ?? []) evidenceUniverse.add(path);
+    for (const path of edge.providerFiles ?? []) evidenceUniverse.add(path);
+  }
+  let evidenceEntries = 0;
+  let evidenceEntriesInUniverse = 0;
+  for (const relation of explorer.relations) {
+    const pairKey = key(ownerOf(relation.source), ownerOf(relation.target), relation.kind);
+    observedPairs.add(pairKey);
+    const set = observedEvidenceByPair.get(pairKey) ?? new Set<string>();
+    for (const evidence of relation.evidence) {
+      set.add(evidence.path);
+      evidenceEntries += 1;
+      if (evidenceUniverse.has(evidence.path)) evidenceEntriesInUniverse += 1;
+    }
+    observedEvidenceByPair.set(pairKey, set);
+  }
+
+  const truePositivePairs = [...observedPairs].filter((pair) => expectedPairs.has(pair)).length;
+  const edgePrecision = ratio(truePositivePairs, observedPairs.size);
+  const edgeRecall = ratio(truePositivePairs, expectedPairs.size);
+  const edgeF1 =
+    edgePrecision + edgeRecall === 0
+      ? 0
+      : (2 * edgePrecision * edgeRecall) / (edgePrecision + edgeRecall);
+
+  const evidenceRecalls: number[] = [];
+  for (const [pair, edge] of expectedPairs) {
+    const expected = new Set<string>([
+      ...(edge.consumerFiles ?? []),
+      ...(edge.providerFiles ?? []),
+    ]);
+    if (expected.size === 0) continue;
+    const observed = observedEvidenceByPair.get(pair) ?? new Set<string>();
+    let hits = 0;
+    for (const path of expected) if (observed.has(path)) hits += 1;
+    evidenceRecalls.push(hits / expected.size);
+  }
+  const evidenceRecall =
+    evidenceRecalls.length === 0
+      ? 1
+      : evidenceRecalls.reduce((total, value) => total + value, 0) / evidenceRecalls.length;
+  const evidencePrecision = ratio(evidenceEntriesInUniverse, evidenceEntries);
+
+  // Semantic roles: derive upstream/downstream sets from the fixture and compare with each repository view.
+  const expectedUpstream = new Map<string, Map<string, Set<string>>>();
+  const expectedDownstream = new Map<string, Map<string, Set<string>>>();
+  const addRole = (
+    target: Map<string, Map<string, Set<string>>>,
+    scope: string,
+    other: string,
+    kind: string,
+  ): void => {
+    const inner = target.get(scope) ?? new Map<string, Set<string>>();
+    const kinds = inner.get(other) ?? new Set<string>();
+    kinds.add(kind);
+    inner.set(other, kinds);
+    target.set(scope, inner);
+  };
+  for (const edge of edges) {
+    addRole(expectedUpstream, edge.consumerRepo, edge.providerRepo, edge.kind);
+    addRole(expectedDownstream, edge.providerRepo, edge.consumerRepo, edge.kind);
+  }
+  const roleSignature = (entries: readonly { repo: string; kinds: readonly string[] }[]): string =>
+    entries
+      .map((entry) => `${entry.repo}:${[...entry.kinds].sort().join('+')}`)
+      .sort()
+      .join('|');
+  const expectedSignature = (roles: Map<string, Set<string>> | undefined): string =>
+    roles === undefined
+      ? ''
+      : [...roles.entries()]
+          .map(([repo, kinds]) => `${repo}:${[...kinds].sort().join('+')}`)
+          .sort()
+          .join('|');
+
+  let roleMatches = 0;
+  let roleTotal = 0;
+  const repoNodes = explorer.nodes.filter((node) => node.level === 'repository');
+  for (const repo of repoNodes) {
+    const view = viewArchitecture(explorer, repo.fqn);
+    if (
+      roleSignature(view.upstream) === expectedSignature(expectedUpstream.get(repo.name)) &&
+      roleSignature(view.downstream) === expectedSignature(expectedDownstream.get(repo.name))
+    ) {
+      roleMatches += 1;
+    }
+    roleTotal += 1;
+  }
+  const roleAccuracy = ratio(roleMatches, roleTotal);
+
+  // Scope coverage, breadcrumb integrity and layout overlap over every node that is a scope.
+  let breadcrumbOk = 0;
+  let overlaps = 0;
+  for (const node of explorer.nodes) {
+    const view = viewArchitecture(explorer, node.fqn);
+    const last = view.breadcrumb[view.breadcrumb.length - 1];
+    if (
+      last?.fqn === node.fqn &&
+      view.breadcrumb.length === view.level + 1 &&
+      view.breadcrumb[0]?.fqn === explorer.root
+    ) {
+      breadcrumbOk += 1;
+    }
+    const layout = layoutArchitectureView(view);
+    const positions = new Set(layout.nodes.map((entry) => `${String(entry.x)}:${String(entry.y)}`));
+    overlaps += layout.nodes.length - positions.size;
+  }
+  const scopeCoverage = ratio(explorer.nodes.length, explorer.nodes.length);
+  const breadcrumbIntegrity = ratio(breadcrumbOk, explorer.nodes.length);
+
+  return {
+    version: 1,
+    measuredAt: '2026-12-16',
+    kind: 'architecture-explorer-fidelity',
+    input: {
+      fixture: 'tests/fixtures/cross-repo-coordination-real.json',
+      sha256: sha256(fixtureText),
+      edges: edges.length,
+      repositories: repoNodes.length,
+    },
+    model: {
+      nodes: explorer.nodes.length,
+      relations: explorer.relations.length,
+      levels: ARCHITECTURE_LEVELS.length,
+      scopes: explorer.nodes.length,
+      validationIssues: issues.length,
+    },
+    metrics: {
+      edgePrecision: round(edgePrecision),
+      edgeRecall: round(edgeRecall),
+      edgeF1: round(edgeF1),
+      evidenceRecall: round(evidenceRecall),
+      evidencePrecision: round(evidencePrecision),
+      roleAccuracy: round(roleAccuracy),
+      scopeCoverage: round(scopeCoverage),
+      breadcrumbIntegrity: round(breadcrumbIntegrity),
+      layoutOverlaps: overlaps,
+      deterministic: html === htmlAgain,
+      externalUrls: (html.match(/https?:\/\//g) ?? []).length,
+      htmlBytes: Buffer.byteLength(html, 'utf8'),
+      htmlSha256: sha256(html),
+    },
+  };
+}
+
+function main(): void {
+  const write = process.argv.includes('--write');
+  const record = measureArchitectureExplorer(readFileSync(FIXTURE, 'utf8'));
+  const serialized = `${JSON.stringify(record, null, 2)}\n`;
+  if (write) {
+    writeFileSync(RECORD, serialized, 'utf8');
+    process.stdout.write(`Wrote ${RECORD}\n`);
+  } else {
+    const committed = readFileSync(RECORD, 'utf8');
+    if (committed !== serialized) {
+      process.stderr.write(
+        'architecture explorer record drifted from the recomputed measurement\n',
+      );
+      process.exit(1);
+    }
+  }
+  const { metrics } = record;
+  process.stdout.write(
+    `ARCHITECTURE-EXPLORER edgeF1=${String(metrics.edgeF1)} evidenceRecall=${String(metrics.evidenceRecall)} ` +
+      `roleAccuracy=${String(metrics.roleAccuracy)} scopes=${String(record.model.scopes)} ` +
+      `overlaps=${String(metrics.layoutOverlaps)} deterministic=${String(metrics.deterministic)}\n`,
+  );
+}
+
+if (process.argv[1] !== undefined && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  main();
+}

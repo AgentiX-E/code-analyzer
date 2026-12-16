@@ -326,6 +326,13 @@ jobs:
       - name: Enforce that the architecture model still matches its committed corpus
         run: npm run arch:conformance
 
+      # **The architecture explorer's fidelity record is recomputed from the real two-repository fixture on every
+      # push** (R-277, §311). Edge F1, evidence recall/precision, semantic role accuracy, scope/breadcrumb integrity,
+      # layout overlap and byte determinism are read back from the same model and renderer the CLI ships; a changed
+      # output fails here instead of silently moving the picture. ¥0, no model and no network.
+      - name: Enforce that the architecture explorer still matches its committed fidelity record
+        run: npm run arch:explorer
+
       # **The context-economy projection is pinned by a versioned corpus and eight invariants (R-267, §299).** The
       # command recomputes every receipt and fallback reason from `conformance/context-economy/corpus.json` and fails
       # on the first changed field; the page check fails when `docs/context-economy.html` was hand-edited. Both are
