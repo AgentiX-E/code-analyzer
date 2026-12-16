@@ -11,6 +11,7 @@ import {
   describeLanguages,
   diffMembership,
   extensionsForLanguages,
+  rankChangedFiles,
   readIfPresent,
   repositorySlug,
   resolveChangeSet,
@@ -412,6 +413,94 @@ describe('resolveChangeSet — github mode', () => {
       );
     } finally {
       bare.cleanup();
+    }
+  });
+});
+
+describe('rankChangedFiles', () => {
+  const diff = (filePath: string, added: number) => ({
+    filePath,
+    oldHash: 'a'.repeat(40),
+    newHash: 'b'.repeat(40),
+    ranges: Array.from({ length: added }, (_, at) => ({
+      oldStart: 0,
+      oldEnd: 0,
+      newStart: at + 1,
+      newEnd: at + 1,
+      changeType: 'added' as const,
+    })),
+    changeType: 'modified' as const,
+  });
+
+  it('puts reviewable source before docs and low-yield generated, vendored or binary files', () => {
+    const files = ['README.md', 'assets/logo.png', 'pnpm-lock.yaml', 'src/app.ts', 'src/util.py'];
+    const ranked = rankChangedFiles(
+      files,
+      files.map((path) => diff(path, 1)),
+    );
+    expect(ranked.slice(0, 2)).toEqual(['src/app.ts', 'src/util.py']);
+    expect(ranked.slice(2)).toEqual(['README.md', 'assets/logo.png', 'pnpm-lock.yaml']);
+  });
+
+  it('keeps larger source changes first inside a tier and breaks ties by path', () => {
+    const ranked = rankChangedFiles(
+      ['src/small.ts', 'src/b.ts', 'src/a.ts'],
+      [diff('src/small.ts', 1), diff('src/b.ts', 9), diff('src/a.ts', 9)],
+    );
+    expect(ranked).toEqual(['src/a.ts', 'src/b.ts', 'src/small.ts']);
+  });
+
+  it('treats common source extensions outside the priority table as source and lock files as low yield', () => {
+    const ranked = rankChangedFiles(
+      ['go.sum', 'vendor/dep/x.go', 'src/lib.rs', 'docs/guide.md', 'src/main.kt'],
+      ['go.sum', 'vendor/dep/x.go', 'src/lib.rs', 'docs/guide.md', 'src/main.kt'].map((path) =>
+        diff(path, 2),
+      ),
+    );
+    expect(ranked).toEqual([
+      'src/lib.rs',
+      'src/main.kt',
+      'docs/guide.md',
+      'go.sum',
+      'vendor/dep/x.go',
+    ]);
+  });
+  it('treats an extensionless file as other text and keeps the sort stable for equal paths', () => {
+    expect(
+      rankChangedFiles(['Makefile', 'src/a.ts'], [diff('src/a.ts', 1), diff('Makefile', 1)]),
+    ).toEqual(['src/a.ts', 'Makefile']);
+    expect(rankChangedFiles(['src/a.ts', 'src/a.ts'], [diff('src/a.ts', 1)])).toEqual([
+      'src/a.ts',
+      'src/a.ts',
+    ]);
+  });
+});
+
+describe('resolveChangeSet — capped selection by review yield', () => {
+  it('keeps source files over docs and lock files when maxFiles is smaller than the change', async () => {
+    const repo = createRepo();
+    try {
+      repo.branch('feature');
+      repo.write('README.md', '# notes\n');
+      repo.write('pnpm-lock.yaml', 'lockfileVersion: 9\n');
+      repo.write('assets/logo.png', 'not a real png\n');
+      repo.write('src/a.ts', 'export const a = 1;\n');
+      repo.write('src/b.ts', 'export const b = 2;\n');
+      repo.commit('feature');
+      repo.checkout('main');
+
+      const change = await resolveChangeSet({
+        repo: repo.dir,
+        targetBranch: 'main',
+        sourceBranch: 'feature',
+        maxFiles: 2,
+      });
+
+      expect(change.files).toEqual(['src/a.ts', 'src/b.ts']);
+      expect(change.changedFileCount).toBe(5);
+      expect(change.truncatedFileCount).toBe(3);
+    } finally {
+      repo.cleanup();
     }
   });
 });

@@ -186,15 +186,172 @@ function readContents(
   return { contents, unreadable };
 }
 
+/** Extensions the language table reviews as source, plus common source extensions the eleven priority languages omit. */
+const SOURCE_EXTENSIONS: ReadonlySet<string> = new Set([
+  ...LANGUAGES.flatMap((definition) => definition.extensions),
+  '.c',
+  '.cc',
+  '.cpp',
+  '.cxx',
+  '.h',
+  '.hh',
+  '.hpp',
+  '.cs',
+  '.rb',
+  '.php',
+  '.rs',
+  '.sh',
+  '.bash',
+  '.zsh',
+  '.scala',
+  '.dart',
+  '.lua',
+  '.r',
+  '.m',
+  '.mm',
+  '.sql',
+  '.proto',
+  '.graphql',
+  '.gql',
+]);
+
+/** Suffixes and path segments that carry no review yield: generated, vendored, locked or binary. */
+const LOW_YIELD_SUFFIXES: readonly string[] = [
+  '.lock',
+  '.snap',
+  '.map',
+  '.min.js',
+  '.min.css',
+  '.min.mjs',
+  '.min.cjs',
+  '.generated.ts',
+  '.generated.js',
+  '.pb.go',
+  '.d.ts',
+  '.png',
+  '.jpg',
+  '.jpeg',
+  '.gif',
+  '.webp',
+  '.ico',
+  '.bmp',
+  '.avif',
+  '.woff',
+  '.woff2',
+  '.ttf',
+  '.eot',
+  '.otf',
+  '.pdf',
+  '.zip',
+  '.gz',
+  '.tgz',
+  '.tar',
+  '.jar',
+  '.class',
+  '.so',
+  '.dll',
+  '.dylib',
+  '.exe',
+  '.bin',
+  '.wasm',
+  '.mp3',
+  '.mp4',
+  '.webm',
+  '.wav',
+  '.ogg',
+  '.mov',
+  '.svg',
+];
+
+const LOW_YIELD_SEGMENTS: readonly string[] = [
+  'node_modules/',
+  'vendor/',
+  'third_party/',
+  'dist/',
+  'build/',
+  'coverage/',
+  '__snapshots__/',
+  '.next/',
+  '.turbo/',
+];
+
+const LOW_YIELD_BASENAMES: ReadonlySet<string> = new Set([
+  'package-lock.json',
+  'npm-shrinkwrap.json',
+  'pnpm-lock.yaml',
+  'yarn.lock',
+  'bun.lockb',
+  'cargo.lock',
+  'go.sum',
+  'poetry.lock',
+  'pipfile.lock',
+  'gemfile.lock',
+  'composer.lock',
+  'packages.lock.json',
+]);
+
+/** Bucket 0 is source, 1 is other text (docs, config), 2 is generated, vendored, locked or binary. */
+function reviewTier(path: string): 0 | 1 | 2 {
+  const posix = path.replace(/\\/g, '/').toLowerCase();
+  const name = posix.slice(posix.lastIndexOf('/') + 1);
+  if (
+    LOW_YIELD_BASENAMES.has(name) ||
+    LOW_YIELD_SEGMENTS.some((segment) => posix.includes(segment)) ||
+    LOW_YIELD_SUFFIXES.some((suffix) => name.endsWith(suffix))
+  ) {
+    return 2;
+  }
+  const dot = name.lastIndexOf('.');
+  const extension = dot === -1 ? '' : name.slice(dot);
+  return SOURCE_EXTENSIONS.has(extension) ? 0 : 1;
+}
+
+/** Changed lines per path, read from the parsed hunks; a coarse but deterministic tie-break inside a tier. */
+function changedLinesByPath(diffs: readonly GitDiff[]): Map<string, number> {
+  const lines = new Map<string, number>();
+  for (const diff of diffs) {
+    let changed = 0;
+    for (const range of diff.ranges) {
+      changed += Math.max(1, range.newEnd - range.newStart + 1);
+      changed += Math.max(1, range.oldEnd - range.oldStart + 1);
+    }
+    lines.set(diff.filePath, (lines.get(diff.filePath) ?? 0) + changed);
+  }
+  return lines;
+}
+
+/**
+ * **Which changed files a capped review keeps.** Slicing the diff's path order kept whichever forty names git emitted
+ * first: on `simnaut/emdash#2` (408 files, ReviewBench run `49839259054`) those forty produced zero findings while the
+ * golden set held defects in the pull request. The cap stays - an uncapped run was still inside that pull request after
+ * five minutes (`49836068952`) - but the files it keeps are ordered by review yield: source first, other text second,
+ * generated / vendored / locked / binary last, larger changes first inside a tier, and the path itself as the final
+ * tie-break so the same change always selects the same files.
+ */
+export function rankChangedFiles(files: readonly string[], diffs: readonly GitDiff[]): string[] {
+  const changed = changedLinesByPath(diffs);
+  return files
+    .map((path) => ({ path, tier: reviewTier(path), changed: changed.get(path) ?? 0 }))
+    .sort(
+      (a, b) =>
+        a.tier - b.tier ||
+        b.changed - a.changed ||
+        (a.path < b.path ? -1 : a.path > b.path ? 1 : 0),
+    )
+    .map((entry) => entry.path);
+}
+
 /** Apply `--exclude`, `--languages` and `--max-files` to a list of paths, preserving order and the two counts. */
 function select(
   files: readonly string[],
   request: ChangeRequest,
+  diffs: readonly GitDiff[],
 ): { files: string[]; filtered: number; truncated: number } {
   const excluded = request.exclude ?? [];
   const extensions = request.extensions ?? [];
   const kept = files.filter((file) => keep(file, excluded, extensions));
-  const selected = request.maxFiles === undefined ? kept : kept.slice(0, request.maxFiles);
+  const ordered = request.maxFiles === undefined ? kept : rankChangedFiles(kept, diffs);
+  const selected = request.maxFiles === undefined ? ordered : ordered.slice(0, request.maxFiles);
   return {
     files: selected,
     filtered: files.length - kept.length,
@@ -272,6 +429,7 @@ export async function resolveChangeSet(
     const selection = select(
       diffs.map((diff) => diff.filePath),
       request,
+      diffs,
     );
     const kept = new Set(selection.files);
     const { contents, unreadable } = readContents(checkout, selection.files);
@@ -323,6 +481,7 @@ export async function resolveChangeSet(
     const selection = select(
       diffs.map((diff) => diff.filePath),
       request,
+      diffs,
     );
     const kept = new Set(selection.files);
     const { contents, unreadable } = readContents(directory, selection.files);
@@ -348,7 +507,7 @@ export async function resolveChangeSet(
     .split('\n')
     .map((line) => line.trim())
     .filter((line) => line.length > 0);
-  const selection = select(tracked, request);
+  const selection = select(tracked, request, []);
   const { contents, unreadable } = readContents(directory, selection.files);
   return {
     mode: 'tree',

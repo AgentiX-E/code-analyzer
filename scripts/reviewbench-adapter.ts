@@ -108,7 +108,28 @@ async function main(): Promise<void> {
               description: string;
               suggestion?: string;
             }[];
-            summary?: { truncatedFileCount?: number };
+            summary?: {
+              truncatedFileCount?: number;
+              analyzedFileCount?: number;
+              changedFileCount?: number;
+              evidenceRejected?: number;
+              adversarialRejected?: number;
+              iouDeduped?: number;
+              truncatedFindings?: number;
+              emissionPolicy?: {
+                droppedByCategory?: Record<string, number>;
+                droppedByPathClass?: Record<string, number>;
+                droppedUngrounded?: number;
+                truncatedByBudget?: number;
+              };
+            };
+            agent?: {
+              modelCalls?: number;
+              toolCalls?: number;
+              readChars?: number;
+              draftsFiled?: number;
+              accounts?: Record<string, number>;
+            };
           };
         }
       | { ok: false; error: string }
@@ -148,6 +169,20 @@ async function main(): Promise<void> {
   renameSync(temporary, out);
 
   const truncatedFiles = run.report.summary?.truncatedFileCount ?? 0;
+  const summary = run.report.summary;
+  const agentReport = run.report.agent;
+  const diagnostics = {
+    modeled: agentReport?.modelCalls ?? 0,
+    toolCalls: agentReport?.toolCalls ?? 0,
+    readChars: agentReport?.readChars ?? 0,
+    draftsFiled: agentReport?.draftsFiled ?? 0,
+    accounts: agentReport?.accounts ?? {},
+    evidenceRejected: summary?.evidenceRejected ?? 0,
+    adversarialRejected: summary?.adversarialRejected ?? 0,
+    iouDeduped: summary?.iouDeduped ?? 0,
+    truncatedFindings: summary?.truncatedFindings ?? 0,
+    emissionPolicy: summary?.emissionPolicy ?? null,
+  };
   console.log(
     `reviewbench agent=${agent} provider=${provider.name} model=${provider.model} ` +
       `pr=${nwo}#${String(prNumber)} findings=${String(submission.findings.length)} ` +
@@ -155,6 +190,7 @@ async function main(): Promise<void> {
       `truncated_files=${String(truncatedFiles)} ` +
       `cost_usd=${ledger.spentUsd.toFixed(6)} max_usd=${String(ceilingUsd)} duration_ms=${String(Date.now() - started)}`,
   );
+  console.log(`reviewbench diagnostics ${JSON.stringify(diagnostics)}`);
 }
 
 main().catch((error: unknown) => {
