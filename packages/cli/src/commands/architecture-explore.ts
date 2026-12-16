@@ -10,10 +10,17 @@ import { dirname } from 'node:path';
 
 import {
   ARCHITECTURE_LEVELS,
+  EVIDENCE_COMMIT_PATTERN,
   buildArchitectureExplorer,
+  createWorkspaceEvidenceReader,
+  diffArchitectureExplorers,
+  locateArchitectureEvidence,
   renderArchitectureExplorerHtml,
+  summarizeArchitectureDrift,
   validateArchitectureExplorer,
+  verifyArchitectureEvidence,
   viewArchitecture,
+  type ArchitectureDrift,
   type ArchitectureExplorer,
 } from '@code-analyzer/intelligence';
 
@@ -38,6 +45,7 @@ export interface ArchitectureExploreOptions {
   readonly title?: string;
   readonly systemName?: string;
   readonly commit?: string;
+  readonly sources?: readonly string[];
 }
 
 export interface ArchitectureExploreResult {
@@ -51,6 +59,7 @@ export interface ArchitectureExploreResult {
     readonly issues: number;
     readonly rootChildren: number;
   };
+  readonly evidence: { readonly total: number; readonly located: number } | null;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -118,6 +127,22 @@ export function parseArchitectureTopology(text: string): CrossRepoTopology {
   return { edges: edges.map((edge, index) => parseEdge(edge, index)) };
 }
 
+/** Parse repeatable `--source <repo>=<directory>` options into one checkout root per repository. */
+export function parseSourceRoots(values: readonly string[]): Map<string, string> {
+  const roots = new Map<string, string>();
+  for (const value of values) {
+    const index = value.indexOf('=');
+    const repo = index === -1 ? '' : value.slice(0, index).trim();
+    const directory = index === -1 ? '' : value.slice(index + 1).trim();
+    if (repo === '' || directory === '') {
+      throw new Error(`--source must be <repo>=<directory>, received "${value}"`);
+    }
+    if (roots.has(repo)) throw new Error(`--source repeats repository ${repo}`);
+    roots.set(repo, directory);
+  }
+  return roots;
+}
+
 /** Fail closed when the second validation pass reports an issue. */
 export function assertValidArchitectureExplorer(explorer: ArchitectureExplorer): void {
   const issues = validateArchitectureExplorer(explorer);
@@ -128,17 +153,55 @@ export function assertValidArchitectureExplorer(explorer: ArchitectureExplorer):
   }
 }
 
-/** Build, validate and write the explorer HTML (and optional JSON) from a topology file. */
+/**
+ * Build, validate and write the explorer HTML (and optional JSON) from a topology file. When checkout sources are
+ * supplied, every evidence entry is pinned to the commit (commit, line, content SHA-256) and re-opened once before
+ * anything is written; a path that is missing from its checkout fails closed instead of rendering an unverifiable
+ * map.
+ */
 export function runArchitectureExplore(
   options: ArchitectureExploreOptions,
 ): ArchitectureExploreResult {
   const topology = parseArchitectureTopology(readFileSync(options.topologyFile, 'utf8'));
-  const explorer = buildArchitectureExplorer(topology, {
+  let explorer = buildArchitectureExplorer(topology, {
     ...(options.title === undefined ? {} : { title: options.title }),
     ...(options.systemName === undefined ? {} : { systemName: options.systemName }),
     ...(options.commit === undefined ? {} : { commit: options.commit }),
   });
   assertValidArchitectureExplorer(explorer);
+
+  let evidence: { total: number; located: number } | null = null;
+  if (options.sources !== undefined && options.sources.length > 0) {
+    if (options.commit === undefined || !EVIDENCE_COMMIT_PATTERN.test(options.commit)) {
+      throw new Error('--commit <40-hex sha> is required with --source');
+    }
+    const roots = parseSourceRoots(options.sources);
+    const reader = createWorkspaceEvidenceReader(roots);
+    const located = locateArchitectureEvidence(explorer, { commit: options.commit, reader });
+    if (located.unresolved.length > 0) {
+      const named = located.unresolved
+        .slice(0, 3)
+        .map((gap) => `${gap.repo}:${gap.path}`)
+        .join(', ');
+      const more =
+        located.unresolved.length > 3 ? ` (+${String(located.unresolved.length - 3)} more)` : '';
+      throw new Error(`evidence not found in the pinned checkouts: ${named}${more}`);
+    }
+    const verified = verifyArchitectureEvidence(located.model, {
+      commit: options.commit,
+      reader,
+    });
+    if (verified.mismatches.length > 0) {
+      const first = verified.mismatches[0] as { location: string; reason: string };
+      throw new Error(
+        `evidence failed re-open verification (${first.reason} at ${first.location})`,
+      );
+    }
+    explorer = located.model;
+    assertValidArchitectureExplorer(explorer);
+    evidence = { total: located.total, located: located.located };
+  }
+
   const html = renderArchitectureExplorerHtml(
     explorer,
     options.title === undefined ? {} : { title: options.title },
@@ -160,16 +223,21 @@ export function runArchitectureExplore(
       issues: 0,
       rootChildren: viewArchitecture(explorer).nodes.length,
     },
+    evidence,
   };
 }
 
 /** Format the one-line summary printed by the command. */
 export function formatArchitectureExploreSummary(result: ArchitectureExploreResult): string {
-  return (
+  const base =
     `Architecture explorer: ${String(result.summary.nodes)} nodes, ` +
     `${String(result.summary.relations)} facts, ${String(result.summary.scopes)} drill-down scopes, ` +
     `${String(result.summary.rootChildren)} top-level repositories across ` +
-    `${String(result.summary.levels)} levels; validation ${String(result.summary.issues)} issue(s)\n`
+    `${String(result.summary.levels)} levels; validation ${String(result.summary.issues)} issue(s)`;
+  if (result.evidence === null) return `${base}\n`;
+  return (
+    `${base}; evidence ${String(result.evidence.located)}/${String(result.evidence.total)} located ` +
+    `at ${result.explorer.commit ?? 'unpinned'}\n`
   );
 }
 
@@ -180,6 +248,16 @@ function optionString(raw: Record<string, unknown>, key: string): string | undef
     throw new Error(`--${key} must be a non-empty string`);
   }
   return value;
+}
+
+function optionStringList(raw: Record<string, unknown>, key: string): string[] | undefined {
+  const value = raw[key];
+  if (value === undefined) return undefined;
+  if (!Array.isArray(value) || value.some((entry) => typeof entry !== 'string')) {
+    throw new Error(`--${key} must be a list of strings`);
+  }
+  const list = value as string[];
+  return list.length === 0 ? undefined : list;
 }
 
 /** Run one parsed invocation and return streams and exit status, mirroring the other CLI commands. */
@@ -197,6 +275,7 @@ export function executeArchitectureExploreCommand(raw: Record<string, unknown>):
     const title = optionString(raw, 'title');
     const systemName = optionString(raw, 'systemName');
     const commit = optionString(raw, 'commit');
+    const sources = optionStringList(raw, 'source');
     const result = runArchitectureExplore({
       topologyFile,
       outputFile,
@@ -204,10 +283,99 @@ export function executeArchitectureExploreCommand(raw: Record<string, unknown>):
       ...(title === undefined ? {} : { title }),
       ...(systemName === undefined ? {} : { systemName }),
       ...(commit === undefined ? {} : { commit }),
+      ...(sources === undefined ? {} : { sources }),
     });
     return {
       stdout: formatArchitectureExploreSummary(result),
       stderr: `Wrote ${outputFile}\n`,
+      exitCode: 0,
+    };
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    return { stdout: '', stderr: `[code-analyzer] ${message}\n`, exitCode: 2 };
+  }
+}
+
+export interface ArchitectureDiffOptions {
+  readonly beforeFile: string;
+  readonly afterFile: string;
+  readonly jsonFile?: string;
+}
+
+/** Read two explorer JSON documents, validate both and return their deterministic drift. */
+export function runArchitectureDiff(options: ArchitectureDiffOptions): ArchitectureDrift {
+  const read = (file: string): ArchitectureExplorer => {
+    const parsed = JSON.parse(readFileSync(file, 'utf8')) as ArchitectureExplorer;
+    assertValidArchitectureExplorer(parsed);
+    return parsed;
+  };
+  const drift = diffArchitectureExplorers(read(options.beforeFile), read(options.afterFile));
+  if (options.jsonFile !== undefined) {
+    mkdirSync(dirname(options.jsonFile), { recursive: true });
+    writeFileSync(options.jsonFile, `${JSON.stringify(drift, null, 2)}\n`, 'utf8');
+  }
+  return drift;
+}
+
+/** Run `architecture diff`: streams, exit status and the computed drift. */
+export function executeArchitectureDiffCommand(raw: Record<string, unknown>): {
+  readonly stdout: string;
+  readonly stderr: string;
+  readonly exitCode: number;
+  readonly drift: ArchitectureDrift | null;
+} {
+  try {
+    const beforeFile = optionString(raw, 'before');
+    if (beforeFile === undefined) throw new Error('--before <file> is required');
+    const afterFile = optionString(raw, 'after');
+    if (afterFile === undefined) throw new Error('--after <file> is required');
+    const jsonFile = optionString(raw, 'json');
+    const drift = runArchitectureDiff({
+      beforeFile,
+      afterFile,
+      ...(jsonFile === undefined ? {} : { jsonFile }),
+    });
+    return {
+      stdout: summarizeArchitectureDrift(drift),
+      stderr: jsonFile === undefined ? '' : `Wrote ${jsonFile}\n`,
+      exitCode: 0,
+      drift,
+    };
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    return { stdout: '', stderr: `[code-analyzer] ${message}\n`, exitCode: 2, drift: null };
+  }
+}
+
+/** Run `architecture verify`: re-open every located evidence entry and fail closed on any mismatch. */
+export function executeArchitectureVerifyCommand(raw: Record<string, unknown>): {
+  readonly stdout: string;
+  readonly stderr: string;
+  readonly exitCode: number;
+} {
+  try {
+    const explorerFile = optionString(raw, 'explorer');
+    if (explorerFile === undefined) throw new Error('--explorer <file> is required');
+    const commit = optionString(raw, 'commit');
+    if (commit === undefined || !EVIDENCE_COMMIT_PATTERN.test(commit)) {
+      throw new Error('--commit <40-hex sha> is required');
+    }
+    const sources = optionStringList(raw, 'source');
+    if (sources === undefined)
+      throw new Error('at least one --source <repo>=<directory> is required');
+    const explorer = JSON.parse(readFileSync(explorerFile, 'utf8')) as ArchitectureExplorer;
+    assertValidArchitectureExplorer(explorer);
+    const reader = createWorkspaceEvidenceReader(parseSourceRoots(sources));
+    const verified = verifyArchitectureEvidence(explorer, { commit, reader });
+    if (verified.mismatches.length > 0) {
+      const first = verified.mismatches[0] as { repo: string; path: string; reason: string };
+      throw new Error(
+        `evidence verification failed: ${String(verified.mismatches.length)} mismatch(es), first ${first.reason} at ${first.repo}:${first.path}`,
+      );
+    }
+    return {
+      stdout: `Architecture evidence: ${String(verified.checked)} entries reopenable at ${commit}\n`,
+      stderr: '',
       exitCode: 0,
     };
   } catch (error) {

@@ -1,0 +1,41 @@
+{
+  "provenance": {
+    "description": "Next revision of the controlled workspace: the order event subscription is removed and a direct HTTP call to the ledger service is added.",
+    "license": "MIT",
+    "retrievedAt": "2026-12-16"
+  },
+  "edges": [
+    {
+      "consumerRepo": "acme/orders",
+      "providerRepo": "acme/inventory",
+      "kind": "http",
+      "symbols": ["reserveStock"],
+      "consumerFiles": ["src/inventory-client.ts"],
+      "providerFiles": ["src/inventory-api.ts"]
+    },
+    {
+      "consumerRepo": "acme/orders",
+      "providerRepo": "acme/ledger",
+      "kind": "http",
+      "symbols": ["applyLedgerEntry"],
+      "consumerFiles": ["src/inventory-client.ts"],
+      "providerFiles": ["src/ledger-api.ts"]
+    },
+    {
+      "consumerRepo": "acme/inventory",
+      "providerRepo": "acme/ledger",
+      "kind": "schema",
+      "symbols": ["LedgerEntry"],
+      "consumerFiles": ["src/ledger-client.ts"],
+      "providerFiles": ["src/ledger-schema.json"]
+    },
+    {
+      "consumerRepo": "acme/inventory",
+      "providerRepo": "acme/ledger",
+      "kind": "call",
+      "symbols": ["applyLedgerEntry"],
+      "consumerFiles": ["src/ledger-client.ts"],
+      "providerFiles": ["src/ledger-api.ts"]
+    }
+  ]
+}

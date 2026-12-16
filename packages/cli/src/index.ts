@@ -12,9 +12,13 @@ import { Command } from 'commander';
 
 import { createAgentCommand } from './commands/agent.js';
 import { analyzeRepository, formatAnalyzeResult, type AnalyzeOptions } from './commands/analyze.js';
+import {
+  executeArchitectureDiffCommand,
+  executeArchitectureExploreCommand,
+  executeArchitectureVerifyCommand,
+} from './commands/architecture-explore.js';
 import { extensionsForLanguages } from './commands/change-set.js';
 import { runConfigCommand } from './commands/config.js';
-import { executeArchitectureExploreCommand } from './commands/architecture-explore.js';
 import { coordinateCrossRepoAction } from './commands/coordinate-cross-repo.js';
 import { createFormalAnnotateCommand } from './commands/formal-annotate.js';
 import { createFormalCommand } from './commands/formal.js';
@@ -694,11 +698,14 @@ reviewCommand
   .option('-o, --output <file>', 'Write the report to this file instead of stdout')
   .action(coordinateCrossRepoAction);
 
-// `architecture explore` — compile a deterministic five-level drill-down architecture explorer SPA from a
-// cross-repository topology: semantic upstream/downstream roles first, then repository/package/file/symbol scopes.
-program
+// `architecture` — compile, re-verify and compare the deterministic architecture explorer: a clickable map built
+// from cross-repo facts (semantic upstream/downstream roles first, then repository/package/file/symbol scopes).
+const collectOption = (value: string, previous: string[]): string[] => [...previous, value];
+const architectureCommand = program
   .command('architecture')
-  .description('Architecture explorer: a clickable, drill-down map compiled from cross-repo facts')
+  .description('Architecture explorer: a clickable, drill-down map compiled from cross-repo facts');
+
+architectureCommand
   .command('explore')
   .description(
     'Compile a topological, evidence-carrying architecture SPA from a cross-repo topology file (no network, no model)',
@@ -711,9 +718,54 @@ program
   .option('--json <file>', 'Also write the explorer JSON model to this file')
   .option('--title <title>', 'Explorer document title')
   .option('--system-name <name>', 'System display name (default: workspace)')
-  .option('--commit <sha>', 'Commit SHA to record on the explorer')
+  .option('--commit <sha>', 'Commit SHA to record on the explorer (40-hex when --source is used)')
+  .option(
+    '--source <repo=directory>',
+    'Pin and re-open evidence against a checkout of <repo> at <directory> (repeatable)',
+    collectOption,
+    [] as string[],
+  )
   .action((opts: Record<string, unknown>) => {
-    const outcome = executeArchitectureExploreCommand(opts);
+    const outcome = executeArchitectureExploreCommand({
+      ...opts,
+      source: opts['source'],
+    });
+    if (outcome.stdout !== '') process.stdout.write(outcome.stdout);
+    if (outcome.stderr !== '') process.stderr.write(outcome.stderr);
+    process.exitCode = outcome.exitCode;
+  });
+
+architectureCommand
+  .command('diff')
+  .description(
+    'Compare two explorer JSON models and report added, removed and moved architecture facts',
+  )
+  .requiredOption('--before <file>', 'Explorer JSON of the earlier revision')
+  .requiredOption('--after <file>', 'Explorer JSON of the later revision')
+  .option('--json <file>', 'Also write the drift JSON document to this file')
+  .action((opts: Record<string, unknown>) => {
+    const outcome = executeArchitectureDiffCommand(opts);
+    if (outcome.stdout !== '') process.stdout.write(outcome.stdout);
+    if (outcome.stderr !== '') process.stderr.write(outcome.stderr);
+    process.exitCode = outcome.exitCode;
+  });
+
+architectureCommand
+  .command('verify')
+  .description('Re-open every located evidence entry against its checkout and fail on any drift')
+  .requiredOption('--explorer <file>', 'Explorer JSON written by `architecture explore --json`')
+  .option('--commit <sha>', 'Commit SHA the explorer was pinned to')
+  .option(
+    '--source <repo=directory>',
+    'Checkout root for <repo> (repeatable)',
+    collectOption,
+    [] as string[],
+  )
+  .action((opts: Record<string, unknown>) => {
+    const outcome = executeArchitectureVerifyCommand({
+      ...opts,
+      source: opts['source'],
+    });
     if (outcome.stdout !== '') process.stdout.write(outcome.stdout);
     if (outcome.stderr !== '') process.stderr.write(outcome.stderr);
     process.exitCode = outcome.exitCode;

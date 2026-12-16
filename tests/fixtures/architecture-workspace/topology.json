@@ -1,0 +1,41 @@
+{
+  "provenance": {
+    "description": "Controlled three-service workspace with real source files used to verify evidence locators (repo, commit, line, content SHA-256) and the drift compiler.",
+    "license": "MIT",
+    "retrievedAt": "2026-12-16"
+  },
+  "edges": [
+    {
+      "consumerRepo": "acme/orders",
+      "providerRepo": "acme/inventory",
+      "kind": "http",
+      "symbols": ["reserveStock"],
+      "consumerFiles": ["src/inventory-client.ts"],
+      "providerFiles": ["src/inventory-api.ts"]
+    },
+    {
+      "consumerRepo": "acme/orders",
+      "providerRepo": "acme/inventory",
+      "kind": "event",
+      "symbols": ["publishOrderPlaced"],
+      "consumerFiles": ["src/publisher.ts"],
+      "providerFiles": ["src/inventory-api.ts"]
+    },
+    {
+      "consumerRepo": "acme/inventory",
+      "providerRepo": "acme/ledger",
+      "kind": "schema",
+      "symbols": ["LedgerEntry"],
+      "consumerFiles": ["src/ledger-client.ts"],
+      "providerFiles": ["src/ledger-schema.json"]
+    },
+    {
+      "consumerRepo": "acme/inventory",
+      "providerRepo": "acme/ledger",
+      "kind": "call",
+      "symbols": ["applyLedgerEntry"],
+      "consumerFiles": ["src/ledger-client.ts"],
+      "providerFiles": ["src/ledger-api.ts"]
+    }
+  ]
+}

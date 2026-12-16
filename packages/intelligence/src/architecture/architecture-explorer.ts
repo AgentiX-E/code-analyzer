@@ -60,7 +60,14 @@ export interface CrossRepoTopologyLike {
 }
 
 export interface ArchitectureEvidence {
+  readonly repo: string;
   readonly path: string;
+  /** 1-based line where the probe symbol was found; `null` for file-level evidence. Absent until located. */
+  readonly line?: number | null;
+  /** Full 40-hex commit the content hash was taken at. Absent until located. */
+  readonly commit?: string;
+  /** SHA-256 of the file content at `commit`. Absent until located. */
+  readonly contentSha256?: string;
 }
 
 export interface ArchitectureNode {
@@ -204,7 +211,11 @@ export type ArchitectureIssueCode =
   | 'invalid-level'
   | 'undeclared-relation-kind'
   | 'dangling-relation'
-  | 'missing-evidence';
+  | 'missing-evidence'
+  | 'invalid-evidence-repo'
+  | 'invalid-evidence-commit'
+  | 'invalid-evidence-hash'
+  | 'invalid-evidence-line';
 
 export interface ArchitectureIssue {
   readonly code: ArchitectureIssueCode;
@@ -265,11 +276,14 @@ function dedupeEvidence(entries: readonly ArchitectureEvidence[]): ArchitectureE
   const seen = new Set<string>();
   const out: ArchitectureEvidence[] = [];
   for (const entry of entries) {
-    if (seen.has(entry.path)) continue;
-    seen.add(entry.path);
+    const key = `${entry.repo}|${entry.path}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
     out.push(entry);
   }
-  return out.sort((left, right) => left.path.localeCompare(right.path));
+  return out.sort((left, right) =>
+    `${left.repo}|${left.path}`.localeCompare(`${right.repo}|${right.path}`),
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -307,8 +321,8 @@ interface Builder {
     evidence?: ArchitectureEvidence,
   ): string;
   repo(repo: string): string;
-  file(repoFqn: string, path: string): { fileFqn: string; packageFqn: string };
-  symbol(fileFqn: string, path: string, symbol: string): string;
+  file(repoFqn: string, repoName: string, path: string): { fileFqn: string; packageFqn: string };
+  symbol(fileFqn: string, repoName: string, path: string, symbol: string): string;
   relate(
     source: string,
     target: string,
@@ -343,7 +357,10 @@ function createBuilder(rootFqn: string): Builder {
           (nodes.get(parent) as MutableNode).children.push(fqn);
         }
       }
-      if (evidence !== undefined && !node.evidence.some((e) => e.path === evidence.path)) {
+      if (
+        evidence !== undefined &&
+        !node.evidence.some((e) => e.repo === evidence.repo && e.path === evidence.path)
+      ) {
         node.evidence.push(evidence);
       }
       return fqn;
@@ -355,7 +372,7 @@ function createBuilder(rootFqn: string): Builder {
         .join('.')}`;
       return builder.ensure(fqn, repo, 'repository', rootFqn);
     },
-    file(repoFqn, rawPath) {
+    file(repoFqn, repoName, rawPath) {
       const path = normalizePath(rawPath);
       const parts = path.split('/');
       const fileName = parts[parts.length - 1] as string;
@@ -367,12 +384,15 @@ function createBuilder(rootFqn: string): Builder {
       const packageName = directories.length === 0 ? 'root' : directories.join('/');
       builder.ensure(packageFqn, packageName, 'package', repoFqn);
       const fileFqn = `${packageFqn}.file.${segment(fileName)}`;
-      builder.ensure(fileFqn, fileName, 'file', packageFqn, { path });
+      builder.ensure(fileFqn, fileName, 'file', packageFqn, { repo: repoName, path });
       return { fileFqn, packageFqn };
     },
-    symbol(fileFqn, path, symbol) {
+    symbol(fileFqn, repoName, path, symbol) {
       const fqn = `${fileFqn}.sym.${segment(symbol)}`;
-      return builder.ensure(fqn, symbol, 'symbol', fileFqn, { path: normalizePath(path) });
+      return builder.ensure(fqn, symbol, 'symbol', fileFqn, {
+        repo: repoName,
+        path: normalizePath(path),
+      });
     },
     relate(source, target, kind, symbols, evidence) {
       const id = edgeId(source, target, kind);
@@ -382,7 +402,7 @@ function createBuilder(rootFqn: string): Builder {
         relations.set(id, relation);
       }
       for (const symbol of symbols) relation.symbols.add(symbol);
-      for (const entry of evidence) relation.evidence.set(entry.path, entry);
+      for (const entry of evidence) relation.evidence.set(`${entry.repo}|${entry.path}`, entry);
     },
   };
   return builder;
@@ -401,23 +421,28 @@ export function buildArchitectureExplorer(
   for (const edge of topology.edges) {
     const consumerRepo = builder.repo(edge.consumerRepo);
     const providerRepo = builder.repo(edge.providerRepo);
+    const consumerRepoName = edge.consumerRepo;
+    const providerRepoName = edge.providerRepo;
     const consumerFiles = normalizeList(edge.consumerFiles, '(unresolved)');
     const providerFiles = normalizeList(edge.providerFiles, '(unresolved)');
     const nonEmptySymbols = edge.symbols.filter((symbol) => symbol !== '');
     const symbols = nonEmptySymbols.length > 0 ? nonEmptySymbols : ['(module)'];
     for (const consumerFile of consumerFiles) {
-      const consumer = builder.file(consumerRepo, consumerFile);
+      const consumer = builder.file(consumerRepo, consumerRepoName, consumerFile);
       for (const providerFile of providerFiles) {
-        const provider = builder.file(providerRepo, providerFile);
+        const provider = builder.file(providerRepo, providerRepoName, providerFile);
         for (const symbol of symbols) {
-          const source = builder.symbol(consumer.fileFqn, consumerFile, symbol);
-          const target = builder.symbol(provider.fileFqn, providerFile, symbol);
+          const source = builder.symbol(consumer.fileFqn, consumerRepoName, consumerFile, symbol);
+          const target = builder.symbol(provider.fileFqn, providerRepoName, providerFile, symbol);
           builder.relate(
             source,
             target,
             edge.kind,
             [symbol],
-            [{ path: consumerFile }, { path: providerFile }],
+            [
+              { repo: consumerRepoName, path: consumerFile },
+              { repo: providerRepoName, path: providerFile },
+            ],
           );
         }
       }
@@ -467,6 +492,53 @@ export function buildArchitectureExplorer(
 // ---------------------------------------------------------------------------
 // Validation
 // ---------------------------------------------------------------------------
+
+const COMMIT_HEX = /^[0-9a-f]{40}$/;
+const SHA256_HEX = /^[0-9a-f]{64}$/;
+
+/** Fail closed on malformed locator fields: a hash that cannot be reopened is worse than none. */
+function validateEvidenceShapes(
+  location: string,
+  entries: readonly ArchitectureEvidence[],
+): ArchitectureIssue[] {
+  const issues: ArchitectureIssue[] = [];
+  for (const entry of entries) {
+    const at = `${location} · ${entry.repo}:${entry.path}`;
+    if (entry.repo.trim() === '') {
+      issues.push({
+        code: 'invalid-evidence-repo',
+        location: at,
+        message: 'Evidence entry names no repository.',
+      });
+    }
+    if (entry.commit !== undefined && !COMMIT_HEX.test(entry.commit)) {
+      issues.push({
+        code: 'invalid-evidence-commit',
+        location: at,
+        message: 'Evidence commit is not a 40-hex SHA.',
+      });
+    }
+    if (entry.contentSha256 !== undefined && !SHA256_HEX.test(entry.contentSha256)) {
+      issues.push({
+        code: 'invalid-evidence-hash',
+        location: at,
+        message: 'Evidence content hash is not a 64-hex SHA-256.',
+      });
+    }
+    if (
+      entry.line !== undefined &&
+      entry.line !== null &&
+      (!Number.isInteger(entry.line) || entry.line < 1)
+    ) {
+      issues.push({
+        code: 'invalid-evidence-line',
+        location: at,
+        message: 'Evidence line is not a positive integer.',
+      });
+    }
+  }
+  return issues;
+}
 
 /** Second independent pass: refuse a model with a dangling edge, a cycle, or an undeclared kind. */
 export function validateArchitectureExplorer(model: ArchitectureExplorer): ArchitectureIssue[] {
@@ -519,6 +591,7 @@ export function validateArchitectureExplorer(model: ArchitectureExplorer): Archi
         message: `Level "${node.level}" is not declared.`,
       });
     }
+    issues.push(...validateEvidenceShapes(node.fqn, node.evidence));
     byFqn.set(node.fqn, node);
   }
 
@@ -588,6 +661,7 @@ export function validateArchitectureExplorer(model: ArchitectureExplorer): Archi
         message: 'Relation carries no evidence.',
       });
     }
+    issues.push(...validateEvidenceShapes(relation.id, relation.evidence));
   }
 
   return issues;
@@ -732,7 +806,9 @@ export function viewArchitecture(model: ArchitectureExplorer, scopeFqn?: string)
           source,
           target,
           kinds: new Set([relation.kind]),
-          evidence: new Map(relation.evidence.map((entry) => [entry.path, entry])),
+          evidence: new Map(
+            relation.evidence.map((entry) => [`${entry.repo}|${entry.path}`, entry]),
+          ),
           count: 1,
           external,
         });
@@ -740,7 +816,9 @@ export function viewArchitecture(model: ArchitectureExplorer, scopeFqn?: string)
       }
       existing.kinds.add(relation.kind);
       existing.count += 1;
-      for (const entry of relation.evidence) existing.evidence.set(entry.path, entry);
+      for (const entry of relation.evidence) {
+        existing.evidence.set(`${entry.repo}|${entry.path}`, entry);
+      }
     };
 
     if (sourceChild !== undefined && targetChild !== undefined) {
@@ -1124,12 +1202,12 @@ function renderInspector(view) {
   if (selected) {
     html += '<div class="panel-card"><div class="eyebrow">Relationship evidence</div><h3>' + esc(selected.label) + '</h3>' +
       '<div class="muted">' + esc(selected.kind) + ' · ' + selected.count + ' fact(s)' + (selected.external ? ' · external boundary' : '') + '</div>' +
-      '<ul class="evidence">' + selected.evidence.map((e) => '<li><code>' + esc(e.path) + '</code></li>').join('') + '</ul></div>';
+      '<ul class="evidence">' + selected.evidence.map((e) => '<li><code>' + esc(evidenceLabel(e)) + '</code></li>').join('') + '</ul></div>';
   }
   if (view.incident.length > 0) {
     html += '<div class="panel-card"><div class="eyebrow">Incident facts</div>' + view.incident.map((entry) =>
       '<div class="incident"><div><span class="badge ' + entry.direction + '">' + entry.direction + '</span> <b>' + esc(entry.label) + '</b> ' + esc(entry.otherName) + '</div>' +
-      '<ul class="evidence">' + entry.evidence.slice(0, 6).map((e) => '<li><code>' + esc(e.path) + '</code></li>').join('') + '</ul></div>'
+      '<ul class="evidence">' + entry.evidence.slice(0, 6).map((e) => '<li><code>' + esc(evidenceLabel(e)) + '</code></li>').join('') + '</ul></div>'
     ).join('') + '</div>';
   }
   if (view.edges.length > 0) {
@@ -1154,6 +1232,13 @@ function renderInspector(view) {
     el.addEventListener('click', () => { selectedEdge = null; current = el.getAttribute('data-fqn-row'); render(); });
   }
 }
+function evidenceLabel(e) {
+  var label = e.repo + ':' + e.path;
+  if (typeof e.line === 'number') label += ':' + e.line;
+  if (typeof e.contentSha256 === 'string') label += ' @' + e.contentSha256.slice(0, 8);
+  return label;
+}
+
 function render() {
   const entry = DATA.views[current] || DATA.views[DATA.explorer.root];
   const view = entry.view;

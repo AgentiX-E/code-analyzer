@@ -30393,7 +30393,8 @@ provider `{path}` evidence; topology segments are escaped reversibly so `9-svc/u
 fixture (49 real import edges, `pallets/flask` → `pallets/werkzeug`): 169 nodes, 77 relations, 169 scopes, 5 levels,
 0 validation issues; edge precision/recall/F1 `1/1/1`; evidence recall/precision `1/1`; semantic role accuracy `1`;
 scope coverage and breadcrumb integrity `1`; layout overlaps `0`; deterministic render `true`; external URLs `0`; HTML
-`367000` bytes, SHA-256 `953b198a74f19adc7eb772566a584074742acbeb5c0f3c2aa5eb892f6769988e`. The script is recomputed by
+`388123` bytes, SHA-256 `fd755760cb10e8a9cf53605b05da3d71955759af812890ea8570f132fd909d38` (refreshed by R-278 when every
+evidence entry gained its repository name; see §312). The script is recomputed by
 `pnpm arch:explorer` in CI beside `arch:conformance`; a changed model or renderer fails the step and prints the first
 moved field.
 
@@ -30417,3 +30418,49 @@ HTTP/event semantics with upstream/downstream panels, refused invocations, commi
 Coverage on the new modules: `architecture-explorer.ts` lines 99.69 / branches 98.3 / functions 98.52 / statements
 99.44; `architecture-explore.ts` 100/100/100/100. Gates: typecheck, eslint, prettier, wiring, docs:numbers,
 docs:code-sync, docs:status.
+
+### 312 R-278 (2026-12-16): every architecture fact is pinned to a reopenable locator, re-verified and diffable
+
+**The gap this round closes.** R-277's evidence was a bare `{ path }`: it could not be reopened once the checkout
+moved, could not distinguish the same relative path in two repositories, and could not say what changed between two
+revisions. G1 was path-level only, G6 (drift) had no compiler, and G3 (view contract) had no test.
+
+**What shipped.** `ArchitectureEvidence` now carries `repo` on every entry plus optional `line` (1-based probe line or
+`null` for file-level), `commit` (40-hex) and `contentSha256` (64-hex); the second validation pass adds four fail-closed
+codes: `invalid-evidence-repo`, `invalid-evidence-commit`, `invalid-evidence-hash`, `invalid-evidence-line`.
+`packages/intelligence/src/architecture/evidence-locator.ts`:
+`createWorkspaceEvidenceReader(roots)` (one checkout per repository; absolute paths, `..` segments and repo-root
+escapes return `null`), `locateArchitectureEvidence(model, { commit, reader })` (pins every node/relation evidence
+entry with commit, content SHA-256 and the first line containing a probe symbol; unresolvable entries stay unlocated
+and are returned as `unresolved` gaps), and `verifyArchitectureEvidence(model, { commit, reader })` (re-opens every
+entry; reasons `unlocated`, `commit-mismatch`, `missing-file`, `content-sha256-mismatch`, `line-out-of-range`).
+`packages/intelligence/src/architecture/architecture-drift.ts`: `diffArchitectureExplorers(before, after)` emits
+deterministic added/removed/moved nodes and added/removed relations, and `summarizeArchitectureDrift(drift)` prints one
+line; a move is paired only when `(kind, name, repository)` is unique among removals and additions, so ambiguous names
+report remove + add instead of inventing a pairing. The CLI gains `architecture explore --source <repo>=<dir>
+--commit <40-hex>` (fail-closed on missing evidence, re-verifies before writing), `architecture verify --explorer
+<file> --commit --source ...` (re-opens a written model) and `architecture diff --before <file> --after <file>
+[--json <file>]`. The HTML inspector renders `repo:path:line @hash8` for located evidence.
+
+**Frozen reading (`pnpm arch:explorer`, `benchmarks/architecture-explorer-fidelity.json`).** The real two-repository
+fixture still yields 169 nodes, 77 relations, 169 scopes, 5 levels, 0 validation issues, edge F1 1, evidence recall 1,
+role accuracy 1, 0 overlaps, deterministic render; the HTML is `388123` bytes, SHA-256
+`fd755760cb10e8a9cf53605b05da3d71955759af812890ea8570f132fd909d38`. New sections on the controlled three-service
+workspace with real TypeScript/JSON sources (`tests/fixtures/architecture-workspace/`, commit
+`0123456789abcdef0123456789abcdef01234567`): `evidence.entries/located/reopenable` `22/22/22`, `tamperDetected: true`;
+`drift` between `topology.json` and `topology-next.json`: `nodesAdded 1`, `nodesRemoved 3`, `nodesMoved 0`,
+`relationsAdded 1`, `relationsRemoved 1`, `roundTripEmpty: true`. The drift reading is a **controlled mutation** (one
+event edge removed, one HTTP edge added), not a human-labelled paired-commit corpus: DriftF1 against human commits is
+not claimed. G2 (differential oracle across two parsers) remains pending.
+
+**Acceptance.** 36 new tests, all green: 16 unit cases on the locator and drift compiler (exact lines/hashes on the
+real checkout, unlocated gaps, commit refusal, path-escape refusal, tamper/delete/commit/line/unlocated verification,
+four evidence-shape validation codes, drift empty/next-revision/move/ambiguous/1-to-2), 4 G3 view-contract cases
+(every view edge is backed by exactly its folded model relations on both fixtures, removing a relation only shrinks a
+view, the SPA payload carries the same edge ids), 12 CLI unit cases (source parsing, pinned explore, missing gaps with
+`(+N more)`, diff JSON/summary/refusals, verify success/tamper/refusals), 4 E2E cases running the delivered CLI via
+`tsx` over the real copied workspace (22/22 pinned, hash badges embedded, tamper refused with exit 2 then restored,
+`--source` without 40-hex commit refused with no page, diff +1/-1 and same-revision +0/-0). Coverage: `evidence-locator.ts`
+100/100/100/100, `architecture-drift.ts` 100/100/100/100, `architecture-explorer.ts` 99.47/98.46/98.55/99.71, CLI
+`architecture-explore.ts` 98.73/96.06/100/98.58 (lines/branches/functions/statements). Gates: typecheck, eslint,
+prettier, lint ratchet, docs:numbers, docs:code-sync, docs:status, gate:wiring.

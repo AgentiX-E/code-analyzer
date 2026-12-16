@@ -27,7 +27,25 @@
     "layoutOverlaps": 0,
     "deterministic": true,
     "externalUrls": 0,
-    "htmlBytes": 367000,
-    "htmlSha256": "953b198a74f19adc7eb772566a584074742acbeb5c0f3c2aa5eb892f6769988e"
+    "htmlBytes": 388123,
+    "htmlSha256": "fd755760cb10e8a9cf53605b05da3d71955759af812890ea8570f132fd909d38"
+  },
+  "evidence": {
+    "fixture": "tests/fixtures/architecture-workspace/topology.json",
+    "commit": "0123456789abcdef0123456789abcdef01234567",
+    "entries": 22,
+    "located": 22,
+    "reopenable": 22,
+    "tamperDetected": true
+  },
+  "drift": {
+    "before": "tests/fixtures/architecture-workspace/topology.json",
+    "after": "tests/fixtures/architecture-workspace/topology-next.json",
+    "nodesAdded": 1,
+    "nodesRemoved": 3,
+    "nodesMoved": 0,
+    "relationsAdded": 1,
+    "relationsRemoved": 1,
+    "roundTripEmpty": true
   }
 }

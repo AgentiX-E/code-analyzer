@@ -1212,3 +1212,34 @@ export type {
   DrillDownView,
   RenderArchitectureHtmlOptions,
 } from './architecture/architecture-explorer.js';
+
+// R-278: architecture evidence locator (G1 full) — every evidence entry carries repo, commit pin, probe line and
+// content SHA-256, and a verification pass re-opens the file and refuses any drift. Path escapes are refused.
+export {
+  EVIDENCE_COMMIT_PATTERN,
+  createWorkspaceEvidenceReader,
+  locateArchitectureEvidence,
+  verifyArchitectureEvidence,
+} from './architecture/evidence-locator.js';
+export type {
+  EvidenceGap,
+  EvidenceMismatch,
+  EvidenceMismatchReason,
+  EvidenceReader,
+  LocateEvidenceOptions,
+  LocatedEvidenceResult,
+  VerifyEvidenceResult,
+} from './architecture/evidence-locator.js';
+
+// R-278: architecture drift compiler (G6) — deterministic added/removed/moved nodes and added/removed relations
+// between two explorers; moves are paired only when (kind, name, repository) is unique on both sides.
+export {
+  diffArchitectureExplorers,
+  summarizeArchitectureDrift,
+} from './architecture/architecture-drift.js';
+export type {
+  ArchitectureDrift,
+  ArchitectureDriftNodeMove,
+  ArchitectureDriftNodeRef,
+  ArchitectureDriftRelationRef,
+} from './architecture/architecture-drift.js';

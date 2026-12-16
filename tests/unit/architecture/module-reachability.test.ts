@@ -609,7 +609,9 @@ describe('every module a package compiles is reachable from an entry its manifes
       // change conversion and idempotent notification delivery.
       // **227 since R-277**, which added `architecture/architecture-explorer.ts`: the deterministic five-level
       // explorer model, second validation pass, semantic view builder, layout and self-contained SPA renderer.
-      intelligence: 227,
+      // **229 since R-278**, which added `architecture/evidence-locator.ts` (commit/line/content-hash locators and
+      // re-open verification) and `architecture/architecture-drift.ts` (added/removed/moved drift compiler).
+      intelligence: 229,
       // **41 since R-214**, which added `tools/formal-verify.ts`: the 52nd MCP tool, the agent-facing surface for the
       // grounded formal verdict. It is a module rather than a handler inside index.ts because it wraps the single
       // `deliverFormalVerdict` gate and must be unit-tested on its own — the surface an agent calls is the one place a

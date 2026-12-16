@@ -1,0 +1,5 @@
+{
+  "$id": "LedgerEntry",
+  "type": "object",
+  "required": ["sku", "quantity"]
+}

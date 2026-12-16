@@ -19,6 +19,20 @@ code-analyzer architecture explore \
   --commit frozen-fixture
 ```
 
+When a checkout is available, pin the evidence to a commit so the map can be re-opened later:
+
+```bash
+code-analyzer architecture explore --topology topology.json -o map.html --json map.json \
+  --commit 0123456789abcdef0123456789abcdef01234567 \
+  --source acme/orders=checkouts/orders --source acme/inventory=checkouts/inventory
+
+code-analyzer architecture verify --explorer map.json \
+  --commit 0123456789abcdef0123456789abcdef01234567 \
+  --source acme/orders=checkouts/orders --source acme/inventory=checkouts/inventory
+
+code-analyzer architecture diff --before map-before.json --after map-after.json --json drift.json
+```
+
 `--topology` accepts either `{ "edges": [...] }` or the fixture envelope `{ "topology": { "edges": [...] } }`; each
 edge carries `consumerRepo`, `providerRepo`, `kind` (`import` | `call` | `http` | `event` | `schema`), `symbols` and
 optional `consumerFiles` / `providerFiles`. Malformed input is refused with exit code 2 and no partial page is written.
@@ -55,8 +69,9 @@ user-facing semantic labels: `import → imports`, `call → calls`, `http → H
 
 **Validation (G0) codes.** The validator reports `invalid-fqn`, `duplicate-fqn`, `duplicate-id`, `id-mismatch`,
 `undeclared-kind`, `dangling-parent`, `containment-cycle`, `invalid-level`, `undeclared-relation-kind`,
-`dangling-relation`, `missing-evidence`. The CLI refuses to write a page when any issue is reported; a rendered page
-with no issues says `G0 valid`.
+`dangling-relation`, `missing-evidence`, and — since R-278 — `invalid-evidence-repo`, `invalid-evidence-commit`,
+`invalid-evidence-hash`, `invalid-evidence-line`. The CLI refuses to write a page when any issue is reported; a
+rendered page with no issues says `G0 valid`.
 
 ## The views: semantic first, then drill down
 
@@ -90,18 +105,22 @@ breadcrumbs are buttons driven by `data-drill`, `data-scope`, `data-edge`, `data
 `pallets/werkzeug`) by `scripts/architecture-explorer-fidelity.ts`. `pnpm arch:explorer` checks the committed record; CI
 runs it beside `arch:conformance`. The reading on 2026-12-16:
 
-| Field                                 |                                                                             Value |
-| ------------------------------------- | --------------------------------------------------------------------------------: |
-| Input edges / repositories            |                                                                            49 / 2 |
-| Nodes / relations / scopes / levels   |                                                                169 / 77 / 169 / 5 |
-| Validation issues                     |                                                                                 0 |
-| Edge precision / recall / F1          |                                                                         1 / 1 / 1 |
-| Evidence recall / precision           |                                                                             1 / 1 |
-| Semantic role accuracy                |                                                                                 1 |
-| Scope coverage / breadcrumb integrity |                                                                             1 / 1 |
-| Layout overlaps                       |                                                                                 0 |
-| Deterministic render / external URLs  |                                                                           yes / 0 |
-| HTML size / SHA-256                   | 367000 bytes / `953b198a74f19adc7eb772566a584074742acbeb5c0f3c2aa5eb892f6769988e` |
+| Field                                                         |                                                                             Value |
+| ------------------------------------------------------------- | --------------------------------------------------------------------------------: |
+| Input edges / repositories                                    |                                                                            49 / 2 |
+| Nodes / relations / scopes / levels                           |                                                                169 / 77 / 169 / 5 |
+| Validation issues                                             |                                                                                 0 |
+| Edge precision / recall / F1                                  |                                                                         1 / 1 / 1 |
+| Evidence recall / precision                                   |                                                                             1 / 1 |
+| Semantic role accuracy                                        |                                                                                 1 |
+| Scope coverage / breadcrumb integrity                         |                                                                             1 / 1 |
+| Layout overlaps                                               |                                                                                 0 |
+| Deterministic render / external URLs                          |                                                                           yes / 0 |
+| HTML size / SHA-256                                           | 388123 bytes / `fd755760cb10e8a9cf53605b05da3d71955759af812890ea8570f132fd909d38` |
+| Evidence entries / located / reopenable (3-service workspace) |                                                                      22 / 22 / 22 |
+| Tamper detected by `architecture verify`                      |                                                                               yes |
+| Drift added / removed relations (controlled next revision)    |                                                                           +1 / -1 |
+| Drift round-trip empty                                        |                                                                               yes |
 
 **What the metrics mean and what they do not.** Edge precision/recall compare the distinct
 (consumer repo, provider repo, kind) pairs in the model with the pairs in the input topology; evidence recall is the
@@ -143,3 +162,26 @@ The design was fused from three sources: the deep-study attachment (CA-ARC in
   multi-size browser geometry gate (G5 — this round verified the page with a headless screenshot but exposes no CI
   browser gate), LikeC4/Archify dual projection, live workspace scanning that feeds the topology directly, MCP tool
   exposure and a web dashboard tab. These are P1–P4 in the plan and remain named gaps rather than claims.
+
+## Evidence you can re-open (R-278)
+
+A path alone cannot prove a fact after the checkout moves. Every evidence entry now carries `repo` and, once located,
+`commit` (40-hex), `line` (1-based line of the probe symbol, or `null` for a file-level fact) and `contentSha256`.
+
+- `createWorkspaceEvidenceReader({ repo: dir })` reads one checkout per repository and refuses absolute paths, `..`
+  segments and anything outside its root.
+- `locateArchitectureEvidence(model, { commit, reader })` pins each entry; entries whose file is missing stay
+  unlocated and are returned as `unresolved` gaps. The CLI with `--source` fails closed on any gap and re-verifies
+  before writing.
+- `verifyArchitectureEvidence(model, { commit, reader })` re-opens each entry and reports `unlocated`,
+  `commit-mismatch`, `missing-file`, `content-sha256-mismatch` or `line-out-of-range`.
+- The inspector shows `repo:path:line @contentHash8` for located evidence; the page still has no network string.
+
+## Drift between two revisions (R-278)
+
+`diffArchitectureExplorers(before, after)` compares two validated explorers and emits deterministic added/removed
+nodes, added/removed relations, and conservative moves: a file or symbol is reported as moved only when its
+`(kind, name, repository)` is unique among removals and additions; otherwise it is reported as remove + add.
+`architecture diff --before --after [--json]` prints the one-line summary and writes the drift document. The frozen
+record measures this on a controlled next revision of the three-service workspace (`+1` HTTP edge, `-1` event edge,
+`+1` node, `-3` nodes, `0` moves, round-trip empty).

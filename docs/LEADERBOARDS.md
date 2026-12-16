@@ -453,10 +453,30 @@ moving the picture.
 | layout overlaps                       |         0 | distinct positions across every view's layout                                                           |
 | deterministic render / external URLs  |   yes / 0 | two renders byte-identical; no `http(s)://` in the page                                                 |
 
-Model: 169 nodes, 77 relations, 169 scopes, 5 levels, 0 validation issues; HTML 367000 bytes, SHA-256
-`953b198a74f19adc7eb772566a584074742acbeb5c0f3c2aa5eb892f6769988e`. These are fidelity numbers on one two-repository
+Model: 169 nodes, 77 relations, 169 scopes, 5 levels, 0 validation issues; HTML 388123 bytes, SHA-256
+`fd755760cb10e8a9cf53605b05da3d71955759af812890ea8570f132fd909d38` (refreshed by R-278 when evidence entries gained
+their repository name). These are fidelity numbers on one two-repository
 fixture, not human-gold recovery: the `ARC-F1` components MojoFM, Boundary-F1 and DriftF1 require a gold partition, a
 boundary gold and a paired-commit corpus and are not claimed. The EMSE 2025 SAR comparison (best single tool F1 0.86,
 four-tool combination 0.91 on microservice applications), SemRef (MoJoFM 0.3935 → 0.6684), PolyEats and AACR-Bench are
 recorded as related work in `docs/ARCHITECTURE-EXPLORER.md`; AACR-Bench remains the review-finding board and is not
 mixed into architecture quality. Acceptance is in `docs/EVAL-CONTRACT.md` §311.
+
+### Architecture evidence reopenability and drift — pinned facts a second reader can check (R-278, 2026-12-16)
+
+Also **not a leaderboard placement**, and for the same reason: no public board scores "re-open every edge's
+evidence from its checkout and refuse a changed byte". The frozen record
+(`benchmarks/architecture-explorer-fidelity.json`, recomputed by `pnpm arch:explorer` in CI) now carries two more
+sections measured on a controlled three-service workspace with real TypeScript/JSON files
+(`tests/fixtures/architecture-workspace/`, commit `0123456789abcdef0123456789abcdef01234567`):
+
+| metric                                  |      reading | what it measures                                                                                                        |
+| --------------------------------------- | -----------: | ----------------------------------------------------------------------------------------------------------------------- |
+| evidence entries / located / reopenable | 22 / 22 / 22 | every node and relation evidence path pinned to repo, 40-hex commit, line and content SHA-256, then re-read and matched |
+| tamper detected                         |          yes | a one-byte change to one cited file is reported as `content-sha256-mismatch` and `architecture verify` exits 2          |
+| drift relations added / removed         |      +1 / -1 | controlled next revision removes one `event` edge and adds one `http` edge; drift compiler explains both                |
+| drift round-trip empty                  |          yes | diff of a revision against itself emits no added, removed or moved fact                                                 |
+
+The drift number is a **controlled mutation** of the workspace topology, not a human-labelled paired-commit corpus;
+`DriftF1` on human commits and the `ARC-F1` components MojoFM/Boundary-F1 remain unclaimed. Acceptance is in
+`docs/EVAL-CONTRACT.md` §312.

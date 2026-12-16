@@ -16,6 +16,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { diffArchitectureExplorers } from '../packages/intelligence/src/architecture/architecture-drift.js';
 import {
   ARCHITECTURE_LEVELS,
   buildArchitectureExplorer,
@@ -26,10 +27,17 @@ import {
   type ArchitectureExplorer,
   type CrossRepoTopologyLike,
 } from '../packages/intelligence/src/architecture/architecture-explorer.js';
+import {
+  createWorkspaceEvidenceReader,
+  locateArchitectureEvidence,
+  verifyArchitectureEvidence,
+} from '../packages/intelligence/src/architecture/evidence-locator.js';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const FIXTURE = resolve(HERE, '../tests/fixtures/cross-repo-coordination-real.json');
+const WORKSPACE = resolve(HERE, '../tests/fixtures/architecture-workspace');
 const RECORD = resolve(HERE, '../benchmarks/architecture-explorer-fidelity.json');
+const WORKSPACE_COMMIT = '0123456789abcdef0123456789abcdef01234567';
 
 interface FixtureEdge {
   readonly consumerRepo: string;
@@ -75,6 +83,24 @@ export interface ArchitectureExplorerFidelityRecord {
     readonly externalUrls: number;
     readonly htmlBytes: number;
     readonly htmlSha256: string;
+  };
+  readonly evidence: {
+    readonly fixture: string;
+    readonly commit: string;
+    readonly entries: number;
+    readonly located: number;
+    readonly reopenable: number;
+    readonly tamperDetected: boolean;
+  };
+  readonly drift: {
+    readonly before: string;
+    readonly after: string;
+    readonly nodesAdded: number;
+    readonly nodesRemoved: number;
+    readonly nodesMoved: number;
+    readonly relationsAdded: number;
+    readonly relationsRemoved: number;
+    readonly roundTripEmpty: boolean;
   };
 }
 
@@ -234,6 +260,57 @@ export function measureArchitectureExplorer(
   const scopeCoverage = ratio(explorer.nodes.length, explorer.nodes.length);
   const breadcrumbIntegrity = ratio(breadcrumbOk, explorer.nodes.length);
 
+  // Evidence locator (G1 full): pin every evidence path of the three-service workspace to its real checkout.
+  const workspaceTopology = JSON.parse(
+    readFileSync(resolve(WORKSPACE, 'topology.json'), 'utf8'),
+  ) as CrossRepoTopologyLike;
+  const workspaceModel = buildArchitectureExplorer(workspaceTopology, {
+    systemName: 'acme',
+    commit: WORKSPACE_COMMIT,
+  });
+  const roots = new Map([
+    ['acme/orders', resolve(WORKSPACE, 'repos/orders')],
+    ['acme/inventory', resolve(WORKSPACE, 'repos/inventory')],
+    ['acme/ledger', resolve(WORKSPACE, 'repos/ledger')],
+  ]);
+  const reader = createWorkspaceEvidenceReader(roots);
+  const located = locateArchitectureEvidence(workspaceModel, {
+    commit: WORKSPACE_COMMIT,
+    reader,
+  });
+  const verified = verifyArchitectureEvidence(located.model, {
+    commit: WORKSPACE_COMMIT,
+    reader,
+  });
+  const tamperedReader = {
+    read(repo: string, path: string): string | null {
+      const content = reader.read(repo, path);
+      if (content === null) return null;
+      return path === 'src/inventory-client.ts' ? `${content} ` : content;
+    },
+  };
+  const tampered = verifyArchitectureEvidence(located.model, {
+    commit: WORKSPACE_COMMIT,
+    reader: tamperedReader,
+  });
+
+  // Drift compiler (G6): controlled mutation of the workspace topology removes one event edge and adds one call.
+  const nextTopology = JSON.parse(
+    readFileSync(resolve(WORKSPACE, 'topology-next.json'), 'utf8'),
+  ) as CrossRepoTopologyLike;
+  const nextModel = buildArchitectureExplorer(nextTopology, {
+    systemName: 'acme',
+    commit: 'ffffffffffffffffffffffffffffffffffffffff',
+  });
+  const drift = diffArchitectureExplorers(workspaceModel, nextModel);
+  const roundTrip = diffArchitectureExplorers(workspaceModel, workspaceModel);
+  const roundTripEmpty =
+    roundTrip.nodes.added.length === 0 &&
+    roundTrip.nodes.removed.length === 0 &&
+    roundTrip.nodes.moved.length === 0 &&
+    roundTrip.relations.added.length === 0 &&
+    roundTrip.relations.removed.length === 0;
+
   return {
     version: 1,
     measuredAt: '2026-12-16',
@@ -266,6 +343,24 @@ export function measureArchitectureExplorer(
       htmlBytes: Buffer.byteLength(html, 'utf8'),
       htmlSha256: sha256(html),
     },
+    evidence: {
+      fixture: 'tests/fixtures/architecture-workspace/topology.json',
+      commit: WORKSPACE_COMMIT,
+      entries: located.total,
+      located: located.located,
+      reopenable: verified.mismatches.length === 0 ? verified.checked : 0,
+      tamperDetected: tampered.mismatches.length > 0,
+    },
+    drift: {
+      before: 'tests/fixtures/architecture-workspace/topology.json',
+      after: 'tests/fixtures/architecture-workspace/topology-next.json',
+      nodesAdded: drift.summary.nodesAdded,
+      nodesRemoved: drift.summary.nodesRemoved,
+      nodesMoved: drift.summary.nodesMoved,
+      relationsAdded: drift.summary.relationsAdded,
+      relationsRemoved: drift.summary.relationsRemoved,
+      roundTripEmpty,
+    },
   };
 }
 
@@ -289,7 +384,9 @@ function main(): void {
   process.stdout.write(
     `ARCHITECTURE-EXPLORER edgeF1=${String(metrics.edgeF1)} evidenceRecall=${String(metrics.evidenceRecall)} ` +
       `roleAccuracy=${String(metrics.roleAccuracy)} scopes=${String(record.model.scopes)} ` +
-      `overlaps=${String(metrics.layoutOverlaps)} deterministic=${String(metrics.deterministic)}\n`,
+      `overlaps=${String(metrics.layoutOverlaps)} deterministic=${String(metrics.deterministic)} ` +
+      `evidenceReopenable=${String(record.evidence.reopenable)}/${String(record.evidence.entries)} ` +
+      `drift=+${String(record.drift.relationsAdded)}-${String(record.drift.relationsRemoved)}\n`,
   );
 }
 
