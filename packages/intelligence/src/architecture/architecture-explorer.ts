@@ -59,6 +59,77 @@ export interface CrossRepoTopologyLike {
   readonly edges: readonly CrossRepoDependencyEdge[];
 }
 
+const DEPENDENCY_KINDS: readonly CrossRepoDependencyKind[] = [
+  'import',
+  'call',
+  'http',
+  'event',
+  'schema',
+];
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function requiredString(record: Record<string, unknown>, key: string, where: string): string {
+  const value = record[key];
+  if (typeof value !== 'string' || value.trim() === '') {
+    throw new Error(`${where}: "${key}" must be a non-empty string`);
+  }
+  return value;
+}
+
+function optionalStringList(
+  record: Record<string, unknown>,
+  key: string,
+  where: string,
+): string[] | undefined {
+  const value = record[key];
+  if (value === undefined) return undefined;
+  if (!Array.isArray(value) || value.some((entry) => typeof entry !== 'string')) {
+    throw new Error(`${where}: "${key}" must be an array of strings`);
+  }
+  return value as string[];
+}
+
+function parseTopologyEdge(raw: unknown, index: number): CrossRepoDependencyEdge {
+  const where = `topology.edges[${String(index)}]`;
+  if (!isRecord(raw)) throw new Error(`${where}: must be an object`);
+  const consumerRepo = requiredString(raw, 'consumerRepo', where);
+  const providerRepo = requiredString(raw, 'providerRepo', where);
+  const kind = raw['kind'];
+  if (typeof kind !== 'string' || !DEPENDENCY_KINDS.includes(kind as CrossRepoDependencyKind)) {
+    throw new Error(`${where}: "kind" must be one of ${DEPENDENCY_KINDS.join(', ')}`);
+  }
+  const symbols = raw['symbols'];
+  if (!Array.isArray(symbols) || symbols.some((entry) => typeof entry !== 'string')) {
+    throw new Error(`${where}: "symbols" must be an array of strings`);
+  }
+  const consumerFiles = optionalStringList(raw, 'consumerFiles', where);
+  const providerFiles = optionalStringList(raw, 'providerFiles', where);
+  return {
+    consumerRepo,
+    providerRepo,
+    kind: kind as CrossRepoDependencyKind,
+    symbols: symbols as string[],
+    ...(consumerFiles === undefined ? {} : { consumerFiles }),
+    ...(providerFiles === undefined ? {} : { providerFiles }),
+  };
+}
+
+/**
+ * Validate a parsed topology document value, accepting either `{ edges }` or the fixture envelope
+ * `{ topology: { edges } }`. Both the CLI and the MCP surface call this one parser, so an edge one surface refuses
+ * cannot be admitted by the other.
+ */
+export function parseArchitectureTopologyValue(raw: unknown): CrossRepoTopology {
+  if (!isRecord(raw)) throw new Error('topology document must be a JSON object');
+  const holder = isRecord(raw['topology']) ? raw['topology'] : raw;
+  const edges = holder['edges'];
+  if (!Array.isArray(edges)) throw new Error('topology must contain an "edges" array');
+  return { edges: edges.map((edge, index) => parseTopologyEdge(edge, index)) };
+}
+
 export interface ArchitectureEvidence {
   readonly repo: string;
   readonly path: string;

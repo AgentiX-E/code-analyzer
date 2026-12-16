@@ -1187,6 +1187,7 @@ export {
   ARCHITECTURE_RELATION_LABELS,
   buildArchitectureExplorer,
   layoutArchitectureView,
+  parseArchitectureTopologyValue,
   renderArchitectureExplorerHtml,
   validateArchitectureExplorer,
   viewArchitecture,

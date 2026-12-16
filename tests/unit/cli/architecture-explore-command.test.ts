@@ -272,10 +272,10 @@ describe('formatArchitectureExploreSummary', () => {
 });
 
 describe('executeArchitectureExploreCommand', () => {
-  it('returns streams and exit code 0 on success', () => {
+  it('returns streams and exit code 0 on success', async () => {
     const topologyFile = writeScratch('topology-exec.json', singleEdge);
     const outputFile = join(scratch, 'exec', 'explorer.html');
-    const outcome = executeArchitectureExploreCommand({
+    const outcome = await executeArchitectureExploreCommand({
       topology: topologyFile,
       output: outputFile,
       title: 'Acme map',
@@ -289,17 +289,18 @@ describe('executeArchitectureExploreCommand', () => {
     expect(outcome.stdout).toContain('validation 0 issue(s)');
   });
 
-  it('requires --topology', () => {
-    const outcome = executeArchitectureExploreCommand({ output: join(scratch, 'x.html') });
+  it('requires --topology or --workspace', async () => {
+    const outcome = await executeArchitectureExploreCommand({ output: join(scratch, 'x.html') });
     expect(outcome).toEqual({
       stdout: '',
-      stderr: '[code-analyzer] --topology <file> is required\n',
+      stderr:
+        '[code-analyzer] one of --topology <file> or --workspace <repo>=<directory> is required\n',
       exitCode: 2,
     });
   });
 
-  it('requires --output', () => {
-    const outcome = executeArchitectureExploreCommand({ topology: fixturePath });
+  it('requires --output', async () => {
+    const outcome = await executeArchitectureExploreCommand({ topology: fixturePath });
     expect(outcome).toEqual({
       stdout: '',
       stderr: '[code-analyzer] --output <file> is required\n',
@@ -314,8 +315,8 @@ describe('executeArchitectureExploreCommand', () => {
     ['systemName', '   '],
     ['commit', 0],
     ['json', ' '],
-  ] as const)('refuses a malformed --%s option', (key, value) => {
-    const outcome = executeArchitectureExploreCommand({
+  ] as const)('refuses a malformed --%s option', async (key, value) => {
+    const outcome = await executeArchitectureExploreCommand({
       topology: fixturePath,
       output: join(scratch, 'never.html'),
       [key]: value,
@@ -325,8 +326,8 @@ describe('executeArchitectureExploreCommand', () => {
     expect(outcome.stderr).toBe(`[code-analyzer] --${key} must be a non-empty string\n`);
   });
 
-  it('reports missing topology files through the same error channel', () => {
-    const outcome = executeArchitectureExploreCommand({
+  it('reports missing topology files through the same error channel', async () => {
+    const outcome = await executeArchitectureExploreCommand({
       topology: join(scratch, 'absent.json'),
       output: join(scratch, 'never.html'),
     });
@@ -334,7 +335,7 @@ describe('executeArchitectureExploreCommand', () => {
     expect(outcome.stderr).toMatch(/^\[code-analyzer\] ENOENT: no such file or directory/);
   });
 
-  it('stringifies a non-Error thrown while reading an option', () => {
+  it('stringifies a non-Error thrown while reading an option', async () => {
     const raw: Record<string, unknown> = { output: join(scratch, 'never.html') };
     Object.defineProperty(raw, 'topology', {
       enumerable: true,
@@ -342,7 +343,7 @@ describe('executeArchitectureExploreCommand', () => {
         throw 'raw failure';
       },
     });
-    const outcome = executeArchitectureExploreCommand(raw);
+    const outcome = await executeArchitectureExploreCommand(raw);
     expect(outcome).toEqual({
       stdout: '',
       stderr: '[code-analyzer] raw failure\n',

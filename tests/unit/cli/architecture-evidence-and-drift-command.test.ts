@@ -149,10 +149,64 @@ describe('architecture explore with pinned checkouts', () => {
     );
   });
 
-  it('passes --source lists through the command entry point and refuses a bad list value', () => {
+  it('names a single missing evidence gap without a remainder count', () => {
+    const base = scratch();
+    const topologyFile = join(base, 'single-missing.json');
+    writeFileSync(
+      topologyFile,
+      JSON.stringify({
+        edges: [
+          {
+            consumerRepo: 'acme/orders',
+            providerRepo: 'acme/inventory',
+            kind: 'http',
+            symbols: ['reserveStock'],
+            consumerFiles: ['src/missing.ts'],
+            providerFiles: ['src/inventory-api.ts'],
+          },
+        ],
+      }),
+      'utf8',
+    );
+    expect(() =>
+      runArchitectureExplore({
+        topologyFile,
+        outputFile: join(base, 'missing.html'),
+        commit: COMMIT,
+        sources: sourceOptions(base),
+      }),
+    ).toThrow(/^evidence not found in the pinned checkouts: acme\/orders:src\/missing\.ts$/);
+  });
+
+  it('stringifies a non-Error thrown while reading diff and verify options', () => {
+    const throwing = (key: string): Record<string, unknown> => {
+      const raw: Record<string, unknown> = {};
+      Object.defineProperty(raw, key, {
+        enumerable: true,
+        get(): string {
+          // eslint-disable-next-line @typescript-eslint/only-throw-error
+          throw 'raw failure';
+        },
+      });
+      return raw;
+    };
+    expect(executeArchitectureDiffCommand(throwing('before'))).toEqual({
+      stdout: '',
+      stderr: '[code-analyzer] raw failure\n',
+      exitCode: 2,
+      drift: null,
+    });
+    expect(executeArchitectureVerifyCommand(throwing('explorer'))).toEqual({
+      stdout: '',
+      stderr: '[code-analyzer] raw failure\n',
+      exitCode: 2,
+    });
+  });
+
+  it('passes --source lists through the command entry point and refuses a bad list value', async () => {
     const base = scratch();
     const output = join(base, 'cmd.html');
-    const outcome = executeArchitectureExploreCommand({
+    const outcome = await executeArchitectureExploreCommand({
       topology: join(WORKSPACE, 'topology.json'),
       output,
       commit: COMMIT,
@@ -161,7 +215,7 @@ describe('architecture explore with pinned checkouts', () => {
     });
     expect(outcome.exitCode).toBe(0);
     expect(outcome.stdout).toContain('located');
-    const refused = executeArchitectureExploreCommand({
+    const refused = await executeArchitectureExploreCommand({
       topology: join(WORKSPACE, 'topology.json'),
       output,
       commit: COMMIT,
@@ -169,7 +223,7 @@ describe('architecture explore with pinned checkouts', () => {
     });
     expect(refused.exitCode).toBe(2);
     expect(refused.stderr).toContain('--source must be a list of strings');
-    const empty = executeArchitectureExploreCommand({
+    const empty = await executeArchitectureExploreCommand({
       topology: join(WORKSPACE, 'topology.json'),
       output,
       source: [],

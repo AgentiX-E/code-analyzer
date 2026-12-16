@@ -5,7 +5,7 @@
 // compiles the deterministic five-level explorer, validates it with the second pass, and writes one self-contained
 // HTML document plus an optional explorer JSON. It makes no network call and no model call.
 
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 
 import {
@@ -17,6 +17,7 @@ import {
   diffArchitectureExplorers,
   formatArchitectureDifferentialQueue,
   locateArchitectureEvidence,
+  parseArchitectureTopologyValue,
   renderArchitectureDifferentialHtml,
   renderArchitectureExplorerHtml,
   scanArchitectureSources,
@@ -30,22 +31,22 @@ import {
   type ArchitectureExplorer,
 } from '@code-analyzer/intelligence';
 
-import type {
-  CrossRepoDependencyEdge,
-  CrossRepoDependencyKind,
-  CrossRepoTopology,
-} from '@code-analyzer/shared';
+import { parseWorkspaceDeclaration, topologyFromWorkspace } from './coordinate-cross-repo.js';
 
-const DEPENDENCY_KINDS: readonly CrossRepoDependencyKind[] = [
-  'import',
-  'call',
-  'http',
-  'event',
-  'schema',
-];
+import type { CrossRepoTopology } from '@code-analyzer/shared';
 
 export interface ArchitectureExploreOptions {
   readonly topologyFile: string;
+  readonly outputFile: string;
+  readonly jsonFile?: string;
+  readonly title?: string;
+  readonly systemName?: string;
+  readonly commit?: string;
+  readonly sources?: readonly string[];
+}
+
+export interface ArchitectureWorkspaceExploreOptions {
+  readonly workspace: readonly string[];
   readonly outputFile: string;
   readonly jsonFile?: string;
   readonly title?: string;
@@ -68,56 +69,6 @@ export interface ArchitectureExploreResult {
   readonly evidence: { readonly total: number; readonly located: number } | null;
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
-function requiredString(record: Record<string, unknown>, key: string, where: string): string {
-  const value = record[key];
-  if (typeof value !== 'string' || value.trim() === '') {
-    throw new Error(`${where}: "${key}" must be a non-empty string`);
-  }
-  return value;
-}
-
-function optionalStringList(
-  record: Record<string, unknown>,
-  key: string,
-  where: string,
-): string[] | undefined {
-  const value = record[key];
-  if (value === undefined) return undefined;
-  if (!Array.isArray(value) || value.some((entry) => typeof entry !== 'string')) {
-    throw new Error(`${where}: "${key}" must be an array of strings`);
-  }
-  return value as string[];
-}
-
-function parseEdge(raw: unknown, index: number): CrossRepoDependencyEdge {
-  const where = `topology.edges[${String(index)}]`;
-  if (!isRecord(raw)) throw new Error(`${where}: must be an object`);
-  const consumerRepo = requiredString(raw, 'consumerRepo', where);
-  const providerRepo = requiredString(raw, 'providerRepo', where);
-  const kind = raw['kind'];
-  if (typeof kind !== 'string' || !DEPENDENCY_KINDS.includes(kind as CrossRepoDependencyKind)) {
-    throw new Error(`${where}: "kind" must be one of ${DEPENDENCY_KINDS.join(', ')}`);
-  }
-  const symbols = raw['symbols'];
-  if (!Array.isArray(symbols) || symbols.some((entry) => typeof entry !== 'string')) {
-    throw new Error(`${where}: "symbols" must be an array of strings`);
-  }
-  const consumerFiles = optionalStringList(raw, 'consumerFiles', where);
-  const providerFiles = optionalStringList(raw, 'providerFiles', where);
-  return {
-    consumerRepo,
-    providerRepo,
-    kind: kind as CrossRepoDependencyKind,
-    symbols: symbols as string[],
-    ...(consumerFiles === undefined ? {} : { consumerFiles }),
-    ...(providerFiles === undefined ? {} : { providerFiles }),
-  };
-}
-
 /** Read a topology document, accepting either `{ edges }` or the fixture envelope `{ topology: { edges } }`. */
 export function parseArchitectureTopology(text: string): CrossRepoTopology {
   let parsed: unknown;
@@ -126,11 +77,7 @@ export function parseArchitectureTopology(text: string): CrossRepoTopology {
   } catch (error) {
     throw new Error(`topology is not valid JSON: ${String(error)}`);
   }
-  if (!isRecord(parsed)) throw new Error('topology document must be a JSON object');
-  const holder = isRecord(parsed['topology']) ? parsed['topology'] : parsed;
-  const edges = holder['edges'];
-  if (!Array.isArray(edges)) throw new Error('topology must contain an "edges" array');
-  return { edges: edges.map((edge, index) => parseEdge(edge, index)) };
+  return parseArchitectureTopologyValue(parsed);
 }
 
 /** Parse repeatable `--source <repo>=<directory>` options into one checkout root per repository. */
@@ -159,16 +106,29 @@ export function assertValidArchitectureExplorer(explorer: ArchitectureExplorer):
   }
 }
 
+interface ExplorerWriteOptions {
+  readonly outputFile: string;
+  readonly jsonFile?: string;
+  readonly title?: string;
+  readonly systemName?: string;
+  readonly commit?: string;
+}
+
+interface EvidencePin {
+  readonly roots: Map<string, string>;
+  readonly missingCommit: string;
+}
+
 /**
- * Build, validate and write the explorer HTML (and optional JSON) from a topology file. When checkout sources are
- * supplied, every evidence entry is pinned to the commit (commit, line, content SHA-256) and re-opened once before
- * anything is written; a path that is missing from its checkout fails closed instead of rendering an unverifiable
- * map.
+ * Build, validate, pin (when checkouts are supplied), render and write one explorer. Every evidence entry is
+ * located against its checkout and re-opened once before anything is written; a missing path or a changed byte
+ * fails closed instead of rendering an unverifiable map.
  */
-export function runArchitectureExplore(
-  options: ArchitectureExploreOptions,
+function compileArchitectureExplorer(
+  topology: CrossRepoTopology,
+  options: ExplorerWriteOptions,
+  pin: EvidencePin | null,
 ): ArchitectureExploreResult {
-  const topology = parseArchitectureTopology(readFileSync(options.topologyFile, 'utf8'));
   let explorer = buildArchitectureExplorer(topology, {
     ...(options.title === undefined ? {} : { title: options.title }),
     ...(options.systemName === undefined ? {} : { systemName: options.systemName }),
@@ -177,13 +137,13 @@ export function runArchitectureExplore(
   assertValidArchitectureExplorer(explorer);
 
   let evidence: { total: number; located: number } | null = null;
-  if (options.sources !== undefined && options.sources.length > 0) {
-    if (options.commit === undefined || !EVIDENCE_COMMIT_PATTERN.test(options.commit)) {
-      throw new Error('--commit <40-hex sha> is required with --source');
+  if (pin !== null) {
+    const commit = options.commit;
+    if (commit === undefined || !EVIDENCE_COMMIT_PATTERN.test(commit)) {
+      throw new Error(pin.missingCommit);
     }
-    const roots = parseSourceRoots(options.sources);
-    const reader = createWorkspaceEvidenceReader(roots);
-    const located = locateArchitectureEvidence(explorer, { commit: options.commit, reader });
+    const reader = createWorkspaceEvidenceReader(pin.roots);
+    const located = locateArchitectureEvidence(explorer, { commit, reader });
     if (located.unresolved.length > 0) {
       const named = located.unresolved
         .slice(0, 3)
@@ -193,10 +153,7 @@ export function runArchitectureExplore(
         located.unresolved.length > 3 ? ` (+${String(located.unresolved.length - 3)} more)` : '';
       throw new Error(`evidence not found in the pinned checkouts: ${named}${more}`);
     }
-    const verified = verifyArchitectureEvidence(located.model, {
-      commit: options.commit,
-      reader,
-    });
+    const verified = verifyArchitectureEvidence(located.model, { commit, reader });
     if (verified.mismatches.length > 0) {
       const first = verified.mismatches[0] as { location: string; reason: string };
       throw new Error(
@@ -233,6 +190,56 @@ export function runArchitectureExplore(
   };
 }
 
+/** Compile an explorer from a topology file; `--source` checkouts pin and re-open every evidence entry. */
+export function runArchitectureExplore(
+  options: ArchitectureExploreOptions,
+): ArchitectureExploreResult {
+  const topology = parseArchitectureTopology(readFileSync(options.topologyFile, 'utf8'));
+  const pin: EvidencePin | null =
+    options.sources !== undefined && options.sources.length > 0
+      ? {
+          roots: parseSourceRoots(options.sources),
+          missingCommit: '--commit <40-hex sha> is required with --source',
+        }
+      : null;
+  return compileArchitectureExplorer(topology, options, pin);
+}
+
+/**
+ * Index the declared checkouts into one workspace topology and compile the explorer from it directly — no
+ * hand-written topology document. The checkouts also serve as the evidence roots, so passing a 40-hex `--commit`
+ * pins and re-opens every evidence entry in the same invocation.
+ */
+export async function runArchitectureWorkspaceExplore(
+  options: ArchitectureWorkspaceExploreOptions,
+): Promise<ArchitectureExploreResult> {
+  if (options.sources !== undefined && options.sources.length > 0) {
+    throw new Error('pass either --source or --workspace, not both');
+  }
+  if (options.workspace.length === 0) {
+    throw new Error('at least one --workspace <repo>=<directory> is required');
+  }
+  const roots = new Map<string, string>();
+  for (const declaration of options.workspace) {
+    const parsed = parseWorkspaceDeclaration(declaration);
+    const stat = statSync(parsed.path, { throwIfNoEntry: false });
+    if (stat === undefined || !stat.isDirectory()) {
+      throw new Error(`workspace checkout is not a directory: ${parsed.repo}=${parsed.path}`);
+    }
+    if (roots.has(parsed.repo)) throw new Error(`--workspace repeats repository ${parsed.repo}`);
+    roots.set(parsed.repo, parsed.path);
+  }
+  const topology = await topologyFromWorkspace(options.workspace);
+  const pin: EvidencePin | null =
+    options.commit === undefined
+      ? null
+      : {
+          roots,
+          missingCommit: '--commit <40-hex sha> is required to pin evidence from --workspace',
+        };
+  return compileArchitectureExplorer(topology, options, pin);
+}
+
 /** Format the one-line summary printed by the command. */
 export function formatArchitectureExploreSummary(result: ArchitectureExploreResult): string {
   const base =
@@ -243,7 +250,7 @@ export function formatArchitectureExploreSummary(result: ArchitectureExploreResu
   if (result.evidence === null) return `${base}\n`;
   return (
     `${base}; evidence ${String(result.evidence.located)}/${String(result.evidence.total)} located ` +
-    `at ${result.explorer.commit ?? 'unpinned'}\n`
+    `at ${String(result.explorer.commit)}\n`
   );
 }
 
@@ -266,34 +273,66 @@ function optionStringList(raw: Record<string, unknown>, key: string): string[] |
   return list.length === 0 ? undefined : list;
 }
 
+interface ExploreWrites {
+  readonly outputFile: string;
+  readonly jsonFile?: string;
+  readonly title?: string;
+  readonly systemName?: string;
+  readonly commit?: string;
+  readonly sources?: readonly string[];
+}
+
+/** Read the options both topology and workspace invocations share, refusing a malformed value once. */
+function readExploreWrites(raw: Record<string, unknown>): ExploreWrites {
+  const outputFile = optionString(raw, 'output');
+  if (outputFile === undefined) throw new Error('--output <file> is required');
+  const jsonFile = optionString(raw, 'json');
+  const title = optionString(raw, 'title');
+  const systemName = optionString(raw, 'systemName');
+  const commit = optionString(raw, 'commit');
+  const sources = optionStringList(raw, 'source');
+  return {
+    outputFile,
+    ...(jsonFile === undefined ? {} : { jsonFile }),
+    ...(title === undefined ? {} : { title }),
+    ...(systemName === undefined ? {} : { systemName }),
+    ...(commit === undefined ? {} : { commit }),
+    ...(sources === undefined ? {} : { sources }),
+  };
+}
+
 /** Run one parsed invocation and return streams and exit status, mirroring the other CLI commands. */
-export function executeArchitectureExploreCommand(raw: Record<string, unknown>): {
+export async function executeArchitectureExploreCommand(raw: Record<string, unknown>): Promise<{
   readonly stdout: string;
   readonly stderr: string;
   readonly exitCode: number;
-} {
+}> {
   try {
     const topologyFile = optionString(raw, 'topology');
-    if (topologyFile === undefined) throw new Error('--topology <file> is required');
-    const outputFile = optionString(raw, 'output');
-    if (outputFile === undefined) throw new Error('--output <file> is required');
-    const jsonFile = optionString(raw, 'json');
-    const title = optionString(raw, 'title');
-    const systemName = optionString(raw, 'systemName');
-    const commit = optionString(raw, 'commit');
-    const sources = optionStringList(raw, 'source');
-    const result = runArchitectureExplore({
-      topologyFile,
-      outputFile,
-      ...(jsonFile === undefined ? {} : { jsonFile }),
-      ...(title === undefined ? {} : { title }),
-      ...(systemName === undefined ? {} : { systemName }),
-      ...(commit === undefined ? {} : { commit }),
-      ...(sources === undefined ? {} : { sources }),
-    });
+    const workspace = optionStringList(raw, 'workspace');
+    const request =
+      workspace !== undefined
+        ? topologyFile !== undefined
+          ? null
+          : ({ kind: 'workspace', workspace } as const)
+        : topologyFile !== undefined
+          ? ({ kind: 'topology', topologyFile } as const)
+          : null;
+    if (request === null) {
+      throw new Error(
+        topologyFile === undefined
+          ? 'one of --topology <file> or --workspace <repo>=<directory> is required'
+          : 'pass either --topology or --workspace, not both',
+      );
+    }
+    const written = readExploreWrites(raw);
+    const result =
+      request.kind === 'workspace'
+        ? await runArchitectureWorkspaceExplore({ workspace: request.workspace, ...written })
+        : runArchitectureExplore({ topologyFile: request.topologyFile, ...written });
     return {
       stdout: formatArchitectureExploreSummary(result),
-      stderr: `Wrote ${outputFile}\n`,
+      stderr: `Wrote ${written.outputFile}\n`,
       exitCode: 0,
     };
   } catch (error) {

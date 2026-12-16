@@ -623,9 +623,11 @@ describe('every module a package compiles is reachable from an entry its manifes
       // the same model is what a later evidence/scope gate will read. (41 since R-214's `tools/formal-verify.ts`.)
       // **43 since R-270**, which added `tools/session-memory.ts`: the 53rd tool, the record/recall surface over the
       // session corpus.
+      // **45 since R-280**, which added `tools/architecture-explorer.ts`: the read-only `explore_architecture` tool
+      // over the same compiler, validator, view and renderer the CLI uses.
       // **44 since R-272**, which added `tools/pr-coordination.ts`: the `coordinate_prs` and `review_precedent`
       // handlers.
-      mcp: 44,
+      mcp: 45,
       server: 24,
       // **11 since iteration 121**, which added `utils/type-text.ts`: the depth-counted removal of type arguments and
       // the simple name that follows it. It is a module rather than a private function because **five readers across

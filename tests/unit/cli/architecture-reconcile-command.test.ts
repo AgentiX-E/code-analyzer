@@ -122,6 +122,41 @@ describe('architecture reconcile command', () => {
     expect(invalid.stderr).toContain('[code-analyzer]');
   });
 
+  it('renders the reconciliation page with the default title when --title is omitted', () => {
+    const base = scratch();
+    const htmlFile = join(base, 'default-title.html');
+    const outcome = executeArchitectureReconcileCommand({
+      topology: TOPOLOGY,
+      source: [
+        `acme/orders=${join(base, 'repos', 'orders')}`,
+        `acme/inventory=${join(base, 'repos', 'inventory')}`,
+        `acme/ledger=${join(base, 'repos', 'ledger')}`,
+      ],
+      html: htmlFile,
+    });
+    expect(outcome.exitCode).toBe(2);
+    expect(outcome.stderr).toContain(`Wrote ${htmlFile}`);
+    const html = readFileSync(htmlFile, 'utf8');
+    expect(html).toMatch(/^<!doctype html>/i);
+    expect(html).toContain('<title>Architecture reconciliation</title>');
+  });
+
+  it('stringifies a non-Error thrown while reading reconcile options', () => {
+    const raw: Record<string, unknown> = {};
+    Object.defineProperty(raw, 'topology', {
+      enumerable: true,
+      get(): string {
+        // eslint-disable-next-line @typescript-eslint/only-throw-error
+        throw 'raw failure';
+      },
+    });
+    expect(executeArchitectureReconcileCommand(raw)).toEqual({
+      stdout: '',
+      stderr: '[code-analyzer] raw failure\n',
+      exitCode: 2,
+    });
+  });
+
   it('writes JSON without HTML when only --json is requested', () => {
     const base = scratch();
     const jsonFile = join(base, 'only.json');

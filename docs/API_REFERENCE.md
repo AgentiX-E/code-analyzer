@@ -188,7 +188,7 @@ Base URL: `http://localhost:3000/api/v1`
 
 ## MCP Tools Reference
 
-Code Analyzer exposes **56 tools** via the MCP (Model Context Protocol) interface.
+Code Analyzer exposes **57 tools** via the MCP (Model Context Protocol) interface.
 
 > **On the counts in this section.** The headings below are _this document's_ grouping, and they add up to 41. The
 > registry declares three categories — `analysis` (35), `all` (9) and `scout` (1) — which add up to 45. The two
@@ -207,21 +207,22 @@ Code Analyzer exposes **56 tools** via the MCP (Model Context Protocol) interfac
 | `delete_project`     | Delete an indexed project and its data | `all`   |
 | `index_status`       | Get indexing status for a project      | `all`   |
 
-### Querying & Exploration (11 tools)
+### Querying & Exploration (12 tools)
 
-| Tool                   | Description                              | Profile    |
-| ---------------------- | ---------------------------------------- | ---------- |
-| `ask_codebase`         | Answer a question from the code, cited   | `analysis` |
-| `search_graph`         | Search the knowledge graph by keyword    | `analysis` |
-| `search_code`          | Full-text source code search             | `analysis` |
-| `semantic_search`      | Semantic search using embeddings         | `analysis` |
-| `trace_call_path`      | Trace call paths between symbols         | `analysis` |
-| `query_graph`          | Execute a Cypher query against the graph | `analysis` |
-| `get_code_snippet`     | Retrieve code snippet by file and line   | `analysis` |
-| `get_architecture`     | Get architectural overview               | `analysis` |
-| `get_graph_schema`     | Get graph schema information             | `analysis` |
-| `explore_symbol`       | Explore a symbol and its relationships   | `analysis` |
-| `find_implementations` | Find interface implementations           | `analysis` |
+| Tool                   | Description                               | Profile    |
+| ---------------------- | ----------------------------------------- | ---------- |
+| `ask_codebase`         | Answer a question from the code, cited    | `analysis` |
+| `search_graph`         | Search the knowledge graph by keyword     | `analysis` |
+| `search_code`          | Full-text source code search              | `analysis` |
+| `semantic_search`      | Semantic search using embeddings          | `analysis` |
+| `trace_call_path`      | Trace call paths between symbols          | `analysis` |
+| `query_graph`          | Execute a Cypher query against the graph  | `analysis` |
+| `get_code_snippet`     | Retrieve code snippet by file and line    | `analysis` |
+| `get_architecture`     | Get architectural overview                | `analysis` |
+| `get_graph_schema`     | Get graph schema information              | `analysis` |
+| `explore_symbol`       | Explore a symbol and its relationships    | `analysis` |
+| `find_implementations` | Find interface implementations            | `analysis` |
+| `explore_architecture` | Compile or drill into an architecture map | `analysis` |
 
 **`ask_codebase`** is the one tool here that returns prose, and the only one whose answer can be checked against its
 own evidence: it retrieves, reranks, assembles a numbered context under a stated budget, asks a provider for an answer

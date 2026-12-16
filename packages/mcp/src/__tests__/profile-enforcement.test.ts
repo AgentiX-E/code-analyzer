@@ -43,10 +43,10 @@ function registry(): ToolRegistry {
 }
 
 describe('the advertised set and the callable set are the same set', () => {
-  it('**holds for all 56 tools under all three profiles**', () => {
+  it('**holds for all 57 tools under all three profiles**', () => {
     const tools = registry();
     const all = tools.list();
-    expect(all).toHaveLength(56);
+    expect(all).toHaveLength(57);
 
     const mismatches: string[] = [];
     for (const profile of PROFILES) {
@@ -81,7 +81,7 @@ describe('the advertised set and the callable set are the same set', () => {
     // 52nd tool, `verify_fsm`, to `analysis`).
     expect(visible).toHaveLength(9);
     expect(callable.sort()).toEqual([...visible].sort());
-    expect(56 - visible.length).toBe(47);
+    expect(57 - visible.length).toBe(48);
   });
 
   it('**a name that does not exist is refused for a different reason than a name that is not yours**', () => {
@@ -191,7 +191,7 @@ describe('the boundary holds over the protocol, not only in the registry', () =>
 });
 
 describe('what a call changes is a second axis, and the catalog declares it', () => {
-  it('**all 51 product tools declare an effect, so none is silently `unclassified`**', () => {
+  it('**all 57 product tools declare an effect, so none is silently `unclassified`**', () => {
     const tools = registry();
     const undeclared = tools
       .list()

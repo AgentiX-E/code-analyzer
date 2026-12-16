@@ -20,6 +20,9 @@ export { makeSchema } from './tools/registry.js';
 export { verifyFsmTool, formalVerifySchema } from './tools/formal-verify.js';
 export type { VerifyFsmResponse, GroundedHopView } from './tools/formal-verify.js';
 
+// R-280: the architecture explorer over the MCP surface
+export { exploreArchitecture, exploreArchitectureTool } from './tools/architecture-explorer.js';
+
 // Single-file evidence graph report (#40)
 export { generateEvidenceGraphHtml } from './tools/evidence-graph-report.js';
 export type { EvidenceGraphInput } from './tools/evidence-graph-report.js';

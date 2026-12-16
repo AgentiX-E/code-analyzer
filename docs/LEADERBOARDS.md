@@ -497,3 +497,21 @@ independent scan of the checkouts and classify every discrepancy". The artifact 
 
 The EMSE 2025 SAR comparison, LikeC4 `code-to-likec4` and Archify remain the related work recorded in
 `docs/ARCHITECTURE-EXPLORER.md`; acceptance is in `docs/EVAL-CONTRACT.md` §313.
+
+### Workspace-to-map compilation and the agent surface (R-280, 2026-12-16)
+
+**Still not a leaderboard placement** — no public board scores "compile a local workspace declaration into a pinned,
+drillable architecture map answerable identically from a CLI and a read-only MCP tool". The artifact is the same
+frozen record (`benchmarks/architecture-explorer-fidelity.json`, recomputed by `pnpm arch:explorer` in CI) and the
+controlled three-service workspace:
+
+| metric                                        |                 reading | what it measures                                                                                                                 |
+| --------------------------------------------- | ----------------------: | -------------------------------------------------------------------------------------------------------------------------------- |
+| `--workspace` repositories / import relations |                   3 / 1 | topology derived from real checkouts through the repository indexer; no hand-written topology file                               |
+| pinned evidence located / reopenable          |               4 / 4 / 4 | `--commit` pins every derived evidence entry and reopens it; tamper exits 2, missing digest fails closed                         |
+| repeated renders byte-identical               |                     yes | deterministic compiler and renderer; no network strings in the page                                                              |
+| MCP `explore_architecture` vs CLI model       | identical at all levels | summary counts/roles/root view, levels 0..4 scopes and HTML equal the CLI output; read-only under `analysis`, refused to `scout` |
+| tool surface                                  |                57 tools | one shared topology parser; the tool accepts the topology object only, never a filesystem path                                   |
+
+Related work (LikeC4, Archify, EMSE 2025 SAR comparison) stays recorded in `docs/ARCHITECTURE-EXPLORER.md`;
+acceptance is in `docs/EVAL-CONTRACT.md` §314.

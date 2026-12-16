@@ -423,7 +423,9 @@ describe('a workspace map that drills from repositories down to symbols', () => 
   it('refuses a missing required option and a malformed topology without writing a page', () => {
     const missing = runCli(['architecture', 'explore', '-o', join(scratch, 'never.html')]);
     expect(missing.status).not.toBe(0);
-    expect(missing.stderr).toMatch(/required option '--topology <file>' not specified/);
+    expect(missing.stderr).toContain(
+      'one of --topology <file> or --workspace <repo>=<directory> is required',
+    );
 
     const badPath = join(scratch, 'bad-topology.json');
     writeFileSync(

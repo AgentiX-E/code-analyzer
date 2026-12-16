@@ -1,6 +1,7 @@
 // @code-analyzer/mcp — Tools Index
-// Registers all 56 MCP tools into the ToolRegistry.
+// Registers all 57 MCP tools into the ToolRegistry.
 
+import { exploreArchitectureTool } from './architecture-explorer.js';
 // **The question-answering surface**, first in the local group because that is where its path sorts.
 import { askCodebaseSchema, askCodebaseTool } from './ask.js';
 import { deadCodeDetectionTool } from './dead-code-detection.js';
@@ -139,7 +140,7 @@ import { hallucinationDetectionTool } from './hallucination-detection.js';
 // Register All Tools
 // ---------------------------------------------------------------------------
 
-/** Create and configure a ToolRegistry with all 56 tools. */
+/** Create and configure a ToolRegistry with all 57 tools. */
 export function createToolRegistry(): ToolRegistry {
   const registry = new ToolRegistry();
 
@@ -255,6 +256,17 @@ export function createToolRegistry(): ToolRegistry {
     'Find implementations of an interface',
     findImplementationsSchema,
     findImplementations,
+    'analysis',
+    'read',
+  );
+
+  // **R-280: the explorer's model, view and renderer over the agent surface.** Read-only and pure over an inline
+  // topology, so a client with the `all` profile is never granted a filesystem read; `scout` keeps its nine tools.
+  registry.register(
+    exploreArchitectureTool.name,
+    exploreArchitectureTool.description,
+    exploreArchitectureTool.inputSchema,
+    exploreArchitectureTool.handler,
     'analysis',
     'read',
   );

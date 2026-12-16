@@ -30514,3 +30514,46 @@ exit 0 after the manifest and topology are reconciled, refused malformed `--sour
 statements in the report header). Gates: typecheck, eslint, prettier, lint ratchet, docs:numbers, docs:code-sync,
 docs:status, gate:wiring, gate:actions, gate:permissions, docs:cli-gate. `DriftF1` on human commit pairs, G5
 multi-size browser geometry and the `ARC-F1` components MojoFM/Boundary-F1 remain named as not yet claimed.
+
+### 314 R-280 (2026-12-16): a workspace declaration compiles straight into the map, and the agent surface answers the same map
+
+**What shipped.** `architecture explore` now accepts `--workspace <repo>=<directory>` (repeatable) as an alternative
+to `--topology <file>`: each declaration is parsed by `parseWorkspaceDeclaration`, checked to be an existing directory
+(duplicates, non-directories and malformed entries fail closed before any page is written), and compiled into a
+cross-repository topology by `topologyFromWorkspace` (CrossRepoIndexer over absolute checkout paths). The same
+checkouts become the evidence roots. With `--commit <40-hex sha>` all derived evidence is pinned to that commit and the
+page is reopened-and-verified before it is written; without a commit the map is that of the checkouts and the summary
+says `commit: null`, with evidence unlocated rather than invented. `--source` and `--workspace` are mutually exclusive,
+as are `--topology` and `--workspace`; giving neither fails with `one of --topology <file> or --workspace
+<repo>=<directory> is required`. Topology parsing was factored into the shared `parseArchitectureTopologyValue` so the
+CLI and the new MCP tool parse the identical shape and reject with the identical messages.
+`packages/mcp/src/tools/architecture-explorer.ts` adds `explore_architecture`: a pure, read-only tool (no store, no
+filesystem read, no network, no model call) that takes the topology object, optional `title`/`systemName`/`commit`
+and `format` in `summary | view | html`, compiles through `buildArchitectureExplorer`, refuses an invalid model in a
+second validation pass (`assertArchitectureModelValid`), and answers with the summary (`counts`, `specification`,
+`scope`, `view`), any drill-down `scope` through `viewArchitecture`, or the same self-contained HTML page the CLI
+renders. The tool is registered under the `analysis` profile with effect `read`; a `scout` client does not see it and
+is refused if it calls it. The registry now holds 57 tools.
+
+**Frozen reading.** On the three-service fixture workspace `orders` → `inventory` → `ledger` (via
+`orders/src/order-service.ts` importing and calling `@acme/ledger/src/ledger-api`, plus the existing topology facts),
+`--workspace` derives 3 repositories and the import relation, pins 4/4 evidence entries (all located and reopenable),
+refuses a one-byte tamper with exit 2 `content-sha256-mismatch`, and writes byte-identical pages on repeat. The MCP
+summary and every drilled view (levels 0..4) equal the CLI model; the HTML answer equals
+`renderArchitectureExplorerHtml`. The manifest import path in `tests/fixtures/architecture-workspace/repos/inventory/src/ledger-client.ts`
+was tightened to `@acme/ledger/src/ledger-api` so the workspace indexer resolves it as a `call` relation; the
+differential markers on line 3 stay as recorded. ¥0, no LLM, no network.
+
+**Acceptance.** 23 new tests plus reconciled assertions: 5 parser cases, 7 CLI workspace cases, 9 MCP tool cases
+(summary equality, scoped drill-down, HTML, fail-closed refusals, catalog/profile/execute, protocol-level
+`tools/list` + `tools/call` over linked in-memory transport), 4 E2E cases through the delivered CLI over copied
+checkouts (workspace compile with pin, byte-identical repeat, verify reopen + tamper exit 2, unpinned/bad-commit/
+mutual-exclusion/ghost-directory/missing-source refusals), 4 agent-surface E2E cases (summary model equality, all
+five drill levels, HTML, fail-closed and profile boundary). Updated counts: MCP catalog 57 tools; capability register
+137 rows (`DONE` 133, `PART` 4, `O` 118, `P` 19, `C` 0; 125 end-to-end, 114 unit). Coverage:
+`mcp/src/tools/architecture-explorer.ts` 100/100/100/100, `cli/src/commands/architecture-explore.ts`
+98.88/99.31/100/98.79, `architecture-explorer.ts` 99.51/98.68/98.7/99.73, `architecture-differential.ts`
+100/99.22/100/100, locator and drift 100/100/100/100. Gates: typecheck, eslint, prettier, lint ratchet,
+docs:numbers, docs:code-sync, docs:status, docs:cli-gate, gate:wiring, gate:actions, gate:permissions, arch:explorer.
+`explore_architecture` accepts only the topology object (not a path) so it cannot read arbitrary files; MoJoFM/
+Boundary-F1 gold partition, LikeC4/Archify projection comparison and the G5 browser gate remain named work.

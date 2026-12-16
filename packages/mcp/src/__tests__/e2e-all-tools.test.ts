@@ -380,7 +380,7 @@ function populateStore(store: InMemoryGraphStore): void {
 // Test Suite
 // ---------------------------------------------------------------------------
 
-describe('MCP E2E — All 56 Tools Integration', () => {
+describe('MCP E2E — All 57 Tools Integration', () => {
   let store: InMemoryGraphStore;
   let ctx: ToolContext;
   let registry: ToolRegistry;
@@ -407,13 +407,13 @@ describe('MCP E2E — All 56 Tools Integration', () => {
   // =========================================================================
 
   describe('Tool Registry Structure', () => {
-    it('should register exactly 56 tools', () => {
-      expect(registry.size).toBe(56);
+    it('should register exactly 57 tools', () => {
+      expect(registry.size).toBe(57);
     });
 
     it('should list all tools without handlers in output', () => {
       const list = registry.list();
-      expect(list.length).toBe(56);
+      expect(list.length).toBe(57);
       for (const tool of list) {
         expect(tool.name).toBeTruthy();
         expect(tool.description).toBeTruthy();
@@ -1426,7 +1426,7 @@ describe('MCP E2E — All 56 Tools Integration', () => {
       expect(result.content[0]!.text).toContain('Search error');
     });
 
-    it('all 40 tools respond without crashing', async () => {
+    it('all 41 tools respond without crashing', async () => {
       const minimalArgs: Record<string, Record<string, unknown>> = {
         analyze_repository: { path: FIXTURE_DIR },
         list_projects: {},
@@ -1439,6 +1439,7 @@ describe('MCP E2E — All 56 Tools Integration', () => {
         query_graph: { cypher: 'MATCH (n) RETURN n LIMIT 1' },
         get_code_snippet: { filePath: 'src/index.ts', projectId: PROJECT_ID },
         get_architecture: { projectId: PROJECT_ID },
+        explore_architecture: { topology: { edges: [] }, systemName: 'e2e' },
         get_graph_schema: { projectId: PROJECT_ID },
         explore_symbol: { symbolName: 'src/index::main', projectId: PROJECT_ID },
         find_implementations: {
@@ -1506,7 +1507,7 @@ describe('MCP E2E — All 56 Tools Integration', () => {
         }
       }
 
-      expect(results.length).toBe(40);
+      expect(results.length).toBe(41);
 
       const failedTools = results.filter((r) => r.error);
       if (failedTools.length > 0) {
@@ -1524,7 +1525,7 @@ describe('MCP E2E — All 56 Tools Integration', () => {
       expect(successRate).toBeGreaterThanOrEqual(0.8);
     });
 
-    it('should have consistent schema definitions for all 40 tools', () => {
+    it('should have consistent schema definitions for all 41 tools', () => {
       const tools = registry.list();
       for (const tool of tools) {
         expect(tool.inputSchema).toBeDefined();

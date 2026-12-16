@@ -104,7 +104,7 @@ describe('checkout scanner derives cross-repository edges independently of the t
       repo: 'acme/inventory',
       path: 'src/ledger-client.ts',
       line: 3,
-      probe: '@acme/ledger',
+      probe: '@acme/ledger/src/ledger-api',
     });
     const schema = first.edges.find((edge) => edge.kind === 'schema');
     expect(schema?.markers[0]).toMatchObject({

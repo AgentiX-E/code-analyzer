@@ -709,25 +709,34 @@ const architectureCommand = program
 architectureCommand
   .command('explore')
   .description(
-    'Compile a topological, evidence-carrying architecture SPA from a cross-repo topology file (no network, no model)',
+    'Compile a topological, evidence-carrying architecture SPA from a topology file or local checkouts (no network, no model)',
   )
-  .requiredOption(
+  .option(
     '--topology <file>',
     'Topology JSON file with an edges array (or { topology: { edges } })',
   )
-  .requiredOption('-o, --output <file>', 'Write the self-contained explorer HTML to this file')
+  .option(
+    '--workspace <repo=directory>',
+    'Checkout of <repo> to index into the topology directly; also supplies evidence roots (repeatable)',
+    collectOption,
+    [] as string[],
+  )
+  .option('-o, --output <file>', 'Write the self-contained explorer HTML to this file')
   .option('--json <file>', 'Also write the explorer JSON model to this file')
   .option('--title <title>', 'Explorer document title')
   .option('--system-name <name>', 'System display name (default: workspace)')
-  .option('--commit <sha>', 'Commit SHA to record on the explorer (40-hex when --source is used)')
+  .option(
+    '--commit <sha>',
+    'Commit SHA to record on the explorer (40-hex when --source or --workspace pins evidence)',
+  )
   .option(
     '--source <repo=directory>',
     'Pin and re-open evidence against a checkout of <repo> at <directory> (repeatable)',
     collectOption,
     [] as string[],
   )
-  .action((opts: Record<string, unknown>) => {
-    const outcome = executeArchitectureExploreCommand({
+  .action(async (opts: Record<string, unknown>) => {
+    const outcome = await executeArchitectureExploreCommand({
       ...opts,
       source: opts['source'],
     });

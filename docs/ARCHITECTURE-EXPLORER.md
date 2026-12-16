@@ -155,13 +155,14 @@ The design was fused from three sources: the deep-study attachment (CA-ARC in
 
 ## Gates and honest limits
 
-- **Delivered this round**: G0 schema validation (second pass, fail-closed in the CLI), path-level evidence (G1
-  partial: `{path}` only — no line, commit pin or content hash yet), determinism (byte-identical repeat), self-contained
-  SPA, semantic roles before drill-down, fidelity record checked in CI.
+- **Delivered across R-277..R-280**: G0 schema validation (second pass, fail-closed in the CLI), path-level evidence
+  with commit pin, line and content SHA-256 (R-278), determinism (byte-identical repeat), self-contained SPA, semantic
+  roles before drill-down, fidelity record checked in CI, independent checkout corroboration (R-279), live workspace
+  compilation via `--workspace` that feeds the topology and evidence roots directly (R-280), and the read-only
+  `explore_architecture` MCP tool answering the same map over the agent surface (R-280).
 - **Not yet delivered**: human gold partition recovery (MojoFM/a2a/c2c/ARI/NMI), boundary gold, paired-commit drift,
-  multi-size browser geometry gate (G5 — this round verified the page with a headless screenshot but exposes no CI
-  browser gate), LikeC4/Archify dual projection, live workspace scanning that feeds the topology directly, MCP tool
-  exposure and a web dashboard tab. These are P1–P4 in the plan and remain named gaps rather than claims.
+  multi-size browser geometry gate (G5 — verified with a headless screenshot, no CI browser gate yet), LikeC4/Archify
+  dual projection, and a web dashboard tab. These remain named gaps rather than claims.
 
 ## Evidence you can re-open (R-278)
 
@@ -211,3 +212,26 @@ On the frozen three-service workspace the differential reads topology facts 4, d
 manifest dependency). Markers are textual candidates, not type-checked bindings; that is why discrepancies are
 queued for review instead of rewriting facts, and why `topology-only` is the honest class for contracts that live in
 a message broker rather than in source.
+
+## From a workspace declaration straight to the map (R-280)
+
+`architecture explore` no longer needs a hand-written topology document. Given one or more
+`--workspace <repo>=<directory>` declarations it parses each declaration, checks that the directory exists (a missing
+directory, a file, a duplicate repository or a mixed `--source` fails closed before anything is written), and runs the
+repository indexer over the absolute checkout paths to derive the cross-repository topology. The same checkouts are the
+evidence roots: with `--commit <40-hex sha>` every derived entry is pinned and reopened for verification before the
+page is written; without a commit the summary records `commit: null` and evidence stays unlocated rather than
+invented. `--topology` and `--workspace` are mutually exclusive, and neither is a refusal.
+
+```bash
+code-analyzer architecture explore   --workspace acme/orders=checkouts/orders   --workspace acme/inventory=checkouts/inventory   --workspace acme/ledger=checkouts/ledger   --commit 0123456789abcdef0123456789abcdef01234567   --output map.html --json map.json
+```
+
+The same compiler is exposed to agents as `explore_architecture` on the MCP surface. It accepts the topology object
+(never a filesystem path), optional `title`, `systemName`, `commit` and `format` in `summary | view | html`, runs the
+shared parser (`parseArchitectureTopologyValue`), builds and validates the model, and returns the summary, any
+drill-down scope view or the identical self-contained HTML page. It is read-only under the `analysis` profile — a
+`scout` client neither sees it nor may call it — uses no store, no network and no model call, and was verified over a
+linked in-memory MCP transport as well as in-process. On the controlled three-service workspace the CLI compiles 3
+repositories and 1 import relation, pins and reopens 4/4 evidence entries, refuses a one-byte tamper with exit 2, and
+the MCP summary and every level 0..4 view equal the CLI model. Acceptance is in `docs/EVAL-CONTRACT.md` §314.
