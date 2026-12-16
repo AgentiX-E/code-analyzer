@@ -55,6 +55,16 @@ describe('tokenize supports the two isolated query-side policies', () => {
     const plain = 'the deploy yaml config is here';
     expect(tokenize(plain, 'literal')).toEqual(tokenize(plain));
   });
+
+  it('hybrid mode is the union of split and literal identifiers, deduplicated', () => {
+    // Step C found literal wins on tool-heavy sets and identifier wins on chat sets; hybrid must keep both forms.
+    expect(tokenize('parseToken', 'hybrid')).toEqual(['parse', 'token', 'parsetoken']);
+    // A plain word appears once, not twice, so document length is not inflated by the union.
+    expect(tokenize('the config', 'hybrid')).toEqual(['the', 'config']);
+    // CJK bigrams are shared, not duplicated.
+    expect(tokenize('中文 parseToken', 'hybrid')).toEqual(['中文', 'parse', 'token', 'parsetoken']);
+    expect(tokenize('...', 'hybrid')).toEqual([]);
+  });
 });
 
 describe('SessionMemory tie-break policy changes only the order of equal-score turns', () => {

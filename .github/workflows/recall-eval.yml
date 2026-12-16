@@ -165,12 +165,30 @@ jobs:
             ".work/recall-eval/stable-hits.jsonl" > /tmp/recall-stable-score.txt
           cat /tmp/recall-stable-score.txt
 
+      - name: Step C — measure the hybrid-tokenization arm
+        run: |
+          set -o pipefail
+          npx tsx benchmarks/recall-eval/run.ts \
+            --dir ".work/recall-eval/data/${{ matrix.set }}" \
+            --hits ".work/recall-eval/hybrid-hits.jsonl" \
+            --db ".work/recall-eval/hybrid.sqlite" \
+            --tokenization hybrid 2>&1 | tee /tmp/recall-hybrid.log
+
+      - name: Step C — score the hybrid arm with the same official scorer
+        run: |
+          set -o pipefail
+          python3 .work/recall-eval/data/score.py \
+            ".work/recall-eval/data/${{ matrix.set }}/questions.jsonl" \
+            ".work/recall-eval/hybrid-hits.jsonl" > /tmp/recall-hybrid-score.txt
+          cat /tmp/recall-hybrid-score.txt
+
       - name: Step C — assemble the per-set policy sweep
         env:
           RECALL_REVISION: c0ca65188034c9dada6c0001aaf9be7d72306515
           RECALL_ARM_PRODUCT: identifier/recency (R-275 floor)
           RECALL_ARM_LITERAL: literal/recency
           RECALL_ARM_STABLE: identifier/stable
+          RECALL_ARM_HYBRID: hybrid/recency (union of split and literal)
           RECALL_ARM_OFFICIAL: official BM25 (vendored baseline.py)
         run: |
           set -o pipefail
@@ -180,6 +198,7 @@ jobs:
             --arm "product=.work/recall-eval/hits.jsonl" \
             --arm "literal=.work/recall-eval/literal-hits.jsonl" \
             --arm "stable=.work/recall-eval/stable-hits.jsonl" \
+            --arm "hybrid=.work/recall-eval/hybrid-hits.jsonl" \
             --arm "official=.work/recall-eval/official-hits.jsonl" \
             --out ".work/recall-eval/sweep-${{ matrix.set }}.json" 2>&1 | tee /tmp/recall-sweep.txt
 
@@ -226,12 +245,14 @@ jobs:
             .work/recall-eval/official-hits.jsonl
             .work/recall-eval/literal-hits.jsonl
             .work/recall-eval/stable-hits.jsonl
+            .work/recall-eval/hybrid-hits.jsonl
             .work/recall-eval/compare-${{ matrix.set }}.json
             .work/recall-eval/sweep-${{ matrix.set }}.json
             /tmp/recall-score.txt
             /tmp/recall-official-score.txt
             /tmp/recall-literal-score.txt
             /tmp/recall-stable-score.txt
+            /tmp/recall-hybrid-score.txt
             /tmp/recall-compare.txt
             /tmp/recall-sweep.txt
             /tmp/recall-baseline.log

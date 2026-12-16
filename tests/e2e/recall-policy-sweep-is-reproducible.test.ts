@@ -50,7 +50,14 @@ const ARMS: ArmSpec[] = [
   { name: 'product', flags: [] },
   { name: 'literal', flags: ['--tokenization', 'literal'] },
   { name: 'stable', flags: ['--tie-break', 'stable'] },
+  { name: 'hybrid', flags: ['--tokenization', 'hybrid'] },
 ];
+const POLICY_LABEL: Record<string, string> = {
+  product: 'identifier/recency',
+  literal: 'literal/recency',
+  stable: 'identifier/stable',
+  hybrid: 'hybrid/recency',
+};
 
 function sweepOnce(dir: string, tag: string): string {
   const questions = join(dir, 'questions.jsonl');
@@ -68,9 +75,7 @@ function sweepOnce(dir: string, tag: string): string {
       ...arm.flags,
     ]);
     expect(result.status).toBe(0);
-    expect(result.stdout).toContain(
-      `policy=${arm.name === 'product' ? 'identifier/recency' : arm.name === 'literal' ? 'literal/recency' : 'identifier/stable'}`,
-    );
+    expect(result.stdout).toContain(`policy=${POLICY_LABEL[arm.name]}`);
     armArgs.push('--arm', `${arm.name}=${hits}`);
   }
   const official = join(dir, `${tag}-official.jsonl`);
@@ -119,7 +124,13 @@ describe('the Step C query-side sweep is reproducible end to end', () => {
       arms: Record<string, { foundAt8: number }>;
     };
     expect(parsed1.arms).toEqual(parsed2.arms);
-    expect(Object.keys(parsed1.arms).sort()).toEqual(['literal', 'official', 'product', 'stable']);
+    expect(Object.keys(parsed1.arms).sort()).toEqual([
+      'hybrid',
+      'literal',
+      'official',
+      'product',
+      'stable',
+    ]);
 
     const verdictPath = join(dir, 'verdict.json');
     const finalize = run(TSX, [
@@ -139,7 +150,7 @@ describe('the Step C query-side sweep is reproducible end to end', () => {
       adopted: string[];
     };
     expect(verdict.sets).toEqual(['e2e', 'e2e']);
-    expect(Object.keys(verdict.verdicts).sort()).toEqual(['literal', 'stable']);
+    expect(Object.keys(verdict.verdicts).sort()).toEqual(['hybrid', 'literal', 'stable']);
     for (const v of Object.values(verdict.verdicts)) {
       // Whatever the data says, the rule is deterministic and never adopts on a regression.
       if (v.adopted) expect(v.regressedSets).toEqual([]);

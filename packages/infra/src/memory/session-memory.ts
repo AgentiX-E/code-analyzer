@@ -34,7 +34,7 @@ export type MemoryKind = 'chat' | 'pr' | 'code';
  * prose query reaches a turn that quoted `parseToken` (R-271). `literal` keeps the whole lowercase identifier,
  * matching the official recall-eval tokenizer family; Step C measures whether that family wins on tool-heavy sets.
  */
-export type RecallTokenization = 'identifier' | 'literal';
+export type RecallTokenization = 'identifier' | 'literal' | 'hybrid';
 
 /**
  * How equal BM25 scores are ordered. `recency` is the product default: the latest session, then the latest turn,
@@ -125,6 +125,12 @@ const CJK_RUN = /([\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]+)/u;
  * treating it as one token would make every question miss every message that shares half its characters.
  */
 export function tokenize(text: string, tokenization: RecallTokenization = 'identifier'): string[] {
+  // Step C measured `literal` winning on tool-heavy transcripts and `identifier` winning on chat controls — a wash
+  // at the aggregate. `hybrid` is their deduplicated union: both split parts and the whole identifier are indexed,
+  // so a question phrased either way reaches the turn. Order is deterministic (identifier first) to replay exactly.
+  if (tokenization === 'hybrid') {
+    return [...new Set([...tokenize(text, 'identifier'), ...tokenize(text, 'literal')])];
+  }
   // Split camelCase BEFORE lowercasing: the boundary regex needs the original capitals. `identifier` inserts the
   // boundary so prose reaches an identifier; `literal` keeps the whole word, matching the official tokenizer.
   // CJK bigramming is common to both families.
