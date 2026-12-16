@@ -30393,7 +30393,7 @@ provider `{path}` evidence; topology segments are escaped reversibly so `9-svc/u
 fixture (49 real import edges, `pallets/flask` → `pallets/werkzeug`): 169 nodes, 77 relations, 169 scopes, 5 levels,
 0 validation issues; edge precision/recall/F1 `1/1/1`; evidence recall/precision `1/1`; semantic role accuracy `1`;
 scope coverage and breadcrumb integrity `1`; layout overlaps `0`; deterministic render `true`; external URLs `0`; HTML
-`388123` bytes, SHA-256 `fd755760cb10e8a9cf53605b05da3d71955759af812890ea8570f132fd909d38` (refreshed by R-278 when every
+`388931` bytes, SHA-256 `cd09033b22ba0534b600a7b2c57b2dfa173d50d9b6f21af495ff090e4fcceec0` (refreshed by R-278 when every
 evidence entry gained its repository name; see §312). The script is recomputed by
 `pnpm arch:explorer` in CI beside `arch:conformance`; a changed model or renderer fails the step and prints the first
 moved field.
@@ -30440,12 +30440,14 @@ line; a move is paired only when `(kind, name, repository)` is unique among remo
 report remove + add instead of inventing a pairing. The CLI gains `architecture explore --source <repo>=<dir>
 --commit <40-hex>` (fail-closed on missing evidence, re-verifies before writing), `architecture verify --explorer
 <file> --commit --source ...` (re-opens a written model) and `architecture diff --before <file> --after <file>
-[--json <file>]`. The HTML inspector renders `repo:path:line @hash8` for located evidence.
+[--json <file>]`. The HTML inspector renders `repo:path:line @hash8` for located evidence, and parallel edges between the same node
+pair are offset perpendicular to the line so two relation kinds (`http` + `event` on one service pair) show two
+distinct labels instead of overprinting.
 
 **Frozen reading (`pnpm arch:explorer`, `benchmarks/architecture-explorer-fidelity.json`).** The real two-repository
 fixture still yields 169 nodes, 77 relations, 169 scopes, 5 levels, 0 validation issues, edge F1 1, evidence recall 1,
-role accuracy 1, 0 overlaps, deterministic render; the HTML is `388123` bytes, SHA-256
-`fd755760cb10e8a9cf53605b05da3d71955759af812890ea8570f132fd909d38`. New sections on the controlled three-service
+role accuracy 1, 0 overlaps, deterministic render; the HTML is `388931` bytes, SHA-256
+`cd09033b22ba0534b600a7b2c57b2dfa173d50d9b6f21af495ff090e4fcceec0`. New sections on the controlled three-service
 workspace with real TypeScript/JSON sources (`tests/fixtures/architecture-workspace/`, commit
 `0123456789abcdef0123456789abcdef01234567`): `evidence.entries/located/reopenable` `22/22/22`, `tamperDetected: true`;
 `drift` between `topology.json` and `topology-next.json`: `nodesAdded 1`, `nodesRemoved 3`, `nodesMoved 0`,

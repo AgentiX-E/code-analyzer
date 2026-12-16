@@ -453,8 +453,8 @@ moving the picture.
 | layout overlaps                       |         0 | distinct positions across every view's layout                                                           |
 | deterministic render / external URLs  |   yes / 0 | two renders byte-identical; no `http(s)://` in the page                                                 |
 
-Model: 169 nodes, 77 relations, 169 scopes, 5 levels, 0 validation issues; HTML 388123 bytes, SHA-256
-`fd755760cb10e8a9cf53605b05da3d71955759af812890ea8570f132fd909d38` (refreshed by R-278 when evidence entries gained
+Model: 169 nodes, 77 relations, 169 scopes, 5 levels, 0 validation issues; HTML 388931 bytes, SHA-256
+`cd09033b22ba0534b600a7b2c57b2dfa173d50d9b6f21af495ff090e4fcceec0` (refreshed by R-278 when evidence entries gained
 their repository name). These are fidelity numbers on one two-repository
 fixture, not human-gold recovery: the `ARC-F1` components MojoFM, Boundary-F1 and DriftF1 require a gold partition, a
 boundary gold and a paired-commit corpus and are not claimed. The EMSE 2025 SAR comparison (best single tool F1 0.86,

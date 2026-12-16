@@ -1135,24 +1135,44 @@ function renderDiagram(view, layout) {
   const nodeMap = new Map(view.nodes.map((node) => [node.fqn, node]));
   const marker = '<defs><marker id="arrow" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" fill="#8b9bb4"></path></marker></defs>';
   let edges = '';
+  const edgeGroups = new Map();
   for (const edge of view.edges) {
-    const source = pos.get(edge.source);
-    const target = pos.get(edge.target);
-    if (!source || !target) continue;
-    const x1 = source.x + source.width / 2;
-    const y1 = source.y + source.height / 2;
-    const x2 = target.x + target.width / 2;
-    const y2 = target.y + target.height / 2;
-    const active = selectedEdge === edge.id ? ' selected' : '';
-    const external = edge.external ? ' external' : '';
-    const mx = (x1 + x2) / 2;
-    const my = (y1 + y2) / 2;
-    edges += '<g class="edge' + active + external + '" data-edge="' + esc(edge.id) + '">' +
-      '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" marker-end="url(#arrow)"></line>' +
-      '<title>' + esc(edge.label) + ' (' + edge.count + ' facts)</title>' +
-      '<rect class="edge-label-bg" x="' + (mx - 36) + '" y="' + (my - 16) + '" width="72" height="16" rx="8"></rect>' +
-      '<text class="edge-label" x="' + mx + '" y="' + (my - 4) + '" text-anchor="middle">' + esc(edge.label) + '</text>' +
-      '</g>';
+    const pair = edge.source < edge.target ? edge.source + '|' + edge.target : edge.target + '|' + edge.source;
+    const list = edgeGroups.get(pair) || [];
+    list.push(edge);
+    edgeGroups.set(pair, list);
+  }
+  for (const list of edgeGroups.values()) {
+    for (let index = 0; index < list.length; index += 1) {
+      const edge = list[index];
+      const source = pos.get(edge.source);
+      const target = pos.get(edge.target);
+      if (!source || !target) continue;
+      const rawX1 = source.x + source.width / 2;
+      const rawY1 = source.y + source.height / 2;
+      const rawX2 = target.x + target.width / 2;
+      const rawY2 = target.y + target.height / 2;
+      const dx = rawX2 - rawX1;
+      const dy = rawY2 - rawY1;
+      const length = Math.sqrt(dx * dx + dy * dy) || 1;
+      const shift = (index - (list.length - 1) / 2) * 24;
+      const ox = (-dy / length) * shift;
+      const oy = (dx / length) * shift;
+      const x1 = rawX1 + ox;
+      const y1 = rawY1 + oy;
+      const x2 = rawX2 + ox;
+      const y2 = rawY2 + oy;
+      const active = selectedEdge === edge.id ? ' selected' : '';
+      const external = edge.external ? ' external' : '';
+      const mx = (x1 + x2) / 2;
+      const my = (y1 + y2) / 2;
+      edges += '<g class="edge' + active + external + '" data-edge="' + esc(edge.id) + '">' +
+        '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" marker-end="url(#arrow)"></line>' +
+        '<title>' + esc(edge.label) + ' (' + edge.count + ' facts)</title>' +
+        '<rect class="edge-label-bg" x="' + (mx - 36) + '" y="' + (my - 16) + '" width="72" height="16" rx="8"></rect>' +
+        '<text class="edge-label" x="' + mx + '" y="' + (my - 4) + '" text-anchor="middle">' + esc(edge.label) + '</text>' +
+        '</g>';
+    }
   }
   let nodes = '';
   for (const node of view.nodes) {

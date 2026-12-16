@@ -116,7 +116,7 @@ runs it beside `arch:conformance`. The reading on 2026-12-16:
 | Scope coverage / breadcrumb integrity                         |                                                                             1 / 1 |
 | Layout overlaps                                               |                                                                                 0 |
 | Deterministic render / external URLs                          |                                                                           yes / 0 |
-| HTML size / SHA-256                                           | 388123 bytes / `fd755760cb10e8a9cf53605b05da3d71955759af812890ea8570f132fd909d38` |
+| HTML size / SHA-256                                           | 388931 bytes / `cd09033b22ba0534b600a7b2c57b2dfa173d50d9b6f21af495ff090e4fcceec0` |
 | Evidence entries / located / reopenable (3-service workspace) |                                                                      22 / 22 / 22 |
 | Tamper detected by `architecture verify`                      |                                                                               yes |
 | Drift added / removed relations (controlled next revision)    |                                                                           +1 / -1 |
