@@ -15,6 +15,7 @@ import { analyzeRepository, formatAnalyzeResult, type AnalyzeOptions } from './c
 import {
   executeArchitectureDiffCommand,
   executeArchitectureExploreCommand,
+  executeArchitectureReconcileCommand,
   executeArchitectureVerifyCommand,
 } from './commands/architecture-explore.js';
 import { extensionsForLanguages } from './commands/change-set.js';
@@ -763,6 +764,31 @@ architectureCommand
   )
   .action((opts: Record<string, unknown>) => {
     const outcome = executeArchitectureVerifyCommand({
+      ...opts,
+      source: opts['source'],
+    });
+    if (outcome.stdout !== '') process.stdout.write(outcome.stdout);
+    if (outcome.stderr !== '') process.stderr.write(outcome.stderr);
+    process.exitCode = outcome.exitCode;
+  });
+
+architectureCommand
+  .command('reconcile')
+  .description(
+    'Compare a traced topology with cross-repository edges derived independently from the checkouts; exit 2 while the conflict queue is non-empty',
+  )
+  .requiredOption('--topology <file>', 'Topology JSON file with an edges array')
+  .option(
+    '--source <repo=directory>',
+    'Checkout root for <repo> (repeatable)',
+    collectOption,
+    [] as string[],
+  )
+  .option('--json <file>', 'Write the differential JSON document to this file')
+  .option('--html <file>', 'Write the self-contained reconciliation SPA to this file')
+  .option('--title <title>', 'Reconciliation page title')
+  .action((opts: Record<string, unknown>) => {
+    const outcome = executeArchitectureReconcileCommand({
       ...opts,
       source: opts['source'],
     });

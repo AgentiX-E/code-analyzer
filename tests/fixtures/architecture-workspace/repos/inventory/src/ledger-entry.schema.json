@@ -1,0 +1,5 @@
+{
+  "$id": "LedgerEntryRef",
+  "type": "object",
+  "$ref": "../../ledger/src/ledger-schema.json"
+}

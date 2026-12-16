@@ -12,14 +12,20 @@ import {
   ARCHITECTURE_LEVELS,
   EVIDENCE_COMMIT_PATTERN,
   buildArchitectureExplorer,
+  compareArchitectureOracle,
   createWorkspaceEvidenceReader,
   diffArchitectureExplorers,
+  formatArchitectureDifferentialQueue,
   locateArchitectureEvidence,
+  renderArchitectureDifferentialHtml,
   renderArchitectureExplorerHtml,
+  scanArchitectureSources,
+  summarizeArchitectureDifferential,
   summarizeArchitectureDrift,
   validateArchitectureExplorer,
   verifyArchitectureEvidence,
   viewArchitecture,
+  type ArchitectureDifferential,
   type ArchitectureDrift,
   type ArchitectureExplorer,
 } from '@code-analyzer/intelligence';
@@ -377,6 +383,87 @@ export function executeArchitectureVerifyCommand(raw: Record<string, unknown>): 
       stdout: `Architecture evidence: ${String(verified.checked)} entries reopenable at ${commit}\n`,
       stderr: '',
       exitCode: 0,
+    };
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    return { stdout: '', stderr: `[code-analyzer] ${message}\n`, exitCode: 2 };
+  }
+}
+
+export interface ArchitectureReconcileOptions {
+  readonly topologyFile: string;
+  readonly sources: readonly string[];
+  readonly jsonFile?: string;
+  readonly htmlFile?: string;
+  readonly title?: string;
+}
+
+/**
+ * Compare a topology file with cross-repository edges derived independently from the checkouts. The topology is
+ * parsed and validated with the same parser as `architecture explore`; the scanner never reads the topology.
+ */
+export function runArchitectureReconcile(
+  options: ArchitectureReconcileOptions,
+): ArchitectureDifferential {
+  const topology = parseArchitectureTopology(readFileSync(options.topologyFile, 'utf8'));
+  const roots = parseSourceRoots(options.sources);
+  const scan = scanArchitectureSources(roots);
+  const differential = compareArchitectureOracle(topology.edges, scan.edges);
+  if (options.jsonFile !== undefined) {
+    mkdirSync(dirname(options.jsonFile), { recursive: true });
+    writeFileSync(options.jsonFile, `${JSON.stringify(differential, null, 2)}\n`, 'utf8');
+  }
+  if (options.htmlFile !== undefined) {
+    mkdirSync(dirname(options.htmlFile), { recursive: true });
+    writeFileSync(
+      options.htmlFile,
+      renderArchitectureDifferentialHtml(
+        differential,
+        options.title === undefined ? {} : { title: options.title },
+      ),
+      'utf8',
+    );
+  }
+  return differential;
+}
+
+/** Run `architecture reconcile`: summary and queue on stdout, exit 2 while the queue is non-empty. */
+export function executeArchitectureReconcileCommand(raw: Record<string, unknown>): {
+  readonly stdout: string;
+  readonly stderr: string;
+  readonly exitCode: number;
+} {
+  try {
+    const topologyFile = optionString(raw, 'topology');
+    if (topologyFile === undefined) throw new Error('--topology <file> is required');
+    const sources = optionStringList(raw, 'source');
+    if (sources === undefined) {
+      throw new Error('at least one --source <repo>=<directory> is required');
+    }
+    const jsonFile = optionString(raw, 'json');
+    const htmlFile = optionString(raw, 'html');
+    const title = optionString(raw, 'title');
+    const differential = runArchitectureReconcile({
+      topologyFile,
+      sources,
+      ...(jsonFile === undefined ? {} : { jsonFile }),
+      ...(htmlFile === undefined ? {} : { htmlFile }),
+      ...(title === undefined ? {} : { title }),
+    });
+    const lines = formatArchitectureDifferentialQueue(differential).map((line) => `  ${line}`);
+    const stdout = `${[summarizeArchitectureDifferential(differential), ...lines].join('\n')}\n`;
+    const stderrParts: string[] = [];
+    if (jsonFile !== undefined) stderrParts.push(`Wrote ${jsonFile}`);
+    if (htmlFile !== undefined) stderrParts.push(`Wrote ${htmlFile}`);
+    if (differential.queueLength > 0) {
+      stderrParts.push(
+        `[code-analyzer] differential queue holds ${String(differential.queueLength)} entrie(s) that need review`,
+      );
+    }
+    return {
+      stdout,
+      stderr: stderrParts.length === 0 ? '' : `${stderrParts.join('\n')}\n`,
+      exitCode: differential.queueLength > 0 ? 2 : 0,
     };
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);

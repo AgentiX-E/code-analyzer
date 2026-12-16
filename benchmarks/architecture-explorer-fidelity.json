@@ -47,5 +47,18 @@
     "relationsAdded": 1,
     "relationsRemoved": 1,
     "roundTripEmpty": true
+  },
+  "differential": {
+    "fixture": "tests/fixtures/architecture-workspace/topology.json",
+    "scannedFiles": 11,
+    "topologyFacts": 4,
+    "derivedFacts": 4,
+    "corroborated": 3,
+    "corroborationRate": 0.75,
+    "queueLength": 2,
+    "topologyOnly": 0,
+    "sourceOnly": 1,
+    "kindMismatch": 1,
+    "deterministic": true
   }
 }

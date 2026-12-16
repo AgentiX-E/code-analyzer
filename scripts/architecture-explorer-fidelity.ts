@@ -16,6 +16,10 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import {
+  compareArchitectureOracle,
+  scanArchitectureSources,
+} from '../packages/intelligence/src/architecture/architecture-differential.js';
 import { diffArchitectureExplorers } from '../packages/intelligence/src/architecture/architecture-drift.js';
 import {
   ARCHITECTURE_LEVELS,
@@ -101,6 +105,19 @@ export interface ArchitectureExplorerFidelityRecord {
     readonly relationsAdded: number;
     readonly relationsRemoved: number;
     readonly roundTripEmpty: boolean;
+  };
+  readonly differential: {
+    readonly fixture: string;
+    readonly scannedFiles: number;
+    readonly topologyFacts: number;
+    readonly derivedFacts: number;
+    readonly corroborated: number;
+    readonly corroborationRate: number;
+    readonly queueLength: number;
+    readonly topologyOnly: number;
+    readonly sourceOnly: number;
+    readonly kindMismatch: number;
+    readonly deterministic: boolean;
   };
 }
 
@@ -294,6 +311,13 @@ export function measureArchitectureExplorer(
     reader: tamperedReader,
   });
 
+  // Differential oracle (G2): the same checkouts are scanned independently of the topology. The fixture carries two
+  // deliberate discrepancies: the broker-mediated event has no source marker (kind-mismatch against the traced
+  // http pair) and the orders manifest declares @acme/ledger, which the topology does not record (source-only).
+  const scanFirst = scanArchitectureSources(roots);
+  const scanSecond = scanArchitectureSources(roots);
+  const differential = compareArchitectureOracle(workspaceTopology.edges, scanFirst.edges);
+
   // Drift compiler (G6): controlled mutation of the workspace topology removes one event edge and adds one call.
   const nextTopology = JSON.parse(
     readFileSync(resolve(WORKSPACE, 'topology-next.json'), 'utf8'),
@@ -361,6 +385,19 @@ export function measureArchitectureExplorer(
       relationsRemoved: drift.summary.relationsRemoved,
       roundTripEmpty,
     },
+    differential: {
+      fixture: 'tests/fixtures/architecture-workspace/topology.json',
+      scannedFiles: scanFirst.filesScanned,
+      topologyFacts: differential.topologyFacts,
+      derivedFacts: differential.derivedFacts,
+      corroborated: differential.corroborated,
+      corroborationRate: differential.corroborationRate,
+      queueLength: differential.queueLength,
+      topologyOnly: differential.topologyOnly,
+      sourceOnly: differential.sourceOnly,
+      kindMismatch: differential.kindMismatch,
+      deterministic: JSON.stringify(scanFirst) === JSON.stringify(scanSecond),
+    },
   };
 }
 
@@ -386,7 +423,9 @@ function main(): void {
       `roleAccuracy=${String(metrics.roleAccuracy)} scopes=${String(record.model.scopes)} ` +
       `overlaps=${String(metrics.layoutOverlaps)} deterministic=${String(metrics.deterministic)} ` +
       `evidenceReopenable=${String(record.evidence.reopenable)}/${String(record.evidence.entries)} ` +
-      `drift=+${String(record.drift.relationsAdded)}-${String(record.drift.relationsRemoved)}\n`,
+      `drift=+${String(record.drift.relationsAdded)}-${String(record.drift.relationsRemoved)} ` +
+      `differential=${String(record.differential.corroborated)}/${String(record.differential.topologyFacts)} ` +
+      `queue=${String(record.differential.queueLength)}\n`,
   );
 }
 

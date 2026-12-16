@@ -1243,3 +1243,27 @@ export type {
   ArchitectureDriftNodeRef,
   ArchitectureDriftRelationRef,
 } from './architecture/architecture-drift.js';
+
+// R-279: architecture differential oracle (G2) — an independent checkout scanner derives cross-repository edges from
+// manifests, module imports, endpoint literals and JSON Schema refs; the comparator against the traced topology
+// produces corroborated facts and a deterministic, classified conflict queue. The renderer emits one self-contained
+// reconciliation page with no network request.
+export {
+  ARCHITECTURE_DERIVATION_PARSERS,
+  compareArchitectureOracle,
+  formatArchitectureDifferentialQueue,
+  renderArchitectureDifferentialHtml,
+  scanArchitectureSources,
+  summarizeArchitectureDifferential,
+} from './architecture/architecture-differential.js';
+export type {
+  ArchitectureDerivationMarker,
+  ArchitectureDerivationParser,
+  ArchitectureDifferential,
+  ArchitectureDifferentialAgreement,
+  ArchitectureDifferentialClassification,
+  ArchitectureDifferentialQueueEntry,
+  ArchitectureSourceScan,
+  DerivedArchitectureEdge,
+  RenderArchitectureDifferentialOptions,
+} from './architecture/architecture-differential.js';

@@ -1,0 +1,6 @@
+{
+  "name": "@acme/orders",
+  "dependencies": {
+    "@acme/ledger": "workspace:*"
+  }
+}

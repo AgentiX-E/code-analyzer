@@ -480,3 +480,20 @@ sections measured on a controlled three-service workspace with real TypeScript/J
 The drift number is a **controlled mutation** of the workspace topology, not a human-labelled paired-commit corpus;
 `DriftF1` on human commits and the `ARC-F1` components MojoFM/Boundary-F1 remain unclaimed. Acceptance is in
 `docs/EVAL-CONTRACT.md` §312.
+
+### Architecture corroboration by an independent checkout scanner (R-279, 2026-12-16)
+
+Also **not a leaderboard placement**: no public board scores "reconcile a traced repository topology against an
+independent scan of the checkouts and classify every discrepancy". The artifact is the same frozen record
+(`benchmarks/architecture-explorer-fidelity.json`, recomputed by `pnpm arch:explorer` in CI), extended with a
+`differential` section on the controlled three-service workspace:
+
+| metric                                   |    reading | what it measures                                                                                                                    |
+| ---------------------------------------- | ---------: | ----------------------------------------------------------------------------------------------------------------------------------- |
+| scanned files / topology facts / derived | 11 / 4 / 4 | checkout scan is independent of the topology; facts are `(consumerRepo, providerRepo, kind)` triples                                |
+| corroborated facts / rate                | 3 (75.0 %) | topology facts with at least one real source marker (`package.json`, module import, HTTP endpoint literal, JSON Schema `$ref`)      |
+| conflict queue                           |          2 | one `kind-mismatch` (broker-mediated `event` without a textual marker) and one `source-only` (`@acme/ledger` dependency not traced) |
+| deterministic scan / queue               |        yes | two scans of the same bytes are equal and the queue is sorted; `architecture reconcile` exits 2 while non-empty, 0 once resolved    |
+
+The EMSE 2025 SAR comparison, LikeC4 `code-to-likec4` and Archify remain the related work recorded in
+`docs/ARCHITECTURE-EXPLORER.md`; acceptance is in `docs/EVAL-CONTRACT.md` §313.

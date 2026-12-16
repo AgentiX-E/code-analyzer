@@ -458,7 +458,7 @@ describe('a workspace map that drills from repositories down to symbols', () => 
     });
     expect(checked.status, checked.stderr).toBe(0);
     expect(checked.stdout).toContain(
-      'ARCHITECTURE-EXPLORER edgeF1=1 evidenceRecall=1 roleAccuracy=1 scopes=169 overlaps=0 deterministic=true evidenceReopenable=22/22 drift=+1-1',
+      'ARCHITECTURE-EXPLORER edgeF1=1 evidenceRecall=1 roleAccuracy=1 scopes=169 overlaps=0 deterministic=true evidenceReopenable=22/22 drift=+1-1 differential=3/4 queue=2',
     );
   });
 });

@@ -30466,3 +30466,51 @@ view, the SPA payload carries the same edge ids), 12 CLI unit cases (source pars
 100/100/100/100, `architecture-drift.ts` 100/100/100/100, `architecture-explorer.ts` 99.47/98.46/98.55/99.71, CLI
 `architecture-explore.ts` 98.73/96.06/100/98.58 (lines/branches/functions/statements). Gates: typecheck, eslint,
 prettier, lint ratchet, docs:numbers, docs:code-sync, docs:status, gate:wiring.
+
+### 313 R-279 (2026-12-16): the traced topology is corroborated by an independent checkout scanner and a conflict queue
+
+**What shipped.** `packages/intelligence/src/architecture/architecture-differential.ts` derives cross-repository
+edges from a checkout without reading any topology document:
+`scanArchitectureSources(roots)` walks every declared repository in sorted order and recognises four marker classes —
+`package.json` dependency names that match a sibling repository's package (kind `import`), module imports of sibling
+packages (kind `call` when an imported symbol is invoked in the same file, otherwise `import`; side-effect imports and
+`require` calls included), HTTP(S) endpoint literals whose host label names a sibling service (kind `http`), and
+JSON Schema `$ref` paths that resolve inside another declared repository and exist on disk (kind `schema`). Every
+marker carries `{parser, repo, path, line, probe}` and each edge merges all of its markers deterministically.
+`compareArchitectureOracle(topologyEdges, derivedEdges)` treats both inputs as sets of
+`(consumerRepo, providerRepo, kind)` facts and returns corroborated agreements (with markers) plus a sorted conflict
+queue where each discrepancy is `topology-only` (traced, no source marker, pair absent from sources),
+`source-only` (found in the checkout, pair absent from the topology) or `kind-mismatch` (pair present on both sides
+with a different relation kind); `summarizeArchitectureDifferential` and `formatArchitectureDifferentialQueue` produce
+the one-line summary and per-entry lines, and `renderArchitectureDifferentialHtml` emits one self-contained
+reconciliation SPA (summary cards, filterable queue, corroborated table, `<` escaped in the embedded payload, zero
+network strings).
+The CLI adds `code-analyzer architecture reconcile --topology <file> --source <repo>=<dir> ... [--json <file>]
+[--html <file>] [--title]`: it exits 2 while the queue is non-empty and 0 when the topology and checkouts agree.
+The fixture workspace (`tests/fixtures/architecture-workspace/repos/`) gained real manifests and markers
+(`orders/package.json` declares `@acme/ledger`; `orders/src/inventory-client.ts` names `http://inventory:8080`;
+`inventory/src/ledger-client.ts` imports and calls `@acme/ledger`; `inventory/src/ledger-entry.schema.json` refs
+`../../ledger/src/ledger-schema.json`), producing two deliberate discrepancies that keep the queue demonstrative.
+
+**Frozen reading (`pnpm arch:explorer`, record `benchmarks/architecture-explorer-fidelity.json`).** All prior readings
+are unchanged (169 nodes / 77 relations / edge F1 1 / HTML 388931 bytes /
+`cd09033b22ba0534b600a7b2c57b2dfa173d50d9b6f21af495ff090e4fcceec0`; evidence 22/22/22; drift +1/-1). The new
+`differential` section reads: scanned files 11, topology facts 4, derived facts 4, corroborated 3
+(corroboration rate 0.75), queue 2 (`topology-only 0`, `source-only 1`, `kind-mismatch 1`), deterministic `true`.
+The `kind-mismatch` is the broker-mediated `event` edge that a textual source scan does not see; the `source-only` is
+the manifest dependency `@acme/ledger` that the traced topology does not record. The comparator never mutates the
+explorer, and the scanner's markers are textual candidates, not type-resolved bindings: discrepancies are queued for
+review rather than silently rewriting facts. No LLM, no network, ¥0.
+
+**Acceptance.** 19 new unit cases (15 differential: fixture scan with all four parsers and stable ordering, import
+forms, nested walk with skipped vendored directories, missing/unnamed manifests, unknown/local endpoints, merged
+markers, cross-repo schema refs with escaping/missing/non-path rejections, malformed manifest/non-object/ref
+failures, unreadable checkout, agreement/topology-only/source-only/kind-mismatch classification, dedupe/empty/sorting,
+real fixture reading, deterministic HTML with escaping and empty states; 4 CLI cases: conflict exit 2 with JSON/HTML,
+resolved exit 0, fail-closed arguments, JSON-only write) plus 4 E2E cases through the delivered CLI over the real
+copied checkouts (queue with file:line markers and SPA, queue growing when a new cross-repository reference appears,
+exit 0 after the manifest and topology are reconciled, refused malformed `--source`). Coverage:
+`architecture-differential.ts` 100 statements / 99.22 branches / 100 functions / 100 lines (lines/branches/functions/
+statements in the report header). Gates: typecheck, eslint, prettier, lint ratchet, docs:numbers, docs:code-sync,
+docs:status, gate:wiring, gate:actions, gate:permissions, docs:cli-gate. `DriftF1` on human commit pairs, G5
+multi-size browser geometry and the `ARC-F1` components MojoFM/Boundary-F1 remain named as not yet claimed.

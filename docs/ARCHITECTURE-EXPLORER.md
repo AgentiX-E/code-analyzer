@@ -185,3 +185,29 @@ nodes, added/removed relations, and conservative moves: a file or symbol is repo
 `architecture diff --before --after [--json]` prints the one-line summary and writes the drift document. The frozen
 record measures this on a controlled next revision of the three-service workspace (`+1` HTTP edge, `-1` event edge,
 `+1` node, `-3` nodes, `0` moves, round-trip empty).
+
+## Independent corroboration and the conflict queue (R-279)
+
+A topology is one parser's reading. `architecture reconcile` asks the checkouts a second, independent question and
+reports where the two answers disagree:
+
+```bash
+code-analyzer architecture reconcile --topology topology.json \
+  --source acme/orders=checkouts/orders --source acme/inventory=checkouts/inventory \
+  --source acme/ledger=checkouts/ledger --json differential.json --html reconciliation.html
+```
+
+`scanArchitectureSources(roots)` reads `package.json` dependency names, module imports (`call` when an imported
+symbol is invoked, `import` otherwise, including side-effect imports and `require`), HTTP(S) endpoint literals whose
+host label names a sibling service, and JSON Schema `$ref` paths that resolve to an existing file inside another
+declared repository. Nothing in the scanner reads the topology. `compareArchitectureOracle` then classifies every
+disagreement as `topology-only`, `source-only` or `kind-mismatch`, keeps every marker as
+`repo:path:line (parser probe)`, and sorts the queue deterministically. The command exits 2 while the queue is
+non-empty, so a CI job fails until each discrepancy is either explained in the topology or fixed in the checkout;
+the rendered SPA is self-contained with no network string, and the embedded payload escapes `<`.
+
+On the frozen three-service workspace the differential reads topology facts 4, derived facts 4, corroborated 3
+(75.0 %), queue 2 (`kind-mismatch` on the broker-mediated `event`, `source-only` on the undeclared `@acme/ledger`
+manifest dependency). Markers are textual candidates, not type-checked bindings; that is why discrepancies are
+queued for review instead of rewriting facts, and why `topology-only` is the honest class for contracts that live in
+a message broker rather than in source.

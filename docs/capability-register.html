@@ -62,20 +62,20 @@
   point — a row without one is not accepted, whatever its unit coverage, because the last three defects here were joins
   between components that each passed their own tests.</p>
   <ul class="tiles">
-    <li><b>135</b><span>capabilities</span></li>
-    <li><b>131</b><span>done</span></li>
+    <li><b>136</b><span>capabilities</span></li>
+    <li><b>132</b><span>done</span></li>
     <li><b>4</b><span>partial</span></li>
     <li><b>0</b><span>not built</span></li>
-    <li><b>129</b><span>with an end-to-end case</span></li>
-    <li><b>116</b><span>ours only</span></li>
+    <li><b>130</b><span>with an end-to-end case</span></li>
+    <li><b>117</b><span>ours only</span></li>
     <li><b>0</b><span>competitor only</span></li>
   </ul>
 </header>
 <nav>
-  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">135</span></button>
+  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">136</span></button>
   <button data-filter="NONE" aria-pressed="false">Not built <span style="opacity:.6">0</span></button>
   <button data-filter="PART" aria-pressed="false">Partial <span style="opacity:.6">4</span></button>
-  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">131</span></button>
+  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">132</span></button>
   <button data-filter="C" aria-pressed="false">Competitor only <span style="opacity:.6">0</span></button>
   <button data-filter="no-e2e" aria-pressed="false">No end-to-end case <span style="opacity:.6">6</span></button>
   <input id="q" type="search" placeholder="filter by capability, file or surface" aria-label="filter">
@@ -460,9 +460,9 @@
     </table>
   </section>
   <section>
-    <h2>platform owner, I want several repositories and several languages<span class="count">12</span></h2>
+    <h2>platform owner, I want several repositories and several languages<span class="count">13</span></h2>
     <p class="mix">
-      <span class="mine">ours-only 9</span>
+      <span class="mine">ours-only 10</span>
       <span class="public">public 3</span>
       <span class="rival">competitor-only 0</span>
       <span class="ok">every row has an end-to-end case</span>
@@ -578,6 +578,15 @@
         <td class="proof"><code>a-architecture-map-is-pinned-and-reopenable — the delivered CLI pins 22/22 evidence entries in the three-service workspace, re-opens them, refuses a one-byte tamper with exit 2, and diffs the controlled next revision (+1 -1 relations); pnpm arch:explorer recomputes both readings in CI</code></td>
         <td><span class="state DONE">DONE</span></td>
         <td class="why">DONE (§312) — R-278. Evidence entries gain repo plus located line/commit/contentSha256; second validation pass adds four fail-closed codes; locateArchitectureEvidence reports unresolved gaps instead of inventing locators; verifyArchitectureEvidence reports unlocated/commit-mismatch/missing-file/content-sha256-mismatch/line-out-of-range; diffArchitectureExplorers pairs moves only on unique (kind, name, repository) and summarizeArchitectureDrift prints the summary; CLI adds explore --source --commit, verify and diff; the SPA inspector renders repo:path:line @hash8. Frozen reading on the real workspace: 22/22 located and reopenable, tamper detected, drift +1/-1 relations, round-trip empty. Coverage 100/100/100/100 on locator and drift, 99.47/98.46/98.55/99.71 on the explorer, 98.73/96.06/100/98.58 on the CLI. ¥0, no LLM, no network. DriftF1 against human commit pairs and G2 differential oracle remain named work.</td>
+      </tr>
+      <tr data-state="DONE" data-who="O" data-e2e="true">
+        <td class="id">136</td>
+        <td class="cap">A traced topology is corroborated by an independent scan of the checkouts and every disagreement enters a classified conflict queue with file:line markers<span class="surface">CLI, intelligence, CI</span></td>
+        <td><span class="tag O">ours only</span></td>
+        <td class="proof"><code>architecture-differential (15 cases), architecture-reconcile-command (4 cases)</code></td>
+        <td class="proof"><code>a-architecture-topology-is-corroborated-by-the-checkout — the delivered CLI scans the three-service workspace independently, prints corroborated 3/4 and a two-entry conflict queue naming package.json:4, exits 2 while the queue is non-empty and exits 0 once reconciled; pnpm arch:explorer recomputes the differential reading in CI</code></td>
+        <td><span class="state DONE">DONE</span></td>
+        <td class="why">DONE (§313) — R-279. scanArchitectureSources derives cross-repository edges from package manifests, module imports, HTTP endpoint literals and JSON Schema $ref without reading the topology; compareArchitectureOracle returns corroborated agreements plus a sorted topology-only / source-only / kind-mismatch queue; renderArchitectureDifferentialHtml emits a self-contained reconciliation SPA; CLI adds architecture reconcile --topology --source [--json] [--html]. Frozen reading on the real workspace: 11 files scanned, 4/4 facts, corroborated 3 (75.0 %), queue 2, deterministic scan. Coverage 100/99.22/100/100 on the differential module. ¥0, no LLM, no network. Textual markers (not type-resolved) remain a stated limit; human-commit DriftF1 and G5 browser gate still open.</td>
       </tr>
       </tbody>
     </table>
