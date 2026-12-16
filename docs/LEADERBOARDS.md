@@ -540,12 +540,12 @@ a larger multi-language corpus and paired-commit DriftF1 remain open. Acceptance
 The artifact is the frozen `projection` section of `benchmarks/architecture-explorer-fidelity.json`, recomputed by
 `pnpm arch:explorer` in CI on the real two-repository Pallets fixture:
 
-| metric                                                    |           reading | what it measures                                                                    |
-| --------------------------------------------------------- | ----------------: | ----------------------------------------------------------------------------------- |
-| LikeC4 elements / relationships / structural issues       |        169 / 77 / 0 | full five-level model; every relation kind declared in `spec.c4`                    |
-| Archify components / boundaries / connections / issues    |       11 / 2 / 15 / 0 | package-level components, one region per repository, aggregated connections       |
-| upstream `likec4` 1.38.1 validate                         |  exit 0, 0 issues | the emitted directory is accepted by the upstream CLI, with layout validation       |
-| upstream Archify schema v1 (`694919b8b402`, draft 2020-12) |         0 errors | the emitted JSON IR is accepted by the upstream schema                              |
-| deterministic                                             |               yes | two projections are byte-identical; CI recomputes the hashes and refuses drift      |
+| metric                                                     |          reading | what it measures                                                               |
+| ---------------------------------------------------------- | ---------------: | ------------------------------------------------------------------------------ |
+| LikeC4 elements / relationships / structural issues        |     169 / 77 / 0 | full five-level model; every relation kind declared in `spec.c4`               |
+| Archify components / boundaries / connections / issues     |  11 / 2 / 15 / 0 | package-level components, one region per repository, aggregated connections    |
+| upstream `likec4` 1.38.1 validate                          | exit 0, 0 issues | the emitted directory is accepted by the upstream CLI, with layout validation  |
+| upstream Archify schema v1 (`694919b8b402`, draft 2020-12) |         0 errors | the emitted JSON IR is accepted by the upstream schema                         |
+| deterministic                                              |              yes | two projections are byte-identical; CI recomputes the hashes and refuses drift |
 
 Acceptance is in `docs/EVAL-CONTRACT.md` §316.
