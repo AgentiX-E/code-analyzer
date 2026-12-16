@@ -618,7 +618,9 @@ describe('every module a package compiles is reachable from an entry its manifes
       // against independent tree-diff gold facts (the recovery metric suite extended the existing module in R-282/284).
       // **235 since R-286**, which added `architecture/architecture-lifecycle.ts`: repository file inventory and
       // lifecycle-aware drift classification.
-      intelligence: 235,
+      // **236 since R-287**, which added `architecture/service-graph-recovery.ts`: deterministic service-level
+      // dependency recovery from deployment manifest bindings and source literals.
+      intelligence: 236,
       // **41 since R-214**, which added `tools/formal-verify.ts`: the 52nd MCP tool, the agent-facing surface for the
       // grounded formal verdict. It is a module rather than a handler inside index.ts because it wraps the single
       // `deliverFormalVerdict` gate and must be unit-tested on its own — the surface an agent calls is the one place a
@@ -634,7 +636,9 @@ describe('every module a package compiles is reachable from an entry its manifes
       // **44 since R-272**, which added `tools/pr-coordination.ts`: the `coordinate_prs` and `review_precedent`
       // handlers.
       mcp: 45,
-      server: 24,
+      // **25 since R-287**, which added `routes/architecture.ts`: the dashboard HTTP surface over the shared explorer
+      // compiler, mounted beside the graph routes and refusing malformed topology with a named 400.
+      server: 25,
       // **11 since iteration 121**, which added `utils/type-text.ts`: the depth-counted removal of type arguments and
       // the simple name that follows it. It is a module rather than a private function because **five readers across
       // three packages carried the same one-line `replace` that leaves `Map>` for `Map<String, List<Integer>>`**, and a
@@ -645,7 +649,9 @@ describe('every module a package compiles is reachable from an entry its manifes
       // **14 since R-273**, which added `types/cross-repo-coordination.ts` (13 was R-272).
       shared: 14,
       vscode: 16,
-      web: 18,
+      // **19 since R-287**, which added `components/ArchitecturePanel.tsx`: the seventh dashboard tab that posts a
+      // topology to the server route and embeds the compiled page in a sandboxed frame.
+      web: 19,
     });
   });
 
