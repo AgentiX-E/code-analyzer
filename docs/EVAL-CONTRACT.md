@@ -30599,3 +30599,49 @@ existing fidelity E2E now asserts the record carries the recovery section and th
 `mojoFm=0.342105 boundaryF1=0.831169`. Coverage: `architecture-recovery.ts` 100/100/100/100 (statements/branches/
 functions/lines). Gates: typecheck, tsc tests, eslint, prettier, lint ratchet, docs:numbers, docs:code-sync,
 docs:status, docs:cli-gate, gate:wiring, gate:actions, gate:permissions, arch:explorer.
+
+### 316 R-282 (2026-12-16): one explorer model projects byte-deterministically into validated LikeC4 sources and an Archify diagram
+
+`packages/intelligence/src/architecture/architecture-projection.ts` adds `projectArchitectureToLikeC4`,
+`projectArchitectureToArchify`, `sanitizeLikeC4Identifier`, `validateLikeC4Projection` and
+`validateArchifyArchitecture`. Both projections are pure, deterministic functions of `ArchitectureExplorer`; no second
+analyser, no LLM, no network. The LikeC4 projection maps the five-level tree onto nested `system` / `container` /
+`component` elements with file nodes that have symbol children emitted as containers, declares all five relationship
+kinds (`imports`, `calls`, `http`, `event`, `schema`) in `spec.c4`, prefixes non-letter leading segments with `x`
+because `likec4` 1.38.1 mis-resolves underscore-led FQN references, escapes single-quoted titles, suffixes colliding
+sibling identifiers and skips self/ancestor relations. The Archify projection emits schema v1 JSON IR with package
+components (repository then system fallback), one `region` boundary per repository, connections aggregated from
+relation endpoints mapped to projected ancestors with a count suffix, up to three sorted source references per
+component, `layout: { mode: "auto" }` and a portable POSIX-relative `meta.output`. The CLI adds
+`architecture project --explorer <file> --format <likec4|archify> --output <path>`, which parses and validates the
+explorer JSON (malformed shape or validation issue exits 2), projects, validates the projection fail-closed and only
+then writes `spec.c4`/`model.c4`/`views.c4` or the diagram JSON.
+
+**Frozen reading.** On the real Pallets fixture (`tests/fixtures/cross-repo-coordination-real.json`): LikeC4 169
+elements / 77 relationships / 0 structural issues; Archify 11 components / 2 boundaries / 15 connections / 0
+structural issues; `deterministic: true`; model hash and diagram hash recorded in `benchmarks/architecture-explorer-fidelity.json`
+`projection`. External validation run in this environment: `npx likec4@1.38.1 validate` on the emitted directory
+exited 0 with 0 warnings/errors; the emitted JSON validated against the upstream Archify `architecture.schema.json`
+(commit `694919b8b402`, JSON Schema draft 2020-12, `common.schema.json` resolved) with 0 errors. All prior fidelity
+readings are unchanged (169 nodes / 77 relations / edge F1 1 / evidence 22/22 / drift +1-1 / differential 3/4 queue 2
+/ recovery MoJoFM 0.342105 / Boundary-F1 0.831169). ¥0, no LLM, no network.
+
+**Honest scope.** LikeC4 projection preserves every node and relation but does not emit deployment views or dynamic
+views; Archify projection is package-granular (symbolic relations are aggregated) and does not author manual
+positions or boundaries beyond one region per repository. The validators are structural mirrors of the upstream
+contracts rather than full upstream parsers; upstream validation is recorded by version and must be re-run when either
+upstream changes. Human semantic gold, paired-commit DriftF1, G5 multi-size browser gate and the web dashboard tab
+remain named work.
+
+**Acceptance.** 31 unit cases in `tests/unit/architecture/architecture-projection.test.ts` cover identifier
+sanitisation (reserved words, non-letter starts, collisions), full LikeC4 emission and kind mapping, title escaping,
+unknown/dangling/self/ancestor relations, every structural validator code on both formats, Archify component
+granularity/fallbacks, connection aggregation/count suffixes, evidence sorting/filtering/slicing, portable output path
+rejection and schema v1 validation of meta/layout/components/boundaries/connections; 7 CLI unit cases in
+`tests/unit/cli/architecture-project-command.test.ts` cover flag validation, explorer parsing failure modes, both
+outputs and fail-closed assertion; 4 E2E cases in `tests/e2e/a-model-projects-into-likec4-and-archify.test.ts` drive
+the real CLI from fixture to explorer JSON to both projections, assert byte-identical repeats and field equality with
+the pure functions, and check exit 2 on malformed invocations. Coverage: `architecture-projection.ts`
+100/95.87/100/100 and `architecture-project.ts` 100/96.77/100/100 (statements/branches/functions/lines). Gates:
+typecheck, tsc tests, eslint, prettier, lint ratchet, docs:numbers, docs:code-sync, docs:status, docs:cli-gate,
+gate:wiring, gate:actions, gate:permissions, arch:explorer.

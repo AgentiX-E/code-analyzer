@@ -1290,3 +1290,26 @@ export type {
   RecoveryMetric,
   RecoveryOptions,
 } from './architecture/architecture-recovery.js';
+
+// R-282: dual projection of the architecture explorer — LikeC4 sources and Archify JSON IR v1, both deterministic
+// pure functions of the model with fail-closed structural validators mirroring the upstream contracts.
+export {
+  projectArchitectureToArchify,
+  projectArchitectureToLikeC4,
+  sanitizeLikeC4Identifier,
+  validateArchifyArchitecture,
+  validateLikeC4Projection,
+} from './architecture/architecture-projection.js';
+export type {
+  ArchitectureProjectionFormat,
+  ArchitectureProjectionIssue,
+  ArchifyArchitectureDiagram,
+  ArchifyBoundary,
+  ArchifyComponent,
+  ArchifyComponentType,
+  ArchifyConnection,
+  ArchifyProjectionOptions,
+  ArchifySourceReference,
+  LikeC4FileName,
+  LikeC4Projection,
+} from './architecture/architecture-projection.js';

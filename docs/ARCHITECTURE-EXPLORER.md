@@ -273,3 +273,34 @@ MoJoFM 0.342105 (0.342105–0.526316) and Boundary-F1 0.831169 (0.773006–0.880
 controlled three-service workspace it is 6 files / 3 packages / 2 communities / MoJoFM 0.6 / Boundary-F1 0.761905.
 The gold is physical layout rather than a human semantic gold, so this is a controlled proxy and not a leaderboard
 claim; acceptance is in `docs/EVAL-CONTRACT.md` §315.
+
+## Dual projection: LikeC4 and Archify from the same model (R-282)
+
+The explorer is the single source of truth; LikeC4 and Archify are delivery formats. `architecture project` reads the
+explorer JSON written by `architecture explore --json`, re-runs the explorer validator, projects it with a
+deterministic pure function, validates the result fail-closed against the target contract, and only then writes files:
+
+```bash
+code-analyzer architecture explore --topology topology.json --json explorer.json --output map.html
+code-analyzer architecture project --explorer explorer.json --format likec4 --output likec4/
+code-analyzer architecture project --explorer explorer.json --format archify --output archify.json
+```
+
+- **LikeC4** (`spec.c4` / `model.c4` / `views.c4`): the five-level FQN tree maps one-to-one onto nested elements
+  (`system`, `container`, `component`; a file with symbol children is a container, a leaf file and every symbol are
+  components). Relation kinds map `import → imports`, `call → calls`, `http → http`, `event → event`,
+  `schema → schema`, all declared in `spec.c4`; every relation carries its first evidence locator as a comment.
+  Identifiers are sanitised against the DSL reserved words and prefixed with `x` when they would start with a
+  non-letter, because the upstream parser rejects underscore-led FQN segments (`likec4` 1.38.1).
+- **Archify** (JSON IR v1): components are packages (falling back to repositories, then the system root), one `region`
+  boundary per repository, connections aggregated from explorer relations between the projected ancestors of both
+  ends with a ` (count)` suffix when several symbolic relations collapse to one edge, and up to three sorted source
+  references per component. `layout` is `{ "mode": "auto" }` and `meta.output` is a validated portable POSIX-relative
+  HTML path.
+
+On the real Pallets fixture the frozen `projection` section of `benchmarks/architecture-explorer-fidelity.json`
+reports 169 LikeC4 elements / 77 relationships / 0 structural issues and 11 Archify components / 2 boundaries / 15
+connections / 0 structural issues, byte-identical across repeated projections. The emitted LikeC4 directory was
+validated by `likec4` 1.38.1 (`npx likec4@1.38.1 validate`, exit 0, 0 warnings/errors) and the Archify JSON validated
+against `archify` schema v1 (commit `694919b8b402`, JSON Schema draft 2020-12, 0 errors). Acceptance is in
+`docs/EVAL-CONTRACT.md` §316.

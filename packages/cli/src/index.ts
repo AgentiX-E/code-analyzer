@@ -18,6 +18,7 @@ import {
   executeArchitectureReconcileCommand,
   executeArchitectureVerifyCommand,
 } from './commands/architecture-explore.js';
+import { executeArchitectureProjectCommand } from './commands/architecture-project.js';
 import { extensionsForLanguages } from './commands/change-set.js';
 import { runConfigCommand } from './commands/config.js';
 import { coordinateCrossRepoAction } from './commands/coordinate-cross-repo.js';
@@ -776,6 +777,24 @@ architectureCommand
       ...opts,
       source: opts['source'],
     });
+    if (outcome.stdout !== '') process.stdout.write(outcome.stdout);
+    if (outcome.stderr !== '') process.stderr.write(outcome.stderr);
+    process.exitCode = outcome.exitCode;
+  });
+
+architectureCommand
+  .command('project')
+  .description(
+    'Project an explorer JSON model into LikeC4 sources (.c4) or an Archify architecture diagram (JSON IR v1)',
+  )
+  .requiredOption('--explorer <file>', 'Explorer JSON written by `architecture explore --json`')
+  .requiredOption('--format <likec4|archify>', 'Target projection format')
+  .requiredOption(
+    '--output <path>',
+    'Output directory for likec4 (spec.c4/model.c4/views.c4) or JSON file for archify',
+  )
+  .action((opts: Record<string, unknown>) => {
+    const outcome = executeArchitectureProjectCommand(opts);
     if (outcome.stdout !== '') process.stdout.write(outcome.stdout);
     if (outcome.stderr !== '') process.stderr.write(outcome.stderr);
     process.exitCode = outcome.exitCode;

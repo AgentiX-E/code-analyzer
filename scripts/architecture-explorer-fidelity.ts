@@ -31,6 +31,12 @@ import {
   type ArchitectureExplorer,
   type CrossRepoTopologyLike,
 } from '../packages/intelligence/src/architecture/architecture-explorer.js';
+import {
+  projectArchitectureToArchify,
+  projectArchitectureToLikeC4,
+  validateArchifyArchitecture,
+  validateLikeC4Projection,
+} from '../packages/intelligence/src/architecture/architecture-projection.js';
 import { measureArchitectureRecovery } from '../packages/intelligence/src/architecture/architecture-recovery.js';
 import {
   createWorkspaceEvidenceReader,
@@ -136,6 +142,19 @@ export interface ArchitectureExplorerFidelityRecord {
     readonly topologyOnly: number;
     readonly sourceOnly: number;
     readonly kindMismatch: number;
+    readonly deterministic: boolean;
+  };
+  readonly projection: {
+    readonly fixture: string;
+    readonly likec4Elements: number;
+    readonly likec4Relationships: number;
+    readonly likec4Issues: number;
+    readonly likec4ModelSha256: string;
+    readonly archifyComponents: number;
+    readonly archifyBoundaries: number;
+    readonly archifyConnections: number;
+    readonly archifyIssues: number;
+    readonly archifySha256: string;
     readonly deterministic: boolean;
   };
 }
@@ -334,6 +353,15 @@ export function measureArchitectureExplorer(
   // against the package layout the explorer derived from paths; the interval is a deterministic bootstrap over files.
   const recovery = measureArchitectureRecovery(explorer);
 
+  // Dual projection (R-282): the same explorer model becomes LikeC4 sources and an Archify architecture diagram.
+  // Both projections are pure functions of the model; the structural validators must report zero issues.
+  const likeC4 = projectArchitectureToLikeC4(explorer);
+  const likeC4Again = projectArchitectureToLikeC4(explorer);
+  const likeC4Issues = validateLikeC4Projection(likeC4);
+  const archify = projectArchitectureToArchify(explorer);
+  const archifyAgain = projectArchitectureToArchify(explorer);
+  const archifyIssues = validateArchifyArchitecture(archify);
+
   // Differential oracle (G2): the same checkouts are scanned independently of the topology. The fixture carries two
   // deliberate discrepancies: the broker-mediated event has no source marker (kind-mismatch against the traced
   // http pair) and the orders manifest declares @acme/ledger, which the topology does not record (source-only).
@@ -426,6 +454,21 @@ export function measureArchitectureExplorer(
       boundaryF1Upper: recovery.bootstrap.boundaryF1.high,
       deterministic: recovery.deterministic,
     },
+    projection: {
+      fixture: 'tests/fixtures/cross-repo-coordination-real.json',
+      likec4Elements: likeC4.elementCount,
+      likec4Relationships: likeC4.relationshipCount,
+      likec4Issues: likeC4Issues.length,
+      likec4ModelSha256: sha256(likeC4.files['model.c4']),
+      archifyComponents: archify.components.length,
+      archifyBoundaries: archify.boundaries.length,
+      archifyConnections: archify.connections.length,
+      archifyIssues: archifyIssues.length,
+      archifySha256: sha256(JSON.stringify(archify)),
+      deterministic:
+        JSON.stringify(likeC4) === JSON.stringify(likeC4Again) &&
+        JSON.stringify(archify) === JSON.stringify(archifyAgain),
+    },
     differential: {
       fixture: 'tests/fixtures/architecture-workspace/topology.json',
       scannedFiles: scanFirst.filesScanned,
@@ -467,7 +510,9 @@ function main(): void {
       `drift=+${String(record.drift.relationsAdded)}-${String(record.drift.relationsRemoved)} ` +
       `differential=${String(record.differential.corroborated)}/${String(record.differential.topologyFacts)} ` +
       `queue=${String(record.differential.queueLength)} ` +
-      `mojoFm=${String(record.recovery.mojoFm)} boundaryF1=${String(record.recovery.boundaryF1)}\n`,
+      `mojoFm=${String(record.recovery.mojoFm)} boundaryF1=${String(record.recovery.boundaryF1)} ` +
+      `likec4=${String(record.projection.likec4Elements)}/${String(record.projection.likec4Relationships)} ` +
+      `archify=${String(record.projection.archifyComponents)}/${String(record.projection.archifyConnections)}\n`,
   );
 }
 

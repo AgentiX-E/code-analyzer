@@ -62,20 +62,20 @@
   point — a row without one is not accepted, whatever its unit coverage, because the last three defects here were joins
   between components that each passed their own tests.</p>
   <ul class="tiles">
-    <li><b>138</b><span>capabilities</span></li>
-    <li><b>134</b><span>done</span></li>
+    <li><b>139</b><span>capabilities</span></li>
+    <li><b>135</b><span>done</span></li>
     <li><b>4</b><span>partial</span></li>
     <li><b>0</b><span>not built</span></li>
-    <li><b>132</b><span>with an end-to-end case</span></li>
-    <li><b>119</b><span>ours only</span></li>
+    <li><b>133</b><span>with an end-to-end case</span></li>
+    <li><b>120</b><span>ours only</span></li>
     <li><b>0</b><span>competitor only</span></li>
   </ul>
 </header>
 <nav>
-  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">138</span></button>
+  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">139</span></button>
   <button data-filter="NONE" aria-pressed="false">Not built <span style="opacity:.6">0</span></button>
   <button data-filter="PART" aria-pressed="false">Partial <span style="opacity:.6">4</span></button>
-  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">134</span></button>
+  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">135</span></button>
   <button data-filter="C" aria-pressed="false">Competitor only <span style="opacity:.6">0</span></button>
   <button data-filter="no-e2e" aria-pressed="false">No end-to-end case <span style="opacity:.6">6</span></button>
   <input id="q" type="search" placeholder="filter by capability, file or surface" aria-label="filter">
@@ -652,9 +652,9 @@
     </table>
   </section>
   <section>
-    <h2>researcher, I want every number to be reproducible and every difference to be real<span class="count">83</span></h2>
+    <h2>researcher, I want every number to be reproducible and every difference to be real<span class="count">84</span></h2>
     <p class="mix">
-      <span class="mine">ours-only 81</span>
+      <span class="mine">ours-only 82</span>
       <span class="public">public 2</span>
       <span class="rival">competitor-only 0</span>
       <span class="gap">6 without an end-to-end case</span>
@@ -1409,6 +1409,15 @@
         <td class="proof"><code>a-workspace-map-drills-from-repositories-to-symbols — the fidelity checker recomputes the same bytes and refuses drift; the record carries the frozen MoJoFM/Boundary-F1 reading and its interval</code></td>
         <td><span class="state DONE">DONE</span></td>
         <td class="why">DONE (§315) — R-281. architecture-recovery.ts derives the gold partition from file → package parents, builds a deduplicated canonical file coupling graph from relation evidence, recovers communities by deterministic weighted label propagation (ties to the smallest label, isolated files stay singletons), scores MoJoFM as 1 - (N - maximum weight bipartite matching)/(N - 1) and Boundary-F1 over every unordered pair of files, and bootstraps files with a fixed seed to report 95 % intervals. Frozen reading on the real Pallets fixture: 39 files, 49 couplings, 11 gold clusters, 8 recovered clusters, MoJoFM 0.342105 (95 % CI 0.342105–0.526316), Boundary-F1 0.831169 (0.773006–0.880632), deterministic true. ¥0, no LLM, no network. The gold is physical layout, not a human semantic gold, and the reading is a controlled proxy rather than a leaderboard placement.</td>
+      </tr>
+      <tr data-state="DONE" data-who="O" data-e2e="true">
+        <td class="id">139</td>
+        <td class="cap">One architecture explorer model projects byte-deterministically into validated LikeC4 sources and an Archify architecture diagram, accepted by both upstream validators<span class="surface">CLI, intelligence, CI</span></td>
+        <td><span class="tag O">ours only</span></td>
+        <td class="proof"><code>architecture-projection (31 cases), architecture-project-command (7 cases)</code></td>
+        <td class="proof"><code>a-model-projects-into-likec4-and-archify — the delivered CLI runs explore -&gt; explorer JSON -&gt; both projections, asserts byte-identical repeats and field equality with the pure functions, and exits 2 on malformed invocations; pnpm arch:explorer recomputes the projection hashes in CI</code></td>
+        <td><span class="state DONE">DONE</span></td>
+        <td class="why">DONE (§316) — R-282. architecture-projection.ts maps the five-level tree onto nested LikeC4 system/container/component elements (file-with-symbol becomes container), declares all five relationship kinds, sanitises reserved/non-letter identifiers, escapes titles and skips self/ancestor relations; the Archify projection emits schema v1 JSON IR with package components (repository then system fallback), one region per repository, aggregated connections with count suffixes and up to three sorted source references. CLI adds architecture project --explorer --format likec4 (or archify) --output. Frozen reading on the real Pallets fixture: LikeC4 169 elements / 77 relationships / 0 issues; Archify 11 components / 2 boundaries / 15 connections / 0 issues; deterministic true; upstream likec4 1.38.1 validate exit 0 with 0 warnings and Archify schema v1 (694919b8b402) 0 errors. Coverage 100/95.87/100/100 on the projection module and 100/96.77/100/100 on the CLI command. ¥0, no LLM, no network.</td>
       </tr>
       </tbody>
     </table>

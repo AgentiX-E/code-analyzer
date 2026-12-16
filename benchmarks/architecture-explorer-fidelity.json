@@ -66,6 +66,19 @@
     "boundaryF1Upper": 0.880632,
     "deterministic": true
   },
+  "projection": {
+    "fixture": "tests/fixtures/cross-repo-coordination-real.json",
+    "likec4Elements": 169,
+    "likec4Relationships": 77,
+    "likec4Issues": 0,
+    "likec4ModelSha256": "42bd2c8b4d76c78227f9ff9f233326b12c7af2a954271b94bbe142481130fa29",
+    "archifyComponents": 11,
+    "archifyBoundaries": 2,
+    "archifyConnections": 15,
+    "archifyIssues": 0,
+    "archifySha256": "42893bdba008664589fd4813fc8df7952576a2533b86cb253cb1902b17668638",
+    "deterministic": true
+  },
   "differential": {
     "fixture": "tests/fixtures/architecture-workspace/topology.json",
     "scannedFiles": 11,

@@ -377,7 +377,7 @@ describe('every module a package compiles is reachable from an entry its manifes
       // topology derivation and notification delivery.
       // **18 since R-277**, which added `commands/architecture-explore.ts`: the `architecture explore` CLI surface
       // that compiles a deterministic five-level architecture explorer SPA from a cross-repo topology.
-      cli: 18,
+      cli: 19,
       core: 45,
       // **31 since iteration 177**, which added `cache/incremental-index-coordinator.ts`: the decision layer that makes
       // the three existing incremental engines reachable from the indexing lifecycle (capability #30). It is a module
@@ -614,7 +614,7 @@ describe('every module a package compiles is reachable from an entry its manifes
       // re-open verification) and `architecture/architecture-drift.ts` (added/removed/moved drift compiler).
       // **231 since R-281**, which added `architecture/architecture-recovery.ts`: physical-boundary gold, deterministic
       // label-propagation recovery, MoJoFM and Boundary-F1 with a bootstrap interval.
-      intelligence: 231,
+      intelligence: 232,
       // **41 since R-214**, which added `tools/formal-verify.ts`: the 52nd MCP tool, the agent-facing surface for the
       // grounded formal verdict. It is a module rather than a handler inside index.ts because it wraps the single
       // `deliverFormalVerdict` gate and must be unit-tested on its own — the surface an agent calls is the one place a
