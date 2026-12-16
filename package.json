@@ -147,6 +147,8 @@
     "arch:conformance:write": "TSX_TSCONFIG_PATH=tsconfig.tests.json tsx scripts/architecture-conformance.ts --write",
     "arch:explorer": "TSX_TSCONFIG_PATH=tsconfig.tests.json tsx scripts/architecture-explorer-fidelity.ts",
     "arch:explorer:write": "TSX_TSCONFIG_PATH=tsconfig.tests.json tsx scripts/architecture-explorer-fidelity.ts --write",
+    "arch:browser-gate": "TSX_TSCONFIG_PATH=tsconfig.tests.json tsx scripts/architecture-browser-gate.ts",
+    "arch:browser-gate:write": "TSX_TSCONFIG_PATH=tsconfig.tests.json tsx scripts/architecture-browser-gate.ts --write",
     "conformance:context-economy": "TSX_TSCONFIG_PATH=tsconfig.tests.json tsx scripts/context-economy-conformance.ts",
     "docs:context-economy": "node scripts/context-economy-page.mjs",
     "aacr:recut": "node .github/scripts/aacr-recut.mjs"

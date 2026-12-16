@@ -549,3 +549,24 @@ The artifact is the frozen `projection` section of `benchmarks/architecture-expl
 | deterministic                                              |              yes | two projections are byte-identical; CI recomputes the hashes and refuses drift |
 
 Acceptance is in `docs/EVAL-CONTRACT.md` §316.
+
+### Real-browser four-viewport gate for the architecture explorer (R-283, 2026-12-16)
+
+**Not a leaderboard placement**: no public board scores responsive geometry of an architecture SPA. The artifact is
+the committed `benchmarks/architecture-browser-gate.json`, recomputed by `pnpm arch:browser-gate` in CI on the real
+Pallets fixture in Chromium at four viewports:
+
+| metric                                          |               reading | what it measures                                                              |
+| ----------------------------------------------- | --------------------: | ----------------------------------------------------------------------------- |
+| viewports measured / issues                     |                 4 / 0 | desktop 1440x900, laptop 1024x768, tablet 768x1024, mobile 390x844            |
+| page overflow / panel overflow across viewports |                 0 / 0 | page scrollWidth never exceeds innerWidth; no panel crosses the viewport edge |
+| overlapping node pairs / zero-sized nodes       |                 0 / 0 | rendered SVG geometry at every viewport                                       |
+| real pointer drill-down depth (all viewports)   |                     4 | mouse clicks on expandable nodes deepen the breadcrumb to symbols             |
+| console errors / requests beyond the document   |                 0 / 0 | self-contained page, no runtime exception on any view or drill                |
+| browser                                         | Chrome 144.0.7559.132 | real Chromium via DevTools protocol; no Playwright/npm dependency             |
+| no-browser condition                            |               skipped | explicit SKIPPED with reason, never PASS                                      |
+
+The gate found a real renderer bug: `render()` raised an uncaught `TypeError` on every call because a hidden
+`#scope-title` span inside `#inspector` was destroyed by `renderInspector`'s `innerHTML` before the assignment. The
+dead span and assignment were removed, refreshing the frozen HTML to 388823 bytes /
+`91c259922695701c3a4ef3e6334e969f1fe76cdbdb0d89c0f6782d32460779ab`. Acceptance is in `docs/EVAL-CONTRACT.md` §317.

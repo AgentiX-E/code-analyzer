@@ -62,20 +62,20 @@
   point — a row without one is not accepted, whatever its unit coverage, because the last three defects here were joins
   between components that each passed their own tests.</p>
   <ul class="tiles">
-    <li><b>139</b><span>capabilities</span></li>
-    <li><b>135</b><span>done</span></li>
+    <li><b>140</b><span>capabilities</span></li>
+    <li><b>136</b><span>done</span></li>
     <li><b>4</b><span>partial</span></li>
     <li><b>0</b><span>not built</span></li>
-    <li><b>133</b><span>with an end-to-end case</span></li>
-    <li><b>120</b><span>ours only</span></li>
+    <li><b>134</b><span>with an end-to-end case</span></li>
+    <li><b>121</b><span>ours only</span></li>
     <li><b>0</b><span>competitor only</span></li>
   </ul>
 </header>
 <nav>
-  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">139</span></button>
+  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">140</span></button>
   <button data-filter="NONE" aria-pressed="false">Not built <span style="opacity:.6">0</span></button>
   <button data-filter="PART" aria-pressed="false">Partial <span style="opacity:.6">4</span></button>
-  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">135</span></button>
+  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">136</span></button>
   <button data-filter="C" aria-pressed="false">Competitor only <span style="opacity:.6">0</span></button>
   <button data-filter="no-e2e" aria-pressed="false">No end-to-end case <span style="opacity:.6">6</span></button>
   <input id="q" type="search" placeholder="filter by capability, file or surface" aria-label="filter">
@@ -652,9 +652,9 @@
     </table>
   </section>
   <section>
-    <h2>researcher, I want every number to be reproducible and every difference to be real<span class="count">84</span></h2>
+    <h2>researcher, I want every number to be reproducible and every difference to be real<span class="count">85</span></h2>
     <p class="mix">
-      <span class="mine">ours-only 82</span>
+      <span class="mine">ours-only 83</span>
       <span class="public">public 2</span>
       <span class="rival">competitor-only 0</span>
       <span class="gap">6 without an end-to-end case</span>
@@ -1418,6 +1418,15 @@
         <td class="proof"><code>a-model-projects-into-likec4-and-archify — the delivered CLI runs explore -&gt; explorer JSON -&gt; both projections, asserts byte-identical repeats and field equality with the pure functions, and exits 2 on malformed invocations; pnpm arch:explorer recomputes the projection hashes in CI</code></td>
         <td><span class="state DONE">DONE</span></td>
         <td class="why">DONE (§316) — R-282. architecture-projection.ts maps the five-level tree onto nested LikeC4 system/container/component elements (file-with-symbol becomes container), declares all five relationship kinds, sanitises reserved/non-letter identifiers, escapes titles and skips self/ancestor relations; the Archify projection emits schema v1 JSON IR with package components (repository then system fallback), one region per repository, aggregated connections with count suffixes and up to three sorted source references. CLI adds architecture project --explorer --format likec4 (or archify) --output. Frozen reading on the real Pallets fixture: LikeC4 169 elements / 77 relationships / 0 issues; Archify 11 components / 2 boundaries / 15 connections / 0 issues; deterministic true; upstream likec4 1.38.1 validate exit 0 with 0 warnings and Archify schema v1 (694919b8b402) 0 errors. Coverage 100/95.87/100/100 on the projection module and 100/96.77/100/100 on the CLI command. ¥0, no LLM, no network.</td>
+      </tr>
+      <tr data-state="DONE" data-who="O" data-e2e="true">
+        <td class="id">140</td>
+        <td class="cap">The architecture explorer is verified in a real Chromium at four viewports with a real pointer drill-down, zero console errors, zero external requests, and explicit skipped state without a browser<span class="surface">Intelligence, CLI harness, CI</span></td>
+        <td><span class="tag O">ours only</span></td>
+        <td class="proof"><code>architecture-viewport (17 cases), architecture-browser-gate (5 cases)</code></td>
+        <td class="proof"><code>a-architecture-map-survives-four-viewports-in-a-real-browser — drives the shipped G5 gate in Chromium, asserts four viewport observations, geometry within tolerance, zero overlaps, zero console errors, zero external requests, depth-4 drill-down and equality with the committed record; CI runs pnpm arch:browser-gate</code></td>
+        <td><span class="state DONE">DONE</span></td>
+        <td class="why">DONE (§317) — R-283. architecture-viewport.ts owns the four-viewport matrix (1440x900, 1024x768, 768x1024, 390x844), pure observation evaluation and summarizeBrowserGate, which returns pass only with a browser and complete clean coverage and skipped with a reason when no Chromium exists. The DevTools-protocol driver uses only Node 22 built-ins, measures page and panel overflow, node overlap, console errors, requests beyond the document, and clicks through the drill-down with real mouse events to depth 4. It found a real renderer bug: a hidden #scope-title span inside #inspector was destroyed by renderInspector before assignment, raising an uncaught TypeError on every render; the dead span and assignment were removed and the frozen HTML moved to 388823 bytes and sha256 91c259922695701c3a4ef3e6334e969f1fe76cdbdb0d89c0f6782d32460779ab. Frozen reading: Chrome 144.0.7559.132, 4 viewports, 0 issues, drillDepthMin 4, 0 overlaps, 0 console errors. ¥0, no LLM, no network, no new dependency.</td>
       </tr>
       </tbody>
     </table>

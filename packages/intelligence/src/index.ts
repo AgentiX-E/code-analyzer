@@ -1313,3 +1313,20 @@ export type {
   LikeC4FileName,
   LikeC4Projection,
 } from './architecture/architecture-projection.js';
+
+// R-283: the browser viewport contract for the architecture explorer — viewport matrix, pure observation
+// evaluation and the pass/skip/fail gate record (a missing browser is skipped and never a pass).
+export {
+  ARCHITECTURE_VIEWPORTS,
+  browserGateComparable,
+  evaluateViewportObservation,
+  summarizeBrowserGate,
+} from './architecture/architecture-viewport.js';
+export type {
+  ArchitectureBrowserGateRecord,
+  ArchitectureViewport,
+  ArchitectureViewportIssue,
+  ArchitectureViewportIssueCode,
+  ArchitectureViewportObservation,
+  SummarizeBrowserGateInput,
+} from './architecture/architecture-viewport.js';

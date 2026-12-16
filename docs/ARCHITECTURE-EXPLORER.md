@@ -116,11 +116,16 @@ runs it beside `arch:conformance`. The reading on 2026-12-16:
 | Scope coverage / breadcrumb integrity                         |                                                                             1 / 1 |
 | Layout overlaps                                               |                                                                                 0 |
 | Deterministic render / external URLs                          |                                                                           yes / 0 |
-| HTML size / SHA-256                                           | 388931 bytes / `cd09033b22ba0534b600a7b2c57b2dfa173d50d9b6f21af495ff090e4fcceec0` |
+| HTML size / SHA-256                                           | 388823 bytes / `91c259922695701c3a4ef3e6334e969f1fe76cdbdb0d89c0f6782d32460779ab` |
 | Evidence entries / located / reopenable (3-service workspace) |                                                                      22 / 22 / 22 |
 | Tamper detected by `architecture verify`                      |                                                                               yes |
 | Drift added / removed relations (controlled next revision)    |                                                                           +1 / -1 |
 | Drift round-trip empty                                        |                                                                               yes |
+
+The HTML bytes and SHA-256 were refreshed in R-283 when the browser gate found and removed a dead hidden
+`#scope-title` span that `renderInspector` destroyed before `render` assigned to it, raising an uncaught TypeError on
+every render. Earlier EVAL-CONTRACT entries keep the hash they recorded at their round; the current reading is the one
+above and is recomputed by `pnpm arch:explorer`.
 
 **What the metrics mean and what they do not.** Edge precision/recall compare the distinct
 (consumer repo, provider repo, kind) pairs in the model with the pairs in the input topology; evidence recall is the
@@ -163,9 +168,15 @@ The design was fused from three sources: the deep-study attachment (CA-ARC in
 - **Delivered in R-281**: recovery scoring against physical-boundary gold — MoJoFM and Boundary-F1 with a deterministic
   bootstrap 95 % interval, recomputed by `pnpm arch:explorer` (controlled proxy: 39 files, MoJoFM 0.342105, Boundary-F1
   0.831169; see below).
+- **Delivered in R-282**: dual deterministic projection of the same explorer model into validated LikeC4 sources and
+  an Archify architecture diagram (JSON IR v1), with `architecture project` and a CI-recomputed projection record.
+- **Delivered in R-283**: the G5 browser gate — the rendered page is measured in a real Chromium at four viewports
+  (1440x900, 1024x768, 768x1024, 390x844) for page/panel overflow, node overlap, console errors, external requests
+  and a real pointer drill-down to depth 4; a committed record is drift-checked by `pnpm arch:browser-gate` in CI, and
+  a missing browser is recorded as explicit `skipped`, never as `pass`. The gate found a real renderer bug (an
+  uncaught TypeError on every render from a hidden span destroyed by the inspector's `innerHTML`), now fixed.
 - **Not yet delivered**: human-labelled semantic gold partition recovery (a2c/c2c/ARI/NMI), paired-commit drift on
-  human commit pairs, multi-size browser geometry gate (G5 — verified with a headless screenshot, no CI browser gate
-  yet), LikeC4/Archify dual projection, and a web dashboard tab. These remain named gaps rather than claims.
+  human commit pairs, and a web dashboard tab. These remain named gaps rather than claims.
 
 ## Evidence you can re-open (R-278)
 
@@ -304,3 +315,40 @@ connections / 0 structural issues, byte-identical across repeated projections. T
 validated by `likec4` 1.38.1 (`npx likec4@1.38.1 validate`, exit 0, 0 warnings/errors) and the Archify JSON validated
 against `archify` schema v1 (commit `694919b8b402`, JSON Schema draft 2020-12, 0 errors). Acceptance is in
 `docs/EVAL-CONTRACT.md` §316.
+
+## Browser viewport gate (G5, R-283)
+
+The SPA is rendered for the real Pallets fixture and opened in a real Chromium through the DevTools protocol at four
+viewports — desktop 1440x900, laptop 1024x768, tablet 768x1024 and mobile 390x844. The gate
+(`scripts/architecture-browser-gate.ts`) uses only Node 22 built-ins (`fetch`, `WebSocket`, `child_process`): no new
+dependency, no LLM, no network. It measures:
+
+- **Page and panel geometry**: `documentElement.scrollWidth` against `innerWidth`; every header, toolbar, inspector
+  and panel card must stay inside the viewport horizontally.
+- **Diagram geometry**: every SVG node must have positive size and no pair may overlap at the rendered size.
+- **Real pointer drill-down**: a mouse press and release at the centre of the first expandable node, after checking
+  `elementFromPoint` actually hits that node, repeated until the breadcrumb stops deepening (depth 4 on the fixture).
+- **Runtime cleanliness**: uncaught exceptions, console errors and error log entries must be zero; the self-contained
+  page must issue no request beyond its own document.
+
+Findings and contract:
+
+| Viewport |     Size | pageScrollWidth | panelOverflow | nodes | overlaps | drillDepth | consoleErrors | externalRequests |
+| -------- | -------: | --------------: | ------------: | ----: | -------: | ---------: | ------------: | ---------------: |
+| desktop  | 1440x900 |            1440 |             0 |     2 |        0 |          4 |             0 |                0 |
+| laptop   | 1024x768 |            1009 |             0 |     2 |        0 |          4 |             0 |                0 |
+| tablet   | 768x1024 |             753 |             0 |     2 |        0 |          4 |             0 |                0 |
+| mobile   |  390x844 |             390 |             0 |     2 |        0 |          4 |             0 |                0 |
+
+The first live run failed with four uncaught exceptions per viewport: `render()` threw
+`TypeError: Cannot set properties of null (setting 'textContent')` because the hidden `#scope-title` span lived inside
+`#inspector`, whose `innerHTML` is replaced by `renderInspector` before `render` assigned to the span. The dead span
+and assignment were removed; the frozen HTML size/hash moved from 388931/`cd0903…` to
+388823/`91c259…`, and the gate now passes with zero console errors at every viewport. The gate record
+`benchmarks/architecture-browser-gate.json` stores the four observations, zero issues, the browser identity and the
+summary; `pnpm arch:browser-gate` recomputes the live record and compares the machine-independent projection
+(`browserGateComparable`), so a Chrome version difference between a laptop and the CI runner does not fail while any
+geometry, drill, console or network change does. When no Chromium/Chrome executable is found (checked through
+`CHROMIUM_EXECUTABLE`, `CHROME_BIN`, `PLAYWRIGHT_CHROMIUM_EXECUTABLE`, standard install paths and the Playwright
+browser cache), the gate records `skipped` with a reason and exits 0 — it never reports `pass` without a browser.
+CI runs `pnpm arch:browser-gate` beside `pnpm arch:explorer`. Acceptance is in `docs/EVAL-CONTRACT.md` §317.

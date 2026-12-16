@@ -1,0 +1,77 @@
+{
+  "schema": 1,
+  "gate": "G5",
+  "generatedWith": "pnpm arch:browser-gate:write",
+  "status": "pass",
+  "skipReason": null,
+  "browser": {
+    "name": "Chrome",
+    "version": "144.0.7559.132"
+  },
+  "viewports": [
+    {
+      "name": "desktop",
+      "width": 1440,
+      "height": 900,
+      "pageScrollWidth": 1440,
+      "innerWidth": 1440,
+      "panelOverflow": 0,
+      "nodeCount": 2,
+      "overlappingNodePairs": 0,
+      "zeroSizedNodes": 0,
+      "drillDepth": 4,
+      "consoleErrors": 0,
+      "externalRequests": 0
+    },
+    {
+      "name": "laptop",
+      "width": 1024,
+      "height": 768,
+      "pageScrollWidth": 1009,
+      "innerWidth": 1024,
+      "panelOverflow": 0,
+      "nodeCount": 2,
+      "overlappingNodePairs": 0,
+      "zeroSizedNodes": 0,
+      "drillDepth": 4,
+      "consoleErrors": 0,
+      "externalRequests": 0
+    },
+    {
+      "name": "tablet",
+      "width": 768,
+      "height": 1024,
+      "pageScrollWidth": 753,
+      "innerWidth": 768,
+      "panelOverflow": 0,
+      "nodeCount": 2,
+      "overlappingNodePairs": 0,
+      "zeroSizedNodes": 0,
+      "drillDepth": 4,
+      "consoleErrors": 0,
+      "externalRequests": 0
+    },
+    {
+      "name": "mobile",
+      "width": 390,
+      "height": 844,
+      "pageScrollWidth": 390,
+      "innerWidth": 390,
+      "panelOverflow": 0,
+      "nodeCount": 2,
+      "overlappingNodePairs": 0,
+      "zeroSizedNodes": 0,
+      "drillDepth": 4,
+      "consoleErrors": 0,
+      "externalRequests": 0
+    }
+  ],
+  "issues": [],
+  "summary": {
+    "viewportsChecked": 4,
+    "issues": 0,
+    "drillDepthMin": 4,
+    "overlappingNodePairs": 0,
+    "consoleErrors": 0
+  }
+}

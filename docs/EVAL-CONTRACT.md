@@ -30645,3 +30645,50 @@ the pure functions, and check exit 2 on malformed invocations. Coverage: `archit
 100/95.87/100/100 and `architecture-project.ts` 100/96.77/100/100 (statements/branches/functions/lines). Gates:
 typecheck, tsc tests, eslint, prettier, lint ratchet, docs:numbers, docs:code-sync, docs:status, docs:cli-gate,
 gate:wiring, gate:actions, gate:permissions, arch:explorer.
+
+### 317 R-283 (2026-12-16): the architecture explorer is measured in a real Chromium at four viewports and a missing browser is skipped, never passed
+
+`packages/intelligence/src/architecture/architecture-viewport.ts` defines the four-viewport matrix
+(`ARCHITECTURE_VIEWPORTS`: desktop 1440x900, laptop 1024x768, tablet 768x1024, mobile 390x844), the observation
+record, `evaluateViewportObservation` (page-overflow, panel-overflow, missing-nodes, overlapping-nodes,
+zero-sized-node, drill-down-failed, console-error, external-request; one-pixel tolerance on overflow), and
+`summarizeBrowserGate` (adds viewport-coverage; returns `pass` only when a browser measured every expected viewport
+with zero issues, `skipped` with a reason when the browser is null, `fail` otherwise) plus `browserGateComparable`
+which strips the machine browser identity before drift comparison. `scripts/architecture-browser-gate.ts` launches
+Chromium through the DevTools protocol using only Node 22 built-ins (`fetch`, `WebSocket`, `child_process`) — no new
+dependency — renders the real Pallets fixture, measures each viewport, performs drill-down with real
+`Input.dispatchMouseEvent` pointer presses after checking `elementFromPoint` hits the node, counts uncaught
+exceptions/console errors/error log entries and requests beyond the document, and writes or checks
+`benchmarks/architecture-browser-gate.json`. The CLI entry points are `pnpm arch:browser-gate` (check) and
+`pnpm arch:browser-gate:write` (regenerate); CI runs the check beside `pnpm arch:explorer`.
+
+**Bug found and fixed by the gate.** The first live run failed with four uncaught exceptions per viewport:
+`render()` raised `TypeError: Cannot set properties of null (setting 'textContent')` because the hidden
+`#scope-title` span lived inside `#inspector`, whose `innerHTML` is replaced by `renderInspector` before `render`
+assigned to the span. The dead hidden span and its assignment were removed. This refreshed the frozen render reading
+from 388931 bytes / `cd09033b22ba0534b600a7b2c57b2dfa173d50d9b6f21af495ff090e4fcceec0` to 388823 bytes /
+`91c259922695701c3a4ef3e6334e969f1fe76cdbdb0d89c0f6782d32460779ab`; every other fidelity, recovery and projection
+reading is unchanged.
+
+**Frozen reading.** Live browser Chrome 144.0.7559.132: 4 viewports measured, 0 issues. desktop pageScrollWidth 1440
+(innerWidth 1440), laptop 1009 (1024), tablet 753 (768), mobile 390 (390); panelOverflow 0, nodeCount 2,
+overlappingNodePairs 0, zeroSizedNodes 0, drillDepth 4 and consoleErrors 0 and externalRequests 0 at all four
+viewports; summary `viewportsChecked: 4, issues: 0, drillDepthMin: 4, overlappingNodePairs: 0, consoleErrors: 0`.
+Without a browser the gate records `status: skipped`, `browser: null`, empty viewports and a reason, and the check
+mode reports the committed record without claiming a pass for the current run.
+
+**Honest scope.** The gate measures one fixture at one browser engine; it is not a cross-browser pixel-diff and does
+not claim visual regression beyond geometry, drill, console and network invariants. The laptop/tablet scrollWidth
+values reflect the vertical scrollbar gutter and are compared only against their own innerWidth tolerance. Browser
+identity is stored in the record but excluded from drift comparison. Human semantic gold, paired-commit DriftF1 and
+the web dashboard tab remain named work.
+
+**Acceptance.** 17 unit cases in `tests/unit/architecture/architecture-viewport.test.ts` pin the matrix, every
+viewport issue code, boundary tolerances, skipped-never-pass, coverage failures and comparable projection; 5 unit
+cases in `tests/unit/architecture/architecture-browser-gate.test.ts` pin discovery precedence, standard paths,
+Playwright cache preference and null-browser skipping; 3 E2E cases in
+`tests/e2e/a-architecture-map-survives-four-viewports-in-a-real-browser.test.ts` drive the shipped gate against a real
+Chromium (explicit skip when no browser exists), assert geometry and drill readings and equal the committed record.
+Coverage: `architecture-viewport.ts` 100/100/100/100. Gates: typecheck, tsc tests, eslint, prettier, lint ratchet,
+docs:numbers, docs:code-sync, docs:status, docs:cli-gate, gate:wiring, gate:actions, gate:permissions, arch:explorer,
+arch:browser-gate.

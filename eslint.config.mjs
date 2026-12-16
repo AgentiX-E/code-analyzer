@@ -122,6 +122,7 @@ export default tseslint.config(
       // it: a script that runs only inside a killed process is a script no `tsc` gate would otherwise see.
       'scripts/lca-instance.ts',
       'scripts/architecture-explorer-fidelity.ts',
+      'scripts/architecture-browser-gate.ts',
     ],
   },
   {

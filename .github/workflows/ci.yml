@@ -333,6 +333,13 @@ jobs:
       - name: Enforce that the architecture explorer still matches its committed fidelity record
         run: npm run arch:explorer
 
+      # **The architecture explorer is opened in a real Chromium at four viewports on every push** (R-283, §317).
+      # The G5 gate measures page and panel overflow, node overlap, console errors, external requests and a real
+      # pointer drill-down from the system root to depth 4, then compares the live record with the committed one.
+      # When no Chromium/Chrome executable exists the gate reports SKIPPED explicitly and never claims PASS. ¥0.
+      - name: Enforce that the architecture explorer survives four viewports in a real browser
+        run: npm run arch:browser-gate
+
       # **The context-economy projection is pinned by a versioned corpus and eight invariants (R-267, §299).** The
       # command recomputes every receipt and fallback reason from `conformance/context-economy/corpus.json` and fails
       # on the first changed field; the page check fails when `docs/context-economy.html` was hand-edited. Both are

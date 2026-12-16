@@ -1337,7 +1337,6 @@ function render() {
   renderDiagram(view, entry.layout);
   renderInspector(view);
   document.getElementById('level').textContent = view.levelLabel;
-  document.getElementById('scope-title').textContent = view.scopeName;
 }
 document.getElementById('up').addEventListener('click', () => {
   const entry = DATA.views[current] || DATA.views[DATA.explorer.root];
@@ -1401,7 +1400,7 @@ svg .node-focused{outline:0}svg .node-name{font-size:13px;fill:#e6edf3;font-weig
 <div class="toolbar"><button id="up" type="button">↑ Up</button><nav id="breadcrumb" aria-label="Breadcrumb"></nav><span class="level-pill" id="level"></span></div>
 <main>
 <section class="canvas"><svg id="diagram" role="img" aria-label="architecture diagram"></svg></section>
-<aside id="inspector" aria-label="Scope inspector"><span id="scope-title" hidden></span></aside>
+<aside id="inspector" aria-label="Scope inspector"></aside>
 </main>
 <script>
 ${script}
