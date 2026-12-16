@@ -589,3 +589,27 @@ honestly: the deterministic label-propagation baseline scores near zero ARI on b
 corpus, which is the baseline's limitation exposed by the richer metric family rather than a claim of recovery quality.
 The semantic gold is a single-curator reference with explicit provenance and no measured inter-annotator agreement.
 Acceptance is in `docs/EVAL-CONTRACT.md` §318.
+
+### Paired-commit DriftF1 and a second recovery algorithm (R-285, 2026-12-16)
+
+**Not a leaderboard placement**: no public board scores paired-commit architecture drift against a repository tree
+diff. The artifact is the committed `pairedCommitDrift` and `recoveryAlgorithms` sections of
+`benchmarks/architecture-explorer-fidelity.json`, recomputed by `pnpm arch:explorer` in CI.
+
+| pair                                                        | modelled files | gold add/remove/move | predicted add/remove/move | TP / FP / FN | precision | recall |  F1 |
+| ----------------------------------------------------------- | -------------: | -------------------- | ------------------------- | ------------ | --------: | -----: | --: |
+| flask 2.2.5 + werkzeug 2.3.8 → flask 3.0.3 + werkzeug 3.0.3 |             42 | 1 / 0 / 1            | 3 / 2 / 1                 | 2 / 4 / 0    |  0.333333 |      1 | 0.5 |
+
+The strict DriftF1 of 0.5 is below the G6 target of 0.95 and the four false positives are named: two files that
+existed in both trees joined the cross-repository relation graph and two files that existed in both trees left it.
+File-node drift compares explorer models, so lifecycle and relation-graph participation are conflated — the honest
+root cause and next fix. The recovery algorithm comparison on the same golds is:
+
+| corpus / gold     | label propagation (MoJoFM / Boundary-F1 / ARI / modularity) | modularity (MoJoFM / Boundary-F1 / ARI / modularity) |
+| ----------------- | ----------------------------------------------------------- | ---------------------------------------------------- |
+| Pallets physical  | 0.342105 / 0.831169 / -0.000831 / 0.451088                  | 0.289474 / 0.857592 / 0.005413 / 0.460111            |
+| Pallets semantic  | 0.315789 / 0.863422 / 0.033319 / 0.451088                   | 0.368421 / 0.894136 / 0.071688 / 0.460111            |
+| Polyglot physical | 0.235294 / 0.839695 / 0.009251 / 0.593333                   | 0.235294 / 0.895307 / -0.036440 / 0.637778           |
+
+Label propagation remains the default because the modularity algorithm trades a lower physical-gold MoJoFM for higher
+semantic-gold agreement. Acceptance is in `docs/EVAL-CONTRACT.md` §319.

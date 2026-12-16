@@ -62,20 +62,20 @@
   point — a row without one is not accepted, whatever its unit coverage, because the last three defects here were joins
   between components that each passed their own tests.</p>
   <ul class="tiles">
-    <li><b>141</b><span>capabilities</span></li>
-    <li><b>137</b><span>done</span></li>
+    <li><b>142</b><span>capabilities</span></li>
+    <li><b>138</b><span>done</span></li>
     <li><b>4</b><span>partial</span></li>
     <li><b>0</b><span>not built</span></li>
-    <li><b>135</b><span>with an end-to-end case</span></li>
-    <li><b>122</b><span>ours only</span></li>
+    <li><b>136</b><span>with an end-to-end case</span></li>
+    <li><b>123</b><span>ours only</span></li>
     <li><b>0</b><span>competitor only</span></li>
   </ul>
 </header>
 <nav>
-  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">141</span></button>
+  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">142</span></button>
   <button data-filter="NONE" aria-pressed="false">Not built <span style="opacity:.6">0</span></button>
   <button data-filter="PART" aria-pressed="false">Partial <span style="opacity:.6">4</span></button>
-  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">137</span></button>
+  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">138</span></button>
   <button data-filter="C" aria-pressed="false">Competitor only <span style="opacity:.6">0</span></button>
   <button data-filter="no-e2e" aria-pressed="false">No end-to-end case <span style="opacity:.6">6</span></button>
   <input id="q" type="search" placeholder="filter by capability, file or surface" aria-label="filter">
@@ -652,9 +652,9 @@
     </table>
   </section>
   <section>
-    <h2>researcher, I want every number to be reproducible and every difference to be real<span class="count">86</span></h2>
+    <h2>researcher, I want every number to be reproducible and every difference to be real<span class="count">87</span></h2>
     <p class="mix">
-      <span class="mine">ours-only 84</span>
+      <span class="mine">ours-only 85</span>
       <span class="public">public 2</span>
       <span class="rival">competitor-only 0</span>
       <span class="gap">6 without an end-to-end case</span>
@@ -1436,6 +1436,15 @@
         <td class="proof"><code>a-polyglot-workspace-pins-all-priority-languages — the delivered CLI maps a six-repository fixture covering Java, JavaScript, TypeScript, Python, Groovy, XML, YAML, JSON, Kotlin, Swift and ArkTS, pins and reopens 77/77 evidence entries at a commit, refuses a tampered ArkTS byte with exit 2, and pnpm arch:explorer recomputes the semantic-gold and multilingual readings in CI</code></td>
         <td><span class="state DONE">DONE</span></td>
         <td class="why">DONE (§318) — R-284. architecture-recovery.ts adds a2aSimilarityFromLabels (1 - mto/(aco(R)+aco(G)), aco = N + k), c2cCoverageFromLabels at 0.66/0.50, adjustedRandIndexFromLabels, normalizedMutualInformationFromLabels (arithmetic-mean NMI), classifyRecoveryFailuresFromLabels (matched/split/merge/split-merge, summing to the file count) and fail-closed semanticGoldPartition. Frozen Pallets readings (39 files): physical gold MoJoFM 0.342105, Boundary-F1 0.831169, a2a 0.71134, c2c@0.66 0, c2c@0.50 0.375, ARI -0.000831, NMI 0.36063, failures 0/0/5/34; semantic gold (10 curated clusters, single curator, inter-annotator agreement not measured) MoJoFM 0.315789, Boundary-F1 0.863422, a2a 0.708333, c2c@0.66 0, c2c@0.50 0.375, ARI 0.033319, NMI 0.42229, failures 0/0/1/38. Polyglot corpus: 6 repositories, 18 files, 15 relations, 11 priority languages, evidence 77/77 reopenable, MoJoFM 0.235294, Boundary-F1 0.839695, a2a 0.563636, ARI 0.009251, NMI 0.569123, failures 0/0/14/4, deterministic true. Coverage 100/100/100/100. ¥0, no LLM, no network.</td>
+      </tr>
+      <tr data-state="DONE" data-who="O" data-e2e="true">
+        <td class="id">142</td>
+        <td class="cap">A reviewer can compare two real releases of a workspace with the delivered CLI and see drift scored against the repository tree diff (DriftF1), while architecture recovery reports a deterministic modularity algorithm beside the label-propagation baseline on the same golds<span class="surface">intelligence, CLI, CI</span></td>
+        <td><span class="tag O">ours only</span></td>
+        <td class="proof"><code>architecture-drift-score (10 cases), architecture-recovery (43 cases)</code></td>
+        <td class="proof"><code>a-paired-commits-are-scored-against-the-real-tree-diff — the delivered CLI explores flask 2.2.5 + werkzeug 2.3.8 and flask 3.0.3 + werkzeug 3.0.3 and runs architecture diff (nodes +17 -7 ~6, relations +17 -9), while pnpm arch:explorer recomputes the tree-diff DriftF1 and both recovery algorithms in CI</code></td>
+        <td><span class="state DONE">DONE</span></td>
+        <td class="why">DONE (§319) — R-285. architecture-drift-score.ts resolves drift file facts to (repository, path) identities and scores added/removed/moved facts against independent gold; recoverCommunitiesByModularity is a deterministic Louvain optimisation with exact supernode self-loops and modularityFromLabels reports Newman modularity. Frozen readings on the real release pair (tests/fixtures/architecture-drift-corpus.json, 1 pair, 42 modelled files): gold added 1 / removed 0 / moved 1, predicted 3 / 2 / 1, TP 2, FP 4, FN 0, precision 0.333333, recall 1, F1 0.5, identical-pair drift empty, deterministic true; the four false positives are named (debughelpers.py and werkzeug sansio/response.py existed in both trees but joined the relation graph; tests/test_cli.py and tests/test_testing.py still exist but left it). Recovery algorithms on the same golds: physical Pallets label propagation MoJoFM 0.342105 / Boundary-F1 0.831169 / modularity 0.451088 vs modularity algorithm MoJoFM 0.289474 / Boundary-F1 0.857592 / modularity 0.460111; curated semantic gold LP 0.315789 / 0.863422 / ARI 0.033319 vs modularity 0.368421 / 0.894136 / ARI 0.071688; polyglot LP Boundary-F1 0.839695 / modularity 0.593333 vs modularity algorithm 0.895307 / 0.637778. Label propagation stays the default because modularity trades a lower MoJoFM on the physical gold; the comparison is frozen in recoveryAlgorithms. Coverage 100/100/100/100 for both modules. Honest limits: one real release pair, gold projected onto modelled files, strict DriftF1 0.5 is below the G6 0.95 target until node drift separates file lifecycle from relation-graph participation; ¥0, no LLM, no network.</td>
       </tr>
       </tbody>
     </table>

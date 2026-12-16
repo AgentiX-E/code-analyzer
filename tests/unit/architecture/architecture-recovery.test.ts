@@ -20,10 +20,12 @@ import {
   fileIdentity,
   labelsInOrder,
   measureArchitectureRecovery,
+  modularityFromLabels,
   mojoFmFromLabels,
   normalizedMutualInformationFromLabels,
   physicalBoundaryPartition,
   recoverCommunities,
+  recoverCommunitiesByModularity,
   semanticGoldPartition,
 } from '@code-analyzer/intelligence';
 import type {
@@ -31,6 +33,7 @@ import type {
   ArchitectureGoldDocument,
   ArchitecturePartition,
   CrossRepoTopologyLike,
+  FileCoupling,
 } from '@code-analyzer/intelligence';
 
 const ROOT = join(__dirname, '..', '..', '..');
@@ -251,6 +254,147 @@ describe('file-level recovery failure taxonomy', () => {
   });
 });
 
+describe('deterministic modularity optimisation scores as a second recovery algorithm', () => {
+  const coupling = (left: string, right: string, weight = 1): FileCoupling => ({
+    left,
+    right,
+    weight,
+  });
+
+  it('recovers two triangles joined by one edge and reports canonical labels', () => {
+    const elements = ['a', 'b', 'c', 'd', 'e', 'f'];
+    const couplings = [
+      coupling('a', 'b'),
+      coupling('b', 'c'),
+      coupling('a', 'c'),
+      coupling('d', 'e'),
+      coupling('e', 'f'),
+      coupling('d', 'f'),
+      coupling('c', 'd'),
+    ];
+    const partition = recoverCommunitiesByModularity(elements, couplings);
+    expect(partition.elements).toEqual(elements);
+    expect(partition.labels).toEqual({ a: 'a', b: 'a', c: 'a', d: 'd', e: 'd', f: 'd' });
+    expect(modularityFromLabels(elements, couplings, partition.labels)).toBeCloseTo(5 / 14, 6);
+    expect(recoverCommunitiesByModularity([...elements].reverse(), couplings)).toEqual(partition);
+  });
+
+  it('keeps isolated nodes as singletons and handles an empty graph', () => {
+    const partition = recoverCommunitiesByModularity(
+      ['solo', 'pair-a', 'pair-b'],
+      [coupling('pair-a', 'pair-b')],
+    );
+    expect(partition.labels).toEqual({ 'pair-a': 'pair-a', 'pair-b': 'pair-a', solo: 'solo' });
+    expect(recoverCommunitiesByModularity(['x'], []).labels).toEqual({ x: 'x' });
+    expect(recoverCommunitiesByModularity([], []).labels).toEqual({});
+    expect(recoverCommunitiesByModularity(['a', 'b'], [], { maxLevels: 1 }).labels).toEqual({
+      a: 'a',
+      b: 'b',
+    });
+  });
+
+  it('favours smaller communities as resolution rises and is deterministic across calls', () => {
+    const elements = ['a', 'b', 'c', 'd', 'e', 'f'];
+    const couplings = [
+      coupling('a', 'b', 4),
+      coupling('b', 'c', 4),
+      coupling('a', 'c', 4),
+      coupling('d', 'e', 4),
+      coupling('e', 'f', 4),
+      coupling('d', 'f', 4),
+      coupling('c', 'd', 1),
+    ];
+    const low = recoverCommunitiesByModularity(elements, couplings, { resolution: 0.5 });
+    const high = recoverCommunitiesByModularity(elements, couplings, { resolution: 3 });
+    const clusters = (labels: Record<string, string>): number =>
+      new Set(Object.values(labels)).size;
+    expect(clusters(high.labels)).toBeGreaterThanOrEqual(clusters(low.labels));
+    expect(recoverCommunitiesByModularity(elements, couplings, { resolution: 0.5 })).toEqual(low);
+  });
+
+  it('scores modularity of the empty graph as zero and rejects an unlabelled node', () => {
+    expect(modularityFromLabels(['a', 'b'], [], { a: 'a', b: 'b' })).toBe(0);
+    expect(() => modularityFromLabels(['a'], [], {})).toThrow('partition has no label for a');
+  });
+
+  it('scores singleton clusters without internal edges as negative modularity', () => {
+    // One edge split into two singletons: Q = 0 - 1*(1/2)^2 - 1*(1/2)^2 = -0.5.
+    expect(modularityFromLabels(['a', 'b'], [coupling('a', 'b')], { a: 'a', b: 'b' })).toBeCloseTo(
+      -0.5,
+      6,
+    );
+  });
+
+  it('ignores couplings to elements outside the partition', () => {
+    const partition = recoverCommunitiesByModularity(
+      ['a', 'b'],
+      [coupling('a', 'b'), coupling('a', 'ghost', 5)],
+    );
+    expect(partition.labels).toEqual({ a: 'a', b: 'a' });
+    expect(modularityFromLabels(['a', 'b'], [coupling('a', 'ghost')], { a: 'a', b: 'b' })).toBe(0);
+  });
+
+  it('reports the modularity reading on the Pallets physical and curated semantic golds', () => {
+    const physical = measureArchitectureRecovery(palletsModel(), {
+      algorithm: 'modularity',
+      resamples: 20,
+      seed: 11,
+    });
+    expect(physical).toMatchObject({
+      algorithm: 'modularity',
+      modularity: 0.460111,
+      recoveredClusters: 8,
+      mojoFm: 0.289474,
+      boundaryF1: 0.857592,
+      a2a: 0.690722,
+      c2cCoverage66: 0,
+      c2cCoverage50: 0.125,
+      ari: 0.005413,
+      nmi: 0.385008,
+      deterministic: true,
+    });
+    const semantic = measureArchitectureRecovery(palletsModel(), {
+      algorithm: 'modularity',
+      gold: semanticGoldPartition(palletsModel(), semanticDocument),
+      goldLabel: 'semantic',
+      resamples: 20,
+      seed: 11,
+    });
+    expect(semantic).toMatchObject({
+      modularity: 0.460111,
+      recoveredClusters: 8,
+      mojoFm: 0.368421,
+      boundaryF1: 0.894136,
+      a2a: 0.729167,
+      ari: 0.071688,
+      nmi: 0.450397,
+      deterministic: true,
+    });
+  });
+
+  it('reports the modularity reading on the polyglot corpus', () => {
+    const model = buildArchitectureExplorer(multilingual, { systemName: 'atlas' });
+    const reading = measureArchitectureRecovery(model, {
+      algorithm: 'modularity',
+      resamples: 20,
+      seed: 11,
+    });
+    expect(reading).toMatchObject({
+      algorithm: 'modularity',
+      modularity: 0.637778,
+      recoveredClusters: 5,
+      mojoFm: 0.235294,
+      boundaryF1: 0.895307,
+      a2a: 0.589286,
+      c2cCoverage66: 0,
+      c2cCoverage50: 0.2,
+      ari: -0.03644,
+      nmi: 0.632223,
+      deterministic: true,
+    });
+  });
+});
+
 describe('semantic gold documents are validated fail-closed', () => {
   it('builds a partition covering every Pallets file exactly once', () => {
     const model = palletsModel();
@@ -435,6 +579,8 @@ describe('the frozen recovery readings', () => {
     expect(reading).toEqual({
       files: 39,
       couplings: 49,
+      algorithm: 'label-propagation',
+      modularity: 0.451088,
       gold: 'physical-boundary',
       goldClusters: 11,
       recoveredClusters: 8,
@@ -464,6 +610,8 @@ describe('the frozen recovery readings', () => {
       goldLabel: 'semantic',
     });
     expect(reading).toMatchObject({
+      algorithm: 'label-propagation',
+      modularity: 0.451088,
       gold: 'semantic',
       files: 39,
       goldClusters: 10,
@@ -491,6 +639,8 @@ describe('the frozen recovery readings', () => {
     const second = measureArchitectureRecovery(model, { resamples: 20, seed: 11 });
     expect(second).toEqual(first);
     expect(first).toMatchObject({
+      algorithm: 'label-propagation',
+      modularity: 0.593333,
       files: 18,
       goldClusters: 15,
       recoveredClusters: 4,
@@ -535,6 +685,8 @@ describe('the frozen recovery readings', () => {
     );
     expect(record.recovery).toEqual({
       fixture: 'tests/fixtures/cross-repo-coordination-real.json',
+      algorithm: 'label-propagation',
+      modularity: 0.451088,
       gold: 'physical-boundary',
       files: 39,
       couplings: 49,
@@ -561,6 +713,8 @@ describe('the frozen recovery readings', () => {
     expect(record.semanticGold).toEqual({
       fixture: 'tests/fixtures/architecture-semantic-gold.json',
       annotators: 1,
+      algorithm: 'label-propagation',
+      modularity: 0.451088,
       files: 39,
       goldClusters: 10,
       recoveredClusters: 8,
@@ -582,6 +736,8 @@ describe('the frozen recovery readings', () => {
     });
     expect(record.multilingual).toEqual({
       fixture: 'tests/fixtures/architecture-multilingual/topology.json',
+      algorithm: 'label-propagation',
+      modularity: 0.593333,
       repositories: 6,
       files: 18,
       relations: 15,
@@ -612,6 +768,50 @@ describe('the frozen recovery readings', () => {
       nmi: 0.569123,
       failures: { matched: 0, split: 0, merge: 14, splitAndMerge: 4 },
       deterministic: true,
+    });
+    expect(record.recoveryAlgorithms.physical).toEqual({
+      labelPropagation: {
+        recoveredClusters: 8,
+        mojoFm: 0.342105,
+        boundaryF1: 0.831169,
+        a2a: 0.71134,
+        c2cCoverage66: 0,
+        c2cCoverage50: 0.375,
+        ari: -0.000831,
+        nmi: 0.36063,
+        modularity: 0.451088,
+        matched: 0,
+        split: 0,
+        merge: 5,
+        splitAndMerge: 34,
+      },
+      modularity: {
+        recoveredClusters: 8,
+        mojoFm: 0.289474,
+        boundaryF1: 0.857592,
+        a2a: 0.690722,
+        c2cCoverage66: 0,
+        c2cCoverage50: 0.125,
+        ari: 0.005413,
+        nmi: 0.385008,
+        modularity: 0.460111,
+        matched: 0,
+        split: 0,
+        merge: 5,
+        splitAndMerge: 34,
+      },
+    });
+    expect(record.recoveryAlgorithms.semantic.modularity).toMatchObject({
+      mojoFm: 0.368421,
+      boundaryF1: 0.894136,
+      ari: 0.071688,
+      nmi: 0.450397,
+    });
+    expect(record.recoveryAlgorithms.multilingual.modularity).toMatchObject({
+      recoveredClusters: 5,
+      boundaryF1: 0.895307,
+      nmi: 0.632223,
+      modularity: 0.637778,
     });
   });
 });

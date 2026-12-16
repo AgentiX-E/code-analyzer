@@ -30752,3 +30752,57 @@ single curator; the polyglot fixture is controlled rather than external; the rec
 deterministic label propagation baseline, so the new metrics expose the baseline's low agreement (ARI near zero) rather
 than claiming a better recovery algorithm. Multi-annotator adjudicated gold, external microservice corpora (EMSE 2025 /
 PolyEats) and a recovery algorithm that moves these numbers remain named work.
+
+### 319 R-285 (2026-12-16): paired-commit DriftF1 against the real tree diff and a second deterministic recovery algorithm
+
+**Paired-commit DriftF1.** `architecture-drift-score.ts` adds `fileDriftFacts(before, after, drift)` and
+`scoreArchitectureDriftF1(before, after, drift, gold)`. File facts from the drift compiler are resolved back to the
+`repository|path` identities the explorer uses; the gold is expressed in the same identities so it never reads the
+compiler output. `tests/fixtures/architecture-drift-corpus.json` is a real release pair: pallets/flask 2.2.5 +
+pallets/werkzeug 2.3.8 before (tags `47af817…`/`dc90943…`) and flask 3.0.3 + werkzeug 3.0.3 after
+(`c12a5d8…`/`f9995e9…`), each side indexed with `CrossRepoIndexer.indexGroup` from the extracted release tarballs
+(tarball SHA-256 recorded in the fixture provenance). Gold is the repository tree diff projected onto the modelled
+file universe (before ∪ after files referenced by the two topologies), with same-repository unique same-basename path
+relocations paired as moves.
+
+Frozen reading (`benchmarks/architecture-explorer-fidelity.json`, recomputed by `pnpm arch:explorer`):
+
+| pair                                                        | modelled files | gold add/remove/move | predicted add/remove/move |  TP |  FP |  FN | precision | recall |  F1 |
+| ----------------------------------------------------------- | -------------: | -------------------- | ------------------------- | --: | --: | --: | --------: | -----: | --: |
+| flask 2.2.5 + werkzeug 2.3.8 → flask 3.0.3 + werkzeug 3.0.3 |             42 | 1 / 0 / 1            | 3 / 2 / 1                 |   2 |   4 |   0 |  0.333333 |      1 | 0.5 |
+
+The identical-model diff is empty and the reading repeats deterministically. The four false positives are named rather
+than hidden: `pallets/flask|src/flask/debughelpers.py` and `pallets/werkzeug|src/werkzeug/sansio/response.py` exist
+in both trees but joined the cross-repository relation graph in 3.0.3, while `pallets/flask|tests/test_cli.py` and
+`pallets/flask|tests/test_testing.py` still exist in 3.0.3 but left it. Root cause: file-node drift compares explorer
+models, so file lifecycle (created/deleted/relocated) and relation-graph participation are conflated. The strict
+DriftF1 of 0.5 is below the G6 target of 0.95 and is reported as a real shortfall; separating lifecycle from
+participation (carrying a file inventory or checking evidence existence during `architecture diff`) is the next fix.
+
+**Second deterministic recovery algorithm.** `recoverCommunitiesByModularity(elements, couplings, { resolution,
+maxLevels })` implements deterministic Louvain modularity optimisation (sorted visitation, fixed tie-breaks, exact
+supernode degrees through self-loops). `measureArchitectureRecovery` accepts `algorithm: 'label-propagation' |
+'modularity'` and reports `algorithm` and `modularity` (Newman modularity of the recovered partition). Label
+propagation stays the default because the comparison is mixed rather than dominating:
+
+| corpus / gold     | algorithm         | clusters |   MoJoFM | Boundary-F1 |      a2a |       ARI |      NMI | modularity |
+| ----------------- | ----------------- | -------: | -------: | ----------: | -------: | --------: | -------: | ---------: |
+| Pallets physical  | label propagation |        8 | 0.342105 |    0.831169 | 0.711340 | -0.000831 | 0.360630 |   0.451088 |
+| Pallets physical  | modularity        |        8 | 0.289474 |    0.857592 | 0.690722 |  0.005413 | 0.385008 |   0.460111 |
+| Pallets semantic  | label propagation |        8 | 0.315789 |    0.863422 | 0.708333 |  0.033319 | 0.422290 |   0.451088 |
+| Pallets semantic  | modularity        |        8 | 0.368421 |    0.894136 | 0.729167 |  0.071688 | 0.450397 |   0.460111 |
+| Polyglot physical | label propagation |        4 | 0.235294 |    0.839695 | 0.563636 |  0.009251 | 0.569123 |   0.593333 |
+| Polyglot physical | modularity        |        5 | 0.235294 |    0.895307 | 0.589286 | -0.036440 | 0.632223 |   0.637778 |
+
+Modularity improves every semantic-gold metric and Boundary-F1/NMI on the other two corpora while trading a lower
+MoJoFM and c2c@0.50 on the physical Pallets gold; per the regression rule it is recorded side by side in
+`recoveryAlgorithms`, not made the default.
+
+**Acceptance.** `tests/unit/architecture/architecture-drift-score.test.ts` adds 10 cases (real corpus reading, empty
+gold, disjoint facts, missing fields, defensive fact extraction) and `architecture-recovery.test.ts` grows to 43 cases
+(modularity hand graph, resolution, singleton modularity, unknown coupling endpoints); E2E
+`a-paired-commits-are-scored-against-the-real-tree-diff.test.ts` drives `architecture explore` twice and
+`architecture diff` through the delivered CLI and pins the committed reading. Coverage `architecture-recovery.ts` and
+`architecture-drift-score.ts` 100/100/100/100. Honest limits: one real release pair; gold projected onto modelled
+files; relation-drift gold is not independently labelled; external EMSE 2025 corpora and a lifecycle-aware drift
+compiler remain open. ¥0, no LLM, no network.

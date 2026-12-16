@@ -383,3 +383,33 @@ Frozen reading from `benchmarks/architecture-explorer-fidelity.json`:
 | Polyglot corpus physical boundary |    18 |                      15/4 | 0.2353 |      0.8397 | 0.5636 |        0 |     0.25 |  0.00925 | 0.5691 | 0/0/14/4 |
 
 Acceptance is in `docs/EVAL-CONTRACT.md` §318.
+
+## Paired-commit DriftF1 and a second recovery algorithm (R-285)
+
+`architecture-drift-score.ts` scores a compiled drift against an independent gold expressed in `repository|path` file
+identities: `fileDriftFacts` resolves added/removed/moved file nodes, and `scoreArchitectureDriftF1` reports
+precision/recall/F1 per operation and overall plus the unexpected and missed facts. The fixture
+`tests/fixtures/architecture-drift-corpus.json` is a real release pair — pallets/flask 2.2.5 + pallets/werkzeug 2.3.8
+to flask 3.0.3 + werkzeug 3.0.3 — indexed from extracted release tarballs; gold is the repository tree diff projected
+onto the modelled file universe (42 files), with same-repository unique same-basename relocations paired as moves.
+
+Frozen reading (`benchmarks/architecture-explorer-fidelity.json`): gold 1 added / 0 removed / 1 moved; predicted 3 / 2
+/ 1; TP 2, FP 4, FN 0; precision 0.333333, recall 1, F1 0.5; identical-model drift empty; deterministic. The four
+false positives are `debughelpers.py` and werkzeug `sansio/response.py` (existing in both trees, joined the relation
+graph) and `tests/test_cli.py` / `tests/test_testing.py` (existing in both trees, left the relation graph): file-node
+drift conflates lifecycle with relation-graph participation, which is the named root cause for the below-target 0.5.
+
+`recoverCommunitiesByModularity` adds deterministic Louvain modularity optimisation as `algorithm: 'modularity'` on
+`measureArchitectureRecovery`, alongside `modularityFromLabels`. Label propagation stays the default; the frozen
+`recoveryAlgorithms` comparison is:
+
+| corpus / gold     | algorithm         |   MoJoFM | Boundary-F1 |       ARI |      NMI | modularity |
+| ----------------- | ----------------- | -------: | ----------: | --------: | -------: | ---------: |
+| Pallets physical  | label propagation | 0.342105 |    0.831169 | -0.000831 | 0.360630 |   0.451088 |
+| Pallets physical  | modularity        | 0.289474 |    0.857592 |  0.005413 | 0.385008 |   0.460111 |
+| Pallets semantic  | label propagation | 0.315789 |    0.863422 |  0.033319 | 0.422290 |   0.451088 |
+| Pallets semantic  | modularity        | 0.368421 |    0.894136 |  0.071688 | 0.450397 |   0.460111 |
+| Polyglot physical | label propagation | 0.235294 |    0.839695 |  0.009251 | 0.569123 |   0.593333 |
+| Polyglot physical | modularity        | 0.235294 |    0.895307 | -0.036440 | 0.632223 |   0.637778 |
+
+Acceptance is in `docs/EVAL-CONTRACT.md` §319.

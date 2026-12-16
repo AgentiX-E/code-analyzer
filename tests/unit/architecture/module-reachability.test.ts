@@ -614,7 +614,9 @@ describe('every module a package compiles is reachable from an entry its manifes
       // re-open verification) and `architecture/architecture-drift.ts` (added/removed/moved drift compiler).
       // **231 since R-281**, which added `architecture/architecture-recovery.ts`: physical-boundary gold, deterministic
       // label-propagation recovery, MoJoFM and Boundary-F1 with a bootstrap interval.
-      intelligence: 233,
+      // **234 since R-285**, which added `architecture/architecture-drift-score.ts`: paired-commit DriftF1 scoring
+      // against independent tree-diff gold facts (the recovery metric suite extended the existing module in R-282/284).
+      intelligence: 234,
       // **41 since R-214**, which added `tools/formal-verify.ts`: the 52nd MCP tool, the agent-facing surface for the
       // grounded formal verdict. It is a module rather than a handler inside index.ts because it wraps the single
       // `deliverFormalVerdict` gate and must be unit-tested on its own — the surface an agent calls is the one place a

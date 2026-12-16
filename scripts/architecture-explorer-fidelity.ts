@@ -20,6 +20,10 @@ import {
   compareArchitectureOracle,
   scanArchitectureSources,
 } from '../packages/intelligence/src/architecture/architecture-differential.js';
+import {
+  scoreArchitectureDriftF1,
+  type ArchitectureDriftGold,
+} from '../packages/intelligence/src/architecture/architecture-drift-score.js';
 import { diffArchitectureExplorers } from '../packages/intelligence/src/architecture/architecture-drift.js';
 import {
   ARCHITECTURE_LEVELS,
@@ -41,6 +45,7 @@ import {
   measureArchitectureRecovery,
   semanticGoldPartition,
   type ArchitectureGoldDocument,
+  type ArchitectureRecoveryReading,
 } from '../packages/intelligence/src/architecture/architecture-recovery.js';
 import {
   createWorkspaceEvidenceReader,
@@ -54,6 +59,7 @@ const WORKSPACE = resolve(HERE, '../tests/fixtures/architecture-workspace');
 const RECORD = resolve(HERE, '../benchmarks/architecture-explorer-fidelity.json');
 const SEMANTIC_GOLD = resolve(HERE, '../tests/fixtures/architecture-semantic-gold.json');
 const MULTILINGUAL = resolve(HERE, '../tests/fixtures/architecture-multilingual');
+const DRIFT_CORPUS = resolve(HERE, '../tests/fixtures/architecture-drift-corpus.json');
 const WORKSPACE_COMMIT = '0123456789abcdef0123456789abcdef01234567';
 const MULTILINGUAL_COMMIT = 'abcdef0123456789abcdef0123456789abcdef01';
 
@@ -84,6 +90,22 @@ interface FixtureEdge {
 
 interface FixtureDocument {
   readonly topology: { readonly edges: readonly FixtureEdge[] };
+}
+
+export interface RecoveryAlgorithmReading {
+  readonly recoveredClusters: number;
+  readonly mojoFm: number;
+  readonly boundaryF1: number;
+  readonly a2a: number;
+  readonly c2cCoverage66: number;
+  readonly c2cCoverage50: number;
+  readonly ari: number;
+  readonly nmi: number;
+  readonly modularity: number;
+  readonly matched: number;
+  readonly split: number;
+  readonly merge: number;
+  readonly splitAndMerge: number;
 }
 
 export interface ArchitectureExplorerFidelityRecord {
@@ -136,8 +158,45 @@ export interface ArchitectureExplorerFidelityRecord {
     readonly relationsRemoved: number;
     readonly roundTripEmpty: boolean;
   };
+  readonly pairedCommitDrift: {
+    readonly corpus: string;
+    readonly pairs: number;
+    readonly filesModelled: number;
+    readonly goldAdded: number;
+    readonly goldRemoved: number;
+    readonly goldMoved: number;
+    readonly predictedAdded: number;
+    readonly predictedRemoved: number;
+    readonly predictedMoved: number;
+    readonly truePositive: number;
+    readonly falsePositive: number;
+    readonly falseNegative: number;
+    readonly precision: number;
+    readonly recall: number;
+    readonly f1: number;
+    readonly identicalPairEmpty: boolean;
+    readonly deterministic: boolean;
+    readonly unexpected: readonly string[];
+    readonly missed: readonly string[];
+  };
+  readonly recoveryAlgorithms: {
+    readonly physical: {
+      readonly labelPropagation: RecoveryAlgorithmReading;
+      readonly modularity: RecoveryAlgorithmReading;
+    };
+    readonly semantic: {
+      readonly labelPropagation: RecoveryAlgorithmReading;
+      readonly modularity: RecoveryAlgorithmReading;
+    };
+    readonly multilingual: {
+      readonly labelPropagation: RecoveryAlgorithmReading;
+      readonly modularity: RecoveryAlgorithmReading;
+    };
+  };
   readonly recovery: {
     readonly fixture: string;
+    readonly algorithm: string;
+    readonly modularity: number;
     readonly gold: string;
     readonly files: number;
     readonly couplings: number;
@@ -168,6 +227,8 @@ export interface ArchitectureExplorerFidelityRecord {
   };
   readonly semanticGold: {
     readonly fixture: string;
+    readonly algorithm: string;
+    readonly modularity: number;
     readonly annotators: number;
     readonly files: number;
     readonly goldClusters: number;
@@ -195,6 +256,8 @@ export interface ArchitectureExplorerFidelityRecord {
   };
   readonly multilingual: {
     readonly fixture: string;
+    readonly algorithm: string;
+    readonly modularity: number;
     readonly repositories: number;
     readonly files: number;
     readonly relations: number;
@@ -264,6 +327,24 @@ function repoOwner(explorer: ArchitectureExplorer): (fqn: string) => string {
       if (fqn === repo.fqn || fqn.startsWith(`${repo.fqn}.`)) return repo.name;
     }
     return '(unknown)';
+  };
+}
+
+function algorithmReading(reading: ArchitectureRecoveryReading): RecoveryAlgorithmReading {
+  return {
+    recoveredClusters: reading.recoveredClusters,
+    mojoFm: reading.mojoFm,
+    boundaryF1: reading.boundaryF1,
+    a2a: reading.a2a,
+    c2cCoverage66: reading.c2cCoverage66,
+    c2cCoverage50: reading.c2cCoverage50,
+    ari: reading.ari,
+    nmi: reading.nmi,
+    modularity: reading.modularity,
+    matched: reading.failures.matched,
+    split: reading.failures.split,
+    merge: reading.failures.merge,
+    splitAndMerge: reading.failures.splitAndMerge,
   };
 }
 
@@ -480,6 +561,89 @@ export function measureArchitectureExplorer(
     reader: multilingualReader,
   });
   const multilingualRecovery = measureArchitectureRecovery(multilingualModel);
+
+  // Second recovery algorithm (R-285): deterministic Louvain modularity optimisation on the identical coupling graph
+  // and golds, recorded side by side with the label-propagation baseline instead of replacing it.
+  const semanticPartition = semanticGoldPartition(explorer, semanticDocument);
+  const physicalModularity = measureArchitectureRecovery(explorer, { algorithm: 'modularity' });
+  const semanticModularity = measureArchitectureRecovery(explorer, {
+    algorithm: 'modularity',
+    gold: semanticPartition,
+    goldLabel: 'semantic',
+  });
+  const multilingualModularity = measureArchitectureRecovery(multilingualModel, {
+    algorithm: 'modularity',
+  });
+
+  // Paired-commit DriftF1 (R-285): real release pair scored against the repository tree diff projected onto the
+  // modelled file universe; the identical-model diff must be empty.
+  const driftCorpus = JSON.parse(readFileSync(DRIFT_CORPUS, 'utf8')) as {
+    pairs: readonly {
+      id: string;
+      systemName: string;
+      beforeTopology: CrossRepoTopologyLike;
+      afterTopology: CrossRepoTopologyLike;
+      gold: ArchitectureDriftGold;
+    }[];
+  };
+  let filesModelled = 0;
+  let identicalPairEmpty = true;
+  let driftDeterministic = true;
+  let goldAdded = 0;
+  let goldRemoved = 0;
+  let goldMoved = 0;
+  let predictedAdded = 0;
+  let predictedRemoved = 0;
+  let predictedMoved = 0;
+  let truePositive = 0;
+  let falsePositive = 0;
+  let falseNegative = 0;
+  const driftUnexpected: string[] = [];
+  const driftMissed: string[] = [];
+  for (const pair of driftCorpus.pairs) {
+    const pairBefore = buildArchitectureExplorer(pair.beforeTopology, {
+      systemName: pair.systemName,
+    });
+    const pairAfter = buildArchitectureExplorer(pair.afterTopology, {
+      systemName: pair.systemName,
+    });
+    const modelled = new Set(
+      [...pairBefore.nodes, ...pairAfter.nodes]
+        .filter((node) => node.kind === 'file')
+        .map((node) => `${node.evidence[0]?.repo ?? ''}|${node.evidence[0]?.path ?? ''}`),
+    );
+    filesModelled += modelled.size;
+    const pairDrift = diffArchitectureExplorers(pairBefore, pairAfter);
+    const identity = diffArchitectureExplorers(pairBefore, pairBefore);
+    identicalPairEmpty =
+      identicalPairEmpty &&
+      identity.nodes.added.length === 0 &&
+      identity.nodes.removed.length === 0 &&
+      identity.nodes.moved.length === 0 &&
+      identity.relations.added.length === 0 &&
+      identity.relations.removed.length === 0;
+    const scored = scoreArchitectureDriftF1(pairBefore, pairAfter, pairDrift, pair.gold);
+    driftDeterministic = driftDeterministic && scored.deterministic;
+    goldAdded += scored.files.added.gold;
+    goldRemoved += scored.files.removed.gold;
+    goldMoved += scored.files.moved.gold;
+    predictedAdded += scored.files.added.predicted;
+    predictedRemoved += scored.files.removed.predicted;
+    predictedMoved += scored.files.moved.predicted;
+    truePositive += scored.files.overall.truePositive;
+    falsePositive += scored.files.overall.falsePositive;
+    falseNegative += scored.files.overall.falseNegative;
+    driftUnexpected.push(...scored.unexpected);
+    driftMissed.push(...scored.missed);
+  }
+  const driftGoldTotal = goldAdded + goldRemoved + goldMoved;
+  const driftPredictedTotal = predictedAdded + predictedRemoved + predictedMoved;
+  const driftPrecision = driftPredictedTotal === 0 ? 1 : truePositive / driftPredictedTotal;
+  const driftRecall = driftGoldTotal === 0 ? 1 : truePositive / driftGoldTotal;
+  const driftF1 =
+    driftPrecision + driftRecall === 0
+      ? 0
+      : (2 * driftPrecision * driftRecall) / (driftPrecision + driftRecall);
   const multilingualFiles = multilingualModel.nodes.filter((node) => node.kind === 'file');
   const multilingualLanguages = [
     ...new Set(
@@ -576,8 +740,45 @@ export function measureArchitectureExplorer(
       relationsRemoved: drift.summary.relationsRemoved,
       roundTripEmpty,
     },
+    pairedCommitDrift: {
+      corpus: 'tests/fixtures/architecture-drift-corpus.json',
+      pairs: driftCorpus.pairs.length,
+      filesModelled,
+      goldAdded,
+      goldRemoved,
+      goldMoved,
+      predictedAdded,
+      predictedRemoved,
+      predictedMoved,
+      truePositive,
+      falsePositive,
+      falseNegative,
+      precision: round(driftPrecision),
+      recall: round(driftRecall),
+      f1: round(driftF1),
+      identicalPairEmpty,
+      deterministic: driftDeterministic,
+      unexpected: [...driftUnexpected].sort((a, b) => a.localeCompare(b)),
+      missed: [...driftMissed].sort((a, b) => a.localeCompare(b)),
+    },
+    recoveryAlgorithms: {
+      physical: {
+        labelPropagation: algorithmReading(recovery),
+        modularity: algorithmReading(physicalModularity),
+      },
+      semantic: {
+        labelPropagation: algorithmReading(semantic),
+        modularity: algorithmReading(semanticModularity),
+      },
+      multilingual: {
+        labelPropagation: algorithmReading(multilingualRecovery),
+        modularity: algorithmReading(multilingualModularity),
+      },
+    },
     recovery: {
       fixture: 'tests/fixtures/cross-repo-coordination-real.json',
+      algorithm: recovery.algorithm,
+      modularity: recovery.modularity,
       gold: recovery.gold,
       files: recovery.files,
       couplings: recovery.couplings,
@@ -608,6 +809,8 @@ export function measureArchitectureExplorer(
     },
     semanticGold: {
       fixture: 'tests/fixtures/architecture-semantic-gold.json',
+      algorithm: semantic.algorithm,
+      modularity: semantic.modularity,
       annotators: semanticDocument.provenance.annotators,
       files: semantic.files,
       goldClusters: semantic.goldClusters,
@@ -635,6 +838,8 @@ export function measureArchitectureExplorer(
     },
     multilingual: {
       fixture: 'tests/fixtures/architecture-multilingual/topology.json',
+      algorithm: multilingualRecovery.algorithm,
+      modularity: multilingualRecovery.modularity,
       repositories: multilingualModel.nodes.filter((node) => node.level === 'repository').length,
       files: multilingualFiles.length,
       relations: multilingualModel.relations.length,
@@ -718,6 +923,7 @@ function main(): void {
       `queue=${String(record.differential.queueLength)} ` +
       `mojoFm=${String(record.recovery.mojoFm)} boundaryF1=${String(record.recovery.boundaryF1)} ` +
       `ari=${String(record.recovery.ari)} nmi=${String(record.recovery.nmi)} ` +
+      `modularityF1=${String(record.pairedCommitDrift.f1)} ` +
       `semanticAri=${String(record.semanticGold.ari)} semanticNmi=${String(record.semanticGold.nmi)} ` +
       `multilingual=${String(record.multilingual.languages.length)}langs/${String(record.multilingual.files)}files ` +
       `likec4=${String(record.projection.likec4Elements)}/${String(record.projection.likec4Relationships)} ` +

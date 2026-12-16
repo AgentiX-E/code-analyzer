@@ -19,6 +19,13 @@
 //     agreement between the two partitions.
 //   - NMI (Strehl & Ghosh 2002): mutual information normalised by the arithmetic mean of the two entropies.
 //
+// Two deterministic community-recovery algorithms are provided: weighted label propagation (the R-281 baseline) and
+// Louvain-style modularity optimisation with a resolution parameter (R-285). The recovery reading names the algorithm
+// it used and reports the modularity of the recovered partition over the coupling graph so the two can be compared
+// on the same gold instead of being conflated. Label propagation stays the default because the modularity algorithm
+// trades a higher modularity and Boundary-F1 on the curated semantic gold for a lower MoJoFM on the physical gold; the
+// comparison is recorded instead of silently replacing the baseline.
+//
 // Each metric is paired with a deterministic failure taxonomy at file level: a file is `matched` when its gold
 // cluster maps onto one recovered community and its recovered community holds one gold cluster; `split` when its gold
 // cluster spans several recovered communities; `merge` when its recovered community mixes several gold clusters; and
@@ -57,9 +64,13 @@ export interface RecoveryFailureReading {
   readonly splitAndMerge: number;
 }
 
+export type RecoveryAlgorithm = 'label-propagation' | 'modularity';
+
 export interface ArchitectureRecoveryReading {
   readonly files: number;
   readonly couplings: number;
+  readonly algorithm: RecoveryAlgorithm;
+  readonly modularity: number;
   readonly gold: string;
   readonly goldClusters: number;
   readonly recoveredClusters: number;
@@ -85,10 +96,19 @@ export interface ArchitectureRecoveryReading {
 export interface RecoveryOptions {
   readonly resamples?: number;
   readonly seed?: number;
+  /** Community-recovery algorithm: the label-propagation baseline (default) or deterministic modularity optimisation. */
+  readonly algorithm?: RecoveryAlgorithm;
+  /** Resolution parameter for modularity optimisation (default 1.0; higher values favour smaller communities). */
+  readonly resolution?: number;
   /** Override the default physical-boundary gold with a curated partition. */
   readonly gold?: ArchitecturePartition;
   /** Label recorded for the gold partition in the reading (default `physical-boundary`). */
   readonly goldLabel?: string;
+}
+
+export interface ModularityOptions {
+  readonly resolution?: number;
+  readonly maxLevels?: number;
 }
 
 /** One cluster of a curated semantic gold partition: label, optional rationale and the file identities it owns. */
@@ -268,6 +288,219 @@ export function recoverCommunities(
     if (!changed) break;
   }
   return { elements: sorted, labels };
+}
+
+interface WeightedGraph {
+  readonly nodes: readonly string[];
+  /** Symmetric neighbour weights; self-loops are carried separately so degree sums stay exact. */
+  readonly adjacency: ReadonlyMap<string, ReadonlyMap<string, number>>;
+  /** Self-loop weight per node (twice the internal edge weight of a supernode); zero for original nodes. */
+  readonly selfLoops: ReadonlyMap<string, number>;
+}
+
+function buildWeightedAdjacency(
+  elements: readonly string[],
+  couplings: readonly FileCoupling[],
+): WeightedGraph {
+  const nodes = [...elements].sort((a, b) => a.localeCompare(b));
+  const maps = new Map<string, Map<string, number>>();
+  const selfLoops = new Map<string, number>();
+  for (const node of nodes) {
+    maps.set(node, new Map());
+    selfLoops.set(node, 0);
+  }
+  for (const edge of couplings) {
+    const left = maps.get(edge.left);
+    const right = maps.get(edge.right);
+    if (left === undefined || right === undefined) continue;
+    left.set(edge.right, (left.get(edge.right) ?? 0) + edge.weight);
+    right.set(edge.left, (right.get(edge.left) ?? 0) + edge.weight);
+  }
+  return { nodes, adjacency: maps, selfLoops };
+}
+
+/**
+ * One Louvain local-moving pass: visit nodes in sorted order and move each to the neighbouring community with the
+ * largest modularity gain `w(n, c) - resolution * k_n * tot_c / (2m)`. Ties keep the current community when it is
+ * among the maxima, otherwise the lexicographically smallest label; the order and tie-break are fixed so the result
+ * is deterministic for a given graph. Node degree includes the self-loop so collapsed supernodes keep exact degrees.
+ */
+function localMovingPass(
+  graph: WeightedGraph,
+  communities: Map<string, string>,
+  resolution: number,
+): boolean {
+  const degree = new Map<string, number>();
+  const total = new Map<string, number>();
+  let twoM = 0;
+  for (const node of graph.nodes) {
+    let sum = graph.selfLoops.get(node) as number;
+    for (const weight of (graph.adjacency.get(node) as ReadonlyMap<string, number>).values())
+      sum += weight;
+    degree.set(node, sum);
+    twoM += sum;
+    const community = communities.get(node) as string;
+    total.set(community, (total.get(community) ?? 0) + sum);
+  }
+  if (twoM === 0) return false;
+  let moved = false;
+  for (const node of graph.nodes) {
+    const neighbours = graph.adjacency.get(node);
+    if (neighbours === undefined || neighbours.size === 0) continue;
+    const ownDegree = degree.get(node) as number;
+    const current = communities.get(node) as string;
+    total.set(current, (total.get(current) as number) - ownDegree);
+    const weights = new Map<string, number>();
+    for (const [neighbour, weight] of neighbours) {
+      const label = communities.get(neighbour) as string;
+      weights.set(label, (weights.get(label) ?? 0) + weight);
+    }
+    const candidates = [...new Set([...weights.keys(), current])].sort((a, b) =>
+      a.localeCompare(b),
+    );
+    let best = current;
+    let bestGain = Number.NEGATIVE_INFINITY;
+    for (const candidate of candidates) {
+      const weight = weights.get(candidate) ?? 0;
+      const gain = weight - (resolution * ownDegree * (total.get(candidate) as number)) / twoM;
+      if (
+        gain > bestGain + 1e-12 ||
+        (Math.abs(gain - bestGain) <= 1e-12 && candidate === current)
+      ) {
+        best = candidate;
+        bestGain = gain;
+      }
+    }
+    total.set(best, (total.get(best) as number) + ownDegree);
+    if (best !== current) {
+      communities.set(node, best);
+      moved = true;
+    }
+  }
+  return moved;
+}
+
+/**
+ * Deterministic Louvain modularity optimisation. Each level runs local moving to a fixed point, collapses the
+ * communities into weighted supernodes (with exact degrees through self-loops) and repeats until a level moves
+ * nothing or `maxLevels` is reached. Labels in the returned partition are the smallest member id of each final
+ * community, so the partition is canonical under relabelling.
+ */
+export function recoverCommunitiesByModularity(
+  elements: readonly string[],
+  couplings: readonly FileCoupling[],
+  options: ModularityOptions = {},
+): ArchitecturePartition {
+  const resolution = options.resolution ?? 1;
+  const maxLevels = Math.max(1, options.maxLevels ?? 20);
+  const sorted = [...elements].sort((a, b) => a.localeCompare(b));
+  let graph = buildWeightedAdjacency(sorted, couplings);
+  const membership = new Map<string, string>(sorted.map((element) => [element, element]));
+  for (let level = 0; level < maxLevels; level += 1) {
+    const communities = new Map<string, string>(graph.nodes.map((node) => [node, node]));
+    let movedInLevel = false;
+    for (let pass = 0; pass < 100; pass += 1) {
+      const moved = localMovingPass(graph, communities, resolution);
+      if (moved) movedInLevel = true;
+      else break;
+    }
+    // Canonical community ids: the smallest member node id in sorted order.
+    const canonical = new Map<string, string>();
+    for (const node of graph.nodes) {
+      const label = communities.get(node) as string;
+      const existing = canonical.get(label);
+      if (existing === undefined || node < existing) canonical.set(label, node);
+    }
+    for (const node of graph.nodes) {
+      communities.set(node, canonical.get(communities.get(node) as string) as string);
+    }
+    for (const element of sorted) {
+      const current = membership.get(element) as string;
+      membership.set(element, communities.get(current) as string);
+    }
+    if (!movedInLevel) break;
+    // Collapse communities into supernodes: internal edges become self-loops so supernode degrees stay exact.
+    const aggregated = new Map<string, Map<string, number>>();
+    const selfLoops = new Map<string, number>();
+    for (const community of new Set(communities.values())) {
+      aggregated.set(community, new Map());
+      selfLoops.set(community, 0);
+    }
+    for (const node of graph.nodes) {
+      const from = communities.get(node) as string;
+      selfLoops.set(from, (selfLoops.get(from) as number) + (graph.selfLoops.get(node) as number));
+      for (const [neighbour, weight] of graph.adjacency.get(node) as ReadonlyMap<string, number>) {
+        const to = communities.get(neighbour) as string;
+        if (from === to) {
+          selfLoops.set(from, (selfLoops.get(from) as number) + weight);
+        } else {
+          const row = aggregated.get(from) as Map<string, number>;
+          row.set(to, (row.get(to) ?? 0) + weight);
+        }
+      }
+    }
+    graph = {
+      nodes: [...aggregated.keys()].sort((a, b) => a.localeCompare(b)),
+      adjacency: aggregated,
+      selfLoops,
+    };
+  }
+  // Final labels: canonical smallest member id of every recovered community.
+  const labels: Record<string, string> = {};
+  const minimum = new Map<string, string>();
+  for (const element of sorted) {
+    const label = membership.get(element) as string;
+    const existing = minimum.get(label);
+    if (existing === undefined || element < existing) minimum.set(label, element);
+  }
+  for (const element of sorted) {
+    labels[element] = minimum.get(membership.get(element) as string) as string;
+  }
+  return { elements: sorted, labels };
+}
+
+/** Newman modularity of a partition over the coupling graph: `sum_c (in_c/2m - resolution*(tot_c/2m)^2)`. */
+export function modularityFromLabels(
+  elements: readonly string[],
+  couplings: readonly FileCoupling[],
+  labels: Readonly<Record<string, string>>,
+  resolution = 1,
+): number {
+  const graph = buildWeightedAdjacency(elements, couplings);
+  for (const node of graph.nodes) {
+    if (labels[node] === undefined) throw new Error(`partition has no label for ${node}`);
+  }
+  const degree = new Map<string, number>();
+  let twoM = 0;
+  for (const node of graph.nodes) {
+    let sum = 0;
+    for (const weight of (graph.adjacency.get(node) as ReadonlyMap<string, number>).values())
+      sum += weight;
+    degree.set(node, sum);
+    twoM += sum;
+  }
+  if (twoM === 0) return 0;
+  const totals = new Map<string, number>();
+  for (const node of graph.nodes) {
+    const label = labels[node] as string;
+    const own = degree.get(node) as number;
+    totals.set(label, (totals.get(label) ?? 0) + own);
+  }
+  let value = 0;
+  const internalByCluster = new Map<string, number>();
+  for (const node of graph.nodes) {
+    const label = labels[node] as string;
+    for (const [neighbour, weight] of graph.adjacency.get(node) as ReadonlyMap<string, number>) {
+      if (labels[neighbour] === label) {
+        internalByCluster.set(label, (internalByCluster.get(label) ?? 0) + weight);
+      }
+    }
+  }
+  for (const [label, total] of totals) {
+    const internalWeight = internalByCluster.get(label) ?? 0;
+    value += internalWeight / twoM - resolution * (total / twoM) * (total / twoM);
+  }
+  return Math.max(-1, Math.min(1, value));
 }
 
 /** Maximum weight matching on a nonnegative rectangular weight matrix (Hungarian, padded to square). */
@@ -611,10 +844,18 @@ export function measureArchitectureRecovery(
   const seed = options.seed ?? DEFAULT_SEED;
   const gold = options.gold ?? physicalBoundaryPartition(model);
   const goldLabel = options.goldLabel ?? 'physical-boundary';
+  const algorithm = options.algorithm ?? 'label-propagation';
+  const resolution = options.resolution ?? 1;
   const couplings = buildFileCouplingGraph(model);
-  const recovered = recoverCommunities(gold.elements, couplings);
+  const recovered =
+    algorithm === 'modularity'
+      ? recoverCommunitiesByModularity(gold.elements, couplings, { resolution })
+      : recoverCommunities(gold.elements, couplings);
   const recoveredLabels = labelsInOrder(recovered);
   const goldLabels = labelsInOrder(gold);
+  const modularity = round(
+    modularityFromLabels(gold.elements, couplings, recovered.labels, resolution),
+  );
   const mojoFm = round(mojoFmFromLabels(recoveredLabels, goldLabels));
   const boundary = boundaryF1FromLabels(recoveredLabels, goldLabels);
   const a2a = round(a2aSimilarityFromLabels(recoveredLabels, goldLabels));
@@ -642,9 +883,10 @@ export function measureArchitectureRecovery(
   mojoSamples.sort((a, b) => a - b);
   boundarySamples.sort((a, b) => a - b);
 
-  const again = measureWithoutBootstrap(model, gold);
+  const again = measureWithoutBootstrap(model, gold, algorithm, resolution);
   const deterministic =
     again.mojoFm === mojoFm &&
+    again.modularity === modularity &&
     again.boundaryF1 === round(boundary.f1) &&
     again.recoveredClusters === new Set(recoveredLabels).size &&
     again.a2a === a2a &&
@@ -655,6 +897,8 @@ export function measureArchitectureRecovery(
   return {
     files: total,
     couplings: couplings.length,
+    algorithm,
+    modularity,
     gold: goldLabel,
     goldClusters: new Set(goldLabels).size,
     recoveredClusters: new Set(recoveredLabels).size,
@@ -687,6 +931,8 @@ export function measureArchitectureRecovery(
 function measureWithoutBootstrap(
   model: ArchitectureExplorer,
   gold: ArchitecturePartition,
+  algorithm: RecoveryAlgorithm,
+  resolution: number,
 ): {
   mojoFm: number;
   boundaryF1: number;
@@ -695,12 +941,18 @@ function measureWithoutBootstrap(
   c2cCoverage66: number;
   ari: number;
   nmi: number;
+  modularity: number;
 } {
-  const recovered = recoverCommunities(gold.elements, buildFileCouplingGraph(model));
+  const couplings = buildFileCouplingGraph(model);
+  const recovered =
+    algorithm === 'modularity'
+      ? recoverCommunitiesByModularity(gold.elements, couplings, { resolution })
+      : recoverCommunities(gold.elements, couplings);
   const recoveredLabels = labelsInOrder(recovered);
   const goldLabels = labelsInOrder(gold);
   return {
     mojoFm: round(mojoFmFromLabels(recoveredLabels, goldLabels)),
+    modularity: round(modularityFromLabels(gold.elements, couplings, recovered.labels, resolution)),
     boundaryF1: round(boundaryF1FromLabels(recoveredLabels, goldLabels).f1),
     recoveredClusters: new Set(recoveredLabels).size,
     a2a: round(a2aSimilarityFromLabels(recoveredLabels, goldLabels)),

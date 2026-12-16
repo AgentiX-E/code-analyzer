@@ -48,8 +48,134 @@
     "relationsRemoved": 1,
     "roundTripEmpty": true
   },
+  "pairedCommitDrift": {
+    "corpus": "tests/fixtures/architecture-drift-corpus.json",
+    "pairs": 1,
+    "filesModelled": 42,
+    "goldAdded": 1,
+    "goldRemoved": 0,
+    "goldMoved": 1,
+    "predictedAdded": 3,
+    "predictedRemoved": 2,
+    "predictedMoved": 1,
+    "truePositive": 2,
+    "falsePositive": 4,
+    "falseNegative": 0,
+    "precision": 0.333333,
+    "recall": 1,
+    "f1": 0.5,
+    "identicalPairEmpty": true,
+    "deterministic": true,
+    "unexpected": [
+      "added:pallets/flask|src/flask/debughelpers.py",
+      "added:pallets/werkzeug|src/werkzeug/sansio/response.py",
+      "removed:pallets/flask|tests/test_cli.py",
+      "removed:pallets/flask|tests/test_testing.py"
+    ],
+    "missed": []
+  },
+  "recoveryAlgorithms": {
+    "physical": {
+      "labelPropagation": {
+        "recoveredClusters": 8,
+        "mojoFm": 0.342105,
+        "boundaryF1": 0.831169,
+        "a2a": 0.71134,
+        "c2cCoverage66": 0,
+        "c2cCoverage50": 0.375,
+        "ari": -0.000831,
+        "nmi": 0.36063,
+        "modularity": 0.451088,
+        "matched": 0,
+        "split": 0,
+        "merge": 5,
+        "splitAndMerge": 34
+      },
+      "modularity": {
+        "recoveredClusters": 8,
+        "mojoFm": 0.289474,
+        "boundaryF1": 0.857592,
+        "a2a": 0.690722,
+        "c2cCoverage66": 0,
+        "c2cCoverage50": 0.125,
+        "ari": 0.005413,
+        "nmi": 0.385008,
+        "modularity": 0.460111,
+        "matched": 0,
+        "split": 0,
+        "merge": 5,
+        "splitAndMerge": 34
+      }
+    },
+    "semantic": {
+      "labelPropagation": {
+        "recoveredClusters": 8,
+        "mojoFm": 0.315789,
+        "boundaryF1": 0.863422,
+        "a2a": 0.708333,
+        "c2cCoverage66": 0,
+        "c2cCoverage50": 0.375,
+        "ari": 0.033319,
+        "nmi": 0.42229,
+        "modularity": 0.451088,
+        "matched": 0,
+        "split": 0,
+        "merge": 1,
+        "splitAndMerge": 38
+      },
+      "modularity": {
+        "recoveredClusters": 8,
+        "mojoFm": 0.368421,
+        "boundaryF1": 0.894136,
+        "a2a": 0.729167,
+        "c2cCoverage66": 0,
+        "c2cCoverage50": 0.25,
+        "ari": 0.071688,
+        "nmi": 0.450397,
+        "modularity": 0.460111,
+        "matched": 0,
+        "split": 0,
+        "merge": 1,
+        "splitAndMerge": 38
+      }
+    },
+    "multilingual": {
+      "labelPropagation": {
+        "recoveredClusters": 4,
+        "mojoFm": 0.235294,
+        "boundaryF1": 0.839695,
+        "a2a": 0.563636,
+        "c2cCoverage66": 0,
+        "c2cCoverage50": 0.25,
+        "ari": 0.009251,
+        "nmi": 0.569123,
+        "modularity": 0.593333,
+        "matched": 0,
+        "split": 0,
+        "merge": 14,
+        "splitAndMerge": 4
+      },
+      "modularity": {
+        "recoveredClusters": 5,
+        "mojoFm": 0.235294,
+        "boundaryF1": 0.895307,
+        "a2a": 0.589286,
+        "c2cCoverage66": 0,
+        "c2cCoverage50": 0.2,
+        "ari": -0.03644,
+        "nmi": 0.632223,
+        "modularity": 0.637778,
+        "matched": 0,
+        "split": 0,
+        "merge": 12,
+        "splitAndMerge": 6
+      }
+    }
+  },
   "recovery": {
     "fixture": "tests/fixtures/cross-repo-coordination-real.json",
+    "algorithm": "label-propagation",
+    "modularity": 0.451088,
     "gold": "physical-boundary",
     "files": 39,
     "couplings": 49,
@@ -80,6 +206,8 @@
   },
   "semanticGold": {
     "fixture": "tests/fixtures/architecture-semantic-gold.json",
+    "algorithm": "label-propagation",
+    "modularity": 0.451088,
     "annotators": 1,
     "files": 39,
     "goldClusters": 10,
@@ -107,6 +235,8 @@
   },
   "multilingual": {
     "fixture": "tests/fixtures/architecture-multilingual/topology.json",
+    "algorithm": "label-propagation",
+    "modularity": 0.593333,
     "repositories": 6,
     "files": 18,
     "relations": 15,
