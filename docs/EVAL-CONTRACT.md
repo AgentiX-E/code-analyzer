@@ -30955,7 +30955,7 @@ start_line`, non-empty `message` and `producer`), `reviewBenchSubmissionErrors` 
 `composeReviewBenchMessage` (never repeats a title the description already starts with), `parseReviewBenchGolden`
 (`pr_key`, `tp_fp ∈ {tp,fp}`, required producer and severity/category), `splitUnifiedDiffByFile`,
 `summarizeReviewBenchTasks` / `summarizeReviewBenchGoldens`, and `parseReviewBenchOptionalPositiveInt` for harness
-bounds. Acceptance: `tests/unit/review/reviewbench.test.ts` **14 cases** against
+bounds. Acceptance: `tests/unit/review/reviewbench.test.ts` **15 cases** against
 `tests/fixtures/reviewbench/corpus-sample.json` (a verbatim pinned excerpt: two test tasks, their manifest entries and
 one full golden of 19 findings, 9 `tp` / 10 `fp`), coverage 100/100/100/100.
 
@@ -31017,7 +31017,9 @@ Macro over 3 PRs: grounded **P 1 / R 0.037037**, augmented **P 0.5 / R 0.037037*
 (2/9 golden TPs), cost **$0.013323** in 27,692 ms — the same PR re-run inside the 3-PR slice produced 1 candidate (the
 model runs at temperature 0.1 and is not deterministic), which is recorded rather than averaged away. Acceptance:
 `tests/e2e/a-reviewbench-adapter-refuses-invalid-contract-input.test.ts` spawns the delivered adapter with 10
-missing/malformed contract environments and asserts non-zero exit, a named message on stderr and no output file.
+missing/malformed contract environments and asserts non-zero exit, a named message on stderr and no output file. CodeQL alert #1734 (`js/polynomial-redos`) flagged the original
+`diff --git` header regular expression as ambiguous on crafted patches; `splitUnifiedDiffByFile` now splits headers
+with the linear `diffHeaderPath` scan and the suite covers spaces and malformed headers.
 
 **What this is and is not.** The slice is a real end-to-end measurement: pinned corpus → product `--agent` review →
 official judge → artifact, reproducible from a GitHub dispatch with no local environment. It is **not** a leaderboard
