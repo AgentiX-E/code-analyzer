@@ -30692,3 +30692,8 @@ Chromium (explicit skip when no browser exists), assert geometry and drill readi
 Coverage: `architecture-viewport.ts` 100/100/100/100. Gates: typecheck, tsc tests, eslint, prettier, lint ratchet,
 docs:numbers, docs:code-sync, docs:status, docs:cli-gate, gate:wiring, gate:actions, gate:permissions, arch:explorer,
 arch:browser-gate.
+
+**Security follow-up.** GitHub CodeQL flagged `js/redos` (alert 1733) on the LikeC4 relation-label pattern in
+`architecture-projection.ts`: `(?:\\.|[^'])*` was ambiguous because a backslash could match either branch. The
+pattern is now the disjoint `(?:[^'\\]|\\.)*`, and the validator acceptance case includes a labelled relation with an
+escaped quote (`a.x -[imports]-> a.y 'it\'s fine'`). All other R-282 projection readings are unchanged.

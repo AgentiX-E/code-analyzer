@@ -344,13 +344,14 @@ describe('validateLikeC4Projection', () => {
           '',
           '  a.x -> a.y',
           '  a.y -[calls]-> a.x',
+          "  a.x -[imports]-> a.y 'it\\'s fine'",
           '}',
           '',
         ].join('\n'),
         'views.c4': base.files['views.c4'],
       },
       elementCount: 3,
-      relationshipCount: 2,
+      relationshipCount: 3,
       views: 1,
     };
     expect(validateLikeC4Projection(projection)).toEqual([]);

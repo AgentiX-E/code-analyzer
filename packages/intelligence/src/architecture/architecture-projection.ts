@@ -419,7 +419,7 @@ export function validateLikeC4Projection(
       continue;
     }
     const labeled =
-      /^([A-Za-z_][A-Za-z0-9_.-]*) -\[([A-Za-z_][A-Za-z0-9_-]*)\]-> ([A-Za-z_][A-Za-z0-9_.-]*)(?: '(?:\\.|[^'])*')?$/.exec(
+      /^([A-Za-z_][A-Za-z0-9_.-]*) -\[([A-Za-z_][A-Za-z0-9_-]*)\]-> ([A-Za-z_][A-Za-z0-9_.-]*)(?: '(?:[^'\\]|\\.)*')?$/.exec(
         line,
       );
     if (labeled !== null) {
