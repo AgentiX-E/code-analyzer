@@ -261,6 +261,9 @@ export interface PrReviewReport {
     readChars: number;
     draftsFiled: number;
     accounts: Record<string, number>;
+    /** Repository files the precision filter was shown, and the characters they cost (R-292). */
+    evidenceFiles: number;
+    evidenceChars: number;
   };
 }
 
@@ -655,6 +658,8 @@ async function reviewWithTheAgent(
       draftsFiled: outcome.ledger.draftsFiled,
       accounts,
       drops,
+      evidenceFiles: outcome.ledger.evidenceFiles,
+      evidenceChars: outcome.ledger.evidenceChars,
     },
   };
 }
@@ -668,6 +673,9 @@ interface AgentSpend {
   accounts: Record<string, number>;
   /** Why a draft did not become a finding, by reason. **`0` is "none", and an absent key is "did not apply".** */
   drops: Record<string, number>;
+  /** Repository files the precision filter was shown, and the characters they cost (R-292). */
+  evidenceFiles: number;
+  evidenceChars: number;
 }
 
 /**
@@ -1111,6 +1119,8 @@ export async function runPrReview(options: PrReviewOptions): Promise<PrReviewRun
             readChars: spend.readChars,
             draftsFiled: spend.draftsFiled,
             accounts: spend.accounts,
+            evidenceFiles: spend.evidenceFiles,
+            evidenceChars: spend.evidenceChars,
           },
         }),
     summary: {

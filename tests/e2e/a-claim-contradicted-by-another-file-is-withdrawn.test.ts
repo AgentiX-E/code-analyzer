@@ -159,6 +159,8 @@ describe('a claim contradicted by an unchanged file is withdrawn before the repo
     expect(prompt).toContain('/.well-known/atproto-client-metadata.json');
     expect(run.report.findings.filter((finding) => finding.source === 'agent')).toEqual([]);
     expect(run.report.agent?.draftsFiled).toBe(1);
+    expect(run.report.agent?.evidenceFiles).toBeGreaterThanOrEqual(1);
+    expect(run.report.agent?.evidenceChars).toBeGreaterThan(0);
   });
 
   it('keeps the comment when the filter quotes a line that is in no diff and no file', async () => {

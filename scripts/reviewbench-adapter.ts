@@ -174,13 +174,17 @@ async function main(): Promise<void> {
 
   const truncatedFiles = run.report.summary?.truncatedFileCount ?? 0;
   const summary = run.report.summary;
-  const agentReport = run.report.agent;
+  const agentReport = run.report.agent as
+    | (NonNullable<typeof run.report.agent> & { evidenceFiles?: number; evidenceChars?: number })
+    | undefined;
   const diagnostics = {
     modeled: agentReport?.modelCalls ?? 0,
     toolCalls: agentReport?.toolCalls ?? 0,
     readChars: agentReport?.readChars ?? 0,
     draftsFiled: agentReport?.draftsFiled ?? 0,
     accounts: agentReport?.accounts ?? {},
+    evidenceFiles: agentReport?.evidenceFiles ?? 0,
+    evidenceChars: agentReport?.evidenceChars ?? 0,
     evidenceRejected: summary?.evidenceRejected ?? 0,
     adversarialRejected: summary?.adversarialRejected ?? 0,
     iouDeduped: summary?.iouDeduped ?? 0,
