@@ -795,7 +795,15 @@ body {
 /* ===== Responsive ===== */
 @media (max-width: 900px) {
   .app-header {
-    padding: 0 16px;
+    flex-wrap: wrap;
+    gap: 8px;
+    height: auto;
+    min-height: 56px;
+    padding: 8px 16px;
+  }
+
+  .tab-nav {
+    flex-wrap: wrap;
   }
 
   .app-header h1 {

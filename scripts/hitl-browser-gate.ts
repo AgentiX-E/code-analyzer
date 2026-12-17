@@ -612,7 +612,7 @@ export async function runHitlBrowserGate(
     await waitUntil(
       chrome.cdp,
       sessionId,
-      "[...document.querySelectorAll('.hitl-status')].some((el) => el.textContent === 'open') && document.querySelector('.stream-badge')?.textContent === 'live'",
+      "document.querySelectorAll('.hitl-task-item').length === 2 && document.querySelectorAll('.hitl-annotation-card').length === 1 && [...document.querySelectorAll('.hitl-status')].some((el) => el.textContent === 'open') && document.querySelector('.stream-badge')?.textContent === 'live'",
       'live task snapshot',
     );
 
@@ -767,7 +767,7 @@ export async function runHitlBrowserGate(
     await waitUntil(
       chrome.cdp,
       sessionId,
-      "document.querySelector('.hitl-task-header h2')?.textContent === 'Review release notes' && document.querySelector('[data-testid=\"unified-diff\"]')",
+      "document.querySelector('.hitl-task-header h2')?.textContent === 'Review release notes' && [...document.querySelectorAll('.hitl-file-item')].some((el) => el.textContent?.includes('release-notes.md')) && document.querySelector('[data-testid=\"unified-diff\"]')",
       'second task at phone width',
     );
     await sleep(200);
@@ -781,6 +781,7 @@ export async function runHitlBrowserGate(
       }))()`,
     );
     checks['no-horizontal-overflow-phone'] = phone.scrollWidth <= phone.innerWidth + 1;
+    checks['phone-viewport-width'] = phone.innerWidth <= 400;
     checks['phone-diff-rendered'] = phone.rows > 0;
     if (options.screenshotDir !== undefined) {
       const file = join(options.screenshotDir, 'hitl-review-phone.png');
