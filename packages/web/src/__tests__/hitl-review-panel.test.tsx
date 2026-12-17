@@ -336,6 +336,13 @@ describe('parseDiffRows and toSplitRows', () => {
     expect(withReview).toContain('File("src/refund.ts")');
     expect(withReview).toContain('File("src/old.ts")');
     expect(withReview).toContain('Prompt({"instruction":"Review the refund change"})');
+
+    const escaped = buildOpenUiPreview(
+      makeTask({ title: 'Review \\ path "quoted"\nline', requestedBy: 'agent\\planner' }),
+      null,
+    );
+    expect(escaped).toContain('Card("Review \\\\ path \\"quoted\\"\\nline") {');
+    expect(escaped).toContain('Text("Requested by agent\\\\planner")');
   });
 });
 

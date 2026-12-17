@@ -125,16 +125,16 @@ export function deriveQuote(
 /** A deterministic OpenUI-like preview rendered only from the task object and its review. */
 export function buildOpenUiPreview(task: HitlTask, review: HitlReview | null): string {
   const lines = [
-    `Card("${task.title.replace(/"/g, '\\"')}") {`,
-    `  Badge("${task.kind}")`,
-    `  Text("Revision ${task.revision} · ${task.status}")`,
-    `  Text("Requested by ${task.requestedBy ?? 'unknown'}")`,
+    `Card(${JSON.stringify(task.title)}) {`,
+    `  Badge(${JSON.stringify(task.kind)})`,
+    `  Text(${JSON.stringify(`Revision ${task.revision} · ${task.status}`)})`,
+    `  Text(${JSON.stringify(`Requested by ${task.requestedBy ?? 'unknown'}`)})`,
   ];
   for (const file of review?.files ?? []) {
-    lines.push(`  File("${file.path}")`);
+    lines.push(`  File(${JSON.stringify(file.path)})`);
   }
   lines.push(
-    `  DecisionSchema(allowed: [${task.decisionSchema.allowed.map((item) => `"${item}"`).join(', ')}])`,
+    `  DecisionSchema(allowed: [${task.decisionSchema.allowed.map((item) => JSON.stringify(item)).join(', ')}])`,
   );
   lines.push(`  Prompt(${JSON.stringify(task.prompt)})`);
   lines.push('}');
