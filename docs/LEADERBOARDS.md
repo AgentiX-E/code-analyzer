@@ -1022,7 +1022,8 @@ r2 emdash citing `src: asset?.url || ib.url || (asset?._ref ? ... : ""),`).
 **Decision.** Comparator maximum 0.359104 (R-293 r1); candidate minimum 0.269750 is not above it, so under §325 **no
 metric claim is accepted**, and against the R-293 working arm the result is a mean regression with precision loss and
 +237.7 % cost on drafts the emission budget discards. The exhaustive prompt and six-finding cap are reverted
-(`437acd2d`); `removedCitations` and its tests are kept as observation. The R-293 arm remains the reported working arm.
+(`437acd2d`; test-only follow-up `bc311b29` reverts the two test files that still asserted the withdrawn prompt and cap,
+CI 5/5 success); `removedCitations` and its tests are kept as observation. The R-293 arm remains the reported working arm.
 Next: rank candidates before the 12-finding budget (and keep the library-contract verification rule without the
 unbounded drafting) so recall gains survive selection at R-293 cost. Cumulative reviewer spend over ten completed
 dispatches: **$3.053141**; CI and tests ¥0, no LLM.

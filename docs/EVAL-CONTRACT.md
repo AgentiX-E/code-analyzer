@@ -31657,5 +31657,7 @@ R-293 arm remains the reported working arm. What is kept is observation only: `F
 (`PrReviewReport.agent.filter`, adapter diagnostics) and its tests. The next iteration starts from the R-293 arm with
 the two facts this arm bought: the exhaustive promise raises grounded recall and can recover the reatom golden when the
 third-party clause is relaxed to a verification rule, while the bottleneck on emdash is that 25 drafts compete for a
-12-finding budget with no ranking. Cumulative reviewer spend over ten completed ReviewBench dispatches:
-**$3.053141** ($2.212155 + $0.840986).
+12-finding budget with no ranking. The revert commit `437acd2d` omitted two unit test files that still asserted the
+withdrawn prompt and cap (CI failed); test-only follow-up `bc311b29` reverts those expectations and its five workflows
+(CI, CodeQL, Coverage Gate, OpenSSF Scorecard, Release Drafter) completed success. Cumulative reviewer spend over ten
+completed ReviewBench dispatches: **$3.053141** ($2.212155 + $0.840986).
