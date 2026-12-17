@@ -61,7 +61,10 @@ class ScriptedProvider implements LLMProvider {
   readonly filterPrompts: string[] = [];
   private round = 0;
 
-  constructor(private readonly filterAnswer: string) {}
+  constructor(
+    private readonly filterAnswer: string,
+    private readonly findings: ReadonlyArray<Record<string, unknown>> = [FINDING],
+  ) {}
 
   async complete(prompt: string): Promise<CompletionResult> {
     this.filterPrompts.push(prompt);
@@ -72,7 +75,7 @@ class ScriptedProvider implements LLMProvider {
     this.round += 1;
     if (this.round === 1) {
       return this.result('Filing what the diff shows.', [
-        { name: 'file_comment', arguments: JSON.stringify({ comments: [FINDING] }) },
+        { name: 'file_comment', arguments: JSON.stringify({ comments: this.findings }) },
       ]);
     }
     return this.result('Reviewed.', [
@@ -127,6 +130,13 @@ function pullRequestWithFastPath(): string {
   mkdirSync(join(dir, 'src'), { recursive: true });
   writeFileSync(join(dir, 'src', 'routes.js'), `${ROUTES}\n`, 'utf8');
   writeFileSync(join(dir, 'src', 'middleware.js'), `${MIDDLEWARE_BASE}\n`, 'utf8');
+  // **A large unchanged file an early comment names.** R-292 measured the filter's single shared ceiling being spent
+  // by the comments that come first; this file is bigger than any fair per-comment share.
+  writeFileSync(
+    join(dir, 'src', 'huge.js'),
+    `${'export const PADDING = 1;\n'.repeat(1_000)}// HUGE_FILE_TAIL\n`,
+    'utf8',
+  );
   git('add', '.');
   git('commit', '--quiet', '-m', 'base');
   git('checkout', '--quiet', '-b', 'feature');
@@ -161,6 +171,42 @@ describe('a claim contradicted by an unchanged file is withdrawn before the repo
     expect(run.report.agent?.draftsFiled).toBe(1);
     expect(run.report.agent?.evidenceFiles).toBeGreaterThanOrEqual(1);
     expect(run.report.agent?.evidenceChars).toBeGreaterThan(0);
+  });
+
+  it('gives a later comment its own file even when an earlier comment names a file larger than the ceiling', async () => {
+    const dir = pullRequestWithFastPath();
+    const aboutHuge = {
+      path: 'src/middleware.js',
+      content: 'The fast path repeats what src/huge.js already computes.',
+      existing_code: FINDING.existing_code,
+      category: 'maintainability',
+      severity: 'low',
+    };
+    const provider = new ScriptedProvider(
+      JSON.stringify({
+        remove: [{ index: 1, line: "pattern: '/.well-known/atproto-client-metadata.json'" }],
+      }),
+      [aboutHuge, FINDING],
+    );
+    const run = await runPrReview({
+      repo: dir,
+      targetBranch: 'main',
+      sourceBranch: 'feature',
+      agent: true,
+      provider,
+    });
+    if (!run.ok) throw new Error(run.error);
+
+    const prompt = provider.filterPrompts[0] ?? '';
+    expect(prompt).toContain('<file path="src/huge.js">');
+    expect(prompt).toContain('<file path="src/routes.js">');
+    expect(prompt).not.toContain('HUGE_FILE_TAIL');
+    // **The second comment was withdrawn on a real line; the first was kept.**
+    const kept = run.report.findings.filter((finding) => finding.source === 'agent');
+    expect(kept.map((finding) => finding.description)).toEqual([aboutHuge.content]);
+    expect(run.report.agent?.draftsFiled).toBe(2);
+    expect(run.report.agent?.evidenceFiles).toBeGreaterThanOrEqual(2);
+    expect(run.report.agent?.evidenceChars).toBeLessThanOrEqual(16_000);
   });
 
   it('keeps the comment when the filter quotes a line that is in no diff and no file', async () => {

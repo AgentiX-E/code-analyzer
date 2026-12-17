@@ -17,6 +17,8 @@ import { describe, expect, it } from 'vitest';
 import {
   FILTER_EVIDENCE_MAX_CHARS,
   FILTER_EVIDENCE_MAX_FILES,
+  FILTER_EVIDENCE_PER_COMMENT_CHARS,
+  FILTER_EVIDENCE_PER_COMMENT_FILES,
   ReviewAgent,
 } from '../../../../packages/intelligence/src/review/agent/review-agent.js';
 import { DirectoryRepository } from '../../../../packages/intelligence/src/review/agent/repository.js';
@@ -68,7 +70,7 @@ class ScriptedProvider implements LLMProvider {
   private round = 0;
 
   constructor(
-    private readonly finding: Record<string, unknown>,
+    private readonly finding: Record<string, unknown> | ReadonlyArray<Record<string, unknown>>,
     private readonly filterAnswer: string,
   ) {}
 
@@ -81,7 +83,12 @@ class ScriptedProvider implements LLMProvider {
     this.round += 1;
     if (this.round === 1) {
       return this.result('Filing one finding.', [
-        { name: 'file_comment', arguments: JSON.stringify({ comments: [this.finding] }) },
+        {
+          name: 'file_comment',
+          arguments: JSON.stringify({
+            comments: Array.isArray(this.finding) ? this.finding : [this.finding],
+          }),
+        },
       ]);
     }
     return this.result('Done.', [
@@ -118,18 +125,30 @@ class ScriptedProvider implements LLMProvider {
   }
 }
 
-function repositoryFor(files: Record<string, string>): DirectoryRepository {
+function repositoryFor(
+  files: Record<string, string>,
+  changed: ReadonlyArray<string> = ['src/middleware.ts'],
+): DirectoryRepository {
   const root = mkdtempSync(join(tmpdir(), 'filter-evidence-'));
   for (const [path, text] of Object.entries(files)) {
     const absolute = join(root, path);
     mkdirSync(join(absolute, '..'), { recursive: true });
     writeFileSync(absolute, text);
   }
-  return new DirectoryRepository({
-    root,
-    changed: new Map([['src/middleware.ts', DIFF_MIDDLEWARE]]),
-  });
+  const diffs = new Map<string, string>();
+  for (const path of changed) {
+    diffs.set(
+      path,
+      path === 'src/middleware.ts'
+        ? DIFF_MIDDLEWARE
+        : `diff --git a/${path} b/${path}\n--- a/${path}\n+++ b/${path}\n@@ -1,3 +1,3 @@\n${files[path] ?? ''}`,
+    );
+  }
+  return new DirectoryRepository({ root, changed: diffs });
 }
+
+/** Three distinct anchor lines of the changed file, so two comments can sit on different lines. */
+const LINES = MIDDLEWARE.split('\n');
 
 const KEEP = '{"remove": []}';
 
@@ -231,7 +250,7 @@ describe('how a named file is resolved and bounded', () => {
     expect(provider.filterPrompts[0]).toContain('<file path="src/routes/auth.ts">');
   });
 
-  it('stops searching after eight backticked symbols in one comment', async () => {
+  it('stops searching after four backticked symbols in one comment', async () => {
     const queries: string[] = [];
     class RecordingRepository extends DirectoryRepository {
       override search(
@@ -262,8 +281,8 @@ describe('how a named file is resolved and bounded', () => {
       }),
       changedPaths: ['src/middleware.ts'],
     });
-    expect(queries).toContain('symbol7');
-    expect(queries).not.toContain('symbol8');
+    expect(queries).toContain('symbol3');
+    expect(queries).not.toContain('symbol4');
   });
 
   it('skips an indexed path that cannot be read instead of failing the filter', async () => {
@@ -294,6 +313,177 @@ describe('how a named file is resolved and bounded', () => {
     expect(outcome.ledger.evidenceFiles).toBe(1);
     expect(provider.filterPrompts[0]).toContain('<file path="src/routes/auth.ts">');
     expect(provider.filterPrompts[0]).not.toContain('<file path="src/ghost.ts">');
+  });
+});
+
+describe('the evidence budget is per comment and shared fairly', () => {
+  it('gives a late comment its own evidence after an early comment spends its full budget', async () => {
+    const huge = 'export const PADDING = 1;\n'.repeat(1_000);
+    const first = {
+      ...FINDING,
+      content: 'The claim depends on src/huge-a.ts and src/huge-b.ts.',
+      existing_code: LINES[0],
+    };
+    const second = {
+      ...FINDING,
+      content: 'The route table lives in src/routes/auth.ts and contradicts this.',
+      existing_code: LINES[2],
+    };
+    const provider = new ScriptedProvider([first, second], KEEP);
+    const outcome = await new ReviewAgent(provider).review({
+      repository: repositoryFor({
+        'src/middleware.ts': MIDDLEWARE,
+        'src/huge-a.ts': huge,
+        'src/huge-b.ts': huge,
+        'src/routes/auth.ts': AUTH,
+      }),
+      changedPaths: ['src/middleware.ts'],
+    });
+    const prompt = provider.filterPrompts[0] ?? '';
+    // **R-292's failure, as a test**: the early comment spends its share; the late comment still gets its file.
+    expect(prompt).toContain('<file path="src/routes/auth.ts">');
+    expect(prompt).toContain('/.well-known/atproto-client-metadata.json');
+    expect(outcome.ledger.evidenceFiles).toBe(2);
+    expect(outcome.ledger.evidenceChars).toBeLessThanOrEqual(FILTER_EVIDENCE_MAX_CHARS);
+  });
+
+  it('caps each comment at two files and its own character budget', async () => {
+    const files: Record<string, string> = { 'src/middleware.ts': MIDDLEWARE };
+    const named: string[] = [];
+    for (let at = 0; at < 4; at += 1) {
+      const path = `src/part${String(at)}.ts`;
+      files[path] = `export const PART_${String(at)} = 1;\n`;
+      named.push(path);
+    }
+    const provider = new ScriptedProvider(
+      { ...FINDING, content: `The claim depends on ${named.join(', ')}.` },
+      KEEP,
+    );
+    const outcome = await new ReviewAgent(provider).review({
+      repository: repositoryFor(files),
+      changedPaths: ['src/middleware.ts'],
+    });
+    const prompt = provider.filterPrompts[0] ?? '';
+    expect(outcome.ledger.evidenceFiles).toBe(FILTER_EVIDENCE_PER_COMMENT_FILES);
+    expect(prompt).toContain('<file path="src/part0.ts">');
+    expect(prompt).toContain('<file path="src/part1.ts">');
+    expect(prompt).not.toContain('<file path="src/part2.ts">');
+    expect(prompt).not.toContain('<file path="src/part3.ts">');
+  });
+
+  it('truncates one named file at the per-comment budget and stops before the next one', async () => {
+    const huge = `${'export const PADDING = 1;\n'.repeat(800)}// TAIL_MARKER\n`;
+    const provider = new ScriptedProvider(
+      { ...FINDING, content: 'See src/huge.ts and src/small.ts.' },
+      KEEP,
+    );
+    const outcome = await new ReviewAgent(provider).review({
+      repository: repositoryFor({
+        'src/middleware.ts': MIDDLEWARE,
+        'src/huge.ts': huge,
+        'src/small.ts': 'export const SMALL_MARKER = 1;\n',
+      }),
+      changedPaths: ['src/middleware.ts'],
+    });
+    expect(outcome.ledger.evidenceFiles).toBe(1);
+    expect(outcome.ledger.evidenceChars).toBe(FILTER_EVIDENCE_PER_COMMENT_CHARS);
+    const prompt = provider.filterPrompts[0] ?? '';
+    expect(prompt).not.toContain('TAIL_MARKER');
+  });
+
+  it('does not search for a member expression or a token shorter than four characters', async () => {
+    const queries: string[] = [];
+    class RecordingRepository extends DirectoryRepository {
+      override search(
+        query: string,
+        options?: { limit?: number; suffix?: string },
+      ): ReturnType<DirectoryRepository['search']> {
+        queries.push(query);
+        return super.search(query, options);
+      }
+    }
+    const root = mkdtempSync(join(tmpdir(), 'filter-narrow-'));
+    mkdirSync(join(root, 'src', 'routes'), { recursive: true });
+    writeFileSync(join(root, 'src', 'middleware.ts'), MIDDLEWARE, 'utf8');
+    writeFileSync(join(root, 'src', 'routes', 'auth.ts'), AUTH, 'utf8');
+    writeFileSync(
+      join(root, 'src', 'other.ts'),
+      'export const x = (r) => r.pattern;\nexport const id = 1;',
+      'utf8',
+    );
+    const provider = new ScriptedProvider(
+      {
+        ...FINDING,
+        content:
+          'The comparison `r.pattern` in `id` never matches the routes declared in `authRoutes`.',
+      },
+      KEEP,
+    );
+    const outcome = await new ReviewAgent(provider).review({
+      repository: new RecordingRepository({
+        root,
+        changed: new Map([['src/middleware.ts', DIFF_MIDDLEWARE]]),
+      }),
+      changedPaths: ['src/middleware.ts'],
+    });
+    expect(queries).toEqual(['authRoutes']);
+    const prompt = provider.filterPrompts[0] ?? '';
+    expect(prompt).toContain('<file path="src/routes/auth.ts">');
+    expect(prompt).not.toContain('<file path="src/other.ts">');
+    expect(outcome.ledger.evidenceFiles).toBe(2);
+  });
+
+  it('shares one file named by two comments as a single evidence block', async () => {
+    const findings = [
+      { ...FINDING, content: 'See src/routes/auth.ts.', existing_code: LINES[0] },
+      {
+        ...FINDING,
+        content: 'As src/routes/auth.ts says, and see src/extra.ts too.',
+        existing_code: LINES[2],
+      },
+    ];
+    const provider = new ScriptedProvider(findings, KEEP);
+    const outcome = await new ReviewAgent(provider).review({
+      repository: repositoryFor({
+        'src/middleware.ts': MIDDLEWARE,
+        'src/routes/auth.ts': AUTH,
+        'src/extra.ts': 'export const EXTRA_MARKER = 1;',
+      }),
+      changedPaths: ['src/middleware.ts'],
+    });
+    const prompt = provider.filterPrompts[0] ?? '';
+    expect(prompt.match(/<file path="src\/routes\/auth.ts">/g)?.length).toBe(1);
+    expect(prompt).toContain('EXTRA_MARKER');
+    expect(outcome.ledger.evidenceFiles).toBe(2);
+  });
+
+  it('stops at the review ceiling when more comments name files than it allows', async () => {
+    const total = FILTER_EVIDENCE_MAX_FILES + 1;
+    const files: Record<string, string> = {};
+    const changed: string[] = [];
+    const findings: Array<Record<string, unknown>> = [];
+    for (let at = 0; at < total; at += 1) {
+      const path = `src/part${String(at)}.ts`;
+      const line = `export const PART_${String(at)} = 1;`;
+      files[path] = line;
+      changed.push(path);
+      findings.push({
+        ...FINDING,
+        path,
+        existing_code: line,
+        content: `The claim depends on ${path}.`,
+      });
+    }
+    const provider = new ScriptedProvider(findings, KEEP);
+    const outcome = await new ReviewAgent(provider).review({
+      repository: repositoryFor(files, changed),
+      changedPaths: changed,
+    });
+    expect(outcome.ledger.evidenceFiles).toBe(FILTER_EVIDENCE_MAX_FILES);
+    const prompt = provider.filterPrompts[0] ?? '';
+    const evidence = prompt.slice(prompt.indexOf('\n<repository_evidence>\n'));
+    expect(evidence).not.toContain(`<file path="src/part${String(FILTER_EVIDENCE_MAX_FILES)}.ts">`);
+    expect(evidence).toContain('<file path="src/part0.ts">');
   });
 });
 

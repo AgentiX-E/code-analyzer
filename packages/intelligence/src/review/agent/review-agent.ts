@@ -127,10 +127,14 @@ export const DEFAULT_REVIEW_TEMPERATURE = 0.1;
 /**
  * **How much repository context the precision filter may be shown.** The filter is one call; its evidence is code the
  * comments themselves name, read from the repository so a claim about an unchanged file can be checked. The ceiling
- * is per review, not per comment, so a comment list cannot turn one filter call into a checkout.
+ * is per review, so a comment list cannot turn one filter call into a checkout — and it is shared **fairly**: each
+ * comment with evidence may take an equal part of what is left, capped at its own budget, so a late comment is not
+ * left without evidence because an early one spent the list's whole allowance (R-292 measured exactly that).
  */
-export const FILTER_EVIDENCE_MAX_FILES = 6;
-export const FILTER_EVIDENCE_MAX_CHARS = 24_000;
+export const FILTER_EVIDENCE_MAX_FILES = 12;
+export const FILTER_EVIDENCE_MAX_CHARS = 36_000;
+export const FILTER_EVIDENCE_PER_COMMENT_FILES = 2;
+export const FILTER_EVIDENCE_PER_COMMENT_CHARS = 8_000;
 
 /**
  * **The configuration every published figure in this repository was measured on, named so that a number and a behaviour
@@ -698,57 +702,80 @@ ${listed}
   }
 
   /**
-   * **The files a comment names, read under a ceiling.** A path mentioned in the text is resolved against the index
-   * (exact, or the longest suffix - `auth.ts` names `packages/.../auth.ts`); a backticked identifier is searched, and
-   * the files of its first hits are taken. Deterministic order, de-duplicated, bounded by file count and characters.
+   * **The files each comment names, read under a fair budget.** A path mentioned in a comment is resolved against the
+   * index (exact, or the longest suffix - `auth.ts` names `packages/.../auth.ts`); a backticked identifier is searched
+   * only when it is a plain identifier of at least four characters (a member expression like `r.pattern` belongs to a
+   * local variable and names no symbol worth a repository-wide search), and the files of its first hits are taken.
+   * Candidates are ranked per comment — paths first, then symbols — and every comment with candidates may take an
+   * **equal share of what remains** (capped at its own file and character budget), de-duplicated across comments.
    */
   private collectFilterEvidence(
     comments: ReadonlyArray<ReviewComment>,
     repository: ReviewRepository,
   ): { files: Array<{ path: string; text: string }>; chars: number } {
     const all = repository.listFiles();
-    const seen = new Set<string>();
-    const paths: string[] = [];
-    const add = (candidate: string): void => {
+    const resolve = (candidate: string): string[] => {
       const normalized = candidate.replace(/^\.\//, '').replace(/^\/+/, '');
-      const matches = all.includes(normalized)
+      return all.includes(normalized)
         ? [normalized]
         : all.filter((path) => path.endsWith(`/${normalized}`)).slice(0, 2);
-      for (const path of matches) {
-        if (seen.has(path)) continue;
-        seen.add(path);
-        paths.push(path);
-      }
     };
-    for (const comment of comments) {
+    const candidates = comments.map((comment) => {
+      const list: string[] = [];
+      const add = (path: string): void => {
+        if (!list.includes(path)) list.push(path);
+      };
       for (const match of comment.content.matchAll(EVIDENCE_PATH_RE)) {
-        add(match[0]);
+        for (const path of resolve(match[0])) add(path);
       }
       let symbols = 0;
       for (const match of comment.content.matchAll(EVIDENCE_CODE_SPAN_RE)) {
-        if (symbols >= 8) break;
+        if (symbols >= EVIDENCE_SYMBOLS_PER_COMMENT) break;
         const token = match[1]!.trim();
+        if (token.length < EVIDENCE_SYMBOL_MIN_LENGTH) continue;
         if (!EVIDENCE_IDENTIFIER_RE.test(token)) continue;
         symbols += 1;
         const outcome = repository.search(token, { limit: 6 });
         const hits = [...new Set(outcome.hits.map((hit) => hit.path))].sort();
-        for (const path of hits.slice(0, 2)) {
-          if (seen.has(path)) continue;
-          seen.add(path);
-          paths.push(path);
-        }
+        for (const path of hits.slice(0, 2)) add(path);
       }
-    }
+      return list;
+    });
+
     const files: Array<{ path: string; text: string }> = [];
+    const seen = new Set<string>();
     let chars = 0;
-    for (const path of paths) {
-      if (files.length >= FILTER_EVIDENCE_MAX_FILES || chars >= FILTER_EVIDENCE_MAX_CHARS) break;
-      const file = repository.readFile(path);
-      if (file === null) continue;
-      const remaining = FILTER_EVIDENCE_MAX_CHARS - chars;
-      const text = file.text.length > remaining ? file.text.slice(0, remaining) : file.text;
-      files.push({ path: file.path, text });
-      chars += text.length;
+    let remaining = candidates.filter((list) => list.length > 0).length;
+    for (const list of candidates) {
+      if (list.length === 0) continue;
+      const filesLeft = FILTER_EVIDENCE_MAX_FILES - files.length;
+      if (filesLeft <= 0) break;
+      // **Fair share of what is left, capped by the per-comment budget.** The last comment in a long list gets the
+      // same first slice as the first; an early comment that names nothing keeps its share for the later ones.
+      const fileShare = Math.min(
+        FILTER_EVIDENCE_PER_COMMENT_FILES,
+        Math.max(1, Math.floor(filesLeft / remaining)),
+      );
+      const charShare = Math.min(
+        FILTER_EVIDENCE_PER_COMMENT_CHARS,
+        Math.max(1, Math.floor((FILTER_EVIDENCE_MAX_CHARS - chars) / remaining)),
+      );
+      remaining -= 1;
+      let taken = 0;
+      let spent = 0;
+      for (const path of list) {
+        if (taken >= fileShare || spent >= charShare) break;
+        if (seen.has(path)) continue;
+        const file = repository.readFile(path);
+        if (file === null) continue;
+        const budget = Math.min(charShare - spent, FILTER_EVIDENCE_MAX_CHARS - chars);
+        const text = file.text.length > budget ? file.text.slice(0, budget) : file.text;
+        seen.add(path);
+        files.push({ path: file.path, text });
+        chars += text.length;
+        spent += text.length;
+        taken += 1;
+      }
     }
     return { files, chars };
   }
@@ -790,7 +817,11 @@ ${listed}
 const EVIDENCE_PATH_RE =
   /(?:[\w.@-]+\/)*[\w.@-]+\.(?:[cm]?[jt]sx?|go|py|java|kt|kts|swift|ets|groovy|xml|ya?ml|json)\b/g;
 const EVIDENCE_CODE_SPAN_RE = /`([^`\n]{2,80})`/g;
-const EVIDENCE_IDENTIFIER_RE = /^[A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*$/;
+/** **A plain identifier, not a member expression.** `r.pattern` is a local variable's field and says nothing about
+ * where the definition lives; searching for it returns every file that happens to loop over a `r`. */
+const EVIDENCE_IDENTIFIER_RE = /^[A-Za-z_$][\w$]*$/;
+const EVIDENCE_SYMBOL_MIN_LENGTH = 4;
+const EVIDENCE_SYMBOLS_PER_COMMENT = 4;
 
 /** Normalise one line for comparison: no indentation, no diff prefix, collapsed whitespace. */
 function comparableLine(line: string): string {
