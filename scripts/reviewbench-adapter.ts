@@ -186,6 +186,7 @@ async function main(): Promise<void> {
           rejectedQuotes: string[];
           removed: number;
           replyChars: number;
+          removedCitations: string[];
         } | null;
       })
     | undefined;

@@ -183,6 +183,7 @@ describe('a claim contradicted by an unchanged file is withdrawn before the repo
       replyChars: JSON.stringify({
         remove: [{ index: 0, line: "pattern: '/.well-known/atproto-client-metadata.json'" }],
       }).length,
+      removedCitations: ["pattern: '/.well-known/atproto-client-metadata.json'"],
     });
   });
 

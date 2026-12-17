@@ -329,7 +329,7 @@ export interface PrReviewOptions {
    * agent, so the test exercises the wiring rather than a stub of it.
    */
   provider?: LLMProvider;
-  /** `--max-findings-per-file`: how many findings one file may carry. Default 3, recorded because it bounds the figure. */
+  /** `--max-findings-per-file`: how many findings one file may carry. Default 6, recorded because it bounds the figure. */
   maxFindingsPerFile?: number;
 }
 

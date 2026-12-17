@@ -553,6 +553,7 @@ describe('the filter ledger records what each comment was shown and what the fil
       rejectedQuotes: [],
       removed: 0,
       replyChars: KEEP.length,
+      removedCitations: [],
     });
   });
 
@@ -586,6 +587,7 @@ describe('the filter ledger records what each comment was shown and what the fil
       rejectedQuotes: [],
       removed: 1,
       replyChars: answer.length,
+      removedCitations: ["pattern: '/.well-known/atproto-client-metadata.json'"],
     });
   });
 
@@ -606,6 +608,7 @@ describe('the filter ledger records what each comment was shown and what the fil
       rejectedQuotes: ['this line was never in the repository'],
       removed: 0,
       replyChars: answer.length,
+      removedCitations: [],
     });
   });
 
@@ -678,6 +681,7 @@ describe('the filter ledger records what each comment was shown and what the fil
       rejectedQuotes: [],
       removed: 0,
       replyChars: 0,
+      removedCitations: [],
     });
     expect(second.ledger.evidence.some((entry) => entry.path === 'src/routes/auth.ts')).toBe(true);
   });
@@ -690,5 +694,40 @@ describe('the filter ledger records what each comment was shown and what the fil
     });
     expect(outcome.ledger.evidence).toEqual([]);
     expect(outcome.ledger.filterReport.status).toBe('skipped');
+  });
+});
+
+describe('the filter ledger records the citations it accepted (R-295)', () => {
+  it('records an accepted citation, capped at five, and truncates a long one to 120 characters', async () => {
+    const long = 'const marker = "' + 'a'.repeat(140) + '";';
+    const text = [
+      long,
+      'const b = 1;',
+      'const c = 2;',
+      'const d = 3;',
+      'const e = 4;',
+      'const f = 5;',
+    ].join('\n');
+    const findings = text.split('\n').map((line, at) => ({
+      ...FINDING,
+      content: `finding number ${String(at)}`,
+      existing_code: line,
+    }));
+    const answer = JSON.stringify({
+      remove: findings.map((_, at) => ({ index: at, line: at === 0 ? long : 'const ' })),
+    });
+    const provider = new ScriptedProvider(findings, answer);
+    const outcome = await new ReviewAgent(provider).review({
+      repository: repositoryFor({ 'src/middleware.ts': text, 'src/routes/auth.ts': AUTH }),
+      changedPaths: ['src/middleware.ts'],
+    });
+    expect(outcome.comments).toEqual([]);
+    expect(outcome.ledger.filterReport.removed).toBe(6);
+    expect(outcome.ledger.filterReport.removedCitations).toHaveLength(5);
+    expect(outcome.ledger.filterReport.removedCitations[0]).toHaveLength(120);
+    expect(outcome.ledger.filterReport.removedCitations[0]).toBe(long.slice(0, 120));
+    expect(outcome.ledger.filterReport.removedCitations.slice(1)).toEqual(
+      Array.from({ length: 4 }, () => 'const'),
+    );
   });
 });

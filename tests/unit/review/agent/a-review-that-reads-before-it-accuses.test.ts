@@ -527,6 +527,41 @@ describe('a finding survives only if the code it quotes is in the file', () => {
     expect(outcome.drops.map((drop) => drop.reason)).toEqual(['over-budget', 'over-budget']);
   });
 
+  it('keeps every finding a file holds up to the shipped six, and asks the reviewer for all of them (R-295)', async () => {
+    const text = [
+      'const a = 1;',
+      'const b = 2;',
+      'const c = 3;',
+      'const d = 4;',
+      'const e = 5;',
+      'const f = 6;',
+    ].join('\n');
+    const comments = text.split('\n').map((line, at) => ({
+      path: 'src/many.ts',
+      content: `distinct defect ${String(at)}`,
+      existing_code: line,
+    }));
+    const provider = new ScriptedProvider([
+      () => ({
+        toolCalls: [
+          call('file_comment', { comments }),
+          call('task_done', { reviewed: ['src/many.ts'] }),
+        ],
+      }),
+    ]);
+    const outcome = await new ReviewAgent(provider, { filter: false }).review({
+      repository: repositoryFor({ 'src/many.ts': text }),
+      changedPaths: ['src/many.ts'],
+    });
+    expect(outcome.comments).toHaveLength(6);
+    expect(outcome.drops).toEqual([]);
+    const prompt = provider.prompts[0] ?? '';
+    expect(prompt).toContain('Do not stop at the');
+    expect(prompt).toContain('up to six findings per file');
+    expect(prompt).not.toContain('at most five lines');
+    expect(prompt).not.toContain('do not report it');
+  });
+
   it('refuses a duplicate at the same line and category', async () => {
     const provider = new ScriptedProvider([
       () => ({

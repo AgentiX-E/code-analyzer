@@ -88,6 +88,8 @@ export interface FilterReport {
   removed: number;
   /** Characters of the model's raw reply (0 when the call failed). */
   replyChars: number;
+  /** The accepted contradicting lines, truncated to 120 characters, at most five (R-295). */
+  removedCitations: string[];
 }
 
 export interface AgentReviewOutcome {
@@ -186,7 +188,7 @@ export const FILTER_EVIDENCE_PER_COMMENT_CHARS = 8_000;
 export type AgentArmOptions = Required<Omit<ReviewAgentOptions, 'limits' | 'tag' | 'temperature'>>;
 
 export const BASELINE_AGENT_OPTIONS: Readonly<AgentArmOptions> = Object.freeze({
-  maxFindingsPerFile: 3,
+  maxFindingsPerFile: 6,
   filter: true,
   allowOffDiff: false,
   groupSize: 4,
@@ -221,10 +223,17 @@ diff shows what changed, and almost every defect is only visible in what surroun
 
 ## What to report
 
-Only defects this change introduces, in code it adds or changes:
+Report every defect this change introduces that you can support, in code it adds or changes. **Do not stop at the
+first defect in a file**: a changed function often holds several distinct defects (up to six findings per file), and a
+finding you leave out cannot be recovered by anyone reading your review.
 
 - **Behaviour.** A wrong value, an inverted or missing condition, an unhandled failure path, a resource that is not
   released, a state that is read before it is set, a boundary that is off by one.
+- **Concurrency and lifecycle.** A listener registered after the event it waits for can fire, a subscription that is
+  never removed, a second call that leaks the state of the first, an async continuation that keeps running after the
+  function returned, a guard that runs after the state it was meant to protect.
+- **Security.** Unvalidated input that reaches a path, a query, a command or markup; an error message or a log line
+  that exposes a path it should not.
 - **Semantics.** A name, comment, log line or config key that now says the opposite of what the code does. "The key is
   called X but it does Y" is a defect, and it is the kind a reader cannot recover from.
 - **Duplication.** Logic that repeats an existing function closely enough that the two will drift. **Name the function
@@ -246,17 +255,19 @@ internal code, or anything whose remedy you cannot state in one sentence.
 
 ## Method
 
-1. Read every changed file's diff.
+1. Read every changed file's diff hunk by hunk, and check each hunk against the categories above.
 2. For anything you suspect, open the file: the surrounding function, the caller, the declaration. Compare the new code
    with how the same file already does the same thing.
 3. Before claiming that a file, module, field or caller does not exist or is never used, make sure the search said
    the whole index was searched. A truncated search is not proof of absence; read the suspected path instead.
 4. A finding must rest on code you read. If its claim depends on another file - a route table, a caller, a schema, a
-   constant - open that file and name it in \`content\`; do not infer its shape from a name. If the claim depends on
-   how a third-party library behaves at runtime and nothing in the repository asserts that behaviour (code, tests,
-   types, comments), do not report it.
-5. File the findings you can support, then call \`task_done\` naming every changed file you reviewed and every file you
-   skipped, with the reason. A file in neither list is recorded as unaccounted for, which is a defect of this review.`;
+   constant - open that file and name it in \`content\`; do not infer its shape from a name. For a claim about a
+   third-party API's contract - a method that does not exist, a callback signature, an event ordering - name the API
+   and the call site or type declaration you rely on, and report it when the misuse is visible in the code.
+5. File every finding you can support - several \`file_comment\` calls in one round are allowed, and a group is not
+   finished when its first defect is filed - then call \`task_done\` naming every changed file you reviewed and every
+   file you skipped, with the reason. A file in neither list is recorded as unaccounted for, which is a defect of this
+   review.`;
 
 /** The user message for a group of files. */
 function groupPrompt(
@@ -277,8 +288,8 @@ ${others}
 ${diffs}
 </review_files>
 
-Before your first tool call, write at most five lines: the risks you are going to check in these files and which file
-each one is in. Then check them, then file what you can support, then call \`task_done\`.`;
+Before your first tool call, write the risks you are going to check in each file, one line per risk and file. Then
+check every line, and file every defect you can support across the whole group before calling \`task_done\`.`;
 }
 
 /**
@@ -554,6 +565,7 @@ export class ReviewAgent {
       rejectedQuotes: [],
       removed: 0,
       replyChars: 0,
+      removedCitations: [],
     };
     if (this.options.filter && kept.length > 0) {
       modelCalls += 1;
@@ -666,6 +678,7 @@ export class ReviewAgent {
         rejectedQuotes: [],
         removed: 0,
         replyChars,
+        removedCitations: [],
       },
     });
     const diffs = [...new Set(comments.map((comment) => comment.path))]
@@ -785,6 +798,7 @@ ${listed}
       });
     }
     const removed = new Set(doomed.map((entry) => entry.index));
+    const removedCitations = doomed.slice(0, 5).map((entry) => entry.line.slice(0, 120));
     const survivors = comments.filter((_, at) => !removed.has(at));
     comments.length = 0;
     comments.push(...survivors);
@@ -798,6 +812,7 @@ ${listed}
         rejectedQuotes,
         removed: removed.size,
         replyChars: raw.length,
+        removedCitations,
       },
     };
   }
