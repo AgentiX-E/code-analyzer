@@ -94,7 +94,7 @@ export async function getHealth(): Promise<HealthResponse> {
 }
 
 export async function getApiHealth(): Promise<HealthResponse> {
-  return request<HealthResponse>(`${API_BASE}/health`);
+  return request<HealthResponse>('/health');
 }
 
 export async function getServiceInfo(): Promise<ServiceInfo> {
@@ -131,14 +131,14 @@ export interface ToolCallResponse {
 }
 
 export async function getToolList(): Promise<ToolListResponse> {
-  return request<ToolListResponse>(`${API_BASE}/tools/list`);
+  return request<ToolListResponse>('/tools/list');
 }
 
 export async function callTool(
   tool: string,
   args?: Record<string, unknown>,
 ): Promise<ToolCallResponse> {
-  return request<ToolCallResponse>(`${API_BASE}/tools/call`, {
+  return request<ToolCallResponse>('/tools/call', {
     method: 'POST',
     body: JSON.stringify({ tool, args: args ?? {} }),
   });

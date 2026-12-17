@@ -134,7 +134,7 @@ describe('getApiHealth', () => {
 
     await client.getApiHealth();
     const url = mockFetch.mock.calls[0]![0];
-    expect(url).toContain('/api/v1/health');
+    expect(url).toBe('/api/v1/health');
   });
 });
 
@@ -196,6 +196,7 @@ describe('getToolList', () => {
     expect(result.total).toBe(3);
     expect(result.tools).toHaveLength(3);
     expect(result.tools[0]!.name).toBe('search_code');
+    expect(mockFetch.mock.calls[0]![0]).toBe('/api/v1/tools/list');
   });
 
   it('should throw on error', async () => {
@@ -240,6 +241,7 @@ describe('callTool', () => {
     expect(result.tool).toBe('search_code');
     expect(result.success).toBe(true);
     expect(result.content[0]!.text).toBe('result');
+    expect(mockFetch.mock.calls[0]![0]).toBe('/api/v1/tools/call');
 
     // Verify request body
     const body = JSON.parse(mockFetch.mock.calls[0]![1]!.body as string);
