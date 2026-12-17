@@ -171,6 +171,15 @@ export declare function recordAgrees(
   refused: { rule: string; code: string; message: string }[];
 };
 
+/** Whether a `--check` report is a pass: no drift, and every refusal accepted by the caller. */
+export declare function recordAuditClean(
+  report: {
+    readonly drift: readonly unknown[];
+    readonly refused: readonly { readonly rule: string; readonly code: string }[];
+  },
+  options?: { readonly allowUnlocatedPublished?: boolean },
+): boolean;
+
 /** One value's population: rows, how many of them reach anything, and how many goldens that is. */
 export interface RowProfileGroup {
   readonly value: string;
