@@ -241,6 +241,11 @@ async function renderLoaded(
   await screen.findByTestId('unified-diff');
 }
 
+async function waitForEventSource(): Promise<FakeEventSource> {
+  await waitFor(() => expect(FakeEventSource.instances.length).toBeGreaterThan(0));
+  return FakeEventSource.instances[0]!;
+}
+
 beforeEach(() => {
   vi.clearAllMocks();
   FakeEventSource.instances = [];
@@ -372,8 +377,8 @@ describe('HitlReviewPanel loading', () => {
     expect(requested).toContain('/api/v1/hitl/tasks');
     expect(requested).toContain('/api/v1/hitl/tasks/task-1');
     expect(requested).toContain('/api/v1/hitl/tasks/task-1/review');
+    expect((await waitForEventSource()).url).toBe('/api/v1/hitl/tasks/task-1/events');
     expect(FakeEventSource.instances).toHaveLength(1);
-    expect(FakeEventSource.instances[0]!.url).toBe('/api/v1/hitl/tasks/task-1/events');
 
     const refundFile = screen.getByRole('button', { name: /src\/refund\.ts/ });
     expect(refundFile.textContent).toContain('m');
@@ -701,7 +706,7 @@ describe('HitlReviewPanel diff modes and guided review', () => {
 
   it('applies live external annotations and closes the stream on answers', async () => {
     await renderLoaded();
-    const source = FakeEventSource.instances[0]!;
+    const source = await waitForEventSource();
     expect(screen.getByText('Annotations (1)')).toBeInTheDocument();
 
     const incoming: HitlReviewAnnotation = {
@@ -742,7 +747,7 @@ describe('HitlReviewPanel diff modes and guided review', () => {
     ];
     for (const [result, expected] of cases) {
       await renderLoaded();
-      const source = FakeEventSource.instances[0]!;
+      const source = await waitForEventSource();
       source.emit('RUN_FINISHED', { result });
       await waitFor(() =>
         expect(screen.getByText(expected, { selector: '.hitl-status' })).toBeInTheDocument(),
@@ -756,7 +761,7 @@ describe('HitlReviewPanel diff modes and guided review', () => {
 
   it('ignores malformed RUN_FINISHED payloads', async () => {
     await renderLoaded();
-    const source = FakeEventSource.instances[0]!;
+    const source = await waitForEventSource();
     source.emit('RUN_FINISHED', '{not json');
     expect(await screen.findByText('live')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Approve' })).toBeEnabled();
