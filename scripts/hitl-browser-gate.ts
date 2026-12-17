@@ -371,8 +371,19 @@ async function startFixtureServer(): Promise<{
     ],
   });
 
+  const registry = new ToolRegistry();
+  registry.register(
+    'index_status',
+    'Fixture index status for the dashboard shell',
+    {},
+    async () => ({
+      content: [{ type: 'text', text: JSON.stringify({ nodes: 0, edges: 0, files: 0 }) }],
+    }),
+    'all',
+    'read',
+  );
   const api = await createServer({
-    registry: new ToolRegistry(),
+    registry,
     hitl: service,
     config: {
       port: 0,
@@ -586,11 +597,8 @@ export async function runHitlBrowserGate(
       "document.readyState === 'complete' && document.querySelector('.tab-nav')",
       'web shell',
     );
-    // The shell's default Graph tab issues its own requests before the HITL tab is opened; the gate
-    // scores only errors raised once the HITL review surface is active.
-    await sleep(100);
-    consoleErrors = 0;
-    consoleErrorTexts.length = 0;
+    // The shell's default Graph tab polls the index status through the fixture registry, so every
+    // request on the page succeeds and console errors are scored across the whole session.
     await evaluate<boolean>(
       chrome.cdp,
       sessionId,
