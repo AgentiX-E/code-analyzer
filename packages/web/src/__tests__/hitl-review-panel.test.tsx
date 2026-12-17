@@ -385,7 +385,7 @@ describe('HitlReviewPanel loading', () => {
 
     expect(screen.getByRole('heading', { name: 'Second task' })).toBeInTheDocument();
     expect(screen.queryByText('agent:planner')).not.toBeInTheDocument();
-    expect(screen.getByText('closed')).toBeInTheDocument();
+    expect(await screen.findByText('closed')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Approve' })).toBeDisabled();
     expect(screen.getByText(/This task is answered; answers are closed/)).toBeInTheDocument();
     expect(FakeEventSource.instances).toHaveLength(0);

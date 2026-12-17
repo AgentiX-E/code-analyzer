@@ -43,7 +43,7 @@ describe('HitlHub — task lifecycle', () => {
       [2, 'STATE_SNAPSHOT'],
       [3, 'CUSTOM'],
     ]);
-    expect(firstEvents[2]?.name).toBe('on_interrupt');
+    expect(firstEvents[2]?.['name']).toBe('on_interrupt');
     expect(hub.eventsOf('task-b').map((event) => event.id)).toEqual([1, 2, 3]);
     expect(hub.eventsOf('task-a', { after: 2 }).map((event) => event.id)).toEqual([3]);
   });
@@ -167,8 +167,8 @@ describe('HitlHub — answer transaction', () => {
       'CUSTOM',
       'RUN_FINISHED',
     ]);
-    expect(events[1]?.name).toBe('on_answer');
-    expect(events[2]?.result).toBe('approve');
+    expect(events[1]?.['name']).toBe('on_answer');
+    expect(events[2]?.['result']).toBe('approve');
   });
 
   it('treats an identical replay as a duplicate and a changed payload as a conflict', async () => {

@@ -623,8 +623,8 @@ describe('HitlReviewHook — external annotations and regeneration', () => {
     expect(review.annotations).toHaveLength(1);
     const tail = service.hub.eventsOf('external').slice(-2);
     expect(tail.map((event) => event.type)).toEqual(['STATE_DELTA', 'CUSTOM']);
-    expect(tail[1]?.name).toBe('on_annotation');
-    expect(tail[1]?.source).toBe('eslint');
+    expect(tail[1]?.['name']).toBe('on_annotation');
+    expect(tail[1]?.['source']).toBe('eslint');
   });
 
   it('defaults external source, author, line range and at, and derives a missing quote', async () => {

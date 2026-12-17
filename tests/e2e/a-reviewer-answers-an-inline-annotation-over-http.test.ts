@@ -235,8 +235,8 @@ describe('HITL review — the reviewer user story', () => {
     const payload = await response.json();
     const annotations = payload.review.annotations as Array<Record<string, unknown>>;
     expect(annotations).toHaveLength(2);
-    const carried = annotations.find((annotation) => annotation.path === 'skills/refund-ops/SKILL.md');
-    const orphaned = annotations.find((annotation) => annotation.path === 'tools/refund-calc/README.md');
+    const carried = annotations.find((annotation) => annotation['path'] === 'skills/refund-ops/SKILL.md');
+    const orphaned = annotations.find((annotation) => annotation['path'] === 'tools/refund-calc/README.md');
     expect(carried).toMatchObject({
       status: 'carried',
       startLine: 5,
