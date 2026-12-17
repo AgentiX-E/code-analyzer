@@ -123,8 +123,8 @@ describe('the two arms differ in one key, and the file says which', () => {
   it('keeps the cap the per-file truncation was measured at, not a second opinion of it', () => {
     // §23.9 measured the three-per-file cap as the binding constraint on 64 of 132 on-path rejections. **A cap that
     // moved in one arm and not the other would make that measurement describe neither.**
-    expect(BASELINE_AGENT_OPTIONS.maxFindingsPerFile).toBe(6);
-    expect(SHIPPED_AGENT_OPTIONS.maxFindingsPerFile).toBe(6);
+    expect(BASELINE_AGENT_OPTIONS.maxFindingsPerFile).toBe(3);
+    expect(SHIPPED_AGENT_OPTIONS.maxFindingsPerFile).toBe(3);
   });
 });
 
