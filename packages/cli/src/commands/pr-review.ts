@@ -40,12 +40,14 @@ import {
   describeGrounding,
   mergeReviewers,
   splitPatchByPath,
+  weighFinding,
   type ActionItem,
   type EmissionOutcome,
   type EmissionSubject,
   type FilterEvidenceRecord,
   type FilterReport,
   type LensFinding,
+  type LLMFinding,
   type LLMProvider,
   type SwarmDecision,
 } from '@code-analyzer/intelligence';
@@ -486,6 +488,23 @@ function tally(findings: readonly PrReviewFinding[]): {
 }
 
 /**
+ * The reading `weighFinding` needs from a command finding. **Only the fields the score reads are copied**, and the
+ * category is carried as the string the command recorded - the scorer never branches on it.
+ */
+function asLLMFinding(finding: PrReviewFinding): LLMFinding {
+  return {
+    startLine: finding.line,
+    endLine: finding.endLine,
+    severity: finding.severity,
+    category: finding.category as LLMFinding['category'],
+    title: finding.title,
+    description: finding.description,
+    suggestion: finding.suggestion ?? null,
+    snippet: finding.snippet,
+  };
+}
+
+/**
  * **The shipped emission policy, applied to findings the command has the diff for.**
  *
  * The policy's steps read facts about a finding - its category, its path, its rank, and since §277 whether its range
@@ -516,14 +535,17 @@ export function applyShippedPolicy(
   // change whose whole content is code being taken away - the §277.4 defect arriving through the input instead of through a
   // missing field. **So the flag is withheld and the step reports itself**, with the reason a reader needs.
   const anyAddedLine = [...facts.added.values()].some((lines) => lines.size > 0);
-  const subjects = findings.map((finding) =>
-    anyAddedLine
-      ? {
-          ...finding,
-          grounded: coversAddedLine(facts, finding.file, finding.line, finding.endLine),
-        }
-      : { ...finding },
-  );
+  const subjects = findings.map((finding) => ({
+    ...finding,
+    ...(anyAddedLine
+      ? { grounded: coversAddedLine(facts, finding.file, finding.line, finding.endLine) }
+      : {}),
+    // **The rank the budget orders by (R-296).** `weighFinding` is the product's actionability scorer: it is
+    // deterministic, reads only the finding and the diff, and §54.2 priced its order six thousandths of F1 above the
+    // severity fallback at the same budget. The command computed none of this before, so the policy received every
+    // finding with no score and kept the first twelve the severity sort happened to place first.
+    score: weighFinding({ finding: asLLMFinding(finding), path: finding.file }, facts).score,
+  }));
   const outcome = applyEmissionPolicy(subjects, SHIPPED_EMISSION_STEPS, {
     absentReason: () =>
       anyAddedLine ? undefined : 'the change adds no line, so no comment can stand on one',

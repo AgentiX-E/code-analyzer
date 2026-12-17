@@ -255,8 +255,8 @@ internal code, or anything whose remedy you cannot state in one sentence.
    the whole index was searched. A truncated search is not proof of absence; read the suspected path instead.
 4. A finding must rest on code you read. If its claim depends on another file - a route table, a caller, a schema, a
    constant - open that file and name it in \`content\`; do not infer its shape from a name. If the claim depends on
-   how a third-party library behaves at runtime and nothing in the repository asserts that behaviour (code, tests,
-   types, comments), do not report it.
+   how a third-party library behaves, report it only when you name the API and the call site or type declaration you
+   relied on and the misuse is visible from it; a runtime claim without that evidence is not a finding.
 5. File the findings you can support, then call \`task_done\` naming every changed file you reviewed and every file you
    skipped, with the reason. A file in neither list is recorded as unaccounted for, which is a defect of this review.`;
 

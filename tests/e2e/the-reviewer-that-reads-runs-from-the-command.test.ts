@@ -405,3 +405,96 @@ describe('`review pr --ensemble` — both reviewers, one list', () => {
     expect(run.error).toContain('--ensemble needs --agent');
   });
 });
+
+/**
+ * **The user story for R-296**: *my pull request has more findings than the report carries, and the one I most need
+ * to see is the specific one I can act on — not whichever happened to be first in the file.* The reviewer files
+ * thirteen grounded comments on the two added lines; the shipped budget is twelve, and the budget has to keep the
+ * finding that quotes the change, names what to fix and is rated critical, even though it was filed last.
+ */
+class CrowdedReviewer implements LLMProvider {
+  readonly name = 'crowded';
+  readonly model = 'crowded-1';
+
+  async healthCheck(): Promise<boolean> {
+    return true;
+  }
+
+  async complete(): Promise<CompletionResult> {
+    return {
+      content: '{"remove": []}',
+      model: this.model,
+      createdAt: new Date(0).toISOString(),
+      finishReason: 'stop',
+    };
+  }
+
+  async completeWithTools(): Promise<CompletionResult> {
+    const weakCategories = [
+      'security',
+      'performance',
+      'maintainability',
+      'style',
+      'documentation',
+      'architecture',
+    ];
+    const weak = weakCategories.flatMap((category, at) =>
+      [6, 7].map((line) => ({
+        path: 'src/charge.js',
+        content: `This might be a problem on line ${String(line)} (${String(at)}).`,
+        existing_code: line === 6 ? '  if (bound > 1000) {' : '    return bound;',
+        category,
+        severity: 'low',
+      })),
+    );
+    const strong = {
+      path: 'src/charge.js',
+      content:
+        'The `bound > 1000` guard returns `bound` instead of the limit, so a caller above 1000 is charged the full ' +
+        'amount. Return `1000` from that branch.',
+      existing_code: '    return bound;',
+      suggestion_code: '    return 1000;',
+      category: 'bug',
+      severity: 'critical',
+    };
+    return {
+      content: 'Filing thirteen grounded findings.',
+      model: this.model,
+      createdAt: new Date(0).toISOString(),
+      finishReason: 'tool_calls',
+      toolCalls: [
+        {
+          id: 'c1',
+          name: 'file_comment',
+          arguments: JSON.stringify({ comments: [...weak, strong] }),
+        },
+        {
+          id: 'd1',
+          name: 'task_done',
+          arguments: JSON.stringify({ reviewed: ['src/charge.js'], skipped: [] }),
+        },
+      ],
+    };
+  }
+}
+
+describe('`review pr --agent` at the emission budget — the strongest finding survives', () => {
+  it('keeps the actionable critical finding when thirteen grounded comments compete for twelve slots', async () => {
+    const { dir } = pullRequestWithAGuard();
+    const run = await runPrReview({
+      repo: dir,
+      targetBranch: 'main',
+      sourceBranch: 'feature',
+      agent: true,
+      provider: new CrowdedReviewer(),
+      maxFindingsPerFile: 13,
+    });
+    if (!run.ok) throw new Error(run.error);
+    const { report } = run;
+    expect(report.agent?.draftsFiled).toBe(13);
+    expect(report.findings).toHaveLength(12);
+    expect(report.summary.emissionPolicy?.truncatedByBudget).toBe(1);
+    expect(report.findings.filter((finding) => finding.severity === 'critical')).toHaveLength(1);
+    expect(report.findings.filter((finding) => finding.severity === 'low')).toHaveLength(11);
+  });
+});

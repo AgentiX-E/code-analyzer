@@ -62,20 +62,20 @@
   point — a row without one is not accepted, whatever its unit coverage, because the last three defects here were joins
   between components that each passed their own tests.</p>
   <ul class="tiles">
-    <li><b>153</b><span>capabilities</span></li>
-    <li><b>149</b><span>done</span></li>
+    <li><b>154</b><span>capabilities</span></li>
+    <li><b>150</b><span>done</span></li>
     <li><b>4</b><span>partial</span></li>
     <li><b>0</b><span>not built</span></li>
-    <li><b>147</b><span>with an end-to-end case</span></li>
-    <li><b>132</b><span>ours only</span></li>
+    <li><b>148</b><span>with an end-to-end case</span></li>
+    <li><b>133</b><span>ours only</span></li>
     <li><b>0</b><span>competitor only</span></li>
   </ul>
 </header>
 <nav>
-  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">153</span></button>
+  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">154</span></button>
   <button data-filter="NONE" aria-pressed="false">Not built <span style="opacity:.6">0</span></button>
   <button data-filter="PART" aria-pressed="false">Partial <span style="opacity:.6">4</span></button>
-  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">149</span></button>
+  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">150</span></button>
   <button data-filter="C" aria-pressed="false">Competitor only <span style="opacity:.6">0</span></button>
   <button data-filter="no-e2e" aria-pressed="false">No end-to-end case <span style="opacity:.6">6</span></button>
   <input id="q" type="search" placeholder="filter by capability, file or surface" aria-label="filter">
@@ -652,9 +652,9 @@
     </table>
   </section>
   <section>
-    <h2>researcher, I want every number to be reproducible and every difference to be real<span class="count">98</span></h2>
+    <h2>researcher, I want every number to be reproducible and every difference to be real<span class="count">99</span></h2>
     <p class="mix">
-      <span class="mine">ours-only 94</span>
+      <span class="mine">ours-only 95</span>
       <span class="public">public 4</span>
       <span class="rival">competitor-only 0</span>
       <span class="gap">6 without an end-to-end case</span>
@@ -1544,6 +1544,15 @@
         <td class="proof"><code>a-claim-contradicted-by-another-file-is-withdrawn — drives runPrReview --agent and asserts agent.evidence per comment and agent.filter status/proposed/rejected/removed, including a contradiction quoted with the printed numbered-line prefix</code></td>
         <td><span class="state DONE">DONE</span></td>
         <td class="why">DONE (§328) — ledger.evidence names the comments that cited each excerpt and ledger.filterReport records skipped / failed / unparseable / answered with proposals, refusals, accepted removals and the accepted citations (removedCitations, first five, 120 characters each); R-294 run 49987869907 showed {&quot;remove&quot;: []} (14 characters) in 8 of 9 reviews and one accepted removal in 9; R-295 run 50003598416 recorded the first accepted citation (removedCitations, 1 removal in 9 reviews, 8 empty)</td>
+      </tr>
+      <tr data-state="DONE" data-who="O" data-e2e="true">
+        <td class="id">154</td>
+        <td class="cap">A pull request that files more findings than the report carries keeps the findings with the strongest evidence, and the report says how many the budget cut<span class="surface">intelligence (emission policy, actionability score), CLI (review pr --agent report)</span></td>
+        <td><span class="tag O">ours only</span></td>
+        <td class="proof"><code>the-policy-ships-the-comments-that-stand-on-the-change (7), a-review-that-reads-before-it-accuses</code></td>
+        <td class="proof"><code>the-reviewer-that-reads-runs-from-the-command — drives runPrReview --agent with thirteen grounded drafts and asserts twelve survive, the actionable critical finding is kept and truncatedByBudget is 1, and a bounded third-party verification rule is in the reviewer prompt</code></td>
+        <td><span class="state DONE">DONE</span></td>
+        <td class="why">DONE (§330) — applyShippedPolicy scores each finding with weighFinding (grounded, quotes the added line, names a touched symbol, proposes a change, severity, hedge penalty) and the budget 12 step keeps the highest scores; §54.2 priced this order six thousandths of F1 above the severity fallback at the same budget; R-296 pre-registered the bounded third-party rule and the rank together (run pending)</td>
       </tr>
       </tbody>
     </table>

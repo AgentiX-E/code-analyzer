@@ -745,6 +745,24 @@ describe('the precision pass can only remove what it can point at', () => {
   });
 });
 
+describe('the third-party rule is a verification rule, not a prohibition', () => {
+  it('asks for the API and the call site or type declaration instead of refusing every runtime claim', async () => {
+    // **R-296.** R-295 recovered a real API misuse (reatom's `layer('disable')` handed an atom) only after R-292's
+    // absolute prohibition was relaxed; the bounded rule keeps it from becoming speculation again. The prompt is the
+    // contract, so it is asserted on the first request the provider received.
+    const provider = new ScriptedProvider([
+      () => ({ toolCalls: [call('task_done', { reviewed: ['src/a.ts'] })] }),
+    ]);
+    await new ReviewAgent(provider).review({
+      repository: repositoryFor({ 'src/a.ts': FILE_A }),
+      changedPaths: ['src/a.ts'],
+    });
+    expect(provider.prompts[0]).toContain('name the API and the call site or type declaration');
+    expect(provider.prompts[0]).toContain('a runtime claim without that evidence is not a finding');
+    expect(provider.prompts[0]).not.toContain('do not report it');
+  });
+});
+
 describe('grouping is deterministic, so the benchmark is reproducible', () => {
   it('groups by directory, in path order, capped at the group size', () => {
     // **`.` sorts before `a`**, so a file at the root is its own group first - the order is the directory's, not the

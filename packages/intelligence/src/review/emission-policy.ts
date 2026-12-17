@@ -272,9 +272,9 @@ export interface EmissionSubject {
    * and the `{ score }` object the harness hands around - because a policy that read one of them as zero would keep
    * whichever findings happened to arrive first and call it the highest-scoring twelve.
    *
-   * **Absent is not zero by accident.** The `review pr` command sorts its findings by severity and has no score to give;
-   * a caller in that position gets its own order back for ties, which is what makes the command's published figure the
-   * one the harness prices.
+   * **Absent is not zero by accident.** Since R-296 the `review pr` command hands the policy its actionability score
+   * (`weighFinding`), so the budget keeps the findings with the strongest evidence at the cap; a caller that has no
+   * score still gets its own order back for ties, and ties keep the severity order the report was sorted in.
    */
   readonly score?: number | { readonly score?: number } | null;
   /** The pull request a budget counts within. A caller reviewing one pull request need not supply it. */

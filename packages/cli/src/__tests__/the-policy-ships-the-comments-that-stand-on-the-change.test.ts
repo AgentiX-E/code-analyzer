@@ -113,6 +113,35 @@ describe('the shipped policy, on a report the command has the diff for', () => {
     ]);
   });
 
+  it('at the budget, keeps the findings with the strongest evidence rather than the first twelve in file order', () => {
+    // **R-296.** The budget step orders by `score`; the command supplies its actionability score (`weighFinding`), so a
+    // finding that quotes an added line, names what to change and is not hedged outranks a vague low finding even when
+    // it arrives last. Twelve weak candidates plus one strong one exercise the cap with the strong one at the end.
+    const weak = Array.from({ length: 12 }, (_, at) =>
+      finding({
+        id: `weak-${String(at)}`,
+        line: 11,
+        severity: 'low',
+        title: `might be wrong in place ${String(at)}`,
+        description: 'This might be a problem somewhere in the function.',
+      }),
+    );
+    const strong = finding({
+      id: 'strong',
+      line: 12,
+      severity: 'critical',
+      title: '`log(row)` runs after the early return was meant to skip it',
+      description: 'The added line calls `log` for a row that is present.',
+      snippet: '  log(row);',
+      suggestion: 'Remove the log call.',
+    });
+    const run = applyShippedPolicy([...weak, strong], PATCH);
+    expect(run.kept).toHaveLength(12);
+    expect(run.kept.map((entry) => entry.id)).toContain('strong');
+    expect(run.kept.map((entry) => entry.id)).not.toContain('weak-11');
+    expect(run.outcome.truncated).toBe(1);
+  });
+
   it('keeps every comment on a change that only deletes code, and says why the step did not run', () => {
     // **A deletion-only pull request is the input this rule cannot answer, and answering it anyway empties the report.**
     // There is no added line anywhere in the diff, so `grounded` is `false` for every finding and a step that read that
