@@ -13,7 +13,6 @@
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer as createHttpServer, request as httpRequest } from 'node:http';
-import { createServer as createNetServer } from 'node:net';
 import { homedir, tmpdir } from 'node:os';
 import { dirname, extname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -94,21 +93,34 @@ function discoverChromiumExecutable(): string | null {
   return null;
 }
 
-function freePort(): Promise<number> {
-  return new Promise((resolvePort, rejectPort) => {
-    const server = createNetServer();
-    server.once('error', rejectPort);
-    server.listen(0, '127.0.0.1', () => {
-      const address = server.address();
-      const port = typeof address === 'object' && address !== null ? address.port : 0;
-      server.close(() => resolvePort(port));
-    });
-  });
-}
-
 interface DevToolsInfo {
   readonly webSocketDebuggerUrl: string;
   readonly browser: string;
+}
+
+/**
+ * Read the debugging port Chromium chose for `--remote-debugging-port=0` from its stderr.
+ *
+ * A pre-picked port can be taken by another browser gate or test between the probe and the bind;
+ * letting Chromium pick removes that race, and the captured stderr names the exit code if it dies.
+ */
+async function waitForDevToolsPort(
+  child: ChildProcess,
+  readStderr: () => string,
+  timeoutMs = 30_000,
+): Promise<number> {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    const match = /DevTools listening on ws:\/\/[^/]+?:(\d+)\//.exec(readStderr());
+    if (match) return Number(match[1]);
+    if (child.exitCode !== null) {
+      throw new Error(
+        `Chromium exited with code ${String(child.exitCode)}: ${readStderr().slice(-2_000)}`,
+      );
+    }
+    await sleep(50);
+  }
+  throw new Error(`Chromium DevTools endpoint did not become ready: ${readStderr().slice(-2_000)}`);
 }
 
 async function waitForDevTools(port: number, timeoutMs = 20_000): Promise<DevToolsInfo> {
@@ -468,7 +480,7 @@ interface ChromeProcess {
 
 async function launchChrome(executable: string): Promise<ChromeProcess> {
   const profile = mkdtempSync(join(tmpdir(), 'hitl-browser-gate-'));
-  const port = await freePort();
+  let stderr = '';
   const child = spawn(
     executable,
     [
@@ -480,13 +492,18 @@ async function launchChrome(executable: string): Promise<ChromeProcess> {
       '--no-default-browser-check',
       '--disable-extensions',
       '--disable-background-networking',
-      `--remote-debugging-port=${String(port)}`,
+      '--remote-debugging-address=127.0.0.1',
+      '--remote-debugging-port=0',
       `--user-data-dir=${profile}`,
       'about:blank',
     ],
-    { stdio: 'ignore' },
+    { stdio: ['ignore', 'ignore', 'pipe'] },
   );
+  child.stderr?.on('data', (chunk: Buffer) => {
+    stderr = (stderr + chunk.toString('utf8')).slice(-8_192);
+  });
   try {
+    const port = await waitForDevToolsPort(child, () => stderr);
     const info = await waitForDevTools(port);
     const cdp = new CdpConnection(info.webSocketDebuggerUrl);
     await cdp.open();
