@@ -31284,3 +31284,50 @@ the same slice (drafts filed, per-file truncations, comment-budget truncations, 
 25-PR slice for any headline-claim comparison. No emission or budget policy changes in this iteration. Cumulative
 reviewer cost over six completed ReviewBench dispatches: **$1.200136** ($0.650861 through R-290 + $0.549275 here);
 judge calls are upstream's and outside the product ledger; tests and CI ¥0, no LLM.
+
+### 326 R-292 (2026-12-17): the precision filter reads the repository it is checking — evidence from unchanged files and a cited line that must exist
+
+**Why this exists.** The three temperature-0 repeats of R-291 produced 41 candidate instances over 30 unique
+`(pr, file, line)` locations, and two locations recurred in **all three repeats** on emdash:
+`packages/core/src/api/handlers/seo.ts:106` and `packages/core/src/astro/middleware.ts:193`, both judged novel FP. A
+third systematic shape appeared on disaster-ninja-fe in repeat 3 (`GenericRenderer.ts:234`, novel FP). The frozen
+findings were read against the reviewed revisions: the `middleware.ts:193` claim says provider route patterns are
+templates, while `packages/auth-atproto/src/auth.ts` declares the routes as literal strings
+(`/.well-known/atproto-client-metadata.json`, `/_emdash/api/auth/atproto/login`, ...) and `publicRoutes` is a separate
+prefix field; the `seo.ts:106` claim says the per-collection limit lets one sitemap exceed 50,000 URLs, while
+`sitemap.xml.ts` emits a `<sitemapindex>` with one child per collection (documented in `.changeset/per-collection-sitemaps.md`)
+and the per-collection file is the unit the constant bounds. Both findings are about **unchanged files outside the
+diff** and both were contradicted by those files. The precision filter could not see them: its prompt states _"you see
+only the diffs below"_ and instructs the model to keep what it cannot verify. **The filter now reads the files the
+comments name or whose symbols they quote, and a cited contradicting line must exist in a diff or in that evidence.**
+
+**What changed in the product and harness (committed before the dispatch named below).**
+
+| change                                 | where                                                                                           | default / contract                                                                                                                                                                                                                                                                                                  |
+| -------------------------------------- | ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Filter evidence retrieval              | `ReviewAgent.collectFilterEvidence` in `packages/intelligence/src/review/agent/review-agent.ts` | files named by path in a comment (exact index match or up to 2 suffix matches) and files of the first hits for backticked identifiers (up to 8 symbols per comment, 2 files per symbol) are read under `FILTER_EVIDENCE_MAX_FILES = 6` and `FILTER_EVIDENCE_MAX_CHARS = 24 000`; deterministic order, de-duplicated |
+| Filter prompt carries the evidence     | `filterAndRemove`                                                                               | a `<repository_evidence>` block with numbered lines of those files is appended beside the diffs; the model is told a cited line must be copied from the diffs or an excerpt                                                                                                                                         |
+| A cited line must exist                | `quoteIsSupported`, `filterEvidenceLines`                                                       | a removal is accepted only when the quoted text (normalised, at least 4 characters, whitespace collapsed) is a substring of a line in the diffs, the comment's own file, or a shown excerpt; a fabricated quote removes nothing                                                                                     |
+| Evidence is counted                    | `AgentReviewOutcome.ledger.evidenceFiles`, `evidenceChars`                                      | our reads, reported apart from the reviewer's own reads, so the cost of the check is visible                                                                                                                                                                                                                        |
+| The reviewer must read before claiming | system prompt method step 4                                                                     | a claim about another file must name it after reading it; a claim about third-party runtime behaviour that the repository does not assert (code, tests, types, comments) is not reported                                                                                                                            |
+
+**Registered protocol (frozen before dispatch).**
+
+| parameter           | value                                                                                                                                                                                                                                                                                            |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| corpus              | ReviewBench pinned `e8321ec0d744cc948464129c46fb746b82225106`, test set slice `start=0, limit=3` (TechDebtMCP#135, emdash#2, disaster-ninja-fe#1230)                                                                                                                                             |
+| reviewer            | product `runPrReview --agent` via the adapter; `deepseek-chat`, `LLM_PROVIDER=deepseek`, `REVIEWBENCH_MAX_FILES=40`, `REVIEWBENCH_MAX_USD=0.50`, `REVIEWBENCH_TEMPERATURE=0`                                                                                                                     |
+| judge               | the benchmark's own `npm run judge` at the pinned commit, `provider=deepseek`, `model=deepseek-v4-flash`, `--concurrency 2`                                                                                                                                                                      |
+| repeats             | **3 independent reviewer runs**, each from a fresh work directory and scored separately; `rejudge_first=false` (judge variance was measured in §325 and is not re-bought here)                                                                                                                   |
+| primary endpoint    | macro augmented F1 = harmonic mean of `macro.overall.augmented_precision` and `augmented_recall`                                                                                                                                                                                                 |
+| secondary endpoints | the two named systematic findings (`seo.ts:106`, `middleware.ts:193`) and `GenericRenderer.ts:234` present/absent and their status; matched/novel TP/FP counts; candidates; filter drops; evidence files/chars; reviewer spend and wall time                                                     |
+| aggregation         | per-repeat values plus mean, min, max, range and sample SD (`n-1`), as §325                                                                                                                                                                                                                      |
+| decision rule       | unchanged from §325: a candidate policy is accepted only if its **minimum repeat on the primary endpoint is above the baseline maximum 0.282938**, or it is extended to 6 repeats/arm and passes an exact paired test at `p <= 0.05` on pooled per-PR credits; otherwise no metric claim is made |
+| budget bound        | expected reviewer spend ≈ 3 × $0.212 = $0.64 (no added model call; only the filter prompt grows by at most 24 000 characters); hard ceiling 3 repeats × 3 PRs × $0.50 = $4.50; judge calls are upstream's and outside the product ledger                                                         |
+| not controlled      | the upstream judge's own movement (§325: 1 of 11 frozen findings changed status on re-judge); the slice is 3 TypeScript PRs                                                                                                                                                                      |
+
+**What the protocol is meant to answer.** (1) Do the two claims contradicted by unchanged files (`middleware.ts:193`,
+`seo.ts:106`) disappear, and does the third-party-timing claim (`GenericRenderer.ts:234`) disappear under the stricter
+premise rule? (2) How many comments does the filter remove with a repository quote, and does any matched or novel true
+positive get removed with them? (3) What does the check cost in prompt tokens and wall time, with the evidence file and
+character counts reported? (4) Under the §325 rule, is any metric change larger than this instrument's noise?

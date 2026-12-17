@@ -30,6 +30,7 @@ import {
   FILING_TOOLS,
   dispatchTool,
   isFilingTool,
+  numbered,
   type DraftComment,
   type ReviewDeclaration,
 } from './tools.js';
@@ -91,6 +92,10 @@ export interface AgentReviewOutcome {
     /** The agent's own declaration, or null when it never ended the task. */
     declared: ReviewDeclaration | null;
     filtered: number;
+    /** Repository files the precision filter was shown, and the characters they cost. **Reads by us, not by the
+     * reviewer**, so they are counted apart from the agent's own reads. */
+    evidenceFiles: number;
+    evidenceChars: number;
   };
 }
 
@@ -118,6 +123,14 @@ export interface ReviewAgentOptions {
 
 /** The reading loop's sampling temperature when no caller pins one — the value every published figure used. */
 export const DEFAULT_REVIEW_TEMPERATURE = 0.1;
+
+/**
+ * **How much repository context the precision filter may be shown.** The filter is one call; its evidence is code the
+ * comments themselves name, read from the repository so a claim about an unchanged file can be checked. The ceiling
+ * is per review, not per comment, so a comment list cannot turn one filter call into a checkout.
+ */
+export const FILTER_EVIDENCE_MAX_FILES = 6;
+export const FILTER_EVIDENCE_MAX_CHARS = 24_000;
 
 /**
  * **The configuration every published figure in this repository was measured on, named so that a number and a behaviour
@@ -205,7 +218,11 @@ internal code, or anything whose remedy you cannot state in one sentence.
    with how the same file already does the same thing.
 3. Before claiming that a file, module, field or caller does not exist or is never used, make sure the search said
    the whole index was searched. A truncated search is not proof of absence; read the suspected path instead.
-4. File the findings you can support, then call \`task_done\` naming every changed file you reviewed and every file you
+4. A finding must rest on code you read. If its claim depends on another file - a route table, a caller, a schema, a
+   constant - open that file and name it in \`content\`; do not infer its shape from a name. If the claim depends on
+   how a third-party library behaves at runtime and nothing in the repository asserts that behaviour (code, tests,
+   types, comments), do not report it.
+5. File the findings you can support, then call \`task_done\` naming every changed file you reviewed and every file you
    skipped, with the reason. A file in neither list is recorded as unaccounted for, which is a defect of this review.`;
 
 /** The user message for a group of files. */
@@ -494,9 +511,14 @@ export class ReviewAgent {
     }
 
     let filtered = 0;
+    let evidenceFiles = 0;
+    let evidenceChars = 0;
     if (this.options.filter && kept.length > 0) {
       modelCalls += 1;
-      filtered = await this.filterAndRemove(kept, repository, drops);
+      const filterOutcome = await this.filterAndRemove(kept, repository, drops);
+      filtered = filterOutcome.removed;
+      evidenceFiles = filterOutcome.evidenceFiles;
+      evidenceChars = filterOutcome.evidenceChars;
     }
 
     const accounts = this.accountFor(changed, kept, declared);
@@ -515,6 +537,8 @@ export class ReviewAgent {
         disambiguated,
         declared,
         filtered,
+        evidenceFiles,
+        evidenceChars,
       },
     };
   }
@@ -548,42 +572,66 @@ export class ReviewAgent {
    * **The precision pass, with the asymmetry the competitor's own prompt spells out**: keeping a wrong comment costs a
    * reader a few seconds, and removing a right one destroys a finding nobody will ever hear about. So the model is asked
    * to remove only what the diff *proves* wrong, and a removal without a named contradicting line is ignored.
+   *
+   * **The repository is the second witness (R-292).** Three repeats of the ReviewBench slice produced the same false
+   * claim twice about an *unchanged* file the comment named, and the old prompt told the filter it could see only the
+   * diffs - so it could never contradict it. The filter is now shown the files the comments name or whose symbols they
+   * quote, read from the repository under a fixed ceiling, and a cited line must exist in a diff or in that evidence:
+   * **a model cannot remove a comment by inventing a quote.**
    */
   private async filterAndRemove(
     comments: ReviewComment[],
     repository: ReviewRepository,
     drops: DropRecord[],
-  ): Promise<number> {
+  ): Promise<{ removed: number; evidenceFiles: number; evidenceChars: number }> {
+    const evidence = this.collectFilterEvidence(comments, repository);
     const diffs = [...new Set(comments.map((comment) => comment.path))]
       .map(
         (path) =>
           `<file path="${path}">\n${(repository.diffOf(path) ?? '(not changed)').slice(0, 12_000)}\n</file>`,
       )
       .join('\n\n');
+    const evidenceBlock =
+      evidence.files.length === 0
+        ? ''
+        : `\n\n<repository_evidence>\n${evidence.files
+            .map(
+              (file) =>
+                `<file path="${file.path}">\n${numbered({
+                  path: file.path,
+                  text: file.text,
+                  truncated: false,
+                  firstLine: 1,
+                })}\n</file>`,
+            )
+            .join('\n\n')}\n</repository_evidence>`;
     const listed = comments
       .map(
         (comment, at) =>
           `${String(at)}. path=${comment.path}\ncontent: ${comment.content}\nquoted:\n${comment.existingCode}`,
       )
       .join('\n\n');
-    const prompt = `You are a fact-checker for code review comments. You see only the diffs below; the reviewer saw the
-whole repository, so anything you cannot see it may well have seen.
+    const prompt = `You are a fact-checker for code review comments. You see the diffs below and, when a comment names a
+file or a symbol from elsewhere in the repository, excerpts from those files under <repository_evidence>; the
+reviewer saw the whole repository, so anything you cannot see it may well have seen.
 
-Remove a comment only when you can name a line in these diffs that **literally contradicts** its central claim, or when
-the code it describes is **not in its own file's diff at all**. Style, low value, "I would not have raised this",
-"I cannot verify this" and "the code looks fine" are all reasons to keep it. Keeping a wrong comment costs a reader a few
-seconds; removing a right one destroys a finding.
+Remove a comment only when you can name a line in these diffs or in a repository excerpt that **literally contradicts**
+its central claim, or when the code it describes is **not in its own file's diff at all**. Style, low value, "I would
+not have raised this", "I cannot verify this" and "the code looks fine" are all reasons to keep it. Keeping a wrong
+comment costs a reader a few seconds; removing a right one destroys a finding.
 
-Answer with one JSON object: {"remove": [{"index": 0, "line": "the contradicting diff line"}]}. Answer {"remove": []}
+Answer with one JSON object: {"remove": [{"index": 0, "line": "the contradicting diff or repository line"}]}. The line
+must be copied from the diffs or an excerpt above; a line that appears in neither is ignored. Answer {"remove": []}
 when nothing is provably wrong - which is the usual answer.
 
 <diffs>
 ${diffs}
-</diffs>
+</diffs>${evidenceBlock}
 
 <comments>
 ${listed}
 </comments>`;
+    const lines = filterEvidenceLines(comments, repository, evidence.files);
     let raw: string;
     try {
       const result = await this.provider.complete(prompt, {
@@ -595,16 +643,17 @@ ${listed}
     } catch {
       // **A filter that could not run removes nothing**, and says so by leaving the count at zero. The alternative -
       // treating a failed filter as an empty removal list with no record - is the same result with no evidence.
-      return 0;
+      return { removed: 0, evidenceFiles: evidence.files.length, evidenceChars: evidence.chars };
     }
     const start = raw.indexOf('{');
     const end = raw.lastIndexOf('}');
-    if (start === -1 || end <= start) return 0;
+    if (start === -1 || end <= start)
+      return { removed: 0, evidenceFiles: evidence.files.length, evidenceChars: evidence.chars };
     let parsed: unknown;
     try {
       parsed = JSON.parse(raw.slice(start, end + 1));
     } catch {
-      return 0;
+      return { removed: 0, evidenceFiles: evidence.files.length, evidenceChars: evidence.chars };
     }
     const list =
       typeof parsed === 'object' &&
@@ -612,7 +661,7 @@ ${listed}
       Array.isArray((parsed as { remove?: unknown }).remove)
         ? (parsed as { remove: unknown[] }).remove
         : [];
-    const doomed: number[] = [];
+    const doomed: Array<{ index: number; line: string }> = [];
     for (const entry of list) {
       if (typeof entry !== 'object' || entry === null) continue;
       const record = entry as { index?: unknown; line?: unknown };
@@ -621,24 +670,87 @@ ${listed}
       // rather than trusted, because the model's default under uncertainty is to agree with the instruction's spirit.
       if (!Number.isInteger(index) || index < 0 || index >= comments.length) continue;
       if (typeof record.line !== 'string' || record.line.trim().length === 0) continue;
-      doomed.push(index);
+      // **And a line that exists nowhere is not evidence.** The filter may quote only a line from the diffs or the
+      // repository excerpts it was shown (or the comment's own file); anything else is a fabricated citation.
+      if (!quoteIsSupported(record.line, lines)) continue;
+      doomed.push({ index, line: record.line.trim() });
     }
-    for (const index of doomed) {
+    for (const { index, line } of doomed) {
       // **No `undefined` check**: `doomed` only holds indices that were bounds-checked against this array above, and a
       // guard that cannot fire is a branch nobody can test and everybody has to read.
       const comment = comments[index]!;
       drops.push({
         path: comment.path,
         reason: 'filtered',
-        detail: 'the filter named a contradicting line',
+        detail: `the filter named a contradicting line: ${line.slice(0, 120)}`,
         content: comment.content.slice(0, 200),
       });
     }
-    const removed = new Set(doomed);
+    const removed = new Set(doomed.map((entry) => entry.index));
     const survivors = comments.filter((_, at) => !removed.has(at));
     comments.length = 0;
     comments.push(...survivors);
-    return removed.size;
+    return {
+      removed: removed.size,
+      evidenceFiles: evidence.files.length,
+      evidenceChars: evidence.chars,
+    };
+  }
+
+  /**
+   * **The files a comment names, read under a ceiling.** A path mentioned in the text is resolved against the index
+   * (exact, or the longest suffix - `auth.ts` names `packages/.../auth.ts`); a backticked identifier is searched, and
+   * the files of its first hits are taken. Deterministic order, de-duplicated, bounded by file count and characters.
+   */
+  private collectFilterEvidence(
+    comments: ReadonlyArray<ReviewComment>,
+    repository: ReviewRepository,
+  ): { files: Array<{ path: string; text: string }>; chars: number } {
+    const all = repository.listFiles();
+    const seen = new Set<string>();
+    const paths: string[] = [];
+    const add = (candidate: string): void => {
+      const normalized = candidate.replace(/^\.\//, '').replace(/^\/+/, '');
+      const matches = all.includes(normalized)
+        ? [normalized]
+        : all.filter((path) => path.endsWith(`/${normalized}`)).slice(0, 2);
+      for (const path of matches) {
+        if (seen.has(path)) continue;
+        seen.add(path);
+        paths.push(path);
+      }
+    };
+    for (const comment of comments) {
+      for (const match of comment.content.matchAll(EVIDENCE_PATH_RE)) {
+        add(match[0]);
+      }
+      let symbols = 0;
+      for (const match of comment.content.matchAll(EVIDENCE_CODE_SPAN_RE)) {
+        if (symbols >= 8) break;
+        const token = match[1]!.trim();
+        if (!EVIDENCE_IDENTIFIER_RE.test(token)) continue;
+        symbols += 1;
+        const outcome = repository.search(token, { limit: 6 });
+        const hits = [...new Set(outcome.hits.map((hit) => hit.path))].sort();
+        for (const path of hits.slice(0, 2)) {
+          if (seen.has(path)) continue;
+          seen.add(path);
+          paths.push(path);
+        }
+      }
+    }
+    const files: Array<{ path: string; text: string }> = [];
+    let chars = 0;
+    for (const path of paths) {
+      if (files.length >= FILTER_EVIDENCE_MAX_FILES || chars >= FILTER_EVIDENCE_MAX_CHARS) break;
+      const file = repository.readFile(path);
+      if (file === null) continue;
+      const remaining = FILTER_EVIDENCE_MAX_CHARS - chars;
+      const text = file.text.length > remaining ? file.text.slice(0, remaining) : file.text;
+      files.push({ path: file.path, text });
+      chars += text.length;
+    }
+    return { files, chars };
   }
 
   /** Every changed file gets a status. **`unaccounted` is the one that is a finding about the review itself.** */
@@ -668,6 +780,59 @@ ${listed}
       };
     });
   }
+}
+
+/**
+ * Paths a comment can name: a slash-separated path ending in a source extension, with or without a directory.
+ * **Deliberately narrow**: a bare word like `middleware.ts` matches by suffix against the index, while a URL or
+ * sentence fragment is not a path and is not searched for.
+ */
+const EVIDENCE_PATH_RE =
+  /(?:[\w.@-]+\/)*[\w.@-]+\.(?:[cm]?[jt]sx?|go|py|java|kt|kts|swift|ets|groovy|xml|ya?ml|json)\b/g;
+const EVIDENCE_CODE_SPAN_RE = /`([^`\n]{2,80})`/g;
+const EVIDENCE_IDENTIFIER_RE = /^[A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*$/;
+
+/** Normalise one line for comparison: no indentation, no diff prefix, collapsed whitespace. */
+function comparableLine(line: string): string {
+  return line
+    .trim()
+    .replace(/^[+-]\s*/, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+/** Every line a filter may legitimately quote: the diffs, the comments' own files and the repository excerpts. */
+function filterEvidenceLines(
+  comments: ReadonlyArray<ReviewComment>,
+  repository: ReviewRepository,
+  evidence: ReadonlyArray<{ path: string; text: string }>,
+): ReadonlyArray<string> {
+  const lines: string[] = [];
+  const add = (text: string): void => {
+    for (const line of text.split('\n')) {
+      const comparable = comparableLine(line);
+      if (comparable.length > 0) lines.push(comparable);
+    }
+  };
+  for (const comment of comments) {
+    const diff = repository.diffOf(comment.path);
+    if (diff !== null) add(diff);
+    const file = repository.readFile(comment.path);
+    if (file !== null) add(file.text);
+  }
+  for (const file of evidence) add(file.text);
+  return lines;
+}
+
+/**
+ * **A quote is supported when it is a real line, or part of one.** Four characters is the floor: a single brace or
+ * variable name matches any file and would let a model cite nothing. Whitespace is collapsed on both sides so a
+ * re-indented quote still matches the line it came from.
+ */
+function quoteIsSupported(quote: string, lines: ReadonlyArray<string>): boolean {
+  const normalized = comparableLine(quote);
+  if (normalized.length < 4) return false;
+  return lines.some((line) => line.includes(normalized));
 }
 
 /** Merge two declarations from two groups. **A file reviewed in either group is reviewed.** */

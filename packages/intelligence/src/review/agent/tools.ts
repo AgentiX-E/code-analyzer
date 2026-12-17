@@ -205,7 +205,7 @@ export function isFilingTool(name: string): boolean {
 }
 
 /** Render a file with line numbers, so a quote can be copied without counting. */
-function numbered(file: RepositoryFile, from?: number, to?: number): string {
+export function numbered(file: RepositoryFile, from?: number, to?: number): string {
   const lines = file.text.split('\n');
   // **A file that ends with a newline splits into a final empty string**, and a numbered line saying `3| ` invites a
   // model to quote an empty line as code - which then fails the locator that this same read was supposed to supply.

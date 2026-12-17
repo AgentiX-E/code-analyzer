@@ -1,0 +1,180 @@
+// @code-analyzer — End-to-end: a claim about another file is checked against that file before it is posted
+//
+// **The user story, in one sentence**: *I added a route fast path, and the review said the comparison is dead because
+// provider routes are templates — pointing at a route table it did not open. The route table it named says every
+// pattern is a literal string, and the review did not post the comment.* Three repeats of the ReviewBench slice at
+// temperature 0 filed exactly this false claim (`middleware.ts:193`) and one about a sitemap index (`seo.ts:106`);
+// both were contradicted by unchanged files outside the diff, which the old filter could not see. **This test drives
+// `runPrReview --agent` over a real git repository, so the repository retrieval, the filter prompt, the evidence check
+// and the report are all the paths a user meets.**
+
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+import { describe, expect, it } from 'vitest';
+
+import { runPrReview } from '../../packages/cli/src/commands/pr-review.js';
+
+import type {
+  CompletionResult,
+  LLMProvider,
+  ToolDefinition,
+} from '../../packages/intelligence/src/review/llm/provider.js';
+
+const ROUTES = [
+  'export const authRoutes = [',
+  "  { pattern: '/.well-known/atproto-client-metadata.json' },",
+  "  { pattern: '/_emdash/api/auth/atproto/login' },",
+  '];',
+].join('\n');
+
+const MIDDLEWARE_BASE = [
+  'import { authRoutes } from "./routes.js";',
+  'export function isFastRoute(url) {',
+  '  return false;',
+  '}',
+].join('\n');
+
+const MIDDLEWARE_HEAD = [
+  'import { authRoutes } from "./routes.js";',
+  'export function isFastRoute(url) {',
+  '  return authRoutes.some((r) => url.pathname === r.pattern);',
+  '}',
+].join('\n');
+
+const FINDING = {
+  path: 'src/middleware.js',
+  content:
+    'The fast path compares `url.pathname === r.pattern`, but the patterns in `src/routes.js` are route templates, ' +
+    'so a concrete URL never equals one and the branch is dead.',
+  existing_code: '  return authRoutes.some((r) => url.pathname === r.pattern);',
+  category: 'bug',
+  severity: 'medium',
+};
+
+/** **A scripted reviewer and a scripted filter.** The loop, repository and wire-up are the real command path. */
+class ScriptedProvider implements LLMProvider {
+  readonly name = 'scripted';
+  readonly model = 'scripted-1';
+  readonly filterPrompts: string[] = [];
+  private round = 0;
+
+  constructor(private readonly filterAnswer: string) {}
+
+  async complete(prompt: string): Promise<CompletionResult> {
+    this.filterPrompts.push(prompt);
+    return this.result(this.filterAnswer);
+  }
+
+  async completeWithTools(_prompt: string, _tools: ToolDefinition[]): Promise<CompletionResult> {
+    this.round += 1;
+    if (this.round === 1) {
+      return this.result('Filing what the diff shows.', [
+        { name: 'file_comment', arguments: JSON.stringify({ comments: [FINDING] }) },
+      ]);
+    }
+    return this.result('Reviewed.', [
+      {
+        name: 'task_done',
+        arguments: JSON.stringify({ reviewed: ['src/middleware.js'], skipped: [] }),
+      },
+    ]);
+  }
+
+  async healthCheck(): Promise<boolean> {
+    return true;
+  }
+
+  private result(
+    content: string,
+    calls: ReadonlyArray<{ name: string; arguments: string }> = [],
+  ): CompletionResult {
+    return {
+      content,
+      model: this.model,
+      createdAt: new Date(0).toISOString(),
+      finishReason: calls.length > 0 ? 'tool_calls' : 'stop',
+      ...(calls.length === 0
+        ? {}
+        : {
+            toolCalls: calls.map((call, at) => ({
+              id: `call-${String(at)}`,
+              name: call.name,
+              arguments: call.arguments,
+            })),
+          }),
+    };
+  }
+}
+
+function pullRequestWithFastPath(): string {
+  const dir = mkdtempSync(join(tmpdir(), 'code-analyzer-evidence-e2e-'));
+  const git = (...args: string[]): string =>
+    execFileSync('git', args, {
+      cwd: dir,
+      encoding: 'utf-8',
+      env: {
+        ...process.env,
+        GIT_AUTHOR_NAME: 'fixture',
+        GIT_AUTHOR_EMAIL: 'fixture@example.com',
+        GIT_COMMITTER_NAME: 'fixture',
+        GIT_COMMITTER_EMAIL: 'fixture@example.com',
+      },
+    });
+  git('init', '--initial-branch=main', '--quiet');
+  mkdirSync(join(dir, 'src'), { recursive: true });
+  writeFileSync(join(dir, 'src', 'routes.js'), `${ROUTES}\n`, 'utf8');
+  writeFileSync(join(dir, 'src', 'middleware.js'), `${MIDDLEWARE_BASE}\n`, 'utf8');
+  git('add', '.');
+  git('commit', '--quiet', '-m', 'base');
+  git('checkout', '--quiet', '-b', 'feature');
+  writeFileSync(join(dir, 'src', 'middleware.js'), `${MIDDLEWARE_HEAD}\n`, 'utf8');
+  git('add', '.');
+  git('commit', '--quiet', '-m', 'add the fast path');
+  return dir;
+}
+
+describe('a claim contradicted by an unchanged file is withdrawn before the report', () => {
+  it('shows the filter the named file and drops the comment when the filter quotes it', async () => {
+    const dir = pullRequestWithFastPath();
+    const provider = new ScriptedProvider(
+      JSON.stringify({
+        remove: [{ index: 0, line: "pattern: '/.well-known/atproto-client-metadata.json'" }],
+      }),
+    );
+    const run = await runPrReview({
+      repo: dir,
+      targetBranch: 'main',
+      sourceBranch: 'feature',
+      agent: true,
+      provider,
+    });
+    if (!run.ok) throw new Error(run.error);
+
+    const prompt = provider.filterPrompts[0] ?? '';
+    expect(prompt).toContain('<repository_evidence>');
+    expect(prompt).toContain('<file path="src/routes.js">');
+    expect(prompt).toContain('/.well-known/atproto-client-metadata.json');
+    expect(run.report.findings.filter((finding) => finding.source === 'agent')).toEqual([]);
+    expect(run.report.agent?.draftsFiled).toBe(1);
+  });
+
+  it('keeps the comment when the filter quotes a line that is in no diff and no file', async () => {
+    const dir = pullRequestWithFastPath();
+    const provider = new ScriptedProvider(
+      JSON.stringify({ remove: [{ index: 0, line: 'route templates are declared elsewhere' }] }),
+    );
+    const run = await runPrReview({
+      repo: dir,
+      targetBranch: 'main',
+      sourceBranch: 'feature',
+      agent: true,
+      provider,
+    });
+    if (!run.ok) throw new Error(run.error);
+
+    expect(run.report.findings.some((finding) => finding.source === 'agent')).toBe(true);
+  });
+});
