@@ -106,9 +106,18 @@ export interface ReviewAgentOptions {
   allowOffDiff?: boolean;
   /** Files per agent call. Default 4. */
   groupSize?: number;
+  /**
+   * Sampling temperature of the reading loop (0-2). Defaults to `DEFAULT_REVIEW_TEMPERATURE` (0.1), the value every
+   * published figure was measured at. A run that has to be reproducible pins this to 0; the precision filter stays at
+   * 0 because it is a verifier, not a sampler. Out-of-range values are refused rather than clamped.
+   */
+  temperature?: number;
   /** Tag for the cost ledger. */
   tag?: string;
 }
+
+/** The reading loop's sampling temperature when no caller pins one — the value every published figure used. */
+export const DEFAULT_REVIEW_TEMPERATURE = 0.1;
 
 /**
  * **The configuration every published figure in this repository was measured on, named so that a number and a behaviour
@@ -124,9 +133,13 @@ export interface ReviewAgentOptions {
  * diverged on `allowOffDiff`, which meant **the published configuration was not one any product path offered**. A
  * difference of one key that nobody declared is how a benchmark stops describing the thing it is named after.
  */
-export const BASELINE_AGENT_OPTIONS: Readonly<
-  Required<Omit<ReviewAgentOptions, 'limits' | 'tag'>>
-> = Object.freeze({
+/**
+ * The keys of the published arm. **`temperature` is not one of them**: it is a run control for reproducibility (R-291),
+ * not a difference between the measured and the shipped reviewer — both default to `DEFAULT_REVIEW_TEMPERATURE`.
+ */
+export type AgentArmOptions = Required<Omit<ReviewAgentOptions, 'limits' | 'tag' | 'temperature'>>;
+
+export const BASELINE_AGENT_OPTIONS: Readonly<AgentArmOptions> = Object.freeze({
   maxFindingsPerFile: 3,
   filter: true,
   allowOffDiff: false,
@@ -143,8 +156,10 @@ export const BASELINE_AGENT_OPTIONS: Readonly<
  * published number would then describe a configuration the product does not ship, which is the defect this pair exists
  * to make visible rather than to forbid.
  */
-export const SHIPPED_AGENT_OPTIONS: Readonly<Required<Omit<ReviewAgentOptions, 'limits' | 'tag'>>> =
-  Object.freeze({ ...BASELINE_AGENT_OPTIONS, allowOffDiff: true });
+export const SHIPPED_AGENT_OPTIONS: Readonly<AgentArmOptions> = Object.freeze({
+  ...BASELINE_AGENT_OPTIONS,
+  allowOffDiff: true,
+});
 
 /** The key the two arms differ in, derived rather than written down twice. */
 export const AGENT_ARM_DIVERGENCE: ReadonlyArray<keyof typeof BASELINE_AGENT_OPTIONS> =
@@ -254,12 +269,19 @@ export function groupChangedFiles(
  */
 export class ReviewAgent {
   private readonly provider: LLMProvider;
-  private readonly options: Required<Omit<ReviewAgentOptions, 'limits' | 'tag'>> & {
+  private readonly options: AgentArmOptions & {
     limits: Partial<AgentLimits>;
+    temperature: number;
     tag: string;
   };
 
   constructor(provider: LLMProvider, options: ReviewAgentOptions = {}) {
+    const temperature = options.temperature ?? DEFAULT_REVIEW_TEMPERATURE;
+    if (!Number.isFinite(temperature) || temperature < 0 || temperature > 2) {
+      throw new RangeError(
+        `review agent temperature must be a finite number between 0 and 2, received ${String(temperature)}`,
+      );
+    }
     this.provider = provider;
     this.options = {
       // **Every default is read from the shipped arm rather than written here**, so the class and the command it backs
@@ -270,6 +292,7 @@ export class ReviewAgent {
       allowOffDiff: options.allowOffDiff ?? SHIPPED_AGENT_OPTIONS.allowOffDiff,
       groupSize: options.groupSize ?? SHIPPED_AGENT_OPTIONS.groupSize,
       limits: options.limits ?? {},
+      temperature,
       tag: options.tag ?? 'agent-review',
     };
   }
@@ -335,7 +358,7 @@ export class ReviewAgent {
           filing ? [...FILING_TOOLS] : [...AGENT_TOOLS],
           {
             maxTokens: 4_000,
-            temperature: 0.1,
+            temperature: this.options.temperature,
             tag: `${this.options.tag}:g${String(groups)}:r${String(round)}`,
           },
         );

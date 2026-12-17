@@ -152,6 +152,7 @@
     "reviewbench:anatomy": "TSX_TSCONFIG_PATH=tsconfig.tests.json tsx scripts/reviewbench-anatomy.ts",
     "reviewbench:anatomy:write": "TSX_TSCONFIG_PATH=tsconfig.tests.json tsx scripts/reviewbench-anatomy.ts --write",
     "reviewbench:run": "TSX_TSCONFIG_PATH=tsconfig.tests.json tsx scripts/reviewbench-run.ts",
+    "reviewbench:repeats": "TSX_TSCONFIG_PATH=tsconfig.tests.json tsx scripts/reviewbench-repeats.ts",
     "arch:browser-gate": "TSX_TSCONFIG_PATH=tsconfig.tests.json tsx scripts/architecture-browser-gate.ts",
     "arch:browser-gate:write": "TSX_TSCONFIG_PATH=tsconfig.tests.json tsx scripts/architecture-browser-gate.ts --write",
     "conformance:context-economy": "TSX_TSCONFIG_PATH=tsconfig.tests.json tsx scripts/context-economy-conformance.ts",

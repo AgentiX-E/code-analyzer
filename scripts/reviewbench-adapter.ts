@@ -11,7 +11,8 @@
 //
 // Optional: REVIEWBENCH_MODEL selects the model id, REVIEWBENCH_MAX_USD bounds the provider's spend per pull
 // request, REVIEWBENCH_MAX_FILES caps the number of changed files a single review covers (the product reports the
-// truncation), RB_MODEL_BASE_URL overrides the provider endpoint, LLM_PROVIDER selects the registered provider.
+// truncation), REVIEWBENCH_TEMPERATURE pins the reading loop's sampling temperature (0-2; absent keeps 0.1),
+// RB_MODEL_BASE_URL overrides the provider endpoint, LLM_PROVIDER selects the registered provider.
 
 import { mkdirSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
@@ -21,6 +22,7 @@ import { createLLMProvider } from '../packages/intelligence/src/review/llm/provi
 import {
   composeReviewBenchMessage,
   parseReviewBenchOptionalPositiveInt,
+  parseReviewBenchTemperature,
   reviewBenchSubmissionFromFindings,
 } from '../packages/intelligence/src/review/reviewbench.js';
 import type { ReviewBenchTask } from '../packages/intelligence/src/review/reviewbench.js';
@@ -81,6 +83,7 @@ async function main(): Promise<void> {
     'REVIEWBENCH_MAX_FILES',
     process.env.REVIEWBENCH_MAX_FILES,
   );
+  const temperature = parseReviewBenchTemperature(process.env.REVIEWBENCH_TEMPERATURE);
   const model = process.env.REVIEWBENCH_MODEL;
   const baseUrl = process.env.RB_MODEL_BASE_URL;
   const provider = createLLMProvider(process.env.LLM_PROVIDER ?? 'deepseek', undefined, {
@@ -143,6 +146,7 @@ async function main(): Promise<void> {
     agent: true,
     provider,
     ...(maxFiles === undefined ? {} : { maxFiles }),
+    ...(temperature === undefined ? {} : { temperature }),
   });
   if (!run.ok) throw new Error(`product review failed: ${run.error}`);
 
@@ -187,6 +191,7 @@ async function main(): Promise<void> {
     `reviewbench agent=${agent} provider=${provider.name} model=${provider.model} ` +
       `pr=${nwo}#${String(prNumber)} findings=${String(submission.findings.length)} ` +
       `max_files=${maxFiles === undefined ? 'all' : String(maxFiles)} ` +
+      `temperature=${temperature === undefined ? 'default' : String(temperature)} ` +
       `truncated_files=${String(truncatedFiles)} ` +
       `cost_usd=${ledger.spentUsd.toFixed(6)} max_usd=${String(ceilingUsd)} duration_ms=${String(Date.now() - started)}`,
   );

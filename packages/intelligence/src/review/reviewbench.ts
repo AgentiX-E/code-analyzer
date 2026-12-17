@@ -531,3 +531,478 @@ export function summarizeReviewBenchGoldens(
     },
   };
 }
+
+/**
+ * Parse the optional `REVIEWBENCH_TEMPERATURE`: absent or blank means "the product default", a malformed or out-of-range
+ * value is refused with the variable named. A temperature is never clamped, because a typo that turned 3 into 2 would
+ * be a run whose report claimed a setting it did not use. (R-291)
+ */
+export function parseReviewBenchTemperature(raw: string | undefined): number | undefined {
+  if (raw === undefined || raw.trim().length === 0) return undefined;
+  const value = Number(raw.trim());
+  if (!Number.isFinite(value) || value < 0 || value > 2) {
+    throw new ReviewBenchProtocolError(
+      `REVIEWBENCH_TEMPERATURE must be a number between 0 and 2, received ${JSON.stringify(raw)}`,
+    );
+  }
+  return value;
+}
+
+/** One precision/recall/F1 triple of a judge score. `precision` is null when there were no candidates to score. */
+export interface ReviewBenchScoreTriple {
+  precision: number | null;
+  recall: number;
+  f1: number | null;
+}
+
+/** The grounded and augmented triples of one aggregation (macro or micro). */
+export interface ReviewBenchScoreSet {
+  grounded: ReviewBenchScoreTriple;
+  augmented: ReviewBenchScoreTriple;
+}
+
+/** One repeat's extracted metrics, numbered from 1. */
+export interface ReviewBenchRepeatMetrics {
+  repeat: number;
+  macro: ReviewBenchScoreSet;
+  micro: ReviewBenchScoreSet;
+  candidates: number;
+  goldenTp: number;
+  matchedTp: number;
+  matchedFp: number;
+  novelTp: number;
+  novelFp: number;
+  costUsd: number;
+  timeMs: number;
+}
+
+/** The dispersion of one metric over the repeats. `n` counts the defined values; null entries are kept in `values`. */
+export interface ReviewBenchRepeatStatistic {
+  values: Array<number | null>;
+  n: number;
+  mean: number | null;
+  min: number | null;
+  max: number | null;
+  range: number | null;
+  sd: number | null;
+}
+
+/** Mean, range and sample standard deviation of every reported field. */
+export interface ReviewBenchRepeatAggregate {
+  macro: {
+    grounded: {
+      precision: ReviewBenchRepeatStatistic;
+      recall: ReviewBenchRepeatStatistic;
+      f1: ReviewBenchRepeatStatistic;
+    };
+    augmented: {
+      precision: ReviewBenchRepeatStatistic;
+      recall: ReviewBenchRepeatStatistic;
+      f1: ReviewBenchRepeatStatistic;
+    };
+  };
+  micro: {
+    grounded: {
+      precision: ReviewBenchRepeatStatistic;
+      recall: ReviewBenchRepeatStatistic;
+      f1: ReviewBenchRepeatStatistic;
+    };
+    augmented: {
+      precision: ReviewBenchRepeatStatistic;
+      recall: ReviewBenchRepeatStatistic;
+      f1: ReviewBenchRepeatStatistic;
+    };
+  };
+  candidates: ReviewBenchRepeatStatistic;
+  goldenTp: ReviewBenchRepeatStatistic;
+  matchedTp: ReviewBenchRepeatStatistic;
+  matchedFp: ReviewBenchRepeatStatistic;
+  novelTp: ReviewBenchRepeatStatistic;
+  novelFp: ReviewBenchRepeatStatistic;
+  costUsd: ReviewBenchRepeatStatistic;
+  timeMs: ReviewBenchRepeatStatistic;
+}
+
+/** The judge identity every repeat must share, read out of `eval_config`. */
+export interface ReviewBenchRepeatJudge {
+  matcherModel: string;
+  classifierModel: string;
+  hashes: {
+    goldenHash: string;
+    classifierPromptHash: string;
+    matcherPromptHash: string;
+    evaluatedPrsHash: string;
+  };
+}
+
+/** The repeated-run summary: every sample, the aggregate, and the one judge configuration that scored them. */
+export interface ReviewBenchRepeatSummary {
+  repeats: number;
+  judge: ReviewBenchRepeatJudge;
+  perRepeat: ReviewBenchRepeatMetrics[];
+  aggregate: ReviewBenchRepeatAggregate;
+}
+
+/** One finding whose classification or golden attribution moved between two judges of the same frozen finding list. */
+export interface ReviewBenchRejudgeChange {
+  prKey: string;
+  index: number;
+  file: string;
+  startLine: number;
+  first: string;
+  second: string;
+}
+
+/** What a re-judge of one repeat's frozen findings changed, finding by finding. */
+export interface ReviewBenchRejudgeComparison {
+  prs: number;
+  findings: number;
+  identical: number;
+  changed: number;
+  changes: ReviewBenchRejudgeChange[];
+}
+
+function recordOf(value: unknown, context: string): Record<string, unknown> {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+    throw new ReviewBenchProtocolError(`${context} must be an object`);
+  }
+  return value as Record<string, unknown>;
+}
+
+function numericOf(value: unknown, context: string): number {
+  if (typeof value !== 'number' || !Number.isFinite(value)) {
+    throw new ReviewBenchProtocolError(`${context} must be a finite number`);
+  }
+  return value;
+}
+
+function nullableNumericOf(value: unknown, context: string): number | null {
+  if (value === null) return null;
+  return numericOf(value, context);
+}
+
+function countOf(value: unknown, context: string): number {
+  const count = numericOf(value, context);
+  if (!Number.isInteger(count) || count < 0) {
+    throw new ReviewBenchProtocolError(`${context} must be a non-negative integer`);
+  }
+  return count;
+}
+
+function stringOf(value: unknown, context: string): string {
+  if (typeof value !== 'string' || value.length === 0) {
+    throw new ReviewBenchProtocolError(`${context} must be a non-empty string`);
+  }
+  return value;
+}
+
+function f1Of(precision: number | null, recall: number): number | null {
+  if (precision === null) return null;
+  if (precision + recall === 0) return 0;
+  return (2 * precision * recall) / (precision + recall);
+}
+
+function tripleOf(
+  overall: Record<string, unknown>,
+  prefix: 'grounded' | 'augmented',
+  context: string,
+): ReviewBenchScoreTriple {
+  const precision = nullableNumericOf(
+    overall[`${prefix}_precision`],
+    `${context}.${prefix}_precision`,
+  );
+  const recall = numericOf(overall[`${prefix}_recall`], `${context}.${prefix}_recall`);
+  return { precision, recall, f1: f1Of(precision, recall) };
+}
+
+function scoreSetOf(overall: Record<string, unknown>, context: string): ReviewBenchScoreSet {
+  return {
+    grounded: tripleOf(overall, 'grounded', context),
+    augmented: tripleOf(overall, 'augmented', context),
+  };
+}
+
+function statisticOf(values: ReadonlyArray<number | null>): ReviewBenchRepeatStatistic {
+  const defined = values.filter((value): value is number => value !== null);
+  if (defined.length === 0) {
+    return { values: [...values], n: 0, mean: null, min: null, max: null, range: null, sd: null };
+  }
+  const mean = defined.reduce((sum, value) => sum + value, 0) / defined.length;
+  const min = Math.min(...defined);
+  const max = Math.max(...defined);
+  const sd =
+    defined.length < 2
+      ? null
+      : Math.sqrt(
+          defined.reduce((sum, value) => sum + (value - mean) ** 2, 0) / (defined.length - 1),
+        );
+  return { values: [...values], n: defined.length, mean, min, max, range: max - min, sd };
+}
+
+function extractRepeat(
+  raw: unknown,
+  repeat: number,
+): { metrics: ReviewBenchRepeatMetrics; judge: ReviewBenchRepeatJudge } {
+  const context = `repeat ${String(repeat)}`;
+  const root = recordOf(raw, context);
+  const macroOverall = recordOf(
+    recordOf(root['macro'], `${context}.macro`)['overall'],
+    `${context}.macro.overall`,
+  );
+  const microOverall = recordOf(
+    recordOf(root['micro'], `${context}.micro`)['overall'],
+    `${context}.micro.overall`,
+  );
+
+  const matchedCount = countOf(
+    macroOverall['matched_count'],
+    `${context}.macro.overall.matched_count`,
+  );
+  const matchedTp = countOf(
+    macroOverall['matched_tp_count'],
+    `${context}.macro.overall.matched_tp_count`,
+  );
+  if (matchedTp > matchedCount) {
+    throw new ReviewBenchProtocolError(
+      `${context}: matched_tp_count (${String(matchedTp)}) exceeds matched_count (${String(matchedCount)})`,
+    );
+  }
+
+  const usage = recordOf(root['candidate_usage'], `${context}.candidate_usage`);
+  const total = recordOf(usage['total'], `${context}.candidate_usage.total`);
+  const costUsd = numericOf(total['cost_usd'], `${context}.candidate_usage.total.cost_usd`);
+  const timeMs = numericOf(total['time_in_ms'], `${context}.candidate_usage.total.time_in_ms`);
+  if (costUsd < 0 || timeMs < 0) {
+    throw new ReviewBenchProtocolError(`${context}: cost and time must be non-negative`);
+  }
+
+  const config = recordOf(root['eval_config'], `${context}.eval_config`);
+  const judge: ReviewBenchRepeatJudge = {
+    matcherModel: stringOf(config['matcher_model'], `${context}.eval_config.matcher_model`),
+    classifierModel: stringOf(
+      config['classifier_model'],
+      `${context}.eval_config.classifier_model`,
+    ),
+    hashes: {
+      goldenHash: stringOf(config['golden_hash'], `${context}.eval_config.golden_hash`),
+      classifierPromptHash: stringOf(
+        config['classifier_prompt_hash'],
+        `${context}.eval_config.classifier_prompt_hash`,
+      ),
+      matcherPromptHash: stringOf(
+        config['matcher_prompt_hash'],
+        `${context}.eval_config.matcher_prompt_hash`,
+      ),
+      evaluatedPrsHash: stringOf(
+        config['evaluated_prs_hash'],
+        `${context}.eval_config.evaluated_prs_hash`,
+      ),
+    },
+  };
+
+  return {
+    metrics: {
+      repeat,
+      macro: scoreSetOf(macroOverall, `${context}.macro.overall`),
+      micro: scoreSetOf(microOverall, `${context}.micro.overall`),
+      candidates: countOf(
+        macroOverall['candidate_count'],
+        `${context}.macro.overall.candidate_count`,
+      ),
+      goldenTp: countOf(
+        macroOverall['golden_tp_count'],
+        `${context}.macro.overall.golden_tp_count`,
+      ),
+      matchedTp,
+      matchedFp: matchedCount - matchedTp,
+      novelTp: countOf(
+        macroOverall['unmatched_tp_count'],
+        `${context}.macro.overall.unmatched_tp_count`,
+      ),
+      novelFp: countOf(
+        macroOverall['unmatched_fp_count'],
+        `${context}.macro.overall.unmatched_fp_count`,
+      ),
+      costUsd,
+      timeMs,
+    },
+    judge,
+  };
+}
+
+function sameJudge(a: ReviewBenchRepeatJudge, b: ReviewBenchRepeatJudge): string[] {
+  const differences: string[] = [];
+  if (a.matcherModel !== b.matcherModel) differences.push('matcher_model');
+  if (a.classifierModel !== b.classifierModel) differences.push('classifier_model');
+  for (const key of [
+    'goldenHash',
+    'classifierPromptHash',
+    'matcherPromptHash',
+    'evaluatedPrsHash',
+  ] as const) {
+    if (a.hashes[key] !== b.hashes[key]) differences.push(key);
+  }
+  return differences;
+}
+
+/**
+ * Summarise N ReviewBench judge results of the same slice and judge configuration.
+ *
+ * **Every sample is kept** in `values`, so a mean is always readable beside the range it was taken over. Repeats scored
+ * by different judge hashes are refused rather than averaged: a mean over two judge configurations is a number with no
+ * experiment behind it. (R-291)
+ */
+export function summarizeReviewBenchRepeats(results: readonly unknown[]): ReviewBenchRepeatSummary {
+  if (!Array.isArray(results) || results.length === 0) {
+    throw new ReviewBenchProtocolError('a repeat summary needs at least one judge result');
+  }
+  const extracted = results.map((result, index) => extractRepeat(result, index + 1));
+  const judge = extracted[0]!.judge;
+  for (const entry of extracted.slice(1)) {
+    const differences = sameJudge(judge, entry.judge);
+    if (differences.length > 0) {
+      throw new ReviewBenchProtocolError(
+        `every repeat must be scored by one judge configuration; repeat ${String(entry.metrics.repeat)} differs in ${differences.join(', ')}`,
+      );
+    }
+  }
+
+  const perRepeat = extracted.map((entry) => entry.metrics);
+  const metric = (
+    pick: (repeat: ReviewBenchRepeatMetrics) => number | null,
+  ): ReviewBenchRepeatStatistic => statisticOf(perRepeat.map(pick));
+
+  const aggregate: ReviewBenchRepeatAggregate = {
+    macro: {
+      grounded: {
+        precision: metric((r) => r.macro.grounded.precision),
+        recall: metric((r) => r.macro.grounded.recall),
+        f1: metric((r) => r.macro.grounded.f1),
+      },
+      augmented: {
+        precision: metric((r) => r.macro.augmented.precision),
+        recall: metric((r) => r.macro.augmented.recall),
+        f1: metric((r) => r.macro.augmented.f1),
+      },
+    },
+    micro: {
+      grounded: {
+        precision: metric((r) => r.micro.grounded.precision),
+        recall: metric((r) => r.micro.grounded.recall),
+        f1: metric((r) => r.micro.grounded.f1),
+      },
+      augmented: {
+        precision: metric((r) => r.micro.augmented.precision),
+        recall: metric((r) => r.micro.augmented.recall),
+        f1: metric((r) => r.micro.augmented.f1),
+      },
+    },
+    candidates: metric((r) => r.candidates),
+    goldenTp: metric((r) => r.goldenTp),
+    matchedTp: metric((r) => r.matchedTp),
+    matchedFp: metric((r) => r.matchedFp),
+    novelTp: metric((r) => r.novelTp),
+    novelFp: metric((r) => r.novelFp),
+    costUsd: metric((r) => r.costUsd),
+    timeMs: metric((r) => r.timeMs),
+  };
+
+  return { repeats: perRepeat.length, judge, perRepeat, aggregate };
+}
+
+interface FrozenFinding {
+  file: string;
+  startLine: number;
+  message: string;
+  signature: string;
+}
+
+function parseFrozenDetails(value: unknown, label: string): Map<string, FrozenFinding[]> {
+  if (!Array.isArray(value)) throw new ReviewBenchProtocolError(`${label} must be an array`);
+  const byPr = new Map<string, FrozenFinding[]>();
+  for (const [prIndex, prRaw] of value.entries()) {
+    const pr = recordOf(prRaw, `${label}[${String(prIndex)}]`);
+    const prKey = stringOf(pr['pr_key'], `${label}[${String(prIndex)}].pr_key`);
+    if (byPr.has(prKey)) throw new ReviewBenchProtocolError(`${label} repeats pr_key ${prKey}`);
+    const findingsRaw = pr['candidate_findings'];
+    if (!Array.isArray(findingsRaw)) {
+      throw new ReviewBenchProtocolError(
+        `${label}[${String(prIndex)}].candidate_findings must be an array`,
+      );
+    }
+    const findings = findingsRaw.map((findingRaw, index): FrozenFinding => {
+      const context = `${label}[${String(prIndex)}].candidate_findings[${String(index)}]`;
+      const finding = recordOf(findingRaw, context);
+      const status = stringOf(finding['status'], `${context}.status`);
+      const golden = finding['matched_golden_index'];
+      const signature =
+        golden === undefined || golden === null
+          ? status
+          : `${status}@${String(numericOf(golden, `${context}.matched_golden_index`))}`;
+      return {
+        file: stringOf(finding['file'], `${context}.file`),
+        startLine: numericOf(finding['start_line'], `${context}.start_line`),
+        message: stringOf(finding['message'], `${context}.message`),
+        signature,
+      };
+    });
+    byPr.set(prKey, findings);
+  }
+  return byPr;
+}
+
+/**
+ * Compare two judge detail sidecars over the same frozen findings and list every classification that moved. (R-291)
+ */
+export function compareReviewBenchRejudge(
+  first: unknown,
+  second: unknown,
+): ReviewBenchRejudgeComparison {
+  const left = parseFrozenDetails(first, 'first judge details');
+  const right = parseFrozenDetails(second, 'second judge details');
+  if (left.size !== right.size) {
+    throw new ReviewBenchProtocolError(
+      `the two judges did not score the same pull requests (${String(left.size)} vs ${String(right.size)})`,
+    );
+  }
+  let findings = 0;
+  let identical = 0;
+  const changes: ReviewBenchRejudgeChange[] = [];
+  for (const [prKey, leftFindings] of left) {
+    const rightFindings = right.get(prKey);
+    if (rightFindings === undefined) {
+      throw new ReviewBenchProtocolError(`second judge details are missing pull request ${prKey}`);
+    }
+    if (leftFindings.length !== rightFindings.length) {
+      throw new ReviewBenchProtocolError(
+        `the two judges did not score the same frozen findings for ${prKey} (${String(leftFindings.length)} vs ${String(rightFindings.length)})`,
+      );
+    }
+    for (const [index, leftFinding] of leftFindings.entries()) {
+      const rightFinding = rightFindings[index]!;
+      if (
+        leftFinding.file !== rightFinding.file ||
+        leftFinding.startLine !== rightFinding.startLine ||
+        leftFinding.message !== rightFinding.message
+      ) {
+        throw new ReviewBenchProtocolError(
+          `the two judges did not score the same frozen findings for ${prKey} at index ${String(index)}`,
+        );
+      }
+      findings += 1;
+      if (leftFinding.signature === rightFinding.signature) {
+        identical += 1;
+        continue;
+      }
+      changes.push({
+        prKey,
+        index,
+        file: leftFinding.file,
+        startLine: leftFinding.startLine,
+        first: leftFinding.signature,
+        second: rightFinding.signature,
+      });
+    }
+  }
+  return { prs: left.size, findings, identical, changed: changes.length, changes };
+}

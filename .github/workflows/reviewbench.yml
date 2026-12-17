@@ -6,8 +6,16 @@
 # `npm run judge`. The spend per pull request is capped by REVIEWBENCH_MAX_USD through the provider ledger, the
 # changed-file count reviewed per pull request is capped by REVIEWBENCH_MAX_FILES (the product reports the truncation
 # and the adapter prints it), and a hung adapter is bounded by REVIEWBENCH_PR_TIMEOUT_MS. The whole slice is bounded by
-# the inputs below. Findings and judge results are uploaded as an artifact; no secret is written to disk or into the
-# findings files.
+# the inputs below.
+#
+# **Repeated runs (R-291).** One run of a slice is one sample; three runs of the same slice at temperature 0.1 gave
+# augmented macro precision/recall 0.5/0.203704, 0.111111/0.133333 and 0.333333/0.120370 (`docs/EVAL-CONTRACT.md` §324).
+# `repeats` runs the reviewer and the judge N independent times, each in its own directory, and
+# `scripts/reviewbench-repeats.ts` summarises the samples as individual values plus mean, min, max, range and sample
+# standard deviation; it refuses to average repeats scored under different judge hashes. `temperature` pins the reading
+# loop's sampling temperature (0 for a reproducible protocol). `rejudge_first` scores the first repeat's frozen
+# findings a second time, so the judge-only reclassification rate is measured on an identical finding list. Findings
+# and judge results are uploaded as an artifact; no secret is written to disk or into the findings files.
 name: ReviewBench Offline Evaluation
 
 on:
@@ -37,6 +45,18 @@ on:
         description: 'Changed files reviewed per pull request (the pin includes a 408-file PR)'
         default: '40'
         type: string
+      temperature:
+        description: 'Reviewer sampling temperature 0-2; the repeat protocol pins 0'
+        default: '0.1'
+        type: string
+      repeats:
+        description: 'Independent reviewer runs per slice (1-5); each is scored separately'
+        default: '1'
+        type: string
+      rejudge_first:
+        description: "Re-judge the first repeat's frozen findings to isolate judge variance"
+        default: false
+        type: boolean
 
 permissions: {}
 
@@ -44,7 +64,7 @@ jobs:
   reviewbench:
     name: ReviewBench offline slice
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 180
     permissions:
       contents: read
     steps:
@@ -68,6 +88,24 @@ jobs:
       - name: Build all packages
         run: pnpm build
 
+      - name: Validate the repeated-run inputs
+        env:
+          REVIEWBENCH_REPEATS: ${{ inputs.repeats }}
+          REVIEWBENCH_TEMPERATURE: ${{ inputs.temperature }}
+        run: |
+          set -euo pipefail
+          if ! [[ "$REVIEWBENCH_REPEATS" =~ ^[1-5]$ ]]; then
+            echo "::error::repeats must be an integer from 1 to 5, received $REVIEWBENCH_REPEATS"
+            exit 1
+          fi
+          node -e '
+            const value = Number(process.env.REVIEWBENCH_TEMPERATURE);
+            if (!Number.isFinite(value) || value < 0 || value > 2) {
+              console.error(`::error::temperature must be a number from 0 to 2, received ${process.env.REVIEWBENCH_TEMPERATURE}`);
+              process.exit(1);
+            }
+          '
+
       - name: Stage the pinned ReviewBench snapshot
         run: |
           set -euo pipefail
@@ -80,13 +118,14 @@ jobs:
         env:
           DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
           REVIEWBENCH_DIR: /tmp/reviewbench
-          REVIEWBENCH_WORK: /tmp/rb-run
           REVIEWBENCH_START: ${{ inputs.start }}
           REVIEWBENCH_LIMIT: ${{ inputs.limit }}
           REVIEWBENCH_AGENT: code-analyzer
           REVIEWBENCH_MODEL: ${{ inputs.model }}
           REVIEWBENCH_MAX_USD: ${{ inputs.max_usd }}
           REVIEWBENCH_MAX_FILES: ${{ inputs.max_files }}
+          REVIEWBENCH_TEMPERATURE: ${{ inputs.temperature }}
+          REVIEWBENCH_REPEATS: ${{ inputs.repeats }}
           REVIEWBENCH_PR_TIMEOUT_MS: '600000'
           LLM_PROVIDER: deepseek
         run: |
@@ -97,9 +136,41 @@ jobs:
           fi
           rm -rf /tmp/rb-run
           mkdir -p /tmp/rb-run
-          pnpm reviewbench:run
+          for r in $(seq 1 "$REVIEWBENCH_REPEATS"); do
+            echo "::group::reviewer repeat $r of $REVIEWBENCH_REPEATS"
+            REVIEWBENCH_WORK="/tmp/rb-run/r$r" pnpm reviewbench:run
+            echo "::endgroup::"
+          done
 
       - name: Judge with the official ReviewBench CLI
+        env:
+          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+          JUDGE_MODEL: ${{ inputs.judge_model }}
+          REVIEWBENCH_REPEATS: ${{ inputs.repeats }}
+        run: |
+          set -euo pipefail
+          if [ -z "$DEEPSEEK_API_KEY" ]; then
+            echo "::error::DEEPSEEK_API_KEY is not available to this workflow"
+            exit 1
+          fi
+          cd /tmp/reviewbench
+          npx --no-install pi --list-models > /tmp/pi-models.txt
+          sed -n '/deepseek/Ip' /tmp/pi-models.txt | head -5
+          for r in $(seq 1 "$REVIEWBENCH_REPEATS"); do
+            echo "::group::judge repeat $r of $REVIEWBENCH_REPEATS"
+            npm run judge -- \
+              --candidate "/tmp/rb-run/r$r/findings" \
+              --golden ./golden \
+              --manifest ./corpus/manifest.json \
+              --provider deepseek \
+              --model "$JUDGE_MODEL" \
+              --output "/tmp/rb-run/r$r/scoring/results.json" \
+              --concurrency 2
+            echo "::endgroup::"
+          done
+
+      - name: Re-judge the first repeat's frozen findings
+        if: ${{ inputs.rejudge_first }}
         env:
           DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
           JUDGE_MODEL: ${{ inputs.judge_model }}
@@ -110,33 +181,26 @@ jobs:
             exit 1
           fi
           cd /tmp/reviewbench
-          npx --no-install pi --list-models > /tmp/pi-models.txt
-          sed -n '/deepseek/Ip' /tmp/pi-models.txt | head -5
           npm run judge -- \
-            --candidate /tmp/rb-run/findings \
+            --candidate /tmp/rb-run/r1/findings \
             --golden ./golden \
             --manifest ./corpus/manifest.json \
             --provider deepseek \
             --model "$JUDGE_MODEL" \
-            --output /tmp/rb-run/scoring/results.json \
+            --output /tmp/rb-run/r1-rejudge/scoring/results.json \
             --concurrency 2
 
-      - name: Summarize the scoring artifact
+      - name: Summarize the repeated-run scoring artifact
+        env:
+          REVIEWBENCH_REPEATS: ${{ inputs.repeats }}
+          REJUDGE_FIRST: ${{ inputs.rejudge_first }}
         run: |
           set -euo pipefail
-          node - <<'NODE'
-          const fs = require('node:fs');
-          const r = JSON.parse(fs.readFileSync('/tmp/rb-run/scoring/results.json', 'utf8'));
-          const macro = (r && r.macro && r.macro.overall) || (r && r.micro && r.micro.overall) || {};
-          console.log(JSON.stringify({
-            pr_count: r && r.pr_count,
-            grounded: { precision: macro.grounded_precision ?? null, recall: macro.grounded_recall ?? null },
-            augmented: { precision: macro.augmented_precision ?? null, recall: macro.augmented_recall ?? null },
-            candidate_count: macro.candidate_count ?? null,
-            golden_tp_count: macro.golden_tp_count ?? null,
-            eval_config: r && r.eval_config,
-          }, null, 2));
-          NODE
+          args=(--root /tmp/rb-run --repeats "$REVIEWBENCH_REPEATS" --out /tmp/rb-run/repeats.json)
+          if [ "$REJUDGE_FIRST" = "true" ]; then
+            args+=(--rejudge /tmp/rb-run/r1-rejudge/scoring/results.json)
+          fi
+          pnpm run reviewbench:repeats -- "${args[@]}"
 
       - name: Upload findings and scores
         if: always()
@@ -144,7 +208,9 @@ jobs:
         with:
           name: reviewbench-results
           path: |
-            /tmp/rb-run/findings
-            /tmp/rb-run/scoring
+            /tmp/rb-run/r*/findings
+            /tmp/rb-run/r*/scoring
+            /tmp/rb-run/r1-rejudge/scoring
+            /tmp/rb-run/repeats.json
             /tmp/pi-models.txt
           if-no-files-found: warn

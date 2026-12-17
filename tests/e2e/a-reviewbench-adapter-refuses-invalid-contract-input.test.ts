@@ -90,7 +90,23 @@ describe('ReviewBench adapter contract failures', () => {
         env: { ...validEnv, REVIEWBENCH_MAX_USD: 'lots' },
         message: 'REVIEWBENCH_MAX_USD must be a positive number',
       },
+      {
+        env: { ...validEnv, REVIEWBENCH_TEMPERATURE: 'hot' },
+        message: 'REVIEWBENCH_TEMPERATURE must be a number between 0 and 2',
+      },
+      {
+        env: { ...validEnv, REVIEWBENCH_TEMPERATURE: '-0.01' },
+        message: 'REVIEWBENCH_TEMPERATURE must be a number between 0 and 2',
+      },
+      {
+        env: { ...validEnv, REVIEWBENCH_TEMPERATURE: '2.01' },
+        message: 'REVIEWBENCH_TEMPERATURE must be a number between 0 and 2',
+      },
       { env: { ...validEnv }, message: 'no LLM provider could be built' },
+      {
+        env: { ...validEnv, REVIEWBENCH_TEMPERATURE: '0' },
+        message: 'no LLM provider could be built',
+      },
     ];
     cases.forEach((entry, index) => {
       const result = runAdapter(entry.env, `out-${String(index)}.json`);

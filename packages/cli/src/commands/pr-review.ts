@@ -285,6 +285,12 @@ export interface PrReviewOptions {
   languages?: string[];
   projectId?: string;
   /**
+   * Sampling temperature of the `--agent` reading loop (0-2). Also read from
+   * `CODE_ANALYZER_REVIEW_TEMPERATURE`, which `docs/CONFIGURATION.md` documents; the option wins when both are
+   * present. Absent leaves the reviewer at every published figure's 0.1. (R-291)
+   */
+  temperature?: number;
+  /**
    * `--agent`: run the reading reviewer — a tool loop over the checkout — instead of the five single-shot lanes.
    *
    * **Why this is the flag that turns a measurement into a feature.** On AACR-Bench the reading arm scores F1 0.2416 on
@@ -536,6 +542,21 @@ function maxFindingsOf(options: PrReviewOptions): number | undefined {
 }
 
 /**
+ * The reading loop's sampling temperature.
+ *
+ * `docs/CONFIGURATION.md` documents `CODE_ANALYZER_REVIEW_TEMPERATURE`; an explicit option wins, because a command is a
+ * decision and an inherited environment is a default. A non-numeric or out-of-range value is ignored rather than read as
+ * zero, which would make a typo look like a deterministic run. (R-291)
+ */
+function temperatureOf(options: PrReviewOptions): number | undefined {
+  if (options.temperature !== undefined) return options.temperature;
+  const fromEnv = process.env['CODE_ANALYZER_REVIEW_TEMPERATURE'];
+  if (fromEnv === undefined || fromEnv.trim().length === 0) return undefined;
+  const parsed = Number(fromEnv);
+  return Number.isFinite(parsed) && parsed >= 0 && parsed <= 2 ? parsed : undefined;
+}
+
+/**
  * **The spend ceiling the reading arm runs under, and where the number comes from.**
  *
  * `docs/EVAL-CONTRACT.md` §23.3 registers 0.35 USD per pull request as an estimate that the first measurement replaces;
@@ -589,12 +610,14 @@ async function reviewWithTheAgent(
     };
   }
 
+  const temperature = temperatureOf(options);
   const agent = new ReviewAgent(provider, {
     // **Named, not spelled out.** `SHIPPED_AGENT_OPTIONS` is the arm this command runs; `BASELINE_AGENT_OPTIONS` is the
     // arm every published figure was measured on, and the two differ in `allowOffDiff` alone - see
     // `review-agent.ts`, where that pair and its one-key difference are declared and asserted.
     ...SHIPPED_AGENT_OPTIONS,
     maxFindingsPerFile: options.maxFindingsPerFile ?? AGENT_FINDINGS_PER_FILE,
+    ...(temperature === undefined ? {} : { temperature }),
     tag: 'pr-review:agent',
   });
 

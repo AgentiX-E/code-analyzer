@@ -31192,3 +31192,44 @@ character read ceiling still bound the large PR (one draft truncated by budget, 
 run), the three speculative FP shapes remain unpriced, and judge parity (Claude Sonnet 5), the full 25-PR test set
 and the container contract remain open. Cumulative reviewer cost across five completed ReviewBench dispatches:
 **$0.650861** ($0.162865 through R-289 + $0.276283 + $0.211713).
+
+### 325 R-291 (2026-12-17): a repeated-run protocol for the ReviewBench slice — the reviewer pinned at temperature 0, three independent repeats, a mean and a range, and a frozen-findings re-judge
+
+**Why this exists.** Three runs of the same 3-PR ReviewBench slice at the product default temperature 0.1 produced
+augmented macro precision/recall 0.5/0.203704 (R-289), 0.111111/0.133333 (R-290a) and 0.333333/0.120370 (R-290b), and
+the judge classified the same `i18n/build.ts:88` finding TP once and FP twice. **A single run cannot attribute a change
+to a prompt, a tool surface or a budget policy**: the R-290 reading was below R-289 and the difference could be sampling
+or judging. This section registers the protocol that every later ReviewBench comparison uses, **before** the first
+dispatch of it.
+
+**What changed in the product and harness (committed before the dispatch named below).**
+
+| change                                              | where                                                                                                  | default / contract                                                                                                                                                                                     |
+| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Reviewer sampling temperature is an option          | `ReviewAgentOptions.temperature` (validated finite 0-2, out of range refused), `DEFAULT_REVIEW_TEMPERATURE` | `0.1`, the value all earlier figures were measured at; the precision filter stays at 0 because it is a verifier                                                     |
+| The command path reads the temperature              | `CODE_ANALYZER_REVIEW_TEMPERATURE` (documented) and `PrReviewOptions.temperature`; the option wins         | unreadable/out-of-range env is ignored, not read as 0                                                                                                                                                 |
+| The ReviewBench adapter pins it                     | `REVIEWBENCH_TEMPERATURE` parsed strictly (0-2, malformed refused) and logged in the adapter summary line  | absent keeps the product default                                                                                                                                                                      |
+| The workflow runs repeats and summarises them       | `.github/workflows/reviewbench.yml` inputs `temperature`, `repeats` (1-5), `rejudge_first`; `reviewbench:repeats` | each repeat has its own findings and scoring directory; `summarizeReviewBenchRepeats` reports every sample, mean, min, max, range and sample SD, and refuses repeats scored under different judge hashes |
+| A frozen-findings re-judge measures judge variance  | `--rejudge` on `reviewbench:repeats`, `compareReviewBenchRejudge`                                      | compares detail sidecars finding-by-finding on `(file, start_line, message)` identity and lists status/attribution changes                                                                            |
+
+**Registered protocol (frozen before dispatch).**
+
+| parameter                | value                                                                                                              |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------ |
+| corpus                   | ReviewBench pinned `e8321ec0d744cc948464129c46fb746b82225106`, test set slice `start=0, limit=3` (TechDebtMCP#135, emdash#2, disaster-ninja-fe#1230) |
+| reviewer                 | product `runPrReview --agent` via the adapter; `deepseek-chat`, `LLM_PROVIDER=deepseek`, `REVIEWBENCH_MAX_FILES=40`, `REVIEWBENCH_MAX_USD=0.50`, `REVIEWBENCH_TEMPERATURE=0` |
+| judge                    | the benchmark's own `npm run judge` at the pinned commit, `provider=deepseek`, `model=deepseek-v4-flash`, `--concurrency 2` |
+| repeats                  | **3 independent reviewer runs**, each reviewed from a fresh work directory and scored into its own output directory |
+| judge-only control       | the first repeat's frozen findings are scored a second time (`rejudge_first=true`) into `r1-rejudge/`; the re-judge is **not** counted as a fourth reviewer repeat |
+| primary endpoint         | macro augmented F1 = harmonic mean of `macro.overall.augmented_precision` and `augmented_recall`                   |
+| secondary endpoints      | macro grounded F1; micro grounded/augmented F1; candidate, matched-TP/FP, novel-TP/FP counts; reviewer spend and wall time; per-finding re-judge agreement |
+| aggregation              | per-repeat values, mean, min, max, range, sample standard deviation (`n-1`); a null precision stays null and is excluded from the mean, never read as zero |
+| decision rule            | no metric claim from one run. A candidate policy is accepted only if a pre-registered run of the same slice and protocol shows its **minimum repeat above the baseline's maximum repeat** on the primary endpoint; if the ranges overlap, the candidate is extended to 6 repeats per arm and compared on pooled per-PR credits with an exact paired test at `p <= 0.05`. A change is refused if that is not met |
+| budget bound             | expected reviewer spend ≈ 3 × $0.212 = $0.64 (R-290b was $0.211713); hard ceiling 3 repeats × 3 PRs × $0.50 = $4.50; judge calls are upstream's and are not in the product ledger |
+| not controlled           | the upstream judge creates pi sessions with no temperature or seed setting and does not expose one; the frozen-findings re-judge measures how much that matters rather than pretending it is pinned |
+
+**What the protocol is meant to answer.** (1) How wide is the sampling distribution of each endpoint at temperature 0?
+(2) Does temperature 0 narrow it relative to the three temperature-0.1 samples already recorded? (3) When the finding
+list is frozen, how often does the judge change a finding's status or golden attribution? (4) Given (1)–(3), what
+difference on this slice is larger than the noise, and therefore what can the next policy experiment (budget scaling,
+speculative-FP pricing, 25-PR expansion) claim?
