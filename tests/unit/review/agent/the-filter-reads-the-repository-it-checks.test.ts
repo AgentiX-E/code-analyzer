@@ -717,7 +717,7 @@ describe('the filter ledger records the citations it accepted (R-295)', () => {
       remove: findings.map((_, at) => ({ index: at, line: at === 0 ? long : 'const ' })),
     });
     const provider = new ScriptedProvider(findings, answer);
-    const outcome = await new ReviewAgent(provider).review({
+    const outcome = await new ReviewAgent(provider, { maxFindingsPerFile: 6 }).review({
       repository: repositoryFor({ 'src/middleware.ts': text, 'src/routes/auth.ts': AUTH }),
       changedPaths: ['src/middleware.ts'],
     });
