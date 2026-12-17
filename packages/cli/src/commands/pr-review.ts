@@ -43,6 +43,8 @@ import {
   type ActionItem,
   type EmissionOutcome,
   type EmissionSubject,
+  type FilterEvidenceRecord,
+  type FilterReport,
   type LensFinding,
   type LLMProvider,
   type SwarmDecision,
@@ -264,6 +266,10 @@ export interface PrReviewReport {
     /** Repository files the precision filter was shown, and the characters they cost (R-292). */
     evidenceFiles: number;
     evidenceChars: number;
+    /** Which excerpts each comment was checked against (R-294). */
+    evidence: FilterEvidenceRecord[];
+    /** What the filter replied: status, proposals, refusals, removals (R-294). */
+    filter: FilterReport;
   };
 }
 
@@ -660,6 +666,8 @@ async function reviewWithTheAgent(
       drops,
       evidenceFiles: outcome.ledger.evidenceFiles,
       evidenceChars: outcome.ledger.evidenceChars,
+      evidence: outcome.ledger.evidence,
+      filter: outcome.ledger.filterReport,
     },
   };
 }
@@ -676,6 +684,10 @@ interface AgentSpend {
   /** Repository files the precision filter was shown, and the characters they cost (R-292). */
   evidenceFiles: number;
   evidenceChars: number;
+  /** Which excerpts each comment was checked against (R-294). */
+  evidence: FilterEvidenceRecord[];
+  /** What the filter replied: status, proposals, refusals, removals (R-294). */
+  filter: FilterReport;
 }
 
 /**
@@ -1121,6 +1133,8 @@ export async function runPrReview(options: PrReviewOptions): Promise<PrReviewRun
             accounts: spend.accounts,
             evidenceFiles: spend.evidenceFiles,
             evidenceChars: spend.evidenceChars,
+            evidence: spend.evidence,
+            filter: spend.filter,
           },
         }),
     summary: {

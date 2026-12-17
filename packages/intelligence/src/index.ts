@@ -333,6 +333,8 @@ export type {
   DropRecord,
   FileAccount,
   FileStatus,
+  FilterEvidenceRecord,
+  FilterReport,
   ReviewAgentOptions,
 } from './review/agent/review-agent.js';
 export {

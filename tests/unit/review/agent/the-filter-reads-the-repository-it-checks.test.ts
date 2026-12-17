@@ -72,10 +72,12 @@ class ScriptedProvider implements LLMProvider {
   constructor(
     private readonly finding: Record<string, unknown> | ReadonlyArray<Record<string, unknown>>,
     private readonly filterAnswer: string,
+    private readonly failFilter = false,
   ) {}
 
   async complete(prompt: string, _options?: CompletionOptions): Promise<CompletionResult> {
     this.filterPrompts.push(prompt);
+    if (this.failFilter) throw new Error('the filter call failed');
     return this.result(this.filterAnswer);
   }
 
@@ -529,5 +531,164 @@ describe('a removal must quote a line that exists', () => {
     });
     expect(outcome.comments).toHaveLength(1);
     expect(outcome.ledger.filtered).toBe(0);
+  });
+});
+
+describe('the filter ledger records what each comment was shown and what the filter replied (R-294)', () => {
+  it('records the evidence file with the comment that named it, and an empty answer as answered', async () => {
+    const provider = new ScriptedProvider(FINDING, KEEP);
+    const outcome = await new ReviewAgent(provider).review({
+      repository: repositoryFor({ 'src/middleware.ts': MIDDLEWARE, 'src/routes/auth.ts': AUTH }),
+      changedPaths: ['src/middleware.ts'],
+    });
+    expect(outcome.ledger.evidence).toContainEqual({
+      path: 'src/routes/auth.ts',
+      chars: AUTH.length,
+      comments: [0],
+    });
+    expect(outcome.ledger.filterReport).toEqual({
+      status: 'answered',
+      proposed: 0,
+      rejected: 0,
+      rejectedQuotes: [],
+      removed: 0,
+      replyChars: KEEP.length,
+    });
+  });
+
+  it('lists every comment that named a shared evidence file', async () => {
+    const findings = [
+      { ...FINDING, content: 'See src/routes/auth.ts.', existing_code: LINES[0] },
+      { ...FINDING, content: 'Also src/routes/auth.ts.', existing_code: LINES[2] },
+    ];
+    const provider = new ScriptedProvider(findings, KEEP);
+    const outcome = await new ReviewAgent(provider).review({
+      repository: repositoryFor({ 'src/middleware.ts': MIDDLEWARE, 'src/routes/auth.ts': AUTH }),
+      changedPaths: ['src/middleware.ts'],
+    });
+    expect(outcome.ledger.evidence).toHaveLength(1);
+    expect(outcome.ledger.evidence[0]?.comments).toEqual([0, 1]);
+  });
+
+  it('counts a supported removal as one proposal and one removal', async () => {
+    const answer = JSON.stringify({
+      remove: [{ index: 0, line: "pattern: '/.well-known/atproto-client-metadata.json'" }],
+    });
+    const provider = new ScriptedProvider(FINDING, answer);
+    const outcome = await new ReviewAgent(provider).review({
+      repository: repositoryFor({ 'src/middleware.ts': MIDDLEWARE, 'src/routes/auth.ts': AUTH }),
+      changedPaths: ['src/middleware.ts'],
+    });
+    expect(outcome.ledger.filterReport).toEqual({
+      status: 'answered',
+      proposed: 1,
+      rejected: 0,
+      rejectedQuotes: [],
+      removed: 1,
+      replyChars: answer.length,
+    });
+  });
+
+  it('records an unsupported quote as rejected instead of silently ignoring it', async () => {
+    const answer = JSON.stringify({
+      remove: [{ index: 0, line: 'this line was never in the repository' }],
+    });
+    const provider = new ScriptedProvider(FINDING, answer);
+    const outcome = await new ReviewAgent(provider).review({
+      repository: repositoryFor({ 'src/middleware.ts': MIDDLEWARE, 'src/routes/auth.ts': AUTH }),
+      changedPaths: ['src/middleware.ts'],
+    });
+    expect(outcome.comments).toHaveLength(1);
+    expect(outcome.ledger.filterReport).toEqual({
+      status: 'answered',
+      proposed: 1,
+      rejected: 1,
+      rejectedQuotes: ['this line was never in the repository'],
+      removed: 0,
+      replyChars: answer.length,
+    });
+  });
+
+  it('counts malformed entries as rejected and quotes only the unsupported line text', async () => {
+    const answer = JSON.stringify({
+      remove: [
+        null,
+        { index: 9, line: 'x' },
+        { index: 0 },
+        ...Array.from({ length: 6 }, (_, at) => ({
+          index: 0,
+          line: `missing line ${String(at)}`,
+        })),
+      ],
+    });
+    const provider = new ScriptedProvider(FINDING, answer);
+    const outcome = await new ReviewAgent(provider).review({
+      repository: repositoryFor({ 'src/middleware.ts': MIDDLEWARE, 'src/routes/auth.ts': AUTH }),
+      changedPaths: ['src/middleware.ts'],
+    });
+    expect(outcome.ledger.filterReport.proposed).toBe(9);
+    expect(outcome.ledger.filterReport.rejected).toBe(9);
+    expect(outcome.ledger.filterReport.rejectedQuotes).toEqual([
+      'missing line 0',
+      'missing line 1',
+      'missing line 2',
+      'missing line 3',
+      'missing line 4',
+    ]);
+    expect(outcome.ledger.filterReport.removed).toBe(0);
+  });
+
+  it('accepts a quote copied with the numbered line prefix shown in the evidence block', async () => {
+    const provider = new ScriptedProvider(
+      FINDING,
+      JSON.stringify({
+        remove: [
+          { index: 0, line: "    2|   { pattern: '/.well-known/atproto-client-metadata.json' }," },
+        ],
+      }),
+    );
+    const outcome = await new ReviewAgent(provider).review({
+      repository: repositoryFor({ 'src/middleware.ts': MIDDLEWARE, 'src/routes/auth.ts': AUTH }),
+      changedPaths: ['src/middleware.ts'],
+    });
+    expect(outcome.comments).toEqual([]);
+    expect(outcome.ledger.filtered).toBe(1);
+  });
+
+  it('records an unparseable reply as unparseable and a failed call as failed', async () => {
+    const unparseable = new ScriptedProvider(FINDING, 'I cannot tell.');
+    const first = await new ReviewAgent(unparseable).review({
+      repository: repositoryFor({ 'src/middleware.ts': MIDDLEWARE, 'src/routes/auth.ts': AUTH }),
+      changedPaths: ['src/middleware.ts'],
+    });
+    expect(first.comments).toHaveLength(1);
+    expect(first.ledger.filterReport.status).toBe('unparseable');
+    expect(first.ledger.filterReport.replyChars).toBe('I cannot tell.'.length);
+
+    const failing = new ScriptedProvider(FINDING, KEEP, true);
+    const second = await new ReviewAgent(failing).review({
+      repository: repositoryFor({ 'src/middleware.ts': MIDDLEWARE, 'src/routes/auth.ts': AUTH }),
+      changedPaths: ['src/middleware.ts'],
+    });
+    expect(second.comments).toHaveLength(1);
+    expect(second.ledger.filterReport).toEqual({
+      status: 'failed',
+      proposed: 0,
+      rejected: 0,
+      rejectedQuotes: [],
+      removed: 0,
+      replyChars: 0,
+    });
+    expect(second.ledger.evidence.some((entry) => entry.path === 'src/routes/auth.ts')).toBe(true);
+  });
+
+  it('records skipped when the filter is disabled', async () => {
+    const provider = new ScriptedProvider(FINDING, KEEP);
+    const outcome = await new ReviewAgent(provider, { filter: false }).review({
+      repository: repositoryFor({ 'src/middleware.ts': MIDDLEWARE, 'src/routes/auth.ts': AUTH }),
+      changedPaths: ['src/middleware.ts'],
+    });
+    expect(outcome.ledger.evidence).toEqual([]);
+    expect(outcome.ledger.filterReport.status).toBe('skipped');
   });
 });

@@ -175,7 +175,19 @@ async function main(): Promise<void> {
   const truncatedFiles = run.report.summary?.truncatedFileCount ?? 0;
   const summary = run.report.summary;
   const agentReport = run.report.agent as
-    | (NonNullable<typeof run.report.agent> & { evidenceFiles?: number; evidenceChars?: number })
+    | (NonNullable<typeof run.report.agent> & {
+        evidenceFiles?: number;
+        evidenceChars?: number;
+        evidence?: Array<{ path: string; chars: number; comments: number[] }>;
+        filter?: {
+          status: string;
+          proposed: number;
+          rejected: number;
+          rejectedQuotes: string[];
+          removed: number;
+          replyChars: number;
+        } | null;
+      })
     | undefined;
   const diagnostics = {
     modeled: agentReport?.modelCalls ?? 0,
@@ -185,6 +197,8 @@ async function main(): Promise<void> {
     accounts: agentReport?.accounts ?? {},
     evidenceFiles: agentReport?.evidenceFiles ?? 0,
     evidenceChars: agentReport?.evidenceChars ?? 0,
+    evidence: agentReport?.evidence ?? [],
+    filter: agentReport?.filter ?? null,
     evidenceRejected: summary?.evidenceRejected ?? 0,
     adversarialRejected: summary?.adversarialRejected ?? 0,
     iouDeduped: summary?.iouDeduped ?? 0,

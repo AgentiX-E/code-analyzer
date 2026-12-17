@@ -65,6 +65,31 @@ export interface DropRecord {
   content: string;
 }
 
+/** One repository excerpt the precision filter was shown (R-294). **The comments that named it, not just the count**
+ * - because "the excerpt was in the prompt" and "it was in front of the filter for this comment" are different claims. */
+export interface FilterEvidenceRecord {
+  path: string;
+  chars: number;
+  /** Zero-based positions in the pre-filter comment list that named this file. */
+  comments: number[];
+}
+
+/** What the precision filter replied (R-294). **Recorded with no new model call**, so a filter that removes nothing is
+ * distinguishable from a filter that was never asked, a call that failed, and a removal refused for a fabricated quote. */
+export interface FilterReport {
+  status: 'skipped' | 'failed' | 'unparseable' | 'answered';
+  /** Entries in the model's `remove` array, before validation. */
+  proposed: number;
+  /** Entries refused because the index was invalid, the line was empty, or the cited line exists nowhere shown. */
+  rejected: number;
+  /** The refused quotes, truncated, at most five: what a filter tried to cite and could not prove. */
+  rejectedQuotes: string[];
+  /** Comments the filter removed. */
+  removed: number;
+  /** Characters of the model's raw reply (0 when the call failed). */
+  replyChars: number;
+}
+
 export interface AgentReviewOutcome {
   comments: ReviewComment[];
   accounts: FileAccount[];
@@ -96,6 +121,10 @@ export interface AgentReviewOutcome {
      * reviewer**, so they are counted apart from the agent's own reads. */
     evidenceFiles: number;
     evidenceChars: number;
+    /** Which excerpts each comment was checked against (R-294). */
+    evidence: FilterEvidenceRecord[];
+    /** What the filter replied, beyond the removed count (R-294). */
+    filterReport: FilterReport;
   };
 }
 
@@ -517,12 +546,23 @@ export class ReviewAgent {
     let filtered = 0;
     let evidenceFiles = 0;
     let evidenceChars = 0;
+    let evidence: FilterEvidenceRecord[] = [];
+    let filterReport: FilterReport = {
+      status: 'skipped',
+      proposed: 0,
+      rejected: 0,
+      rejectedQuotes: [],
+      removed: 0,
+      replyChars: 0,
+    };
     if (this.options.filter && kept.length > 0) {
       modelCalls += 1;
       const filterOutcome = await this.filterAndRemove(kept, repository, drops);
       filtered = filterOutcome.removed;
       evidenceFiles = filterOutcome.evidenceFiles;
       evidenceChars = filterOutcome.evidenceChars;
+      evidence = filterOutcome.evidence;
+      filterReport = filterOutcome.filterReport;
     }
 
     const accounts = this.accountFor(changed, kept, declared);
@@ -543,6 +583,8 @@ export class ReviewAgent {
         filtered,
         evidenceFiles,
         evidenceChars,
+        evidence,
+        filterReport,
       },
     };
   }
@@ -587,8 +629,45 @@ export class ReviewAgent {
     comments: ReviewComment[],
     repository: ReviewRepository,
     drops: DropRecord[],
-  ): Promise<{ removed: number; evidenceFiles: number; evidenceChars: number }> {
+  ): Promise<{
+    removed: number;
+    evidenceFiles: number;
+    evidenceChars: number;
+    evidence: FilterEvidenceRecord[];
+    filterReport: FilterReport;
+  }> {
     const evidence = this.collectFilterEvidence(comments, repository);
+    const records: FilterEvidenceRecord[] = evidence.files.map((file) => ({
+      path: file.path,
+      chars: file.text.length,
+      comments: [...file.comments],
+    }));
+    const base = {
+      evidenceFiles: evidence.files.length,
+      evidenceChars: evidence.chars,
+      evidence: records,
+    };
+    const noRemoval = (
+      status: FilterReport['status'],
+      replyChars = 0,
+    ): {
+      removed: number;
+      evidenceFiles: number;
+      evidenceChars: number;
+      evidence: FilterEvidenceRecord[];
+      filterReport: FilterReport;
+    } => ({
+      removed: 0,
+      ...base,
+      filterReport: {
+        status,
+        proposed: 0,
+        rejected: 0,
+        rejectedQuotes: [],
+        removed: 0,
+        replyChars,
+      },
+    });
     const diffs = [...new Set(comments.map((comment) => comment.path))]
       .map(
         (path) =>
@@ -625,7 +704,8 @@ not have raised this", "I cannot verify this" and "the code looks fine" are all 
 comment costs a reader a few seconds; removing a right one destroys a finding.
 
 Answer with one JSON object: {"remove": [{"index": 0, "line": "the contradicting diff or repository line"}]}. The line
-must be copied from the diffs or an excerpt above; a line that appears in neither is ignored. Answer {"remove": []}
+must be copied from the diffs or an excerpt above; a line that appears in neither is ignored. In <repository_evidence>
+each line is prefixed with \`number| \`; quote the code text only, without that prefix. Answer {"remove": []}
 when nothing is provably wrong - which is the usual answer.
 
 <diffs>
@@ -647,17 +727,16 @@ ${listed}
     } catch {
       // **A filter that could not run removes nothing**, and says so by leaving the count at zero. The alternative -
       // treating a failed filter as an empty removal list with no record - is the same result with no evidence.
-      return { removed: 0, evidenceFiles: evidence.files.length, evidenceChars: evidence.chars };
+      return noRemoval('failed');
     }
     const start = raw.indexOf('{');
     const end = raw.lastIndexOf('}');
-    if (start === -1 || end <= start)
-      return { removed: 0, evidenceFiles: evidence.files.length, evidenceChars: evidence.chars };
+    if (start === -1 || end <= start) return noRemoval('unparseable', raw.length);
     let parsed: unknown;
     try {
       parsed = JSON.parse(raw.slice(start, end + 1));
     } catch {
-      return { removed: 0, evidenceFiles: evidence.files.length, evidenceChars: evidence.chars };
+      return noRemoval('unparseable', raw.length);
     }
     const list =
       typeof parsed === 'object' &&
@@ -666,17 +745,32 @@ ${listed}
         ? (parsed as { remove: unknown[] }).remove
         : [];
     const doomed: Array<{ index: number; line: string }> = [];
+    const rejectedQuotes: string[] = [];
+    let rejected = 0;
     for (const entry of list) {
-      if (typeof entry !== 'object' || entry === null) continue;
+      if (typeof entry !== 'object' || entry === null) {
+        rejected += 1;
+        continue;
+      }
       const record = entry as { index?: unknown; line?: unknown };
       const index = typeof record.index === 'number' ? record.index : Number.NaN;
       // **A removal without the contradicting line is not a removal.** That is the whole instruction, enforced here
       // rather than trusted, because the model's default under uncertainty is to agree with the instruction's spirit.
-      if (!Number.isInteger(index) || index < 0 || index >= comments.length) continue;
-      if (typeof record.line !== 'string' || record.line.trim().length === 0) continue;
+      if (!Number.isInteger(index) || index < 0 || index >= comments.length) {
+        rejected += 1;
+        continue;
+      }
+      if (typeof record.line !== 'string' || record.line.trim().length === 0) {
+        rejected += 1;
+        continue;
+      }
       // **And a line that exists nowhere is not evidence.** The filter may quote only a line from the diffs or the
       // repository excerpts it was shown (or the comment's own file); anything else is a fabricated citation.
-      if (!quoteIsSupported(record.line, lines)) continue;
+      if (!quoteIsSupported(record.line, lines)) {
+        rejected += 1;
+        if (rejectedQuotes.length < 5) rejectedQuotes.push(record.line.trim().slice(0, 80));
+        continue;
+      }
       doomed.push({ index, line: record.line.trim() });
     }
     for (const { index, line } of doomed) {
@@ -696,8 +790,15 @@ ${listed}
     comments.push(...survivors);
     return {
       removed: removed.size,
-      evidenceFiles: evidence.files.length,
-      evidenceChars: evidence.chars,
+      ...base,
+      filterReport: {
+        status: 'answered',
+        proposed: list.length,
+        rejected,
+        rejectedQuotes,
+        removed: removed.size,
+        replyChars: raw.length,
+      },
     };
   }
 
@@ -712,7 +813,7 @@ ${listed}
   private collectFilterEvidence(
     comments: ReadonlyArray<ReviewComment>,
     repository: ReviewRepository,
-  ): { files: Array<{ path: string; text: string }>; chars: number } {
+  ): { files: Array<{ path: string; text: string; comments: number[] }>; chars: number } {
     const all = repository.listFiles();
     const resolve = (candidate: string): string[] => {
       const normalized = candidate.replace(/^\.\//, '').replace(/^\/+/, '');
@@ -742,11 +843,11 @@ ${listed}
       return list;
     });
 
-    const files: Array<{ path: string; text: string }> = [];
-    const seen = new Set<string>();
+    const files: Array<{ path: string; text: string; comments: number[] }> = [];
+    const seen = new Map<string, { path: string; text: string; comments: number[] }>();
     let chars = 0;
     let remaining = candidates.filter((list) => list.length > 0).length;
-    for (const list of candidates) {
+    for (const [index, list] of candidates.entries()) {
       if (list.length === 0) continue;
       const filesLeft = FILTER_EVIDENCE_MAX_FILES - files.length;
       if (filesLeft <= 0) break;
@@ -765,13 +866,18 @@ ${listed}
       let spent = 0;
       for (const path of list) {
         if (taken >= fileShare || spent >= charShare) break;
-        if (seen.has(path)) continue;
+        const shared = seen.get(path);
+        if (shared !== undefined) {
+          shared.comments.push(index);
+          continue;
+        }
         const file = repository.readFile(path);
         if (file === null) continue;
         const budget = Math.min(charShare - spent, FILTER_EVIDENCE_MAX_CHARS - chars);
         const text = file.text.length > budget ? file.text.slice(0, budget) : file.text;
-        seen.add(path);
-        files.push({ path: file.path, text });
+        const entry = { path: file.path, text, comments: [index] };
+        seen.set(path, entry);
+        files.push(entry);
         chars += text.length;
         spent += text.length;
         taken += 1;
@@ -862,8 +968,13 @@ function filterEvidenceLines(
  */
 function quoteIsSupported(quote: string, lines: ReadonlyArray<string>): boolean {
   const normalized = comparableLine(quote);
-  if (normalized.length < 4) return false;
-  return lines.some((line) => line.includes(normalized));
+  // **A quote copied from the numbered evidence block carries its `  12| ` prefix**; the code text without it is the
+  // same line. Both forms are accepted, and neither is accepted when it identifies less than four characters.
+  const bare = normalized.replace(/^\d+\|\s?/, '');
+  const candidates = bare === normalized ? [normalized] : [normalized, bare];
+  return candidates.some(
+    (candidate) => candidate.length >= 4 && lines.some((line) => line.includes(candidate)),
+  );
 }
 
 /** Merge two declarations from two groups. **A file reviewed in either group is reviewed.** */

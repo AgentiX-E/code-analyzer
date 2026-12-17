@@ -171,6 +171,19 @@ describe('a claim contradicted by an unchanged file is withdrawn before the repo
     expect(run.report.agent?.draftsFiled).toBe(1);
     expect(run.report.agent?.evidenceFiles).toBeGreaterThanOrEqual(1);
     expect(run.report.agent?.evidenceChars).toBeGreaterThan(0);
+    expect(run.report.agent?.evidence).toEqual([
+      { path: 'src/routes.js', chars: ROUTES.length + 1, comments: [0] },
+    ]);
+    expect(run.report.agent?.filter).toEqual({
+      status: 'answered',
+      proposed: 1,
+      rejected: 0,
+      rejectedQuotes: [],
+      removed: 1,
+      replyChars: JSON.stringify({
+        remove: [{ index: 0, line: "pattern: '/.well-known/atproto-client-metadata.json'" }],
+      }).length,
+    });
   });
 
   it('gives a later comment its own file even when an earlier comment names a file larger than the ceiling', async () => {
@@ -207,6 +220,10 @@ describe('a claim contradicted by an unchanged file is withdrawn before the repo
     expect(run.report.agent?.draftsFiled).toBe(2);
     expect(run.report.agent?.evidenceFiles).toBeGreaterThanOrEqual(2);
     expect(run.report.agent?.evidenceChars).toBeLessThanOrEqual(16_000);
+    const evidence = run.report.agent?.evidence ?? [];
+    expect(evidence.find((entry) => entry.path === 'src/routes.js')?.comments).toEqual([1]);
+    expect(evidence.find((entry) => entry.path === 'src/huge.js')?.comments).toEqual([0]);
+    expect(run.report.agent?.filter.removed).toBe(1);
   });
 
   it('keeps the comment when the filter quotes a line that is in no diff and no file', async () => {
@@ -224,5 +241,30 @@ describe('a claim contradicted by an unchanged file is withdrawn before the repo
     if (!run.ok) throw new Error(run.error);
 
     expect(run.report.findings.some((finding) => finding.source === 'agent')).toBe(true);
+    expect(run.report.agent?.filter.status).toBe('answered');
+    expect(run.report.agent?.filter.rejected).toBe(1);
+  });
+
+  it('accepts a contradiction quoted with the line-number prefix the evidence block prints', async () => {
+    const dir = pullRequestWithFastPath();
+    const provider = new ScriptedProvider(
+      JSON.stringify({
+        remove: [
+          { index: 0, line: "   2|   { pattern: '/.well-known/atproto-client-metadata.json' }," },
+        ],
+      }),
+    );
+    const run = await runPrReview({
+      repo: dir,
+      targetBranch: 'main',
+      sourceBranch: 'feature',
+      agent: true,
+      provider,
+    });
+    if (!run.ok) throw new Error(run.error);
+
+    expect(run.report.findings.filter((finding) => finding.source === 'agent')).toEqual([]);
+    expect(run.report.agent?.filter.removed).toBe(1);
+    expect(run.report.agent?.filter.rejected).toBe(0);
   });
 });
