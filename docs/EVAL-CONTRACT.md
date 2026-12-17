@@ -31095,3 +31095,100 @@ absent from the golden annotations rather than matches to them; the precision ha
 open question (7 of 13 unmatched classified false positives). Cost kept under the per-PR ceiling but the read ceiling
 was reached on the large PR, and eight drafts were lost to the twelve-comment policy budget. Cumulative reviewer cost
 over the three completed ReviewBench dispatches: **$0.162865**.
+
+### 324 R-290 (2026-12-17): a bounded search cannot be read as proof of absence — coverage in the search outcome, and the review agent falls back to the checkout
+
+**The defect, priced from the R-289 artifact.** ReviewBench run `49924134748` produced 13 unmatched candidates: 6
+judged novel true positives and 7 false positives. Reading the seven false positives against the repository at head
+`41d750067` splits them into two populations:
+
+| FP shape (R-289 run)                                | file:line                                                      | what the repository says                                                                                    | cause                                        | addressed in R-290 |
+| --------------------------------------------------- | -------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- | -------------------------------------------- | ------------------ |
+| missing module `../media/thumbnail.js`              | `packages/core/src/components/InlinePortableTextEditor.tsx:28` | `packages/core/src/media/thumbnail.ts` exists at head (added in the same PR, outside the 40 reviewed files) | bounded search read as absence               | yes                |
+| missing module `../../utils/chunks.js`              | `packages/core/src/database/repositories/byline.ts:4`          | `packages/core/src/utils/chunks.ts` exists at head (added in the same PR)                                   | bounded search read as absence               | yes                |
+| `locale` dropped by `createContent`                 | `packages/admin/src/router.tsx:413`                            | `createContent` (`packages/admin/src/lib/api/content.ts:176`) forwards `locale: input.locale` at top level  | cross-file contract unseen                   | yes                |
+| `thumbnail` form field never read                   | `packages/core/src/visual-editing/toolbar.ts:1208`             | `packages/core/src/astro/routes/api/media.ts:157` reads `formData.get("thumbnail")`                         | cross-file consumer unseen                   | yes                |
+| wildcard `"*"` allowlist widening                   | `packages/core/src/plugins/context.ts:496`                     | the branch is exactly what the diff adds; no exploit or violated contract is shown                          | speculation about design intent              | no (priced)        |
+| `countPoEntries` misses multi-line `msgid`          | `i18n/build.ts:32`                                             | assumes a PO multiline form this Lunaria source text is not shown to contain                                | speculation about input format               | no (priced)        |
+| `setStyle` before `styledata` listener registration | `src/core/logical_layers/renderers/GenericRenderer.ts:234`     | event timing of MapLibre not established by the diff                                                        | speculation about external runtime semantics | no (priced)        |
+
+**Four of seven false positives (57 %) share one root cause**: an absence claim supported by a search that never
+reached the file. `DirectoryRepository.search` defaulted to examining 400 of a 2 537-file index (sorted paths), and
+its signature returned `SearchHit[]`, so `search_code` rendered zero hits as `No occurrence of "x".` — textually
+identical to a miss over the entire repository. **The 400-file ceiling was a deliberate cost bound; the omission was
+in what the tool said about it.** The second R-290 finding is deeper and was exposed by the first dispatch: the
+product's `runPrReview --agent` path built `MappedRepository` from `change.contents` (the selected changed files) with
+**no fallback repository**, so on a capped review the reviewer's `read_file` and `search_code` could see only the
+forty selected paths — a file outside `--max-files` was genuinely unreadable by the tool, and "does not exist" was a
+tool limitation rather than a model hallucination.
+
+**The change (commits `7f268cac`, `58301a23`).** (1) `ReviewRepository.search` returns
+`SearchOutcome { hits, scannedFiles, totalFiles, truncated }`; `DirectoryRepository`'s default ceiling rises
+400 → `DEFAULT_SEARCH_FILES = 5 000` (configurable via `RepositoryLimits.maxSearchFiles`), the optional suffix filters
+the eligible index before counting, and `truncated = scannedFiles < totalFiles`. `MappedRepository` merges its own
+scan with the fallback's coverage (capped at the union size) and does not consult the fallback once the hit ceiling
+is full or the file ceiling is spent. (2) `search_code` emits two distinct zero-hit messages — exhaustive
+(`No occurrence … in any of N indexed files; the whole index was searched, so the literal is absent from it.`) and
+bounded (`… in S of T indexed files; the scan stopped before the index was exhausted, so absence is NOT established.
+Read the file directly or narrow the search before claiming it does not exist.`) — plus a `(Scanned S of T indexed
+files; more may exist.)` footer on partial hit lists; the system prompt adds _"A truncated search is not proof of
+absence; read the suspected path instead."_ (3) `ChangeSet` carries `directory`, the resolved local directory its
+texts were read from, and `reviewWithTheAgent` attaches `new DirectoryRepository({ root: change.directory, changed:
+new Map() })` as the `MappedRepository` fallback: selected changed files still win with head-revision text from
+`change.contents`, while unchanged or truncated files are readable and searchable from the checkout.
+
+**Acceptance.** `tests/unit/review/agent/a-review-can-read-the-code-it-is-reviewing.test.ts` (47 cases, four new):
+a 420-file tree finds its only match at `src/f419.ts` with `scannedFiles=totalFiles=420`, `truncated=false` (the old
+400-file default missed it); a three-file tree with `maxFiles=2` reports `scannedFiles=2`, `totalFiles=3`,
+`truncated=true` and the hit ceiling also reads as partial; `MappedRepository` carries fallback coverage, stops before
+the fallback once the hit ceiling is full, caps scanned at the union, and treats a standalone mapped index as
+complete; the dispatcher distinguishes exhaustive absence from bounded non-proof and adds the partial-scan footer.
+`tests/e2e/an-absence-claim-requires-an-exhaustive-search.test.ts` drives the delivered `runPrReview --agent` path
+over a real git checkout with 407 TypeScript files whose imported module is in the tree but not in the change: the
+search reaches `packages/core/src/media/thumbnail.ts` and `read_file` returns its body. Targeted v8 coverage on the
+two changed modules: `repository.ts` 98.98 % branches / 100 % lines, `tools.ts` 98.33 % branches / 100 % lines.
+
+**Measured readings — two dispatches, same slice (`start=0`, `limit=3`, `deepseek-chat` reviewer,
+`deepseek-v4-flash` judge, `max_usd=0.50`, `max_files=40`), official judge 3 PRs 0 errors.**
+
+- Diagnostic run `49951276608` (commit `7f268cac`, before the checkout fallback): **still produced missing-module
+  findings** — `InlinePortableTextEditor.tsx:28` again, `byline.ts:4` again ("the file read failed and the whole-index
+  search found no chunks export"), plus a new `PasskeyLogin.tsx:18` missing-module claim — because
+  `MappedRepository` without a fallback reported `totalFiles=40` and the new message told the model the "whole index"
+  of forty files had been searched. 14 candidates: 0 matched golden TPs, 4 novel TPs, 10 FPs; macro grounded P null /
+  R 0, augmented P 0.111111 / R 0.133333; micro grounded P null / R 0, augmented P 0.285714 / R 0.125; cost
+  **$0.276283** (27,342 + 167,411 + 6,438 ms).
+- Final run `49953228738` (commit `58301a23`, with the checkout fallback):
+
+| PR                                | language   | files (reviewed / changed) | candidates | golden TP | matched TP | novel TP | grounded P / R | augmented P / R | drafts | cost USD | time ms |
+| --------------------------------- | ---------- | -------------------------- | ---------: | --------: | ---------: | -------: | -------------- | --------------- | -----: | -------: | ------: |
+| `PierreJanineh/TechDebtMCP#135`   | TypeScript | 2 / 2                      |          2 |         9 |          1 |        0 | 0.5 / 0.111111 | 0.5 / 0.111111  |      4 | 0.034289 |  27,058 |
+| `simnaut/emdash#2`                | TypeScript | 40 / 408 (`368` truncated) |         12 |         6 |          0 |        2 | 0 / 0          | 0.166667 / 0.25 |     18 | 0.168027 | 153,677 |
+| `konturio/disaster-ninja-fe#1230` | TypeScript | 2 / 2                      |          0 |        13 |          0 |        0 | n/a / 0        | n/a / 0         |      0 | 0.009397 |   6,451 |
+
+Macro grounded P 0.25 / R 0.037037, augmented P 0.333333 / R 0.120370; micro grounded P 0.25 / R 0.035714,
+augmented P 0.214286 / R 0.1; 14 candidates = 1 matched golden TP + 2 novel TPs + 3 matched golden-FP annotations +
+8 novel FPs; golden `tp` 28; cost **$0.211713** (mean $0.070571/PR, 187,186 ms). **The missing-module shape is
+gone** (zero absence-of-module claims), and the emdash diagnostics are `modeled=121 toolCalls=270 readChars=1,199,838
+  draftsFiled=18` with 5 `test` drops, 1 budget truncation, 6 per-file truncations; TechDebt `draftsFiled=4` with one
+`evidenceRejected`; disaster produced `draftsFiled=0` after 4 model calls and 61,737 characters read.
+
+**Cross-run variance, recorded rather than averaged away.** Three runs of the same 3-PR slice with the same model and
+the same cap (`R-289` at `ff498792`, `R-290a` at `7f268cac`, `R-290b` at `58301a23`): candidates 14 / 14 / 14;
+matched golden TP 1 / 0 / 1; novel TP 6 / 4 / 2; augmented macro P / R 0.5 / 0.203704 → 0.111111 / 0.133333 →
+0.333333 / 0.120370; cost $0.119132 → $0.276283 → $0.211713. The reviewer runs at temperature 0.1 and is not
+deterministic, and the judge reclassified the same `i18n/build.ts:88` unescaped-interpolation finding TP in R-289 and
+FP in both R-290 runs (while the wildcard allowlist finding moved FP → TP → absent). **A single 3-PR sample cannot
+attribute a change to the prompt or the tool surface**: the R-290 runs are below R-289 on the augmented column and
+the regression is recorded as observed, not explained away.
+
+**What is kept and why.** The checkout fallback and the coverage outcome are kept because the E2E fails on the old
+code for a functional reason — `runPrReview --agent` could not read a file outside `change.contents` and its search
+index was forty paths with no statement of that scope — and the absence-claim shape disappeared once the fallback
+existed. No claim of metric improvement is made. **Before any further emission or budget policy moves, the slice needs
+a repeated-run protocol** (at least three repeats per configuration, reporting mean and range rather than one run,
+and a fixed-seed or temperature-0 setting for both reviewer and judge); the twelve-comment budget and the 1,200,000
+character read ceiling still bound the large PR (one draft truncated by budget, six by per-file cap on the final
+run), the three speculative FP shapes remain unpriced, and judge parity (Claude Sonnet 5), the full 25-PR test set
+and the container contract remain open. Cumulative reviewer cost across five completed ReviewBench dispatches:
+**$0.650861** ($0.162865 through R-289 + $0.276283 + $0.211713).
