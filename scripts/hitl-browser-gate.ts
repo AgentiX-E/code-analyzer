@@ -74,7 +74,9 @@ function discoverChromiumExecutable(): string | null {
       continue;
     }
     const versions = entries
-      .filter((entry) => entry.startsWith('chromium-') || entry.startsWith('chromium_headless_shell-'))
+      .filter(
+        (entry) => entry.startsWith('chromium-') || entry.startsWith('chromium_headless_shell-'),
+      )
       .sort()
       .reverse();
     for (const version of versions) {
@@ -114,7 +116,10 @@ async function waitForDevTools(port: number, timeoutMs = 20_000): Promise<DevToo
     try {
       const response = await fetch(`http://127.0.0.1:${String(port)}/json/version`);
       if (response.ok) {
-        const body = (await response.json()) as { webSocketDebuggerUrl?: unknown; Browser?: unknown };
+        const body = (await response.json()) as {
+          webSocketDebuggerUrl?: unknown;
+          Browser?: unknown;
+        };
         if (typeof body.webSocketDebuggerUrl === 'string' && typeof body.Browser === 'string') {
           return { webSocketDebuggerUrl: body.webSocketDebuggerUrl, browser: body.Browser };
         }
@@ -229,7 +234,11 @@ async function evaluate<T>(
   return response.result?.value as T;
 }
 
-async function pointerClick(cdp: CdpConnection, sessionId: string, selector: string): Promise<void> {
+async function pointerClick(
+  cdp: CdpConnection,
+  sessionId: string,
+  selector: string,
+): Promise<void> {
   const target = await evaluate<{ x: number; y: number } | null>(
     cdp,
     sessionId,
@@ -551,7 +560,8 @@ export async function runHitlBrowserGate(
       }
     });
     chrome.cdp.on('Log.entryAdded', (params, eventSession) => {
-      const entry = params['entry'] as { level?: unknown; text?: unknown; url?: unknown } | undefined;
+      const entry = params['entry'] as
+        { level?: unknown; text?: unknown; url?: unknown } | undefined;
       if (eventSession === sessionId && entry?.level === 'error') {
         consoleErrors += 1;
         consoleErrorTexts.push(`log:${String(entry.text)}:${String(entry.url)}`);
@@ -559,7 +569,8 @@ export async function runHitlBrowserGate(
     });
     chrome.cdp.on('Network.requestWillBeSent', (params, eventSession) => {
       const request = params['request'] as { url?: unknown } | undefined;
-      if (eventSession === sessionId && typeof request?.url === 'string') requests.push(request.url);
+      if (eventSession === sessionId && typeof request?.url === 'string')
+        requests.push(request.url);
     });
 
     await chrome.cdp.send(

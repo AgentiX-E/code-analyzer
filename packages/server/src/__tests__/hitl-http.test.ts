@@ -5,7 +5,6 @@
 import { ToolRegistry } from '@code-analyzer/mcp';
 import { afterEach, describe, expect, it } from 'vitest';
 
-
 import { HitlHub } from '../hitl/hub.js';
 import { HitlService } from '../hitl/service.js';
 import { HITL_ERRORS } from '../hitl/types.js';
@@ -162,9 +161,9 @@ describe('HITL HTTP routes — list, get and filters', () => {
     ]);
 
     const openArtifacts = await json(`${base}/tasks?status=open&kind=artifact-review`);
-    expect(
-      (openArtifacts.body['tasks'] as Array<{ id: string }>).map((task) => task.id),
-    ).toEqual(['task-open']);
+    expect((openArtifacts.body['tasks'] as Array<{ id: string }>).map((task) => task.id)).toEqual([
+      'task-open',
+    ]);
     const answered = await json(`${base}/tasks?status=answered`);
     expect((answered.body['tasks'] as Array<{ id: string }>).map((task) => task.id)).toEqual([
       'task-ask',
@@ -250,7 +249,9 @@ describe('HITL HTTP routes — answer status mapping', () => {
     expect(replayed.length).toBe(4);
     expect(replayed.map((event) => event.id)).toEqual([3, 4, 5, 6]);
     expect(replayed.every((event) => event.id > 2)).toBe(true);
-    expect(replayed.find((event) => event.event === 'CUSTOM' && event.data['name'] === 'on_answer')).toBeTruthy();
+    expect(
+      replayed.find((event) => event.event === 'CUSTOM' && event.data['name'] === 'on_answer'),
+    ).toBeTruthy();
     expect(replayed.filter((event) => event.event === 'RUN_FINISHED')).toHaveLength(1);
     expect(replayed.find((event) => event.event === 'RUN_FINISHED')?.data['result']).toBe(
       'request-changes',
@@ -280,11 +281,17 @@ describe('HITL HTTP routes — answer status mapping', () => {
       by: 'human:a',
       at: 5,
     };
-    const wrongRevision = await json(`${base}/tasks/mapping/answers`, post({ ...baseBody, revision: 2 }));
+    const wrongRevision = await json(
+      `${base}/tasks/mapping/answers`,
+      post({ ...baseBody, revision: 2 }),
+    );
     expect(wrongRevision.status).toBe(409);
     expect(wrongRevision.body['code']).toBe(HITL_ERRORS.REVISION_CONFLICT);
 
-    const invalidVerdict = await json(`${base}/tasks/mapping/answers`, post({ ...baseBody, verdict: 'ship' }));
+    const invalidVerdict = await json(
+      `${base}/tasks/mapping/answers`,
+      post({ ...baseBody, verdict: 'ship' }),
+    );
     expect(invalidVerdict.status).toBe(400);
     expect(invalidVerdict.body['code']).toBe(HITL_ERRORS.ANSWER_INVALID);
 
@@ -372,7 +379,13 @@ describe('HITL HTTP routes — answer status mapping', () => {
       verdict: 'request-changes',
       by: 'human:a',
       annotations: [
-        { path: 'skills/refund-ops/SKILL.md', startLine: 1, endLine: 1, quote: '# refund-ops', body: 'x' },
+        {
+          path: 'skills/refund-ops/SKILL.md',
+          startLine: 1,
+          endLine: 1,
+          quote: '# refund-ops',
+          body: 'x',
+        },
       ],
     };
     const cases = [
@@ -387,7 +400,13 @@ describe('HITL HTTP routes — answer status mapping', () => {
       {
         ...body,
         annotations: [
-          { path: 'skills/refund-ops/SKILL.md', startLine: 900, endLine: 901, quote: 'x', body: 'out of range' },
+          {
+            path: 'skills/refund-ops/SKILL.md',
+            startLine: 900,
+            endLine: 901,
+            quote: 'x',
+            body: 'out of range',
+          },
         ],
       },
       {
@@ -408,7 +427,9 @@ describe('HITL HTTP routes — answer status mapping', () => {
       expect(response.status).toBe(400);
       expect(response.body['code']).toBe(HITL_ERRORS.ANSWER_INVALID);
     }
-    expect((await json(`${base}/tasks/annotations`)).body['task']).toMatchObject({ status: 'open' });
+    expect((await json(`${base}/tasks/annotations`)).body['task']).toMatchObject({
+      status: 'open',
+    });
   });
 
   it('returns 400 for a request-changes answer with no annotations', async () => {
@@ -493,7 +514,9 @@ describe('HITL HTTP routes — cancel, review snapshot and external annotations'
     const updated = await readUntil(reader, intro, (text) => text.includes('on_annotation'));
     const events = parseSse(updated);
     expect(events.some((event) => event.event === 'STATE_DELTA')).toBe(true);
-    expect(events.some((event) => event.event === 'CUSTOM' && event.data['name'] === 'on_annotation')).toBe(true);
+    expect(
+      events.some((event) => event.event === 'CUSTOM' && event.data['name'] === 'on_annotation'),
+    ).toBe(true);
     controller.abort();
 
     const invalid = await json(

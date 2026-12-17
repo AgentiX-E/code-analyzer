@@ -111,11 +111,7 @@ export class HitlApiError extends Error {
   }
 }
 
-async function requestHitl<T>(
-  apiBase: string,
-  path: string,
-  options?: RequestInit,
-): Promise<T> {
+async function requestHitl<T>(apiBase: string, path: string, options?: RequestInit): Promise<T> {
   const response = await fetch(`${apiBase.replace(/\/+$/, '')}${path}`, {
     ...options,
     headers: { 'Content-Type': 'application/json', ...options?.headers },

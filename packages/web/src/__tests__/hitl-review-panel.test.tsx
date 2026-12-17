@@ -206,9 +206,8 @@ function installApi(options: ApiOptions = {}) {
     if (reviewMatch) {
       if (options.reviewError) return Promise.reject(options.reviewError);
       const id = decodeURIComponent(reviewMatch[1]!);
-      const value = options.reviewsById && id in options.reviewsById
-        ? options.reviewsById[id]
-        : review;
+      const value =
+        options.reviewsById && id in options.reviewsById ? options.reviewsById[id] : review;
       if (value === null) {
         return Promise.resolve(
           jsonResponse({ code: 'E_HITL_TASK_UNKNOWN', message: 'no review' }, false, 404),
@@ -228,7 +227,9 @@ function installApi(options: ApiOptions = {}) {
   });
 }
 
-async function renderLoaded(options: ApiOptions & { initialTaskId?: string; reviewer?: string } = {}) {
+async function renderLoaded(
+  options: ApiOptions & { initialTaskId?: string; reviewer?: string } = {},
+) {
   installApi(options);
   render(
     <HitlReviewPanel
@@ -375,7 +376,12 @@ describe('HitlReviewPanel loading', () => {
   });
 
   it('honours initialTaskId over the first task in the list', async () => {
-    const second = makeTask({ id: 'task-2', title: 'Second task', status: 'answered', requestedBy: null });
+    const second = makeTask({
+      id: 'task-2',
+      title: 'Second task',
+      status: 'answered',
+      requestedBy: null,
+    });
     await renderLoaded({
       tasks: [makeTask(), second],
       initialTaskId: 'task-2',
@@ -450,7 +456,9 @@ describe('HitlReviewPanel annotations', () => {
     await renderLoaded();
     const addButton = screen.getByRole('button', { name: 'Add annotation' });
     expect(addButton).toBeDisabled();
-    expect(screen.getByText('Click a line in the new file; shift-click another to select a range.')).toBeInTheDocument();
+    expect(
+      screen.getByText('Click a line in the new file; shift-click another to select a range.'),
+    ).toBeInTheDocument();
     expect(screen.getByText('Add at least one annotation to send feedback.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Send feedback' })).toBeDisabled();
 
@@ -458,8 +466,12 @@ describe('HitlReviewPanel annotations', () => {
     expect(screen.getByText('Selected src/refund.ts:2')).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText('Annotation body'), { target: { value: '   ' } });
     expect(addButton).toBeDisabled();
-    fireEvent.change(screen.getByLabelText('Annotation body'), { target: { value: 'Please keep the original amount.' } });
-    fireEvent.change(screen.getByLabelText('Suggestion'), { target: { value: '  return amount;' } });
+    fireEvent.change(screen.getByLabelText('Annotation body'), {
+      target: { value: 'Please keep the original amount.' },
+    });
+    fireEvent.change(screen.getByLabelText('Suggestion'), {
+      target: { value: '  return amount;' },
+    });
 
     fireEvent.click(screen.getByTestId('diff-line-2'), { shiftKey: true });
     fireEvent.click(screen.getByTestId('diff-line-3'), { shiftKey: true });
@@ -491,7 +503,15 @@ describe('HitlReviewPanel annotations', () => {
           path: 'src/blank.ts',
           before: 'line one\n\nline three\n',
           after: 'line one\n\nline three\n',
-          diff: ['diff --git a/src/blank.ts b/src/blank.ts', '--- a/src/blank.ts', '+++ b/src/blank.ts', '@@ -1,3 +1,3 @@', ' line one', ' ', ' line three'].join('\n'),
+          diff: [
+            'diff --git a/src/blank.ts b/src/blank.ts',
+            '--- a/src/blank.ts',
+            '+++ b/src/blank.ts',
+            '@@ -1,3 +1,3 @@',
+            ' line one',
+            ' ',
+            ' line three',
+          ].join('\n'),
         },
       ],
       annotations: [],
@@ -500,7 +520,9 @@ describe('HitlReviewPanel annotations', () => {
     fireEvent.click(screen.getByTestId('diff-line-2'));
     fireEvent.change(screen.getByLabelText('Annotation body'), { target: { value: 'Comment' } });
     fireEvent.click(screen.getByRole('button', { name: 'Add annotation' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('The selected lines contain no quotable text.');
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'The selected lines contain no quotable text.',
+    );
     expect(screen.getByText('Annotations (0)')).toBeInTheDocument();
   });
 
@@ -525,8 +547,12 @@ describe('HitlReviewPanel annotations', () => {
     });
 
     fireEvent.click(screen.getByTestId('diff-line-2'));
-    fireEvent.change(screen.getByLabelText('Annotation body'), { target: { value: 'Fix the amount' } });
-    fireEvent.change(screen.getByLabelText('Suggestion'), { target: { value: '  return amount;' } });
+    fireEvent.change(screen.getByLabelText('Annotation body'), {
+      target: { value: 'Fix the amount' },
+    });
+    fireEvent.change(screen.getByLabelText('Suggestion'), {
+      target: { value: '  return amount;' },
+    });
     fireEvent.click(screen.getByRole('button', { name: 'Add annotation' }));
     fireEvent.click(screen.getByRole('button', { name: 'Send feedback' }));
 
@@ -711,7 +737,9 @@ describe('HitlReviewPanel diff modes and guided review', () => {
       await renderLoaded();
       const source = FakeEventSource.instances[0]!;
       source.emit('RUN_FINISHED', { result });
-      await waitFor(() => expect(screen.getByText(expected, { selector: '.hitl-status' })).toBeInTheDocument());
+      await waitFor(() =>
+        expect(screen.getByText(expected, { selector: '.hitl-status' })).toBeInTheDocument(),
+      );
       cleanup();
       vi.clearAllMocks();
       FakeEventSource.instances = [];

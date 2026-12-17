@@ -3,7 +3,6 @@
 import { DiffParser } from '@code-analyzer/intelligence';
 import { describe, it, expect } from 'vitest';
 
-
 import { HitlHub } from '../hitl/hub.js';
 import { HitlReviewHook, MAX_LCS_CELLS, unifiedDiff } from '../hitl/review.js';
 import { HitlService } from '../hitl/service.js';
@@ -20,7 +19,10 @@ async function codeOf(operation: () => unknown): Promise<string | null> {
   }
 }
 
-function makeReview(hook: HitlReviewHook, files?: Array<{ path: string; before: string; after: string }>) {
+function makeReview(
+  hook: HitlReviewHook,
+  files?: Array<{ path: string; before: string; after: string }>,
+) {
   const task = hook.hub.open({ id: 'review-task', kind: 'artifact-review', at: 10 });
   return hook.open({
     changeSet: { id: 'cs-1', annotations: [] },
@@ -44,7 +46,11 @@ function makeReview(hook: HitlReviewHook, files?: Array<{ path: string; before: 
 
 describe('unifiedDiff', () => {
   it('produces a modified-file diff that the real DiffParser accepts', () => {
-    const diff = unifiedDiff('src/app.ts', 'const a = 1;\nconst b = 2;\n', 'const a = 1;\nconst b = 3;\n');
+    const diff = unifiedDiff(
+      'src/app.ts',
+      'const a = 1;\nconst b = 2;\n',
+      'const a = 1;\nconst b = 3;\n',
+    );
     expect(diff).toContain('--- a/src/app.ts');
     expect(diff).toContain('+++ b/src/app.ts');
     expect(diff).toContain('-const b = 2;');
@@ -92,7 +98,9 @@ describe('unifiedDiff', () => {
 
 function hookParses(diff: string, path: string, changeType: string): boolean {
   const parsed = new DiffParser().parseUnifiedDiff(diff);
-  return parsed.length === 1 && parsed[0]?.filePath === path && parsed[0]?.changeType === changeType;
+  return (
+    parsed.length === 1 && parsed[0]?.filePath === path && parsed[0]?.changeType === changeType
+  );
 }
 
 describe('HitlReviewHook — snapshot and accessors', () => {
@@ -209,7 +217,14 @@ describe('HitlReviewHook — annotation validation', () => {
       { path: 'tools/refund-calc/real.js', startLine: '1', endLine: 1, quote: 'x', body: 'x' },
       { path: 'tools/refund-calc/real.js', startLine: 1, endLine: 1, quote: 7, body: 'x' },
       { path: 'tools/refund-calc/real.js', startLine: 1, endLine: 1, quote: '', body: 'x' },
-      { path: 'tools/refund-calc/real.js', startLine: 1, endLine: 1, quote: 'input.amount * 2', body: 'x', suggestion: 4 },
+      {
+        path: 'tools/refund-calc/real.js',
+        startLine: 1,
+        endLine: 1,
+        quote: 'input.amount * 2',
+        body: 'x',
+        suggestion: 4,
+      },
     ];
     for (const candidate of invalid) {
       expect(() => hook.validateAnnotation(candidate, review)).toThrow(HitlError);
@@ -232,7 +247,10 @@ describe('HitlReviewHook — annotation validation', () => {
       ),
     ).toBeUndefined();
     expect(() =>
-      hook.validateAnnotation({ path: 'tools/refund-calc/real.js', body: 'no line fields' }, review),
+      hook.validateAnnotation(
+        { path: 'tools/refund-calc/real.js', body: 'no line fields' },
+        review,
+      ),
     ).not.toThrow();
   });
 });
@@ -275,10 +293,7 @@ describe('HitlReviewHook — migration and relocation', () => {
         { path: 'changed.ts', startLine: 1, endLine: 1, quote: '', body: 'c' },
         { path: 'blank.ts', startLine: 1, endLine: 1, quote: 'anything', body: 'd', id: 'a3' },
       ],
-      [
-        { path: 'changed.ts', after: 'line one\nline two\n' },
-        { path: 'blank.ts' },
-      ],
+      [{ path: 'changed.ts', after: 'line one\nline two\n' }, { path: 'blank.ts' }],
     );
     expect(outcomes[0]).toEqual({
       annotationId: 'a1',
@@ -378,7 +393,11 @@ describe('HitlReviewHook — migration and relocation', () => {
       task: { id: 'rev-one', kind: 'artifact-review', at: 100 },
       changeSet: { id: 'cs-flow', annotations: [] },
       files: [
-        { path: 'skills/SKILL.md', before: '# skill\n\nOld line\n', after: '# skill\n\nKeep this heading.\n' },
+        {
+          path: 'skills/SKILL.md',
+          before: '# skill\n\nOld line\n',
+          after: '# skill\n\nKeep this heading.\n',
+        },
         {
           path: 'tools/docs/README.md',
           before: '# tool\n\nLine A\nLine B\n',
@@ -424,9 +443,7 @@ describe('HitlReviewHook — migration and relocation', () => {
     });
     expect(second.review.annotations).toHaveLength(2);
     const carried = second.review.annotations.find((item) => item.path === 'skills/SKILL.md');
-    const orphaned = second.review.annotations.find(
-      (item) => item.path === 'tools/docs/README.md',
-    );
+    const orphaned = second.review.annotations.find((item) => item.path === 'tools/docs/README.md');
     expect(carried).toMatchObject({ status: 'carried', startLine: 5, carriedFrom: 'ann_1' });
     expect(orphaned).toMatchObject({
       status: 'orphaned',
@@ -462,7 +479,16 @@ describe('HitlReviewHook — answer acceptance and decision log', () => {
     expect(review.decisions).toHaveLength(0);
     expect(changeSet.annotations).toHaveLength(0);
     expect(service.hub.get('txn').status).toBe('open');
-    expect(await codeOf(() => service.hub.answer('txn', { answerId: 'ok', revision: 1, verdict: 'approve', by: 'human:a' }))).toBeNull();
+    expect(
+      await codeOf(() =>
+        service.hub.answer('txn', {
+          answerId: 'ok',
+          revision: 1,
+          verdict: 'approve',
+          by: 'human:a',
+        }),
+      ),
+    ).toBeNull();
     expect(review.decisions).toEqual([
       { answerId: 'ok', verdict: 'approve', by: 'human:a', at: 0, annotations: 0 },
     ]);
@@ -593,7 +619,10 @@ describe('HitlReviewHook — answer acceptance and decision log', () => {
       ),
     ).toBe(HITL_ERRORS.ANSWER_INVALID);
     expect(
-      service.reviews.acceptAnnotations({ task, answer: { ...answer, annotations: undefined as never } }),
+      service.reviews.acceptAnnotations({
+        task,
+        answer: { ...answer, annotations: undefined as never },
+      }),
     ).toEqual([]);
   });
 });
@@ -740,7 +769,14 @@ describe('HitlReviewHook — external annotations and regeneration', () => {
       at: 10,
       annotations: [
         { path: 'z.ts', startLine: 3, endLine: 3, quote: 'z3', body: 'third' },
-        { path: 'a.ts', startLine: 2, endLine: 2, quote: 'a2', body: 'second', suggestion: 'use a1' },
+        {
+          path: 'a.ts',
+          startLine: 2,
+          endLine: 2,
+          quote: 'a2',
+          body: 'second',
+          suggestion: 'use a1',
+        },
         { path: 'a.ts', startLine: 1, endLine: 1, quote: 'a1', body: 'first' },
       ],
     });
@@ -801,13 +837,9 @@ describe('HitlReviewHook — external annotations and regeneration', () => {
     const first = service.reviews.regenerationRequest('regen');
     const second = service.reviews.regenerationRequest('regen');
     expect(JSON.stringify(first)).toBe(JSON.stringify(second));
-    expect(first.annotations.map((item) => `${item.path}:${item.startLine}:${item.comment}`)).toEqual([
-      'a.ts:1:first',
-      'a.ts:1:tie a',
-      'a.ts:1:tie z',
-      'a.ts:2:second',
-      'z.ts:3:third',
-    ]);
+    expect(
+      first.annotations.map((item) => `${item.path}:${item.startLine}:${item.comment}`),
+    ).toEqual(['a.ts:1:first', 'a.ts:1:tie a', 'a.ts:1:tie z', 'a.ts:2:second', 'z.ts:3:third']);
     expect(first.annotations[3]?.suggestion).toBe('use a1');
     expect(first.annotations[0]?.suggestion).toBeNull();
     expect(first.text).toContain('1. a.ts:1-1');

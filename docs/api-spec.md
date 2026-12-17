@@ -325,15 +325,15 @@ Check webhook configuration status (whether a secret is configured).
 
 Mounted under `${apiPrefix}/hitl`. Full contract: [HITL-REVIEW.md](./HITL-REVIEW.md).
 
-| Method | Path | Description |
-| --- | --- | --- |
-| `GET` | `/hitl/tasks` | List HITL tasks (`status`, `kind` filters) |
-| `GET` | `/hitl/tasks/{taskId}` | Read one task (`revision`, `subjectDigest`, `binding`, `prompt`, `decisionSchema`, `assignment`, `expiresAt`, `approvals`, `answer`) |
-| `GET` | `/hitl/tasks/{taskId}/events` | SSE stream of AG-UI shaped events; `Last-Event-ID` / `lastEventId` replay |
-| `POST` | `/hitl/tasks/{taskId}/answers` | Submit a decision with inline annotations; 201 first commit, 200 idempotent replay |
-| `POST` | `/hitl/tasks/{taskId}/cancel` | Cancel an open task with optional `by` and `reason` |
-| `GET` | `/hitl/tasks/{taskId}/review` | Revision review snapshot |
-| `POST` | `/hitl/tasks/{taskId}/annotations` | External annotation (linter/CI/agent) |
+| Method | Path                               | Description                                                                                                                          |
+| ------ | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `GET`  | `/hitl/tasks`                      | List HITL tasks (`status`, `kind` filters)                                                                                           |
+| `GET`  | `/hitl/tasks/{taskId}`             | Read one task (`revision`, `subjectDigest`, `binding`, `prompt`, `decisionSchema`, `assignment`, `expiresAt`, `approvals`, `answer`) |
+| `GET`  | `/hitl/tasks/{taskId}/events`      | SSE stream of AG-UI shaped events; `Last-Event-ID` / `lastEventId` replay                                                            |
+| `POST` | `/hitl/tasks/{taskId}/answers`     | Submit a decision with inline annotations; 201 first commit, 200 idempotent replay                                                   |
+| `POST` | `/hitl/tasks/{taskId}/cancel`      | Cancel an open task with optional `by` and `reason`                                                                                  |
+| `GET`  | `/hitl/tasks/{taskId}/review`      | Revision review snapshot                                                                                                             |
+| `POST` | `/hitl/tasks/{taskId}/annotations` | External annotation (linter/CI/agent)                                                                                                |
 
 Statuses: unknown task 404 (`E_HITL_TASK_UNKNOWN`), invalid answer/annotation 400
 (`E_HITL_ANSWER_INVALID`), closed/revision conflict/answer conflict 409 (`E_HITL_CLOSED`,

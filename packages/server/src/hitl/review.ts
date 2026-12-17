@@ -7,7 +7,6 @@
 
 import { CommentPositioner, DiffParser } from '@code-analyzer/intelligence';
 
-
 import { HITL_ERRORS, HitlError } from './types.js';
 
 import type { HitlHub } from './hub.js';
@@ -95,7 +94,9 @@ export function unifiedDiff(
   const beforeLines = before === null ? [] : before.split('\n');
   const afterLines = after === null ? [] : after.split('\n');
   const ops = lcsOps(beforeLines, afterLines);
-  const changed = ops.map((op, index) => (op.type === 'ctx' ? -1 : index)).filter((index) => index >= 0);
+  const changed = ops
+    .map((op, index) => (op.type === 'ctx' ? -1 : index))
+    .filter((index) => index >= 0);
   const header =
     `diff --git a/${path} b/${path}\n` +
     `${before === null ? 'new file mode 100644\n' : ''}` +

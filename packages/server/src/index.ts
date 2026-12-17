@@ -33,11 +33,7 @@ export type { GraphQLContext, GraphQLServerOptions } from './graphql/index.js';
 
 export { HitlHub, statusForHitlCode } from './hitl/hub.js';
 export type { HitlDecisionListener, HitlHubOptions } from './hitl/hub.js';
-export {
-  HitlReviewHook,
-  unifiedDiff,
-  MAX_LCS_CELLS,
-} from './hitl/review.js';
+export { HitlReviewHook, unifiedDiff, MAX_LCS_CELLS } from './hitl/review.js';
 export type {
   HitlExternalAnnotationInput,
   HitlMigrationOutcome,

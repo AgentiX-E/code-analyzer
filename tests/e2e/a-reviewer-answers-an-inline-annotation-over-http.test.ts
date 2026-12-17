@@ -22,7 +22,9 @@ afterEach(async () => {
   }
 });
 
-async function startServer(service: HitlService): Promise<{ base: string; server: ServerInstance }> {
+async function startServer(
+  service: HitlService,
+): Promise<{ base: string; server: ServerInstance }> {
   const server = await createServer({
     registry: new ToolRegistry(),
     hitl: service,
@@ -132,7 +134,9 @@ describe('HITL review — the reviewer user story', () => {
       'CUSTOM',
     ]);
     expect(liveEvents[1]?.data.snapshot.revision).toBe(1);
-    expect(liveEvents.some((event) => event.event === 'CUSTOM' && event.data.name === 'on_annotation')).toBe(true);
+    expect(
+      liveEvents.some((event) => event.event === 'CUSTOM' && event.data.name === 'on_annotation'),
+    ).toBe(true);
 
     const reviewResponse = await fetch(`${base}/tasks/review-r1/review`);
     const reviewPayload = await reviewResponse.json();
@@ -165,10 +169,9 @@ describe('HITL review — the reviewer user story', () => {
     const request = service.reviews.regenerationRequest('review-r1');
     const secondCall = service.reviews.regenerationRequest('review-r1');
     expect(JSON.stringify(request)).toBe(JSON.stringify(secondCall));
-    expect(request.annotations.map((annotation) => `${annotation.path}:${annotation.startLine}`)).toEqual([
-      'skills/refund-ops/SKILL.md:3',
-      'tools/refund-calc/real.js:1',
-    ]);
+    expect(
+      request.annotations.map((annotation) => `${annotation.path}:${annotation.startLine}`),
+    ).toEqual(['skills/refund-ops/SKILL.md:3', 'tools/refund-calc/real.js:1']);
     expect(request.text).toContain('1. skills/refund-ops/SKILL.md:3-3');
     expect(request.text).toContain('suggestion: Refund by doubling non-negative amounts');
     expect(request.text).toContain('Lint: guard negative amounts before doubling.');
@@ -235,8 +238,12 @@ describe('HITL review — the reviewer user story', () => {
     const payload = await response.json();
     const annotations = payload.review.annotations as Array<Record<string, unknown>>;
     expect(annotations).toHaveLength(2);
-    const carried = annotations.find((annotation) => annotation['path'] === 'skills/refund-ops/SKILL.md');
-    const orphaned = annotations.find((annotation) => annotation['path'] === 'tools/refund-calc/README.md');
+    const carried = annotations.find(
+      (annotation) => annotation['path'] === 'skills/refund-ops/SKILL.md',
+    );
+    const orphaned = annotations.find(
+      (annotation) => annotation['path'] === 'tools/refund-calc/README.md',
+    );
     expect(carried).toMatchObject({
       status: 'carried',
       startLine: 5,

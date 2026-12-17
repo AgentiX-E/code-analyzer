@@ -7,15 +7,15 @@ event stream. Routes are mounted under `${config.apiPrefix}/hitl` (default `/api
 
 ## Routes
 
-| Method | Path | Result |
-| --- | --- | --- |
-| `GET` | `/hitl/tasks` | `{ tasks }`; optional `status` / `kind` filters |
-| `GET` | `/hitl/tasks/{taskId}` | `{ task }`; unknown task 404 |
-| `GET` | `/hitl/tasks/{taskId}/events` | SSE stream; `Last-Event-ID` header or `lastEventId` query replays later events; closed tasks end the stream after replay |
-| `POST` | `/hitl/tasks/{taskId}/answers` | first commit 201; identical replay 200 (`duplicate: true`); different payload for the same `answerId` 409 |
-| `POST` | `/hitl/tasks/{taskId}/cancel` | `{ task }` |
-| `GET` | `/hitl/tasks/{taskId}/review` | `{ review }` revision snapshot (files with diffs, parsed ranges, annotations, decision log) |
-| `POST` | `/hitl/tasks/{taskId}/annotations` | external annotation (linter/CI/agent), 201, streams `CUSTOM(on_annotation)` |
+| Method | Path                               | Result                                                                                                                   |
+| ------ | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `GET`  | `/hitl/tasks`                      | `{ tasks }`; optional `status` / `kind` filters                                                                          |
+| `GET`  | `/hitl/tasks/{taskId}`             | `{ task }`; unknown task 404                                                                                             |
+| `GET`  | `/hitl/tasks/{taskId}/events`      | SSE stream; `Last-Event-ID` header or `lastEventId` query replays later events; closed tasks end the stream after replay |
+| `POST` | `/hitl/tasks/{taskId}/answers`     | first commit 201; identical replay 200 (`duplicate: true`); different payload for the same `answerId` 409                |
+| `POST` | `/hitl/tasks/{taskId}/cancel`      | `{ task }`                                                                                                               |
+| `GET`  | `/hitl/tasks/{taskId}/review`      | `{ review }` revision snapshot (files with diffs, parsed ranges, annotations, decision log)                              |
+| `POST` | `/hitl/tasks/{taskId}/annotations` | external annotation (linter/CI/agent), 201, streams `CUSTOM(on_annotation)`                                              |
 
 Error codes: `E_HITL_TASK_UNKNOWN` 404; `E_HITL_ANSWER_INVALID` 400; `E_HITL_CLOSED`,
 `E_HITL_REVISION_CONFLICT`, `E_HITL_ANSWER_CONFLICT` 409; `E_HITL_SELF_APPROVAL`,
@@ -50,9 +50,9 @@ records `{ answerId, verdict, by, at, annotations }` once.
 `HitlReviewHook` uses the product's real `DiffParser` and `CommentPositioner`. Outcomes:
 
 - `carried`: `{ annotationId, status, startLine, endLine, positionMethod: exact | heuristic |
-  fallback, positionConfidence }`
+fallback, positionConfidence }`
 - `orphaned`: `{ annotationId, status, reason: 'file-removed' | 'quote-missing', startLine,
-  endLine, positionMethod?, positionConfidence? }`
+endLine, positionMethod?, positionConfidence? }`
 
 Worked example: an annotation on `const total = compute(a, b);` at line 2 moves to line 5 after
 inserting three lines above it and is `carried` with `positionMethod: 'heuristic'` and

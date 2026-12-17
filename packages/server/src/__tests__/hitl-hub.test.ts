@@ -162,11 +162,7 @@ describe('HitlHub — answer transaction', () => {
     expect(result.task.answer?.reason).toBeNull();
     expect(result.task.approvals).toEqual([]);
     const events = hub.eventsOf('answer-me').slice(3);
-    expect(events.map((event) => event.type)).toEqual([
-      'STATE_DELTA',
-      'CUSTOM',
-      'RUN_FINISHED',
-    ]);
+    expect(events.map((event) => event.type)).toEqual(['STATE_DELTA', 'CUSTOM', 'RUN_FINISHED']);
     expect(events[1]?.['name']).toBe('on_answer');
     expect(events[2]?.['result']).toBe('approve');
   });
@@ -197,12 +193,12 @@ describe('HitlHub — answer transaction', () => {
     expect(
       await codeOf(() => hub.answer('validation', { answerId: 'a', annotations: 'nope' })),
     ).toBe(HITL_ERRORS.ANSWER_INVALID);
-    expect(
-      await codeOf(() => hub.answer('validation', { answerId: 'a', comments: {} })),
-    ).toBe(HITL_ERRORS.ANSWER_INVALID);
-    expect(
-      await codeOf(() => hub.answer('validation', { answerId: 'a', payload: [] })),
-    ).toBe(HITL_ERRORS.ANSWER_INVALID);
+    expect(await codeOf(() => hub.answer('validation', { answerId: 'a', comments: {} }))).toBe(
+      HITL_ERRORS.ANSWER_INVALID,
+    );
+    expect(await codeOf(() => hub.answer('validation', { answerId: 'a', payload: [] }))).toBe(
+      HITL_ERRORS.ANSWER_INVALID,
+    );
     expect(
       await codeOf(() =>
         hub.answer('validation', {
@@ -271,9 +267,9 @@ describe('HitlHub — answer transaction', () => {
     expect(
       await codeOf(() => hub.answer('policy', { ...base, verdict: 'reject', reason: '   ' })),
     ).toBe(HITL_ERRORS.ANSWER_INVALID);
-    expect(
-      await codeOf(() => hub.answer('policy', { ...base, verdict: 'request-changes' })),
-    ).toBe(HITL_ERRORS.ANSWER_INVALID);
+    expect(await codeOf(() => hub.answer('policy', { ...base, verdict: 'request-changes' }))).toBe(
+      HITL_ERRORS.ANSWER_INVALID,
+    );
     expect(
       await codeOf(() =>
         hub.answer('policy', {
@@ -314,10 +310,12 @@ describe('HitlHub — answer transaction', () => {
     );
     expect(expired).toBe(HITL_ERRORS.EXPIRED);
     expect(hub.get('expiring').status).toBe('expired');
-    expect(hub.eventsOf('expiring').slice(-2).map((event) => event.type)).toEqual([
-      'STATE_DELTA',
-      'RUN_FINISHED',
-    ]);
+    expect(
+      hub
+        .eventsOf('expiring')
+        .slice(-2)
+        .map((event) => event.type),
+    ).toEqual(['STATE_DELTA', 'RUN_FINISHED']);
     expect(
       await codeOf(() =>
         hub.answer('expiring', {
@@ -419,10 +417,12 @@ describe('HitlHub — cancellation', () => {
     const cancelled = hub.cancel('cancel-me', { by: 'human:a', reason: 'never mind', at: 30 });
     expect(cancelled.status).toBe('cancelled');
     expect(cancelled.cancelReason).toEqual({ by: 'human:a', reason: 'never mind' });
-    expect(hub.eventsOf('cancel-me').slice(-2).map((event) => event.type)).toEqual([
-      'STATE_DELTA',
-      'RUN_FINISHED',
-    ]);
+    expect(
+      hub
+        .eventsOf('cancel-me')
+        .slice(-2)
+        .map((event) => event.type),
+    ).toEqual(['STATE_DELTA', 'RUN_FINISHED']);
     expect(
       await codeOf(() =>
         hub.answer('cancel-me', {

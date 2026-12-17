@@ -232,7 +232,8 @@ export class HitlHub {
     const kind = filters.kind ?? null;
     return [...this.tasks.values()]
       .filter(
-        (task) => (status === null || task.status === status) && (kind === null || task.kind === kind),
+        (task) =>
+          (status === null || task.status === status) && (kind === null || task.kind === kind),
       )
       .map((task) => this.publicTask(task));
   }
@@ -374,10 +375,7 @@ export class HitlHub {
         { taskId, by },
       );
     }
-    if (
-      Array.isArray(task.assignment.approvers) &&
-      !task.assignment.approvers.includes(by)
-    ) {
+    if (Array.isArray(task.assignment.approvers) && !task.assignment.approvers.includes(by)) {
       throw new HitlError(HITL_ERRORS.NOT_ASSIGNED, `${by} is not an assigned approver`, {
         taskId,
         by,
@@ -419,9 +417,7 @@ export class HitlHub {
       reason: typeof body.reason === 'string' ? body.reason : null,
       at,
       approvals:
-        isApproval && required > 1
-          ? clone(task.approvals)
-          : [{ by, answerId: body.answerId, at }],
+        isApproval && required > 1 ? clone(task.approvals) : [{ by, answerId: body.answerId, at }],
     };
 
     // A listener that throws refuses the answer before anything is committed.

@@ -640,7 +640,8 @@ describe('every module a package compiles is reachable from an entry its manifes
       mcp: 45,
       // **25 since R-287**, which added `routes/architecture.ts`: the dashboard HTTP surface over the shared explorer
       // compiler, mounted beside the graph routes and refusing malformed topology with a named 400.
-      server: 25,
+      // **30 since R-297**, which added the HITL review hub, review model, service, route table and contract types.
+      server: 30,
       // **11 since iteration 121**, which added `utils/type-text.ts`: the depth-counted removal of type arguments and
       // the simple name that follows it. It is a module rather than a private function because **five readers across
       // three packages carried the same one-line `replace` that leaves `Map>` for `Map<String, List<Integer>>`**, and a
@@ -653,7 +654,8 @@ describe('every module a package compiles is reachable from an entry its manifes
       vscode: 16,
       // **19 since R-287**, which added `components/ArchitecturePanel.tsx`: the seventh dashboard tab that posts a
       // topology to the server route and embeds the compiled page in a sandboxed frame.
-      web: 19,
+      // **21 since R-297**, which added `api/hitl.ts` and `components/HitlReviewPanel.tsx`: the HITL Review tab.
+      web: 21,
     });
   });
 

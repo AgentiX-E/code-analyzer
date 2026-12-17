@@ -1,11 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
-import {
-  fetchHitlReview,
-  fetchHitlTask,
-  fetchHitlTasks,
-  submitHitlAnswer,
-} from '../api/hitl';
+import { fetchHitlReview, fetchHitlTask, fetchHitlTasks, submitHitlAnswer } from '../api/hitl';
 
 import type {
   HitlReview,
@@ -101,10 +96,7 @@ export function toSplitRows(rows: DiffRow[]): SplitDiffRow[] {
     }
     const deletions: DiffRow[] = [];
     const additions: DiffRow[] = [];
-    while (
-      index < rows.length &&
-      (rows[index]!.kind === 'del' || rows[index]!.kind === 'add')
-    ) {
+    while (index < rows.length && (rows[index]!.kind === 'del' || rows[index]!.kind === 'add')) {
       const changed = rows[index]!;
       if (changed.kind === 'del') deletions.push(changed);
       else additions.push(changed);
@@ -124,7 +116,10 @@ export function deriveQuote(
   startLine: number,
   endLine: number,
 ): string {
-  return file.after.split('\n').slice(startLine - 1, endLine).join('\n');
+  return file.after
+    .split('\n')
+    .slice(startLine - 1, endLine)
+    .join('\n');
 }
 
 /** A deterministic OpenUI-like preview rendered only from the task object and its review. */
@@ -340,7 +335,8 @@ const HitlReviewPanel: React.FC<HitlReviewPanelProps> = ({
     return review.files.find((file) => file.path === activeFilePath) ?? review.files[0] ?? null;
   }, [activeFilePath, review]);
 
-  const activeIndex = review && activeFile ? review.files.findIndex((file) => file.path === activeFile.path) : -1;
+  const activeIndex =
+    review && activeFile ? review.files.findIndex((file) => file.path === activeFile.path) : -1;
   const diffRows = useMemo(() => (activeFile ? parseDiffRows(activeFile.diff) : []), [activeFile]);
   const splitRows = useMemo(() => toSplitRows(diffRows), [diffRows]);
   const openUiPreview = task ? buildOpenUiPreview(task, review) : '';
@@ -570,9 +566,7 @@ const HitlReviewPanel: React.FC<HitlReviewPanelProps> = ({
             {!review && (
               <div className="hitl-no-review">
                 <p>This task has no diff review document.</p>
-                <p className="text-muted">
-                  Decision schema: {JSON.stringify(task.decisionSchema)}
-                </p>
+                <p className="text-muted">Decision schema: {JSON.stringify(task.decisionSchema)}</p>
               </div>
             )}
 
@@ -735,9 +729,7 @@ const HitlReviewPanel: React.FC<HitlReviewPanelProps> = ({
                                   type="button"
                                   className={`split-cell diff-row-${cell.kind} ${selected ? 'selected' : ''}`}
                                   data-testid={
-                                    cell.newLine === null
-                                      ? undefined
-                                      : `split-line-${cell.newLine}`
+                                    cell.newLine === null ? undefined : `split-line-${cell.newLine}`
                                   }
                                   onClick={(event) =>
                                     cell.newLine === null
@@ -797,11 +789,7 @@ const HitlReviewPanel: React.FC<HitlReviewPanelProps> = ({
                           rows={2}
                         />
                       </label>
-                      <button
-                        className="btn-secondary"
-                        disabled={!canAdd}
-                        onClick={addDraft}
-                      >
+                      <button className="btn-secondary" disabled={!canAdd} onClick={addDraft}>
                         Add annotation
                       </button>
                     </div>
@@ -809,12 +797,11 @@ const HitlReviewPanel: React.FC<HitlReviewPanelProps> = ({
                 </div>
 
                 <div className="hitl-annotations-section">
-                  <h3>
-                    Annotations ({annotations.length + localAnnotations.length})
-                  </h3>
+                  <h3>Annotations ({annotations.length + localAnnotations.length})</h3>
                   {annotations.length === 0 && localAnnotations.length === 0 && (
                     <p className="text-muted">
-                      No annotations yet. Inline comments and external linter/CI annotations appear here.
+                      No annotations yet. Inline comments and external linter/CI annotations appear
+                      here.
                     </p>
                   )}
                   <ul className="hitl-annotation-list">
@@ -842,7 +829,10 @@ const HitlReviewPanel: React.FC<HitlReviewPanelProps> = ({
                       </li>
                     ))}
                     {localAnnotations.map((annotation) => (
-                      <li key={annotation.id} className="hitl-annotation-card hitl-annotation-draft">
+                      <li
+                        key={annotation.id}
+                        className="hitl-annotation-card hitl-annotation-draft"
+                      >
                         <div className="hitl-annotation-meta">
                           <span className="source-badge source-you">draft</span>
                           <span className="hitl-annotation-location">
