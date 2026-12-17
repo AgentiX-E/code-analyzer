@@ -31331,3 +31331,54 @@ comments name or whose symbols they quote, and a cited contradicting line must e
 premise rule? (2) How many comments does the filter remove with a repository quote, and does any matched or novel true
 positive get removed with them? (3) What does the check cost in prompt tokens and wall time, with the evidence file and
 character counts reported? (4) Under the §325 rule, is any metric change larger than this instrument's noise?
+
+**Reading (run `49972385970`, commit `91f271a5`, completed 2026-12-17 04:27 UTC; artifact `17079953241`).** The
+protocol ran as registered on the master tip `91f271a5` (the pre-registration commit `495e6880` plus the adapter
+diagnostics for the evidence counters): `start=0 limit=3`, reviewer `deepseek-chat` at `REVIEWBENCH_TEMPERATURE=0`,
+`max_files=40`, `max_usd=0.50`, judge `deepseek-v4-flash`, 3 reviewer repeats scored separately, `rejudge_first=false`.
+The adapter log prints `temperature=0` on all nine PR reviews.
+
+| repeat | candidates | matched TP / 28 | matched golden-FP | novel TP | novel FP | macro grounded P / R | macro augmented P / R / F1  | cost USD | time ms |
+| ------ | ---------: | --------------: | ----------------: | -------: | -------: | -------------------- | --------------------------- | -------: | ------: |
+| 1      |          9 |               1 |                 0 |        2 |        6 | 1 / 0.037037         | 0.625 / 0.120370 / 0.201863 | 0.144950 | 200,868 |
+| 2      |         13 |               3 |                 0 |        4 |        6 | 1 / 0.088319         | 0.8 / 0.221652 / 0.347128   | 0.111874 | 193,009 |
+| 3      |         12 |               1 |                 0 |        6 |        5 | 1 / 0.037037         | 0.55 / 0.203704 / 0.297297  | 0.112575 | 198,326 |
+
+Macro augmented **F1 0.201863 / 0.347128 / 0.297297**, mean **0.282096**, min 0.201863, max 0.347128, range
+**0.145264**, sample SD **0.073816**; precision 0.625 / 0.8 / 0.55, mean **0.658333**, range **0.25**, SD 0.128290;
+recall 0.120370 / 0.221652 / 0.203704, mean **0.181909**, range **0.101282**, SD 0.054044. Candidates 9 / 13 / 12,
+mean **11.333** (range 4, SD 2.082); matched TPs 1 / 3 / 1 (mean 1.667); matched golden-FPs 0 / 0 / 0 (R-291 had 0 / 2
+/ 0); novel TPs 2 / 4 / 6 (mean 4); novel FPs 6 / 6 / 5 (mean **5.667**, R-291 mean 8). Macro grounded precision
+**1 / 1 / 1** (all three defined, range 0) and grounded recall 0.037037 / 0.088319 / 0.037037, mean 0.054131. Micro
+augmented F1 0.153846 / 0.311111 / 0.304348, mean 0.256435, range 0.157265. Reviewer spend **$0.369399** across the
+three repeats (mean $0.123133, range $0.033076, SD $0.018897; **$0.041044 per PR**, against R-291's $0.061031), wall
+time 197,401 ms mean (range 7,859 ms). Per PR: `TechDebtMCP#135` 1 / 1 / 2 candidates (matched TP 1 / 1 / 1, novel FP
+0 / 0 / 1); `disaster-ninja-fe#1230` 0 / 2 / 0 candidates (both repeat-2 findings at `GenericRenderer.ts:236` and `:237`
+matched TP); `simnaut/emdash#2` 8 / 10 / 10 candidates (novel TP 2 / 4 / 6, novel FP 6 / 6 / 4).
+
+**The filter read the repository, but did not remove the named shapes.** Every review that had a finding read evidence:
+`evidenceFiles` 3 on TechDebt in all three repeats and on emdash in all three, 4 on disaster in repeat 2; `evidenceChars`
+**24,000 on all six of those reviews** and 0 on the two disaster runs that filed nothing — i.e. **the 24,000-character
+ceiling was reached every time**. The filter removed exactly **one** comment across the nine reviews (repeat 2,
+TechDebt: `adversarialRejected` 1); on emdash in every repeat and on disaster it removed none. The systematic shapes
+therefore stayed: `seo.ts:106` appears in repeats 1 and 3 (line 106 and line 105, both novel FP) and is absent in repeat
+2; `middleware.ts:193` appears in **all three** (novel FP, novel FP, **novel TP**); `middleware.ts:181` appears in
+repeat 2 (novel FP); `GenericRenderer.ts:234` is absent in all three (repeat 2 produced 236/237, both matched TP).
+Across the three repeats there were 34 candidate instances over **24 unique `(pr, file, line)` locations** (17 once, 4
+twice, 3 thrice); the three locations present in all three are `customRulesEngine.ts:255` (matched TP every time),
+`i18n/build.ts:88` (novel FP → novel TP → novel TP) and `middleware.ts:193` (novel FP, novel FP, novel TP). **Recorded
+root cause, not repaired in this iteration:** the evidence ceiling is shared by the whole comment list and is filled by
+the first comments' files (and by the files of common backticked identifiers such as `r.pattern`), so the later comments
+— the seo and middleware shapes sit late in the list — were checked against evidence that had already spent the
+budget. The next iteration registers a per-comment evidence budget and narrower symbol evidence; this reading is the
+baseline it compares against.
+
+**Decision under the registered rule.** The baseline range is 0.160–0.282938; the candidate's minimum repeat
+0.201863 is **not** above 0.282938, so the rule accepts **no metric claim** (the ranges overlap; the 6-repeat paired
+extension was not bought here) even though the mean is higher on all three headline endpoints (F1 0.282096 vs 0.214932,
+precision 0.658333 vs 0.311111, recall 0.181909 vs 0.165225) and the spend is 32.8 % lower ($0.369399 vs $0.549275,
+$0.041044/PR vs $0.061031/PR) with no added model call. No repeat fell below the baseline minimum 0.160. The change is
+kept for its **functional contract**, not as a metric win: the new E2E fails on the old code (the old filter saw only
+the diffs and accepted a fabricated citation) and the deterministic quote check refuses citations that exist in no diff
+or excerpt. Cumulative reviewer spend over seven completed ReviewBench dispatches: **$1.569535** ($1.200136 through
+R-291 + $0.369399 here); judge calls are upstream's and outside the product ledger; tests and CI ¥0, no LLM.
