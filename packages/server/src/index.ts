@@ -30,3 +30,47 @@ export {
   createGraphQLContext,
 } from './graphql/index.js';
 export type { GraphQLContext, GraphQLServerOptions } from './graphql/index.js';
+
+export { HitlHub, statusForHitlCode } from './hitl/hub.js';
+export type { HitlDecisionListener, HitlHubOptions } from './hitl/hub.js';
+export {
+  HitlReviewHook,
+  unifiedDiff,
+  MAX_LCS_CELLS,
+} from './hitl/review.js';
+export type {
+  HitlExternalAnnotationInput,
+  HitlMigrationOutcome,
+  HitlRegenerationRequest,
+  HitlRelocation,
+  HitlReviewOpenInput,
+} from './hitl/review.js';
+export { HitlService } from './hitl/service.js';
+export type {
+  HitlServiceOptions,
+  OpenHitlReviewTaskInput,
+  OpenHitlReviewTaskResult,
+} from './hitl/service.js';
+export { registerHitlRoutes } from './routes/hitl.js';
+export { HITL_ERRORS, HITL_KINDS, HitlError } from './hitl/types.js';
+export type {
+  HitlAnnotation,
+  HitlAnswer,
+  HitlAnswerBody,
+  HitlAnswerResult,
+  HitlApproval,
+  HitlAssignment,
+  HitlChangeSet,
+  HitlDecisionSchema,
+  HitlErrorCode,
+  HitlEvent,
+  HitlKind,
+  HitlReviewDecision,
+  HitlReviewFileInput,
+  HitlReviewRecord,
+  HitlReviewSnapshotFile,
+  HitlStatus,
+  HitlTask,
+  HitlTaskOpenInput,
+  StoredHitlAnnotation,
+} from './hitl/types.js';

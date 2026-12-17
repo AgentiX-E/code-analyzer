@@ -14,6 +14,7 @@
   - [Tools](#tools)
   - [SSE (Server-Sent Events)](#sse-server-sent-events)
   - [Webhooks](#webhooks)
+  - [HITL Review](#hitl-review)
 - [Error Codes](#error-codes)
 - [Examples](#examples)
 
@@ -316,6 +317,54 @@ Check webhook configuration status (whether a secret is configured).
 
 ```json
 { "configured": true }
+```
+
+---
+
+## HITL Review
+
+Mounted under `${apiPrefix}/hitl`. Full contract: [HITL-REVIEW.md](./HITL-REVIEW.md).
+
+| Method | Path | Description |
+| --- | --- | --- |
+| `GET` | `/hitl/tasks` | List HITL tasks (`status`, `kind` filters) |
+| `GET` | `/hitl/tasks/{taskId}` | Read one task (`revision`, `subjectDigest`, `binding`, `prompt`, `decisionSchema`, `assignment`, `expiresAt`, `approvals`, `answer`) |
+| `GET` | `/hitl/tasks/{taskId}/events` | SSE stream of AG-UI shaped events; `Last-Event-ID` / `lastEventId` replay |
+| `POST` | `/hitl/tasks/{taskId}/answers` | Submit a decision with inline annotations; 201 first commit, 200 idempotent replay |
+| `POST` | `/hitl/tasks/{taskId}/cancel` | Cancel an open task with optional `by` and `reason` |
+| `GET` | `/hitl/tasks/{taskId}/review` | Revision review snapshot |
+| `POST` | `/hitl/tasks/{taskId}/annotations` | External annotation (linter/CI/agent) |
+
+Statuses: unknown task 404 (`E_HITL_TASK_UNKNOWN`), invalid answer/annotation 400
+(`E_HITL_ANSWER_INVALID`), closed/revision conflict/answer conflict 409 (`E_HITL_CLOSED`,
+`E_HITL_REVISION_CONFLICT`, `E_HITL_ANSWER_CONFLICT`), self-approval or unassigned approver 403
+(`E_HITL_SELF_APPROVAL`, `E_HITL_NOT_ASSIGNED`), expired 410 (`E_HITL_EXPIRED`), listener failure
+500 (`E_HITL_INTERNAL`).
+
+Answer request fields: `answerId`, `revision`, `verdict`, `by`, optional `reason`, `at`,
+`payload`, `comments`, and `annotations: [{ path, startLine, endLine, quote, body, suggestion? }]`.
+Response: `{ duplicate, accepted, open, task }` (plus `quorum` while a multi-approver task is
+still open). Example:
+
+```bash
+curl -X POST http://localhost:3000/api/v1/hitl/tasks/hitl-0001/answers \
+  -H "Content-Type: application/json" \
+  -d '{
+    "answerId": "review-1",
+    "revision": 1,
+    "verdict": "request-changes",
+    "by": "human:reviewer",
+    "annotations": [
+      {
+        "path": "src/refund.ts",
+        "startLine": 2,
+        "endLine": 2,
+        "quote": "  return amount;",
+        "body": "Keep the original amount.",
+        "suggestion": "  return amount;"
+      }
+    ]
+  }'
 ```
 
 ---

@@ -6,6 +6,7 @@
 import { GracefulShutdown, HealthCheckRegistry } from '@code-analyzer/core';
 import Fastify from 'fastify';
 
+import { HitlService } from './hitl/service.js';
 import { registerAuth } from './middleware/auth.js';
 import { registerCors } from './middleware/cors.js';
 import { registerErrorHandler } from './middleware/error-handler.js';
@@ -15,6 +16,7 @@ import { registerRateLimit } from './middleware/rate-limit.js';
 import { registerArchitectureRoutes } from './routes/architecture.js';
 import { registerGraphRoutes } from './routes/graph.js';
 import { registerHealthRoutes } from './routes/health.js';
+import { registerHitlRoutes } from './routes/hitl.js';
 import { registerSSERoutes } from './routes/sse.js';
 import { registerToolRoutes } from './routes/tools.js';
 import { registerWebhookRoutes } from './routes/webhook.js';
@@ -50,6 +52,8 @@ export interface ServerOptions {
   graphStore?: InMemoryGraphStore;
   /** Enable the GraphQL API endpoint at /api/v1/graphql */
   graphql?: boolean;
+  /** HITL service shared by the REST routes and the AG-UI event stream */
+  hitl?: HitlService;
 }
 
 export interface ServerInstance {
@@ -67,6 +71,8 @@ export interface ServerInstance {
   shutdown: GracefulShutdown;
   /** Active connection counter */
   readonly activeConnections: number;
+  /** Durable HITL task and review service */
+  readonly hitl: HitlService;
 }
 
 /**
@@ -136,6 +142,7 @@ export async function createServer(options: ServerOptions): Promise<ServerInstan
 
   // --- Routes ---
   const healthRegistry = options.healthCheck ?? HealthCheckRegistry.createDefault();
+  const hitl = options.hitl ?? new HitlService();
   registerHealthRoutes(app, config, healthRegistry);
   registerToolRoutes(app, config, () => options.registry);
   registerSSERoutes(app, config, () => options.registry);
@@ -152,6 +159,9 @@ export async function createServer(options: ServerOptions): Promise<ServerInstan
 
   // Architecture explorer compiles inline topologies and shares one compiler with the CLI and MCP tool.
   registerArchitectureRoutes(app, config);
+
+  // HITL review tasks: five lifecycle routes, AG-UI event stream, revision snapshot and external annotations.
+  registerHitlRoutes(app, config, hitl);
 
   // Register GraphQL endpoint if enabled and store is available
   if (options.graphql && options.graphStore) {
@@ -235,6 +245,7 @@ export async function createServer(options: ServerOptions): Promise<ServerInstan
     stop,
     health: healthRegistry,
     shutdown,
+    hitl,
     get activeConnections() {
       return activeConnections;
     },

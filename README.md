@@ -96,7 +96,8 @@ Checkmarks indicate features verified through automated tests.
 | Agent Tool Selection (100 tasks over the 51-tool catalog)        | Verified — 0.8250 decoyed vs 0.3500 for BM25                        |
 | Agent Capability Boundary (profile × effect, read-only role)     | Verified — 0 of 200 read, 96 of 100 when the user asked             |
 | VS Code Extension (15 Copilot Chat slash commands)               | Tested — unit                                                       |
-| Web Dashboard (6 interactive views)                              | Partial — see register                                              |
+| Web Dashboard (8 interactive views)                              | Partial — see register                                              |
+| HITL Review API (durable tasks, inline annotations, AG-UI stream) | Tested — 57 server tests, 30 web tests, 4 end-to-end stories, browser gate |
 | GitHub Integration (webhooks, check runs, cross-repo PR)         | Tested — integration                                                |
 | AI Agent Auto-Detection (12 agents)                              | Tested — unit                                                       |
 | RBAC (5 roles, 25 permissions)                                   | Tested — unit                                                       |

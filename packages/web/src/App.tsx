@@ -4,12 +4,20 @@ import ArchitecturePanel from './components/ArchitecturePanel';
 import CrossRepoDashboard from './components/CrossRepoDashboard';
 import Dashboard from './components/Dashboard';
 import GraphExplorer from './components/GraphExplorer';
+import HitlReviewPanel from './components/HitlReviewPanel';
 import PRReviewPanel from './components/PRReviewPanel';
 import RepoGroupManager from './components/RepoGroupManager';
 import SearchView from './components/SearchView';
 
 type Tab =
-  'graph' | 'search' | 'dashboard' | 'architecture' | 'cross-repo' | 'pr-review' | 'repo-groups';
+  | 'graph'
+  | 'search'
+  | 'dashboard'
+  | 'architecture'
+  | 'cross-repo'
+  | 'pr-review'
+  | 'repo-groups'
+  | 'hitl-review';
 
 const TAB_LABELS: Record<Tab, string> = {
   graph: 'Graph',
@@ -19,6 +27,7 @@ const TAB_LABELS: Record<Tab, string> = {
   'cross-repo': 'Cross-Repo',
   'pr-review': 'PR Review',
   'repo-groups': 'Repo Groups',
+  'hitl-review': 'HITL Review',
 };
 
 const App: React.FC = () => {
@@ -48,6 +57,7 @@ const App: React.FC = () => {
         {activeTab === 'cross-repo' && <CrossRepoDashboard />}
         {activeTab === 'pr-review' && <PRReviewPanel />}
         {activeTab === 'repo-groups' && <RepoGroupManager />}
+        {activeTab === 'hitl-review' && <HitlReviewPanel />}
       </main>
     </div>
   );

@@ -357,6 +357,13 @@ jobs:
       - name: Enforce that the architecture explorer survives four viewports in a real browser
         run: npm run arch:browser-gate
 
+      # **The HITL review surface is driven in a real browser on every push** (R-297). The gate builds the
+      # web bundle, starts the real server with a review fixture, clicks a diff line, adds an annotation,
+      # sends feedback and verifies the task closes, then checks the phone-width layout. When no
+      # Chromium/Chrome executable exists the gate reports SKIPPED explicitly and never claims PASS. ¥0.
+      - name: Enforce that the HITL review surface works in a real browser
+        run: npm run hitl:browser-gate
+
       # **The context-economy projection is pinned by a versioned corpus and eight invariants (R-267, §299).** The
       # command recomputes every receipt and fallback reason from `conformance/context-economy/corpus.json` and fails
       # on the first changed field; the page check fails when `docs/context-economy.html` was hand-edited. Both are
