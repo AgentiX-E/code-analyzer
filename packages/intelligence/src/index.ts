@@ -334,7 +334,11 @@ export type {
   FileStatus,
   ReviewAgentOptions,
 } from './review/agent/review-agent.js';
-export { DirectoryRepository, MappedRepository } from './review/agent/repository.js';
+export {
+  DEFAULT_SEARCH_FILES,
+  DirectoryRepository,
+  MappedRepository,
+} from './review/agent/repository.js';
 export { deletedPaths, splitPatchByPath } from './review/agent/patch.js';
 export type {
   RepositoryFile,
@@ -342,6 +346,7 @@ export type {
   ReviewRepository,
   SearchHit,
   SearchOptions,
+  SearchOutcome,
 } from './review/agent/repository.js';
 export { locateInDiff, locateInFile, locateSnippetLines } from './review/agent/grounding.js';
 export type { LocatedSpan, LocationQuality } from './review/agent/grounding.js';

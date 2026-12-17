@@ -38,6 +38,26 @@ export interface SearchHit {
   text: string;
 }
 
+/**
+ * **What a search saw, not only what it found.**
+ *
+ * A search that stopped at a file ceiling and returned no hits used to be indistinguishable from one that scanned the
+ * whole index - and in ReviewBench run 49924134748 that silence became four false findings on a 2 537-file pull
+ * request: three claims that a module or parameter did not exist, one that a `thumbnail` field was never read, all
+ * contradicted by files the scan never opened. **Silence is only evidence when the scan reached the end of the index**,
+ * so the outcome states how many files were examined and how many were eligible, and the tool says when absence is
+ * not established.
+ */
+export interface SearchOutcome {
+  hits: SearchHit[];
+  /** Files the scan opened (or tried to open) for this query. */
+  scannedFiles: number;
+  /** Files eligible for this query (after the optional suffix filter) in the index. */
+  totalFiles: number;
+  /** True when at least one eligible file was not examined - a hit ceiling, file ceiling or unreadable file. */
+  truncated: boolean;
+}
+
 /** A read-only view of the code a review covers. */
 export interface ReviewRepository {
   /** The changed files, repository-relative, in the order the diff named them. */
@@ -48,8 +68,9 @@ export interface ReviewRepository {
    * cannot tell "absent" from "empty" will describe an empty file as a defect. */
   readFile(path: string): RepositoryFile | null;
   /** Substring search across the codebase. **A literal, not a pattern**: a reviewer that can pass a regular expression
-   * to a remote endpoint is a reviewer that can be made to wait for one. */
-  search(query: string, options?: SearchOptions): SearchHit[];
+   * to a remote endpoint is a reviewer that can be made to wait for one. The outcome carries its own coverage so a
+   * bounded scan cannot be read as proof of absence. */
+  search(query: string, options?: SearchOptions): SearchOutcome;
   /** Every file the repository can see, for a caller that needs to name what was not read. */
   listFiles(): ReadonlyArray<string>;
 }
@@ -57,11 +78,17 @@ export interface ReviewRepository {
 export interface SearchOptions {
   /** Maximum hits returned. Default 20. */
   limit?: number;
-  /** Maximum files examined. Default 400. */
+  /**
+   * Maximum files examined. Default 5 000 - **raised from 400 in R-290**: the ReviewBench 2 537-file pull request
+   * sat past the old ceiling and its misses were read as absence. When a repository is larger than this, the outcome
+   * says it was truncated. */
   maxFiles?: number;
   /** Only paths matching this suffix, e.g. `.ts`. */
   suffix?: string;
 }
+
+/** The default file ceiling for one search. */
+export const DEFAULT_SEARCH_FILES = 5_000;
 
 /** What the reader is allowed to spend, and what it refuses to read. */
 export interface RepositoryLimits {
@@ -73,12 +100,15 @@ export interface RepositoryLimits {
   skipDirectories?: ReadonlyArray<string>;
   /** Maximum files a listing will collect. Default 20 000 - **a ceiling against a walk of a monorepo**, not a choice. */
   maxFilesListed?: number;
+  /** Maximum files one search examines. Default 5 000; a scan that stops earlier is reported as truncated. */
+  maxSearchFiles?: number;
 }
 
 const DEFAULT_LIMITS: Required<RepositoryLimits> = {
   maxFileChars: 60_000,
   maxFileBytes: 2_000_000,
   maxFilesListed: 20_000,
+  maxSearchFiles: DEFAULT_SEARCH_FILES,
   skipDirectories: [
     'node_modules',
     'dist',
@@ -217,19 +247,26 @@ export class DirectoryRepository implements ReviewRepository {
     }
   }
 
-  search(query: string, options: SearchOptions = {}): SearchHit[] {
-    if (query.length < 2) return [];
+  search(query: string, options: SearchOptions = {}): SearchOutcome {
+    if (query.length < 2) {
+      const totalFiles = this.listFiles().length;
+      return { hits: [], scannedFiles: 0, totalFiles, truncated: totalFiles > 0 };
+    }
     const limit = options.limit ?? 20;
-    const maxFiles = options.maxFiles ?? 400;
+    const maxFiles = options.maxFiles ?? this.limits.maxSearchFiles;
+    const eligible = this.listFiles().filter(
+      (path) => options.suffix === undefined || path.endsWith(options.suffix),
+    );
     const needle = query.toLowerCase();
     const hits: SearchHit[] = [];
     let examined = 0;
-    for (const path of this.listFiles()) {
+    for (const path of eligible) {
       if (examined >= maxFiles || hits.length >= limit) break;
-      if (options.suffix !== undefined && !path.endsWith(options.suffix)) continue;
-      const file = this.readFile(path);
-      if (file === null) continue;
       examined += 1;
+      const file = this.readFile(path);
+      // **A file that cannot be read is still counted as examined**: the scan tried it, and the coverage answer to
+      // the caller is about files attempted, not hits. It stays in `truncated` only through `examined < total`.
+      if (file === null) continue;
       // **`entries()` rather than an index and a `?? ''`.** The guard was there because an indexed read is typed as
       // possibly-missing, and a sparse array is the only way it could be - which no split of a string produces, so the
       // fallback was a branch nothing could reach that made `search` look safer than it was.
@@ -244,7 +281,12 @@ export class DirectoryRepository implements ReviewRepository {
         }
       }
     }
-    return hits;
+    return {
+      hits,
+      scannedFiles: examined,
+      totalFiles: eligible.length,
+      truncated: examined < eligible.length,
+    };
   }
 
   listFiles(): ReadonlyArray<string> {
@@ -326,16 +368,25 @@ export class MappedRepository implements ReviewRepository {
     return this.fallback?.readFile(path) ?? null;
   }
 
-  search(query: string, options: SearchOptions = {}): SearchHit[] {
-    if (query.length < 2) return [];
+  search(query: string, options: SearchOptions = {}): SearchOutcome {
+    if (query.length < 2) {
+      const totalFiles = this.listFiles().length;
+      return { hits: [], scannedFiles: 0, totalFiles, truncated: totalFiles > 0 };
+    }
     const limit = options.limit ?? 20;
+    const maxFiles = options.maxFiles ?? this.limits.maxSearchFiles;
+    const eligibleOwn = [...this.files.keys()].filter(
+      (path) => options.suffix === undefined || path.endsWith(options.suffix),
+    );
     const needle = query.toLowerCase();
     const hits: SearchHit[] = [];
     const seen = new Set<string>();
-    for (const [path, text] of this.files) {
-      if (hits.length >= limit) break;
-      if (options.suffix !== undefined && !path.endsWith(options.suffix)) continue;
+    let examined = 0;
+    for (const path of eligibleOwn) {
+      if (examined >= maxFiles || hits.length >= limit) break;
+      examined += 1;
       seen.add(path);
+      const text = this.files.get(path)!;
       for (const [offset, line] of text.split('\n').entries()) {
         if (line.toLowerCase().includes(needle)) {
           hits.push({ path, line: offset + 1, text: line.trim().slice(0, 240) });
@@ -343,12 +394,31 @@ export class MappedRepository implements ReviewRepository {
         }
       }
     }
-    if (hits.length < limit && this.fallback !== null) {
-      for (const hit of this.fallback.search(query, { ...options, limit: limit - hits.length })) {
-        if (!seen.has(hit.path)) hits.push(hit);
-      }
+    const ownTruncated = examined < eligibleOwn.length;
+    if (hits.length < limit && examined < maxFiles && this.fallback !== null) {
+      const outcome = this.fallback.search(query, {
+        ...options,
+        limit: limit - hits.length,
+        maxFiles: maxFiles - examined,
+      });
+      for (const hit of outcome.hits) if (!seen.has(hit.path)) hits.push(hit);
+      const scannedFiles = examined + outcome.scannedFiles;
+      const totalFiles = this.listFiles().length;
+      return {
+        hits,
+        scannedFiles,
+        totalFiles,
+        truncated: ownTruncated || outcome.truncated,
+      };
     }
-    return hits;
+    // **A fallback that was not asked still holds files nobody examined**, so any fallback at all leaves the
+    // coverage incomplete unless it was searched above.
+    return {
+      hits,
+      scannedFiles: examined,
+      totalFiles: this.listFiles().length,
+      truncated: ownTruncated || this.fallback !== null,
+    };
   }
 
   listFiles(): ReadonlyArray<string> {

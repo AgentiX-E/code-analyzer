@@ -13,7 +13,7 @@
 // from their output. **32 of the 282 goldens we missed in the head-to-head sat on files our review never looked at**,
 // and a contract that cannot say which files were reviewed cannot fix that.
 
-import type { RepositoryFile, ReviewRepository, SearchHit } from './repository.js';
+import type { RepositoryFile, ReviewRepository } from './repository.js';
 import type { ToolDefinition } from '../llm/provider.js';
 import type { ReviewCategory, Severity } from '@code-analyzer/shared';
 
@@ -85,7 +85,8 @@ export const AGENT_TOOLS: ReadonlyArray<ToolDefinition> = Object.freeze([
     name: 'search_code',
     description:
       'Find a literal string across the repository. Use it to locate a definition, a caller, or every use of a ' +
-      'symbol before saying something is unused or missing.',
+      'symbol before saying something is unused or missing. A result that reports every indexed file was searched ' +
+      'proves absence; a result that says the scan was truncated does not - read the path or narrow the search.',
     parameters: {
       type: 'object',
       properties: {
@@ -419,13 +420,19 @@ export function dispatchTool(
         };
       }
       const suffix = argString(args, 'suffix');
-      const hits: SearchHit[] = context.repository.search(query, {
+      const outcome = context.repository.search(query, {
         limit: 20,
         ...(suffix === null ? {} : { suffix }),
       });
+      const { hits } = outcome;
       if (hits.length === 0) {
+        // **Two different answers, because they license two different claims.** A bounded scan that found nothing is
+        // not proof the literal is absent - and a reviewer that reads it as proof files confident false findings.
+        const text = outcome.truncated
+          ? `No occurrence of ${JSON.stringify(query)} in ${String(outcome.scannedFiles)} of ${String(outcome.totalFiles)} indexed files; the scan stopped before the index was exhausted, so absence is NOT established. Read the file directly or narrow the search before claiming it does not exist.`
+          : `No occurrence of ${JSON.stringify(query)} in any of ${String(outcome.totalFiles)} indexed files; the whole index was searched, so the literal is absent from it.`;
         return {
-          text: `No occurrence of ${JSON.stringify(query)}.`,
+          text,
           comments: [],
           done: null,
           refused: null,
@@ -439,8 +446,11 @@ export function dispatchTool(
           done: null,
           refused: charged.reason,
         };
+      const footer = outcome.truncated
+        ? `\n(Scanned ${String(outcome.scannedFiles)} of ${String(outcome.totalFiles)} indexed files; more may exist.)`
+        : '';
       return {
-        text: hits.map((hit) => `${hit.path}:${String(hit.line)}: ${hit.text}`).join('\n'),
+        text: hits.map((hit) => `${hit.path}:${String(hit.line)}: ${hit.text}`).join('\n') + footer,
         comments: [],
         done: null,
         refused: null,

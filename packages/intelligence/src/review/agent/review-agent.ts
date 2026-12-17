@@ -188,7 +188,9 @@ internal code, or anything whose remedy you cannot state in one sentence.
 1. Read every changed file's diff.
 2. For anything you suspect, open the file: the surrounding function, the caller, the declaration. Compare the new code
    with how the same file already does the same thing.
-3. File the findings you can support, then call \`task_done\` naming every changed file you reviewed and every file you
+3. Before claiming that a file, module, field or caller does not exist or is never used, make sure the search said
+   the whole index was searched. A truncated search is not proof of absence; read the suspected path instead.
+4. File the findings you can support, then call \`task_done\` naming every changed file you reviewed and every file you
    skipped, with the reason. A file in neither list is recorded as unaccounted for, which is a defect of this review.`;
 
 /** The user message for a group of files. */

@@ -159,7 +159,13 @@ describe('a repository is read, and refuses what it must not read', () => {
       changed: new Map(),
     });
     expect(repository.listFiles()).toEqual([]);
-    expect(repository.search('anything')).toEqual([]);
+    expect(repository.search('anything')).toEqual({
+      hits: [],
+      scannedFiles: 0,
+      totalFiles: 0,
+      truncated: false,
+    });
+    expect(repository.search('a').truncated).toBe(false);
     expect(repository.readFile('a.ts')).toBeNull();
   });
 
@@ -171,16 +177,24 @@ describe('a repository is read, and refuses what it must not read', () => {
       '.hidden.ts': 'needle\n',
     });
     const repository = new DirectoryRepository({ root, changed: new Map() });
-    expect(repository.search('n')).toEqual([]);
+    const tooShort = repository.search('n');
+    expect(tooShort.hits).toEqual([]);
+    expect(tooShort.truncated).toBe(true);
     const all = repository.search('needle');
-    expect(all.map((hit) => hit.path)).toEqual(['src/a.ts', 'src/b.py']);
-    expect(all[0]?.line).toBe(1);
-    expect(all[0]?.text).toBe('const needle = 1;');
-    expect(repository.search('needle', { suffix: '.py' }).map((hit) => hit.path)).toEqual([
-      'src/b.py',
-    ]);
-    expect(repository.search('needle', { limit: 1 })).toHaveLength(1);
-    expect(repository.search('needle', { maxFiles: 0 })).toEqual([]);
+    expect(all.hits.map((hit) => hit.path)).toEqual(['src/a.ts', 'src/b.py']);
+    expect(all.scannedFiles).toBe(2);
+    expect(all.totalFiles).toBe(2);
+    expect(all.truncated).toBe(false);
+    expect(all.hits[0]?.line).toBe(1);
+    expect(all.hits[0]?.text).toBe('const needle = 1;');
+    const narrowed = repository.search('needle', { suffix: '.py' });
+    expect(narrowed.hits.map((hit) => hit.path)).toEqual(['src/b.py']);
+    expect(narrowed.totalFiles).toBe(1);
+    expect(repository.search('needle', { limit: 1 }).hits).toHaveLength(1);
+    const capped = repository.search('needle', { maxFiles: 0 });
+    expect(capped.hits).toEqual([]);
+    expect(capped.scannedFiles).toBe(0);
+    expect(capped.truncated).toBe(true);
     // **A skipped directory is skipped**, and a dotfile is not source.
     expect(repository.listFiles()).toEqual(['src/a.ts', 'src/b.py']);
   });
@@ -194,7 +208,7 @@ describe('a repository is read, and refuses what it must not read', () => {
     const repository = new DirectoryRepository({ root, changed: new Map() });
     expect(repository.listFiles()).toEqual(['src/a.ts', 'src/c.ts']);
     rmSync(join(root, 'src/c.ts'));
-    expect(repository.search('needle').map((hit) => hit.path)).toEqual(['src/a.ts']);
+    expect(repository.search('needle').hits.map((hit) => hit.path)).toEqual(['src/a.ts']);
   });
 
   it('stops listing at its ceiling rather than walking a monorepo to the end', () => {
@@ -211,6 +225,48 @@ describe('a repository is read, and refuses what it must not read', () => {
       limits: { maxFilesListed: 2 },
     });
     expect(repository.listFiles()).toEqual(['a.ts', 'b.ts']);
+  });
+
+  it('searches the whole index by default, past the 400-file ceiling that hid files in a 2 537-file pull request', () => {
+    const files: Record<string, string> = {};
+    for (let i = 0; i < 420; i += 1) {
+      const name = `src/f${String(i).padStart(3, '0')}.ts`;
+      files[name] = i === 419 ? 'export const target = 1;\n' : `export const v${String(i)} = 1;\n`;
+    }
+    const repository = new DirectoryRepository({ root: makeTree(files), changed: new Map() });
+    const outcome = repository.search('target');
+    expect(outcome.hits.map((hit) => hit.path)).toEqual(['src/f419.ts']);
+    expect(outcome.scannedFiles).toBe(420);
+    expect(outcome.totalFiles).toBe(420);
+    expect(outcome.truncated).toBe(false);
+  });
+
+  it('reports a scan that stopped at its file ceiling as incomplete rather than empty', () => {
+    const root = makeTree({
+      'a.ts': 'nothing here\n',
+      'b.ts': 'nothing here either\n',
+      'c.ts': 'the needle is here\n',
+    });
+    const repository = new DirectoryRepository({ root, changed: new Map() });
+    const capped = repository.search('needle', { maxFiles: 2 });
+    expect(capped.hits).toEqual([]);
+    expect(capped.scannedFiles).toBe(2);
+    expect(capped.totalFiles).toBe(3);
+    expect(capped.truncated).toBe(true);
+    // **A hit ceiling is also a partial scan**: the first match is returned and the outcome says more files were left.
+    const firstHit = repository.search('needle', { limit: 1 });
+    expect(firstHit.hits.map((hit) => hit.path)).toEqual(['c.ts']);
+    const stoppedAtHit = repository.search('here', { limit: 1 });
+    expect(stoppedAtHit.scannedFiles).toBe(1);
+    expect(stoppedAtHit.truncated).toBe(true);
+    // **The repository's own ceiling is what a tool call without an explicit maxFiles obeys.**
+    const limited = new DirectoryRepository({
+      root,
+      changed: new Map(),
+      limits: { maxSearchFiles: 2 },
+    });
+    expect(limited.search('needle').truncated).toBe(true);
+    expect(limited.search('needle').scannedFiles).toBe(2);
   });
 
   it('reads a name under a root that is the filesystem root', () => {
@@ -252,12 +308,13 @@ describe('a repository can be the files a transport already fetched', () => {
       changed: new Map(),
       fallback: disk,
     });
-    const hits = repository.search('needle');
-    expect(hits).toHaveLength(1);
-    expect(repository.search('n')).toEqual([]);
-    expect(repository.search('needle', { suffix: '.ts' })).toHaveLength(1);
+    const outcome = repository.search('needle');
+    expect(outcome.hits).toHaveLength(1);
+    expect(outcome.truncated).toBe(false);
+    expect(repository.search('n').hits).toEqual([]);
+    expect(repository.search('needle', { suffix: '.ts' }).hits).toHaveLength(1);
     expect(new MappedRepository({ files: new Map(), changed: new Map() }).search('needle')).toEqual(
-      [],
+      { hits: [], scannedFiles: 0, totalFiles: 0, truncated: false },
     );
     expect(new MappedRepository({ files: new Map(), changed: new Map() }).listFiles()).toEqual([]);
   });
@@ -276,12 +333,53 @@ describe('a repository can be the files a transport already fetched', () => {
       changed: new Map([['src/b.ts', 'diff']]),
       fallback: disk,
     });
-    const hits = repository.search('needle');
-    expect(hits.map((hit) => hit.path)).toEqual(['src/b.ts', 'src/b.ts', 'src/z.ts', 'src/c.ts']);
+    const outcome = repository.search('needle');
+    expect(outcome.hits.map((hit) => hit.path)).toEqual([
+      'src/b.ts',
+      'src/b.ts',
+      'src/z.ts',
+      'src/c.ts',
+    ]);
     // **A limit inside the mapped files stops the walk**, so the fallback is not called for a question already answered.
-    expect(repository.search('needle', { limit: 1 }).map((hit) => hit.path)).toEqual(['src/b.ts']);
-    expect(repository.search('needle', { suffix: '.py' })).toEqual([]);
+    expect(repository.search('needle', { limit: 1 }).hits.map((hit) => hit.path)).toEqual([
+      'src/b.ts',
+    ]);
+    expect(repository.search('needle', { suffix: '.py' }).hits).toEqual([]);
     expect(repository.diffOf('src/nowhere.ts')).toBeNull();
+  });
+
+  it('carries the fallback coverage into the outcome and does not call it once the hit ceiling is full', () => {
+    const root = makeTree({ 'src/b.ts': 'no match\n', 'src/c.ts': 'needle here\n' });
+    const disk = new DirectoryRepository({ root, changed: new Map() });
+    const repository = new MappedRepository({
+      files: new Map([['src/a.ts', 'needle one\n']]),
+      changed: new Map(),
+      fallback: disk,
+    });
+    const bounded = repository.search('needle', { maxFiles: 1 });
+    expect(bounded.hits.map((hit) => hit.path)).toEqual(['src/a.ts']);
+    expect(bounded.scannedFiles).toBe(1);
+    expect(bounded.totalFiles).toBe(3);
+    expect(bounded.truncated).toBe(true);
+    const hitCeiling = repository.search('needle', { limit: 1 });
+    expect(hitCeiling.hits.map((hit) => hit.path)).toEqual(['src/a.ts']);
+    expect(hitCeiling.truncated).toBe(true);
+    const full = repository.search('needle');
+    expect(full.hits.map((hit) => hit.path)).toEqual(['src/a.ts', 'src/c.ts']);
+    expect(full.scannedFiles).toBe(3);
+    expect(full.truncated).toBe(false);
+    expect(repository.search('n').truncated).toBe(true);
+    // **Own files alone, no fallback**: the own-file ceiling is honoured and reported, and a complete own scan reads
+    // as complete rather than as "a fallback exists somewhere".
+    const standalone = new MappedRepository({
+      files: new Map([
+        ['src/a.ts', 'needle one\n'],
+        ['src/b.ts', 'needle two\n'],
+      ]),
+      changed: new Map(),
+    });
+    expect(standalone.search('needle', { maxFiles: 1 }).truncated).toBe(true);
+    expect(standalone.search('needle').truncated).toBe(false);
   });
 
   it('truncates a mapped file at the same ceiling as one on disk', () => {
@@ -514,11 +612,33 @@ describe('the dispatcher owns every effect a tool can have', () => {
   it('searches, and says so plainly when nothing matched', () => {
     const hit = dispatchTool({ name: 'search_code', arguments: { query: 'const c' } }, context());
     expect(hit.text).toContain('src/c.ts:1:');
+    expect(hit.text).not.toContain('Scanned');
     const miss = dispatchTool({ name: 'search_code', arguments: { query: 'nowhere' } }, context());
     expect(miss.text).toContain('No occurrence');
+    expect(miss.text).toContain('the whole index was searched');
     expect(dispatchTool({ name: 'search_code', arguments: {} }, context()).refused).toBe(
       'no query',
     );
+  });
+
+  it('tells the model that a bounded scan is not proof of absence, and names the partial coverage of a hit list', () => {
+    const boundedRoot = makeTree({ 'src/a.ts': 'alpha\n', 'src/b.ts': 'beta\n' });
+    const bounded = new DirectoryRepository({
+      root: boundedRoot,
+      changed: new Map(),
+      limits: { maxSearchFiles: 1 },
+    });
+    const miss = dispatchTool(
+      { name: 'search_code', arguments: { query: 'beta' } },
+      context({ repository: bounded }),
+    );
+    expect(miss.text).toContain('1 of 2 indexed files');
+    expect(miss.text).toContain('absence is NOT established');
+    const hit = dispatchTool(
+      { name: 'search_code', arguments: { query: 'alpha' } },
+      context({ repository: bounded }),
+    );
+    expect(hit.text).toContain('Scanned 1 of 2 indexed files');
   });
 
   it('files a finding only when it carries the code it is about', () => {
