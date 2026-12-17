@@ -64,6 +64,12 @@ export interface ChangeSet {
   mode: ChangeMode;
   /** `owner/name` in `github` mode; the resolved directory otherwise. */
   repository: string;
+  /**
+   * **The local directory the change's file texts were read from.** In `github` mode `repository` is a slug, so this
+   * is the only field that names the checkout the review can fall back to for files the selection did not include
+   * (R-290) - and a reviewer that cannot open a file outside `--max-files` calls an existing module missing.
+   */
+  directory: string;
   pullRequest?: number;
   baseRef?: string;
   headRef?: string;
@@ -436,6 +442,7 @@ export async function resolveChangeSet(
     return {
       mode: 'github',
       repository: slug,
+      directory: checkout,
       pullRequest: request.pr,
       diffs: diffs.filter((diff) => kept.has(diff.filePath)),
       files: selection.files,
@@ -488,6 +495,7 @@ export async function resolveChangeSet(
     return {
       mode: 'refs',
       repository: directory,
+      directory,
       baseRef: base,
       headRef: head,
       diffs: diffs.filter((diff) => kept.has(diff.filePath)),
@@ -512,6 +520,7 @@ export async function resolveChangeSet(
   return {
     mode: 'tree',
     repository: directory,
+    directory,
     diffs: [],
     files: selection.files,
     contents,

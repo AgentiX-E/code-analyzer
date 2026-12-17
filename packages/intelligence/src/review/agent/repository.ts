@@ -402,11 +402,12 @@ export class MappedRepository implements ReviewRepository {
         maxFiles: maxFiles - examined,
       });
       for (const hit of outcome.hits) if (!seen.has(hit.path)) hits.push(hit);
-      const scannedFiles = examined + outcome.scannedFiles;
       const totalFiles = this.listFiles().length;
       return {
         hits,
-        scannedFiles,
+        // **Capped at the union**: the fallback scans the overlapping paths too, and a coverage count larger than the
+        // index it covers would make a complete scan look impossible.
+        scannedFiles: Math.min(totalFiles, examined + outcome.scannedFiles),
         totalFiles,
         truncated: ownTruncated || outcome.truncated,
       };

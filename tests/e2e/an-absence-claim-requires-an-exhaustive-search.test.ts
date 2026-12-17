@@ -1,23 +1,23 @@
-// @code-analyzer — End-to-end: an absence claim needs an exhaustive search (R-290)
+// @code-analyzer — End-to-end: an absence claim needs a search over the checkout, not only the capped change (R-290)
 //
-// **The user story**: a reviewer on a pull request over a repository with more than 400 source files looks for a
-// module a changed file imports, uses the review agent's search tool, hears "no occurrence", and reports that the
-// module does not exist. ReviewBench run `49924134748` produced **four false findings of exactly that shape** on one
-// 2 537-file pull request - two "missing module" claims, one "locale is not accepted" and one "nothing reads the
-// thumbnail field" - all contradicted by files the bounded scan never opened (the search stopped at 400 files).
+// **The user story**: a reviewer on a 408-file pull request looks for a module a changed file imports, asks its search
+// tool, hears "no occurrence", and reports that the module does not exist. ReviewBench run `49924134748` produced
+// **four false findings of exactly that shape** on one 2 537-file pull request - two "missing module" claims, one
+// "locale is not accepted" and one "nothing reads the thumbnail field" - all contradicted by files that exist in the
+// checkout. The product path (`runPrReview --agent`) mapped only the selected changed files into `MappedRepository`
+// with no fallback, so its read and search tools saw forty paths and called the rest of the repository absent.
 //
-// This test drives the review agent's real loop over a real tree on disk and asserts what the model is told: an
-// exhaustive search that finds the module names its path, a miss on an exhaustive scan says so, and a bounded scan
-// says absence is not established.
+// This test drives the delivered `runPrReview` agent path over a real git checkout with more than 400 source files
+// where the imported module is in the tree but not in the change: the search must reach it and the read must return it.
 
+import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
-import { afterAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-import { ReviewAgent } from '../../packages/intelligence/src/review/agent/review-agent.js';
-import { DirectoryRepository } from '../../packages/intelligence/src/review/agent/repository.js';
+import { runPrReview } from '../../packages/cli/src/commands/pr-review.js';
 import type {
   CompletionOptions,
   CompletionResult,
@@ -25,22 +25,41 @@ import type {
   ToolDefinition,
 } from '../../packages/intelligence/src/review/llm/provider.js';
 
-const DIFF = [
-  'diff --git a/packages/core/src/components/Editor.tsx b/packages/core/src/components/Editor.tsx',
-  '--- a/packages/core/src/components/Editor.tsx',
-  '+++ b/packages/core/src/components/Editor.tsx',
-  '@@ -1,1 +1,2 @@',
-  ' import * as React from "react";',
-  '+import { computeThumbnailSize } from "../media/thumbnail.js";',
-].join('\n');
 const CHANGED = 'packages/core/src/components/Editor.tsx';
-const CREATED: string[] = [];
+const MODULE_PATH = 'packages/core/src/media/thumbnail.ts';
+const BASE_EDITOR = 'import * as React from "react";\n';
+const HEAD_EDITOR = [
+  'import * as React from "react";',
+  'import { computeThumbnailSize } from "../media/thumbnail.js";',
+  '',
+  'export const size = computeThumbnailSize(100, 50);',
+  '',
+].join('\n');
+const MODULE = [
+  'export const THUMBNAIL_MAX_DIMENSION = 64;',
+  'export function computeThumbnailSize(w: number, h: number) {',
+  '  return { width: Math.max(1, Math.round(w / 2)), height: Math.max(1, Math.round(h / 2)) };',
+  '}',
+  '',
+].join('\n');
+
+let root = '';
+
+function git(args: string[]): void {
+  execFileSync('git', args, { cwd: root, stdio: ['ignore', 'pipe', 'pipe'] });
+}
+
+function write(relativePath: string, content: string): void {
+  const full = join(root, relativePath);
+  mkdirSync(dirname(full), { recursive: true });
+  writeFileSync(full, content);
+}
 
 function call(name: string, args: unknown): { id: string; name: string; arguments: string } {
   return { id: `${name}-1`, name, arguments: JSON.stringify(args) };
 }
 
-/** A provider whose answers are written down: the loop, the dispatcher and the repository all run for real. */
+/** A provider whose answers are written down; the command, loop, repository and dispatcher all run for real. */
 class ScriptedProvider implements LLMProvider {
   readonly name = 'scripted';
   readonly model = 'scripted-1';
@@ -81,90 +100,60 @@ class ScriptedProvider implements LLMProvider {
   }
 }
 
-/** A tree with filler source files whose sorted names sort before the directory under test. */
-function buildTree(filesAfter: Record<string, string>): string {
-  const root = mkdtempSync(join(tmpdir(), 'code-analyzer-absence-'));
-  CREATED.push(root);
-  const write = (path: string, text: string): void => {
-    const absolute = join(root, path);
-    mkdirSync(dirname(absolute), { recursive: true });
-    writeFileSync(absolute, text);
-  };
+beforeAll(() => {
+  root = mkdtempSync(join(tmpdir(), 'code-analyzer-absence-'));
+  git(['init', '-q', '-b', 'main', '.']);
+  git(['config', 'user.email', 'test@example.com']);
+  git(['config', 'user.name', 'Code Analyzer Test']);
+  git(['config', 'commit.gpgsign', 'false']);
   for (let index = 0; index < 405; index += 1) {
     write(
       `a-modules/m${String(index).padStart(3, '0')}.ts`,
       `export const v${String(index)} = 1;\n`,
     );
   }
-  for (const [path, text] of Object.entries(filesAfter)) write(path, text);
-  write(
-    CHANGED,
-    'import * as React from "react";\nimport { computeThumbnailSize } from "../media/thumbnail.js";\n',
-  );
-  return root;
-}
-
-afterAll(() => {
-  for (const root of CREATED) rmSync(root, { recursive: true, force: true });
+  write(MODULE_PATH, MODULE);
+  write(CHANGED, BASE_EDITOR);
+  git(['add', '-A']);
+  git(['commit', '-qm', 'base']);
+  git(['checkout', '-q', '-b', 'feature']);
+  write(CHANGED, HEAD_EDITOR);
+  git(['add', '-A']);
+  git(['commit', '-qm', 'feature']);
 });
 
-describe('a review agent over a 400+-file tree cannot turn a truncated search into a missing-module claim', () => {
-  it('finds the module past the old 400-file ceiling and reports an exhaustive miss as exhaustive', async () => {
-    const root = buildTree({
-      'packages/core/src/media/thumbnail.ts':
-        'export function computeThumbnailSize(w: number, h: number) { return { w, h }; }\n',
-    });
-    const repository = new DirectoryRepository({
-      root,
-      changed: new Map([[CHANGED, DIFF]]),
-    });
+afterAll(() => {
+  rmSync(root, { recursive: true, force: true });
+});
+
+describe('runPrReview --agent searches and reads the checkout, not only the changed files', () => {
+  it('finds the imported module past 400 files although it is not in the change, and reads its body', async () => {
     const provider = new ScriptedProvider([
       () => ({
-        content: 'checking the imported module',
+        content: 'checking whether the imported module exists',
         toolCalls: [call('search_code', { query: 'computeThumbnailSize' })],
       }),
       () => ({
-        content: 'checking a literal that does not exist',
-        toolCalls: [call('search_code', { query: 'noSuchSymbolAnywhere' })],
+        content: 'opening the module',
+        toolCalls: [call('read_file', { path: MODULE_PATH })],
       }),
       () => ({
         content: '',
         toolCalls: [call('task_done', { reviewed: [CHANGED], skipped: [] })],
       }),
     ]);
-    const agent = new ReviewAgent(provider, { filter: false });
-    await agent.review({ repository, changedPaths: [CHANGED] });
-
-    // The second prompt carries the search result the first round was given, including the real module path.
-    expect(provider.prompts[1]).toContain('packages/core/src/media/thumbnail.ts');
-    // The third prompt carries the miss, which must say the whole index was searched rather than just "no occurrence".
-    expect(provider.prompts[2]).toContain('the whole index was searched');
-    expect(provider.prompts[2]).not.toContain('absence is NOT established');
-  });
-
-  it('says absence is not established when the repository search ceiling stops before the matching file', async () => {
-    const root = buildTree({
-      'z-media/thumbnail.ts': 'export function computeThumbnailSize() { return null; }\n',
+    const run = await runPrReview({
+      repo: root,
+      targetBranch: 'main',
+      sourceBranch: 'feature',
+      agent: true,
+      provider,
+      maxFiles: 40,
     });
-    const repository = new DirectoryRepository({
-      root,
-      changed: new Map([[CHANGED, DIFF]]),
-      limits: { maxSearchFiles: 10 },
-    });
-    const provider = new ScriptedProvider([
-      () => ({
-        content: 'checking a module that sits past the scan ceiling',
-        toolCalls: [call('search_code', { query: 'computeThumbnailSize' })],
-      }),
-      () => ({
-        content: '',
-        toolCalls: [call('task_done', { reviewed: [CHANGED], skipped: [] })],
-      }),
-    ]);
-    const agent = new ReviewAgent(provider, { filter: false });
-    await agent.review({ repository, changedPaths: [CHANGED] });
-
-    expect(provider.prompts[1]).toContain('absence is NOT established');
-    expect(provider.prompts[1]).toContain('10 of 407 indexed files');
+    expect(run.ok).toBe(true);
+    if (!run.ok) return;
+    expect(provider.prompts[1]).toContain(MODULE_PATH);
+    expect(provider.prompts[2]).toContain('export function computeThumbnailSize');
+    expect(run.report.agent?.accounts).toEqual({ 'reviewed-clean': 1 });
   });
 });

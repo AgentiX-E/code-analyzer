@@ -24,6 +24,7 @@ import { InMemoryGraphStore } from '@code-analyzer/infra';
 import {
   CostLedger,
   DeepSeekProvider,
+  DirectoryRepository,
   MappedRepository,
   ReviewAgent,
   ReviewSwarm,
@@ -597,10 +598,16 @@ async function reviewWithTheAgent(
     tag: 'pr-review:agent',
   });
 
+  // **The checkout is the fallback, because the selected files are not the repository.** A capped review maps forty
+  // changed files and nothing else; without a fallback the reviewer's read and search tools see only those forty, so
+  // an import of a module that exists in the tree but sits outside the cap reads as "does not exist" (R-290, four
+  // ReviewBench false positives on one 408-file pull request). The mapped contents still win for selected changed
+  // files, so the head-revision text the change produced is what gets quoted.
   const outcome = await agent.review({
     repository: new MappedRepository({
       files: change.contents,
       changed: splitPatchByPath(change.patch),
+      fallback: new DirectoryRepository({ root: change.directory, changed: new Map() }),
     }),
     changedPaths: change.files,
   });
