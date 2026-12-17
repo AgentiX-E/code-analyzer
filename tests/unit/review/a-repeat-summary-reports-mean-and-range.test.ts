@@ -105,7 +105,8 @@ describe('a repeat summary keeps every sample and states their spread', () => {
     expect(f1.range).toBeCloseTo(0.4, 12);
     // sample standard deviation (n - 1), not the population's
     const mean = f1.mean as number;
-    const variance = f1.values.reduce((sum, value) => sum + ((value as number) - mean) ** 2, 0) / 2;
+    const variance =
+      f1.values.reduce<number>((sum, value) => sum + ((value as number) - mean) ** 2, 0) / 2;
     expect(f1.sd).toBeCloseTo(Math.sqrt(variance), 12);
     expect(summary.aggregate.macro.grounded.precision.mean).toBeCloseTo(0.5, 12);
     expect(summary.aggregate.costUsd).toEqual({

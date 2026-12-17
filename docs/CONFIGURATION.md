@@ -169,32 +169,32 @@ belong to the MCP server, the review pipeline and the embedding backends; [confi
 
 All environment variables use the `CODE_ANALYZER_` prefix:
 
-| Variable                             | Type      | Config Path           | Description                               |
-| ------------------------------------ | --------- | --------------------- | ----------------------------------------- |
-| `CODE_ANALYZER_PROJECT_ID`           | `string`  | `projectId`           | Project identifier                        |
-| `CODE_ANALYZER_ROOT_PATH`            | `string`  | `rootPath`            | Project root directory                    |
-| `CODE_ANALYZER_LANGUAGE`             | `string`  | `language`            | Primary programming language              |
-| `CODE_ANALYZER_MAX_FILE_SIZE`        | `number`  | `maxFileSize`         | Max file size in bytes                    |
-| `CODE_ANALYZER_MAX_FILES`            | `number`  | `maxFiles`            | Max files to process                      |
-| `CODE_ANALYZER_PARSE_WORKERS`        | `number`  | `parseWorkers`        | Worker thread count                       |
-| `CODE_ANALYZER_CACHE_DIR`            | `string`  | `cacheDir`            | Cache directory path                      |
-| `CODE_ANALYZER_MCP_NAME`             | `string`  | `mcp.name`            | MCP server name                           |
-| `CODE_ANALYZER_MCP_VERSION`          | `string`  | `mcp.version`         | MCP server version                        |
-| `CODE_ANALYZER_MCP_TOOL_PROFILE`     | `string`  | `mcp.toolProfile`     | Tool profile (`all`, `analysis`, `scout`) |
-| `CODE_ANALYZER_MCP_MAX_RESULTS`      | `number`  | `mcp.maxResults`      | Max results per tool call                 |
-| `CODE_ANALYZER_MCP_ENABLE_STREAMING` | `boolean` | `mcp.enableStreaming` | Enable SSE streaming                      |
-| `CODE_ANALYZER_MCP_ENABLE_RESOURCES` | `boolean` | `mcp.enableResources` | Enable resources                          |
-| `CODE_ANALYZER_MCP_ENABLE_PROMPTS`   | `boolean` | `mcp.enablePrompts`   | Enable prompts                            |
-| `CODE_ANALYZER_REVIEW_ENABLED`       | `boolean` | `review.enabled`      | Enable review                             |
-| `CODE_ANALYZER_REVIEW_MAX_COMMENTS`  | `number`  | `review.maxComments`  | Max review comments                       |
+| Variable                             | Type      | Config Path           | Description                                                                    |
+| ------------------------------------ | --------- | --------------------- | ------------------------------------------------------------------------------ |
+| `CODE_ANALYZER_PROJECT_ID`           | `string`  | `projectId`           | Project identifier                                                             |
+| `CODE_ANALYZER_ROOT_PATH`            | `string`  | `rootPath`            | Project root directory                                                         |
+| `CODE_ANALYZER_LANGUAGE`             | `string`  | `language`            | Primary programming language                                                   |
+| `CODE_ANALYZER_MAX_FILE_SIZE`        | `number`  | `maxFileSize`         | Max file size in bytes                                                         |
+| `CODE_ANALYZER_MAX_FILES`            | `number`  | `maxFiles`            | Max files to process                                                           |
+| `CODE_ANALYZER_PARSE_WORKERS`        | `number`  | `parseWorkers`        | Worker thread count                                                            |
+| `CODE_ANALYZER_CACHE_DIR`            | `string`  | `cacheDir`            | Cache directory path                                                           |
+| `CODE_ANALYZER_MCP_NAME`             | `string`  | `mcp.name`            | MCP server name                                                                |
+| `CODE_ANALYZER_MCP_VERSION`          | `string`  | `mcp.version`         | MCP server version                                                             |
+| `CODE_ANALYZER_MCP_TOOL_PROFILE`     | `string`  | `mcp.toolProfile`     | Tool profile (`all`, `analysis`, `scout`)                                      |
+| `CODE_ANALYZER_MCP_MAX_RESULTS`      | `number`  | `mcp.maxResults`      | Max results per tool call                                                      |
+| `CODE_ANALYZER_MCP_ENABLE_STREAMING` | `boolean` | `mcp.enableStreaming` | Enable SSE streaming                                                           |
+| `CODE_ANALYZER_MCP_ENABLE_RESOURCES` | `boolean` | `mcp.enableResources` | Enable resources                                                               |
+| `CODE_ANALYZER_MCP_ENABLE_PROMPTS`   | `boolean` | `mcp.enablePrompts`   | Enable prompts                                                                 |
+| `CODE_ANALYZER_REVIEW_ENABLED`       | `boolean` | `review.enabled`      | Enable review                                                                  |
+| `CODE_ANALYZER_REVIEW_MAX_COMMENTS`  | `number`  | `review.maxComments`  | Max review comments                                                            |
 | `CODE_ANALYZER_REVIEW_TEMPERATURE`   | `number`  | —                     | `--agent` sampling temperature 0-2 (default 0.1; a malformed value is ignored) |
-| `CODE_ANALYZER_EMBED_ENABLED`        | `boolean` | `embed.enabled`       | Enable embeddings                         |
-| `CODE_ANALYZER_EMBED_MODEL`          | `string`  | `embed.model`         | Embedding model                           |
-| `CODE_ANALYZER_EMBED_BATCH_SIZE`     | `number`  | `embed.batchSize`     | Embedding batch size                      |
-| `CODE_ANALYZER_EMBED_DIMENSIONS`     | `number`  | `embed.dimensions`    | Embedding dimensions                      |
-| `CODE_ANALYZER_PRUNER_ENABLED`       | `boolean` | `pruner.enabled`      | Enable pruner                             |
-| `CODE_ANALYZER_PRUNER_KEEP_TESTS`    | `boolean` | `pruner.keepTests`    | Keep test symbols                         |
-| `CODE_ANALYZER_PRUNER_KEEP_INTERNAL` | `boolean` | `pruner.keepInternal` | Keep internal symbols                     |
+| `CODE_ANALYZER_EMBED_ENABLED`        | `boolean` | `embed.enabled`       | Enable embeddings                                                              |
+| `CODE_ANALYZER_EMBED_MODEL`          | `string`  | `embed.model`         | Embedding model                                                                |
+| `CODE_ANALYZER_EMBED_BATCH_SIZE`     | `number`  | `embed.batchSize`     | Embedding batch size                                                           |
+| `CODE_ANALYZER_EMBED_DIMENSIONS`     | `number`  | `embed.dimensions`    | Embedding dimensions                                                           |
+| `CODE_ANALYZER_PRUNER_ENABLED`       | `boolean` | `pruner.enabled`      | Enable pruner                                                                  |
+| `CODE_ANALYZER_PRUNER_KEEP_TESTS`    | `boolean` | `pruner.keepTests`    | Keep test symbols                                                              |
+| `CODE_ANALYZER_PRUNER_KEEP_INTERNAL` | `boolean` | `pruner.keepInternal` | Keep internal symbols                                                          |
 
 ### Comma-Separated List Variables
 
