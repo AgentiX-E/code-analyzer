@@ -8,9 +8,12 @@ export type {
   ServerConfig,
   CorsConfig,
   AuthConfig,
+  AuthIdentity,
+  AuthPrincipal,
   LoggingConfig,
   ServerMetadata,
 } from './server-config.js';
+export { registerAuth, resolveAuthPrincipal, principalForKey } from './middleware/auth.js';
 export type { ErrorResponse } from './middleware/error-handler.js';
 export { registerRateLimit } from './middleware/rate-limit.js';
 export type { RateLimitConfig } from './middleware/rate-limit.js';
@@ -47,6 +50,8 @@ export type {
   OpenHitlReviewTaskInput,
   OpenHitlReviewTaskResult,
 } from './hitl/service.js';
+export { HitlPolicy, HITL_ACTION_PERMISSIONS } from './hitl/policy.js';
+export type { HitlAction } from './hitl/policy.js';
 export { registerHitlRoutes } from './routes/hitl.js';
 export { HITL_ERRORS, HITL_KINDS, HitlError } from './hitl/types.js';
 export type {

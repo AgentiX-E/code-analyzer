@@ -393,6 +393,43 @@ describe('RBACEngine', () => {
         expect(defaultEngine.hasRole('test-user', role)).toBe(true);
       }
     });
+
+    it('should grant HITL permissions to the default roles by least privilege', () => {
+      const defaultEngine = RBACEngine.createDefault();
+      defaultEngine.assignRole('admin-user', 'admin');
+      defaultEngine.assignRole('developer-user', 'developer');
+      defaultEngine.assignRole('reviewer-user', 'reviewer');
+      defaultEngine.assignRole('viewer-user', 'viewer');
+      defaultEngine.assignRole('ci-user', 'ci-bot');
+
+      const hitlPermissions: Permission[] = [
+        'hitl:read',
+        'hitl:answer',
+        'hitl:cancel',
+        'hitl:annotate',
+      ];
+      const powers: Record<string, Permission[]> = {
+        'admin-user': hitlPermissions,
+        'reviewer-user': ['hitl:read', 'hitl:answer', 'hitl:cancel', 'hitl:annotate'],
+        'developer-user': ['hitl:read', 'hitl:annotate'],
+        'ci-user': ['hitl:read', 'hitl:annotate'],
+        'viewer-user': ['hitl:read'],
+      };
+      for (const [user, granted] of Object.entries(powers)) {
+        for (const permission of hitlPermissions) {
+          expect(defaultEngine.hasPermission(user, permission)).toBe(granted.includes(permission));
+        }
+      }
+
+      // A high-level HITL wildcard grants every action, and admin:* already covers hitl:*
+      const customEngine = new RBACEngine();
+      customEngine.defineRole('hitl-operator', { name: 'hitl-operator', permissions: ['hitl:*'] });
+      customEngine.assignRole('op', 'hitl-operator');
+      for (const permission of hitlPermissions) {
+        expect(customEngine.hasPermission('op', permission)).toBe(true);
+      }
+      expect(customEngine.hasPermission('op', 'review:write')).toBe(false);
+    });
   });
 
   // -----------------------------------------------------------------------

@@ -171,7 +171,6 @@ const TEST_ONLY: Readonly<Record<string, readonly string[]>> = {
     'operations/metrics-exporter.ts',
     'security/assurance-case.ts',
     'security/audit-logger.ts',
-    'security/rbac.ts',
     'security/secret-scanner.ts',
   ],
   infra: [
@@ -641,7 +640,8 @@ describe('every module a package compiles is reachable from an entry its manifes
       // **25 since R-287**, which added `routes/architecture.ts`: the dashboard HTTP surface over the shared explorer
       // compiler, mounted beside the graph routes and refusing malformed topology with a named 400.
       // **30 since R-297**, which added the HITL review hub, review model, service, route table and contract types.
-      server: 30,
+      // **31 since R-298**, which added `hitl/policy.ts`: RBAC permission checks and principal-bound identities.
+      server: 31,
       // **11 since iteration 121**, which added `utils/type-text.ts`: the depth-counted removal of type arguments and
       // the simple name that follows it. It is a module rather than a private function because **five readers across
       // three packages carried the same one-line `replace` that leaves `Map>` for `Map<String, List<Integer>>`**, and a
@@ -688,8 +688,10 @@ describe('every module a package compiles is reachable from an entry its manifes
     // moved to another package: `review/grounding-judge.ts` left because `review/grounding-gate.ts` now reaches it from
     // `review pr`. **A register that can only grow is a register of things nobody wired**, so the direction of this
     // change is the claim - the judge was the §130 shape in miniature, four test callers and no product caller.
+    // **Seventy-three since R-298**, when `security/rbac.ts` left the same way: `HitlPolicy` evaluates HITL
+    // permissions through the exported `RBACEngine`, so the engine now has a product caller.
     const total = Object.values(TEST_ONLY).reduce((sum, modules) => sum + modules.length, 0);
-    expect(total).toBe(74);
+    expect(total).toBe(73);
   });
 
   it('nothing is listed as test-only while the product reaches it', () => {

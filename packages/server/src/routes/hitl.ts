@@ -5,6 +5,7 @@
 // AG-UI event stream are two views of one durable task object; neither carries state of its own.
 
 import { statusForHitlCode } from '../hitl/hub.js';
+import { HitlPolicy } from '../hitl/policy.js';
 import { HITL_ERRORS, HitlError } from '../hitl/types.js';
 
 import type { HitlExternalAnnotationInput } from '../hitl/review.js';
@@ -45,23 +46,34 @@ function taskIdOf(request: FastifyRequest): string {
 
 /**
  * Register the HITL routes under `${config.apiPrefix}/hitl`.
+ *
+ * When `config.auth.enabled` is true every route requires the matching RBAC permission
+ * (`hitl:read`, `hitl:answer`, `hitl:cancel`, `hitl:annotate`) and binds `by` / `author` to the
+ * authenticated principal. With auth disabled the policy is a no-op.
  */
 export function registerHitlRoutes(
   app: FastifyInstance,
   config: ServerConfig,
   service: HitlService,
+  policy: HitlPolicy = new HitlPolicy(config.auth),
 ): void {
   const prefix = `${config.apiPrefix}/hitl`;
 
   app.get(`${prefix}/tasks`, async (request, reply) => {
-    const query = request.query as Record<string, unknown>;
-    const status = typeof query['status'] === 'string' ? (query['status'] as HitlStatus) : null;
-    const kind = typeof query['kind'] === 'string' ? (query['kind'] as HitlKind) : null;
-    return reply.status(200).send({ tasks: service.hub.list({ status, kind }) });
+    try {
+      policy.authorize(request.authPrincipal, 'read');
+      const query = request.query as Record<string, unknown>;
+      const status = typeof query['status'] === 'string' ? (query['status'] as HitlStatus) : null;
+      const kind = typeof query['kind'] === 'string' ? (query['kind'] as HitlKind) : null;
+      return reply.status(200).send({ tasks: service.hub.list({ status, kind }) });
+    } catch (error) {
+      return sendHitlError(reply, error);
+    }
   });
 
   app.get(`${prefix}/tasks/:taskId`, async (request, reply) => {
     try {
+      policy.authorize(request.authPrincipal, 'read');
       return reply.status(200).send({ task: service.hub.get(taskIdOf(request)) });
     } catch (error) {
       return sendHitlError(reply, error);
@@ -70,6 +82,7 @@ export function registerHitlRoutes(
 
   app.get(`${prefix}/tasks/:taskId/events`, async (request, reply) => {
     try {
+      policy.authorize(request.authPrincipal, 'read');
       const taskId = taskIdOf(request);
       const task = service.hub.get(taskId);
       const after = parseLastEventId(request);
@@ -110,7 +123,10 @@ export function registerHitlRoutes(
 
   app.post(`${prefix}/tasks/:taskId/answers`, async (request, reply) => {
     try {
-      const result = await service.hub.answer(taskIdOf(request), request.body);
+      const principal = request.authPrincipal;
+      policy.authorize(principal, 'answer');
+      const body = policy.bindActor(principal, request.body, 'by');
+      const result = await service.hub.answer(taskIdOf(request), body);
       return reply.status(result.duplicate ? 200 : 201).send(result);
     } catch (error) {
       return sendHitlError(reply, error);
@@ -119,7 +135,10 @@ export function registerHitlRoutes(
 
   app.post(`${prefix}/tasks/:taskId/cancel`, async (request, reply) => {
     try {
-      const task = service.hub.cancel(taskIdOf(request), request.body);
+      const principal = request.authPrincipal;
+      policy.authorize(principal, 'cancel');
+      const body = policy.bindActor(principal, request.body, 'by');
+      const task = service.hub.cancel(taskIdOf(request), body);
       return reply.status(200).send({ task });
     } catch (error) {
       return sendHitlError(reply, error);
@@ -128,6 +147,7 @@ export function registerHitlRoutes(
 
   app.get(`${prefix}/tasks/:taskId/review`, async (request, reply) => {
     try {
+      policy.authorize(request.authPrincipal, 'read');
       return reply.status(200).send({ review: service.reviews.reviewForTask(taskIdOf(request)) });
     } catch (error) {
       return sendHitlError(reply, error);
@@ -136,9 +156,12 @@ export function registerHitlRoutes(
 
   app.post(`${prefix}/tasks/:taskId/annotations`, async (request, reply) => {
     try {
+      const principal = request.authPrincipal;
+      policy.authorize(principal, 'annotate');
+      const body = policy.bindActor(principal, request.body, 'author');
       const annotation = service.reviews.addExternalAnnotation(
         taskIdOf(request),
-        request.body as HitlExternalAnnotationInput,
+        body as unknown as HitlExternalAnnotationInput,
       );
       return reply.status(201).send({ annotation });
     } catch (error) {

@@ -140,6 +140,8 @@ export {
 } from './plugins/index.js';
 
 // Security
+export { RBACEngine } from './security/rbac.js';
+export type { Permission, Role, RoleName, RoleDefinition, UserIdentity } from './security/rbac.js';
 export {
   IntegrityVerifier,
   scanForSecrets,

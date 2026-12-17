@@ -23,6 +23,11 @@ export type Permission =
   | 'standards:write'
   | 'standards:admin'
   | 'standards:*'
+  | 'hitl:read'
+  | 'hitl:answer'
+  | 'hitl:cancel'
+  | 'hitl:annotate'
+  | 'hitl:*'
   | 'admin:*';
 
 export type Role = 'admin' | 'developer' | 'reviewer' | 'viewer' | 'ci-bot';
@@ -198,6 +203,7 @@ export class RBACEngine {
         'crossrepo:write',
         'standards:read',
         'standards:write',
+        'hitl:annotate',
       ],
       inherits: ['viewer'],
     });
@@ -212,6 +218,9 @@ export class RBACEngine {
         'impact:read',
         'crossrepo:read',
         'standards:read',
+        'hitl:answer',
+        'hitl:cancel',
+        'hitl:annotate',
       ],
       inherits: ['viewer'],
     });
@@ -225,12 +234,20 @@ export class RBACEngine {
         'impact:read',
         'crossrepo:read',
         'standards:read',
+        'hitl:read',
       ],
     });
 
     engine.defineRole('ci-bot', {
       name: 'ci-bot',
-      permissions: ['analysis:read', 'search:read', 'impact:read', 'standards:read'],
+      permissions: [
+        'analysis:read',
+        'search:read',
+        'impact:read',
+        'standards:read',
+        'hitl:read',
+        'hitl:annotate',
+      ],
     });
 
     return engine;

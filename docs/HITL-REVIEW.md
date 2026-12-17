@@ -19,8 +19,52 @@ event stream. Routes are mounted under `${config.apiPrefix}/hitl` (default `/api
 
 Error codes: `E_HITL_TASK_UNKNOWN` 404; `E_HITL_ANSWER_INVALID` 400; `E_HITL_CLOSED`,
 `E_HITL_REVISION_CONFLICT`, `E_HITL_ANSWER_CONFLICT` 409; `E_HITL_SELF_APPROVAL`,
-`E_HITL_NOT_ASSIGNED` 403; `E_HITL_EXPIRED` 410; `E_HITL_INTERNAL` 500. An expired answer moves the
-task to `expired` and emits `STATE_DELTA` + `RUN_FINISHED(result: 'expired')` before the 410.
+`E_HITL_NOT_ASSIGNED`, `E_HITL_FORBIDDEN`, `E_HITL_IDENTITY_MISMATCH` 403; `E_HITL_EXPIRED` 410;
+`E_HITL_INTERNAL` 500. An expired answer moves the task to `expired` and emits `STATE_DELTA` +
+`RUN_FINISHED(result: 'expired')` before the 410.
+
+## Authentication and authorization
+
+The HITL surface uses the server's API-key authentication (`config.auth.enabled`) plus a policy that
+maps every HITL action onto an RBAC permission and binds the acting identity to the authenticated
+key (`packages/server/src/hitl/policy.ts`).
+
+- `auth.apiKeys`: bare keys accepted by the middleware. A bare key with no principal entry acts as
+  `auth.defaultPrincipal`, which defaults to `{ id: 'api-key', roles: ['admin'] }`.
+- `auth.principals`: `{ apiKey, id, roles }` entries. A principal key is accepted without repeating
+  in `apiKeys`; its `id` is the only identity answers and annotations may claim, and its `roles` are
+  evaluated by the core `RBACEngine` (exported from `@code-analyzer/core`).
+- With `auth.enabled: false` the policy is a no-op, so local and trusted deployments keep the open
+  behaviour above.
+
+| HITL action               | Permission      | Routes                                                     |
+| ------------------------- | --------------- | ---------------------------------------------------------- |
+| read tasks / review / SSE | `hitl:read`     | `GET /tasks`, `/tasks/:id`, `/tasks/:id/review`, `/events` |
+| answer                    | `hitl:answer`   | `POST /tasks/:id/answers`                                  |
+| cancel                    | `hitl:cancel`   | `POST /tasks/:id/cancel`                                   |
+| external annotation       | `hitl:annotate` | `POST /tasks/:id/annotations`                              |
+
+Default roles (least privilege): `viewer` → `hitl:read`; `developer` and `ci-bot` → `hitl:read`,
+`hitl:annotate`; `reviewer` → `hitl:read`, `hitl:answer`, `hitl:cancel`, `hitl:annotate`; `admin` →
+everything via `admin:*`. A role carrying `hitl:*` grants all four.
+
+Identity binding: for an authenticated request, `by` on answers and cancels and `author` on external
+annotations are filled from the principal when omitted and must equal the principal when present.
+A different claimed identity fails with 403 `E_HITL_IDENTITY_MISMATCH` before the body reaches the
+hub, so nothing is stored and no event is emitted. Answer replay is bound to the same principal
+because `by` participates in the payload digest. `assignment.approvers` and `minApprovers` still
+apply on top: a quorum counts distinct authenticated principals.
+
+The middleware's own 401/403 responses (`{ error, message }`) cover a missing or unknown key; the
+HITL-level 403 responses carry `{ code, message, details }` with `E_HITL_FORBIDDEN` (details:
+`action`, `permission`, `principal`) or `E_HITL_IDENTITY_MISMATCH` (details: `field`, `principal`,
+`claimed`).
+
+Browser clients: `EventSource` cannot attach an `x-api-key` or `Authorization` header, so an
+authenticated deployment fronts the same-origin API with a proxy that authenticates the reviewer and
+injects the header (REST and SSE alike). Configure the principal's `id` to the identity the panel
+sends as `reviewer` (default `human:reviewer`); the default principal id keeps the panel working
+behind such a proxy.
 
 ## Task object
 
@@ -88,7 +132,14 @@ task prompt and decision schema.
   transaction rollback, migration with real parser/positioner, regeneration determinism.
 - `packages/server/src/__tests__/hitl-http.test.ts` — all routes over real HTTP/TCP, SSE replay,
   status mapping, external annotations.
+- `packages/server/src/__tests__/hitl-policy.test.ts` — RBAC permission matrix, identity binding,
+  principal resolution and default-principal fallback.
+- `packages/server/src/__tests__/hitl-auth-http.test.ts` — authenticated server over real TCP:
+  missing/unknown keys, least privilege, impersonation refusal, principal-bound quorum and cancel,
+  CI annotations and authenticated SSE.
 - `packages/web/src/__tests__/hitl-review-panel.test.tsx`, `hitl-api.test.ts` — panel interactions and API client.
 - `tests/e2e/a-reviewer-answers-an-inline-annotation-over-http.test.ts` — HTTP user stories.
+- `tests/e2e/a-reviewer-acts-under-an-authenticated-hitl-policy.test.ts` — organisation story with
+  per-principal keys: audit, CI annotation, impersonation refusal, assigned reviewer, quorum, cancel.
 - `tests/e2e/a-reviewer-reviews-and-annotates-in-a-real-browser.test.ts` +
   `scripts/hitl-browser-gate.ts` — real Chromium review flow (desktop + phone).

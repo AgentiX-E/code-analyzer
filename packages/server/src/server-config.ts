@@ -3,6 +3,7 @@
 
 import type { MtlsConfig } from './middleware/mtls.js';
 import type { RateLimitConfig } from './middleware/rate-limit.js';
+import type { RoleName } from '@code-analyzer/core';
 
 /** Full server configuration. All fields have sensible defaults. */
 export interface ServerConfig {
@@ -49,6 +50,26 @@ export interface CorsConfig {
   maxAge: number;
 }
 
+/**
+ * The identity a request acts as once its API key is accepted.
+ *
+ * `id` is what HITL answers record in `by` and what annotations record in `author`; `roles` are the
+ * RBAC roles that grant permissions (`viewer`, `developer`, `reviewer`, `ci-bot`, `admin`, or a role
+ * defined on the RBAC engine). One principal can hold several roles.
+ */
+export interface AuthIdentity {
+  id: string;
+  roles: RoleName[];
+}
+
+/**
+ * An API key bound to one identity. A key listed here does not need to repeat in `apiKeys`: the
+ * principal list is itself a list of accepted keys.
+ */
+export interface AuthPrincipal extends AuthIdentity {
+  apiKey: string;
+}
+
 export interface AuthConfig {
   /** Whether authentication is enabled */
   enabled: boolean;
@@ -60,6 +81,18 @@ export interface AuthConfig {
    * Requiring it here made seven tests that rely on that default fail to typecheck.
    */
   headerName?: string;
+  /**
+   * Principal-scoped keys. When a request authenticates with one of these keys, its HITL identity
+   * (`by`, `author`) is bound to the principal and every HITL action is checked against the
+   * principal's RBAC roles.
+   */
+  principals?: AuthPrincipal[];
+  /**
+   * Identity handed to a key that appears in `apiKeys` without a matching `principals` entry.
+   * Defaults to `{ id: 'api-key', roles: ['admin'] }` so an existing deployment keeps full access
+   * after upgrading; set it to a narrower identity to make bare keys read-only.
+   */
+  defaultPrincipal?: AuthIdentity;
 }
 
 export interface LoggingConfig {
@@ -150,6 +183,18 @@ export type DeepPartial<T> = T extends readonly unknown[]
       : T;
 
 /**
+ * Merge the auth segment with its defaults.
+ *
+ * `DeepPartial` recursively makes every field optional, which turns the principal list into entries
+ * with optional ids and roles; auth is a plain config segment whose arrays and principals pass
+ * through whole, so the shallow view is the accurate one here.
+ */
+function resolveAuth(overrides?: DeepPartial<AuthConfig>): AuthConfig {
+  if (!overrides) return { ...DEFAULT_CONFIG.auth };
+  return { ...DEFAULT_CONFIG.auth, ...(overrides as Partial<AuthConfig>) };
+}
+
+/**
  * Merge user-provided config with defaults. Deep merges nested objects.
  */
 export function resolveConfig(overrides?: DeepPartial<ServerConfig>): ServerConfig {
@@ -157,7 +202,7 @@ export function resolveConfig(overrides?: DeepPartial<ServerConfig>): ServerConf
     return {
       ...DEFAULT_CONFIG,
       cors: { ...DEFAULT_CONFIG.cors },
-      auth: { ...DEFAULT_CONFIG.auth },
+      auth: resolveAuth(),
       logging: { ...DEFAULT_CONFIG.logging },
       rateLimit: { ...DEFAULT_CONFIG.rateLimit },
       metadata: { ...DEFAULT_CONFIG.metadata },
@@ -171,9 +216,7 @@ export function resolveConfig(overrides?: DeepPartial<ServerConfig>): ServerConf
     cors: overrides.cors
       ? { ...DEFAULT_CONFIG.cors, ...overrides.cors }
       : { ...DEFAULT_CONFIG.cors },
-    auth: overrides.auth
-      ? { ...DEFAULT_CONFIG.auth, ...overrides.auth }
-      : { ...DEFAULT_CONFIG.auth },
+    auth: resolveAuth(overrides.auth),
     logging: overrides.logging
       ? { ...DEFAULT_CONFIG.logging, ...overrides.logging }
       : { ...DEFAULT_CONFIG.logging },

@@ -44,6 +44,23 @@ Authorization: Bearer your-api-key-here
 
 Custom headers take precedence over the Authorization header when both are present.
 
+**Principal-bound keys.** `auth.principals` binds a key to `{ apiKey, id, roles }`; such a key is
+accepted without also listing it in `apiKeys`. On the HITL routes the principal's `id` is the only
+identity an answer `by` or annotation `author` may claim, and its RBAC roles must hold the action's
+permission (`hitl:read`, `hitl:answer`, `hitl:cancel`, `hitl:annotate`). A bare key in `apiKeys`
+without a principal entry acts as `auth.defaultPrincipal` (default `{ id: 'api-key', roles: ['admin'] }`).
+
+```ts
+auth: {
+  enabled: true,
+  apiKeys: [],
+  principals: [
+    { apiKey: process.env.REVIEWER_KEY!, id: 'human:reviewer', roles: ['reviewer'] },
+    { apiKey: process.env.CI_KEY!, id: 'ci:lint', roles: ['ci-bot'] },
+  ],
+}
+```
+
 ### mTLS (Mutual TLS)
 
 Enable by setting `mtls.enabled: true` in the server config. Requires clients to present a valid client certificate signed by a trusted CA. Supports certificate pinning via SHA-256 fingerprints.
@@ -337,9 +354,15 @@ Mounted under `${apiPrefix}/hitl`. Full contract: [HITL-REVIEW.md](./HITL-REVIEW
 
 Statuses: unknown task 404 (`E_HITL_TASK_UNKNOWN`), invalid answer/annotation 400
 (`E_HITL_ANSWER_INVALID`), closed/revision conflict/answer conflict 409 (`E_HITL_CLOSED`,
-`E_HITL_REVISION_CONFLICT`, `E_HITL_ANSWER_CONFLICT`), self-approval or unassigned approver 403
-(`E_HITL_SELF_APPROVAL`, `E_HITL_NOT_ASSIGNED`), expired 410 (`E_HITL_EXPIRED`), listener failure
-500 (`E_HITL_INTERNAL`).
+`E_HITL_REVISION_CONFLICT`, `E_HITL_ANSWER_CONFLICT`), self-approval, unassigned approver, missing
+RBAC permission or mismatched principal identity 403 (`E_HITL_SELF_APPROVAL`,
+`E_HITL_NOT_ASSIGNED`, `E_HITL_FORBIDDEN`, `E_HITL_IDENTITY_MISMATCH`), expired 410 (`E_HITL_EXPIRED`),
+listener failure 500 (`E_HITL_INTERNAL`).
+
+With `auth.enabled: true`, an answer or cancel may omit `by` and an external annotation may omit
+`author`: the server fills it from the authenticated principal and rejects a different claimed value
+with 403 `E_HITL_IDENTITY_MISMATCH`. A missing or unknown API key is rejected by the auth middleware
+with 401/403 `{ error, message }` before the route runs.
 
 Answer request fields: `answerId`, `revision`, `verdict`, `by`, optional `reason`, `at`,
 `payload`, `comments`, and `annotations: [{ path, startLine, endLine, quote, body, suggestion? }]`.

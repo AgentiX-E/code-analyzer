@@ -48,6 +48,8 @@ const DEFAULT_STATUS_FOR_CODE: Record<string, number> = {
   [HITL_ERRORS.SELF_APPROVAL]: 403,
   [HITL_ERRORS.EXPIRED]: 410,
   [HITL_ERRORS.NOT_ASSIGNED]: 403,
+  [HITL_ERRORS.FORBIDDEN]: 403,
+  [HITL_ERRORS.IDENTITY_MISMATCH]: 403,
 };
 
 function canonical(value: unknown): string {
