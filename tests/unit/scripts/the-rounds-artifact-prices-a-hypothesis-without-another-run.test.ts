@@ -33,6 +33,7 @@ import {
   RECUT_REFUSALS,
   recut,
   recordAgrees,
+  recordAuditClean,
   retable,
   rowProfile,
 } from '../../../.github/scripts/lib/recut.mjs';
@@ -89,6 +90,28 @@ describe('the artifact of run 47766601703, re-cut without a run', () => {
     const refusal = report.refused.find((row) => row.rule === 'bitmap-vs-published');
     expect(refusal?.code).toBe(RECUT_REFUSALS.NEEDS_FIELD);
     expect(refusal?.message).toContain('goldenPaths');
+  });
+
+  it('passes the audit gate only when the unlocated-published refusal is explicitly accepted', () => {
+    // **R-296.** The record audit workflow replays every committed artifact. This legacy v2 record provably cannot
+    // compare its bitmap with its published figure (no golden paths), while its bitmap-vs-replay does agree — so the
+    // gate accepts exactly that one refusal when asked, and still refuses a drift, another refusal code, or any other
+    // unlocated failure.
+    const report = recordAgrees(ARTIFACT, { applyPolicy: applyEmissionPolicy });
+    expect(recordAuditClean(report)).toBe(false);
+    expect(recordAuditClean(report, { allowUnlocatedPublished: true })).toBe(true);
+    expect(
+      recordAuditClean(
+        { ...report, drift: [{ against: 'bitmap-vs-replay', field: 'findings' }] },
+        { allowUnlocatedPublished: true },
+      ),
+    ).toBe(false);
+    expect(
+      recordAuditClean(
+        { ...report, refused: [{ rule: 'bitmap-vs-replay', code: RECUT_REFUSALS.NEEDS_POLICY }] },
+        { allowUnlocatedPublished: true },
+      ),
+    ).toBe(false);
   });
 
   it('says which population the comments that reach anything are in', () => {

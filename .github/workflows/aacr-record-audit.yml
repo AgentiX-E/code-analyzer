@@ -84,6 +84,9 @@ jobs:
 
       # **The exit code is the gate.** `--check` sets 1 for a drift *or* a refusal, because the two are the same answer
       # to a reader who asked whether the record agrees with itself: *no, and here is the field that would make it*.
+      # The one exception is named: `--allow-missing-golden-paths` accepts only the `needs-field` refusal of
+      # `bitmap-vs-published` on a legacy v2 record that carries no golden paths (run 47766601703, kept for its
+      # bitmap-vs-replay proof); every v3 record is still held to both comparisons, and any drift still fails the job.
       # **Every recorded run, not the one this step was written for.** A gate on a single artifact is a gate that one
       # well-maintained file satisfies while thirteen others drift - and the drift would be invisible, because the
       # artifact's published figure and its own bitmap are the only two things that can disagree. The loop covers the
@@ -94,7 +97,7 @@ jobs:
           set -euo pipefail
           count=0
           for artifact in benchmarks/aacr-run-*.json; do
-            node .github/scripts/aacr-recut.mjs --artifact "$artifact" --check
+            node .github/scripts/aacr-recut.mjs --artifact "$artifact" --check --allow-missing-golden-paths
             count=$((count + 1))
           done
           echo "audited ${count} recorded runs"

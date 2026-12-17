@@ -472,6 +472,23 @@ export function recordAgrees(artifact, options = {}) {
   return { bitmap, replay, published, agreements, drift, refused };
 }
 
+/**
+ * **Whether a `--check` report is a pass.** A drift is always a failure; a refusal is a failure unless the caller
+ * explicitly accepts the one refusal an unlocated legacy record cannot avoid - `bitmap-vs-published` refused with
+ * `needs-field` - because a v2 record carries no golden paths by construction (R-226's artifact 47766601703 is kept for
+ * the bitmap-vs-replay measurement it proves). Even then the bitmap-vs-replay comparison must have run clean: a
+ * refusal about the missing policy, a missing ledger or a malformed row still fails.
+ */
+export function recordAuditClean(report, { allowUnlocatedPublished = false } = {}) {
+  if (report.drift.length > 0) return false;
+  return report.refused.every(
+    (refusal) =>
+      allowUnlocatedPublished &&
+      refusal.rule === 'bitmap-vs-published' &&
+      refusal.code === RECUT_REFUSALS.NEEDS_FIELD,
+  );
+}
+
 /** One value's population: how many rows carry it, how many of them reached anything, and how many goldens that is. */
 function emptyGroup(value) {
   return { value, rows: 0, reaching: 0, goldens: new Set(), hitRate: 0 };

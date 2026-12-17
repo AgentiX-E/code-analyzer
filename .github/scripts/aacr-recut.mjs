@@ -25,7 +25,14 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-import { RetableRefusal, priceEveryRule, recut, recordAgrees, rowProfile } from './lib/recut.mjs';
+import {
+  RetableRefusal,
+  priceEveryRule,
+  recut,
+  recordAgrees,
+  recordAuditClean,
+  rowProfile,
+} from './lib/recut.mjs';
 
 /**
  * **The product's own policy, loaded from the build so this script cannot own a second copy of it.**
@@ -154,7 +161,12 @@ async function main() {
       console.log(JSON.stringify({ artifact: artifactPath, check: report }, null, 2));
     } else printCheck(report);
     // **A drift is a failure a workflow can act on.** The exit code is the only part of a report a job reads.
-    if (report.drift.length > 0 || report.refused.length > 0) process.exitCode = 1;
+    // `--allow-missing-golden-paths` accepts only the single refusal a v2 record cannot avoid (its published figure is
+    // computed over located goldens it never recorded); a drift, a missing replay or any other refusal still exits 1.
+    const clean = recordAuditClean(report, {
+      allowUnlocatedPublished: process.argv.includes('--allow-missing-golden-paths'),
+    });
+    if (!clean) process.exitCode = 1;
     return;
   }
 
