@@ -62,20 +62,20 @@
   point — a row without one is not accepted, whatever its unit coverage, because the last three defects here were joins
   between components that each passed their own tests.</p>
   <ul class="tiles">
-    <li><b>149</b><span>capabilities</span></li>
-    <li><b>145</b><span>done</span></li>
+    <li><b>150</b><span>capabilities</span></li>
+    <li><b>146</b><span>done</span></li>
     <li><b>4</b><span>partial</span></li>
     <li><b>0</b><span>not built</span></li>
-    <li><b>143</b><span>with an end-to-end case</span></li>
-    <li><b>128</b><span>ours only</span></li>
+    <li><b>144</b><span>with an end-to-end case</span></li>
+    <li><b>129</b><span>ours only</span></li>
     <li><b>0</b><span>competitor only</span></li>
   </ul>
 </header>
 <nav>
-  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">149</span></button>
+  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">150</span></button>
   <button data-filter="NONE" aria-pressed="false">Not built <span style="opacity:.6">0</span></button>
   <button data-filter="PART" aria-pressed="false">Partial <span style="opacity:.6">4</span></button>
-  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">145</span></button>
+  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">146</span></button>
   <button data-filter="C" aria-pressed="false">Competitor only <span style="opacity:.6">0</span></button>
   <button data-filter="no-e2e" aria-pressed="false">No end-to-end case <span style="opacity:.6">6</span></button>
   <input id="q" type="search" placeholder="filter by capability, file or surface" aria-label="filter">
@@ -652,9 +652,9 @@
     </table>
   </section>
   <section>
-    <h2>researcher, I want every number to be reproducible and every difference to be real<span class="count">94</span></h2>
+    <h2>researcher, I want every number to be reproducible and every difference to be real<span class="count">95</span></h2>
     <p class="mix">
-      <span class="mine">ours-only 90</span>
+      <span class="mine">ours-only 91</span>
       <span class="public">public 4</span>
       <span class="rival">competitor-only 0</span>
       <span class="gap">6 without an end-to-end case</span>
@@ -1508,6 +1508,15 @@
         <td class="proof"><code>an-absence-claim-requires-an-exhaustive-search — drives the delivered runPrReview --agent path over a real 407-file git checkout whose imported module is in the tree but not in the change; asserts the search reaches packages/core/src/media/thumbnail.ts and read_file returns its body; unit cases cover the 420-file index past the old 400-file ceiling, bounded non-proof wording and fallback coverage merging</code></td>
         <td><span class="state DONE">DONE</span></td>
         <td class="why">DONE (§324) — R-290. ReviewRepository.search returns SearchOutcome { hits, scannedFiles, totalFiles, truncated }; DirectoryRepository's default ceiling is DEFAULT_SEARCH_FILES = 5_000 (configurable via RepositoryLimits.maxSearchFiles) and MappedRepository merges its own scan with fallback coverage capped at the union; search_code distinguishes No occurrence … in any of N indexed files; the whole index was searched from … in S of T indexed files; the scan stopped … so absence is NOT established and footers partial hit lists; ChangeSet.directory + a DirectoryRepository fallback in reviewWithTheAgent let the 40-file capped review read and search the checkout while selected-changed-file texts still win. ReviewBench 49924134748 (R-289) had 4 of 7 FPs as absent-module or cross-file-contract claims refuted by files at head; diagnostic run 49951276608 (commit 7f268cac, before the fallback) still produced 3 missing-module findings at totalFiles=40, and run 49953228738 (commit 58301a23, with the fallback) eliminated the absent-module shape (14 candidates: 1 matched TP, 2 novel TP, 3 matched golden-FP annotations, 8 novel FP; macro grounded P 0.25 / R 0.037037, augmented P 0.333333 / R 0.120370; $0.211713). No metric improvement is claimed: three runs of the same slice vary widely at temperature 0.1 (augmented macro P/R 0.5/0.203704 → 0.111111/0.133333 → 0.333333/0.120370) and the same finding was judged TP once and FP twice; the fix is kept because the old product path could not read the checkout at all, and a repeated-run protocol is pre-registered for the next iteration. Cumulative reviewer cost $0.650861 over five completed dispatches; tests ¥0, no LLM in CI.</td>
+      </tr>
+      <tr data-state="DONE" data-who="O" data-e2e="true">
+        <td class="id">150</td>
+        <td class="cap">A review can be pinned to a sampling temperature, and repeated runs are summarised as every sample, mean, range and a per-finding re-judge comparison instead of one run<span class="surface">intelligence (review agent, ReviewBench protocol), CLI (review pr --agent, CODE_ANALYZER_REVIEW_TEMPERATURE), harness, GitHub Actions</span></td>
+        <td><span class="tag O">ours only</span></td>
+        <td class="proof"><code>a-review-can-be-pinned-to-a-temperature (4), a-repeat-summary-reports-mean-and-range (9)</code></td>
+        <td class="proof"><code>a-review-can-be-pinned-to-temperature-zero — drives runPrReview --agent over a real git checkout and asserts option/env pinning, option precedence and unreadable-env fallback; the adapter contract E2E refuses malformed REVIEWBENCH_TEMPERATURE; Runner 49960532002 runs 3 repeats and a frozen-findings re-judge</code></td>
+        <td><span class="state DONE">DONE</span></td>
+        <td class="why">DONE (§325) — R-291. ReviewAgentOptions.temperature (finite 0-2, refused out of range; DEFAULT_REVIEW_TEMPERATURE = 0.1), PrReviewOptions.temperature + CODE_ANALYZER_REVIEW_TEMPERATURE, strict REVIEWBENCH_TEMPERATURE, workflow temperature/repeats/rejudge_first, summarizeReviewBenchRepeats (per-sample + mean/min/max/range/sample SD; refuses mixed judge hashes) and compareReviewBenchRejudge. Reading on the 3-PR slice at temperature 0: macro augmented F1 0.16 / 0.201859 / 0.282938 (mean 0.214932, range 0.122938, SD 0.062503), P mean 0.311111, R mean 0.165225, $0.549275 across 3 repeats ($0.061031/PR); 41 candidates over 30 unique locations; frozen re-judge flipped 1/11 (i18n/build.ts:54 novel TP to FP, F1 0.16 to 0.127660). Temperature 0 did not make runs identical; no variance-reduction claim and no policy change accepted.</td>
       </tr>
       </tbody>
     </table>
