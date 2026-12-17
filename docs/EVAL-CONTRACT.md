@@ -31607,3 +31607,55 @@ recorded (the one promise R-294 left open).
 positives rise with them? (2) Does precision fall enough to cancel the recall gain? (3) Under the §325 rule against
 the best completed comparator, is any metric change larger than this instrument's noise? (4) What is the accepted
 filter citation in any review where the filter removes a comment?
+
+**Reading (run `50003598416`, commit `33d6e84f`, artifact `17095690350`; revert commit `437acd2d`).** The protocol
+ran as registered: `start=0 limit=3`, reviewer `deepseek-chat` at `REVIEWBENCH_TEMPERATURE=0`, `max_files=40`,
+`max_usd=0.50`, judge `deepseek-v4-flash`, 3 reviewer repeats scored separately, `rejudge_first=false`; the adapter
+printed `temperature=0` on all nine PR reviews.
+
+| repeat | candidates | matched TP / 28 | matched golden-FP | novel TP | novel FP | macro grounded P / R / F1  | macro augmented P / R / F1     |    cost |       time |
+| ------ | ---------: | --------------: | ----------------: | -------: | -------: | -------------------------- | ------------------------------ | ------: | ---------: |
+| 1      |         18 |               3 |                 1 |        3 |       11 | 0.75 / 0.088319 / 0.158029 | 0.416667 / 0.199430 / 0.269750 | $0.3179 | 253,991 ms |
+| 2      |         17 |               4 |                 0 |        5 |        8 | 1 / 0.125356 / 0.222785    | 0.694444 / 0.276871 / 0.395900 | $0.2697 | 323,242 ms |
+| 3      |         17 |               3 |                 1 |        4 |        9 | 0.75 / 0.088319 / 0.158029 | 0.500000 / 0.221652 / 0.307146 | $0.2534 | 465,499 ms |
+
+Macro augmented F1 **0.269750 / 0.395900 / 0.307146** — mean **0.324265**, range **0.126150**, SD **0.064794**.
+Precision mean **0.537037** (range 0.277778, SD 0.142544); recall mean **0.232651** (range 0.077441, SD 0.039875);
+grounded precision mean **0.833333** (0.75 / 1 / 0.75); grounded recall mean **0.100665** (0.088319 / 0.125356 /
+0.088319); matched TPs **3 / 4 / 3**; matched golden-FPs **1 / 0 / 1**; novel TPs 3 / 5 / 4; novel FPs 11 / 8 / 9;
+candidates 18 / 17 / 17; micro augmented F1 0.244898 / 0.360000 / 0.285714. Spend **$0.840986** total (mean $0.280329
+per repeat, **$0.093443 per PR**, 237.7 % above R-293's $0.027661), wall time 347,577 ms mean per repeat.
+
+**What the arm did to yield and where the cost went.** The exhaustive prompt did what it was meant to on drafts:
+TechDebt drafts 9 / 5 / 5 (R-294 3 / 3 / 4), emdash 52 / 31 / 45 (17 / 14 / 12), disaster 4 / 4 / 5 (3 / 3 / 1) — 121
+drafts against 40 across nine reviews. The shipped emission policy then removed most of the increase: test-category
+and test-path findings dropped 5 / 2 / 1, 10 / 5 / 7, 1 / 1 / 2; emdash was pinned at **12 findings in all three
+repeats** by `budget 12` after 25 / 9 / 25 were truncated (`truncatedFindings` 38 / 16 / 32); TechDebt kept 3 / 2 / 2
+and disaster 3 / 3 / 3. The three extra cheap model calls were unchanged (modeled 21 / 121 / 5 per PR), so the +238 %
+spend is output and grounding cost of 121 drafts whose majority never reached a report.
+
+**The positive signal and the loss.** Grounded recall rose from 0.062678 in every R-293 repeat to
+**0.100665** (matched TP 2 / 2 / 2 -> 3 / 4 / 3): the new matched TPs are the reatom API-misuse finding at
+`GenericRenderer.ts:238` in all three repeats (golden disaster-ninja-fe finding 0, previously suppressed by the
+third-party prohibition clause) and, in repeat 2, the duplicated flag-normalisation finding at
+`customRulesEngine.ts:148`. That is direct evidence the R-292 third-party clause was costing a golden. Precision fell
+(0.617565 -> 0.537037): one matched golden-FP appeared at `customRulesEngine.ts:148` in repeats 1 and 3 (the same line
+judged matched TP in repeat 2), and novel FPs rose to 11 / 8 / 9; systematic shapes: `customRulesEngine.ts:255`
+matched TP 3/3, `GenericRenderer.ts:237` matched TP 3/3, `GenericRenderer.ts:238` matched TP 3/3,
+`GenericRenderer.ts:234` novel FP 3/3, `callback.ts:130` novel TP 3/3; 52 instances over 35 unique locations
+(24 once, 5 twice, 6 thrice). The filter ledger recorded the promised citation from R-294: `status: answered` in all
+nine reviews, `{"remove": []}` (14 characters) in eight, and in repeat 2 emdash one accepted removal with citation
+`src: asset?.url || ib.url || (asset?._ref ? \`/_emdash/api/media/file/\${asset._ref}\` : ""),` — the first accepted
+filter citation observed in the protocol.
+
+**Decision.** Comparator (best completed arm) maximum **0.359104** (R-293 repeat 1). The candidate minimum **0.269750**
+is not above it (the candidate maximum 0.395900 is the highest single repeat observed, but the minimum is below the
+R-293 working arm's own range 0.312881–0.359104), so under §325 **no metric claim is accepted**. Against the reported
+R-293 arm the reading is a mean regression (0.324265 vs 0.335577) with precision loss and +237.7 % spend on drafts the
+emission policy discards; **the exhaustive prompt and the six-finding cap are reverted in commit `437acd2d`** and the
+R-293 arm remains the reported working arm. What is kept is observation only: `FilterReport.removedCitations`
+(`PrReviewReport.agent.filter`, adapter diagnostics) and its tests. The next iteration starts from the R-293 arm with
+the two facts this arm bought: the exhaustive promise raises grounded recall and can recover the reatom golden when the
+third-party clause is relaxed to a verification rule, while the bottleneck on emdash is that 25 drafts compete for a
+12-finding budget with no ranking. Cumulative reviewer spend over ten completed ReviewBench dispatches:
+**$3.053141** ($2.212155 + $0.840986).
