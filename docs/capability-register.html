@@ -62,20 +62,20 @@
   point — a row without one is not accepted, whatever its unit coverage, because the last three defects here were joins
   between components that each passed their own tests.</p>
   <ul class="tiles">
-    <li><b>151</b><span>capabilities</span></li>
-    <li><b>147</b><span>done</span></li>
+    <li><b>152</b><span>capabilities</span></li>
+    <li><b>148</b><span>done</span></li>
     <li><b>4</b><span>partial</span></li>
     <li><b>0</b><span>not built</span></li>
-    <li><b>145</b><span>with an end-to-end case</span></li>
-    <li><b>130</b><span>ours only</span></li>
+    <li><b>146</b><span>with an end-to-end case</span></li>
+    <li><b>131</b><span>ours only</span></li>
     <li><b>0</b><span>competitor only</span></li>
   </ul>
 </header>
 <nav>
-  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">151</span></button>
+  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">152</span></button>
   <button data-filter="NONE" aria-pressed="false">Not built <span style="opacity:.6">0</span></button>
   <button data-filter="PART" aria-pressed="false">Partial <span style="opacity:.6">4</span></button>
-  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">147</span></button>
+  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">148</span></button>
   <button data-filter="C" aria-pressed="false">Competitor only <span style="opacity:.6">0</span></button>
   <button data-filter="no-e2e" aria-pressed="false">No end-to-end case <span style="opacity:.6">6</span></button>
   <input id="q" type="search" placeholder="filter by capability, file or surface" aria-label="filter">
@@ -652,9 +652,9 @@
     </table>
   </section>
   <section>
-    <h2>researcher, I want every number to be reproducible and every difference to be real<span class="count">96</span></h2>
+    <h2>researcher, I want every number to be reproducible and every difference to be real<span class="count">97</span></h2>
     <p class="mix">
-      <span class="mine">ours-only 92</span>
+      <span class="mine">ours-only 93</span>
       <span class="public">public 4</span>
       <span class="rival">competitor-only 0</span>
       <span class="gap">6 without an end-to-end case</span>
@@ -1522,10 +1522,19 @@
         <td class="id">151</td>
         <td class="cap">The precision filter reads the repository a comment names and can remove a comment only by quoting a line that exists<span class="surface">intelligence (review agent precision filter, repository evidence), CLI (review pr --agent report), harness diagnostics</span></td>
         <td><span class="tag O">ours only</span></td>
-        <td class="proof"><code>the-filter-reads-the-repository-it-checks (10)</code></td>
+        <td class="proof"><code>the-filter-reads-the-repository-it-checks (16)</code></td>
         <td class="proof"><code>a-claim-contradicted-by-another-file-is-withdrawn — drives runPrReview --agent over a real git checkout; asserts the filter prompt carries src/routes.js, a comment contradicted by that file is withdrawn, a fabricated quote is refused, and report.agent.evidenceFiles/evidenceChars are reported; Runner 49972385970 runs 3 repeats and prints the evidence counters</code></td>
         <td><span class="state DONE">DONE</span></td>
         <td class="why">DONE (§326) — R-292. ReviewAgent.collectFilterEvidence reads up to FILTER_EVIDENCE_MAX_FILES = 6 files / FILTER_EVIDENCE_MAX_CHARS = 24 000 characters named by path or backticked symbol; filterEvidenceLines and quoteIsSupported accept a removal only when the quoted text (normalised, at least 4 characters) is a substring of a line in the diffs, the comment's own file or a shown excerpt; system-prompt method step 4; ledger/report/adapter evidenceFiles, evidenceChars. Reading on the 3-PR slice at temperature 0: macro augmented F1 0.201863 / 0.347128 / 0.297297 (mean 0.282096, range 0.145264, SD 0.073816), P mean 0.658333, R mean 0.181909, matched golden-FP 0 / 0 / 0, grounded precision 1 / 1 / 1, $0.369399 across 3 repeats ($0.041044/PR); the evidence ceiling was reached in 6/6 reviews with findings; the filter removed 1 comment across 9 reviews; the systematic shapes seo.ts:106 (2/3) and middleware.ts:193 (3/3, 2 FP / 1 TP) persisted and the shared evidence ceiling is the recorded root cause; no metric claim accepted under §325's rule (minimum 0.202 against baseline maximum 0.283).</td>
+      </tr>
+      <tr data-state="DONE" data-who="O" data-e2e="true">
+        <td class="id">152</td>
+        <td class="cap">The precision filter's evidence budget is per comment and fair, and symbol evidence is restricted to plain identifiers<span class="surface">intelligence (review agent precision filter, fair budget), CLI (review pr --agent report), harness diagnostics</span></td>
+        <td><span class="tag O">ours only</span></td>
+        <td class="proof"><code>the-filter-reads-the-repository-it-checks (16)</code></td>
+        <td class="proof"><code>a-claim-contradicted-by-another-file-is-withdrawn — the late-comment case drives runPrReview --agent over a real git checkout where the first comment names src/huge.js (larger than the old ceiling) and the second still receives src/routes.js; Runner 49979409518 runs 3 repeats and prints evidenceFiles / evidenceChars</code></td>
+        <td><span class="state DONE">DONE</span></td>
+        <td class="why">DONE (§327) — R-293. ReviewAgent.collectFilterEvidence ranks candidates per comment (named paths first, then files of backticked identifiers), gives each comment with candidates an equal share of what remains capped at FILTER_EVIDENCE_PER_COMMENT_FILES = 2 / FILTER_EVIDENCE_PER_COMMENT_CHARS = 8 000, raises the review ceiling to FILTER_EVIDENCE_MAX_FILES = 12 / FILTER_EVIDENCE_MAX_CHARS = 36 000, and restricts symbol evidence to plain identifiers of at least 4 characters (at most 4 per comment). Reading on the 3-PR slice at temperature 0: macro augmented F1 0.359104 / 0.312881 / 0.334746 (mean 0.335577, range 0.046224, SD 0.023123), P mean 0.617565, R mean 0.231149, grounded precision 1/1/1, grounded recall 0.062678 in all three repeats, matched TP 2/2/2, matched golden-FP 0/0/0, $0.248947 across 3 repeats ($0.027661/PR, 32.6 % below R-292); the 36,000-character ceiling bound in 2 of 9 reviews (R-292: 6/6), the filter removed 0 comments in 9 reviews, and seo.ts:106/105 (3/3), middleware.ts:193 (2/3), GenericRenderer.ts:234 (3/3) persisted; no metric claim accepted under §325's rule (minimum 0.313 against R-292 maximum 0.347).</td>
       </tr>
       </tbody>
     </table>

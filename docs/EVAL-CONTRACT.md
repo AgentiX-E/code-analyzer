@@ -31424,3 +31424,53 @@ characters, at most four per comment.**
 identifiers stop spending characters on files that merely contain `r.pattern`? (3) How many characters does each
 comment receive, and what does the review-wide ceiling reach? (4) Under the §325 rule against the R-292 arm, is any
 metric change larger than this instrument's noise?
+
+**Reading (run `49979409518`, commit `4d2593c1`, completed 2026-12-17 05:23 UTC; artifact `17082464934`).** The
+protocol ran as registered on `4d2593c1`: slice `start=0 limit=3`, reviewer `deepseek-chat` at
+`REVIEWBENCH_TEMPERATURE=0`, `max_files=40`, `max_usd=0.50`, judge `deepseek-v4-flash`, 3 reviewer repeats scored
+separately, `rejudge_first=false`. The adapter log prints `temperature=0` on all nine PR reviews.
+
+| repeat | candidates | matched TP / 28 | matched golden-FP | novel TP | novel FP | macro grounded P / R / F1 | macro augmented P / R / F1     |    cost |       time |
+| ------ | ---------: | --------------: | ----------------: | -------: | -------: | ------------------------- | ------------------------------ | ------: | ---------: |
+| 1      |         15 |               2 |                 0 |        7 |        6 | 1 / 0.062678 / 0.117962   | 0.694444 / 0.242165 / 0.359104 | $0.0978 | 190,455 ms |
+| 2      |         16 |               2 |                 0 |        5 |        9 | 1 / 0.062678 / 0.117962   | 0.510101 / 0.225641 / 0.312881 | $0.0751 | 198,747 ms |
+| 3      |         13 |               2 |                 0 |        5 |        6 | 1 / 0.062678 / 0.117962   | 0.648148 / 0.225641 / 0.334746 | $0.0760 | 187,494 ms |
+
+Macro augmented **F1 0.359104 / 0.312881 / 0.334746**, mean **0.335577**, min **0.312881**, max **0.359104**, range
+**0.046224**, sample SD **0.023123**; precision 0.694444 / 0.510101 / 0.648148, mean **0.617565**, range **0.184343**,
+SD 0.095902; recall 0.242165 / 0.225641 / 0.225641, mean **0.231149**, range **0.016524**, SD 0.009540. Grounded
+precision **1 / 1 / 1** and grounded recall **0.062678 in all three repeats** (range 0, SD 0 — the first arm whose
+grounded recall did not move between repeats). Micro augmented F1 0.36 / 0.285714 / 0.304348, mean 0.316687, range
+0.074286. Candidates 15 / 16 / 13 (mean 14.667); matched TPs **2 / 2 / 2** (range 0); matched golden-FPs **0 / 0 / 0**;
+novel TPs 7 / 5 / 5; novel FPs 6 / 9 / 6. Reviewer spend **$0.248947** across the three repeats (mean $0.082982, range
+$0.022725, SD $0.012852; **$0.027661 per PR**, 32.6 % below R-292's $0.041044), wall time 192,232 ms mean (range
+11,253 ms). Per PR: `TechDebtMCP#135` 1 / 3 / 2 candidates (matched TP 1 / 1 / 1, plus one novel TP and one novel FP
+in repeat 2); `disaster-ninja-fe#1230` 2 / 2 / 2 (the same pair every repeat: `GenericRenderer.ts:234` novel FP and
+`:237` matched TP); `emdash#2` 12 / 11 / 9 candidates (novel TP 7 / 4 / 4, novel FP 5 / 7 / 5).
+
+**The budget is now per comment and no longer binds every review.** `evidenceFiles` / `evidenceChars` per review:
+repeat 1 — TechDebt 4 / 24,000, emdash **12 / 36,000**, disaster 6 / 21,370; repeat 2 — TechDebt 3 / 21,154, emdash
+10 / 31,899, disaster 6 / 24,000; repeat 3 — TechDebt 4 / 24,000, emdash **11 / 36,000**, disaster 6 / 21,370. The
+36,000-character review ceiling was reached in **2 of 9** reviews (both emdash), against 6 of 6 in R-292; every review
+read evidence (R-292: 6 of 9 had findings and read evidence). Total evidence characters across the nine reviews
+**239,793** (26,644 per review) against 144,000 across six reviews (24,000 per review) in R-292. The filter removed
+**0** comments across the nine reviews (`adversarialRejected` 0 everywhere; `evidenceRejected` 1 on TechDebt in each
+repeat). The systematic shapes therefore still were not withdrawn by the filter: `seo.ts:106` in repeats 1 and 3 and
+`seo.ts:105` in repeat 2 (all novel FP, so the seo shape is present 3/3); `middleware.ts:193` in repeat 2 (novel FP)
+and repeat 3 (**novel TP**), absent in repeat 1; `GenericRenderer.ts:234` in **all three** (novel FP) — R-292 had seen
+it in none — beside `:237` (matched TP) in all three. Across the three repeats there were 44 candidate instances over
+**30 unique `(pr, file, line)` locations** (19 once, 8 twice, 3 thrice: `GenericRenderer.ts:234` FP/FP/FP,
+`GenericRenderer.ts:237` matched TP ×3, `i18n/build.ts:88` TP/FP/FP). **Recorded observation:** the reading moved up
+on every recall-side figure and down 32.6 % in spend, yet the two emdash shapes were again not removed — the filter
+removed nothing in nine calls; whether the model was shown the contradicting excerpts (`sitemap.xml.ts`, `routes.ts`)
+is not logged per comment, so the next iteration records the evidence file list and the filter's answer per review in
+the ledger (no new model call).
+
+**Decision under the registered rule.** The comparator (R-292) range is 0.201863–0.347128; the candidate's minimum
+repeat 0.312881 is **not** above 0.347128, so the rule accepts **no metric claim** (the 6-repeat paired extension
+was not bought), even though every R-293 repeat (0.312881 / 0.334746 / 0.359104) is above every R-292 repeat's
+minimum and above R-292's mean (0.282096), the mean F1 is up 0.0535 (0.335577 vs 0.282096), recall mean is up
+(0.231149 vs 0.181909), grounded recall is constant across repeats (0.062678, range 0) and spend is **$0.027661 per
+PR**. The change is kept and carried forward as the new working arm. Cumulative reviewer spend over eight completed
+ReviewBench dispatches: **$1.818482** ($1.569535 through R-292 + $0.248947 here); judge calls are upstream's and
+outside the product ledger; tests and CI ¥0, no LLM.
