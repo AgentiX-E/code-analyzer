@@ -37,6 +37,7 @@ export interface HitlBrowserGateRecord {
   readonly consoleErrors: number;
   readonly externalRequests: number;
   readonly screenshots: string[];
+  readonly diagnostics?: Record<string, unknown>;
 }
 
 function sleep(ms: number): Promise<void> {
@@ -787,9 +788,12 @@ export async function runHitlBrowserGate(
       screenshots.push(file);
     }
 
-    const externalRequests = new Set(
-      requests.filter((url) => !url.startsWith(fixture.origin) && url !== 'about:blank'),
-    ).size;
+    const externalUrls = [
+      ...new Set(
+        requests.filter((url) => !url.startsWith(fixture.origin) && url !== 'about:blank'),
+      ),
+    ];
+    const externalRequests = externalUrls.length;
     checks['no-console-errors'] = consoleErrors === 0;
     checks['no-external-requests'] = externalRequests === 0;
     if (consoleErrors > 0) debug(`console errors: ${consoleErrorTexts.join(' | ')}`);
@@ -804,6 +808,14 @@ export async function runHitlBrowserGate(
       consoleErrors,
       externalRequests,
       screenshots,
+      diagnostics: {
+        initial,
+        afterSubmit,
+        phone,
+        consoleErrorTexts,
+        externalUrls,
+        userAgent: await evaluate<string>(chrome.cdp, sessionId, 'navigator.userAgent'),
+      },
     };
   } finally {
     debug('closing chrome');
@@ -850,6 +862,14 @@ async function main(): Promise<void> {
     skipBuild,
   });
   debug('gate finished');
+  if (record.status === 'fail') {
+    const failedChecks = Object.entries(record.checks)
+      .filter(([, ok]) => !ok)
+      .map(([name]) => name);
+    process.stderr.write(
+      `failed checks: ${failedChecks.join(', ')} diagnostics=${JSON.stringify(record.diagnostics ?? {})}\n`,
+    );
+  }
   if (json) {
     process.stdout.write(`${JSON.stringify(record)}\n`);
   } else {
