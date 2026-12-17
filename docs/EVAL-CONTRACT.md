@@ -31705,3 +31705,64 @@ none.
 arm's cost instead of the exhaustive arm's? (2) Does it add speculative third-party FPs, and how many? (3) When the
 budget binds, are the twelve survivors the strongest-evidence findings, and does precision hold? (4) Under the §325 rule
 against the best completed comparator, is any metric change larger than this instrument's noise?
+
+### 331 R-296 (2026-12-17): bounded third-party verification and the actionability budget rank — no metric claim; clause reverted, rank kept
+
+**Reading (run `50021091749`, commit `536e64b5`, artifact `17103725454`; CI fix commit `89f58fa9`).** The protocol ran
+as registered: slice `start=0 limit=3`, reviewer `deepseek-chat` at `REVIEWBENCH_TEMPERATURE=0`, `max_files=40`,
+`max_usd=0.50`, judge `deepseek-v4-flash`, 3 reviewer repeats scored separately, `rejudge_first=false`. The adapter
+printed `temperature=0` on all nine PR reviews.
+
+| repeat | candidates | matched TP / 28 | matched golden-FP | novel TP | novel FP | macro grounded P / R / F1 | macro augmented P / R / F1     |    cost |       time |
+| ------ | ---------: | --------------: | ----------------: | -------: | -------: | ------------------------- | ------------------------------ | ------: | ---------: |
+| 1      |         12 |               2 |                 0 |        5 |        5 | 1 / 0.062678 / 0.117962   | 0.685185 / 0.214193 / 0.326363 | $0.2793 | 203,731 ms |
+| 2      |         16 |               2 |                 0 |        7 |        7 | 1 / 0.062678 / 0.117962   | 0.527778 / 0.242165 / 0.331997 | $0.2140 | 203,713 ms |
+| 3      |         14 |               2 |                 0 |        6 |        6 | 1 / 0.062678 / 0.117962   | 0.533333 / 0.229345 / 0.320757 | $0.2170 | 201,273 ms |
+
+Macro augmented F1 **0.326363 / 0.331997 / 0.320757** — mean **0.326372**, range **0.011240**, SD **0.005620**;
+precision mean **0.582099** (range 0.157407, SD 0.089319); recall mean **0.228568** (range 0.027972, SD 0.014002);
+grounded precision **1 / 1 / 1**; grounded recall **0.062678 in all three repeats**; matched TPs **2 / 2 / 2**; matched
+golden-FPs **0 / 0 / 0**; candidates 12 / 16 / 14; novel TP 5 / 7 / 6; novel FP 5 / 7 / 6; micro augmented F1 0.311111
+/ 0.352941 / 0.333333. Spend **$0.710232** total (mean $0.236744 per repeat, **$0.078915 per PR**), wall time
+202,906 ms mean.
+
+**The hypotheses.** **H1 failed.** The bounded clause recovered the reatom golden `GenericRenderer.ts:238` in **repeat
+3 only**, and in that repeat `GenericRenderer.ts:237` — a matched TP in repeats 1 and 2 — was absent, so matched TPs
+stayed 2 / 2 / 2 and grounded recall stayed 0.062678. Repeats 1 and 2 did not file `:238` at all. Drafts barely moved
+(20 / 24 / 22 across nine reviews: TechDebt 4 / 4 / 5, emdash 13 / 17 / 14, disaster 3 / 3 / 3 over R-293's 21 / 22 /
+17), so **H3 is partly right for drafting**: with the R-293 prompt the clause changes output shape only slightly, and
+precision fell (mean 0.582099 against R-293's 0.617565) while recall was flat (0.228568 against 0.231149). The test
+category and test path drops removed 6 / 4 / 7 drafts; the new actionability rank bound in **1 of 9 reviews** (repeat 2
+emdash cut 2 drafts, `truncatedByBudget: 2`) and nowhere else. Findings 12 / 16 / 14: TechDebt 1 / 2 / 2, emdash 9 /
+12 / 10, disaster 2 / 2 / 2. The filter answered `{"remove": []}` (14 characters, `status: answered`) in all nine
+reviews; evidence 21 / 20 / 20 files over 84,000 / 62,005 / 75,276 characters (221,281 total).
+
+**The cost confound is the clock, not the token count.** R-296 ran 09:30–10:06 UTC on a Friday, inside the vendor's
+peak window (06:00–10:00 UTC, 2× the off-peak price); R-293 ran at 05:00 UTC off-peak. Price-normalised to the off-peak
+rate the spend is **$0.355116**, 42.6 % above R-293 rather than 185.3 %; the rest is longer transcripts and drafts. The
+model-call counts are unchanged (`modeled` 21 / 121 / 5 per repeat), so the cost lever is the dispatch window and the
+next paid read should be scheduled outside 01:00–04:00 and 06:00–10:00 UTC on weekdays.
+
+**Systematic shapes.** 42 candidate instances over 27 unique locations (15 once, 9 twice, 3 thrice):
+`GenericRenderer.ts:234` novel FP 3/3; `seo.ts:106` novel FP / TP / FP (judge flip); `vite-config.ts:75` FP / TP / TP;
+`customRulesEngine.ts:32` FP / TP (a new shape absent from R-293); `GenericRenderer.ts:237` matched TP r1/r2, absent
+r3; `GenericRenderer.ts:238` matched TP r3; `callback.ts:130/164/170` novel TP 2/2 each; `i18n/build.ts:88` novel TP
+r1/r3; `router.tsx:497` FP / TP; `middleware/auth.ts:87` FP r1/r3; `InlinePortableTextEditor.tsx:1141` FP r1/r3.
+
+**Decision.** Comparator (best completed arm) maximum **0.359104** (R-293 repeat 1); the candidate maximum **0.331997**
+is below it and the mean is a regression against the reported R-293 arm (0.326372 against 0.335577; precision down
+0.035466, recall down 0.002581), despite a much narrower range (0.011240 against 0.046224). Under §325 **no metric
+claim is accepted**, and the third-party clause is **reverted to the R-292 prohibition** (the sentence R-293 was measured
+with). What is kept is the functional change with its own evidence: `applyShippedPolicy` now supplies the actionability
+score (`weighFinding`) to the emission budget, tested in 7 policy unit cases and the 13-draft E2E case; it bound in 1
+of 9 reviews and no metric claim is attached to it. R-293 stays the reported working arm.
+
+**CI follow-up (`89f58fa9`).** The pre-registration round's first push failed three workflows: the register page test
+caught prose counts that had not been advanced with row 154 (fixed in the register prose), and the AACR record audit
+replayed the legacy v2 artifact `benchmarks/aacr-run-47766601703.json`, whose `bitmap-vs-published` comparison is
+refused by construction for want of `goldenPaths` (a refusal the repository's own tests expect). `recordAuditClean` now
+accepts exactly that one `needs-field` refusal when the workflow passes `--allow-missing-golden-paths`; a drift, a
+missing policy, a missing ledger or any other refusal still fails, and every v3 record is still held to both
+comparisons (unit cases added). CI, Coverage Gate and AACR Record Audit completed success on `89f58fa9`. Cumulative
+reviewer spend over eleven completed ReviewBench dispatches: **$3.763373** ($3.053141 + $0.710232; price-normalised
+off-peak equivalent of this dispatch $0.355116).
