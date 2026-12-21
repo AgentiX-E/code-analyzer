@@ -77,6 +77,49 @@ describe('verification obligation gates are reproducible on the Runner at $0', (
     });
   });
 
+  it('recomputes the discover CLI run for eight languages and proves decisions gate the verdict', () => {
+    const result = runGate('verify-discover-gate.mjs', [
+      '--out',
+      resolve(ROOT, 'benchmarks/verify-discover.json'),
+      '--check',
+    ]);
+    expect(result.ok, result.output).toBe(true);
+    expect(result.output).toContain('8 languages');
+    expect(result.output).toContain('accepted grounds finding');
+    const artifact = JSON.parse(
+      readFileSync(resolve(ROOT, 'benchmarks/verify-discover.json'), 'utf8'),
+    );
+    expect(artifact.checks).toEqual({
+      checkedLanguages: 8,
+      listingHasNoVerdict: true,
+      acceptedGroundsFinding: true,
+      rejectedLeavesNoVerdict: true,
+    });
+    expect(Object.keys(artifact.languages).sort()).toEqual([
+      'arkts',
+      'groovy',
+      'java',
+      'javascript',
+      'kotlin',
+      'python',
+      'swift',
+      'typescript',
+    ]);
+    for (const lang of Object.values(artifact.languages) as {
+      listed: { verdictKind: string | null };
+      accepted: { exitCode: number; verdictKind: string; counterexample: string[] };
+      rejected: { exitCode: number; verdictKind: string | null };
+    }[]) {
+      expect(lang.listed.verdictKind).toBeNull();
+      expect(lang.accepted.exitCode).toBe(2);
+      expect(lang.accepted.verdictKind).toBe('confirmed-finding');
+      expect(lang.accepted.counterexample[0]?.toLowerCase()).toBe('idle');
+      expect(lang.accepted.counterexample.length).toBeGreaterThanOrEqual(2);
+      expect(lang.rejected.exitCode).toBe(0);
+      expect(lang.rejected.verdictKind).toBeNull();
+    }
+  });
+
   it('recomputes spec discovery for eight languages and proves acceptance is required', () => {
     const result = runGate('verify-spec-gate.mjs', [
       '--out',

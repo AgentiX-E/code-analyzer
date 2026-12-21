@@ -1,0 +1,188 @@
+{
+  "schema": "verify-discover/v1",
+  "corpusSha": "bac39fbca4a134ad4dbb120ba1b322176830bb72625e808dc65519c84c0c1732",
+  "languages": {
+    "typescript": {
+      "candidateId": "ff035938d68e4e1a",
+      "line": 5,
+      "anchor": "expect(payment.state).not.toBe('done');",
+      "listed": {
+        "candidates": 1,
+        "verdictKind": null
+      },
+      "accepted": {
+        "exitCode": 2,
+        "verdictKind": "confirmed-finding",
+        "counterexample": [
+          "idle",
+          "paying",
+          "done"
+        ]
+      },
+      "rejected": {
+        "exitCode": 0,
+        "verdictKind": null
+      }
+    },
+    "javascript": {
+      "candidateId": "1b04a266430fab8c",
+      "line": 4,
+      "anchor": "assert.notStrictEqual(payment.state, 'done');",
+      "listed": {
+        "candidates": 1,
+        "verdictKind": null
+      },
+      "accepted": {
+        "exitCode": 2,
+        "verdictKind": "confirmed-finding",
+        "counterexample": [
+          "idle",
+          "paying",
+          "done"
+        ]
+      },
+      "rejected": {
+        "exitCode": 0,
+        "verdictKind": null
+      }
+    },
+    "java": {
+      "candidateId": "70dd629867dddfc5",
+      "line": 6,
+      "anchor": "assertNotEquals(PayState.DONE, payment.state);",
+      "listed": {
+        "candidates": 1,
+        "verdictKind": null
+      },
+      "accepted": {
+        "exitCode": 2,
+        "verdictKind": "confirmed-finding",
+        "counterexample": [
+          "IDLE",
+          "PAYING",
+          "DONE"
+        ]
+      },
+      "rejected": {
+        "exitCode": 0,
+        "verdictKind": null
+      }
+    },
+    "python": {
+      "candidateId": "69b55d6f1e9a44a2",
+      "line": 3,
+      "anchor": "assert payment.state != PayState.DONE",
+      "listed": {
+        "candidates": 1,
+        "verdictKind": null
+      },
+      "accepted": {
+        "exitCode": 2,
+        "verdictKind": "confirmed-finding",
+        "counterexample": [
+          "IDLE",
+          "PAYING",
+          "DONE"
+        ]
+      },
+      "rejected": {
+        "exitCode": 0,
+        "verdictKind": null
+      }
+    },
+    "groovy": {
+      "candidateId": "9b6d7bb417b0576d",
+      "line": 4,
+      "anchor": "assert payment.state != \"DONE\"",
+      "listed": {
+        "candidates": 1,
+        "verdictKind": null
+      },
+      "accepted": {
+        "exitCode": 2,
+        "verdictKind": "confirmed-finding",
+        "counterexample": [
+          "IDLE",
+          "PAYING",
+          "DONE"
+        ]
+      },
+      "rejected": {
+        "exitCode": 0,
+        "verdictKind": null
+      }
+    },
+    "kotlin": {
+      "candidateId": "839a3cfeb61e12c6",
+      "line": 6,
+      "anchor": "assertNotEquals(PayState.DONE, payment.state)",
+      "listed": {
+        "candidates": 1,
+        "verdictKind": null
+      },
+      "accepted": {
+        "exitCode": 2,
+        "verdictKind": "confirmed-finding",
+        "counterexample": [
+          "IDLE",
+          "PAYING",
+          "DONE"
+        ]
+      },
+      "rejected": {
+        "exitCode": 0,
+        "verdictKind": null
+      }
+    },
+    "swift": {
+      "candidateId": "269493944853d53d",
+      "line": 6,
+      "anchor": "XCTAssertNotEqual(payment.state, .done)",
+      "listed": {
+        "candidates": 1,
+        "verdictKind": null
+      },
+      "accepted": {
+        "exitCode": 2,
+        "verdictKind": "confirmed-finding",
+        "counterexample": [
+          "idle",
+          "paying",
+          "done"
+        ]
+      },
+      "rejected": {
+        "exitCode": 0,
+        "verdictKind": null
+      }
+    },
+    "arkts": {
+      "candidateId": "f051e048ee4c70ea",
+      "line": 4,
+      "anchor": "expect(payment.currentState).not.toBe('DONE');",
+      "listed": {
+        "candidates": 1,
+        "verdictKind": null
+      },
+      "accepted": {
+        "exitCode": 2,
+        "verdictKind": "confirmed-finding",
+        "counterexample": [
+          "IDLE",
+          "PAYING",
+          "DONE"
+        ]
+      },
+      "rejected": {
+        "exitCode": 0,
+        "verdictKind": null
+      }
+    }
+  },
+  "checks": {
+    "checkedLanguages": 8,
+    "listingHasNoVerdict": true,
+    "acceptedGroundsFinding": true,
+    "rejectedLeavesNoVerdict": true
+  }
+}

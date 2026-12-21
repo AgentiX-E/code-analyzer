@@ -89,6 +89,16 @@ export { cacheHit, cacheKey } from './cache/incremental.js';
 export { withinBudget } from './cache/budget.js';
 export { verifyChecksums, type ProvisionReport } from './provision/checksums.js';
 export {
+  BACKEND_MANIFEST_SCHEMA,
+  parseBackendManifest,
+  registerPinnedBackends,
+  verifyBackendManifest,
+  type BackendManifest,
+  type BackendManifestEntry,
+  type PinnedRefusal,
+  type PinnedRegistration,
+} from './provision/manifest.js';
+export {
   maintain,
   nextSyncMarker,
   type MaintainStatus,

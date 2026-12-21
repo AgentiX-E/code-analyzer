@@ -24,6 +24,7 @@ import { runConfigCommand } from './commands/config.js';
 import { coordinateCrossRepoAction } from './commands/coordinate-cross-repo.js';
 import { createFormalAnnotateCommand } from './commands/formal-annotate.js';
 import { createFormalCommand, processIo } from './commands/formal.js';
+import { createFormalDiscoverCommand } from './commands/formal-discover.js';
 import { createFormalFromChartCommand, createFormalViewCommand } from './commands/formal-view.js';
 import { initProject, type InitOptions } from './commands/init.js';
 import {
@@ -977,6 +978,7 @@ formalCommand.addCommand(createFormalAnnotateCommand());
 const viewIo = processIo();
 formalCommand.addCommand(createFormalViewCommand(viewIo));
 formalCommand.addCommand(createFormalFromChartCommand(viewIo));
+formalCommand.addCommand(createFormalDiscoverCommand(viewIo));
 program.addCommand(formalCommand);
 
 // ---------------------------------------------------------------------------

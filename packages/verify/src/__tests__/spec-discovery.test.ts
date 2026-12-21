@@ -112,6 +112,52 @@ describe('invariant candidates from explicit test assertions', () => {
     expect(discover('kotlin', 'assertNotEquals(PayState.DONE, payment.state);')).toHaveLength(1);
   });
 
+  it('supports Hamcrest, AssertJ, unittest and Spock assertion forms', () => {
+    expect(discover('java', 'assertThat(payment.state, not(equalTo("DONE")));')).toHaveLength(1);
+    expect(
+      discover('kotlin', 'assertThat(payment.state).isNotEqualTo(PayState.DONE);'),
+    ).toHaveLength(1);
+    expect(discover('java', 'assertThat(payment.state).isNotEqualTo(PayState.DONE);')).toHaveLength(
+      1,
+    );
+    expect(discover('python', 'assertNotEqual(payment.state, "DONE")')).toHaveLength(1);
+    expect(discover('python', 'assertNotEqual(payment.state)')).toEqual([]);
+
+    const rejected = [
+      'assertThat(payment.state, equalTo("DONE"));',
+      'assertThat(payment.state, not(equalTo("DONE"',
+      'assertThat(value, not(equalTo("DONE")));',
+      'assertThat(value).isNotEqualTo("DONE");',
+      'assertThat(payment.state',
+      'assertThat(payment.state).isEqualTo("DONE");',
+      'assertThat(payment.state).isNotEqualTo(123);',
+    ].join('\n');
+    expect(discover('java', rejected)).toEqual([]);
+    expect(discover('kotlin', rejected)).toEqual([]);
+    expect(
+      discover('java', 'assertThat(payment.state).isNotEqualTo(PayState.DONE, "msg");'),
+    ).toEqual([]);
+
+    const spock = [
+      'def "never completes"() {',
+      '  given:',
+      '  const ok = expect(payment.state).not.toBe("done")',
+      '  assert payment.state != "done"',
+      '  then:',
+      '  payment.state != "done"',
+      '  and:',
+      '  other != "done"',
+      '  when:',
+      '  payment.state != "done"',
+      '  and:',
+      '  payment.state != "done"',
+      '}',
+    ].join('\n');
+    const groovy = discover('groovy', spock);
+    expect(groovy.map((candidate) => candidate.line)).toEqual([4, 6]);
+    expect(discover('groovy', 'payment.state != "done"')).toEqual([]);
+  });
+
   it('ignores non-state receivers, unknown states, malformed calls and unknown languages', () => {
     const malformed = [
       'expect(value).not.toBe("done");',

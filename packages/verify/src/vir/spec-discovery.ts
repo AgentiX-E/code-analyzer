@@ -2,10 +2,12 @@
 //
 // A business rule is not guessed from a token in the implementation. This module reads only explicit
 // negative assertions (`expect(state).not.toBe('done')`, `assert state != "DONE"`, JUnit/Swift
-// `assertNotEquals` / `XCTAssertNotEqual`) in a test file and proposes them as CANDIDATES. Nothing
-// reaches a verdict until a caller explicitly accepts each candidate by id; an undecided or rejected
-// candidate contributes zero invariants. Every candidate is anchored to `testFile:line` and carries a
-// deterministic id, so an acceptance record can be reviewed and replayed.
+// `assertNotEquals` / `XCTAssertNotEqual`, Hamcrest `assertThat(state, not(equalTo("DONE")))`,
+// AssertJ `assertThat(state).isNotEqualTo(...)`, Spock `then:` comparisons, Python unittest
+// `assertNotEqual`) in a test file and proposes them as CANDIDATES. Nothing reaches a verdict until a
+// caller explicitly accepts each candidate by id; an undecided or rejected candidate contributes zero
+// invariants. Every candidate is anchored to `testFile:line` and carries a deterministic id, so an
+// acceptance record can be reviewed and replayed.
 
 import { createHash } from 'node:crypto';
 
@@ -128,21 +130,69 @@ function callToken(line: string, name: string): string | undefined {
   return arg === undefined ? undefined : tokenOf(arg);
 }
 
-function operatorToken(line: string, keyword: string, operator: string): string | undefined {
-  const trimmed = line.trim();
-  if (!trimmed.startsWith(keyword)) return undefined;
-  const body = trimmed.slice(keyword.length);
-  const at = body.indexOf(operator);
+function comparisonToken(expression: string, operator: string): string | undefined {
+  const at = expression.indexOf(operator);
   if (at === -1) return undefined;
-  const left = body.slice(0, at);
-  const right = body.slice(at + operator.length);
+  const left = expression.slice(0, at);
+  const right = expression.slice(at + operator.length);
   if (!isStateExpression(left)) return undefined;
   const beforeComment = right.indexOf('#') === -1 ? right : right.slice(0, right.indexOf('#'));
   return tokenOf(beforeComment);
 }
 
+function operatorToken(line: string, keyword: string, operator: string): string | undefined {
+  const trimmed = line.trim();
+  if (!trimmed.startsWith(keyword)) return undefined;
+  return comparisonToken(trimmed.slice(keyword.length), operator);
+}
+
+/**
+ * Read the two assertion-library matchers that name a forbidden state inside a call:
+ * Hamcrest `assertThat(payment.state, not(equalTo("DONE")))` and AssertJ
+ * `assertThat(payment.state).isNotEqualTo(PayState.DONE)`. Anything else on the line is refused.
+ */
+function assertThatToken(line: string): string | undefined {
+  const marker = 'assertThat(';
+  const open = line.indexOf(marker);
+  if (open === -1) return undefined;
+  const rest = line.slice(open + marker.length);
+  const close = rest.indexOf(')');
+  const comma = rest.indexOf(',');
+  if (comma !== -1 && (close === -1 || comma < close)) {
+    if (!isStateExpression(rest.slice(0, comma))) return undefined;
+    const matcher = rest.slice(comma + 1).trim();
+    const prefix = 'not(equalTo(';
+    if (!matcher.startsWith(prefix)) return undefined;
+    const inner = matcher.slice(prefix.length);
+    const end = inner.indexOf(')');
+    if (end === -1) return undefined;
+    return tokenOf(inner.slice(0, end));
+  }
+  if (close === -1) return undefined;
+  if (!isStateExpression(rest.slice(0, close))) return undefined;
+  const after = rest.slice(close + 1);
+  const call = '.isNotEqualTo(';
+  if (!after.startsWith(call)) return undefined;
+  return tokenOf(after.slice(call.length));
+}
+
+const SPOCK_BLOCK_END = new Set(['when:', 'given:', 'expect:', 'where:', 'setup:', 'cleanup:']);
+
+/** Track whether a Spock line sits in a `then:` block, where a bare comparison is the assertion. */
+function spockThenState(line: string, inThen: boolean): boolean {
+  const trimmed = line.trim();
+  if (trimmed.startsWith('then:')) return true;
+  if (inThen && trimmed.startsWith('and:')) return true;
+  if (SPOCK_BLOCK_END.has(trimmed)) return false;
+  return inThen;
+}
+
 /** Read one explicit negative assertion for a language. Comment lines never produce a candidate. */
-function assertionToken(line: string, lang: FormalLanguage): string | undefined {
+function assertionToken(
+  line: string,
+  lang: FormalLanguage,
+  bareComparison = false,
+): string | undefined {
   const trimmed = line.trim();
   if (
     trimmed === '' ||
@@ -175,12 +225,16 @@ function assertionToken(line: string, lang: FormalLanguage): string | undefined 
     }
     case 'java':
     case 'kotlin':
-      return callToken(trimmed, 'assertNotEquals');
+      return callToken(trimmed, 'assertNotEquals') ?? assertThatToken(trimmed);
     case 'swift':
       return callToken(trimmed, 'XCTAssertNotEqual');
     case 'python':
+      return callToken(trimmed, 'assertNotEqual') ?? operatorToken(trimmed, 'assert ', '!=');
     case 'groovy':
-      return operatorToken(trimmed, 'assert ', '!=');
+      return (
+        operatorToken(trimmed, 'assert ', '!=') ??
+        (bareComparison ? comparisonToken(trimmed, '!=') : undefined)
+      );
   }
 }
 
@@ -224,8 +278,10 @@ function candidateId(
 export function discoverInvariantCandidates(input: DiscoverInput): readonly InvariantCandidate[] {
   const states = statesOf(input.lang, input.sourceFile, input.source);
   const candidates: InvariantCandidate[] = [];
+  let inThen = false;
   input.testSource.split('\n').forEach((raw, index) => {
-    const token = assertionToken(raw, input.lang);
+    if (input.lang === 'groovy') inThen = spockThenState(raw, inThen);
+    const token = assertionToken(raw, input.lang, inThen);
     if (token === undefined) return;
     const state = canonicalState(token, states);
     if (state === undefined) return;

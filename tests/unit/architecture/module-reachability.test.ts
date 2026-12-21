@@ -378,7 +378,9 @@ describe('every module a package compiles is reachable from an entry its manifes
       // that compiles a deterministic five-level architecture explorer SPA from a cross-repo topology.
       // **20 since R-300**, which added `commands/formal-view.ts`: the `formal view` (project/theme/
       // audit/diff) and `formal from-chart` CLI surfaces over the R-299 projection layer.
-      cli: 20,
+      // **21 since R-302**, which added `commands/formal-discover.ts`: the `formal discover` CLI
+      // surface over R-301 spec discovery with explicit candidate decisions.
+      cli: 21,
       core: 45,
       // **31 since iteration 177**, which added `cache/incremental-index-coordinator.ts`: the decision layer that makes
       // the three existing incremental engines reachable from the indexing lifecycle (capability #30). It is a module
@@ -659,7 +661,9 @@ describe('every module a package compiles is reachable from an entry its manifes
       // R-299, which added the verification obligation runtime: VIR bus, in-repo formal adapter,
       // trust/ledger/four-label/claim/receipt evidence gates, cache/provision/maintain helpers and
       // projection-only view modules, all exported from the `@code-analyzer/verify` entry.)
-      verify: 25,
+      // **26 since R-302**, which added `provision/manifest.ts`: SHA-256-pinned backend manifest
+      // parsing, verification and integrity-gated registry registration.
+      verify: 26,
       // **19 since R-287**, which added `components/ArchitecturePanel.tsx`: the seventh dashboard tab that posts a
       // topology to the server route and embeds the compiled page in a sandboxed frame.
       // **21 since R-297**, which added `api/hitl.ts` and `components/HitlReviewPanel.tsx`: the HITL Review tab.

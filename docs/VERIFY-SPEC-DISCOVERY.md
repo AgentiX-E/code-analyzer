@@ -35,7 +35,30 @@ the machine source. An assertion about a state the machine does not contain is i
 The gate proves, for each of the eight languages: undecided verdict = `holds`; rejected verdict =
 `holds`; accepted verdict = `confirmed-finding` whose grounded counterexample starts at the initial
 state and ends at the forbidden state; a fully commented-out test file yields zero candidates.
-The nine deterministic `$0` gates now include this one; it uses no LLM, network or secret.
+The ten deterministic `$0` gates now include this one and the `formal discover` gate below; they
+use no LLM, network or secret.
+
+## CLI surface (R-302)
+
+`formal discover <spec>` is the review path over the same discovery module. The spec adds
+`testPath` (the test file to read); `--decisions <path>` names a JSON object mapping candidate ids to
+`accepted` or `rejected` — either flat (`{ "<id>": "accepted" }`) or wrapped (`{ "decisions": { ... } }`).
+The command:
+
+1. lists every candidate with its `testFile:line` anchor and id;
+2. resolves the decision table with `resolveCandidates` — an unknown id or a value outside
+   `accepted`/`rejected` exits 1 with `decisions: ...`;
+3. adds only accepted rules to the spec's declared invariants and runs the single
+   `runFormalVerify` gate, so the verdict, counterexample and exit codes are the same as
+   `formal verify` (0 = no defect, 2 = confirmed finding, 1 = error);
+4. with no declared and no accepted invariants, prints `VERDICT: none` and exits 0 — discovery
+   never produces a verdict by itself.
+
+`--format json` emits `code-analyzer/formal-discover/1` with the candidate list, accepted / rejected
+/ undecided ids, `verdictKind` and the delivery verdict when one exists. `verify-discover-gate`
+recomputes this surface for all eight checked languages from the SHA-pinned corpus: listing has no
+verdict, accepting the id exits 2 with a counterexample ending at the forbidden state, rejecting it
+exits 0 with no verdict.
 
 ## Honest boundary
 

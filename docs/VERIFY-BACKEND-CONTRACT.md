@@ -57,6 +57,37 @@ The adapter maps the process edge onto the same downgrade vocabulary rather than
 No shell is involved (`spawnSync` with an argv array), stdin carries no environment credentials, and
 a refused/timed-out process can never be counted as `holds` or as `formally-verified` by the ledger.
 
+## Pinned manifest (R-302)
+
+`parseBackendManifest` reads `code-analyzer/backend-manifest/1`:
+
+```json
+{
+  "schema": "code-analyzer/backend-manifest/1",
+  "entries": [
+    {
+      "id": "kani",
+      "lang": "rust",
+      "fragment": "switch-state",
+      "source": "kani 0.56.0",
+      "command": "kani",
+      "args": ["--json"],
+      "protocol": "code-analyzer/backend-protocol/1",
+      "sha256": "<64 lowercase hex>"
+    }
+  ]
+}
+```
+
+Every field is required and validated (non-empty strings, string `args`, 64-hex `sha256`, unique
+`id`). `verifyBackendManifest(manifest, digestOf)` compares each entry's pinned digest with the
+digest the environment provides and returns the shared `ProvisionReport` (`missing` / `mismatched`,
+sorted). `registerPinnedBackends(registry, manifest, digestOf)` registers a process adapter for an
+entry **only** when the digest matches and the protocol is `code-analyzer/backend-protocol/1`; a
+missing binary, a mismatched byte or a foreign protocol is recorded in `refused` with its reason and
+leaves the registry route unregistered (resolution then reports `skipped`). The manifest pins the
+executable bytes; the adapter digest separately pins the protocol, id, source and argv.
+
 ## Downgrade vocabulary
 
 | Result                       | Meaning                                               | Counts as verified?                          |

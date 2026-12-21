@@ -50,6 +50,8 @@ export interface FormalSpec {
   readonly replaySourcePath?: string;
   /** Extraction class; defaults to `typescript`. R-206..212 add `java`/`python`/`groovy`/`kotlin`/`swift`/`javascript`/`arkts`. */
   readonly language?: FormalLanguage;
+  /** Optional test file read by `formal discover` to propose invariant candidates (R-302). */
+  readonly testPath?: string;
   readonly initial: string;
   readonly invariants: readonly { readonly id: string; readonly forbidden: readonly string[] }[];
   readonly invariantSentences: Readonly<Record<string, string>>;
