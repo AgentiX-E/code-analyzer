@@ -49,6 +49,14 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Install the pinned CBMC 6.11.0 release for the external-backend story
+        run: |
+          curl -fsSL -o /tmp/cbmc.deb https://github.com/diffblue/cbmc/releases/download/cbmc-6.11.0/ubuntu-22.04-cbmc-6.11.0-Linux.deb
+          echo "de9fa1cc4cf51c493e708a1c7608b192ad4956717b684d9c4501e22fd22d88a0  /tmp/cbmc.deb" | sha256sum -c -
+          sudo apt-get update
+          sudo apt-get install -y /tmp/cbmc.deb
+          echo "01ae2ae74a9dc5673631e42256f780393081650f4a22d6f4220566c0deb1643a  /usr/bin/cbmc" | sha256sum -c -
+
       - name: Audit hidden coverage (v8 ignore ratchet)
         run: |
           # V8 evaluates `/* v8 ignore */` hints natively inside the engine, so
@@ -237,6 +245,14 @@ jobs:
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
+
+      - name: Install the pinned CBMC 6.11.0 release for the external-backend story
+        run: |
+          curl -fsSL -o /tmp/cbmc.deb https://github.com/diffblue/cbmc/releases/download/cbmc-6.11.0/ubuntu-22.04-cbmc-6.11.0-Linux.deb
+          echo "de9fa1cc4cf51c493e708a1c7608b192ad4956717b684d9c4501e22fd22d88a0  /tmp/cbmc.deb" | sha256sum -c -
+          sudo apt-get update
+          sudo apt-get install -y /tmp/cbmc.deb
+          echo "01ae2ae74a9dc5673631e42256f780393081650f4a22d6f4220566c0deb1643a  /usr/bin/cbmc" | sha256sum -c -
 
       - name: Measure hidden surface
         run: |
