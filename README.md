@@ -118,7 +118,7 @@ Checkmarks indicate features verified through automated tests.
 | Corpus-Scaled Spend Ceiling (a ceiling that moves with the work)                             | Tested — 0.15 USD per pull request, floored at the registered run                 |
 | Hostile Input Bound (a source file cannot stop the parser)                                   | Tested — nine languages at 36–156 KB, 400 ms budget, 9 ms worst                   |
 | Measured-Error Interval (an unanswered pair is not a miss)                                   | Tested — bound published beside F1, retry schedule unit-tested                    |
-| Verification Obligation Runtime (obligation bus, 34 capability cards, 8 $0 gates, CLI views) | Tested — 24 modules, 37 unit tests, 3 end-to-end stories, 8 reproducibility gates |
+| Verification Obligation Runtime (obligation bus, 34 capability cards, 8 $0 gates, CLI views) | Tested — 24 modules, 38 unit tests, 3 end-to-end stories, 8 reproducibility gates |
 
 ---
 

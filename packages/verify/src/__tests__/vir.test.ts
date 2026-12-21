@@ -141,22 +141,27 @@ describe('assumption register', () => {
       'const x = 1;',
       '# TRUSTED: shell exit code is 0 on success',
       '/* TRUSTED: callback runs once */',
+      '/** TRUSTED: doc-comment assumption */',
       '-- TRUSTED: db transaction is serializable',
+      '// TRUSTED:',
+      '// not an annotation',
+      'const untouched = 2;',
     ].join('\n');
     const assumptions = assumptionsFromSource(source, 'flow.ts', [
       { text: 'caller holds the lock', line: 2, guaranteed: true },
       { text: 'clock is monotonic', line: 99 },
     ]);
-    expect(assumptions).toHaveLength(6);
-    expect(assumptions.map((a) => a.n)).toEqual([1, 2, 3, 4, 5, 6]);
+    expect(assumptions).toHaveLength(7);
+    expect(assumptions.map((a) => a.n)).toEqual([1, 2, 3, 4, 5, 6, 7]);
     expect(assumptions[0]).toMatchObject({
       file: 'flow.ts',
       line: 1,
       mark: '',
       unguaranteed: false,
     });
-    expect(assumptions[4]).toMatchObject({ text: 'caller holds the lock', line: 2, mark: '' });
-    expect(assumptions[5]).toMatchObject({
+    expect(assumptions[3]).toMatchObject({ text: 'doc-comment assumption', line: 5, mark: '' });
+    expect(assumptions[5]).toMatchObject({ text: 'caller holds the lock', line: 2, mark: '' });
+    expect(assumptions[6]).toMatchObject({
       text: 'clock is monotonic',
       line: 99,
       anchorText: '',

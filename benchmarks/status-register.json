@@ -156,7 +156,7 @@
     },
     "Verification Obligation Runtime": {
       "status": "tested",
-      "evidence": "packages/verify/src/__tests__/ (37 tests, 100% on all four dimensions per file); tests/e2e/a-verification-obligation-is-proven-honestly.test.ts; tests/e2e/a-projected-chart-is-reachable-from-the-cli.test.ts; tests/e2e/an-external-checker-decision-reaches-the-ledger.test.ts; tests/unit/scripts/a-verification-layer-is-reproducible.test.ts; eight $0 gates under scripts/verify-*-gate.mjs with committed artifacts under benchmarks/verify-*.json; docs/verify-console.html; CLI formal view/from-chart (packages/cli/src/commands/formal-view.ts); process backend adapter (packages/verify/src/backends/process.ts)"
+      "evidence": "packages/verify/src/__tests__/ (38 tests, 100% on all four dimensions per file); tests/e2e/a-verification-obligation-is-proven-honestly.test.ts; tests/e2e/a-projected-chart-is-reachable-from-the-cli.test.ts; tests/e2e/an-external-checker-decision-reaches-the-ledger.test.ts; tests/unit/scripts/a-verification-layer-is-reproducible.test.ts; eight $0 gates under scripts/verify-*-gate.mjs with committed artifacts under benchmarks/verify-*.json; docs/verify-console.html; CLI formal view/from-chart (packages/cli/src/commands/formal-view.ts); process backend adapter (packages/verify/src/backends/process.ts)"
     }
   }
 }

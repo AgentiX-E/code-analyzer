@@ -20,7 +20,30 @@ export interface RegisteredAssumption {
   readonly mark: '' | '(!)';
 }
 
-const TRUSTED_ANNOTATION = /^\s*(?:\/\/|#|\/\*+|--)\s*TRUSTED:\s*(.+?)\s*(?:\*\/)?$/;
+/**
+ * Read one `TRUSTED:` comment without a regular expression.
+ *
+ * The previous pattern (`^\s*(?:\/\/|#|\/\*+|--)\s*TRUSTED:\s*(.+?)\s*(?:\*\/)?$`) was
+ * linear-looking but backtracked polynomially on long runs of comment markers or spaces (CodeQL
+ * js/polynomial-redos); this scanner walks the line once.
+ */
+function parseTrustedAnnotation(raw: string): string | undefined {
+  const lead = raw.trimStart();
+  let rest: string;
+  if (lead.startsWith('//')) rest = lead.slice(2);
+  else if (lead.startsWith('#')) rest = lead.slice(1);
+  else if (lead.startsWith('/*')) {
+    let index = 2;
+    while (lead[index] === '*') index += 1;
+    rest = lead.slice(index);
+  } else if (lead.startsWith('--')) rest = lead.slice(2);
+  else return undefined;
+  const trimmed = rest.trimStart();
+  if (!trimmed.startsWith('TRUSTED:')) return undefined;
+  let text = trimmed.slice('TRUSTED:'.length).trim();
+  if (text.endsWith('*/')) text = text.slice(0, -2).trimEnd();
+  return text.length === 0 ? undefined : text;
+}
 
 function makeAssumption(
   n: number,
@@ -51,9 +74,8 @@ export function assumptionsFromSource(
   const lines = source.split('\n');
   const out: RegisteredAssumption[] = [];
   lines.forEach((raw, index) => {
-    const match = TRUSTED_ANNOTATION.exec(raw);
-    if (match !== null) {
-      const text = match[1]!.trim();
+    const text = parseTrustedAnnotation(raw);
+    if (text !== undefined) {
       out.push(makeAssumption(out.length + 1, file, index + 1, text, raw.trim(), true));
     }
   });

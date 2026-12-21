@@ -53,7 +53,37 @@ export function fromProjectedGraph(graph: ProjectedGraph): string {
   return lines.join('\n');
 }
 
-const TRANSITION = /^\s*(\[\*\]|[^\s:]+)\s*-->\s*(\[\*\]|[^\s:]+)(?:\s*:\s*(.*?))?\s*$/;
+function stateToken(text: string): string | undefined {
+  if (text.length === 0) return undefined;
+  for (const char of text) {
+    if (char === ':' || /\s/.test(char)) return undefined;
+  }
+  return text;
+}
+
+/**
+ * Parse one `A --> B : label` line in one pass.
+ *
+ * The former regular expression backtracked polynomially on long runs of spaces and `-->` tokens
+ * (CodeQL js/polynomial-redos); this scanner rejects the same malformed lines without backtracking.
+ */
+function parseTransitionLine(
+  line: string,
+): { readonly from: string; readonly to: string; readonly label: string } | undefined {
+  const arrow = line.indexOf('-->');
+  if (arrow < 0) return undefined;
+  const from = stateToken(line.slice(0, arrow).trim());
+  if (from === undefined) return undefined;
+  const rest = line.slice(arrow + 3).trimStart();
+  let end = 0;
+  while (end < rest.length && rest[end] !== ':' && !/\s/.test(rest[end]!)) end += 1;
+  const to = stateToken(rest.slice(0, end));
+  if (to === undefined) return undefined;
+  const tail = rest.slice(end).trim();
+  if (tail.length === 0) return { from, to, label: '' };
+  if (!tail.startsWith(':')) return undefined;
+  return { from, to, label: tail.slice(1).trim() };
+}
 
 /** Parse the subset of `stateDiagram-v2` emitted by code-analyzer (states, transitions, comments). */
 export function parseStateChart(chart: string): ParsedStateChart {
@@ -72,11 +102,11 @@ export function parseStateChart(chart: string): ParsedStateChart {
     if (line === 'end note' || line.startsWith('direction ') || line.startsWith('classDef '))
       continue;
     if (line.startsWith('class ') || line.startsWith('state ')) continue;
-    const match = TRANSITION.exec(line);
-    if (match === null) continue;
-    const from = match[1]!;
-    const to = match[2]!;
-    const label = (match[3] ?? '').trim();
+    const match = parseTransitionLine(line);
+    if (match === undefined) continue;
+    const from = match.from;
+    const to = match.to;
+    const label = match.label;
     if (from === '[*]') {
       if (initial.length === 0 && to !== '[*]') initial = to;
     } else if (!seen.has(from)) {

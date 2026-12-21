@@ -89,6 +89,29 @@ describe('projected graphs and chart parsing', () => {
     expect(parsed.transitions.find((t) => t.label === 'first')).toBeDefined();
     expect(() => parseStateChart('flowchart TD\n a --> b')).toThrow(/must start with stateDiagram/);
   });
+
+  it('skips malformed transition lines in linear time without inventing states or edges', () => {
+    const chart = [
+      'stateDiagram-v2',
+      '    --> orphan',
+      '    a:b --> c',
+      '    a -->',
+      '    a --> c trailing',
+      '    a --> c:',
+      '    a --> c : labelled : twice',
+      '    a --> c',
+    ].join('\n');
+    const parsed = parseStateChart(chart);
+    expect(parsed.states).toEqual(['a', 'c']);
+    expect(parsed.transitions).toEqual([
+      { from: 'a', to: 'c', label: '' },
+      { from: 'a', to: 'c', label: 'labelled : twice' },
+      { from: 'a', to: 'c', label: '' },
+    ]);
+    // A pathological arrow/space run is parsed in one pass rather than backtracking.
+    const hostile = `stateDiagram-v2\n    a${' '.repeat(5000)}-->b`;
+    expect(parseStateChart(hostile).transitions).toEqual([{ from: 'a', to: 'b', label: '' }]);
+  });
 });
 
 describe('view projection', () => {
