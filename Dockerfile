@@ -86,6 +86,7 @@ COPY packages/server/package.json         packages/server/
 COPY packages/cli/package.json            packages/cli/
 COPY packages/vscode/package.json         packages/vscode/
 COPY packages/web/package.json            packages/web/
+COPY packages/verify/package.json         packages/verify/
 
 # Install ALL dependencies (dev deps needed for build)
 RUN pnpm install --frozen-lockfile
