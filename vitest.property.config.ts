@@ -14,6 +14,7 @@ export default defineConfig({
       '@code-analyzer/mcp': resolve(packagesDir, 'mcp/src'),
       '@code-analyzer/server': resolve(packagesDir, 'server/src'),
       '@code-analyzer/cli': resolve(packagesDir, 'cli/src'),
+      '@code-analyzer/verify': resolve(packagesDir, 'verify/src'),
       '@code-analyzer/integration': resolve(packagesDir, 'integration/src'),
     },
   },

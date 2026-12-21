@@ -17,6 +17,7 @@ export default defineConfig({
       '@code-analyzer/infra': resolve(packagesDir, 'infra/src'),
       '@code-analyzer/analyzer': resolve(packagesDir, 'analyzer/src'),
       '@code-analyzer/intelligence': resolve(packagesDir, 'intelligence/src'),
+      '@code-analyzer/verify': resolve(packagesDir, 'verify/src'),
     },
   },
   test: {
