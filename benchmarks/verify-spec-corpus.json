@@ -1,0 +1,79 @@
+{
+  "schema": "verify-spec-corpus/v1",
+  "note": "$0 spec-discovery corpus: one explicit negative assertion per checked language, pinned by SHA-256. A candidate changes no verdict until it is explicitly accepted.",
+  "machine": "payment-flow",
+  "languages": [
+    {
+      "lang": "typescript",
+      "sourceFile": "benchmarks/formal-fixtures/payment-double-charge.ts",
+      "sourceSha256": "c0ebaeb07e8b9390c1e97030a776ec94a7e0d4c114c77c6a65dd1a056eafd03b",
+      "testFile": "benchmarks/spec-fixtures/forbids-done.test.ts",
+      "testSha256": "8e8f5849752420446f1c91f6108a576de585a3819e7b71804a1a62d63263f939",
+      "initial": "idle",
+      "state": "done"
+    },
+    {
+      "lang": "javascript",
+      "sourceFile": "benchmarks/formal-fixtures/payment-double-charge.js",
+      "sourceSha256": "ff59c48a69394d6f14965bafdc10278adbdeb6d80d553042538a3105123170cf",
+      "testFile": "benchmarks/spec-fixtures/forbids-done.test.js",
+      "testSha256": "a28c176a0c058d2fb8614a339e3f5f847241aaa7a28faf8fd5ee0945244604e6",
+      "initial": "idle",
+      "state": "done"
+    },
+    {
+      "lang": "java",
+      "sourceFile": "benchmarks/formal-fixtures/payment-double-charge.java",
+      "sourceSha256": "ffdf9406291ae0457ffe5328aef11d56361879c2b5a578b8b8ba42b46b99b946",
+      "testFile": "benchmarks/spec-fixtures/ForbidsDoneTest.java",
+      "testSha256": "b307fa27e6c3595a752f4f2563df3084adc02424766e2a60d80ca4d2f0e72180",
+      "initial": "IDLE",
+      "state": "DONE"
+    },
+    {
+      "lang": "python",
+      "sourceFile": "benchmarks/formal-fixtures/payment-double-charge.py",
+      "sourceSha256": "422bcd629d3b54f219eaeaf5db1de64defc5c5b1f0490205ed0847233e849bdb",
+      "testFile": "benchmarks/spec-fixtures/test_forbids_done.py",
+      "testSha256": "7830ab0417a7ba18e4e67bc78003ac42b1ed67bc8a2d4cc353703b5c6b6e9b49",
+      "initial": "IDLE",
+      "state": "DONE"
+    },
+    {
+      "lang": "groovy",
+      "sourceFile": "benchmarks/formal-fixtures/payment-double-charge.groovy",
+      "sourceSha256": "aab5d32323c408ebbf6941a40e79ba88d05c256a373a19c8e04771eb23b121b2",
+      "testFile": "benchmarks/spec-fixtures/ForbidsDoneSpec.groovy",
+      "testSha256": "c70af4cbd91099335a5d1b92d57737135811244fda2030f6eae0b846fe0e6e7c",
+      "initial": "IDLE",
+      "state": "DONE"
+    },
+    {
+      "lang": "kotlin",
+      "sourceFile": "benchmarks/formal-fixtures/payment-double-charge.kt",
+      "sourceSha256": "4ddaed3a2fa4f8f599669a54549d9a46ece00a560d1457abe4bec9ed18acbe7c",
+      "testFile": "benchmarks/spec-fixtures/ForbidsDoneTest.kt",
+      "testSha256": "b7f03311628d320185474daced3f38dcda5a1f3595816dade22909f0241c73dc",
+      "initial": "IDLE",
+      "state": "DONE"
+    },
+    {
+      "lang": "swift",
+      "sourceFile": "benchmarks/formal-fixtures/payment-double-charge.swift",
+      "sourceSha256": "dce29d705c4afe58c6e4399229f472dda72b30ebfbbb4ceece4a89f7caf6261e",
+      "testFile": "benchmarks/spec-fixtures/ForbidsDoneTests.swift",
+      "testSha256": "d0bfc7ac82a5606f43035af1c67e80afccb5ea7b2e6db136ffc5207a283070ac",
+      "initial": "idle",
+      "state": "done"
+    },
+    {
+      "lang": "arkts",
+      "sourceFile": "benchmarks/formal-fixtures/payment-double-charge.ets",
+      "sourceSha256": "5cf36c528b3ce1b40322f16555ad2491ee14d2c797ad794683beec4cff0e0bab",
+      "testFile": "benchmarks/spec-fixtures/ForbidsDone.test.ets",
+      "testSha256": "215666ea25f29e6add99030c1515dc20502207e95fd002ef43252140c6d2e02c",
+      "initial": "IDLE",
+      "state": "DONE"
+    }
+  ]
+}

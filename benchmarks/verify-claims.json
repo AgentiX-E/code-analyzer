@@ -1,6 +1,6 @@
 {
   "schema": "verify-claims/v1",
-  "documentsScanned": 132,
+  "documentsScanned": 133,
   "documents": [
     ".github/ISSUE_TEMPLATE/bug_report.md",
     ".github/ISSUE_TEMPLATE/feature_request.md",
@@ -73,6 +73,7 @@
     "docs/VERIFY-LANG-xml.md",
     "docs/VERIFY-LANG-yaml.md",
     "docs/VERIFY-LANG-zig.md",
+    "docs/VERIFY-SPEC-DISCOVERY.md",
     "docs/VERIFY-STATEMENT.md",
     "docs/VERIFY-VIEW.md",
     "docs/WEB-DASHBOARD.md",

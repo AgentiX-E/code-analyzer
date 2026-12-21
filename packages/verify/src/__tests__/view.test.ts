@@ -291,8 +291,26 @@ describe('verify dashboard', () => {
     expect(html).not.toMatch(/<script\b/i);
     expect(html).not.toMatch(/fetch\s*\(/);
     expect(html).not.toMatch(/<link\b/i);
+    expect(html).not.toMatch(/href="https?:/);
+    // CSS-only interaction: trust chips filter the table, the panel switch shows the numbered path.
+    expect(html).toContain('id="trust-all" checked');
+    expect(html).toContain('id="trust-checked"');
+    expect(html).toContain('data-trust="checked"');
+    expect(html).toContain('data-trust="trusted/no-backend"');
+    expect(html).toContain('for="trust-trusted-no-backend"');
+    expect(html).toContain('id="panel-path"');
+    expect(html).toContain('class="panel panel-path">BUG-1: idle -&gt; paying -&gt; done</pre>');
+    expect(html).toContain('<details open><summary>Verdict and pinned digests</summary>');
+    expect(html).toContain('<a href="#receipt">receipt</a>');
     const minimal = renderVerifyDashboard({ cards, chart: CHART });
     expect(minimal).toContain('<title>Verification console</title>');
     expect(minimal).not.toContain('<section id="receipt">');
+    expect(minimal).not.toContain('id="panel-path"');
+    const emptyPath = renderVerifyDashboard({
+      cards,
+      chart: CHART,
+      viewChart: 'stateDiagram-v2\n    %% BUG-1:   ',
+    });
+    expect(emptyPath).not.toContain('id="panel-path"');
   });
 });

@@ -73,7 +73,37 @@ describe('verification obligation gates are reproducible on the Runner at $0', (
       againstOk: true,
       fixedResolved: true,
       selfContainedDashboard: true,
+      interactiveDashboard: true,
     });
+  });
+
+  it('recomputes spec discovery for eight languages and proves acceptance is required', () => {
+    const result = runGate('verify-spec-gate.mjs', [
+      '--out',
+      resolve(ROOT, 'benchmarks/verify-spec.json'),
+      '--check',
+    ]);
+    expect(result.ok, result.output).toBe(true);
+    expect(result.output).toContain('8 languages');
+    expect(result.output).toContain('acceptance required');
+    const artifact = JSON.parse(readFileSync(resolve(ROOT, 'benchmarks/verify-spec.json'), 'utf8'));
+    expect(artifact.checks).toEqual({
+      checkedLanguages: 8,
+      allCandidatesAcceptedOnly: true,
+      undecidedAndRejectedHold: true,
+      acceptedFindingsGrounded: true,
+      commentedAssertionsIgnored: true,
+    });
+    expect(Object.keys(artifact.languages).sort()).toEqual([
+      'arkts',
+      'groovy',
+      'java',
+      'javascript',
+      'kotlin',
+      'python',
+      'swift',
+      'typescript',
+    ]);
   });
 
   it('kills the mutated finding, rejects proof holes and scans every committed document', () => {

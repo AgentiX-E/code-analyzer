@@ -80,3 +80,17 @@ code-analyzer formal from-chart chart.mmd --machine payment-flow --format json
   `transitions`) and refuses a chart whose header or initial state is missing.
 
 No LLM, no network and no secret are used; the commands share the single `runFormalVerify` gate.
+
+## Interactive console (R-301)
+
+`docs/verify-console.html` remains script-free and self-contained. Interaction is CSS-only:
+
+- trust chips (`All`, `Checked`, `Trusted`, `Schema`, `N/A`) are radio inputs whose `:checked`
+  selectors hide table rows with a different `data-trust`;
+- the statechart panel switch toggles between the themed chart and the extracted numbered
+  `BUG-1` path when the projection contains one;
+- the receipt section is a native `<details>` element with internal section links (`#cards`,
+  `#diagram`, `#receipt`), no external URL, no `<script>`, no `<link>`, no `src=` and no `fetch`.
+
+`verify-view-gate` refuses a page that loses those controls or gains a script, external link/source
+or network call; the gate still compares the page byte-for-byte with recomputation.

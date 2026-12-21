@@ -1,8 +1,8 @@
 # Verification Architecture — Obligation Bus, Evidence Gates and Model Projections
 
-> **Status (R-299).** The obligation runtime lives in `packages/verify` (`@code-analyzer/verify`). It extends
+> **Status (R-301).** The obligation runtime lives in `packages/verify` (`@code-analyzer/verify`). It extends
 > the existing `packages/intelligence/src/formal` decision engine (R-198..R-216) without changing its
-> extraction, cross-check or replay logic. Eight `$0` gates recompute every committed artifact.
+> extraction, cross-check or replay logic. Nine `$0` gates recompute every committed artifact.
 
 ## 1. What the repository already had, and what this layer adds
 
@@ -90,7 +90,7 @@ artifact from a SHA-pinned corpus:
 | `scripts/verify-view-gate.mjs`       | `benchmarks/verify-view.json`, `docs/verify-console.html` | edge-count/trust-class change, grammar break, chart/checker disagreement, non-self-contained page             |
 | `scripts/verify-claim-gate.mjs`      | `benchmarks/verify-claims.json`                           | universal over-claims in committed Markdown (with injected negative controls)                                 |
 
-The workflow `.github/workflows/verify.yml` runs all eight gates with `--check` and the package/E2E
+The workflow `.github/workflows/verify.yml` runs all nine gates with `--check` and the package/E2E
 tests on a GitHub Runner.
 
 ## 6. Roadmap (what is deliberately not claimed yet)

@@ -3,10 +3,11 @@ name: Verification Layer
 # **R-299 — the verification obligation runtime is held to its committed artifacts on the Runner.**
 # A capability card names the highest guarantee a language actually holds, every obligation carries its
 # semantics gaps, every verdict passes the trust gate and four-label honesty mapping, and every view
-# may only add labels and numbered bug paths — never an edge or a changed verdict. Eight gates recompute
-# those claims from pinned inputs and compare the bytes. $0 cost: no LLM, no model, no network, no
-# secret, no API key. Actions are pinned to the repository's single vetted SHA per repository; no
-# skip, no continue-on-error.
+# may only add labels and numbered bug paths — never an edge or a changed verdict, and a test
+# assertion becomes a rule only after explicit acceptance. Nine gates recompute those claims from
+# pinned inputs and compare the bytes. $0 cost: no LLM, no model, no network, no secret, no API key.
+# Actions are pinned to the repository's single vetted SHA per repository; no skip, no
+# continue-on-error.
 
 on:
   workflow_dispatch:
@@ -20,12 +21,14 @@ on:
       - 'scripts/verify-*.mjs'
       - 'benchmarks/verify-*.json'
       - 'benchmarks/formal-fixtures/**'
+      - 'benchmarks/spec-fixtures/**'
       - 'docs/VERIFY-*.md'
       - 'docs/verify-console.html'
       - 'tests/unit/scripts/a-verification-layer-is-reproducible.test.ts'
       - 'tests/e2e/a-verification-obligation-is-proven-honestly.test.ts'
       - 'tests/e2e/a-projected-chart-is-reachable-from-the-cli.test.ts'
       - 'tests/e2e/an-external-checker-decision-reaches-the-ledger.test.ts'
+      - 'tests/e2e/a-test-assertion-becomes-a-rule-only-after-acceptance.test.ts'
       - 'vitest.config.ts'
       - 'tsconfig.tests.json'
       - '.github/workflows/verify.yml'
@@ -34,6 +37,7 @@ on:
       - 'packages/verify/**'
       - 'scripts/verify-*.mjs'
       - 'benchmarks/verify-*.json'
+      - 'benchmarks/spec-fixtures/**'
       - 'docs/VERIFY-*.md'
       - 'docs/verify-console.html'
       - '.github/workflows/verify.yml'
@@ -89,5 +93,8 @@ jobs:
       - name: Recompute the claim gate scan
         run: pnpm exec tsx --tsconfig tsconfig.tests.json scripts/verify-claim-gate.mjs --out benchmarks/verify-claims.json --check
 
+      - name: Recompute spec discovery and explicit acceptance
+        run: pnpm exec tsx --tsconfig tsconfig.tests.json scripts/verify-spec-gate.mjs --out benchmarks/verify-spec.json --check
+
       - name: Run the gate, unit and end-to-end tests
-        run: pnpm exec vitest run packages/verify packages/cli/src/__tests__/formal-view.test.ts tests/unit/scripts/a-verification-layer-is-reproducible.test.ts tests/e2e/a-verification-obligation-is-proven-honestly.test.ts tests/e2e/a-projected-chart-is-reachable-from-the-cli.test.ts tests/e2e/an-external-checker-decision-reaches-the-ledger.test.ts --config vitest.config.ts
+        run: pnpm exec vitest run packages/verify packages/cli/src/__tests__/formal-view.test.ts tests/unit/scripts/a-verification-layer-is-reproducible.test.ts tests/e2e/a-verification-obligation-is-proven-honestly.test.ts tests/e2e/a-projected-chart-is-reachable-from-the-cli.test.ts tests/e2e/an-external-checker-decision-reaches-the-ledger.test.ts tests/e2e/a-test-assertion-becomes-a-rule-only-after-acceptance.test.ts --config vitest.config.ts

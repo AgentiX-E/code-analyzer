@@ -659,7 +659,7 @@ describe('every module a package compiles is reachable from an entry its manifes
       // R-299, which added the verification obligation runtime: VIR bus, in-repo formal adapter,
       // trust/ledger/four-label/claim/receipt evidence gates, cache/provision/maintain helpers and
       // projection-only view modules, all exported from the `@code-analyzer/verify` entry.)
-      verify: 24,
+      verify: 25,
       // **19 since R-287**, which added `components/ArchitecturePanel.tsx`: the seventh dashboard tab that posts a
       // topology to the server route and embeds the compiled page in a sandboxed frame.
       // **21 since R-297**, which added `api/hitl.ts` and `components/HitlReviewPanel.tsx`: the HITL Review tab.

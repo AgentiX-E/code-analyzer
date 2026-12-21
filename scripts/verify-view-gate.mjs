@@ -162,11 +162,20 @@ function recompute() {
   });
   if (
     /<script\b/i.test(dashboard) ||
+    /<link\b/i.test(dashboard) ||
     /\bsrc\s*=/i.test(dashboard) ||
-    /fetch\s*\(/.test(dashboard)
+    /fetch\s*\(/.test(dashboard) ||
+    /href\s*=\s*["'](?:https?:)?\/\//i.test(dashboard)
   ) {
     die('dashboard is not self-contained');
   }
+  const interactive =
+    dashboard.includes('id="trust-checked"') &&
+    dashboard.includes('data-trust="checked"') &&
+    dashboard.includes('id="panel-path"') &&
+    dashboard.includes('class="panel panel-path"') &&
+    dashboard.includes('<details open>');
+  if (!interactive) die('dashboard lost its CSS-only interaction controls');
 
   const artifact = {
     schema: SCHEMA,
@@ -185,6 +194,7 @@ function recompute() {
       afterDefects: repaired.afterDefects,
       fixedResolved: repaired.resolved,
       selfContainedDashboard: true,
+      interactiveDashboard: true,
     },
     dashboardSha256: createHash('sha256').update(dashboard).digest('hex'),
     sourceSha: finding.sourceSha,
@@ -202,7 +212,7 @@ if (check) {
   if (!existsSync(pagePath)) die(`page not found for --check: ${pagePath}`);
   if (readFileSync(pagePath, 'utf8') !== result.page) die('dashboard drifted from recomputation');
   console.log(
-    `VERIFY-VIEW-GATE check green: view unchanged, ${result.artifact.checks.themeParsedStates} states, from-chart agrees, against ok, fixed resolved`,
+    `VERIFY-VIEW-GATE check green: view unchanged, ${result.artifact.checks.themeParsedStates} states, from-chart agrees, against ok, fixed resolved, console interactive`,
   );
 } else {
   writeFileSync(outPath, artifactText, 'utf8');

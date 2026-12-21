@@ -1,0 +1,278 @@
+// @code-analyzer/verify — R-301: invariant candidates discovered from explicit test assertions.
+//
+// A business rule is not guessed from a token in the implementation. This module reads only explicit
+// negative assertions (`expect(state).not.toBe('done')`, `assert state != "DONE"`, JUnit/Swift
+// `assertNotEquals` / `XCTAssertNotEqual`) in a test file and proposes them as CANDIDATES. Nothing
+// reaches a verdict until a caller explicitly accepts each candidate by id; an undecided or rejected
+// candidate contributes zero invariants. Every candidate is anchored to `testFile:line` and carries a
+// deterministic id, so an acceptance record can be reviewed and replayed.
+
+import { createHash } from 'node:crypto';
+
+import {
+  extractArktsFsm,
+  extractFsm,
+  extractGroovyFsm,
+  extractJavaFsm,
+  extractJavaScriptFsm,
+  extractKotlinFsm,
+  extractPythonFsm,
+  extractSwiftFsm,
+} from '@code-analyzer/intelligence';
+
+import type { ExtractedFsm, FsmInvariant, FormalLanguage } from '@code-analyzer/intelligence';
+
+type Extractor = (input: {
+  readonly name: string;
+  readonly file: string;
+  readonly source: string;
+  readonly initial: string;
+  readonly invariants: readonly FsmInvariant[];
+}) => ExtractedFsm;
+
+const EXTRACTORS: Readonly<Record<FormalLanguage, Extractor>> = {
+  typescript: extractFsm,
+  javascript: extractJavaScriptFsm,
+  java: extractJavaFsm,
+  python: extractPythonFsm,
+  groovy: extractGroovyFsm,
+  kotlin: extractKotlinFsm,
+  swift: extractSwiftFsm,
+  arkts: extractArktsFsm,
+};
+
+/** One explicit test assertion that forbids reaching a state of the machine source. */
+export interface InvariantCandidate {
+  readonly id: string;
+  readonly lang: FormalLanguage;
+  readonly sourceFile: string;
+  readonly testFile: string;
+  readonly line: number;
+  readonly anchor: string;
+  readonly invariant: FsmInvariant;
+}
+
+export interface DiscoverInput {
+  readonly lang: FormalLanguage;
+  readonly sourceFile: string;
+  readonly source: string;
+  readonly testFile: string;
+  readonly testSource: string;
+}
+
+export type CandidateDecision = 'accepted' | 'rejected';
+
+export interface ResolvedCandidates {
+  readonly accepted: readonly InvariantCandidate[];
+  readonly rejected: readonly InvariantCandidate[];
+  readonly undecided: readonly InvariantCandidate[];
+  /** Only accepted candidates become invariants; undecided and rejected ones never enter a verdict. */
+  readonly invariants: readonly FsmInvariant[];
+}
+
+function trimTrailing(token: string, chars: string): string {
+  let end = token.length;
+  while (end > 0 && chars.includes(token[end - 1]!)) end -= 1;
+  return token.slice(0, end);
+}
+
+/** Turn a trimmed literal (`'done'`, `"DONE"`) or identifier (`PayState.DONE`, `.done`) into a token. */
+function tokenOf(raw: string): string | undefined {
+  let text = trimTrailing(raw.trim(), ';,)');
+  if (text.length >= 2) {
+    const quote = text[0]!;
+    if ((quote === '"' || quote === "'" || quote === '`') && text[text.length - 1] === quote) {
+      text = text.slice(1, -1);
+    }
+  }
+  return /^\.?[A-Za-z_][A-Za-z0-9_.]*$/.test(text) ? text : undefined;
+}
+
+function readQuoted(text: string): string | undefined {
+  const quote = text[0];
+  if (quote !== '"' && quote !== "'" && quote !== '`') return undefined;
+  const close = text.indexOf(quote, 1);
+  if (close === -1) return undefined;
+  return text.slice(1, close);
+}
+
+function lastSegmentOf(text: string): string {
+  const dot = text.lastIndexOf('.');
+  return dot === -1 ? text : text.slice(dot + 1);
+}
+
+function isStateExpression(text: string): boolean {
+  const segment = lastSegmentOf(trimTrailing(text.trim(), ');'));
+  return segment.toLowerCase().endsWith('state');
+}
+
+function stateArgumentOf(inside: string): string | undefined {
+  const comma = inside.indexOf(',');
+  if (comma === -1) return undefined;
+  const left = inside.slice(0, comma).trim();
+  const right = inside.slice(comma + 1).trim();
+  if (right.includes(',')) return undefined;
+  const leftIsState = isStateExpression(left);
+  const rightIsState = isStateExpression(right);
+  if (leftIsState === rightIsState) return undefined;
+  return leftIsState ? right : left;
+}
+
+function callToken(line: string, name: string): string | undefined {
+  const open = line.indexOf(`${name}(`);
+  if (open === -1) return undefined;
+  const close = line.lastIndexOf(')');
+  if (close <= open) return undefined;
+  const inside = line.slice(open + name.length + 1, close);
+  const arg = stateArgumentOf(inside);
+  return arg === undefined ? undefined : tokenOf(arg);
+}
+
+function operatorToken(line: string, keyword: string, operator: string): string | undefined {
+  const trimmed = line.trim();
+  if (!trimmed.startsWith(keyword)) return undefined;
+  const body = trimmed.slice(keyword.length);
+  const at = body.indexOf(operator);
+  if (at === -1) return undefined;
+  const left = body.slice(0, at);
+  const right = body.slice(at + operator.length);
+  if (!isStateExpression(left)) return undefined;
+  const beforeComment = right.indexOf('#') === -1 ? right : right.slice(0, right.indexOf('#'));
+  return tokenOf(beforeComment);
+}
+
+/** Read one explicit negative assertion for a language. Comment lines never produce a candidate. */
+function assertionToken(line: string, lang: FormalLanguage): string | undefined {
+  const trimmed = line.trim();
+  if (
+    trimmed === '' ||
+    trimmed.startsWith('//') ||
+    trimmed.startsWith('#') ||
+    trimmed.startsWith('*') ||
+    trimmed.startsWith('/*')
+  ) {
+    return undefined;
+  }
+  switch (lang) {
+    case 'typescript':
+    case 'javascript':
+    case 'arkts': {
+      for (const marker of ['.not.toBe(', '.not.toEqual(']) {
+        const at = trimmed.indexOf(marker);
+        if (at !== -1) {
+          const prefix = trimmed.slice(0, at);
+          const open = prefix.lastIndexOf('(');
+          const receiver = open === -1 ? prefix : prefix.slice(open + 1);
+          if (!isStateExpression(receiver)) return undefined;
+          return readQuoted(trimmed.slice(at + marker.length));
+        }
+      }
+      for (const call of ['assert.notStrictEqual(', 'assert.notEqual(']) {
+        const at = trimmed.indexOf(call);
+        if (at !== -1) return callToken(trimmed, call.slice(0, -1));
+      }
+      return undefined;
+    }
+    case 'java':
+    case 'kotlin':
+      return callToken(trimmed, 'assertNotEquals');
+    case 'swift':
+      return callToken(trimmed, 'XCTAssertNotEqual');
+    case 'python':
+    case 'groovy':
+      return operatorToken(trimmed, 'assert ', '!=');
+  }
+}
+
+function statesOf(lang: FormalLanguage, sourceFile: string, source: string): readonly string[] {
+  const extract = EXTRACTORS[lang];
+  if (extract === undefined)
+    throw new Error(`unsupported spec discovery language '${String(lang)}'`);
+  const extracted = extract({
+    name: 'discovery',
+    file: sourceFile,
+    source,
+    initial: '',
+    invariants: [],
+  });
+  return extracted.ir.states.filter((state) => state !== '');
+}
+
+function canonicalState(token: string, states: readonly string[]): string | undefined {
+  const base = lastSegmentOf(token).toLowerCase();
+  return states.find((state) => state.toLowerCase() === base);
+}
+
+function candidateId(
+  lang: string,
+  sourceFile: string,
+  testFile: string,
+  line: number,
+  state: string,
+): string {
+  return createHash('sha256')
+    .update([lang, sourceFile, testFile, String(line), state].join('|'))
+    .digest('hex')
+    .slice(0, 16);
+}
+
+/**
+ * Scan a test file for explicit negative state assertions and map each token to a state that the
+ * machine extractor actually found in the source. An assertion about an unknown state is ignored:
+ * the scanner never invents a state for a rule.
+ */
+export function discoverInvariantCandidates(input: DiscoverInput): readonly InvariantCandidate[] {
+  const states = statesOf(input.lang, input.sourceFile, input.source);
+  const candidates: InvariantCandidate[] = [];
+  input.testSource.split('\n').forEach((raw, index) => {
+    const token = assertionToken(raw, input.lang);
+    if (token === undefined) return;
+    const state = canonicalState(token, states);
+    if (state === undefined) return;
+    const line = index + 1;
+    const id = candidateId(input.lang, input.sourceFile, input.testFile, line, state);
+    candidates.push({
+      id,
+      lang: input.lang,
+      sourceFile: input.sourceFile,
+      testFile: input.testFile,
+      line,
+      anchor: raw.trim(),
+      invariant: { id: `Inv-${id.slice(0, 12)}`, forbidden: [state] },
+    });
+  });
+  return candidates;
+}
+
+/**
+ * Apply an explicit decision table keyed by candidate id. Unknown ids, unknown decisions and
+ * duplicate objects are rejected rather than silently ignored.
+ */
+export function resolveCandidates(
+  candidates: readonly InvariantCandidate[],
+  decisions: Readonly<Record<string, CandidateDecision>>,
+): ResolvedCandidates {
+  const byId = new Map(candidates.map((candidate) => [candidate.id, candidate]));
+  if (byId.size !== candidates.length) throw new Error('duplicate candidate id');
+  for (const [id, decision] of Object.entries(decisions)) {
+    if (!byId.has(id)) throw new Error(`decision references unknown candidate '${id}'`);
+    if (decision !== 'accepted' && decision !== 'rejected') {
+      throw new Error(`decision for candidate '${id}' must be 'accepted' or 'rejected'`);
+    }
+  }
+  const accepted: InvariantCandidate[] = [];
+  const rejected: InvariantCandidate[] = [];
+  const undecided: InvariantCandidate[] = [];
+  for (const candidate of candidates) {
+    const decision = decisions[candidate.id];
+    if (decision === 'accepted') accepted.push(candidate);
+    else if (decision === 'rejected') rejected.push(candidate);
+    else undecided.push(candidate);
+  }
+  return {
+    accepted,
+    rejected,
+    undecided,
+    invariants: accepted.map((candidate) => candidate.invariant),
+  };
+}

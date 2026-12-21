@@ -32,6 +32,14 @@ export {
   type VerificationObligation,
 } from './vir/obligation.js';
 export {
+  discoverInvariantCandidates,
+  resolveCandidates,
+  type CandidateDecision,
+  type DiscoverInput,
+  type InvariantCandidate,
+  type ResolvedCandidates,
+} from './vir/spec-discovery.js';
+export {
   BackendRegistry,
   verifyWithRegistry,
   type BackendDescriptor,

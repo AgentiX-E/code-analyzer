@@ -17,8 +17,9 @@
     "beforeDefects": 1,
     "afterDefects": 0,
     "fixedResolved": true,
-    "selfContainedDashboard": true
+    "selfContainedDashboard": true,
+    "interactiveDashboard": true
   },
-  "dashboardSha256": "9f9f2fb333ec1fa3868b9aa29a37f1e0547173805e82ff2c442567442efaee33",
+  "dashboardSha256": "b0130eee6248a92ca37b23fa9d2b79537d76baf3c1afcc44eef48e764f845a77",
   "sourceSha": "c0ebaeb07e8b9390c1e97030a776ec94a7e0d4c114c77c6a65dd1a056eafd03b"
 }

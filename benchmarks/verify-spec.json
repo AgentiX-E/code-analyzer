@@ -1,0 +1,165 @@
+{
+  "schema": "verify-spec/v1",
+  "corpusSha": "bac39fbca4a134ad4dbb120ba1b322176830bb72625e808dc65519c84c0c1732",
+  "languages": {
+    "typescript": {
+      "candidateId": "ff035938d68e4e1a",
+      "invariantId": "Inv-ff035938d68e",
+      "testFile": "benchmarks/spec-fixtures/forbids-done.test.ts",
+      "testLine": 5,
+      "anchor": "expect(payment.state).not.toBe('done');",
+      "forbidden": [
+        "done"
+      ],
+      "undecidedVerdict": "holds",
+      "rejectedVerdict": "holds",
+      "acceptedVerdict": "confirmed-finding",
+      "counterexample": [
+        "idle",
+        "paying",
+        "done"
+      ],
+      "commentedCandidates": 0
+    },
+    "javascript": {
+      "candidateId": "1b04a266430fab8c",
+      "invariantId": "Inv-1b04a266430f",
+      "testFile": "benchmarks/spec-fixtures/forbids-done.test.js",
+      "testLine": 4,
+      "anchor": "assert.notStrictEqual(payment.state, 'done');",
+      "forbidden": [
+        "done"
+      ],
+      "undecidedVerdict": "holds",
+      "rejectedVerdict": "holds",
+      "acceptedVerdict": "confirmed-finding",
+      "counterexample": [
+        "idle",
+        "paying",
+        "done"
+      ],
+      "commentedCandidates": 0
+    },
+    "java": {
+      "candidateId": "70dd629867dddfc5",
+      "invariantId": "Inv-70dd629867dd",
+      "testFile": "benchmarks/spec-fixtures/ForbidsDoneTest.java",
+      "testLine": 6,
+      "anchor": "assertNotEquals(PayState.DONE, payment.state);",
+      "forbidden": [
+        "DONE"
+      ],
+      "undecidedVerdict": "holds",
+      "rejectedVerdict": "holds",
+      "acceptedVerdict": "confirmed-finding",
+      "counterexample": [
+        "IDLE",
+        "PAYING",
+        "DONE"
+      ],
+      "commentedCandidates": 0
+    },
+    "python": {
+      "candidateId": "69b55d6f1e9a44a2",
+      "invariantId": "Inv-69b55d6f1e9a",
+      "testFile": "benchmarks/spec-fixtures/test_forbids_done.py",
+      "testLine": 3,
+      "anchor": "assert payment.state != PayState.DONE",
+      "forbidden": [
+        "DONE"
+      ],
+      "undecidedVerdict": "holds",
+      "rejectedVerdict": "holds",
+      "acceptedVerdict": "confirmed-finding",
+      "counterexample": [
+        "IDLE",
+        "PAYING",
+        "DONE"
+      ],
+      "commentedCandidates": 0
+    },
+    "groovy": {
+      "candidateId": "9b6d7bb417b0576d",
+      "invariantId": "Inv-9b6d7bb417b0",
+      "testFile": "benchmarks/spec-fixtures/ForbidsDoneSpec.groovy",
+      "testLine": 4,
+      "anchor": "assert payment.state != \"DONE\"",
+      "forbidden": [
+        "DONE"
+      ],
+      "undecidedVerdict": "holds",
+      "rejectedVerdict": "holds",
+      "acceptedVerdict": "confirmed-finding",
+      "counterexample": [
+        "IDLE",
+        "PAYING",
+        "DONE"
+      ],
+      "commentedCandidates": 0
+    },
+    "kotlin": {
+      "candidateId": "839a3cfeb61e12c6",
+      "invariantId": "Inv-839a3cfeb61e",
+      "testFile": "benchmarks/spec-fixtures/ForbidsDoneTest.kt",
+      "testLine": 6,
+      "anchor": "assertNotEquals(PayState.DONE, payment.state)",
+      "forbidden": [
+        "DONE"
+      ],
+      "undecidedVerdict": "holds",
+      "rejectedVerdict": "holds",
+      "acceptedVerdict": "confirmed-finding",
+      "counterexample": [
+        "IDLE",
+        "PAYING",
+        "DONE"
+      ],
+      "commentedCandidates": 0
+    },
+    "swift": {
+      "candidateId": "269493944853d53d",
+      "invariantId": "Inv-269493944853",
+      "testFile": "benchmarks/spec-fixtures/ForbidsDoneTests.swift",
+      "testLine": 6,
+      "anchor": "XCTAssertNotEqual(payment.state, .done)",
+      "forbidden": [
+        "done"
+      ],
+      "undecidedVerdict": "holds",
+      "rejectedVerdict": "holds",
+      "acceptedVerdict": "confirmed-finding",
+      "counterexample": [
+        "idle",
+        "paying",
+        "done"
+      ],
+      "commentedCandidates": 0
+    },
+    "arkts": {
+      "candidateId": "f051e048ee4c70ea",
+      "invariantId": "Inv-f051e048ee4c",
+      "testFile": "benchmarks/spec-fixtures/ForbidsDone.test.ets",
+      "testLine": 4,
+      "anchor": "expect(payment.currentState).not.toBe('DONE');",
+      "forbidden": [
+        "DONE"
+      ],
+      "undecidedVerdict": "holds",
+      "rejectedVerdict": "holds",
+      "acceptedVerdict": "confirmed-finding",
+      "counterexample": [
+        "IDLE",
+        "PAYING",
+        "DONE"
+      ],
+      "commentedCandidates": 0
+    }
+  },
+  "checks": {
+    "checkedLanguages": 8,
+    "allCandidatesAcceptedOnly": true,
+    "undecidedAndRejectedHold": true,
+    "acceptedFindingsGrounded": true,
+    "commentedAssertionsIgnored": true
+  }
+}

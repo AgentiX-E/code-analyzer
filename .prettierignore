@@ -378,8 +378,8 @@ benchmarks/architecture-polyeats.json
 # snapshot by `pnpm reviewbench:anatomy` in CI; the generator is the author of the artifact.
 benchmarks/reviewbench-corpus.json
 
-# **R-299 verification records and console, by the rule every artifact above states.** The eight
-# `benchmarks/verify-{obligations,trust,ledger,provision,maintain,mutation,view,claims}.json` records and
+# **R-299/R-301 verification records and console, by the rule every artifact above states.** The nine
+# `benchmarks/verify-{obligations,trust,ledger,provision,maintain,mutation,view,claims,spec}.json` records and
 # `docs/verify-console.html` are written by `scripts/verify-*-gate.mjs` and re-derived byte for byte by
 # `verify.yml --check`; the generator is the author of every one and Prettier is not a second one. The
 # corpora beside them are maintained inputs and stay formatted.
@@ -391,4 +391,5 @@ benchmarks/verify-maintain.json
 benchmarks/verify-mutation.json
 benchmarks/verify-view.json
 benchmarks/verify-claims.json
+benchmarks/verify-spec.json
 docs/verify-console.html
