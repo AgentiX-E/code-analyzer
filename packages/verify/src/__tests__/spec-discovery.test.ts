@@ -77,7 +77,11 @@ describe('invariant candidates from explicit test assertions', () => {
       const [candidate] = candidates;
       expect(candidate?.lang).toBe(row.lang);
       expect(candidate?.line).toBeGreaterThan(0);
-      expect(candidate?.anchor).toContain(row.state === 'done' ? 'done' : 'DONE');
+      expect(candidate?.anchor).toBe(testSource.split('\n')[candidate!.line - 1]!.trim());
+      if (row.lang !== 'groovy') {
+        expect(candidate?.anchor).toContain(row.state === 'done' ? 'done' : 'DONE');
+      }
+      expect(testSource).toContain(row.state);
       expect(candidate?.invariant.forbidden).toEqual([row.state]);
       expect(candidate?.id).toMatch(/^[0-9a-f]{16}$/);
       expect(candidate?.invariant.id).toBe(`Inv-${candidate?.id.slice(0, 12)}`);
@@ -237,6 +241,119 @@ describe('invariant candidates from explicit test assertions', () => {
     );
     expect(() =>
       resolveCandidates([candidate!], { [candidate!.id]: 'maybe' as CandidateDecision }),
-    ).toThrow(/must be 'accepted' or 'rejected'/);
+    ).toThrow(/must be 'accepted', 'rejected' or 'undecided'/);
+  });
+
+  it('resolves Spock where data pipes and data tables, ignoring malformed rows and duplicate states', () => {
+    const pipes = [
+      'class Spec extends Specification {',
+      '  def "never completes"() {',
+      '    when:',
+      '    payment.pay()',
+      '    then:',
+      '    payment.state != forbidden',
+      '    where:',
+      "    forbidden << ['DONE', 'done', 'PAYING']",
+      '  }',
+      '}',
+    ].join('\n');
+    const pipeCandidates = discover('groovy', pipes);
+    expect(pipeCandidates.map((candidate) => candidate.line)).toEqual([6, 6]);
+    expect(pipeCandidates.map((candidate) => candidate.invariant.forbidden[0])).toEqual([
+      'DONE',
+      'PAYING',
+    ]);
+
+    const table = [
+      'class Spec extends Specification {',
+      '  def "table bound"() {',
+      '    then:',
+      '    payment.state != forbidden',
+      '    payment.state != "PAYING"',
+      '    where:',
+      '    // comment inside where',
+      '    /* block comment inside where */',
+      '    ',
+      '    forbidden | note',
+      '    "DONE"    | "a"',
+      '    "DONE"    | "b"',
+      '    "ghost"   | "c"',
+      '    "IDLE"    | 1',
+      '  }',
+      '}',
+    ].join('\n');
+    const tableCandidates = discover('groovy', table);
+    expect(tableCandidates.map((candidate) => candidate.line)).toEqual([4, 4, 5]);
+    expect(tableCandidates.map((candidate) => candidate.invariant.forbidden[0])).toEqual([
+      'DONE',
+      'IDLE',
+      'PAYING',
+    ]);
+
+    const malformed = [
+      'class Spec extends Specification {',
+      '  def "malformed where"() {',
+      '    then:',
+      '    payment.state != forbidden',
+      '    where:',
+      '    forbidden << [1, 2]',
+      '    forbidden << []',
+      '    not a header | x',
+      '    forbidden | note',
+      '    "DONE" | "note" | "extra"',
+      '    stray = 1',
+      '    another line',
+      '  }',
+      '}',
+    ].join('\n');
+    expect(discover('groovy', malformed)).toEqual([]);
+  });
+
+  it('scopes Spock where bindings to the nearest following block in the same method', () => {
+    const source = [
+      'class Spec extends Specification {',
+      '  def "first"() {',
+      '    given:',
+      '    assert payment.state != "PAYING"',
+      '    then:',
+      '    payment.state != forbidden',
+      '  }',
+      '  def "second"() {',
+      '    then:',
+      '    payment.state != forbidden',
+      '    and:',
+      '    payment.state != forbidden',
+      '    where:',
+      "    forbidden << ['DONE', 'PAYING']",
+      '  }',
+      '  def "third"() {',
+      '    then:',
+      '    payment.state != "DONE"',
+      '  }',
+      '}',
+    ].join('\n');
+    const candidates = discover('groovy', source);
+    // First method: the assert literal resolves; the then assertion sees a `def` before the next
+    // where block and is not bound. Second method: both then/and lines resolve from its block.
+    // Third method: no following where block, the literal resolves directly.
+    expect(candidates.map((candidate) => candidate.line)).toEqual([4, 10, 10, 12, 12, 18]);
+    expect(candidates.map((candidate) => candidate.invariant.forbidden[0])).toEqual([
+      'PAYING',
+      'DONE',
+      'PAYING',
+      'DONE',
+      'PAYING',
+      'DONE',
+    ]);
+  });
+
+  it('treats an explicit undecided decision as recorded but not accepted', () => {
+    const [candidate] = discover('typescript', 'expect(payment.state).not.toBe("done");');
+    expect(candidate).toBeDefined();
+    const resolved = resolveCandidates([candidate!], { [candidate!.id]: 'undecided' });
+    expect(resolved.undecided).toEqual([candidate]);
+    expect(resolved.accepted).toEqual([]);
+    expect(resolved.rejected).toEqual([]);
+    expect(resolved.invariants).toEqual([]);
   });
 });

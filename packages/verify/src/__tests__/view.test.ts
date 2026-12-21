@@ -302,6 +302,20 @@ describe('verify dashboard', () => {
     expect(html).toContain('class="panel panel-path">BUG-1: idle -&gt; paying -&gt; done</pre>');
     expect(html).toContain('<details open><summary>Verdict and pinned digests</summary>');
     expect(html).toContain('<a href="#receipt">receipt</a>');
+    // Accessibility: skip link, main landmark, scoped headers, caption, labels and focus styles.
+    expect(html).toContain('<a class="skip-link" href="#main">Skip to main content</a>');
+    expect(html).toContain('<main id="main">');
+    expect(html).toContain(
+      '<caption class="sr-only">Capability cards by language and trust class</caption>',
+    );
+    expect(html.match(/<th scope="col">/g)).toHaveLength(5);
+    expect(html).toContain('aria-label="Sections"');
+    expect(html).toContain('aria-label="Filter capability cards by trust class"');
+    expect(html).toContain('aria-label="Projection panel"');
+    expect(html).toContain('.skip-link:focus{');
+    expect(html).toContain(':focus-visible');
+    expect(html).toContain('@media (prefers-reduced-motion: reduce)');
+    expect(html).toContain('body:has(#trust-checked:focus-visible) label[for="trust-checked"]');
     const minimal = renderVerifyDashboard({ cards, chart: CHART });
     expect(minimal).toContain('<title>Verification console</title>');
     expect(minimal).not.toContain('<section id="receipt">');

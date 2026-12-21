@@ -1,4 +1,4 @@
-// @code-analyzer/cli — R-302: `formal discover`, the review surface over R-301 spec discovery.
+// @code-analyzer/cli — R-302/R-303: `formal discover`, the review surface over R-301 spec discovery.
 //
 // **Why this exists.** R-301 let a library caller turn explicit test assertions into anchored
 // invariant candidates and resolve them with an explicit decision table. A reviewer still could not do
@@ -8,6 +8,11 @@
 // `--decisions` file maps candidate ids to `accepted` or `rejected`, and only accepted candidates join
 // the spec's declared invariants before the single `runFormalVerify` gate runs. An undecided or
 // rejected candidate contributes zero invariants; an unknown id or bad decision fails the command.
+//
+// **Review template (R-303).** `--emit-template <path>` writes a decisions file whose every entry is
+// `undecided` until a reviewer edits it, so the candidate ids are not copied by hand and an emitted
+// template can be fed back to `--decisions` without accepting anything. An explicit `undecided`
+// value is a recorded refusal to decide, not an omission.
 //
 // **Honest boundary.** Discovery never invents a rule and never upgrades a capability card. With no
 // accepted candidates and no declared invariants the command lists candidates and exits 0 without a
@@ -25,8 +30,12 @@ import type { CandidateDecision, InvariantCandidate } from '@code-analyzer/verif
 /** The JSON shape `formal discover --format json` writes. */
 export const FORMAL_DISCOVER_SCHEMA = 'code-analyzer/formal-discover/1';
 
+/** The schema of a decisions file / emitted review template; accepted by `--decisions` and resolveCandidates. */
+export const FORMAL_DECISIONS_SCHEMA = 'code-analyzer/formal-decisions/1';
+
 export interface FormalDiscoverOptions {
   readonly decisions?: string;
+  readonly emitTemplate?: string;
   readonly format?: string;
   readonly output?: string;
 }
@@ -67,6 +76,10 @@ function parseDecisions(bytes: string): Readonly<Record<string, CandidateDecisio
     throw new Error('decisions file must be a JSON object');
   }
   const record = parsed as Record<string, unknown>;
+  const schema = record['schema'];
+  if (schema !== undefined && schema !== FORMAL_DECISIONS_SCHEMA) {
+    throw new Error(`unsupported decisions schema ${JSON.stringify(schema)}`);
+  }
   const nested = record['decisions'];
   const table = (
     typeof nested === 'object' && nested !== null && !Array.isArray(nested) ? nested : record
@@ -186,6 +199,30 @@ export function runFormalDiscover(
   };
 }
 
+/** Render the review template a reviewer edits: every candidate id present, undecided by default. */
+export function formatDecisionTemplate(result: FormalDiscoverResult): string {
+  const candidates = result.candidates as readonly DiscoveredCandidate[];
+  const accepted = new Set(result.accepted as readonly string[]);
+  const rejected = new Set(result.rejected as readonly string[]);
+  const decisions: Record<string, CandidateDecision> = {};
+  for (const candidate of candidates) {
+    decisions[candidate.id] = accepted.has(candidate.id)
+      ? 'accepted'
+      : rejected.has(candidate.id)
+        ? 'rejected'
+        : 'undecided';
+  }
+  return `${JSON.stringify(
+    {
+      schema: FORMAL_DECISIONS_SCHEMA,
+      decisions,
+      candidates,
+    },
+    null,
+    2,
+  )}\n`;
+}
+
 export function formatFormalDiscoverResult(
   result: FormalDiscoverResult,
   format: 'text' | 'json',
@@ -270,6 +307,9 @@ export function executeFormalDiscover(
     return;
   }
   const result = runFormalDiscover(spec, io.readFile, opts);
+  if (opts.emitTemplate !== undefined && result.ok) {
+    io.writeFile(opts.emitTemplate, formatDecisionTemplate(result));
+  }
   const output = formatFormalDiscoverResult(result, format);
   if (opts.output === undefined) io.stdout(`${output}\n`);
   else io.writeFile(opts.output, `${output}\n`);
@@ -279,10 +319,14 @@ export function executeFormalDiscover(
 export function createFormalDiscoverCommand(io: FormalCommandIo): Command {
   return new Command('discover')
     .description(
-      'List test-assertion invariant candidates and verify with accepted ones only (R-302)',
+      'List test-assertion invariant candidates, emit a review template and verify accepted ones only (R-303)',
     )
     .argument('<spec>', 'path to a code-analyzer/formal-spec/1 JSON file with a testPath')
-    .option('--decisions <path>', 'JSON object mapping candidate ids to accepted or rejected')
+    .option(
+      '--decisions <path>',
+      'JSON object mapping candidate ids to accepted, rejected or undecided',
+    )
+    .option('--emit-template <path>', 'Write a decisions template with every candidate id')
     .option('-f, --format <format>', 'Output format: text or json', 'text')
     .option('-o, --output <path>', 'Write the result to a file instead of stdout')
     .action((specPath: string, opts: FormalDiscoverOptions) => {

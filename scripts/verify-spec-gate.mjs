@@ -4,7 +4,8 @@
  * acceptance. For each of the eight checked languages it reads a SHA-pinned source/test pair,
  * discovers the candidate, proves the undecided and rejected candidates leave the verdict at
  * `holds`, proves the accepted candidate produces the grounded counterexample, and proves a
- * commented-out assertion produces zero candidates.
+ * commented-out assertion produces zero candidates. The Groovy fixture writes its assertion with a
+ * Spock `where:` table, so the gate also proves a bound state is resolved from the table.
  *
  *   pnpm exec tsx scripts/verify-spec-gate.mjs --out benchmarks/verify-spec.json [--check]
  *
@@ -87,7 +88,13 @@ function recompute() {
     ) {
       die(`${entry.lang}: candidate forbidden state drifted`);
     }
-    if (candidate.line < 1 || !candidate.anchor.includes(entry.state)) {
+    const anchorLine = testSource.split('\n')[candidate.line - 1];
+    if (
+      candidate.line < 1 ||
+      anchorLine === undefined ||
+      anchorLine.trim() !== candidate.anchor ||
+      !testSource.includes(entry.state)
+    ) {
       die(`${entry.lang}: candidate is not anchored to the assertion line`);
     }
 

@@ -1,6 +1,6 @@
 # Verification Architecture — Obligation Bus, Evidence Gates and Model Projections
 
-> **Status (R-301).** The obligation runtime lives in `packages/verify` (`@code-analyzer/verify`). It extends
+> **Status (R-303).** The obligation runtime lives in `packages/verify` (`@code-analyzer/verify`). It extends
 > the existing `packages/intelligence/src/formal` decision engine (R-198..R-216) without changing its
 > extraction, cross-check or replay logic. Ten `$0` gates recompute every committed artifact.
 
@@ -79,18 +79,18 @@ cards are in [`docs/VERIFY-CAPABILITY-CARDS.md`](VERIFY-CAPABILITY-CARDS.md) and
 Every gate below is deterministic, costs `$0` (no LLM, no network, no secret) and recomputes its
 artifact from a SHA-pinned corpus:
 
-| Gate                                 | Artifact                                                  | What it refuses                                                                                                          |
-| ------------------------------------ | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `scripts/verify-obligation-gate.mjs` | `benchmarks/verify-obligations.json`                      | missing/duplicate cards, empty gaps, unmarked assumptions, deterministic-id drift                                        |
-| `scripts/verify-trust-gate.mjs`      | `benchmarks/verify-trust.json`                            | `assume`, `admit`, `sorry`, `axiom`, `{:verify false}`, `decreases *`, release drift, missing `TRUSTED:` note            |
-| `scripts/verify-ledger-gate.mjs`     | `benchmarks/verify-ledger.json`                           | positive row with non-zero exit; timeout/skip counted as verified                                                        |
-| `scripts/verify-provision-gate.mjs`  | `benchmarks/verify-provision.json`                        | missing binary or mismatched checksum treated as passing                                                                 |
-| `scripts/verify-maintain-gate.mjs`   | `benchmarks/verify-maintain.json`                         | broken anchor advancing the sync marker                                                                                  |
-| `scripts/verify-mutation-gate.mjs`   | `benchmarks/verify-mutation.json`                         | a mutation that leaves the verdict unchanged                                                                             |
-| `scripts/verify-view-gate.mjs`       | `benchmarks/verify-view.json`, `docs/verify-console.html` | edge-count/trust-class change, grammar break, chart/checker disagreement, non-self-contained page                        |
-| `scripts/verify-claim-gate.mjs`      | `benchmarks/verify-claims.json`                           | universal over-claims in committed Markdown (with injected negative controls)                                            |
-| `scripts/verify-spec-gate.mjs`       | `benchmarks/verify-spec.json`                             | accepting a candidate implicitly, ignoring a checked language, or letting a commented assertion become a rule            |
-| `scripts/verify-discover-gate.mjs`   | `benchmarks/verify-discover.json`                         | listing that produces a verdict, an accepted candidate without a grounded finding, or a rejected one that still verifies |
+| Gate                                 | Artifact                                                  | What it refuses                                                                                                                                 |
+| ------------------------------------ | --------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `scripts/verify-obligation-gate.mjs` | `benchmarks/verify-obligations.json`                      | missing/duplicate cards, empty gaps, unmarked assumptions, deterministic-id drift                                                               |
+| `scripts/verify-trust-gate.mjs`      | `benchmarks/verify-trust.json`                            | `assume`, `admit`, `sorry`, `axiom`, `{:verify false}`, `decreases *`, release drift, missing `TRUSTED:` note                                   |
+| `scripts/verify-ledger-gate.mjs`     | `benchmarks/verify-ledger.json`                           | positive row with non-zero exit; timeout/skip counted as verified                                                                               |
+| `scripts/verify-provision-gate.mjs`  | `benchmarks/verify-provision.json`                        | missing binary or mismatched checksum treated as passing                                                                                        |
+| `scripts/verify-maintain-gate.mjs`   | `benchmarks/verify-maintain.json`                         | broken anchor advancing the sync marker                                                                                                         |
+| `scripts/verify-mutation-gate.mjs`   | `benchmarks/verify-mutation.json`                         | a mutation that leaves the verdict unchanged                                                                                                    |
+| `scripts/verify-view-gate.mjs`       | `benchmarks/verify-view.json`, `docs/verify-console.html` | edge-count/trust-class change, grammar break, chart/checker disagreement, non-self-contained or inaccessible page                               |
+| `scripts/verify-claim-gate.mjs`      | `benchmarks/verify-claims.json`                           | universal over-claims in committed Markdown (with injected negative controls)                                                                   |
+| `scripts/verify-spec-gate.mjs`       | `benchmarks/verify-spec.json`                             | accepting a candidate implicitly, ignoring a checked language, or letting a commented assertion become a rule                                   |
+| `scripts/verify-discover-gate.mjs`   | `benchmarks/verify-discover.json`                         | listing or an emitted template that produces a verdict, an accepted candidate without a grounded finding, or a rejected one that still verifies |
 
 The workflow `.github/workflows/verify.yml` runs all ten gates with `--check` and the package/E2E
 tests on a GitHub Runner.
@@ -107,7 +107,11 @@ grammars, explicit accept/reject resolution, `verify-spec-gate`) and CSS-only in
 filters, bug-path panel switch and collapsible receipt. Implemented in R-302: richer assertion
 grammars (Hamcrest, AssertJ, unittest, Spock `then:` comparisons), the `formal discover` CLI surface
 (`commands/formal-discover.ts`) and the SHA-256-pinned backend manifest
-(`provision/manifest.ts`, `verify-discover-gate`).
+(`provision/manifest.ts`, `verify-discover-gate`). Implemented in R-303: Spock `where:` data pipes
+and data tables in `spec-discovery.ts`, `formal discover --emit-template` with the
+`code-analyzer/formal-decisions/1` template and explicit `undecided` decisions, and an accessible
+script-free console (skip link, main landmark, table caption with scoped headers, focus-visible
+styles, reduced-motion reset) enforced by `verify-view-gate`.
 
 Remaining phases, in order:
 

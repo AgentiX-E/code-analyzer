@@ -1,10 +1,12 @@
 #!/usr/bin/env node
 /**
- * Discover-CLI gate (R-302) — `formal discover` is recomputed for all eight checked languages from
- * the SHA-pinned corpus. For each language it proves: listing without decisions exits 0 with no
- * verdict and the candidate undecided; accepting the candidate by id exits 2 with a grounded
- * counterexample ending at the forbidden state; rejecting it exits 0 with no verdict. The decision
- * table is built from the discovered candidate id, so a drifted id fails the gate.
+ * Discover-CLI gate (R-302/R-303) — `formal discover` is recomputed for all eight checked languages
+ * from the SHA-pinned corpus. For each language it proves: listing without decisions exits 0 with no
+ * verdict and the candidate undecided; `--emit-template` writes a decisions template that marks the
+ * candidate undecided and feeding it back leaves the verdict empty; accepting the candidate by id
+ * exits 2 with a grounded counterexample ending at the forbidden state; rejecting it exits 0 with no
+ * verdict. The decision table is built from the discovered candidate id, so a drifted id fails the
+ * gate.
  *
  *   pnpm exec tsx scripts/verify-discover-gate.mjs --out benchmarks/verify-discover.json [--check]
  *
@@ -14,7 +16,10 @@ import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-import { runFormalDiscover } from '../packages/cli/src/commands/formal-discover.ts';
+import {
+  executeFormalDiscover,
+  runFormalDiscover,
+} from '../packages/cli/src/commands/formal-discover.ts';
 
 const SCHEMA = 'verify-discover/v1';
 const args = process.argv.slice(2);
@@ -32,6 +37,14 @@ function die(message) {
 
 function sha256(text) {
   return createHash('sha256').update(text).digest('hex');
+}
+
+function readPinned(path, expected) {
+  const full = resolve(process.cwd(), path);
+  if (!existsSync(full)) die(`fixture not found: ${path}`);
+  const text = readFileSync(full, 'utf8');
+  if (sha256(text) !== expected) die(`fixture SHA-256 drifted: ${path}`);
+  return text;
 }
 
 const corpusPath = resolve(process.cwd(), 'benchmarks/verify-spec-corpus.json');
@@ -76,6 +89,69 @@ function recompute() {
     const candidate = listed.candidates[0];
     if (listed.undecided.length !== 1 || listed.undecided[0] !== candidate.id) {
       die(`${entry.lang}: candidate was not left undecided`);
+    }
+
+    const templateFiles = {
+      'spec.json': JSON.stringify(spec),
+      [entry.sourceFile]: readPinned(entry.sourceFile, entry.sourceSha256),
+      [entry.testFile]: readPinned(entry.testFile, entry.testSha256),
+    };
+    let templateStdout = '';
+    let templateStderr = '';
+    let templateExit;
+    const templateIo = {
+      exists: (path) => path in templateFiles,
+      readFile: (path) => {
+        if (!(path in templateFiles)) throw new Error(`ENOENT: ${path}`);
+        return templateFiles[path];
+      },
+      writeFile: (path, bytes) => {
+        templateFiles[path] = bytes;
+      },
+      stdout: (text) => {
+        templateStdout += text;
+      },
+      stderr: (text) => {
+        templateStderr += text;
+      },
+      exit: (code) => {
+        templateExit = code;
+      },
+    };
+    executeFormalDiscover(
+      'spec.json',
+      { emitTemplate: 'template.json', format: 'json' },
+      templateIo,
+    );
+    if (templateExit !== 0 || templateStderr !== '') {
+      die(`${entry.lang}: emit-template failed: ${templateStderr}`);
+    }
+    const templateResult = JSON.parse(templateStdout);
+    if (templateResult.schema !== 'code-analyzer/formal-discover/1' || !templateResult.ok) {
+      die(`${entry.lang}: emit-template stdout was not a discover result`);
+    }
+    const templateText = templateFiles['template.json'];
+    if (templateText === undefined) die(`${entry.lang}: emit-template wrote no file`);
+    const template = JSON.parse(templateText);
+    if (template.schema !== 'code-analyzer/formal-decisions/1') {
+      die(`${entry.lang}: template schema drifted`);
+    }
+    if (
+      template.decisions?.[candidate.id] !== 'undecided' ||
+      Object.values(template.decisions ?? {}).some((value) => value !== 'undecided')
+    ) {
+      die(`${entry.lang}: emitted template did not mark every candidate undecided`);
+    }
+    const viaTemplate = runFormalDiscover(
+      spec,
+      (path) => (path === 'template.json' ? templateText : reader(path)),
+      { decisions: 'template.json' },
+    );
+    if (!viaTemplate.ok || viaTemplate.exitCode !== 0) {
+      die(`${entry.lang}: emitted template did not resolve to a no-defect run`);
+    }
+    if (viaTemplate.verdictKind !== undefined || viaTemplate.verdict !== undefined) {
+      die(`${entry.lang}: emitted template produced a verdict before any acceptance`);
     }
 
     const accepted = runFormalDiscover(
@@ -125,6 +201,12 @@ function recompute() {
         counterexample: violation.counterexample,
       },
       rejected: { exitCode: rejected.exitCode, verdictKind: null },
+      template: {
+        schema: template.schema,
+        allUndecided: true,
+        exitCode: viaTemplate.exitCode,
+        verdictKind: viaTemplate.verdictKind ?? null,
+      },
     };
   }
   if (Object.keys(languages).length !== 8) {
@@ -139,6 +221,7 @@ function recompute() {
       listingHasNoVerdict: true,
       acceptedGroundsFinding: true,
       rejectedLeavesNoVerdict: true,
+      templateRequiresExplicitAcceptance: true,
     },
   };
 }
@@ -151,7 +234,7 @@ if (check) {
     die('committed artifact drifted from recomputation');
   }
   console.log(
-    'VERIFY-DISCOVER-GATE check green: 8 languages, listing has no verdict, accepted grounds finding, rejected leaves no verdict',
+    'VERIFY-DISCOVER-GATE check green: 8 languages, listing has no verdict, template requires acceptance, accepted grounds finding, rejected leaves no verdict',
   );
 } else {
   writeFileSync(outPath, artifactText, 'utf8');

@@ -3,8 +3,9 @@
 // A business rule is not guessed from a token in the implementation. This module reads only explicit
 // negative assertions (`expect(state).not.toBe('done')`, `assert state != "DONE"`, JUnit/Swift
 // `assertNotEquals` / `XCTAssertNotEqual`, Hamcrest `assertThat(state, not(equalTo("DONE")))`,
-// AssertJ `assertThat(state).isNotEqualTo(...)`, Spock `then:` comparisons, Python unittest
-// `assertNotEqual`) in a test file and proposes them as CANDIDATES. Nothing reaches a verdict until a
+// AssertJ `assertThat(state).isNotEqualTo(...)`, Spock `then:` comparisons bound by a `where:` data
+// pipe or data table, Python unittest `assertNotEqual`) in a test file and proposes them as
+// CANDIDATES. Nothing reaches a verdict until a
 // caller explicitly accepts each candidate by id; an undecided or rejected candidate contributes zero
 // invariants. Every candidate is anchored to `testFile:line` and carries a deterministic id, so an
 // acceptance record can be reviewed and replayed.
@@ -62,7 +63,7 @@ export interface DiscoverInput {
   readonly testSource: string;
 }
 
-export type CandidateDecision = 'accepted' | 'rejected';
+export type CandidateDecision = 'accepted' | 'rejected' | 'undecided';
 
 export interface ResolvedCandidates {
   readonly accepted: readonly InvariantCandidate[];
@@ -178,6 +179,109 @@ function assertThatToken(line: string): string | undefined {
 
 const SPOCK_BLOCK_END = new Set(['when:', 'given:', 'expect:', 'where:', 'setup:', 'cleanup:']);
 
+/** Blocks that end a Spock `where:` data section (a second `where:` starts a new section). */
+const SPOCK_WHERE_END = new Set([
+  'then:',
+  'when:',
+  'given:',
+  'expect:',
+  'where:',
+  'setup:',
+  'cleanup:',
+]);
+
+const SPOCK_METHOD = /^(?:def|void|public|private|protected)\b/;
+
+interface WhereBlock {
+  readonly startLine: number;
+  readonly values: ReadonlyMap<string, readonly string[]>;
+}
+
+/** Parse the literal list of a data pipe (`forbidden << ['DONE', 'FAILED']`); reject any other item. */
+function parseWhereList(content: string): readonly string[] | undefined {
+  const values: string[] = [];
+  for (const item of content.split(',')) {
+    const token = tokenOf(item);
+    if (token === undefined) return undefined;
+    values.push(token);
+  }
+  return values;
+}
+
+function addBindings(map: Map<string, string[]>, name: string, values: readonly string[]): void {
+  const existing = map.get(name) ?? [];
+  for (const value of values) {
+    if (!existing.includes(value)) existing.push(value);
+  }
+  map.set(name, existing);
+}
+
+/**
+ * Read a Spock `where:` section: data pipes (`name << [..]`) and pipe-separated data tables
+ * (`varA | varB` header followed by rows). Only literal string or identifier tokens are bound; any
+ * other expression is ignored so the grammar never evaluates a test's code.
+ */
+function parseWhereBlock(lines: readonly string[], startLine: number): WhereBlock {
+  const values = new Map<string, string[]>();
+  let header: readonly string[] | undefined;
+  for (let index = startLine + 1; index < lines.length; index += 1) {
+    const trimmed = lines[index]!.trim();
+    if (SPOCK_WHERE_END.has(trimmed) || trimmed.startsWith('}') || SPOCK_METHOD.test(trimmed))
+      break;
+    if (trimmed === '' || trimmed.startsWith('//') || trimmed.startsWith('/*')) {
+      header = undefined;
+      continue;
+    }
+    const pipe = /^([A-Za-z_]\w*)\s*<<\s*\[(.*?)\]\s*$/.exec(trimmed);
+    if (pipe !== null) {
+      header = undefined;
+      const bound = parseWhereList(pipe[2]!);
+      if (bound !== undefined) addBindings(values, pipe[1]!, bound);
+      continue;
+    }
+    if (!trimmed.includes('|')) {
+      header = undefined;
+      continue;
+    }
+    const cells = trimmed.split('|').map((cell) => cell.trim());
+    if (header === undefined) {
+      if (cells.every((cell) => /^[A-Za-z_]\w*$/.test(cell))) header = cells;
+      continue;
+    }
+    if (cells.length !== header.length) {
+      header = undefined;
+      continue;
+    }
+    header.forEach((name, column) => {
+      const token = tokenOf(cells[column]!);
+      if (token !== undefined) addBindings(values, name, [token]);
+    });
+  }
+  return { startLine, values };
+}
+
+function whereBlocksOf(lines: readonly string[]): readonly WhereBlock[] {
+  const blocks: WhereBlock[] = [];
+  lines.forEach((raw, index) => {
+    if (raw.trim() === 'where:') blocks.push(parseWhereBlock(lines, index));
+  });
+  return blocks;
+}
+
+/** The bindings of the nearest following `where:` block in the same method, if any. */
+function bindingsForLine(
+  lines: readonly string[],
+  blocks: readonly WhereBlock[],
+  lineIndex: number,
+): ReadonlyMap<string, readonly string[]> | undefined {
+  const next = blocks.find((block) => block.startLine > lineIndex);
+  if (next === undefined) return undefined;
+  for (let index = lineIndex + 1; index < next.startLine; index += 1) {
+    if (SPOCK_METHOD.test(lines[index]!.trim())) return undefined;
+  }
+  return next.values;
+}
+
 /** Track whether a Spock line sits in a `then:` block, where a bare comparison is the assertion. */
 function spockThenState(line: string, inThen: boolean): boolean {
   const trimmed = line.trim();
@@ -278,24 +382,35 @@ function candidateId(
 export function discoverInvariantCandidates(input: DiscoverInput): readonly InvariantCandidate[] {
   const states = statesOf(input.lang, input.sourceFile, input.source);
   const candidates: InvariantCandidate[] = [];
+  const lines = input.testSource.split('\n');
+  const whereBlocks = input.lang === 'groovy' ? whereBlocksOf(lines) : [];
   let inThen = false;
-  input.testSource.split('\n').forEach((raw, index) => {
+  lines.forEach((raw, index) => {
     if (input.lang === 'groovy') inThen = spockThenState(raw, inThen);
     const token = assertionToken(raw, input.lang, inThen);
     if (token === undefined) return;
-    const state = canonicalState(token, states);
-    if (state === undefined) return;
-    const line = index + 1;
-    const id = candidateId(input.lang, input.sourceFile, input.testFile, line, state);
-    candidates.push({
-      id,
-      lang: input.lang,
-      sourceFile: input.sourceFile,
-      testFile: input.testFile,
-      line,
-      anchor: raw.trim(),
-      invariant: { id: `Inv-${id.slice(0, 12)}`, forbidden: [state] },
-    });
+    const bound =
+      input.lang === 'groovy' && inThen
+        ? bindingsForLine(lines, whereBlocks, index)?.get(token)
+        : undefined;
+    const values = bound ?? [token];
+    const seen = new Set<string>();
+    for (const value of values) {
+      const state = canonicalState(value, states);
+      if (state === undefined || seen.has(state)) continue;
+      seen.add(state);
+      const line = index + 1;
+      const id = candidateId(input.lang, input.sourceFile, input.testFile, line, state);
+      candidates.push({
+        id,
+        lang: input.lang,
+        sourceFile: input.sourceFile,
+        testFile: input.testFile,
+        line,
+        anchor: raw.trim(),
+        invariant: { id: `Inv-${id.slice(0, 12)}`, forbidden: [state] },
+      });
+    }
   });
   return candidates;
 }
@@ -312,8 +427,10 @@ export function resolveCandidates(
   if (byId.size !== candidates.length) throw new Error('duplicate candidate id');
   for (const [id, decision] of Object.entries(decisions)) {
     if (!byId.has(id)) throw new Error(`decision references unknown candidate '${id}'`);
-    if (decision !== 'accepted' && decision !== 'rejected') {
-      throw new Error(`decision for candidate '${id}' must be 'accepted' or 'rejected'`);
+    if (decision !== 'accepted' && decision !== 'rejected' && decision !== 'undecided') {
+      throw new Error(
+        `decision for candidate '${id}' must be 'accepted', 'rejected' or 'undecided'`,
+      );
     }
   }
   const accepted: InvariantCandidate[] = [];

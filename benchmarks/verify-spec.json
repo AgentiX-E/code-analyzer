@@ -1,6 +1,6 @@
 {
   "schema": "verify-spec/v1",
-  "corpusSha": "bac39fbca4a134ad4dbb120ba1b322176830bb72625e808dc65519c84c0c1732",
+  "corpusSha": "16d0c7cca087ba4363b7b9e35ad3b84e247a49ac7f81e588750cf3f9c5ca1308",
   "languages": {
     "typescript": {
       "candidateId": "ff035938d68e4e1a",
@@ -79,11 +79,11 @@
       "commentedCandidates": 0
     },
     "groovy": {
-      "candidateId": "9b6d7bb417b0576d",
-      "invariantId": "Inv-9b6d7bb417b0",
+      "candidateId": "dda2e91169a06c7d",
+      "invariantId": "Inv-dda2e91169a0",
       "testFile": "benchmarks/spec-fixtures/ForbidsDoneSpec.groovy",
-      "testLine": 4,
-      "anchor": "assert payment.state != \"DONE\"",
+      "testLine": 9,
+      "anchor": "payment.state != forbidden",
       "forbidden": [
         "DONE"
       ],

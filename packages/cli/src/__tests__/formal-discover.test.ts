@@ -3,7 +3,9 @@ import { describe, expect, it } from 'vitest';
 import {
   createFormalDiscoverCommand,
   executeFormalDiscover,
+  formatDecisionTemplate,
   formatFormalDiscoverResult,
+  FORMAL_DECISIONS_SCHEMA,
   FORMAL_DISCOVER_SCHEMA,
   runFormalDiscover,
 } from '../commands/formal-discover.js';
@@ -211,8 +213,18 @@ describe('R-302 runFormalDiscover — candidates, explicit decisions and the gat
     );
     expect(caseOf(JSON.stringify({ missing: 'accepted' })).error).toContain('unknown candidate');
     expect(caseOf(JSON.stringify({ [done.id]: 'maybe' })).error).toContain(
-      "must be 'accepted' or 'rejected'",
+      "must be 'accepted', 'rejected' or 'undecided'",
     );
+    expect(
+      caseOf(JSON.stringify({ schema: 'other/1', decisions: { [done.id]: 'accepted' } })).error,
+    ).toContain('unsupported decisions schema "other/1"');
+    const undecided = caseOf(
+      JSON.stringify({ schema: FORMAL_DECISIONS_SCHEMA, decisions: { [done.id]: 'undecided' } }),
+    );
+    expect(undecided.ok).toBe(true);
+    expect(undecided.exitCode).toBe(0);
+    expect(undecided.verdictKind).toBeUndefined();
+    expect(undecided.undecided).toHaveLength(3);
   });
 
   it('fails when the verifier refuses the spec once accepted rules are added', () => {
@@ -364,3 +376,116 @@ describe('R-302 executeFormalDiscover — IO seams and the command surface', () 
     expect(JSON.parse(commandIo.out.stdout)).toMatchObject({ schema: FORMAL_DISCOVER_SCHEMA });
   });
 });
+
+describe('R-303 review templates — emit, feed back and keep undecided unaccepted', () => {
+  const baseFiles = () => ({
+    '/repo/payment.ts': DOUBLE_CHARGE,
+    '/repo/payment.test.ts': TEST_SOURCE,
+  });
+
+  it('formats a template whose entries follow accepted, rejected and undecided status', () => {
+    const initial = runFormalDiscover(spec(), reader(baseFiles()));
+    const undecidedTemplate = parseJson<{
+      schema: string;
+      decisions: Record<string, string>;
+      candidates: { id: string }[];
+    }>(formatDecisionTemplate(initial));
+    expect(undecidedTemplate.schema).toBe(FORMAL_DECISIONS_SCHEMA);
+    expect(undecidedTemplate.candidates).toHaveLength(3);
+    expect(Object.keys(undecidedTemplate.decisions)).toHaveLength(3);
+    expect(Object.values(undecidedTemplate.decisions)).toEqual([
+      'undecided',
+      'undecided',
+      'undecided',
+    ]);
+
+    const candidates = initial.candidates ?? [];
+    const decided = runFormalDiscover(
+      spec(),
+      reader({
+        ...baseFiles(),
+        'd.json': JSON.stringify({
+          decisions: { [candidates[0]!.id]: 'accepted', [candidates[1]!.id]: 'rejected' },
+        }),
+      }),
+      { decisions: 'd.json' },
+    );
+    const template = parseJson<{ decisions: Record<string, string> }>(
+      formatDecisionTemplate(decided),
+    );
+    expect(template.decisions).toEqual({
+      [candidates[0]!.id]: 'accepted',
+      [candidates[1]!.id]: 'rejected',
+      [candidates[2]!.id]: 'undecided',
+    });
+  });
+
+  it('writes a template from the CLI, feeds it back with no acceptance and detects acceptance', () => {
+    const files: Record<string, string> = {
+      'spec.json': JSON.stringify(spec()),
+      ...baseFiles(),
+    };
+    const emitted = io(files);
+    executeFormalDiscover('spec.json', { emitTemplate: 'template.json' }, emitted);
+    expect(emitted.out.exitCode).toBe(0);
+    expect(emitted.out.stdout).toContain('DISCOVER: 3 candidates');
+    const template = parseJson<{
+      schema: string;
+      decisions: Record<string, string>;
+    }>(files['template.json'] ?? '');
+    expect(template.schema).toBe(FORMAL_DECISIONS_SCHEMA);
+    expect(Object.values(template.decisions)).toEqual(['undecided', 'undecided', 'undecided']);
+
+    const echoed = io(files);
+    executeFormalDiscover('spec.json', { decisions: 'template.json', format: 'json' }, echoed);
+    expect(echoed.out.exitCode).toBe(0);
+    expect(JSON.parse(echoed.out.stdout)).toMatchObject({
+      ok: true,
+      exitCode: 0,
+      accepted: [],
+    });
+
+    const acceptedId = Object.keys(template.decisions)[0]!;
+    writeDecisionFile(files, 'template.json', {
+      ...template,
+      decisions: { ...template.decisions, [acceptedId]: 'accepted' },
+    });
+    const accepted = io(files);
+    executeFormalDiscover('spec.json', { decisions: 'template.json', format: 'json' }, accepted);
+    expect(accepted.out.exitCode).toBe(2);
+    expect(JSON.parse(accepted.out.stdout)).toMatchObject({
+      ok: true,
+      exitCode: 2,
+      verdictKind: 'confirmed-finding',
+      accepted: [acceptedId],
+    });
+  });
+
+  it('does not write a template when discovery fails', () => {
+    const files: Record<string, string> = { 'spec.json': JSON.stringify(spec()) };
+    const failed = io(files);
+    executeFormalDiscover('spec.json', { emitTemplate: 'template.json' }, failed);
+    expect(failed.out.exitCode).toBe(1);
+    expect(failed.out.stdout).toContain('ERROR: cannot read source');
+    expect(files['template.json']).toBeUndefined();
+  });
+
+  it('exposes --emit-template on the discover command', () => {
+    const files: Record<string, string> = {
+      'spec.json': JSON.stringify(spec()),
+      ...baseFiles(),
+    };
+    const commandIo = io(files);
+    const command = createFormalDiscoverCommand(commandIo);
+    expect(command.options.map((option) => option.long)).toEqual(
+      expect.arrayContaining(['--decisions', '--emit-template', '--format', '--output']),
+    );
+    command.parse(['node', 'discover', 'spec.json', '--emit-template', 'template.json']);
+    expect(commandIo.out.exitCode).toBe(0);
+    expect(files['template.json']).toContain(FORMAL_DECISIONS_SCHEMA);
+  });
+});
+
+function writeDecisionFile(files: Record<string, string>, path: string, template: unknown): void {
+  files[path] = JSON.stringify(template);
+}

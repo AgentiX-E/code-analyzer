@@ -177,6 +177,25 @@ function recompute() {
     dashboard.includes('<details open>');
   if (!interactive) die('dashboard lost its CSS-only interaction controls');
 
+  const headers = dashboard.match(/<th\b[^>]*>/g) ?? [];
+  const accessible =
+    dashboard.includes('<a class="skip-link" href="#main">Skip to main content</a>') &&
+    dashboard.includes('<main id="main">') &&
+    dashboard.includes(
+      '<caption class="sr-only">Capability cards by language and trust class</caption>',
+    ) &&
+    headers.length === 5 &&
+    headers.every((header) => header.includes('scope="col"')) &&
+    dashboard.includes('.skip-link:focus{') &&
+    dashboard.includes(':focus-visible') &&
+    dashboard.includes('@media (prefers-reduced-motion: reduce)') &&
+    dashboard.includes('aria-label="Sections"') &&
+    dashboard.includes('aria-label="Filter capability cards by trust class"') &&
+    dashboard.includes('aria-label="Projection panel"');
+  if (!accessible) {
+    die('dashboard lost an accessibility landmark, table caption, scoped header or focus style');
+  }
+
   const artifact = {
     schema: SCHEMA,
     corpusSha,
@@ -195,6 +214,7 @@ function recompute() {
       fixedResolved: repaired.resolved,
       selfContainedDashboard: true,
       interactiveDashboard: true,
+      accessibleDashboard: true,
     },
     dashboardSha256: createHash('sha256').update(dashboard).digest('hex'),
     sourceSha: finding.sourceSha,
@@ -212,7 +232,7 @@ if (check) {
   if (!existsSync(pagePath)) die(`page not found for --check: ${pagePath}`);
   if (readFileSync(pagePath, 'utf8') !== result.page) die('dashboard drifted from recomputation');
   console.log(
-    `VERIFY-VIEW-GATE check green: view unchanged, ${result.artifact.checks.themeParsedStates} states, from-chart agrees, against ok, fixed resolved, console interactive`,
+    `VERIFY-VIEW-GATE check green: view unchanged, ${result.artifact.checks.themeParsedStates} states, from-chart agrees, against ok, fixed resolved, console interactive and accessible`,
   );
 } else {
   writeFileSync(outPath, artifactText, 'utf8');

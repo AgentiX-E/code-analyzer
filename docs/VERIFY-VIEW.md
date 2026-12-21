@@ -92,5 +92,11 @@ No LLM, no network and no secret are used; the commands share the single `runFor
 - the receipt section is a native `<details>` element with internal section links (`#cards`,
   `#diagram`, `#receipt`), no external URL, no `<script>`, no `<link>`, no `src=` and no `fetch`.
 
+- accessibility (R-303): a skip link to `<main id="main">`, a `<caption>` and `scope="col"` on every
+  table header, labelled navigation/filter/panel groups, `:focus-visible` outlines (including
+  `:has()` styling for the visually hidden radio chips) and a `prefers-reduced-motion` reset.
+
 `verify-view-gate` refuses a page that loses those controls or gains a script, external link/source
-or network call; the gate still compares the page byte-for-byte with recomputation.
+or network call; it also checks the skip link target, main landmark, caption, five scoped headers,
+group labels and focus/reduced-motion styles. The gate still compares the page byte-for-byte with
+recomputation.

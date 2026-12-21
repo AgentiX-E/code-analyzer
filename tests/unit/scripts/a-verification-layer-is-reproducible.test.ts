@@ -74,6 +74,7 @@ describe('verification obligation gates are reproducible on the Runner at $0', (
       fixedResolved: true,
       selfContainedDashboard: true,
       interactiveDashboard: true,
+      accessibleDashboard: true,
     });
   });
 
@@ -94,6 +95,7 @@ describe('verification obligation gates are reproducible on the Runner at $0', (
       listingHasNoVerdict: true,
       acceptedGroundsFinding: true,
       rejectedLeavesNoVerdict: true,
+      templateRequiresExplicitAcceptance: true,
     });
     expect(Object.keys(artifact.languages).sort()).toEqual([
       'arkts',
@@ -109,6 +111,12 @@ describe('verification obligation gates are reproducible on the Runner at $0', (
       listed: { verdictKind: string | null };
       accepted: { exitCode: number; verdictKind: string; counterexample: string[] };
       rejected: { exitCode: number; verdictKind: string | null };
+      template: {
+        schema: string;
+        allUndecided: boolean;
+        exitCode: number;
+        verdictKind: string | null;
+      };
     }[]) {
       expect(lang.listed.verdictKind).toBeNull();
       expect(lang.accepted.exitCode).toBe(2);
@@ -117,6 +125,12 @@ describe('verification obligation gates are reproducible on the Runner at $0', (
       expect(lang.accepted.counterexample.length).toBeGreaterThanOrEqual(2);
       expect(lang.rejected.exitCode).toBe(0);
       expect(lang.rejected.verdictKind).toBeNull();
+      expect(lang.template).toEqual({
+        schema: 'code-analyzer/formal-decisions/1',
+        allUndecided: true,
+        exitCode: 0,
+        verdictKind: null,
+      });
     }
   });
 

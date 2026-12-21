@@ -44,7 +44,7 @@
       "sourceFile": "benchmarks/formal-fixtures/payment-double-charge.groovy",
       "sourceSha256": "aab5d32323c408ebbf6941a40e79ba88d05c256a373a19c8e04771eb23b121b2",
       "testFile": "benchmarks/spec-fixtures/ForbidsDoneSpec.groovy",
-      "testSha256": "c70af4cbd91099335a5d1b92d57737135811244fda2030f6eae0b846fe0e6e7c",
+      "testSha256": "ac55d70dfe7484b2d63fa6559fee7932a13ca4e8bb344726368ccb7cb9c7e6be",
       "initial": "IDLE",
       "state": "DONE"
     },

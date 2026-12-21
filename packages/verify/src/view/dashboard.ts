@@ -115,6 +115,17 @@ export function renderVerifyDashboard(input: VerifyDashboardInput): string {
   const activeChips = filterChips
     .map(([id]) => `#${id}:checked ~ .filters label[for="${id}"]`)
     .join(',\n');
+  const focusIds: readonly string[] = [
+    ...filterChips.map(([id]) => id),
+    'panel-chart',
+    'panel-path',
+  ];
+  const focusLabels = focusIds
+    .map(
+      (id) =>
+        `body:has(#${id}:focus-visible) label[for="${id}"]{outline:2px solid var(--accent);outline-offset:2px}`,
+    )
+    .join('\n');
   return [
     '<!DOCTYPE html>',
     '<html lang="en">',
@@ -124,6 +135,10 @@ export function renderVerifyDashboard(input: VerifyDashboardInput): string {
     `<title>${esc(input.title ?? 'Verification console')}</title>`,
     '<style>',
     ':root{--bg:#0d1117;--fg:#e6edf3;--muted:#8b949e;--line:#30363d;--accent:#58a6ff;--bad:#f85149;--good:#3fb950}',
+    '.skip-link{position:absolute;left:-999px;top:8px;background:var(--accent);color:#0d1117;padding:6px 10px;border-radius:4px;z-index:1}',
+    '.skip-link:focus{left:8px}',
+    '.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}',
+    'a:focus-visible,.filter:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}',
     '*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}',
     'header{padding:22px 28px;border-bottom:1px solid var(--line)}h1{margin:0;font-size:23px}',
     'main{padding:24px 28px;max-width:1100px}h2{font-size:17px;color:var(--accent)}.muted{color:var(--muted)}',
@@ -144,15 +159,18 @@ export function renderVerifyDashboard(input: VerifyDashboardInput): string {
     '#panel-path:checked ~ .panel-chart{display:none}',
     '#panel-path:checked ~ .panel-path{display:block}',
     'details summary{cursor:pointer;color:var(--accent);font-size:13px}',
+    '@media (prefers-reduced-motion: reduce){*{scroll-behavior:auto;transition:none;animation:none}}',
+    focusLabels,
     '</style>',
     '</head>',
     '<body>',
+    '<a class="skip-link" href="#main">Skip to main content</a>',
     '<header>',
     `<h1>${esc(input.title ?? 'Verification console')}</h1>`,
     '<p class="muted">Capability cards are ceilings, not aspirations. A projection never adds an edge or changes a trust class.</p>',
     `<nav class="jump" aria-label="Sections"><a href="#cards">Cards</a><a href="#diagram">Statechart</a>${receiptLink}</nav>`,
     '</header>',
-    '<main>',
+    '<main id="main">',
     '<section id="summary">',
     '<h2>Summary</h2>',
     `<div class="metric"><b>${input.cards.length}</b>scanner languages</div>`,
@@ -165,7 +183,7 @@ export function renderVerifyDashboard(input: VerifyDashboardInput): string {
     `<div class="filters" role="group" aria-label="Filter capability cards by trust class">`,
     filterLabels,
     '</div>',
-    '<table><thead><tr><th>Language</th><th>Trust</th><th>Depth</th><th>Backend</th><th>Visualization</th></tr></thead><tbody>',
+    '<table><caption class="sr-only">Capability cards by language and trust class</caption><thead><tr><th scope="col">Language</th><th scope="col">Trust</th><th scope="col">Depth</th><th scope="col">Backend</th><th scope="col">Visualization</th></tr></thead><tbody>',
     rows,
     '</tbody></table>',
     '</section>',
