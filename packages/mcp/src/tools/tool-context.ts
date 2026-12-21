@@ -23,6 +23,8 @@ import {
   expandToVector,
 } from '@code-analyzer/intelligence';
 
+import { HitlBridge, resolveHitlBridgeFromEnv } from './hitl-bridge.js';
+
 import type {
   EmbeddingBackendName,
   PipelineOrchestrator,
@@ -74,6 +76,11 @@ export interface ToolContextOptions {
    * `<project root>/.code-analyzer/review-precedents.sqlite`.** A test supplies `:memory:` or a temporary file.
    */
   precedentPath?: string;
+  /**
+   * HITL server bridge used by `review_task_*` tools. **`null` disables the tools; absent resolves
+   * `CODE_ANALYZER_SERVER_URL` (and optional `CODE_ANALYZER_API_KEY` / `CODE_ANALYZER_API_PREFIX`).**
+   */
+  hitl?: HitlBridge | null;
 }
 
 /** Context provided to every MCP tool handler. Wraps all core services. */
@@ -196,6 +203,9 @@ export interface ToolContext {
    * carry memory, and the real `ToolContextImpl` always provides it.
    */
   getPrecedentStore?(projectId?: string): ReviewPrecedentStore;
+
+  /** HITL HTTP bridge, or `null` when no server URL is configured. Optional for lightweight test contexts. */
+  getHitlBridge?(): HitlBridge | null;
 }
 
 export interface GraphStats {
@@ -250,6 +260,9 @@ export class ToolContextImpl implements ToolContext {
   private readonly memories = new Map<string, Promise<SessionMemory>>();
   private readonly precedentPath?: string;
   private readonly precedentStores = new Map<string, ReviewPrecedentStore>();
+  private readonly hitlOverride?: HitlBridge | null;
+  private hitlResolved = false;
+  private cachedHitlBridge: HitlBridge | null = null;
 
   constructor(store: InMemoryGraphStore, options: ToolContextOptions = {}) {
     this.store = store;
@@ -259,6 +272,17 @@ export class ToolContextImpl implements ToolContext {
     if (options.memoryPath !== undefined) this.memoryPath = options.memoryPath;
     if (options.cortexRoot !== undefined) this.cortexRoot = options.cortexRoot;
     if (options.precedentPath !== undefined) this.precedentPath = options.precedentPath;
+    if (options.hitl !== undefined) this.hitlOverride = options.hitl;
+  }
+
+  /** The server bridge for `review_task_*` tools; an explicit option wins over the environment. */
+  getHitlBridge(): HitlBridge | null {
+    if (this.hitlOverride !== undefined) return this.hitlOverride;
+    if (!this.hitlResolved) {
+      this.cachedHitlBridge = resolveHitlBridgeFromEnv();
+      this.hitlResolved = true;
+    }
+    return this.cachedHitlBridge;
   }
 
   /**

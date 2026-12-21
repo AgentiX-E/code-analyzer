@@ -829,3 +829,14 @@ export function generateActionableRecommendations(summary: {
 
   return recs;
 }
+
+// R-306: the HITL review task tools live in their own module; re-exported here so the registry
+// keeps a single Code Review import block.
+export {
+  reviewTaskAnnotate,
+  reviewTaskAnnotateSchema,
+  reviewTaskFeedback,
+  reviewTaskFeedbackSchema,
+  reviewTaskOpen,
+  reviewTaskOpenSchema,
+} from './hitl-review.js';

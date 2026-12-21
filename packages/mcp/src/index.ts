@@ -16,6 +16,22 @@ export type {
 } from './tools/index.js';
 export { makeSchema } from './tools/registry.js';
 
+// R-306: agent-facing HITL review task tools over the server's single task model.
+export {
+  HitlBridge,
+  HitlBridgeError,
+  resolveHitlBridgeFromEnv,
+  type HitlBridgeOptions,
+} from './tools/hitl-bridge.js';
+export {
+  reviewTaskOpenSchema,
+  reviewTaskAnnotateSchema,
+  reviewTaskFeedbackSchema,
+  reviewTaskOpen,
+  reviewTaskAnnotate,
+  reviewTaskFeedback,
+} from './tools/hitl-review.js';
+
 // R-214: the 52nd tool, the agent-facing surface for the grounded formal verdict.
 export { verifyFsmTool, formalVerifySchema } from './tools/formal-verify.js';
 export type { VerifyFsmResponse, GroundedHopView } from './tools/formal-verify.js';

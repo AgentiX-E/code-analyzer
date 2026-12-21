@@ -1,15 +1,15 @@
 # MCP Server Guide
 
-> Setup and usage guide for the Code Analyzer MCP server — expose 57 tools, 15 resources, and 5 prompts to AI coding agents.
+> Setup and usage guide for the Code Analyzer MCP server — expose 60 tools, 15 resources, and 5 prompts to AI coding agents.
 
-> **Alpha Status**: The MCP server framework, middleware, transports, and Cypher query engine are fully functional. The 51 tool definitions exist and are callable, but most tool implementations currently return placeholder or empty data. The table below summarizes per-tool status. Use the legends `[Functional]` (tested and working), `[Partial]` (may return real data in some cases), and `[Experimental]` (placeholder data only) to understand what to expect.
+> **Alpha Status**: The MCP server framework, middleware, transports, and Cypher query engine are fully functional. The 60 tool definitions exist and are callable, but most tool implementations currently return placeholder or empty data. The table below summarizes per-tool status. Use the legends `[Functional]` (tested and working), `[Partial]` (may return real data in some cases), and `[Experimental]` (placeholder data only) to understand what to expect.
 
 ### The tool surface
 
-**57 tools.** Three facts about them are enforced by CI rather than asserted here: the count is read from the code by
+**60 tools.** Three facts about them are enforced by CI rather than asserted here: the count is read from the code by
 `scripts/doc-code-sync-gate.js`, every tool is called through the server by `e2e-all-tools` (66 cases), and each
 tool's own suite covers the behaviour a client sees. **The complete, generated inventory is
-[All 57 tools](#all-56-tools).**
+[All 60 tools](#all-60-tools).**
 
 ---
 
@@ -44,9 +44,9 @@ Code Analyzer works with every major MCP-compatible AI coding client. Below are 
 }
 ```
 
-**After restarting Claude Desktop**, you'll see a hammer icon in the chat input indicating 57 tools are available.
+**After restarting Claude Desktop**, you'll see a hammer icon in the chat input indicating 60 tools are available.
 
-**Tools available:** All 57 tools across 8 categories — `analyze_repository`, `search_graph`, `search_code`, `semantic_search`, `trace_call_path`, `query_graph`, `get_code_snippet`, `get_architecture`, `explore_symbol`, `find_implementations`, `explore_architecture`, `impact_analysis`, `review_pr`, `review_file`, `review_diff`, `check_standards`, `generate_report`, `pdg_query`, `taint_analysis`, `cross_repo_search`, `cross_repo_trace`, and more.
+**Tools available:** All 60 tools across 9 categories — `analyze_repository`, `search_graph`, `search_code`, `semantic_search`, `trace_call_path`, `query_graph`, `get_code_snippet`, `get_architecture`, `explore_symbol`, `find_implementations`, `explore_architecture`, `impact_analysis`, `review_pr`, `review_file`, `review_diff`, `check_standards`, `generate_report`, `pdg_query`, `taint_analysis`, `cross_repo_search`, `cross_repo_trace`, and more.
 
 **Example queries you can ask Claude:**
 
@@ -418,7 +418,7 @@ npx @code-analyzer/mcp --transport http
 
 ---
 
-## All 57 tools
+## All 60 tools
 
 **Generated from the registry, not written by hand.** The list below is what `createToolRegistry()` returns, in
 registration order, with the description each tool declares; `tools/list` returns the same inventory with each
@@ -477,6 +477,17 @@ server**, one per tool at least.
 | ----------------- | ------------------------------------ |
 | `review_pr`       | Review a pull request                |
 | `check_standards` | Check code against project standards |
+
+### HITL Review Tasks (3 tools)
+
+Over the server's single HITL task model (`CODE_ANALYZER_SERVER_URL`, optional
+`CODE_ANALYZER_API_KEY` and `CODE_ANALYZER_API_PREFIX`; see [HITL-REVIEW.md](./HITL-REVIEW.md)).
+
+| Tool                   | Description                                                                         |
+| ---------------------- | ----------------------------------------------------------------------------------- |
+| `review_task_open`     | Open a durable HITL review task with a revision snapshot for human review           |
+| `review_task_annotate` | Attach an external annotation to an open HITL review task                           |
+| `review_task_feedback` | Read a HITL review task, its annotations and its deterministic regeneration request |
 
 ### Reports (3 tools)
 
@@ -797,7 +808,7 @@ const policy = new ToolPolicy('analysis');
 // Only analysis-profile tools are available
 
 policy.setProfile('all');
-// All 57 tools are now available
+// All 60 tools are now available
 ```
 
 ---

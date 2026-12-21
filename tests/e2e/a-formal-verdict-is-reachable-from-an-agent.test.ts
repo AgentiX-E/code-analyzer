@@ -34,11 +34,11 @@ function bodyOf(
   return JSON.parse(result.content[0]!.text as string) as Record<string, unknown>;
 }
 
-describe('an agent can obtain a grounded formal verdict from the 57-tool registry', () => {
+describe('an agent can obtain a grounded formal verdict from the 60-tool registry', () => {
   const registry = createToolRegistry();
 
   it('is advertised and callable under the analysis profile', () => {
-    expect(registry.size).toBe(57);
+    expect(registry.size).toBe(60);
     const advertised = registry.listByProfile('analysis').some((t) => t.name === 'verify_fsm');
     expect(advertised).toBe(true);
     expect(registry.authorize({ profile: 'analysis' }, 'verify_fsm').allowed).toBe(true);

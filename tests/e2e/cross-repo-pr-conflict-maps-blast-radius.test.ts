@@ -44,7 +44,7 @@ describe('cross-repository concurrent pull requests map blast radius and notify 
   const registry = createToolRegistry();
 
   it('is advertised to the analysis profile and counted in the registry', () => {
-    expect(registry.size).toBe(57);
+    expect(registry.size).toBe(60);
     expect(
       registry.listByProfile('analysis').some((tool) => tool.name === 'coordinate_cross_repo_prs'),
     ).toBe(true);

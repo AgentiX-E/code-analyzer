@@ -1,5 +1,5 @@
 // @code-analyzer/mcp — Tools Index
-// Registers all 57 MCP tools into the ToolRegistry.
+// Registers all 60 MCP tools into the ToolRegistry.
 
 import { exploreArchitectureTool } from './architecture-explorer.js';
 // **The question-answering surface**, first in the local group because that is where its path sorts.
@@ -67,7 +67,18 @@ import {
 } from './change-impact.js';
 
 // Code Review
-import { reviewDiff, reviewDiffSchema, reviewFile, reviewFileSchema } from './code-review.js';
+import {
+  reviewDiff,
+  reviewDiffSchema,
+  reviewFile,
+  reviewFileSchema,
+  reviewTaskAnnotate,
+  reviewTaskAnnotateSchema,
+  reviewTaskFeedback,
+  reviewTaskFeedbackSchema,
+  reviewTaskOpen,
+  reviewTaskOpenSchema,
+} from './code-review.js';
 
 // PR Review
 import { reviewPR, reviewPRSchema, checkStandards, checkStandardsSchema } from './pr-review.js';
@@ -140,7 +151,7 @@ import { hallucinationDetectionTool } from './hallucination-detection.js';
 // Register All Tools
 // ---------------------------------------------------------------------------
 
-/** Create and configure a ToolRegistry with all 57 tools. */
+/** Create and configure a ToolRegistry with all 60 tools. */
 export function createToolRegistry(): ToolRegistry {
   const registry = new ToolRegistry();
 
@@ -340,6 +351,32 @@ export function createToolRegistry(): ToolRegistry {
     'Review a pull request',
     reviewPRSchema,
     reviewPR,
+    'analysis',
+    'read',
+  );
+
+  // HITL Review Tasks (3) — the agent-facing half of the single HITL task model
+  registry.register(
+    'review_task_open',
+    'Open a durable HITL review task with a revision snapshot for human review',
+    reviewTaskOpenSchema,
+    reviewTaskOpen,
+    'analysis',
+    'write',
+  );
+  registry.register(
+    'review_task_annotate',
+    'Attach an external annotation to an open HITL review task',
+    reviewTaskAnnotateSchema,
+    reviewTaskAnnotate,
+    'analysis',
+    'write',
+  );
+  registry.register(
+    'review_task_feedback',
+    'Read a HITL review task, its annotations and its deterministic regeneration request',
+    reviewTaskFeedbackSchema,
+    reviewTaskFeedback,
     'analysis',
     'read',
   );

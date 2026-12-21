@@ -640,7 +640,9 @@ describe('every module a package compiles is reachable from an entry its manifes
       // over the same compiler, validator, view and renderer the CLI uses.
       // **44 since R-272**, which added `tools/pr-coordination.ts`: the `coordinate_prs` and `review_precedent`
       // handlers.
-      mcp: 45,
+      // **47 since R-306**, which added `tools/hitl-bridge.ts` and `tools/hitl-review.ts`: the agent-facing
+      // `review_task_open` / `review_task_annotate` / `review_task_feedback` tools over the HITL server routes.
+      mcp: 47,
       // **25 since R-287**, which added `routes/architecture.ts`: the dashboard HTTP surface over the shared explorer
       // compiler, mounted beside the graph routes and refusing malformed topology with a named 400.
       // **30 since R-297**, which added the HITL review hub, review model, service, route table and contract types.

@@ -47,7 +47,7 @@ Custom headers take precedence over the Authorization header when both are prese
 **Principal-bound keys.** `auth.principals` binds a key to `{ apiKey, id, roles }`; such a key is
 accepted without also listing it in `apiKeys`. On the HITL routes the principal's `id` is the only
 identity an answer `by` or annotation `author` may claim, and its RBAC roles must hold the action's
-permission (`hitl:read`, `hitl:answer`, `hitl:cancel`, `hitl:annotate`). A bare key in `apiKeys`
+permission (`hitl:read`, `hitl:create`, `hitl:answer`, `hitl:cancel`, `hitl:annotate`). A bare key in `apiKeys`
 without a principal entry acts as `auth.defaultPrincipal` (default `{ id: 'api-key', roles: ['admin'] }`).
 
 ```ts
@@ -342,15 +342,17 @@ Check webhook configuration status (whether a secret is configured).
 
 Mounted under `${apiPrefix}/hitl`. Full contract: [HITL-REVIEW.md](./HITL-REVIEW.md).
 
-| Method | Path                               | Description                                                                                                                          |
-| ------ | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `GET`  | `/hitl/tasks`                      | List HITL tasks (`status`, `kind` filters)                                                                                           |
-| `GET`  | `/hitl/tasks/{taskId}`             | Read one task (`revision`, `subjectDigest`, `binding`, `prompt`, `decisionSchema`, `assignment`, `expiresAt`, `approvals`, `answer`) |
-| `GET`  | `/hitl/tasks/{taskId}/events`      | SSE stream of AG-UI shaped events; `Last-Event-ID` / `lastEventId` replay                                                            |
-| `POST` | `/hitl/tasks/{taskId}/answers`     | Submit a decision with inline annotations; 201 first commit, 200 idempotent replay                                                   |
-| `POST` | `/hitl/tasks/{taskId}/cancel`      | Cancel an open task with optional `by` and `reason`                                                                                  |
-| `GET`  | `/hitl/tasks/{taskId}/review`      | Revision review snapshot                                                                                                             |
-| `POST` | `/hitl/tasks/{taskId}/annotations` | External annotation (linter/CI/agent)                                                                                                |
+| Method | Path                                | Description                                                                                                                          |
+| ------ | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `GET`  | `/hitl/tasks`                       | List HITL tasks (`status`, `kind` filters)                                                                                           |
+| `POST` | `/hitl/tasks`                       | Open a review task with a revision snapshot; `hitl:create`; 201 `{ task, review, changeSet }`                                        |
+| `GET`  | `/hitl/tasks/{taskId}`              | Read one task (`revision`, `subjectDigest`, `binding`, `prompt`, `decisionSchema`, `assignment`, `expiresAt`, `approvals`, `answer`) |
+| `GET`  | `/hitl/tasks/{taskId}/events`       | SSE stream of AG-UI shaped events; `Last-Event-ID` / `lastEventId` replay                                                            |
+| `POST` | `/hitl/tasks/{taskId}/answers`      | Submit a decision with inline annotations; 201 first commit, 200 idempotent replay                                                   |
+| `POST` | `/hitl/tasks/{taskId}/cancel`       | Cancel an open task with optional `by` and `reason`                                                                                  |
+| `GET`  | `/hitl/tasks/{taskId}/review`       | Revision review snapshot                                                                                                             |
+| `POST` | `/hitl/tasks/{taskId}/annotations`  | External annotation (linter/CI/agent)                                                                                                |
+| `GET`  | `/hitl/tasks/{taskId}/regeneration` | Deterministic regeneration request for open annotations                                                                              |
 
 Statuses: unknown task 404 (`E_HITL_TASK_UNKNOWN`), invalid answer/annotation 400
 (`E_HITL_ANSWER_INVALID`), closed/revision conflict/answer conflict 409 (`E_HITL_CLOSED`,

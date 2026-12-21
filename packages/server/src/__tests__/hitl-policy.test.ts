@@ -36,6 +36,7 @@ describe('HITL_ACTION_PERMISSIONS', () => {
   it('maps every action to one HITL permission', () => {
     expect(HITL_ACTION_PERMISSIONS).toEqual({
       read: 'hitl:read',
+      create: 'hitl:create',
       answer: 'hitl:answer',
       cancel: 'hitl:cancel',
       annotate: 'hitl:annotate',
@@ -77,10 +78,10 @@ describe('HitlPolicy permission matrix', () => {
 
   const allowed: Record<string, HitlAction[]> = {
     'viewer-1': ['read'],
-    'dev-1': ['read', 'annotate'],
-    'ci-1': ['read', 'annotate'],
-    'rev-1': ['read', 'answer', 'cancel', 'annotate'],
-    'admin-1': ['read', 'answer', 'cancel', 'annotate'],
+    'dev-1': ['read', 'create', 'annotate'],
+    'ci-1': ['read', 'create', 'annotate'],
+    'rev-1': ['read', 'create', 'answer', 'cancel', 'annotate'],
+    'admin-1': ['read', 'create', 'answer', 'cancel', 'annotate'],
   };
   const principals = {
     'viewer-1': viewers,
@@ -90,7 +91,7 @@ describe('HitlPolicy permission matrix', () => {
     'admin-1': admins,
     'ghost-1': unknown,
   };
-  const actions: HitlAction[] = ['read', 'answer', 'cancel', 'annotate'];
+  const actions: HitlAction[] = ['read', 'create', 'answer', 'cancel', 'annotate'];
 
   for (const [id, actor] of Object.entries(principals)) {
     it(`enforces least privilege for ${id}`, () => {

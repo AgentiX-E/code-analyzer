@@ -24,6 +24,7 @@ export type Permission =
   | 'standards:admin'
   | 'standards:*'
   | 'hitl:read'
+  | 'hitl:create'
   | 'hitl:answer'
   | 'hitl:cancel'
   | 'hitl:annotate'
@@ -203,6 +204,7 @@ export class RBACEngine {
         'crossrepo:write',
         'standards:read',
         'standards:write',
+        'hitl:create',
         'hitl:annotate',
       ],
       inherits: ['viewer'],
@@ -218,6 +220,7 @@ export class RBACEngine {
         'impact:read',
         'crossrepo:read',
         'standards:read',
+        'hitl:create',
         'hitl:answer',
         'hitl:cancel',
         'hitl:annotate',
@@ -246,6 +249,7 @@ export class RBACEngine {
         'impact:read',
         'standards:read',
         'hitl:read',
+        'hitl:create',
         'hitl:annotate',
       ],
     });

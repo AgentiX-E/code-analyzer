@@ -80,10 +80,10 @@ describe('CodeAnalyzerMCPServer', () => {
   });
 
   describe('tool dispatch', () => {
-    it('should have all 57 tools registered', () => {
+    it('should have all 60 tools registered', () => {
       server = new CodeAnalyzerMCPServer();
       const tools = server.getRegistry().list();
-      expect(tools.length).toBe(57);
+      expect(tools.length).toBe(60);
     });
 
     it('should have expected tool names', () => {
@@ -274,10 +274,10 @@ describe('MCP Server Integration Tests', () => {
   });
 
   describe('tool listing and invocation', () => {
-    it('should list all 57 tools via registry', () => {
+    it('should list all 60 tools via registry', () => {
       server = new CodeAnalyzerMCPServer();
       const tools = server.getRegistry().list();
-      expect(tools.length).toBe(57);
+      expect(tools.length).toBe(60);
     });
 
     it('should list tools filtered by analysis profile', () => {
@@ -289,7 +289,7 @@ describe('MCP Server Integration Tests', () => {
     it('should list all tools with "all" profile', () => {
       server = new CodeAnalyzerMCPServer({ toolProfile: 'all' });
       const tools = server.getRegistry().listByProfile('all');
-      expect(tools.length).toBe(57);
+      expect(tools.length).toBe(60);
     });
 
     it('should list tools filtered by scout profile', () => {

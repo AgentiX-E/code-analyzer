@@ -522,7 +522,7 @@ controlled three-service workspace:
 | pinned evidence located / reopenable          |            10 / 10 / 10 | `--commit` pins every derived evidence entry and reopens it; tamper exits 2, missing digest fails closed                         |
 | repeated renders byte-identical               |                     yes | deterministic compiler and renderer; no network strings in the page                                                              |
 | MCP `explore_architecture` vs CLI model       | identical at all levels | summary counts/roles/root view, levels 0..4 scopes and HTML equal the CLI output; read-only under `analysis`, refused to `scout` |
-| tool surface                                  |                57 tools | one shared topology parser; the tool accepts the topology object only, never a filesystem path                                   |
+| tool surface                                  |                60 tools | one shared topology parser; the tool accepts the topology object only, never a filesystem path                                   |
 
 Related work (LikeC4, Archify, EMSE 2025 SAR comparison) stays recorded in `docs/ARCHITECTURE-EXPLORER.md`;
 acceptance is in `docs/EVAL-CONTRACT.md` §314.

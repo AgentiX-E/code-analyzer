@@ -7,15 +7,17 @@ event stream. Routes are mounted under `${config.apiPrefix}/hitl` (default `/api
 
 ## Routes
 
-| Method | Path                               | Result                                                                                                                   |
-| ------ | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `GET`  | `/hitl/tasks`                      | `{ tasks }`; optional `status` / `kind` filters                                                                          |
-| `GET`  | `/hitl/tasks/{taskId}`             | `{ task }`; unknown task 404                                                                                             |
-| `GET`  | `/hitl/tasks/{taskId}/events`      | SSE stream; `Last-Event-ID` header or `lastEventId` query replays later events; closed tasks end the stream after replay |
-| `POST` | `/hitl/tasks/{taskId}/answers`     | first commit 201; identical replay 200 (`duplicate: true`); different payload for the same `answerId` 409                |
-| `POST` | `/hitl/tasks/{taskId}/cancel`      | `{ task }`                                                                                                               |
-| `GET`  | `/hitl/tasks/{taskId}/review`      | `{ review }` revision snapshot (files with diffs, parsed ranges, annotations, decision log)                              |
-| `POST` | `/hitl/tasks/{taskId}/annotations` | external annotation (linter/CI/agent), 201, streams `CUSTOM(on_annotation)`                                              |
+| Method | Path                                | Result                                                                                                                   |
+| ------ | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `GET`  | `/hitl/tasks`                       | `{ tasks }`; optional `status` / `kind` filters                                                                          |
+| `POST` | `/hitl/tasks`                       | open a review task with a revision snapshot; 201 `{ task, review, changeSet }`; `requestedBy` bound to the principal     |
+| `GET`  | `/hitl/tasks/{taskId}`              | `{ task }`; unknown task 404                                                                                             |
+| `GET`  | `/hitl/tasks/{taskId}/events`       | SSE stream; `Last-Event-ID` header or `lastEventId` query replays later events; closed tasks end the stream after replay |
+| `POST` | `/hitl/tasks/{taskId}/answers`      | first commit 201; identical replay 200 (`duplicate: true`); different payload for the same `answerId` 409                |
+| `POST` | `/hitl/tasks/{taskId}/cancel`       | `{ task }`                                                                                                               |
+| `GET`  | `/hitl/tasks/{taskId}/review`       | `{ review }` revision snapshot (files with diffs, parsed ranges, annotations, decision log)                              |
+| `POST` | `/hitl/tasks/{taskId}/annotations`  | external annotation (linter/CI/agent), 201, streams `CUSTOM(on_annotation)`                                              |
+| `GET`  | `/hitl/tasks/{taskId}/regeneration` | `{ request }` deterministic regeneration request (open annotations sorted by path, line, id)                             |
 
 Error codes: `E_HITL_TASK_UNKNOWN` 404; `E_HITL_ANSWER_INVALID` 400; `E_HITL_CLOSED`,
 `E_HITL_REVISION_CONFLICT`, `E_HITL_ANSWER_CONFLICT` 409; `E_HITL_SELF_APPROVAL`,
@@ -37,19 +39,22 @@ key (`packages/server/src/hitl/policy.ts`).
 - With `auth.enabled: false` the policy is a no-op, so local and trusted deployments keep the open
   behaviour above.
 
-| HITL action               | Permission      | Routes                                                     |
-| ------------------------- | --------------- | ---------------------------------------------------------- |
-| read tasks / review / SSE | `hitl:read`     | `GET /tasks`, `/tasks/:id`, `/tasks/:id/review`, `/events` |
-| answer                    | `hitl:answer`   | `POST /tasks/:id/answers`                                  |
-| cancel                    | `hitl:cancel`   | `POST /tasks/:id/cancel`                                   |
-| external annotation       | `hitl:annotate` | `POST /tasks/:id/annotations`                              |
+| HITL action                       | Permission      | Routes                                                                                |
+| --------------------------------- | --------------- | ------------------------------------------------------------------------------------- |
+| read tasks / review / SSE / regen | `hitl:read`     | `GET /tasks`, `/tasks/:id`, `/tasks/:id/review`, `/events`, `/tasks/:id/regeneration` |
+| create a review task              | `hitl:create`   | `POST /tasks`                                                                         |
+| answer                            | `hitl:answer`   | `POST /tasks/:id/answers`                                                             |
+| cancel                            | `hitl:cancel`   | `POST /tasks/:id/cancel`                                                              |
+| external annotation               | `hitl:annotate` | `POST /tasks/:id/annotations`                                                         |
 
 Default roles (least privilege): `viewer` → `hitl:read`; `developer` and `ci-bot` → `hitl:read`,
-`hitl:annotate`; `reviewer` → `hitl:read`, `hitl:answer`, `hitl:cancel`, `hitl:annotate`; `admin` →
-everything via `admin:*`. A role carrying `hitl:*` grants all four.
+`hitl:create`, `hitl:annotate`; `reviewer` → `hitl:read`, `hitl:create`, `hitl:answer`,
+`hitl:cancel`, `hitl:annotate`; `admin` → everything via `admin:*`. A role carrying `hitl:*` grants
+all five.
 
-Identity binding: for an authenticated request, `by` on answers and cancels and `author` on external
-annotations are filled from the principal when omitted and must equal the principal when present.
+Identity binding: for an authenticated request, `by` on answers and cancels, `author` on external
+annotations and `requestedBy` on task creation are filled from the principal when omitted and must
+equal the principal when present.
 A different claimed identity fails with 403 `E_HITL_IDENTITY_MISMATCH` before the body reaches the
 hub, so nothing is stored and no event is emitted. Answer replay is bound to the same principal
 because `by` participates in the payload digest. `assignment.approvers` and `minApprovers` still
@@ -86,6 +91,32 @@ unauthenticated request is 401, a wrong key is 403, a viewer cannot answer (403 
 the proxy injects the key while overwriting a forged `x-api-key`/`Authorization`, the browser DOM and
 request URLs contain no key, the answer and inline annotation are attributed to `human:reviewer`,
 and a Tab/Enter keyboard path selects a diff line.
+
+### Agent and MCP clients (R-306)
+
+`POST /hitl/tasks` is the single entry point for an agent or CI job that wants a human to review a
+generated change. The body requires `title` and a non-empty `files` array (`{ path, before?, after?,
+role? }`); optional fields are `id`, `kind` (default `artifact-review`), `revision`,
+`subjectDigest`, `changeSetId`, `previousRevision`, `binding`, `prompt`, `assignment` and a partial
+`decisionSchema`. `previousRevision` requires `changeSetId`; when both are present the previous
+revision's annotations are migrated into the new snapshot. Malformed bodies fail 400
+`E_HITL_ANSWER_INVALID` naming the field; a duplicate task id is refused 400 without overwriting the
+existing task.
+
+MCP exposes the same task model through three tools (`packages/mcp/src/tools/hitl-review.ts`) backed
+by a real HTTP client (`hitl-bridge.ts`):
+
+| Tool                   | Effect | Server call                                              | Purpose                                                               |
+| ---------------------- | ------ | -------------------------------------------------------- | --------------------------------------------------------------------- |
+| `review_task_open`     | write  | `POST /hitl/tasks`                                       | open a durable review task with files and optional revision chain     |
+| `review_task_annotate` | write  | `POST /hitl/tasks/{taskId}/annotations`                  | attach an agent finding to an open task                               |
+| `review_task_feedback` | read   | `GET /hitl/tasks/{taskId}` + `/review` + `/regeneration` | read the decision, annotations and deterministic regeneration request |
+
+The bridge is configured by `CODE_ANALYZER_SERVER_URL`, optional `CODE_ANALYZER_API_KEY` and
+`CODE_ANALYZER_API_PREFIX` (default `/api/v1`), or injected through `ToolContextOptions.hitl`. It
+holds no second task model: the agent and the browser panel read and write the same durable objects.
+A regeneration workflow is a client loop over `review_task_feedback` — the returned `regeneration.text`
+is the deterministic instruction for the next revision; no extra task kind or parallel API exists.
 
 ## Task object
 
@@ -160,6 +191,9 @@ keyboard as well as the pointer.
 - `packages/server/src/__tests__/hitl-auth-http.test.ts` — authenticated server over real TCP:
   missing/unknown keys, least privilege, impersonation refusal, principal-bound quorum and cancel,
   CI annotations and authenticated SSE.
+- `packages/server/src/__tests__/hitl-agent-http.test.ts` — task creation and regeneration over real
+  TCP: principal-bound `requestedBy`, optional fields, revision migration, duplicate id, viewer
+  refusal, every malformed body, deterministic regeneration and 404 for unknown/plain tasks.
 - `packages/server/src/__tests__/auth-proxy.test.ts` — real HTTP proxy: static bundle, 400/403/404/405
   mapping, key injection, client-credential stripping, custom header, upstream failure and abort,
   443/80 default ports and SSE disconnect propagation.
@@ -170,3 +204,10 @@ keyboard as well as the pointer.
 - `tests/e2e/a-reviewer-reviews-and-annotates-in-a-real-browser.test.ts` +
   `scripts/hitl-browser-gate.ts` — real Chromium review flow behind the authenticated proxy
   (desktop + phone, keyboard line selection, principal-bound answer/annotation, 27 checks).
+- `packages/mcp/src/__tests__/hitl-bridge.test.ts` — MCP bridge and `review_task_*` tools against a
+  real HTTP fixture: key forwarding, custom prefix, protocol errors, non-object responses,
+  unconfigured context and network failure.
+- `tests/e2e/an-agent-opens-a-hitl-review-task-from-mcp-and-reads-the-regeneration-request.test.ts` —
+  real server + real MCP registry: agent opens a task, annotates it, a human requests changes, the
+  agent reads the byte-identical regeneration request, revision 2 migrates annotations and
+  regenerates only from open ones, and viewer/missing-key creation is refused.

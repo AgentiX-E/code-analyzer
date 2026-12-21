@@ -13,11 +13,12 @@ import { defaultPrincipalOf } from '../middleware/auth.js';
 import type { AuthConfig, AuthIdentity, AuthPrincipal } from '../server-config.js';
 import type { Permission } from '@code-analyzer/core';
 
-export type HitlAction = 'read' | 'answer' | 'cancel' | 'annotate';
+export type HitlAction = 'read' | 'create' | 'answer' | 'cancel' | 'annotate';
 
 /** The permission each HITL action requires. */
 export const HITL_ACTION_PERMISSIONS: Record<HitlAction, Permission> = {
   read: 'hitl:read',
+  create: 'hitl:create',
   answer: 'hitl:answer',
   cancel: 'hitl:cancel',
   annotate: 'hitl:annotate',
@@ -70,7 +71,7 @@ export class HitlPolicy {
   bindActor(
     principal: AuthPrincipal | null,
     body: unknown,
-    field: 'by' | 'author',
+    field: 'by' | 'author' | 'requestedBy',
   ): Record<string, unknown> {
     const record: Record<string, unknown> =
       body !== null && typeof body === 'object' && !Array.isArray(body)

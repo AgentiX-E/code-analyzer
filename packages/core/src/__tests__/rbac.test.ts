@@ -404,15 +404,22 @@ describe('RBACEngine', () => {
 
       const hitlPermissions: Permission[] = [
         'hitl:read',
+        'hitl:create',
         'hitl:answer',
         'hitl:cancel',
         'hitl:annotate',
       ];
       const powers: Record<string, Permission[]> = {
         'admin-user': hitlPermissions,
-        'reviewer-user': ['hitl:read', 'hitl:answer', 'hitl:cancel', 'hitl:annotate'],
-        'developer-user': ['hitl:read', 'hitl:annotate'],
-        'ci-user': ['hitl:read', 'hitl:annotate'],
+        'reviewer-user': [
+          'hitl:read',
+          'hitl:create',
+          'hitl:answer',
+          'hitl:cancel',
+          'hitl:annotate',
+        ],
+        'developer-user': ['hitl:read', 'hitl:create', 'hitl:annotate'],
+        'ci-user': ['hitl:read', 'hitl:create', 'hitl:annotate'],
         'viewer-user': ['hitl:read'],
       };
       for (const [user, granted] of Object.entries(powers)) {

@@ -321,7 +321,7 @@ describe('review_precedent', () => {
     expect(ctx.getPrecedentStore('proj')).toBe(first);
     const registry = createToolRegistry();
     expect(registry.get(tool.name)).toMatchObject({ profile: 'analysis', effect: 'write' });
-    expect(registry.size).toBe(57);
+    expect(registry.size).toBe(60);
   });
 });
 

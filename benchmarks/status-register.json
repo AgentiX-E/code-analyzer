@@ -30,7 +30,7 @@
     },
     "MCP Server": {
       "status": "tested",
-      "evidence": "packages/mcp/src/__tests__ and tests/e2e/mcp-e2e.test.ts (23 cases); 51 tools, 15 resources, 5 prompts",
+      "evidence": "packages/mcp/src/__tests__ and tests/e2e/mcp-e2e.test.ts (23 cases); 60 tools, 15 resources, 5 prompts; hitl-bridge.test.ts (16 tests) for review_task_open/annotate/feedback",
       "note": "**This entry was `partial` because the counts did not agree, and the disagreement is gone.** It recorded 48 `registry.register(...)` calls against 46 distinct names, with the gap either two duplicate registrations or two names the parser could not read. `scripts/doc-code-sync-gate.js` now computes **51 calls, 51 distinct names**, and `createToolRegistry().list()` returns 51, so the parser and the code agree. **`tested` is not the same as measured**: what the tools do is covered, and whether an agent picks the right one is recorded separately under `Agent Tool Selection`, which is the layer this entry used to say had no artifact."
     },
     "Agent Tool Selection": {
@@ -57,7 +57,7 @@
     },
     "RBAC": {
       "status": "tested",
-      "evidence": "packages/core/src/__tests__/rbac.test.ts; packages/server/src/__tests__/hitl-policy.test.ts; hitl-auth-http.test.ts; auth-proxy.test.ts; tests/e2e/a-reviewer-acts-under-an-authenticated-hitl-policy.test.ts; tests/e2e/a-reviewer-reviews-and-annotates-in-a-real-browser.test.ts with scripts/hitl-browser-gate.ts (authenticated proxy)"
+      "evidence": "packages/core/src/__tests__/rbac.test.ts; packages/server/src/__tests__/hitl-policy.test.ts; hitl-auth-http.test.ts; hitl-agent-http.test.ts; auth-proxy.test.ts; tests/e2e/a-reviewer-acts-under-an-authenticated-hitl-policy.test.ts; tests/e2e/a-reviewer-reviews-and-annotates-in-a-real-browser.test.ts with scripts/hitl-browser-gate.ts (authenticated proxy); tests/e2e/an-agent-opens-a-hitl-review-task-from-mcp-and-reads-the-regeneration-request.test.ts"
     },
     "Secret Scanner": {
       "status": "tested",
@@ -152,7 +152,7 @@
     },
     "HITL Review API": {
       "status": "tested",
-      "evidence": "packages/server/src/__tests__/hitl-hub.test.ts, hitl-review.test.ts, hitl-http.test.ts, hitl-policy.test.ts, hitl-auth-http.test.ts, auth-proxy.test.ts; packages/core/src/__tests__/rbac.test.ts; packages/web/src/__tests__/hitl-review-panel.test.tsx, hitl-api.test.ts; tests/e2e/a-reviewer-answers-an-inline-annotation-over-http.test.ts; tests/e2e/a-reviewer-acts-under-an-authenticated-hitl-policy.test.ts; tests/e2e/a-reviewer-reviews-and-annotates-in-a-real-browser.test.ts with scripts/hitl-browser-gate.ts (createAuthProxy behind RBAC principals, 27 checks, keyboard selection)"
+      "evidence": "packages/server/src/__tests__/hitl-hub.test.ts, hitl-review.test.ts, hitl-http.test.ts, hitl-policy.test.ts, hitl-auth-http.test.ts, hitl-agent-http.test.ts, auth-proxy.test.ts; packages/core/src/__tests__/rbac.test.ts; packages/web/src/__tests__/hitl-review-panel.test.tsx, hitl-api.test.ts; tests/e2e/a-reviewer-answers-an-inline-annotation-over-http.test.ts; tests/e2e/a-reviewer-acts-under-an-authenticated-hitl-policy.test.ts; tests/e2e/a-reviewer-reviews-and-annotates-in-a-real-browser.test.ts with scripts/hitl-browser-gate.ts (createAuthProxy behind RBAC principals, 27 checks, keyboard selection); packages/mcp/src/__tests__/hitl-bridge.test.ts; tests/e2e/an-agent-opens-a-hitl-review-task-from-mcp-and-reads-the-regeneration-request.test.ts (agent opens task over MCP, human request-changes, deterministic regeneration, revision migration)"
     },
     "Verification Obligation Runtime": {
       "status": "tested",
