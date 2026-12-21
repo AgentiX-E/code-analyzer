@@ -23,7 +23,8 @@ import { extensionsForLanguages } from './commands/change-set.js';
 import { runConfigCommand } from './commands/config.js';
 import { coordinateCrossRepoAction } from './commands/coordinate-cross-repo.js';
 import { createFormalAnnotateCommand } from './commands/formal-annotate.js';
-import { createFormalCommand } from './commands/formal.js';
+import { createFormalCommand, processIo } from './commands/formal.js';
+import { createFormalFromChartCommand, createFormalViewCommand } from './commands/formal-view.js';
 import { initProject, type InitOptions } from './commands/init.js';
 import {
   formatLocateOutput,
@@ -973,6 +974,9 @@ program
 // ---------------------------------------------------------------------------
 const formalCommand = createFormalCommand();
 formalCommand.addCommand(createFormalAnnotateCommand());
+const viewIo = processIo();
+formalCommand.addCommand(createFormalViewCommand(viewIo));
+formalCommand.addCommand(createFormalFromChartCommand(viewIo));
 program.addCommand(formalCommand);
 
 // ---------------------------------------------------------------------------

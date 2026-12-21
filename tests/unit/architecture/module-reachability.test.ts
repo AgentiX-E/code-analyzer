@@ -376,7 +376,9 @@ describe('every module a package compiles is reachable from an entry its manifes
       // topology derivation and notification delivery.
       // **18 since R-277**, which added `commands/architecture-explore.ts`: the `architecture explore` CLI surface
       // that compiles a deterministic five-level architecture explorer SPA from a cross-repo topology.
-      cli: 19,
+      // **20 since R-300**, which added `commands/formal-view.ts`: the `formal view` (project/theme/
+      // audit/diff) and `formal from-chart` CLI surfaces over the R-299 projection layer.
+      cli: 20,
       core: 45,
       // **31 since iteration 177**, which added `cache/incremental-index-coordinator.ts`: the decision layer that makes
       // the three existing incremental engines reachable from the indexing lifecycle (capability #30). It is a module
@@ -652,10 +654,12 @@ describe('every module a package compiles is reachable from an entry its manifes
       // **14 since R-273**, which added `types/cross-repo-coordination.ts` (13 was R-272).
       shared: 14,
       vscode: 16,
-      // **23 since R-299**, which added the verification obligation runtime: VIR bus, in-repo formal
-      // adapter, trust/ledger/four-label/claim/receipt evidence gates, cache/provision/maintain helpers
-      // and projection-only view modules, all exported from the `@code-analyzer/verify` entry.
-      verify: 23,
+      // **24 since R-300**, which added `backends/process.ts`: the process-level external checker
+      // adapter speaking `code-analyzer/backend-protocol/1` with timeout/refusal mapping. (23 was
+      // R-299, which added the verification obligation runtime: VIR bus, in-repo formal adapter,
+      // trust/ledger/four-label/claim/receipt evidence gates, cache/provision/maintain helpers and
+      // projection-only view modules, all exported from the `@code-analyzer/verify` entry.)
+      verify: 24,
       // **19 since R-287**, which added `components/ArchitecturePanel.tsx`: the seventh dashboard tab that posts a
       // topology to the server route and embeds the compiled page in a sandboxed frame.
       // **21 since R-297**, which added `api/hitl.ts` and `components/HitlReviewPanel.tsx`: the HITL Review tab.

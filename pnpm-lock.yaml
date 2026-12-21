@@ -253,6 +253,9 @@ importers:
       '@code-analyzer/shared':
         specifier: workspace:*
         version: link:../shared
+      '@code-analyzer/verify':
+        specifier: workspace:*
+        version: link:../verify
       commander:
         specifier: ^15.1.0
         version: 15.1.0

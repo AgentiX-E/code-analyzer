@@ -33,6 +33,30 @@ The in-repo adapter (`in-repo-formal-fsm`) delegates to R-203 `deliverFormalVerd
 languages with an extraction class: TypeScript, JavaScript, Java, Python, Groovy, Kotlin, Swift and
 ArkTS. Other languages are refused by this adapter and require a new registered adapter.
 
+## Process adapter (R-300)
+
+`createProcessBackendAdapter({ id, source, command, args?, timeoutMs? })` runs an external checker
+as a child process over one JSON protocol, `code-analyzer/backend-protocol/1`:
+
+- stdin: `{ protocol, obligation, context }` (the obligation plus the source-backed context);
+- stdout: exactly one JSON `AdapterResult` object;
+- digest: `sha256(protocol | id | source | command | ...args)`, so two machines sharing a descriptor
+  cannot silently execute different binaries.
+
+The adapter maps the process edge onto the same downgrade vocabulary rather than guessing:
+
+| Process outcome                              | Result                                      |
+| -------------------------------------------- | ------------------------------------------- |
+| zero exit + valid `holds`/`confirmed-*` JSON | positive kind with evidence                 |
+| zero exit + valid negative kind JSON         | the declared negative kind with its reason  |
+| non-zero exit or signal                      | `refused` with exit code and trimmed stderr |
+| spawn failure (missing binary)               | `refused` with the process error            |
+| timeout (`timeoutMs`, default 30 000)        | `timeout` with the ceiling named            |
+| non-JSON / wrong shape / unknown kind        | `refused` naming the malformed field        |
+
+No shell is involved (`spawnSync` with an argv array), stdin carries no environment credentials, and
+a refused/timed-out process can never be counted as `holds` or as `formally-verified` by the ledger.
+
 ## Downgrade vocabulary
 
 | Result                       | Meaning                                               | Counts as verified?                          |

@@ -14,6 +14,8 @@ on:
     branches: [master]
     paths:
       - 'packages/verify/**'
+      - 'packages/cli/src/commands/formal-view.ts'
+      - 'packages/cli/src/__tests__/formal-view.test.ts'
       - 'packages/intelligence/src/formal/**'
       - 'scripts/verify-*.mjs'
       - 'benchmarks/verify-*.json'
@@ -22,6 +24,8 @@ on:
       - 'docs/verify-console.html'
       - 'tests/unit/scripts/a-verification-layer-is-reproducible.test.ts'
       - 'tests/e2e/a-verification-obligation-is-proven-honestly.test.ts'
+      - 'tests/e2e/a-projected-chart-is-reachable-from-the-cli.test.ts'
+      - 'tests/e2e/an-external-checker-decision-reaches-the-ledger.test.ts'
       - 'vitest.config.ts'
       - 'tsconfig.tests.json'
       - '.github/workflows/verify.yml'
@@ -86,4 +90,4 @@ jobs:
         run: pnpm exec tsx --tsconfig tsconfig.tests.json scripts/verify-claim-gate.mjs --out benchmarks/verify-claims.json --check
 
       - name: Run the gate, unit and end-to-end tests
-        run: pnpm exec vitest run packages/verify tests/unit/scripts/a-verification-layer-is-reproducible.test.ts tests/e2e/a-verification-obligation-is-proven-honestly.test.ts --config vitest.config.ts
+        run: pnpm exec vitest run packages/verify packages/cli/src/__tests__/formal-view.test.ts tests/unit/scripts/a-verification-layer-is-reproducible.test.ts tests/e2e/a-verification-obligation-is-proven-honestly.test.ts tests/e2e/a-projected-chart-is-reachable-from-the-cli.test.ts tests/e2e/an-external-checker-decision-reaches-the-ledger.test.ts --config vitest.config.ts

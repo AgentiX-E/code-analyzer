@@ -96,14 +96,19 @@ tests on a GitHub Runner.
 ## 6. Roadmap (what is deliberately not claimed yet)
 
 Implemented in R-299: VIR bus, in-repo adapter, evidence gates, cache/budget/provision/maintain
-helpers, view projection, dashboard and Runner gates.
+helpers, view projection, dashboard and Runner gates. Implemented in R-300: the process-level
+external backend adapter (`backends/process.ts`, protocol `code-analyzer/backend-protocol/1`) and
+the CLI surfaces `formal view` (`--labels`, `--theme`, `--against`, `--fixed`) and
+`formal from-chart`; no new MCP tool is added (the agent tool catalog stays as registered).
 
 Remaining phases, in order:
 
-1. **External backends** — adapters for Rust (Verus/Kani), Scala (Stainless), Java (OpenJML/KeY) and
-   C/C++ (CBMC/Frama-C) behind `BackendAdapter` with checksum manifests and negative controls.
-2. **CLI surfaces** — `formal verify --view/--against/--fixed` and `formal from-chart`; no new MCP
-   tool is added (the agent tool catalog stays as registered).
+1. **Concrete external backends** — register Kani/Verus (Rust), Stainless (Scala), OpenJML/KeY
+   (Java) and CBMC/Frama-C (C/C++) over the shipped process adapter, with checksum manifests,
+   negative controls and capability cards that move from `trusted/no-backend` to `checked` only with
+   a soundness argument.
+2. **Spec discovery** — extract invariant candidates from tests/assertions for the 8 checked
+   languages and require explicit acceptance before a card or verdict changes.
 3. **Embedded kernels** — z3 / everystate / tla-ts adapters behind the same contract, with missing
    binaries reported as `skipped`.
 4. **Incremental CI** — obligation cache keyed by `(obligationId, sourceDigest, backendDigest)` and a

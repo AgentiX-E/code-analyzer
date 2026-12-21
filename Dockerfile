@@ -221,6 +221,9 @@ COPY --from=builder /app/packages/intelligence/package.json /app/packages/intell
 COPY --from=builder /app/packages/intelligence/dist/         /app/packages/intelligence/dist/
 COPY --from=builder /app/packages/cli/package.json          /app/packages/cli/
 COPY --from=builder /app/packages/cli/dist/                  /app/packages/cli/dist/
+# Package: verify (the CLI `formal view`/`from-chart` commands import @code-analyzer/verify)
+COPY --from=builder /app/packages/verify/package.json        /app/packages/verify/
+COPY --from=builder /app/packages/verify/dist/                /app/packages/verify/dist/
 
 RUN pnpm install --frozen-lockfile --prod
 RUN mkdir -p /workspace && chown -R cli:cli /app /workspace

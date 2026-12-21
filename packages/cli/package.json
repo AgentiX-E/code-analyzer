@@ -57,6 +57,7 @@
     "@code-analyzer/infra": "workspace:*",
     "@code-analyzer/analyzer": "workspace:*",
     "@code-analyzer/intelligence": "workspace:*",
+    "@code-analyzer/verify": "workspace:*",
     "commander": "^15.1.0"
   },
   "devDependencies": {

@@ -54,6 +54,13 @@ export {
   mapFormalDelivery,
   runInRepoFormal,
 } from './backends/in-repo-formal.js';
+export {
+  createProcessBackendAdapter,
+  parseProcessResponse,
+  PROCESS_PROTOCOL,
+  processBackendDigest,
+  type ProcessBackendConfig,
+} from './backends/process.js';
 export { trustGate, type TrustGateInput, type TrustGateVerdict } from './evidence/trust-gate.js';
 export { VerdictLedger, type LedgerRow, type LedgerStatus } from './evidence/ledger.js';
 export {

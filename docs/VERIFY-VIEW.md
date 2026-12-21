@@ -55,9 +55,28 @@ The view gate checks this exact projection on `benchmarks/formal-fixtures/paymen
 `ProjectedGraph` round trip, a `fromChart` machine that `crossCheck` agrees violates `NoDoubleCharge`,
 `against` passing, and `fixed` reporting the repair from 1 defect to 0.
 
-## Planned CLI wiring
+## CLI wiring (R-300)
 
-`formal verify --view <module>` consumes a view definition whose labels are display strings only;
-`--against <spec>` and `--fixed <before> <after>` expose the audits above. `formal from-chart <file>`
-turns an accepted chart into a spec skeleton. These flags do not add an MCP tool, so the registered
-agent tool catalog is unchanged.
+The projection layer is reachable from the terminal without a new MCP tool (the registered agent tool
+catalog is unchanged):
+
+```bash
+# Run the gated verdict, apply labels and a theme, audit against a declared snapshot, diff a baseline.
+code-analyzer formal view spec.json \
+  --labels labels.json --theme blueprint --against snapshot.json --fixed baseline.json \
+  --format json --output view.json
+
+# Turn an accepted statechart back into a finite-state machine skeleton (no invented edges).
+code-analyzer formal from-chart chart.mmd --machine payment-flow --format json
+```
+
+- `--labels <path>` is a JSON object of display strings only; a non-string label is refused.
+- `--theme <default|blueprint|sketch>` is presentation-only and re-parses the chart.
+- `--against <snapshot>` audits the rendered chart and SARIF against
+  `{ initial, invariantIds, states?, transitions? }`; disagreement exits `1` and names every issue.
+- `--fixed <baseline>` accepts a previous `formal view` result or `formal verify --format json`
+  output and reports `resolved` / `introduced` from the two already-gated verdicts.
+- `formal from-chart` emits `code-analyzer/from-chart/1` (`machine`, `initial`, `states`,
+  `transitions`) and refuses a chart whose header or initial state is missing.
+
+No LLM, no network and no secret are used; the commands share the single `runFormalVerify` gate.
