@@ -669,7 +669,10 @@ describe('every module a package compiles is reachable from an entry its manifes
       // parsing, verification and integrity-gated registry registration.
       // **27 since R-304**, which added `cache/verdict-cache.ts`: the `code-analyzer/verify-cache/1`
       // file format, exact-key lookup and immutable store behind `formal verify --cache`.
-      verify: 27,
+      // **29 since R-307**, which added `backends/cbmc.ts`: the real CBMC external model-checker
+      // adapter with a deterministic C harness and grounded trace interpretation, and
+      // `provision/release.ts`: release-pinned asset/executable verification and gated registration.
+      verify: 29,
       // **19 since R-287**, which added `components/ArchitecturePanel.tsx`: the seventh dashboard tab that posts a
       // topology to the server route and embeds the compiled page in a sandboxed frame.
       // **21 since R-297**, which added `api/hitl.ts` and `components/HitlReviewPanel.tsx`: the HITL Review tab.

@@ -1,0 +1,136 @@
+{
+  "schema": "verify-external/v1",
+  "release": {
+    "id": "cbmc-6.11.0",
+    "version": "6.11.0",
+    "assetName": "ubuntu-22.04-cbmc-6.11.0-Linux.deb",
+    "assetSha256": "de9fa1cc4cf51c493e708a1c7608b192ad4956717b684d9c4501e22fd22d88a0",
+    "executableCommand": "cbmc",
+    "executableSha256": "01ae2ae74a9dc5673631e42256f780393081650f4a22d6f4220566c0deb1643a"
+  },
+  "checks": {
+    "releasePinsMatch": true,
+    "registeredRoutes": 8,
+    "tamperedAssetRefused": true,
+    "tamperedExecutableRefused": true,
+    "missingExecutableRefused": true,
+    "driftDowngraded": true,
+    "checkedLanguages": 8
+  },
+  "languages": {
+    "typescript": {
+      "clean": "holds",
+      "cleanAgreesWithInRepo": true,
+      "bad": "confirmed-finding",
+      "badInvariantId": "NoDoubleCharge",
+      "badTrace": [
+        "idle",
+        "paying",
+        "done"
+      ],
+      "badAgreesWithInRepo": true,
+      "states": 3
+    },
+    "javascript": {
+      "clean": "holds",
+      "cleanAgreesWithInRepo": true,
+      "bad": "confirmed-finding",
+      "badInvariantId": "NoDoubleCharge",
+      "badTrace": [
+        "idle",
+        "paying",
+        "done"
+      ],
+      "badAgreesWithInRepo": true,
+      "states": 3
+    },
+    "java": {
+      "clean": "holds",
+      "cleanAgreesWithInRepo": true,
+      "bad": "confirmed-finding",
+      "badInvariantId": "NoDoubleCharge",
+      "badTrace": [
+        "IDLE",
+        "PAYING",
+        "DONE"
+      ],
+      "badAgreesWithInRepo": true,
+      "states": 3
+    },
+    "python": {
+      "clean": "holds",
+      "cleanAgreesWithInRepo": true,
+      "bad": "confirmed-finding",
+      "badInvariantId": "NoDoubleCharge",
+      "badTrace": [
+        "IDLE",
+        "PAYING",
+        "DONE"
+      ],
+      "badAgreesWithInRepo": true,
+      "states": 3
+    },
+    "groovy": {
+      "clean": "holds",
+      "cleanAgreesWithInRepo": true,
+      "bad": "confirmed-finding",
+      "badInvariantId": "NoDoubleCharge",
+      "badTrace": [
+        "IDLE",
+        "PAYING",
+        "DONE"
+      ],
+      "badAgreesWithInRepo": true,
+      "states": 3
+    },
+    "kotlin": {
+      "clean": "holds",
+      "cleanAgreesWithInRepo": true,
+      "bad": "confirmed-finding",
+      "badInvariantId": "NoDoubleCharge",
+      "badTrace": [
+        "IDLE",
+        "PAYING",
+        "DONE"
+      ],
+      "badAgreesWithInRepo": true,
+      "states": 3
+    },
+    "swift": {
+      "clean": "holds",
+      "cleanAgreesWithInRepo": true,
+      "bad": "confirmed-finding",
+      "badInvariantId": "NoDoubleCharge",
+      "badTrace": [
+        "idle",
+        "paying",
+        "done"
+      ],
+      "badAgreesWithInRepo": true,
+      "states": 3
+    },
+    "arkts": {
+      "clean": "holds",
+      "cleanAgreesWithInRepo": true,
+      "bad": "confirmed-finding",
+      "badInvariantId": "NoDoubleCharge",
+      "badTrace": [
+        "IDLE",
+        "PAYING",
+        "DONE"
+      ],
+      "badAgreesWithInRepo": true,
+      "states": 3
+    }
+  },
+  "routes": [
+    "arkts::cbmc-switch-state",
+    "groovy::cbmc-switch-state",
+    "java::cbmc-switch-state",
+    "javascript::cbmc-switch-state",
+    "kotlin::cbmc-switch-state",
+    "python::cbmc-switch-state",
+    "swift::cbmc-switch-state",
+    "typescript::cbmc-switch-state"
+  ]
+}

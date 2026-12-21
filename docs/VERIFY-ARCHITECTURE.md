@@ -1,8 +1,10 @@
 # Verification Architecture — Obligation Bus, Evidence Gates and Model Projections
 
-> **Status (R-304).** The obligation runtime lives in `packages/verify` (`@code-analyzer/verify`). It extends
+> **Status (R-307).** The obligation runtime lives in `packages/verify` (`@code-analyzer/verify`). It extends
 > the existing `packages/intelligence/src/formal` decision engine (R-198..R-216) without changing its
-> extraction, cross-check or replay logic. Eleven `$0` gates recompute every committed artifact.
+> extraction, cross-check or replay logic. A release-pinned CBMC 6.11.0 binary answers the eight checked
+> languages through `cbmc-fsm`, and twelve `$0` gates recompute every committed artifact (the external
+> gate fetches nothing: its pinned release must already be installed).
 
 ## 1. What the repository already had, and what this layer adds
 
@@ -79,22 +81,24 @@ cards are in [`docs/VERIFY-CAPABILITY-CARDS.md`](VERIFY-CAPABILITY-CARDS.md) and
 Every gate below is deterministic, costs `$0` (no LLM, no network, no secret) and recomputes its
 artifact from a SHA-pinned corpus:
 
-| Gate                                 | Artifact                                                  | What it refuses                                                                                                                                                                                    |
-| ------------------------------------ | --------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `scripts/verify-obligation-gate.mjs` | `benchmarks/verify-obligations.json`                      | missing/duplicate cards, empty gaps, unmarked assumptions, deterministic-id drift                                                                                                                  |
-| `scripts/verify-trust-gate.mjs`      | `benchmarks/verify-trust.json`                            | `assume`, `admit`, `sorry`, `axiom`, `{:verify false}`, `decreases *`, release drift, missing `TRUSTED:` note                                                                                      |
-| `scripts/verify-ledger-gate.mjs`     | `benchmarks/verify-ledger.json`                           | positive row with non-zero exit; timeout/skip counted as verified                                                                                                                                  |
-| `scripts/verify-provision-gate.mjs`  | `benchmarks/verify-provision.json`                        | missing binary or mismatched checksum treated as passing                                                                                                                                           |
-| `scripts/verify-maintain-gate.mjs`   | `benchmarks/verify-maintain.json`                         | broken anchor advancing the sync marker                                                                                                                                                            |
-| `scripts/verify-mutation-gate.mjs`   | `benchmarks/verify-mutation.json`                         | a mutation that leaves the verdict unchanged                                                                                                                                                       |
-| `scripts/verify-view-gate.mjs`       | `benchmarks/verify-view.json`, `docs/verify-console.html` | edge-count/trust-class change, grammar break, chart/checker disagreement, non-self-contained or inaccessible page                                                                                  |
-| `scripts/verify-claim-gate.mjs`      | `benchmarks/verify-claims.json`                           | universal over-claims in committed Markdown (with injected negative controls)                                                                                                                      |
-| `scripts/verify-spec-gate.mjs`       | `benchmarks/verify-spec.json`                             | accepting a candidate implicitly, ignoring a checked language, or letting a commented assertion become a rule                                                                                      |
-| `scripts/verify-discover-gate.mjs`   | `benchmarks/verify-discover.json`                         | listing or an emitted template that produces a verdict, an accepted candidate without a grounded finding, or a rejected one that still verifies                                                    |
-| `scripts/verify-cache-gate.mjs`      | `benchmarks/verify-cache.json`                            | a warm cache hit that differs from a fresh delivery or SARIF, a source/backend change that keeps the key, a cached finding, a timeout that stores, or a corrupt/tampered cache that is overwritten |
+| Gate                                 | Artifact                                                  | What it refuses                                                                                                                                                                                                                             |
+| ------------------------------------ | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `scripts/verify-obligation-gate.mjs` | `benchmarks/verify-obligations.json`                      | missing/duplicate cards, empty gaps, unmarked assumptions, deterministic-id drift                                                                                                                                                           |
+| `scripts/verify-trust-gate.mjs`      | `benchmarks/verify-trust.json`                            | `assume`, `admit`, `sorry`, `axiom`, `{:verify false}`, `decreases *`, release drift, missing `TRUSTED:` note                                                                                                                               |
+| `scripts/verify-ledger-gate.mjs`     | `benchmarks/verify-ledger.json`                           | positive row with non-zero exit; timeout/skip counted as verified                                                                                                                                                                           |
+| `scripts/verify-provision-gate.mjs`  | `benchmarks/verify-provision.json`                        | missing binary or mismatched checksum treated as passing                                                                                                                                                                                    |
+| `scripts/verify-maintain-gate.mjs`   | `benchmarks/verify-maintain.json`                         | broken anchor advancing the sync marker                                                                                                                                                                                                     |
+| `scripts/verify-mutation-gate.mjs`   | `benchmarks/verify-mutation.json`                         | a mutation that leaves the verdict unchanged                                                                                                                                                                                                |
+| `scripts/verify-view-gate.mjs`       | `benchmarks/verify-view.json`, `docs/verify-console.html` | edge-count/trust-class change, grammar break, chart/checker disagreement, non-self-contained or inaccessible page                                                                                                                           |
+| `scripts/verify-claim-gate.mjs`      | `benchmarks/verify-claims.json`                           | universal over-claims in committed Markdown (with injected negative controls)                                                                                                                                                               |
+| `scripts/verify-spec-gate.mjs`       | `benchmarks/verify-spec.json`                             | accepting a candidate implicitly, ignoring a checked language, or letting a commented assertion become a rule                                                                                                                               |
+| `scripts/verify-discover-gate.mjs`   | `benchmarks/verify-discover.json`                         | listing or an emitted template that produces a verdict, an accepted candidate without a grounded finding, or a rejected one that still verifies                                                                                             |
+| `scripts/verify-cache-gate.mjs`      | `benchmarks/verify-cache.json`                            | a warm cache hit that differs from a fresh delivery or SARIF, a source/backend change that keeps the key, a cached finding, a timeout that stores, or a corrupt/tampered cache that is overwritten                                          |
+| `scripts/verify-external-gate.mjs`   | `benchmarks/verify-external.json`                         | a release asset or executable whose SHA-256 differs from its pin, a route registered without both pins, a CBMC verdict that disagrees with the in-repo oracle, a defect fixture without a grounded trace, or a drift that is not downgraded |
 
-The workflow `.github/workflows/verify.yml` runs all eleven gates with `--check` and the package/E2E
-tests on a GitHub Runner.
+The workflow `.github/workflows/verify.yml` runs all twelve gates with `--check` and the package/E2E
+tests on a GitHub Runner. It downloads the pinned CBMC 6.11.0 `.deb`, verifies its SHA-256, installs
+it and then verifies the installed binary's SHA-256 before running the gates.
 
 ## 6. Roadmap (what is deliberately not claimed yet)
 
@@ -114,14 +118,23 @@ and data tables in `spec-discovery.ts`, `formal discover --emit-template` with t
 script-free console (skip link, main landmark, table caption with scoped headers, focus-visible
 styles, reduced-motion reset) enforced by `verify-view-gate`. Implemented in R-304: the incremental
 verification cache and wall-clock ceiling on `formal verify` (`cache/verdict-cache.ts`,
-`--cache`, `--budget-ms`, `verify-cache-gate`), documented in `docs/VERIFY-CACHE.md`.
+`--cache`, `--budget-ms`, `verify-cache-gate`), documented in `docs/VERIFY-CACHE.md`. Implemented in
+R-307: the release-pinned external backend (`provision/release.ts`, schema
+`code-analyzer/backend-release/1`, `benchmarks/backend-release-cbmc.json`) and the real CBMC 6.11.0
+`cbmc-fsm` adapter (`backends/cbmc.ts`, protocol `code-analyzer/cbmc-fsm/1`): the eight built-in FSM
+extractors feed a deterministic C harness, the real CBMC binary proves or refutes it, a proved
+result still replays every anchor before it is spoken, and a refutation is only believed after its
+state trace is parsed, mapped to state names and replayed against the source bytes. The gate
+`verify-external-gate.mjs` pins the asset and executable SHA-256 and checks the external verdicts
+against the in-repo oracle.
 
 Remaining phases, in order:
 
-1. **Concrete external backends** — register Kani/Verus (Rust), Stainless (Scala), OpenJML/KeY
-   (Java) and CBMC/Frama-C (C/C++) over the shipped process adapter, with checksum manifests,
-   negative controls and capability cards that move from `trusted/no-backend` to `checked` only with
-   a soundness argument.
+1. **Concrete external backends** — CBMC 6.11.0 over the in-repo FSM extractors is delivered in
+   R-307 for eight languages and remains scoped to the switch-state fragment; register Kani/Verus
+   (Rust), Stainless (Scala), OpenJML/KeY (Java) and CBMC/Frama-C over C/C++ source over the shipped
+   process adapter, with checksum manifests, negative controls and capability cards that move from
+   `trusted/no-backend` to `checked` only with a soundness argument.
 2. **Spec discovery** — delivered in R-301/R-302 for explicit negative assertions across the 8
    checked languages; richer frameworks (Spock data tables, Hamcrest custom matchers) can extend
    the grammar list without widening acceptance.

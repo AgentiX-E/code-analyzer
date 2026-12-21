@@ -7,8 +7,11 @@ name: Verification Layer
 # assertion becomes a rule only after explicit acceptance; a candidate enters a verdict only through
 # `formal discover` with an explicit decision table or an emitted undecided template; a repeat
 # verification reuses a no-defect cache entry only on an exact obligation/source/backend key match
-# and a ceiling-exceeding run is a recorded timeout. Eleven gates recompute those claims from pinned
-# inputs and compare the bytes. $0 cost: no LLM, no model, no network, no secret, no API key.
+# and a ceiling-exceeding run is a recorded timeout. A pinned CBMC 6.11.0 release answers the eight
+# checked languages through the real external model checker only while its distribution asset and
+# executable match their SHA-256 pins. Twelve gates recompute those claims from pinned inputs and
+# compare the bytes. $0 cost: no LLM, no model, no secret, no API key (the CBMC release is fetched
+# from its public GitHub release and verified by SHA-256 before installation).
 # Actions are pinned to the repository's single vetted SHA per repository; no skip, no
 # continue-on-error.
 
@@ -28,6 +31,7 @@ on:
       - 'packages/intelligence/src/formal/**'
       - 'scripts/verify-*.mjs'
       - 'benchmarks/verify-*.json'
+      - 'benchmarks/backend-release-*.json'
       - 'benchmarks/formal-fixtures/**'
       - 'benchmarks/spec-fixtures/**'
       - 'docs/VERIFY-*.md'
@@ -36,6 +40,7 @@ on:
       - 'tests/e2e/a-verification-obligation-is-proven-honestly.test.ts'
       - 'tests/e2e/a-projected-chart-is-reachable-from-the-cli.test.ts'
       - 'tests/e2e/an-external-checker-decision-reaches-the-ledger.test.ts'
+      - 'tests/e2e/an-external-cbmc-release-cross-checks-a-grounded-verdict.test.ts'
       - 'tests/e2e/a-test-assertion-becomes-a-rule-only-after-acceptance.test.ts'
       - 'tests/e2e/a-candidate-list-becomes-a-rule-from-the-cli.test.ts'
       - 'tests/e2e/a-pinned-backend-manifest-refuses-a-tampered-binary.test.ts'
@@ -49,9 +54,11 @@ on:
       - 'packages/verify/**'
       - 'scripts/verify-*.mjs'
       - 'benchmarks/verify-*.json'
+      - 'benchmarks/backend-release-*.json'
       - 'benchmarks/spec-fixtures/**'
       - 'docs/VERIFY-*.md'
       - 'docs/verify-console.html'
+      - 'tests/e2e/an-external-cbmc-release-cross-checks-a-grounded-verdict.test.ts'
       - '.github/workflows/verify.yml'
 
 permissions:
@@ -80,6 +87,14 @@ jobs:
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
+
+      - name: Install the pinned CBMC 6.11.0 release
+        run: |
+          curl -fsSL -o /tmp/cbmc.deb https://github.com/diffblue/cbmc/releases/download/cbmc-6.11.0/ubuntu-22.04-cbmc-6.11.0-Linux.deb
+          echo "de9fa1cc4cf51c493e708a1c7608b192ad4956717b684d9c4501e22fd22d88a0  /tmp/cbmc.deb" | sha256sum -c -
+          sudo apt-get update
+          sudo apt-get install -y /tmp/cbmc.deb
+          echo "01ae2ae74a9dc5673631e42256f780393081650f4a22d6f4220566c0deb1643a  /usr/bin/cbmc" | sha256sum -c -
 
       - name: Recompute the capability cards and obligations
         run: pnpm exec tsx --tsconfig tsconfig.tests.json scripts/verify-obligation-gate.mjs --out benchmarks/verify-obligations.json --check
@@ -114,5 +129,8 @@ jobs:
       - name: Recompute the verification-cache hit, invalidation and timeout cases
         run: pnpm exec tsx --tsconfig tsconfig.tests.json scripts/verify-cache-gate.mjs --out benchmarks/verify-cache.json --check
 
+      - name: Recompute the pinned CBMC release routes and their grounded verdicts
+        run: pnpm exec tsx --tsconfig tsconfig.tests.json scripts/verify-external-gate.mjs --out benchmarks/verify-external.json --check
+
       - name: Run the gate, unit and end-to-end tests
-        run: pnpm exec vitest run packages/verify packages/cli/src/__tests__/formal-verify.test.ts packages/cli/src/__tests__/formal-cache.test.ts packages/cli/src/__tests__/formal-view.test.ts packages/cli/src/__tests__/formal-discover.test.ts tests/unit/scripts/a-verification-layer-is-reproducible.test.ts tests/e2e/a-verification-obligation-is-proven-honestly.test.ts tests/e2e/a-projected-chart-is-reachable-from-the-cli.test.ts tests/e2e/an-external-checker-decision-reaches-the-ledger.test.ts tests/e2e/a-test-assertion-becomes-a-rule-only-after-acceptance.test.ts tests/e2e/a-candidate-list-becomes-a-rule-from-the-cli.test.ts tests/e2e/a-pinned-backend-manifest-refuses-a-tampered-binary.test.ts tests/e2e/a-discovered-rule-is-accepted-through-an-emitted-template.test.ts tests/e2e/a-repeated-verification-hits-the-cache-and-a-timeout-is-recorded.test.ts --config vitest.config.ts
+        run: pnpm exec vitest run packages/verify packages/cli/src/__tests__/formal-verify.test.ts packages/cli/src/__tests__/formal-cache.test.ts packages/cli/src/__tests__/formal-view.test.ts packages/cli/src/__tests__/formal-discover.test.ts tests/unit/scripts/a-verification-layer-is-reproducible.test.ts tests/e2e/a-verification-obligation-is-proven-honestly.test.ts tests/e2e/a-projected-chart-is-reachable-from-the-cli.test.ts tests/e2e/an-external-checker-decision-reaches-the-ledger.test.ts tests/e2e/an-external-cbmc-release-cross-checks-a-grounded-verdict.test.ts tests/e2e/a-test-assertion-becomes-a-rule-only-after-acceptance.test.ts tests/e2e/a-candidate-list-becomes-a-rule-from-the-cli.test.ts tests/e2e/a-pinned-backend-manifest-refuses-a-tampered-binary.test.ts tests/e2e/a-discovered-rule-is-accepted-through-an-emitted-template.test.ts tests/e2e/a-repeated-verification-hits-the-cache-and-a-timeout-is-recorded.test.ts --config vitest.config.ts

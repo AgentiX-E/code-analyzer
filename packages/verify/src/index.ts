@@ -69,6 +69,22 @@ export {
   processBackendDigest,
   type ProcessBackendConfig,
 } from './backends/process.js';
+export {
+  CBMC_BACKEND_PROTOCOL,
+  CBMC_DEFAULT_MAX_STATES,
+  CBMC_DEFAULT_TIMEOUT_MS,
+  CBMC_FAILURE_MARKER,
+  CBMC_LANGUAGES,
+  CBMC_SUCCESS_MARKER,
+  cbmcFsmDigest,
+  createCbmcFsmAdapter,
+  extractFsmForLanguage,
+  interpretCbmcRun,
+  translateFsmToC,
+  type CbmcFsmConfig,
+  type CbmcHarness,
+  type CbmcProcessRun,
+} from './backends/cbmc.js';
 export { trustGate, type TrustGateInput, type TrustGateVerdict } from './evidence/trust-gate.js';
 export { VerdictLedger, type LedgerRow, type LedgerStatus } from './evidence/ledger.js';
 export {
@@ -108,6 +124,20 @@ export {
   type PinnedRefusal,
   type PinnedRegistration,
 } from './provision/manifest.js';
+export {
+  BACKEND_RELEASE_SCHEMA,
+  backendReleasePins,
+  parseBackendRelease,
+  registerBackendRelease,
+  verifyBackendRelease,
+  type BackendRelease,
+  type BackendReleaseAdapter,
+  type BackendReleaseAsset,
+  type BackendReleaseExecutable,
+  type BackendReleaseRoute,
+  type RegisterReleaseOptions,
+  type ReleasePresence,
+} from './provision/release.js';
 export {
   maintain,
   nextSyncMarker,

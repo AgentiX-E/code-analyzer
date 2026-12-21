@@ -1,0 +1,398 @@
+// @code-analyzer/verify — the CBMC finite-state backend asks a real external model checker whether
+// a declared forbidden state is reachable in the switch-on-string-state fragment extracted from
+// source. The extraction is the same eight-language class the in-repo oracle uses, so the CBMC
+// adapter adds an independent backend over the same IR rather than a second frontend.
+//
+// **Why generate C instead of asking CBMC to parse the source language.** CBMC checks C; the
+// obligation IR is already a finite-state machine with deterministic states and transitions. The
+// generated harness encodes one integer state variable, one nondeterministic choice per step over
+// every transition, and one assertion per invariant after every step. A state machine with S
+// states has a simple path of length at most S-1 to any reachable state, so unrolling S steps
+// covers every reachable state. The loop bound is S and CBMC's default unwinding assertion stays
+// on: a truncated unrolling cannot be reported as `holds`.
+//
+// **Why a counterexample is grounded before it is spoken.** `VERIFICATION FAILED` only yields
+// `confirmed-finding` when the state trace parsed from CBMC's output is a valid path in the
+// extracted IR, ends in the declared forbidden state, and every hop still appears literally in the
+// replay bytes. Anything else is `refused` or `model-false-positive`, never a finding.
+
+import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+import {
+  extractArktsFsm,
+  extractFsm,
+  extractGroovyFsm,
+  extractJavaFsm,
+  extractJavaScriptFsm,
+  extractKotlinFsm,
+  extractPythonFsm,
+  extractSwiftFsm,
+  replayCounterexample,
+} from '@code-analyzer/intelligence';
+
+import type { AdapterResult, BackendAdapter, VerificationContext } from './contract.js';
+import type { VerificationObligation } from '../vir/obligation.js';
+import type {
+  ExtractedFsm,
+  FsmIr,
+  FsmInvariant,
+  VerifySourceInput,
+} from '@code-analyzer/intelligence';
+
+export const CBMC_BACKEND_PROTOCOL = 'code-analyzer/cbmc-fsm/1';
+export const CBMC_SUCCESS_MARKER = 'VERIFICATION SUCCESSFUL';
+export const CBMC_FAILURE_MARKER = 'VERIFICATION FAILED';
+export const CBMC_DEFAULT_TIMEOUT_MS = 30_000;
+export const CBMC_DEFAULT_MAX_STATES = 512;
+
+export interface CbmcFsmConfig {
+  readonly id: string;
+  readonly command: string;
+  readonly version?: string;
+  readonly executableSha?: string;
+  readonly timeoutMs?: number;
+  readonly maxStates?: number;
+}
+
+type FsmExtractor = (input: VerifySourceInput) => ExtractedFsm;
+
+/** The eight source languages with an extraction class; every route shares this one CBMC backend. */
+export const CBMC_LANGUAGES: readonly string[] = [
+  'typescript',
+  'javascript',
+  'java',
+  'python',
+  'groovy',
+  'kotlin',
+  'swift',
+  'arkts',
+];
+
+const EXTRACTORS: Readonly<Record<string, FsmExtractor>> = {
+  typescript: extractFsm,
+  javascript: extractJavaScriptFsm,
+  java: extractJavaFsm,
+  python: extractPythonFsm,
+  groovy: extractGroovyFsm,
+  kotlin: extractKotlinFsm,
+  swift: extractSwiftFsm,
+  arkts: extractArktsFsm,
+};
+
+/** Pin the protocol, adapter id, command, version and executable bytes in one deterministic digest. */
+export function cbmcFsmDigest(
+  id: string,
+  command: string,
+  version?: string,
+  executableSha?: string,
+): string {
+  return createHash('sha256')
+    .update([CBMC_BACKEND_PROTOCOL, id, command, version ?? '', executableSha ?? ''].join('|'))
+    .digest('hex');
+}
+
+/** One generated C harness: deterministic bytes for a given IR. */
+export interface CbmcHarness {
+  readonly source: string;
+  readonly states: readonly string[];
+  readonly initialState: string;
+  readonly steps: number;
+  readonly unwindBound: number;
+}
+
+function stateIndex(states: readonly string[], state: string): number {
+  const index = states.indexOf(state);
+  if (index < 0) throw new Error(`state '${state}' is not in the extracted machine`);
+  return index;
+}
+
+function assertionToken(invariantId: string): string {
+  return `code-analyzer-invariant:${encodeURIComponent(invariantId)}`;
+}
+
+function forbiddenExpression(indices: readonly number[]): string {
+  if (indices.length === 0) return '1';
+  return indices.map((index) => `state != ${String(index)}u`).join(' && ');
+}
+
+/**
+ * Translate one extracted FSM into a C harness CBMC can check. Every forbidden state that is not
+ * present in the machine's state set is unreachable by construction and contributes no assertion.
+ */
+export function translateFsmToC(ir: FsmIr): CbmcHarness {
+  const states = [...new Set(ir.states)].sort();
+  if (states.length === 0) throw new Error('cannot translate an FSM with no states');
+  const initialState = stateIndex(states, ir.initial);
+  const steps = states.length;
+  const unwindBound = steps + 2;
+  const lines: string[] = [
+    '/* Generated by code-analyzer cbmc-fsm backend. Do not edit. */',
+    'extern unsigned int nondet_uint(void);',
+    'int main(void) {',
+    `  unsigned int state = ${String(initialState)}u;`,
+    '  unsigned int choice;',
+  ];
+  const invariants: readonly FsmInvariant[] = ir.invariants;
+  const assertBlock = (indent: string): void => {
+    for (const invariant of invariants) {
+      const forbidden = invariant.forbidden
+        .map((label) => states.indexOf(label))
+        .filter((index) => index >= 0);
+      lines.push(
+        `${indent}__CPROVER_assert(${forbiddenExpression(forbidden)}, "${assertionToken(invariant.id)}");`,
+      );
+    }
+  };
+  assertBlock('  ');
+  lines.push(`  for (unsigned int step = 0; step < ${String(steps)}u; step++) {`);
+  lines.push('    choice = nondet_uint();');
+  ir.transitions.forEach((transition, index) => {
+    const from = stateIndex(states, transition.from);
+    const to = stateIndex(states, transition.to);
+    lines.push(
+      `    if (choice == ${String(index)}u) { if (state == ${String(from)}u) state = ${String(to)}u; }`,
+    );
+  });
+  if (ir.transitions.length === 0) lines.push('    (void)choice;');
+  assertBlock('    ');
+  lines.push('  }');
+  lines.push('  return 0;');
+  lines.push('}');
+  return {
+    source: `${lines.join('\n')}\n`,
+    states,
+    initialState: ir.initial,
+    steps,
+    unwindBound,
+  };
+}
+
+/** Extract one machine for the obligation's language, or `undefined` when no class exists. */
+export function extractFsmForLanguage(
+  language: string,
+  input: VerifySourceInput,
+): ExtractedFsm | undefined {
+  const extractor = EXTRACTORS[language];
+  return extractor === undefined ? undefined : extractor(input);
+}
+
+export interface CbmcProcessRun {
+  readonly status: number | null;
+  readonly signal?: NodeJS.Signals | null;
+  readonly stdout: string;
+  readonly stderr: string;
+  readonly error?: NodeJS.ErrnoException;
+}
+
+function tail(text: string, limit = 240): string {
+  const trimmed = text.trim();
+  return trimmed.length <= limit ? trimmed : trimmed.slice(trimmed.length - limit);
+}
+
+type AnchorGrounding =
+  | { readonly kind: 'holds'; readonly reachableCount: number }
+  | {
+      readonly kind: 'model-false-positive';
+      readonly invariantId: string;
+      readonly brokenHop: { readonly from: string; readonly to: string };
+      readonly reason: string;
+    };
+
+function groundedAnchors(extracted: ExtractedFsm, replaySource: string): AnchorGrounding {
+  for (const anchor of extracted.anchors) {
+    const replay = replayCounterexample([anchor.from, anchor.to], extracted, replaySource);
+    if (replay.kind !== 'grounded') {
+      return {
+        kind: 'model-false-positive',
+        invariantId: 'source-grounding',
+        brokenHop: replay.brokenHop,
+        reason: replay.reason,
+      };
+    }
+  }
+  return { kind: 'holds', reachableCount: extracted.ir.states.length };
+}
+
+function violatedInvariant(
+  stdout: string,
+  invariants: readonly FsmInvariant[],
+): string | undefined {
+  for (const line of stdout.split('\n')) {
+    if (!line.includes('FAILURE')) continue;
+    for (const invariant of invariants) {
+      if (line.includes(assertionToken(invariant.id))) return invariant.id;
+    }
+  }
+  return undefined;
+}
+
+function traceLabels(stdout: string, states: readonly string[]): string[] | undefined {
+  const lines = stdout.split('\n');
+  const traceStart = lines.findIndex((line) => line.startsWith('Trace for '));
+  if (traceStart < 0) return undefined;
+  const indices: number[] = [];
+  for (const line of lines.slice(traceStart + 1)) {
+    if (line.startsWith('Violated property:')) break;
+    const match = /^\s*state=(\d+)u?\s*(?:\(|$)/.exec(line);
+    if (match === null) continue;
+    const index = Number(match[1]);
+    if (!Number.isInteger(index)) return undefined;
+    if (indices.length === 0 || indices[indices.length - 1] !== index) indices.push(index);
+  }
+  if (indices.length === 0) return undefined;
+  if (indices.some((index) => index >= states.length)) return undefined;
+  return indices.map((index) => states[index] as string);
+}
+
+/**
+ * Interpret one completed CBMC run against the extracted machine. A failed run is spoken only as a
+ * grounded path in the same IR; malformed or ungrounded traces downgrade instead of finding.
+ */
+export function interpretCbmcRun(
+  ir: FsmIr,
+  extracted: ExtractedFsm,
+  replaySource: string,
+  run: CbmcProcessRun,
+  backendId: string,
+): AdapterResult {
+  const stdout = run.stdout;
+  if (run.status === 0) {
+    if (!stdout.includes(CBMC_SUCCESS_MARKER)) {
+      return { kind: 'refused', reason: 'cbmc exited 0 without VERIFICATION SUCCESSFUL' };
+    }
+    const grounded = groundedAnchors(extracted, replaySource);
+    if (grounded.kind !== 'holds') {
+      return { kind: 'model-false-positive', reason: grounded.reason };
+    }
+    return {
+      kind: 'holds',
+      evidence: {
+        backend: backendId,
+        states: ir.states.length,
+        steps: ir.states.length,
+      },
+    };
+  }
+  if (run.status !== 10 || !stdout.includes(CBMC_FAILURE_MARKER)) {
+    const stderr = tail(run.stderr);
+    const exit = run.status === null ? `signal ${String(run.signal)}` : String(run.status);
+    return {
+      kind: 'refused',
+      reason: stderr.length === 0 ? `cbmc exited ${exit}` : `cbmc exited ${exit}: ${stderr}`,
+    };
+  }
+  const invariantId = violatedInvariant(stdout, ir.invariants);
+  if (invariantId === undefined) {
+    return { kind: 'refused', reason: 'cbmc verification failed without a declared invariant' };
+  }
+  const invariant = ir.invariants.find((candidate) => candidate.id === invariantId);
+  const allStates = [...new Set(ir.states)].sort();
+  const labels = traceLabels(stdout, allStates);
+  if (labels === undefined) {
+    return { kind: 'refused', reason: 'cbmc counterexample trace could not be parsed' };
+  }
+  if (labels[0] !== ir.initial) {
+    return {
+      kind: 'refused',
+      reason: `cbmc counterexample starts at '${String(labels[0])}', not initial '${ir.initial}'`,
+    };
+  }
+  for (let index = 0; index + 1 < labels.length; index += 1) {
+    const from = labels[index] as string;
+    const to = labels[index + 1] as string;
+    if (!ir.transitions.some((transition) => transition.from === from && transition.to === to)) {
+      return {
+        kind: 'refused',
+        reason: `cbmc counterexample hop ${from}->${to} is not a transition in the extracted machine`,
+      };
+    }
+  }
+  const last = labels[labels.length - 1] as string;
+  if (invariant === undefined || !invariant.forbidden.includes(last)) {
+    return {
+      kind: 'refused',
+      reason: `cbmc counterexample ends at '${last}', which is not forbidden by ${invariantId}`,
+    };
+  }
+  const replay = replayCounterexample(labels, extracted, replaySource);
+  if (replay.kind !== 'grounded') {
+    return { kind: 'model-false-positive', reason: replay.reason };
+  }
+  return {
+    kind: 'confirmed-finding',
+    evidence: { backend: backendId, invariantId, trace: labels },
+  };
+}
+
+/** Build the backend adapter that runs one pinned CBMC executable. */
+export function createCbmcFsmAdapter(config: CbmcFsmConfig): BackendAdapter {
+  const digest = cbmcFsmDigest(config.id, config.command, config.version, config.executableSha);
+  const timeoutMs = config.timeoutMs ?? CBMC_DEFAULT_TIMEOUT_MS;
+  const maxStates = config.maxStates ?? CBMC_DEFAULT_MAX_STATES;
+  return {
+    id: config.id,
+    digest,
+    verify(obligation: VerificationObligation, context?: VerificationContext): AdapterResult {
+      if (context === undefined) {
+        return { kind: 'refused', reason: 'source context is required for the cbmc-fsm adapter' };
+      }
+      const input: VerifySourceInput = {
+        name: obligation.property.spec,
+        file: obligation.subject.file,
+        source: context.source,
+        initial: context.initial,
+        invariants: context.invariants,
+      };
+      const extracted = extractFsmForLanguage(obligation.subject.lang, input);
+      if (extracted === undefined) {
+        return {
+          kind: 'refused',
+          reason: `no cbmc-fsm extraction class for '${obligation.subject.lang}'`,
+        };
+      }
+      if (extracted.ir.states.length > maxStates) {
+        return {
+          kind: 'refused',
+          reason: `extracted machine has ${String(extracted.ir.states.length)} states, above maxStates ${String(maxStates)}`,
+        };
+      }
+      const harness = translateFsmToC(extracted.ir);
+      const dir = mkdtempSync(join(tmpdir(), 'ca-cbmc-'));
+      const harnessPath = join(dir, 'harness.c');
+      try {
+        writeFileSync(harnessPath, harness.source, 'utf8');
+        const result = spawnSync(
+          config.command,
+          ['--function', 'main', '--unwind', String(harness.unwindBound), '--trace', harnessPath],
+          { encoding: 'utf8', timeout: timeoutMs, maxBuffer: 16 * 1024 * 1024 },
+        );
+        const run: CbmcProcessRun = {
+          status: result.status,
+          signal: result.signal,
+          stdout: result.stdout ?? '',
+          stderr: result.stderr ?? '',
+          ...(result.error === undefined ? {} : { error: result.error }),
+        };
+        if (run.error !== undefined) {
+          if (run.error.code === 'ETIMEDOUT') {
+            return { kind: 'timeout', reason: `cbmc exceeded ${String(timeoutMs)}ms` };
+          }
+          return { kind: 'refused', reason: `cbmc process failed: ${run.error.message}` };
+        }
+        return interpretCbmcRun(
+          extracted.ir,
+          extracted,
+          context.replaySource ?? context.source,
+          run,
+          config.id,
+        );
+      } finally {
+        rmSync(dir, { recursive: true, force: true });
+      }
+    },
+  };
+}

@@ -1,0 +1,28 @@
+{
+  "schema": "code-analyzer/backend-release/1",
+  "id": "cbmc-6.11.0",
+  "version": "6.11.0",
+  "source": "https://github.com/diffblue/cbmc/releases/tag/cbmc-6.11.0",
+  "adapter": "cbmc-fsm",
+  "asset": {
+    "name": "ubuntu-22.04-cbmc-6.11.0-Linux.deb",
+    "url": "https://github.com/diffblue/cbmc/releases/download/cbmc-6.11.0/ubuntu-22.04-cbmc-6.11.0-Linux.deb",
+    "sha256": "de9fa1cc4cf51c493e708a1c7608b192ad4956717b684d9c4501e22fd22d88a0"
+  },
+  "executable": {
+    "command": "cbmc",
+    "path": "/usr/bin/cbmc",
+    "sha256": "01ae2ae74a9dc5673631e42256f780393081650f4a22d6f4220566c0deb1643a"
+  },
+  "routes": [
+    { "lang": "typescript", "fragment": "cbmc-switch-state" },
+    { "lang": "javascript", "fragment": "cbmc-switch-state" },
+    { "lang": "java", "fragment": "cbmc-switch-state" },
+    { "lang": "python", "fragment": "cbmc-switch-state" },
+    { "lang": "groovy", "fragment": "cbmc-switch-state" },
+    { "lang": "kotlin", "fragment": "cbmc-switch-state" },
+    { "lang": "swift", "fragment": "cbmc-switch-state" },
+    { "lang": "arkts", "fragment": "cbmc-switch-state" }
+  ],
+  "timeoutMs": 30000
+}
