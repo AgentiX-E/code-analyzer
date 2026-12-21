@@ -1,6 +1,6 @@
 {
   "schema": "verify-claims/v1",
-  "documentsScanned": 133,
+  "documentsScanned": 134,
   "documents": [
     ".github/ISSUE_TEMPLATE/bug_report.md",
     ".github/ISSUE_TEMPLATE/feature_request.md",
@@ -38,6 +38,7 @@
     "docs/USER_GUIDE.md",
     "docs/VERIFY-ARCHITECTURE.md",
     "docs/VERIFY-BACKEND-CONTRACT.md",
+    "docs/VERIFY-CACHE.md",
     "docs/VERIFY-CAPABILITY-CARDS.md",
     "docs/VERIFY-LANG-arkts.md",
     "docs/VERIFY-LANG-bash.md",

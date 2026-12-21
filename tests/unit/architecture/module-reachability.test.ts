@@ -663,7 +663,9 @@ describe('every module a package compiles is reachable from an entry its manifes
       // projection-only view modules, all exported from the `@code-analyzer/verify` entry.)
       // **26 since R-302**, which added `provision/manifest.ts`: SHA-256-pinned backend manifest
       // parsing, verification and integrity-gated registry registration.
-      verify: 26,
+      // **27 since R-304**, which added `cache/verdict-cache.ts`: the `code-analyzer/verify-cache/1`
+      // file format, exact-key lookup and immutable store behind `formal verify --cache`.
+      verify: 27,
       // **19 since R-287**, which added `components/ArchitecturePanel.tsx`: the seventh dashboard tab that posts a
       // topology to the server route and embeds the compiled page in a sandboxed frame.
       // **21 since R-297**, which added `api/hitl.ts` and `components/HitlReviewPanel.tsx`: the HITL Review tab.

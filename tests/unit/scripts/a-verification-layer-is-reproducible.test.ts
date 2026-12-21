@@ -134,6 +134,82 @@ describe('verification obligation gates are reproducible on the Runner at $0', (
     }
   });
 
+  it('recomputes the verification cache for eight languages and proves warm hits, invalidation and timeouts', () => {
+    const result = runGate('verify-cache-gate.mjs', [
+      '--out',
+      resolve(ROOT, 'benchmarks/verify-cache.json'),
+      '--check',
+    ]);
+    expect(result.ok, result.output).toBe(true);
+    expect(result.output).toContain('8 languages');
+    expect(result.output).toContain('warm hit matches fresh');
+    const artifact = JSON.parse(
+      readFileSync(resolve(ROOT, 'benchmarks/verify-cache.json'), 'utf8'),
+    );
+    expect(artifact.checks).toEqual({
+      checkedLanguages: 8,
+      coldStoresHolds: true,
+      warmHitMatchesFresh: true,
+      sourceAndBackendInvalidate: true,
+      findingsNeverCached: true,
+      timeoutNeverStores: true,
+      corruptCacheRefused: true,
+    });
+    expect(Object.keys(artifact.languages).sort()).toEqual([
+      'arkts',
+      'groovy',
+      'java',
+      'javascript',
+      'kotlin',
+      'python',
+      'swift',
+      'typescript',
+    ]);
+    for (const lang of Object.values(artifact.languages) as {
+      keyPrefix: string;
+      cold: { exitCode: number; stored: boolean };
+      warm: {
+        exitCode: number;
+        hit: boolean;
+        deliveryEqualsFresh: boolean;
+        sarifEqualsFresh: boolean;
+      };
+      sourceMutation: { exitCode: number; hit: boolean; stored: boolean; keyChanged: boolean };
+      backendChange: { exitCode: number; hit: boolean; stored: boolean; keyChanged: boolean };
+      finding: { exitCode: number; stored: boolean; cacheUnchanged: boolean };
+      timeout: { exitCode: number; stored: boolean; cacheWritten: boolean };
+      boundary: { exitCode: number; hit: boolean; stored: boolean };
+      corruptCacheRefused: boolean;
+      tamperedEntryRefused: boolean;
+    }[]) {
+      expect(lang.keyPrefix).toMatch(/^[0-9a-f]{16}$/);
+      expect(lang.cold).toEqual({ exitCode: 0, stored: true });
+      expect(lang.warm).toEqual({
+        exitCode: 0,
+        hit: true,
+        deliveryEqualsFresh: true,
+        sarifEqualsFresh: true,
+      });
+      expect(lang.sourceMutation).toEqual({
+        exitCode: 0,
+        hit: false,
+        stored: true,
+        keyChanged: true,
+      });
+      expect(lang.backendChange).toEqual({
+        exitCode: 0,
+        hit: false,
+        stored: true,
+        keyChanged: true,
+      });
+      expect(lang.finding).toEqual({ exitCode: 2, stored: false, cacheUnchanged: true });
+      expect(lang.timeout).toEqual({ exitCode: 1, stored: false, cacheWritten: false });
+      expect(lang.boundary).toEqual({ exitCode: 0, hit: false, stored: true });
+      expect(lang.corruptCacheRefused).toBe(true);
+      expect(lang.tamperedEntryRefused).toBe(true);
+    }
+  });
+
   it('recomputes spec discovery for eight languages and proves acceptance is required', () => {
     const result = runGate('verify-spec-gate.mjs', [
       '--out',

@@ -1,0 +1,351 @@
+{
+  "schema": "verify-cache/v1",
+  "corpusSha": "16d0c7cca087ba4363b7b9e35ad3b84e247a49ac7f81e588750cf3f9c5ca1308",
+  "languages": {
+    "typescript": {
+      "keyPrefix": "8e4972b13bad9a32",
+      "cold": {
+        "exitCode": 0,
+        "stored": true
+      },
+      "warm": {
+        "exitCode": 0,
+        "hit": true,
+        "deliveryEqualsFresh": true,
+        "sarifEqualsFresh": true
+      },
+      "sourceMutation": {
+        "exitCode": 0,
+        "hit": false,
+        "stored": true,
+        "keyChanged": true
+      },
+      "backendChange": {
+        "exitCode": 0,
+        "hit": false,
+        "stored": true,
+        "keyChanged": true
+      },
+      "finding": {
+        "exitCode": 2,
+        "stored": false,
+        "cacheUnchanged": true
+      },
+      "timeout": {
+        "exitCode": 1,
+        "stored": false,
+        "cacheWritten": false
+      },
+      "boundary": {
+        "exitCode": 0,
+        "hit": false,
+        "stored": true
+      },
+      "corruptCacheRefused": true,
+      "tamperedEntryRefused": true
+    },
+    "javascript": {
+      "keyPrefix": "cac532bfa3dbfcf8",
+      "cold": {
+        "exitCode": 0,
+        "stored": true
+      },
+      "warm": {
+        "exitCode": 0,
+        "hit": true,
+        "deliveryEqualsFresh": true,
+        "sarifEqualsFresh": true
+      },
+      "sourceMutation": {
+        "exitCode": 0,
+        "hit": false,
+        "stored": true,
+        "keyChanged": true
+      },
+      "backendChange": {
+        "exitCode": 0,
+        "hit": false,
+        "stored": true,
+        "keyChanged": true
+      },
+      "finding": {
+        "exitCode": 2,
+        "stored": false,
+        "cacheUnchanged": true
+      },
+      "timeout": {
+        "exitCode": 1,
+        "stored": false,
+        "cacheWritten": false
+      },
+      "boundary": {
+        "exitCode": 0,
+        "hit": false,
+        "stored": true
+      },
+      "corruptCacheRefused": true,
+      "tamperedEntryRefused": true
+    },
+    "java": {
+      "keyPrefix": "5b3492c5f81ba2f2",
+      "cold": {
+        "exitCode": 0,
+        "stored": true
+      },
+      "warm": {
+        "exitCode": 0,
+        "hit": true,
+        "deliveryEqualsFresh": true,
+        "sarifEqualsFresh": true
+      },
+      "sourceMutation": {
+        "exitCode": 0,
+        "hit": false,
+        "stored": true,
+        "keyChanged": true
+      },
+      "backendChange": {
+        "exitCode": 0,
+        "hit": false,
+        "stored": true,
+        "keyChanged": true
+      },
+      "finding": {
+        "exitCode": 2,
+        "stored": false,
+        "cacheUnchanged": true
+      },
+      "timeout": {
+        "exitCode": 1,
+        "stored": false,
+        "cacheWritten": false
+      },
+      "boundary": {
+        "exitCode": 0,
+        "hit": false,
+        "stored": true
+      },
+      "corruptCacheRefused": true,
+      "tamperedEntryRefused": true
+    },
+    "python": {
+      "keyPrefix": "25bfdca560678f32",
+      "cold": {
+        "exitCode": 0,
+        "stored": true
+      },
+      "warm": {
+        "exitCode": 0,
+        "hit": true,
+        "deliveryEqualsFresh": true,
+        "sarifEqualsFresh": true
+      },
+      "sourceMutation": {
+        "exitCode": 0,
+        "hit": false,
+        "stored": true,
+        "keyChanged": true
+      },
+      "backendChange": {
+        "exitCode": 0,
+        "hit": false,
+        "stored": true,
+        "keyChanged": true
+      },
+      "finding": {
+        "exitCode": 2,
+        "stored": false,
+        "cacheUnchanged": true
+      },
+      "timeout": {
+        "exitCode": 1,
+        "stored": false,
+        "cacheWritten": false
+      },
+      "boundary": {
+        "exitCode": 0,
+        "hit": false,
+        "stored": true
+      },
+      "corruptCacheRefused": true,
+      "tamperedEntryRefused": true
+    },
+    "groovy": {
+      "keyPrefix": "030aae6648dffdf0",
+      "cold": {
+        "exitCode": 0,
+        "stored": true
+      },
+      "warm": {
+        "exitCode": 0,
+        "hit": true,
+        "deliveryEqualsFresh": true,
+        "sarifEqualsFresh": true
+      },
+      "sourceMutation": {
+        "exitCode": 0,
+        "hit": false,
+        "stored": true,
+        "keyChanged": true
+      },
+      "backendChange": {
+        "exitCode": 0,
+        "hit": false,
+        "stored": true,
+        "keyChanged": true
+      },
+      "finding": {
+        "exitCode": 2,
+        "stored": false,
+        "cacheUnchanged": true
+      },
+      "timeout": {
+        "exitCode": 1,
+        "stored": false,
+        "cacheWritten": false
+      },
+      "boundary": {
+        "exitCode": 0,
+        "hit": false,
+        "stored": true
+      },
+      "corruptCacheRefused": true,
+      "tamperedEntryRefused": true
+    },
+    "kotlin": {
+      "keyPrefix": "81c702b5a3a90655",
+      "cold": {
+        "exitCode": 0,
+        "stored": true
+      },
+      "warm": {
+        "exitCode": 0,
+        "hit": true,
+        "deliveryEqualsFresh": true,
+        "sarifEqualsFresh": true
+      },
+      "sourceMutation": {
+        "exitCode": 0,
+        "hit": false,
+        "stored": true,
+        "keyChanged": true
+      },
+      "backendChange": {
+        "exitCode": 0,
+        "hit": false,
+        "stored": true,
+        "keyChanged": true
+      },
+      "finding": {
+        "exitCode": 2,
+        "stored": false,
+        "cacheUnchanged": true
+      },
+      "timeout": {
+        "exitCode": 1,
+        "stored": false,
+        "cacheWritten": false
+      },
+      "boundary": {
+        "exitCode": 0,
+        "hit": false,
+        "stored": true
+      },
+      "corruptCacheRefused": true,
+      "tamperedEntryRefused": true
+    },
+    "swift": {
+      "keyPrefix": "0cc237c6d517b036",
+      "cold": {
+        "exitCode": 0,
+        "stored": true
+      },
+      "warm": {
+        "exitCode": 0,
+        "hit": true,
+        "deliveryEqualsFresh": true,
+        "sarifEqualsFresh": true
+      },
+      "sourceMutation": {
+        "exitCode": 0,
+        "hit": false,
+        "stored": true,
+        "keyChanged": true
+      },
+      "backendChange": {
+        "exitCode": 0,
+        "hit": false,
+        "stored": true,
+        "keyChanged": true
+      },
+      "finding": {
+        "exitCode": 2,
+        "stored": false,
+        "cacheUnchanged": true
+      },
+      "timeout": {
+        "exitCode": 1,
+        "stored": false,
+        "cacheWritten": false
+      },
+      "boundary": {
+        "exitCode": 0,
+        "hit": false,
+        "stored": true
+      },
+      "corruptCacheRefused": true,
+      "tamperedEntryRefused": true
+    },
+    "arkts": {
+      "keyPrefix": "c3a55faca52fb156",
+      "cold": {
+        "exitCode": 0,
+        "stored": true
+      },
+      "warm": {
+        "exitCode": 0,
+        "hit": true,
+        "deliveryEqualsFresh": true,
+        "sarifEqualsFresh": true
+      },
+      "sourceMutation": {
+        "exitCode": 0,
+        "hit": false,
+        "stored": true,
+        "keyChanged": true
+      },
+      "backendChange": {
+        "exitCode": 0,
+        "hit": false,
+        "stored": true,
+        "keyChanged": true
+      },
+      "finding": {
+        "exitCode": 2,
+        "stored": false,
+        "cacheUnchanged": true
+      },
+      "timeout": {
+        "exitCode": 1,
+        "stored": false,
+        "cacheWritten": false
+      },
+      "boundary": {
+        "exitCode": 0,
+        "hit": false,
+        "stored": true
+      },
+      "corruptCacheRefused": true,
+      "tamperedEntryRefused": true
+    }
+  },
+  "checks": {
+    "checkedLanguages": 8,
+    "coldStoresHolds": true,
+    "warmHitMatchesFresh": true,
+    "sourceAndBackendInvalidate": true,
+    "findingsNeverCached": true,
+    "timeoutNeverStores": true,
+    "corruptCacheRefused": true
+  }
+}

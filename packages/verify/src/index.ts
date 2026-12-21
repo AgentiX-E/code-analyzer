@@ -86,6 +86,16 @@ export {
   type VerificationReceipt,
 } from './evidence/receipt.js';
 export { cacheHit, cacheKey } from './cache/incremental.js';
+export {
+  EMPTY_VERIFY_CACHE,
+  formatVerifyCache,
+  lookupCached,
+  parseVerifyCache,
+  storeCached,
+  VERIFY_CACHE_SCHEMA,
+  type VerifyCache,
+  type VerifyCacheEntry,
+} from './cache/verdict-cache.js';
 export { withinBudget } from './cache/budget.js';
 export { verifyChecksums, type ProvisionReport } from './provision/checksums.js';
 export {

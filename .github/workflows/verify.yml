@@ -5,8 +5,10 @@ name: Verification Layer
 # semantics gaps, every verdict passes the trust gate and four-label honesty mapping, and every view
 # may only add labels and numbered bug paths — never an edge or a changed verdict, and a test
 # assertion becomes a rule only after explicit acceptance; a candidate enters a verdict only through
-# `formal discover` with an explicit decision table or an emitted undecided template. Ten gates
-# recompute those claims from pinned inputs and compare the bytes. $0 cost: no LLM, no model, no network, no secret, no API key.
+# `formal discover` with an explicit decision table or an emitted undecided template; a repeat
+# verification reuses a no-defect cache entry only on an exact obligation/source/backend key match
+# and a ceiling-exceeding run is a recorded timeout. Eleven gates recompute those claims from pinned
+# inputs and compare the bytes. $0 cost: no LLM, no model, no network, no secret, no API key.
 # Actions are pinned to the repository's single vetted SHA per repository; no skip, no
 # continue-on-error.
 
@@ -16,6 +18,9 @@ on:
     branches: [master]
     paths:
       - 'packages/verify/**'
+      - 'packages/cli/src/commands/formal.ts'
+      - 'packages/cli/src/__tests__/formal-verify.test.ts'
+      - 'packages/cli/src/__tests__/formal-cache.test.ts'
       - 'packages/cli/src/commands/formal-view.ts'
       - 'packages/cli/src/__tests__/formal-view.test.ts'
       - 'packages/cli/src/commands/formal-discover.ts'
@@ -35,6 +40,7 @@ on:
       - 'tests/e2e/a-candidate-list-becomes-a-rule-from-the-cli.test.ts'
       - 'tests/e2e/a-pinned-backend-manifest-refuses-a-tampered-binary.test.ts'
       - 'tests/e2e/a-discovered-rule-is-accepted-through-an-emitted-template.test.ts'
+      - 'tests/e2e/a-repeated-verification-hits-the-cache-and-a-timeout-is-recorded.test.ts'
       - 'vitest.config.ts'
       - 'tsconfig.tests.json'
       - '.github/workflows/verify.yml'
@@ -105,5 +111,8 @@ jobs:
       - name: Recompute the discover-CLI gate run for eight languages
         run: pnpm exec tsx --tsconfig tsconfig.tests.json scripts/verify-discover-gate.mjs --out benchmarks/verify-discover.json --check
 
+      - name: Recompute the verification-cache hit, invalidation and timeout cases
+        run: pnpm exec tsx --tsconfig tsconfig.tests.json scripts/verify-cache-gate.mjs --out benchmarks/verify-cache.json --check
+
       - name: Run the gate, unit and end-to-end tests
-        run: pnpm exec vitest run packages/verify packages/cli/src/__tests__/formal-view.test.ts packages/cli/src/__tests__/formal-discover.test.ts tests/unit/scripts/a-verification-layer-is-reproducible.test.ts tests/e2e/a-verification-obligation-is-proven-honestly.test.ts tests/e2e/a-projected-chart-is-reachable-from-the-cli.test.ts tests/e2e/an-external-checker-decision-reaches-the-ledger.test.ts tests/e2e/a-test-assertion-becomes-a-rule-only-after-acceptance.test.ts tests/e2e/a-candidate-list-becomes-a-rule-from-the-cli.test.ts tests/e2e/a-pinned-backend-manifest-refuses-a-tampered-binary.test.ts tests/e2e/a-discovered-rule-is-accepted-through-an-emitted-template.test.ts --config vitest.config.ts
+        run: pnpm exec vitest run packages/verify packages/cli/src/__tests__/formal-verify.test.ts packages/cli/src/__tests__/formal-cache.test.ts packages/cli/src/__tests__/formal-view.test.ts packages/cli/src/__tests__/formal-discover.test.ts tests/unit/scripts/a-verification-layer-is-reproducible.test.ts tests/e2e/a-verification-obligation-is-proven-honestly.test.ts tests/e2e/a-projected-chart-is-reachable-from-the-cli.test.ts tests/e2e/an-external-checker-decision-reaches-the-ledger.test.ts tests/e2e/a-test-assertion-becomes-a-rule-only-after-acceptance.test.ts tests/e2e/a-candidate-list-becomes-a-rule-from-the-cli.test.ts tests/e2e/a-pinned-backend-manifest-refuses-a-tampered-binary.test.ts tests/e2e/a-discovered-rule-is-accepted-through-an-emitted-template.test.ts tests/e2e/a-repeated-verification-hits-the-cache-and-a-timeout-is-recorded.test.ts --config vitest.config.ts
