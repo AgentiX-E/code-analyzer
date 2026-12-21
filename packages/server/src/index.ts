@@ -52,6 +52,8 @@ export type {
 } from './hitl/service.js';
 export { HitlPolicy, HITL_ACTION_PERMISSIONS } from './hitl/policy.js';
 export type { HitlAction } from './hitl/policy.js';
+export { createAuthProxy, AUTH_PROXY_HEADER } from './proxy/auth-proxy.js';
+export type { AuthProxy, AuthProxyOptions } from './proxy/auth-proxy.js';
 export { registerHitlRoutes } from './routes/hitl.js';
 export { HITL_ERRORS, HITL_KINDS, HitlError } from './hitl/types.js';
 export type {

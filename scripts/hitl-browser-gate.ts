@@ -11,15 +11,15 @@
 //   tsx scripts/hitl-browser-gate.ts --screenshots <dir>
 
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
-import { createServer as createHttpServer, request as httpRequest } from 'node:http';
+import { existsSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
-import { dirname, extname, join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { ToolRegistry } from '../packages/mcp/src/index.js';
 import { createServer } from '../packages/server/src/http-server.js';
 import { HitlService } from '../packages/server/src/hitl/service.js';
+import { createAuthProxy } from '../packages/server/src/proxy/auth-proxy.js';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(HERE, '..');
@@ -276,6 +276,57 @@ async function pointerClick(
   );
 }
 
+async function pressKey(
+  cdp: CdpConnection,
+  sessionId: string,
+  key: string,
+  code: string,
+  keyCode: number,
+): Promise<void> {
+  await cdp.send(
+    'Input.dispatchKeyEvent',
+    {
+      type: key === 'Enter' ? 'keyDown' : 'rawKeyDown',
+      key,
+      code,
+      windowsVirtualKeyCode: keyCode,
+      nativeVirtualKeyCode: keyCode,
+      ...(key === 'Enter' ? { text: '\r' } : {}),
+    },
+    sessionId,
+  );
+  await cdp.send(
+    'Input.dispatchKeyEvent',
+    {
+      type: 'keyUp',
+      key,
+      code,
+      windowsVirtualKeyCode: keyCode,
+      nativeVirtualKeyCode: keyCode,
+    },
+    sessionId,
+  );
+}
+
+/** Press Tab until the element with `data-testid` holds focus; returns false when it never does. */
+async function tabToTestId(
+  cdp: CdpConnection,
+  sessionId: string,
+  testId: string,
+  maxPresses = 200,
+): Promise<boolean> {
+  for (let press = 0; press < maxPresses; press += 1) {
+    await pressKey(cdp, sessionId, 'Tab', 'Tab', 9);
+    const activeTestId = await evaluate<string | null>(
+      cdp,
+      sessionId,
+      "document.activeElement?.getAttribute('data-testid') ?? null",
+    );
+    if (activeTestId === testId) return true;
+  }
+  return false;
+}
+
 async function waitUntil(
   cdp: CdpConnection,
   sessionId: string,
@@ -312,18 +363,16 @@ function buildWebBundle(): void {
   }
 }
 
-const MIME: Record<string, string> = {
-  '.html': 'text/html; charset=utf-8',
-  '.js': 'text/javascript; charset=utf-8',
-  '.css': 'text/css; charset=utf-8',
-  '.svg': 'image/svg+xml',
-  '.png': 'image/png',
-  '.json': 'application/json; charset=utf-8',
-};
+const REVIEWER_KEY = 'gate-reviewer-key';
+const VIEWER_KEY = 'gate-viewer-key';
+const FORGED_KEY = 'gate-forged-key';
 
 async function startFixtureServer(): Promise<{
   origin: string;
+  apiOrigin: string;
   service: HitlService;
+  reviewerKey: string;
+  viewerKey: string;
   close: () => Promise<void>;
 }> {
   const service = new HitlService();
@@ -401,6 +450,14 @@ async function startFixtureServer(): Promise<{
       port: 0,
       host: '127.0.0.1',
       logging: { enabled: false, level: 'silent', includeBody: false, pretty: false },
+      auth: {
+        enabled: true,
+        apiKeys: [],
+        principals: [
+          { apiKey: REVIEWER_KEY, id: 'human:reviewer', roles: ['reviewer'] },
+          { apiKey: VIEWER_KEY, id: 'human:viewer', roles: ['viewer'] },
+        ],
+      },
     },
   });
   await api.start();
@@ -408,64 +465,22 @@ async function startFixtureServer(): Promise<{
     api.app as { server: { address(): { port: number } | string | null } }
   ).server.address();
   const apiPort = typeof address === 'object' && address !== null ? address.port : 0;
+  const apiOrigin = `http://127.0.0.1:${String(apiPort)}`;
 
-  const sockets = new Set<{ destroy(): void }>();
-  const webServer = createHttpServer((request, response) => {
-    const url = new URL(request.url ?? '/', 'http://127.0.0.1');
-    if (url.pathname.startsWith('/api/')) {
-      const proxy = httpRequest(
-        {
-          hostname: '127.0.0.1',
-          port: apiPort,
-          path: `${url.pathname}${url.search}`,
-          method: request.method ?? 'GET',
-          headers: { ...request.headers, host: `127.0.0.1:${String(apiPort)}` },
-        },
-        (upstream) => {
-          response.writeHead(upstream.statusCode ?? 502, upstream.headers);
-          upstream.pipe(response);
-        },
-      );
-      proxy.on('error', () => {
-        if (!response.headersSent) response.writeHead(502, { 'Content-Type': 'text/plain' });
-        response.end('upstream failed');
-      });
-      response.on('close', () => proxy.destroy());
-      request.pipe(proxy);
-      return;
-    }
-    const relative = url.pathname === '/' ? 'index.html' : url.pathname.slice(1);
-    if (relative.includes('..')) {
-      response.writeHead(403);
-      response.end('forbidden');
-      return;
-    }
-    const file = join(WEB_DIST, decodeURIComponent(relative));
-    if (!existsSync(file)) {
-      response.writeHead(404);
-      response.end('not found');
-      return;
-    }
-    response.writeHead(200, {
-      'Content-Type': MIME[extname(file)] ?? 'application/octet-stream',
-      'Cache-Control': 'no-store',
-    });
-    response.end(readFileSync(file));
+  const proxy = createAuthProxy({
+    apiOrigin,
+    webRoot: WEB_DIST,
+    apiKey: REVIEWER_KEY,
   });
-  webServer.on('connection', (socket) => {
-    sockets.add(socket);
-    socket.on('close', () => sockets.delete(socket));
-  });
-  await new Promise<void>((resolveListen) => webServer.listen(0, '127.0.0.1', resolveListen));
-  const webAddress = webServer.address();
-  const webPort = typeof webAddress === 'object' && webAddress !== null ? webAddress.port : 0;
+  const origin = await proxy.listen();
   return {
-    origin: `http://127.0.0.1:${String(webPort)}`,
+    origin,
+    apiOrigin,
     service,
+    reviewerKey: REVIEWER_KEY,
+    viewerKey: VIEWER_KEY,
     close: async () => {
-      webServer.closeAllConnections?.();
-      for (const socket of sockets) socket.destroy();
-      await new Promise<void>((resolveClose) => webServer.close(() => resolveClose()));
+      await proxy.close();
       await api.stop();
     },
   };
@@ -562,6 +577,54 @@ export async function runHitlBrowserGate(
   let consoleErrors = 0;
   let requests: string[] = [];
   try {
+    const unauthenticated = await fetch(`${fixture.apiOrigin}/api/v1/hitl/tasks`, {
+      headers: { connection: 'close' },
+    });
+    checks['api-requires-key'] = unauthenticated.status === 401;
+    await unauthenticated.text();
+    const wrongKey = await fetch(`${fixture.apiOrigin}/api/v1/hitl/tasks`, {
+      headers: { connection: 'close', 'x-api-key': FORGED_KEY },
+    });
+    checks['api-rejects-wrong-key'] = wrongKey.status === 403;
+    await wrongKey.text();
+    const sseWithoutKey = await fetch(`${fixture.apiOrigin}/api/v1/hitl/tasks/hitl-demo/events`, {
+      headers: { connection: 'close' },
+    });
+    checks['sse-requires-key'] = sseWithoutKey.status === 401;
+    await sseWithoutKey.text();
+    const viewerAnswer = await fetch(`${fixture.apiOrigin}/api/v1/hitl/tasks/hitl-queued/answers`, {
+      method: 'POST',
+      headers: {
+        connection: 'close',
+        'content-type': 'application/json',
+        'x-api-key': fixture.viewerKey,
+      },
+      body: JSON.stringify({
+        answerId: 'viewer-attempt',
+        revision: 2,
+        verdict: 'approve',
+        by: 'human:viewer',
+      }),
+    });
+    const viewerBody = (await viewerAnswer.json()) as { code?: unknown };
+    checks['viewer-cannot-answer'] =
+      viewerAnswer.status === 403 && viewerBody.code === 'E_HITL_FORBIDDEN';
+    const proxiedTasks = await fetch(`${fixture.origin}/api/v1/hitl/tasks`);
+    const proxiedBody = (await proxiedTasks.json()) as { tasks?: unknown[] };
+    checks['proxy-injects-key'] =
+      proxiedTasks.status === 200 &&
+      Array.isArray(proxiedBody.tasks) &&
+      proxiedBody.tasks.length === 2;
+    const forgedThroughProxy = await fetch(`${fixture.origin}/api/v1/hitl/tasks`, {
+      headers: {
+        connection: 'close',
+        'x-api-key': FORGED_KEY,
+        authorization: `Bearer ${FORGED_KEY}`,
+      },
+    });
+    checks['proxy-overwrites-forged-key'] = forgedThroughProxy.status === 200;
+    await forgedThroughProxy.text();
+
     const target = (await chrome.cdp.send('Target.createTarget', { url: 'about:blank' })) as {
       targetId: string;
     };
@@ -684,6 +747,33 @@ export async function runHitlBrowserGate(
       screenshots.push(file);
     }
 
+    const keyExposedInBrowser = await evaluate<boolean>(
+      chrome.cdp,
+      sessionId,
+      `(() => {
+        const key = ${JSON.stringify(fixture.reviewerKey)};
+        return (
+          document.documentElement.outerHTML.includes(key) ||
+          location.href.includes(key) ||
+          performance.getEntriesByType('resource').some((entry) => entry.name.includes(key))
+        );
+      })()`,
+    );
+    checks['browser-holds-no-key'] = !keyExposedInBrowser;
+
+    await chrome.cdp.send('Page.bringToFront', {}, sessionId);
+    const keyboardFocused = await tabToTestId(chrome.cdp, sessionId, 'diff-line-2');
+    if (keyboardFocused) {
+      await pressKey(chrome.cdp, sessionId, 'Enter', 'Enter', 13);
+      await sleep(75);
+    }
+    const keyboardSelection = await evaluate<boolean>(
+      chrome.cdp,
+      sessionId,
+      "document.querySelector('.hitl-selection-summary')?.textContent?.includes('Selected src/refund.ts:2') ?? false",
+    );
+    checks['keyboard-line-selection'] = keyboardFocused && keyboardSelection;
+
     // Click line 2 in the diff, type a comment and send feedback through the real route.
     await pointerClick(chrome.cdp, sessionId, '[data-testid="diff-line-2"]');
     await waitUntil(
@@ -762,6 +852,27 @@ export async function runHitlBrowserGate(
     checks['approve-disabled-after-close'] = afterSubmit.approveDisabled;
     checks['drafts-converted-to-annotations'] =
       afterSubmit.draftCount === 0 && afterSubmit.annotations === 2;
+    const answeredTaskResponse = await fetch(`${fixture.apiOrigin}/api/v1/hitl/tasks/hitl-demo`, {
+      headers: { connection: 'close', 'x-api-key': fixture.reviewerKey },
+    });
+    const answeredTaskBody = (await answeredTaskResponse.json()) as {
+      task?: { answer?: { by?: unknown; verdict?: unknown } | null };
+    };
+    checks['answer-bound-to-principal'] =
+      answeredTaskResponse.status === 200 &&
+      answeredTaskBody.task?.answer?.by === 'human:reviewer' &&
+      answeredTaskBody.task?.answer?.verdict === 'request-changes';
+    const reviewResponse = await fetch(`${fixture.apiOrigin}/api/v1/hitl/tasks/hitl-demo/review`, {
+      headers: { connection: 'close', 'x-api-key': fixture.reviewerKey },
+    });
+    const reviewBody = (await reviewResponse.json()) as {
+      review?: { annotations?: Array<{ author?: unknown; status?: unknown }> };
+    };
+    checks['annotation-bound-to-principal'] =
+      reviewResponse.status === 200 &&
+      (reviewBody.review?.annotations ?? []).some(
+        (annotation) => annotation.author === 'human:reviewer' && annotation.status === 'open',
+      );
     if (options.screenshotDir !== undefined) {
       const file = join(options.screenshotDir, 'hitl-review-answered.png');
       await captureScreenshot(chrome.cdp, sessionId, file);
@@ -822,6 +933,9 @@ export async function runHitlBrowserGate(
     const externalRequests = externalUrls.length;
     checks['no-console-errors'] = consoleErrors === 0;
     checks['no-external-requests'] = externalRequests === 0;
+    checks['no-key-in-request-urls'] = requests.every(
+      (url) => !url.includes(fixture.reviewerKey) && !url.includes(fixture.viewerKey),
+    );
     if (consoleErrors > 0) debug(`console errors: ${consoleErrorTexts.join(' | ')}`);
     const failed = Object.entries(checks).filter(([, ok]) => !ok);
     return {
@@ -838,6 +952,7 @@ export async function runHitlBrowserGate(
         initial,
         afterSubmit,
         phone,
+        answerBy: answeredTaskBody.task?.answer?.by ?? null,
         consoleErrorTexts,
         externalUrls,
         userAgent: await evaluate<string>(chrome.cdp, sessionId, 'navigator.userAgent'),

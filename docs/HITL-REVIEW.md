@@ -66,6 +66,27 @@ injects the header (REST and SSE alike). Configure the principal's `id` to the i
 sends as `reviewer` (default `human:reviewer`); the default principal id keeps the panel working
 behind such a proxy.
 
+### Authenticated browser deployment (R-305)
+
+`createAuthProxy` from `@code-analyzer/server` (`packages/server/src/proxy/auth-proxy.ts`) is the
+reference same-origin proxy. It serves the built web bundle and forwards `/api` and `/api/*` to the
+API origin with the configured key written onto the upstream request, so the key never reaches the
+browser:
+
+| Behaviour          | Rule                                                                                                                                                                                     |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| API forwarding     | method, path, query, headers and body forwarded; the configured header receives the server-side key                                                                                      |
+| Client credentials | any client `x-api-key`, the configured header name, `authorization`, `proxy-authorization` and `cookie` are removed before forwarding, so a page cannot forge or downgrade the principal |
+| Streaming          | SSE responses stream through; when the browser disconnects, the upstream request is destroyed instead of staying open                                                                    |
+| Static bundle      | `index.html`, JS, CSS, SVG, PNG and JSON served with `no-store`, `nosniff` and `no-referrer`; only GET/HEAD; traversal, backslash, NUL and malformed encodings are refused 400/403       |
+| Failure            | unreachable origin returns 502 JSON; a mid-stream origin failure destroys the downstream response                                                                                        |
+
+The Chromium gate runs the panel behind this proxy with RBAC principals: it asserts a direct
+unauthenticated request is 401, a wrong key is 403, a viewer cannot answer (403 `E_HITL_FORBIDDEN`),
+the proxy injects the key while overwriting a forged `x-api-key`/`Authorization`, the browser DOM and
+request URLs contain no key, the answer and inline annotation are attributed to `human:reviewer`,
+and a Tab/Enter keyboard path selects a diff line.
+
 ## Task object
 
 Fields: `id`, `kind` (`ask | signoff | egress | authorization | artifact-review | release`),
@@ -123,7 +144,9 @@ than `outcome`), so this is AG-UI shaped, not a conformance claim.
 guided review, unified and side-by-side diff, line/range selection, annotation body + suggestion
 composer, drafts and accepted annotations tagged by source, live external annotations over SSE,
 **Send feedback** / **Approve** exits, and a deterministic OpenUI-style generative preview of the
-task prompt and decision schema.
+task prompt and decision schema. Diff lines are native buttons with `aria-pressed` selection state,
+and every panel control has a `:focus-visible` outline, so line selection and review work from the
+keyboard as well as the pointer.
 
 ## Tests
 
@@ -137,9 +160,13 @@ task prompt and decision schema.
 - `packages/server/src/__tests__/hitl-auth-http.test.ts` — authenticated server over real TCP:
   missing/unknown keys, least privilege, impersonation refusal, principal-bound quorum and cancel,
   CI annotations and authenticated SSE.
+- `packages/server/src/__tests__/auth-proxy.test.ts` — real HTTP proxy: static bundle, 400/403/404/405
+  mapping, key injection, client-credential stripping, custom header, upstream failure and abort,
+  443/80 default ports and SSE disconnect propagation.
 - `packages/web/src/__tests__/hitl-review-panel.test.tsx`, `hitl-api.test.ts` — panel interactions and API client.
 - `tests/e2e/a-reviewer-answers-an-inline-annotation-over-http.test.ts` — HTTP user stories.
 - `tests/e2e/a-reviewer-acts-under-an-authenticated-hitl-policy.test.ts` — organisation story with
   per-principal keys: audit, CI annotation, impersonation refusal, assigned reviewer, quorum, cancel.
 - `tests/e2e/a-reviewer-reviews-and-annotates-in-a-real-browser.test.ts` +
-  `scripts/hitl-browser-gate.ts` — real Chromium review flow (desktop + phone).
+  `scripts/hitl-browser-gate.ts` — real Chromium review flow behind the authenticated proxy
+  (desktop + phone, keyboard line selection, principal-bound answer/annotation, 27 checks).

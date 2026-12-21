@@ -682,6 +682,7 @@ const HitlReviewPanel: React.FC<HitlReviewPanelProps> = ({
                               key={index}
                               type="button"
                               className={`diff-row diff-row-${row.kind} ${selected ? 'selected' : ''}`}
+                              aria-pressed={selected}
                               data-testid={
                                 row.newLine === null
                                   ? `diff-old-line-${row.oldLine ?? index}`
@@ -728,6 +729,7 @@ const HitlReviewPanel: React.FC<HitlReviewPanelProps> = ({
                                   key={side}
                                   type="button"
                                   className={`split-cell diff-row-${cell.kind} ${selected ? 'selected' : ''}`}
+                                  aria-pressed={selected}
                                   data-testid={
                                     cell.newLine === null ? undefined : `split-line-${cell.newLine}`
                                   }

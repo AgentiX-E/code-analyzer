@@ -474,8 +474,10 @@ describe('HitlReviewPanel annotations', () => {
     expect(screen.getByText('Add at least one annotation to send feedback.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Send feedback' })).toBeDisabled();
 
+    expect(screen.getByTestId('diff-line-2')).toHaveAttribute('aria-pressed', 'false');
     fireEvent.click(screen.getByTestId('diff-line-2'));
     expect(screen.getByText('Selected src/refund.ts:2')).toBeInTheDocument();
+    expect(screen.getByTestId('diff-line-2')).toHaveAttribute('aria-pressed', 'true');
     fireEvent.change(screen.getByLabelText('Annotation body'), { target: { value: '   ' } });
     expect(addButton).toBeDisabled();
     fireEvent.change(screen.getByLabelText('Annotation body'), {

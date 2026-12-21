@@ -57,7 +57,7 @@
     },
     "RBAC": {
       "status": "tested",
-      "evidence": "packages/core/src/__tests__/rbac.test.ts; packages/server/src/__tests__/hitl-policy.test.ts; packages/server/src/__tests__/hitl-auth-http.test.ts; tests/e2e/a-reviewer-acts-under-an-authenticated-hitl-policy.test.ts"
+      "evidence": "packages/core/src/__tests__/rbac.test.ts; packages/server/src/__tests__/hitl-policy.test.ts; hitl-auth-http.test.ts; auth-proxy.test.ts; tests/e2e/a-reviewer-acts-under-an-authenticated-hitl-policy.test.ts; tests/e2e/a-reviewer-reviews-and-annotates-in-a-real-browser.test.ts with scripts/hitl-browser-gate.ts (authenticated proxy)"
     },
     "Secret Scanner": {
       "status": "tested",
@@ -152,7 +152,7 @@
     },
     "HITL Review API": {
       "status": "tested",
-      "evidence": "packages/server/src/__tests__/hitl-hub.test.ts, hitl-review.test.ts, hitl-http.test.ts, hitl-policy.test.ts, hitl-auth-http.test.ts; packages/core/src/__tests__/rbac.test.ts; packages/web/src/__tests__/hitl-review-panel.test.tsx, hitl-api.test.ts; tests/e2e/a-reviewer-answers-an-inline-annotation-over-http.test.ts; tests/e2e/a-reviewer-acts-under-an-authenticated-hitl-policy.test.ts; tests/e2e/a-reviewer-reviews-and-annotates-in-a-real-browser.test.ts with scripts/hitl-browser-gate.ts"
+      "evidence": "packages/server/src/__tests__/hitl-hub.test.ts, hitl-review.test.ts, hitl-http.test.ts, hitl-policy.test.ts, hitl-auth-http.test.ts, auth-proxy.test.ts; packages/core/src/__tests__/rbac.test.ts; packages/web/src/__tests__/hitl-review-panel.test.tsx, hitl-api.test.ts; tests/e2e/a-reviewer-answers-an-inline-annotation-over-http.test.ts; tests/e2e/a-reviewer-acts-under-an-authenticated-hitl-policy.test.ts; tests/e2e/a-reviewer-reviews-and-annotates-in-a-real-browser.test.ts with scripts/hitl-browser-gate.ts (createAuthProxy behind RBAC principals, 27 checks, keyboard selection)"
     },
     "Verification Obligation Runtime": {
       "status": "tested",

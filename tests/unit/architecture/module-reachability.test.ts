@@ -645,7 +645,9 @@ describe('every module a package compiles is reachable from an entry its manifes
       // compiler, mounted beside the graph routes and refusing malformed topology with a named 400.
       // **30 since R-297**, which added the HITL review hub, review model, service, route table and contract types.
       // **31 since R-298**, which added `hitl/policy.ts`: RBAC permission checks and principal-bound identities.
-      server: 31,
+      // **32 since R-305**, which added `proxy/auth-proxy.ts`: the same-origin key-injecting proxy that
+      // serves the built review bundle and its authenticated SSE stream.
+      server: 32,
       // **11 since iteration 121**, which added `utils/type-text.ts`: the depth-counted removal of type arguments and
       // the simple name that follows it. It is a module rather than a private function because **five readers across
       // three packages carried the same one-line `replace` that leaves `Map>` for `Map<String, List<Integer>>`**, and a
