@@ -52,6 +52,9 @@ code-analyzer review pr --repo . --pr 12 --token "$GITHUB_TOKEN" --format markdo
 code-analyzer review-pr --from main --to feature
 code-analyzer standards check --repo . --standard typescript-coding --format json
 code-analyzer status                       # What is indexed, what is not
+code-analyzer hitl open snapshot.json      # Open a HITL review task from a code-analyzer/hitl-snapshot/1 file
+code-analyzer hitl annotate review-1 --path SKILL.md --start-line 3 --end-line 3 --quote "Refund by doubling non-negative amounts." --body "Name the guard explicitly."
+code-analyzer hitl feedback review-1 --format regeneration   # Exact deterministic regeneration text
 ```
 
 > **`code-analyzer config` answers "why is this not the value I set".** It prints every key with the layer that set it —

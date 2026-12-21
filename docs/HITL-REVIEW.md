@@ -104,7 +104,8 @@ revision's annotations are migrated into the new snapshot. Malformed bodies fail
 existing task.
 
 MCP exposes the same task model through three tools (`packages/mcp/src/tools/hitl-review.ts`) backed
-by a real HTTP client (`hitl-bridge.ts`):
+by the shared HTTP client (`packages/shared/src/http/hitl-bridge.ts`, re-exported for MCP as
+`packages/mcp/src/tools/hitl-bridge.ts`):
 
 | Tool                   | Effect | Server call                                              | Purpose                                                               |
 | ---------------------- | ------ | -------------------------------------------------------- | --------------------------------------------------------------------- |
@@ -117,6 +118,38 @@ The bridge is configured by `CODE_ANALYZER_SERVER_URL`, optional `CODE_ANALYZER_
 holds no second task model: the agent and the browser panel read and write the same durable objects.
 A regeneration workflow is a client loop over `review_task_feedback` — the returned `regeneration.text`
 is the deterministic instruction for the next revision; no extra task kind or parallel API exists.
+
+### Standalone CLI client (R-308)
+
+A script, CI step or terminal-only agent has no MCP transport, so the same loop ships as
+`code-analyzer hitl` (`packages/cli/src/commands/hitl.ts`) over the shared `HitlBridge` client. It
+holds no second task model and no copy of the protocol: the CLI, the MCP tools and the browser panel
+read and write one durable object.
+
+| Command                                   | Server call                              | Output                                                                                                             |
+| ----------------------------------------- | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `code-analyzer hitl open <snapshot.json>` | `POST /hitl/tasks`                       | `--format text` summary (default) or `--format json` `{ task, review, changeSet }`                                 |
+| `code-analyzer hitl annotate <taskId>`    | `POST /hitl/tasks/{taskId}/annotations`  | `--path`, `--start-line`, `--end-line`, `--quote`, `--body`, optional `--suggestion`/`--source`; text or json      |
+| `code-analyzer hitl feedback <taskId>`    | `GET` task + `/review` + `/regeneration` | `--format text` summary, `--format json` all three, or `--format regeneration` the exact `regeneration.text` bytes |
+
+The snapshot file is a `code-analyzer/hitl-snapshot/1` JSON object: `schema`, `title`, a non-empty
+`files` array and the optional `id`, `kind`, `revision`, `changeSetId`, `previousRevision`,
+`subjectDigest`, `binding`, `prompt`, `assignment` and `decisionSchema` fields forwarded to the
+route. Field-level validation of files and schemas stays on the server so one rule set governs every
+client.
+
+Configuration is the same environment the MCP tools read: `CODE_ANALYZER_SERVER_URL`, optional
+`CODE_ANALYZER_API_KEY` and `CODE_ANALYZER_API_PREFIX` (default `/api/v1`). Exit codes: `0` success;
+`1` server or network refusal (the status, protocol code and message go to stderr); `2` usage or
+configuration (malformed snapshot, missing required annotation flag, unsupported format, missing
+server URL).
+
+**Byte-identical distillation output.** `hitl feedback <taskId> --format regeneration` writes the
+`text` field with no envelope and no added newline, so it can be piped directly into the next
+revision step. `benchmarks/hitl-cli-golden.json` pins the request and sha256 of that text for the
+two-annotation review and for the migrated revision 2; `scripts/hitl-cli-gate.mjs` drives the real
+CLI against a real server and recomputes `benchmarks/hitl-cli.json` (`code-analyzer/hitl-cli/1`),
+refusing a drifted or missing artifact.
 
 ## Task object
 
@@ -211,3 +244,14 @@ keyboard as well as the pointer.
   real server + real MCP registry: agent opens a task, annotates it, a human requests changes, the
   agent reads the byte-identical regeneration request, revision 2 migrates annotations and
   regenerates only from open ones, and viewer/missing-key creation is refused.
+- `packages/cli/src/__tests__/hitl.test.ts` — snapshot parsing, all three formats and fallbacks,
+  option validation, protocol and network failures, and the commander tree against a real HTTP
+  fixture; `packages/cli/src/commands/hitl.ts` measures 100% on all four coverage dimensions.
+- `tests/e2e/a-standalone-cli-distills-a-hitl-review-task-into-a-regeneration-request.test.ts` —
+  the shipped CLI entry against a real server with RBAC principals: open, annotate, human
+  `request-changes`, the golden regeneration bytes (repeated reads identical), revision 2 migration
+  and open-only regeneration, plus refusal of an unconfigured server, a viewer, a malformed snapshot
+  and an unsupported format.
+- `scripts/hitl-cli-gate.mjs` + `benchmarks/hitl-cli-golden.json` + `benchmarks/hitl-cli.json` —
+  the `$0` Runner gate reproducing the golden regeneration request byte-for-byte (rev 1 and rev 2),
+  guarded by `tests/unit/scripts/the-hitl-cli-gate-recomputes-its-golden-regeneration.test.ts`.

@@ -380,7 +380,9 @@ describe('every module a package compiles is reachable from an entry its manifes
       // audit/diff) and `formal from-chart` CLI surfaces over the R-299 projection layer.
       // **21 since R-302**, which added `commands/formal-discover.ts`: the `formal discover` CLI
       // surface over R-301 spec discovery with explicit candidate decisions.
-      cli: 21,
+      // **22 since R-308**, which added `commands/hitl.ts`: the standalone `hitl open/annotate/feedback`
+      // terminal client over the shared HITL HTTP client and the deterministic regeneration request.
+      cli: 22,
       core: 45,
       // **31 since iteration 177**, which added `cache/incremental-index-coordinator.ts`: the decision layer that makes
       // the three existing incremental engines reachable from the indexing lifecycle (capability #30). It is a module
@@ -658,7 +660,9 @@ describe('every module a package compiles is reachable from an entry its manifes
       // inside the harness because the recursion it replaces was the reason a wider ladder was unaffordable, and the
       // property that makes it safe - results in input order - is the property a second caller will need too.
       // **14 since R-273**, which added `types/cross-repo-coordination.ts` (13 was R-272).
-      shared: 14,
+      // **15 since R-308**, which added `http/hitl-bridge.ts`: the one HITL task-model HTTP client,
+      // shared by the MCP review tools and the standalone CLI `hitl` command.
+      shared: 15,
       vscode: 16,
       // **24 since R-300**, which added `backends/process.ts`: the process-level external checker
       // adapter speaking `code-analyzer/backend-protocol/1` with timeout/refusal mapping. (23 was

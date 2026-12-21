@@ -14,6 +14,12 @@ export { globToRegExp, globToRegExpBody, matchesIncludePattern } from './utils/g
 export { simpleTypeName, stripTypeArguments } from './utils/type-text.js';
 export { mapWithConcurrency } from './utils/concurrency.js';
 export {
+  HitlBridge,
+  HitlBridgeError,
+  resolveHitlBridgeFromEnv,
+  type HitlBridgeOptions,
+} from './http/hitl-bridge.js';
+export {
   ARTIFACT_WRITE_ENV,
   artifactRecordingEnabled,
   recordArtifact,

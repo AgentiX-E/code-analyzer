@@ -385,6 +385,12 @@ jobs:
       - name: Enforce that the HITL review surface works in a real browser
         run: npm run hitl:browser-gate
 
+      # **The standalone HITL CLI client reproduces the golden regeneration fixture on every push**
+      # (R-308). The gate drives the real CLI entry against a real server with RBAC principals and
+      # recomputes benchmarks/hitl-cli.json byte for byte. ¥0: no model, no network, no secret.
+      - name: Enforce that the HITL CLI client reproduces the golden regeneration request
+        run: npm run hitl:cli-gate -- --check
+
       # **The context-economy projection is pinned by a versioned corpus and eight invariants (R-267, §299).** The
       # command recomputes every receipt and fallback reason from `conformance/context-economy/corpus.json` and fails
       # on the first changed field; the page check fails when `docs/context-economy.html` was hand-edited. Both are

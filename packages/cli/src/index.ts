@@ -26,6 +26,7 @@ import { createFormalAnnotateCommand } from './commands/formal-annotate.js';
 import { createFormalCommand, processIo } from './commands/formal.js';
 import { createFormalDiscoverCommand } from './commands/formal-discover.js';
 import { createFormalFromChartCommand, createFormalViewCommand } from './commands/formal-view.js';
+import { createHitlCommand } from './commands/hitl.js';
 import { initProject, type InitOptions } from './commands/init.js';
 import {
   formatLocateOutput,
@@ -980,6 +981,11 @@ formalCommand.addCommand(createFormalViewCommand(viewIo));
 formalCommand.addCommand(createFormalFromChartCommand(viewIo));
 formalCommand.addCommand(createFormalDiscoverCommand(viewIo));
 program.addCommand(formalCommand);
+
+// ---------------------------------------------------------------------------
+// HITL review client (R-308): standalone hitl open/annotate/feedback over the task model
+// ---------------------------------------------------------------------------
+program.addCommand(createHitlCommand());
 
 // ---------------------------------------------------------------------------
 // Agent integration commands

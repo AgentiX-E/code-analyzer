@@ -1,0 +1,42 @@
+{
+  "schema": "code-analyzer/hitl-cli/1",
+  "gate": "HITL-CLI",
+  "golden": {
+    "file": "benchmarks/hitl-cli-golden.json",
+    "sha256": "e4fc91bca95f7d9f6313b2a03d3a18cf5f8914050052b470df2907b1825bf254"
+  },
+  "checks": {
+    "goldenFixtureParsed": true,
+    "viewerRefused": true,
+    "openMatchesGolden": true,
+    "annotationMatchesGolden": true,
+    "regenerationMatchesGolden": true,
+    "regenerationTextByteIdentical": true,
+    "regenerationSha256MatchesGolden": true,
+    "regenerationNoTrailingNewline": true,
+    "repeatedFeedbackIdentical": true,
+    "textSummaryMatchesGolden": true,
+    "goldenSha256Stable": true,
+    "revision2OpenMatchesGolden": true,
+    "revision2MigrationMatchesGolden": true,
+    "revision2RegenerationMatchesGolden": true,
+    "revision2RegenerationByteIdentical": true,
+    "revision2RegenerationSha256MatchesGolden": true
+  },
+  "observed": {
+    "taskId": "cli-review-1",
+    "reviewId": "cli-review-1",
+    "changeSetId": "cs-cli-1",
+    "annotationId": "ann_1",
+    "annotationCount": 2,
+    "regenerationSha256": "01caf209583c4d0d8eee65e76fd3e9ee19599491d19ededf8caddb28bb304d3d",
+    "revision2": {
+      "taskId": "cli-review-2",
+      "statuses": [
+        "orphaned",
+        "carried"
+      ],
+      "regenerationSha256": "db54778210af61a58f60a8fe8223032c00e2a1d1d73d4200d90a8934b0681d88"
+    }
+  }
+}

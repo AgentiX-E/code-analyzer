@@ -156,6 +156,7 @@
     "arch:browser-gate": "TSX_TSCONFIG_PATH=tsconfig.tests.json tsx scripts/architecture-browser-gate.ts",
     "arch:browser-gate:write": "TSX_TSCONFIG_PATH=tsconfig.tests.json tsx scripts/architecture-browser-gate.ts --write",
     "hitl:browser-gate": "TSX_TSCONFIG_PATH=tsconfig.tests.json tsx scripts/hitl-browser-gate.ts",
+    "hitl:cli-gate": "TSX_TSCONFIG_PATH=tsconfig.tests.json tsx scripts/hitl-cli-gate.mjs",
     "conformance:context-economy": "TSX_TSCONFIG_PATH=tsconfig.tests.json tsx scripts/context-economy-conformance.ts",
     "docs:context-economy": "node scripts/context-economy-page.mjs",
     "aacr:recut": "node .github/scripts/aacr-recut.mjs"

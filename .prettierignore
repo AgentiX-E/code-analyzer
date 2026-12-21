@@ -396,3 +396,4 @@ benchmarks/verify-discover.json
 benchmarks/verify-cache.json
 benchmarks/verify-external.json
 docs/verify-console.html
+benchmarks/hitl-cli.json

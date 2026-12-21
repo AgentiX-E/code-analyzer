@@ -1,0 +1,182 @@
+{
+  "schema": "code-analyzer/hitl-cli-golden/1",
+  "taskId": "cli-review-1",
+  "snapshot": {
+    "schema": "code-analyzer/hitl-snapshot/1",
+    "id": "cli-review-1",
+    "title": "Artifact review: refund-ops 1.0.0",
+    "changeSetId": "cs-cli-1",
+    "binding": {
+      "repo": "acme/refund-ops"
+    },
+    "prompt": {
+      "summary": "Check the guard and the multiplier"
+    },
+    "assignment": {
+      "approvers": ["human:reviewer"],
+      "forbidSelf": true
+    },
+    "files": [
+      {
+        "path": "skills/refund-ops/SKILL.md",
+        "role": "skill-md",
+        "before": "# refund-ops\n\nRefund by doubling.\n",
+        "after": "# refund-ops\n\nRefund by doubling non-negative amounts.\n"
+      },
+      {
+        "path": "tools/refund-calc/real.js",
+        "role": "real-code",
+        "before": "input.amount",
+        "after": "input.amount * 2"
+      }
+    ]
+  },
+  "annotation": {
+    "path": "skills/refund-ops/SKILL.md",
+    "startLine": 3,
+    "endLine": 3,
+    "quote": "Refund by doubling non-negative amounts.",
+    "body": "Name the guard explicitly.",
+    "suggestion": "Refund by doubling only non-negative amounts.",
+    "source": "review-bot"
+  },
+  "humanAnswer": {
+    "answerId": "answer-1",
+    "revision": 1,
+    "verdict": "request-changes",
+    "at": 200,
+    "annotations": [
+      {
+        "path": "tools/refund-calc/real.js",
+        "startLine": 1,
+        "endLine": 1,
+        "quote": "input.amount * 2",
+        "body": "Handle negative amounts before doubling."
+      }
+    ]
+  },
+  "expected": {
+    "task": {
+      "id": "cli-review-1",
+      "kind": "artifact-review",
+      "status": "open",
+      "revision": 1,
+      "requestedBy": "agent:skill-lens",
+      "assignment": {
+        "approvers": ["human:reviewer"],
+        "forbidSelf": true
+      }
+    },
+    "annotation": {
+      "id": "ann_1",
+      "path": "skills/refund-ops/SKILL.md",
+      "startLine": 3,
+      "endLine": 3,
+      "quote": "Refund by doubling non-negative amounts.",
+      "body": "Name the guard explicitly.",
+      "suggestion": "Refund by doubling only non-negative amounts.",
+      "source": "review-bot",
+      "author": "agent:skill-lens",
+      "status": "open",
+      "side": "new"
+    },
+    "regeneration": {
+      "reviewId": "cli-review-1",
+      "changeSetId": "cs-cli-1",
+      "revision": 1,
+      "instruction": "Revise the generated skill and tool files to address every inline annotation. Keep unchanged files unchanged. Return a complete new revision.",
+      "annotations": [
+        {
+          "path": "skills/refund-ops/SKILL.md",
+          "startLine": 3,
+          "endLine": 3,
+          "quote": "Refund by doubling non-negative amounts.",
+          "comment": "Name the guard explicitly.",
+          "suggestion": "Refund by doubling only non-negative amounts."
+        },
+        {
+          "path": "tools/refund-calc/real.js",
+          "startLine": 1,
+          "endLine": 1,
+          "quote": "input.amount * 2",
+          "comment": "Handle negative amounts before doubling.",
+          "suggestion": null
+        }
+      ],
+      "text": "Revise revision 1 of change set cs-cli-1.\nAddress every annotation below. Unchanged files must stay unchanged.\n1. skills/refund-ops/SKILL.md:3-3\n   quote: \"Refund by doubling non-negative amounts.\"\n   comment: Name the guard explicitly.\n   suggestion: Refund by doubling only non-negative amounts.\n2. tools/refund-calc/real.js:1-1\n   quote: \"input.amount * 2\"\n   comment: Handle negative amounts before doubling."
+    },
+    "regenerationSha256": "01caf209583c4d0d8eee65e76fd3e9ee19599491d19ededf8caddb28bb304d3d"
+  },
+  "revision2": {
+    "taskId": "cli-review-2",
+    "snapshot": {
+      "schema": "code-analyzer/hitl-snapshot/1",
+      "id": "cli-review-2",
+      "title": "Artifact review: refund-ops 1.0.1",
+      "changeSetId": "cs-cli-1",
+      "revision": 2,
+      "previousRevision": 1,
+      "binding": {
+        "repo": "acme/refund-ops"
+      },
+      "files": [
+        {
+          "path": "skills/refund-ops/SKILL.md",
+          "role": "skill-md",
+          "before": "# refund-ops\n\nRefund by doubling non-negative amounts.\n",
+          "after": "# refund-ops\n\nRefund by doubling only non-negative amounts.\n"
+        },
+        {
+          "path": "tools/refund-calc/real.js",
+          "role": "real-code",
+          "before": "input.amount",
+          "after": "input.amount * 2"
+        }
+      ]
+    },
+    "migration": [
+      {
+        "status": "orphaned",
+        "orphanReason": "quote-missing"
+      },
+      {
+        "status": "carried",
+        "carriedFrom": "ann_2"
+      }
+    ],
+    "freshAnnotation": {
+      "path": "tools/refund-calc/real.js",
+      "startLine": 1,
+      "endLine": 1,
+      "quote": "input.amount * 2",
+      "body": "Handle negative amounts before doubling."
+    },
+    "expected": {
+      "task": {
+        "id": "cli-review-2",
+        "kind": "artifact-review",
+        "status": "open",
+        "revision": 2,
+        "requestedBy": "agent:skill-lens"
+      },
+      "regeneration": {
+        "reviewId": "cli-review-2",
+        "changeSetId": "cs-cli-1",
+        "revision": 2,
+        "instruction": "Revise the generated skill and tool files to address every inline annotation. Keep unchanged files unchanged. Return a complete new revision.",
+        "annotations": [
+          {
+            "path": "tools/refund-calc/real.js",
+            "startLine": 1,
+            "endLine": 1,
+            "quote": "input.amount * 2",
+            "comment": "Handle negative amounts before doubling.",
+            "suggestion": null
+          }
+        ],
+        "text": "Revise revision 2 of change set cs-cli-1.\nAddress every annotation below. Unchanged files must stay unchanged.\n1. tools/refund-calc/real.js:1-1\n   quote: \"input.amount * 2\"\n   comment: Handle negative amounts before doubling."
+      },
+      "regenerationSha256": "db54778210af61a58f60a8fe8223032c00e2a1d1d73d4200d90a8934b0681d88"
+    }
+  }
+}
