@@ -1,0 +1,58 @@
+{
+  "name": "@code-analyzer/verify",
+  "version": "0.1.0",
+  "description": "Verification obligation bus, evidence gates and model projections for Code Analyzer",
+  "author": "Lambertyan",
+  "license": "MIT",
+  "keywords": [
+    "formal-verification",
+    "model-checking",
+    "verification-ledger",
+    "capability-registry",
+    "statechart"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/AgentiX-E/code-analyzer.git",
+    "directory": "packages/verify"
+  },
+  "bugs": {
+    "url": "https://github.com/AgentiX-E/code-analyzer/issues"
+  },
+  "homepage": "https://github.com/AgentiX-E/code-analyzer#readme",
+  "files": [
+    "dist"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "engines": {
+    "node": ">=22.14.0"
+  },
+  "sideEffects": false,
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": "./dist/index.js",
+      "require": "./dist/index.js",
+      "types": "./dist/index.d.ts"
+    }
+  },
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsc --watch",
+    "clean": "rm -rf dist",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint src",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@code-analyzer/intelligence": "workspace:*",
+    "@code-analyzer/shared": "workspace:*"
+  },
+  "devDependencies": {
+    "typescript": "^6.0.3",
+    "vitest": "^4.1.12"
+  }
+}

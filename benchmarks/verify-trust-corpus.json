@@ -1,0 +1,84 @@
+{
+  "schema": "verify-trust-corpus/v1",
+  "note": "$0 trust-gate corpus: one accepted spec and seven negative controls (six proof holes, release drift, missing trusted note).",
+  "cases": [
+    {
+      "id": "clean",
+      "specText": "TRUSTED: finite-state fragment only",
+      "sourceHash": "h",
+      "releaseHash": "h",
+      "trustedNotes": ["A1 finite-state fragment"],
+      "expect": { "ok": true, "violations": [] }
+    },
+    {
+      "id": "hole-assume",
+      "specText": "assume x = 1",
+      "sourceHash": "h",
+      "releaseHash": "h",
+      "trustedNotes": ["A1"],
+      "expect": { "ok": false, "violations": ["forbidden proof hole: assume"] }
+    },
+    {
+      "id": "hole-admit",
+      "specText": "admit x",
+      "sourceHash": "h",
+      "releaseHash": "h",
+      "trustedNotes": ["A1"],
+      "expect": { "ok": false, "violations": ["forbidden proof hole: admit"] }
+    },
+    {
+      "id": "hole-sorry",
+      "specText": "sorry",
+      "sourceHash": "h",
+      "releaseHash": "h",
+      "trustedNotes": ["A1"],
+      "expect": { "ok": false, "violations": ["forbidden proof hole: sorry"] }
+    },
+    {
+      "id": "hole-axiom",
+      "specText": "axiom foo",
+      "sourceHash": "h",
+      "releaseHash": "h",
+      "trustedNotes": ["A1"],
+      "expect": { "ok": false, "violations": ["forbidden proof hole: axiom"] }
+    },
+    {
+      "id": "hole-verify-false",
+      "specText": "method M() {:verify false}",
+      "sourceHash": "h",
+      "releaseHash": "h",
+      "trustedNotes": ["A1"],
+      "expect": { "ok": false, "violations": ["forbidden proof hole: {:verify false}"] }
+    },
+    {
+      "id": "hole-decreases",
+      "specText": "decreases *",
+      "sourceHash": "h",
+      "releaseHash": "h",
+      "trustedNotes": ["A1"],
+      "expect": { "ok": false, "violations": ["forbidden proof hole: decreases *"] }
+    },
+    {
+      "id": "drift",
+      "specText": "TRUSTED: x",
+      "sourceHash": "a",
+      "releaseHash": "b",
+      "trustedNotes": ["A1"],
+      "expect": {
+        "ok": false,
+        "violations": ["source bytes differ from the released bytes"]
+      }
+    },
+    {
+      "id": "missing-note",
+      "specText": "plain spec",
+      "sourceHash": "h",
+      "releaseHash": "h",
+      "trustedNotes": [],
+      "expect": {
+        "ok": false,
+        "violations": ["no TRUSTED note records the trusted boundary"]
+      }
+    }
+  ]
+}

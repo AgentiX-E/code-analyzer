@@ -1,0 +1,44 @@
+{
+  "schema": "verify-ledger-corpus/v1",
+  "note": "$0 ledger corpus: green verified row, three non-proof statuses and rejected positive rows.",
+  "rows": [
+    {
+      "obligationId": "o-green",
+      "status": "formally-verified",
+      "evidence": "exit=0; engines=agree",
+      "exitCode": 0,
+      "durationMs": 4,
+      "tool": "in-repo-formal-fsm",
+      "sourceDigest": "sha-green"
+    },
+    {
+      "obligationId": "o-timeout",
+      "status": "timeout",
+      "evidence": "ceiling=100ms",
+      "exitCode": 124,
+      "durationMs": 100,
+      "tool": "in-repo-formal-fsm",
+      "sourceDigest": "sha-timeout"
+    },
+    {
+      "obligationId": "o-skip",
+      "status": "skipped",
+      "evidence": "backend absent",
+      "exitCode": 0,
+      "durationMs": 0,
+      "tool": "none",
+      "sourceDigest": "sha-skip"
+    }
+  ],
+  "rejected": [
+    {
+      "obligationId": "o-lie",
+      "status": "formally-verified",
+      "evidence": "exit=1",
+      "exitCode": 1,
+      "durationMs": 2,
+      "tool": "in-repo-formal-fsm",
+      "sourceDigest": "sha-lie"
+    }
+  ]
+}

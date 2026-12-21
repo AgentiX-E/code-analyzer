@@ -1,0 +1,89 @@
+name: Verification Layer
+
+# **R-299 — the verification obligation runtime is held to its committed artifacts on the Runner.**
+# A capability card names the highest guarantee a language actually holds, every obligation carries its
+# semantics gaps, every verdict passes the trust gate and four-label honesty mapping, and every view
+# may only add labels and numbered bug paths — never an edge or a changed verdict. Eight gates recompute
+# those claims from pinned inputs and compare the bytes. $0 cost: no LLM, no model, no network, no
+# secret, no API key. Actions are pinned to the repository's single vetted SHA per repository; no
+# skip, no continue-on-error.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [master]
+    paths:
+      - 'packages/verify/**'
+      - 'packages/intelligence/src/formal/**'
+      - 'scripts/verify-*.mjs'
+      - 'benchmarks/verify-*.json'
+      - 'benchmarks/formal-fixtures/**'
+      - 'docs/VERIFY-*.md'
+      - 'docs/verify-console.html'
+      - 'tests/unit/scripts/a-verification-layer-is-reproducible.test.ts'
+      - 'tests/e2e/a-verification-obligation-is-proven-honestly.test.ts'
+      - 'vitest.config.ts'
+      - 'tsconfig.tests.json'
+      - '.github/workflows/verify.yml'
+  pull_request:
+    paths:
+      - 'packages/verify/**'
+      - 'scripts/verify-*.mjs'
+      - 'benchmarks/verify-*.json'
+      - 'docs/VERIFY-*.md'
+      - 'docs/verify-console.html'
+      - '.github/workflows/verify.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  verify-layer:
+    name: Recompute the verification obligations, evidence gates and views
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
+        with:
+          version: 9.15.0
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version-file: .nvmrc
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Recompute the capability cards and obligations
+        run: pnpm exec tsx --tsconfig tsconfig.tests.json scripts/verify-obligation-gate.mjs --out benchmarks/verify-obligations.json --check
+
+      - name: Recompute the trust gate cases
+        run: pnpm exec tsx --tsconfig tsconfig.tests.json scripts/verify-trust-gate.mjs --out benchmarks/verify-trust.json --check
+
+      - name: Recompute the verdict ledger cases
+        run: pnpm exec tsx --tsconfig tsconfig.tests.json scripts/verify-ledger-gate.mjs --out benchmarks/verify-ledger.json --check
+
+      - name: Recompute the provisioning checksum cases
+        run: pnpm exec tsx --tsconfig tsconfig.tests.json scripts/verify-provision-gate.mjs --out benchmarks/verify-provision.json --check
+
+      - name: Recompute the anchor maintenance drift cases
+        run: pnpm exec tsx --tsconfig tsconfig.tests.json scripts/verify-maintain-gate.mjs --out benchmarks/verify-maintain.json --check
+
+      - name: Recompute the mutation kill
+        run: pnpm exec tsx --tsconfig tsconfig.tests.json scripts/verify-mutation-gate.mjs --out benchmarks/verify-mutation.json --check
+
+      - name: Recompute the view projection, audit, fix delta and console
+        run: pnpm exec tsx --tsconfig tsconfig.tests.json scripts/verify-view-gate.mjs --out benchmarks/verify-view.json --page docs/verify-console.html --check
+
+      - name: Recompute the claim gate scan
+        run: pnpm exec tsx --tsconfig tsconfig.tests.json scripts/verify-claim-gate.mjs --out benchmarks/verify-claims.json --check
+
+      - name: Run the gate, unit and end-to-end tests
+        run: pnpm exec vitest run packages/verify tests/unit/scripts/a-verification-layer-is-reproducible.test.ts tests/e2e/a-verification-obligation-is-proven-honestly.test.ts --config vitest.config.ts

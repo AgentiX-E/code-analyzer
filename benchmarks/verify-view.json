@@ -1,0 +1,24 @@
+{
+  "schema": "verify-view/v1",
+  "corpusSha": "c81cb6ae76082678fe5a516c16036d4624213c9db087f690d47a7bf26de601d2",
+  "fixture": {
+    "path": "benchmarks/formal-fixtures/payment-double-charge.ts",
+    "sha256": "c0ebaeb07e8b9390c1e97030a776ec94a7e0d4c114c77c6a65dd1a056eafd03b"
+  },
+  "checks": {
+    "viewEdgeCountUnchanged": true,
+    "viewVerdictKindUnchanged": true,
+    "numberedBugPath": true,
+    "labelsApplied": 3,
+    "themeParsedStates": 3,
+    "projectedRoundTripStates": 3,
+    "fromChartCheckerAgree": true,
+    "againstOk": true,
+    "beforeDefects": 1,
+    "afterDefects": 0,
+    "fixedResolved": true,
+    "selfContainedDashboard": true
+  },
+  "dashboardSha256": "9f9f2fb333ec1fa3868b9aa29a37f1e0547173805e82ff2c442567442efaee33",
+  "sourceSha": "c0ebaeb07e8b9390c1e97030a776ec94a7e0d4c114c77c6a65dd1a056eafd03b"
+}

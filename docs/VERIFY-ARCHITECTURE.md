@@ -1,0 +1,127 @@
+# Verification Architecture — Obligation Bus, Evidence Gates and Model Projections
+
+> **Status (R-299).** The obligation runtime lives in `packages/verify` (`@code-analyzer/verify`). It extends
+> the existing `packages/intelligence/src/formal` decision engine (R-198..R-216) without changing its
+> extraction, cross-check or replay logic. Eight `$0` gates recompute every committed artifact.
+
+## 1. What the repository already had, and what this layer adds
+
+The existing formal module extracts a finite-state machine from eight source languages, asks two
+independent reachability engines (forward BFS and iterative fixpoint) to agree rule by rule, replays
+every counterexample hop against the source bytes, and renders SARIF, a reader report, a replay test,
+a Mermaid statechart and a self-contained Web view. A drifted or suppressed verdict produces zero
+findings in every artifact.
+
+This layer adds the honesty boundary around that engine:
+
+| Layer                                            | Responsibility                                                                                         | Never does                                           |
+| ------------------------------------------------ | ------------------------------------------------------------------------------------------------------ | ---------------------------------------------------- |
+| L0 Source & contracts                            | source bytes, declared invariants and `TRUSTED:` notes                                                 | guesses a business rule from a token                 |
+| L1 Facts                                         | tree-sitter facts, unified index, knowledge graph                                                      | calls a syntax capture a proof                       |
+| L2 Obligation bus (`packages/verify/src/vir`)    | `(language, fragment, property)` obligation, numbered assumptions, capability cards, backend registry  | upgrades a card by installing a package              |
+| L3 Decision (`packages/intelligence/src/formal`) | real in-repo finite-state verdict + counterexample replay                                              | lets an LLM narration replace a verdict              |
+| L4 Evidence (`packages/verify/src/evidence`)     | trust gate, green-rerun ledger, four-label report, receipt, claim gate                                 | counts `skipped`, `timeout` or `refused` as `proven` |
+| L5 Projection (`packages/verify/src/view`)       | labelled chart, numbered bug path, theme, `ProjectedGraph`, `fromChart`, `against`, `fixed`, dashboard | adds an edge or changes a trust class                |
+
+## 2. Twelve machine-checkable invariants
+
+| #   | Invariant                                                                                 | Where it is checked                                                     |
+| --- | ----------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| I1  | one source feeds both verdict and chart                                                   | `deliverFormalVerdict` takes one `source`; `sourceSha` pinned           |
+| I2  | every counterexample hop is replayed against bytes; drift downgrades                      | `replayCounterexample`; 8-language negative controls                    |
+| I3  | two engines must agree before a verdict is spoken                                         | `crossCheck` / `reconcile`                                              |
+| I4  | a view changes labels and colours, never edges or trust class                             | `applyView` returns `unchanged`; `verify-view-gate`                     |
+| I5  | suppressed verdicts emit zero findings in every projection                                | SARIF/report/chart/annotation gates; `applyView` bug-path guard         |
+| I6  | only a green rerun writes a positive ledger row                                           | `VerdictLedger.append`; `verify-ledger-gate`                            |
+| I7  | forbidden proof holes and release-byte drift are rejected                                 | `trustGate`; `verify-trust-gate` (8 rejected controls of 9 cases)       |
+| I8  | every assumption is numbered, anchored to `file:line`, and marked `(!)` when unguaranteed | `assumptionsFromSource`; `verify-obligation-gate`                       |
+| I9  | every declared property must be killed by at least one mutation                           | `verify-mutation-gate`: removed back-edge `confirmed-finding -> holds`  |
+| I10 | `checked`/`tested`/`confidence` never silently becomes `proven`                           | `fourLabel` / `fourLabelReport`; strict report refuses any false-proven |
+| I11 | every scanner language has exactly one capability card, with its ceiling written down     | `CapabilityRegistry`; `verify-obligation-gate`                          |
+| I12 | public prose cannot claim a universal proof                                               | `claimGate`; `verify-claim-gate` scans all committed Markdown           |
+
+## 3. Five layers of evidence in code
+
+- `packages/verify/src/vir/obligation.ts` — deterministic id `sha256(lang|file|symbol|kind|spec)[:16]`;
+  an obligation with an empty `semantics.gaps` list is refused.
+- `packages/verify/src/vir/assumptions.ts` — parses explicit `TRUSTED:` comments and caller-declared
+  assumptions, assigns sequence numbers and anchors each one.
+- `packages/verify/src/vir/capability.ts` — builds one card per identifier in
+  `SUPPORTED_LANGUAGES`; `capabilityCard` rejects `proven` unless both frontend and backend soundness
+  are stated.
+- `packages/verify/src/vir/registry.ts` — routes `(language, fragment)` to a registered adapter; an
+  unregistered pair resolves to the literal `'no-backend'` and becomes `skipped`.
+- `packages/verify/src/backends/in-repo-formal.ts` — delegates to `deliverFormalVerdict` and maps the
+  existing verdict vocabulary one-to-one onto the adapter contract.
+
+## 4. Language ceilings (34 scanner identifiers)
+
+The scanner's `SUPPORTED_LANGUAGES` has 34 concrete identifiers: 23 program-language identifiers
+(the published matrix groups `c` and `cpp` into one C/C++ row, hence 22 published rows) and 11
+configuration/markup/document formats.
+
+```
+ 8 checked          source-level finite-state reachability + replay
+15 trusted/no-backend explicit trusted boundary; no verdict is spoken
+10 schema-checked   structural constraints only
+ 1 not-applicable   pdf (archive format)
+--
+34 identifiers       false-proven = 0
+```
+
+A card moves `trusted/no-backend -> checked` only after a real adapter passes a negative control;
+`checked -> proven` additionally requires sound frontend translation and a sound backend. Per-language
+cards are in [`docs/VERIFY-CAPABILITY-CARDS.md`](VERIFY-CAPABILITY-CARDS.md) and
+`docs/VERIFY-LANG-<lang>.md`.
+
+## 5. Gates and artifacts
+
+Every gate below is deterministic, costs `$0` (no LLM, no network, no secret) and recomputes its
+artifact from a SHA-pinned corpus:
+
+| Gate                                 | Artifact                                                  | What it refuses                                                                                               |
+| ------------------------------------ | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `scripts/verify-obligation-gate.mjs` | `benchmarks/verify-obligations.json`                      | missing/duplicate cards, empty gaps, unmarked assumptions, deterministic-id drift                             |
+| `scripts/verify-trust-gate.mjs`      | `benchmarks/verify-trust.json`                            | `assume`, `admit`, `sorry`, `axiom`, `{:verify false}`, `decreases *`, release drift, missing `TRUSTED:` note |
+| `scripts/verify-ledger-gate.mjs`     | `benchmarks/verify-ledger.json`                           | positive row with non-zero exit; timeout/skip counted as verified                                             |
+| `scripts/verify-provision-gate.mjs`  | `benchmarks/verify-provision.json`                        | missing binary or mismatched checksum treated as passing                                                      |
+| `scripts/verify-maintain-gate.mjs`   | `benchmarks/verify-maintain.json`                         | broken anchor advancing the sync marker                                                                       |
+| `scripts/verify-mutation-gate.mjs`   | `benchmarks/verify-mutation.json`                         | a mutation that leaves the verdict unchanged                                                                  |
+| `scripts/verify-view-gate.mjs`       | `benchmarks/verify-view.json`, `docs/verify-console.html` | edge-count/trust-class change, grammar break, chart/checker disagreement, non-self-contained page             |
+| `scripts/verify-claim-gate.mjs`      | `benchmarks/verify-claims.json`                           | universal over-claims in committed Markdown (with injected negative controls)                                 |
+
+The workflow `.github/workflows/verify.yml` runs all eight gates with `--check` and the package/E2E
+tests on a GitHub Runner.
+
+## 6. Roadmap (what is deliberately not claimed yet)
+
+Implemented in R-299: VIR bus, in-repo adapter, evidence gates, cache/budget/provision/maintain
+helpers, view projection, dashboard and Runner gates.
+
+Remaining phases, in order:
+
+1. **External backends** — adapters for Rust (Verus/Kani), Scala (Stainless), Java (OpenJML/KeY) and
+   C/C++ (CBMC/Frama-C) behind `BackendAdapter` with checksum manifests and negative controls.
+2. **CLI surfaces** — `formal verify --view/--against/--fixed` and `formal from-chart`; no new MCP
+   tool is added (the agent tool catalog stays as registered).
+3. **Embedded kernels** — z3 / everystate / tla-ts adapters behind the same contract, with missing
+   binaries reported as `skipped`.
+4. **Incremental CI** — obligation cache keyed by `(obligationId, sourceDigest, backendDigest)` and a
+   per-PR proof-time ceiling.
+5. **Measured validation** — mutation corpus expansion and differential checks against TLC-compatible
+   semantics; keep `false-proven = 0`.
+
+## 7. Research anchors
+
+The design follows published practice rather than inventing vocabulary: chart and checked model as
+one object, numbered counterexample paths, and view modules that cannot change trust classes
+([pstack](https://github.com/poteto/pstack)); TLC-compatible TLA+ checking with projected graphs
+([everystate](https://github.com/mattzcarey/everystate)); Mermaid `stateDiagram-v2` grammar
+([Mermaid docs](https://mermaid.js.org/syntax/stateDiagram.html)); Rust verification with
+[Verus](https://github.com/verus-lang/verus) and [Kani](https://github.com/model-checking/kani);
+executable language semantics in [K](https://www.kframework.org/); and the vericoding benchmark for
+formally verified synthesis ([arXiv:2509.22908](https://arxiv.org/abs/2509.22908)).
+
+The honest boundary is not a limitation of effort: general termination and equivalence are
+undecidable for Turing-complete languages. Bounded fragments with declared assumptions and explicit
+ceilings are the only defensible contract.

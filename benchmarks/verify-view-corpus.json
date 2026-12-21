@@ -1,0 +1,28 @@
+{
+  "schema": "verify-view-corpus/v1",
+  "note": "$0 view corpus: one real grounded finding projected through view labels, numbered bug paths, theme, projected graph, from-chart, against, fixed and the self-contained dashboard.",
+  "fixture": {
+    "path": "benchmarks/formal-fixtures/payment-double-charge.ts",
+    "sha256": "c0ebaeb07e8b9390c1e97030a776ec94a7e0d4c114c77c6a65dd1a056eafd03b"
+  },
+  "cleanFixture": {
+    "path": "benchmarks/formal-fixtures/clean-terminal.ts",
+    "sha256": "6a6a20c7af8816fbae37103c6baf57739b16d382f105331eacc47062f780db51"
+  },
+  "machine": "payment-flow",
+  "initial": "idle",
+  "invariants": [{ "id": "NoDoubleCharge", "forbidden": ["done"] }],
+  "labels": {
+    "idle": "Waiting for payment",
+    "paying": "Authorizing",
+    "done": "Paid"
+  },
+  "theme": "blueprint",
+  "expect": {
+    "verdictKind": "confirmed-finding",
+    "bugPath": "idle -> paying -> done",
+    "states": 3,
+    "edges": 3,
+    "resolved": true
+  }
+}

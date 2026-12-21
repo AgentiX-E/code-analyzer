@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>code-analyzer verification console</title>
+<style>
+:root{--bg:#0d1117;--fg:#e6edf3;--muted:#8b949e;--line:#30363d;--accent:#58a6ff;--bad:#f85149;--good:#3fb950}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+header{padding:22px 28px;border-bottom:1px solid var(--line)}h1{margin:0;font-size:23px}
+main{padding:24px 28px;max-width:1100px}h2{font-size:17px;color:var(--accent)}.muted{color:var(--muted)}
+table{border-collapse:collapse;width:100%;font-size:13px}th,td{border:1px solid var(--line);padding:7px 9px;text-align:left;vertical-align:top}
+th{background:#161b22}.trust{padding:2px 7px;border-radius:5px;border:1px solid var(--line);white-space:nowrap}
+.trust.checked{color:var(--good)}.trust.trusted\/no-backend,.trust.not-applicable{color:var(--muted)}
+pre{background:#161b22;border:1px solid var(--line);border-radius:6px;padding:14px;overflow:auto;font-size:12px}
+.metric{display:inline-block;border:1px solid var(--line);border-radius:8px;padding:10px 16px;margin:0 10px 10px 0}
+.metric b{display:block;font-size:22px;color:var(--good)}
+</style>
+</head>
+<body>
+<header>
+<h1>code-analyzer verification console</h1>
+<p class="muted">Capability cards are ceilings, not aspirations. A projection never adds an edge or changes a trust class.</p>
+</header>
+<main>
+<section id="summary">
+<h2>Summary</h2>
+<div class="metric"><b>34</b>scanner languages</div>
+<div class="metric"><b>8</b>checked source-level cards</div>
+<div class="metric"><b>0</b>false-proven</div>
+</section>
+<section id="cards">
+<h2>Capability cards</h2>
+<table><thead><tr><th>Language</th><th>Trust</th><th>Depth</th><th>Backend</th><th>Visualization</th></tr></thead><tbody>
+<tr><td><code>arkts</code></td><td><span class="trust checked">checked</span></td><td>source-level finite-state reachability + counterexample replay</td><td>in-repo-formal-fsm</td><td>stateDiagram-v2 + view labels + numbered bug path + self-contained Web view</td></tr>
+<tr><td><code>bash</code></td><td><span class="trust trusted/no-backend">trusted/no-backend</span></td><td>explicit trusted boundary; no verdict is spoken</td><td>none</td><td>abstract model projection only after an adapter is registered</td></tr>
+<tr><td><code>c</code></td><td><span class="trust trusted/no-backend">trusted/no-backend</span></td><td>explicit trusted boundary; no verdict is spoken</td><td>none</td><td>abstract model projection only after an adapter is registered</td></tr>
+<tr><td><code>cpp</code></td><td><span class="trust trusted/no-backend">trusted/no-backend</span></td><td>explicit trusted boundary; no verdict is spoken</td><td>none</td><td>abstract model projection only after an adapter is registered</td></tr>
+<tr><td><code>csharp</code></td><td><span class="trust trusted/no-backend">trusted/no-backend</span></td><td>explicit trusted boundary; no verdict is spoken</td><td>none</td><td>abstract model projection only after an adapter is registered</td></tr>
+<tr><td><code>css</code></td><td><span class="trust schema-checked">schema-checked</span></td><td>structural schema constraints</td><td>schema-validator</td><td>schema tree</td></tr>
+<tr><td><code>dart</code></td><td><span class="trust trusted/no-backend">trusted/no-backend</span></td><td>explicit trusted boundary; no verdict is spoken</td><td>none</td><td>abstract model projection only after an adapter is registered</td></tr>
+<tr><td><code>dockerfile</code></td><td><span class="trust schema-checked">schema-checked</span></td><td>structural schema constraints</td><td>schema-validator</td><td>schema tree</td></tr>
+<tr><td><code>elixir</code></td><td><span class="trust trusted/no-backend">trusted/no-backend</span></td><td>explicit trusted boundary; no verdict is spoken</td><td>none</td><td>abstract model projection only after an adapter is registered</td></tr>
+<tr><td><code>go</code></td><td><span class="trust trusted/no-backend">trusted/no-backend</span></td><td>explicit trusted boundary; no verdict is spoken</td><td>none</td><td>abstract model projection only after an adapter is registered</td></tr>
+<tr><td><code>groovy</code></td><td><span class="trust checked">checked</span></td><td>source-level finite-state reachability + counterexample replay</td><td>in-repo-formal-fsm</td><td>stateDiagram-v2 + view labels + numbered bug path + self-contained Web view</td></tr>
+<tr><td><code>hcl</code></td><td><span class="trust schema-checked">schema-checked</span></td><td>structural schema constraints</td><td>schema-validator</td><td>schema tree</td></tr>
+<tr><td><code>html</code></td><td><span class="trust schema-checked">schema-checked</span></td><td>structural schema constraints</td><td>schema-validator</td><td>schema tree</td></tr>
+<tr><td><code>java</code></td><td><span class="trust checked">checked</span></td><td>source-level finite-state reachability + counterexample replay</td><td>in-repo-formal-fsm</td><td>stateDiagram-v2 + view labels + numbered bug path + self-contained Web view</td></tr>
+<tr><td><code>javascript</code></td><td><span class="trust checked">checked</span></td><td>source-level finite-state reachability + counterexample replay</td><td>in-repo-formal-fsm</td><td>stateDiagram-v2 + view labels + numbered bug path + self-contained Web view</td></tr>
+<tr><td><code>json</code></td><td><span class="trust schema-checked">schema-checked</span></td><td>structural schema constraints</td><td>schema-validator</td><td>schema tree</td></tr>
+<tr><td><code>kotlin</code></td><td><span class="trust checked">checked</span></td><td>source-level finite-state reachability + counterexample replay</td><td>in-repo-formal-fsm</td><td>stateDiagram-v2 + view labels + numbered bug path + self-contained Web view</td></tr>
+<tr><td><code>lua</code></td><td><span class="trust trusted/no-backend">trusted/no-backend</span></td><td>explicit trusted boundary; no verdict is spoken</td><td>none</td><td>abstract model projection only after an adapter is registered</td></tr>
+<tr><td><code>markdown</code></td><td><span class="trust schema-checked">schema-checked</span></td><td>structural schema constraints</td><td>schema-validator</td><td>schema tree</td></tr>
+<tr><td><code>pdf</code></td><td><span class="trust not-applicable">not-applicable</span></td><td>archive format; not applicable</td><td>none</td><td>—</td></tr>
+<tr><td><code>php</code></td><td><span class="trust trusted/no-backend">trusted/no-backend</span></td><td>explicit trusted boundary; no verdict is spoken</td><td>none</td><td>abstract model projection only after an adapter is registered</td></tr>
+<tr><td><code>python</code></td><td><span class="trust checked">checked</span></td><td>source-level finite-state reachability + counterexample replay</td><td>in-repo-formal-fsm</td><td>stateDiagram-v2 + view labels + numbered bug path + self-contained Web view</td></tr>
+<tr><td><code>r</code></td><td><span class="trust trusted/no-backend">trusted/no-backend</span></td><td>explicit trusted boundary; no verdict is spoken</td><td>none</td><td>abstract model projection only after an adapter is registered</td></tr>
+<tr><td><code>ruby</code></td><td><span class="trust trusted/no-backend">trusted/no-backend</span></td><td>explicit trusted boundary; no verdict is spoken</td><td>none</td><td>abstract model projection only after an adapter is registered</td></tr>
+<tr><td><code>rust</code></td><td><span class="trust trusted/no-backend">trusted/no-backend</span></td><td>explicit trusted boundary; no verdict is spoken</td><td>none</td><td>abstract model projection only after an adapter is registered</td></tr>
+<tr><td><code>scala</code></td><td><span class="trust trusted/no-backend">trusted/no-backend</span></td><td>explicit trusted boundary; no verdict is spoken</td><td>none</td><td>abstract model projection only after an adapter is registered</td></tr>
+<tr><td><code>sql</code></td><td><span class="trust schema-checked">schema-checked</span></td><td>structural schema constraints</td><td>schema-validator</td><td>schema tree</td></tr>
+<tr><td><code>svelte</code></td><td><span class="trust trusted/no-backend">trusted/no-backend</span></td><td>explicit trusted boundary; no verdict is spoken</td><td>none</td><td>abstract model projection only after an adapter is registered</td></tr>
+<tr><td><code>swift</code></td><td><span class="trust checked">checked</span></td><td>source-level finite-state reachability + counterexample replay</td><td>in-repo-formal-fsm</td><td>stateDiagram-v2 + view labels + numbered bug path + self-contained Web view</td></tr>
+<tr><td><code>toml</code></td><td><span class="trust schema-checked">schema-checked</span></td><td>structural schema constraints</td><td>schema-validator</td><td>schema tree</td></tr>
+<tr><td><code>typescript</code></td><td><span class="trust checked">checked</span></td><td>source-level finite-state reachability + counterexample replay</td><td>in-repo-formal-fsm</td><td>stateDiagram-v2 + view labels + numbered bug path + self-contained Web view</td></tr>
+<tr><td><code>xml</code></td><td><span class="trust schema-checked">schema-checked</span></td><td>structural schema constraints</td><td>schema-validator</td><td>schema tree</td></tr>
+<tr><td><code>yaml</code></td><td><span class="trust schema-checked">schema-checked</span></td><td>structural schema constraints</td><td>schema-validator</td><td>schema tree</td></tr>
+<tr><td><code>zig</code></td><td><span class="trust trusted/no-backend">trusted/no-backend</span></td><td>explicit trusted boundary; no verdict is spoken</td><td>none</td><td>abstract model projection only after an adapter is registered</td></tr>
+</tbody></table>
+</section>
+<section id="diagram">
+<h2>Statechart projection</h2>
+<pre>stateDiagram-v2
+    %% theme: blueprint
+    direction LR
+    note left of idle
+      payment-flow
+    end note
+    [*] --&gt; idle
+    idle --&gt; paying
+    paying --&gt; done
+    done --&gt; paying
+    classDef breaks fill:#ffecee,stroke:#e72e3b
+    classDef mayBreak fill:#fff3e6,stroke:#e8730c
+    class done breaks
+    class paying mayBreak
+    note right of done
+      This state must never be reached.
+    end note
+    %% Legend: breaks = must never be reached; mayBreak = on a path to a break.
+    idle : Waiting for payment
+    %% view.label idle = Waiting for payment
+    paying : Authorizing
+    %% view.label paying = Authorizing
+    done : Paid
+    %% view.label done = Paid
+    classDef bugPath fill:#fff0f0,stroke:#e72e3b,stroke-width:2px
+    class idle bugPath
+    class paying bugPath
+    class done bugPath
+    %% BUG-1: idle -&gt; paying -&gt; done
+    %% BUG-1.1: idle -&gt; paying
+    %% BUG-1.2: paying -&gt; done
+    classDef viewTheme fill:#eef5ff,stroke:#2f6feb</pre>
+</section>
+<section id="receipt"><h2>Receipt</h2><p class="muted">obligation <code>payment-safety</code> · verdict <code>confirmed-finding</code> · digest <code>902c2ff95ab449454971dd80bc3e2f2bff33bb41ee0d35fd447a06c8e36dcf2e</code></p></section>
+</main>
+<!-- deterministic verification console; no script src, link href or fetch -->
+</body>
+</html>

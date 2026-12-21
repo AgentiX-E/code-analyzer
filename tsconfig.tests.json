@@ -28,6 +28,8 @@
       "@code-analyzer/server/*": ["./packages/server/src/*"],
       "@code-analyzer/cli": ["./packages/cli/src/index.ts"],
       "@code-analyzer/cli/*": ["./packages/cli/src/*"],
+      "@code-analyzer/verify": ["./packages/verify/src/index.ts"],
+      "@code-analyzer/verify/*": ["./packages/verify/src/*"],
       "@code-analyzer/integration": ["./packages/integration/src/index.ts"],
       "@code-analyzer/integration/*": ["./packages/integration/src/*"],
       "graphql-yoga": ["./packages/server/node_modules/graphql-yoga"],

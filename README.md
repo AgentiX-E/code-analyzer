@@ -84,46 +84,47 @@ Status words are defined in [`benchmarks/status-register.json`](benchmarks/statu
 
 Checkmarks indicate features verified through automated tests.
 
-| Capability                                                                             | Status                                                                     |
-| -------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| Knowledge Graph (36 node types, 43 relationship types)                                 | Tested — unit                                                              |
-| 19-Phase Analysis Pipeline                                                             | Partial — see register                                                     |
-| 31-Language Parsing (tree-sitter + regex fallback)                                     | Partial — see register                                                     |
-| Scope Resolution (3-tier: same-file, cross-file, namespace)                            | Tested — unit                                                              |
-| PR Review (50+ heuristic rules, 6 categories)                                          | Tested — integration                                                       |
-| Cypher Query Engine (lexer → parser → planner → executor)                              | Tested — unit                                                              |
-| MCP Server (57 tools, 15 resources, 5 prompts)                                         | Partial — see register                                                     |
-| Agent Tool Selection (100 tasks over the 51-tool catalog)                              | Verified — 0.8250 decoyed vs 0.3500 for BM25                               |
-| Agent Capability Boundary (profile × effect, read-only role)                           | Verified — 0 of 200 read, 96 of 100 when the user asked                    |
-| VS Code Extension (15 Copilot Chat slash commands)                                     | Tested — unit                                                              |
-| Web Dashboard (8 interactive views)                                                    | Partial — see register                                                     |
-| HITL Review API (durable tasks, inline annotations, AG-UI stream, RBAC principal keys) | Tested — 89 server tests, 30 web tests, 6 end-to-end stories, browser gate |
-| GitHub Integration (webhooks, check runs, cross-repo PR)                               | Tested — integration                                                       |
-| AI Agent Auto-Detection (12 agents)                                                    | Tested — unit                                                              |
-| RBAC (5 roles, 27 permissions, exported engine, HITL principal keys)                   | Tested — unit, authenticated HTTP and E2E                                  |
-| Secret Scanner (16 patterns)                                                           | Tested — unit                                                              |
-| Impact Analysis (BFS-based change propagation)                                         | Tested — integration                                                       |
-| Cross-Repo Analysis (federated search, contract detection)                             | Verified — 49/49 imports, 73/73 traces on two real checkouts               |
-| Security Rule Families (weak cipher/hash/random, cookie flags)                         | Verified — 513/513 vulnerable, 0 false positives on OWASP Benchmark        |
-| Taint Analysis (source → sink path tracking)                                           | Verified — OWASP Benchmark score 1.000 (TPR 1.000 / FPR 0.000)             |
-| Graph Store (in-memory + SQLite with FTS5)                                             | Tested — unit                                                              |
-| Rate Limiting (sliding window)                                                         | Tested — unit                                                              |
-| Health Checks + Graceful Shutdown                                                      | Tested — integration                                                       |
-| Benchmark Framework (ca-bench, real-world PR suite)                                    | Partial — see register                                                     |
-| Cost Accounting (per-call ledger, tag totals, spend ceiling)                           | Tested — unit and end-to-end                                               |
-| Prefix Reuse (instructions lead the prompt, file closes it)                            | Tested — 98.05 % reuse against 10.46 %, 30 real requests                   |
-| Competitor Replay (a corpus result is paid for once)                                   | Tested — record/replay round trip, identical F1, zero paid calls           |
-| Missed-Golden Attribution (every miss has a named cause)                               | Tested — 5 disjoint buckets, partition asserted, 10 unit cases             |
-| Rejection Shape (a miss says whether the lane looked elsewhere)                        | Tested — same-line / within-10 / beyond / no-line, sum asserted            |
-| Corpus-Scaled Spend Ceiling (a ceiling that moves with the work)                       | Tested — 0.15 USD per pull request, floored at the registered run          |
-| Hostile Input Bound (a source file cannot stop the parser)                             | Tested — nine languages at 36–156 KB, 400 ms budget, 9 ms worst            |
-| Measured-Error Interval (an unanswered pair is not a miss)                             | Tested — bound published beside F1, retry schedule unit-tested             |
+| Capability                                                                             | Status                                                                          |
+| -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| Knowledge Graph (36 node types, 43 relationship types)                                 | Tested — unit                                                                   |
+| 19-Phase Analysis Pipeline                                                             | Partial — see register                                                          |
+| 31-Language Parsing (tree-sitter + regex fallback)                                     | Partial — see register                                                          |
+| Scope Resolution (3-tier: same-file, cross-file, namespace)                            | Tested — unit                                                                   |
+| PR Review (50+ heuristic rules, 6 categories)                                          | Tested — integration                                                            |
+| Cypher Query Engine (lexer → parser → planner → executor)                              | Tested — unit                                                                   |
+| MCP Server (57 tools, 15 resources, 5 prompts)                                         | Partial — see register                                                          |
+| Agent Tool Selection (100 tasks over the 51-tool catalog)                              | Verified — 0.8250 decoyed vs 0.3500 for BM25                                    |
+| Agent Capability Boundary (profile × effect, read-only role)                           | Verified — 0 of 200 read, 96 of 100 when the user asked                         |
+| VS Code Extension (15 Copilot Chat slash commands)                                     | Tested — unit                                                                   |
+| Web Dashboard (8 interactive views)                                                    | Partial — see register                                                          |
+| HITL Review API (durable tasks, inline annotations, AG-UI stream, RBAC principal keys) | Tested — 89 server tests, 30 web tests, 6 end-to-end stories, browser gate      |
+| GitHub Integration (webhooks, check runs, cross-repo PR)                               | Tested — integration                                                            |
+| AI Agent Auto-Detection (12 agents)                                                    | Tested — unit                                                                   |
+| RBAC (5 roles, 27 permissions, exported engine, HITL principal keys)                   | Tested — unit, authenticated HTTP and E2E                                       |
+| Secret Scanner (16 patterns)                                                           | Tested — unit                                                                   |
+| Impact Analysis (BFS-based change propagation)                                         | Tested — integration                                                            |
+| Cross-Repo Analysis (federated search, contract detection)                             | Verified — 49/49 imports, 73/73 traces on two real checkouts                    |
+| Security Rule Families (weak cipher/hash/random, cookie flags)                         | Verified — 513/513 vulnerable, 0 false positives on OWASP Benchmark             |
+| Taint Analysis (source → sink path tracking)                                           | Verified — OWASP Benchmark score 1.000 (TPR 1.000 / FPR 0.000)                  |
+| Graph Store (in-memory + SQLite with FTS5)                                             | Tested — unit                                                                   |
+| Rate Limiting (sliding window)                                                         | Tested — unit                                                                   |
+| Health Checks + Graceful Shutdown                                                      | Tested — integration                                                            |
+| Benchmark Framework (ca-bench, real-world PR suite)                                    | Partial — see register                                                          |
+| Cost Accounting (per-call ledger, tag totals, spend ceiling)                           | Tested — unit and end-to-end                                                    |
+| Prefix Reuse (instructions lead the prompt, file closes it)                            | Tested — 98.05 % reuse against 10.46 %, 30 real requests                        |
+| Competitor Replay (a corpus result is paid for once)                                   | Tested — record/replay round trip, identical F1, zero paid calls                |
+| Missed-Golden Attribution (every miss has a named cause)                               | Tested — 5 disjoint buckets, partition asserted, 10 unit cases                  |
+| Rejection Shape (a miss says whether the lane looked elsewhere)                        | Tested — same-line / within-10 / beyond / no-line, sum asserted                 |
+| Corpus-Scaled Spend Ceiling (a ceiling that moves with the work)                       | Tested — 0.15 USD per pull request, floored at the registered run               |
+| Hostile Input Bound (a source file cannot stop the parser)                             | Tested — nine languages at 36–156 KB, 400 ms budget, 9 ms worst                 |
+| Measured-Error Interval (an unanswered pair is not a miss)                             | Tested — bound published beside F1, retry schedule unit-tested                  |
+| Verification Obligation Runtime (obligation bus, 34 capability cards, 8 $0 gates)      | Tested — 23 modules, 32 unit tests, 1 end-to-end story, 8 reproducibility gates |
 
 ---
 
 ## Architecture
 
-The platform is structured as a 10-package pnpm monorepo with clear separation of concerns:
+The platform is structured as an 11-package pnpm monorepo with clear separation of concerns:
 
 ```
 +---------------------------------------------------------------+
@@ -160,6 +161,7 @@ The platform is structured as a 10-package pnpm monorepo with clear separation o
 | `@code-analyzer/infra`        | Infrastructure: graph stores (in-memory, SQLite), file discovery, git operations, concurrency |
 | `@code-analyzer/analyzer`     | Analysis: 31-language parsers, 19-phase DAG pipeline, scope resolution, auto-index/watch      |
 | `@code-analyzer/intelligence` | Intelligence: 50+ review rules, cross-repo, impact analysis, embeddings, taint analysis       |
+| `@code-analyzer/verify`       | Verification obligations, capability cards, evidence gates and projection-only views          |
 | `@code-analyzer/mcp`          | MCP server: 57 tools, 15 resources, 5 prompts, Cypher engine, middleware                      |
 | `@code-analyzer/server`       | HTTP REST API server with webhook support, rate limiting, graceful shutdown                   |
 | `@code-analyzer/cli`          | CLI: init, analyze, search, review, status, agent commands                                    |
@@ -211,6 +213,9 @@ artifact is public and checkable, and it is the number the next iteration is mea
 - **[Web Dashboard](docs/WEB-DASHBOARD.md)** — Interactive UI guide, hooks, API client
 - **[GitHub Integration](docs/GITHUB-INTEGRATION.md)** — Webhooks, cross-repo PR, check runs
 - **[Language Support](docs/language-support.md)** — 31-language coverage and quality matrix
+- **[Formal Verification](docs/VERIFY-ARCHITECTURE.md)** — Obligation bus, capability ceilings, evidence gates and projection rules
+- **[Verification Statement](docs/VERIFY-STATEMENT.md)** — Allowed wording, four labels and the `false-proven = 0` predicate
+- **[Verification Console](docs/verify-console.html)** — Self-contained capability cards and statechart projection
 - **[Configuration](docs/CONFIGURATION.md)** — Options, environment variables, tuning
 - **[Integrations](docs/INTEGRATIONS.md)** — AI agent setup guides (12 agents)
 - **[Troubleshooting](docs/troubleshooting.md)** — Common issues, performance tuning, debugging

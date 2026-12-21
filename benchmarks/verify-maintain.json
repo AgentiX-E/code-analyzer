@@ -1,0 +1,30 @@
+{
+  "schema": "verify-maintain/v1",
+  "corpusSha": "ae036521f945c16a3053a8a68e747ef267c2941b80e2c9e393cdb5db6f2d3c37",
+  "cases": [
+    {
+      "id": "unchanged",
+      "status": "in sync",
+      "broken": 0,
+      "marker": "next"
+    },
+    {
+      "id": "appended-line",
+      "status": "updated",
+      "broken": 0,
+      "marker": "next"
+    },
+    {
+      "id": "moved-anchor",
+      "status": "bug",
+      "broken": 1,
+      "marker": "old"
+    },
+    {
+      "id": "removed-anchor",
+      "status": "blocked",
+      "broken": 1,
+      "marker": "old"
+    }
+  ]
+}

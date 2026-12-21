@@ -1,0 +1,68 @@
+{
+  "schema": "verify-trust/v1",
+  "corpusSha": "35ffe936f7f9ed91c8bb802b1cbfdb23718b583c4864f7b1e14bd20304c9bc83",
+  "cases": [
+    {
+      "id": "clean",
+      "ok": true,
+      "violations": []
+    },
+    {
+      "id": "hole-assume",
+      "ok": false,
+      "violations": [
+        "forbidden proof hole: assume"
+      ]
+    },
+    {
+      "id": "hole-admit",
+      "ok": false,
+      "violations": [
+        "forbidden proof hole: admit"
+      ]
+    },
+    {
+      "id": "hole-sorry",
+      "ok": false,
+      "violations": [
+        "forbidden proof hole: sorry"
+      ]
+    },
+    {
+      "id": "hole-axiom",
+      "ok": false,
+      "violations": [
+        "forbidden proof hole: axiom"
+      ]
+    },
+    {
+      "id": "hole-verify-false",
+      "ok": false,
+      "violations": [
+        "forbidden proof hole: {:verify false}"
+      ]
+    },
+    {
+      "id": "hole-decreases",
+      "ok": false,
+      "violations": [
+        "forbidden proof hole: decreases *"
+      ]
+    },
+    {
+      "id": "drift",
+      "ok": false,
+      "violations": [
+        "source bytes differ from the released bytes"
+      ]
+    },
+    {
+      "id": "missing-note",
+      "ok": false,
+      "violations": [
+        "no TRUSTED note records the trusted boundary"
+      ]
+    }
+  ],
+  "rejected": 8
+}

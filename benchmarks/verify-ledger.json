@@ -1,0 +1,44 @@
+{
+  "schema": "verify-ledger/v1",
+  "corpusSha": "181af334c7597ccc941a74d56097563aed23964baffccc80babb2d55877072c0",
+  "rows": [
+    {
+      "obligationId": "o-green",
+      "status": "formally-verified",
+      "evidence": "exit=0; engines=agree",
+      "exitCode": 0,
+      "durationMs": 4,
+      "tool": "in-repo-formal-fsm",
+      "sourceDigest": "sha-green"
+    },
+    {
+      "obligationId": "o-timeout",
+      "status": "timeout",
+      "evidence": "ceiling=100ms",
+      "exitCode": 124,
+      "durationMs": 100,
+      "tool": "in-repo-formal-fsm",
+      "sourceDigest": "sha-timeout"
+    },
+    {
+      "obligationId": "o-skip",
+      "status": "skipped",
+      "evidence": "backend absent",
+      "exitCode": 0,
+      "durationMs": 0,
+      "tool": "none",
+      "sourceDigest": "sha-skip"
+    }
+  ],
+  "counts": {
+    "verified": 1,
+    "timeout": 1,
+    "skipped": 1
+  },
+  "rejected": [
+    {
+      "obligationId": "o-lie",
+      "refused": true
+    }
+  ]
+}

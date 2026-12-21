@@ -1,0 +1,15 @@
+{
+  "schema": "verify-mutation-corpus/v1",
+  "note": "$0 mutation gate: a removed back-edge must change the grounded verdict; a check that never fails proves nothing.",
+  "fixture": {
+    "path": "benchmarks/formal-fixtures/payment-double-charge.ts",
+    "sha256": "c0ebaeb07e8b9390c1e97030a776ec94a7e0d4c114c77c6a65dd1a056eafd03b"
+  },
+  "machine": "payment-flow",
+  "initial": "idle",
+  "invariants": [{ "id": "NoDoubleCharge", "forbidden": ["done"] }],
+  "mutation": {
+    "from": "case 'paying': this.state = 'done'; break;",
+    "to": "case 'paying': this.state = 'idle'; break;"
+  }
+}

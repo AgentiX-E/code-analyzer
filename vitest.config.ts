@@ -58,6 +58,7 @@ export default defineConfig({
       '@code-analyzer/mcp': resolve(packagesDir, 'mcp/src'),
       '@code-analyzer/server': resolve(packagesDir, 'server/src'),
       '@code-analyzer/cli': resolve(packagesDir, 'cli/src'),
+      '@code-analyzer/verify': resolve(packagesDir, 'verify/src'),
       '@code-analyzer/integration': resolve(packagesDir, 'integration/src'),
     },
   },
@@ -111,6 +112,7 @@ export default defineConfig({
         'packages/mcp/src/**/*.ts',
         'packages/server/src/**/*.ts',
         'packages/cli/src/**/*.ts',
+        'packages/verify/src/**/*.ts',
       ],
       // Honest exclusion set — only genuinely non-functional files.
       // Every production source file is counted toward coverage.
@@ -176,6 +178,10 @@ export default defineConfig({
         'packages/infra/src/resilience/index.ts',
         'packages/infra/src/index.ts',
         'packages/cli/src/index.ts', // Process entry point — covered by the same reason as `**/start.ts`
+        // **A barrel that is a barrel**: `packages/verify/src/index.ts` is a re-export list only, with no
+        // construct of its own; every module it re-exports is counted at 100 % on all four dimensions, so what
+        // this excludes is an import list.
+        'packages/verify/src/index.ts',
         // **The one file a pattern for `provider.ts` would have hidden.** `**/provider.ts` matched this path as well
         // as the pure one below, and this one carries fifteen executable constructs - so it was excluded from
         // coverage by its name rather than by its content, which is the defect the comment above describes.

@@ -1,0 +1,19 @@
+{
+  "schema": "verify-mutation/v1",
+  "corpusSha": "5cc5853e64fa400dced33057b78e9d528b2b5b58cb4b12ec4a0885569a643ab9",
+  "fixture": {
+    "path": "benchmarks/formal-fixtures/payment-double-charge.ts",
+    "sha256": "c0ebaeb07e8b9390c1e97030a776ec94a7e0d4c114c77c6a65dd1a056eafd03b"
+  },
+  "base": {
+    "kind": "confirmed-finding",
+    "hasDefect": true,
+    "sourceSha": "c0ebaeb07e8b9390c1e97030a776ec94a7e0d4c114c77c6a65dd1a056eafd03b"
+  },
+  "mutated": {
+    "kind": "holds",
+    "hasDefect": false,
+    "sourceSha": "30bad1b41aab109cfcc615b7e7715ffe957c36732bce5f9f9807fc522299a6e7"
+  },
+  "killed": true
+}

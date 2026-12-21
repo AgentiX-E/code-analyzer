@@ -1,0 +1,53 @@
+{
+  "schema": "verify-obligations/v1",
+  "corpusSha": "77e5110a69029676e7827116e5575ee98858683f453acaf08c2a43cfa93f922a",
+  "fixture": {
+    "path": "benchmarks/formal-fixtures/payment-double-charge.ts",
+    "sha256": "c0ebaeb07e8b9390c1e97030a776ec94a7e0d4c114c77c6a65dd1a056eafd03b"
+  },
+  "cards": {
+    "cardCount": 34,
+    "checked": 8,
+    "schemaChecked": 10,
+    "notApplicable": 1,
+    "noBackend": 15,
+    "falseProven": 0
+  },
+  "obligations": [
+    {
+      "id": "payment-safety",
+      "obligationId": "1ed6654836880d44",
+      "fragment": "ts-switch-state",
+      "gaps": [
+        "only the declared switch-on-string-state fragment is modelled",
+        "cross-file calls remain assumptions"
+      ]
+    },
+    {
+      "id": "payment-liveness",
+      "obligationId": "df221e2901e23885",
+      "fragment": "ts-liveness",
+      "gaps": [
+        "terminal set is caller-declared; fairness is not modelled"
+      ]
+    }
+  ],
+  "assumptions": [
+    {
+      "n": 1,
+      "text": "the event argument is a valid state label",
+      "file": "benchmarks/formal-fixtures/payment-double-charge.ts",
+      "line": 10,
+      "anchorText": "switch (this.state) {",
+      "unguaranteed": true,
+      "mark": "(!)"
+    }
+  ],
+  "checks": {
+    "capabilityCardsComplete": true,
+    "falseProvenZero": true,
+    "obligationIdsDeterministic": true,
+    "emptyGapsRejected": true,
+    "unguaranteedAssumptionMarked": true
+  }
+}

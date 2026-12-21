@@ -1,0 +1,31 @@
+{
+  "schema": "verify-provision/v1",
+  "corpusSha": "88ec31c0ff540163cc40505f4cce8184ed54027dc9ac644c7fc0c8080b27ca0e",
+  "cases": [
+    {
+      "id": "all-present",
+      "ok": true,
+      "checked": 3,
+      "missing": [],
+      "mismatched": []
+    },
+    {
+      "id": "missing-tool",
+      "ok": false,
+      "checked": 3,
+      "missing": [
+        "tla-ts.js"
+      ],
+      "mismatched": []
+    },
+    {
+      "id": "truncated-wasm",
+      "ok": false,
+      "checked": 3,
+      "missing": [],
+      "mismatched": [
+        "everystate.wasm"
+      ]
+    }
+  ]
+}

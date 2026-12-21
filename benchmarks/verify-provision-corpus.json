@@ -1,0 +1,26 @@
+{
+  "schema": "verify-provision-corpus/v1",
+  "note": "$0 checksum-provisioning corpus: exact match, missing tool, mismatched bytes.",
+  "manifest": {
+    "z3.wasm": "aa",
+    "everystate.wasm": "bb",
+    "tla-ts.js": "cc"
+  },
+  "cases": [
+    {
+      "id": "all-present",
+      "present": { "z3.wasm": "aa", "everystate.wasm": "bb", "tla-ts.js": "cc" },
+      "expect": { "ok": true, "missing": [], "mismatched": [], "checked": 3 }
+    },
+    {
+      "id": "missing-tool",
+      "present": { "z3.wasm": "aa", "everystate.wasm": "bb" },
+      "expect": { "ok": false, "missing": ["tla-ts.js"], "mismatched": [], "checked": 3 }
+    },
+    {
+      "id": "truncated-wasm",
+      "present": { "z3.wasm": "aa", "everystate.wasm": "bad", "tla-ts.js": "cc" },
+      "expect": { "ok": false, "missing": [], "mismatched": ["everystate.wasm"], "checked": 3 }
+    }
+  ]
+}

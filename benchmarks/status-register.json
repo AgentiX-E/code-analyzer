@@ -153,6 +153,10 @@
     "HITL Review API": {
       "status": "tested",
       "evidence": "packages/server/src/__tests__/hitl-hub.test.ts, hitl-review.test.ts, hitl-http.test.ts, hitl-policy.test.ts, hitl-auth-http.test.ts; packages/core/src/__tests__/rbac.test.ts; packages/web/src/__tests__/hitl-review-panel.test.tsx, hitl-api.test.ts; tests/e2e/a-reviewer-answers-an-inline-annotation-over-http.test.ts; tests/e2e/a-reviewer-acts-under-an-authenticated-hitl-policy.test.ts; tests/e2e/a-reviewer-reviews-and-annotates-in-a-real-browser.test.ts with scripts/hitl-browser-gate.ts"
+    },
+    "Verification Obligation Runtime": {
+      "status": "tested",
+      "evidence": "packages/verify/src/__tests__/ (32 tests, 100% on all four dimensions per file); tests/e2e/a-verification-obligation-is-proven-honestly.test.ts; tests/unit/scripts/a-verification-layer-is-reproducible.test.ts; eight $0 gates under scripts/verify-*-gate.mjs with committed artifacts under benchmarks/verify-*.json; docs/verify-console.html"
     }
   }
 }

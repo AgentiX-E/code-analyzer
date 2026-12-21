@@ -1,0 +1,35 @@
+{
+  "schema": "verify-maintain-corpus/v1",
+  "note": "$0 drift-maintenance corpus: in sync, updated, moved anchor and removed anchor.",
+  "anchors": [{ "file": "a.ts", "line": 2, "text": "case x: state = y" }],
+  "cases": [
+    {
+      "id": "unchanged",
+      "before": "a\ncase x: state = y\nc",
+      "after": "a\ncase x: state = y\nc",
+      "expectStatus": "in sync",
+      "expectMarker": "next"
+    },
+    {
+      "id": "appended-line",
+      "before": "a\ncase x: state = y\nc",
+      "after": "a\ncase x: state = y\nc\nd",
+      "expectStatus": "updated",
+      "expectMarker": "next"
+    },
+    {
+      "id": "moved-anchor",
+      "before": "a\ncase x: state = y\nc",
+      "after": "case x: state = y\nc\na",
+      "expectStatus": "bug",
+      "expectMarker": "old"
+    },
+    {
+      "id": "removed-anchor",
+      "before": "a\ncase x: state = y\nc",
+      "after": "a\nX\nc",
+      "expectStatus": "blocked",
+      "expectMarker": "old"
+    }
+  ]
+}

@@ -1,0 +1,48 @@
+{
+  "schema": "verify-obligation-corpus/v1",
+  "note": "$0 deterministic input for the verification obligation gate: one real fixture, two obligations, one registered assumption and the expected capability-card partition.",
+  "fixture": {
+    "path": "benchmarks/formal-fixtures/payment-double-charge.ts",
+    "sha256": "c0ebaeb07e8b9390c1e97030a776ec94a7e0d4c114c77c6a65dd1a056eafd03b"
+  },
+  "obligations": [
+    {
+      "id": "payment-safety",
+      "lang": "typescript",
+      "file": "payment-double-charge.ts",
+      "symbol": "Payment",
+      "line": 11,
+      "fragment": "ts-switch-state",
+      "property": { "kind": "invariant", "spec": "NoDoubleCharge" },
+      "gaps": [
+        "only the declared switch-on-string-state fragment is modelled",
+        "cross-file calls remain assumptions"
+      ]
+    },
+    {
+      "id": "payment-liveness",
+      "lang": "typescript",
+      "file": "payment-double-charge.ts",
+      "symbol": "Payment",
+      "line": 11,
+      "fragment": "ts-liveness",
+      "property": { "kind": "liveness", "spec": "ReachesTerminal" },
+      "gaps": ["terminal set is caller-declared; fairness is not modelled"]
+    }
+  ],
+  "assumptions": [
+    {
+      "text": "the event argument is a valid state label",
+      "line": 10,
+      "guaranteed": false
+    }
+  ],
+  "expected": {
+    "cardCount": 34,
+    "checked": 8,
+    "schemaChecked": 10,
+    "notApplicable": 1,
+    "noBackend": 15,
+    "falseProven": 0
+  }
+}
