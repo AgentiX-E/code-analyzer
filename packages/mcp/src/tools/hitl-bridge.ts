@@ -34,6 +34,20 @@ function recordOf(value: unknown): Record<string, unknown> {
     : {};
 }
 
+/**
+ * Strip trailing slashes in one backward scan.
+ *
+ * **Why not `replace(/\/+$/, '')`.** CodeQL's `js/polynomial-redos` flagged the trailing-slash regex on
+ * server-configured `baseUrl` and `apiPrefix` (alerts 1742/1743): a string of many `/` characters makes the
+ * engine try every starting position before failing the anchor. A linear scan from the end has one path and
+ * cannot backtrack, so an uncontrolled value costs its own length rather than its square.
+ */
+function stripTrailingSlashes(value: string): string {
+  let end = value.length;
+  while (end > 0 && value.charCodeAt(end - 1) === 47) end -= 1;
+  return value.slice(0, end);
+}
+
 /** Real HTTP client over the five HITL companions an agent needs: create, annotate, read, regenerate. */
 export class HitlBridge {
   readonly baseUrl: string;
@@ -41,10 +55,10 @@ export class HitlBridge {
   private readonly apiKey?: string;
 
   constructor(options: HitlBridgeOptions) {
-    const baseUrl = options.baseUrl.trim().replace(/\/+$/, '');
+    const baseUrl = stripTrailingSlashes(options.baseUrl.trim());
     if (baseUrl.length === 0) throw new Error('HITL baseUrl must be a non-empty string');
     this.baseUrl = baseUrl;
-    this.apiPrefix = (options.apiPrefix ?? '/api/v1').replace(/\/+$/, '');
+    this.apiPrefix = stripTrailingSlashes(options.apiPrefix ?? '/api/v1');
     if (options.apiKey !== undefined && options.apiKey.length > 0) this.apiKey = options.apiKey;
   }
 

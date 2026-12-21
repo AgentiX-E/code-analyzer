@@ -92,6 +92,16 @@ describe('HitlBridge', () => {
     expect(bridge.apiPrefix).toBe('/custom');
     expect(bridge.endpointBase).toBe('http://127.0.0.1:9/custom');
     expect(new HitlBridge({ baseUrl: 'http://127.0.0.1:9' }).apiPrefix).toBe('/api/v1');
+    const longSlashes = '/'.repeat(50_000);
+    const longBridge = new HitlBridge({
+      baseUrl: `http://127.0.0.1:9${longSlashes}`,
+      apiPrefix: `/custom${longSlashes}`,
+    });
+    expect(longBridge.baseUrl).toBe('http://127.0.0.1:9');
+    expect(longBridge.apiPrefix).toBe('/custom');
+    expect(
+      new HitlBridge({ baseUrl: 'http://127.0.0.1:9', apiPrefix: longSlashes }).apiPrefix,
+    ).toBe('');
     expect(() => new HitlBridge({ baseUrl: '   ' })).toThrow(
       'HITL baseUrl must be a non-empty string',
     );
