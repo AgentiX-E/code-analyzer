@@ -115,11 +115,11 @@ Remaining phases, in order:
 
 The design follows published practice rather than inventing vocabulary: chart and checked model as
 one object, numbered counterexample paths, and view modules that cannot change trust classes
-([pstack](https://github.com/poteto/pstack)); TLC-compatible TLA+ checking with projected graphs
+([pstack statechart skill](https://github.com/ChHsiching/pstack-zcode/blob/main/skills/statechart/SKILL.md)); TLC-compatible TLA+ checking with projected graphs
 ([everystate](https://github.com/mattzcarey/everystate)); Mermaid `stateDiagram-v2` grammar
 ([Mermaid docs](https://mermaid.js.org/syntax/stateDiagram.html)); Rust verification with
 [Verus](https://github.com/verus-lang/verus) and [Kani](https://github.com/model-checking/kani);
-executable language semantics in [K](https://www.kframework.org/); and the vericoding benchmark for
+executable language semantics in [K](https://kframework.org/); and the vericoding benchmark for
 formally verified synthesis ([arXiv:2509.22908](https://arxiv.org/abs/2509.22908)).
 
 The honest boundary is not a limitation of effort: general termination and equivalence are
