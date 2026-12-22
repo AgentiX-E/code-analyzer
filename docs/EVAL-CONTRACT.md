@@ -32467,3 +32467,43 @@ and the R-314 Martian confirmation remains 37.80 all / 37.72 Core against floors
 reflection and cross-module attribution are outside a lexical scan and are stated in the tool text. The next queued
 product step is B2 (same-LLM 25-PR slice and judge parity, ≈$3–5), followed by B1 (≈$0.5–1.0), B5 ($0–5) and a
 lane-exclusion policy step only if a lane step is promoted; issue #101's contract remains an accepted boundary.
+
+### 340 R-317 (2026-12-22): pre-registration — same-LLM competitor row on an AACR 25-PR slice with judge parity (B2)
+
+**1. The question.** AACR-Bench currently holds two numbers taken under different conditions: our 31.44 % F1 on the
+pinned fifty pull requests (run `45057608080`, corpus `file-level-semantic-v1`), and the competitor's self-reported
+25.10 % under its own LLM (Claude-4.6-Opus) and its own judge. The missing measurement is the competitor's P/R/F1
+under **our LLM** (`deepseek-chat`) and **our judge**, on the same slice our shipped reviewer reads, with the same
+pairwise and file-level instruments applied to both arms — the AACR counterpart of the Martian same-LLM rows
+(§335, R-312).
+
+**2. Pre-registered slice, arms and instruments (written before the dispatch).** One dispatch of `aacr-bench.yml` on
+`master`:
+
+- `dataset: aacr`, `competitor: record`, `file_semantic_judge: on`, `max_pull_requests: 25`,
+  `skip_pull_requests: 100` — rows 101–125 (0-based indices 100–124) of the 196-row corpus, contiguous, disjoint
+  from the published pinned-50 slice (rows 1–50) and the held-out region used by earlier confirmations (rows
+  51–100). Sixteen of the twenty-five rows already carry fingerprint-verified, text-bearing competitor rows in
+  `benchmarks/aacr/competitor-baseline.json` (recorded 2026-12-12 under the same judge and tool version); the
+  remaining nine are recorded by this dispatch. The artifact records the replay/record split.
+- Our arm: the shipped five lanes (`profile: advisory`, `code_context: off`, all device switches off, `agent: off`,
+  `pull_request_budget: 12`), reviewed fresh on the slice.
+- Competitor arm: `@alibaba-group/open-code-review@1.13.8` through its own CLI with
+  `OCR_LLM_URL=https://api.deepseek.com/anthropic`, `OCR_LLM_MODEL=deepseek-chat`,
+  `OCR_LLM_TOKEN=${{ secrets.DEEPSEEK_API_KEY }}` — the same DeepSeek family as our reviewer and judge.
+- Judge, both arms: `deepseek-chat` at `https://api.deepseek.com/v1`, prompt `aacr-judge-v1` (pairwise matrix,
+  headline) and `file-level-semantic-v1` (one call per file over the numbered reference list, the corpus's
+  non-deprecated protocol) bought in the same job for both arms.
+- Cost ceiling: the recording ceiling `AACR_MAX_USD=12`; expected ≈ $3–5.
+
+**3. Acceptance rule (written before the artifact is read).** Accept the row as a usable same-LLM reference when the
+run reviews all twenty-five pull requests, `scripts/aacr-paired-replay.mjs --check` repeats the artifact's figures,
+and the competitor file-level reading is non-degenerate (`findings > 0`, no `degenerateReason`). A row with fewer
+answered pull requests is reported with exclusions named and is not used to move a target. This iteration buys a
+reference row, not a device: no engine default, profile, scorer or cut changes.
+
+**4. Target-floor rule.** Per the standing instruction a target floor is never set below the competitor measured
+under our LLM on the same document: if the competitor's file-level F1 on this pre-registered slice exceeds the current
+`benchmarks/targets.json` `aacr.f1.target` (0.3739), the target is raised to the measured value in the post-run commit;
+otherwise the pinned-50 target is kept. The slice figure is reported beside the pinned-50 figure and no subtraction is
+made across different row sets.
