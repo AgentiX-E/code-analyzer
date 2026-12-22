@@ -162,6 +162,11 @@
       "status": "tested",
       "evidence": "packages/shared/src/__tests__/rate-limit.test.ts (12 tests, 100% four-dimension coverage on packages/shared/src/http/rate-limit.ts); packages/analyzer/src/pipeline/phases/__tests__/embed-api.test.ts (16 tests); packages/analyzer/src/__tests__/embed-api.test.ts (19 tests against a real HTTP server); packages/intelligence/src/review/llm/__tests__/provider.test.ts (22 tests, 100% statements/functions/lines and 96.96% branches on provider.ts in the full run); provider-cost.test.ts (15 tests); packages/intelligence/src/__tests__/review/llm-provider.test.ts (33 tests); tests/e2e/a-throttled-reviewer-and-embedder-wait-and-recover.test.ts (4 real-HTTP stories); docs/EVAL-CONTRACT.md §332",
       "note": "**`tested` and not `verified`, because no benchmark dispatch ran in R-309 (spend $0).** The contract is proved against loopback servers and the full unit/E2E suites; the first paid harness that survives a provider window without losing a lane is what would turn this into `verified`."
+    },
+    "Named Emission Profiles": {
+      "status": "tested",
+      "evidence": "packages/intelligence/src/__tests__/review/the-defect-only-profile-is-a-policy-a-caller-can-name.test.ts (8 tests); packages/intelligence/src/__tests__/review/emission-policy.test.ts (46 tests, outsideProfile accounted apart from truncated); packages/cli/src/__tests__/the-policy-ships-the-comments-that-stand-on-the-change.test.ts (9 tests); tests/e2e/a-team-that-asks-for-defects-only-is-shown-only-defects.test.ts (8 tests over a real git checkout and a spawned CLI); tests/unit/scripts/the-emission-profile-switch-reaches-the-harness-the-artifact-and-the-board.test.ts (5 tests); docs/EVAL-CONTRACT.md §333",
+      "note": "**`tested` and not `verified` until the paid `emission=defects` dispatch lands.** Offline pricing on the committed Martian artifact: shipped 429 emitted / 83 credited / P 0.1958 / R 0.4855 / F1 0.2757 -> defects 273 / 75 / P 0.2747 / R 0.4335 / F1 0.3363; on the AACR artifact the gate loses (31.29 vs 36.51) so it is opt-in."
     }
   }
 }

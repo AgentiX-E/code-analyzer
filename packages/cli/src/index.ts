@@ -7,7 +7,7 @@ import { writeFileSync } from 'node:fs';
 import { EOL } from 'node:os';
 
 import { loadConfigWithDiagnostics, type LoadedConfig } from '@code-analyzer/core';
-import { FUSION_RULE_NAMES } from '@code-analyzer/intelligence';
+import { EMISSION_PROFILE_NAMES, FUSION_RULE_NAMES } from '@code-analyzer/intelligence';
 import { Command } from 'commander';
 
 import { createAgentCommand } from './commands/agent.js';
@@ -452,6 +452,8 @@ interface ScopeOptionBag {
   ensemble?: unknown;
   /** `--max-findings-per-file <number>`. */
   maxFindingsPerFile?: unknown;
+  /** `--emission <profile>`: the named emission policy (shipped, defects, focused, local). */
+  emission?: unknown;
 }
 
 /** Build the change-scope half of a review request, or the reason it cannot be built. */
@@ -475,6 +477,7 @@ function scopeOf(opts: ScopeOptionBag): {
     | 'agent'
     | 'ensemble'
     | 'maxFindingsPerFile'
+    | 'emissionProfile'
   >;
   error?: string;
 } {
@@ -486,6 +489,14 @@ function scopeOf(opts: ScopeOptionBag): {
   if (maxFindings.error !== undefined) return { error: maxFindings.error };
   const maxFindingsPerFile = readPositiveInt(opts.maxFindingsPerFile, 'max-findings-per-file');
   if (maxFindingsPerFile.error !== undefined) return { error: maxFindingsPerFile.error };
+  // **A profile name that is not a profile is refused here rather than resolved later**, so the exit code is the usage
+  // code and the sentence lists the names a caller may use.
+  const emission = textOption(opts.emission);
+  if (emission !== undefined && !(EMISSION_PROFILE_NAMES as readonly string[]).includes(emission)) {
+    return {
+      error: `--emission ${emission} is not a profile. Use one of: ${EMISSION_PROFILE_NAMES.join(', ')}`,
+    };
+  }
 
   // **`--token` falls back to GITHUB_TOKEN**, which every GitHub runner already exports: an invocation that names a
   // pull request and not a token is a caller who expected the environment to supply it, and refusing is not a favour.
@@ -510,6 +521,11 @@ function scopeOf(opts: ScopeOptionBag): {
       // to `true` when present and leaves it absent otherwise, and an absent flag must keep the lanes - the reviewer
       // every published figure before the arm existed was measured on.
       agent: opts.agent === true ? true : undefined,
+      // **Absent leaves the environment variable and then the shipped policy in charge**, because a flag that defaulted
+      // to `shipped` would override `CODE_ANALYZER_EMISSION_PROFILE` on every run.
+      ...(emission === undefined
+        ? {}
+        : { emissionProfile: emission as PrReviewOptions['emissionProfile'] }),
       // **`--ensemble` requires `--agent`**, and the refusal is here rather than in the command: a merge of one reviewer
       // is not a merge, and the alternative is a flag that silently becomes a synonym for `--agent` on a run whose report
       // would still say it merged.
@@ -580,6 +596,10 @@ function prReviewOptionFlags(command: Command): Command {
     .option(
       '--max-findings-per-file <number>',
       'Findings one file may carry under --agent (default: 3)',
+    )
+    .option(
+      '--emission <profile>',
+      `Emission policy deciding what reaches the report: ${EMISSION_PROFILE_NAMES.join(', ')} (default: shipped)`,
     )
     .option(
       '-p, --project-id <id>',

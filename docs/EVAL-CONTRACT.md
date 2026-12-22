@@ -31832,3 +31832,69 @@ because no paid artifact carries a figure yet). **LLM spend $0.** AACR stays at 
 (target ≥ 34.0); Martian stays at shipped P 19.58 / R 48.55 / F1 27.91 with the R1 category-gate arm at 33.0
 (target ≥ 33.0); the same-LLM competitor rows remain B3/B4 in the paid queue, and the point of this change is that
 those runs can now meet a provider window without turning it into a recall figure.
+
+### 333 R-310 (2026-12-21): a named emission profile — `defects` keeps bug, security and performance, reports what the profile excluded, and reaches the CLI, the environment and the Martian harness
+
+**Why this exists.** `scripts/martian-decomposition.mjs` priced every cut the emission policy could take against the
+committed fifty-PR Martian artifact and found one that costs nothing to try: **filter the shipped twelve-finding order
+to the three target-defect categories** (`bug`, `security`, `performance`). Recomputing the committed artifact's own
+`score` field: shipped emits 429 findings for 83 credited (**P 0.1958 / R 0.4855 / F1 0.2757**); filtering that
+order after the budget emits 273 findings for 75 credited (**P 0.2747 / R 0.4335 / F1 0.3363**) — it drops 156
+findings, **112 architecture, 36 maintainability, 5 documentation and 3 style**, and raises F1 by 6.1 points while
+precision rises and recall falls. Filtering before the budget is worse (325 emitted / 78 credited / F1 0.3133), so
+the profile applies the category gate **after** the budget, exactly as `martian-decomposition.mjs` priced it. On the
+AACR artifact the same gate loses points (36.51 → 31.29; emitted 209, credited 102), so **it is an opt-in named profile
+and not the shipped default**: no existing reading moves, and the default stays §330/§331's order.
+
+**What changed in the product (committed before the dispatch named below).**
+
+1. **Named profiles in `@code-analyzer/intelligence`.** `DEFECT_CATEGORIES = Object.freeze(['bug', 'security',
+'performance'])`; `DEFECT_EMISSION_STEPS = Object.freeze([{ kind: 'keep-category', categories: DEFECT_CATEGORIES },
+{ kind: 'budget', k: 12 }])`; `EMISSION_PROFILE_NAMES = ['shipped', 'defects', 'focused', 'local']`;
+   `EMISSION_PROFILES` maps each name to its frozen step list; `emissionProfileOf(name)` checks with `Object.hasOwn`
+   and returns `null` for anything else — **an unknown name is refused, never silently read as `shipped`**. All are
+   exported from `@code-analyzer/intelligence`.
+2. **A finding the profile did not want is not a finding the budget cut.** `EmissionOutcome` gains
+   `outsideProfile`: a `keep-category` drop increments it instead of `truncated` (and stays out of
+   `droppedByCategory`, which names findings dropped by a `drop-category` step). `truncated` is now
+   `items.length - kept.length - droppedUngrounded - outsideProfile - droppedByCategory - droppedByPathClass`, so the
+   accounting identity `kept + droppedUngrounded + droppedByCategory + droppedByPathClass + outsideProfile +
+truncated = items.length` holds on every run.
+3. **CLI.** `review pr` (and `review-pr`) take `--emission <profile>`; `CODE_ANALYZER_EMISSION_PROFILE` sets the
+   process default; the option wins over the variable; a malformed or unknown variable value is ignored and falls
+   back to `shipped`; an unknown explicit profile fails with exit status 2 and
+   `--emission <name> is not a profile. Use one of: shipped, defects, focused, local`. The profile is resolved before
+   any model call. An explicit `--max-findings` still replaces the whole emission policy. The report carries
+   `summary.emissionPolicy.profile`, `.rule` (`describeEmissionSteps`, e.g. `keep bug+security+performance, budget 12`)
+   and `.outsideProfile`; `formatPrReviewText` says `The defects emission policy (keep bug+security+performance,
+budget 12) removed … outside the profile's categories and … beyond the per-pull-request budget` and, when nothing
+   was removed, `… removed nothing.`
+4. **Martian harness.** `run-martian-harness.mjs` reads `MARTIAN_EMISSION` (`shipped` by default, `defects` allowed,
+   anything else refuses to run), imports `DEFECT_CATEGORIES` from the built intelligence module rather than copying
+   three strings, filters the engine-ranked order after the twelve-finding budget, and records
+   `configuration.emission` in the artifact; the workflow takes an `emission` choice input (`shipped` / `defects`)
+   and passes it to the scoring step; `scripts/martian-field.mjs` reads `configuration.emission` back into the field
+   comparison (absent on older records — it does not invent the key).
+
+**Pre-registered acceptance rule for the paid Martian dispatch.** Dispatch `martian-harness.yml` with
+`emission=defects, max_pull_requests=50` on the same fifty-PR corpus and the same DeepSeek model, spending no more
+than the workflow's `max_usd` ceiling. The arm is accepted as a reported improvement only if the committed artifact
+(`configuration.emission == 'defects'`) yields **Martian F1 ≥ 33.0** and its per-PR readings are consistent with the
+offline pricing (precision above shipped's 0.1958, recall below shipped's 0.4855). If it lands below 33.0 the reading
+is reported as measured, the profile stays opt-in with its offline price, and the shipped default is untouched.
+
+**Unit and end-to-end evidence.** `packages/intelligence/src/__tests__/review/the-defect-only-profile-is-a-policy-a-caller-can-name.test.ts`
+(8 tests: category filter, budget 12, `outsideProfile` versus `truncated`, name table, `null` for unknown names,
+`describeEmissionSteps`, frozen values); `packages/intelligence/src/__tests__/review/emission-policy.test.ts` (46
+tests, one updated to assert `outsideProfile: 1, droppedByCategory: [], truncated: 0` for a `keep-category` drop);
+`packages/cli/src/__tests__/the-policy-ships-the-comments-that-stand-on-the-change.test.ts` (9 tests: the defect
+profile through `applyShippedPolicy`, including the budget after the filter);
+`tests/e2e/a-team-that-asks-for-defects-only-is-shown-only-defects.test.ts` (8 tests on a real git checkout and a
+spawned CLI: shipped keeps three categories, `emissionProfile: 'defects'` keeps the bug only and reports
+`outsideProfile: 2`, the text names the profile and the excluded count, the environment variable applies and the
+option overrides it, five malformed environment values fall back to shipped, an unknown option fails with exit 2,
+the spawned CLI exits 2 on `--emission defect`, and `--emission defects --format json` writes
+`summary.emissionPolicy.profile: 'defects'` with every finding in the three categories);
+`tests/unit/scripts/the-emission-profile-switch-reaches-the-harness-the-artifact-and-the-board.test.ts` (5 tests: the
+harness input, the import of `DEFECT_CATEGORIES`, no copied category list, the workflow choice input and env line,
+and `engineOf` reading `configuration.emission` back, absent on old records).

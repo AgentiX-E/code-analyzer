@@ -155,6 +155,22 @@ const PRECAP_JUDGED = String(process.env['MARTIAN_PRECAP'] ?? 'off').toLowerCase
  */
 const CACHE_PREFIX = String(process.env['MARTIAN_CACHE_PREFIX'] ?? 'off').toLowerCase() === 'on';
 /**
+ * **Which named emission profile decides what reaches the judge** (`shipped` or `defects`), and why it is recorded.
+ *
+ * `defects` keeps only the three categories a defect key pays for - `bug`, `security`, `performance` - after the
+ * engine's twelve-comment cut. On the committed Martian artifact that arm posts 273 comments for 75 credited goldens
+ * (F1 33.63) where the shipped policy posts 429 for 83 (F1 27.57); the three-category list comes from the product's
+ * own `DEFECT_CATEGORIES` rather than a copy here, so the harness and `--emission defects` cannot disagree about it.
+ * **Off unless asked and recorded as `configuration.emission`**, because on AACR's remark-shaped key the same gate
+ * loses and the board must be able to tell a defects row from a shipped one.
+ */
+const EMISSION = String(process.env['MARTIAN_EMISSION'] ?? 'shipped').toLowerCase();
+if (EMISSION !== 'shipped' && EMISSION !== 'defects')
+  throw new Error(
+    `MARTIAN_EMISSION is ${JSON.stringify(EMISSION)}, which is not a profile: use 'shipped' (the shipped policy) or ` +
+      "'defects' (bug, security and performance only)",
+  );
+/**
  * **Which entry point the arm is measured through, and why the default is the product rather than the cheaper call.**
  *
  * The engine has two scopes. `reviewPullRequest` reads a list of `{path, diffText}` sections with one twelve-finding
@@ -185,6 +201,14 @@ if (SCOPE !== 'pull-request' && SCOPE !== 'file')
 // definition of what "our row" means. `readGolden` and `fetchDiff` moved there with it.
 async function main() {
   const { LANE_SETS } = await import('../../packages/intelligence/dist/review/llm/prompts.js');
+  // **The one list of categories a defects-only profile keeps**, imported from the product so the harness arm and
+  // `review pr --emission defects` are the same policy rather than two copies that can drift.
+  const { DEFECT_CATEGORIES } =
+    await import('../../packages/intelligence/dist/review/emission-policy.js');
+  const DEFECT_GATE = new Set(EMISSION === 'defects' ? DEFECT_CATEGORIES : []);
+  /** Whether the emission profile admits this finding. Every finding when the profile is `shipped`. */
+  const admittedByProfile = (finding) =>
+    EMISSION !== 'defects' || DEFECT_GATE.has(String(finding.category ?? ''));
   if (!Object.hasOwn(LANE_SETS, LANE_SET))
     throw new Error(
       `MARTIAN_LANE_SET is ${JSON.stringify(LANE_SET)}, which is not a lane set: use one of ` +
@@ -227,6 +251,8 @@ async function main() {
       contextProjection: CONTEXT_PROJECTION ? 'on' : 'off',
       // **The cache-aligned contract switch**, so a cache-prefix arm cannot be compared as if it were the shipped one.
       cachePrefix: CACHE_PREFIX ? 'on' : 'off',
+      // **The emission profile the arm posted**, so a defects-only row cannot be compared as if it were the shipped one.
+      emission: EMISSION,
       // **Which table this run publishes**, so an artifact's stale sibling comparison file cannot be read in its place.
       preCapJudged: PRECAP_JUDGED ? 'on' : 'off',
       // **The third key, and the one that was missing from every row before R-257.** A figure whose entry point is not
@@ -353,7 +379,9 @@ async function main() {
       ', contextProjection ' +
       (CONTEXT_PROJECTION ? 'on' : 'off') +
       ', cachePrefix ' +
-      (CACHE_PREFIX ? 'on' : 'off'),
+      (CACHE_PREFIX ? 'on' : 'off') +
+      ', emission ' +
+      EMISSION,
   );
   // **And what it spent, printed on the way out.** The ledger is registered rather than summarised at the end because
   // these scripts have several exits - a corpus that fails to clone, an account out of credit, a thrown error - and a
@@ -495,7 +523,7 @@ async function main() {
      */
     const rankOf = new Map();
     for (const [at, finding] of (engine.lastRanking ?? []).entries()) rankOf.set(finding, at);
-    const ordered = reviewed
+    const rankedOrder = reviewed
       .map((finding, at) => ({
         finding: findings[at],
         rank: rankOf.get(finding) ?? Number.MAX_SAFE_INTEGER,
@@ -503,6 +531,13 @@ async function main() {
       }))
       .sort((left, right) => left.rank - right.rank || left.at - right.at)
       .map((entry) => entry.finding);
+    // **The emission profile is part of the arm.** `shipped` posts every finding the engine's budget kept; `defects`
+    // posts only the three categories that profile names, after the budget - the same order `review pr --emission
+    // defects` applies (the report's policy stage), so the harness measures the product's cut.
+    const ordered =
+      EMISSION === 'defects'
+        ? rankedOrder.filter((finding) => admittedByProfile(finding))
+        : rankedOrder;
     if (engine.lastRanking !== null) rankedPrs += 1;
     benchmark[pr.url] = {
       pr_title: pr.prTitle,
@@ -592,7 +627,9 @@ async function main() {
                 hedged: entry.score.features.hedged,
                 agreement: entry.score.features.agreement,
               },
-              emitted: emittedBeforeCap.has(entry.finding),
+              // **Emitted means the engine kept it and the emission profile admits it**, so a row the profile left
+              // out is not counted as posted on the defects arm.
+              emitted: emittedBeforeCap.has(entry.finding) && admittedByProfile(f),
               arrival: entry.index,
               pathCrowding: entry.pathCrowding,
               rank,

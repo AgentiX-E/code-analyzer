@@ -180,6 +180,18 @@ on:
         type: choice
         default: 'off'
         options: ['off', 'on']
+      # **Which emission profile decides what reaches the judge.** `shipped` is the policy every earlier figure was
+      # measured under; `defects` keeps only `bug`, `security` and `performance` after the engine's twelve-comment cut -
+      # the arm `--emission defects` runs in the product, which the decomposition priced on the committed artifact at
+      # **33.63 F1 against 27.57** (273 comments / 75 credited goldens against 429 / 83). A dispatch input rather than a
+      # default because the two corpora disagree: on AACR's remark-shaped key the same gate loses, which is why
+      # `configuration.emission` records which arm a row came from.
+      emission:
+        description: 'shipped (the shipped policy) or defects (bug, security, performance only)'
+        required: false
+        type: choice
+        default: 'shipped'
+        options: ['shipped', 'defects']
   schedule:
     # **Off-peak on purpose.** The vendor halves every price outside 01:00-04:00 and 06:00-10:00 UTC on weekdays,
     # so a weekly run at this hour costs half what the same run costs at 08:00 - and this workflow's own artifact
@@ -275,6 +287,7 @@ jobs:
           MARTIAN_CONTEXT_PROJECTION: ${{ inputs.context_projection || 'off' }}
           MARTIAN_CACHE_PREFIX: ${{ inputs.cache_prefix || 'off' }}
           MARTIAN_PRECAP: ${{ inputs.precap || 'off' }}
+          MARTIAN_EMISSION: ${{ inputs.emission || 'shipped' }}
           MARTIAN_SCOPE: ${{ inputs.scope || 'pull-request' }}
           LLM_MAX_USD: ${{ inputs.max_usd || '6' }}
           MARTIAN_REPLAY: ${{ inputs.competitor == 'replay' && 'benchmarks/martian-candidates-open-code-review-deepseek.json' || '' }}

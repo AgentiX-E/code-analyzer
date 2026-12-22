@@ -208,10 +208,12 @@ describe('the shipped emission policy', () => {
     ).toBe('keep security+bug, drop test+style, budget 4');
   });
 
-  it('counts nothing as dropped when the step keeps rather than drops', () => {
+  it('counts nothing as dropped when the step keeps rather than drops, and says they were outside the profile', () => {
     // `keep-category` removes findings too, and **they are not findings the policy refused on a category's account** -
     // they are findings the run never asked for. Reporting them under `droppedByCategory` would tell a reader that the
-    // test lane was suppressed on a run that only ever asked for security findings.
+    // test lane was suppressed on a run that only ever asked for security findings. **And they are not beyond the
+    // budget either**: R-310 counts them in `outsideProfile` so the report sentence names the profile rather than a
+    // budget that never bound.
     const items: Subject[] = [
       { id: 'a', category: 'security' },
       { id: 'b', category: 'bug' },
@@ -220,7 +222,8 @@ describe('the shipped emission policy', () => {
       { kind: 'keep-category', categories: ['security'] },
     ]);
     expect(outcome.droppedByCategory).toEqual([]);
-    expect(outcome.truncated).toBe(1);
+    expect(outcome.outsideProfile).toBe(1);
+    expect(outcome.truncated).toBe(0);
   });
 
   it('keeps a finding whose category or score is absent, instead of treating absence as a match', () => {

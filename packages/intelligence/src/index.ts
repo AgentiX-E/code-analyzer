@@ -628,7 +628,12 @@ export type {
 // Emission policy — the cut the product ships, priced by the table that chose it (§54, §106)
 export {
   applyEmissionPolicy,
+  DEFECT_CATEGORIES,
+  DEFECT_EMISSION_STEPS,
   describeEmissionSteps,
+  EMISSION_PROFILES,
+  EMISSION_PROFILE_NAMES,
+  emissionProfileOf,
   FOCUSED_EMISSION_STEPS,
   LOCAL_EMISSION_STEPS,
   PREVIOUS_EMISSION_STEPS,
@@ -638,6 +643,7 @@ export {
 } from './review/emission-policy.js';
 export type {
   EmissionOutcome,
+  EmissionProfileName,
   EmissionStep,
   EmissionSubject,
   ReviewPathClass,

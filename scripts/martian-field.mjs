@@ -118,6 +118,11 @@ export function engineOf(harness, constructorLine, scriptSource = null) {
   // shipped one as if they were one product.
   const cachePrefix = harness?.configuration?.cachePrefix;
   const aligned = cachePrefix === 'on' || cachePrefix === 'off' ? { cachePrefix } : {};
+  // **The emission profile the arm posted**, recorded by R-310's harness and absent on every earlier record. A row
+  // that named its prompt devices but not its emission profile would compare a defects-only reviewer with the shipped
+  // one as if they were one product; `shipped` is written by the harness too, so a defects row is never the default.
+  const emission = harness?.configuration?.emission;
+  const profile = emission === 'shipped' || emission === 'defects' ? { emission } : {};
   const scope = harness?.configuration?.scope;
   const entryPoint =
     scope === 'pull-request' || scope === 'file'
@@ -148,6 +153,7 @@ export function engineOf(harness, constructorLine, scriptSource = null) {
       ...shapes,
       ...projection,
       ...aligned,
+      ...profile,
       ...entryPoint,
       ...view,
       ...ranking,
@@ -164,6 +170,7 @@ export function engineOf(harness, constructorLine, scriptSource = null) {
         ...shapes,
         ...projection,
         ...aligned,
+        ...profile,
         ...entryPoint,
         ...view,
         ...ranking,

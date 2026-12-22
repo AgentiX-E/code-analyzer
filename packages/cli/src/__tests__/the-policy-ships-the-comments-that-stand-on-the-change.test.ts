@@ -15,6 +15,7 @@
 // records that carry no line - still gets the old sentence, and `applyEmissionPolicy`'s own suite pins it. This file pins
 // the other half: a caller that has the diff does not get it.
 
+import { DEFECT_EMISSION_STEPS } from '@code-analyzer/intelligence';
 import { describe, expect, it } from 'vitest';
 
 import { applyShippedPolicy } from '../commands/pr-review.js';
@@ -161,5 +162,44 @@ describe('the shipped policy, on a report the command has the diff for', () => {
         reason: 'the change adds no line, so no comment can stand on one',
       },
     ]);
+  });
+});
+
+describe('the defect-only profile applied where the shipped policy is applied', () => {
+  it('keeps the bug finding, drops the design and documentation ones, and counts them as outside the profile', () => {
+    const bug = finding({ id: 'bug' });
+    const design = finding({ id: 'design', category: 'architecture' });
+    const doc = finding({ id: 'doc', category: 'documentation', line: 12, endLine: 12 });
+    const run = applyShippedPolicy([bug, design, doc], PATCH, DEFECT_EMISSION_STEPS);
+    expect(run.kept.map((entry) => entry.id)).toEqual(['bug']);
+    // **Outside the profile, not a category refusal and not a budget cut**: the profile is a narrowing request.
+    expect(run.outcome.outsideProfile).toBe(2);
+    expect(run.outcome.droppedByCategory).toEqual([]);
+    expect(run.outcome.truncated).toBe(0);
+  });
+
+  it('spends the same twelve-comment budget, in the actionability order the command supplies', () => {
+    const strong = finding({
+      id: 'strong',
+      line: 12,
+      severity: 'critical',
+      title: '`log(row)` runs after the early return was meant to skip it',
+      description: 'The added line calls `log` for a row that is present.',
+      snippet: '  log(row);',
+      suggestion: 'Remove the log call.',
+    });
+    const weak = Array.from({ length: 12 }, (_, at) =>
+      finding({
+        id: `weak-${String(at)}`,
+        line: 11,
+        severity: 'low',
+        title: `might be wrong in place ${String(at)}`,
+        description: 'This might be a problem somewhere in the function.',
+      }),
+    );
+    const run = applyShippedPolicy([...weak, strong], PATCH, DEFECT_EMISSION_STEPS);
+    expect(run.kept).toHaveLength(12);
+    expect(run.kept.map((entry) => entry.id)).toContain('strong');
+    expect(run.outcome.truncated).toBe(1);
   });
 });

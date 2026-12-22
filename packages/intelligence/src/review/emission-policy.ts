@@ -264,6 +264,72 @@ export const LOCAL_EMISSION_STEPS: readonly EmissionStep[] = Object.freeze([
   Object.freeze({ kind: 'budget', k: 12 } satisfies EmissionStep),
 ]);
 
+/**
+ * **The three categories a defect key pays for**, as the decomposition script gates on them.
+ *
+ * `scripts/martian-decomposition.mjs` calls this gate `bug-sec-perf` and runs it over the committed Martian artifact.
+ * The numbers are the artifact's own, recomputed on `benchmarks/martian-bench.json`: the shipped arm posts 429 comments
+ * and is credited with 83 goldens (F1 27.57), and those comments filtered to these three categories post 273 and are
+ * credited with 75 (precision 0.2747, recall 0.4335, **F1 33.63**). **The gain is precision bought with deletion** -
+ * the drop removes 112 `architecture`, 36 `maintainability`, 5 `documentation` and 3 `style` comments that a
+ * defect-keyed corpus rarely counts.
+ *
+ * **And on AACR the same gate loses**, because AACR's key is made of reviewer remarks and the remark categories carry
+ * goldens nothing else covers (36.51 → 31.29 in §248's sweep). That disagreement is why these steps are a profile the
+ * caller selects and not the shipped default - the same reason `focused` is a preset.
+ */
+export const DEFECT_CATEGORIES: readonly string[] = Object.freeze([
+  'bug',
+  'security',
+  'performance',
+]);
+
+/**
+ * **The defect-only profile**: keep only `bug`, `security` and `performance`, at the shipped twelve-comment budget.
+ *
+ * Built from the one `keep-category` step the policy language already had and the budget the shipped policy already
+ * spends, so the profile is a named point in the language rather than a private filter. **Applied to the comments a
+ * review already produced** - the engine's twelve per pull request - it is the arm the Martian harness dispatches as
+ * `emission: defects`, and the command selects as `--emission defects`.
+ */
+export const DEFECT_EMISSION_STEPS: readonly EmissionStep[] = Object.freeze([
+  Object.freeze({
+    kind: 'keep-category',
+    categories: DEFECT_CATEGORIES,
+  } satisfies EmissionStep),
+  Object.freeze({ kind: 'budget', k: 12 } satisfies EmissionStep),
+]);
+
+/** The names a caller may ask a policy by. `shipped` is the default everywhere; the others are named choices. */
+export const EMISSION_PROFILE_NAMES = ['shipped', 'defects', 'focused', 'local'] as const;
+
+/** One of {@link EMISSION_PROFILE_NAMES}. */
+export type EmissionProfileName = (typeof EMISSION_PROFILE_NAMES)[number];
+
+/**
+ * **Every named policy, in one table.** A caller asks by name and gets the frozen steps this module measures - so the
+ * command, the harness and the artifact cannot each resolve a profile to a different cut.
+ */
+export const EMISSION_PROFILES: Readonly<Record<EmissionProfileName, readonly EmissionStep[]>> =
+  Object.freeze({
+    shipped: SHIPPED_EMISSION_STEPS,
+    defects: DEFECT_EMISSION_STEPS,
+    focused: FOCUSED_EMISSION_STEPS,
+    local: LOCAL_EMISSION_STEPS,
+  });
+
+/**
+ * **The steps a profile name resolves to, or `null` for a name that is not a profile.**
+ *
+ * `null` rather than the shipped policy on an unknown name: a caller that typed `--emission defect` should be told the
+ * name is wrong, not handed a policy that quietly posts every category they tried to exclude.
+ */
+export function emissionProfileOf(name: string): readonly EmissionStep[] | null {
+  return Object.hasOwn(EMISSION_PROFILES, name)
+    ? EMISSION_PROFILES[name as EmissionProfileName]
+    : null;
+}
+
 /** Anything the policy can order: a category, a score, and the pull request the finding belongs to. */
 export interface EmissionSubject {
   readonly category?: string | null;
@@ -327,6 +393,13 @@ export interface EmissionOutcome<T> {
   readonly droppedUngrounded: number;
   /** Findings the budget removed: written by a reviewer, and then refused a slot. */
   readonly truncated: number;
+  /**
+   * **Findings a `keep-category` step did not admit.** The policy narrowed to the categories the caller asked for, so
+   * these are not findings the policy refused and not findings the budget cut: the run never asked for them. Counted
+   * apart from `droppedByCategory` (a refusal a reader should act on) and from `truncated` (a slot the budget did not
+   * have) so a report can name the reason that actually applied.
+   */
+  readonly outsideProfile: number;
   /**
    * **Steps that had nothing to decide, named rather than passed over.**
    *
@@ -398,6 +471,7 @@ export function applyEmissionPolicy<T extends EmissionSubject>(
   const droppedByPathClass = new Map<string, number>();
   const inapplicable: { step: string; reason: string }[] = [];
   let droppedUngrounded = 0;
+  let outsideProfile = 0;
 
   for (const step of steps) {
     if (step.kind === 'drop' || step.kind === 'keep-category') {
@@ -409,6 +483,8 @@ export function applyEmissionPolicy<T extends EmissionSubject>(
         if (admitted) survivors.push(item);
         else if (step.kind === 'drop') {
           droppedByCategory.set(category, (droppedByCategory.get(category) ?? 0) + 1);
+        } else {
+          outsideProfile += 1;
         }
       }
       kept = survivors;
@@ -505,10 +581,12 @@ export function applyEmissionPolicy<T extends EmissionSubject>(
     })),
     droppedUngrounded,
     inapplicable,
+    outsideProfile,
     truncated:
       items.length -
       kept.length -
       droppedUngrounded -
+      outsideProfile -
       [...droppedByCategory.values()].reduce((sum, n) => sum + n, 0) -
       [...droppedByPathClass.values()].reduce((sum, n) => sum + n, 0),
   };

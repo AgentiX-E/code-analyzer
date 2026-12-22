@@ -62,20 +62,20 @@
   point — a row without one is not accepted, whatever its unit coverage, because the last three defects here were joins
   between components that each passed their own tests.</p>
   <ul class="tiles">
-    <li><b>154</b><span>capabilities</span></li>
-    <li><b>150</b><span>done</span></li>
+    <li><b>155</b><span>capabilities</span></li>
+    <li><b>151</b><span>done</span></li>
     <li><b>4</b><span>partial</span></li>
     <li><b>0</b><span>not built</span></li>
-    <li><b>148</b><span>with an end-to-end case</span></li>
-    <li><b>133</b><span>ours only</span></li>
+    <li><b>149</b><span>with an end-to-end case</span></li>
+    <li><b>134</b><span>ours only</span></li>
     <li><b>0</b><span>competitor only</span></li>
   </ul>
 </header>
 <nav>
-  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">154</span></button>
+  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">155</span></button>
   <button data-filter="NONE" aria-pressed="false">Not built <span style="opacity:.6">0</span></button>
   <button data-filter="PART" aria-pressed="false">Partial <span style="opacity:.6">4</span></button>
-  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">150</span></button>
+  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">151</span></button>
   <button data-filter="C" aria-pressed="false">Competitor only <span style="opacity:.6">0</span></button>
   <button data-filter="no-e2e" aria-pressed="false">No end-to-end case <span style="opacity:.6">6</span></button>
   <input id="q" type="search" placeholder="filter by capability, file or surface" aria-label="filter">
@@ -652,9 +652,9 @@
     </table>
   </section>
   <section>
-    <h2>researcher, I want every number to be reproducible and every difference to be real<span class="count">99</span></h2>
+    <h2>researcher, I want every number to be reproducible and every difference to be real<span class="count">100</span></h2>
     <p class="mix">
-      <span class="mine">ours-only 95</span>
+      <span class="mine">ours-only 96</span>
       <span class="public">public 4</span>
       <span class="rival">competitor-only 0</span>
       <span class="gap">6 without an end-to-end case</span>
@@ -1553,6 +1553,15 @@
         <td class="proof"><code>the-reviewer-that-reads-runs-from-the-command — drives runPrReview --agent with thirteen grounded drafts and asserts twelve survive, the actionable critical finding is kept and truncatedByBudget is 1</code></td>
         <td><span class="state DONE">DONE</span></td>
         <td class="why">DONE (§330, §331) — applyShippedPolicy scores each finding with weighFinding (grounded, quotes the added line, names a touched symbol, proposes a change, severity, hedge penalty) and the budget 12 step keeps the highest scores; §54.2 priced this order six thousandths of F1 above the severity fallback at the same budget; on R-296 (run 50021091749) it bound in 1 of 9 reviews (2 findings cut), so no metric claim is made and the R-293 arm stays reported</td>
+      </tr>
+      <tr data-state="DONE" data-who="O" data-e2e="true">
+        <td class="id">155</td>
+        <td class="cap">A team that asks for defects only gets bug, security and performance findings, sees how many the profile excluded separately from the budget cut, and reaches the same profile from the CLI, the environment and the benchmark harness<span class="surface">intelligence (named emission profiles), CLI (review pr --emission, CODE_ANALYZER_EMISSION_PROFILE), harness (Martian emission input)</span></td>
+        <td><span class="tag O">ours only</span></td>
+        <td class="proof"><code>the-defect-only-profile-is-a-policy-a-caller-can-name (8), the-policy-ships-the-comments-that-stand-on-the-change (9), the-emission-profile-switch-reaches-the-harness-the-artifact-and-the-board (5)</code></td>
+        <td class="proof"><code>a-team-that-asks-for-defects-only-is-shown-only-defects — drives runPrReview over a real git checkout with one bug, one maintainability and one documentation finding; asserts the shipped policy keeps three, --emission defects / CODE_ANALYZER_EMISSION_PROFILE=defects keeps the bug with outsideProfile: 2, the text names the profile and the excluded count, an unknown profile exits 2, and a spawned CLI run writes profile: 'defects' in JSON</code></td>
+        <td><span class="state DONE">DONE</span></td>
+        <td class="why">DONE (§333) — R-310. DEFECT_CATEGORIES = ['bug', 'security', 'performance'], DEFECT_EMISSION_STEPS (keep-category then budget 12), EMISSION_PROFILES / emissionProfileOf (unknown names return null, never a silent fallback to shipped); EmissionOutcome.outsideProfile counts the findings a keep-category step excluded so truncated is the budget cut alone and the accounting identity kept + droppedUngrounded + droppedByCategory + droppedByPathClass + outsideProfile + truncated = items.length holds; CLI --emission &lt;profile&gt; and CODE_ANALYZER_EMISSION_PROFILE (option wins, malformed env falls back to shipped, an unknown explicit profile exits 2), summary.emissionPolicy.{profile, outsideProfile, rule}, formatPrReviewText names the defects emission policy (keep bug+security+performance, budget 12); Martian harness emission input imports DEFECT_CATEGORIES from the built policy module and filters the ranked order after the 12-finding budget; engineOf records configuration.emission. Offline pricing on the committed Martian artifact: shipped 429 emitted / 83 credited / P 0.1958 / R 0.4855 / F1 0.2757 → defects 273 / 75 / P 0.2747 / R 0.4335 / F1 0.3363, cutting 112 architecture, 36 maintainability, 5 documentation and 3 style findings; on the AACR artifact the same gate loses (36.51 → 31.29), so it is an opt-in profile and not the shipped default.</td>
       </tr>
       </tbody>
     </table>

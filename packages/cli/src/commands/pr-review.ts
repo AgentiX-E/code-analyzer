@@ -28,10 +28,12 @@ import {
   MappedRepository,
   ReviewAgent,
   ReviewSwarm,
+  EMISSION_PROFILE_NAMES,
   MERGE_BUDGET_PER_PULL_REQUEST,
   SHIPPED_AGENT_OPTIONS,
   SHIPPED_EMISSION_STEPS,
   applyEmissionPolicy,
+  emissionProfileOf,
   collectDiffFacts,
   coversAddedLine,
   decideGrounding,
@@ -43,6 +45,8 @@ import {
   weighFinding,
   type ActionItem,
   type EmissionOutcome,
+  type EmissionProfileName,
+  type EmissionStep,
   type EmissionSubject,
   type FilterEvidenceRecord,
   type FilterReport,
@@ -189,10 +193,20 @@ export interface PrReviewReport {
       error?: string;
     };
     emissionPolicy?: {
+      /**
+       * **Which named profile decided**, when the report was written with one (`shipped` is the default and the only
+       * value reports before R-310 can have carried).** Optional because reports older than the field exist on disk.
+       */
+      profile?: string;
       rule: string;
       droppedByCategory: readonly { readonly category: string; readonly count: number }[];
       /** Findings the path-class step removed, by class. Absent on a policy that has no such step. */
       droppedByPathClass?: readonly { readonly pathClass: string; readonly count: number }[];
+      /**
+       * **Findings the profile did not ask for** - a `keep-category` profile narrowed the report to some categories,
+       * and these stood outside them. Neither a refusal (`droppedByCategory`) nor a budget cut (`truncatedByBudget`).
+       */
+      outsideProfile?: number;
       /**
        * **Findings the grounding requirement removed**: written by a reviewer, and about code this change did not add.
        *
@@ -301,6 +315,13 @@ export interface PrReviewOptions {
    * present. Absent leaves the reviewer at every published figure's 0.1. (R-291)
    */
   temperature?: number;
+  /**
+   * **The named emission profile** (`--emission <profile>`): `shipped` (the default), `defects`,
+   * `focused` or `local`. Also read from `CODE_ANALYZER_EMISSION_PROFILE`; the option wins when both are present and
+   * an unreadable environment value is ignored rather than read as `shipped`. **`defects` keeps only `bug`,
+   * `security` and `performance`** - the arm the Martian harness dispatches at 33.6 F1 against the shipped 27.6 (R-310).
+   */
+  emissionProfile?: EmissionProfileName;
   /**
    * `--agent`: run the reading reviewer — a tool loop over the checkout — instead of the five single-shot lanes.
    *
@@ -524,6 +545,7 @@ function asLLMFinding(finding: PrReviewFinding): LLMFinding {
 export function applyShippedPolicy(
   findings: readonly PrReviewFinding[],
   unified: string,
+  steps: readonly EmissionStep[] = SHIPPED_EMISSION_STEPS,
 ): {
   readonly kept: readonly PrReviewFinding[];
   readonly outcome: EmissionOutcome<PrReviewFinding & EmissionSubject>;
@@ -546,7 +568,7 @@ export function applyShippedPolicy(
     // finding with no score and kept the first twelve the severity sort happened to place first.
     score: weighFinding({ finding: asLLMFinding(finding), path: finding.file }, facts).score,
   }));
-  const outcome = applyEmissionPolicy(subjects, SHIPPED_EMISSION_STEPS, {
+  const outcome = applyEmissionPolicy(subjects, steps, {
     absentReason: () =>
       anyAddedLine ? undefined : 'the change adds no line, so no comment can stand on one',
   });
@@ -585,6 +607,22 @@ function temperatureOf(options: PrReviewOptions): number | undefined {
   if (fromEnv === undefined || fromEnv.trim().length === 0) return undefined;
   const parsed = Number(fromEnv);
   return Number.isFinite(parsed) && parsed >= 0 && parsed <= 2 ? parsed : undefined;
+}
+
+/**
+ * **Which named emission profile decides**, from the option or from the environment.
+ *
+ * `CODE_ANALYZER_EMISSION_PROFILE`, documented in `docs/CONFIGURATION.md`. An explicit option wins, because a command
+ * line is a decision and an inherited environment is a default. **An unreadable environment value is ignored rather
+ * than read as `shipped`**, which is how the temperature variable is treated: a typo that silently posted every
+ * category a caller tried to exclude would be a report that says it ran a profile it never resolved.
+ */
+function emissionProfileNameOf(options: PrReviewOptions): string {
+  if (options.emissionProfile !== undefined) return options.emissionProfile;
+  const fromEnv = process.env['CODE_ANALYZER_EMISSION_PROFILE'];
+  if (fromEnv === undefined) return 'shipped';
+  const trimmed = fromEnv.trim();
+  return emissionProfileOf(trimmed) === null ? 'shipped' : trimmed;
 }
 
 /**
@@ -898,6 +936,19 @@ export async function runPrReview(options: PrReviewOptions): Promise<PrReviewRun
     };
   }
 
+  // **The profile is resolved before any work is bought.** A name that is not a profile is a usage error rather than
+  // the shipped policy: a caller who typed `defects` and got every category back would read a report that says the
+  // profile ran when it did not.
+  const profileName = emissionProfileNameOf(options);
+  const emissionSteps = emissionProfileOf(profileName);
+  if (emissionSteps === null) {
+    return {
+      ok: false,
+      exitCode: EXIT_USAGE,
+      error: `--emission ${profileName} is not a profile. Use one of: ${EMISSION_PROFILE_NAMES.join(', ')}`,
+    };
+  }
+
   /**
    * **`--ensemble` without `--agent` is refused, not silently downgraded.**
    *
@@ -1130,7 +1181,8 @@ export async function runPrReview(options: PrReviewOptions): Promise<PrReviewRun
    * policy cannot read off a finding, so `require-grounded` runs here instead of declaring itself inapplicable: the
    * confirmed default removes the comments that are about code the pull request did not write, which is what §277 bought.
    */
-  const policy = cap === undefined ? applyShippedPolicy(reported, change.patch) : null;
+  const policy =
+    cap === undefined ? applyShippedPolicy(reported, change.patch, emissionSteps) : null;
   const findings = policy === null ? reported.slice(0, cap) : [...policy.kept];
 
   const report: PrReviewReport = {
@@ -1180,13 +1232,17 @@ export async function runPrReview(options: PrReviewOptions): Promise<PrReviewRun
         ? {}
         : {
             emissionPolicy: {
-              rule: describeEmissionSteps(SHIPPED_EMISSION_STEPS),
+              profile: profileName,
+              rule: describeEmissionSteps(emissionSteps),
               droppedByCategory: policy.outcome.droppedByCategory,
               // **What the path-class step removed, beside the categories**, because §106's step drops findings whose
               // category the rule keeps: a reader who misses a comment on a test file must be able to see that it was the
               // file's class and not the lane's category that refused it.
               droppedByPathClass: policy.outcome.droppedByPathClass,
               droppedUngrounded: policy.outcome.droppedUngrounded,
+              // **Findings a `keep-category` profile did not ask for**, counted apart from the budget so a report can
+              // name the reason that actually applied.
+              outsideProfile: policy.outcome.outsideProfile,
               truncatedByBudget: policy.outcome.truncated,
               // **And the steps that could not run**, absent when every one did.
               ...(policy.outcome.inapplicable.length === 0
@@ -1561,6 +1617,12 @@ function truncationNote(summary: PrReviewReport['summary'], style: 'text' | 'mar
   const policy = summary.emissionPolicy;
   const flag = style === 'markdown' ? '`--max-findings`' : '--max-findings';
   if (policy === undefined) return `${count} finding(s) beyond ${flag} were not reported.`;
+  // **The label names the profile when one other than the shipped default decided the cut** - a report that said
+  // "shipped" over a defects-only run would send a reader looking for the shipped rule that removed their comments.
+  const label =
+    policy.profile === undefined || policy.profile === 'shipped'
+      ? 'the shipped emission policy'
+      : `the ${policy.profile} emission policy`;
   const dropped =
     [
       ...policy.droppedByCategory.map((entry) => `${entry.category} ${entry.count}`),
@@ -1573,6 +1635,11 @@ function truncationNote(summary: PrReviewReport['summary'], style: 'text' | 'mar
       ...((policy.droppedUngrounded ?? 0) === 0
         ? []
         : [`${String(policy.droppedUngrounded)} about code this change did not write`]),
+      // **A fourth reason since R-310**: a keep-category profile narrowed the report to the categories the caller asked
+      // for and these stood outside them. Printed only when it happened, for the same reason as the one above.
+      ...((policy.outsideProfile ?? 0) === 0
+        ? []
+        : [`${String(policy.outsideProfile)} outside the profile's categories`]),
     ].join(', ') || 'nothing';
   // **And the steps the rule has and this report could not run**, because a count that is larger than the harness's on the
   // same corpus is a fact about the report and not about the reviewer - §277's inapplicable grounding requirement.
@@ -1582,10 +1649,10 @@ function truncationNote(summary: PrReviewReport['summary'], style: 'text' | 'mar
   // **Nothing removed and a step that did not run is a sentence of its own.** The leading clause below - *N finding(s) were
   // not reported* - would be false at `0`, and false in the direction a reader trusts least: it would make a deletion-only
   // change look like a review that hid comments.
-  if (count === 0)
-    return `The shipped emission policy (${policy.rule}) removed nothing${inapplicable}.`;
+  const title = label.charAt(0).toUpperCase() + label.slice(1);
+  if (count === 0) return `${title} (${policy.rule}) removed nothing${inapplicable}.`;
   return (
-    `${count} finding(s) were not reported: the shipped emission policy (${policy.rule}) removed ` +
+    `${count} finding(s) were not reported: ${label} (${policy.rule}) removed ` +
     `${dropped} and ${policy.truncatedByBudget} beyond the per-pull-request budget${inapplicable}.`
   );
 }
