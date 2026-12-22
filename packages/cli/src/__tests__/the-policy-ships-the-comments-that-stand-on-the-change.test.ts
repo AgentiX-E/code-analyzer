@@ -15,7 +15,7 @@
 // records that carry no line - still gets the old sentence, and `applyEmissionPolicy`'s own suite pins it. This file pins
 // the other half: a caller that has the diff does not get it.
 
-import { DEFECT_EMISSION_STEPS } from '@code-analyzer/intelligence';
+import { CORROBORATED_EMISSION_STEPS, DEFECT_EMISSION_STEPS } from '@code-analyzer/intelligence';
 import { describe, expect, it } from 'vitest';
 
 import { applyShippedPolicy } from '../commands/pr-review.js';
@@ -201,5 +201,58 @@ describe('the defect-only profile applied where the shipped policy is applied', 
     expect(run.kept).toHaveLength(12);
     expect(run.kept.map((entry) => entry.id)).toContain('strong');
     expect(run.outcome.truncated).toBe(1);
+  });
+});
+
+describe('the corroborated-only profile applied where the shipped policy is applied', () => {
+  it('keeps the finding two reviewers agreed on and counts the single one as uncorroborated', () => {
+    const agreed = finding({ id: 'agreed', agreement: 2 });
+    const single = finding({ id: 'single' });
+    const run = applyShippedPolicy([agreed, single], PATCH, CORROBORATED_EMISSION_STEPS);
+    expect(run.kept.map((entry) => entry.id)).toEqual(['agreed']);
+    expect(run.outcome.droppedUncorroborated).toBe(1);
+    expect(run.outcome.truncated).toBe(0);
+    expect(run.outcome.inapplicable).toEqual([]);
+  });
+
+  it('keeps the corroborated finding on a deletion-only change without asking the grounding question', () => {
+    // **The profile has no grounding step**, so the deletion-only sentence the shipped policy uses must not attach to
+    // the agreement step: the reason a step is inapplicable is a property of the step, not of the patch.
+    const run = applyShippedPolicy(
+      [finding({ id: 'agreed', agreement: 2 }), finding({ id: 'single' })],
+      DELETION,
+      CORROBORATED_EMISSION_STEPS,
+    );
+    expect(run.kept.map((entry) => entry.id)).toEqual(['agreed']);
+    expect(run.outcome.droppedUncorroborated).toBe(1);
+    expect(run.outcome.inapplicable).toEqual([]);
+  });
+
+  it('names the agreement step with its own reason when no finding records an agreement', () => {
+    // **A report whose findings never recorded a concurrence** (the deterministic lanes, a serialized report) keeps
+    // everything and says the agreement step did not run; the sentence must not be the deletion-only grounding one.
+    const run = applyShippedPolicy(
+      [finding({ id: 'only' })],
+      DELETION,
+      CORROBORATED_EMISSION_STEPS,
+    );
+    expect(run.kept.map((entry) => entry.id)).toEqual(['only']);
+    expect(run.outcome.droppedUncorroborated).toBe(0);
+    expect(run.outcome.inapplicable).toEqual([
+      {
+        step: 'require-agreement',
+        reason: 'no finding in this report records how many reviewers concurred',
+      },
+    ]);
+  });
+
+  it('keeps the shipped deletion-only reason for the grounding step', () => {
+    const run = applyShippedPolicy([finding({ id: 'on-context' })], DELETION);
+    expect(run.outcome.inapplicable).toEqual([
+      {
+        step: 'require-grounded',
+        reason: 'the change adds no line, so no comment can stand on one',
+      },
+    ]);
   });
 });

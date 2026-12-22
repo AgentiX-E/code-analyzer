@@ -194,15 +194,17 @@ on:
       # **Which emission profile decides what reaches the judge.** `shipped` is the policy every earlier figure was
       # measured under; `defects` keeps only `bug`, `security` and `performance` after the engine's twelve-comment cut -
       # the arm `--emission defects` runs in the product, which the decomposition priced on the committed artifact at
-      # **33.63 F1 against 27.57** (273 comments / 75 credited goldens against 429 / 83). A dispatch input rather than a
-      # default because the two corpora disagree: on AACR's remark-shaped key the same gate loses, which is why
-      # `configuration.emission` records which arm a row came from.
+      # **33.63 F1 against 27.57** (273 comments / 75 credited goldens against 429 / 83). `corroborated` keeps only
+      # findings at least two independent producers reached (the engine's same-site merge's `agreement >= 2`), which the
+      # R-312 paid matrix re-cut prices at **all F1 0.4145 / Core 0.4150** against 0.2991 / 0.2844 (R-313, EVAL-CONTRACT
+      # §336). A dispatch input rather than a default because the corpora disagree: on AACR's remark-shaped key both
+      # gates lose, which is why `configuration.emission` records which arm a row came from.
       emission:
-        description: 'shipped (the shipped policy) or defects (bug, security, performance only)'
+        description: 'shipped (the shipped policy), defects (bug, security, performance only) or corroborated (two or more reviewers agreed)'
         required: false
         type: choice
         default: 'shipped'
-        options: ['shipped', 'defects']
+        options: ['shipped', 'defects', 'corroborated']
       # **An optional budget within the emission profile.** Empty keeps the profile's own budget (twelve); `4` is the
       # selection-curve point the decomposition priced on the committed artifact (P 34.59 / R 36.99 / F1 35.75, 185
       # emitted / 64 credited). Recorded as `configuration.emissionBudget` when set, so a budget-4 arm is never read as

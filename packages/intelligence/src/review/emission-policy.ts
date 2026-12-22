@@ -48,6 +48,17 @@ export type EmissionStep =
        */
       readonly exceptLanes?: readonly string[];
     }
+  | {
+      readonly kind: 'require-agreement';
+      /**
+       * **How many independent findings must have reached the same defect** - the engine's same-site merge records
+       * how many findings it absorbed as `agreement`, and an absent number was reached by one producer.
+       *
+       * An integer of at least two: a threshold of one asks nothing, and a non-integer or below-one value is a typo
+       * this module refuses rather than applies.
+       */
+      readonly min: number;
+    }
   | { readonly kind: 'budget'; readonly k: number };
 
 /**
@@ -314,8 +325,33 @@ export const DEFECT_EMISSION_STEPS: readonly EmissionStep[] = Object.freeze([
   Object.freeze({ kind: 'budget', k: 12 } satisfies EmissionStep),
 ]);
 
+/**
+ * **The corroborated-only profile**: keep findings that at least two independent producers reached, at the shipped
+ * twelve-comment budget.
+ *
+ * `agreement` is written by the engine's same-site merge (`llm-review-engine.ts`): when findings from different lanes
+ * describe the same defect, one survivor absorbs them and records how many it absorbed; a finding that absorbed none
+ * carries no number, which reads as one producer. **The offline price, before any dispatch** (§336, re-cut from the
+ * R-312 paid Martian matrix with a maximum bipartite matching): keeping `agreement >= 2` reads **F1 0.4145 all (242
+ * emitted, 86 TP) and 0.4150 Core (83 TP)** against the shipped point's 0.2991 / 0.2844 with 489 emitted; the same
+ * gate lifts all four earlier Martian records (+0.06 to +0.13 F1) and is stable across them. **It is a named profile
+ * and not the default because AACR disagrees** (§56.1: 0.2045 against 0.2121), the same corpus split that keeps
+ * `defects` and `focused` opt-in - and a report whose findings record no agreement at all is a corpus that cannot
+ * answer the question, where the step is inapplicable and keeps everything.
+ */
+export const CORROBORATED_EMISSION_STEPS: readonly EmissionStep[] = Object.freeze([
+  Object.freeze({ kind: 'require-agreement', min: 2 } satisfies EmissionStep),
+  Object.freeze({ kind: 'budget', k: 12 } satisfies EmissionStep),
+]);
+
 /** The names a caller may ask a policy by. `shipped` is the default everywhere; the others are named choices. */
-export const EMISSION_PROFILE_NAMES = ['shipped', 'defects', 'focused', 'local'] as const;
+export const EMISSION_PROFILE_NAMES = [
+  'shipped',
+  'defects',
+  'focused',
+  'local',
+  'corroborated',
+] as const;
 
 /** One of {@link EMISSION_PROFILE_NAMES}. */
 export type EmissionProfileName = (typeof EMISSION_PROFILE_NAMES)[number];
@@ -330,6 +366,7 @@ export const EMISSION_PROFILES: Readonly<Record<EmissionProfileName, readonly Em
     defects: DEFECT_EMISSION_STEPS,
     focused: FOCUSED_EMISSION_STEPS,
     local: LOCAL_EMISSION_STEPS,
+    corroborated: CORROBORATED_EMISSION_STEPS,
   });
 
 /**
@@ -394,6 +431,15 @@ export interface EmissionSubject {
    */
   readonly lane?: string | null;
   readonly lens?: string | null;
+  /**
+   * **How many independent findings this one absorbed at the same site**, as the engine's same-site merge records it
+   * (`agreement`), so a `require-agreement` step can keep only findings that at least two producers reached.
+   *
+   * **Absent reads as one producer**, not as zero and not as silence: the merge writes the number only when it absorbed
+   * at least one other finding, and a report in which *no* finding carries a number is a corpus that does not answer
+   * the question - the step is then inapplicable and keeps everything, the rule `require-grounded` follows.
+   */
+  readonly agreement?: number | null;
 }
 
 /** What a cut did, so a report can say why a finding a reviewer wrote is not in front of them. */
@@ -405,6 +451,8 @@ export interface EmissionOutcome<T> {
   readonly droppedByPathClass: readonly { readonly pathClass: string; readonly count: number }[];
   /** Findings a `require-grounded` step removed: written, ranked, and about code this change did not touch. */
   readonly droppedUngrounded: number;
+  /** Findings a `require-agreement` step removed: written and ranked, and reached by one producer only. */
+  readonly droppedUncorroborated: number;
   /** Findings the budget removed: written by a reviewer, and then refused a slot. */
   readonly truncated: number;
   /**
@@ -441,6 +489,12 @@ function pathOf(subject: EmissionSubject): string {
 /** The pull request a budget counts within. A caller that reviews one pull request omits the key, and gets one bucket. */
 function pullRequestOf(subject: EmissionSubject): string {
   return String(subject.pr ?? subject.pullRequest ?? '');
+}
+
+/** How many producers reached a finding: the merge's recorded count, or one when the field is absent or unusable. */
+function agreementOf(subject: EmissionSubject): number {
+  const value = subject.agreement;
+  return typeof value === 'number' && Number.isFinite(value) ? value : 1;
 }
 
 /** The producer's filing, from whichever key the caller's shape carries - the artifact's `lane` or the command's `lens`. */
@@ -485,6 +539,7 @@ export function applyEmissionPolicy<T extends EmissionSubject>(
   const droppedByPathClass = new Map<string, number>();
   const inapplicable: { step: string; reason: string }[] = [];
   let droppedUngrounded = 0;
+  let droppedUncorroborated = 0;
   let outsideProfile = 0;
 
   for (const step of steps) {
@@ -560,6 +615,39 @@ export function applyEmissionPolicy<T extends EmissionSubject>(
       kept = survivors;
       continue;
     }
+    if (step.kind === 'require-agreement') {
+      // **A threshold is an integer of at least two**: one asks nothing, and anything else is a typo rather than a
+      // reading, so it is refused where the budget's bounds are refused - before anything is filtered.
+      if (!Number.isInteger(step.min) || step.min < 2) {
+        throw new RangeError(
+          `an agreement minimum is an integer of at least 2, not ${JSON.stringify(step.min)}`,
+        );
+      }
+      // **The same inapplicability rule `require-grounded` follows**, and for the same reason: a report in which no
+      // finding records a numeric agreement is a corpus that cannot answer *did another producer reach this* - the
+      // deterministic lanes' report is one - and reading that silence as a denial would empty it. Measured from the
+      // input rather than from the survivors, because a corpus whose agreeing findings were all dropped by an earlier
+      // step still answered the question.
+      const answers = items.some(
+        (item) => typeof item.agreement === 'number' && Number.isFinite(item.agreement),
+      );
+      if (!answers) {
+        inapplicable.push({
+          step: 'require-agreement',
+          reason:
+            options?.absentReason?.(step) ??
+            'no finding in this report records how many reviewers concurred',
+        });
+        continue;
+      }
+      const survivors: T[] = [];
+      for (const item of kept) {
+        if (agreementOf(item) >= step.min) survivors.push(item);
+        else droppedUncorroborated += 1;
+      }
+      kept = survivors;
+      continue;
+    }
     if (step.kind === 'budget') {
       const byPullRequest = new Map<string, T[]>();
       for (const item of kept) {
@@ -594,12 +682,14 @@ export function applyEmissionPolicy<T extends EmissionSubject>(
       count,
     })),
     droppedUngrounded,
+    droppedUncorroborated,
     inapplicable,
     outsideProfile,
     truncated:
       items.length -
       kept.length -
       droppedUngrounded -
+      droppedUncorroborated -
       outsideProfile -
       [...droppedByCategory.values()].reduce((sum, n) => sum + n, 0) -
       [...droppedByPathClass.values()].reduce((sum, n) => sum + n, 0),
@@ -619,6 +709,7 @@ export function describeEmissionSteps(steps: readonly EmissionStep[]): string {
       if (step.kind === 'drop') return `drop ${step.categories.join('+')}`;
       if (step.kind === 'keep-category') return `keep ${step.categories.join('+')}`;
       if (step.kind === 'drop-path-class') return `drop path ${step.classes.join('+')}`;
+      if (step.kind === 'require-agreement') return `require agreement ${String(step.min)}`;
       if (step.kind === 'require-grounded') {
         const categories = (step.except ?? []).filter((entry) => String(entry).trim() !== '');
         const lanes = (step.exceptLanes ?? []).filter((entry) => String(entry).trim() !== '');

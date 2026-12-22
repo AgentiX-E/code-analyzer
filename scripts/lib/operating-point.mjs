@@ -229,6 +229,16 @@ export function exemptFrom(names, finding, by = 'category') {
 }
 
 /**
+ * **How many independent findings agreed on one comment**, from the two homes the field has: a report's finding carries
+ * `agreement` at the top level and a paid matrix's ranked row carries it under `features`. Absent or unusable reads as
+ * one producer - the same rule the product's `require-agreement` step applies.
+ */
+export function agreementIn(finding) {
+  const value = finding?.['agreement'] ?? finding?.['features']?.['agreement'];
+  return typeof value === 'number' && Number.isFinite(value) ? value : 1;
+}
+
+/**
  * **The producer's own filing of a finding**, from the two keys the pipeline carries it under.
  *
  * The artifact's ranked rows call it `lane` and the command's findings call it `lens`, for the same reason a path arrives
@@ -273,6 +283,12 @@ export function applyCut(findings, steps) {
       typeof finding?.['grounded'] === 'boolean' ||
       typeof finding?.['features']?.['grounded'] === 'boolean',
   );
+  // **The same rule for the corroboration question (R-313)**: a record whose rows carry no agreement anywhere cannot
+  // answer *did two producers agree*, and the step is inapplicable there rather than deleting every comment.
+  const answersAgreement = findings.some((finding) => {
+    const value = finding?.['agreement'] ?? finding?.['features']?.['agreement'];
+    return typeof value === 'number' && Number.isFinite(value);
+  });
   for (const step of steps) {
     if (step.kind === 'drop-path-class') {
       const unwanted = new Set(step.classes);
@@ -314,6 +330,9 @@ export function applyCut(findings, steps) {
           exemptFrom(step.except, finding, 'category') ||
           exemptFrom(step.exceptLanes, finding, 'lane'),
       );
+    } else if (step.kind === 'require-agreement') {
+      if (!answersAgreement) continue;
+      kept = kept.filter((finding) => agreementIn(finding) >= step.min);
     } else if (step.kind === 'quota') {
       // **A quota is per pull request, like the budget it competes with.** A run-wide quota would be a first-come
       // allocation between repositories, which is a property of the order the corpus was read in and not of the
@@ -390,6 +409,7 @@ export function describeCut(steps) {
       if (step.kind === 'drop-path-class') return `drop path ${step.classes.join('+')}`;
       if (step.kind === 'gate') return 'actionability gate';
       if (step.kind === 'require-grounded') return describeGrounded(step);
+      if (step.kind === 'require-agreement') return `require agreement ${String(step.min)}`;
       if (step.kind === 'budget') return `budget ${step.k}`;
       if (step.kind === 'quota') return `quota ${step.categories.join('+')} ${step.k}`;
       return String(step.kind);
@@ -461,6 +481,9 @@ export function cutFromSteps(steps) {
         .filter((entry) => entry.length > 0);
       if (classes.length === 0) return null;
       tokens.push(`drop-path:${classes.join(',')}`);
+    } else if (kind === 'require-agreement') {
+      if (!Number.isInteger(step.min) || step.min < 2) return null;
+      tokens.push(`require:agreement-${step.min}`);
     } else if (kind === 'budget') {
       if (!Number.isInteger(step.k) || step.k < 1) return null;
       tokens.push(`budget:${step.k}`);
@@ -481,6 +504,7 @@ export function cutFromSteps(steps) {
 export const SPELLABLE_CUT_KINDS = Object.freeze([
   'gate',
   'require-grounded',
+  'require-agreement',
   'drop',
   'keep-category',
   'drop-path-class',
@@ -591,6 +615,12 @@ export function parseCut(text) {
     if (kind === 'require') {
       const named = argument.trim();
       if (named === 'grounded') return { kind: 'require-grounded' };
+      if (named.startsWith('agreement-')) {
+        const min = Number(named.slice('agreement-'.length));
+        if (!Number.isInteger(min) || min < 2)
+          throw new Error(`"${token}" does not name an agreement minimum of at least 2`);
+        return { kind: 'require-agreement', min };
+      }
       // **`grounded-except-<categories>`**, the scoped form. A bare `grounded-except` exempts nothing and is refused for
       // the same reason an empty `drop` list is: it is a list the writer failed to finish, not a step.
       //

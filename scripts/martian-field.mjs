@@ -127,7 +127,9 @@ export function engineOf(harness, constructorLine, scriptSource = null) {
   // defects-at-twelve one, so the reader carries the number rather than comparing the two as one arm.
   const emissionBudget = harness?.configuration?.emissionBudget;
   const profile = {
-    ...(emission === 'shipped' || emission === 'defects' ? { emission } : {}),
+    ...(emission === 'shipped' || emission === 'defects' || emission === 'corroborated'
+      ? { emission }
+      : {}),
     ...(Number.isInteger(emissionBudget) && emissionBudget >= 1 && emissionBudget <= 64
       ? { emissionBudget }
       : {}),

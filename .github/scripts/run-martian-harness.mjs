@@ -161,14 +161,17 @@ const CACHE_PREFIX = String(process.env['MARTIAN_CACHE_PREFIX'] ?? 'off').toLowe
  * engine's twelve-comment cut. On the committed Martian artifact that arm posts 273 comments for 75 credited goldens
  * (F1 33.63) where the shipped policy posts 429 for 83 (F1 27.57); the three-category list comes from the product's
  * own `DEFECT_CATEGORIES` rather than a copy here, so the harness and `--emission defects` cannot disagree about it.
+ * `corroborated` keeps only findings at least two independent producers reached (the engine's same-site merge records
+ * the count as `agreement`; absent reads as one), the threshold read from `EMISSION_PROFILES.corroborated` rather than
+ * restated here (R-313, `docs/EVAL-CONTRACT.md` §336).
  * **Off unless asked and recorded as `configuration.emission`**, because on AACR's remark-shaped key the same gate
  * loses and the board must be able to tell a defects row from a shipped one.
  */
 const EMISSION = String(process.env['MARTIAN_EMISSION'] ?? 'shipped').toLowerCase();
-if (EMISSION !== 'shipped' && EMISSION !== 'defects')
+if (EMISSION !== 'shipped' && EMISSION !== 'defects' && EMISSION !== 'corroborated')
   throw new Error(
-    `MARTIAN_EMISSION is ${JSON.stringify(EMISSION)}, which is not a profile: use 'shipped' (the shipped policy) or ` +
-      "'defects' (bug, security and performance only)",
+    `MARTIAN_EMISSION is ${JSON.stringify(EMISSION)}, which is not a profile: use 'shipped' (the shipped policy), ` +
+      "'defects' (bug, security and performance only) or 'corroborated' (at least two reviewers agreed)",
   );
 /**
  * **An optional budget within the emission profile**, so a dispatch can ask for the point the decomposition's
@@ -218,14 +221,28 @@ if (SCOPE !== 'pull-request' && SCOPE !== 'file')
 // definition of what "our row" means. `readGolden` and `fetchDiff` moved there with it.
 async function main() {
   const { LANE_SETS } = await import('../../packages/intelligence/dist/review/llm/prompts.js');
-  // **The one list of categories a defects-only profile keeps**, imported from the product so the harness arm and
-  // `review pr --emission defects` are the same policy rather than two copies that can drift.
-  const { DEFECT_CATEGORIES } =
+  // **The one list of categories a defects-only profile keeps and the threshold of the corroborated profile**,
+  // imported from the product so the harness arm and `review pr --emission ...` are the same policy rather than two
+  // copies that can drift.
+  const { DEFECT_CATEGORIES, EMISSION_PROFILES } =
     await import('../../packages/intelligence/dist/review/emission-policy.js');
   const DEFECT_GATE = new Set(EMISSION === 'defects' ? DEFECT_CATEGORIES : []);
+  // **The threshold is the profile's own step**, not a second literal: `CORROBORATED_EMISSION_STEPS` names the minimum.
+  const AGREEMENT_MIN = EMISSION_PROFILES[EMISSION].find(
+    (step) => step.kind === 'require-agreement',
+  )?.min;
   /** Whether the emission profile admits this finding. Every finding when the profile is `shipped`. */
-  const admittedByProfile = (finding) =>
-    EMISSION !== 'defects' || DEFECT_GATE.has(String(finding.category ?? ''));
+  const admittedByProfile = (finding) => {
+    if (EMISSION === 'defects' && !DEFECT_GATE.has(String(finding.category ?? ''))) return false;
+    if (AGREEMENT_MIN !== undefined) {
+      const agreement =
+        typeof finding.agreement === 'number' && Number.isFinite(finding.agreement)
+          ? finding.agreement
+          : 1;
+      if (agreement < AGREEMENT_MIN) return false;
+    }
+    return true;
+  };
   if (!Object.hasOwn(LANE_SETS, LANE_SET))
     throw new Error(
       `MARTIAN_LANE_SET is ${JSON.stringify(LANE_SET)}, which is not a lane set: use one of ` +

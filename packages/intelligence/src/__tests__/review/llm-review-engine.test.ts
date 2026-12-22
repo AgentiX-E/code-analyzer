@@ -702,6 +702,49 @@ describe('LLMReviewEngine', () => {
     });
   });
 
+  describe('agreement travels with the comment it belongs to', () => {
+    it('carries the merged finding’s agreement onto the comment, and leaves single-producer comments unset', () => {
+      // **The merge writes `agreement` only when it absorbed another finding**; a comment that never absorbed one has
+      // the field absent, which the emission policy reads as a single reviewer. Losing the field here would make
+      // `review pr --emission corroborated` inapplicable on every report this engine produces.
+      const engine = new LLMReviewEngine(createMockProvider(), { lanes: ['security'] });
+      const diff = createDiff();
+      const results = [
+        {
+          filePath: diff.filePath,
+          lane: 'security' as ReviewLane,
+          success: true,
+          durationMs: 1,
+          findings: [
+            {
+              startLine: 1,
+              endLine: 2,
+              severity: 'high' as const,
+              category: 'security' as const,
+              title: 'The guard reads an unvalidated value',
+              description: 'Two lanes described this defect.',
+              suggestion: null,
+              agreement: 2,
+            },
+            {
+              startLine: 4,
+              endLine: 5,
+              severity: 'low' as const,
+              category: 'security' as const,
+              title: 'A lone remark',
+              description: 'One lane filed this.',
+              suggestion: null,
+            },
+          ],
+        },
+      ];
+      const comments = engine.convertToReviewComments(diff, results);
+      expect(comments).toHaveLength(2);
+      expect(comments[0]?.agreement).toBe(2);
+      expect('agreement' in (comments[1] ?? {})).toBe(false);
+    });
+  });
+
   describe('reviewDiffAsComments', () => {
     it('should convert LLM findings to ReviewComment format', async () => {
       (provider.complete as ReturnType<typeof vi.fn>).mockResolvedValue(

@@ -187,7 +187,9 @@ afterEach(() => {
   else process.env['CODE_ANALYZER_EMISSION_PROFILE'] = savedProfile;
 });
 
-async function reviewWith(emissionProfile?: 'shipped' | 'defects' | 'focused' | 'local') {
+async function reviewWith(
+  emissionProfile?: 'shipped' | 'defects' | 'focused' | 'local' | 'corroborated',
+) {
   const run = await runPrReview({
     repo: pullRequest(),
     targetBranch: 'main',
@@ -269,7 +271,7 @@ describe('`review pr` with a named emission profile runs the policy the corpus p
     if (run.ok) return;
     expect(run.exitCode).toBe(2);
     expect(run.error).toBe(
-      '--emission defect is not a profile. Use one of: shipped, defects, focused, local',
+      '--emission defect is not a profile. Use one of: shipped, defects, focused, local, corroborated',
     );
   });
 });
@@ -302,7 +304,7 @@ describe('the `--emission` flag on the command a user types', () => {
     );
     expect(result.status).toBe(2);
     expect(result.stderr).toContain(
-      '--emission defect is not a profile. Use one of: shipped, defects, focused, local',
+      '--emission defect is not a profile. Use one of: shipped, defects, focused, local, corroborated',
     );
   });
 

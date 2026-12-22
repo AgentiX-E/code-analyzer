@@ -32041,7 +32041,9 @@ fifty-PR slice, the shipped `num_max_findings=3` cap and the pre-registered few-
 a published same-LLM comparator only if `prsScored == 50` and `failures` is empty (a partial arm is reported as partial
 and does not move a bar); `field-comparison.mjs` scores `agentix-e` and `pr-agent-deepseek` in one pass within the 6 000
 pair ceiling (the competitor's at most 150 candidates add about 474 pairs). If the row lands **above** the current
-same-LLM comparator line (§221: OCR 0.3221 Core / 0.3735 bar), the Martian target line is re-derived to be at least it
+same-LLM comparator line (§221: the competitor `open-code-review` scored with our LLM reads **0.2817 Core F1** at its
+own shipped emission and 0.2991 on the 173-golden denominator; **0.3221 is our own wide arm's best Core cut** at
+`k = 5` and **0.3735 the bar derived from it**), the Martian target line is re-derived to be at least it
 (the rule is the target is never set below a competitor measured with our LLM); if it lands below, the target floor
 stays and the report must explain the gap from the row's own precision/recall and route. Either way the reading is
 recorded as measured and no default is changed by it.
@@ -32081,8 +32083,9 @@ official rows from the run's `martian-judge-matrix.json` gives both denominators
 
 **Verdict: accepted as the second published same-LLM comparator row.** The pre-registered rule required
 `prsScored == 50` and an empty `failures` list; both hold, and no default moved. **The Martian target line is unchanged**
-(Core ≥ 0.3735 / all ≥ 0.3858): the competitor's row under our LLM reads 19.15 % Core F1, below the existing same-LLM
-floor, and our own same-run arm reads 29.91 % all / 28.44 % Core, still below the bar. **Why PR-Agent's same-LLM row is
+(Core ≥ 0.3735 / all ≥ 0.3858): the competitor's row under our LLM reads 19.15 % Core F1, below both same-LLM
+comparator readings (OCR's own emission 0.2817 Core / 0.2991 on 173; our wide arm's best cut 0.3221 Core), and our
+own same-run arm reads 29.91 % all / 28.44 % Core, still below the bar. **Why PR-Agent's same-LLM row is
 below its own vendor-model story**: its shipped defaults cap it at `num_max_findings = 3` per pull request, so it emitted
 124 comments over 50 PRs (2.48 per PR) against our 489 (9.78 per PR) - recall 16.18 % against 57.23 % is the whole of
 the F1 distance. Its per-comment precision (22.58 %) is actually **+2.33 points above ours (20.25 %)**, so the loss is
@@ -32090,3 +32093,77 @@ volume, not accuracy; its route is additionally patch-only (the unified diff, no
 context), by construction the same input our engine reads. Against the row it is meant to judge, ours leads by
 **+10.05 F1 points** (all) and **+9.29** (Core). The two artifacts are committed as
 `benchmarks/martian-competitor-pr-agent.json` and `benchmarks/field-comparison-pr-agent.json`.
+
+### 336 R-313 (2026-12-22): a corroborated-only emission profile — `require-agreement 2` priced offline on five Martian records, confirmed on one paid dispatch
+
+**Why this exists.** The R-312 same-LLM rows show the shape of our remaining loss: **489 emitted comments, 99 credited
+goldens, precision 20.25 %, recall 57.23 %, F1 29.91 %** on the all-173 denominator (Core-158: 28.44 %). We are
+crediting about one comment in five, and the corpus already carries the evidence that separates them: the engine's
+same-site merge (`llm-review-engine.ts`) folds findings from different lanes that describe the same defect into one
+survivor and records **how many findings it absorbed** as `agreement` (written only when absorbed > 1, so absent means
+one producer saw it). **A comment two or more lanes independently reached is a different population from one lane's
+single reading**, and the product never let a caller select for it: `require-grounded`, `drop-path-class` and the
+category gates all read a finding's label, not how many reviewers concurred.
+
+**What `corroborated` is.** A named, opt-in emission profile: `require agreement 2, budget 12` - a new policy step
+`{ kind: 'require-agreement', min }` (an integer ≥ 2) followed by the shipped twelve-comment budget. Semantics of the
+step, stated once: a finding's agreement is `item.agreement` when that is a finite number and `1` when it is absent;
+a finding is kept iff `agreement >= min`; **a report in which no finding records a numeric agreement is a corpus that
+does not answer this question**, so the step is **inapplicable**, keeps everything, and names itself in the outcome
+(mirroring `require-grounded` on a report without grounding flags, §277.7). Removed findings are counted as
+`droppedUncorroborated`, apart from category, path-class, grounding and budget removals, so the accounting identity
+still closes over every finding. **It is not the default and AACR does not enable it**: §56.1 measured an
+`agreement >= 2` gate on AACR's remark-shaped key at F1 0.2045 against the shipped point's 0.2121, while on the
+Martian key the same gate wins - the same corpus disagreement that makes `defects` and `focused` profiles a caller's
+choice rather than a default. `SHIPPED_EMISSION_STEPS` is unchanged.
+
+**The offline price, before any dispatch** (re-cut from the verdicts already paid for; TP is the maximum bipartite
+matching between each pull request's emitted rows and its goldens, the same arithmetic §335 reports):
+
+| record                                             | shipped all F1 / Core F1 | `agreement >= 2` all F1 / Core F1 |
+| -------------------------------------------------- | -----------------------: | --------------------------------: |
+| R-312 paid matrix (run `50978119527`)              |          0.2991 / 0.2844 |               **0.4145 / 0.4150** |
+| `benchmarks/martian-pool-matrix.json`              |          0.2754 / 0.2578 |               **0.3556 / 0.3402** |
+| `benchmarks/martian-wide-pool-matrix.json`         |          0.2679 / 0.2588 |               **0.3413 / 0.3393** |
+| `benchmarks/martian-defect-shape-pool-matrix.json` |          0.3103 / 0.2987 |               **0.3879 / 0.3826** |
+| `benchmarks/martian-judge-matrix.json`             |          0.2659 / 0.2538 |               **0.3387 / 0.3318** |
+
+On the R-312 matrix the gate keeps **242 of 489** comments (all-173: P 35.54 %, R 49.71 %, F1 41.45 %, 86 TP;
+Core-158: P 34.30 %, R 52.53 %, F1 41.50 %, 83 TP) against 489 emitted / 99 TP / 92 Core TP at the shipped point,
+and both gated F1s sit **above the registered Martian target floor (Core ≥ 0.3735, all ≥ 0.3858)**. A stricter
+`agreement >= 3` reads 0.4192 / 0.4263 but keeps only 161 comments and is less stable across the records; the
+registered device is the two-producer threshold.
+
+**What changed in the product (committed before the dispatch named below).**
+
+1. **`packages/intelligence/src/review/emission-policy.ts`.** `EmissionStep` gains
+   `{ kind: 'require-agreement'; min: number }`; `EmissionSubject` gains `agreement?: number | null`;
+   `EmissionOutcome` gains `droppedUncorroborated`; `describeEmissionSteps` prints `require agreement 2`;
+   `CORROBORATED_EMISSION_STEPS` is `[require-agreement 2, budget 12]`; `EMISSION_PROFILE_NAMES` and
+   `EMISSION_PROFILES` gain `corroborated`; `emissionStepsWithBudget` moves only the budget step as before. The
+   package index re-exports the new constant and type.
+2. **Agreement reaches the report.** `ReviewComment` (shared types) gains optional `agreement`; `ReviewAgent` counts
+   duplicate drafts it absorbs (`agreement = 1 + absorbed` on the kept comment); `LLMReviewEngine.convertToReviewComments`
+   carries the lane merge's `agreement` onto the comment it returns; `PrReviewFinding` gains optional `agreement`,
+   `agentFindings` passes it through, and `applyShippedPolicy` hands it to the policy (`EmissionSubject` already spreads
+   the finding). `summary.emissionPolicy` gains `droppedUncorroborated`, and the text/Markdown note names the count
+   ("N without a second reviewer") when it is non-zero. The `--emission corroborated` flag and
+   `CODE_ANALYZER_EMISSION_PROFILE=corroborated` resolve through the same table as every other name.
+3. **The harness switch.** `.github/scripts/run-martian-harness.mjs` accepts `MARTIAN_EMISSION=corroborated`, reads the
+   threshold from the product's own `EMISSION_PROFILES.corroborated` steps rather than restating it, admits a finding
+   iff its agreement (`finding.agreement`, absent = 1) meets that minimum, and records `configuration.emission:
+corroborated`. `scripts/martian-field.mjs` reads `corroborated` back and still ignores unknown names;
+   `.github/workflows/martian-harness.yml` offers `corroborated` in the `emission` choice.
+
+**Pre-registered acceptance rule for the paid confirmation dispatch.** Dispatch `martian-harness.yml` with
+`competitor=off`, `emission=corroborated`, `max_pull_requests=50`, `competitor_tool` unused, `scope=pull-request`,
+`lane_set=shipped`, `defect_shapes=on`, `precap=off`, `max_usd=6`, `max_pairs=6000`, on the same pinned fifty-PR corpus
+and the same `deepseek-chat` judge (`step3_judge_comments`, one prompt and one model) the R-312 run used. Generation
+spend is expected to be the same as the shipped arm (~$0.26; the profile filters after generation) and judge pairs to
+roughly halve (242 candidates against 489), so the run should cost well under the $6 ceiling. The reading is accepted
+only if `prsScored == 50` and `failures` is empty; a partial run is reported as partial and moves nothing. **If the
+accepted reading clears the registered floor on both denominators (all-173 ≥ 0.3858 and Core-158 ≥ 0.3735), the
+Martian target is met by a measured arm**; the floor is never lowered in any case and stays at least the highest
+same-LLM competitor reading. If the reading lands below the floor, the floor stays, the gap is explained from the
+row's own precision and recall, and the profile remains an opt-in arm. **No default moves either way** (the shipped
+policy, the shipped harness configuration and the AACR arm are unchanged), and the reading is recorded as measured.

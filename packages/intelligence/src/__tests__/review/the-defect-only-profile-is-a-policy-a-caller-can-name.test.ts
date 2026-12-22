@@ -82,8 +82,14 @@ describe('the defect-only profile', () => {
     expect(outcome.truncated).toBe(0);
   });
 
-  it('is a named profile a caller can ask for, beside the three presets that already had names', () => {
-    expect([...EMISSION_PROFILE_NAMES]).toEqual(['shipped', 'defects', 'focused', 'local']);
+  it('is a named profile a caller can ask for, beside the presets that already had names', () => {
+    expect([...EMISSION_PROFILE_NAMES]).toEqual([
+      'shipped',
+      'defects',
+      'focused',
+      'local',
+      'corroborated',
+    ]);
     expect(emissionProfileOf('shipped')).toBe(SHIPPED_EMISSION_STEPS);
     expect(emissionProfileOf('defects')).toBe(DEFECT_EMISSION_STEPS);
     expect(emissionProfileOf('focused')).toBe(FOCUSED_EMISSION_STEPS);

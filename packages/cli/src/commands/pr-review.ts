@@ -128,6 +128,12 @@ export interface PrReviewFinding {
    * computed here, where the diff is, instead of being discovered by the consumer at the point of failure.
    */
   inDiff: boolean;
+  /**
+   * **How many independent findings this one absorbed at the same site** (R-313), when the reviewer recorded it:
+   * duplicate drafts folded by the agent, or findings the lane merge absorbed. Absent means one producer, which is
+   * what a `require-agreement` step reads as one.
+   */
+  agreement?: number;
 }
 
 /** The report `review pr` produces, and the document `--format json` writes. */
@@ -223,6 +229,12 @@ export interface PrReviewReport {
        * print `undefined` in a sentence about a run that predates the step running at all. The writer always fills it.
        */
       droppedUngrounded?: number;
+      /**
+       * **Findings the corroboration requirement removed**: written by a reviewer, and reached by one producer only.
+       * Counted apart from the other reasons for the same purpose as `droppedUngrounded` - a reader who misses a
+       * comment needs the rule that refused it, named (`docs/EVAL-CONTRACT.md` §336).
+       */
+      droppedUncorroborated?: number;
       truncatedByBudget: number;
       /**
        * **Steps the rule contains and this report could not run**, named with the reason.
@@ -581,8 +593,12 @@ export function applyShippedPolicy(
     score: weighFinding({ finding: asLLMFinding(finding), path: finding.file }, facts).score,
   }));
   const outcome = applyEmissionPolicy(subjects, steps, {
-    absentReason: () =>
-      anyAddedLine ? undefined : 'the change adds no line, so no comment can stand on one',
+    // **Step-aware**: *the change adds no line* is an answer about the grounding question and says nothing about an
+    // agreement requirement, so other steps fall through to their own generic sentence rather than borrowing it.
+    absentReason: (step) =>
+      step.kind === 'require-grounded' && !anyAddedLine
+        ? 'the change adds no line, so no comment can stand on one'
+        : undefined,
   });
   const keptSubjects = new Set<PrReviewFinding & EmissionSubject>(outcome.kept);
   return {
@@ -825,6 +841,7 @@ export function agentFindings(
       confidence: 'high',
       autoFixable: comment.suggestionCode !== undefined,
       inDiff: inDiff(comment.path, comment.startLine),
+      ...(typeof comment.agreement === 'number' ? { agreement: comment.agreement } : {}),
     };
   });
 }
@@ -1292,6 +1309,7 @@ export async function runPrReview(options: PrReviewOptions): Promise<PrReviewRun
               // file's class and not the lane's category that refused it.
               droppedByPathClass: policy.outcome.droppedByPathClass,
               droppedUngrounded: policy.outcome.droppedUngrounded,
+              droppedUncorroborated: policy.outcome.droppedUncorroborated,
               // **Findings a `keep-category` profile did not ask for**, counted apart from the budget so a report can
               // name the reason that actually applied.
               outsideProfile: policy.outcome.outsideProfile,
@@ -1689,6 +1707,9 @@ function truncationNote(summary: PrReviewReport['summary'], style: 'text' | 'mar
         : [`${String(policy.droppedUngrounded)} about code this change did not write`]),
       // **A fourth reason since R-310**: a keep-category profile narrowed the report to the categories the caller asked
       // for and these stood outside them. Printed only when it happened, for the same reason as the one above.
+      ...((policy.droppedUncorroborated ?? 0) === 0
+        ? []
+        : [`${String(policy.droppedUncorroborated)} without a second reviewer`]),
       ...((policy.outsideProfile ?? 0) === 0
         ? []
         : [`${String(policy.outsideProfile)} outside the profile's categories`]),

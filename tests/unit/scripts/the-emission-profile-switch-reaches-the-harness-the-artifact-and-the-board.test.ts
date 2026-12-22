@@ -1,13 +1,16 @@
 /**
- * **The emission-profile switch, followed from the dispatch input to the row on the board.** (R-310)
+ * **The emission-profile switch, followed from the dispatch input to the row on the board.** (R-310, R-313)
  *
  * `scripts/martian-decomposition.mjs` priced a category gate on the committed Martian artifact: dropping everything
  * outside `bug + security + performance` after the shipped twelve-comment cut reads **F1 33.63 against 27.57** (273
- * comments / 75 credited goldens against 429 / 83). The product can now be told that policy by name
- * (`--emission defects`); this file holds the benchmark side to the same promise:
+ * comments / 75 credited goldens against 429 / 83). R-313 priced a corroboration gate the same way: keeping only
+ * findings at least two lanes reached reads **F1 0.4145 all / 0.4150 Core** on the R-312 paid matrix against
+ * 0.2991 / 0.2844. The product can be told either policy by name (`--emission defects`, `--emission corroborated`);
+ * this file holds the benchmark side to the same promise:
  *
  *   1. the dispatch input and the environment variable the harness reads, defaulting to the shipped policy;
- *   2. the category list comes from the product's own `DEFECT_CATEGORIES`, not from a copy in the harness;
+ *   2. the category list and the agreement threshold come from the product's own profile table, not from copies in
+ *      the harness;
  *   3. the filter runs before the reviews and candidates are written, and `configuration.emission` records the arm;
  *   4. the record reader carries the key and does not invent it for older records.
  */
@@ -25,7 +28,9 @@ const WORKFLOW = readFileSync(join(ROOT, '.github', 'workflows', 'martian-harnes
 describe('the emission profile reaches the harness, the artifact and the board', () => {
   it('reads MARTIAN_EMISSION, defaults to the shipped policy, and refuses a name that is not a profile', () => {
     expect(HARNESS).toContain("process.env['MARTIAN_EMISSION'] ?? 'shipped'");
-    expect(HARNESS).toContain("EMISSION !== 'shipped' && EMISSION !== 'defects'");
+    expect(HARNESS).toContain(
+      "EMISSION !== 'shipped' && EMISSION !== 'defects' && EMISSION !== 'corroborated'",
+    );
     expect(HARNESS).toContain('MARTIAN_EMISSION is');
   });
 
@@ -38,6 +43,13 @@ describe('the emission profile reaches the harness, the artifact and the board',
     expect(HARNESS).not.toMatch(
       /\[\s*['"]bug['"]\s*,\s*['"]security['"]\s*,\s*['"]performance['"]\s*\]/u,
     );
+  });
+
+  it('takes the corroboration threshold from the product’s own profile steps rather than restating two', () => {
+    expect(HARNESS).toContain('EMISSION_PROFILES');
+    expect(HARNESS).toContain("step.kind === 'require-agreement'");
+    // **No hard-coded `agreement >= 2` in the harness**: the threshold is `CORROBORATED_EMISSION_STEPS`'s `min`.
+    expect(HARNESS).not.toMatch(/agreement\s*>=\s*2/u);
   });
 
   it('filters the written reviews by the profile and records the arm in the artifact', () => {
@@ -60,9 +72,9 @@ describe('the emission profile reaches the harness, the artifact and the board',
     );
   });
 
-  it('is declared as a dispatch input with shipped as its default and defects dispatchable', () => {
+  it('is declared as a dispatch input with shipped as its default and defects and corroborated dispatchable', () => {
     expect(WORKFLOW).toMatch(
-      /emission:\n\s+description: '[^']*'\n\s+required: false\n\s+type: choice\n\s+default: 'shipped'\n\s+options: \['shipped', 'defects'\]/u,
+      /emission:\n\s+description: '[^']*'\n\s+required: false\n\s+type: choice\n\s+default: 'shipped'\n\s+options: \['shipped', 'defects', 'corroborated'\]/u,
     );
     expect(WORKFLOW).toContain("MARTIAN_EMISSION: ${{ inputs.emission || 'shipped' }}");
   });
@@ -81,6 +93,17 @@ describe('the emission profile reaches the harness, the artifact and the board',
     ) as Record<string, unknown>;
     expect(defects['emission']).toBe('defects');
     expect(defects['remarks']).toBe('off');
+    const corroborated = engineOf(
+      { configuration: { remarks: 'off', emission: 'corroborated' } },
+      null,
+    ) as Record<string, unknown>;
+    expect(corroborated['emission']).toBe('corroborated');
+    // **An unknown name is still dropped** rather than echoed into a row a reader would trust.
+    const unknown = engineOf(
+      { configuration: { remarks: 'off', emission: 'corroborated-maybe' } },
+      null,
+    ) as Record<string, unknown>;
+    expect('emission' in unknown).toBe(false);
     // **Older records predate the key** and are carried without it rather than defaulted to a profile they never ran.
     const older = engineOf({ configuration: { remarks: 'off' } }, null) as Record<string, unknown>;
     expect('emission' in older).toBe(false);

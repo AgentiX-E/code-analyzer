@@ -2277,6 +2277,10 @@ export class LLMReviewEngine {
             severity: finding.severity,
             filtered: false,
             createdAt: now,
+            // **How many lanes agreed on this defect (R-313)**, carried so the emission policy can read it off the
+            // comment; the merge writes the number only when it absorbed another finding, so a lone finding stays
+            // unset and reads as one producer.
+            ...(typeof finding.agreement === 'number' ? { agreement: finding.agreement } : {}),
           },
         });
       }

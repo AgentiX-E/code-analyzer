@@ -560,6 +560,33 @@ describe('a finding survives only if the code it quotes is in the file', () => {
     expect(outcome.drops[0]?.detail).toContain('already at line 2');
   });
 
+  it('counts the duplicate drafts a finding absorbed as agreement, which the emission policy reads (R-313)', async () => {
+    // **The counter the `corroborated` profile reads.** Two more drafts about the same line and category are two more
+    // reviewers agreeing; without the count on the kept comment the finding would be indistinguishable from a lone
+    // draft and `--emission corroborated` would drop it.
+    const draft = (content: string) => ({
+      path: 'src/a.ts',
+      content,
+      existing_code: 'const b = 2;',
+      category: 'bug',
+    });
+    const provider = new ScriptedProvider([
+      () => ({
+        toolCalls: [
+          call('file_comment', { comments: [draft('first'), draft('second'), draft('third')] }),
+          call('task_done', { reviewed: ['src/a.ts'] }),
+        ],
+      }),
+    ]);
+    const outcome = await new ReviewAgent(provider, { filter: false }).review({
+      repository: repositoryFor({ 'src/a.ts': FILE_A }),
+      changedPaths: ['src/a.ts'],
+    });
+    expect(outcome.comments).toHaveLength(1);
+    expect(outcome.comments[0]?.agreement).toBe(3);
+    expect(outcome.drops.map((drop) => drop.reason)).toEqual(['duplicate', 'duplicate']);
+  });
+
   it('allows a finding on an untouched file only when it was asked to', async () => {
     const fileComment = () => ({
       toolCalls: [

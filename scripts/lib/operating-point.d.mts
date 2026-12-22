@@ -33,6 +33,8 @@ export interface EmittedFinding {
    */
   readonly features?: { readonly grounded?: boolean; readonly [feature: string]: unknown };
   readonly score?: number | { readonly score?: number; readonly actionable?: boolean };
+  /** How many independent findings agreed on this one, in the top-level home a report finding carries it. */
+  readonly agreement?: number;
   /** The golden indices this finding's judge verdicts allow it to claim, **within its own pull request**. */
   readonly matchedGoldens?: readonly number[];
 }
@@ -60,6 +62,8 @@ export type CutStep =
        */
       readonly exceptLanes?: readonly string[];
     }
+  /** **Keep only comments at least `min` independent findings agreed on** (the engine's same-site merge count). */
+  | { readonly kind: 'require-agreement'; readonly min: number }
   | { readonly kind: 'budget'; readonly k: number }
   /** At most `k` comments of these categories **per pull request**, ranked by the score the budget ranks by. */
   | { readonly kind: 'quota'; readonly categories: readonly string[]; readonly k: number };
@@ -148,6 +152,9 @@ export function exemptFrom(
   finding: EmittedFinding | null | undefined,
   by?: 'category' | 'lane',
 ): boolean;
+
+/** **How many independent findings agreed on a comment**, from `agreement` or `features.agreement`; absent reads 1. */
+export function agreementIn(finding: EmittedFinding | null | undefined): number;
 
 /** **The producer's own filing of a finding**, from the artifact's `lane` or the command's `lens`. */
 export function laneOf(finding: EmittedFinding | null | undefined): string;

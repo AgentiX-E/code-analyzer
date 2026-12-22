@@ -169,34 +169,34 @@ belong to the MCP server, the review pipeline and the embedding backends; [confi
 
 All environment variables use the `CODE_ANALYZER_` prefix:
 
-| Variable                             | Type      | Config Path           | Description                                                                                                              |
-| ------------------------------------ | --------- | --------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `CODE_ANALYZER_PROJECT_ID`           | `string`  | `projectId`           | Project identifier                                                                                                       |
-| `CODE_ANALYZER_ROOT_PATH`            | `string`  | `rootPath`            | Project root directory                                                                                                   |
-| `CODE_ANALYZER_LANGUAGE`             | `string`  | `language`            | Primary programming language                                                                                             |
-| `CODE_ANALYZER_MAX_FILE_SIZE`        | `number`  | `maxFileSize`         | Max file size in bytes                                                                                                   |
-| `CODE_ANALYZER_MAX_FILES`            | `number`  | `maxFiles`            | Max files to process                                                                                                     |
-| `CODE_ANALYZER_PARSE_WORKERS`        | `number`  | `parseWorkers`        | Worker thread count                                                                                                      |
-| `CODE_ANALYZER_CACHE_DIR`            | `string`  | `cacheDir`            | Cache directory path                                                                                                     |
-| `CODE_ANALYZER_MCP_NAME`             | `string`  | `mcp.name`            | MCP server name                                                                                                          |
-| `CODE_ANALYZER_MCP_VERSION`          | `string`  | `mcp.version`         | MCP server version                                                                                                       |
-| `CODE_ANALYZER_MCP_TOOL_PROFILE`     | `string`  | `mcp.toolProfile`     | Tool profile (`all`, `analysis`, `scout`)                                                                                |
-| `CODE_ANALYZER_MCP_MAX_RESULTS`      | `number`  | `mcp.maxResults`      | Max results per tool call                                                                                                |
-| `CODE_ANALYZER_MCP_ENABLE_STREAMING` | `boolean` | `mcp.enableStreaming` | Enable SSE streaming                                                                                                     |
-| `CODE_ANALYZER_MCP_ENABLE_RESOURCES` | `boolean` | `mcp.enableResources` | Enable resources                                                                                                         |
-| `CODE_ANALYZER_MCP_ENABLE_PROMPTS`   | `boolean` | `mcp.enablePrompts`   | Enable prompts                                                                                                           |
-| `CODE_ANALYZER_REVIEW_ENABLED`       | `boolean` | `review.enabled`      | Enable review                                                                                                            |
-| `CODE_ANALYZER_REVIEW_MAX_COMMENTS`  | `number`  | `review.maxComments`  | Max review comments                                                                                                      |
-| `CODE_ANALYZER_REVIEW_TEMPERATURE`   | `number`  | —                     | `--agent` sampling temperature 0-2 (default 0.1; a malformed value is ignored)                                           |
-| `CODE_ANALYZER_EMISSION_PROFILE`     | `string`  | —                     | `review pr` emission profile (`shipped`, `defects`, `focused`, `local`); `--emission` wins; an unknown value is ignored  |
-| `CODE_ANALYZER_EMISSION_BUDGET`      | `number`  | —                     | Budget within the chosen emission profile, a whole number 1-64; `--emission-budget` wins; an unreadable value is ignored |
-| `CODE_ANALYZER_EMBED_ENABLED`        | `boolean` | `embed.enabled`       | Enable embeddings                                                                                                        |
-| `CODE_ANALYZER_EMBED_MODEL`          | `string`  | `embed.model`         | Embedding model                                                                                                          |
-| `CODE_ANALYZER_EMBED_BATCH_SIZE`     | `number`  | `embed.batchSize`     | Embedding batch size                                                                                                     |
-| `CODE_ANALYZER_EMBED_DIMENSIONS`     | `number`  | `embed.dimensions`    | Embedding dimensions                                                                                                     |
-| `CODE_ANALYZER_PRUNER_ENABLED`       | `boolean` | `pruner.enabled`      | Enable pruner                                                                                                            |
-| `CODE_ANALYZER_PRUNER_KEEP_TESTS`    | `boolean` | `pruner.keepTests`    | Keep test symbols                                                                                                        |
-| `CODE_ANALYZER_PRUNER_KEEP_INTERNAL` | `boolean` | `pruner.keepInternal` | Keep internal symbols                                                                                                    |
+| Variable                             | Type      | Config Path           | Description                                                                                                                             |
+| ------------------------------------ | --------- | --------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `CODE_ANALYZER_PROJECT_ID`           | `string`  | `projectId`           | Project identifier                                                                                                                      |
+| `CODE_ANALYZER_ROOT_PATH`            | `string`  | `rootPath`            | Project root directory                                                                                                                  |
+| `CODE_ANALYZER_LANGUAGE`             | `string`  | `language`            | Primary programming language                                                                                                            |
+| `CODE_ANALYZER_MAX_FILE_SIZE`        | `number`  | `maxFileSize`         | Max file size in bytes                                                                                                                  |
+| `CODE_ANALYZER_MAX_FILES`            | `number`  | `maxFiles`            | Max files to process                                                                                                                    |
+| `CODE_ANALYZER_PARSE_WORKERS`        | `number`  | `parseWorkers`        | Worker thread count                                                                                                                     |
+| `CODE_ANALYZER_CACHE_DIR`            | `string`  | `cacheDir`            | Cache directory path                                                                                                                    |
+| `CODE_ANALYZER_MCP_NAME`             | `string`  | `mcp.name`            | MCP server name                                                                                                                         |
+| `CODE_ANALYZER_MCP_VERSION`          | `string`  | `mcp.version`         | MCP server version                                                                                                                      |
+| `CODE_ANALYZER_MCP_TOOL_PROFILE`     | `string`  | `mcp.toolProfile`     | Tool profile (`all`, `analysis`, `scout`)                                                                                               |
+| `CODE_ANALYZER_MCP_MAX_RESULTS`      | `number`  | `mcp.maxResults`      | Max results per tool call                                                                                                               |
+| `CODE_ANALYZER_MCP_ENABLE_STREAMING` | `boolean` | `mcp.enableStreaming` | Enable SSE streaming                                                                                                                    |
+| `CODE_ANALYZER_MCP_ENABLE_RESOURCES` | `boolean` | `mcp.enableResources` | Enable resources                                                                                                                        |
+| `CODE_ANALYZER_MCP_ENABLE_PROMPTS`   | `boolean` | `mcp.enablePrompts`   | Enable prompts                                                                                                                          |
+| `CODE_ANALYZER_REVIEW_ENABLED`       | `boolean` | `review.enabled`      | Enable review                                                                                                                           |
+| `CODE_ANALYZER_REVIEW_MAX_COMMENTS`  | `number`  | `review.maxComments`  | Max review comments                                                                                                                     |
+| `CODE_ANALYZER_REVIEW_TEMPERATURE`   | `number`  | —                     | `--agent` sampling temperature 0-2 (default 0.1; a malformed value is ignored)                                                          |
+| `CODE_ANALYZER_EMISSION_PROFILE`     | `string`  | —                     | `review pr` emission profile (`shipped`, `defects`, `focused`, `local`, `corroborated`); `--emission` wins; an unknown value is ignored |
+| `CODE_ANALYZER_EMISSION_BUDGET`      | `number`  | —                     | Budget within the chosen emission profile, a whole number 1-64; `--emission-budget` wins; an unreadable value is ignored                |
+| `CODE_ANALYZER_EMBED_ENABLED`        | `boolean` | `embed.enabled`       | Enable embeddings                                                                                                                       |
+| `CODE_ANALYZER_EMBED_MODEL`          | `string`  | `embed.model`         | Embedding model                                                                                                                         |
+| `CODE_ANALYZER_EMBED_BATCH_SIZE`     | `number`  | `embed.batchSize`     | Embedding batch size                                                                                                                    |
+| `CODE_ANALYZER_EMBED_DIMENSIONS`     | `number`  | `embed.dimensions`    | Embedding dimensions                                                                                                                    |
+| `CODE_ANALYZER_PRUNER_ENABLED`       | `boolean` | `pruner.enabled`      | Enable pruner                                                                                                                           |
+| `CODE_ANALYZER_PRUNER_KEEP_TESTS`    | `boolean` | `pruner.keepTests`    | Keep test symbols                                                                                                                       |
+| `CODE_ANALYZER_PRUNER_KEEP_INTERNAL` | `boolean` | `pruner.keepInternal` | Keep internal symbols                                                                                                                   |
 
 ### Provider Rate Limits and Retries
 
@@ -224,12 +224,13 @@ the deterministic vector space with the refusal reason attached.
 applied to the findings after the model has replied. The shipped profile is the default; the others are opt-in and
 never change what the model is asked.
 
-| Profile   | Rule                                                                                  | Steps                                                                       |
-| --------- | ------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
-| `shipped` | `drop test, drop path test, require grounded except architecture, budget 12`          | the default every reading in this repository was measured with              |
-| `defects` | `keep bug+security+performance, budget 12`                                            | keeps only target-defect categories, then applies the twelve-finding budget |
-| `focused` | `drop test, drop path test, keep bug+security+performance+maintainability, budget 12` | the shipped drops plus a category filter                                    |
-| `local`   | `drop path test, require grounded except architecture, budget 12`                     | the shipped policy without the test-file drop                               |
+| Profile        | Rule                                                                                  | Steps                                                                             |
+| -------------- | ------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| `shipped`      | `drop test, drop path test, require grounded except architecture, budget 12`          | the default every reading in this repository was measured with                    |
+| `defects`      | `keep bug+security+performance, budget 12`                                            | keeps only target-defect categories, then applies the twelve-finding budget       |
+| `focused`      | `drop test, drop path test, keep bug+security+performance+maintainability, budget 12` | the shipped drops plus a category filter                                          |
+| `local`        | `drop path test, require grounded except architecture, budget 12`                     | the shipped policy without the test-file drop                                     |
+| `corroborated` | `require agreement 2, budget 12`                                                      | keeps findings at least two reviewers reached (`agreement >= 2`), then the budget |
 
 `--emission <profile>` selects a profile for one run and `CODE_ANALYZER_EMISSION_PROFILE` sets the default for a
 process; the option wins over the variable, and an unreadable variable is ignored rather than failing the run. An
@@ -246,13 +247,25 @@ ignored, and an explicit value outside 1..64 exits with status 2 and
 override as its `emission_budget` dispatch input (`MARTIAN_EMISSION_BUDGET`) and records `configuration.emissionBudget`
 only when set; `scripts/martian-field.mjs` reads it back with the profile and ignores values outside 1..64.
 
+The `corroborated` profile (R-313) is the step `{ kind: 'require-agreement', min: 2 }` followed by the twelve-comment
+budget: a finding is kept iff its recorded `agreement` - how many independent findings the engine's same-site merge
+absorbed into it, written only when at least one other finding agreed, so absent reads as one producer - reaches the
+minimum. An integer minimum below two or a non-integer refuses with a `RangeError`. A report in which **no finding
+records a numeric agreement** (the deterministic lanes, a serialized report) is a corpus that cannot answer the
+question: the step is **inapplicable**, keeps every finding, and names itself in `summary.emissionPolicy.inapplicable`.
+Removed findings are counted as `droppedUncorroborated`, apart from the category, path-class, grounding and budget
+counts, and the text/Markdown note prints `N without a second reviewer`. The offline price (`docs/EVAL-CONTRACT.md`
+§336): on the R-312 paid Martian matrix `agreement >= 2` reads F1 0.4145 all / 0.4150 Core with 242 comments against
+the shipped 0.2991 / 0.2844 with 489, and the same gate lifts all four earlier Martian records; on AACR it loses
+(§56.1: 0.2045 against 0.2121), so it is opt-in, the shipped default is unchanged, and AACR does not enable it.
+
 The report records the outcome under `summary.emissionPolicy`: `profile`, `budgetOverride`, `rule`, `kept`,
-`droppedUngrounded`, `droppedByCategory`, `droppedByPathClass`, `outsideProfile`, `truncatedByBudget` and
-`truncatedFindings`. The
+`droppedUngrounded`, `droppedUncorroborated`, `droppedByCategory`, `droppedByPathClass`, `outsideProfile`,
+`truncatedByBudget` and `truncatedFindings`. The
 **`outsideProfile`** count is what a `keep-category` step excluded; it is reported apart from `truncatedByBudget`
 because a finding the profile never wanted and a finding the budget could not carry are different reasons. The
-accounting identity holds on every run: `kept + droppedUngrounded + droppedByCategory + droppedByPathClass +
-outsideProfile + truncatedByBudget = findings.length`.
+accounting identity holds on every run: `kept + droppedUngrounded + droppedUncorroborated + droppedByCategory +
+droppedByPathClass + outsideProfile + truncatedByBudget = findings.length`.
 
 On the committed Martian artifact (fifty pull requests) the `defects` profile is priced offline at P 0.2747 /
 R 0.4335 / F1 0.3363 (273 emitted, 75 credited) against the shipped profile's P 0.1958 / R 0.4855 / F1 0.2757 (429
@@ -267,9 +280,10 @@ is a named profile and not the default. The same artifact's paid selection curve
 of 173 goldens at **P 35.33 % / R 37.57 % / F1 36.41 %** (generation spend $0.436699), meeting the pre-registered
 bar (F1 ≥ 33.0, precision ≥ 30.0 %) and landing above the offline curve; `defects@4` is an accepted opt-in point and
 no default moved (`docs/EVAL-CONTRACT.md` §334). The Martian harness takes the same switch as its `emission`
-dispatch input (`shipped` or `defects`), imports `DEFECT_CATEGORIES` from the built intelligence module, applies it
-after the twelve-finding budget and writes `configuration.emission` (and `configuration.emissionBudget` when
-overridden) into its artifact.
+dispatch input (`shipped`, `defects` or `corroborated`), imports `DEFECT_CATEGORIES` and `EMISSION_PROFILES` from the
+built intelligence module, applies the defects gate or the corroborated threshold (read from the profile's own
+`require-agreement` step, not restated) after the twelve-finding budget and writes `configuration.emission` (and
+`configuration.emissionBudget` when overridden) into its artifact.
 
 ### Same-LLM competitor arms (Martian harness)
 

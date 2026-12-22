@@ -541,6 +541,12 @@ export interface ReviewComment {
   filtered: boolean;
   id: string;
   createdAt: string;
+  /**
+   * **How many independent findings this comment absorbed at the same site** (R-313), so an emission policy can keep
+   * only comments two producers reached. Absent means one producer - the field is written only when something was
+   * absorbed, and a comment a reviewer filed once carries no number at all.
+   */
+  agreement?: number;
 }
 
 // ---------------------------------------------------------------------------

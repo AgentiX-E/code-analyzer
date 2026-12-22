@@ -62,20 +62,20 @@
   point — a row without one is not accepted, whatever its unit coverage, because the last three defects here were joins
   between components that each passed their own tests.</p>
   <ul class="tiles">
-    <li><b>157</b><span>capabilities</span></li>
-    <li><b>153</b><span>done</span></li>
+    <li><b>158</b><span>capabilities</span></li>
+    <li><b>154</b><span>done</span></li>
     <li><b>4</b><span>partial</span></li>
     <li><b>0</b><span>not built</span></li>
-    <li><b>151</b><span>with an end-to-end case</span></li>
-    <li><b>136</b><span>ours only</span></li>
+    <li><b>152</b><span>with an end-to-end case</span></li>
+    <li><b>137</b><span>ours only</span></li>
     <li><b>0</b><span>competitor only</span></li>
   </ul>
 </header>
 <nav>
-  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">157</span></button>
+  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">158</span></button>
   <button data-filter="NONE" aria-pressed="false">Not built <span style="opacity:.6">0</span></button>
   <button data-filter="PART" aria-pressed="false">Partial <span style="opacity:.6">4</span></button>
-  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">153</span></button>
+  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">154</span></button>
   <button data-filter="C" aria-pressed="false">Competitor only <span style="opacity:.6">0</span></button>
   <button data-filter="no-e2e" aria-pressed="false">No end-to-end case <span style="opacity:.6">6</span></button>
   <input id="q" type="search" placeholder="filter by capability, file or surface" aria-label="filter">
@@ -652,9 +652,9 @@
     </table>
   </section>
   <section>
-    <h2>researcher, I want every number to be reproducible and every difference to be real<span class="count">102</span></h2>
+    <h2>researcher, I want every number to be reproducible and every difference to be real<span class="count">103</span></h2>
     <p class="mix">
-      <span class="mine">ours-only 98</span>
+      <span class="mine">ours-only 99</span>
       <span class="public">public 4</span>
       <span class="rival">competitor-only 0</span>
       <span class="gap">6 without an end-to-end case</span>
@@ -1580,6 +1580,15 @@
         <td class="proof"><code>a-pr-agent-arm-runs-on-the-fields-corpus-with-our-model — fixture corpus in the field's shape, a real spawned pr-agent process (no network), real merge into benchmark_data.json and candidates.json under pr-agent-deepseek, token sum and artifact fields, row-level failure isolation, credential skip, unknown competitor refused</code></td>
         <td><span class="state DONE">DONE</span></td>
         <td class="why">DONE (§335) — R-312. scripts/lib/pr-agent-arm.mjs: parsePrAgentReview (header as body's first line, declared list length vs recovered findings vs dropped, usage/coverage, refuses a document with no review object), reviewDiff (pr-agent --diff-file … --json-output … review in a fresh directory with no .git, DEEPSEEK_API_KEY/DEEPSEEK_API_BASE + CONFIG__MODEL=deepseek/deepseek-chat + CONFIG__FALLBACK_MODELS, raw JSON kept, reasons instead of throws), selfCheckPrAgent; run-martian-competitor.mjs dispatches on MARTIAN_COMPETITOR (open-code-review default, pr-agent second, unknown refused) with tool name pr-agent-deepseek; martian-harness.yml gains competitor_tool, installs pr-agent==0.50.0 in a uv venv and prints its version. Paid 50-PR dispatch 50978119527: PR-Agent scored 50/50, 0 failures, 124 emitted, 519,169 tokens; one judge (2,247 pairs, 0 unanswered) scored ours 489 emitted / 99 TP → P 20.25 / R 57.23 / F1 29.91 (Core 18.81 / 58.23 / 28.44) against PR-Agent P 22.58 / R 16.18 / F1 18.86 (Core 21.77 / 17.09 / 19.15); target unchanged (Core ≥ 0.3735, all ≥ 0.3858).</td>
+      </tr>
+      <tr data-state="DONE" data-who="O" data-e2e="true">
+        <td class="id">158</td>
+        <td class="cap">A team that asks for corroborated findings only is shown only the ones more than one producer reached, is told how many were removed for lack of a second reviewer, and reaches the same gate from the CLI, the environment and the Martian harness<span class="surface">intelligence (named emission profile, require-agreement step), CLI (review pr --emission corroborated, CODE_ANALYZER_EMISSION_PROFILE), report (droppedUncorroborated), harness (Martian emission: corroborated)</span></td>
+        <td><span class="tag O">ours only</span></td>
+        <td class="proof"><code>a-corroborated-profile-keeps-only-what-two-reviewers-found (12), the-policy-ships-the-comments-that-stand-on-the-change (13), the-emission-profile-switch-reaches-the-harness-the-artifact-and-the-board (9), a-review-that-reads-before-it-accuses (30), llm-review-engine (49)</code></td>
+        <td class="proof"><code>a-team-that-wants-only-corroborated-findings-is-shown-only-those (8)</code></td>
+        <td><span class="state DONE">DONE</span></td>
+        <td class="why">DONE (§336) — R-313. The R-312 paid Martian matrix re-cut with a maximum bipartite matching prices agreement &gt;= 2 at all F1 0.4145 / Core 0.4150 (242 emitted, 86/83 TP) against the shipped point's 0.2991 / 0.2844 (489 emitted, 99/92 TP), and the same gate lifts all four earlier Martian records (all F1 0.2754→0.3556, 0.2679→0.3413, 0.3103→0.3879, 0.2659→0.3387; Core 0.2578→0.3402, 0.2588→0.3393, 0.2987→0.3826, 0.2538→0.3318). EmissionStep gains require-agreement (integer min ≥ 2, RangeError otherwise), EmissionOutcome gains droppedUncorroborated, CORROBORATED_EMISSION_STEPS is require agreement 2, budget 12, and EMISSION_PROFILE_NAMES/EMISSION_PROFILES gain corroborated; a report that records no numeric agreement anywhere keeps every finding and names the step inapplicable. Agreement reaches the report through ReviewComment.agreement (ReviewAgent counts absorbed duplicate drafts; LLMReviewEngine.convertToReviewComments carries the lane merge's count), PrReviewFinding.agreement and applyShippedPolicy; the harness reads the threshold from the product's own profile steps and martian-field.mjs reads corroborated back. AACR measured the gate at 0.2045 against 0.2121 (§56.1), so the profile is opt-in, the shipped default is unchanged and AACR does not enable it. 12 RED-first unit cases on the new module, 4 CLI policy cases, 2 engine/agent propagation cases, 9 harness/workflow/read-back cases, 8 E2E user-story cases; ¥0 until the pre-registered paid confirmation dispatch.</td>
       </tr>
       </tbody>
     </table>

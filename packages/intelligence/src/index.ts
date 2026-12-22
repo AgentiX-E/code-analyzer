@@ -628,6 +628,7 @@ export type {
 // Emission policy — the cut the product ships, priced by the table that chose it (§54, §106)
 export {
   applyEmissionPolicy,
+  CORROBORATED_EMISSION_STEPS,
   DEFECT_CATEGORIES,
   DEFECT_EMISSION_STEPS,
   describeEmissionSteps,

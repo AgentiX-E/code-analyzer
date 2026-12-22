@@ -533,6 +533,9 @@ export class ReviewAgent {
           other.category === comment.category,
       );
       if (duplicate !== undefined) {
+        // **The kept comment records how many drafts agreed on it (R-313)**: a second draft about the same line and
+        // category is a second producer reaching the same defect, and the count is what `--emission corroborated` reads.
+        duplicate.agreement = (duplicate.agreement ?? 1) + 1;
         drops.push({
           path,
           reason: 'duplicate',

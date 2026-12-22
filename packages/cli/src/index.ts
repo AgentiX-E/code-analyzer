@@ -477,7 +477,7 @@ interface ScopeOptionBag {
   ensemble?: unknown;
   /** `--max-findings-per-file <number>`. */
   maxFindingsPerFile?: unknown;
-  /** `--emission <profile>`: the named emission policy (shipped, defects, focused, local). */
+  /** `--emission <profile>`: the named emission policy (shipped, defects, focused, local, corroborated). */
   emission?: unknown;
   /** `--emission-budget <number>`: the budget within the chosen profile, a whole number 1..64. */
   emissionBudget?: unknown;

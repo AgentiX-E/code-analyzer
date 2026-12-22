@@ -18,6 +18,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  CORROBORATED_EMISSION_STEPS,
   PREVIOUS_EMISSION_STEPS,
   SHIPPED_EMISSION_STEPS,
   applyEmissionPolicy,
@@ -26,8 +27,10 @@ import {
 } from '../../../packages/intelligence/src/review/emission-policy.js';
 import {
   applyCut,
+  cutFromSteps,
   describeCut,
   operatingPointTable,
+  parseCut,
   pathClassOf,
   score,
 } from '../../../scripts/lib/operating-point.mjs';
@@ -140,6 +143,39 @@ describe('the shipped emission policy and the table', () => {
     expect(before).toEqual(['tests/a.test.ts', 'src/a.ts']);
     expect(applyCut(pair, SHIPPED_EMISSION_STEPS).map((item) => item.filePath)).toEqual(now);
     expect(applyCut(pair, PREVIOUS_EMISSION_STEPS).map((item) => item.filePath)).toEqual(before);
+  });
+
+  it('prices the corroborated profile the same way the product applies it (R-313)', () => {
+    // **The second implementation of a cut has to know the new step**, or the table and the command disagree about which
+    // comments the profile keeps. Three rows: one agreed on by two producers, one lone finding, one agreed on by three.
+    expect(describeCut(CORROBORATED_EMISSION_STEPS)).toBe(
+      describeEmissionSteps(CORROBORATED_EMISSION_STEPS),
+    );
+    const rows = [
+      { pr: 'o/r#1', filePath: 'a.ts', startLine: 0, category: 'bug', score: 9, agreement: 2 },
+      { pr: 'o/r#1', filePath: 'a.ts', startLine: 1, category: 'bug', score: 8 },
+      { pr: 'o/r#1', filePath: 'a.ts', startLine: 2, category: 'bug', score: 7, agreement: 3 },
+    ];
+    const product = applyEmissionPolicy(rows, CORROBORATED_EMISSION_STEPS).kept.map(
+      (entry) => entry.startLine,
+    );
+    expect(product).toEqual([0, 2]);
+    expect(applyCut(rows, CORROBORATED_EMISSION_STEPS).map((entry) => entry.startLine)).toEqual(
+      product,
+    );
+    // **A record that records no agreement anywhere** keeps every finding on both sides: inapplicable, not empty.
+    const bare = [
+      { pr: 'o/r#1', filePath: 'a.ts', startLine: 0, category: 'bug', score: 9 },
+      { pr: 'o/r#1', filePath: 'a.ts', startLine: 1, category: 'bug', score: 8 },
+    ];
+    expect(applyEmissionPolicy(bare, CORROBORATED_EMISSION_STEPS).kept).toHaveLength(2);
+    expect(applyCut(bare, CORROBORATED_EMISSION_STEPS)).toHaveLength(2);
+    // And the step round-trips through its spelling, so an artifact's policy can be rebuilt from its label.
+    expect(cutFromSteps(CORROBORATED_EMISSION_STEPS)).toBe('require:agreement-2+budget:12');
+    expect(parseCut('require:agreement-2+budget:12')).toEqual([
+      { kind: 'require-agreement', min: 2 },
+      { kind: 'budget', k: 12 },
+    ]);
   });
 
   it('agrees with the harness on a pull request with no key and on a tie', () => {
