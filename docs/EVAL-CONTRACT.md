@@ -31990,3 +31990,71 @@ default and the twelve-comment profiles are untouched (the category gate loses o
 caller's). The 5-PR smoke before it (`50966696564`, `emission_budget: 4`) succeeded and verified the plumbing: 20
 emitted (four per pull request; `preCap` 81 candidates → 20 emitted), 72 pairs, P 30.00 / R 33.33 / F1 31.58,
 generation spend $0.070247 (98.0 % cache hits).
+
+### 335 R-312 (2026-12-22): the second same-LLM competitor row — PR-Agent (Qodo) 0.50.0 on `deepseek-chat`
+
+**Why this exists.** §6 registered the objection with the first leaderboard: every published Martian row was produced with
+its vendor's model, so a comparison against one compares two review systems **and** two models. §278 removed the model
+from the difference once - `open-code-review` reviewing the same fifty diffs on the `deepseek-chat` endpoint the judge
+uses - and produced the board's only same-model competitor row (`open-code-review-deepseek`). **The same question has not
+been asked of the second executable competitor this repository's probe records as invocable: PR-Agent (Qodo) 0.50.0**,
+a pip package whose model layer is LiteLLM. Its 0.50.0 release reads `DEEPSEEK_API_KEY` / `DEEPSEEK_API_BASE` and the
+Dynaconf overrides `CONFIG__MODEL=deepseek/deepseek-chat` / `CONFIG__FALLBACK_MODELS='["deepseek/deepseek-chat"]'` (the
+`--extra_config_url` `[config] model` file was measured **not** to move the model, and the fallback list is set beside
+the model so a failed call cannot silently fall through to a vendor default). It reviews a unified diff through its
+documented plain-diff mode: `pr-agent --diff-file <patch> --json-output <file> review`, writing a structured review
+(`review.key_issues_to_review[]` with `relevant_file`, `issue_header`, `issue_content`, `start_line`, `end_line`, plus
+`usage` and `coverage`). In a directory with no `.git` its `PlainDiffGitProvider` stays patch-only; in a repository it
+reads the working tree to rebuild base/head, so the arm always runs in a fresh temporary directory.
+
+**What changed in the product (committed before the dispatch named below).**
+
+1. **`scripts/lib/pr-agent-arm.mjs`.** `parsePrAgentReview` maps the structured review into the finding shape both arms
+   share (the header is the first line of the body, so the shared candidate extraction gives the judge the issue
+   statement and the comment the explanation), returns the tool's own list length beside the recovered findings and a
+   `dropped` count for entries with no usable file or text, reads `usage` (with `totalTokens` derived from its halves
+   when absent) and `coverage`, and refuses a document with no `review` object rather than reading it as an empty
+   review. `reviewDiff` runs the CLI on a fresh temp directory with no `.git`, sets the four LiteLLM/DeepSeek
+   environment variables, keeps the raw JSON under `benchmarks/pr-agent-outputs/`, and returns a `reason` (both
+   streams, status, signal) for every fallible step instead of throwing. `selfCheckPrAgent` checks the parser with no
+   network and no model.
+2. **`.github/scripts/run-martian-competitor.mjs`.** Now dispatches on `MARTIAN_COMPETITOR` (`open-code-review` when
+   unset, `pr-agent` when named; any other value is refused rather than defaulted). The second arm reads each pull
+   request's unified diff through the same GitHub API `fetchDiff` our engine's input comes from, reviews it with
+   `reviewDiff`, names its tool `pr-agent-deepseek` by default, records `competitor`, `version`, `route`, `usage` and
+   `dropped` in the artifact, merges into `benchmark_data.json` and `candidates.json` under its own tool name, and
+   writes `benchmarks/martian-competitor-pr-agent-deepseek.json` beside `benchmarks/martian-competitor.json`. `--self-check`
+   now proves both parsers plus the merge and candidate merge, with no model.
+3. **`.github/workflows/martian-harness.yml`.** A `competitor_tool` choice input (`open-code-review` default,
+   `pr-agent` second); PR-Agent is installed in its own uv venv pinned to `pr-agent==0.50.0` with the version printed,
+   and its arm runs with `MARTIAN_COMPETITOR: pr-agent`, `PR_AGENT_API_BASE: https://api.deepseek.com/v1`,
+   `PR_AGENT_VERSION: '0.50.0'` and the org `DEEPSEEK_API_KEY`. The existing OCR steps are now gated to
+   `competitor_tool == 'open-code-review'` so the two arms never run by accident.
+
+**Pre-registered acceptance rule for the paid Martian dispatch.** Dispatch `martian-harness.yml` with
+`competitor=record, competitor_tool=pr-agent, max_pull_requests=50` on the same pinned fifty-PR corpus, the same
+`deepseek-chat` judge (`step3_judge_comments`, one prompt and one model), our arm at the shipped configuration
+(`emission=shipped`, `scope=pull-request`, `max_usd=6`). The competitor arm runs PR-Agent 0.50.0 at its shipped defaults
+with only the model overridden; its token usage is recorded in `benchmarks/martian-competitor.json` under `usage` /
+`tokensUsed` (PR-Agent's own client is not bounded by `LLM_MAX_USD`, which covers our provider - the row ceiling is the
+fifty-PR slice, the shipped `num_max_findings=3` cap and the pre-registered few-dollar estimate). The row is accepted as
+a published same-LLM comparator only if `prsScored == 50` and `failures` is empty (a partial arm is reported as partial
+and does not move a bar); `field-comparison.mjs` scores `agentix-e` and `pr-agent-deepseek` in one pass within the 6 000
+pair ceiling (the competitor's at most 150 candidates add about 474 pairs). If the row lands **above** the current
+same-LLM comparator line (§221: OCR 0.3221 Core / 0.3735 bar), the Martian target line is re-derived to be at least it
+(the rule is the target is never set below a competitor measured with our LLM); if it lands below, the target floor
+stays and the report must explain the gap from the row's own precision/recall and route. Either way the reading is
+recorded as measured and no default is changed by it.
+
+**Unit and end-to-end evidence.** `tests/unit/scripts/the-competitors-second-report-is-structured.test.ts` (19 tests:
+structured parse of path/range/header/body, token and coverage sums, derived total, null usage, empty vs absent vs
+null list, dropped entries counted, line fallback, refusal of a document with no review object, model-id derivation,
+plain-diff invocation with `--diff-file`/`--json-output` in a directory with no `.git`, the four environment variables,
+raw JSON kept under a diff digest, empty-diff refusal before any call, missing/malformed JSON refusal, stderr + status
+on failure, temp directory removed, self-check empty);
+`tests/e2e/a-pr-agent-arm-runs-on-the-fields-corpus-with-our-model.test.ts` (5 tests, spawned fake `pr-agent` process,
+real merge files and artifact: both rows scored, tokens summed, `benchmark_data.json` and `candidates.json` merged
+without losing shipped rows, raw outputs kept, one row's model failure and one row's missing diff isolated, missing
+credential recorded as a skip, an unknown competitor refused, default arm unchanged);
+`tests/unit/scripts/the-second-competitor-is-dispatchable-on-the-harness.test.ts` (6 tests: the `competitor_tool` choice,
+the exact pin and printed version, per-arm step conditions, the env wiring, and the runner's selector/tool names).

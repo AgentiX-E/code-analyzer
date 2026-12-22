@@ -34,6 +34,17 @@ on:
         # would pay twice for one measurement. `replay` merges the recorded candidate file beside ours and the artifact says
         # which file it came from, so a replayed row can never be mistaken for a bought one.
         options: ['off', 'record', 'replay']
+      # **Which competitor reviews when `competitor` is `record`.** `open-code-review` runs a two-commit checkout
+      # through `ocr review --from --to`; `pr-agent` runs Qodo's PR-Agent on the pull request's unified diff through its
+      # documented plain-diff mode. Both speak to the same DeepSeek endpoint the judge uses, and both are written under
+      # a tool name of their own (`open-code-review-deepseek`, `pr-agent-deepseek`) so the two rows never overwrite one
+      # another. **The default keeps every earlier dispatch's behaviour**; a second competitor is a visible choice.
+      competitor_tool:
+        description: 'Which competitor to run when competitor is record'
+        required: false
+        type: choice
+        default: 'open-code-review'
+        options: ['open-code-review', 'pr-agent']
       # **The corpus slice**, so a calibration and the run it calibrates never share a row.
       max_pull_requests:
         description: 'How many of the fifty pull requests to review (a calibration is cheaper than a confirmation)'
@@ -313,7 +324,7 @@ jobs:
         run: node .github/scripts/run-martian-competitor.mjs --self-check
 
       - name: Install the competitor, pinned
-        if: inputs.competitor == 'record'
+        if: inputs.competitor == 'record' && inputs.competitor_tool == 'open-code-review'
         run: |
           set -e
           # **Pinned to the version the AACR head-to-head was measured against**, so the two boards compare the same
@@ -322,10 +333,24 @@ jobs:
           command -v ocr
           ocr --version
 
+      # **PR-Agent (Qodo), installed in its own environment, pinned to the release whose plain-diff smoke review is
+      # recorded in `docs/EVAL-CONTRACT.md`.** Its CLI is a Python package with a dependency graph; the wheel is
+      # installed into a throwaway uv venv so the harness's own uv environment is never mutated. **The version is exact
+      # and printed**, because a bump must be visible in the artifact rather than inferred from a date.
+      - name: Install PR-Agent, pinned
+        if: inputs.competitor == 'record' && inputs.competitor_tool == 'pr-agent'
+        run: |
+          set -e
+          uv venv --python 3.12 /tmp/pr-agent-venv
+          uv pip install --python /tmp/pr-agent-venv/bin/python pr-agent==0.50.0
+          echo "/tmp/pr-agent-venv/bin" >> "$GITHUB_PATH"
+          /tmp/pr-agent-venv/bin/python -c "import importlib.metadata as m; print('pr-agent', m.version('pr-agent'))"
+
       - name: Review the fifty pull requests with the competitor and our model
-        if: inputs.competitor == 'record'
+        if: inputs.competitor == 'record' && inputs.competitor_tool == 'open-code-review'
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          MARTIAN_COMPETITOR: open-code-review
           MARTIAN_DIR: /tmp/martian
           MARTIAN_MODEL: deepseek-chat
           # **The same endpoint the judge uses**, which is the whole point: a difference between the two rows is then a
@@ -334,6 +359,23 @@ jobs:
           OCR_LLM_TOKEN: ${{ secrets.DEEPSEEK_API_KEY }}
           OCR_LLM_MODEL: deepseek-chat
           OCR_VERSION: '1.13.8'
+          MAX_PRS: ${{ inputs.max_pull_requests || '12' }}
+        run: node .github/scripts/run-martian-competitor.mjs
+
+      # **PR-Agent's arm: the same corpus, the same judge, the same DeepSeek endpoint - read from the diff through the
+      # tool's own plain-diff mode.** `PR_AGENT_API_BASE` is the OpenAI-compatible endpoint LiteLLM's DeepSeek provider
+      # appends `/chat/completions` to; `DEEPSEEK_API_KEY` is the credential PR-Agent reads. The arm overrides only the
+      # model (`CONFIG__MODEL`, `CONFIG__FALLBACK_MODELS`) and leaves the release's own defaults otherwise.
+      - name: Review the fifty pull requests with PR-Agent and our model
+        if: inputs.competitor == 'record' && inputs.competitor_tool == 'pr-agent'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          MARTIAN_COMPETITOR: pr-agent
+          MARTIAN_DIR: /tmp/martian
+          MARTIAN_MODEL: deepseek-chat
+          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+          PR_AGENT_API_BASE: https://api.deepseek.com/v1
+          PR_AGENT_VERSION: '0.50.0'
           MAX_PRS: ${{ inputs.max_pull_requests || '12' }}
         run: node .github/scripts/run-martian-competitor.mjs
 
