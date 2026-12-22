@@ -262,8 +262,11 @@ and credited 87 of 173 at **P 24.23 % / R 50.29 % / F1 32.71 %** against the shi
 19.35 / 47.98 / 27.57 (`+5.14` F1, 70 fewer findings, generation spend $1.086453); the pre-registered bar of F1 >= 33.0
 was not met, so the profile stays opt-in. On the AACR artifact the same gate loses (F1 36.51 → 31.29), which is why it
 is a named profile and not the default. The same artifact's paid selection curve prices the same `defects` gate at
-**budget 4** at P 34.59 / R 36.99 / F1 35.75 (185 emitted, 64 credited), which R-311 pre-registers as a paid
-confirmation arm in `docs/EVAL-CONTRACT.md` §334. The Martian harness takes the same switch as its `emission`
+**budget 4** at P 34.59 / R 36.99 / F1 35.75 (185 emitted, 64 credited). The paid confirmation arm (`50967208522`,
+50 PRs, `configuration.emission: 'defects'`, `configuration.emissionBudget: 4`) emitted 184 findings and credited 65
+of 173 goldens at **P 35.33 % / R 37.57 % / F1 36.41 %** (generation spend $0.436699), meeting the pre-registered
+bar (F1 ≥ 33.0, precision ≥ 30.0 %) and landing above the offline curve; `defects@4` is an accepted opt-in point and
+no default moved (`docs/EVAL-CONTRACT.md` §334). The Martian harness takes the same switch as its `emission`
 dispatch input (`shipped` or `defects`), imports `DEFECT_CATEGORIES` from the built intelligence module, applies it
 after the twelve-finding budget and writes `configuration.emission` (and `configuration.emissionBudget` when
 overridden) into its artifact.

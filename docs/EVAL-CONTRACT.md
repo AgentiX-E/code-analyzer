@@ -31973,3 +31973,20 @@ policy, a spawned CLI writes `profile` / `budgetOverride` / `rule` in JSON and e
 `tests/unit/scripts/the-emission-profile-switch-reaches-the-harness-the-artifact-and-the-board.test.ts` (8 tests: adds
 the budget read/validation/record, the admitted-then-slice order with the posted set, the workflow input and env line,
 and `engineOf` reading `configuration.emissionBudget` with invalid values ignored).
+
+**The paid reading and the verdict (run `50967208522`, commit `587ff144`, 50 PRs, `emission: defects`,
+`emissionBudget: 4`).** The artifact carries `configuration.emission: 'defects'`, `configuration.emissionBudget: 4`,
+`scope: 'pull-request'`, `order: 'engine-rank'`, `preCap: { candidates: 604, emitted: 184 }`. It emitted **184
+findings** (at most four per pull request) and the judge (`deepseek-chat`, `step3_judge_comments`, 664 pairs, 0
+unanswered, 657 cached) credited **65** of 173 goldens — **P 35.33 % / R 37.57 % / F1 36.41 %** (greedy 64 TP:
+P 34.78 / R 37.21 / F1 35.96). Against the shipped artifact row (429 emitted / 83 credited / P 19.35 / R 47.98 /
+F1 27.57) that is **+15.98 P, −10.41 R, +8.84 F1** and 245 fewer findings; against the R-310 defects-at-twelve arm
+(359 / 87 / P 24.23 / R 50.29 / F1 32.71) it is **+11.10 P, −12.72 R, +3.70 F1**. Generation spend **$0.436699**
+(250 calls, 0 failures, 0 retries, 97.9 % cache hits). **The pre-registered rule (F1 ≥ 33.0 and precision ≥ 30.0 %)
+is met**, and the reading lands +0.66 F1 above the offline curve's 35.75 (forecast P 34.59 / R 36.99; the paid run
+reads P 35.33 / R 37.57). `defects@4` is accepted as an opt-in point: `--emission defects --emission-budget 4` in the
+CLI, `CODE_ANALYZER_EMISSION_BUDGET=4` in the environment and `emission_budget: 4` in the Martian harness; the shipped
+default and the twelve-comment profiles are untouched (the category gate loses on AACR, and the recall trade is the
+caller's). The 5-PR smoke before it (`50966696564`, `emission_budget: 4`) succeeded and verified the plumbing: 20
+emitted (four per pull request; `preCap` 81 candidates → 20 emitted), 72 pairs, P 30.00 / R 33.33 / F1 31.58,
+generation spend $0.070247 (98.0 % cache hits).
