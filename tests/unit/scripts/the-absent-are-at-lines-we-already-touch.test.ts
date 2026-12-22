@@ -1,4 +1,4 @@
-// **The 645 absent reference comments have a shape, and the shape is not what the campaign assumed.**
+// **The absent reference comments have a shape, and the shape is not what the campaign assumed.**
 //
 // Every device this repository has built to raise recall - the fold, the unfold, the remarks lane, the reach lane, the
 // budget sweep - emits or keeps more comments. This suite guards the join that says **where** the absent goldens sit
@@ -204,7 +204,7 @@ describe('the loss has a language, and the language is not the one the roadmap i
   it('names the two languages that hold half the loss, and one of them is not on the roadmap', () => {
     const reading = anatomy();
     const [worst, second] = [reading.byLanguage[0]!, reading.byLanguage[1]!];
-    // **The finding**: TypeScript and C++ hold 317 of the 645 absent goldens between them, and C++ is not one of the
+    // **The finding**: two languages hold most of the absent goldens between them, and one of them is not on the
     // eleven languages the product promises first. A roadmap keyed on the priority list is aimed at half the loss.
     expect(worst.name).toBe('typescript');
     expect(second.name).toBe('cpp');
@@ -325,7 +325,8 @@ describe('the anatomy is a function of four files, and says which corpus it read
     // And a tampered copy is refused rather than printed over.
     const tampered = join(directory, 'tampered.json');
     const bytes = readFileSync(READING, 'utf8');
-    writeFileSync(tampered, bytes.replace('"absent": 645', '"absent": 644'));
+    const absent = (JSON.parse(bytes) as { rowSet: { absent: number } }).rowSet.absent;
+    writeFileSync(tampered, bytes.replace(`"absent": ${absent}`, `"absent": ${absent - 1}`));
     expect(() =>
       execFileSync(
         process.execPath,
@@ -353,7 +354,9 @@ describe('the assertions are a function, because a heredoc has a typo for a fail
     const reading = anatomy();
     const verdict = assertAnatomy(reading);
     expect(verdict).toContain('green');
-    expect(verdict).toContain(`at-line ${String(645 - 171 - 56)}`);
+    const atLine = reading.byReach.find((entry) => entry.name === 'at-line');
+    expect(atLine).toBeDefined();
+    expect(verdict).toContain(`at-line ${String(atLine?.count)}`);
     expect(verdict).toContain('1 of 40 read make the same claim');
   });
 

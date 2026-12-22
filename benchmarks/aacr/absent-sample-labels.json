@@ -27,7 +27,9 @@
     "",
     "**Labels are a reading and are published as one.** The sample is reproducible from the three committed artifacts",
     "(the key order is a sha256), and the labels are here so that a later round can disagree with a specific row rather",
-    "than with a summary. `absentAnatomy` refuses a label set that does not cover the sample exactly."
+    "than with a summary. `absentAnatomy` refuses a label set that does not cover the sample exactly.",
+    "",
+    "**Re-labelled once, when the record grew.** A merge adds rows and the record then covers more pull requests, so the deterministic draw over the at-line bucket can move a seat: the 2026-12-22 merge of run 51075064789 (4 rows, +18 goldens) dropped `mpv-player/mpv#16090#10` and seated `dbeaver/dbeaver#38239#2` in its place, read on the same two axes on 2026-12-22 - the reference comment asks to rename `matches` to `matchesAny` (`convention`), and our finding at that line argues the varargs change breaks the public API and filter semantics rather than the name (`different`)."
   ],
   "sampleSize": 40,
   "strata": {
@@ -172,8 +174,8 @@
       "relation": "different"
     },
     {
-      "key": "https://github.com/mpv-player/mpv/pull/16090#10",
-      "family": "defect",
+      "key": "https://github.com/dbeaver/dbeaver/pull/38239#2",
+      "family": "convention",
       "relation": "different"
     },
     {

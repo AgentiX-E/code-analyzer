@@ -313,7 +313,9 @@ export function poolOperatingPoint({ pool, baseline }) {
       '`shipped` is the cut that posts; `sweep` is every cut the policy can move; `unionCredit` is the same sweep with',
       'one comment per credited reference comment - **an upper bound, not a policy**: §252.3 labelled the assumption and',
       '§253 measured it to fail, so this field is published to be read against `sweep` and never as a target.',
-      '`choice` re-chooses the cut inside 161 leave-one-pull-request-out folds and reports the held-out figure.',
+      '`choice` re-chooses the cut inside ' +
+        `${String(rows.length)}` +
+        ' leave-one-pull-request-out folds and reports the held-out figure.',
     ],
     rowSet: { pullRequests: rows.length, goldens, findings: all.length },
     shipped: {

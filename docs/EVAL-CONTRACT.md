@@ -32568,3 +32568,90 @@ guard; reads a downloaded run directory, an artifact directory, or the artifact 
 `benchmarks/aacr/competitor-baseline.json` (161 of 196): merging changes the pooled head-to-head row set and belongs
 to a $0 round that re-derives that figure deliberately. Martian has no competitor rows (R2 paid confirmation,
 ≈$13–28, remains the next paid step).
+
+### 342 R-318 (2026-12-22): the 2026-12-22 same-LLM slice is merged into the record and every pooled reading is re-derived at $0 (B2 closure)
+
+**1. What was merged.** The 4 competitor rows the 2026-12-22 same-LLM run (`51075064789`, §341) recorded were unioned
+into `benchmarks/aacr/competitor-baseline.json` with
+`node scripts/aacr-competitor-merge.mjs --base … --add <artifact>/benchmarks/aacr/competitor-baseline.json --run 51075064789 --selection benchmarks/aacr-pool-196.json --out … --run-date 2026-12-22`.
+No model was called and nothing was bought. The file went from 209 to 213 rows: **AACR 165 of 196** (was 161), Martian
+unchanged at 48. The header was recomputed from the rows: `recordedAt 2026-12-22`, `measuredAt 2026-11-09 and 2026-12-22`,
+six origins (five recorded — the 2026-11-25 origin of 81 rows and runs `48930704244` 45 / `48930706855` 37 /
+`48930709370` 32 / `51075064789` 4 — and one transcribed), `recordedRows 199`, `transcribedRows 14`, and
+`knownAbsences` **33** (the pool's 31 holes plus the two keys outside the selection) instead of 37. The corpus
+fingerprint over the selection's rows is `sha256:28d1245e63ff07e4b062a53a75281029` (was
+`sha256:1970b71d73c317fecc587823064b369c`). The 17 replayed rows in the run's artifact were byte-identical to the
+committed rows and added nothing (provenance counts only contributed rows).
+
+**2. The pooled head-to-head redrawn on 165 rows.** `benchmarks/aacr-head-to-head-pool.json` was re-derived with
+`scripts/aacr-head-to-head-pool.mjs` (one scorer, `like-for-like.mjs`):
+
+| side (165 paired PR, 1,361 goldens; was 161 / 1,343)       | comments |  TP |      P |      R |         F1 |
+| ---------------------------------------------------------- | -------: | --: | -----: | -----: | ---------: |
+| this repository (was 954 / 463 / 0.4853 / 0.3448 / 0.4031) |      962 | 469 | 0.4875 | 0.3446 | **0.4038** |
+| the competitor (was 383 / 187 / 0.4883 / 0.1392 / 0.2167)  |      389 | 190 | 0.4884 | 0.1396 | **0.2171** |
+
+- Gap **+0.1867 F1** (was +0.1864). At the competitor's own volume (389 comments): 237 TP, P 0.6093 / R 0.1741 /
+  F1 0.2709 (was 0.6057 / 0.1727 / 0.2688) — this repository still leads. The precision cell remains the one losing
+  cell, now by 0.0009 (0.4875 against 0.4884; was 0.0030).
+
+**3. Every artifact downstream of the record was re-derived, not edited.**
+
+- **Pool operating point** (`benchmarks/aacr-pool-operating-point.json`, 165 rows / 1,361 goldens / 1,732 findings):
+  shipped `drop:test+drop-path:test+budget:12` emits 962, credits 469, **P 0.4875 / R 0.3446 / F1 0.4038** (was
+  954 / 463 / 0.4853 / 0.3448 / 0.4031). Claim identity: 708 claimed before the cut = 469 awarded + 129 fold-absorbed
+  (127 at a folded comment, 2 at a single-concern comment) + 110 cut away; 598 claimed after the cut. Best cut is
+  `drop:test+drop-path:test+budget:20` at 1,130 comments / 512 TP / P 0.4531 / R 0.3762 / **F1 0.4111** (was 0.4105),
+  a **+0.0073** delta; union-credit bound 0.4393 (was 0.4394). Leave-one-row-out: `budget:20` chosen in **161 of 165**
+  folds, honest F1 **0.4089** (was 157 of 161, 0.4084). The generator's `comment` string carried a literal "161
+  leave-one-pull-request-out folds" from the previous record; it now reads `rows.length`, so the artifact says 165.
+- **Cut admissibility** (`benchmarks/aacr-cut-admissibility.json`): 79 cuts judged, **0 admissible**; incumbent
+  0.4038; best `budget:20` delta **+0.0073**, short of the 0.0281 bar by **0.0208** (26 goldens), honest delta +0.0051;
+  target 0.4319; exhausted.
+- **Dispatch check** (`benchmarks/aacr-dispatch-check.json`): `pooledProjection` `{rowSet: 165, delta: 0.0073}`
+  (was `{161, 0.0074}`); the registered step is still refused — measured 0.0080 against `minimumDelta 0.0281`,
+  shortfall 0.0201 (cut +0.0249, dispatch +0.0080, over-prediction 3.1× on 50 paired rows / 452 goldens).
+- **Absent anatomy and sample** (`benchmarks/aacr-absent-anatomy.json`, `benchmarks/aacr/absent-sample-labels.json`):
+  1,361 goldens = 708 credited + **653 absent**; reach **422 at-line (64.62 %) / 172 elsewhere-on-file (26.34 %) /
+  59 no-finding-on-file (9.04 %)** (was 418 / 171 / 56 of 645). Priority languages hold 672 goldens (49.38 %) and 339
+  absent (51.91 %); `groovy`, `kotlin`, `swift`, `arkts` remain unrepresented. The deterministic sha256 draw over the
+  at-line bucket moved one seat because four rows entered the record: `mpv-player/mpv#16090#10` (defect/different) left
+  and `dbeaver/dbeaver#38239#2` entered, labelled **convention / different** on 2026-12-22 — the reference comment asks
+  to rename `matches` to `matchesAny`, while our finding at that line argues the varargs change breaks the public API
+  and filter semantics. Sample families are 19 defect / 15 convention / 4 docs / 2 performance; 1 of 40 makes the same
+  claim (unchanged).
+- **Grounded gate / lane / taxonomy** were regenerated from the widened pool: gate 3 records, precision
+  +0.0168 / +0.0177 / +0.0207, F1 +0.0036 / −0.0005 / +0.0039, removing 40 / 14 / 17 comments for 4 / 3 / 2 credits;
+  lane scoped precision +0.0082 / +0.0109 / +0.0046, retention 0.488 / 0.616 / 0.222, refused ("keeps at least half
+  the device"); taxonomy `category` and `lane` refused, mirror 1 / 0 / 0.
+
+**4. New capability (register row 163): the next AACR window is chosen by the holes it closes.**
+`scripts/aacr-hole-window.mjs` (+`.d.mts`) reads the pool, the record and the corpus index, takes the corpus order the
+workflow slices by (`skip_pull_requests` / `max_pull_requests`), and ranks every contiguous window on the reference
+comments its holes hold, then holes closed, then the smaller skip — no model, nothing bought. On the merged record:
+**31 holes holding 145 of the pool's 1,506 reference comments** (1,361 held); the best 25-pull-request window is
+**`skip 159 / max 25`**, closing 10 holes for 58 goldens with 15 replayed and 10 recorded rows; skips 159, 160, 161,
+169 and 170 tie at 10 holes / 58 goldens and are ordered by skip. A narrower `--window 5` moves to `skip 174` (3 holes /
+37 goldens: keycloak `35645`, `36457`, `37504`). The committed reading is `benchmarks/aacr-hole-window.json`;
+`scripts/gate-wiring-register.json` registers the script; 15 unit cases and 4 E2E cases cover the ranking, the ties,
+the empty-record case and its sentence, the refusals (window bounds, corpus/pool set mismatch, missing `pulls`, bad
+count, unknown flag) and byte-for-byte
+recomputation on the real files. **The window was not dispatched**: this is a $0 round, and the reading is the
+registered input for the next AACR purchase if one is bought.
+
+**5. Tests updated to the widened record.** `the-competitor-we-already-paid-for.test.ts` now expects six origins
+(five recorded, one transcribed), the workflow-run list ending in `51075064789`, and 33 named absences;
+`the-absent-are-at-lines-we-already-touch.test.ts` derives the tampered count and the at-line assertion from the
+committed reading rather than from the old literals.
+
+**6. What did not move.** `benchmarks/targets.json` is untouched (`aacr.f1.target 0.3739`, all category targets
+unchanged; `gate:targets` green): the same-LLM competitor on the §341 slice reads 0.1828 file-level / 0.3401 pairwise
+and on the pooled protocol reads 0.2171, both below the floor. No engine default, profile, scorer or cut changed. No
+model was called; the round cost **$0**. Martian figures are unchanged (R-314 run `51008354459`: all-173 37.80 % /
+Core-158 37.72 %; floors all ≥ 38.58 / Core ≥ 37.35).
+
+**7. Queue after this round.** R2 paid Martian confirmation remains P0 (pre-registered pooled price + a new tool
+entering the agent arm, ≈ $13–28 / 2–3 days). The hole-window reading (`skip 159 / max 25`, 10 new rows, bill
+proportional to those rows; the 2026-12-22 25-PR schedule with 4 new rows cost $0.2534) is a candidate P1 purchase
+whose value is a wider paired record, not a moved target. B1 (ReviewBench 6-repeat, ≈ $0.5–1.0) and B5 (EMSE 2025)
+are unchanged.

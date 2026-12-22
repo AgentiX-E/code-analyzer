@@ -1,8 +1,8 @@
 {
   "version": 1,
-  "recordedAt": "2026-12-12",
+  "recordedAt": "2026-12-22",
   "corpus": {
-    "fingerprint": "sha256:1970b71d73c317fecc587823064b369c",
+    "fingerprint": "sha256:28d1245e63ff07e4b062a53a75281029",
     "judge": {
       "model": "deepseek-chat",
       "prompt": "aacr-judge-v1"
@@ -12,7 +12,7 @@
     "tool": "open-code-review"
   },
   "provenance": {
-    "measuredAt": "2026-11-09 and 2026-12-12",
+    "measuredAt": "2026-11-09 and 2026-12-22",
     "why": "a result already paid for is an input, and both runs that produced these rows published the per-pair verdicts rather than only a summary, so the record is read instead of re-bought",
     "origins": [
       {
@@ -53,6 +53,14 @@
         "workflowRun": "48930709370",
         "source": "the record-mode artifact of run 48930709370, whose rows this file now replays",
         "checkedBy": "a per-pull golden fingerprint, and the replay of these rows to the figures the run that bought them published"
+      },
+      {
+        "how": "recorded",
+        "pulls": 4,
+        "run": "2026-12-22",
+        "workflowRun": "51075064789",
+        "source": "the record-mode artifact of run 51075064789, whose rows this file now replays",
+        "checkedBy": "a per-pull golden fingerprint, and the replay of these rows to the figures the run that bought them published"
       }
     ],
     "originRule": "a row that carries a `fingerprint` was recorded live and `resolveCompetitor` reports `verified: 'fingerprint'` for it; a row without one was transcribed from an artifact that published only the golden count, and reports `verified: 'count'`",
@@ -65,8 +73,6 @@
         "https://github.com/astral-sh/uv/pull/12941",
         "https://github.com/comfyanonymous/ComfyUI/pull/7952",
         "https://github.com/comfyanonymous/ComfyUI/pull/9560",
-        "https://github.com/dbeaver/dbeaver/pull/38239",
-        "https://github.com/dotnet/aspnetcore/pull/62734",
         "https://github.com/elastic/elasticsearch/pull/118998",
         "https://github.com/elastic/elasticsearch/pull/120546",
         "https://github.com/elastic/elasticsearch/pull/124403",
@@ -92,13 +98,11 @@
         "https://github.com/symfony/symfony/pull/60342",
         "https://github.com/symfony/symfony/pull/60956",
         "https://github.com/symfony/symfony/pull/61601",
-        "https://github.com/valkey-io/valkey/pull/2141",
-        "https://github.com/vllm-project/vllm/pull/15998",
-        "https://github.com/vllm-project/vllm/pull/17425"
+        "https://github.com/valkey-io/valkey/pull/2141"
       ],
       "reason": "the recording runs attempted these pull requests and the competitor produced nothing usable, so they are holes in the pairing rather than zeros - a later record-mode run buys exactly these and nothing else. The list is a union across the corpora this file holds, because a run that scores one corpus records nothing about another's holes and used to erase them"
     },
-    "recordedRows": 195,
+    "recordedRows": 199,
     "transcribedRows": 14
   },
   "pulls": {
@@ -24401,6 +24405,186 @@
       "findings": 6,
       "fingerprint": "sha256:ba5447074ac9da1b3a30c4adc9c3b7f4"
     },
+    "https://github.com/dbeaver/dbeaver/pull/38239": {
+      "matches": [
+        [
+          0,
+          3
+        ],
+        [],
+        [],
+        [],
+        [],
+        []
+      ],
+      "goldens": 4,
+      "keep": [
+        true,
+        false,
+        false,
+        true,
+        true,
+        true
+      ],
+      "detail": [
+        {
+          "path": "plugins/org.jkiss.dbeaver.model/src/org/jkiss/dbeaver/model/struct/DBSObjectFilter.java",
+          "startLine": 153,
+          "endLine": 153,
+          "severity": "medium",
+          "category": "bug",
+          "score": 0.8493,
+          "features": {
+            "grounded": true,
+            "quotesDiff": true,
+            "namesSymbol": true,
+            "proposesChange": true,
+            "hedged": false,
+            "agreement": 1,
+            "severity": "medium",
+            "lane": null
+          },
+          "scoreTerms": {
+            "agreement": false,
+            "lane": false
+          },
+          "actionable": true,
+          "matchedGoldens": [
+            0,
+            3
+          ],
+          "text": "`matches(String... names)` changes semantics for every existing caller :: `matches(String... names)` changes semantics for every existing caller\n(`DiagramObjectCollector`, `ERDUtils`, `ERDContentProviderDefault`, `GenericMetaModel`,\n`SQLCompletionAnalyzer`, `ResultSetModel`, `GotoObjectDialog`, etc.): an empty or `null"
+        },
+        {
+          "path": "plugins/org.jkiss.dbeaver.model/src/org/jkiss/dbeaver/model/navigator/DBNDatabaseNode.java",
+          "startLine": 729,
+          "endLine": 734,
+          "severity": "medium",
+          "category": "bug",
+          "score": 0.4093,
+          "features": {
+            "grounded": true,
+            "quotesDiff": false,
+            "namesSymbol": true,
+            "proposesChange": false,
+            "hedged": true,
+            "agreement": 1,
+            "severity": "medium",
+            "lane": null
+          },
+          "scoreTerms": {
+            "agreement": false,
+            "lane": false
+          },
+          "actionable": false,
+          "matchedGoldens": [],
+          "text": "The new filter check now matches a name against *all* patterns of the include/exclude :: The new filter check now matches a name against *all* patterns of the include/exclude\nlist. For a `DBPOverloadedObject` both `objectName` and `getOverloadedName()` are tested, so the\ninclude filter `foo` will now also match `foo(IN"
+        },
+        {
+          "path": "plugins/org.jkiss.dbeaver.model/src/org/jkiss/dbeaver/model/navigator/DBNDatabaseNode.java",
+          "startLine": 729,
+          "endLine": 733,
+          "severity": "medium",
+          "category": "bug",
+          "score": 0.4093,
+          "features": {
+            "grounded": true,
+            "quotesDiff": false,
+            "namesSymbol": true,
+            "proposesChange": false,
+            "hedged": true,
+            "agreement": 1,
+            "severity": "medium",
+            "lane": null
+          },
+          "scoreTerms": {
+            "agreement": false,
+            "lane": false
+          },
+          "actionable": false,
+          "matchedGoldens": [],
+          "text": "`loadTreeItems()` is also used to compute `this.filtered = filter != null && :: `loadTreeItems()` is also used to compute `this.filtered = filter != null &&\n!filter.isNotApplicable()`. With the new overloaded-object check, the filter can no longer be\napplied to the node's children based on a single name. For example, i"
+        },
+        {
+          "path": "plugins/org.jkiss.dbeaver.model/src/org/jkiss/dbeaver/model/struct/DBSObjectFilter.java",
+          "startLine": 194,
+          "endLine": 197,
+          "severity": "low",
+          "category": "maintainability",
+          "score": 0.8133,
+          "features": {
+            "grounded": true,
+            "quotesDiff": true,
+            "namesSymbol": true,
+            "proposesChange": true,
+            "hedged": false,
+            "agreement": 1,
+            "severity": "low",
+            "lane": null
+          },
+          "scoreTerms": {
+            "agreement": false,
+            "lane": false
+          },
+          "actionable": true,
+          "matchedGoldens": [],
+          "text": "`atLeastOneNameMatchesPattern()` streams `names` for each pattern, and :: `atLeastOneNameMatchesPattern()` streams `names` for each pattern, and\n`matches()` is called per child object during tree loading. With the typical single-name call this\nallocates a stream/array for every filter check. Since almost all callers pa"
+        },
+        {
+          "path": "plugins/org.jkiss.dbeaver.model/src/org/jkiss/dbeaver/model/struct/DBSObjectFilter.java",
+          "startLine": 194,
+          "endLine": 197,
+          "severity": "low",
+          "category": "performance",
+          "score": 0.8133,
+          "features": {
+            "grounded": true,
+            "quotesDiff": true,
+            "namesSymbol": true,
+            "proposesChange": true,
+            "hedged": false,
+            "agreement": 1,
+            "severity": "low",
+            "lane": null
+          },
+          "scoreTerms": {
+            "agreement": false,
+            "lane": false
+          },
+          "actionable": true,
+          "matchedGoldens": [],
+          "text": "`atLeastOneNameMatchesPattern()` is invoked for every pattern in every call, and :: `atLeastOneNameMatchesPattern()` is invoked for every pattern in every call, and\n`matches()` is called per navigator child. With the common single-name case (the vast majority of\ncallers) this allocates a stream on each pattern check. A"
+        },
+        {
+          "path": "plugins/org.jkiss.dbeaver.model/src/org/jkiss/dbeaver/model/struct/DBSObjectFilter.java",
+          "startLine": 153,
+          "endLine": 153,
+          "severity": "low",
+          "category": "maintainability",
+          "score": 0.7133,
+          "features": {
+            "grounded": true,
+            "quotesDiff": true,
+            "namesSymbol": true,
+            "proposesChange": true,
+            "hedged": true,
+            "agreement": 1,
+            "severity": "low",
+            "lane": null
+          },
+          "scoreTerms": {
+            "agreement": false,
+            "lane": false
+          },
+          "actionable": true,
+          "matchedGoldens": [],
+          "text": "Changing `matches(String)` to `matches(String...)` makes the previous binary :: Changing `matches(String)` to `matches(String...)` makes the previous binary\nsignature disappear. Any extension/plugin compiled against an older `org.jkiss.dbeaver.model` will\nget `NoSuchMethodError` on `DBSObjectFilter.matches(String)` at "
+        }
+      ],
+      "unanswered": 0,
+      "findings": 6,
+      "fingerprint": "sha256:746d8017ed733f078ad6e2ba7f963090"
+    },
     "https://github.com/dbeaver/dbeaver/pull/38915": {
       "matches": [
         [
@@ -24711,6 +24895,80 @@
       "unanswered": 0,
       "findings": 4,
       "fingerprint": "sha256:5eb9f331724a5fa78b33a6512679696e"
+    },
+    "https://github.com/dotnet/aspnetcore/pull/62734": {
+      "matches": [
+        [
+          0
+        ],
+        [
+          2
+        ]
+      ],
+      "goldens": 4,
+      "keep": [
+        false,
+        true
+      ],
+      "detail": [
+        {
+          "path": "src/Identity/Extensions.Core/src/PasswordHasher.cs",
+          "startLine": 264,
+          "endLine": 265,
+          "severity": "high",
+          "category": "security",
+          "score": 0.4393,
+          "features": {
+            "grounded": true,
+            "quotesDiff": false,
+            "namesSymbol": true,
+            "proposesChange": false,
+            "hedged": true,
+            "agreement": 1,
+            "severity": "high",
+            "lane": null
+          },
+          "scoreTerms": {
+            "agreement": false,
+            "lane": false
+          },
+          "actionable": false,
+          "matchedGoldens": [
+            0
+          ],
+          "text": "This cap only bounds the salt, but the two other attacker-controllable header :: This cap only bounds the salt, but the two other attacker-controllable header\nfields (`iterCount` and the derived `subkeyLength`) are still unbounded, so `KeyDerivation.Pbkdf2`\ncan still be driven into an effectively unbounded amount of wo"
+        },
+        {
+          "path": "src/Identity/Extensions.Core/src/PasswordHasher.cs",
+          "startLine": 265,
+          "endLine": 268,
+          "severity": "low",
+          "category": "maintainability",
+          "score": 0.7133,
+          "features": {
+            "grounded": true,
+            "quotesDiff": true,
+            "namesSymbol": true,
+            "proposesChange": true,
+            "hedged": true,
+            "agreement": 1,
+            "severity": "low",
+            "lane": null
+          },
+          "scoreTerms": {
+            "agreement": false,
+            "lane": false
+          },
+          "actionable": true,
+          "matchedGoldens": [
+            2
+          ],
+          "text": "`ReadNetworkByteOrder` returns a `uint`; the cast to `int` is unchecked, so :: `ReadNetworkByteOrder` returns a `uint`; the cast to `int` is unchecked, so\na header salt length ≥ 0x80000000 wraps to a negative value and passes `saltLength < 128 / 8`...\nwait, no — it is rejected by the lower bound, but a value like `0xFF"
+        }
+      ],
+      "unanswered": 0,
+      "findings": 2,
+      "fingerprint": "sha256:b0b4d106b83457b065f43d683fa239a1"
     },
     "https://github.com/dotnet/aspnetcore/pull/62936": {
       "matches": [
@@ -50269,6 +50527,127 @@
       "unanswered": 0,
       "findings": 2,
       "fingerprint": "sha256:705d0483395ff3af46d55f51430868a5"
+    },
+    "https://github.com/vllm-project/vllm/pull/15998": {
+      "matches": [
+        [
+          1
+        ]
+      ],
+      "goldens": 2,
+      "keep": [
+        false
+      ],
+      "detail": [
+        {
+          "path": "benchmarks/benchmark_throughput.py",
+          "startLine": 335,
+          "endLine": 338,
+          "severity": "medium",
+          "category": "bug",
+          "score": 0.4093,
+          "features": {
+            "grounded": true,
+            "quotesDiff": false,
+            "namesSymbol": true,
+            "proposesChange": false,
+            "hedged": true,
+            "agreement": 1,
+            "severity": "medium",
+            "lane": null
+          },
+          "scoreTerms": {
+            "agreement": false,
+            "lane": false
+          },
+          "actionable": false,
+          "matchedGoldens": [
+            1
+          ],
+          "text": "AIMODataset.SUPPORTED_DATASET_PATHS includes subsets that require an explicit HF :: AIMODataset.SUPPORTED_DATASET_PATHS includes subsets that require an explicit HF\nconfig name (e.g. `AI-MO/NuminaMath-CoT`), so `dataset_subset` must be provided here rather than\nsilently relying on `--hf-subset` being unset. Also, forci"
+        }
+      ],
+      "unanswered": 0,
+      "findings": 1,
+      "fingerprint": "sha256:8160b61ade0c27cb050f8b83c823c2eb"
+    },
+    "https://github.com/vllm-project/vllm/pull/17425": {
+      "matches": [
+        [
+          3,
+          4
+        ],
+        [
+          3,
+          4
+        ]
+      ],
+      "goldens": 8,
+      "keep": [
+        true,
+        false
+      ],
+      "detail": [
+        {
+          "path": "vllm/model_executor/models/qwen2_moe.py",
+          "startLine": 465,
+          "endLine": 465,
+          "severity": "low",
+          "category": "style",
+          "score": 0.8133,
+          "features": {
+            "grounded": true,
+            "quotesDiff": true,
+            "namesSymbol": true,
+            "proposesChange": true,
+            "hedged": false,
+            "agreement": 1,
+            "severity": "low",
+            "lane": null
+          },
+          "scoreTerms": {
+            "agreement": false,
+            "lane": false
+          },
+          "actionable": true,
+          "matchedGoldens": [
+            3,
+            4
+          ],
+          "text": "`#  noqa: E501` has two spaces after `#`, so the `noqa` directive is not recognized :: `#  noqa: E501` has two spaces after `#`, so the `noqa` directive is not recognized\nand the line-length lint suppression silently fails (it is also inconsistent with the `# noqa: E501`\nused in the other files). Additionally, this mes"
+        },
+        {
+          "path": "vllm/model_executor/model_loader/weight_utils.py",
+          "startLine": 719,
+          "endLine": 719,
+          "severity": "low",
+          "category": "style",
+          "score": 0.4733,
+          "features": {
+            "grounded": true,
+            "quotesDiff": false,
+            "namesSymbol": true,
+            "proposesChange": false,
+            "hedged": false,
+            "agreement": 1,
+            "severity": "low",
+            "lane": null
+          },
+          "scoreTerms": {
+            "agreement": false,
+            "lane": false
+          },
+          "actionable": false,
+          "matchedGoldens": [
+            3,
+            4
+          ],
+          "text": "Minor inconsistency: this line has a double space in the noqa comment (`#  noqa: :: Minor inconsistency: this line has a double space in the noqa comment (`#  noqa:\nE501`) and continues the multi-line argument style, while other converted calls in this PR use `#\nnoqa: E501`. Purely cosmetic, but inconsistent with the s"
+        }
+      ],
+      "unanswered": 0,
+      "findings": 2,
+      "fingerprint": "sha256:7c762cb8ca6fac6570c930fcab8fa528"
     },
     "https://github.com/vllm-project/vllm/pull/19756": {
       "matches": [

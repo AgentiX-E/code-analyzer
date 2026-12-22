@@ -1,0 +1,458 @@
+{
+  "version": "aacr-hole-window-v1",
+  "comment": [
+    "**Which contiguous dispatch window buys the most of the AACR answer key per row.**",
+    "",
+    "Read from `benchmarks/aacr-pool-196.json`, `benchmarks/aacr/competitor-baseline.json` and",
+    "`benchmarks/aacr/corpus-index.json`; no model is called and nothing is bought. A window is the workflow's",
+    "`skip_pull_requests` / `max_pull_requests` pair over the corpus order, so it replays every row the record",
+    "already holds and records only the holes it crosses. Windows are ranked on the goldens their holes hold, then",
+    "holes closed, then the smaller skip."
+  ],
+  "corpus": {
+    "rows": 196,
+    "source": "dataset/v1/positive_samples.json",
+    "sha256": "02c8561f1c3994a26f427d479b2a3f6e6c8e6858161fbc903b45248fa2cb2097"
+  },
+  "record": {
+    "pullRequests": 196,
+    "covered": 165,
+    "holes": 31,
+    "goldensHeld": 1361,
+    "goldensMissing": 145
+  },
+  "window": 25,
+  "best": {
+    "skip": 159,
+    "max": 25,
+    "pullRequests": 25,
+    "holesClosed": 10,
+    "holesOutOf": 31,
+    "goldensRecovered": 58,
+    "replayedRows": 15,
+    "recordedRows": 10,
+    "closes": [
+      {
+        "index": 161,
+        "githubPrUrl": "https://github.com/ollama/ollama/pull/9654",
+        "goldens": 3
+      },
+      {
+        "index": 170,
+        "githubPrUrl": "https://github.com/ppy/osu/pull/31232",
+        "goldens": 2
+      },
+      {
+        "index": 172,
+        "githubPrUrl": "https://github.com/keycloak/keycloak/pull/41672",
+        "goldens": 1
+      },
+      {
+        "index": 173,
+        "githubPrUrl": "https://github.com/keycloak/keycloak/pull/37465",
+        "goldens": 7
+      },
+      {
+        "index": 174,
+        "githubPrUrl": "https://github.com/keycloak/keycloak/pull/35645",
+        "goldens": 7
+      },
+      {
+        "index": 175,
+        "githubPrUrl": "https://github.com/keycloak/keycloak/pull/36457",
+        "goldens": 9
+      },
+      {
+        "index": 178,
+        "githubPrUrl": "https://github.com/keycloak/keycloak/pull/37504",
+        "goldens": 21
+      },
+      {
+        "index": 181,
+        "githubPrUrl": "https://github.com/symfony/symfony/pull/60956",
+        "goldens": 1
+      },
+      {
+        "index": 182,
+        "githubPrUrl": "https://github.com/symfony/symfony/pull/61601",
+        "goldens": 3
+      },
+      {
+        "index": 183,
+        "githubPrUrl": "https://github.com/symfony/symfony/pull/60342",
+        "goldens": 4
+      }
+    ],
+    "dispatch": {
+      "workflow": "aacr-bench.yml",
+      "inputs": {
+        "dataset": "aacr",
+        "competitor": "record",
+        "skip_pull_requests": "159",
+        "max_pull_requests": "25"
+      }
+    }
+  },
+  "candidates": [
+    {
+      "skip": 159,
+      "max": 25,
+      "pullRequests": 25,
+      "holesClosed": 10,
+      "holesOutOf": 31,
+      "goldensRecovered": 58,
+      "replayedRows": 15,
+      "recordedRows": 10,
+      "closes": [
+        {
+          "index": 161,
+          "githubPrUrl": "https://github.com/ollama/ollama/pull/9654",
+          "goldens": 3
+        },
+        {
+          "index": 170,
+          "githubPrUrl": "https://github.com/ppy/osu/pull/31232",
+          "goldens": 2
+        },
+        {
+          "index": 172,
+          "githubPrUrl": "https://github.com/keycloak/keycloak/pull/41672",
+          "goldens": 1
+        },
+        {
+          "index": 173,
+          "githubPrUrl": "https://github.com/keycloak/keycloak/pull/37465",
+          "goldens": 7
+        },
+        {
+          "index": 174,
+          "githubPrUrl": "https://github.com/keycloak/keycloak/pull/35645",
+          "goldens": 7
+        },
+        {
+          "index": 175,
+          "githubPrUrl": "https://github.com/keycloak/keycloak/pull/36457",
+          "goldens": 9
+        },
+        {
+          "index": 178,
+          "githubPrUrl": "https://github.com/keycloak/keycloak/pull/37504",
+          "goldens": 21
+        },
+        {
+          "index": 181,
+          "githubPrUrl": "https://github.com/symfony/symfony/pull/60956",
+          "goldens": 1
+        },
+        {
+          "index": 182,
+          "githubPrUrl": "https://github.com/symfony/symfony/pull/61601",
+          "goldens": 3
+        },
+        {
+          "index": 183,
+          "githubPrUrl": "https://github.com/symfony/symfony/pull/60342",
+          "goldens": 4
+        }
+      ],
+      "dispatch": {
+        "workflow": "aacr-bench.yml",
+        "inputs": {
+          "dataset": "aacr",
+          "competitor": "record",
+          "skip_pull_requests": "159",
+          "max_pull_requests": "25"
+        }
+      }
+    },
+    {
+      "skip": 160,
+      "max": 25,
+      "pullRequests": 25,
+      "holesClosed": 10,
+      "holesOutOf": 31,
+      "goldensRecovered": 58,
+      "replayedRows": 15,
+      "recordedRows": 10,
+      "closes": [
+        {
+          "index": 161,
+          "githubPrUrl": "https://github.com/ollama/ollama/pull/9654",
+          "goldens": 3
+        },
+        {
+          "index": 170,
+          "githubPrUrl": "https://github.com/ppy/osu/pull/31232",
+          "goldens": 2
+        },
+        {
+          "index": 172,
+          "githubPrUrl": "https://github.com/keycloak/keycloak/pull/41672",
+          "goldens": 1
+        },
+        {
+          "index": 173,
+          "githubPrUrl": "https://github.com/keycloak/keycloak/pull/37465",
+          "goldens": 7
+        },
+        {
+          "index": 174,
+          "githubPrUrl": "https://github.com/keycloak/keycloak/pull/35645",
+          "goldens": 7
+        },
+        {
+          "index": 175,
+          "githubPrUrl": "https://github.com/keycloak/keycloak/pull/36457",
+          "goldens": 9
+        },
+        {
+          "index": 178,
+          "githubPrUrl": "https://github.com/keycloak/keycloak/pull/37504",
+          "goldens": 21
+        },
+        {
+          "index": 181,
+          "githubPrUrl": "https://github.com/symfony/symfony/pull/60956",
+          "goldens": 1
+        },
+        {
+          "index": 182,
+          "githubPrUrl": "https://github.com/symfony/symfony/pull/61601",
+          "goldens": 3
+        },
+        {
+          "index": 183,
+          "githubPrUrl": "https://github.com/symfony/symfony/pull/60342",
+          "goldens": 4
+        }
+      ],
+      "dispatch": {
+        "workflow": "aacr-bench.yml",
+        "inputs": {
+          "dataset": "aacr",
+          "competitor": "record",
+          "skip_pull_requests": "160",
+          "max_pull_requests": "25"
+        }
+      }
+    },
+    {
+      "skip": 161,
+      "max": 25,
+      "pullRequests": 25,
+      "holesClosed": 10,
+      "holesOutOf": 31,
+      "goldensRecovered": 58,
+      "replayedRows": 15,
+      "recordedRows": 10,
+      "closes": [
+        {
+          "index": 161,
+          "githubPrUrl": "https://github.com/ollama/ollama/pull/9654",
+          "goldens": 3
+        },
+        {
+          "index": 170,
+          "githubPrUrl": "https://github.com/ppy/osu/pull/31232",
+          "goldens": 2
+        },
+        {
+          "index": 172,
+          "githubPrUrl": "https://github.com/keycloak/keycloak/pull/41672",
+          "goldens": 1
+        },
+        {
+          "index": 173,
+          "githubPrUrl": "https://github.com/keycloak/keycloak/pull/37465",
+          "goldens": 7
+        },
+        {
+          "index": 174,
+          "githubPrUrl": "https://github.com/keycloak/keycloak/pull/35645",
+          "goldens": 7
+        },
+        {
+          "index": 175,
+          "githubPrUrl": "https://github.com/keycloak/keycloak/pull/36457",
+          "goldens": 9
+        },
+        {
+          "index": 178,
+          "githubPrUrl": "https://github.com/keycloak/keycloak/pull/37504",
+          "goldens": 21
+        },
+        {
+          "index": 181,
+          "githubPrUrl": "https://github.com/symfony/symfony/pull/60956",
+          "goldens": 1
+        },
+        {
+          "index": 182,
+          "githubPrUrl": "https://github.com/symfony/symfony/pull/61601",
+          "goldens": 3
+        },
+        {
+          "index": 183,
+          "githubPrUrl": "https://github.com/symfony/symfony/pull/60342",
+          "goldens": 4
+        }
+      ],
+      "dispatch": {
+        "workflow": "aacr-bench.yml",
+        "inputs": {
+          "dataset": "aacr",
+          "competitor": "record",
+          "skip_pull_requests": "161",
+          "max_pull_requests": "25"
+        }
+      }
+    },
+    {
+      "skip": 169,
+      "max": 25,
+      "pullRequests": 25,
+      "holesClosed": 10,
+      "holesOutOf": 31,
+      "goldensRecovered": 58,
+      "replayedRows": 15,
+      "recordedRows": 10,
+      "closes": [
+        {
+          "index": 170,
+          "githubPrUrl": "https://github.com/ppy/osu/pull/31232",
+          "goldens": 2
+        },
+        {
+          "index": 172,
+          "githubPrUrl": "https://github.com/keycloak/keycloak/pull/41672",
+          "goldens": 1
+        },
+        {
+          "index": 173,
+          "githubPrUrl": "https://github.com/keycloak/keycloak/pull/37465",
+          "goldens": 7
+        },
+        {
+          "index": 174,
+          "githubPrUrl": "https://github.com/keycloak/keycloak/pull/35645",
+          "goldens": 7
+        },
+        {
+          "index": 175,
+          "githubPrUrl": "https://github.com/keycloak/keycloak/pull/36457",
+          "goldens": 9
+        },
+        {
+          "index": 178,
+          "githubPrUrl": "https://github.com/keycloak/keycloak/pull/37504",
+          "goldens": 21
+        },
+        {
+          "index": 181,
+          "githubPrUrl": "https://github.com/symfony/symfony/pull/60956",
+          "goldens": 1
+        },
+        {
+          "index": 182,
+          "githubPrUrl": "https://github.com/symfony/symfony/pull/61601",
+          "goldens": 3
+        },
+        {
+          "index": 183,
+          "githubPrUrl": "https://github.com/symfony/symfony/pull/60342",
+          "goldens": 4
+        },
+        {
+          "index": 193,
+          "githubPrUrl": "https://github.com/langflow-ai/langflow/pull/5388",
+          "goldens": 3
+        }
+      ],
+      "dispatch": {
+        "workflow": "aacr-bench.yml",
+        "inputs": {
+          "dataset": "aacr",
+          "competitor": "record",
+          "skip_pull_requests": "169",
+          "max_pull_requests": "25"
+        }
+      }
+    },
+    {
+      "skip": 170,
+      "max": 25,
+      "pullRequests": 25,
+      "holesClosed": 10,
+      "holesOutOf": 31,
+      "goldensRecovered": 58,
+      "replayedRows": 15,
+      "recordedRows": 10,
+      "closes": [
+        {
+          "index": 170,
+          "githubPrUrl": "https://github.com/ppy/osu/pull/31232",
+          "goldens": 2
+        },
+        {
+          "index": 172,
+          "githubPrUrl": "https://github.com/keycloak/keycloak/pull/41672",
+          "goldens": 1
+        },
+        {
+          "index": 173,
+          "githubPrUrl": "https://github.com/keycloak/keycloak/pull/37465",
+          "goldens": 7
+        },
+        {
+          "index": 174,
+          "githubPrUrl": "https://github.com/keycloak/keycloak/pull/35645",
+          "goldens": 7
+        },
+        {
+          "index": 175,
+          "githubPrUrl": "https://github.com/keycloak/keycloak/pull/36457",
+          "goldens": 9
+        },
+        {
+          "index": 178,
+          "githubPrUrl": "https://github.com/keycloak/keycloak/pull/37504",
+          "goldens": 21
+        },
+        {
+          "index": 181,
+          "githubPrUrl": "https://github.com/symfony/symfony/pull/60956",
+          "goldens": 1
+        },
+        {
+          "index": 182,
+          "githubPrUrl": "https://github.com/symfony/symfony/pull/61601",
+          "goldens": 3
+        },
+        {
+          "index": 183,
+          "githubPrUrl": "https://github.com/symfony/symfony/pull/60342",
+          "goldens": 4
+        },
+        {
+          "index": 193,
+          "githubPrUrl": "https://github.com/langflow-ai/langflow/pull/5388",
+          "goldens": 3
+        }
+      ],
+      "dispatch": {
+        "workflow": "aacr-bench.yml",
+        "inputs": {
+          "dataset": "aacr",
+          "competitor": "record",
+          "skip_pull_requests": "170",
+          "max_pull_requests": "25"
+        }
+      }
+    }
+  ],
+  "whatThisIsNot": [
+    "it does not price the window: a recorded row is what the bill is made of, and the bill is read from the run artifact, not from this arithmetic",
+    "it does not buy anything or edit the record: merging a run's rows is `scripts/aacr-competitor-merge.mjs`",
+    "it does not predict whether a hole is reachable: a remote ref the competitor cannot read is an exclusion the run names, not a forecast here"
+  ]
+}

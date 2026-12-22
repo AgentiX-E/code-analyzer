@@ -62,29 +62,29 @@
   point — a row without one is not accepted, whatever its unit coverage, because the last three defects here were joins
   between components that each passed their own tests.</p>
   <ul class="tiles">
-    <li><b>162</b><span>capabilities</span></li>
-    <li><b>158</b><span>done</span></li>
+    <li><b>163</b><span>capabilities</span></li>
+    <li><b>159</b><span>done</span></li>
     <li><b>4</b><span>partial</span></li>
     <li><b>0</b><span>not built</span></li>
-    <li><b>156</b><span>with an end-to-end case</span></li>
-    <li><b>141</b><span>ours only</span></li>
+    <li><b>157</b><span>with an end-to-end case</span></li>
+    <li><b>142</b><span>ours only</span></li>
     <li><b>0</b><span>competitor only</span></li>
   </ul>
 </header>
 <nav>
-  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">162</span></button>
+  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">163</span></button>
   <button data-filter="NONE" aria-pressed="false">Not built <span style="opacity:.6">0</span></button>
   <button data-filter="PART" aria-pressed="false">Partial <span style="opacity:.6">4</span></button>
-  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">158</span></button>
+  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">159</span></button>
   <button data-filter="C" aria-pressed="false">Competitor only <span style="opacity:.6">0</span></button>
   <button data-filter="no-e2e" aria-pressed="false">No end-to-end case <span style="opacity:.6">6</span></button>
   <input id="q" type="search" placeholder="filter by capability, file or surface" aria-label="filter">
 </nav>
 <main>
   <section>
-    <h2>developer opening a pull request, I want a review I can act on<span class="count">23</span></h2>
+    <h2>developer opening a pull request, I want a review I can act on<span class="count">24</span></h2>
     <p class="mix">
-      <span class="mine">ours-only 17</span>
+      <span class="mine">ours-only 18</span>
       <span class="public">public 6</span>
       <span class="rival">competitor-only 0</span>
       <span class="ok">every row has an end-to-end case</span>
@@ -299,6 +299,15 @@
         <td class="proof"><code>a-same-llm-competitor-row-is-recomputed-from-its-artifact (5)</code></td>
         <td><span class="state DONE">DONE</span></td>
         <td class="why">DONE (§341) — R-317. Pre-registered §340, then one dispatch (run 51075064789, slice skip 100 / 25 requested, competitor: record, file_semantic_judge: on) bought Alibaba OCR 1.13.8 and our shipped five lanes under deepseek-chat for $0.37 total against a $12 ceiling: 17 competitor rows replayed from the fingerprinted baseline and 4 newly recorded, one pull request excluded by an unreachable remote ref, 24 paired. Pairwise P/R/F1: ours 0.4861/0.2147/0.2979, competitor 0.4667/0.2675/0.3401. File-level semantic: ours 0.6528/0.3497/0.4554, competitor 0.5/0.1118/0.1828, paired delta +0.2726 F1, McNemar p=0.0167. The target stays 0.3739 because the same-LLM competitor reads 0.1828 on this slice.</td>
+      </tr>
+      <tr data-state="DONE" data-who="O" data-e2e="true">
+        <td class="id">163</td>
+        <td class="cap">A researcher can see which contiguous AACR dispatch window closes the most remaining record holes per golden, and the exact workflow inputs that buy them without rebuying the rows already held<span class="surface">scripts (aacr-hole-window.mjs), benchmarks (aacr-hole-window.json), harness (aacr-bench.yml inputs)</span></td>
+        <td><span class="tag O">ours only</span></td>
+        <td class="proof"><code>the-next-dispatch-buys-the-most-holes-per-window (15)</code></td>
+        <td class="proof"><code>the-next-aacr-window-is-chosen-by-holes-it-closes (4)</code></td>
+        <td><span class="state DONE">DONE</span></td>
+        <td class="why">DONE (§342) — R-318. The 2026-12-22 same-LLM run 51075064789 bought 4 new competitor rows; merging them into benchmarks/aacr/competitor-baseline.json moved the record from 161 to 165 of 196 pull requests (31 holes, 145 of 1,506 reference comments missing) and the pooled head-to-head from 161 to 165 paired rows / 1,361 goldens: ours 962 comments, 469 TP, P 0.4875 / R 0.3446 / F1 0.4038 against the competitor 389 / 190 / 0.4884 / 0.1396 / 0.2171, gap +0.1867 F1 and +0.2709 at its own volume. The pool operating point re-derived on 165 rows reads shipped budget:12 F1 0.4038 against the best cut budget:20 0.4111 (+0.0073, still refused under the 0.0281 bar; 0 of 79 cuts admissible, leave-one-row-out 161/165 folds at 0.4089); the absent anatomy re-read 653 goldens (422 at-line, 172 elsewhere, 59 none) with one sampled seat re-labelled on the same axes (1 of 40 same claim). The hole-window reading ranks contiguous windows of the corpus order on the goldens their holes hold and names the best 25-pull-request dispatch: skip 159 / max 25, closing 10 holes for 58 goldens with 15 replayed rows and 10 recorded rows ($0, no model called).</td>
       </tr>
       </tbody>
     </table>
