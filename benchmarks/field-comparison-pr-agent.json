@@ -1,0 +1,90 @@
+{
+  "comment": [
+    "Every tool in the field, scored by one judge on one corpus, beside ours.",
+    "",
+    "**The field's raw review comments come from their own `offline/results/benchmark_data.json`**, which ships",
+    "every tool's comments for all 50 PRs. **The judge is ours and is named**, and **ours is scored the same way**",
+    "- which is what makes this a comparison rather than two numbers placed side by side."
+  ],
+  "measuredAt": "2026-12-22",
+  "where": "github-actions",
+  "judge": {
+    "model": "deepseek-chat",
+    "endpoint": "https://api.deepseek.com/v1"
+  },
+  "route": {
+    "field": "the tool's own comments, shipped in the benchmark repo",
+    "ours": "our engine reading the diff"
+  },
+  "caveat": "Their comments were produced by each tool installed on a fork; ours by our engine reading the same diff.",
+  "prsScored": 50,
+  "toolsScored": 2,
+  "toolsScope": "arms",
+  "judgedPairs": 2247,
+  "judgeUnanswered": 0,
+  "judgePrompt": "step3_judge_comments",
+  "judgeCached": 2156,
+  "matchProtocol": "maximum-matching",
+  "preCap": null,
+  "matrix": {
+    "path": "benchmarks/martian-judge-matrix.json",
+    "version": "judge-matrix-v1",
+    "pairs": 2247,
+    "rankedArms": 50
+  },
+  "rows": [
+    {
+      "tool": "agentix-e",
+      "isOurs": true,
+      "precision": 0.2025,
+      "recall": 0.5723,
+      "f05": 0.2325,
+      "f1": 0.2991,
+      "f2": 0.4191,
+      "greedy": {
+        "tp": 99,
+        "precision": 0.2025,
+        "recall": 0.5723,
+        "f1": 0.2991
+      },
+      "tp": 99,
+      "fp": 390,
+      "fn": 74,
+      "judgeFailed": 0,
+      "tpGreedyMatched": 99,
+      "candidates": 489,
+      "ranks": {
+        "f05": 1,
+        "f1": 1,
+        "f2": 1
+      }
+    },
+    {
+      "tool": "pr-agent-deepseek",
+      "isOurs": false,
+      "precision": 0.2258,
+      "recall": 0.1618,
+      "f05": 0.2093,
+      "f1": 0.1886,
+      "f2": 0.1716,
+      "greedy": {
+        "tp": 28,
+        "precision": 0.2258,
+        "recall": 0.1618,
+        "f1": 0.1886
+      },
+      "tp": 28,
+      "fp": 96,
+      "fn": 145,
+      "judgeFailed": 0,
+      "tpGreedyMatched": 28,
+      "candidates": 124,
+      "ranks": {
+        "f05": 2,
+        "f1": 2,
+        "f2": 2
+      }
+    }
+  ],
+  "skipped": null
+}

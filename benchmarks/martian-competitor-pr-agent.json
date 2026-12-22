@@ -1,0 +1,49 @@
+{
+  "comment": [
+    "A competitor’s reviewer, run by this repository, with this repository’s model, on the field’s own corpus.",
+    "",
+    "**The confound this removes**: every published row on this board was produced with its vendor’s model. This row",
+    "was produced with the same `deepseek-chat` endpoint the judge uses, so a difference between it and ours is a",
+    "difference between two review systems given one model.",
+    "",
+    "**The route, stated rather than implied**: their `step0_fork_prs` installs a bot account; this job has none,",
+    "so PR-Agent reviews each pull request’s unified diff through its documented plain-diff mode (`--diff-file`,",
+    "`--json-output`) in a fresh directory with no working tree, at the release’s shipped defaults with only the",
+    "model overridden to `deepseek-chat` through LiteLLM’s `CONFIG__MODEL`/`CONFIG__FALLBACK_MODELS`."
+  ],
+  "measuredAt": "2026-12-22",
+  "tool": "pr-agent-deepseek",
+  "competitor": "pr-agent",
+  "version": "0.50.0",
+  "model": "deepseek-chat",
+  "endpoint": "https://api.deepseek.com/v1",
+  "route": "competitor-cli-plain-diff-mode (--diff-file, patch-only, fresh directory with no working tree; no bot account installed)",
+  "judge": "deepseek-chat",
+  "prsInGolden": 50,
+  "prsAttempted": 50,
+  "prsScored": 50,
+  "findings": 124,
+  "dropped": 0,
+  "declaredCount": 124,
+  "declaredCountAgrees": true,
+  "tokensUsed": 519169,
+  "usage": {
+    "promptTokens": 496792,
+    "completionTokens": 22377,
+    "totalTokens": 519169
+  },
+  "failures": [],
+  "firstFailure": null,
+  "checkouts": null,
+  "merge": {
+    "merged": 50,
+    "prs": 50,
+    "toolsBefore": 60,
+    "toolsAfter": 61
+  },
+  "candidates": {
+    "rows": 50,
+    "tools": 2
+  },
+  "skipped": null
+}

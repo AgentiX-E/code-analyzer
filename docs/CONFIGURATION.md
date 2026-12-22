@@ -271,6 +271,34 @@ dispatch input (`shipped` or `defects`), imports `DEFECT_CATEGORIES` from the bu
 after the twelve-finding budget and writes `configuration.emission` (and `configuration.emissionBudget` when
 overridden) into its artifact.
 
+### Same-LLM competitor arms (Martian harness)
+
+The Martian harness can review the same fifty pull requests with a competitor on the same `deepseek-chat` endpoint the
+judge uses, so the two rows differ by reviewer rather than by model (`docs/EVAL-CONTRACT.md` §335).
+
+| Setting              | Where          | Meaning                                                                                                |
+| -------------------- | -------------- | ------------------------------------------------------------------------------------------------------ |
+| `competitor`         | workflow input | `off` (ours only), `record` (buy the competitor arm) or `replay`                                       |
+| `competitor_tool`    | workflow input | `open-code-review` (default) or `pr-agent` (Qodo PR-Agent 0.50.0)                                      |
+| `MARTIAN_COMPETITOR` | environment    | Selects the arm the script runs; unset means `open-code-review`, any other value is refused            |
+| `MARTIAN_TOOL`       | environment    | Tool name written to the field files; defaults are `open-code-review-deepseek` and `pr-agent-deepseek` |
+| `PR_AGENT_API_BASE`  | environment    | OpenAI-compatible endpoint for PR-Agent's LiteLLM handler (default `https://api.deepseek.com/v1`)      |
+| `PR_AGENT_VERSION`   | environment    | Version recorded in the artifact (pinned to `0.50.0` by the workflow)                                  |
+| `PR_AGENT_BIN`       | environment    | Binary name (default `pr-agent`; the workflow puts its uv venv on `PATH`)                              |
+| `DEEPSEEK_API_KEY`   | secret         | Read by PR-Agent; passed to `pr-agent` as `DEEPSEEK_API_KEY` beside `DEEPSEEK_API_BASE`                |
+| `PR_AGENT_API_KEY`   | environment    | Optional override for the credential the PR-Agent arm uses                                             |
+
+**What the PR-Agent arm does.** It runs `pr-agent --diff-file <patch> --json-output <file> review` in a fresh directory
+with no `.git` (its documented plain-diff mode, patch-only), sets `CONFIG__MODEL=deepseek/deepseek-chat` and
+`CONFIG__FALLBACK_MODELS='["deepseek/deepseek-chat"]'` because the CLI has no model flag and `--extra_config_url` was
+measured not to override it, and parses `review.key_issues_to_review[]` into the finding shape both arms share. The
+artifact (`benchmarks/martian-competitor.json` and `benchmarks/martian-competitor-pr-agent-deepseek.json`) records
+`competitor`, `version`, `route`, `declaredCount`, `dropped`, `tokensUsed` and `usage` beside the merge counters; the raw
+JSON reviews are kept under `benchmarks/pr-agent-outputs/`. **Paid reading (run `50978119527`, 50 PRs)**: PR-Agent
+scored 50/50 with 0 failures, emitted 124 comments and used 519,169 tokens; one judge (2,247 pairs, 0 unanswered) read
+PR-Agent at **P 22.58 % / R 16.18 % / F1 18.86 %** (Core-158: 21.77 / 17.09 / 19.15) against this repository's same-run
+arm at **P 20.25 % / R 57.23 % / F1 29.91 %** (Core-158: 18.81 / 58.23 / 28.44). The Martian target line is unchanged.
+
 ### Comma-Separated List Variables
 
 | Variable                         | Description                               |

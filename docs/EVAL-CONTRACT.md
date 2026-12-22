@@ -32058,3 +32058,35 @@ without losing shipped rows, raw outputs kept, one row's model failure and one r
 credential recorded as a skip, an unknown competitor refused, default arm unchanged);
 `tests/unit/scripts/the-second-competitor-is-dispatchable-on-the-harness.test.ts` (6 tests: the `competitor_tool` choice,
 the exact pin and printed version, per-arm step conditions, the env wiring, and the runner's selector/tool names).
+
+**The paid reading and the verdict (run `50978119527`, dispatch commit `2f56f049`, CI-fix commit `28f04c872`).**
+The run carried `competitor: record`, `competitor_tool: pr-agent`, `max_pull_requests: 50`, `emission: shipped`,
+`max_usd: 6`, `upstream: off`, `precap: off`, and completed every step green. **The competitor arm scored all fifty pull
+requests**: `prsInGolden: 50`, `prsAttempted: 50`, `prsScored: 50`, `failures: []`, `firstFailure: null`, `dropped: 0`,
+`declaredCount: 124` with `declaredCountAgrees: true`, `findings: 124`, version `0.50.0`,
+route `competitor-cli-plain-diff-mode (--diff-file, patch-only, fresh directory with no working tree; no bot account
+installed)`. Its JSON reported **519,169 tokens** (`promptTokens: 496,792`, `completionTokens: 22,377`), summed across
+all fifty reviews. The merge added `pr-agent-deepseek` beside the 60 shipped tools (`toolsBefore: 60 → toolsAfter: 61`)
+and wrote 50 candidate rows under its own tool name. Our own arm in the same job reviewed the same fifty pull requests at
+the shipped configuration (`scope: pull-request`, `laneSet: shipped`, `emission: shipped`): `preCap` 616 candidates →
+**489 emitted**, generation spend **$0.264415** (250 calls, 0 failures, 0 retries, 97.87 % cache hits; cache-neutral
+$0.584318). `field-comparison.mjs` then judged both arms with one prompt and one model (`deepseek-chat`,
+`step3_judge_comments`): **2,247 pairs, 0 unanswered** (in-run cache held 2,156 distinct verdicts). Reproducing the
+official rows from the run's `martian-judge-matrix.json` gives both denominators:
+
+| arm on run `50978119527`             | emitted |  TP |  FP |  FN | P (all-173) | R (all-173) | F1 (all-173) | P (Core-158) | R (Core-158) | F1 (Core-158) |
+| ------------------------------------ | ------: | --: | --: | --: | ----------: | ----------: | -----------: | -----------: | -----------: | ------------: |
+| `agentix-e` (ours, same run)         |     489 |  99 | 390 |  74 |     20.25 % |     57.23 % |  **29.91 %** |      18.81 % |      58.23 % |   **28.44 %** |
+| `pr-agent-deepseek` (Qodo, same LLM) |     124 |  28 |  96 | 145 |     22.58 % |     16.18 % |  **18.86 %** |      21.77 % |      17.09 % |   **19.15 %** |
+
+**Verdict: accepted as the second published same-LLM comparator row.** The pre-registered rule required
+`prsScored == 50` and an empty `failures` list; both hold, and no default moved. **The Martian target line is unchanged**
+(Core ≥ 0.3735 / all ≥ 0.3858): the competitor's row under our LLM reads 19.15 % Core F1, below the existing same-LLM
+floor, and our own same-run arm reads 29.91 % all / 28.44 % Core, still below the bar. **Why PR-Agent's same-LLM row is
+below its own vendor-model story**: its shipped defaults cap it at `num_max_findings = 3` per pull request, so it emitted
+124 comments over 50 PRs (2.48 per PR) against our 489 (9.78 per PR) - recall 16.18 % against 57.23 % is the whole of
+the F1 distance. Its per-comment precision (22.58 %) is actually **+2.33 points above ours (20.25 %)**, so the loss is
+volume, not accuracy; its route is additionally patch-only (the unified diff, no repository working tree or GitHub app
+context), by construction the same input our engine reads. Against the row it is meant to judge, ours leads by
+**+10.05 F1 points** (all) and **+9.29** (Core). The two artifacts are committed as
+`benchmarks/martian-competitor-pr-agent.json` and `benchmarks/field-comparison-pr-agent.json`.

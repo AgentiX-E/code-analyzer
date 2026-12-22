@@ -62,20 +62,20 @@
   point — a row without one is not accepted, whatever its unit coverage, because the last three defects here were joins
   between components that each passed their own tests.</p>
   <ul class="tiles">
-    <li><b>156</b><span>capabilities</span></li>
-    <li><b>152</b><span>done</span></li>
+    <li><b>157</b><span>capabilities</span></li>
+    <li><b>153</b><span>done</span></li>
     <li><b>4</b><span>partial</span></li>
     <li><b>0</b><span>not built</span></li>
-    <li><b>150</b><span>with an end-to-end case</span></li>
-    <li><b>135</b><span>ours only</span></li>
+    <li><b>151</b><span>with an end-to-end case</span></li>
+    <li><b>136</b><span>ours only</span></li>
     <li><b>0</b><span>competitor only</span></li>
   </ul>
 </header>
 <nav>
-  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">156</span></button>
+  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">157</span></button>
   <button data-filter="NONE" aria-pressed="false">Not built <span style="opacity:.6">0</span></button>
   <button data-filter="PART" aria-pressed="false">Partial <span style="opacity:.6">4</span></button>
-  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">152</span></button>
+  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">153</span></button>
   <button data-filter="C" aria-pressed="false">Competitor only <span style="opacity:.6">0</span></button>
   <button data-filter="no-e2e" aria-pressed="false">No end-to-end case <span style="opacity:.6">6</span></button>
   <input id="q" type="search" placeholder="filter by capability, file or surface" aria-label="filter">
@@ -652,9 +652,9 @@
     </table>
   </section>
   <section>
-    <h2>researcher, I want every number to be reproducible and every difference to be real<span class="count">101</span></h2>
+    <h2>researcher, I want every number to be reproducible and every difference to be real<span class="count">102</span></h2>
     <p class="mix">
-      <span class="mine">ours-only 97</span>
+      <span class="mine">ours-only 98</span>
       <span class="public">public 4</span>
       <span class="rival">competitor-only 0</span>
       <span class="gap">6 without an end-to-end case</span>
@@ -1571,6 +1571,15 @@
         <td class="proof"><code>a-team-that-caps-a-named-profile-at-four-comments-is-told-what-the-budget-cut — real git checkout with six grounded bugs and two maintainability remarks in one file; defects at four keeps four with outsideProfile: 2 and truncatedByBudget: 2, the text names keep bug+security+performance, budget 4 and both counts, the shipped policy at four keeps four, the environment variable applies and the option wins, seven malformed environment values are ignored, explicit budgets outside 1..64 exit 2, an explicit --max-findings bypasses the policy, and a spawned CLI writes profile, budgetOverride and the effective rule into JSON</code></td>
         <td><span class="state DONE">DONE</span></td>
         <td class="why">DONE (§334) — R-311. EMISSION_BUDGET_MIN = 1 / EMISSION_BUDGET_MAX = 64 exported; emissionStepsWithBudget(budget, steps = SHIPPED_EMISSION_STEPS) moves only the budget step of the profile it is handed; CLI --emission-budget &lt;n&gt; and CODE_ANALYZER_EMISSION_BUDGET (option wins, malformed env ignored, explicit outside 1..64 exits 2 before any model call); report summary.emissionPolicy.budgetOverride; Martian harness emission_budget input / MARTIAN_EMISSION_BUDGET records configuration.emissionBudget, slices the category-admitted ranked order after the engine budget and marks pooled rows emitted from the posted set; martian-field.mjs reads the budget back and ignores invalid values. Offline selection-curve pricing on the committed defects artifact: budget 12 measured P 24.23 / R 50.29 / F1 32.71 (run 50954069605); budget 4 → P 34.59 / R 36.99 / F1 35.75 (185 emitted, 64 credited); paid 50-PR dispatch 50967208522 (configuration.emission: 'defects', configuration.emissionBudget: 4): 184 emitted, 65 of 173 goldens credited, P 35.33 / R 37.57 / F1 36.41 (forecast 35.75; shipped 27.57; defects@12 32.71), generation $0.436699 — pre-registered rule (F1 &gt;= 33.0, P &gt;= 30.0 %) met; accepted as opt-in, no default moved (§334).</td>
+      </tr>
+      <tr data-state="DONE" data-who="O" data-e2e="true">
+        <td class="id">157</td>
+        <td class="cap">A researcher can compare code-analyzer against a second competitor given the same LLM on the Martian 50-PR corpus, with one judge scoring both arms and the competitor's version, route, declared-vs-recovered counts and token usage recorded<span class="surface">scripts/lib/pr-agent-arm.mjs, .github/scripts/run-martian-competitor.mjs, harness (Martian competitor_tool input), workflow (martian-harness.yml)</span></td>
+        <td><span class="tag O">ours only</span></td>
+        <td class="proof"><code>the-competitors-second-report-is-structured (19), the-second-competitor-is-dispatchable-on-the-harness (6)</code></td>
+        <td class="proof"><code>a-pr-agent-arm-runs-on-the-fields-corpus-with-our-model — fixture corpus in the field's shape, a real spawned pr-agent process (no network), real merge into benchmark_data.json and candidates.json under pr-agent-deepseek, token sum and artifact fields, row-level failure isolation, credential skip, unknown competitor refused</code></td>
+        <td><span class="state DONE">DONE</span></td>
+        <td class="why">DONE (§335) — R-312. scripts/lib/pr-agent-arm.mjs: parsePrAgentReview (header as body's first line, declared list length vs recovered findings vs dropped, usage/coverage, refuses a document with no review object), reviewDiff (pr-agent --diff-file … --json-output … review in a fresh directory with no .git, DEEPSEEK_API_KEY/DEEPSEEK_API_BASE + CONFIG__MODEL=deepseek/deepseek-chat + CONFIG__FALLBACK_MODELS, raw JSON kept, reasons instead of throws), selfCheckPrAgent; run-martian-competitor.mjs dispatches on MARTIAN_COMPETITOR (open-code-review default, pr-agent second, unknown refused) with tool name pr-agent-deepseek; martian-harness.yml gains competitor_tool, installs pr-agent==0.50.0 in a uv venv and prints its version. Paid 50-PR dispatch 50978119527: PR-Agent scored 50/50, 0 failures, 124 emitted, 519,169 tokens; one judge (2,247 pairs, 0 unanswered) scored ours 489 emitted / 99 TP → P 20.25 / R 57.23 / F1 29.91 (Core 18.81 / 58.23 / 28.44) against PR-Agent P 22.58 / R 16.18 / F1 18.86 (Core 21.77 / 17.09 / 19.15); target unchanged (Core ≥ 0.3735, all ≥ 0.3858).</td>
       </tr>
       </tbody>
     </table>
