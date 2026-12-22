@@ -32167,3 +32167,38 @@ Martian target is met by a measured arm**; the floor is never lowered in any cas
 same-LLM competitor reading. If the reading lands below the floor, the floor stays, the gap is explained from the
 row's own precision and recall, and the profile remains an opt-in arm. **No default moves either way** (the shipped
 policy, the shipped harness configuration and the AACR arm are unchanged), and the reading is recorded as measured.
+
+**The paid reading and the verdict (run `50994324434`, commit `018b06a09edcb93eea45abd315845fa6b43879e4`).** Dispatched
+with `competitor=off, emission=corroborated, max_pull_requests=50, scope=pull-request, lane_set=shipped,
+defect_shapes=on, precap=off, max_usd=6, max_pairs=6000`, judge `deepseek-chat` / `step3_judge_comments`; every step
+completed green. Our arm reviewed all fifty pull requests (`prsInGolden: 50`, `prsScored: 50`, `prsWithoutDiff: 0`,
+no failure record), turned 609 pre-cap candidates into **250 emitted comments** (`configuration.emission:
+'corroborated'`), and was scored with **944 judge pairs, 0 unanswered** (937 cached verdicts). Generation spend was
+**$0.552192** (250 calls, 1 transient failure retried once, 97.87 % cache hits; 2,223,525 prompt tokens of which
+2,176,212 cached, 437,451 completion tokens; cache-neutral $1.191999 at the peak-hours rate - the same 250-call shape
+cost $0.264415 off-peak in R-312).
+
+| arm on run `50994324434`                    | emitted |  TP |  FP |  FN | P (all-173) | R (all-173) | F1 (all-173) | P (Core-158) | R (Core-158) | F1 (Core-158) |
+| ------------------------------------------- | ------: | --: | --: | --: | ----------: | ----------: | -----------: | -----------: | -----------: | ------------: |
+| `agentix-e`, `emission: corroborated`       |     250 |  75 | 175 |  98 |     30.00 % |     43.35 % |  **35.46 %** |      28.40 % |      44.94 % |   **34.80 %** |
+| `agentix-e`, shipped (R-312 run, for scale) |     489 |  99 | 390 |  74 |     20.25 % |     57.23 % |  **29.91 %** |      18.81 % |      58.23 % |   **28.44 %** |
+| target floor (unchanged)                    |         |     |     |     |             |             |    ≥ 38.58 % |              |              |     ≥ 37.35 % |
+
+**Verdict: accepted as a measured opt-in arm; the target floor is NOT met and is unchanged.** The pre-registered
+reading condition (`prsScored == 50`, no failure) holds, so the arm is published as measured; the floor clause holds
+too: the arm lands **3.12 F1 points below the all-173 floor and 2.55 below the Core-158 floor**, so the floor stays at
+Core ≥ 0.3735 / all ≥ 0.3858 and `corroborated` remains a named opt-in profile. Against the R-312 shipped arm the gate
+buys **+5.55 F1 (all) / +6.36 F1 (Core)** with **239 fewer comments** (250 against 489): precision rises 20.25 → 30.00
+(all) and 18.81 → 28.40 (Core), recall falls 57.23 → 43.35 (all) and 58.23 → 44.94 (Core). The emitted rows' agreement
+counts are 2: 85, 3: 80, 4: 26, 5: 34, 6: 10, 7: 7, 8–14: 8.
+
+**Why it landed below the pre-dispatch offline price (0.4145 / 0.4150)** - two mechanisms, both visible in this run's
+own fields: (1) **generation sampling**: the offline price re-cut R-312's own 489 emitted rows (242 kept, 86 TP,
+precision 35.54 %), while this fresh 250-call pass (with one transient failure and retry) produced a different pool,
+and 75 of its 250 kept rows were credited (precision 30.00 %) - the shipped arm itself read 0.2659–0.3103 F1 across
+five records, a ±0.04 spread; (2) **the profile filters after the engine's twelve-comment cap**: it can keep or drop
+the twelve slots the engine ranked under its own ordering but cannot re-fill a dropped slot with a corroborated finding
+among the 359 pre-cap candidates the cap did not post - the same "a cut over an emitted list is an upper bound on a
+dispatch" relation §269 measured. A re-fill variant (gate before the cap) is the next device to price. No default
+moved. Artifacts committed: `benchmarks/field-comparison-corroborated.json`,
+`benchmarks/martian-harness-corroborated.json`, `benchmarks/martian-judge-matrix-corroborated.json`.

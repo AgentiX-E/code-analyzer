@@ -258,6 +258,13 @@ counts, and the text/Markdown note prints `N without a second reviewer`. The off
 §336): on the R-312 paid Martian matrix `agreement >= 2` reads F1 0.4145 all / 0.4150 Core with 242 comments against
 the shipped 0.2991 / 0.2844 with 489, and the same gate lifts all four earlier Martian records; on AACR it loses
 (§56.1: 0.2045 against 0.2121), so it is opt-in, the shipped default is unchanged, and AACR does not enable it.
+A paid fifty-PR confirmation dispatch (`50994324434`, `configuration.emission: 'corroborated'`) emitted 250 findings and
+credited 75 of 173 at **P 30.00 % / R 43.35 % / F1 35.46 %** (Core-158: 28.40 / 44.94 / **34.80 %**) against the shipped
+R-312 arm's 29.91 / 28.44 with 489 findings (`+5.55` F1 all, `+6.36` Core, 239 fewer comments; generation spend
+$0.552192, 944 judge pairs, 0 unanswered). It lands below both target floors (all ≥ 38.58 %, Core ≥ 37.35 %), so the
+floor is unchanged and `corroborated` stays a measured opt-in arm (`docs/EVAL-CONTRACT.md` §336). The profile filters
+after the engine's twelve-comment cap, so dropped slots cannot be re-filled from the pre-cap pool - the gap to the
+offline price; a gate-before-cap re-fill variant is the next device to price.
 
 The report records the outcome under `summary.emissionPolicy`: `profile`, `budgetOverride`, `rule`, `kept`,
 `droppedUngrounded`, `droppedUncorroborated`, `droppedByCategory`, `droppedByPathClass`, `outsideProfile`,
