@@ -1,6 +1,6 @@
 {
   "schema": "verify-claims/v1",
-  "documentsScanned": 134,
+  "documentsScanned": 135,
   "documents": [
     ".github/ISSUE_TEMPLATE/bug_report.md",
     ".github/ISSUE_TEMPLATE/feature_request.md",
@@ -25,6 +25,7 @@
     "docs/EVAL-CONTRACT.md",
     "docs/GITHUB-INTEGRATION.md",
     "docs/HITL-REVIEW.md",
+    "docs/HOST-CONTRACT.md",
     "docs/INDUSTRY_COMPARISON.md",
     "docs/INTEGRATIONS.md",
     "docs/ITERATION_1_COMPLETION_REPORT.md",

@@ -32344,3 +32344,83 @@ at **P 32.24 % / R 45.66 % / F1 37.80 %**, **Core-158 76 of 158 at P 31.02 % / R
   (`POOLED_RECORDS` gains `corroborated-refill`; the §337.2–§337.4 refusals remain pinned to the five-record register
   they were decided on). A one-pull-request smoke re-dispatch on the fix commit (`51014975273`) completed **success**:
   the pooled-price check ran as step 5, before the judge pass at step 19.
+
+### 338 R-315 (2026-12-22): the host adapter contract — one versioned boundary for review, localization and indexing (issue #101)
+
+**What this section delivers.** Issue #101 asked for a host-facing boundary that lets a CI service, review bot or
+operations platform call review, fault localization and repository indexing without learning code-analyzer's internals
+and without code-analyzer learning anything about the host's database or workflow. R-315 publishes that boundary as
+**contract version 1.0.0**: four methods (`reviewPullRequest`, `localizeFault`, `indexRepository`, `describe`), a
+machine-checkable JSON Schema, standalone TypeScript declarations, an in-process validator, two providers and a manifest.
+**No metric claim is made here**: no default moved, no paid model call was made, and AACR/Martian numbers are unchanged
+from §337. Cost is `$0`.
+
+**1. The published surface.** `@code-analyzer/intelligence` exports the contract through
+`packages/intelligence/src/host-contract/`, and the same shapes are committed under
+`contracts/code-intelligence/1.0.0/`: `schema.json` (generated from `HOST_CONTRACT_SCHEMA`, draft 2020-12, `oneOf` over the
+four results, `additionalProperties: false` throughout) and `contract.d.ts` (standalone declarations, no import of the
+package). `docs/HOST-CONTRACT.md` is the human manifest. A test asserts the committed `schema.json` deep-equals the
+runtime schema object, every `$defs` name has a declaration in `contract.d.ts`, every runtime export name appears in the
+declarations, and `HOST_ENGINE_UPSTREAM` matches `packages/intelligence/package.json`.
+
+- **Versioned and deterministic.** `HOST_CONTRACT_VERSION = '1.0.0'`; `HOST_ENGINE_UPSTREAM` and
+  `HOST_REFERENCE_UPSTREAM` stamp provenance. `stableJson` sorts keys at every depth without reordering arrays;
+  `reviewId` is `review-` plus the first 16 hex digits of the SHA-256 of the canonical request, and `digest` is the
+  SHA-256 of the canonical `{repository, commit, files}`, so reversed input order produces the same digest and the same
+  identity.
+- **The handshake names the failure before a job runs.** `resolveHostRoot` prefers an explicit `root` (including `null`)
+  over `CODE_ANALYZER_ROOT`, treating whitespace as unset. `detectHostInstallation` / `describeHost` report
+  `E_CODE_ANALYZER_ROOT_UNSET`, `E_CODE_ANALYZER_PACKAGES_MISSING` (with `HOST_DETECTION_REASONS.packagesMissing` when
+  some required package is absent and `packagesAbsent` when none is present) or `E_CODE_ANALYZER_NOT_BUILT` with reason
+  `packages present but dist missing`; all three codes and reasons are exported constants. Every result carries
+  **`degraded` explicitly**: an unbuilt checkout or the reference provider returns `degraded: true`, and the same
+  provider instance re-evaluates detection on every call, so it turns `degraded: false` once the packages are built.
+- **Review.** `reviewPullRequest` accepts a unified diff or explicit `files` (a whitespace diff is treated as absent) and
+  returns the six declared comment fields `{ file, line, severity, rule, message, excerpt }`, a summary with
+  `mergeRecommendation` and `filesReviewed`, and a `decision` mapped deterministically by `hostDecisionOf`: `block` and
+  `request-changes` → `request-changes`, `approve-with-comments` → `comment`, `approve` → `approve`; any other
+  recommendation throws `HostContractError` with `E_CODE_ANALYZER_INPUT`. The engine provider delegates to the same
+  eight-lens `ReviewSwarm` the CLI uses, reads rules from each finding's `evidence.ruleId` (falling back to category and
+  content when synthetic input lacks them), and sorts comments deterministically.
+- **Localization.** `localizeFault` parses three stack-frame dialects — Python `File "x.py", line N, in fn`, V8
+  `at fn (x.ts:N:C)`, and JVM/Kotlin `pkg.Type.fn(File.java:N)` — normalizing `file://` and leading `./` segments, and
+  matches repository paths by exact path, suffix or shortest suffix. Confidence ladder: enclosing declaration **0.95**;
+  frame function matches a declaration outside the line's declaration **0.85**; frame resolves to an unowned line
+  **0.6**; invalid line (`< 1`) or line beyond the file **0.3**; symptom-token fallback (path hits weighted +5, best
+  line by token hits) **0.35**; no evidence **0** with null fields and an explanatory `reason`. `relatedTests` lists
+  tests matched by stem or symbol under `__tests__/`, `tests?/`, `spec/`, `*.test.*`, `*.spec.*`, `test_*`, `*_test.*`
+  and `*Test.*`. A directory may be passed instead of `files` (`MAX_LOCALIZE_FILES = 10_000`, configurable via
+  `maxLocalizeFiles`); a checkout over the ceiling is refused with `E_CODE_ANALYZER_INPUT`, never truncated. The
+  outcome shape is directly mappable to RCAEval-style `file`/`line`/`symbol` answers.
+- **Index.** `indexRepository` reuses `buildRepoIndex`/`buildSymbolIndex`, emits sorted files with symbols and
+  imports (`why` ∈ `resolved|package|external|missing|ambiguous`), deduplicates `from → to` edges and returns a
+  `digest`. `go.mod` `module` directives are read from the repository itself (a `go.mod` without a module line yields no
+  module). Imports sort by line then specifier, edges by from then to.
+- **Malformed input is refused, not guessed.** `HostContractError` uses the single input code
+  `E_CODE_ANALYZER_INPUT` for blank repositories, malformed file entries, empty review requests, unparseable diffs,
+  missing directories, oversize checkouts and unknown decisions.
+- **No host dependency.** The contract source imports only `node:` builtins, relative modules, and the analyzer's own
+  packages; a repository-wide scan of `packages/` finds no host database or workflow product name and no such import.
+
+**2. Validation.** `validateHostContract(target, value)` evaluates the JSON Schema subset the contract uses (`$ref`,
+`oneOf`, `anyOf`, `type` including `null` unions, `const`, `enum`, `minimum`/`maximum`, `minItems`, `required`,
+`properties`, `additionalProperties: false`, `items`) with no dependency, and reports the failing path (`$.degraded`,
+`$.comments[0].line`, …); an unknown target returns an error rather than throwing. The reference provider returns its
+fixture (cloned, so mutating a result cannot mutate the next) or an explicit empty document marked `degraded: true`;
+the engine provider delegates to the shipped swarm/index engines and never reads host concepts.
+
+**3. Tests and gates.** Five new files, **51 tests**, all passing: 13 contract/detection/document checks, 11 provider
+shape checks, 13 provider edge-path cases (malformed files, every frame dialect, confidence tiers, suffix competition,
+symptom ranking, directory walk and truncation, `go.mod` variants, duplicate edges, import ordering, comment fallbacks,
+reference fixtures), 11 validator path cases, and 3 end-to-end cases driving one provider instance across an unbuilt
+installation, three jobs, a JSON round-trip schema check, and a build that flips `degraded` off. Vitest v8 coverage for
+`packages/intelligence/src/host-contract/**` is **100 % statements / 100 % branches / 100 % functions / 100 % lines**
+for `contract.ts`, `provider.ts` and `schema.ts` (`index.ts` is re-exports only and holds no statements). Typecheck,
+ESLint ratchet, Prettier, docs numbers/status/code-sync and the wiring/actions/permissions/node-version/targets gates
+all pass. Issue #101's acceptance items map one-to-one to the tests above.
+
+**4. What is registered next, not built here.** The contract intentionally does not choose a multi-candidate ranker for
+RCAEval RE3 output, does not ship a hosted HTTP transport, and does not add host-side workflow triggers; those remain
+host responsibilities or later, separately pre-registered steps. The next product candidates are unchanged from
+`planning/surpass-path-v2.md`: bounded tools that read callers (R2, the only registered step whose measured size clears
+the resolution floor), B2, B1, B5, and a lane-exclusion policy step if a lane step is promoted.

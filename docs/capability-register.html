@@ -62,20 +62,20 @@
   point — a row without one is not accepted, whatever its unit coverage, because the last three defects here were joins
   between components that each passed their own tests.</p>
   <ul class="tiles">
-    <li><b>159</b><span>capabilities</span></li>
-    <li><b>155</b><span>done</span></li>
+    <li><b>160</b><span>capabilities</span></li>
+    <li><b>156</b><span>done</span></li>
     <li><b>4</b><span>partial</span></li>
     <li><b>0</b><span>not built</span></li>
-    <li><b>153</b><span>with an end-to-end case</span></li>
-    <li><b>138</b><span>ours only</span></li>
+    <li><b>154</b><span>with an end-to-end case</span></li>
+    <li><b>139</b><span>ours only</span></li>
     <li><b>0</b><span>competitor only</span></li>
   </ul>
 </header>
 <nav>
-  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">159</span></button>
+  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">160</span></button>
   <button data-filter="NONE" aria-pressed="false">Not built <span style="opacity:.6">0</span></button>
   <button data-filter="PART" aria-pressed="false">Partial <span style="opacity:.6">4</span></button>
-  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">155</span></button>
+  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">156</span></button>
   <button data-filter="C" aria-pressed="false">Competitor only <span style="opacity:.6">0</span></button>
   <button data-filter="no-e2e" aria-pressed="false">No end-to-end case <span style="opacity:.6">6</span></button>
   <input id="q" type="search" placeholder="filter by capability, file or surface" aria-label="filter">
@@ -652,9 +652,9 @@
     </table>
   </section>
   <section>
-    <h2>researcher, I want every number to be reproducible and every difference to be real<span class="count">104</span></h2>
+    <h2>researcher, I want every number to be reproducible and every difference to be real<span class="count">105</span></h2>
     <p class="mix">
-      <span class="mine">ours-only 100</span>
+      <span class="mine">ours-only 101</span>
       <span class="public">public 4</span>
       <span class="rival">competitor-only 0</span>
       <span class="gap">6 without an end-to-end case</span>
@@ -1598,6 +1598,15 @@
         <td class="proof"><code>a-pooled-price-is-recomputed-from-the-committed-records (4)</code></td>
         <td><span class="state DONE">DONE</span></td>
         <td class="why">DONE (§337) — R-314. The pooled pre-confirmation mean of the agreement &gt;= 2 cut over the four earlier committed Martian records (all F1 0.3558 / Core 0.3485) predicted the held-out corroborated confirmation record at all F1 0.3546 / Core 0.3480, errors −0.12 and −0.04 points, retiring the single-record estimate 0.4145 / 0.4150 as the highest of five samples. The stricter require agreement 3 cut is refused (corroborated-strict): its pooled mean 0.3568 / 0.3525 is below the agreement-2 pooled price and its confirmation record 0.3846 / 0.3777 sits more than two points above pooled in sample. The lane-exclusion lean cut (dropping testing and performance) improves every one of the five records by +0.01 to +1.46 all-F1 points (mean +0.77 / +0.72 Core) but stays below minimumDelta 0.0281, so it is registered, not published, and the policy language has no lane-exclusion step yet. The harness now gates the engine's ranked pre-cap pool before the profile budget and records emissionOrder: 'gate-before-budget', matching the product's review pr --emission order; on the R-313 pre-cap record that order admits 260 corroborated candidates instead of 250 (10 refills across 8 pull requests), and §337 re-attributes the distance to the old single-record price mainly to generation sampling rather than the cap. 5 unit cases, 10 harness/workflow cases, 4 E2E cases; the pre-cap candidate matrix is committed (benchmarks/martian-precap-corroborated.json) and the pooled price is recomputed from the committed records and checked in CI before any step writes into the benchmark tree (benchmarks/martian-pooled-price.json). The pre-registered gate-before-budget confirmation (51008354459, 596 pre-cap candidates, 245 emitted, 2 372 judge pairs, 0 unanswered) credited 79 of 173 at P 32.24 / R 45.66 / F1 37.80 (Core-158 31.02 / 48.10 / 37.72), +2.34 / +2.92 over R-313 and within one resolution unit of the pooled estimate (35.58 / 34.85); the re-fill was zero in that fresh pool; Core clears its floor by 0.37 but all misses by 0.78, so the floor is unchanged and corroborated stays opt-in. The post-hoc agreement-3 cut (39.77 / 39.76 in sample) is refused by the pooled register (six-record 36.36 / 36.00); the lean cut pools +0.79 / +0.76 over six records, still below the 2.81-point floor.</td>
+      </tr>
+      <tr data-state="DONE" data-who="O" data-e2e="true">
+        <td class="id">160</td>
+        <td class="cap">A host integrates review, fault localization and repository indexing through one versioned, host-agnostic contract that names an unbuilt checkout before a job runs and marks every degraded result explicitly<span class="surface">intelligence (host contract), contracts (code-intelligence/1.0.0), docs (HOST-CONTRACT.md)</span></td>
+        <td><span class="tag O">ours only</span></td>
+        <td class="proof"><code>the-host-contract-tells-an-unbuilt-checkout-from-a-missing-one-and-names-no-host (13), a-host-reviews-localizes-and-indexes-through-one-published-shape (11), the-engine-provider-localizes-every-frame-dialect-and-refuses-malformed-input (13), the-contract-validator-reports-the-path-of-every-malformed-shape (11)</code></td>
+        <td class="proof"><code>a-host-adapter-can-review-localize-and-index-an-unbuilt-checkout-through-the-contract (3) — installs an unbuilt five-package checkout, describes E_CODE_ANALYZER_NOT_BUILT with degraded: true, indexes TypeScript/Python files, localizes a TypeScript frame with relatedTests, reviews a diff to request-changes, then builds the packages and sees the same provider turn available and degraded: false</code></td>
+        <td><span class="state DONE">DONE</span></td>
+        <td class="why">DONE (§338) — R-315. contracts/code-intelligence/1.0.0/{schema.json,contract.d.ts} mirrors the @code-analyzer/intelligence exports (reviewPullRequest, localizeFault, indexRepository, describe), the three detection codes and reasons are exported constants, malformed requests throw E_CODE_ANALYZER_INPUT, and the contract module imports only node:/relative modules with no host or database name; docs/HOST-CONTRACT.md is the manifest.</td>
       </tr>
       </tbody>
     </table>

@@ -1,0 +1,483 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/AgentiX-E/code-analyzer/main/contracts/code-intelligence/1.0.0/schema.json",
+  "title": "Code Analyzer host code-intelligence contract",
+  "description": "Boundary shapes for reviewPullRequest, localizeFault, indexRepository and describe. No field names a host, database or workflow product.",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/HostDescribeResult"
+    },
+    {
+      "$ref": "#/$defs/HostReviewResult"
+    },
+    {
+      "$ref": "#/$defs/HostLocalizeResult"
+    },
+    {
+      "$ref": "#/$defs/HostIndexResult"
+    }
+  ],
+  "$defs": {
+    "HostDetectionCode": {
+      "type": "string",
+      "enum": [
+        "E_CODE_ANALYZER_ROOT_UNSET",
+        "E_CODE_ANALYZER_PACKAGES_MISSING",
+        "E_CODE_ANALYZER_NOT_BUILT"
+      ]
+    },
+    "HostSeverity": {
+      "type": "string",
+      "enum": ["critical", "high", "medium", "low", "info"]
+    },
+    "HostDecision": {
+      "type": "string",
+      "enum": ["request-changes", "comment", "approve"]
+    },
+    "HostMergeRecommendation": {
+      "type": "string",
+      "enum": ["approve", "approve-with-comments", "request-changes", "block"]
+    },
+    "HostDetection": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["found", "built", "root", "packages"],
+      "properties": {
+        "found": {
+          "type": "boolean"
+        },
+        "built": {
+          "type": "boolean"
+        },
+        "root": {
+          "type": ["string", "null"]
+        },
+        "packages": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "HostSourceFile": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "text"],
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "text": {
+          "type": "string"
+        }
+      }
+    },
+    "HostDescribeResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["provider", "contractVersion", "available", "detection", "degraded"],
+      "properties": {
+        "provider": {
+          "type": "string",
+          "enum": ["code-analyzer", "reference"]
+        },
+        "contractVersion": {
+          "type": "string",
+          "const": "1.0.0"
+        },
+        "available": {
+          "type": "boolean"
+        },
+        "detection": {
+          "$ref": "#/$defs/HostDetection"
+        },
+        "degraded": {
+          "type": "boolean"
+        },
+        "code": {
+          "$ref": "#/$defs/HostDetectionCode"
+        },
+        "reason": {
+          "type": "string"
+        }
+      }
+    },
+    "HostReviewRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["repository"],
+      "anyOf": [
+        {
+          "required": ["diff"]
+        },
+        {
+          "required": ["files"]
+        }
+      ],
+      "properties": {
+        "repository": {
+          "type": "string"
+        },
+        "prNumber": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "title": {
+          "type": "string"
+        },
+        "commit": {
+          "type": "string"
+        },
+        "diff": {
+          "type": "string"
+        },
+        "files": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/HostSourceFile"
+          }
+        }
+      }
+    },
+    "HostReviewComment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["file", "line", "severity", "rule", "message", "excerpt"],
+      "properties": {
+        "file": {
+          "type": "string"
+        },
+        "line": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "severity": {
+          "type": "string",
+          "enum": ["critical", "high", "medium", "low", "info"]
+        },
+        "rule": {
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        },
+        "excerpt": {
+          "type": "string"
+        }
+      }
+    },
+    "HostReviewResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "provider",
+        "upstream",
+        "repository",
+        "prNumber",
+        "commit",
+        "decision",
+        "summary",
+        "comments",
+        "reviewId",
+        "degraded"
+      ],
+      "properties": {
+        "provider": {
+          "type": "string",
+          "enum": ["code-analyzer", "reference"]
+        },
+        "upstream": {
+          "type": "string"
+        },
+        "repository": {
+          "type": "string"
+        },
+        "prNumber": {
+          "type": ["integer", "null"]
+        },
+        "commit": {
+          "type": ["string", "null"]
+        },
+        "decision": {
+          "$ref": "#/$defs/HostDecision"
+        },
+        "summary": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["findings", "critical", "major", "mergeRecommendation", "filesReviewed"],
+          "properties": {
+            "findings": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "critical": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "major": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "mergeRecommendation": {
+              "$ref": "#/$defs/HostMergeRecommendation"
+            },
+            "filesReviewed": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        "comments": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/HostReviewComment"
+          }
+        },
+        "reviewId": {
+          "type": "string"
+        },
+        "degraded": {
+          "type": "boolean"
+        }
+      }
+    },
+    "HostLocalizeRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["repository"],
+      "properties": {
+        "repository": {
+          "type": "string"
+        },
+        "service": {
+          "type": "string"
+        },
+        "symptom": {
+          "type": "string"
+        },
+        "stackFrame": {
+          "type": "string"
+        },
+        "alertName": {
+          "type": "string"
+        },
+        "files": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/HostSourceFile"
+          }
+        }
+      }
+    },
+    "HostLocalizeResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "provider",
+        "upstream",
+        "repository",
+        "service",
+        "file",
+        "line",
+        "symbol",
+        "confidence",
+        "reason",
+        "symptom",
+        "relatedTests",
+        "degraded"
+      ],
+      "properties": {
+        "provider": {
+          "type": "string",
+          "enum": ["code-analyzer", "reference"]
+        },
+        "upstream": {
+          "type": "string"
+        },
+        "repository": {
+          "type": "string"
+        },
+        "service": {
+          "type": ["string", "null"]
+        },
+        "file": {
+          "type": ["string", "null"]
+        },
+        "line": {
+          "type": ["integer", "null"],
+          "minimum": 1
+        },
+        "symbol": {
+          "type": ["string", "null"]
+        },
+        "confidence": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "reason": {
+          "type": "string"
+        },
+        "symptom": {
+          "type": ["string", "null"]
+        },
+        "relatedTests": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "degraded": {
+          "type": "boolean"
+        }
+      }
+    },
+    "HostIndexRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["repository", "files"],
+      "properties": {
+        "repository": {
+          "type": "string"
+        },
+        "commit": {
+          "type": "string"
+        },
+        "files": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/HostSourceFile"
+          }
+        }
+      }
+    },
+    "HostIndexSymbol": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "kind", "startLine", "endLine", "exported"],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "startLine": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "endLine": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "exported": {
+          "type": "boolean"
+        }
+      }
+    },
+    "HostIndexImport": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["specifier", "line", "target", "why"],
+      "properties": {
+        "specifier": {
+          "type": "string"
+        },
+        "line": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "target": {
+          "type": ["string", "null"]
+        },
+        "why": {
+          "type": "string",
+          "enum": ["resolved", "package", "external", "missing", "ambiguous"]
+        }
+      }
+    },
+    "HostIndexFile": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "symbols", "imports"],
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "symbols": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/HostIndexSymbol"
+          }
+        },
+        "imports": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/HostIndexImport"
+          }
+        }
+      }
+    },
+    "HostIndexEdge": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["from", "to"],
+      "properties": {
+        "from": {
+          "type": "string"
+        },
+        "to": {
+          "type": "string"
+        }
+      }
+    },
+    "HostIndexResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "provider",
+        "upstream",
+        "repository",
+        "commit",
+        "files",
+        "edges",
+        "digest",
+        "degraded"
+      ],
+      "properties": {
+        "provider": {
+          "type": "string",
+          "enum": ["code-analyzer", "reference"]
+        },
+        "upstream": {
+          "type": "string"
+        },
+        "repository": {
+          "type": "string"
+        },
+        "commit": {
+          "type": ["string", "null"]
+        },
+        "files": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/HostIndexFile"
+          }
+        },
+        "edges": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/HostIndexEdge"
+          }
+        },
+        "digest": {
+          "type": "string"
+        },
+        "degraded": {
+          "type": "boolean"
+        }
+      }
+    }
+  }
+}

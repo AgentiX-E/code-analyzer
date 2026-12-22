@@ -627,7 +627,11 @@ describe('every module a package compiles is reachable from an entry its manifes
       // dependency recovery from deployment manifest bindings and source literals.
       // **237 since R-288**, which added `review/reviewbench.ts`: the ReviewBench contract — fail-closed corpus and
       // golden parsers, submission validation and deterministic corpus summaries.
-      intelligence: 237,
+      // **241 since R-315**, which added the published host adapter contract as four modules under `host-contract/`:
+      // `contract.ts` (shapes, detection handshake, decision map, canonical JSON), `provider.ts` (the engine and
+      // reference providers), `schema.ts` (JSON Schema plus its dependency-free validator) and the `index.ts` export
+      // barrel that `packages/intelligence/src/index.ts` re-exports.
+      intelligence: 241,
       // **41 since R-214**, which added `tools/formal-verify.ts`: the 52nd MCP tool, the agent-facing surface for the
       // grounded formal verdict. It is a module rather than a handler inside index.ts because it wraps the single
       // `deliverFormalVerdict` gate and must be unit-tested on its own — the surface an agent calls is the one place a
