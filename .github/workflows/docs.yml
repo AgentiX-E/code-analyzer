@@ -126,6 +126,9 @@ jobs:
           # - so the path is excluded by exact anchor, beside the numbered-issue exclusion that predates it.
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
+          # The Octopus Review blog article cited in EVAL-CONTRACT.md answers automated requests with Cloudflare
+          # HTTP 530 while the public page remains reachable in a browser; the evidence stays in the prose and the
+          # host is excluded here so a bot-blocked origin does not turn a content citation into a red check.
           args: >
             --verbose
             --no-progress
@@ -145,6 +148,7 @@ jobs:
             --exclude '^https://spec\.modelcontextprotocol\.io/.*'
             --exclude '^https://github\.com/AgentiX-E/code-analyzer/actions'
             --exclude '^https://zenodo\.org/records/\d+$'
+            --exclude '^https://octopus-review\.ai/.*'
 
             './**/*.md'
           failIfEmpty: false
