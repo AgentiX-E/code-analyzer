@@ -162,6 +162,22 @@ export function armsToScore(urls, ours, tool) {
   return [...tools].sort();
 }
 
+/**
+ * **The pull requests this table scores, which are the ones the harness reviewed.**
+ *
+ * `benchmark_data.json` and the harness's candidates file do not have to list the fifty rows in the same order: the
+ * harness walks the corpus it downloaded and the data file starts with another repository. Slicing the data file's
+ * first `MAX_PRS` keys therefore scored a smaller dispatch on five pull requests nobody reviewed - the five-PR smoke
+ * read `tools with candidates 0` while the candidates file carried forty-nine candidates for other URLs. So when our
+ * candidates file exists, its keys (filtered to URLs the data actually has) decide the slice; without it the data's
+ * order stands.
+ */
+export function prUrlsToScore(data, ours, limit) {
+  const reviewed = Object.keys(ours).filter((url) => Object.hasOwn(data, url));
+  const pool = reviewed.length > 0 ? reviewed : Object.keys(data);
+  return pool.slice(0, limit);
+}
+
 /** The cache of paid verdicts, loaded once and written once, so a re-run costs only what it has not decided. */
 function loadCache() {
   if (CACHE_PATH === '') return new Map();
@@ -328,7 +344,7 @@ async function main() {
       .filter((row) => row.text !== '');
   }
 
-  const urls = Object.keys(data).slice(0, MAX_PRS);
+  const urls = prUrlsToScore(data, ours, MAX_PRS);
   // **Every tool the corpus reviewed and every tool our own candidates file carries**, because the competitor arm is one we
   // run and therefore one the corpus does not list (§278.2). **`MARTIAN_FIELD=1` widens it to the whole field**, which is the
   // table a reader wants for a ranking and fifty times the bill for a comparison.

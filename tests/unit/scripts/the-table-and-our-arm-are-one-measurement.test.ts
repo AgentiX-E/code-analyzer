@@ -16,6 +16,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   armsToScore,
+  prUrlsToScore,
   promptFor,
   toolsToScore,
 } from '../../../.github/scripts/field-comparison.mjs';
@@ -62,6 +63,31 @@ describe('the tool set includes the arm the corpus cannot list', () => {
     expect(armsToScore(Object.keys(data), ours, 'agentix-e')).toEqual(
       ['agentix-e', 'open-code-review-deepseek'].sort(),
     );
+  });
+});
+
+describe('the scored pull requests are the ones the harness reviewed', () => {
+  const data = {
+    'o/r#1': { reviews: [], golden_comments: [] },
+    'o/r#2': { reviews: [], golden_comments: [] },
+    'o/r#3': { reviews: [], golden_comments: [] },
+  };
+
+  it('takes the URLs from our candidates file when the benchmark data lists them in another order', () => {
+    // **The five-PR smoke read zero candidates because the two files disagree about order.** The harness reviewed
+    // `cal.com` rows from the corpus it downloaded; `benchmark_data.json` starts with `keycloak`, so slicing its first
+    // five keys scored five pull requests nobody reviewed and failed the run with "no tool had a candidate". The slice
+    // has to be the reviewed rows, and a URL absent from the data cannot be scored.
+    const ours = {
+      'o/r#3': { 'agentix-e': [{ text: 'c', path: 'c.ts', line: 1 }] },
+      'o/r#1': { 'agentix-e': [{ text: 'a', path: 'a.ts', line: 1 }] },
+      'o/r#9': { 'agentix-e': [{ text: 'missing', path: 'x.ts', line: 1 }] },
+    };
+    expect(prUrlsToScore(data, ours, 2)).toEqual(['o/r#3', 'o/r#1']);
+  });
+
+  it('falls back to the data order when no candidates file exists', () => {
+    expect(prUrlsToScore(data, {}, 2)).toEqual(['o/r#1', 'o/r#2']);
   });
 });
 
