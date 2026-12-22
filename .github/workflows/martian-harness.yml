@@ -262,6 +262,16 @@ jobs:
           node-version-file: .nvmrc
           cache: 'pnpm'
 
+      # **The price of a device is recomputed from the committed records, never typed.** The pooled expectation
+      # (`martian-pooled-price.mjs`) reads every committed Martian matrix with the tested record held out, and this
+      # step checks the committed price file against that arithmetic. It calls no model and fails closed: a record
+      # edited without its price, or a price edited without its records, is an error. **It runs before anything writes
+      # into `benchmarks/`**: the judge pass below writes `martian-pool-matrix.json`, so a check placed after it would
+      # compare the committed price against the run's own output and fail the job after the judge had been paid for -
+      # which is what run `51008354459` did (the reading itself was complete and is recorded in §337).
+      - name: Check the pooled price against the committed records
+        run: node scripts/martian-pooled-price.mjs --check benchmarks/martian-pooled-price.json
+
       - name: Setup Python
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
@@ -498,13 +508,6 @@ jobs:
           node scripts/martian-selection-curve.mjs "$matrix" \
             --field "$field" \
             --json benchmarks/martian-selection-curve.json
-
-      # **The price of a device is recomputed from the committed records, never typed.** The pooled expectation
-      # (`martian-pooled-price.mjs`) reads every committed Martian matrix with the tested record held out, and this
-      # step checks the committed price file against that arithmetic before the run is packaged. It calls no model
-      # and fails closed: a record edited without its price, or a price edited without its records, is an error.
-      - name: Check the pooled price against the committed records
-        run: node scripts/martian-pooled-price.mjs --check benchmarks/martian-pooled-price.json
 
       - name: Collect the figure
         if: always()

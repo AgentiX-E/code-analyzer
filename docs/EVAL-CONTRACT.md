@@ -32292,3 +32292,54 @@ both denominators, and is never lowered. No default moves: `corroborated` stays 
 does not enable the gate. Artifacts to be committed after reading: `benchmarks/martian-harness-corroborated-refill.json`,
 `benchmarks/martian-pool-comparison-corroborated-refill.json`,
 `benchmarks/martian-pool-matrix-corroborated-refill.json`, `benchmarks/martian-selection-curve-corroborated-refill.json`.
+
+**7. The paid confirmation of the corrected instrument (run `51008354459`).** Dispatched on the push of §337
+(`ac2363`) with the pre-registered configuration (`emission=corroborated`, `precap=on`, fifty pull requests, judge
+`deepseek-chat` / `step3_judge_comments`) and recorded `configuration.emissionOrder: 'gate-before-budget'`,
+`configuration.preCapJudged: 'on'`, `preCap: { candidates: 596, emitted: 245 }`. The judge scored **50/50 pull
+requests, 2 372 pairs, 0 unanswered, 2 355 cached**. Under the gate-before-budget order the arm emitted **245**
+comments (every corroborated candidate in the fresh pool; the profile budget never bound) and credited **79 of 173**
+at **P 32.24 % / R 45.66 % / F1 37.80 %**, **Core-158 76 of 158 at P 31.02 % / R 48.10 % / F1 37.72 %**.
+
+| Arm on run `51008354459` (all-173 / Core-158)           | emitted |      TP |     P |     R |      F1 all | P Core | R Core |     F1 Core |
+| ------------------------------------------------------- | ------: | ------: | ----: | ----: | ----------: | -----: | -----: | ----------: |
+| `corroborated`, gate-before-budget                      |     245 | 79 / 76 | 32.24 | 45.66 |   **37.80** |  31.02 |  48.10 |   **37.72** |
+| R-313 `corroborated` (cap-then-gate, run `50994324434`) |     250 | 75 / 71 | 30.00 | 43.35 |       35.46 |  28.40 |  44.94 |       34.80 |
+| shipped (R-312, run `50978119527`)                      |     489 | 99 / 92 | 20.25 | 57.23 |       29.91 |  18.81 |  58.23 |       28.44 |
+| target floor (unchanged)                                |         |         |       |       | **≥ 38.58** |        |        | **≥ 37.35** |
+
+- **Against its pooled price** (35.58 / 34.85, one resolution unit ± 3.88): **+2.22 / +2.87 points**, inside one
+  resolution unit, above the estimate rather than below it. Against the R-313 confirmation: **+2.34 / +2.92** with
+  five fewer comments; against shipped: **+7.89 / +9.28**.
+- **Verdict:** the pre-registered acceptance (`prsScored == 50`, no failure record) holds; the arm is accepted as a
+  measured opt-in profile. **The target floor stays unchanged**: Core clears its floor by 0.37 points but all misses
+  its floor by 0.78, and the rule clears only when both denominators meet. No default moves, `corroborated` stays
+  opt-in, AACR does not enable the gate.
+- **The re-fill was zero in this fresh pool.** `refillOf` over the run's own pre-cap record (`596` candidates)
+  reads admitted `245` = gate-first `245` = emitted `245`: no admitted candidate sat beyond the engine's cap, so the
+  gate-first and cap-then-gate orders coincide on this sample. The ten-candidate re-fill predicted from the R-313
+  pool was a property of that sample's crowding, not a standing gain; the `+2.34` over R-313 is the fresh generation
+  plus the order, not the order alone.
+- **Post-hoc cuts, not devices.** On this same 245-row record `agreement >= 3` reads 169 emitted, 68/65 TP:
+  **all 40.24 / 39.31 / 39.77**, **Core 38.46 / 41.14 / 39.76** - in sample it clears both floors. It was not
+  pre-registered and the pooled register refuses it (five-record 35.68 / 35.25; six-record with this record added
+  36.36 / 36.00, +0.43 / +0.61 over threshold 2 - inside noise); promoting it would need its own pre-registered
+  acceptance on a fresh dispatch. The lane-exclusion lean cut reads 215 emitted, **38.66 / 38.61** here (+0.86 / +0.89
+  over agreement-2 on this record), non-negative on six of six committed records, six-record mean **+0.79 / +0.76** -
+  still below the 2.81-point promotion floor and the policy has no lane step, so it stays registered only.
+- **Composition of the 245 emitted rows:** agreement 2: 76, 3: 74, 4: 39, 5: 29, 6: 10, 7: 3, 8: 5, 9: 4, 10: 2,
+  11: 1, 13: 1, 14: 1; lanes security 116, architecture 90, performance 16, testing 14, maintainability 9; severity
+  critical 2, high 130, medium 105, low 8; evidence grounded 230, proposesChange 213, quotesDiff 82, namesSymbol 241,
+  hedged 77.
+- **Spend:** generation **$0.546533** (250 calls, 1 transient failure retried once, 97.87 % cache hits, cache-neutral
+  $1.18634, 2 223 525 prompt / 2 176 212 cached / 432 735 completion tokens); judge 2 372 pairs, 2 355 cached,
+  0 unanswered.
+- **The job failed after the measurement, on the repository's own new check.** The "Check the pooled price against
+  the committed records" step ran _after_ the judge pass had written the fresh `benchmarks/martian-pool-matrix.json`,
+  so `--check` compared the committed price against the run's own output and exited 1; the reading above was already
+  complete and uploaded. **Repair (RED-first test first):** the check now runs before any step that writes into
+  `benchmarks/` (directly after Setup Node.js), and
+  `the-emission-profile-switch-reaches-the-harness-the-artifact-and-the-board` asserts the check's position precedes
+  the judge pass. The artifact names to commit are the four below; the pooled register now prices **six** records
+  (`POOLED_RECORDS` gains `corroborated-refill`; the §337.2–§337.4 refusals remain pinned to the five-record register
+  they were decided on).

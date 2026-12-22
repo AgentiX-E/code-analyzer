@@ -76,9 +76,13 @@ describe('a pooled price is the expectation a device must beat', () => {
   });
 
   it('rejects threshold 3: the in-sample 38.46 is the highest draw of five, pooling at 35.68 / 35.25', () => {
-    const strict = rowsOf('agreement-3');
+    // **The §337 decision was made on the five-record register** (the four pre-confirmation records plus the R-313
+    // confirmation), so that register is what the refusal is pinned to. The sixth record (R-314 refill) is priced too
+    // and does not clear the refusal: it pools to 36.36 / 36.00, +0.43 / +0.61 points over threshold 2, inside noise.
+    const register = (key: string) => rowsOf(key).slice(0, PRE_CONFIRMATION_RECORDS + 1);
+    const strict = register('agreement-3');
     const pooled = meanOf(strict.map((row) => row.f1 * 100));
-    const loose = meanOf(rowsOf('agreement-2').map((row) => row.f1 * 100));
+    const loose = meanOf(register('agreement-2').map((row) => row.f1 * 100));
     expect(pooled).toBeCloseTo(35.68, 1);
     expect(meanOf(strict.map((row) => row.coreF1 * 100))).toBeCloseTo(35.25, 1);
     // **No robust gain over threshold 2**: well inside one resolution unit, and the confirmation record's own 38.46
@@ -87,6 +91,15 @@ describe('a pooled price is the expectation a device must beat', () => {
     const inSample = strict[PRE_CONFIRMATION_RECORDS];
     if (inSample === undefined) throw new Error('no confirmation row');
     expect(inSample.f1 * 100 - pooled).toBeGreaterThan(2);
+    const strictAll = rowsOf('agreement-3');
+    const refillRow = strictAll[PRE_CONFIRMATION_RECORDS + 1];
+    if (refillRow === undefined) throw new Error('the refill record is not priced');
+    expect(refillRow.f1 * 100).toBeCloseTo(39.77, 1);
+    const pooledAll = meanOf(strictAll.map((row) => row.f1 * 100));
+    const looseAll = meanOf(rowsOf('agreement-2').map((row) => row.f1 * 100));
+    expect(pooledAll).toBeCloseTo(36.36, 1);
+    expect(meanOf(strictAll.map((row) => row.coreF1 * 100))).toBeCloseTo(36.0, 1);
+    expect(pooledAll - looseAll).toBeLessThan(1);
   });
 
   it('finds the lane-exclusion cut non-negative on every record and below the promotion floor', () => {
@@ -94,11 +107,15 @@ describe('a pooled price is the expectation a device must beat', () => {
     const loose = rowsOf('agreement-2');
     const deltasAll = lean.map((row, at) => (row.f1 - (loose[at]?.f1 ?? 0)) * 100);
     const deltasCore = lean.map((row, at) => (row.coreF1 - (loose[at]?.coreF1 ?? 0)) * 100);
+    // **All six committed records, the R-314 refill included**: every delta is non-negative on both denominators.
     for (const delta of [...deltasAll, ...deltasCore]) expect(delta).toBeGreaterThan(-0.05);
-    expect(meanOf(deltasAll)).toBeCloseTo(0.77, 1);
-    expect(meanOf(deltasCore)).toBeCloseTo(0.72, 1);
-    // **Below the rule the repository promotes by**: a mean gain of +0.77 is a direction, not a device that clears
-    // the 2.81-point resolution floor.
+    // The five-record register §337 priced, then the six-record mean once the refill record is included.
+    expect(meanOf(deltasAll.slice(0, 5))).toBeCloseTo(0.77, 1);
+    expect(meanOf(deltasCore.slice(0, 5))).toBeCloseTo(0.72, 1);
+    expect(meanOf(deltasAll)).toBeCloseTo(0.79, 1);
+    expect(meanOf(deltasCore)).toBeCloseTo(0.76, 1);
+    // **Below the rule the repository promotes by**: a mean gain under one point is a direction, not a device that
+    // clears the 2.81-point resolution floor.
     const rule = readJson('packages/intelligence/config/promotion-rule.json') as {
       minimumDelta: number;
     };

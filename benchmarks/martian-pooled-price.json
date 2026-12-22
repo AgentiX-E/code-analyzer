@@ -355,6 +355,77 @@
           "coreF1": 0.36266666666666664
         }
       }
+    },
+    {
+      "name": "corroborated-refill",
+      "matrix": "benchmarks/martian-pool-matrix-corroborated-refill.json",
+      "cuts": {
+        "shipped": {
+          "emitted": 245,
+          "truePositives": 79,
+          "coreTruePositives": 76,
+          "goldens": 173,
+          "coreGoldens": 158,
+          "precision": 0.3224489795918367,
+          "recall": 0.45664739884393063,
+          "f1": 0.3779904306220095,
+          "corePrecision": 0.31020408163265306,
+          "coreRecall": 0.4810126582278481,
+          "coreF1": 0.37717121588089325
+        },
+        "agreement-2": {
+          "emitted": 245,
+          "truePositives": 79,
+          "coreTruePositives": 76,
+          "goldens": 173,
+          "coreGoldens": 158,
+          "precision": 0.3224489795918367,
+          "recall": 0.45664739884393063,
+          "f1": 0.3779904306220095,
+          "corePrecision": 0.31020408163265306,
+          "coreRecall": 0.4810126582278481,
+          "coreF1": 0.37717121588089325
+        },
+        "agreement-3": {
+          "emitted": 169,
+          "truePositives": 68,
+          "coreTruePositives": 65,
+          "goldens": 173,
+          "coreGoldens": 158,
+          "precision": 0.40236686390532544,
+          "recall": 0.3930635838150289,
+          "f1": 0.3976608187134503,
+          "corePrecision": 0.38461538461538464,
+          "coreRecall": 0.41139240506329117,
+          "coreF1": 0.39755351681957185
+        },
+        "agreement-4": {
+          "emitted": 95,
+          "truePositives": 42,
+          "coreTruePositives": 39,
+          "goldens": 173,
+          "coreGoldens": 158,
+          "precision": 0.4421052631578947,
+          "recall": 0.24277456647398843,
+          "f1": 0.3134328358208955,
+          "corePrecision": 0.4105263157894737,
+          "coreRecall": 0.2468354430379747,
+          "coreF1": 0.308300395256917
+        },
+        "agreement-2-lean": {
+          "emitted": 215,
+          "truePositives": 75,
+          "coreTruePositives": 72,
+          "goldens": 173,
+          "coreGoldens": 158,
+          "precision": 0.3488372093023256,
+          "recall": 0.43352601156069365,
+          "f1": 0.3865979381443299,
+          "corePrecision": 0.33488372093023255,
+          "coreRecall": 0.45569620253164556,
+          "coreF1": 0.38605898123324395
+        }
+      }
     }
   ],
   "pooled": {
@@ -394,37 +465,37 @@
       }
     },
     "all": {
-      "records": 5,
+      "records": 6,
       "cuts": {
         "shipped": {
-          "meanF1": 0.29480002537099753,
-          "meanCoreF1": 0.2834174938923336,
-          "meanPrecision": 0.2107963277877985,
-          "meanRecall": 0.5213872832369943
+          "meanF1": 0.30866509291283284,
+          "meanCoreF1": 0.29904311422376023,
+          "meanPrecision": 0.22940510308847153,
+          "meanRecall": 0.510597302504817
         },
         "agreement-2": {
-          "meanF1": 0.355588284117205,
-          "meanCoreF1": 0.34837499109764924,
-          "meanPrecision": 0.29340313674896756,
-          "meanRecall": 0.45202312138728323
+          "meanF1": 0.35932197520133907,
+          "meanCoreF1": 0.35317436189485657,
+          "meanPrecision": 0.29824411055611244,
+          "meanRecall": 0.45279383429672443
         },
         "agreement-3": {
-          "meanF1": 0.35682414160063297,
-          "meanCoreF1": 0.35252323962884213,
-          "meanPrecision": 0.3505678625000903,
-          "meanRecall": 0.36531791907514455
+          "meanF1": 0.3636302544527692,
+          "meanCoreF1": 0.3600282858272971,
+          "meanPrecision": 0.3592010294009628,
+          "meanRecall": 0.36994219653179194
         },
         "agreement-4": {
-          "meanF1": 0.31550109039873925,
-          "meanCoreF1": 0.31535028159592426,
-          "meanPrecision": 0.435846328569142,
-          "meanRecall": 0.2508670520231214
+          "meanF1": 0.31515638130243195,
+          "meanCoreF1": 0.31417530053942305,
+          "meanPrecision": 0.43688948433393415,
+          "meanRecall": 0.2495183044315992
         },
         "agreement-2-lean": {
-          "meanF1": 0.3632704629400793,
-          "meanCoreF1": 0.35561208635392166,
-          "meanPrecision": 0.3197379563630426,
-          "meanRecall": 0.4208092485549133
+          "meanF1": 0.36715837547412106,
+          "meanCoreF1": 0.36068656883380873,
+          "meanPrecision": 0.32458783185292306,
+          "meanRecall": 0.4229287090558767
         }
       }
     }

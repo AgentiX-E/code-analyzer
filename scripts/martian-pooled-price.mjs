@@ -22,9 +22,15 @@
 //     non-negative on every record (all and Core), pooling +0.77 / +0.72 - a direction, below the 2.81-point floor
 //     `packages/intelligence/config/promotion-rule.json` promotes by.
 //
-// **The gate-before-budget re-fill is counted, not estimated**: the confirmation run's own pre-cap pool
+// **The gate-before-budget re-fill is counted, not estimated**: the R-313 confirmation run's own pre-cap pool
 // (`benchmarks/martian-precap-corroborated.json`) holds 609 candidates, 260 of them corroborated, and ten of those
-// ten sat beyond the engine's twelve-comment cap - the order the harness used until R-314 posted 250 of them.
+// ten sat beyond the engine's twelve-comment cap - the order the harness used until R-314 posted 250 of them. The
+// R-314 refill confirmation (`51008354459`, `benchmarks/martian-pool-matrix-corroborated-refill.json`) is the sixth
+// record: under the corrected order its fresh pool holds 596 candidates, 245 corroborated, and all 245 were posted
+// (the profile budget never bound), reading all F1 37.80 / Core 37.72 against the pooled pre-registration estimate
+// 35.58 / 34.85. **The §337 refusals were decided on the five-record register**; with the sixth record added the
+// threshold-3 cut pools 36.36 / 36.00 and the lean cut is non-negative on six of six records (+0.79 / +0.76 mean),
+// still refused and registered respectively by the same pooled rule.
 //
 // Every number this file writes is a function of committed artifacts and committed golden categories, so the record
 // can be recomputed and checked (`--check`) without buying anything.
@@ -45,9 +51,11 @@ export const POOLED_VERSION = 'martian-pooled-price-v1';
  * **The matrices that make up the pool, in the order their records were bought.**
  *
  * The first four were produced by the shipped-arm reviewer - the four independent generations the repository held
- * before R-313 - and the fifth is the corroborated confirmation run. **The confirmation record is held out of the
- * estimate it tests** (`PRE_CONFIRMATION_RECORDS`), which is the whole point of pooling: an estimate computed on the
- * record it is compared against is a re-cut of that record, not a prediction.
+ * before R-313 - the fifth is the R-313 corroborated confirmation run, and the sixth is the R-314 gate-first refill
+ * confirmation. **The R-313 confirmation record is held out of the estimate it tests** (`PRE_CONFIRMATION_RECORDS`),
+ * which is the whole point of pooling: an estimate computed on the record it is compared against is a re-cut of that
+ * record, not a prediction. The sixth record was bought against that prediction and is kept in the register so every
+ * committed record is priced; the five-record decisions in §337 are pinned by their own test.
  */
 export const POOLED_RECORDS = Object.freeze([
   { name: 'shipped-r312', matrix: 'benchmarks/martian-judge-matrix.json' },
@@ -55,6 +63,10 @@ export const POOLED_RECORDS = Object.freeze([
   { name: 'wide-pool', matrix: 'benchmarks/martian-wide-pool-matrix.json' },
   { name: 'defect-shape-pool', matrix: 'benchmarks/martian-defect-shape-pool-matrix.json' },
   { name: 'corroborated', matrix: 'benchmarks/martian-judge-matrix-corroborated.json' },
+  {
+    name: 'corroborated-refill',
+    matrix: 'benchmarks/martian-pool-matrix-corroborated-refill.json',
+  },
 ]);
 
 /** How many leading records form the pre-confirmation pool. */
@@ -258,7 +270,7 @@ function print(record) {
     const every = record.pooled.all.cuts[cut.key];
     console.log(
       `  ${cut.key.padEnd(18)} pre all ${(pre.meanF1 * 100).toFixed(2)} core ${(pre.meanCoreF1 * 100).toFixed(2)} · ` +
-        `all five all ${(every.meanF1 * 100).toFixed(2)} core ${(every.meanCoreF1 * 100).toFixed(2)}`,
+        `all records all ${(every.meanF1 * 100).toFixed(2)} core ${(every.meanCoreF1 * 100).toFixed(2)}`,
     );
   }
   console.log(

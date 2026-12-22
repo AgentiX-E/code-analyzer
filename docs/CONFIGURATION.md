@@ -270,8 +270,16 @@ candidates (250 posted against 260 gate-first), so the gap to the single-record 
 filter (`docs/EVAL-CONTRACT.md` §337). From R-314 the harness applies the profile gate over the engine's ranked
 pre-cap pool **before** the profile's own budget - the order `review pr --emission ...` applies - and records
 `configuration.emissionOrder: 'gate-before-budget'`. Threshold 3 is refused by the pooled price (35.68 / 35.25 across
-the five records), and the lane-exclusion cut (dropping the `testing` and `performance` lanes) is the only registered
-cut non-negative on every record at +0.77 / +0.72 pooled, below the promotion floor.
+the five records; 36.36 / 36.00 once the R-314 confirmation record is added), and the lane-exclusion cut (dropping the
+`testing` and `performance` lanes) is the only registered cut non-negative on every record at +0.77 / +0.72 pooled over
+five (+0.79 / +0.76 over six), below the promotion floor. The pre-registered gate-before-budget confirmation
+(`51008354459`, `precap=on`, 596 pre-cap candidates, 245 emitted - the budget never bound - 2 372 judge pairs, 0
+unanswered) credited 79 of 173 at **P 32.24 % / R 45.66 % / F1 37.80 %** (Core-158: 31.02 / 48.10 / **37.72 %**),
++2.34 / +2.92 over the R-313 arm and within one resolution unit of its pooled estimate (35.58 / 34.85). Core clears
+its floor by 0.37 but all misses by 0.78, so the floor (all ≥ 38.58 %, Core ≥ 37.35 %) is unchanged and
+`corroborated` stays opt-in (`docs/EVAL-CONTRACT.md` §337.7). The workflow's pooled-price check runs before any step
+writes into `benchmarks/`; run `51008354459` failed that check after its judge had completed because the step had been
+placed after the judge pass, which is repaired in the same round.
 
 The report records the outcome under `summary.emissionPolicy`: `profile`, `budgetOverride`, `rule`, `kept`,
 `droppedUngrounded`, `droppedUncorroborated`, `droppedByCategory`, `droppedByPathClass`, `outsideProfile`,

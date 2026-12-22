@@ -87,6 +87,20 @@ describe('the emission profile reaches the harness, the artifact and the board',
     expect(WORKFLOW).toContain('node scripts/martian-selection-curve.mjs "$matrix"');
   });
 
+  it('checks the pooled price before any step that writes into the benchmark tree', () => {
+    // **A check that reads a committed record after the run has overwritten it fails on the run, not on the record.**
+    // The pre-cap judge pass writes `benchmarks/martian-pool-matrix.json`; the check of `martian-pooled-price.json`
+    // derives its price from the committed matrices, so it has to run before the first step that writes them. Run
+    // `51008354459` paid for its judge and then failed at this ordering; the reading itself was complete.
+    const check = WORKFLOW.indexOf(
+      'node scripts/martian-pooled-price.mjs --check benchmarks/martian-pooled-price.json',
+    );
+    const writes = WORKFLOW.indexOf('run: node .github/scripts/field-comparison.mjs');
+    expect(check).toBeGreaterThan(-1);
+    expect(writes).toBeGreaterThan(-1);
+    expect(check).toBeLessThan(writes);
+  });
+
   it('reads MARTIAN_EMISSION_BUDGET, refuses a budget outside 1..64, and records it in the configuration', () => {
     expect(HARNESS).toContain("process.env['MARTIAN_EMISSION_BUDGET'] ?? ''");
     expect(HARNESS).toContain('MARTIAN_EMISSION_BUDGET is');
