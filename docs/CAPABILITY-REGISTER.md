@@ -214,13 +214,13 @@ a register that only lists what exists cannot be used to decide what to build.**
 
 |                             | rows | share |
 | --------------------------- | ---: | ----: |
-| `DONE`                      |  152 |  97 % |
+| `DONE`                      |  153 |  97 % |
 | `PART`                      |    4 |   3 % |
 | `NONE`                      |    0 |   0 % |
-| **with an end-to-end case** |  144 |  92 % |
-| **with a unit case**        |  133 |  85 % |
-| **`O` ours-only**           |  135 |  86 % |
-| **`P` public**              |   21 |  14 % |
+| **with an end-to-end case** |  145 |  92 % |
+| **with a unit case**        |  134 |  85 % |
+| **`O` ours-only**           |  136 |  87 % |
+| **`P` public**              |   21 |  13 % |
 | **`C` competitor-only**     |    0 |   0 % |
 
 **And the same count by the user story the row belongs to**, because the totals hide where the gaps are: four of the six
@@ -233,8 +233,8 @@ stories are complete, and the four open `PART` rows sit in stories 5 and 6.
 | 3. As an agent, I want one answer from whichever surface I ask                             |   11 |   11 |    0 |   8 |   3 |   0 |  11 |    4 |
 | 4. As a platform owner, I want several repositories and several languages                  |   13 |   13 |    0 |  10 |   3 |   0 |  13 |    9 |
 | 5. As a security owner, I want to know what the code exposes                               |    4 |    3 |    1 |   0 |   4 |   0 |   4 |    3 |
-| 6. As a researcher, I want every number to be reproducible and every difference to be real |   97 |   94 |    3 |  95 |   2 |   0 |  85 |   94 |
-| **total**                                                                                  |  156 |  152 |    4 | 135 |  21 |   0 | 144 |  133 |
+| 6. As a researcher, I want every number to be reproducible and every difference to be real |   98 |   95 |    3 |  96 |   2 |   0 |  86 |   95 |
+| **total**                                                                                  |  157 |  153 |    4 | 136 |  21 |   0 | 145 |  134 |
 
 **The four open rows are named rather than counted**: #32 (dead-code precision, green under the corrected oracle and still
 `PART` because flask's ambiguity-corrected precision is 0.5 and the TypeScript corpora have no decidable dead symbol), #51
@@ -246,14 +246,14 @@ no default moved and a larger corpus is required before a second arm). **Twelve 
 instrument whose entry point is the harness rather than the product, which is stated on the row rather than excused here.
 **Story 5 is the only story with no ours-only capability at all**, and that is a fact about the field rather than about
 this repository: static application-security testing is the one area where every serious competitor ships the same
-promise. It is recorded so the next round does not read 135 ours-only as "nothing is left".
+promise. It is recorded so the next round does not read 136 ours-only as "nothing is left".
 
-**Counted, not estimated**: one hundred and fifty-six rows, and **the two case rows are counted by the stricter of the two rules** - a
+**Counted, not estimated**: one hundred and fifty-seven rows, and **the two case rows are counted by the stricter of the two rules** - a
 cell that names a file in backticks, which is the rule the test beside the renderer applies - while the page's tile counts
-every cell that is not `—` (150 end-to-end, 135 unit; the stricter count is 144 and 133). The two rules now differ by six on end-to-end and two on unit,
+every cell that is not `—` (151 end-to-end, 136 unit; the stricter count is 145 and 134). The two rules now differ by six on end-to-end and two on unit,
 they are both true, and **writing down which rule produces
 which is the point**: the previous block said `41` end-to-end and `21` unit cases while the stricter count was `44` and `27`,
-because the prose was typed by hand and drifted every round a row was added. **The interesting number is the last pair**: 135 capabilities no competitor in this register ships, against 0 that only
+because the prose was typed by hand and drifted every round a row was added. **The interesting number is the last pair**: 136 capabilities no competitor in this register ships, against 0 that only
 a competitor ships (down from 1 — R-191/§197 moved #32 from `C` to `P`: the last "competitor-only" row was dead-code
 precision, whose sole stated gap — ioredis recall 0 — was a false oracle positive, not a product gap; R-187/§193 had
 earlier moved #33 from `C` to `P` by pricing the cross-service HTTP-taint join).
