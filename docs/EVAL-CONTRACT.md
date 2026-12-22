@@ -32424,3 +32424,46 @@ RCAEval RE3 output, does not ship a hosted HTTP transport, and does not add host
 host responsibilities or later, separately pre-registered steps. The next product candidates are unchanged from
 `planning/surpass-path-v2.md`: bounded tools that read callers (R2, the only registered step whose measured size clears
 the resolution floor), B2, B1, B5, and a lane-exclusion policy step if a lane step is promoted.
+
+### 339 R-316 (2026-12-22): bounded caller and callee lookups for the reading reviewer
+
+**1. Two bounded read-only tools.** `packages/intelligence/src/review/agent/call-graph.ts` adds `find_callers` (all
+references to one plain identifier in eligible source files, with path, line, call or mention kind, trimmed source text
+and innermost enclosing declaration) and `find_callees` (calls inside one declaration, or a whole file, with the
+same-file declaration line of each callee or `null` when declared elsewhere). `ReviewAgent` offers both tools in its
+tool schema, its prompt tells the reviewer to use them before claiming a changed contract has no effect, and the CLI
+report prints a `Call graph:` line with the lookups, files and characters scanned. Symbols are validated as one plain
+identifier before a file is read, declarations and import/export-from/package/using/include/require lines are skipped,
+and comments plus ordinary string bodies are masked while TypeScript/JavaScript template interpolation code stays
+visible so `` `Total: ${formatPrice(total)}` `` is still a call site.
+
+**2. Coverage is part of the answer.** Every lookup returns `CallScanCoverage` with files scanned/eligible, characters
+scanned, `exhaustive` and one reason (`complete`, `file-limit`, `char-limit`, `hit-limit`, `truncated-read`). Defaults
+are 400 files, 1,000,000 characters and 40 hits per lookup; a listed path the reader cannot open or a truncated read
+marks the scan incomplete rather than counting as absence, and rendered text states `NOT exhaustive (<reason>)` and
+that a missing entry is not proof of absence. The agent ledger records a per-group `maxCallLookups` budget (default 3)
+separately from `read_file` and `search_code` budgets, and adds `callLookups`, `callScanFiles` and `callScanChars` to
+its report.
+
+**3. Tests.** 29 unit cases in
+`tests/unit/review/agent/a-review-can-ask-who-calls-a-symbol.test.ts` cover lookup results, enclosure and member
+declarations, every stopping reason, malformed symbols, missing paths/unknown symbols, dispatcher refusals, budget
+accounting and a scripted `ReviewAgent` round; one E2E case
+(`tests/e2e/a-reviewer-can-ask-who-calls-a-symbol-before-it-comments.test.ts`) drives a real git checkout where a
+price-unit change breaks a caller that still passes cents, the reviewer reads callers and callees, and files the
+finding. Vitest v8 coverage for `call-graph.ts` is 100 % statements, branches, functions and lines. Existing agent tool
+tests were updated from five to seven tools.
+
+**4. Security hardening carried in the same commit.** The host-contract provider's frame parsers were replaced with
+linear scans (`stripAngleTags`, `parseFrameLocation`, `hasFrameExtension` plus single-character predicates) for three
+backtracking regular expressions and the angle-tag stripping pattern that CodeQL reported on
+`packages/intelligence/src/host-contract/provider.ts` (`js/polynomial-redos` ×3 and
+`js/incomplete-multi-character-sanitization`). Behaviour is locked by the existing 51 host-contract tests plus
+assertions for Windows drive paths, a generic function name, a dangling `<`, a dangling column, a malformed extension
+and a non-numeric line; `provider.ts` remains at 100 % statements, branches, functions and lines.
+
+**5. Not measured and next.** This iteration ran no paid model dispatch ($0); AACR remains 31.44 % F1 (target ≥34.0)
+and the R-314 Martian confirmation remains 37.80 all / 37.72 Core against floors 38.58 / 37.35. Dynamic dispatch,
+reflection and cross-module attribution are outside a lexical scan and are stated in the tool text. The next queued
+product step is B2 (same-LLM 25-PR slice and judge parity, ≈$3–5), followed by B1 (≈$0.5–1.0), B5 ($0–5) and a
+lane-exclusion policy step only if a lane step is promoted; issue #101's contract remains an accepted boundary.

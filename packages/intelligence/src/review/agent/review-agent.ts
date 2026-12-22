@@ -250,7 +250,9 @@ internal code, or anything whose remedy you cannot state in one sentence.
 
 1. Read every changed file's diff.
 2. For anything you suspect, open the file: the surrounding function, the caller, the declaration. Compare the new code
-   with how the same file already does the same thing.
+   with how the same file already does the same thing. Use \`find_callers\` before saying a changed signature,
+   return value or removed field has no effect on existing callers, and \`find_callees\` to check the contract of a
+   helper the change calls. A lookup that reports its scan was not exhaustive does not support an absence claim.
 3. Before claiming that a file, module, field or caller does not exist or is never used, make sure the search said
    the whole index was searched. A truncated search is not proof of absence; read the suspected path instead.
 4. A finding must rest on code you read. If its claim depends on another file - a route table, a caller, a schema, a
@@ -457,6 +459,11 @@ export class ReviewAgent {
               changedPaths: changed,
               takeToolCall: (name) => budget.takeToolCall(name),
               chargeRead: (path, chars) => budget.chargeRead(path, chars),
+              callScan: {
+                maxFiles: budget.policy().maxCallScanFiles,
+                maxChars: budget.policy().maxCallScanChars,
+                onScan: (files, chars) => budget.recordCallScan(files, chars),
+              },
             },
           );
           drafts.push(...outcome.comments);

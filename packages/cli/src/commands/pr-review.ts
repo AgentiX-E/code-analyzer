@@ -303,6 +303,10 @@ export interface PrReviewReport {
     evidence: FilterEvidenceRecord[];
     /** What the filter replied: status, proposals, refusals, removals (R-294). */
     filter: FilterReport;
+    /** Bounded caller/callee lookups taken, files and characters they examined (R-316). */
+    callLookups: number;
+    callScanFiles: number;
+    callScanChars: number;
   };
 }
 
@@ -785,6 +789,9 @@ async function reviewWithTheAgent(
       evidenceChars: outcome.ledger.evidenceChars,
       evidence: outcome.ledger.evidence,
       filter: outcome.ledger.filterReport,
+      callLookups: outcome.ledger.callLookups,
+      callScanFiles: outcome.ledger.callScanFiles,
+      callScanChars: outcome.ledger.callScanChars,
     },
   };
 }
@@ -805,6 +812,10 @@ interface AgentSpend {
   evidence: FilterEvidenceRecord[];
   /** What the filter replied: status, proposals, refusals, removals (R-294). */
   filter: FilterReport;
+  /** Caller/callee lookups the reviewer ran, and the source volume those scans read (R-316). */
+  callLookups: number;
+  callScanFiles: number;
+  callScanChars: number;
 }
 
 /**
@@ -1277,6 +1288,9 @@ export async function runPrReview(options: PrReviewOptions): Promise<PrReviewRun
             evidenceChars: spend.evidenceChars,
             evidence: spend.evidence,
             filter: spend.filter,
+            callLookups: spend.callLookups,
+            callScanFiles: spend.callScanFiles,
+            callScanChars: spend.callScanChars,
           },
         }),
     summary: {
@@ -1525,6 +1539,13 @@ export function formatPrReviewText(report: PrReviewReport): string {
         `${String(report.agent.readChars)} characters read, ` +
         `${String(report.agent.draftsFiled)} drafts filed`,
     );
+    if (report.agent.callLookups > 0) {
+      lines.push(
+        `Call graph: ${String(report.agent.callLookups)} bounded lookup(s), ` +
+          `${String(report.agent.callScanFiles)} source files and ` +
+          `${String(report.agent.callScanChars)} characters scanned`,
+      );
+    }
     const unaccounted = report.agent.accounts['unaccounted'] ?? 0;
     if (unaccounted > 0) {
       lines.push(

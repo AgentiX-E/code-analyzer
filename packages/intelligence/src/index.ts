@@ -356,6 +356,29 @@ export type { LocatedSpan, LocationQuality } from './review/agent/grounding.js';
 export { AgentBudget, DEFAULT_AGENT_LIMITS } from './review/agent/budget.js';
 export type { AgentLedger, AgentLimits } from './review/agent/budget.js';
 export {
+  DEFAULT_CALL_SCAN_CHARS,
+  DEFAULT_CALL_SCAN_FILES,
+  MAX_CALL_HITS,
+  findCalleesIn,
+  findCallersIn,
+  formatCalleeLookup,
+  formatCallerLookup,
+  isCallSymbol,
+} from './review/agent/call-graph.js';
+export type {
+  CalleeFailure,
+  CalleeHit,
+  CalleeLookup,
+  CalleeLookupResult,
+  CalleeScope,
+  CallerHit,
+  CallerLookup,
+  CallLookupLimits,
+  CallReferenceKind,
+  CallScanCoverage,
+  CallScanReason,
+} from './review/agent/call-graph.js';
+export {
   AGENT_TOOLS,
   dispatchTool,
   parseDeclaration,

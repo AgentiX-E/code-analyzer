@@ -263,6 +263,62 @@ describe('the engine provider localizes every stack-frame dialect and confidence
       files,
     });
     expect(locationlessFrame.file).toBe('src/service.ts');
+
+    const windowsFrame = await provider.localizeFault({
+      repository: 'acme/x',
+      stackFrame: 'at helper (C:\\work\\src\\service.ts:9:1)',
+      files,
+    });
+    expect(windowsFrame).toMatchObject({
+      file: 'src/service.ts',
+      line: 9,
+      symbol: 'helper',
+      confidence: 0.95,
+    });
+
+    const genericFrame = await provider.localizeFault({
+      repository: 'acme/x',
+      stackFrame: 'at helper<T> (src/service.ts:1:1)',
+      files,
+    });
+    expect(genericFrame).toMatchObject({
+      file: 'src/service.ts',
+      line: 1,
+      symbol: 'helper',
+      confidence: 0.85,
+    });
+
+    const danglingGeneric = await provider.localizeFault({
+      repository: 'acme/x',
+      stackFrame: 'at helper< (src/service.ts:1:1)',
+      files,
+    });
+    expect(danglingGeneric).toMatchObject({ symbol: null, confidence: 0.6 });
+
+    const danglingColumn = await provider.localizeFault({
+      repository: 'acme/x',
+      stackFrame: 'at helper (src/service.ts:9:)',
+      files,
+    });
+    expect(danglingColumn).toMatchObject({ file: 'src/service.ts', line: 9, symbol: 'helper' });
+
+    for (const stackFrame of [
+      'at helper (src/x-y.ts-extra:1:1)',
+      'at helper (src/service.ts:abc)',
+    ]) {
+      const fallback = await provider.localizeFault({
+        repository: 'acme/x',
+        stackFrame,
+        symptom: 'missingValue',
+        files,
+      });
+      expect(fallback).toMatchObject({
+        file: 'src/service.ts',
+        line: 7,
+        symbol: 'crashHere',
+        confidence: 0.35,
+      });
+    }
     expect(validateHostContract('localizeResult', beyondFile).ok).toBe(true);
   });
 

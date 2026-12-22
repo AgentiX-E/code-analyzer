@@ -631,7 +631,10 @@ describe('every module a package compiles is reachable from an entry its manifes
       // `contract.ts` (shapes, detection handshake, decision map, canonical JSON), `provider.ts` (the engine and
       // reference providers), `schema.ts` (JSON Schema plus its dependency-free validator) and the `index.ts` export
       // barrel that `packages/intelligence/src/index.ts` re-exports.
-      intelligence: 241,
+      // **242 since R-316**, which added `review/agent/call-graph.ts`: bounded, deterministic caller and callee
+      // lookups that mask comments and strings while keeping template interpolation code visible, and report the
+      // file/character/hit ceiling that stopped a scan.
+      intelligence: 242,
       // **41 since R-214**, which added `tools/formal-verify.ts`: the 52nd MCP tool, the agent-facing surface for the
       // grounded formal verdict. It is a module rather than a handler inside index.ts because it wraps the single
       // `deliverFormalVerdict` gate and must be unit-tested on its own — the surface an agent calls is the one place a

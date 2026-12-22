@@ -730,11 +730,13 @@ describe('the dispatcher owns every effect a tool can have', () => {
     expect(searchTooMuch.refused).toBe('past the ceiling');
   });
 
-  it('describes five tools, each with a schema the model can fill in', () => {
+  it('describes seven tools, each with a schema the model can fill in', () => {
     expect(AGENT_TOOLS.map((tool) => tool.name)).toEqual([
       'read_file',
       'search_code',
       'read_diff',
+      'find_callers',
+      'find_callees',
       'file_comment',
       'task_done',
     ]);

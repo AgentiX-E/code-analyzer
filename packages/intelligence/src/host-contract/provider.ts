@@ -224,13 +224,114 @@ function normaliseFramePath(path: string): string {
   return normalised;
 }
 
-/** The function portion of a frame, without a trailing generic or qualifier noise beyond the last name. */
+/** Remove angle-bracket generic segments in one left-to-right pass rather than a backtracking tag pattern. */
+function stripAngleTags(input: string): string {
+  let out = '';
+  let at = 0;
+  while (at < input.length) {
+    const ch = input.charAt(at);
+    if (ch !== '<') {
+      out += ch;
+      at += 1;
+      continue;
+    }
+    const close = input.indexOf('>', at + 1);
+    if (close < 0) {
+      out += ch;
+      at += 1;
+      continue;
+    }
+    at = close + 1;
+  }
+  return out;
+}
+
+/** The function portion of a frame, without trailing generic noise. */
 function frameFunction(raw: string): string | null {
-  const trimmed = raw
-    .trim()
-    .replace(/\s*\[as\s+[^\]]+\]/u, '')
-    .replace(/<[^>]*>/gu, '');
+  const trimmed = stripAngleTags(raw.trim());
   return trimmed.length === 0 ? null : trimmed;
+}
+
+interface FrameLocation {
+  readonly file: string;
+  readonly line: number;
+  readonly index: number;
+  readonly length: number;
+}
+
+function isFramePathChar(ch: string): boolean {
+  return /[\w./\\@$+-]/u.test(ch);
+}
+
+function isFrameExtensionChar(ch: string): boolean {
+  return /[A-Za-z0-9_]/u.test(ch);
+}
+
+function isFrameLetter(ch: string): boolean {
+  return /[A-Za-z]/u.test(ch);
+}
+
+function isFrameDigit(ch: string): boolean {
+  return /[0-9]/u.test(ch);
+}
+
+/** Whether the body is `path.ext` with a non-empty stem, a final dot and extension characters to the end. */
+function hasFrameExtension(body: string): boolean {
+  const dot = body.lastIndexOf('.');
+  if (dot <= 0 || dot === body.length - 1) return false;
+  for (let at = dot + 1; at < body.length; at += 1) {
+    if (!isFrameExtensionChar(body.charAt(at))) return false;
+  }
+  return true;
+}
+
+/**
+ * **A stack-frame location in one linear scan.** The former regular expression was flagged for polynomial worst
+ * cases on hostile frame text; this walk keeps the same greedy path and optional `X:` drive prefix, and skips a
+ * failed path run so each character is read a bounded number of times.
+ */
+function parseFrameLocation(frame: string): FrameLocation | null {
+  let at = 0;
+  while (at < frame.length) {
+    let cursor = at;
+    const drive = isFrameLetter(frame.charAt(cursor)) && frame.charAt(cursor + 1) === ':';
+    if (drive) cursor += 2;
+    const pathStart = cursor;
+    while (cursor < frame.length && isFramePathChar(frame.charAt(cursor))) cursor += 1;
+    if (cursor === pathStart) {
+      at += 1;
+      continue;
+    }
+    const file = frame.slice(at, cursor);
+    const body = drive ? file.slice(2) : file;
+    if (hasFrameExtension(body) && frame.charAt(cursor) === ':') {
+      let digitsEnd = cursor + 1;
+      while (digitsEnd < frame.length && isFrameDigit(frame.charAt(digitsEnd))) digitsEnd += 1;
+      if (digitsEnd > cursor + 1) {
+        let length = digitsEnd - at;
+        if (frame.charAt(digitsEnd) === ':') {
+          let columnEnd = digitsEnd + 1;
+          while (columnEnd < frame.length && isFrameDigit(frame.charAt(columnEnd))) {
+            columnEnd += 1;
+          }
+          if (columnEnd > digitsEnd + 1) length = columnEnd - at;
+        }
+        return { file, line: Number(frame.slice(cursor + 1, digitsEnd)), index: at, length };
+      }
+    }
+    // A failed run can still start a drive-prefixed match at the letter right before the colon.
+    if (
+      !drive &&
+      cursor > at &&
+      frame.charAt(cursor) === ':' &&
+      isFrameLetter(frame.charAt(cursor - 1))
+    ) {
+      at = cursor - 1;
+    } else {
+      at = cursor + 1;
+    }
+  }
+  return null;
 }
 
 /**
@@ -248,11 +349,11 @@ function parseStackFrame(raw: string): ParsedFrame | null {
     return { file: normaliseFramePath(python[1]), line: Number(python[2]), symbol };
   }
 
-  const location = /((?:[A-Za-z]:)?[\w./\\@$+-]+\.[A-Za-z0-9_]+):(\d+)(?::(\d+))?/u.exec(frame);
-  if (location?.[1] === undefined || location[2] === undefined) return null;
+  const location = parseFrameLocation(frame);
+  if (location === null) return null;
 
   const before = frame.slice(0, location.index);
-  const after = frame.slice(location.index + location[0].length);
+  const after = frame.slice(location.index + location.length);
   let rawFunction: string | null = null;
 
   const atCall = /\bat\s+([\w.$<>]+)\s*\(/u.exec(frame);
@@ -265,7 +366,7 @@ function parseStackFrame(raw: string): ParsedFrame | null {
   }
 
   const symbol = rawFunction === null ? null : frameFunction(rawFunction);
-  return { file: normaliseFramePath(location[1]), line: Number(location[2]), symbol };
+  return { file: normaliseFramePath(location.file), line: location.line, symbol };
 }
 
 function matchRepositoryPath(candidate: string, files: readonly HostSourceFile[]): string | null {

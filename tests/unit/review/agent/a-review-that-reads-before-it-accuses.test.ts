@@ -298,6 +298,8 @@ describe('the round that has to conclude', () => {
       'read_file',
       'search_code',
       'read_diff',
+      'find_callers',
+      'find_callees',
       'file_comment',
       'task_done',
     ]);

@@ -54,6 +54,12 @@ export interface AgentLimits {
   maxFilesRead: number;
   /** Search calls **per group**. Default 4. */
   maxSearches: number;
+  /** Caller/callee lookups **per group**. Default 3. */
+  maxCallLookups: number;
+  /** Source files **one caller lookup** may open. Default 400. */
+  maxCallScanFiles: number;
+  /** Source characters **one caller lookup** may read. Default 1,000,000. */
+  maxCallScanChars: number;
 }
 
 export const DEFAULT_AGENT_LIMITS: AgentLimits = Object.freeze({
@@ -63,6 +69,9 @@ export const DEFAULT_AGENT_LIMITS: AgentLimits = Object.freeze({
   maxReadCharsPerReview: 1_200_000,
   maxFilesRead: 12,
   maxSearches: 4,
+  maxCallLookups: 3,
+  maxCallScanFiles: 400,
+  maxCallScanChars: 1_000_000,
 });
 
 /** A refusal, with the reason. */
@@ -81,6 +90,12 @@ export interface AgentLedger {
   readChars: number;
   filesRead: number;
   searches: number;
+  /** Caller/callee lookups taken across the review. */
+  callLookups: number;
+  /** Files examined by caller lookups across the review. */
+  callScanFiles: number;
+  /** Source characters examined by caller lookups across the review. */
+  callScanChars: number;
   refusals: Array<{ kind: string; reason: string }>;
 }
 
@@ -93,6 +108,9 @@ export class AgentBudget {
     readChars: 0,
     filesRead: 0,
     searches: 0,
+    callLookups: 0,
+    callScanFiles: 0,
+    callScanChars: 0,
     refusals: [],
   };
   private readonly files = new Set<string>();
@@ -101,6 +119,7 @@ export class AgentBudget {
   private readonly groupCalls = new Map<number, number>();
   private readonly groupFiles = new Map<number, Set<string>>();
   private readonly groupSearches = new Map<number, number>();
+  private readonly groupCallLookups = new Map<number, number>();
   private readonly groupChars = new Map<number, number>();
 
   constructor(limits: Partial<AgentLimits> = {}) {
@@ -161,6 +180,17 @@ export class AgentBudget {
     if (kind === 'read_file' && this.groupSet().size >= this.limits.maxFilesRead) {
       return this.refuse(kind, `the ${String(this.limits.maxFilesRead)}-file budget is spent`);
     }
+    if (kind === 'find_callers' || kind === 'find_callees') {
+      const lookedUp = this.groupCallLookups.get(this.group) ?? 0;
+      if (lookedUp >= this.limits.maxCallLookups) {
+        return this.refuse(
+          kind,
+          `the ${String(this.limits.maxCallLookups)}-call-lookup budget is spent`,
+        );
+      }
+      this.groupCallLookups.set(this.group, lookedUp + 1);
+      this.ledger.callLookups += 1;
+    }
     this.groupCalls.set(this.group, spent + 1);
     this.ledger.toolCalls += 1;
     return { ok: true };
@@ -205,6 +235,16 @@ export class AgentBudget {
     const created = new Set<string>();
     this.groupFiles.set(this.group, created);
     return created;
+  }
+
+  /**
+   * **Record what a caller/callee lookup examined.** The scan ceilings themselves belong to the lookup that applied
+   * them; this keeps the review total so an artifact can say what the call-graph tools cost in files and characters
+   * without charging those characters to the model's read budget.
+   */
+  recordCallScan(files: number, chars: number): void {
+    this.ledger.callScanFiles += files;
+    this.ledger.callScanChars += chars;
   }
 
   /** Whether a file was read, so a comment about it can be grounded in the text rather than the diff. */

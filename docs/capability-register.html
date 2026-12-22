@@ -62,29 +62,29 @@
   point — a row without one is not accepted, whatever its unit coverage, because the last three defects here were joins
   between components that each passed their own tests.</p>
   <ul class="tiles">
-    <li><b>160</b><span>capabilities</span></li>
-    <li><b>156</b><span>done</span></li>
+    <li><b>161</b><span>capabilities</span></li>
+    <li><b>157</b><span>done</span></li>
     <li><b>4</b><span>partial</span></li>
     <li><b>0</b><span>not built</span></li>
-    <li><b>154</b><span>with an end-to-end case</span></li>
-    <li><b>139</b><span>ours only</span></li>
+    <li><b>155</b><span>with an end-to-end case</span></li>
+    <li><b>140</b><span>ours only</span></li>
     <li><b>0</b><span>competitor only</span></li>
   </ul>
 </header>
 <nav>
-  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">160</span></button>
+  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">161</span></button>
   <button data-filter="NONE" aria-pressed="false">Not built <span style="opacity:.6">0</span></button>
   <button data-filter="PART" aria-pressed="false">Partial <span style="opacity:.6">4</span></button>
-  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">156</span></button>
+  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">157</span></button>
   <button data-filter="C" aria-pressed="false">Competitor only <span style="opacity:.6">0</span></button>
   <button data-filter="no-e2e" aria-pressed="false">No end-to-end case <span style="opacity:.6">6</span></button>
   <input id="q" type="search" placeholder="filter by capability, file or surface" aria-label="filter">
 </nav>
 <main>
   <section>
-    <h2>developer opening a pull request, I want a review I can act on<span class="count">21</span></h2>
+    <h2>developer opening a pull request, I want a review I can act on<span class="count">22</span></h2>
     <p class="mix">
-      <span class="mine">ours-only 15</span>
+      <span class="mine">ours-only 16</span>
       <span class="public">public 6</span>
       <span class="rival">competitor-only 0</span>
       <span class="ok">every row has an end-to-end case</span>
@@ -281,6 +281,15 @@
         <td class="proof"><code>a-past-review-comment-is-applied-to-a-new-pull-request — the four real ron-x5labs comments on PR #8087 are learned into SQLite, survive a restart and produce comments carrying the same standard and direction; rejected threads are refused with a reason</code></td>
         <td><span class="state DONE">DONE</span></td>
         <td class="why">DONE (§306) — R-272. review_precedent extracts ReviewPrecedent records from accepted/resolved/closed threads (standard and direction kept verbatim, pattern from a reviewed defect-shape catalogue, keywords from code tokens), persists them in ReviewPrecedentStore and matches added lines on the new change; rejected/open threads, another repository and invalid patterns are skipped. CodeRabbit Learnings and Greptile Memory are the product reference; LAURA (ASE 2025) and the RAG review study (MDPI 2026) supply the retrieval evidence. No model call.</td>
+      </tr>
+      <tr data-state="DONE" data-who="O" data-e2e="true">
+        <td class="id">161</td>
+        <td class="cap">A reading reviewer can ask who calls a symbol and what a function calls, with every lookup bounded and its scan coverage stated, before it comments on a changed contract<span class="surface">intelligence (review agent call graph), CLI (review pr --agent report)</span></td>
+        <td><span class="tag O">ours only</span></td>
+        <td class="proof"><code>a-review-can-ask-who-calls-a-symbol (29)</code></td>
+        <td class="proof"><code>a-reviewer-can-ask-who-calls-a-symbol-before-it-comments (1)</code></td>
+        <td><span class="state DONE">DONE</span></td>
+        <td class="why">DONE (§339) — R-316. find_callers scans eligible source files for a plain identifier and reports each reference with path, line, kind (call or mention), text and innermost enclosing declaration; find_callees lists the calls within one declaration or a whole file and resolves same-file declaration lines. Every lookup stops at stated file, character and hit ceilings carried in CallScanCoverage (complete, file-limit, char-limit, hit-limit, truncated-read), refuses a non-identifier symbol, skips declarations and imports, masks comments and string bodies while keeping TypeScript and JavaScript template interpolation code visible, and charges an independent per-group maxCallLookups budget (default 3) with callLookups, callScanFiles and callScanChars in the agent ledger and a Call graph: line in the CLI report. 29 unit cases (100% statements, branches, functions and lines on call-graph.ts), 1 E2E case; no paid model dispatch ($0).</td>
       </tr>
       </tbody>
     </table>

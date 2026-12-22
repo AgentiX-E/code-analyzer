@@ -13,6 +13,17 @@
 // from their output. **32 of the 282 goldens we missed in the head-to-head sat on files our review never looked at**,
 // and a contract that cannot say which files were reviewed cannot fix that.
 
+import {
+  DEFAULT_CALL_SCAN_CHARS,
+  DEFAULT_CALL_SCAN_FILES,
+  MAX_CALL_HITS,
+  findCalleesIn,
+  findCallersIn,
+  formatCallerLookup,
+  formatCalleeLookup,
+  isCallSymbol,
+} from './call-graph.js';
+
 import type { RepositoryFile, ReviewRepository } from './repository.js';
 import type { ToolDefinition } from '../llm/provider.js';
 import type { ReviewCategory, Severity } from '@code-analyzer/shared';
@@ -64,7 +75,7 @@ const CATEGORIES: ReadonlySet<string> = new Set([
 
 const SEVERITIES: ReadonlySet<string> = new Set(['critical', 'high', 'medium', 'low']);
 
-/** **The five tools, described for a model that has never seen this repository.** */
+/** **The seven tools, described for a model that has never seen this repository.** */
 export const AGENT_TOOLS: ReadonlyArray<ToolDefinition> = Object.freeze([
   {
     name: 'read_file',
@@ -107,6 +118,41 @@ export const AGENT_TOOLS: ReadonlyArray<ToolDefinition> = Object.freeze([
     parameters: {
       type: 'object',
       properties: { path: { type: 'string', description: 'Repository-relative path.' } },
+      required: ['path'],
+    },
+  },
+  {
+    name: 'find_callers',
+    description:
+      'Find references to a function, class or constant across the repository at the revision under review. ' +
+      'Returns each reference with its path, line, enclosing declaration and whether it is a call or a mention, ' +
+      'and reports how many files were scanned and whether the scan was exhaustive. A bounded result that says ' +
+      'it is not exhaustive is not proof that no caller exists.',
+    parameters: {
+      type: 'object',
+      properties: {
+        symbol: {
+          type: 'string',
+          description: 'One identifier, e.g. "parseConfig". Not a dotted path or a pattern.',
+        },
+      },
+      required: ['symbol'],
+    },
+  },
+  {
+    name: 'find_callees',
+    description:
+      'List the functions a function or one file calls, in source order. Use it to check the contract of a ' +
+      'helper a change depends on; a called name declared in the same file carries its declaration line.',
+    parameters: {
+      type: 'object',
+      properties: {
+        path: { type: 'string', description: 'Repository-relative path.' },
+        symbol: {
+          type: 'string',
+          description: 'A declaration in that file. Omit to read the whole file. Optional.',
+        },
+      },
       required: ['path'],
     },
   },
@@ -331,6 +377,12 @@ export function dispatchTool(
     chargeRead: (path: string, chars: number) => { ok: true } | { ok: false; reason: string };
     /** The paths this review covers, for a comment filed against a file nobody changed. */
     changedPaths: ReadonlyArray<string>;
+    /** The bounds and receipt for caller/callee lookups. Absent uses the module defaults and records nothing. */
+    callScan?: {
+      maxFiles?: number;
+      maxChars?: number;
+      onScan?: (files: number, chars: number) => void;
+    };
   },
 ): ToolOutcome {
   const refusal = context.takeToolCall(call.name);
@@ -455,6 +507,67 @@ export function dispatchTool(
         done: null,
         refused: null,
       };
+    }
+    case 'find_callers': {
+      const symbol = argString(args, 'symbol');
+      if (symbol === null) {
+        return {
+          text: 'Error: find_callers needs a symbol',
+          comments: [],
+          done: null,
+          refused: 'no symbol',
+        };
+      }
+      if (!isCallSymbol(symbol)) {
+        return {
+          text:
+            'Error: find_callers needs a symbol that is a single identifier (letters, digits, _ or $), ' +
+            'not a path or a pattern',
+          comments: [],
+          done: null,
+          refused: 'invalid symbol',
+        };
+      }
+      const lookup = findCallersIn(context.repository, symbol, {
+        maxFiles: context.callScan?.maxFiles ?? DEFAULT_CALL_SCAN_FILES,
+        maxChars: context.callScan?.maxChars ?? DEFAULT_CALL_SCAN_CHARS,
+        maxHits: MAX_CALL_HITS,
+      });
+      context.callScan?.onScan?.(lookup.coverage.filesScanned, lookup.coverage.charsScanned);
+      return { text: formatCallerLookup(lookup), comments: [], done: null, refused: null };
+    }
+    case 'find_callees': {
+      const path = argString(args, 'path');
+      if (path === null) {
+        return {
+          text: 'Error: find_callees needs a path',
+          comments: [],
+          done: null,
+          refused: 'no path',
+        };
+      }
+      const symbol = argString(args, 'symbol');
+      const lookup = findCalleesIn(context.repository, path, symbol ?? undefined, {
+        maxHits: MAX_CALL_HITS,
+      });
+      if (!lookup.ok) {
+        if (lookup.reason === 'absent') {
+          return {
+            text: `Error: ${path} is not in this repository`,
+            comments: [],
+            done: null,
+            refused: 'absent',
+          };
+        }
+        return {
+          text: `Error: no declaration named ${JSON.stringify(symbol ?? '')} in ${path}`,
+          comments: [],
+          done: null,
+          refused: 'symbol not found',
+        };
+      }
+      context.callScan?.onScan?.(lookup.coverage.filesScanned, lookup.coverage.charsScanned);
+      return { text: formatCalleeLookup(lookup), comments: [], done: null, refused: null };
     }
     case 'file_comment': {
       // **The path fallback is the review's own single path when it has one**, and the empty string otherwise: a
