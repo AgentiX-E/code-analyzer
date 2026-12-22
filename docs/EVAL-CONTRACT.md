@@ -32655,3 +32655,45 @@ entering the agent arm, ≈ $13–28 / 2–3 days). The hole-window reading (`sk
 proportional to those rows; the 2026-12-22 25-PR schedule with 4 new rows cost $0.2534) is a candidate P1 purchase
 whose value is a wider paired record, not a moved target. B1 (ReviewBench 6-repeat, ≈ $0.5–1.0) and B5 (EMSE 2025)
 are unchanged.
+
+### 343 R-319 (2026-12-23): pre-registration — dispatch the highest-yield AACR hole window (B2 continuation)
+
+**1. The question.** The record holds 165 of the AACR pool's 196 pull requests; 31 rows are holes holding 145 of the
+pool's 1,506 reference comments. `benchmarks/aacr-hole-window.json` ranks the contiguous workflow windows by the
+reference comments their holes hold and names **`skip_pull_requests: 159`, `max_pull_requests: 25`** as the best
+25-row purchase: it closes **10 holes for 58 goldens** (15 replayed rows and 10 recorded rows), reducing the record
+to 175 of 196. This pre-registration buys that window as a same-LLM competitor slice and measures our shipped arm on
+the same rows, so the pooled record grows by a paired reading rather than by an unpaired splice.
+
+**2. Pre-registered slice, arms and instruments (written before the dispatch).** One dispatch of `aacr-bench.yml` on
+the master head carrying this section:
+
+- `dataset: aacr`, `competitor: record`, `file_semantic_judge: on`, `max_pull_requests: 25`,
+  `skip_pull_requests: 159` — zero-based rows 159–183 of the 196-row corpus, the window selected by the hole planner.
+  Rows with a fingerprint-verified, text-bearing competitor row in `benchmarks/aacr/competitor-baseline.json` are
+  replayed; the remaining rows are recorded by this dispatch; the artifact records the replay/record split.
+- Our arm: the shipped five lanes (`profile: advisory`, `code_context: off`, every device switch off, `agent: off`,
+  `pull_request_budget: 12`), reviewed fresh on the slice — identical to §340 and §341.
+- Competitor arm: `@alibaba-group/open-code-review@1.13.8` through its own CLI with
+  `OCR_LLM_URL=https://api.deepseek.com/anthropic`, `OCR_LLM_MODEL=deepseek-chat`,
+  `OCR_LLM_TOKEN=${{ secrets.DEEPSEEK_API_KEY }}` — the same DeepSeek family as our reviewer and judge.
+- Judge, both arms: `deepseek-chat` at `https://api.deepseek.com/v1`, prompts `aacr-judge-v1` (pairwise) and
+  `file-level-semantic-v1` (the corpus's non-deprecated protocol) bought in the same job for both arms.
+- Cost ceiling: the recording ceiling `AACR_MAX_USD=12`; expected **below $1** because the 2026-12-22 25-PR slice with
+  four new rows billed $0.2534 and this window records ten new rows with the same replay and cache behaviour.
+  Zhipu is not called by this workflow.
+
+**3. Acceptance rule (written before the artifact is read).** Accept the slice as a usable paired growth of the
+record when the run reviews all twenty-five pull requests, `scripts/aacr-paired-replay.mjs --check` repeats the
+artifact's figures, the competitor file-level reading is non-degenerate (`findings > 0`, no `degenerateReason`), and
+the artifact records `sameModel` for reviewer, competitor and judge. A run with fewer answered pull requests is
+reported with exclusions named and is not merged. On acceptance: commit the whole artifact and its derived row, merge
+the newly recorded baseline rows by union into `benchmarks/aacr/competitor-baseline.json`, and re-derive the pooled
+head-to-head, operating point, cut admissibility, dispatch check, absent anatomy and grounded readings at $0. No
+engine default, profile, scorer or cut changes.
+
+**4. Target-floor rule.** Per the standing instruction a target floor is never set below the competitor measured
+under our LLM on the same document: if the competitor's file-level F1 (or pairwise F1, whichever is higher) on this
+slice exceeds the current `benchmarks/targets.json` `aacr.f1.target` (0.3739), the target is raised to that measured
+value in the post-run commit; otherwise the pinned-50 target is kept. The slice figure is reported beside the
+pinned-50 figure and no subtraction is made across different row sets.
