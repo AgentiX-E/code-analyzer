@@ -42,11 +42,21 @@ describe('the emission profile reaches the harness, the artifact and the board',
 
   it('filters the written reviews by the profile and records the arm in the artifact', () => {
     expect(HARNESS).toContain('emission: EMISSION');
-    expect(HARNESS).toMatch(
-      /EMISSION === 'defects'\s*\?\s*rankedOrder\.filter\(\(finding\) => admittedByProfile\(finding\)\)\s*:\s*rankedOrder/u,
-    );
     expect(HARNESS).toContain(
-      'emitted: emittedBeforeCap.has(entry.finding) && admittedByProfile(f)',
+      'const admitted = rankedOrder.filter((finding) => admittedByProfile(finding));',
+    );
+    expect(HARNESS).toMatch(
+      /const ordered =\s*EMISSION_BUDGET === undefined\s*\?\s*admitted\s*:\s*admitted\.slice\(0, EMISSION_BUDGET\);/u,
+    );
+    expect(HARNESS).toContain('const posted = new Set(ordered);');
+    expect(HARNESS).toContain('emitted: emittedBeforeCap.has(entry.finding) && posted.has(f)');
+  });
+
+  it('reads MARTIAN_EMISSION_BUDGET, refuses a budget outside 1..64, and records it in the configuration', () => {
+    expect(HARNESS).toContain("process.env['MARTIAN_EMISSION_BUDGET'] ?? ''");
+    expect(HARNESS).toContain('MARTIAN_EMISSION_BUDGET is');
+    expect(HARNESS).toMatch(
+      /EMISSION_BUDGET === undefined \? \{\} : \{ emissionBudget: EMISSION_BUDGET \}/u,
     );
   });
 
@@ -55,6 +65,13 @@ describe('the emission profile reaches the harness, the artifact and the board',
       /emission:\n\s+description: '[^']*'\n\s+required: false\n\s+type: choice\n\s+default: 'shipped'\n\s+options: \['shipped', 'defects'\]/u,
     );
     expect(WORKFLOW).toContain("MARTIAN_EMISSION: ${{ inputs.emission || 'shipped' }}");
+  });
+
+  it('declares the optional budget as a dispatch input and passes it to the scoring step', () => {
+    expect(WORKFLOW).toMatch(
+      /emission_budget:\n\s+description: '[^']*'\n\s+required: false\n\s+type: string\n\s+default: ''/u,
+    );
+    expect(WORKFLOW).toContain("MARTIAN_EMISSION_BUDGET: ${{ inputs.emission_budget || '' }}");
   });
 
   it('is read back by the record rather than mistaken for the shipped arm', () => {
@@ -67,5 +84,19 @@ describe('the emission profile reaches the harness, the artifact and the board',
     // **Older records predate the key** and are carried without it rather than defaulted to a profile they never ran.
     const older = engineOf({ configuration: { remarks: 'off' } }, null) as Record<string, unknown>;
     expect('emission' in older).toBe(false);
+  });
+
+  it('reads the budget override back with the profile and ignores one outside 1..64', () => {
+    const capped = engineOf(
+      { configuration: { remarks: 'off', emission: 'defects', emissionBudget: 4 } },
+      null,
+    ) as Record<string, unknown>;
+    expect(capped['emission']).toBe('defects');
+    expect(capped['emissionBudget']).toBe(4);
+    const malformed = engineOf(
+      { configuration: { remarks: 'off', emission: 'defects', emissionBudget: 'four' } },
+      null,
+    ) as Record<string, unknown>;
+    expect('emissionBudget' in malformed).toBe(false);
   });
 });

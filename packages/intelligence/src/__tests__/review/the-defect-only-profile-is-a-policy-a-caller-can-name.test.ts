@@ -17,6 +17,8 @@ import { describe, expect, it } from 'vitest';
 import {
   DEFECT_CATEGORIES,
   DEFECT_EMISSION_STEPS,
+  EMISSION_BUDGET_MAX,
+  EMISSION_BUDGET_MIN,
   EMISSION_PROFILES,
   EMISSION_PROFILE_NAMES,
   FOCUSED_EMISSION_STEPS,
@@ -25,6 +27,7 @@ import {
   applyEmissionPolicy,
   describeEmissionSteps,
   emissionProfileOf,
+  emissionStepsWithBudget,
 } from '../../review/emission-policy.js';
 
 /** A grounded finding in one category, with a descending score by position. */
@@ -110,5 +113,57 @@ describe('the defect-only profile', () => {
     for (const step of DEFECT_EMISSION_STEPS) expect(Object.isFrozen(step)).toBe(true);
     for (const name of EMISSION_PROFILE_NAMES)
       expect(Object.isFrozen(EMISSION_PROFILES[name])).toBe(true);
+  });
+});
+
+describe('a named profile at a caller-chosen budget', () => {
+  it('moves only the budget step of the defects profile and leaves the named constant at twelve', () => {
+    const atFour = emissionStepsWithBudget(4, DEFECT_EMISSION_STEPS);
+    expect(atFour).toEqual([
+      { kind: 'keep-category', categories: ['bug', 'security', 'performance'] },
+      { kind: 'budget', k: 4 },
+    ]);
+    // **The steps before the budget are the same objects**, so a run at four cannot differ from the profile in a way
+    // nobody asked for, and the profile itself still spends twelve.
+    expect(atFour.slice(0, -1)).toEqual(DEFECT_EMISSION_STEPS.slice(0, -1));
+    expect(DEFECT_EMISSION_STEPS.at(-1)).toEqual({ kind: 'budget', k: 12 });
+    expect(Object.isFrozen(atFour)).toBe(true);
+    expect(Object.isFrozen(atFour[0])).toBe(true);
+    expect(Object.isFrozen(atFour[1])).toBe(true);
+    expect(describeEmissionSteps(atFour)).toBe('keep bug+security+performance, budget 4');
+  });
+
+  it('keeps four of the admitted defects and counts the rest as the budget cut', () => {
+    const pool = [
+      ...Array.from({ length: 6 }, () => findingAt('bug', 0.5)),
+      ...Array.from({ length: 2 }, () => findingAt('architecture', 0.5)),
+    ];
+    const outcome = applyEmissionPolicy(pool, emissionStepsWithBudget(4, DEFECT_EMISSION_STEPS));
+    expect(outcome.kept).toHaveLength(4);
+    expect(outcome.kept.every((entry) => entry.category === 'bug')).toBe(true);
+    // **Two different reasons for an absent comment**: the profile never asked for the architecture findings, and the
+    // budget refused two of the six defects it did ask for.
+    expect(outcome.outsideProfile).toBe(2);
+    expect(outcome.truncated).toBe(2);
+    expect(
+      outcome.kept.length +
+        outcome.droppedUngrounded +
+        outcome.outsideProfile +
+        outcome.truncated +
+        outcome.droppedByCategory.reduce((total, entry) => total + entry.count, 0) +
+        outcome.droppedByPathClass.reduce((total, entry) => total + entry.count, 0),
+    ).toBe(pool.length);
+  });
+
+  it('publishes the budget bounds that the command and the harness both validate against', () => {
+    expect([EMISSION_BUDGET_MIN, EMISSION_BUDGET_MAX]).toEqual([1, 64]);
+  });
+
+  it('still refuses a budget outside the range on any profile', () => {
+    for (const value of [0, 65, 2.5, Number.NaN]) {
+      expect(() => emissionStepsWithBudget(value, DEFECT_EMISSION_STEPS)).toThrow(
+        /integer in 1\.\.64/u,
+      );
+    }
   });
 });

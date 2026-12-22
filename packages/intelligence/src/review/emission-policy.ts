@@ -177,8 +177,15 @@ export const PREVIOUS_EMISSION_STEPS: readonly EmissionStep[] = Object.freeze([
 ]);
 
 /**
- * **The shipped policy at a budget other than the shipped one**, so that a dispatch which asks for a different budget
- * asks the policy rather than a second arm.
+ * **The bounds of a budget, published once** so the policy, the command and the Martian harness all refuse the same
+ * values. A budget outside this range is a typo or a spent figure rather than a reading anyone priced.
+ */
+export const EMISSION_BUDGET_MIN = 1;
+export const EMISSION_BUDGET_MAX = 64;
+
+/**
+ * **A policy at a budget other than the one it names**, so that a dispatch which asks for a different budget asks the
+ * policy rather than a second arm.
  *
  * **The defect this exists to make impossible.** Run `48540900587` was dispatched at `pull_request_budget: 20`. The
  * engine's pull-request arm received twenty (`pullRequestArm.budgetPerPullRequest: 20`), the artifact's `configuration`
@@ -189,15 +196,22 @@ export const PREVIOUS_EMISSION_STEPS: readonly EmissionStep[] = Object.freeze([
  * measured`); the repair then was to pass the option to the engine, and the input still never reached the policy.
  *
  * **Why a function rather than a second constant.** A second frozen table would be a second place a budget lives, and the
- * first thing to drift. This one derives from `SHIPPED_EMISSION_STEPS`, so the steps that are not the budget stay
- * byte-identical and the only field that moves is the one the caller asked to move.
+ * first thing to drift. This one derives from the steps it is handed (the shipped policy by default), so the steps that
+ * are not the budget stay byte-identical and the only field that moves is the one the caller asked to move. Since R-311
+ * it takes a second argument, so `defects` at four is `emissionStepsWithBudget(4, DEFECT_EMISSION_STEPS)` - the same
+ * category gate the named profile sets, followed by a four-comment budget where the profile sets twelve.
  */
-export function emissionStepsWithBudget(budget: number): readonly EmissionStep[] {
-  if (!Number.isInteger(budget) || budget < 1 || budget > 64) {
-    throw new RangeError(`a budget is an integer in 1..64, not ${JSON.stringify(budget)}`);
+export function emissionStepsWithBudget(
+  budget: number,
+  steps: readonly EmissionStep[] = SHIPPED_EMISSION_STEPS,
+): readonly EmissionStep[] {
+  if (!Number.isInteger(budget) || budget < EMISSION_BUDGET_MIN || budget > EMISSION_BUDGET_MAX) {
+    throw new RangeError(
+      `a budget is an integer in ${String(EMISSION_BUDGET_MIN)}..${String(EMISSION_BUDGET_MAX)}, not ${JSON.stringify(budget)}`,
+    );
   }
   return Object.freeze(
-    SHIPPED_EMISSION_STEPS.map((step) =>
+    steps.map((step) =>
       step.kind === 'budget' ? Object.freeze({ kind: 'budget', k: budget } as const) : step,
     ),
   );

@@ -122,7 +122,16 @@ export function engineOf(harness, constructorLine, scriptSource = null) {
   // that named its prompt devices but not its emission profile would compare a defects-only reviewer with the shipped
   // one as if they were one product; `shipped` is written by the harness too, so a defects row is never the default.
   const emission = harness?.configuration?.emission;
-  const profile = emission === 'shipped' || emission === 'defects' ? { emission } : {};
+  // **The budget override that travelled with the profile**, recorded by R-311's harness and absent on earlier
+  // records and on runs that kept the profile's own budget. A defects-at-four row is a different emitted list from a
+  // defects-at-twelve one, so the reader carries the number rather than comparing the two as one arm.
+  const emissionBudget = harness?.configuration?.emissionBudget;
+  const profile = {
+    ...(emission === 'shipped' || emission === 'defects' ? { emission } : {}),
+    ...(Number.isInteger(emissionBudget) && emissionBudget >= 1 && emissionBudget <= 64
+      ? { emissionBudget }
+      : {}),
+  };
   const scope = harness?.configuration?.scope;
   const entryPoint =
     scope === 'pull-request' || scope === 'file'

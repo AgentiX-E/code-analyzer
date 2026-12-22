@@ -28,6 +28,8 @@ import {
   MappedRepository,
   ReviewAgent,
   ReviewSwarm,
+  EMISSION_BUDGET_MAX,
+  EMISSION_BUDGET_MIN,
   EMISSION_PROFILE_NAMES,
   MERGE_BUDGET_PER_PULL_REQUEST,
   SHIPPED_AGENT_OPTIONS,
@@ -40,6 +42,7 @@ import {
   deletedPaths,
   describeEmissionSteps,
   describeGrounding,
+  emissionStepsWithBudget,
   mergeReviewers,
   splitPatchByPath,
   weighFinding,
@@ -198,6 +201,8 @@ export interface PrReviewReport {
        * value reports before R-310 can have carried).** Optional because reports older than the field exist on disk.
        */
       profile?: string;
+      /** The budget override the caller asked for, when one was given; absent means the profile's own budget. */
+      budgetOverride?: number;
       rule: string;
       droppedByCategory: readonly { readonly category: string; readonly count: number }[];
       /** Findings the path-class step removed, by class. Absent on a policy that has no such step. */
@@ -322,6 +327,13 @@ export interface PrReviewOptions {
    * `security` and `performance`** - the arm the Martian harness dispatches at 33.6 F1 against the shipped 27.6 (R-310).
    */
   emissionProfile?: EmissionProfileName;
+  /**
+   * **The budget override within the chosen profile** (`--emission-budget <n>`): a whole number from 1 to 64.
+   * Also read from `CODE_ANALYZER_EMISSION_BUDGET`; the option wins when both are present and an unreadable
+   * environment value is ignored. Applied after the profile's own steps through `emissionStepsWithBudget`, so
+   * `defects` at four is the same category gate followed by a four-comment budget (R-311).
+   */
+  emissionBudget?: number;
   /**
    * `--agent`: run the reading reviewer — a tool loop over the checkout — instead of the five single-shot lanes.
    *
@@ -623,6 +635,35 @@ function emissionProfileNameOf(options: PrReviewOptions): string {
   if (fromEnv === undefined) return 'shipped';
   const trimmed = fromEnv.trim();
   return emissionProfileOf(trimmed) === null ? 'shipped' : trimmed;
+}
+
+/**
+ * **The budget override within a named profile**, from the option or from the environment.
+ *
+ * `--emission-budget <n>` and `CODE_ANALYZER_EMISSION_BUDGET` are read the same way `--emission` and
+ * `CODE_ANALYZER_EMISSION_PROFILE` are: an explicit option wins, and an unreadable environment value is ignored rather
+ * than allowed to fail a run. An explicit option outside the library's range is a usage error, because a caller who
+ * typed it made a decision and should be told it is invalid rather than handed the profile's own budget.
+ */
+function emissionBudgetOf(options: PrReviewOptions): { budget?: number; error?: string } {
+  const valid = (value: number): boolean =>
+    Number.isInteger(value) && value >= EMISSION_BUDGET_MIN && value <= EMISSION_BUDGET_MAX;
+  if (options.emissionBudget !== undefined) {
+    if (!valid(options.emissionBudget)) {
+      return {
+        error:
+          `--emission-budget ${String(options.emissionBudget)} is not a budget. ` +
+          `Use a whole number from ${String(EMISSION_BUDGET_MIN)} to ${String(EMISSION_BUDGET_MAX)}`,
+      };
+    }
+    return { budget: options.emissionBudget };
+  }
+  const fromEnv = process.env['CODE_ANALYZER_EMISSION_BUDGET'];
+  if (fromEnv === undefined) return {};
+  const trimmed = fromEnv.trim();
+  if (!/^\d+$/u.test(trimmed)) return {};
+  const parsed = Number(trimmed);
+  return valid(parsed) ? { budget: parsed } : {};
 }
 
 /**
@@ -940,14 +981,24 @@ export async function runPrReview(options: PrReviewOptions): Promise<PrReviewRun
   // the shipped policy: a caller who typed `defects` and got every category back would read a report that says the
   // profile ran when it did not.
   const profileName = emissionProfileNameOf(options);
-  const emissionSteps = emissionProfileOf(profileName);
-  if (emissionSteps === null) {
+  const profileSteps = emissionProfileOf(profileName);
+  if (profileSteps === null) {
     return {
       ok: false,
       exitCode: EXIT_USAGE,
       error: `--emission ${profileName} is not a profile. Use one of: ${EMISSION_PROFILE_NAMES.join(', ')}`,
     };
   }
+  // **The budget is resolved before any work is bought too**, and applied to the profile's own steps: `defects` at four
+  // is `keep bug+security+performance` followed by `budget 4`, not a different cut.
+  const budgetChoice = emissionBudgetOf(options);
+  if (budgetChoice.error !== undefined) {
+    return { ok: false, exitCode: EXIT_USAGE, error: budgetChoice.error };
+  }
+  const emissionSteps =
+    budgetChoice.budget === undefined
+      ? profileSteps
+      : emissionStepsWithBudget(budgetChoice.budget, profileSteps);
 
   /**
    * **`--ensemble` without `--agent` is refused, not silently downgraded.**
@@ -1233,6 +1284,7 @@ export async function runPrReview(options: PrReviewOptions): Promise<PrReviewRun
         : {
             emissionPolicy: {
               profile: profileName,
+              ...(budgetChoice.budget === undefined ? {} : { budgetOverride: budgetChoice.budget }),
               rule: describeEmissionSteps(emissionSteps),
               droppedByCategory: policy.outcome.droppedByCategory,
               // **What the path-class step removed, beside the categories**, because §106's step drops findings whose

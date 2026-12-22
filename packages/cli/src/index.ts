@@ -7,7 +7,12 @@ import { writeFileSync } from 'node:fs';
 import { EOL } from 'node:os';
 
 import { loadConfigWithDiagnostics, type LoadedConfig } from '@code-analyzer/core';
-import { EMISSION_PROFILE_NAMES, FUSION_RULE_NAMES } from '@code-analyzer/intelligence';
+import {
+  EMISSION_BUDGET_MAX,
+  EMISSION_BUDGET_MIN,
+  EMISSION_PROFILE_NAMES,
+  FUSION_RULE_NAMES,
+} from '@code-analyzer/intelligence';
 import { Command } from 'commander';
 
 import { createAgentCommand } from './commands/agent.js';
@@ -399,6 +404,26 @@ function readPositiveInt(raw: unknown, label: string): { value?: number; error?:
 }
 
 /**
+ * Read `--emission-budget <n>`, a whole number from 1 to 64, or say what was wrong.
+ *
+ * The same bounds `emissionStepsWithBudget` enforces in the library, checked here so a bad value is a usage error that
+ * names the option rather than a RangeError thrown after the profile resolved.
+ */
+function readEmissionBudget(raw: unknown): { value?: number; error?: string } {
+  const text = textOption(raw)?.trim();
+  if (text === undefined || text.length === 0) return {};
+  const parsed = /^\d+$/u.test(text) ? Number(text) : Number.NaN;
+  if (!Number.isInteger(parsed) || parsed < EMISSION_BUDGET_MIN || parsed > EMISSION_BUDGET_MAX) {
+    return {
+      error:
+        `--emission-budget ${text} is not a budget. ` +
+        `Use a whole number from ${String(EMISSION_BUDGET_MIN)} to ${String(EMISSION_BUDGET_MAX)}`,
+    };
+  }
+  return { value: parsed };
+}
+
+/**
  * Split a list option into its parts.
  *
  * **Two shapes arrive here and both are documented.** `--exclude a --exclude b` is commander's repeatable form, which
@@ -454,6 +479,8 @@ interface ScopeOptionBag {
   maxFindingsPerFile?: unknown;
   /** `--emission <profile>`: the named emission policy (shipped, defects, focused, local). */
   emission?: unknown;
+  /** `--emission-budget <number>`: the budget within the chosen profile, a whole number 1..64. */
+  emissionBudget?: unknown;
 }
 
 /** Build the change-scope half of a review request, or the reason it cannot be built. */
@@ -478,6 +505,7 @@ function scopeOf(opts: ScopeOptionBag): {
     | 'ensemble'
     | 'maxFindingsPerFile'
     | 'emissionProfile'
+    | 'emissionBudget'
   >;
   error?: string;
 } {
@@ -497,6 +525,8 @@ function scopeOf(opts: ScopeOptionBag): {
       error: `--emission ${emission} is not a profile. Use one of: ${EMISSION_PROFILE_NAMES.join(', ')}`,
     };
   }
+  const emissionBudget = readEmissionBudget(opts.emissionBudget);
+  if (emissionBudget.error !== undefined) return { error: emissionBudget.error };
 
   // **`--token` falls back to GITHUB_TOKEN**, which every GitHub runner already exports: an invocation that names a
   // pull request and not a token is a caller who expected the environment to supply it, and refusing is not a favour.
@@ -526,6 +556,7 @@ function scopeOf(opts: ScopeOptionBag): {
       ...(emission === undefined
         ? {}
         : { emissionProfile: emission as PrReviewOptions['emissionProfile'] }),
+      ...(emissionBudget.value === undefined ? {} : { emissionBudget: emissionBudget.value }),
       // **`--ensemble` requires `--agent`**, and the refusal is here rather than in the command: a merge of one reviewer
       // is not a merge, and the alternative is a flag that silently becomes a synonym for `--agent` on a run whose report
       // would still say it merged.
@@ -600,6 +631,10 @@ function prReviewOptionFlags(command: Command): Command {
     .option(
       '--emission <profile>',
       `Emission policy deciding what reaches the report: ${EMISSION_PROFILE_NAMES.join(', ')} (default: shipped)`,
+    )
+    .option(
+      '--emission-budget <number>',
+      `Budget within the chosen emission profile, a whole number ${String(EMISSION_BUDGET_MIN)}..${String(EMISSION_BUDGET_MAX)} (default: the profile's own budget)`,
     )
     .option(
       '-p, --project-id <id>',

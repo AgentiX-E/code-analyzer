@@ -192,6 +192,15 @@ on:
         type: choice
         default: 'shipped'
         options: ['shipped', 'defects']
+      # **An optional budget within the emission profile.** Empty keeps the profile's own budget (twelve); `4` is the
+      # selection-curve point the decomposition priced on the committed artifact (P 34.59 / R 36.99 / F1 35.75, 185
+      # emitted / 64 credited). Recorded as `configuration.emissionBudget` when set, so a budget-4 arm is never read as
+      # the profile at twelve.
+      emission_budget:
+        description: 'Budget within the emission profile, a whole number 1-64 (empty: the profile own budget)'
+        required: false
+        type: string
+        default: ''
   schedule:
     # **Off-peak on purpose.** The vendor halves every price outside 01:00-04:00 and 06:00-10:00 UTC on weekdays,
     # so a weekly run at this hour costs half what the same run costs at 08:00 - and this workflow's own artifact
@@ -288,6 +297,7 @@ jobs:
           MARTIAN_CACHE_PREFIX: ${{ inputs.cache_prefix || 'off' }}
           MARTIAN_PRECAP: ${{ inputs.precap || 'off' }}
           MARTIAN_EMISSION: ${{ inputs.emission || 'shipped' }}
+          MARTIAN_EMISSION_BUDGET: ${{ inputs.emission_budget || '' }}
           MARTIAN_SCOPE: ${{ inputs.scope || 'pull-request' }}
           LLM_MAX_USD: ${{ inputs.max_usd || '6' }}
           MARTIAN_REPLAY: ${{ inputs.competitor == 'replay' && 'benchmarks/martian-candidates-open-code-review-deepseek.json' || '' }}

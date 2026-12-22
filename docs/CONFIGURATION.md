@@ -169,33 +169,34 @@ belong to the MCP server, the review pipeline and the embedding backends; [confi
 
 All environment variables use the `CODE_ANALYZER_` prefix:
 
-| Variable                             | Type      | Config Path           | Description                                                                                                             |
-| ------------------------------------ | --------- | --------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| `CODE_ANALYZER_PROJECT_ID`           | `string`  | `projectId`           | Project identifier                                                                                                      |
-| `CODE_ANALYZER_ROOT_PATH`            | `string`  | `rootPath`            | Project root directory                                                                                                  |
-| `CODE_ANALYZER_LANGUAGE`             | `string`  | `language`            | Primary programming language                                                                                            |
-| `CODE_ANALYZER_MAX_FILE_SIZE`        | `number`  | `maxFileSize`         | Max file size in bytes                                                                                                  |
-| `CODE_ANALYZER_MAX_FILES`            | `number`  | `maxFiles`            | Max files to process                                                                                                    |
-| `CODE_ANALYZER_PARSE_WORKERS`        | `number`  | `parseWorkers`        | Worker thread count                                                                                                     |
-| `CODE_ANALYZER_CACHE_DIR`            | `string`  | `cacheDir`            | Cache directory path                                                                                                    |
-| `CODE_ANALYZER_MCP_NAME`             | `string`  | `mcp.name`            | MCP server name                                                                                                         |
-| `CODE_ANALYZER_MCP_VERSION`          | `string`  | `mcp.version`         | MCP server version                                                                                                      |
-| `CODE_ANALYZER_MCP_TOOL_PROFILE`     | `string`  | `mcp.toolProfile`     | Tool profile (`all`, `analysis`, `scout`)                                                                               |
-| `CODE_ANALYZER_MCP_MAX_RESULTS`      | `number`  | `mcp.maxResults`      | Max results per tool call                                                                                               |
-| `CODE_ANALYZER_MCP_ENABLE_STREAMING` | `boolean` | `mcp.enableStreaming` | Enable SSE streaming                                                                                                    |
-| `CODE_ANALYZER_MCP_ENABLE_RESOURCES` | `boolean` | `mcp.enableResources` | Enable resources                                                                                                        |
-| `CODE_ANALYZER_MCP_ENABLE_PROMPTS`   | `boolean` | `mcp.enablePrompts`   | Enable prompts                                                                                                          |
-| `CODE_ANALYZER_REVIEW_ENABLED`       | `boolean` | `review.enabled`      | Enable review                                                                                                           |
-| `CODE_ANALYZER_REVIEW_MAX_COMMENTS`  | `number`  | `review.maxComments`  | Max review comments                                                                                                     |
-| `CODE_ANALYZER_REVIEW_TEMPERATURE`   | `number`  | —                     | `--agent` sampling temperature 0-2 (default 0.1; a malformed value is ignored)                                          |
-| `CODE_ANALYZER_EMISSION_PROFILE`     | `string`  | —                     | `review pr` emission profile (`shipped`, `defects`, `focused`, `local`); `--emission` wins; an unknown value is ignored |
-| `CODE_ANALYZER_EMBED_ENABLED`        | `boolean` | `embed.enabled`       | Enable embeddings                                                                                                       |
-| `CODE_ANALYZER_EMBED_MODEL`          | `string`  | `embed.model`         | Embedding model                                                                                                         |
-| `CODE_ANALYZER_EMBED_BATCH_SIZE`     | `number`  | `embed.batchSize`     | Embedding batch size                                                                                                    |
-| `CODE_ANALYZER_EMBED_DIMENSIONS`     | `number`  | `embed.dimensions`    | Embedding dimensions                                                                                                    |
-| `CODE_ANALYZER_PRUNER_ENABLED`       | `boolean` | `pruner.enabled`      | Enable pruner                                                                                                           |
-| `CODE_ANALYZER_PRUNER_KEEP_TESTS`    | `boolean` | `pruner.keepTests`    | Keep test symbols                                                                                                       |
-| `CODE_ANALYZER_PRUNER_KEEP_INTERNAL` | `boolean` | `pruner.keepInternal` | Keep internal symbols                                                                                                   |
+| Variable                             | Type      | Config Path           | Description                                                                                                              |
+| ------------------------------------ | --------- | --------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `CODE_ANALYZER_PROJECT_ID`           | `string`  | `projectId`           | Project identifier                                                                                                       |
+| `CODE_ANALYZER_ROOT_PATH`            | `string`  | `rootPath`            | Project root directory                                                                                                   |
+| `CODE_ANALYZER_LANGUAGE`             | `string`  | `language`            | Primary programming language                                                                                             |
+| `CODE_ANALYZER_MAX_FILE_SIZE`        | `number`  | `maxFileSize`         | Max file size in bytes                                                                                                   |
+| `CODE_ANALYZER_MAX_FILES`            | `number`  | `maxFiles`            | Max files to process                                                                                                     |
+| `CODE_ANALYZER_PARSE_WORKERS`        | `number`  | `parseWorkers`        | Worker thread count                                                                                                      |
+| `CODE_ANALYZER_CACHE_DIR`            | `string`  | `cacheDir`            | Cache directory path                                                                                                     |
+| `CODE_ANALYZER_MCP_NAME`             | `string`  | `mcp.name`            | MCP server name                                                                                                          |
+| `CODE_ANALYZER_MCP_VERSION`          | `string`  | `mcp.version`         | MCP server version                                                                                                       |
+| `CODE_ANALYZER_MCP_TOOL_PROFILE`     | `string`  | `mcp.toolProfile`     | Tool profile (`all`, `analysis`, `scout`)                                                                                |
+| `CODE_ANALYZER_MCP_MAX_RESULTS`      | `number`  | `mcp.maxResults`      | Max results per tool call                                                                                                |
+| `CODE_ANALYZER_MCP_ENABLE_STREAMING` | `boolean` | `mcp.enableStreaming` | Enable SSE streaming                                                                                                     |
+| `CODE_ANALYZER_MCP_ENABLE_RESOURCES` | `boolean` | `mcp.enableResources` | Enable resources                                                                                                         |
+| `CODE_ANALYZER_MCP_ENABLE_PROMPTS`   | `boolean` | `mcp.enablePrompts`   | Enable prompts                                                                                                           |
+| `CODE_ANALYZER_REVIEW_ENABLED`       | `boolean` | `review.enabled`      | Enable review                                                                                                            |
+| `CODE_ANALYZER_REVIEW_MAX_COMMENTS`  | `number`  | `review.maxComments`  | Max review comments                                                                                                      |
+| `CODE_ANALYZER_REVIEW_TEMPERATURE`   | `number`  | —                     | `--agent` sampling temperature 0-2 (default 0.1; a malformed value is ignored)                                           |
+| `CODE_ANALYZER_EMISSION_PROFILE`     | `string`  | —                     | `review pr` emission profile (`shipped`, `defects`, `focused`, `local`); `--emission` wins; an unknown value is ignored  |
+| `CODE_ANALYZER_EMISSION_BUDGET`      | `number`  | —                     | Budget within the chosen emission profile, a whole number 1-64; `--emission-budget` wins; an unreadable value is ignored |
+| `CODE_ANALYZER_EMBED_ENABLED`        | `boolean` | `embed.enabled`       | Enable embeddings                                                                                                        |
+| `CODE_ANALYZER_EMBED_MODEL`          | `string`  | `embed.model`         | Embedding model                                                                                                          |
+| `CODE_ANALYZER_EMBED_BATCH_SIZE`     | `number`  | `embed.batchSize`     | Embedding batch size                                                                                                     |
+| `CODE_ANALYZER_EMBED_DIMENSIONS`     | `number`  | `embed.dimensions`    | Embedding dimensions                                                                                                     |
+| `CODE_ANALYZER_PRUNER_ENABLED`       | `boolean` | `pruner.enabled`      | Enable pruner                                                                                                            |
+| `CODE_ANALYZER_PRUNER_KEEP_TESTS`    | `boolean` | `pruner.keepTests`    | Keep test symbols                                                                                                        |
+| `CODE_ANALYZER_PRUNER_KEEP_INTERNAL` | `boolean` | `pruner.keepInternal` | Keep internal symbols                                                                                                    |
 
 ### Provider Rate Limits and Retries
 
@@ -235,8 +236,19 @@ process; the option wins over the variable, and an unreadable variable is ignore
 unknown profile given explicitly on the command line or through `PrReviewOptions.emissionProfile` exits with status 2
 and names the profiles that exist. An explicit `--max-findings` still replaces the whole policy.
 
-The report records the outcome under `summary.emissionPolicy`: `profile`, `rule`, `kept`, `droppedUngrounded`,
-`droppedByCategory`, `droppedByPathClass`, `outsideProfile`, `truncatedByBudget` and `truncatedFindings`. The
+`--emission-budget <n>` and `CODE_ANALYZER_EMISSION_BUDGET` set a budget **within** the chosen profile: a whole
+number from 1 to 64 applied through `emissionStepsWithBudget(n, steps)`, which moves only the profile's budget step.
+`review pr --emission defects --emission-budget 4` therefore runs `keep bug+security+performance, budget 4`; the
+budget is resolved before any model call, the option wins over the variable, an unreadable environment value is
+ignored, and an explicit value outside 1..64 exits with status 2 and
+`--emission-budget <value> is not a budget. Use a whole number from 1 to 64`. The report records the override as
+`summary.emissionPolicy.budgetOverride` beside `profile` and the effective `rule`. The Martian harness takes the same
+override as its `emission_budget` dispatch input (`MARTIAN_EMISSION_BUDGET`) and records `configuration.emissionBudget`
+only when set; `scripts/martian-field.mjs` reads it back with the profile and ignores values outside 1..64.
+
+The report records the outcome under `summary.emissionPolicy`: `profile`, `budgetOverride`, `rule`, `kept`,
+`droppedUngrounded`, `droppedByCategory`, `droppedByPathClass`, `outsideProfile`, `truncatedByBudget` and
+`truncatedFindings`. The
 **`outsideProfile`** count is what a `keep-category` step excluded; it is reported apart from `truncatedByBudget`
 because a finding the profile never wanted and a finding the budget could not carry are different reasons. The
 accounting identity holds on every run: `kept + droppedUngrounded + droppedByCategory + droppedByPathClass +
@@ -249,9 +261,12 @@ precision. A paid fifty-PR dispatch (`50954069605`, `configuration.emission: 'de
 and credited 87 of 173 at **P 24.23 % / R 50.29 % / F1 32.71 %** against the shipped artifact row's
 19.35 / 47.98 / 27.57 (`+5.14` F1, 70 fewer findings, generation spend $1.086453); the pre-registered bar of F1 >= 33.0
 was not met, so the profile stays opt-in. On the AACR artifact the same gate loses (F1 36.51 → 31.29), which is why it
-is a named profile and not the default. The Martian harness takes the same switch as its `emission` dispatch input (`shipped` or `defects`),
-imports `DEFECT_CATEGORIES` from the built intelligence module, applies it after the twelve-finding budget and writes
-`configuration.emission` into its artifact.
+is a named profile and not the default. The same artifact's paid selection curve prices the same `defects` gate at
+**budget 4** at P 34.59 / R 36.99 / F1 35.75 (185 emitted, 64 credited), which R-311 pre-registers as a paid
+confirmation arm in `docs/EVAL-CONTRACT.md` §334. The Martian harness takes the same switch as its `emission`
+dispatch input (`shipped` or `defects`), imports `DEFECT_CATEGORIES` from the built intelligence module, applies it
+after the twelve-finding budget and writes `configuration.emission` (and `configuration.emissionBudget` when
+overridden) into its artifact.
 
 ### Comma-Separated List Variables
 

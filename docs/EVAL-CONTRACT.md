@@ -31921,3 +31921,55 @@ is the delivered point, F1 32.71 %), which is a re-cut of paid verdicts and need
 URLs the data has; falls back to the data order when no candidates file exists) with two red-first cases in
 `tests/unit/scripts/the-table-and-our-arm-are-one-measurement.test.ts` (7 tests in the file), declared in
 `field-comparison.d.mts` (`35251b8`).
+
+### 334 R-311 (2026-12-22): the budget within a named emission profile — `defects` at four, the pre-registered confirmation arm
+
+**Why this exists.** §333's paid fifty-PR dispatch (`50954069605`, `emission: defects`, budget 12) read **P 24.23 /
+R 50.29 / F1 32.71** — +5.14 F1 over shipped, below the pre-registered 33.0 bar. The artifact's own selection curve on
+the same paid verdicts prices the same `defects` gate at a four-comment budget: 185 emitted, 64 credited goldens, 121
+false positives → **P 34.59 % / R 36.99 % / F1 35.75 %** (budget 3: 143 emitted, F1 34.81 %; budget 12: 32.71 %).
+**That is a re-cut of verdicts a previous run paid for, not a measurement of the swarm at four**, so it is a candidate
+that needs its own pre-registered dispatch before any claim or default moves. §333 bounded the profile at twelve in a
+frozen constant, so the harness had no switch that reached the budget; a second constant for four would be a second
+place a budget lives.
+
+**What changed in the product (committed before the dispatch named below).**
+
+1. **Budget override in `@code-analyzer/intelligence`.** `EMISSION_BUDGET_MIN = 1` and `EMISSION_BUDGET_MAX = 64` are
+   exported; `emissionStepsWithBudget(budget, steps = SHIPPED_EMISSION_STEPS)` now takes the steps whose budget step
+   moves, so `emissionStepsWithBudget(4, DEFECT_EMISSION_STEPS)` is the defect profile at four while every other step
+   keeps its identity. The function still throws `RangeError` outside 1..64.
+2. **CLI.** `review pr --emission-budget <n>` (shared by `review-pr`); `CODE_ANALYZER_EMISSION_BUDGET` sets the process
+   default; the option wins; a malformed environment value is ignored; an explicit value outside 1..64 exits with
+   status 2 and `--emission-budget <value> is not a budget. Use a whole number from 1 to 64`, before any model call.
+   The report carries `summary.emissionPolicy.budgetOverride` beside `profile` and the effective `rule` (e.g.
+   `keep bug+security+performance, budget 4`); the truncation note prints the effective rule and keeps the
+   profile-excluded and budget-cut counts apart. An explicit `--max-findings` still replaces the whole policy.
+3. **Martian harness.** `MARTIAN_EMISSION_BUDGET` (empty by default, integer 1..64 when set; anything else refuses to
+   run) is recorded as `configuration.emissionBudget`; the harness slices the category-admitted ranked order after the
+   engine budget and marks `emitted` in the pool rows from the posted set; the workflow takes `emission_budget`
+   (string, default `''`) and passes it to the scoring step; `scripts/martian-field.mjs` reads
+   `configuration.emissionBudget` back and ignores invalid values on older records.
+
+**Pre-registered acceptance rule for the paid Martian dispatch.** Dispatch `martian-harness.yml` with
+`emission=defects, emission_budget=4, max_pull_requests=50` on the same fifty-PR corpus and the same DeepSeek model
+(judge `deepseek-chat`, `step3_judge_comments`), spending no more than the workflow's `max_usd` ceiling of 6 USD. The
+arm is accepted as a reported improvement only if the artifact (`configuration.emission == 'defects'` and
+`configuration.emissionBudget == 4`) yields **Martian F1 ≥ 33.0 and precision ≥ 30.0 %**, consistent with the offline
+curve (P 34.59 / R 36.99 / F1 35.75) and with recall below the twelve-comment arm's 50.29 %. If it lands below the rule
+the reading is reported as measured, `defects@4` remains an opt-in request (no default changes), and the twelve-comment
+profiles remain the published defaults.
+
+**Unit and end-to-end evidence.** `packages/intelligence/src/__tests__/review/the-defect-only-profile-is-a-policy-a-caller-can-name.test.ts`
+(12 tests, four new: only the budget step moves for a handed profile, four of six admitted defects kept with
+`outsideProfile: 2` / `truncated: 2` and the accounting identity holding, bounds exported, invalid budgets still throw
+on any profile); `packages/intelligence/src/__tests__/review/emission-policy.test.ts` (46 tests, shipped budget
+derivation unchanged); `tests/e2e/a-team-that-caps-a-named-profile-at-four-comments-is-told-what-the-budget-cut.test.ts`
+(9 tests over a real git checkout and a spawned CLI: six grounded bugs and two maintainability remarks, `defects` at
+four keeps four with `outsideProfile: 2` and `truncatedByBudget: 2`, the text names the effective rule and both counts,
+the shipped policy at four keeps four, the environment variable applies and the option wins, seven malformed
+environment values are ignored, explicit 0/65/2.5 exit 2 with the sentence, an explicit `--max-findings` bypasses the
+policy, a spawned CLI writes `profile` / `budgetOverride` / `rule` in JSON and exits 2 on a bad budget);
+`tests/unit/scripts/the-emission-profile-switch-reaches-the-harness-the-artifact-and-the-board.test.ts` (8 tests: adds
+the budget read/validation/record, the admitted-then-slice order with the posted set, the workflow input and env line,
+and `engineOf` reading `configuration.emissionBudget` with invalid values ignored).

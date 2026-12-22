@@ -33,6 +33,8 @@ export declare function engineOf(
   defectShapes?: 'on' | 'off';
   contextProjection?: 'on' | 'off';
   cachePrefix?: 'on' | 'off';
+  emission?: 'shipped' | 'defects';
+  emissionBudget?: number;
   scope?: 'pull-request' | 'file';
   shown?: { chars: number; of: number };
   ranking?: string;
@@ -62,6 +64,8 @@ export declare function recordOf(input: {
     defectShapes?: 'on' | 'off';
     contextProjection?: 'on' | 'off';
     cachePrefix?: 'on' | 'off';
+    emission?: 'shipped' | 'defects';
+    emissionBudget?: number;
     preCapJudged?: 'on' | 'off';
     scope?: 'pull-request' | 'file';
     shown?: { chars: number; of: number };

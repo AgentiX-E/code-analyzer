@@ -171,6 +171,23 @@ if (EMISSION !== 'shipped' && EMISSION !== 'defects')
       "'defects' (bug, security and performance only)",
   );
 /**
+ * **An optional budget within the emission profile**, so a dispatch can ask for the point the decomposition's
+ * selection curve priced: `defects` at budget 4 reads P 34.59 / R 36.99 / F1 35.75 on the committed artifact's own
+ * verdicts (185 emitted, 64 credited) against 33.63 at the profile's twelve. **Empty means the profile's own budget**;
+ * a value outside 1..64 refuses to run rather than being read as the default. Recorded as
+ * `configuration.emissionBudget` so a four-comment row is never compared as a twelve-comment one.
+ */
+const EMISSION_BUDGET = (() => {
+  const raw = String(process.env['MARTIAN_EMISSION_BUDGET'] ?? '').trim();
+  if (raw === '') return undefined;
+  if (!/^\d+$/u.test(raw) || Number(raw) < 1 || Number(raw) > 64)
+    throw new Error(
+      `MARTIAN_EMISSION_BUDGET is ${JSON.stringify(raw)}, which is not a budget: use a whole number from 1 to 64 ` +
+        "or leave it unset for the profile's own budget",
+    );
+  return Number(raw);
+})();
+/**
  * **Which entry point the arm is measured through, and why the default is the product rather than the cheaper call.**
  *
  * The engine has two scopes. `reviewPullRequest` reads a list of `{path, diffText}` sections with one twelve-finding
@@ -253,6 +270,9 @@ async function main() {
       cachePrefix: CACHE_PREFIX ? 'on' : 'off',
       // **The emission profile the arm posted**, so a defects-only row cannot be compared as if it were the shipped one.
       emission: EMISSION,
+      // **The budget override after the profile**, recorded only when the dispatch asked for one, so a budget-4 row
+      // cannot be compared as if it ran the profile's twelve-comment cut.
+      ...(EMISSION_BUDGET === undefined ? {} : { emissionBudget: EMISSION_BUDGET }),
       // **Which table this run publishes**, so an artifact's stale sibling comparison file cannot be read in its place.
       preCapJudged: PRECAP_JUDGED ? 'on' : 'off',
       // **The third key, and the one that was missing from every row before R-257.** A figure whose entry point is not
@@ -381,7 +401,8 @@ async function main() {
       ', cachePrefix ' +
       (CACHE_PREFIX ? 'on' : 'off') +
       ', emission ' +
-      EMISSION,
+      EMISSION +
+      (EMISSION_BUDGET === undefined ? '' : ' at budget ' + String(EMISSION_BUDGET)),
   );
   // **And what it spent, printed on the way out.** The ledger is registered rather than summarised at the end because
   // these scripts have several exits - a corpus that fails to clone, an account out of credit, a thrown error - and a
@@ -534,10 +555,13 @@ async function main() {
     // **The emission profile is part of the arm.** `shipped` posts every finding the engine's budget kept; `defects`
     // posts only the three categories that profile names, after the budget - the same order `review pr --emission
     // defects` applies (the report's policy stage), so the harness measures the product's cut.
-    const ordered =
-      EMISSION === 'defects'
-        ? rankedOrder.filter((finding) => admittedByProfile(finding))
-        : rankedOrder;
+    const admitted = rankedOrder.filter((finding) => admittedByProfile(finding));
+    // **The budget is the last step, after the category gate**, the same order `review pr --emission defects
+    // --emission-budget k` applies. An override cuts the admitted list; without one the profile's own budget stands.
+    const ordered = EMISSION_BUDGET === undefined ? admitted : admitted.slice(0, EMISSION_BUDGET);
+    // **The posted set, read once by the pool rows too**, so an emitted flag in the pre-cap matrix means the comment
+    // was actually posted by this arm rather than merely admitted by the profile.
+    const posted = new Set(ordered);
     if (engine.lastRanking !== null) rankedPrs += 1;
     benchmark[pr.url] = {
       pr_title: pr.prTitle,
@@ -629,7 +653,7 @@ async function main() {
               },
               // **Emitted means the engine kept it and the emission profile admits it**, so a row the profile left
               // out is not counted as posted on the defects arm.
-              emitted: emittedBeforeCap.has(entry.finding) && admittedByProfile(f),
+              emitted: emittedBeforeCap.has(entry.finding) && posted.has(f),
               arrival: entry.index,
               pathCrowding: entry.pathCrowding,
               rank,
