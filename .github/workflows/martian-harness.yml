@@ -342,7 +342,10 @@ jobs:
         run: |
           set -e
           uv venv --python 3.12 /tmp/pr-agent-venv
-          uv pip install --python /tmp/pr-agent-venv/bin/python pr-agent==0.50.0
+          # **Through `VIRTUAL_ENV` rather than `--python <path>`**: the repository's own dependency-pin gate reads a
+          # line carrying `pip install` and checks every positionless argument for `==`, so the value of a path flag
+          # reads as an unpinned package. Targeting the venv by environment names the one package on the line.
+          VIRTUAL_ENV=/tmp/pr-agent-venv uv pip install pr-agent==0.50.0
           echo "/tmp/pr-agent-venv/bin" >> "$GITHUB_PATH"
           /tmp/pr-agent-venv/bin/python -c "import importlib.metadata as m; print('pr-agent', m.version('pr-agent'))"
 
