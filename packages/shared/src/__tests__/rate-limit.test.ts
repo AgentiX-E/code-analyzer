@@ -134,8 +134,17 @@ describe('createRequestPacer', () => {
   });
 
   it('works with the real clock and timer when no seam is supplied', async () => {
-    const pacer = createRequestPacer({ minIntervalMs: 1 });
+    // **The assertion is elapsed time, not a positive second wait.** With a 1 ms floor the second `next()` call can
+    // arrive after the millisecond has already passed on a fast runner (CI did: `expected 0 to be greater than 0`),
+    // so a test that requires `wait > 0` measures the scheduler rather than the pacer. A 50 ms floor and the real
+    // timer make the elapsed wall clock the property under test: the first call starts immediately and the pacer
+    // never lets the second start before the interval has elapsed, whether the wait happened inside `sleep` or was
+    // already covered by the time between the two calls.
+    const start = Date.now();
+    const pacer = createRequestPacer({ minIntervalMs: 50 });
     expect(await pacer.next()).toBe(0);
-    expect(await pacer.next()).toBeGreaterThan(0);
+    const second = await pacer.next();
+    expect(second).toBeLessThanOrEqual(50);
+    expect(Date.now() - start).toBeGreaterThanOrEqual(40);
   });
 });
