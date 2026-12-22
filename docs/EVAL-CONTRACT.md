@@ -31209,7 +31209,7 @@ dispatch of it.
 | Reviewer sampling temperature is an option         | `ReviewAgentOptions.temperature` (validated finite 0-2, out of range refused), `DEFAULT_REVIEW_TEMPERATURE`       | `0.1`, the value all earlier figures were measured at; the precision filter stays at 0 because it is a verifier                                                                                          |
 | The command path reads the temperature             | `CODE_ANALYZER_REVIEW_TEMPERATURE` (documented) and `PrReviewOptions.temperature`; the option wins                | unreadable/out-of-range env is ignored, not read as 0                                                                                                                                                    |
 | The ReviewBench adapter pins it                    | `REVIEWBENCH_TEMPERATURE` parsed strictly (0-2, malformed refused) and logged in the adapter summary line         | absent keeps the product default                                                                                                                                                                         |
-| The workflow runs repeats and summarises them      | `.github/workflows/reviewbench.yml` inputs `temperature`, `repeats` (1-5), `rejudge_first`; `reviewbench:repeats` | each repeat has its own findings and scoring directory; `summarizeReviewBenchRepeats` reports every sample, mean, min, max, range and sample SD, and refuses repeats scored under different judge hashes |
+| The workflow runs repeats and summarises them      | `.github/workflows/reviewbench.yml` inputs `temperature`, `repeats` (1-6), `rejudge_first`; `reviewbench:repeats` | each repeat has its own findings and scoring directory; `summarizeReviewBenchRepeats` reports every sample, mean, min, max, range and sample SD, and refuses repeats scored under different judge hashes |
 | A frozen-findings re-judge measures judge variance | `--rejudge` on `reviewbench:repeats`, `compareReviewBenchRejudge`                                                 | compares detail sidecars finding-by-finding on `(file, start_line, message)` identity and lists status/attribution changes                                                                               |
 
 **Registered protocol (frozen before dispatch).**
@@ -32697,3 +32697,35 @@ under our LLM on the same document: if the competitor's file-level F1 (or pairwi
 slice exceeds the current `benchmarks/targets.json` `aacr.f1.target` (0.3739), the target is raised to that measured
 value in the post-run commit; otherwise the pinned-50 target is kept. The slice figure is reported beside the
 pinned-50 figure and no subtraction is made across different row sets.
+
+### 344 R-319 (2026-12-23): pre-registration — ReviewBench six-repeat variance and judge-reclassification reading (B1)
+
+**1. The question.** The ReviewBench decision rule in §325 accepts a candidate policy only when its minimum repeat
+on the primary endpoint beats the comparator maximum (0.359104, R-293 repeat 1), or after extension to **six repeats
+per arm** an exact paired test reaches p ≤ 0.05. Every dispatch so far ran three repeats and summarised their spread;
+the six-repeat arm has never been bought, so the range and sample SD under the pinned temperature-0 protocol and the
+judge-only reclassification rate on frozen findings are both unpublished. This pre-registration buys six independent
+repeats of the current shipped arm on the canonical three-PR slice, plus one re-judge of the first repeat's frozen
+findings, without changing any product default.
+
+**2. Pre-registered slice and protocol (written before the dispatch).** One dispatch of `reviewbench.yml` on the
+master head carrying this section:
+
+- `start: 0`, `limit: 3` (TechDebtMCP#135, emdash#2, disaster-ninja-fe#1230 on the pinned corpus
+  `e8321ec0d744cc948464129c46fb746b82225106`), `model: deepseek-chat`, `judge_model: deepseek-v4-flash`,
+  `max_usd: 0.50` per pull request, `max_files: 40`, `temperature: 0`, `repeats: 6`, `rejudge_first: true`.
+- Reviewer: the shipped product adapter (`runPrReview --agent`) at the committed defaults; judge: the benchmark's own
+  `npm run judge` at the pinned commit, one scoring file per repeat; the first repeat's frozen findings are judged a
+  second time to separate judge variance from reviewer variance.
+- Workflow change: the repeat input validation and description widen from 1–5 to **1–6** so the six-repeat arm is
+  expressible; no product code, prompt, profile or policy changes.
+- Budget bound: expected reviewer spend ≈ 6 × $0.04 × 3 PRs = **$0.5–1.0**; hard ceiling 6 repeats × 3 PRs × $0.50
+  = $9. Judge calls are the benchmark's own and are outside the product ledger. Zhipu is not called.
+
+**3. Acceptance rule (written before the artifact is read).** Accept the reading when all six reviewer repeats and
+all six judge scorings complete, `scripts/reviewbench-repeats.ts` reports six samples with identical judge hashes,
+and the first-repeat re-judge comparison names every finding that moved between the two judge calls. Commit the
+summary JSON (and the per-repeat scoring inputs needed to recompute it where size allows) as a benchmark artifact,
+record each repeat's macro/micro augmented precision, recall, F1, matched/novel counts, spend and wall time, and
+state the judge-only reclassification rate. This run measures variance; it makes no metric claim against another arm
+unless a further pre-registered exact paired test is run.

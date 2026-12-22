@@ -50,7 +50,7 @@ on:
         default: '0.1'
         type: string
       repeats:
-        description: 'Independent reviewer runs per slice (1-5); each is scored separately'
+        description: 'Independent reviewer runs per slice (1-6); each is scored separately'
         default: '1'
         type: string
       rejudge_first:
@@ -94,8 +94,8 @@ jobs:
           REVIEWBENCH_TEMPERATURE: ${{ inputs.temperature }}
         run: |
           set -euo pipefail
-          if ! [[ "$REVIEWBENCH_REPEATS" =~ ^[1-5]$ ]]; then
-            echo "::error::repeats must be an integer from 1 to 5, received $REVIEWBENCH_REPEATS"
+          if ! [[ "$REVIEWBENCH_REPEATS" =~ ^[1-6]$ ]]; then
+            echo "::error::repeats must be an integer from 1 to 6, received $REVIEWBENCH_REPEATS"
             exit 1
           fi
           node -e '

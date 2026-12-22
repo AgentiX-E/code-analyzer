@@ -244,3 +244,27 @@ describe('a re-judge of frozen findings names every classification that moved', 
     expect(() => compareReviewBenchRejudge(first, otherPr)).toThrow(ReviewBenchProtocolError);
   });
 });
+
+describe('a six-repeat extension keeps all six samples in the dispersion', () => {
+  it('reports six repeats, the sample standard deviation over five degrees of freedom and the full range', () => {
+    const precisions = [0.6, 0.5, 0.4, 0.3, 0.2, 0.1];
+    const summary = summarizeReviewBenchRepeats(
+      precisions.map((augmented_precision) =>
+        results({ macro: { augmented_precision, augmented_recall: 0.2 } }),
+      ),
+    );
+    expect(summary.repeats).toBe(6);
+    expect(summary.perRepeat.map((repeat) => repeat.repeat)).toEqual([1, 2, 3, 4, 5, 6]);
+    const f1 = summary.aggregate.macro.augmented.f1;
+    const expected = precisions.map((precision) => (2 * precision * 0.2) / (precision + 0.2));
+    const expectedMean = expected.reduce((sum, value) => sum + value, 0) / expected.length;
+    const variance =
+      expected.reduce<number>((sum, value) => sum + (value - expectedMean) ** 2, 0) / 5;
+    expect(f1.values).toHaveLength(6);
+    expect(f1.mean).toBeCloseTo(expectedMean, 12);
+    expect(f1.min).toBeCloseTo(expected[5]!, 12);
+    expect(f1.max).toBeCloseTo(expected[0]!, 12);
+    expect(f1.range).toBeCloseTo(expected[0]! - expected[5]!, 12);
+    expect(f1.sd).toBeCloseTo(Math.sqrt(variance), 12);
+  });
+});
