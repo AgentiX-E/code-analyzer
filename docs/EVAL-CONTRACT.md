@@ -32507,3 +32507,64 @@ under our LLM on the same document: if the competitor's file-level F1 on this pr
 `benchmarks/targets.json` `aacr.f1.target` (0.3739), the target is raised to the measured value in the post-run commit;
 otherwise the pinned-50 target is kept. The slice figure is reported beside the pinned-50 figure and no subtraction is
 made across different row sets.
+
+### 341 R-317 (2026-12-22): same-LLM AACR competitor row on the 25-PR slice — both arms under `deepseek-chat`, one judge twice (B2)
+
+**1. What was bought.** One dispatch of `aacr-bench.yml` on `master` at `9dea3ba` (run
+[`51075064789`](https://github.com/AgentiX-E/code-analyzer/actions/runs/51075064789)), exactly the pre-registered
+§340 inputs: `dataset: aacr`, `competitor: record`, `file_semantic_judge: on`, `max_pull_requests: 25`,
+`skip_pull_requests: 100`, our shipped five lanes at `pull_request_budget: 12`, `profile: advisory`,
+`code_context: off`, every device switch off. Both jobs finished `success`; the artifact is committed whole as
+`benchmarks/aacr-same-llm-artifact-51075064789.json` (834 779 bytes) and the derived row as
+`benchmarks/aacr-same-llm-51075064789.json`, read by `scripts/aacr-same-llm-readback.mjs` rather than typed.
+
+**2. The row.** One judge (`deepseek-chat` at `https://api.deepseek.com/v1`, prompt `aacr-judge-v1` pairwise,
+`file-level-semantic-v1` file level) scored both arms on the same 25 pull requests; the competitor
+(`@alibaba-group/open-code-review@1.13.8`, own CLI, `OCR_LLM_URL=https://api.deepseek.com/anthropic`,
+`OCR_LLM_MODEL=deepseek-chat`) ran under the same model as our reviewer. 17 of the 25 competitor rows replayed from
+fingerprint-verified baseline rows (16 had been expected; one more matched on arrival), 4 were recorded in this run,
+and 1 pull request (`astral-sh/uv#11088`) could not be read by the competitor because the remote no longer serves
+the recorded range — named in `secondReviewer.missing`, excluded from the paired subset, leaving 24 paired rows.
+
+| arm (25 PR, 163 goldens on ours, 152 on the competitor's aligned rows) | emitted |              TP |  FP |  FN |      P |      R |         F1 |
+| ---------------------------------------------------------------------- | ------: | --------------: | --: | --: | -----: | -----: | ---------: |
+| ours, pairwise (`aacr-judge-v1`)                                       |      72 |              35 |  37 | 128 | 0.4861 | 0.2147 |     0.2979 |
+| competitor, pairwise (`aacr-judge-v1`)                                 |      90 |              42 |  48 | 115 | 0.4667 | 0.2675 |     0.3401 |
+| ours, file-level (`file-level-semantic-v1`)                            |      72 | 47 `hit_new_gt` |   — |   — | 0.6528 | 0.3497 | **0.4554** |
+| competitor, file-level (`file-level-semantic-v1`)                      |      32 | 16 `hit_new_gt` |   — |   — | 0.5000 | 0.1118 | **0.1828** |
+
+- **File-level paired delta (ours − competitor):** precision +0.1528, recall +0.2379, **F1 +0.2726**; no
+  `degenerateReason` (the competitor emitted 32 findings and the file judge answered 37 calls, one fallback recorded
+  as `5 web/src/service-worker/index.ts`, not a failure of the arm).
+- **Pairwise McNemar over the 24 paired pull requests:** ours-only 25 goldens, theirs-only 10, p = 0.0167
+  (`significant at 0.05`).
+- **Why the two readings move in opposite directions, stated rather than smoothed.** Under one-verdict-per-pair
+  our arm is behind on recall (0.2147 vs 0.2675) because the competitor emits 18 more findings; under the corpus's
+  own file-level protocol our 72 findings cover 57 goldens (`coveredGoldens`) against the competitor's 17, because a
+  single comment covering several reference comments is credited (`hit_new_gt` 47 vs 16). The gap is the shape of the
+  emission, not a judge difference: one judge gave both verdicts in one job.
+
+**3. Acceptance against §340's rule.** All 25 pull requests were reviewed; `scripts/aacr-paired-replay.mjs --check`
+printed `reproduces the published shipped figures exactly` in the run and again on the committed artifact; the
+competitor's file-level reading has `findings > 0` with `degenerateReason: null`. The row is accepted as a usable
+same-LLM reference.
+
+**4. Cost.** The spend block reads `usd 0.2534` billed, `cold-cache usd 0.3747`, 655 calls, 0 failures, 0 retries
+(2 843 judge calls, 0 rate-limited); ceiling `AACR_MAX_USD=12`, pre-registered estimate $3–5. The slice cost about
+one twelfth of its estimate because 17 competitor rows replayed and the deepseek-chat cache hit 46.7 % of prompt
+tokens.
+
+**5. Target floor.** The competitor reads **0.1828** file-level F1 (0.3401 pairwise) under our LLM on this slice,
+both below the current `aacr.f1.target` of 0.3739 (pinned 50 PR, own DeepSeek). By §340.4 the target therefore
+**stays at 0.3739**; the slice figure is reported beside the pinned-50 figure and not subtracted from it.
+
+**6. What changed in the repository.** `scripts/aacr-same-llm-readback.mjs` (readback + arithmetic guard + same-model
+guard; reads a downloaded run directory, an artifact directory, or the artifact file), 10 unit cases in
+`tests/unit/scripts/the-same-llm-row-is-read-from-the-artifact.test.ts` and 5 E2E cases in
+`tests/e2e/a-same-llm-competitor-row-is-recomputed-from-its-artifact.test.ts`; the readback is registered in
+`scripts/gate-wiring-register.json`; capability register row 162. No engine default, profile, scorer or cut changed.
+
+**7. What is not done.** The 4 newly recorded competitor rows sit in the run artifact and are not yet merged into
+`benchmarks/aacr/competitor-baseline.json` (161 of 196): merging changes the pooled head-to-head row set and belongs
+to a $0 round that re-derives that figure deliberately. Martian has no competitor rows (R2 paid confirmation,
+≈$13–28, remains the next paid step).
