@@ -10,8 +10,9 @@
 
 import { createServer } from 'node:http';
 
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { CostLedger } from '../cost.js';
 import { DeepSeekProvider, LLMAuthError, LLMRateLimitError, LLMTimeoutError } from '../provider.js';
 
 import type { IncomingMessage, Server, ServerResponse } from 'node:http';
@@ -49,7 +50,9 @@ afterEach(() => {
 
 function providerFor(url: string, timeout = 2000): DeepSeekProvider {
   process.env['DEEPSEEK_API_KEY'] = 'test-key';
-  return new DeepSeekProvider({ baseUrl: url, timeout, maxRetries: 0 });
+  // The refusal-equivalence cases below assert the error a single refusal produces; the retry itself has its own
+  // describe block with an injected sleep and its own server.
+  return new DeepSeekProvider({ baseUrl: url, timeout, maxRetries: 0, rateLimitRetries: 0 });
 }
 
 describe('the DeepSeek provider, against a server', () => {
@@ -319,5 +322,190 @@ describe('the branch where a tool call has no content beside it', () => {
     // The rendering is still there for a prompt that wants text...
     expect(result.content).toContain('grep');
     expect(result.toolCalls?.[0]?.name).toBe('grep');
+  });
+});
+
+describe('the rate-limit budget: waiting the time the provider named, then trying again', () => {
+  /** Success payload with one sentence, so a test only checks that the second answer reached the caller. */
+  const ANSWER = JSON.stringify({
+    choices: [{ message: { role: 'assistant', content: 'after the wait' }, finish_reason: 'stop' }],
+    usage: { prompt_tokens: 4, completion_tokens: 2, total_tokens: 6 },
+    model: 'deepseek-chat',
+  });
+
+  function captureSleeps(provider: DeepSeekProvider): number[] {
+    const waits: number[] = [];
+    vi.spyOn(
+      provider as unknown as { sleep(ms: number): Promise<void> },
+      'sleep',
+    ).mockImplementation(async (ms: number) => {
+      waits.push(ms);
+    });
+    return waits;
+  }
+
+  it('honours Retry-After delta-seconds and returns the answer that follows', async () => {
+    let requests = 0;
+    const { server, url } = await startServer((_req, res) => {
+      requests += 1;
+      if (requests === 1) {
+        res.writeHead(429, { 'content-type': 'application/json', 'retry-after': '2' });
+        res.end('{"error":"slow down"}');
+        return;
+      }
+      res.writeHead(200, { 'content-type': 'application/json' });
+      res.end(ANSWER);
+    });
+    servers.push(server);
+
+    process.env['DEEPSEEK_API_KEY'] = 'test-key';
+    const provider = new DeepSeekProvider({ baseUrl: url, timeout: 2000, maxRetries: 0 });
+    const waits = captureSleeps(provider);
+
+    const result = await provider.complete('q');
+    expect(result.content).toBe('after the wait');
+    expect(requests).toBe(2);
+    expect(waits).toEqual([2000]);
+  });
+
+  it('reads an HTTP-date Retry-After against the provider clock', async () => {
+    const at = Date.UTC(2026, 0, 1, 0, 0, 0);
+    let requests = 0;
+    const { server, url } = await startServer((_req, res) => {
+      requests += 1;
+      if (requests === 1) {
+        res.writeHead(429, {
+          'content-type': 'application/json',
+          'retry-after': new Date(at + 5000).toUTCString(),
+        });
+        res.end('{"error":"slow down"}');
+        return;
+      }
+      res.writeHead(200, { 'content-type': 'application/json' });
+      res.end(ANSWER);
+    });
+    servers.push(server);
+
+    process.env['DEEPSEEK_API_KEY'] = 'test-key';
+    const provider = new DeepSeekProvider({
+      baseUrl: url,
+      timeout: 2000,
+      maxRetries: 0,
+      now: () => new Date(at),
+    });
+    const waits = captureSleeps(provider);
+
+    const result = await provider.complete('q');
+    expect(result.content).toBe('after the wait');
+    expect(waits).toEqual([5000]);
+  });
+
+  it('clamps what Retry-After asks for at maxRateLimitWaitMs', async () => {
+    let requests = 0;
+    const { server, url } = await startServer((_req, res) => {
+      requests += 1;
+      if (requests === 1) {
+        res.writeHead(429, { 'content-type': 'application/json', 'retry-after': '120' });
+        res.end('{"error":"slow down"}');
+        return;
+      }
+      res.writeHead(200, { 'content-type': 'application/json' });
+      res.end(ANSWER);
+    });
+    servers.push(server);
+
+    process.env['DEEPSEEK_API_KEY'] = 'test-key';
+    const provider = new DeepSeekProvider({
+      baseUrl: url,
+      timeout: 2000,
+      maxRetries: 0,
+      maxRateLimitWaitMs: 4000,
+    });
+    const waits = captureSleeps(provider);
+
+    await provider.complete('q');
+    expect(waits).toEqual([4000]);
+  });
+
+  it('backs off with downward jitter when the header is absent or illegible', async () => {
+    for (const header of ['', 'whenever']) {
+      let requests = 0;
+      const { server, url } = await startServer((_req, res) => {
+        requests += 1;
+        if (requests === 1) {
+          res.writeHead(429, {
+            'content-type': 'application/json',
+            ...(header ? { 'retry-after': header } : {}),
+          });
+          res.end('{"error":"slow down"}');
+          return;
+        }
+        res.writeHead(200, { 'content-type': 'application/json' });
+        res.end(ANSWER);
+      });
+      servers.push(server);
+
+      process.env['DEEPSEEK_API_KEY'] = 'test-key';
+      const provider = new DeepSeekProvider({ baseUrl: url, timeout: 2000, maxRetries: 0 });
+      const waits = captureSleeps(provider);
+
+      await provider.complete('q');
+      expect(requests).toBe(2);
+      expect(waits).toHaveLength(1);
+      // One second base, at most a quarter removed at random: never longer than the base and never shorter than 3/4.
+      expect(waits[0]).toBeGreaterThanOrEqual(750);
+      expect(waits[0]).toBeLessThanOrEqual(1000);
+    }
+  });
+
+  it('gives up after the rate-limit budget and carries the last Retry-After', async () => {
+    let requests = 0;
+    const { server, url } = await startServer((_req, res) => {
+      requests += 1;
+      res.writeHead(429, { 'content-type': 'application/json', 'retry-after': '9' });
+      res.end('{"error":"slow down"}');
+    });
+    servers.push(server);
+
+    process.env['DEEPSEEK_API_KEY'] = 'test-key';
+    const provider = new DeepSeekProvider({
+      baseUrl: url,
+      timeout: 2000,
+      maxRetries: 0,
+      rateLimitRetries: 2,
+    });
+    const waits = captureSleeps(provider);
+
+    const error = await provider.complete('q').catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(LLMRateLimitError);
+    expect((error as LLMRateLimitError).retryAfter).toBe('9');
+    expect(requests).toBe(3);
+    expect(waits).toEqual([9000, 9000]);
+  });
+
+  it('records every attempt in the ledger, refused ones included', async () => {
+    let requests = 0;
+    const { server, url } = await startServer((_req, res) => {
+      requests += 1;
+      if (requests === 1) {
+        res.writeHead(429, { 'content-type': 'application/json', 'retry-after': '0' });
+        res.end('{"error":"slow down"}');
+        return;
+      }
+      res.writeHead(200, { 'content-type': 'application/json' });
+      res.end(ANSWER);
+    });
+    servers.push(server);
+
+    process.env['DEEPSEEK_API_KEY'] = 'test-key';
+    const ledger = new CostLedger();
+    const provider = new DeepSeekProvider({ baseUrl: url, timeout: 2000, maxRetries: 0, ledger });
+    captureSleeps(provider);
+
+    await provider.complete('q', { tag: 'rate-limit:ledger' });
+    expect(ledger.entries.map((entry) => [entry.attempt, entry.outcome, entry.tag])).toEqual([
+      [0, 'error', 'rate-limit:ledger'],
+      [1, 'ok', 'rate-limit:ledger'],
+    ]);
   });
 });

@@ -31766,3 +31766,69 @@ missing policy, a missing ledger or any other refusal still fails, and every v3 
 comparisons (unit cases added). CI, Coverage Gate and AACR Record Audit completed success on `89f58fa9`. Cumulative
 reviewer spend over eleven completed ReviewBench dispatches: **$3.763373** ($3.053141 + $0.710232; price-normalised
 off-peak equivalent of this dispatch $0.355116).
+
+### 332 R-309 (2026-12-22): a 429 is a wait, not a failed lane — shared wait arithmetic, dual-budget retry, paced embedding fallback — no metric claim; LLM spend $0
+
+**Reading (no paid dispatch; full unit run on the working tree, `$0` LLM spend).** The two HTTP provider clients
+previously measured the rate limiter as if it were the product. The review transport (`OpenAICompatibleProvider`, the
+base of `DeepSeekProvider` and `ZhipuProvider`) raised `LLMRateLimitError` on the first 429 and retried nothing; the
+embedding client (`packages/analyzer/src/pipeline/phases/embed-api.ts`) made three attempts inside ~2.1 s, ignored
+`Retry-After`, then returned `null`, which `generateEmbeddings` recorded as a deterministic fallback. A provider's
+per-minute window therefore turned into a missing lane, a missing finding, or a hash-space index labelled semantic —
+exactly the confusion §331 rejected. This section records the contract change and its evidence; because no benchmark
+dispatch ran, **no metric claim is accepted** and the AACR / Martian figures of §331 stay the reported readings.
+
+**The contract.** One module, `@code-analyzer/shared/http/rate-limit` (re-exported from `@code-analyzer/shared`),
+owns the wait arithmetic both clients import:
+
+- `parseRetryAfterMs(header, now)` accepts delta-seconds (`/^\d+$/` → seconds × 1000) and an HTTP date
+  (`max(0, Date.parse(header) - now)`); fractional or negative numeric tokens return `null` instead of falling into
+  `Date.parse` (which reads `"1.5"` as January 5); empty or unreadable headers return `null` so the caller backs off.
+- `exponentialBackoffMs(attempt, { baseMs = 1000, capMs = 30000, jitter = 0, random })` computes
+  `raw = min(cap, base * 2^attempt)` and applies **downward** jitter `raw * (1 - jitter * draw)` clamped to `[0, 1]`, so
+  a wait never exceeds its ceiling.
+- `createRequestPacer({ minIntervalMs, now, sleep })` reserves request starts by planned start time; the returned
+  `next()` sleeps only the remainder and returns the waited milliseconds; a non-positive or `NaN` interval waits nothing.
+
+**Reviewer transport.** `ProviderOptions` gains `rateLimitRetries` (default `3`, `0` restores immediate refusal) and
+`maxRateLimitWaitMs` (default `30 000`), separate from `maxRetries` (default `3`, 5xx and transport failures). The send
+loop converts every attempt into one ledger entry (refused attempts carry `outcome: 'error'`, `attempt` index and no
+cost). On 429 it waits `min(parseRetryAfterMs(err.retryAfter, providerClock) ?? exponentialBackoffMs(retriesUsed, {
+baseMs: 1_000, capMs: maxRateLimitWaitMs, jitter: 0.25 }), maxRateLimitWaitMs)` and resends; when the budget is spent
+the last `LLMRateLimitError` surfaces with its `retryAfter` header preserved. 401 and timeouts still throw immediately.
+`packages/intelligence/src/search/rerank.ts` keeps its own 3-attempt loop as a second layer around the provider and its
+comment now says so.
+
+**Embedding client.** `MAX_ATTEMPTS = 6`, `RETRY_BASE_MS = 1 000`, `RETRY_CAP_MS = 30 000`, `RETRY_JITTER = 0.25`, and
+`DEFAULT_MIN_INTERVAL_MS = 250` overridable by `ZHIPU_EMBEDDING_MIN_INTERVAL_MS` (non-positive or malformed values fall
+back to 250; `0` disables pacing). Every attempt first awaits the pacer; a retryable refusal (429 or 5xx) waits
+`Retry-After` when legible (delta-seconds or HTTP date) and the jittered curve otherwise, clamped to 30 s; 400/401 throw
+without retry. Six failed attempts resolve `loadApiEmbedder` to `null` with `apiEmbedderUnavailableReason()` naming the
+status, which `loadEmbedder` folds into `onnx: … · api: …`, so `generateEmbeddings` returns the deterministic space
+with the 429 reason attached. `loadApiEmbedder`, `resolveApiConfig`, `apiEmbedderUnavailableReason` and `EmbedApiIo`
+are exported from `@code-analyzer/analyzer` for API-only callers and real-HTTP tests.
+
+**Evidence.** Unit suites around the changed surface: `packages/shared/src/__tests__/rate-limit.test.ts` (12 tests,
+100 % four dimensions on `rate-limit.ts`), `packages/analyzer/src/pipeline/phases/__tests__/embed-api.test.ts` (16),
+`packages/analyzer/src/__tests__/embed-api.test.ts` (19, real HTTP server including a `Retry-After: 2` wait),
+`packages/intelligence/src/review/llm/__tests__/provider.test.ts` (22, real loopback server: Retry-After seconds,
+HTTP-date, clamp, jittered fallback, spent budget, ledger records), `provider-cost.test.ts` (15, a 429 that clears is
+an attempt rather than a failure), `packages/intelligence/src/__tests__/review/llm-provider.test.ts` (33) —
+**117 tests**. Per-file full-run coverage: `rate-limit.ts` 100/100/100/100, `phases/embed-api.ts` 100/100/100/100,
+`review/llm/provider.ts` statements 100 / branches 96.96 / functions 100 / lines 100. New user-story E2E
+`tests/e2e/a-throttled-reviewer-and-embedder-wait-and-recover.test.ts` (4 tests on loopback servers): two 429s then an
+answer with ledger `[(0,error),(1,error),(2,ok)]`; `rateLimitRetries: 1` with `Retry-After: 3` surfaces the refusal
+after two requests; a paced probe retrying a 429 returns the `api` space; six refusals through the production
+`loadEmbedder` chain fall back to two deterministic vectors with `429` in the reason. Full coverage run:
+**1200 files passed / 6 skipped (1206) · 24587 tests passed / 48 skipped (24635)**, lines 99.8 % (49608/49719),
+branches 98.3 % (34740/35325), functions 99.8 % (8195/8208), statements 99.5 % (55735/56012). Full E2E:
+**119 files passed / 5 skipped (124) · 534 tests passed / 38 skipped (572)**. Static gates: build 11 packages,
+typecheck 18 tasks, typecheck:tests 0 errors, typecheck:tests:ratchet clean, lint:ratchet 363 files / 5284 findings /
+16 improved (no new), format:check clean, gate:wiring, gate:actions, gate:permissions, gate:node-version,
+docs:numbers (2406 lines / 23 docs), docs:status, docs:code-sync, docs:cli-gate (250 invocations),
+module-reachability `shared: 16`. Product docs updated: `docs/CONFIGURATION.md` ("Provider Rate Limits and Retries"),
+`README.md` capability row, `benchmarks/status-register.json` ("Provider Rate-Limit Recovery", tested not verified
+because no paid artifact carries a figure yet). **LLM spend $0.** AACR stays at P 30.82 / R 32.08 / F1 31.44
+(target ≥ 34.0); Martian stays at shipped P 19.58 / R 48.55 / F1 27.91 with the R1 category-gate arm at 33.0
+(target ≥ 33.0); the same-LLM competitor rows remain B3/B4 in the paid queue, and the point of this change is that
+those runs can now meet a provider window without turning it into a recall figure.

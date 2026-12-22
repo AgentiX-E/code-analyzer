@@ -30,7 +30,10 @@ interface Recorded {
 
 /** A server that answers with the handler's body and status, and records every request it received. */
 async function withServer(
-  handler: (body: Recorded['body'], index: number) => { status: number; json: unknown },
+  handler: (
+    body: Recorded['body'],
+    index: number,
+  ) => { status: number; json: unknown; headers?: Record<string, string> },
   run: (endpoint: string, recorded: Recorded[]) => Promise<void>,
 ): Promise<void> {
   const recorded: Recorded[] = [];
@@ -40,8 +43,8 @@ async function withServer(
     req.on('end', () => {
       const parsed = raw ? (JSON.parse(raw) as Recorded['body']) : {};
       recorded.push({ body: parsed, authorization: req.headers.authorization });
-      const { status, json } = handler(parsed, recorded.length - 1);
-      res.writeHead(status, { 'content-type': 'application/json' });
+      const { status, json, headers = {} } = handler(parsed, recorded.length - 1);
+      res.writeHead(status, { 'content-type': 'application/json', ...headers });
       res.end(JSON.stringify(json));
     });
   });
@@ -73,6 +76,8 @@ const KEY = 'test-key';
 const env = (endpoint: string, extra: Record<string, string> = {}): NodeJS.ProcessEnv => ({
   ZHIPU_API_KEY: KEY,
   ZHIPU_EMBEDDING_ENDPOINT: endpoint,
+  // Pacing is its own test below; the protocol cases should not each wait a quarter second between probe and batch.
+  ZHIPU_EMBEDDING_MIN_INTERVAL_MS: '0',
   ...extra,
 });
 
@@ -103,6 +108,25 @@ describe('the embedding protocol', () => {
         // **Unit length**, so a cosine comparison is a dot product and the vectors are comparable with the ONNX ones.
         const norm = Math.sqrt([...vector!].reduce((sum, v) => sum + v * v, 0));
         expect(norm).toBeCloseTo(1, 5);
+      },
+    );
+  });
+
+  it('waits out a 429 for the Retry-After it was sent, then reads the answer', async () => {
+    const waits: number[] = [];
+    await withServer(
+      (body, index) =>
+        index === 0
+          ? { status: 429, json: { message: 'slow down' }, headers: { 'retry-after': '2' } }
+          : { status: 200, json: vectors(body.input?.length ?? 0, 768) },
+      async (endpoint, recorded) => {
+        const loaded = await loadApiEmbedder(env(endpoint), {
+          sleep: async (ms) => void waits.push(ms),
+        });
+
+        expect(loaded?.backend).toBe('api');
+        expect(recorded).toHaveLength(2);
+        expect(waits).toEqual([2_000]);
       },
     );
   });
@@ -147,7 +171,7 @@ describe('the embedding protocol', () => {
 describe('the answers that are not embeddings', () => {
   it('reports a status code rather than treating it as an embedding', async () => {
     await withServer(
-      () => ({ status: 429, json: { message: 'quota exceeded' } }),
+      () => ({ status: 429, json: { message: 'quota exceeded' }, headers: { 'retry-after': '0' } }),
       async (endpoint) => {
         const loaded = await loadApiEmbedder(env(endpoint));
 
@@ -243,7 +267,7 @@ describe('an answer whose body is missing or cut off', () => {
     // off from it — which is exactly the state a `502` with no body is already in.
     await withRawServer(
       (_req, res) => {
-        res.writeHead(502, { 'content-type': 'application/json' });
+        res.writeHead(502, { 'content-type': 'application/json', 'retry-after': '0' });
         res.end();
       },
       async (endpoint) => {
@@ -257,7 +281,7 @@ describe('an answer whose body is missing or cut off', () => {
     // **A dropped connection is not a dropped answer**: the status arrived, so the status is what the message says.
     await withRawServer(
       (_req, res) => {
-        res.writeHead(500, { 'content-type': 'application/json' });
+        res.writeHead(500, { 'content-type': 'application/json', 'retry-after': '0' });
         res.write('{"error":');
         setTimeout(() => res.destroy(), 5);
       },
@@ -327,6 +351,7 @@ describe('the configuration a run resolves', () => {
       endpoint: 'https://open.bigmodel.cn/api/paas/v4/embeddings',
       model: 'embedding-3',
       dimensions: 768,
+      minIntervalMs: 250,
     });
   });
 
@@ -341,6 +366,15 @@ describe('the configuration a run resolves', () => {
       endpoint: 'http://127.0.0.1:1/x',
       model: 'other-model',
       dimensions: 1024,
+      minIntervalMs: 250,
     });
+  });
+
+  it('reads the pacing interval from the environment and ignores an unusable value', async () => {
+    expect(resolveApiConfig({ ZHIPU_EMBEDDING_MIN_INTERVAL_MS: '0' }).minIntervalMs).toBe(0);
+    expect(resolveApiConfig({ ZHIPU_EMBEDDING_MIN_INTERVAL_MS: '120' }).minIntervalMs).toBe(120);
+    expect(resolveApiConfig({ ZHIPU_EMBEDDING_MIN_INTERVAL_MS: 'abc' }).minIntervalMs).toBe(250);
+    expect(resolveApiConfig({ ZHIPU_EMBEDDING_MIN_INTERVAL_MS: '-1' }).minIntervalMs).toBe(250);
+    expect(resolveApiConfig({ ZHIPU_EMBEDDING_MIN_INTERVAL_MS: '   ' }).minIntervalMs).toBe(250);
   });
 });

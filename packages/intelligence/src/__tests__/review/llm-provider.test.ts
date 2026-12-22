@@ -163,7 +163,7 @@ describe('DeepSeekProvider — complete()', () => {
 
   beforeEach(() => {
     // maxRetries: 0 for fast tests — retry logic is tested separately
-    provider = new DeepSeekProvider({ maxRetries: 0 });
+    provider = new DeepSeekProvider({ maxRetries: 0, rateLimitRetries: 0 });
     originalFetch = globalThis.fetch;
   });
 
@@ -385,15 +385,39 @@ describe('DeepSeekProvider — Retry Logic', () => {
     sleepSpy.mockRestore();
   });
 
-  it('should NOT retry on rate limit errors', async () => {
+  it('should retry a rate limit on its own budget and surface it when the budget runs out', async () => {
     const mockFetch = createMockFetch(() => errorResponse(429));
     globalThis.fetch = mockFetch;
 
+    // **A 429 is a delay, not an answer**: the transport waits out three refusals before it reports the error, so a
+    // paid run does not lose a lane to a per-minute window. The sleep is spied so the test asserts the calls and the
+    // three waits without spending seven seconds.
     const sleepSpy = vi.spyOn(provider as any, 'sleep').mockResolvedValue(undefined);
 
     await expect(provider.complete('test')).rejects.toThrow(LLMRateLimitError);
-    expect(mockFetch).toHaveBeenCalledTimes(1);
-    expect(sleepSpy).toHaveBeenCalledTimes(0);
+    expect(mockFetch).toHaveBeenCalledTimes(4);
+    expect(sleepSpy).toHaveBeenCalledTimes(3);
+    sleepSpy.mockRestore();
+  });
+
+  it('should return the answer when a rate limit is followed by success', async () => {
+    let callCount = 0;
+    const mockFetch = createMockFetch(() => {
+      callCount++;
+      return callCount === 1 ? errorResponse(429) : successResponse('after the wait');
+    });
+    globalThis.fetch = mockFetch;
+
+    // The seam is typed rather than reached through `any`, so the new case adds no lint finding to the file's
+    // recorded baseline.
+    const sleepSpy = vi
+      .spyOn(provider as unknown as { sleep: (ms: number) => Promise<void> }, 'sleep')
+      .mockResolvedValue(undefined);
+
+    const result = await provider.complete('test');
+    expect(result.content).toBe('after the wait');
+    expect(callCount).toBe(2);
+    expect(sleepSpy).toHaveBeenCalledTimes(1);
     sleepSpy.mockRestore();
   });
 });

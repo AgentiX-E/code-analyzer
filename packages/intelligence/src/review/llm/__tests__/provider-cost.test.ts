@@ -83,6 +83,9 @@ function provider(
     baseUrl: url,
     timeout: 2_000,
     maxRetries: 0,
+    // **A refusal-equivalence helper**: the rate-limit wait has its own describe block, so a test that asserts the
+    // error a single 429 produces does not pay for three waits to see it.
+    rateLimitRetries: 0,
     now: PEAK_CLOCK,
     ...extra,
   });
@@ -401,5 +404,36 @@ describe('the ceiling stops a request that has not been sent', () => {
     expect(() => new DeepSeekProvider({ baseUrl: 'http://127.0.0.1:1', ceilingUsd: 1 })).toThrow(
       /without a ledger/,
     );
+  });
+});
+
+describe('a rate limit that clears is recorded as an attempt rather than a failure', () => {
+  it('waits the Retry-After and bills the successful second attempt', async () => {
+    const { server, url, served } = await startServer((_req, res, index) => {
+      if (index === 1) {
+        res.writeHead(429, { 'content-type': 'application/json', 'retry-after': '0' });
+        res.end('{"error":"slow down"}');
+        return;
+      }
+      res.writeHead(200, { 'content-type': 'application/json' });
+      res.end(COMPLETION_WITH_CACHE_SPLIT);
+    });
+    servers.push(server);
+
+    const ledger = new CostLedger();
+    const result = await provider(url, { ledger, rateLimitRetries: 2 }).complete('review this', {
+      tag: 'review:security',
+    });
+
+    expect(result.content).toBe('{"findings":[]}');
+    // The refused request reached the server, the wait named by its header was taken, and the second request answered.
+    expect(served.requests).toBe(2);
+    expect(ledger.entries.map((entry) => [entry.attempt, entry.outcome, entry.tag])).toEqual([
+      [0, 'error', 'review:security'],
+      [1, 'ok', 'review:security'],
+    ]);
+    // Only the answered attempt carries a price; the refused one records none.
+    expect(ledger.entries[0]?.costUsd).toBeNull();
+    expect(result.costUsd).toBeGreaterThan(0);
   });
 });

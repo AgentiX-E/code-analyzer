@@ -20,6 +20,16 @@ export {
   type HitlBridgeOptions,
 } from './http/hitl-bridge.js';
 export {
+  DEFAULT_BACKOFF_BASE_MS,
+  DEFAULT_BACKOFF_CAP_MS,
+  createRequestPacer,
+  exponentialBackoffMs,
+  parseRetryAfterMs,
+  type BackoffOptions,
+  type RequestPacer,
+  type RequestPacerOptions,
+} from './http/rate-limit.js';
+export {
   ARTIFACT_WRITE_ENV,
   artifactRecordingEnabled,
   recordArtifact,

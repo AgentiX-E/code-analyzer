@@ -196,6 +196,26 @@ All environment variables use the `CODE_ANALYZER_` prefix:
 | `CODE_ANALYZER_PRUNER_KEEP_TESTS`    | `boolean` | `pruner.keepTests`    | Keep test symbols                                                              |
 | `CODE_ANALYZER_PRUNER_KEEP_INTERNAL` | `boolean` | `pruner.keepInternal` | Keep internal symbols                                                          |
 
+### Provider Rate Limits and Retries
+
+Two provider clients talk to rate-limited HTTP APIs: the review LLM transport (`@code-analyzer/intelligence`)
+and the embedding client (`@code-analyzer/analyzer`). Both wait for a `429` rather than reporting it as a product
+failure, and both take their wait arithmetic from one shared module (`@code-analyzer/shared/http/rate-limit`).
+
+| Setting                                               | Where                                      | Default                    | Meaning                                                                                                        |
+| ----------------------------------------------------- | ------------------------------------------ | -------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `rateLimitRetries`                                    | `DeepSeekProvider`/`ZhipuProvider` options | `3`                        | How many `429` refusals one call waits out before `LLMRateLimitError` is raised; `0` disables waiting          |
+| `maxRateLimitWaitMs`                                  | provider options                           | `30000`                    | Ceiling on a single wait, whatever `Retry-After` or the backoff curve asks for                                 |
+| `maxRetries`                                          | provider options                           | `3`                        | Budget for `5xx` and transport failures, separate from the rate-limit budget                                   |
+| `ZHIPU_EMBEDDING_MIN_INTERVAL_MS`                     | environment                                | `250`                      | Floor between embedding request starts in milliseconds; `0` disables pacing, malformed values fall back to 250 |
+| `ZHIPU_EMBEDDING_ENDPOINT` / `_MODEL` / `_DIMENSIONS` | environment                                | Zhipu `embedding-3`, `768` | Embedding endpoint, model name and width requested from the provider                                           |
+
+**The wait rule.** When a response carries `Retry-After`, it wins — in delta-seconds or as an HTTP date — clamped to
+the ceiling. When the header is absent or unreadable, the wait is an exponential curve from a one-second base capped at
+thirty seconds with up to 25% removed at random (downward jitter), so concurrent lanes do not retry in the same
+instant. The embedding client makes six attempts per batch before declaring the backend unavailable and falling back to
+the deterministic vector space with the refusal reason attached.
+
 ### Comma-Separated List Variables
 
 | Variable                         | Description                               |

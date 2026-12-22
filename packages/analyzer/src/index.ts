@@ -134,6 +134,15 @@ export type {
   NamedEmbedder,
   QueryEmbedder,
 } from './pipeline/phases/embed.js';
+// **The API half of the chain, exported for callers that want it on its own**: an API-only indexer does not need to
+// attempt the ONNX import to discover it is absent, and a test that wants to see the wait-and-retry loop against a
+// real HTTP server needs the same entry point production uses rather than a copy of it.
+export {
+  apiEmbedderUnavailableReason,
+  loadApiEmbedder,
+  resolveApiConfig,
+} from './pipeline/phases/embed-api.js';
+export type { EmbedApiIo } from './pipeline/phases/embed-api.js';
 
 // **A parser by language, for callers outside this package.** The cross-repo indexer extracts symbols with its
 // own regexes because it could not reach a provider; a provider is exactly what it needs.

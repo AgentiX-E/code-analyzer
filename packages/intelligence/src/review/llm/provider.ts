@@ -12,7 +12,12 @@
 // arm every figure in `docs/EVAL-CONTRACT.md` was measured on and stays the default; `ZhipuProvider` is the second
 // family §125 read as the reason a single-model recall figure is an understatement.
 
-import { PhaseLogger, createNoopPhaseLogger } from '@code-analyzer/shared';
+import {
+  PhaseLogger,
+  createNoopPhaseLogger,
+  exponentialBackoffMs,
+  parseRetryAfterMs,
+} from '@code-analyzer/shared';
 
 import { CostBudget, CostLedger, costUsdOf, type LLMTokenUsage } from './cost.js';
 
@@ -257,6 +262,21 @@ const DEEPSEEK_BASE_URL = 'https://api.deepseek.com/v1';
 const DEEPSEEK_MODEL = 'deepseek-chat';
 const DEFAULT_TIMEOUT_MS = 120_000;
 const MAX_RETRIES = 3;
+/**
+ * **How many times a 429 is retried before it is surfaced.**
+ *
+ * **A 429 is a delay, not an answer.** A provider's per-minute window refusing a review call does not mean the review
+ * failed or that the corpus is unavailable - it means the same request made again shortly after the window may
+ * succeed. Treating the refusal as the result turns the rate limiter into a measurement of the rate limiter (failed
+ * lanes, missing findings, a lower recall figure), which is why the retry lives in the transport every caller shares
+ * rather than in each harness. The budget is separate from `maxRetries` (which covers 5xx and transport failures):
+ * a call that has already survived a transient failure has not spent its allowance to wait out a rate-limit window.
+ */
+const MAX_RATE_LIMIT_RETRIES = 3;
+/** The ceiling on one rate-limit wait, whatever `Retry-After` or the curve asks for. */
+const RATE_LIMIT_MAX_WAIT_MS = 30_000;
+/** The fraction removed from the backoff at random, so a fleet of lanes does not return in the same instant. */
+const RATE_LIMIT_JITTER = 0.25;
 
 /**
  * **The second family's endpoint, and the one fact about it this file is allowed to assert.**
@@ -276,6 +296,14 @@ export interface ProviderOptions {
   baseUrl?: string;
   timeout?: number;
   maxRetries?: number;
+  /**
+   * **How many times a 429 is retried before `LLMRateLimitError` is raised.** Defaults to three; `0` restores the
+   * transport's raw refusal for a caller that wants to handle the window itself. Separate from `maxRetries` because a
+   * rate limit and a server error are two different budgets.
+   */
+  rateLimitRetries?: number;
+  /** The longest one rate-limit wait may be, in milliseconds. Defaults to thirty seconds. */
+  maxRateLimitWaitMs?: number;
   /**
    * **Where the cost of every call is recorded.** Optional, because a unit test of a prompt has no budget and no
    * reason to carry a ledger - and **the default is `undefined` rather than a silently created ledger**, so a caller
@@ -312,6 +340,8 @@ export abstract class OpenAICompatibleProvider implements LLMProvider {
   private readonly baseUrl: string;
   private readonly defaultTimeout: number;
   private readonly maxRetries: number;
+  private readonly rateLimitRetries: number;
+  private readonly maxRateLimitWaitMs: number;
   private logger: PhaseLogger = createNoopPhaseLogger();
   /** What every completion in this process cost, when a caller asked for one. */
   private readonly ledger: CostLedger | undefined;
@@ -339,6 +369,8 @@ export abstract class OpenAICompatibleProvider implements LLMProvider {
     this.model = options?.model ?? vendor.defaultModel;
     this.defaultTimeout = options?.timeout ?? DEFAULT_TIMEOUT_MS;
     this.maxRetries = options?.maxRetries ?? MAX_RETRIES;
+    this.rateLimitRetries = options?.rateLimitRetries ?? MAX_RATE_LIMIT_RETRIES;
+    this.maxRateLimitWaitMs = options?.maxRateLimitWaitMs ?? RATE_LIMIT_MAX_WAIT_MS;
     this.ledger = options?.ledger;
     this.now = options?.now ?? (() => new Date());
 
@@ -432,17 +464,22 @@ export abstract class OpenAICompatibleProvider implements LLMProvider {
     const timeout = options?.timeout ?? this.defaultTimeout;
     const maxRetries = this.maxRetries;
     const tag = options?.tag ?? 'untagged';
+    /** The index of the next request, for the ledger: every retry is another attempt that can be billed or refused. */
+    let totalAttempts = 0;
+    /** Transient failures (5xx and transport errors) retried so far. */
+    let transientRetries = 0;
+    /** Rate-limit refusals waited out so far. */
+    let rateLimitRetries = 0;
 
-    // **Initialised rather than left undefined, so no `??` is needed after the loop.** The loop either returns or
-
-    // throws on every path it takes, and the comment that used to sit on the final throw said so: *should be
-
-    // unreachable, but satisfy TypeScript*. Initialising it is how the compiler is satisfied without a branch.
-
-    for (let attempt = 0; attempt <= maxRetries; attempt++) {
+    // **Two budgets and one exit rule.** A 429 spends the rate-limit budget; a 5xx or transport failure spends the
+    // transient budget; neither consumes the other. Every path out of the loop is a `return` or a `throw`, which is
+    // why nothing is carried after it.
+    for (;;) {
       // **The ceiling is checked before the request is built**, so a refused call costs nothing - not the network, not
       // the tokens, not the retry budget. See `CostBudget` for why this is the only guarantee that can be exact.
       this.budget?.assertAffordable(tag);
+      const attempt = totalAttempts;
+      totalAttempts += 1;
       const startedAt = Date.now();
       try {
         const controller = new AbortController();
@@ -590,32 +627,51 @@ export abstract class OpenAICompatibleProvider implements LLMProvider {
           error: caught.message.slice(0, 200),
         });
 
-        // Don't retry on auth / timeout / rate-limit errors
-        if (
-          caught instanceof LLMAuthError ||
-          caught instanceof LLMTimeoutError ||
-          caught instanceof LLMRateLimitError
-        ) {
+        // A 401 and a timeout are answers about the configuration or the network rather than delays. A 429 is a delay
+        // with its own budget: the provider asked us to slow down, so ask again after the wait it named (or the
+        // capped, jittered curve when it named none).
+        if (caught instanceof LLMAuthError || caught instanceof LLMTimeoutError) {
           throw caught;
         }
+        if (caught instanceof LLMRateLimitError) {
+          if (rateLimitRetries >= this.rateLimitRetries) throw caught;
+          const wait = this.rateLimitWaitMs(caught, rateLimitRetries);
+          rateLimitRetries += 1;
+          await this.sleep(wait);
+          continue;
+        }
 
-        // On the last attempt, throw
-        if (attempt === maxRetries) {
+        // On the last transient attempt, throw
+        if (transientRetries >= maxRetries) {
           throw caught;
         }
 
         // Wait with exponential backoff before retrying
-        const delay = Math.min(1000 * Math.pow(2, attempt), 30_000);
+        const delay = Math.min(1000 * Math.pow(2, transientRetries), 30_000);
+        transientRetries += 1;
         await this.sleep(delay);
       }
     }
+  }
 
-    // The loop returns or throws on every path, so `lastError` holds the last one and needs no fallback arm.
-    // **The loop cannot end without a throw, and this says so.** Every iteration either rethrows one of
-    // the three errors that are not retried, or throws what it caught on the last attempt - so a
-    // `lastError` carried out of the loop was a variable nothing read. A coverage report named the line;
-    // reading the loop confirmed it, and the throw below is the guarantee written out.
-    throw new LLMError(`${this.name} request attempts exhausted`, undefined, this.name);
+  /**
+   * **How long to wait before asking after a 429.**
+   *
+   * `Retry-After` wins when it is legible - as delta-seconds or as an HTTP date, read by the shared helper against
+   * the provider's own clock - and is clamped to {@link maxRateLimitWaitMs}. When it is absent or illegible the wait
+   * is the shared exponential schedule from a one-second base, with downward jitter so lanes refused in the same
+   * second do not return in the same second, clamped to the same ceiling.
+   */
+  private rateLimitWaitMs(error: LLMRateLimitError, retriesUsed: number): number {
+    const retryAfter = parseRetryAfterMs(error.retryAfter, this.now().getTime());
+    const wait =
+      retryAfter ??
+      exponentialBackoffMs(retriesUsed, {
+        baseMs: 1_000,
+        capMs: this.maxRateLimitWaitMs,
+        jitter: RATE_LIMIT_JITTER,
+      });
+    return Math.min(Math.max(0, wait), this.maxRateLimitWaitMs);
   }
 
   private sleep(ms: number): Promise<void> {

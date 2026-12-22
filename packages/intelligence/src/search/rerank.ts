@@ -244,11 +244,13 @@ export async function rerankCandidates<T extends { rank: number }>(
     /**
      * **A rate limit is retried, and every other failure is not.**
      *
-     * `DeepSeekProvider` deliberately does not retry a 429: the provider's job is to say what the service said, and the
-     * caller's is to decide what that means. **For a reranker it means "ask again", not "the fused order is my
-     * answer"** - the second reading is indistinguishable from a model that had no opinion, so a run that was throttled
-     * would publish a reranker's contribution as zero. It became load-bearing when the ladder was given a queue: three
-     * thousand completions at one in flight never saw the limit, and eight in flight will.
+     * `OpenAICompatibleProvider` now waits out a 429 on its own budget before surfacing `LLMRateLimitError`, and this
+     * loop remains as the reranker's own second layer: a provider that has spent its retries (or a deployment that set
+     * `rateLimitRetries: 0`) still leaves the reranker a short window of its own, because **for a reranker a 429 means
+     * "ask again", not "the fused order is my answer"** - the second reading is indistinguishable from a model that
+     * had no opinion, so a run that was throttled would publish a reranker's contribution as zero. It became
+     * load-bearing when the ladder was given a queue: three thousand completions at one in flight never saw the
+     * limit, and eight in flight will.
      */
     for (;;) {
       try {

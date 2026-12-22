@@ -36,6 +36,7 @@ function mockFetch(
     status?: number;
     payload?: unknown;
     text?: string;
+    headers?: Record<string, string>;
   },
 ) {
   vi.stubGlobal(
@@ -47,10 +48,11 @@ function mockFetch(
         headers: (init.headers ?? {}) as Record<string, string>,
         body,
       });
-      const { status = 200, payload, text } = handler(body);
+      const { status = 200, payload, text, headers = {} } = handler(body);
       return {
         ok: status >= 200 && status < 300,
         status,
+        headers: new Headers(headers),
         json: async () => payload,
         text: async () => text ?? '',
       } as unknown as Response;
@@ -75,7 +77,7 @@ describe('the API embedding backend', () => {
     mockFetch(() => {
       attempts += 1;
       return attempts === 1
-        ? { status: 429, text: 'rate limit exceeded' }
+        ? { status: 429, text: 'rate limit exceeded', headers: { 'retry-after': '0' } }
         : { payload: { data: [{ embedding: Array(768).fill(0.1), index: 0 }] } };
     });
 
@@ -85,20 +87,90 @@ describe('the API embedding backend', () => {
     expect(attempts).toBe(2);
   }, 15_000);
 
-  it('gives up on a rate limit after three attempts and says so', async () => {
+  it('backs off on a rate limit with no usable header, and gives up after six attempts', async () => {
     let attempts = 0;
+    const waits: number[] = [];
     mockFetch(() => {
       attempts += 1;
       return { status: 429, text: 'rate limit exceeded' };
     });
 
-    const loaded = await loadApiEmbedder({ ZHIPU_API_KEY: 'key' });
+    const loaded = await loadApiEmbedder(
+      { ZHIPU_API_KEY: 'key', ZHIPU_EMBEDDING_MIN_INTERVAL_MS: '0' },
+      { sleep: async (ms) => void waits.push(ms), random: () => 0 },
+    );
 
     expect(loaded).toBeNull();
     // **Bounded**: a provider that never relents must not hang the run, and the number of attempts is the bound.
-    expect(attempts).toBe(3);
+    expect(attempts).toBe(6);
+    // **The schedule is the contract**: one second doubling to a cap, five waits for six attempts.
+    expect(waits).toEqual([1_000, 2_000, 4_000, 8_000, 16_000]);
     expect(apiEmbedderUnavailableReason()).toContain('429');
-  }, 20_000);
+  });
+
+  it('honours Retry-After - delta-seconds and HTTP-date - and clamps it to the ceiling', async () => {
+    const now = Date.UTC(2026, 0, 1, 0, 0, 0);
+    for (const header of ['2', new Date(now + 3_000).toUTCString(), '999']) {
+      const waits: number[] = [];
+      mockFetch(() => ({
+        status: 429,
+        text: 'rate limit exceeded',
+        headers: { 'retry-after': header },
+      }));
+
+      const loaded = await loadApiEmbedder(
+        { ZHIPU_API_KEY: 'key', ZHIPU_EMBEDDING_MIN_INTERVAL_MS: '0' },
+        { sleep: async (ms) => void waits.push(ms), now: () => now },
+      );
+
+      expect(loaded).toBeNull();
+      const expected = header === '2' ? 2_000 : header === '999' ? 30_000 : 3_000;
+      expect(waits).toEqual(Array.from({ length: 5 }, () => expected));
+    }
+  });
+
+  it('uses the default jitter source when none is injected, within the downward band', async () => {
+    let attempts = 0;
+    const waits: number[] = [];
+    mockFetch(() => {
+      attempts += 1;
+      return attempts === 1
+        ? { status: 503, text: 'temporarily unavailable' }
+        : { payload: { data: [{ embedding: Array(768).fill(0.1), index: 0 }] } };
+    });
+
+    const loaded = await loadApiEmbedder(
+      { ZHIPU_API_KEY: 'key', ZHIPU_EMBEDDING_MIN_INTERVAL_MS: '0' },
+      { sleep: async (ms) => void waits.push(ms) },
+    );
+
+    expect(loaded).not.toBeNull();
+    expect(attempts).toBe(2);
+    expect(waits).toHaveLength(1);
+    // Downward jitter: the first backoff is 1000 ms minus up to a quarter of it, never more.
+    expect(waits[0]).toBeGreaterThanOrEqual(750);
+    expect(waits[0]).toBeLessThanOrEqual(1_000);
+  });
+
+  it('retries a server error with the same bounded schedule, then succeeds', async () => {
+    let attempts = 0;
+    const waits: number[] = [];
+    mockFetch(() => {
+      attempts += 1;
+      return attempts === 1
+        ? { status: 503, text: 'temporarily unavailable' }
+        : { payload: { data: [{ embedding: Array(768).fill(0.1), index: 0 }] } };
+    });
+
+    const loaded = await loadApiEmbedder(
+      { ZHIPU_API_KEY: 'key', ZHIPU_EMBEDDING_MIN_INTERVAL_MS: '0' },
+      { sleep: async (ms) => void waits.push(ms), random: () => 0 },
+    );
+
+    expect(loaded).not.toBeNull();
+    expect(attempts).toBe(2);
+    expect(waits).toEqual([1_000]);
+  });
 
   it('does not retry a rejection, because 401 is an answer', async () => {
     let attempts = 0;

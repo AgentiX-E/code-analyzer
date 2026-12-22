@@ -662,7 +662,10 @@ describe('every module a package compiles is reachable from an entry its manifes
       // **14 since R-273**, which added `types/cross-repo-coordination.ts` (13 was R-272).
       // **15 since R-308**, which added `http/hitl-bridge.ts`: the one HITL task-model HTTP client,
       // shared by the MCP review tools and the standalone CLI `hitl` command.
-      shared: 15,
+      // **16 since R-309**, which added `http/rate-limit.ts`: the shared `Retry-After` parser, bounded
+      // exponential backoff with downward jitter, and request pacer used by the LLM transport and the
+      // embedding client. (15 was R-308.)
+      shared: 16,
       vscode: 16,
       // **24 since R-300**, which added `backends/process.ts`: the process-level external checker
       // adapter speaking `code-analyzer/backend-protocol/1` with timeout/refusal mapping. (23 was

@@ -21,6 +21,22 @@
 //
 // **And it returns null rather than throwing when the key is absent**, because the caller's question is "which backend
 // should this run use", and **a missing key is an answer to it rather than an exception.**
+//
+// **A 429 is a delay, not an unavailable backend.** The retry loop here used three attempts inside six seconds and
+// ignored the provider's `Retry-After`, which is the same mistake the benchmark judge made once: three refusals
+// inside one rate-limit window are one refusal seen three times, and recording it as "no backend" publishes the rate
+// limiter as a property of the retriever. The wait arithmetic now comes from `@code-analyzer/shared`
+// (`parseRetryAfterMs`, `exponentialBackoffMs`), the loop honours `Retry-After` in both of its wire forms, backs off
+// with downward jitter from a one-second base, and spaces request starts by a pacing interval so the window is not
+// reached as often. When the budget is exhausted the caller still gets `null` and a reason naming the status, and
+// `embed.ts` falls back to the deterministic space with that reason attached.
+
+import {
+  createRequestPacer,
+  exponentialBackoffMs,
+  parseRetryAfterMs,
+  type RequestPacer,
+} from '@code-analyzer/shared';
 
 import type { Embedder } from './embed.js';
 
@@ -35,14 +51,23 @@ const TIMEOUT_MS = 30_000;
 /**
  * How many times one batch is attempted before it is declared failed.
  *
- * **Because a 429 is not an unavailable backend.** The first real indexing run against this endpoint embedded a whole
- * repository in batches and would have reported "no backend" the moment the provider's per-minute limit was reached, so
- * the figure it produced would have described the rate limiter rather than the retriever. Three attempts with a short
- * backoff ride out a burst; anything longer is a real refusal and is reported as one.
+ * **Six attempts with the schedule below is a little over a minute of waiting**, which is the contract the benchmark
+ * judge's retry helper already uses (`DEFAULT_ATTEMPTS = 6` in `.github/scripts/lib/retry-after.mjs`). Three attempts
+ * inside six seconds is one rate-limit window counted three times as a refusal.
  */
-const MAX_ATTEMPTS = 3;
-/** The base of the backoff, doubled per attempt. **A second, not a minute**: a rate limit window is usually a minute. */
-const RETRY_BASE_MS = 700;
+const MAX_ATTEMPTS = 6;
+/** The base of the exponential backoff when no `Retry-After` header is usable. */
+const RETRY_BASE_MS = 1_000;
+/** The longest a single wait may be, whatever the header or the curve asks for. */
+const RETRY_CAP_MS = 30_000;
+/** The fraction of the backoff removed at random, so concurrent workers do not retry in the same instant. */
+const RETRY_JITTER = 0.25;
+/**
+ * **The floor between request starts, in milliseconds.** A per-minute request ceiling multiplied out over batches of
+ * sixteen is a pacing problem before it is a retry problem: at 250 ms a client sends at most four requests a second
+ * and four hundred a minute, and an operator whose plan allows less can raise it (or set `0` to disable pacing).
+ */
+const DEFAULT_MIN_INTERVAL_MS = 250;
 
 /** Whether this status is worth another attempt. **429 and 5xx are; 400 and 401 are answers rather than delays.** */
 function isRetryable(status: number): boolean {
@@ -58,6 +83,18 @@ interface EmbeddingDatum {
 interface EmbeddingResponse {
   data?: EmbeddingDatum[];
   error?: { message?: string };
+}
+
+/**
+ * The injectable effects of the retry loop.
+ *
+ * **The clock, sleep and random source are seams**, so a test can assert the schedule (how long it waited, how often)
+ * without spending a minute in `setTimeout` - and a test that needed to wait a minute is a test nobody runs.
+ */
+export interface EmbedApiIo {
+  sleep?: (ms: number) => Promise<void>;
+  now?: () => number;
+  random?: () => number;
 }
 
 /**
@@ -82,23 +119,37 @@ function normalize(vector: number[]): Float32Array {
   return out;
 }
 
-async function embedWithKey(
-  texts: string[],
-  key: string,
-  endpoint: string,
-  model: string,
-  dimensions: number,
-): Promise<Float32Array[]> {
+/** Everything one request needs, resolved once per embedder rather than at every batch. */
+interface EmbedRequest {
+  key: string;
+  endpoint: string;
+  model: string;
+  dimensions: number;
+  pacer: RequestPacer;
+  sleep: (ms: number) => Promise<void>;
+  now: () => number;
+  random?: () => number;
+}
+
+async function embedWithKey(texts: string[], request: EmbedRequest): Promise<Float32Array[]> {
   const out: Float32Array[] = [];
   for (let start = 0; start < texts.length; start += MAX_BATCH) {
     const batch = texts.slice(start, start + MAX_BATCH);
     let response: Response | null = null;
     let failure = '';
     for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
-      response = await fetch(endpoint, {
+      await request.pacer.next();
+      response = await fetch(request.endpoint, {
         method: 'POST',
-        headers: { 'content-type': 'application/json', authorization: `Bearer ${key}` },
-        body: JSON.stringify({ model, input: batch, dimensions }),
+        headers: {
+          'content-type': 'application/json',
+          authorization: `Bearer ${request.key}`,
+        },
+        body: JSON.stringify({
+          model: request.model,
+          input: batch,
+          dimensions: request.dimensions,
+        }),
         signal: AbortSignal.timeout(TIMEOUT_MS),
       });
       if (response.ok) break;
@@ -107,7 +158,19 @@ async function embedWithKey(
       if (!isRetryable(response.status) || attempt === MAX_ATTEMPTS) {
         throw new Error(failure);
       }
-      await new Promise((resolve) => setTimeout(resolve, RETRY_BASE_MS * 2 ** (attempt - 1)));
+      // **`Retry-After` wins when it is legible**, in seconds or as an HTTP date; the capped exponential curve is
+      // the fallback when the provider sends no usable header. Both are clamped to the same ceiling so a header of
+      // one hour cannot turn an indexing run into an hour of sleep.
+      const retryAfter = parseRetryAfterMs(response.headers.get('retry-after'), request.now());
+      const wait =
+        retryAfter ??
+        exponentialBackoffMs(attempt - 1, {
+          baseMs: RETRY_BASE_MS,
+          capMs: RETRY_CAP_MS,
+          jitter: RETRY_JITTER,
+          ...(request.random ? { random: request.random } : {}),
+        });
+      await request.sleep(Math.min(Math.max(0, wait), RETRY_CAP_MS));
     }
     // **`response` cannot be null here**: the loop either broke on a successful answer or threw.
     const ok = response!;
@@ -132,9 +195,9 @@ async function embedWithKey(
       // still be attributed to the provider. **The first run against the real endpoint failed one layer up**, in the
       // search engine, with `Vector dimension mismatch: 2048 vs 768` - **a message that names the symptom and not the
       // request that caused it.**
-      if (datum.embedding.length !== dimensions) {
+      if (datum.embedding.length !== request.dimensions) {
         throw new Error(
-          `the endpoint returned ${datum.embedding.length} floats and ${dimensions} were requested — ` +
+          `the endpoint returned ${datum.embedding.length} floats and ${request.dimensions} were requested — ` +
             'the model may not support a dimensions parameter, and the graph holds 768',
         );
       }
@@ -145,7 +208,20 @@ async function embedWithKey(
 }
 
 /**
- * The endpoint, model and width a run should use, with the verified defaults filled in.
+ * A non-negative millisecond value from the environment, or the default when the variable is absent, blank or not a
+ * finite number.
+ *
+ * **A typo is not zero**: reading `ZHIPU_EMBEDDING_MIN_INTERVAL_MS=abc` as `NaN` and passing it to a timer would
+ * disable pacing silently, so an unusable value falls back to the default the operator did not override.
+ */
+function millisFromEnv(value: string | undefined, fallback: number): number {
+  if (value === undefined || value.trim() === '') return fallback;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) && parsed >= 0 ? parsed : fallback;
+}
+
+/**
+ * The endpoint, model, width and pacing interval a run should use, with the verified defaults filled in.
  *
  * **A function rather than three `??` expressions inline**, because the defaults are a fact worth asserting: the
  * endpoint is the one `validate-embeddings.ts` exercised, the model is the one whose width is 768, and **a default
@@ -155,11 +231,13 @@ export function resolveApiConfig(env: NodeJS.ProcessEnv): {
   endpoint: string;
   model: string;
   dimensions: number;
+  minIntervalMs: number;
 } {
   return {
     endpoint: env['ZHIPU_EMBEDDING_ENDPOINT'] ?? DEFAULT_ENDPOINT,
     model: env['ZHIPU_EMBEDDING_MODEL'] ?? DEFAULT_MODEL,
     dimensions: Number(env['ZHIPU_EMBEDDING_DIMENSIONS'] ?? DEFAULT_DIMENSIONS),
+    minIntervalMs: millisFromEnv(env['ZHIPU_EMBEDDING_MIN_INTERVAL_MS'], DEFAULT_MIN_INTERVAL_MS),
   };
 }
 
@@ -171,19 +249,33 @@ export function resolveApiConfig(env: NodeJS.ProcessEnv): {
  */
 export async function loadApiEmbedder(
   env: NodeJS.ProcessEnv = process.env,
+  io: EmbedApiIo = {},
 ): Promise<{ embedder: Embedder; backend: 'api' } | null> {
   const key = env['ZHIPU_API_KEY'];
   if (!key || key.trim() === '') {
     lastApiFailure = 'ZHIPU_API_KEY is not set';
     return null;
   }
-  const { endpoint, model, dimensions } = resolveApiConfig(env);
+  const { endpoint, model, dimensions, minIntervalMs } = resolveApiConfig(env);
+  const sleep =
+    io.sleep ?? ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)));
+  const now = io.now ?? Date.now;
+  const request: EmbedRequest = {
+    key,
+    endpoint,
+    model,
+    dimensions,
+    pacer: createRequestPacer({ minIntervalMs, now, sleep }),
+    sleep,
+    now,
+    ...(io.random ? { random: io.random } : {}),
+  };
 
   // **A probe request rather than a promise of one**, because a key that is present and rejected must read as a failure
   // here rather than as a failure halfway through an indexing run - **and the probe checks the width for the same
   // reason: a wrong shape discovered after indexing is a wrong shape discovered too late.**
   try {
-    await embedWithKey(['probe'], key, endpoint, model, dimensions);
+    await embedWithKey(['probe'], request);
   } catch (error) {
     // **`error` is an `Error`, and that is a fact about this file rather than an assumption about the network**:
     // `embedWithKey` throws `new Error(...)` at every one of its failure sites, and `fetch` rejects with a `TypeError`
@@ -195,9 +287,8 @@ export async function loadApiEmbedder(
 
   lastApiFailure = null;
   const embedder: Embedder = {
-    embed: async (text: string) =>
-      (await embedWithKey([text], key, endpoint, model, dimensions))[0]!,
-    embedBatch: (texts: string[]) => embedWithKey(texts, key, endpoint, model, dimensions),
+    embed: async (text: string) => (await embedWithKey([text], request))[0]!,
+    embedBatch: (texts: string[]) => embedWithKey(texts, request),
     dispose: async () => undefined,
   };
   return { embedder, backend: 'api' };
