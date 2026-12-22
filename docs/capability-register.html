@@ -62,20 +62,20 @@
   point — a row without one is not accepted, whatever its unit coverage, because the last three defects here were joins
   between components that each passed their own tests.</p>
   <ul class="tiles">
-    <li><b>158</b><span>capabilities</span></li>
-    <li><b>154</b><span>done</span></li>
+    <li><b>159</b><span>capabilities</span></li>
+    <li><b>155</b><span>done</span></li>
     <li><b>4</b><span>partial</span></li>
     <li><b>0</b><span>not built</span></li>
-    <li><b>152</b><span>with an end-to-end case</span></li>
-    <li><b>137</b><span>ours only</span></li>
+    <li><b>153</b><span>with an end-to-end case</span></li>
+    <li><b>138</b><span>ours only</span></li>
     <li><b>0</b><span>competitor only</span></li>
   </ul>
 </header>
 <nav>
-  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">158</span></button>
+  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">159</span></button>
   <button data-filter="NONE" aria-pressed="false">Not built <span style="opacity:.6">0</span></button>
   <button data-filter="PART" aria-pressed="false">Partial <span style="opacity:.6">4</span></button>
-  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">154</span></button>
+  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">155</span></button>
   <button data-filter="C" aria-pressed="false">Competitor only <span style="opacity:.6">0</span></button>
   <button data-filter="no-e2e" aria-pressed="false">No end-to-end case <span style="opacity:.6">6</span></button>
   <input id="q" type="search" placeholder="filter by capability, file or surface" aria-label="filter">
@@ -652,9 +652,9 @@
     </table>
   </section>
   <section>
-    <h2>researcher, I want every number to be reproducible and every difference to be real<span class="count">103</span></h2>
+    <h2>researcher, I want every number to be reproducible and every difference to be real<span class="count">104</span></h2>
     <p class="mix">
-      <span class="mine">ours-only 99</span>
+      <span class="mine">ours-only 100</span>
       <span class="public">public 4</span>
       <span class="rival">competitor-only 0</span>
       <span class="gap">6 without an end-to-end case</span>
@@ -1585,10 +1585,19 @@
         <td class="id">158</td>
         <td class="cap">A team that asks for corroborated findings only is shown only the ones more than one producer reached, is told how many were removed for lack of a second reviewer, and reaches the same gate from the CLI, the environment and the Martian harness<span class="surface">intelligence (named emission profile, require-agreement step), CLI (review pr --emission corroborated, CODE_ANALYZER_EMISSION_PROFILE), report (droppedUncorroborated), harness (Martian emission: corroborated)</span></td>
         <td><span class="tag O">ours only</span></td>
-        <td class="proof"><code>a-corroborated-profile-keeps-only-what-two-reviewers-found (12), the-policy-ships-the-comments-that-stand-on-the-change (13), the-emission-profile-switch-reaches-the-harness-the-artifact-and-the-board (9), a-review-that-reads-before-it-accuses (30), llm-review-engine (49)</code></td>
+        <td class="proof"><code>a-corroborated-profile-keeps-only-what-two-reviewers-found (12), the-policy-ships-the-comments-that-stand-on-the-change (13), the-emission-profile-switch-reaches-the-harness-the-artifact-and-the-board (10), a-review-that-reads-before-it-accuses (30), llm-review-engine (49)</code></td>
         <td class="proof"><code>a-team-that-wants-only-corroborated-findings-is-shown-only-those (8)</code></td>
         <td><span class="state DONE">DONE</span></td>
         <td class="why">DONE (§336) — R-313. The R-312 paid Martian matrix re-cut with a maximum bipartite matching prices agreement &gt;= 2 at all F1 0.4145 / Core 0.4150 (242 emitted, 86/83 TP) against the shipped point's 0.2991 / 0.2844 (489 emitted, 99/92 TP), and the same gate lifts all four earlier Martian records (all F1 0.2754→0.3556, 0.2679→0.3413, 0.3103→0.3879, 0.2659→0.3387; Core 0.2578→0.3402, 0.2588→0.3393, 0.2987→0.3826, 0.2538→0.3318). EmissionStep gains require-agreement (integer min ≥ 2, RangeError otherwise), EmissionOutcome gains droppedUncorroborated, CORROBORATED_EMISSION_STEPS is require agreement 2, budget 12, and EMISSION_PROFILE_NAMES/EMISSION_PROFILES gain corroborated; a report that records no numeric agreement anywhere keeps every finding and names the step inapplicable. Agreement reaches the report through ReviewComment.agreement (ReviewAgent counts absorbed duplicate drafts; LLMReviewEngine.convertToReviewComments carries the lane merge's count), PrReviewFinding.agreement and applyShippedPolicy; the harness reads the threshold from the product's own profile steps and martian-field.mjs reads corroborated back. AACR measured the gate at 0.2045 against 0.2121 (§56.1), so the profile is opt-in, the shipped default is unchanged and AACR does not enable it. 12 RED-first unit cases on the new module, 4 CLI policy cases, 2 engine/agent propagation cases, 9 harness/workflow/read-back cases, 8 E2E user-story cases; the pre-registered paid confirmation dispatch (50994324434, 50 PRs, configuration.emission: 'corroborated') emitted 250 comments (609 pre-cap candidates), judged 944 pairs with 0 unanswered, and credited 75 of 173 goldens at P 30.00 % / R 43.35 % / F1 35.46 % (Core-158: 28.40 / 44.94 / 34.80 %) against shipped 29.91 / 28.44 (+5.55 F1 all, +6.36 Core, 239 fewer comments; generation spend $0.552192) - accepted as a measured opt-in arm, below both target floors (all ≥ 38.58 %, Core ≥ 37.35 %) which stay unchanged, the gap explained by sampling and by filtering after the twelve-comment cap (gate-before-cap re-fill is the next device to price).</td>
+      </tr>
+      <tr data-state="DONE" data-who="O" data-e2e="true">
+        <td class="id">159</td>
+        <td class="cap">A researcher can price an emission device by the pooled expectation of every committed Martian record with the tested one held out, sees the emission gate applied before the profile budget the way the product applies it, and can read why a stricter agreement threshold was refused and a lane-exclusion cut was registered rather than promoted<span class="surface">scripts (martian-pooled-price, martian-selection-curve), harness (Martian emissionOrder: 'gate-before-budget', precap re-cut), workflow (martian-harness.yml), docs (EVAL-CONTRACT §337, CONFIGURATION)</span></td>
+        <td><span class="tag O">ours only</span></td>
+        <td class="proof"><code>a-pooled-price-is-the-expectation-a-device-must-beat (5), the-emission-profile-switch-reaches-the-harness-the-artifact-and-the-board (10)</code></td>
+        <td class="proof"><code>a-pooled-price-is-recomputed-from-the-committed-records (4)</code></td>
+        <td><span class="state DONE">DONE</span></td>
+        <td class="why">DONE (§337) — R-314. The pooled pre-confirmation mean of the agreement &gt;= 2 cut over the four earlier committed Martian records (all F1 0.3558 / Core 0.3485) predicted the held-out corroborated confirmation record at all F1 0.3546 / Core 0.3480, errors −0.12 and −0.04 points, retiring the single-record estimate 0.4145 / 0.4150 as the highest of five samples. The stricter require agreement 3 cut is refused (corroborated-strict): its pooled mean 0.3568 / 0.3525 is below the agreement-2 pooled price and its confirmation record 0.3846 / 0.3777 sits more than two points above pooled in sample. The lane-exclusion lean cut (dropping testing and performance) improves every one of the five records by +0.01 to +1.46 all-F1 points (mean +0.77 / +0.72 Core) but stays below minimumDelta 0.0281, so it is registered, not published, and the policy language has no lane-exclusion step yet. The harness now gates the engine's ranked pre-cap pool before the profile budget and records emissionOrder: 'gate-before-budget', matching the product's review pr --emission order; on the R-313 pre-cap record that order admits 260 corroborated candidates instead of 250 (10 refills across 8 pull requests), and §337 re-attributes the distance to the old single-record price mainly to generation sampling rather than the cap. 5 unit cases, 10 harness/workflow cases, 4 E2E cases; the pre-cap candidate matrix is committed (benchmarks/martian-precap-corroborated.json) and the pooled price is recomputed from the committed records and checked in CI (benchmarks/martian-pooled-price.json).</td>
       </tr>
       </tbody>
     </table>

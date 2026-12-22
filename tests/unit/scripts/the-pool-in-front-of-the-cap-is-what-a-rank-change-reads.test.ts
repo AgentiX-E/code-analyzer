@@ -267,7 +267,11 @@ describe('the harness records the pool and the workflow lets the judge buy it', 
 
   it('reads the engine’s pre-cap list and writes it with the emitted flag and rank keys', () => {
     expect(harness).toContain('engine.lastRanked');
-    expect(harness).toContain('emittedBeforeCap.has(entry.finding)');
+    // R-314 / §337: the emitted flag follows what the gate-first arm posted, not what survived the engine's cap -
+    // a corroborated candidate ranked below the cap can be posted once the profile is applied before the budget.
+    expect(harness).toContain('emitted: posted.has(f)');
+    expect(harness).not.toContain('emittedBeforeCap.has(entry.finding)');
+    expect(harness).toContain("emissionOrder: 'gate-before-budget'");
     expect(harness).toContain('arrival: entry.index');
     expect(harness).toContain('pathCrowding: entry.pathCrowding');
     expect(harness).toContain('score: entry.score.score');

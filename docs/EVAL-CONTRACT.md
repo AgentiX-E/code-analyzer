@@ -32202,3 +32202,93 @@ among the 359 pre-cap candidates the cap did not post - the same "a cut over an 
 dispatch" relation §269 measured. A re-fill variant (gate before the cap) is the next device to price. No default
 moved. Artifacts committed: `benchmarks/field-comparison-corroborated.json`,
 `benchmarks/martian-harness-corroborated.json`, `benchmarks/martian-judge-matrix-corroborated.json`.
+
+### 337 R-314 (2026-12-22): the gate before the budget, the pooled price a device must beat, and two refusals on the Martian threshold axis
+
+**What this section corrects and registers.** Three claims from §336 are re-measured against artifacts the repository
+already holds (no model call): the gap to the pre-registered price is **not** mainly the cap-then-gate order; a device's
+pre-registered price has to be the **pooled mean across every committed record**, not one record's re-cut; and the
+obvious follow-up candidate (`require agreement 3`, which reads 38.46 / 37.77 on the confirmation matrix) is **refused**
+by that pooled price. One instrument defect is repaired (the harness applied the profile after the engine's cap, while
+the command applies the gate before the budget) and a paid confirmation of the corrected instrument is pre-registered.
+
+**1. The §336 gap re-attributed, from the run's own pre-cap pool.** §336 wrote that the corroborated arm could not
+re-fill a dropped slot from "the 359 pre-cap candidates the cap did not post". The run's pre-cap pool is committed as
+`benchmarks/martian-precap-corroborated.json` (609 rows, in the engine's ranked order, `emitted` marking the 250 the arm
+posted) and `scripts/martian-pooled-price.mjs` counts the re-fill: **260 of the 609 were corroborated (`agreement >= 2`),
+250 were posted, and only 10 corroborated candidates sat beyond the cap** (in eight pull requests; at threshold 3, 170
+admitted with 5 beyond the cap). So the cap-then-gate order lost **ten candidates, 4 % of the emitted set** - the
+remaining 349 pre-cap candidates were not corroborated and no order could have posted them. Under gate-before-budget the
+same generation posts 260; at the run's own corroborated precision (30.00 %, three of ten credited) that is
+all F1 2×78/(260+173) = **36.03 % (+0.57 points)**, and if all ten were credited it is **39.26 % (+3.80)** - a ceiling,
+not a forecast. The gap from 35.46 to the single-record re-cut of 41.45 is therefore **sampling**, as the pooled price
+below shows; the cap filter is a small, separately measurable effect, now queued as a paid confirmation (§337.6).
+
+**2. The pooled price replaces the single-record re-cut.** `benchmarks/martian-pooled-price.json` (written by
+`scripts/martian-pooled-price.mjs`; `--check` replays it from the committed matrices and the committed golden
+categories) prices five cuts over every committed Martian record, emitted rows only, with a maximum bipartite matching
+per pull request and the Core-158 profile re-indexed from the committed corpus:
+
+| record (matrix)                           | emitted | shipped F1 all / Core | agreement ≥ 2 all / Core | agreement ≥ 3 all / Core | agreement ≥ 4 all / Core | ≥ 2 without testing+performance all / Core |
+| ----------------------------------------- | ------: | --------------------: | -----------------------: | -----------------------: | -----------------------: | -----------------------------------------: |
+| `shipped-r312`                            |     504 |         26.59 / 25.38 |            33.87 / 33.18 |            34.02 / 33.74 |            33.33 / 33.73 |                              35.00 / 34.29 |
+| `pool`                                    |     517 |         27.54 / 25.78 |            35.56 / 34.02 |            33.52 / 32.65 |            27.92 / 27.20 |                              36.14 / 34.45 |
+| `wide-pool`                               |     499 |         26.79 / 25.88 |            34.13 / 33.93 |            35.20 / 35.01 |            32.50 / 32.13 |                              34.78 / 34.59 |
+| `defect-shape-pool`                       |     478 |         31.03 / 29.87 |            38.79 / 38.26 |            37.21 / 37.08 |            32.21 / 33.33 |                              38.79 / 38.22 |
+| `corroborated` (R-313)                    |     250 |         35.46 / 34.80 |            35.46 / 34.80 |            38.46 / 37.77 |            31.78 / 31.28 |                              36.92 / 36.27 |
+| **pooled, first four (pre-confirmation)** |         |     **27.98 / 26.73** |        **35.58 / 34.85** |            34.99 / 34.62 |            31.49 / 31.60 |                              36.18 / 35.38 |
+| **pooled, all five**                      |         |         29.48 / 28.34 |            35.56 / 34.84 |            35.68 / 35.25 |            31.55 / 31.54 |                              36.33 / 35.56 |
+
+**Registered rule from R-314 on**: a device's pre-registered price is the **pooled mean over every committed record,
+with the record that will test it held out**. The held-out `corroborated` record is the confirmation of §336's
+`agreement >= 2` device: pre-confirmation estimate **35.58 / 34.85**, measured **35.46 / 34.80** - an error of
+**−0.12 / −0.04 points**. The §336 pre-registration had quoted **41.45 / 41.50** from the R-312 record alone; that
+record's agreement-2 row (33.87 / 33.18) is the **highest of the four**, and a single record's re-cut was never an
+expectation. The confirmation record's own `emitted: 250` is its corroborated arm, which is why its `shipped` column
+equals its `agreement >= 2` column.
+
+**3. Refused: `require agreement 3` (`corroborated-strict`).** On the confirmation matrix, `agreement >= 3` reads
+P 39.39 / R 37.57 / **F1 38.46** (165 emitted, 65 TP) and Core 36.97 / 38.61 / **37.77** - above the Core floor and
+0.12 points short of the all-173 floor, which would have been the first arm to look like it clears one. The pooled
+price refuses it: over all five records it is **35.68 / 35.25** (pre-confirmation four: 34.99 / 34.62) - no robust gain
+over threshold 2 (35.56 / 34.84), and its best record is the one it was discovered on. **Registered as a named
+rejection**: a threshold fitted to the record that selected it, not shipped as a profile; the in-sample reading is
+recorded here so the next round does not rediscover it as if it were new. `agreement >= 4` pools 31.55 / 31.54 and is
+worse on both denominators.
+
+**4. Registered, not shipped: the lane-exclusion cut.** Dropping the `testing` and `performance` lanes inside
+`agreement >= 2` is the only cut in the set that is non-negative on **every** record (all deltas +1.13, +0.58, +0.66,
++0.01, +1.46; Core +1.11, +0.42, +0.66, −0.04, +1.46), pooling **+0.77 / +0.72** points (36.33 / 35.56 all five). It is
+a direction, not a promotion: below `packages/intelligence/config/promotion-rule.json`'s 0.0281 floor, and the policy
+language has no lane-exclusion step. Kept registered for the round that owns a lane step, and **the gate axis is at a
+plateau**: the remaining gap to the floors is not bought by filtering the same 250 rows - the next device has to add
+information (bounded tools that read callers, R2 in `planning/surpass-path-v2.md`), the only registered step whose
+size clears the resolution.
+
+**5. Instrument repair: the harness applies the profile before the cap.** `review pr --emission ...` hands the policy
+the findings the reviewer wrote and spends the profile's budget last; `.github/scripts/run-martian-harness.mjs` applied
+the engine's twelve-comment cap first and the profile gate afterwards - a cut the command does not apply, the §54
+class. From R-314 the harness gates the engine's **pre-cap ranked pool** (`engine.lastRanked`) through
+`admittedByProfile`, spends the profile's own budget step (read from `EMISSION_PROFILES` as `PROFILE_BUDGET`, never
+restated) last, marks `emitted` from the posted set, and records **`configuration.emissionOrder:
+'gate-before-budget'`**. On the shipped profile this is byte-identical (its gate admits every finding); on `defects`
+and `corroborated` a fresh run now emits what the command emits - earlier `defects` artifacts (runs `50954069605`,
+`50967208522`) stand as recorded under the old order and are not relabelled. The workflow's Re-cut step now reads
+`martian-pool-matrix.json` / `martian-pool-comparison.json` when `precap=on` (a declared input that previously failed
+the job at that step, after the judge had been paid for). New tests: 5 unit cases for the pooled price and re-fill,
+4 end-to-end cases driving the pricer CLI (committed record recomputes, tampered record refused, `--out` identical,
+unknown argument refused), 2 updated/new cases for the harness order and the workflow's pre-cap path.
+
+**6. Pre-registered confirmation dispatch of the corrected instrument.** Dispatch `martian-harness.yml` with
+`competitor=off`, `emission=corroborated`, **`precap=on`** (judges the whole pre-cap pool so the gate-first re-fill is
+arithmetic over paid verdicts, at about 2 100 judge pairs), `max_pull_requests=50`, `scope=pull-request`,
+`lane_set=shipped`, `defect_shapes=on`, `context_projection=off`, `cache_prefix=off`, `remarks=off`, `max_usd=6`,
+`max_pairs=6000`, judge `deepseek-chat` / `step3_judge_comments`. Prediction before the run: the emitted set is the
+gate-first order of a fresh pool (`~250–270` comments), the reading lands at the pooled estimate **35.58 / 34.85 ± one
+resolution unit (3.88 points)**, and the gate-first re-fill recovers about ten corroborated candidates of which ~3 are
+credited. Acceptance: `prsScored == 50` with no failure record; a partial run is reported as partial and moves
+nothing. The target floor stays **all ≥ 0.3858 / Core ≥ 0.3735**; it is cleared only if this accepted reading meets
+both denominators, and is never lowered. No default moves: `corroborated` stays opt-in, `shipped` is unchanged, AACR
+does not enable the gate. Artifacts to be committed after reading: `benchmarks/martian-harness-corroborated-refill.json`,
+`benchmarks/martian-pool-comparison-corroborated-refill.json`,
+`benchmarks/martian-pool-matrix-corroborated-refill.json`, `benchmarks/martian-selection-curve-corroborated-refill.json`.

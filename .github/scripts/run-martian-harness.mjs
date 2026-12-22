@@ -231,6 +231,10 @@ async function main() {
   const AGREEMENT_MIN = EMISSION_PROFILES[EMISSION].find(
     (step) => step.kind === 'require-agreement',
   )?.min;
+  // **The budget the profile spends**, read from the product's own steps rather than restated here: the profile
+  // decides how many comments a pull request may post, and a harness that sliced at its own twelve would price a
+  // budget the command does not apply the day a profile's budget step changes.
+  const PROFILE_BUDGET = EMISSION_PROFILES[EMISSION].find((step) => step.kind === 'budget').k;
   /** Whether the emission profile admits this finding. Every finding when the profile is `shipped`. */
   const admittedByProfile = (finding) => {
     if (EMISSION === 'defects' && !DEFECT_GATE.has(String(finding.category ?? ''))) return false;
@@ -287,6 +291,11 @@ async function main() {
       cachePrefix: CACHE_PREFIX ? 'on' : 'off',
       // **The emission profile the arm posted**, so a defects-only row cannot be compared as if it were the shipped one.
       emission: EMISSION,
+      // **The order the profile and the engine's budget were applied in**, recorded because it is a property of the
+      // arm: from R-314 the gate runs over the ranked pool before the budget, the order `review pr --emission ...`
+      // applies; every earlier artifact cut at the engine's twelve first and filtered afterwards, so a reader can tell
+      // which order produced a row without reading a changelog.
+      emissionOrder: 'gate-before-budget',
       // **The budget override after the profile**, recorded only when the dispatch asked for one, so a budget-4 row
       // cannot be compared as if it ran the profile's twelve-comment cut.
       ...(EMISSION_BUDGET === undefined ? {} : { emissionBudget: EMISSION_BUDGET }),
@@ -542,7 +551,6 @@ async function main() {
     // **The correction returns a rewritten object for a sentence it changed**, so the map from pre-correction to
     // post-correction findings is built by position before either list is turned into a row.
     const correctedFor = new Map(reviewed.map((finding, at) => [finding, findings[at] ?? finding]));
-    const emittedBeforeCap = new Set(engine.lastRanking ?? []);
     /**
      * **The order the engine's budget spent, applied to the rows this file writes.**
      *
@@ -569,13 +577,36 @@ async function main() {
       }))
       .sort((left, right) => left.rank - right.rank || left.at - right.at)
       .map((entry) => entry.finding);
-    // **The emission profile is part of the arm.** `shipped` posts every finding the engine's budget kept; `defects`
-    // posts only the three categories that profile names, after the budget - the same order `review pr --emission
-    // defects` applies (the report's policy stage), so the harness measures the product's cut.
-    const admitted = rankedOrder.filter((finding) => admittedByProfile(finding));
-    // **The budget is the last step, after the category gate**, the same order `review pr --emission defects
-    // --emission-budget k` applies. An override cuts the admitted list; without one the profile's own budget stands.
-    const ordered = EMISSION_BUDGET === undefined ? admitted : admitted.slice(0, EMISSION_BUDGET);
+    /**
+     * **The pool the emission profile gates, before the engine's budget.**
+     *
+     * The product applies the policy to the findings the reviewer wrote and spends the profile's budget last
+     * (`review pr --emission ...`): the gate decides *which* findings compete for the twelve slots. **This harness
+     * applied the engine's cap first and the profile gate afterwards** - so a slot a gated-out finding had taken was
+     * lost, and a corroborated finding the cap had left out could not fill it. On run `50994324434`'s own pre-cap pool
+     * that order dropped ten corroborated findings the gate-first order keeps (`250` posted against `260`; §337).
+     *
+     * **`engine.lastRanked` is the engine's pre-cap ranked pool**; the `file` arm ranks nothing (`null`) and keeps its
+     * arrival order, as before.
+     */
+    const rankedPool =
+      engine.lastRanked === null
+        ? rankedOrder
+        : engine.lastRanked.map((entry) => correctedFor.get(entry.finding) ?? entry.finding);
+    /**
+     * **The emission profile is part of the arm.** `shipped` posts every finding the budget keeps; `defects` posts
+     * only the three categories that profile names; `corroborated` only findings at least two producers reached. The
+     * gate runs **before** the budget, the same order the command applies, so the harness measures the product's cut.
+     */
+    const admitted = rankedPool.filter((finding) => admittedByProfile(finding));
+    // **The budget is the last step, after the gate** - the profile's own budget step unless the dispatch overrode it.
+    // The `file` arm keeps its no-slice contract; the pull-request arm spends `PROFILE_BUDGET` slots.
+    const ordered =
+      EMISSION_BUDGET !== undefined
+        ? admitted.slice(0, EMISSION_BUDGET)
+        : SCOPE === 'pull-request'
+          ? admitted.slice(0, PROFILE_BUDGET)
+          : admitted;
     // **The posted set, read once by the pool rows too**, so an emitted flag in the pre-cap matrix means the comment
     // was actually posted by this arm rather than merely admitted by the profile.
     const posted = new Set(ordered);
@@ -668,9 +699,9 @@ async function main() {
                 hedged: entry.score.features.hedged,
                 agreement: entry.score.features.agreement,
               },
-              // **Emitted means the engine kept it and the emission profile admits it**, so a row the profile left
-              // out is not counted as posted on the defects arm.
-              emitted: emittedBeforeCap.has(entry.finding) && posted.has(f),
+              // **Emitted means the gate-first order posted it.** A row the profile left out is not counted as posted
+              // on the defects arm, and a row the gate re-filled beyond the engine's own cap is.
+              emitted: posted.has(f),
               arrival: entry.index,
               pathCrowding: entry.pathCrowding,
               rank,

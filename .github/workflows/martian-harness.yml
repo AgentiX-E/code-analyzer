@@ -481,11 +481,30 @@ jobs:
       # builtins and one sibling module), so it costs nothing and it fails closed: a matrix that does not reproduce the
       # table beside it is an error rather than a second opinion.
       - name: Re-cut the verdicts at every budget
+        env:
+          # **Which files the judge pass wrote.** A pre-cap run publishes the pool record - the matrix that holds
+          # every candidate and the table whose published point is the emitted subset - so the curve has to read
+          # those two files; a step hard-wired to the emitted-run names would fail after the judge had been paid for.
+          MARTIAN_PRECAP: ${{ inputs.precap || 'off' }}
         run: |
           set -e
-          node scripts/martian-selection-curve.mjs benchmarks/martian-judge-matrix.json \
-            --field benchmarks/field-comparison.json \
+          if [ "$MARTIAN_PRECAP" = "on" ]; then
+            matrix=benchmarks/martian-pool-matrix.json
+            field=benchmarks/martian-pool-comparison.json
+          else
+            matrix=benchmarks/martian-judge-matrix.json
+            field=benchmarks/field-comparison.json
+          fi
+          node scripts/martian-selection-curve.mjs "$matrix" \
+            --field "$field" \
             --json benchmarks/martian-selection-curve.json
+
+      # **The price of a device is recomputed from the committed records, never typed.** The pooled expectation
+      # (`martian-pooled-price.mjs`) reads every committed Martian matrix with the tested record held out, and this
+      # step checks the committed price file against that arithmetic before the run is packaged. It calls no model
+      # and fails closed: a record edited without its price, or a price edited without its records, is an error.
+      - name: Check the pooled price against the committed records
+        run: node scripts/martian-pooled-price.mjs --check benchmarks/martian-pooled-price.json
 
       - name: Collect the figure
         if: always()

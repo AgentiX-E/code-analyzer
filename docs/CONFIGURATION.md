@@ -262,9 +262,16 @@ A paid fifty-PR confirmation dispatch (`50994324434`, `configuration.emission: '
 credited 75 of 173 at **P 30.00 % / R 43.35 % / F1 35.46 %** (Core-158: 28.40 / 44.94 / **34.80 %**) against the shipped
 R-312 arm's 29.91 / 28.44 with 489 findings (`+5.55` F1 all, `+6.36` Core, 239 fewer comments; generation spend
 $0.552192, 944 judge pairs, 0 unanswered). It lands below both target floors (all ≥ 38.58 %, Core ≥ 37.35 %), so the
-floor is unchanged and `corroborated` stays a measured opt-in arm (`docs/EVAL-CONTRACT.md` §336). The profile filters
-after the engine's twelve-comment cap, so dropped slots cannot be re-filled from the pre-cap pool - the gap to the
-offline price; a gate-before-cap re-fill variant is the next device to price.
+floor is unchanged and `corroborated` stays a measured opt-in arm (`docs/EVAL-CONTRACT.md` §336). Pooled over the
+four Martian records that preceded the confirmation, `agreement >= 2` reads 35.58 % all / 34.85 % Core, and the
+confirmation lands within 0.12 / 0.05 points of that estimate - the single-record re-cut (41.45 / 41.50) was the
+highest draw of the four. Measured on the run's own pre-cap pool, the cap-then-gate order dropped ten corroborated
+candidates (250 posted against 260 gate-first), so the gap to the single-record price is sampling rather than the cap
+filter (`docs/EVAL-CONTRACT.md` §337). From R-314 the harness applies the profile gate over the engine's ranked
+pre-cap pool **before** the profile's own budget - the order `review pr --emission ...` applies - and records
+`configuration.emissionOrder: 'gate-before-budget'`. Threshold 3 is refused by the pooled price (35.68 / 35.25 across
+the five records), and the lane-exclusion cut (dropping the `testing` and `performance` lanes) is the only registered
+cut non-negative on every record at +0.77 / +0.72 pooled, below the promotion floor.
 
 The report records the outcome under `summary.emissionPolicy`: `profile`, `budgetOverride`, `rule`, `kept`,
 `droppedUngrounded`, `droppedUncorroborated`, `droppedByCategory`, `droppedByPathClass`, `outsideProfile`,
@@ -289,8 +296,9 @@ bar (F1 ≥ 33.0, precision ≥ 30.0 %) and landing above the offline curve; `de
 no default moved (`docs/EVAL-CONTRACT.md` §334). The Martian harness takes the same switch as its `emission`
 dispatch input (`shipped`, `defects` or `corroborated`), imports `DEFECT_CATEGORIES` and `EMISSION_PROFILES` from the
 built intelligence module, applies the defects gate or the corroborated threshold (read from the profile's own
-`require-agreement` step, not restated) after the twelve-finding budget and writes `configuration.emission` (and
-`configuration.emissionBudget` when overridden) into its artifact.
+`require-agreement` step, not restated) over the engine's ranked pre-cap pool before the profile's own budget, and
+writes `configuration.emission` (`configuration.emissionOrder: 'gate-before-budget'`, and `configuration.emissionBudget`
+when overridden) into its artifact.
 
 ### Same-LLM competitor arms (Martian harness)
 

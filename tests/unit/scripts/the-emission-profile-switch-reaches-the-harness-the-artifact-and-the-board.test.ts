@@ -52,16 +52,39 @@ describe('the emission profile reaches the harness, the artifact and the board',
     expect(HARNESS).not.toMatch(/agreement\s*>=\s*2/u);
   });
 
-  it('filters the written reviews by the profile and records the arm in the artifact', () => {
+  it('gates the ranked pool before the budget, the order the product applies, and records that order', () => {
     expect(HARNESS).toContain('emission: EMISSION');
+    // **The gate runs over the engine's pre-cap ranked pool**, so a finding the cap would have kept out still
+    // competes for a slot when the profile admits it - the order `review pr --emission ...` applies, where the
+    // policy's gate precedes its twelve-comment budget (R-314, §337).
+    expect(HARNESS).toContain("emissionOrder: 'gate-before-budget'");
     expect(HARNESS).toContain(
-      'const admitted = rankedOrder.filter((finding) => admittedByProfile(finding));',
+      'engine.lastRanked.map((entry) => correctedFor.get(entry.finding) ?? entry.finding)',
     );
-    expect(HARNESS).toMatch(
-      /const ordered =\s*EMISSION_BUDGET === undefined\s*\?\s*admitted\s*:\s*admitted\.slice\(0, EMISSION_BUDGET\);/u,
+    expect(HARNESS).toContain(
+      'const admitted = rankedPool.filter((finding) => admittedByProfile(finding));',
+    );
+    // **The budget is the profile's own budget step**, read from the product's table rather than restated here.
+    expect(HARNESS).toContain(
+      "const PROFILE_BUDGET = EMISSION_PROFILES[EMISSION].find((step) => step.kind === 'budget').k;",
     );
     expect(HARNESS).toContain('const posted = new Set(ordered);');
-    expect(HARNESS).toContain('emitted: emittedBeforeCap.has(entry.finding) && posted.has(f)');
+    // **Emitted means posted by this order**, because a gate-first fill can reach a candidate the engine's own cap
+    // did not keep - the flag cannot require membership in the cap any more.
+    expect(HARNESS).toContain('emitted: posted.has(f)');
+    expect(HARNESS).not.toContain('emittedBeforeCap.has(entry.finding) && posted.has(f)');
+    // **The cap-then-gate order is gone**: the profile filter no longer reads the engine's post-cap slice.
+    expect(HARNESS).not.toContain('rankedOrder.filter((finding) => admittedByProfile(finding))');
+  });
+
+  it('re-cuts the pool matrix when the pre-cap flag is on instead of a matrix that run never wrote', () => {
+    // **A declared dispatch input that fails the job it configures is a defect**: the pre-cap run writes
+    // `martian-pool-matrix.json` and `martian-pool-comparison.json`, so a Re-cut step hard-wired to the
+    // emitted-run filenames would fail after the judge had already been paid for.
+    expect(WORKFLOW).toMatch(
+      /if \[ "\$MARTIAN_PRECAP" = "on" \]; then\s+matrix=benchmarks\/martian-pool-matrix\.json\s+field=benchmarks\/martian-pool-comparison\.json/u,
+    );
+    expect(WORKFLOW).toContain('node scripts/martian-selection-curve.mjs "$matrix"');
   });
 
   it('reads MARTIAN_EMISSION_BUDGET, refuses a budget outside 1..64, and records it in the configuration', () => {

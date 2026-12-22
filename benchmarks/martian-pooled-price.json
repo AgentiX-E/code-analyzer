@@ -1,0 +1,452 @@
+{
+  "version": "martian-pooled-price-v1",
+  "records": [
+    {
+      "name": "shipped-r312",
+      "matrix": "benchmarks/martian-judge-matrix.json",
+      "cuts": {
+        "shipped": {
+          "emitted": 504,
+          "truePositives": 90,
+          "coreTruePositives": 84,
+          "goldens": 173,
+          "coreGoldens": 158,
+          "precision": 0.17857142857142858,
+          "recall": 0.5202312138728323,
+          "f1": 0.2658788774002954,
+          "corePrecision": 0.16666666666666666,
+          "coreRecall": 0.5316455696202531,
+          "coreF1": 0.2537764350453172
+        },
+        "agreement-2": {
+          "emitted": 264,
+          "truePositives": 74,
+          "coreTruePositives": 70,
+          "goldens": 173,
+          "coreGoldens": 158,
+          "precision": 0.2803030303030303,
+          "recall": 0.4277456647398844,
+          "f1": 0.33867276887871856,
+          "corePrecision": 0.26515151515151514,
+          "coreRecall": 0.4430379746835443,
+          "coreF1": 0.33175355450236965
+        },
+        "agreement-3": {
+          "emitted": 168,
+          "truePositives": 58,
+          "coreTruePositives": 55,
+          "goldens": 173,
+          "coreGoldens": 158,
+          "precision": 0.34523809523809523,
+          "recall": 0.3352601156069364,
+          "f1": 0.34017595307917886,
+          "corePrecision": 0.3273809523809524,
+          "coreRecall": 0.34810126582278483,
+          "coreF1": 0.3374233128834356
+        },
+        "agreement-4": {
+          "emitted": 91,
+          "truePositives": 44,
+          "coreTruePositives": 42,
+          "goldens": 173,
+          "coreGoldens": 158,
+          "precision": 0.4835164835164835,
+          "recall": 0.2543352601156069,
+          "f1": 0.3333333333333333,
+          "corePrecision": 0.46153846153846156,
+          "coreRecall": 0.26582278481012656,
+          "coreF1": 0.3373493975903614
+        },
+        "agreement-2-lean": {
+          "emitted": 227,
+          "truePositives": 70,
+          "coreTruePositives": 66,
+          "goldens": 173,
+          "coreGoldens": 158,
+          "precision": 0.30837004405286345,
+          "recall": 0.4046242774566474,
+          "f1": 0.35,
+          "corePrecision": 0.2907488986784141,
+          "coreRecall": 0.4177215189873418,
+          "coreF1": 0.34285714285714286
+        }
+      }
+    },
+    {
+      "name": "pool",
+      "matrix": "benchmarks/martian-pool-matrix.json",
+      "cuts": {
+        "shipped": {
+          "emitted": 517,
+          "truePositives": 95,
+          "coreTruePositives": 87,
+          "goldens": 173,
+          "coreGoldens": 158,
+          "precision": 0.18375241779497098,
+          "recall": 0.5491329479768786,
+          "f1": 0.2753623188405797,
+          "corePrecision": 0.16827852998065765,
+          "coreRecall": 0.5506329113924051,
+          "coreF1": 0.2577777777777778
+        },
+        "agreement-2": {
+          "emitted": 277,
+          "truePositives": 80,
+          "coreTruePositives": 74,
+          "goldens": 173,
+          "coreGoldens": 158,
+          "precision": 0.2888086642599278,
+          "recall": 0.4624277456647399,
+          "f1": 0.3555555555555555,
+          "corePrecision": 0.26714801444043323,
+          "coreRecall": 0.46835443037974683,
+          "coreF1": 0.3402298850574713
+        },
+        "agreement-3": {
+          "emitted": 185,
+          "truePositives": 60,
+          "coreTruePositives": 56,
+          "goldens": 173,
+          "coreGoldens": 158,
+          "precision": 0.32432432432432434,
+          "recall": 0.3468208092485549,
+          "f1": 0.33519553072625696,
+          "corePrecision": 0.3027027027027027,
+          "coreRecall": 0.35443037974683544,
+          "coreF1": 0.326530612244898
+        },
+        "agreement-4": {
+          "emitted": 92,
+          "truePositives": 37,
+          "coreTruePositives": 34,
+          "goldens": 173,
+          "coreGoldens": 158,
+          "precision": 0.40217391304347827,
+          "recall": 0.2138728323699422,
+          "f1": 0.2792452830188679,
+          "corePrecision": 0.3695652173913043,
+          "coreRecall": 0.21518987341772153,
+          "coreF1": 0.27199999999999996
+        },
+        "agreement-2-lean": {
+          "emitted": 231,
+          "truePositives": 73,
+          "coreTruePositives": 67,
+          "goldens": 173,
+          "coreGoldens": 158,
+          "precision": 0.31601731601731603,
+          "recall": 0.42196531791907516,
+          "f1": 0.36138613861386143,
+          "corePrecision": 0.29004329004329005,
+          "coreRecall": 0.4240506329113924,
+          "coreF1": 0.3444730077120823
+        }
+      }
+    },
+    {
+      "name": "wide-pool",
+      "matrix": "benchmarks/martian-wide-pool-matrix.json",
+      "cuts": {
+        "shipped": {
+          "emitted": 499,
+          "truePositives": 90,
+          "coreTruePositives": 85,
+          "goldens": 173,
+          "coreGoldens": 158,
+          "precision": 0.18036072144288579,
+          "recall": 0.5202312138728323,
+          "f1": 0.26785714285714285,
+          "corePrecision": 0.17034068136272545,
+          "coreRecall": 0.5379746835443038,
+          "coreF1": 0.258751902587519
+        },
+        "agreement-2": {
+          "emitted": 290,
+          "truePositives": 79,
+          "coreTruePositives": 76,
+          "goldens": 173,
+          "coreGoldens": 158,
+          "precision": 0.27241379310344827,
+          "recall": 0.45664739884393063,
+          "f1": 0.3412526997840173,
+          "corePrecision": 0.2620689655172414,
+          "coreRecall": 0.4810126582278481,
+          "coreF1": 0.33928571428571436
+        },
+        "agreement-3": {
+          "emitted": 219,
+          "truePositives": 69,
+          "coreTruePositives": 66,
+          "goldens": 173,
+          "coreGoldens": 158,
+          "precision": 0.3150684931506849,
+          "recall": 0.3988439306358382,
+          "f1": 0.3520408163265306,
+          "corePrecision": 0.3013698630136986,
+          "coreRecall": 0.4177215189873418,
+          "coreF1": 0.3501326259946949
+        },
+        "agreement-4": {
+          "emitted": 147,
+          "truePositives": 52,
+          "coreTruePositives": 49,
+          "goldens": 173,
+          "coreGoldens": 158,
+          "precision": 0.35374149659863946,
+          "recall": 0.30057803468208094,
+          "f1": 0.325,
+          "corePrecision": 0.3333333333333333,
+          "coreRecall": 0.310126582278481,
+          "coreF1": 0.321311475409836
+        },
+        "agreement-2-lean": {
+          "emitted": 241,
+          "truePositives": 72,
+          "coreTruePositives": 69,
+          "goldens": 173,
+          "coreGoldens": 158,
+          "precision": 0.2987551867219917,
+          "recall": 0.4161849710982659,
+          "f1": 0.34782608695652173,
+          "corePrecision": 0.2863070539419087,
+          "coreRecall": 0.43670886075949367,
+          "coreF1": 0.3458646616541353
+        }
+      }
+    },
+    {
+      "name": "defect-shape-pool",
+      "matrix": "benchmarks/martian-defect-shape-pool-matrix.json",
+      "cuts": {
+        "shipped": {
+          "emitted": 478,
+          "truePositives": 101,
+          "coreTruePositives": 95,
+          "goldens": 173,
+          "coreGoldens": 158,
+          "precision": 0.2112970711297071,
+          "recall": 0.5838150289017341,
+          "f1": 0.3102918586789555,
+          "corePrecision": 0.19874476987447698,
+          "coreRecall": 0.6012658227848101,
+          "coreF1": 0.29874213836477986
+        },
+        "agreement-2": {
+          "emitted": 255,
+          "truePositives": 83,
+          "coreTruePositives": 79,
+          "goldens": 173,
+          "coreGoldens": 158,
+          "precision": 0.3254901960784314,
+          "recall": 0.4797687861271676,
+          "f1": 0.3878504672897196,
+          "corePrecision": 0.30980392156862746,
+          "coreRecall": 0.5,
+          "coreF1": 0.38256658595641646
+        },
+        "agreement-3": {
+          "emitted": 171,
+          "truePositives": 64,
+          "coreTruePositives": 61,
+          "goldens": 173,
+          "coreGoldens": 158,
+          "precision": 0.3742690058479532,
+          "recall": 0.3699421965317919,
+          "f1": 0.3720930232558139,
+          "corePrecision": 0.3567251461988304,
+          "coreRecall": 0.3860759493670886,
+          "coreF1": 0.3708206686930091
+        },
+        "agreement-4": {
+          "emitted": 94,
+          "truePositives": 43,
+          "coreTruePositives": 42,
+          "goldens": 173,
+          "coreGoldens": 158,
+          "precision": 0.4574468085106383,
+          "recall": 0.24855491329479767,
+          "f1": 0.32209737827715357,
+          "corePrecision": 0.44680851063829785,
+          "coreRecall": 0.26582278481012656,
+          "coreF1": 0.3333333333333333
+        },
+        "agreement-2-lean": {
+          "emitted": 224,
+          "truePositives": 77,
+          "coreTruePositives": 73,
+          "goldens": 173,
+          "coreGoldens": 158,
+          "precision": 0.34375,
+          "recall": 0.44508670520231214,
+          "f1": 0.3879093198992443,
+          "corePrecision": 0.32589285714285715,
+          "coreRecall": 0.4620253164556962,
+          "coreF1": 0.3821989528795811
+        }
+      }
+    },
+    {
+      "name": "corroborated",
+      "matrix": "benchmarks/martian-judge-matrix-corroborated.json",
+      "cuts": {
+        "shipped": {
+          "emitted": 250,
+          "truePositives": 75,
+          "coreTruePositives": 71,
+          "goldens": 173,
+          "coreGoldens": 158,
+          "precision": 0.3,
+          "recall": 0.43352601156069365,
+          "f1": 0.35460992907801414,
+          "corePrecision": 0.284,
+          "coreRecall": 0.44936708860759494,
+          "coreF1": 0.34803921568627444
+        },
+        "agreement-2": {
+          "emitted": 250,
+          "truePositives": 75,
+          "coreTruePositives": 71,
+          "goldens": 173,
+          "coreGoldens": 158,
+          "precision": 0.3,
+          "recall": 0.43352601156069365,
+          "f1": 0.35460992907801414,
+          "corePrecision": 0.284,
+          "coreRecall": 0.44936708860759494,
+          "coreF1": 0.34803921568627444
+        },
+        "agreement-3": {
+          "emitted": 165,
+          "truePositives": 65,
+          "coreTruePositives": 61,
+          "goldens": 173,
+          "coreGoldens": 158,
+          "precision": 0.3939393939393939,
+          "recall": 0.37572254335260113,
+          "f1": 0.3846153846153846,
+          "corePrecision": 0.3696969696969697,
+          "coreRecall": 0.3860759493670886,
+          "coreF1": 0.3777089783281734
+        },
+        "agreement-4": {
+          "emitted": 85,
+          "truePositives": 41,
+          "coreTruePositives": 38,
+          "goldens": 173,
+          "coreGoldens": 158,
+          "precision": 0.4823529411764706,
+          "recall": 0.23699421965317918,
+          "f1": 0.3178294573643411,
+          "corePrecision": 0.4470588235294118,
+          "coreRecall": 0.24050632911392406,
+          "coreF1": 0.31275720164609055
+        },
+        "agreement-2-lean": {
+          "emitted": 217,
+          "truePositives": 72,
+          "coreTruePositives": 68,
+          "goldens": 173,
+          "coreGoldens": 158,
+          "precision": 0.3317972350230415,
+          "recall": 0.4161849710982659,
+          "f1": 0.36923076923076925,
+          "corePrecision": 0.31336405529953915,
+          "coreRecall": 0.43037974683544306,
+          "coreF1": 0.36266666666666664
+        }
+      }
+    }
+  ],
+  "pooled": {
+    "preConfirmation": {
+      "records": 4,
+      "cuts": {
+        "shipped": {
+          "meanF1": 0.2798475494442434,
+          "meanCoreF1": 0.26726206344384845,
+          "meanPrecision": 0.1884954097347481,
+          "meanRecall": 0.5433526011560694
+        },
+        "agreement-2": {
+          "meanF1": 0.3558328728770027,
+          "meanCoreF1": 0.34845893495049296,
+          "meanPrecision": 0.29175392093620944,
+          "meanRecall": 0.45664739884393063
+        },
+        "agreement-3": {
+          "meanF1": 0.3498763308469451,
+          "meanCoreF1": 0.34622680495400937,
+          "meanPrecision": 0.33972497964026444,
+          "meanRecall": 0.3627167630057804
+        },
+        "agreement-4": {
+          "meanF1": 0.31491899865733874,
+          "meanCoreF1": 0.3159985515833827,
+          "meanPrecision": 0.42421967541730987,
+          "meanRecall": 0.2543352601156069
+        },
+        "agreement-2-lean": {
+          "meanF1": 0.36178038636740684,
+          "meanCoreF1": 0.3538484412757354,
+          "meanPrecision": 0.3167231366980428,
+          "meanRecall": 0.42196531791907516
+        }
+      }
+    },
+    "all": {
+      "records": 5,
+      "cuts": {
+        "shipped": {
+          "meanF1": 0.29480002537099753,
+          "meanCoreF1": 0.2834174938923336,
+          "meanPrecision": 0.2107963277877985,
+          "meanRecall": 0.5213872832369943
+        },
+        "agreement-2": {
+          "meanF1": 0.355588284117205,
+          "meanCoreF1": 0.34837499109764924,
+          "meanPrecision": 0.29340313674896756,
+          "meanRecall": 0.45202312138728323
+        },
+        "agreement-3": {
+          "meanF1": 0.35682414160063297,
+          "meanCoreF1": 0.35252323962884213,
+          "meanPrecision": 0.3505678625000903,
+          "meanRecall": 0.36531791907514455
+        },
+        "agreement-4": {
+          "meanF1": 0.31550109039873925,
+          "meanCoreF1": 0.31535028159592426,
+          "meanPrecision": 0.435846328569142,
+          "meanRecall": 0.2508670520231214
+        },
+        "agreement-2-lean": {
+          "meanF1": 0.3632704629400793,
+          "meanCoreF1": 0.35561208635392166,
+          "meanPrecision": 0.3197379563630426,
+          "meanRecall": 0.4208092485549133
+        }
+      }
+    }
+  },
+  "prediction": {
+    "device": "agreement-2",
+    "estimatedOn": 4,
+    "preConfirmationMeanF1": 0.3558328728770027,
+    "preConfirmationMeanCoreF1": 0.34845893495049296,
+    "measuredOn": "corroborated",
+    "measuredF1": 0.35460992907801414,
+    "measuredCoreF1": 0.34803921568627444,
+    "errorPointsAll": -0.12229437989885739,
+    "errorPointsCore": -0.0419719264218521
+  },
+  "refill": {
+    "pool": 609,
+    "emitted": 250,
+    "admitted": 260,
+    "gateFirst": 260,
+    "refill": 10,
+    "budget": 12,
+    "agreementMin": 2
+  }
+}
