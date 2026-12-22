@@ -32342,4 +32342,5 @@ at **P 32.24 % / R 45.66 % / F1 37.80 %**, **Core-158 76 of 158 at P 31.02 % / R
   `the-emission-profile-switch-reaches-the-harness-the-artifact-and-the-board` asserts the check's position precedes
   the judge pass. The artifact names to commit are the four below; the pooled register now prices **six** records
   (`POOLED_RECORDS` gains `corroborated-refill`; the §337.2–§337.4 refusals remain pinned to the five-record register
-  they were decided on).
+  they were decided on). A one-pull-request smoke re-dispatch on the fix commit (`51014975273`) completed **success**:
+  the pooled-price check ran as step 5, before the judge pass at step 19.
