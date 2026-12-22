@@ -31898,3 +31898,26 @@ the spawned CLI exits 2 on `--emission defect`, and `--emission defects --format
 `tests/unit/scripts/the-emission-profile-switch-reaches-the-harness-the-artifact-and-the-board.test.ts` (5 tests: the
 harness input, the import of `DEFECT_CATEGORIES`, no copied category list, the workflow choice input and env line,
 and `engineOf` reading `configuration.emission` back, absent on old records).
+
+**The paid reading and the verdict (run `50954069605`, commit `573e288b`, 50 PRs, `emission: defects`).** The
+committed artifact carries `configuration.emission: 'defects'`, `prsScored: 50`, `order: 'engine-rank'`,
+`preCap: { candidates: 629, emitted: 359 }`: the engine emitted **359** findings in the three categories and the
+judge (`deepseek-chat`, `step3_judge_comments`, 1 392 candidate-golden pairs, 0 unanswered) credited **87** of 173
+goldens — **P 24.23 % / R 50.29 % / F1 32.71 %** (greedy identical: 87 TP, 272 FP, 86 FN). Against the shipped
+artifact row (429 emitted, 83 credited, P 19.35 % / R 47.98 % / F1 27.57 %) that is **+4.88 P, +2.31 R, +5.14 F1**
+and 70 fewer emitted findings; generation spend **$1.086453** (250 calls, 0 failures, 0 retries, 14.5 % cache
+hits) and the judge bill stayed inside the pair ceiling. **The pre-registered acceptance rule is not met**: F1 32.71
+is below 33.0 and recall 50.29 % is above the 48.55 % / 48.55-bound clause, so under the rule the reading is
+reported as measured, the `defects` profile stays opt-in and the shipped default is untouched. The selection curve
+the same artifact published is the next candidate rather than a claim: at **budget 4** the same verdicts read
+64 TP / 121 FP / 185 emitted → **P 34.59 % / R 36.99 % / F1 35.75 %** (budget 3: 143 emitted, F1 34.81 %; budget 12
+is the delivered point, F1 32.71 %), which is a re-cut of paid verdicts and needs its own pre-registered dispatch.
+
+**The smoke dispatch before it (run `50952254570`, commit `998d7969`, `max_pull_requests=5`) failed with
+`tools with candidates 0` after spending $0.135639 and judging nothing.** The cause was not the emission profile:
+`field-comparison.mjs` sliced the benchmark data file's first `MAX_PRS` keys, while the harness had reviewed five
+`cal.com` rows that sort later in that data file, so the table scored five pull requests nobody reviewed. Fixed in
+`c792236` (`prUrlsToScore(data, ours, limit)` takes the URLs from our candidates file when it exists, filtered to
+URLs the data has; falls back to the data order when no candidates file exists) with two red-first cases in
+`tests/unit/scripts/the-table-and-our-arm-are-one-measurement.test.ts` (7 tests in the file), declared in
+`field-comparison.d.mts` (`35251b8`).

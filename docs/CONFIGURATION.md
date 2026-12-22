@@ -245,8 +245,11 @@ outsideProfile + truncatedByBudget = findings.length`.
 On the committed Martian artifact (fifty pull requests) the `defects` profile is priced offline at P 0.2747 /
 R 0.4335 / F1 0.3363 (273 emitted, 75 credited) against the shipped profile's P 0.1958 / R 0.4855 / F1 0.2757 (429
 emitted, 83 credited): it drops 112 architecture, 36 maintainability, 5 documentation and 3 style findings and raises
-precision. On the AACR artifact the same gate loses (F1 36.51 → 31.29), which is why it is a named profile and not
-the default. The Martian harness takes the same switch as its `emission` dispatch input (`shipped` or `defects`),
+precision. A paid fifty-PR dispatch (`50954069605`, `configuration.emission: 'defects'`) then emitted 359 findings
+and credited 87 of 173 at **P 24.23 % / R 50.29 % / F1 32.71 %** against the shipped artifact row's
+19.35 / 47.98 / 27.57 (`+5.14` F1, 70 fewer findings, generation spend $1.086453); the pre-registered bar of F1 >= 33.0
+was not met, so the profile stays opt-in. On the AACR artifact the same gate loses (F1 36.51 → 31.29), which is why it
+is a named profile and not the default. The Martian harness takes the same switch as its `emission` dispatch input (`shipped` or `defects`),
 imports `DEFECT_CATEGORIES` from the built intelligence module, applies it after the twelve-finding budget and writes
 `configuration.emission` into its artifact.
 
