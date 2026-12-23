@@ -3967,9 +3967,13 @@ async function main() {
             competitor.parsedCount = list.length;
             competitor.countsAgree =
               prose.declaredCount === null ? null : prose.declaredCount === list.length;
-            if (!list.length) {
+            if (!list.length && !prose.emptyReview) {
               // **What the candidates said, not only that they all failed.** `lastError` was written on every failed
               // candidate and read by nothing, so a parse that fell through to prose lost the reason it had to.
+              // **An explicit zero is not this error**: `Review complete: 0 finding(s)` and
+              // `Review skipped: no items were selected.` name a completed review that found nothing (or that the
+              // tool's own filters left nothing to read), so the row is recorded with zero findings instead of
+              // becoming a retriable hole that never closes (§362).
               throw new Error(
                 `the report parsed to no findings (${prose.findings.length} prose, no JSON candidate parsed; last candidate error: ${lastError ?? 'none'})`,
               );

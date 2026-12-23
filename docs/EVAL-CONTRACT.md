@@ -33398,3 +33398,55 @@ spend: the run's spend is read from the artifact, never from this estimate.
 joins `benchmarks/aacr/unreachable-rows.json` only on `stage: range` with `upload-pack: not our ref` and the same
 golden count). The target floor stays **0.3739**: the competitor's same-LLM slice reading is reported beside it and
 the target rises only if the competitor exceeds it.
+
+### 361 R-324 (2026-12-23): the generic evaluation contract lands — metrics, probes, thresholds, decision traces and a checked report (issue #102)
+
+Issue #102 asked for an evaluation pattern that does not depend on this repository's corpora: labelled probes, pure
+metrics, an explicit threshold table, decision traces with a deterministic digest, a byte-stable evidence artifact and
+a gate that fails CI. §360's paid window runs beside this at $0.
+
+- **`packages/verify/src/evidence/metrics.ts`** — `recallAtK`, `precisionAtK`, `mrr`, `ndcgAtK`, `pairwiseMetrics`
+  (`tp/fp/fn` + precision/recall/F1) and `clusterPurity`, all rounded by `roundMetric` to four decimals; empty
+  denominators return `0` and non-finite values throw `RangeError` rather than serialising `null`.
+- **`packages/verify/src/evidence/probes.ts`** — `PROBE_SCHEMA = 'code-analyzer-probe-set/v1'` validation that returns
+  every problem (`probeSetProblems`) and a parser (`parseProbeSet`); `evaluateThresholds` returns sorted decisions
+  (`OK`, `MISSING_METRIC`, `BELOW_MIN`, `ABOVE_MAX`, or a rule's own code) and refuses a missing metric; `canonicalJson`
+  - `digestOf` (`sha256:`); `buildEvidenceReport` emits `EVIDENCE_SCHEMA = 'code-analyzer-evidence/v1'` with no
+    timestamps, paths, pids or iteration-order fields and a digest over its own body.
+- **`packages/verify/src/evidence/decision-trace.ts`** — `decisionTrace` records
+  `{gate, subject, operation, target, allow, code, steps}` with a digest over those fields; `runDecisionMatrix`
+  compares outcomes and codes with the registered matrix and counts `unexpectedAllows` and `falseDenies` apart;
+  `traceLogJson` sorts traces by digest so input order cannot leak.
+- **`scripts/evidence-report.mjs`** — CLI gate over the modules (`--probes/--metrics/--thresholds/--groups/--out/
+--check`): exit 0 accepted (and byte-identical under `--check`), 1 refused or drifted, 2 malformed input.
+- **Tests:** `packages/verify/src/__tests__/evidence-contract.test.ts` (20 cases; the three modules read 100 % on
+  statements, branches, functions and lines) and `tests/e2e/a-probe-set-is-gated-by-its-thresholds.test.ts` (3 cases
+  driving the real CLI: repeat run byte-identical, refusal codes, tamper drift, malformed inputs).
+
+### 362 R-324 (2026-12-23): the zero-finding summary is a completed review, and the skip-159 window is dispatched again (B2 continuation)
+
+**1. What the first skip-159 run found.** Run `51284406604` (§360) reviewed 25/25 rows at **$0.9953** (reviewer
+$0.5737 / 1,145 calls / 0 failures / 0 retries / 92.2 % cache hit; judge $0.4216 / 5,145 calls / 0 failures /
+0 rate-limited; cache-neutral $2.5844; ceiling $12) and recorded **0 rows**: the same three holes failed again at `stage: parse` and the five Keycloak rows stayed
+`stage: range`. The three raw outputs are the finding: one says `Review complete: 0 finding(s) across 1 selected
+item(s).`, another `Review complete: 0 finding(s) across 2 selected item(s).`, and the third `Review skipped: no
+items were selected.` (the tool's include/exclude filters left only Go test files). `parseProseReport` already read the
+declared count, but the harness threw `the report parsed to no findings` whenever the parsed list was empty, so an
+explicit zero was classed as a parse failure.
+
+**2. The repair (no competitor change, no judge change).** `scripts/lib/ocr-arm.mjs` adds `REVIEW_SKIPPED` and an
+`emptyReview` flag — true when no finding was parsed and the tool declared zero or said it skipped for no selected
+items. A stream with no summary, or a header declaring findings with no body, is still not an empty review.
+`.github/scripts/aacr-bench.mjs` accepts an empty list only when `prose.emptyReview` is true, so those rows are recorded
+with zero findings and `countsAgree: true` (or `declaredCount: null` for the skipped form) instead of staying holes.
+Tests: `the-competitors-report-has-one-parser` gains a case for both summaries and both negative shapes; the three
+captured outputs from run `51284406604` all read `emptyReview: true` offline.
+
+**3. Pre-registered re-dispatch (written before the dispatch).** One dispatch of `aacr-bench.yml` on the master head
+carrying this section: `dataset: aacr`, `skip_pull_requests: 159`, `max_pull_requests: 25`, `competitor: record`,
+`file_semantic_judge: on`; arms and judge unchanged from §360; ceiling `AACR_MAX_USD=12`; expected under **$1.2**
+(17 replay rows, 3 recorded rows with zero findings, 5 blocked Keycloak rows). Acceptance: all three holes close as
+recorded rows, the union merge moves the baseline by exactly those rows (174 → **177 / 196**), `aacr-paired-replay
+--check` reproduces the shipped figures, the competitor arm is non-degenerate, and if a hole still fails at
+`stage: parse` it stays a named hole rather than becoming a zero row. Target floor **0.3739** unchanged until the
+same-LLM slice says otherwise.

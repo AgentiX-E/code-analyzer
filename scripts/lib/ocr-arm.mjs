@@ -41,6 +41,8 @@ import { join } from 'node:path';
 export const REVIEW_SEPARATOR = /^\u2500{3}\s+(.+?):(\d+)-(\d+)\s+\u2500{3}$/;
 export const REVIEW_TAG = /^\[([^\u00b7\]]+?)\s*\u00b7\s*([^\]]+?)\]\s*(.*)$/;
 export const REVIEW_COUNT = /Review complete:\s*(\d+)\s+finding/i;
+/** The summary a run prints when its include/exclude rules leave it nothing to read. */
+export const REVIEW_SKIPPED = /Review skipped:\s*no items were selected/i;
 
 /**
  * **The report, read from a whole output rather than from a guess.**
@@ -58,12 +60,17 @@ export function parseProseReport(text) {
   const lines = String(text).split(String.fromCharCode(10));
   const findings = [];
   let declaredCount = null;
+  let skipped = false;
   let current = null;
   for (const raw of lines) {
     const line = raw.replace(/\r$/, '');
     const countMatch = REVIEW_COUNT.exec(line);
     if (countMatch) {
       declaredCount = Number(countMatch[1]);
+      continue;
+    }
+    if (REVIEW_SKIPPED.test(line)) {
+      skipped = true;
       continue;
     }
     const sep = REVIEW_SEPARATOR.exec(line);
@@ -93,9 +100,19 @@ export function parseProseReport(text) {
     current.body.push(line);
   }
   if (current) findings.push(current);
+  const parsed = findings.map((f) => ({ ...f, body: f.body.join(String.fromCharCode(10)).trim() }));
+  // **An explicit zero is a completed review, not a parse failure.** The tool prints
+  // `Review complete: 0 finding(s) ...` when it read the changed files and found nothing, and
+  // `Review skipped: no items were selected.` when its own filters left nothing to read. Both are
+  // observations the paired record can hold as zero findings; the first two AACR windows lost three
+  // holes to the parser classing these two summaries as `stage: parse` because no separator
+  // followed the header.
+  const emptyReview = parsed.length === 0 && (declaredCount === 0 || skipped);
   return {
     declaredCount,
-    findings: findings.map((f) => ({ ...f, body: f.body.join(String.fromCharCode(10)).trim() })),
+    skipped,
+    emptyReview,
+    findings: parsed,
   };
 }
 

@@ -9,6 +9,9 @@ export const REVIEW_TAG: RegExp;
 /** The header's own count, which is what a parser's omissions are measured against. */
 export const REVIEW_COUNT: RegExp;
 
+/** The summary the tool prints when its include/exclude rules leave it nothing to read. */
+export const REVIEW_SKIPPED: RegExp;
+
 /** One finding as the report states it, with its body gathered across lines. */
 export interface ProseFinding {
   readonly path: string;
@@ -22,6 +25,8 @@ export interface ProseFinding {
 /** The report: the tool's own count beside what parsing recovered. */
 export interface ProseReport {
   readonly declaredCount: number | null;
+  readonly skipped: boolean;
+  readonly emptyReview: boolean;
   readonly findings: ProseFinding[];
 }
 

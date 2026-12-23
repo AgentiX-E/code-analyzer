@@ -78,6 +78,27 @@ describe('the competitor report, read as the shape it is', () => {
     ).toEqual([]);
   });
 
+  it('marks an explicit zero or a skipped review as a completed empty review rather than a parse failure', () => {
+    const zero = parseProseReport('Review complete: 0 finding(s) across 3 selected item(s).');
+    expect(zero.declaredCount).toBe(0);
+    expect(zero.skipped).toBe(false);
+    expect(zero.emptyReview).toBe(true);
+    const skipped = parseProseReport(
+      'Review skipped: no items were selected.\n[ocr] Filtered 8 file(s) by include/exclude rules',
+    );
+    expect(skipped.declaredCount).toBeNull();
+    expect(skipped.skipped).toBe(true);
+    expect(skipped.emptyReview).toBe(true);
+    // **A stream with no summary is not an empty review.** A crash or a prose fragment that names
+    // nothing must still fall through to the caller's parse-failure branch.
+    expect(parseProseReport('something went wrong').emptyReview).toBe(false);
+    // **A header that declares findings while the body has none is also not an empty review**:
+    // the parser must report the discrepancy rather than turn it into a zero row.
+    expect(
+      parseProseReport('Review complete: 2 finding(s) across 3 selected item(s).').emptyReview,
+    ).toBe(false);
+  });
+
   it('reads the repository out of a pull request URL without a regular expression', () => {
     expect(shortRepo('https://github.com/calcom/cal.com/pull/8087')).toBe('calcom/cal.com');
     expect(shortRepo('https://example.com/nope')).toBeNull();
