@@ -33665,12 +33665,12 @@ and the anatomy, calls no model, and writes `benchmarks/aacr-credit-aim.json`.
 
 **2. The aim table (bar 0.4357; fold 34 credits; one comment per at-line golden: 433 comments → 129 credits).**
 
-| family | seats | at-line estimate | 95 % interval | comments written | credits required | conversion | reachable |
-| --- | ---: | ---: | --- | ---: | ---: | ---: | --- |
-| defect | 19 | 195.8 | 99.6 – 300.6 | 196 | 77 | 39.29 % | yes |
-| convention | 16 | 179.3 | 87.6 – 287.6 | 179 | 73 | 40.78 % | yes |
-| docs | 4 | 52.4 | 14.7 – 162.6 | 52 | 46 | 88.46 % | yes |
-| performance | 1 | 5.5 | 1.0 – 102.4 | 6 | 36 | 600.00 % | **no** |
+| family      | seats | at-line estimate | 95 % interval | comments written | credits required | conversion | reachable |
+| ----------- | ----: | ---------------: | ------------- | ---------------: | ---------------: | ---------: | --------- |
+| defect      |    19 |            195.8 | 99.6 – 300.6  |              196 |               77 |    39.29 % | yes       |
+| convention  |    16 |            179.3 | 87.6 – 287.6  |              179 |               73 |    40.78 % | yes       |
+| docs        |     4 |             52.4 | 14.7 – 162.6  |               52 |               46 |    88.46 % | yes       |
+| performance |     1 |              5.5 | 1.0 – 102.4   |                6 |               36 |   600.00 % | **no**    |
 
 - **What the table says.** The two families the sample holds most of - defects (19 seats) and mechanical conventions
   (16) - would each need to convert about two in five of their own at-line goldens if a device wrote one comment per
