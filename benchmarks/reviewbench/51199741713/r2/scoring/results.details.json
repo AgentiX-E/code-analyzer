@@ -65,9 +65,7 @@
         "message": "`layersOrderManager.init` pushes a new `layersSettingsAtom.subscribe` into `_unsubscribe` on every call (see `LayersOrderManager.init` in `layersOrder.ts`), and this new basemap-switch path calls it on every style change without calling `layersOrderManager.destroy()` first. Each switch therefore leaks another subscription and re-runs the init logic; call `destroy()` before re-initializing (or make `init` idempotent).",
         "status": "matched_tp",
         "matched_golden_index": 1,
-        "covered_golden_indices": [
-          1
-        ],
+        "covered_golden_indices": [1],
         "golden_tp_fp": "tp",
         "golden_severity": "medium",
         "golden_category": "reliability",

@@ -26,9 +26,7 @@
         "message": "`validatePattern` accepts duplicate flags such as `flags: 'gg'` because `ALLOWED_FLAGS_RE` only checks the character set, and then compiles with the deduped `normalizedFlags` (`'g'`), so validation reports `valid: true` for a pattern that `new RegExp(pattern.pattern, pattern.flags)` rejects. Reject duplicate flags in `validatePattern` (e.g. compare `pattern.flags.length` with the deduped length) so validation matches the flags actually accepted by `RegExp`.",
         "status": "matched_tp",
         "matched_golden_index": 4,
-        "covered_golden_indices": [
-          4
-        ],
+        "covered_golden_indices": [4],
         "golden_tp_fp": "tp",
         "golden_severity": "low",
         "golden_category": "api-architecture",
@@ -85,9 +83,7 @@
         "message": "`layersOrderManager.init` pushes a new `layersSettingsAtom.subscribe` callback into `_unsubscribe` on every call (see `LayersOrderManager.init` in `layersOrder.ts`), and this new call site invokes it on every basemap style switch without calling `destroy()`. Each switch therefore leaks another subscription and leaves stale `_map`/`_layersParentsIds` state; call `layersOrderManager.destroy()` before re-initializing (or make `init` idempotent).",
         "status": "matched_tp",
         "matched_golden_index": 1,
-        "covered_golden_indices": [
-          1
-        ],
+        "covered_golden_indices": [1],
         "golden_tp_fp": "tp",
         "golden_severity": "medium",
         "golden_category": "reliability",
@@ -263,9 +259,7 @@
         "message": "The auto-load effect calls `onLoadMore()` whenever `page >= totalPages - 1 && hasMore`, but `onLoadMore` is not guarded against an in-flight request and `hasMore` stays true until the parent updates, so every re-render while on the last page (e.g. a parent state change) fires another fetch. Track a loading flag or only trigger when the page/items actually change.",
         "status": "matched_fp",
         "matched_golden_index": 6,
-        "covered_golden_indices": [
-          6
-        ],
+        "covered_golden_indices": [6],
         "golden_tp_fp": "fp",
         "golden_severity": "low",
         "golden_category": "performance",

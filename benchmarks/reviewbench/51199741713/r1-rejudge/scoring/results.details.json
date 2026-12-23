@@ -9,9 +9,7 @@
         "message": "`ALLOWED_FLAGS_RE` rejects the standard `d` (hasIndices) and `v` (unicodeSets) flags, so `validatePattern` now reports a valid pattern such as `flags: 'd'` or `flags: 'v'` as invalid, and `executePattern` silently strips them (turning `v` into the default `g`, which changes the pattern's semantics). Add `d` and `v` to the allowlist and to the strip regex, or document and enforce the narrower set consistently.",
         "status": "matched_tp",
         "matched_golden_index": 1,
-        "covered_golden_indices": [
-          1
-        ],
+        "covered_golden_indices": [1],
         "golden_tp_fp": "tp",
         "golden_severity": "medium",
         "golden_category": "correctness",
@@ -51,9 +49,7 @@
         "message": "`mountedLayersAtom` stores `LayerAtom` instances (see `logicalLayerFabric.ts:299`), not callable functions, so `layer('disable')` throws `TypeError: layer is not a function` for every other mounted layer and the remount never happens. Call the atom's actions instead, e.g. `layer.disable()` / `layer.enable()`, and update the test's `otherLayer` mock to match the real `LayerAtom` shape.",
         "status": "matched_tp",
         "matched_golden_index": 0,
-        "covered_golden_indices": [
-          0
-        ],
+        "covered_golden_indices": [0],
         "golden_tp_fp": "tp",
         "golden_severity": "high",
         "golden_category": "correctness",
@@ -88,9 +84,7 @@
         "message": "`layersOrderManager.init` pushes a new `layersSettingsAtom.subscribe` into `_unsubscribe` on every call (see `layersOrder.ts:52-56`) and is never paired with `destroy()`, so each basemap switch leaks another subscription. Call `layersOrderManager.destroy()` before re-initializing, or make `init` idempotent.",
         "status": "matched_tp",
         "matched_golden_index": 1,
-        "covered_golden_indices": [
-          1
-        ],
+        "covered_golden_indices": [1],
         "golden_tp_fp": "tp",
         "golden_severity": "medium",
         "golden_category": "reliability",

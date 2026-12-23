@@ -9,9 +9,7 @@
         "message": "`ALLOWED_FLAGS_RE` rejects the valid JavaScript `d` (hasIndices) and `v` (unicodeSets) flags, so `validatePattern` now reports a valid pattern such as `flags: 'd'` or `flags: 'v'` as invalid. Add `d` and `v` to the allowlist (and to the stripping regexes) or document and enforce the narrower subset consistently.",
         "status": "matched_tp",
         "matched_golden_index": 1,
-        "covered_golden_indices": [
-          1
-        ],
+        "covered_golden_indices": [1],
         "golden_tp_fp": "tp",
         "golden_severity": "medium",
         "golden_category": "correctness",
@@ -68,9 +66,7 @@
         "message": "`layersOrderManager.init` is called again on every basemap switch, and `LayersOrderManager.init` pushes a new `layersSettingsAtom.subscribe` into `_unsubscribe` without clearing the previous subscription, so each switch leaks a subscription and leaves stale state. Call `layersOrderManager.destroy()` before re-initializing, or make `init` idempotent by unsubscribing existing listeners first.",
         "status": "matched_tp",
         "matched_golden_index": 1,
-        "covered_golden_indices": [
-          1
-        ],
+        "covered_golden_indices": [1],
         "golden_tp_fp": "tp",
         "golden_severity": "medium",
         "golden_category": "reliability",

@@ -9,9 +9,7 @@
         "message": "`ALLOWED_FLAGS_RE` rejects the `d` (hasIndices) and `v` (unicodeSets) flags even though they are valid JavaScript RegExp flags, and `executePattern` strips them from rules that bypass validation. A rule using `flags: 'd'` or `'v'` is therefore rejected by `validatePattern` and silently loses its flag at execution; either allow these flags in the allowlist and stripping regex or document and enforce the narrower supported set consistently.",
         "status": "matched_tp",
         "matched_golden_index": 1,
-        "covered_golden_indices": [
-          1
-        ],
+        "covered_golden_indices": [1],
         "golden_tp_fp": "tp",
         "golden_severity": "medium",
         "golden_category": "correctness",
@@ -29,9 +27,7 @@
         "message": "`validatePattern` accepts duplicate flags such as `flags: 'gg'` because `ALLOWED_FLAGS_RE` only checks the character set, and it then compiles with the deduped `'g'`, so validation reports the rule as valid. At execution time `executePattern` also dedupes, so the rule silently runs with different flags than the caller supplied; reject duplicate flags in `validatePattern` (e.g. compare `pattern.flags.length` with the deduped length) instead of accepting and rewriting them.",
         "status": "matched_tp",
         "matched_golden_index": 4,
-        "covered_golden_indices": [
-          4
-        ],
+        "covered_golden_indices": [4],
         "golden_tp_fp": "tp",
         "golden_severity": "low",
         "golden_category": "api-architecture",
@@ -71,9 +67,7 @@
         "message": "`layersOrderManager.init` pushes a new `layersSettingsAtom.subscribe` callback into `_unsubscribe` on every basemap style switch, and `destroy()` is never called here, so each switch leaks another subscription and re-runs the callback on every settings update. Call `layersOrderManager.destroy()` before re-initializing (or make `init` replace its existing subscription).",
         "status": "matched_tp",
         "matched_golden_index": 1,
-        "covered_golden_indices": [
-          1
-        ],
+        "covered_golden_indices": [1],
         "golden_tp_fp": "tp",
         "golden_severity": "medium",
         "golden_category": "reliability",
@@ -96,9 +90,7 @@
         "message": "The auto-fetch effect fires whenever `page >= totalPages - 1`, which is true on the initial render (page 0, totalPages 1) and on every render while `hasMore` stays true, so the first API page is fetched immediately on mount and again after each page arrives without the user reaching the last page. Gate it on the user actually navigating to the last page (e.g. only when `page > 0` or when the page changes) and guard against re-fetching while a load is in flight.",
         "status": "matched_fp",
         "matched_golden_index": 6,
-        "covered_golden_indices": [
-          6
-        ],
+        "covered_golden_indices": [6],
         "golden_tp_fp": "fp",
         "golden_severity": "low",
         "golden_category": "performance",

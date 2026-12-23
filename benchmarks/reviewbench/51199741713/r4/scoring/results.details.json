@@ -26,9 +26,7 @@
         "message": "`ALLOWED_FLAGS_RE` rejects duplicate flags such as `gg` or `ii`, but the execution path silently dedupes them, so `validatePattern` reports a pattern invalid while `executeRules` would run it. Either reject duplicates consistently at execution time or accept and normalize them in validation.",
         "status": "matched_tp",
         "matched_golden_index": 4,
-        "covered_golden_indices": [
-          4
-        ],
+        "covered_golden_indices": [4],
         "golden_tp_fp": "tp",
         "golden_severity": "low",
         "golden_category": "api-architecture",
@@ -68,9 +66,7 @@
         "message": "`layersOrderManager.init` is called again on every basemap switch, and `LayersOrderManager.init` pushes a new `layersSettingsAtom.subscribe` callback into `_unsubscribe` without removing the previous one. Repeated switches therefore accumulate subscriptions and stale manager state; call `destroy()` before re-initializing or make `init` idempotent.",
         "status": "matched_tp",
         "matched_golden_index": 1,
-        "covered_golden_indices": [
-          1
-        ],
+        "covered_golden_indices": [1],
         "golden_tp_fp": "tp",
         "golden_severity": "medium",
         "golden_category": "reliability",
@@ -110,9 +106,7 @@
         "message": "The auto-fetch effect fires whenever `page >= totalPages - 1`, which is true on the very first render (page 0, totalPages 1) and again after every `onLoadMore` resolves while `hasMore` is still true, so the list keeps fetching API pages without the user reaching the last page. Gate it on the user actually navigating to the last page (e.g. only when `page > 0` and the page changed) or remove the effect and keep the explicit Load More button.",
         "status": "matched_fp",
         "matched_golden_index": 6,
-        "covered_golden_indices": [
-          6
-        ],
+        "covered_golden_indices": [6],
         "golden_tp_fp": "fp",
         "golden_severity": "low",
         "golden_category": "performance",
