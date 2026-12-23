@@ -15,27 +15,27 @@
       "name": "pool",
       "runId": "pool",
       "budget": 12,
-      "rows": 171,
-      "goldens": 1388,
-      "kept": 979,
+      "rows": 173,
+      "goldens": 1395,
+      "kept": 985,
       "base": {
-        "emitted": 979,
-        "truePositives": 482,
-        "falsePositives": 497,
-        "falseNegatives": 906,
-        "precision": 0.4923391215526047,
-        "recall": 0.3472622478386167,
-        "f1": 0.4072665821715251
+        "emitted": 985,
+        "truePositives": 487,
+        "falsePositives": 498,
+        "falseNegatives": 908,
+        "precision": 0.49441624365482234,
+        "recall": 0.34910394265232975,
+        "f1": 0.4092436974789916
       },
       "unscoped": {
         "point": {
-          "emitted": 939,
-          "truePositives": 478,
-          "falsePositives": 461,
-          "falseNegatives": 910,
-          "precision": 0.5090521831735889,
-          "recall": 0.34438040345821325,
-          "f1": 0.41082939406961755
+          "emitted": 945,
+          "truePositives": 483,
+          "falsePositives": 462,
+          "falseNegatives": 912,
+          "precision": 0.5111111111111111,
+          "recall": 0.34623655913978496,
+          "f1": 0.4128205128205128
         },
         "delta": {
           "precision": 0.0167,
@@ -45,13 +45,13 @@
       },
       "scoped": {
         "point": {
-          "emitted": 957,
-          "truePositives": 479,
-          "falsePositives": 478,
-          "falseNegatives": 909,
-          "precision": 0.5005224660397074,
-          "recall": 0.3451008645533141,
-          "f1": 0.40852878464818765
+          "emitted": 963,
+          "truePositives": 484,
+          "falsePositives": 479,
+          "falseNegatives": 911,
+          "precision": 0.5025960539979232,
+          "recall": 0.34695340501792116,
+          "f1": 0.41051738761662426
         },
         "delta": {
           "precision": 0.0082,
@@ -63,7 +63,7 @@
       "perRow": {
         "better": 16,
         "worse": 2,
-        "unchanged": 153,
+        "unchanged": 155,
         "p": 0.0013
       },
       "removed": {
@@ -359,8 +359,8 @@
     "records": [
       {
         "name": "pool",
-        "rows": 171,
-        "goldens": 1388,
+        "rows": 173,
+        "goldens": 1395,
         "precision": 0.0167,
         "f1": 0.0036,
         "comments": 40

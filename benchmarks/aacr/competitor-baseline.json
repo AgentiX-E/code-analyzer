@@ -2,7 +2,7 @@
   "version": 1,
   "recordedAt": "2026-12-23",
   "corpus": {
-    "fingerprint": "sha256:0fa5ec26166cf028a2ce651c0e8a5353",
+    "fingerprint": "sha256:144cb0723b39e456ba33b40d6566b44a",
     "judge": {
       "model": "deepseek-chat",
       "prompt": "aacr-judge-v1"
@@ -85,6 +85,14 @@
         "workflowRun": "51239358524",
         "source": "the record-mode artifact of run 51239358524, whose rows this file now replays",
         "checkedBy": "a per-pull golden fingerprint, and the replay of these rows to the figures the run that bought them published"
+      },
+      {
+        "how": "recorded",
+        "pulls": 2,
+        "run": "2026-12-23",
+        "workflowRun": "51254848377",
+        "source": "the record-mode artifact of run 51254848377, whose rows this file now replays",
+        "checkedBy": "a per-pull golden fingerprint, and the replay of these rows to the figures the run that bought them published"
       }
     ],
     "originRule": "a row that carries a `fingerprint` was recorded live and `resolveCompetitor` reports `verified: 'fingerprint'` for it; a row without one was transcribed from an artifact that published only the golden count, and reports `verified: 'count'`",
@@ -96,8 +104,6 @@
         "https://github.com/astral-sh/uv/pull/12941",
         "https://github.com/comfyanonymous/ComfyUI/pull/7952",
         "https://github.com/comfyanonymous/ComfyUI/pull/9560",
-        "https://github.com/elastic/elasticsearch/pull/120546",
-        "https://github.com/elastic/elasticsearch/pull/133945",
         "https://github.com/facebook/react/pull/33059",
         "https://github.com/filamentphp/filament/pull/15217",
         "https://github.com/filamentphp/filament/pull/15756",
@@ -120,7 +126,7 @@
       ],
       "reason": "the recording runs attempted these pull requests and the competitor produced nothing usable, so they are holes in the pairing rather than zeros - a later record-mode run buys exactly these and nothing else. The list is a union across the corpora this file holds, because a run that scores one corpus records nothing about another's holes and used to erase them"
     },
-    "recordedRows": 205,
+    "recordedRows": 207,
     "transcribedRows": 14
   },
   "pulls": {
@@ -25703,6 +25709,53 @@
       "findings": 9,
       "fingerprint": "sha256:0cd72e856c393eb724b5a99f56b74dba"
     },
+    "https://github.com/elastic/elasticsearch/pull/120546": {
+      "matches": [
+        [
+          0,
+          1,
+          2
+        ]
+      ],
+      "goldens": 3,
+      "keep": [
+        true
+      ],
+      "detail": [
+        {
+          "path": "libs/entitlement/src/main/java/org/elasticsearch/entitlement/runtime/policy/PolicyManager.java",
+          "startLine": 111,
+          "endLine": 111,
+          "severity": "low",
+          "category": "test",
+          "score": 0.7133,
+          "features": {
+            "grounded": true,
+            "quotesDiff": true,
+            "namesSymbol": true,
+            "proposesChange": true,
+            "hedged": true,
+            "agreement": 1,
+            "severity": "low",
+            "lane": null
+          },
+          "scoreTerms": {
+            "agreement": false,
+            "lane": false
+          },
+          "actionable": true,
+          "matchedGoldens": [
+            0,
+            1,
+            2
+          ],
+          "text": "Behavioral change: previously any unnamed module received the agent entitlements; now :: Behavioral change: previously any unnamed module received the agent entitlements; now\nonly the system classloader's unnamed module does. `PolicyManager` caches resolveModule\" results in\n`moduleEntitlementsMap`, and `EntitlementInit"
+        }
+      ],
+      "unanswered": 0,
+      "findings": 1,
+      "fingerprint": "sha256:aac99a99bcc80f3aac41c17af5f9f71f"
+    },
     "https://github.com/elastic/elasticsearch/pull/123744": {
       "matches": [
         [
@@ -26891,6 +26944,157 @@
       "unanswered": 0,
       "findings": 2,
       "fingerprint": "sha256:75e71e4f4590c4ddcbc90d8870578126"
+    },
+    "https://github.com/elastic/elasticsearch/pull/133945": {
+      "matches": [
+        [
+          1
+        ],
+        [],
+        [],
+        [],
+        []
+      ],
+      "goldens": 4,
+      "keep": [
+        true,
+        false,
+        false,
+        false,
+        false
+      ],
+      "detail": [
+        {
+          "path": "server/src/main/java/org/elasticsearch/index/codec/vectors/DefaultIVFVectorsReader.java",
+          "startLine": 197,
+          "endLine": 197,
+          "severity": "medium",
+          "category": "bug",
+          "score": 0.7493,
+          "features": {
+            "grounded": true,
+            "quotesDiff": true,
+            "namesSymbol": true,
+            "proposesChange": true,
+            "hedged": true,
+            "agreement": 1,
+            "severity": "medium",
+            "lane": null
+          },
+          "scoreTerms": {
+            "agreement": false,
+            "lane": false
+          },
+          "actionable": true,
+          "matchedGoldens": [
+            1
+          ],
+          "text": "The `Math.max(..., 1)` lower bound is applied before the `Math.min(..., :: The `Math.max(..., 1)` lower bound is applied before the `Math.min(...,\nnumCentroids)` upper bound, so when `numCentroids == 0` the resulting `bufferSize` is 0, and `new\nNeighborQueue(0, true)` is created. Previously the same expression always p"
+        },
+        {
+          "path": "server/src/main/java/org/elasticsearch/index/codec/vectors/DefaultIVFVectorsReader.java",
+          "startLine": 197,
+          "endLine": 197,
+          "severity": "medium",
+          "category": "bug",
+          "score": 0.5093,
+          "features": {
+            "grounded": true,
+            "quotesDiff": false,
+            "namesSymbol": true,
+            "proposesChange": false,
+            "hedged": false,
+            "agreement": 1,
+            "severity": "medium",
+            "lane": null
+          },
+          "scoreTerms": {
+            "agreement": false,
+            "lane": false
+          },
+          "actionable": false,
+          "matchedGoldens": [],
+          "text": "`visitRatio` originates from user-controlled index option `default_visit_percentage` :: `visitRatio` originates from user-controlled index option `default_visit_percentage`\n(validated only as 0.0–1.0 in `AbstractIVFKnnVectorQuery`, with `DYNAMIC_VISIT_RATIO == 0.0f` as\nsentinel) or from the dynamic heuristic `estimated"
+        },
+        {
+          "path": "server/src/main/java/org/elasticsearch/index/codec/vectors/IVFVectorsReader.java",
+          "startLine": 93,
+          "endLine": 95,
+          "severity": "low",
+          "category": "maintainability",
+          "score": 0.3733,
+          "features": {
+            "grounded": true,
+            "quotesDiff": false,
+            "namesSymbol": true,
+            "proposesChange": false,
+            "hedged": true,
+            "agreement": 1,
+            "severity": "low",
+            "lane": null
+          },
+          "scoreTerms": {
+            "agreement": false,
+            "lane": false
+          },
+          "actionable": false,
+          "matchedGoldens": [],
+          "text": "The new `visitRatio` parameter is declared in the abstract :: The new `visitRatio` parameter is declared in the abstract\n`getCentroidIterator` contract, but only the hierarchical (`getCentroidIteratorWithParents`)\nimplementation consumes it; `getCentroidIteratorNoParent` (the non-hierarchical path) ignores it\nentirely "
+        },
+        {
+          "path": "server/src/main/java/org/elasticsearch/index/codec/vectors/DefaultIVFVectorsReader.java",
+          "startLine": 44,
+          "endLine": 44,
+          "severity": "low",
+          "category": "maintainability",
+          "score": 0.4733,
+          "features": {
+            "grounded": true,
+            "quotesDiff": false,
+            "namesSymbol": true,
+            "proposesChange": false,
+            "hedged": false,
+            "agreement": 1,
+            "severity": "low",
+            "lane": null
+          },
+          "scoreTerms": {
+            "agreement": false,
+            "lane": false
+          },
+          "actionable": false,
+          "matchedGoldens": [],
+          "text": "The oversampling factor is applied while collecting candidates into :: The oversampling factor is applied while collecting candidates into\n`neighborQueue`, and the queue size is then also used as the termination condition (`while (... &&\nneighborQueue.size() < bufferSize)`). Because `bufferSize` now scales with `visitR"
+        },
+        {
+          "path": "server/src/main/java/org/elasticsearch/index/codec/vectors/DefaultIVFVectorsReader.java",
+          "startLine": 43,
+          "endLine": 44,
+          "severity": "low",
+          "category": "maintainability",
+          "score": 0.4733,
+          "features": {
+            "grounded": true,
+            "quotesDiff": false,
+            "namesSymbol": true,
+            "proposesChange": false,
+            "hedged": false,
+            "agreement": 1,
+            "severity": "low",
+            "lane": null
+          },
+          "scoreTerms": {
+            "agreement": false,
+            "lane": false
+          },
+          "actionable": false,
+          "matchedGoldens": [],
+          "text": "The formula is hard to reason about: `visitRatio` is a ratio of *vectors* to :: The formula is hard to reason about: `visitRatio` is a ratio of *vectors* to\nscore (see `AbstractIVFKnnVectorQuery`, where it is derived from total vectors), yet here it is\nmultiplied by `numCentroids` and then by `CENTROID_OVERSAMPLING`, s"
+        }
+      ],
+      "unanswered": 0,
+      "findings": 5,
+      "fingerprint": "sha256:0ceac649e93d48c5275ade4fde5ad58c"
     },
     "https://github.com/electron/electron/pull/45671": {
       "matches": [

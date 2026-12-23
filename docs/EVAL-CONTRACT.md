@@ -33163,3 +33163,69 @@ each of the three expected holes is either replayed (fingerprint match) or recor
 failures stay holes and remain retriable; an unreachable row is added to `benchmarks/aacr/unreachable-rows.json` only
 if its failure is `stage: range` and `not our ref` with the same golden count). The target floor stays **0.3739**:
 the competitor's same-LLM slice reading is reported beside it and the target rises only if the competitor exceeds it.
+
+### 355 R-322 (2026-12-23): the skip-138 window records two elasticsearch rows, the file-level reading becomes like-for-like, and the pool re-derives on 173 rows (B2 continuation)
+
+**1. The run and the slice.** One dispatch of `aacr-bench.yml` (run
+[`51254848377`](https://github.com/AgentiX-E/code-analyzer/actions/runs/51254848377), head `f15ac45`, §354 inputs:
+`dataset=aacr`, `skip_pull_requests=138`, `max_pull_requests=25`, `competitor=record`, `file_semantic_judge=on`)
+completed success and reviewed 25/25 pull requests of rows 138–162 (167 goldens on this slice). Committed reading:
+`benchmarks/aacr-same-llm-51254848377.json` and whole artifact `benchmarks/aacr-same-llm-artifact-51254848377.json`.
+
+**2. Cost.** `spend.totalUsd` **$0.4587** (reviewer $0.3101 over 1,260 calls, 0 failures, 0 retries, 0 unpriced,
+87.9 % cache hit; judge $0.1486 over 3,591 calls, 0 failures, 0 rate-limited; cache-neutral $1.2497), against the
+$12 ceiling and the < $2 pre-registered expectation. No blocked row was retried: the corrected tie-break moved the
+window from 137 to 138, which closes the same three holes with one fewer recorded row and zero blocked.
+
+**3. What the slice scored.** The gated (shipped actionability rule) reading over 25 pull requests / 167 goldens:
+
+| arm                                    | emitted |      P |      R |         F1 |
+| -------------------------------------- | ------: | -----: | -----: | ---------: |
+| this repository (gated pairwise)       |     113 | 0.3894 | 0.2635 | **0.3143** |
+| open-code-review (gated pairwise)      |      51 | 0.3725 | 0.1138 | **0.1743** |
+| this repository (file-level semantic)  |     113 | 0.3097 | 0.3593 | **0.3327** |
+| open-code-review (file-level semantic) |      51 | 0.4706 | 0.2073 | **0.2878** |
+
+F1 delta **+0.1400** gated (McNemar p = 0.0002; 35 ours-only / 10 theirs-only), and **+0.0600** file-level
+(precision −0.0177, recall +0.1257). The file-level cell is **like-for-like on this slice** for the first time: the
+file-level judge ran over both arms (ours 60 calls / 60 files, competitor 50 calls / 50 files, 0 fallbacks), so the
+competitor column is scored on the same instrument rather than on one newly recorded row. On unprompted emission
+(everything) ours reads P 0.2025 / R 0.2874 / F1 0.2376 (237 findings, 48 TP) and the competitor P 0.3381 / R 0.2814
+/ F1 0.3072 (139 findings, 47 TP); `judgeUnanswered: 0`, `degenerateReason: null`. The target floor stays **0.3739**.
+
+**4. Pairing, exclusions and the merge.** Three competitor records were attempted and two succeeded:
+`elasticsearch#120546` (3 goldens, 1 finding) and `elasticsearch#133945` (4 goldens, 1 finding matched). The third,
+`ollama#9654` (3 goldens), failed at `stage: parse` — the competitor printed `Review skipped` and no finding parsed —
+so it stays a **retriable hole**, not an unreachable row, and the competitor pairing covers **24 of 25 rows**
+(22 replayed by fingerprint + 2 recorded; 1 missing). Union-merging the two rows grows
+`benchmarks/aacr/competitor-baseline.json` from 219 to **221 rows**: AACR coverage **171 → 173 of 196**,
+recordedRows 205 → 207, transcribedRows 14, origins **9 → 10** (new origin: run 51254848377, 2 pulls),
+`knownAbsences.pulls` **27 → 25**, corpus fingerprint `sha256:144cb0723b39e456ba33b40d6566b44a`. The pool has 173
+covered rows and **23 holes (111 goldens missing) = 10 unreachable / 83 + 13 reachable / 28**.
+
+**5. Every $0 reading re-derived on 173 rows / 1,395 goldens.**
+
+- **Pooled head-to-head** (`benchmarks/aacr-head-to-head-pool.json`): ours 985 comments, 487 TP, P **0.4944**,
+  R **0.3491**, F1 **0.4092**; competitor 400 comments, 195 TP, P 0.4875, R 0.1398, F1 **0.2173**; gap F1
+  **+0.1919**. At the competitor's own volume (400 comments) ours reads P 0.6175, F1 **0.2752**.
+- **Operating point** (`benchmarks/aacr-pool-operating-point.json`): shipped cut reads P 0.4944 / R 0.3491 / F1
+  0.4092; best `budget:20` 0.4160; LOO 170 of 173 folds at 0.4141; union bound 0.4411; 130 of 617 addressed goldens
+  folded (128 at a multi-concern comment).
+- **Cut admissibility** (`benchmarks/aacr-cut-admissibility.json`): 79 cuts judged, **0 admissible**; best
+  `drop:test+drop-path:test+budget:20` +0.0068 against the 0.0281 bar, short by 0.0213 (28 goldens); dispatch check
+  still refuses (cut +0.0249 at marginal 0.375; dispatch +0.0080 at marginal 0.265; over-prediction 3.1×).
+- **Grounded gate / lane / taxonomy**: re-derived and still **refused as defaults** (gate precision +0.0167 /
+  +0.0177 / +0.0207, F1 +0.0036 / −0.0005 / +0.0039, pooled 29 better / 6 worse p 0.0001; lane scoped precision
+  +0.0082 / +0.0109 / +0.0046, retention 0.491 / 0.616 / 0.222, 23 better / 4 worse p 0.0003; taxonomy category arm
+  +0.0082 / +0.0109 / +0.0046, lane arm +0.0030 / +0.0047 / +0.0030, both refused).
+- **Absent anatomy** (`benchmarks/aacr-absent-anatomy.json`): 668 of 1,395 goldens absent on 173 rows — 429
+  at-line, 177 elsewhere-on-file, 62 no-finding-on-file; of 40 read, 1 makes the same claim, 39 another.
+- **Hole window** (`benchmarks/aacr-hole-window.json`): best **`skip 97 / max 25`** closes **4 holes / 8 goldens**
+  (PowerToys#40814 3, uv#12941 1, filament#15756 1, filament#15217 3; 20 replayed, 4 recorded, 1 blocked
+  uv#11088 from run 51075064789); `--window 5` stays `skip 179 / max 5` (2 holes / 5 goldens: symfony#60956,
+  #60342); without the unreachable list `skip 159 / max 25` (8 holes / 53 goldens).
+
+**6. The ranking tie-break.** The committed reader now orders equal windows by fewer blocked rows before the smaller
+skip (the §354 correction): a window that closes the same holes while re-running a row already written off is not
+the cheaper window. The synthetic unit case pins the order and the E2E case pins the real reading to
+`skip 97 / max 25` with `benchmarks/filter-ceiling.json` regenerated on the new baseline.

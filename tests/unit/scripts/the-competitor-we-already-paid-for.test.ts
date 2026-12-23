@@ -172,17 +172,19 @@ describe('the record states its own two origins rather than the flattering one',
     // decide which check a figure rests on without running anything.
     expect(baseline.provenance.originRule).toContain('fingerprint');
     const origins = baseline.provenance.origins;
-    // **Nine origins, because the file has been grown nine times.** The first two are the record of 2026-11-25
+    // **Ten origins, because the file has been grown ten times.** The first two are the record of 2026-11-25
     // (81 rows) and the transcription of 2026-11-09 (14 rows); the next three are the record-mode runs of 2026-12-12,
     // which bought 45, 37 and 32 rows on the slices this file was missing (§265.3); the sixth is the same-LLM slice of
     // 2026-12-22 (§341), whose four newly recorded rows were merged in §342; the seventh is the hole-window run of
     // 2026-12-22 (run 51199100216, §345), whose two recorded rows closed two holes; and the eighth is the second
     // hole-window run of 2026-12-23 (run 51220242790, §350), whose three recorded rows closed three holes; and the
     // ninth is the skip-6 hole-window run of 2026-12-23 (run 51239358524, §352), whose one recorded row closed
-    // PowerShell#24910. **A file that named one origin for all of them would be a file that attributes rows to a run
-    // that never saw them.**
-    expect(origins).toHaveLength(9);
+    // PowerShell#24910; and the tenth is the skip-138 hole-window run of 2026-12-23 (run 51254848377, §355), whose two
+    // recorded rows closed elasticsearch#120546 and #133945. **A file that named one origin for all of them would be a
+    // file that attributes rows to a run that never saw them.**
+    expect(origins).toHaveLength(10);
     expect(origins.map((origin) => origin.how).sort()).toEqual([
+      'recorded',
       'recorded',
       'recorded',
       'recorded',
@@ -207,6 +209,7 @@ describe('the record states its own two origins rather than the flattering one',
       '51199100216',
       '51220242790',
       '51239358524',
+      '51254848377',
     ]);
     // **The header counts the file, and the file now holds two corpora's rows and four runs' purchases.** It is a
     // statement about the 209 rows a reader can turn to, not about the 47 this run scored - the alternative is a header
@@ -244,13 +247,14 @@ describe('the record states its own two origins rather than the flattering one',
     // **Three for this run, five in the file.** `PowerShell/24910` was bought by the run of 2026-11-12 and the two
     // ComfyUI pull requests are the ones its competitor still produced nothing usable on; the Martian board's two holes
     // were recorded beside them, and a run that scores one corpus must not erase another's.
-    // **Twenty-seven, because the file describes the pool rather than the slice, and ten holes were closed by the
-    // 2026-12-22/23 merges (§342, §345, §350 and §352); ComfyUI#7952 and #9560 became range-unreachable in §352 and
-    // stay holes.** Two remain uncovered in this slice; the rest belong to the pool's other pull requests and to the
+    // **Twenty-five, because the file describes the pool rather than the slice, and twelve holes were closed by the
+    // 2026-12-22/23 merges (§342, §345, §350, §352 and §355); ComfyUI#7952 and #9560 became range-unreachable in §352
+    // and stay holes, and ollama#9654 failed the competitor's own parser in §355 and stays a retriable hole.** Two
+    // remain uncovered in this fifty-row selection; the rest belong to the pool's other pull requests and to the
     // Martian board, and they are carried rather than erased - a hole found by one run is a fact about the corpus, and
     // a later run that asks about another selection must not drop it.
     const absences = baseline.provenance.knownAbsences.pulls;
-    expect(absences).toHaveLength(27);
+    expect(absences).toHaveLength(25);
     for (const key of absences) expect(baseline.pulls[key]).toBeUndefined();
     // **Every hole this run's selection could have covered is named**, which is the property that makes the list usable:
     // a reader who selects all fifty AACR pull requests knows in advance which two they will not get a row for.
