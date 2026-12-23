@@ -33518,3 +33518,31 @@ filament#15217 and hyperswitch#8063 if the parser repair holds on all four). The
 cut — 0 of 79 cuts clear the promotion rule, the grounded gate/lane/taxonomy are all refused and the dispatch step is
 positive but small — it is credit on the 676 unearned reference comments, of which 430 are at-line and already
 touched.
+
+### 365 R-325 (2026-12-23): pre-registration — dispatch the skip-106 AACR hole window (four parse-failure rows) (B2 continuation)
+
+**1. The window and what it closes.** `benchmarks/aacr-hole-window.json` (re-derived at $0 against the 177-row record,
+`benchmarks/aacr/competitor-baseline.json` and `benchmarks/aacr/unreachable-rows.json`) recommends **`skip 106 / max
+25`**: **4 reachable holes for 7 goldens** — `astral-sh/uv#12941` (1), `filamentphp/filament#15756` (1),
+`filamentphp/filament#15217` (3), `juspay/hyperswitch#8063` (2) — with 20 replayed rows, 4 record rows and 1 blocked
+row (`astral-sh/uv#11088`, index 113, goldens 6, run `51075064789`, `stage: range`, `upload-pack: not our ref`, expected
+to fail the same way without an LLM call). All four holes are parser-zero rows from earlier runs (§362 fixed the
+harness to accept an explicit zero as a completed review, so each is retriable rather than a fresh loss).
+`--window 5` moves to `skip 117 / max 5` (2 holes, 4 goldens); the full window buys two more goldens for the same
+dispatch and is the recomputed best.
+
+**2. Pre-registered arms and instruments (written before the dispatch).** One dispatch of `aacr-bench.yml` on the
+master head carrying this section: `dataset: aacr`, `skip_pull_requests: 106`, `max_pull_requests: 25`,
+`competitor: record`, `file_semantic_judge: on`; our shipped arm (`profile: advisory`, `code_context: off`, device
+switches off, `agent: off`, `pull_request_budget: 12`); competitor `@alibaba-group/open-code-review@1.13.8` through
+its own CLI on `deepseek-chat`; one judge `deepseek-chat` / `aacr-judge-v1` + `file-level-semantic-v1`; ceiling
+`AACR_MAX_USD=12`; expected under **$1.2** (four recorded rows; the three-record skip-159 retry cost $0.9435). Cost
+target stays a ceiling, not a promise to spend: the run's spend is read from the artifact, never from this estimate.
+
+**3. Acceptance rule.** Merge by union when the run reviews all twenty-five pull requests,
+`scripts/aacr-paired-replay.mjs --check` reproduces the shipped figures, the competitor arm is non-degenerate
+(`degenerateReason: null`, `judgeUnanswered: 0`), and each of the four expected holes is either replayed
+(fingerprint match) or recorded, with any exclusion named (parse failures stay holes and remain retriable; a row
+joins `benchmarks/aacr/unreachable-rows.json` only on `stage: range` with `upload-pack: not our ref` and the same
+golden count). The target floor stays **0.3739**: the competitor's same-LLM slice reading is reported beside it and
+the target rises only if the competitor exceeds it.
