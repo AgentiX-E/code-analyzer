@@ -2,12 +2,12 @@
  * **As a researcher, I choose the next AACR record-mode dispatch window by the holes it closes, not by its length.**
  *
  * The unit suite drives the ranking over fixtures. This case runs the command on the committed files - the 196-row
- * pool, the record after the 2026-12-23 skip-55 window (183 rows, 13 holes) and the corpus index, plus the committed
- * `unreachable-rows.json` list of eleven rows whose corpus range the remote no longer serves - and checks that the
- * committed reading is reproduced byte for byte, that its holes and their goldens agree with an independent set
- * difference over the same files, that the chosen window is the first of the equal windows the tie-break leaves and
- * names the blocked rows it cannot avoid, and that a narrower window moves the recommendation where the reachable
- * holes are.
+ * pool, the record after the 2026-12-23 skip-61 and skip-169 windows (185 rows, 11 holes) and the corpus index, plus
+ * the committed `unreachable-rows.json` list of eleven rows whose corpus range the remote no longer serves - and
+ * checks that the committed reading is reproduced byte for byte, that its holes and their goldens agree with an
+ * independent set difference over the same files, that every remaining hole being unreachable leaves no window to
+ * recommend while the same files without the list do recommend one that would cross blocked rows, and that a window
+ * narrower than any reachable cluster closes nothing either.
  */
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync } from 'node:fs';
@@ -61,9 +61,8 @@ describe('the next AACR window is chosen by the holes it closes', () => {
     ]);
     expect(stderr).toBe('');
     expect(status).toBe(0);
-    expect(stdout).toContain('skip 169 max 25 closes 1 hole(s) for 3 goldens');
-    expect(stdout).toContain('skip_pull_requests=169 max_pull_requests=25');
-    expect(stdout).toContain('11 unreachable hole(s) excluded');
+    expect(stdout).toContain('11 hole(s) in 196 pull request(s)');
+    expect(stdout).toContain('every one is excluded as unreachable, so no window can close a row');
     expect(readFileSync(out, 'utf8')).toBe(readFileSync(COMMITTED, 'utf8'));
   });
 
@@ -112,65 +111,46 @@ describe('the next AACR window is chosen by the holes it closes', () => {
     });
     expect(reading.record).toMatchObject({
       pullRequests: 196,
-      covered: 183,
-      holes: 13,
-      goldensMissing: 91,
+      covered: 185,
+      holes: 11,
+      goldensMissing: 87,
       unreachableHoles: 11,
       unreachableGoldens: 87,
-      reachableHoles: 2,
-      reachableGoldensMissing: 4,
+      reachableHoles: 0,
+      reachableGoldensMissing: 0,
     });
     expect(reading.unreachable).toMatchObject({ pullRequests: 11, goldens: 87 });
-
-    const best = reading.best as {
-      skip: number;
-      max: number;
-      holesClosed: number;
-      goldensRecovered: number;
-      replayedRows: number;
-      recordedRows: number;
-      blockedRows: number;
-      blocked: { index: number; githubPrUrl: string; goldens: number }[];
-      closes: { index: number; githubPrUrl: string; goldens: number }[];
-    };
-    expect(best.skip).toBe(169);
-    expect(best.max).toBe(25);
-    expect(best.holesClosed).toBe(1);
-    expect(best.goldensRecovered).toBe(3);
-    expect(best.replayedRows + best.recordedRows + best.blockedRows).toBe(best.max);
-    expect(best.closes).toHaveLength(best.holesClosed);
-    expect(best.closes.map((row) => row.index)).toEqual(
-      best.closes
-        .map((row) => row.index)
-        .slice()
-        .sort((left, right) => left - right),
-    );
-    for (const row of best.closes) {
-      expect(row.index).toBeGreaterThanOrEqual(best.skip);
-      expect(row.index).toBeLessThan(best.skip + best.max);
-      expect(order[row.index]).toBe(row.githubPrUrl);
-      expect(baseline.pulls[row.githubPrUrl]).toBeUndefined();
-      expect(excluded.has(row.githubPrUrl)).toBe(false);
-      expect(row.goldens).toBe(pool.goldensByPull[row.githubPrUrl]);
-    }
-    expect(best.closes.reduce((sum, row) => sum + row.goldens, 0)).toBe(best.goldensRecovered);
-    expect(best.blockedRows).toBe(5);
-    expect(best.blocked).toHaveLength(5);
-    for (const row of best.blocked) {
-      expect(row.index).toBeGreaterThanOrEqual(best.skip);
-      expect(row.index).toBeLessThan(best.skip + best.max);
-      expect(excluded.has(row.githubPrUrl)).toBe(true);
-    }
-    expect(best.replayedRows).toBe(19);
-    expect(best.recordedRows).toBe(1);
+    // **No reachable hole is left**, so no window can buy a row: the reading recommends nothing and names no
+    // candidate, and every hole it lists is excluded by the committed list.
+    expect(reachable).toEqual([]);
+    expect(holes).toHaveLength(11);
+    expect(holes.every((url) => excluded.has(url))).toBe(true);
+    expect(reading.best).toBeNull();
+    expect(reading.candidates).toEqual([]);
   });
 
-  it('ranks every candidate by goldens, then holes, then blocked rows, then skip, and never leaves the selection', () => {
-    const reading = JSON.parse(readFileSync(COMMITTED, 'utf8'));
+  it('names no window while every hole is unreachable, and ranks the candidates it would name without the list', () => {
+    const committed = JSON.parse(readFileSync(COMMITTED, 'utf8'));
+    expect(committed.best).toBeNull();
+    expect(committed.candidates).toEqual([]);
     const unreachable = JSON.parse(readFileSync(UNREACHABLE, 'utf8')) as {
       rows: { githubPrUrl: string }[];
     };
     const excluded = new Set(unreachable.rows.map((row) => row.githubPrUrl));
+    const { stdout, status } = run([
+      '--pool',
+      POOL,
+      '--baseline',
+      BASELINE,
+      '--corpus',
+      CORPUS,
+      '--window',
+      '25',
+      '--json',
+    ]);
+    expect(status).toBe(0);
+    const reading = JSON.parse(stdout);
+    expect(reading.candidates.length).toBeGreaterThan(0);
     for (let index = 0; index < reading.candidates.length; index += 1) {
       const candidate = reading.candidates[index] as {
         skip: number;
@@ -193,8 +173,10 @@ describe('the next AACR window is chosen by the holes it closes', () => {
       expect(candidate.goldensRecovered).toBe(
         candidate.closes.reduce((sum, row) => sum + row.goldens, 0),
       );
-      for (const row of candidate.closes) expect(excluded.has(row.githubPrUrl)).toBe(false);
-      for (const row of candidate.blocked) expect(excluded.has(row.githubPrUrl)).toBe(true);
+      // **Every window the same files would recommend crosses rows the remote no longer serves**, which is why the
+      // committed reading, which names the list, recommends none.
+      expect(candidate.closes.length).toBeGreaterThan(0);
+      for (const row of candidate.closes) expect(excluded.has(row.githubPrUrl)).toBe(true);
       if (index > 0) {
         const previous = reading.candidates[index - 1] as {
           skip: number;
@@ -218,7 +200,7 @@ describe('the next AACR window is chosen by the holes it closes', () => {
     }
   });
 
-  it('moves to the dense reachable cluster when asked for a narrower window', () => {
+  it('closes nothing when asked for a window narrower than any reachable cluster', () => {
     const { stdout, status } = run([
       '--pool',
       POOL,
@@ -234,18 +216,13 @@ describe('the next AACR window is chosen by the holes it closes', () => {
     ]);
     expect(status).toBe(0);
     const reading = JSON.parse(stdout);
-    expect(reading.best).toMatchObject({
-      skip: 189,
-      max: 5,
-      holesClosed: 1,
-      goldensRecovered: 3,
-      recordedRows: 1,
-      replayedRows: 4,
-      blockedRows: 0,
+    expect(reading.record).toMatchObject({
+      holes: 11,
+      unreachableHoles: 11,
+      reachableHoles: 0,
     });
-    expect(reading.best.closes.map((row: { githubPrUrl: string }) => row.githubPrUrl)).toEqual([
-      'https://github.com/langflow-ai/langflow/pull/5388',
-    ]);
+    expect(reading.best).toBeNull();
+    expect(reading.candidates).toEqual([]);
   });
 
   it('reads the last cluster without a window-shaped exclusion when no unreachable list is named', () => {
@@ -262,23 +239,24 @@ describe('the next AACR window is chosen by the holes it closes', () => {
     ]);
     expect(status).toBe(0);
     const reading = JSON.parse(stdout);
-    // **Without the list the same files recommend the window whose six holes include rows the remote no longer
+    // **Without the list the same files recommend the window whose five holes are all rows the remote no longer
     // serves** - which is the defect the exclusion exists to prevent, and the reason the committed reading names the
     // list.
     expect(reading.best).toMatchObject({
-      skip: 169,
+      skip: 154,
       max: 25,
-      holesClosed: 6,
-      goldensRecovered: 48,
-      recordedRows: 6,
-      replayedRows: 19,
+      holesClosed: 5,
+      goldensRecovered: 45,
+      recordedRows: 5,
+      replayedRows: 20,
+      blockedRows: 0,
     });
     expect(reading.record).toMatchObject({
-      covered: 183,
-      holes: 13,
+      covered: 185,
+      holes: 11,
       unreachableHoles: 0,
-      reachableHoles: 13,
-      reachableGoldensMissing: 91,
+      reachableHoles: 11,
+      reachableGoldensMissing: 87,
     });
   });
 });

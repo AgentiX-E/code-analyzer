@@ -33781,3 +33781,95 @@ count. After both merges, `benchmarks/aacr-hole-window.json` must read **0 reach
 dispatch check, grounded three, absent anatomy, credit price, credit aim) is re-derived and committed. The target
 floor stays **0.3739**: the competitor's same-LLM slice readings are reported beside it and the target rises only if
 the competitor exceeds it.
+
+### 372 R-327 (2026-12-23): a second reading of the family credit bar, calibrated on the corpus's own category axis
+
+**1. What the instrument is.** `scripts/aacr-credit-calibrate.mjs` (with `aacr-credit-calibrate.d.mts`,
+`benchmarks/aacr-credit-calibrate.json` and the $0 gate `.github/workflows/aacr-credit-calibrate.yml`) reads the same
+40-seat hand-labelled sample a second way. §369 stratifies the at-line absent goldens by the reach context (Diff / File /
+Repo) and weights each stratum by its share of the 434 at-line goldens; the calibrator stratifies by the corpus
+`category` the sample already carries (Code Defect, Maintainability and Readability, Performance, Security
+Vulnerability) and weights each category by its at-line share: `estimate_c = Σ_c (N_c / n_c) · m_c`, with a 95 % Wilson
+interval on each category rate carried through the same sum. The two axes are deliberately not pooled: one is the
+reading that can pay the bar, the other is an independent cross-check, and the instrument publishes both and whether
+their reachability verdicts agree. Version `aacr-credit-calibrate-v1`.
+
+**2. Readings on the 185-row / 1,419-golden pool at target 0.4362 (fold 35).** `benchmarks/aacr-credit-price.json`
+derives the bar from the shipped `drop:test+drop-path:test+budget:12` (1,002 comments, 494 credits, F1 0.4081) and
+`promotion-rule.json` (+0.0281); `benchmarks/aacr-absent-anatomy.json` carries 434 at-line of 683 absent goldens and the
+40-seat sample. By category against the context strata:
+
+| family      | category read (95 % Wilson) | context read (§369) | comments | credits | conversion | verdict       |
+| ----------- | --------------------------- | ------------------- | -------: | ------: | ---------: | ------------- |
+| convention  | 180.3 (109.6–286.0)         | 179.7               |      180 |      74 |    41.11 % | reachable     |
+| defect      | 166.9 (114.4–261.3)         | 196.2               |      167 |      71 |    42.51 % | reachable     |
+| docs        | 49.9 (20.3–163.8)           | 52.6                |       50 |      45 |    90.00 % | reachable     |
+| performance | 37.0 (7.6–110.3)            | 5.5                 |       37 |      43 |   116.22 % | not reachable |
+
+The two readings agree on the verdict for **every family (4 of 4)**: convention, defect and docs are reachable on both,
+performance is reachable on neither (more credits than the family holds on both). `--check` recomputes the committed
+JSON byte for byte and `--assert` holds every stratum count, Wilson interval, estimate, comment count, credit count,
+conversion and the verdict agreement.
+
+**3. Acceptance.** 9 unit cases (`the-credit-bar-is-read-a-second-way-on-the-corpus-category`) and 3 E2E cases
+(`the-credit-bar-is-read-a-second-way-from-committed-files`) recompute the committed reading independently, check the
+category and context populations sum to the at-line reach and the sample, and fail when the committed file, the price
+or the anatomy move without the others. No model is called: the instrument costs $0.
+
+### 373 R-327 (2026-12-23): the skip-61 and skip-169 windows closed the last two reachable holes, the record holds 185 of 196 rows, and no window can close a row
+
+**1. The two runs.** Both pre-registered in §371 were dispatched together on the master head carrying §371 and both
+finished green (25/25 rows reviewed each, competitor arm non-degenerate, `judgeUnanswered: 0`):
+
+- **skip 61 (run `51362480501`):** diff source pinned 25, 0 failures; spend `costUsd 0.272213`, `totalUsd 0.433076`,
+  cache-neutral `0.554463` / total `0.730528`, 805 calls, 0 failures, 0 retries, cache hit 0.7848; judge 3,946 calls,
+  0 failures, 0 rate-limited, cache hit 0.0946. Competitor: replayed 24, **recorded 1** (`facebook/react#33059`),
+  1 PR attempted, 0 failed, k = 144. Paired pairwise: ours 123 / 41 TP, 0.3333 / 0.2147 / 0.2611 against 144 / 56,
+  0.3889 / 0.2932 / 0.3343; file-level: ours 123 findings on 191 goldens, 43 new hits, 5 duplicates, 71 covered,
+  **0.3496 / 0.3717 / 0.3603** against 40 findings on 189 goldens, 17 new, 0 duplicates, 18 covered,
+  **0.4250 / 0.0952 / 0.1556** (delta F1 +0.0864 ours, +0.2047 competitor's file-level delta, p = 0.0079).
+- **skip 169 (run `51362464860`):** diff source pinned 20, live 5, pinFailures 5; spend `costUsd 0.339309`,
+  `totalUsd 0.549122`, cache-neutral `0.690702` / total `0.928382`, 1,125 calls, 0 failures, 0 retries, cache hit
+  0.7056; judge 5,013 calls, 0 failures, 0 rate-limited, cache hit 0.1279. Competitor: replayed 19, **recorded 1**
+  (`langflow-ai/langflow#5388`), 6 PRs attempted, 0 failed, k = 110, rangeSource corpus 6. Paired pairwise
+  (20 rows): ours 94 / 52 TP, 0.5532 / 0.3230 / 0.4078 against 61 / 30, 0.4918 / 0.1863 / 0.2703; file-level: ours
+  121 findings on 206 goldens, 63 new hits, 6 duplicates, 82 covered, **0.5207 / 0.3981 / 0.4512** against 61
+  findings on 156 goldens, 28 new, 5 duplicates, 34 covered, **0.4590 / 0.2179 / 0.2956** (delta F1 +0.1355 ours,
+  +0.1556 competitor's, p = 0.0016). The five Keycloak rows (indices 172–178: `#41672/1`, `#37465/7`, `#35645/7`,
+  `#36457/9`, `#37504/21`) failed at `stage: range` with `upload-pack: not our ref` and stay on
+  `benchmarks/aacr/unreachable-rows.json`; the workflow attempted and reported 25/25 rows.
+
+**2. Merge and $0 re-derivations.** `scripts/aacr-competitor-merge.mjs` merged `51362480501` (231 → 232 rows) and then
+`51362464860` (→ **233 pulls**, **219 recorded / 14 transcribed**, **16 origins**, **13 known absences**). The record
+covers **185 of 196** rows (1,419 goldens, 87 missing = 11 holes); every remaining hole is excluded as unreachable
+(`unreachableHoles 11`, `unreachableGoldens 87`, `reachableHoles 0`). All readings re-derived at $0:
+
+- Pooled head-to-head (185 rows / 1,419 goldens / 1,806 findings): ours 1,002 / 494, **0.4930 / 0.3481 / 0.4081**
+  against competitor 400 / 195, 0.4875 / 0.1374 / **0.2144**, gap **+0.1937**; at the competitor's volume (400
+  comments) ours 0.6200 / 0.1748 / **0.2727**.
+- Operating point: shipped `drop:test+drop-path:test+budget:12` 1,002 / 494, F1 0.4081; best sweep `budget:20`
+  1,170 / 537, 0.4590 / 0.3784 / 0.4148; union 1,442 / 629, 0.4362 / 0.4433 / 0.4397; LOO (`budget:20`) 182 of 185
+  folds, 1,182 / 537, 0.4543 / 0.3784 / 0.4129.
+- Cut admissibility: target 0.4362, 0 of 79 cuts admissible, best `budget:20` +0.0067, shortfall 0.0214; dispatch
+  check unchanged and refused; grounded gate / lane / taxonomy all refused (pooled p values 0.0001 / 0.0003).
+- Absent anatomy: 683 absent of 1,419; 434 at-line (0.6354), 181 elsewhere-on-file (0.2650), 68 no finding (0.0996);
+  by category Maintainability and Readability 212 / Code Defect 177 / Performance 37 / Security Vulnerability 8;
+  languages priority 693 goldens (347 absent, 0.5081 of absent), unrepresented groovy, kotlin, swift, arkts.
+- Credit price: target 0.4362, fold **35** credits (5.12 % of 683) at 1,002 comments; at-line 434 → 129 (29.72 %),
+  elsewhere 181 → 74 (40.88 %), no-finding 68 → 49 (72.06 %), all absent 683 → 183 (26.79 %).
+- Credit aim: defect 196.2 → 196 comments / 77 credits (39.29 %); convention 179.7 → 180 / 74 (41.11 %); docs 52.6 →
+  53 / 46 (86.79 %); performance 5.5 → 6 / 36 (600 %, unreachable); same-claim 5.5 against fold 35, clears at neither
+  bound. Credit calibrate (§372) agrees on the verdict for all four families.
+- **Hole window:** `benchmarks/aacr-hole-window.json` now reads `record {pullRequests 196, covered 185, holes 11,
+goldensHeld 1419, goldensMissing 87, unreachableHoles 11, unreachableGoldens 87, reachableHoles 0,
+reachableGoldensMissing 0}` with **`best: null` and `candidates: []`** — every hole is excluded as unreachable, so
+  no window can close a row (`--window 5` is also null). Without the list the same files would still read `skip 154 /
+max 25` (5 holes, 45 goldens, 20 replay rows, 5 record rows, 0 blocked), a window crossing five blocked Keycloak rows
+  and evidence that the exclusion is what keeps the recommendation honest.
+
+**3. Target and what is left.** The target floor stays **0.3739**: the competitor's same-LLM readings on these slices
+(pairwise 0.3343 / 0.3395; file-level 0.1556 / 0.2956; pooled 0.2144) are below it, so the bar does not rise. With no
+reachable AACR hole left, the next AACR lever is the English defect/convention credit device the price and aim
+instruments size (fold 35 credits at no extra comments; one comment per at-line absent golden needs 129 of 434 at
+29.72 % conversion), not another dispatch window; the Martian all-173 point (0.3810 / 0.3852 against floors 0.3858 /
+0.3735) remains the other open lever. Both are P2 and both are priced before build.

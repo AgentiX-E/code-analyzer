@@ -77,8 +77,8 @@ describe('the credit bar names a family from committed files', () => {
     const goldens = price.rowSet.goldens as number;
     const target = price.target as number;
     expect(reading.target).toBe(target);
-    expect(reading.target).toBe(0.4357);
-    expect(reading.foldCreditsRequired).toBe(34);
+    expect(reading.target).toBe(0.4362);
+    expect(reading.foldCreditsRequired).toBe(35);
 
     const atLine = (anatomy.byReach as { name: string; count: number }[]).find(
       (row) => row.name === 'at-line',

@@ -12,25 +12,25 @@
     "that device writes, over the comments it writes; `reachable` says whether that many credits fit inside the family."
   ],
   "rowSet": {
-    "pullRequests": 183,
-    "goldens": 1415,
-    "findings": 1801,
-    "absent": 681,
-    "atLine": 433,
+    "pullRequests": 185,
+    "goldens": 1419,
+    "findings": 1806,
+    "absent": 683,
+    "atLine": 434,
     "sample": 40
   },
   "incumbent": {
     "cut": "drop:test+drop-path:test+budget:12",
-    "emitted": 999,
-    "tp": 492,
-    "f1": 0.4076
+    "emitted": 1002,
+    "tp": 494,
+    "f1": 0.4081
   },
-  "target": 0.4357,
-  "foldCreditsRequired": 34,
+  "target": 0.4362,
+  "foldCreditsRequired": 35,
   "population": [
     {
       "context": "Diff Level",
-      "atLine": 205,
+      "atLine": 206,
       "sampled": 14
     },
     {
@@ -62,12 +62,12 @@
           "count": 7
         }
       ],
-      "estimate": 195.8,
-      "low": 99.6,
-      "high": 300.6,
-      "share": 0.4522,
+      "estimate": 196.2,
+      "low": 99.8,
+      "high": 301.3,
+      "share": 0.4521,
       "extraComments": 196,
-      "commentsAfter": 1195,
+      "commentsAfter": 1198,
       "creditsRequired": 77,
       "conversion": 0.3929,
       "reachable": true
@@ -89,14 +89,14 @@
           "count": 4
         }
       ],
-      "estimate": 179.3,
-      "low": 87.6,
-      "high": 287.6,
+      "estimate": 179.7,
+      "low": 87.8,
+      "high": 288.3,
       "share": 0.4141,
-      "extraComments": 179,
-      "commentsAfter": 1178,
-      "creditsRequired": 73,
-      "conversion": 0.4078,
+      "extraComments": 180,
+      "commentsAfter": 1182,
+      "creditsRequired": 74,
+      "conversion": 0.4111,
       "reachable": true
     },
     {
@@ -116,14 +116,14 @@
           "count": 0
         }
       ],
-      "estimate": 52.4,
-      "low": 14.7,
-      "high": 162.6,
-      "share": 0.121,
-      "extraComments": 52,
-      "commentsAfter": 1051,
+      "estimate": 52.6,
+      "low": 14.8,
+      "high": 163,
+      "share": 0.1212,
+      "extraComments": 53,
+      "commentsAfter": 1055,
       "creditsRequired": 46,
-      "conversion": 0.8846,
+      "conversion": 0.8679,
       "reachable": true
     },
     {
@@ -145,10 +145,10 @@
       ],
       "estimate": 5.5,
       "low": 1,
-      "high": 102.4,
+      "high": 102.6,
       "share": 0.0127,
       "extraComments": 6,
-      "commentsAfter": 1005,
+      "commentsAfter": 1008,
       "creditsRequired": 36,
       "conversion": 6,
       "reachable": false
@@ -173,8 +173,8 @@
     ],
     "estimate": 5.5,
     "low": 1,
-    "high": 102.4,
-    "creditsRequired": 34,
+    "high": 102.6,
+    "creditsRequired": 35,
     "clearsAtPoint": false,
     "clearsAtLow": false
   },
@@ -182,11 +182,11 @@
     "security"
   ],
   "why": [
-    "the bar is 0.4357 at 999 comments and 1415 goldens; the fold needs 34 credits at no new comment, and a family-only device writes one comment per at-line golden of its family",
-    "the defect family holds 195.8 at-line goldens (99.6 to 300.6 at 95 %), so a device aimed at it writes 196 comments and must convert 77 of them (39.29 %) - inside the family",
-    "the convention family holds 179.3 at-line goldens (87.6 to 287.6 at 95 %), so a device aimed at it writes 179 comments and must convert 73 of them (40.78 %) - inside the family",
-    "the docs family holds 52.4 at-line goldens (14.7 to 162.6 at 95 %), so a device aimed at it writes 52 comments and must convert 46 of them (88.46 %) - inside the family",
-    "the performance family holds 5.5 at-line goldens (1.0 to 102.4 at 95 %), so a device aimed at it writes 6 comments and must convert 36 of them (600.00 %) - more credits than the family holds",
-    "the 1 same-claim seat among 40 projects to 5.5 at-line credits (1.0 to 102.4) against the fold bar of 34"
+    "the bar is 0.4362 at 1002 comments and 1419 goldens; the fold needs 35 credits at no new comment, and a family-only device writes one comment per at-line golden of its family",
+    "the defect family holds 196.2 at-line goldens (99.8 to 301.3 at 95 %), so a device aimed at it writes 196 comments and must convert 77 of them (39.29 %) - inside the family",
+    "the convention family holds 179.7 at-line goldens (87.8 to 288.3 at 95 %), so a device aimed at it writes 180 comments and must convert 74 of them (41.11 %) - inside the family",
+    "the docs family holds 52.6 at-line goldens (14.8 to 163.0 at 95 %), so a device aimed at it writes 53 comments and must convert 46 of them (86.79 %) - inside the family",
+    "the performance family holds 5.5 at-line goldens (1.0 to 102.6 at 95 %), so a device aimed at it writes 6 comments and must convert 36 of them (600.00 %) - more credits than the family holds",
+    "the 1 same-claim seat among 40 projects to 5.5 at-line credits (1.0 to 102.6) against the fold bar of 35"
   ]
 }

@@ -95,9 +95,9 @@ describe('the credit bar a device must clear is read from committed files', () =
     }
     const fold = reading.shapes[0];
     const atLine = reading.shapes.find((shape: { reach: string }) => shape.reach === 'at-line');
-    expect(fold.creditsRequired).toBe(34);
+    expect(fold.creditsRequired).toBe(35);
     expect(atLine.creditsRequired).toBe(129);
-    expect(atLine.extraComments).toBe(433);
+    expect(atLine.extraComments).toBe(434);
   });
 
   it('moves when the rule moves, so the bar is the rule and not a constant in the script', () => {
@@ -124,7 +124,7 @@ describe('the credit bar a device must clear is read from committed files', () =
         .status,
     ).toBe(0);
     const moved = read(out);
-    expect(moved.target).toBe(0.4676);
+    expect(moved.target).toBe(0.4681);
     expect(moved.shapes[0].creditsRequired).toBe(73);
   });
 });

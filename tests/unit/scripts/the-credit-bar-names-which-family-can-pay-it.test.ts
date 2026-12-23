@@ -1,7 +1,7 @@
 // **Which family of at-line absent goldens can pay the credit bar, and what conversion a device aimed at it needs.**
 //
-// R-325 priced the bar (`benchmarks/aacr-credit-price.json`): a fold needs 34 credits at no extra comments and one
-// comment per at-line absent golden writes 433 and needs 129 of them. The anatomy carries a hand-read sample of forty
+// R-325 priced the bar (`benchmarks/aacr-credit-price.json`): a fold needs 35 credits at no extra comments and one
+// comment per at-line absent golden writes 434 and needs 129 of them. The anatomy carries a hand-read sample of forty
 // seats, drawn from the at-line absent goldens and stratified by context level. This suite guards the aim:
 //
 // 1. **The estimate is stratified, not pooled.** Each family's at-line count is `Σ_h N_h · m_h / n_h` over the three
@@ -103,9 +103,9 @@ describe('the credit bar names which family can pay it', () => {
     const reading = aiming();
     expect(reading.version).toBe('aacr-credit-aim-v1');
     expect(reading.rowSet.sample).toBe(40);
-    expect(reading.rowSet.atLine).toBe(433);
-    expect(reading.foldCreditsRequired).toBe(34);
-    expect(reading.population.reduce((sum, row) => sum + row.atLine, 0)).toBe(433);
+    expect(reading.rowSet.atLine).toBe(434);
+    expect(reading.foldCreditsRequired).toBe(35);
+    expect(reading.population.reduce((sum, row) => sum + row.atLine, 0)).toBe(434);
     expect(reading.population.reduce((sum, row) => sum + row.sampled, 0)).toBe(40);
     expect(reading.aims.map((aim) => aim.family)).toEqual([
       'defect',
@@ -114,7 +114,7 @@ describe('the credit bar names which family can pay it', () => {
       'performance',
     ]);
     expect(reading.unseen).toEqual(['security']);
-    expect(reading.sameClaim).toMatchObject({ relation: 'same', seats: 1, creditsRequired: 34 });
+    expect(reading.sameClaim).toMatchObject({ relation: 'same', seats: 1, creditsRequired: 35 });
     expect(reading.aims.every((aim) => aim.strata.length === 3)).toBe(true);
     expect(
       reading.aims.map((aim) => [
@@ -127,15 +127,15 @@ describe('the credit bar names which family can pay it', () => {
         aim.reachable,
       ]),
     ).toEqual([
-      ['defect', 195.8, 99.6, 300.6, 196, 77, true],
-      ['convention', 179.3, 87.6, 287.6, 179, 73, true],
-      ['docs', 52.4, 14.7, 162.6, 52, 46, true],
-      ['performance', 5.5, 1, 102.4, 6, 36, false],
+      ['defect', 196.2, 99.8, 301.3, 196, 77, true],
+      ['convention', 179.7, 87.8, 288.3, 180, 74, true],
+      ['docs', 52.6, 14.8, 163, 53, 46, true],
+      ['performance', 5.5, 1, 102.6, 6, 36, false],
     ]);
     expect(reading.sameClaim).toMatchObject({
       estimate: 5.5,
       low: 1,
-      high: 102.4,
+      high: 102.6,
       clearsAtPoint: false,
       clearsAtLow: false,
     });
@@ -210,7 +210,7 @@ describe('the credit bar names which family can pay it', () => {
   it('passes its own identities and prints what it aimed at', () => {
     const printed = assertCreditAim(aiming());
     expect(printed).toContain('credit aim green');
-    expect(printed).toContain('fold 34 credits');
+    expect(printed).toContain('fold 35 credits');
     expect(assertCreditAim(creditAim(synthetic()))).toContain(
       'credit aim green: bar 0.8500 (fold 5 credits)',
     );
@@ -238,7 +238,7 @@ describe('the credit bar names which family can pay it', () => {
         /sampled seats sum/u,
       ],
       ['incumbent f1 denied', { ...base, incumbent: { ...base.incumbent, f1: 0.41 } }, /not 2·TP/u],
-      ['fold bar denied', { ...base, foldCreditsRequired: 35 }, /the fold bar says/u],
+      ['fold bar denied', { ...base, foldCreditsRequired: 36 }, /the fold bar says/u],
       ['no aims', { ...base, aims: [] }, /aims at no family/u],
       [
         'two families share a name',

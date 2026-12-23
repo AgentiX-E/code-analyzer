@@ -1,0 +1,311 @@
+{
+  "version": "aacr-credit-calibrate-v1",
+  "comment": [
+    "**The credit bar read a second way: the at-line family counts calibrated on the corpus category beside the context-stratified aim.**",
+    "",
+    "The inputs are `benchmarks/aacr-credit-price.json` (the priced bar and the incumbent) and",
+    "`benchmarks/aacr-absent-anatomy.json` (the at-line context and category populations and the labelled sample of",
+    "forty seats). No model is called; the context arm is recomputed from the same seats and checked against",
+    "`benchmarks/aacr-credit-aim.json`.",
+    "",
+    "The category calibration is `Σ_c N_c · m_c / n_c` over the at-line categories, with each category’s Wilson",
+    "interval scaled to its population. `verdictAgrees` says whether a family-only device reaches the bar at the",
+    "category estimate and at the context estimate alike."
+  ],
+  "rowSet": {
+    "pullRequests": 185,
+    "goldens": 1419,
+    "findings": 1806,
+    "absent": 683,
+    "atLine": 434,
+    "sample": 40
+  },
+  "incumbent": {
+    "cut": "drop:test+drop-path:test+budget:12",
+    "emitted": 1002,
+    "tp": 494,
+    "f1": 0.4081
+  },
+  "target": 0.4362,
+  "foldCreditsRequired": 35,
+  "contextPopulation": [
+    {
+      "context": "Diff Level",
+      "atLine": 206,
+      "sampled": 14
+    },
+    {
+      "context": "File Level",
+      "atLine": 162,
+      "sampled": 14
+    },
+    {
+      "context": "Repo Level",
+      "atLine": 66,
+      "sampled": 12
+    }
+  ],
+  "population": [
+    {
+      "category": "Maintainability and Readability",
+      "atLine": 212,
+      "sampled": 17
+    },
+    {
+      "category": "Code Defect",
+      "atLine": 177,
+      "sampled": 19
+    },
+    {
+      "category": "Performance",
+      "atLine": 37,
+      "sampled": 1
+    },
+    {
+      "category": "Security Vulnerability",
+      "atLine": 8,
+      "sampled": 3
+    }
+  ],
+  "families": [
+    {
+      "family": "convention",
+      "seats": 16,
+      "context": {
+        "estimate": 179.7,
+        "low": 87.8,
+        "high": 288.3,
+        "extraComments": 180,
+        "commentsAfter": 1182,
+        "creditsRequired": 74,
+        "conversion": 0.4111,
+        "reachable": true
+      },
+      "category": {
+        "estimate": 180.3,
+        "low": 109.6,
+        "high": 286,
+        "extraComments": 180,
+        "commentsAfter": 1182,
+        "creditsRequired": 74,
+        "conversion": 0.4111,
+        "reachable": true
+      },
+      "byContext": [
+        {
+          "context": "Diff Level",
+          "count": 6
+        },
+        {
+          "context": "File Level",
+          "count": 6
+        },
+        {
+          "context": "Repo Level",
+          "count": 4
+        }
+      ],
+      "byCategory": [
+        {
+          "category": "Maintainability and Readability",
+          "count": 12
+        },
+        {
+          "category": "Code Defect",
+          "count": 3
+        },
+        {
+          "category": "Performance",
+          "count": 0
+        },
+        {
+          "category": "Security Vulnerability",
+          "count": 1
+        }
+      ],
+      "verdictAgrees": true
+    },
+    {
+      "family": "defect",
+      "seats": 19,
+      "context": {
+        "estimate": 196.2,
+        "low": 99.8,
+        "high": 301.3,
+        "extraComments": 196,
+        "commentsAfter": 1198,
+        "creditsRequired": 77,
+        "conversion": 0.3929,
+        "reachable": true
+      },
+      "category": {
+        "estimate": 166.9,
+        "low": 114.4,
+        "high": 261.3,
+        "extraComments": 167,
+        "commentsAfter": 1169,
+        "creditsRequired": 71,
+        "conversion": 0.4251,
+        "reachable": true
+      },
+      "byContext": [
+        {
+          "context": "Diff Level",
+          "count": 6
+        },
+        {
+          "context": "File Level",
+          "count": 6
+        },
+        {
+          "context": "Repo Level",
+          "count": 7
+        }
+      ],
+      "byCategory": [
+        {
+          "category": "Maintainability and Readability",
+          "count": 1
+        },
+        {
+          "category": "Code Defect",
+          "count": 16
+        },
+        {
+          "category": "Performance",
+          "count": 0
+        },
+        {
+          "category": "Security Vulnerability",
+          "count": 2
+        }
+      ],
+      "verdictAgrees": true
+    },
+    {
+      "family": "docs",
+      "seats": 4,
+      "context": {
+        "estimate": 52.6,
+        "low": 14.8,
+        "high": 163,
+        "extraComments": 53,
+        "commentsAfter": 1055,
+        "creditsRequired": 46,
+        "conversion": 0.8679,
+        "reachable": true
+      },
+      "category": {
+        "estimate": 49.9,
+        "low": 20.3,
+        "high": 163.8,
+        "extraComments": 50,
+        "commentsAfter": 1052,
+        "creditsRequired": 45,
+        "conversion": 0.9,
+        "reachable": true
+      },
+      "byContext": [
+        {
+          "context": "Diff Level",
+          "count": 2
+        },
+        {
+          "context": "File Level",
+          "count": 2
+        },
+        {
+          "context": "Repo Level",
+          "count": 0
+        }
+      ],
+      "byCategory": [
+        {
+          "category": "Maintainability and Readability",
+          "count": 4
+        },
+        {
+          "category": "Code Defect",
+          "count": 0
+        },
+        {
+          "category": "Performance",
+          "count": 0
+        },
+        {
+          "category": "Security Vulnerability",
+          "count": 0
+        }
+      ],
+      "verdictAgrees": true
+    },
+    {
+      "family": "performance",
+      "seats": 1,
+      "context": {
+        "estimate": 5.5,
+        "low": 1,
+        "high": 102.6,
+        "extraComments": 6,
+        "commentsAfter": 1008,
+        "creditsRequired": 36,
+        "conversion": 6,
+        "reachable": false
+      },
+      "category": {
+        "estimate": 37,
+        "low": 7.6,
+        "high": 110.3,
+        "extraComments": 37,
+        "commentsAfter": 1039,
+        "creditsRequired": 43,
+        "conversion": 1.1622,
+        "reachable": false
+      },
+      "byContext": [
+        {
+          "context": "Diff Level",
+          "count": 0
+        },
+        {
+          "context": "File Level",
+          "count": 0
+        },
+        {
+          "context": "Repo Level",
+          "count": 1
+        }
+      ],
+      "byCategory": [
+        {
+          "category": "Maintainability and Readability",
+          "count": 0
+        },
+        {
+          "category": "Code Defect",
+          "count": 0
+        },
+        {
+          "category": "Performance",
+          "count": 1
+        },
+        {
+          "category": "Security Vulnerability",
+          "count": 0
+        }
+      ],
+      "verdictAgrees": true
+    }
+  ],
+  "unseen": [
+    "security"
+  ],
+  "why": [
+    "the bar is 0.4362 at 1002 comments and 1419 goldens; the context strata and the 4 corpus categories read the same 40 labelled seats two ways",
+    "the convention family holds 180.3 at-line goldens calibrated on category (109.6 to 286.0 at 95 %), against 179.7 from the context strata; a device aimed at it writes 180 comments and must convert 74 of them (41.11 %) - inside the family",
+    "the defect family holds 166.9 at-line goldens calibrated on category (114.4 to 261.3 at 95 %), against 196.2 from the context strata; a device aimed at it writes 167 comments and must convert 71 of them (42.51 %) - inside the family",
+    "the docs family holds 49.9 at-line goldens calibrated on category (20.3 to 163.8 at 95 %), against 52.6 from the context strata; a device aimed at it writes 50 comments and must convert 45 of them (90.00 %) - inside the family",
+    "the performance family holds 37.0 at-line goldens calibrated on category (7.6 to 110.3 at 95 %), against 5.5 from the context strata; a device aimed at it writes 37 comments and must convert 43 of them (116.22 %) - more credits than the family holds",
+    "the two readings agree on the verdict for every family: convention, defect, docs reachable, performance not"
+  ]
+}

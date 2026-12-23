@@ -1,13 +1,13 @@
 // **What a credit-raising device must convert before the promotion rule would accept it.**
 //
-// The queue after R-324 is one product question - earn back part of the 681 reference comments the shipped cut does
+// The queue after R-324 is one product question - earn back part of the 683 reference comments the shipped cut does
 // not credit - and the repository already owns the two files that turn that question into arithmetic: the shipped cut
 // (`benchmarks/aacr-pool-operating-point.json`), where the absent goldens sit (`benchmarks/aacr-absent-anatomy.json`)
 // and the promotion rule (`promotion-rule.json`). This suite guards the arithmetic:
 //
 // 1. **The bar is read from the rule.** A test moves `minimumDelta` and watches every shape's required credits move.
-// 2. **A fold costs no comments and an extra comment is paid for in the denominator.** The fold needs 34 credits for
-//    0 comments; one comment per at-line absent golden writes 433 and needs 129 of them.
+// 2. **A fold costs no comments and an extra comment is paid for in the denominator.** The fold needs 35 credits for
+//    0 comments; one comment per at-line absent golden writes 434 and needs 129 of them.
 // 3. **The identities are asserted where a test can reach them** - `creditsRequired` is the target solved for TP at
 //    the shape's own comment count, and the shares are those credits over their populations.
 // 4. **The prose is generated from the numbers**: a sentence quoting a figure the table no longer holds is refused.
@@ -101,42 +101,42 @@ describe('the credit bar is priced before a device is bought', () => {
 
   it('prices the fold at zero extra comments and each reach at one comment per absent golden', () => {
     const reading = pricing();
-    expect(reading.target).toBe(0.4357);
+    expect(reading.target).toBe(0.4362);
     expect(reading.fold).toMatchObject({
       label: 'fold',
       extraComments: 0,
-      commentsAfter: 999,
-      creditsRequired: 34,
-      creditsAvailable: 681,
+      commentsAfter: 1002,
+      creditsRequired: 35,
+      creditsAvailable: 683,
       creditsPerExtraComment: null,
       reachable: true,
     });
     expect(
       reading.shapes.map((shape) => [shape.reach, shape.extraComments, shape.creditsRequired]),
     ).toEqual([
-      ['existing comments', 0, 34],
-      ['at-line', 433, 129],
-      ['elsewhere-on-file', 180, 74],
+      ['existing comments', 0, 35],
+      ['at-line', 434, 129],
+      ['elsewhere-on-file', 181, 74],
       ['no-finding-on-file', 68, 49],
-      ['all-absent', 681, 183],
+      ['all-absent', 683, 183],
     ]);
   });
 
   it('states the bar in the prose it generates, sentence by sentence', () => {
     const reading = pricing();
     expect(reading.why[0]).toContain('0.0281');
-    expect(reading.why[0]).toContain('0.4076');
-    expect(reading.why[0]).toContain('0.4357');
-    expect(reading.why[1]).toContain('34 credits');
-    expect(reading.why[1]).toContain('999 comments');
+    expect(reading.why[0]).toContain('0.4081');
+    expect(reading.why[0]).toContain('0.4362');
+    expect(reading.why[1]).toContain('35 credits');
+    expect(reading.why[1]).toContain('1002 comments');
     expect(reading.why[2]).toContain('129 credits');
-    expect(reading.why[2]).toContain('29.79 %');
+    expect(reading.why[2]).toContain('29.72 %');
   });
 
   it('reads the bar from the rule rather than from a constant', () => {
     const base = creditPrice(inputs());
     const steeper = creditPrice({ ...inputs(), rule: { ...inputs().rule, minimumDelta: 0.06 } });
-    expect(steeper.target).toBe(0.4676);
+    expect(steeper.target).toBe(0.4681);
     expect(steeper.fold.creditsRequired).toBeGreaterThan(base.fold.creditsRequired);
     expect(steeper.shapes[1]?.creditsRequired).toBeGreaterThan(
       base.shapes[1]?.creditsRequired ?? 0,
@@ -195,8 +195,8 @@ describe('the credit bar is priced before a device is bought', () => {
   it('passes its own identities and prints what it priced', () => {
     const printed = assertCreditPrice(pricing());
     expect(printed).toContain('credit price green');
-    expect(printed).toContain('fold needs 34 credits');
-    expect(printed).toContain('at-line 129/433');
+    expect(printed).toContain('fold needs 35 credits');
+    expect(printed).toContain('at-line 129/434');
   });
 
   it('refuses a reading whose arithmetic does not close', () => {
@@ -317,7 +317,7 @@ describe('the credit bar is priced before a device is bought', () => {
         'no reaches',
         creditPrice.bind(null, {
           ...inputs(),
-          anatomy: { rowSet: { goldens: 1415, absent: 681 }, byReach: [] },
+          anatomy: { rowSet: { goldens: 1419, absent: 683 }, byReach: [] },
         }),
         /no byReach table/u,
       ],
@@ -334,7 +334,7 @@ describe('the credit bar is priced before a device is bought', () => {
         creditPrice.bind(null, {
           ...inputs(),
           anatomy: {
-            rowSet: { goldens: 1415, absent: 'many' },
+            rowSet: { goldens: 1419, absent: 'many' },
             byReach: [{ name: 'a', count: 1 }],
           },
         }),
@@ -344,7 +344,7 @@ describe('the credit bar is priced before a device is bought', () => {
         'a nameless reach',
         creditPrice.bind(null, {
           ...inputs(),
-          anatomy: { rowSet: { goldens: 1415, absent: 2 }, byReach: [{ name: '', count: 2 }] },
+          anatomy: { rowSet: { goldens: 1419, absent: 2 }, byReach: [{ name: '', count: 2 }] },
         }),
         /no name or no integer count/u,
       ],
@@ -352,15 +352,15 @@ describe('the credit bar is priced before a device is bought', () => {
         'reaches that do not sum',
         creditPrice.bind(null, {
           ...inputs(),
-          anatomy: { rowSet: { goldens: 1415, absent: 681 }, byReach: [{ name: 'a', count: 1 }] },
+          anatomy: { rowSet: { goldens: 1419, absent: 683 }, byReach: [{ name: 'a', count: 1 }] },
         }),
-        /sum to 1 and the anatomy says 681/u,
+        /sum to 1 and the anatomy says 683/u,
       ],
       [
         'nothing absent',
         creditPrice.bind(null, {
           ...inputs(),
-          anatomy: { rowSet: { goldens: 1415, absent: 0 }, byReach: [{ name: 'a', count: 0 }] },
+          anatomy: { rowSet: { goldens: 1419, absent: 0 }, byReach: [{ name: 'a', count: 0 }] },
         }),
         /nothing to price/u,
       ],

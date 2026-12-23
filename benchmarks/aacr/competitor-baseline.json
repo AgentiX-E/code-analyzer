@@ -2,7 +2,7 @@
   "version": 1,
   "recordedAt": "2026-12-23",
   "corpus": {
-    "fingerprint": "sha256:9888a3371b5c19de0c534fbad6fb499c",
+    "fingerprint": "sha256:89005bfc89de55ff379b7514faab2d06",
     "judge": {
       "model": "deepseek-chat",
       "prompt": "aacr-judge-v1"
@@ -125,6 +125,22 @@
         "workflowRun": "51339372815",
         "source": "the record-mode artifact of run 51339372815, whose rows this file now replays",
         "checkedBy": "a per-pull golden fingerprint, and the replay of these rows to the figures the run that bought them published"
+      },
+      {
+        "how": "recorded",
+        "pulls": 1,
+        "run": "2026-12-23",
+        "workflowRun": "51362480501",
+        "source": "the record-mode artifact of run 51362480501, whose rows this file now replays",
+        "checkedBy": "a per-pull golden fingerprint, and the replay of these rows to the figures the run that bought them published"
+      },
+      {
+        "how": "recorded",
+        "pulls": 1,
+        "run": "2026-12-23",
+        "workflowRun": "51362464860",
+        "source": "the record-mode artifact of run 51362464860, whose rows this file now replays",
+        "checkedBy": "a per-pull golden fingerprint, and the replay of these rows to the figures the run that bought them published"
       }
     ],
     "originRule": "a row that carries a `fingerprint` was recorded live and `resolveCompetitor` reports `verified: 'fingerprint'` for it; a row without one was transcribed from an artifact that published only the golden count, and reports `verified: 'count'`",
@@ -135,7 +151,6 @@
         "https://github.com/astral-sh/uv/pull/11088",
         "https://github.com/comfyanonymous/ComfyUI/pull/7952",
         "https://github.com/comfyanonymous/ComfyUI/pull/9560",
-        "https://github.com/facebook/react/pull/33059",
         "https://github.com/getsentry/sentry/pull/80528",
         "https://github.com/keycloak/keycloak/pull/35645",
         "https://github.com/keycloak/keycloak/pull/36457",
@@ -143,12 +158,11 @@
         "https://github.com/keycloak/keycloak/pull/37465",
         "https://github.com/keycloak/keycloak/pull/37504",
         "https://github.com/keycloak/keycloak/pull/41672",
-        "https://github.com/langflow-ai/langflow/pull/5388",
         "https://github.com/nodejs/node/pull/56185"
       ],
       "reason": "the recording runs attempted these pull requests and the competitor produced nothing usable, so they are holes in the pairing rather than zeros - a later record-mode run buys exactly these and nothing else. The list is a union across the corpora this file holds, because a run that scores one corpus records nothing about another's holes and used to erase them"
     },
-    "recordedRows": 217,
+    "recordedRows": 219,
     "transcribedRows": 14
   },
   "pulls": {
@@ -27779,6 +27793,15 @@
       "findings": 4,
       "fingerprint": "sha256:2edfa31bc4beec91b3535e2f8e3f76d5"
     },
+    "https://github.com/facebook/react/pull/33059": {
+      "matches": [],
+      "goldens": 1,
+      "keep": [],
+      "detail": [],
+      "unanswered": 0,
+      "findings": 0,
+      "fingerprint": "sha256:6ad42cb1ccd4e4f49acbb431af17cb6d"
+    },
     "https://github.com/filamentphp/filament/pull/15181": {
       "matches": [
         [],
@@ -39849,6 +39872,15 @@
       "unanswered": 0,
       "findings": 1,
       "fingerprint": "sha256:43d66c0e2a051ad3f89b9c6658ec9007"
+    },
+    "https://github.com/langflow-ai/langflow/pull/5388": {
+      "matches": [],
+      "goldens": 3,
+      "keep": [],
+      "detail": [],
+      "unanswered": 0,
+      "findings": 0,
+      "fingerprint": "sha256:3c915cab52eee09e804fdf2b74ce3bb9"
     },
     "https://github.com/langflow-ai/langflow/pull/5896": {
       "matches": [

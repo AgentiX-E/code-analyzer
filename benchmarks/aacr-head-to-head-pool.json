@@ -4,33 +4,33 @@
   "judge": "deepseek-chat",
   "judgePrompt": "aacr-judge-v1",
   "competitor": "open-code-review",
-  "pullRequests": 183,
-  "goldens": 1415,
+  "pullRequests": 185,
+  "goldens": 1419,
   "sides": [
     {
       "side": "this repository",
-      "comments": 999,
-      "truePositives": 492,
-      "precision": 0.4925,
-      "recall": 0.3477,
-      "f1": 0.4076
+      "comments": 1002,
+      "truePositives": 494,
+      "precision": 0.493,
+      "recall": 0.3481,
+      "f1": 0.4081
     },
     {
       "side": "the competitor",
       "comments": 400,
       "truePositives": 195,
       "precision": 0.4875,
-      "recall": 0.1378,
-      "f1": 0.2149
+      "recall": 0.1374,
+      "f1": 0.2144
     }
   ],
-  "gapF1": 0.1927,
+  "gapF1": 0.1937,
   "atTheCompetitorsVolume": {
     "comments": 400,
-    "truePositives": 246,
-    "precision": 0.615,
-    "recall": 0.1739,
-    "f1": 0.2711,
+    "truePositives": 248,
+    "precision": 0.62,
+    "recall": 0.1748,
+    "f1": 0.2727,
     "verdict": "this repository still leads at the competitor’s own volume"
   }
 }

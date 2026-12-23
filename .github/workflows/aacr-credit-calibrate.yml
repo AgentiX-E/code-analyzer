@@ -1,0 +1,50 @@
+name: AACR Credit Calibrate
+
+# **The credit bar read a second way - and the job keeps both readings true.** The aim of §369 rests on forty hand-read
+# seats stratified by context level; every at-line absent golden also carries the corpus's own category, counted over
+# the whole reach, so the same sample can be post-stratified on category (`Σ_c N_c · m_c / n_c`). This job holds the
+# committed calibration to the price and anatomy it was computed from, asserts the identities both arms rest on, and
+# prints whether the two readings reach the same verdict for every family. It costs $0: no LLM call, no secret.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [master]
+    paths:
+      - 'scripts/aacr-credit-calibrate.mjs'
+      - 'scripts/aacr-credit-aim.mjs'
+      - 'scripts/aacr-absent-anatomy.mjs'
+      - 'benchmarks/aacr-credit-calibrate.json'
+      - 'benchmarks/aacr-credit-price.json'
+      - 'benchmarks/aacr-absent-anatomy.json'
+      - 'tests/unit/scripts/the-credit-bar-is-read-a-second-way-on-the-corpus-category.test.ts'
+      - 'tests/e2e/the-credit-bar-is-read-a-second-way-from-committed-files.test.ts'
+      - '.github/workflows/aacr-credit-calibrate.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  credit-calibrate:
+    name: Read the credit bar a second way
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      # The CLI is a dependency-free .mjs: no pnpm install, no build, no network, no secret.
+      - name: Hold the committed calibration to the files it was computed from
+        run: |
+          node scripts/aacr-credit-calibrate.mjs \
+            --price benchmarks/aacr-credit-price.json \
+            --anatomy benchmarks/aacr-absent-anatomy.json \
+            --check benchmarks/aacr-credit-calibrate.json
+
+      - name: Assert the identities both readings rest on
+        run: |
+          node scripts/aacr-credit-calibrate.mjs \
+            --price benchmarks/aacr-credit-price.json \
+            --anatomy benchmarks/aacr-absent-anatomy.json \
+            --assert benchmarks/aacr-credit-calibrate.json
