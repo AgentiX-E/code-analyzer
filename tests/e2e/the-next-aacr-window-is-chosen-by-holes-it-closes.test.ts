@@ -5,7 +5,7 @@
  * pool, the record after the 2026-12-23 merge (171 rows, 25 holes) and the corpus index, plus the committed
  * `unreachable-rows.json` list of ten rows whose corpus range the remote no longer serves - and checks that the
  * committed reading is reproduced byte for byte, that its holes and their goldens agree with an independent set
- * difference over the same files, that an excluded row is counted as blocked rather than closed, and that a narrower
+ * difference over the same files, that the chosen window carries no blocked row, and that a narrower
  * window moves the recommendation where the reachable holes are.
  */
 import { execFileSync } from 'node:child_process';
@@ -60,8 +60,8 @@ describe('the next AACR window is chosen by the holes it closes', () => {
     ]);
     expect(stderr).toBe('');
     expect(status).toBe(0);
-    expect(stdout).toContain('skip 137 max 25 closes 3 hole(s) for 10 goldens');
-    expect(stdout).toContain('skip_pull_requests=137 max_pull_requests=25');
+    expect(stdout).toContain('skip 138 max 25 closes 3 hole(s) for 10 goldens');
+    expect(stdout).toContain('skip_pull_requests=138 max_pull_requests=25');
     expect(stdout).toContain('10 unreachable hole(s) excluded');
     expect(readFileSync(out, 'utf8')).toBe(readFileSync(COMMITTED, 'utf8'));
   });
@@ -132,7 +132,7 @@ describe('the next AACR window is chosen by the holes it closes', () => {
       blocked: { index: number; githubPrUrl: string; goldens: number }[];
       closes: { index: number; githubPrUrl: string; goldens: number }[];
     };
-    expect(best.skip).toBe(137);
+    expect(best.skip).toBe(138);
     expect(best.max).toBe(25);
     expect(best.holesClosed).toBe(3);
     expect(best.goldensRecovered).toBe(10);
@@ -153,18 +153,13 @@ describe('the next AACR window is chosen by the holes it closes', () => {
       expect(row.goldens).toBe(pool.goldensByPull[row.githubPrUrl]);
     }
     expect(best.closes.reduce((sum, row) => sum + row.goldens, 0)).toBe(best.goldensRecovered);
-    expect(best.blockedRows).toBe(1);
-    expect(best.blocked).toEqual([
-      {
-        index: 137,
-        githubPrUrl: 'https://github.com/ClickHouse/ClickHouse/pull/74070',
-        goldens: 16,
-        run: '51220242790',
-      },
-    ]);
+    expect(best.blockedRows).toBe(0);
+    expect(best.blocked).toEqual([]);
+    expect(best.replayedRows).toBe(22);
+    expect(best.recordedRows).toBe(3);
   });
 
-  it('ranks every candidate by goldens, then holes, then skip, and never leaves the selection', () => {
+  it('ranks every candidate by goldens, then holes, then blocked rows, then skip, and never leaves the selection', () => {
     const reading = JSON.parse(readFileSync(COMMITTED, 'utf8'));
     const unreachable = JSON.parse(readFileSync(UNREACHABLE, 'utf8')) as {
       rows: { githubPrUrl: string }[];
@@ -199,6 +194,7 @@ describe('the next AACR window is chosen by the holes it closes', () => {
           skip: number;
           holesClosed: number;
           goldensRecovered: number;
+          blockedRows: number;
         };
         const ordered =
           previous.goldensRecovered > candidate.goldensRecovered ||
@@ -206,6 +202,10 @@ describe('the next AACR window is chosen by the holes it closes', () => {
             previous.holesClosed > candidate.holesClosed) ||
           (previous.goldensRecovered === candidate.goldensRecovered &&
             previous.holesClosed === candidate.holesClosed &&
+            previous.blockedRows < candidate.blockedRows) ||
+          (previous.goldensRecovered === candidate.goldensRecovered &&
+            previous.holesClosed === candidate.holesClosed &&
+            previous.blockedRows === candidate.blockedRows &&
             previous.skip < candidate.skip);
         expect(ordered).toBe(true);
       }

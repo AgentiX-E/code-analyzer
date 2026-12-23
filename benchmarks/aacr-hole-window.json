@@ -7,7 +7,7 @@
     "`benchmarks/aacr/corpus-index.json`; no model is called and nothing is bought. A window is the workflow's",
     "`skip_pull_requests` / `max_pull_requests` pair over the corpus order, so it replays every row the record",
     "already holds and records only the holes it crosses. Windows are ranked on the goldens their holes hold, then",
-    "holes closed, then the smaller skip."
+    "holes closed, then fewer blocked rows, then the smaller skip."
   ],
   "corpus": {
     "rows": 196,
@@ -93,22 +93,15 @@
   },
   "window": 25,
   "best": {
-    "skip": 137,
+    "skip": 138,
     "max": 25,
     "pullRequests": 25,
     "holesClosed": 3,
     "holesOutOf": 25,
     "goldensRecovered": 10,
-    "replayedRows": 21,
-    "blockedRows": 1,
-    "blocked": [
-      {
-        "index": 137,
-        "githubPrUrl": "https://github.com/ClickHouse/ClickHouse/pull/74070",
-        "goldens": 16,
-        "run": "51220242790"
-      }
-    ],
+    "replayedRows": 22,
+    "blockedRows": 0,
+    "blocked": [],
     "recordedRows": 3,
     "closes": [
       {
@@ -132,57 +125,12 @@
       "inputs": {
         "dataset": "aacr",
         "competitor": "record",
-        "skip_pull_requests": "137",
+        "skip_pull_requests": "138",
         "max_pull_requests": "25"
       }
     }
   },
   "candidates": [
-    {
-      "skip": 137,
-      "max": 25,
-      "pullRequests": 25,
-      "holesClosed": 3,
-      "holesOutOf": 25,
-      "goldensRecovered": 10,
-      "replayedRows": 21,
-      "blockedRows": 1,
-      "blocked": [
-        {
-          "index": 137,
-          "githubPrUrl": "https://github.com/ClickHouse/ClickHouse/pull/74070",
-          "goldens": 16,
-          "run": "51220242790"
-        }
-      ],
-      "recordedRows": 3,
-      "closes": [
-        {
-          "index": 151,
-          "githubPrUrl": "https://github.com/elastic/elasticsearch/pull/120546",
-          "goldens": 3
-        },
-        {
-          "index": 156,
-          "githubPrUrl": "https://github.com/elastic/elasticsearch/pull/133945",
-          "goldens": 4
-        },
-        {
-          "index": 161,
-          "githubPrUrl": "https://github.com/ollama/ollama/pull/9654",
-          "goldens": 3
-        }
-      ],
-      "dispatch": {
-        "workflow": "aacr-bench.yml",
-        "inputs": {
-          "dataset": "aacr",
-          "competitor": "record",
-          "skip_pull_requests": "137",
-          "max_pull_requests": "25"
-        }
-      }
-    },
     {
       "skip": 138,
       "max": 25,
@@ -331,6 +279,44 @@
           "dataset": "aacr",
           "competitor": "record",
           "skip_pull_requests": "141",
+          "max_pull_requests": "25"
+        }
+      }
+    },
+    {
+      "skip": 142,
+      "max": 25,
+      "pullRequests": 25,
+      "holesClosed": 3,
+      "holesOutOf": 25,
+      "goldensRecovered": 10,
+      "replayedRows": 22,
+      "blockedRows": 0,
+      "blocked": [],
+      "recordedRows": 3,
+      "closes": [
+        {
+          "index": 151,
+          "githubPrUrl": "https://github.com/elastic/elasticsearch/pull/120546",
+          "goldens": 3
+        },
+        {
+          "index": 156,
+          "githubPrUrl": "https://github.com/elastic/elasticsearch/pull/133945",
+          "goldens": 4
+        },
+        {
+          "index": 161,
+          "githubPrUrl": "https://github.com/ollama/ollama/pull/9654",
+          "goldens": 3
+        }
+      ],
+      "dispatch": {
+        "workflow": "aacr-bench.yml",
+        "inputs": {
+          "dataset": "aacr",
+          "competitor": "record",
+          "skip_pull_requests": "142",
           "max_pull_requests": "25"
         }
       }

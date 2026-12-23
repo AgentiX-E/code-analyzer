@@ -2,8 +2,9 @@
 // once per pull request and replayed after that, so a hole in `benchmarks/aacr/competitor-baseline.json` is the only
 // row a later run pays for again. A window of the corpus is ordered and contiguous because that is what the workflow's
 // `skip_pull_requests` / `max_pull_requests` pair selects; the question this suite holds is which window buys the most
-// answer key per row - ranked on the goldens the holes hold, with ties broken by the smaller skip so two runs of the
-// same files print the same inputs.
+// answer key per row - ranked on the goldens the holes hold, then fewer blocked rows, then the smaller skip so two
+// runs of the same files print the same inputs and a window never retries a row already written off while an equal
+// window avoids it.
 //
 // The instrument reads three committed files and calls no model. The window's bill is proportional to the holes it
 // closes, not to its length, which is why `replayedRows` and `recordedRows` are published beside the recommendation.
@@ -114,6 +115,32 @@ describe('the next dispatch window is chosen by the holes it closes', () => {
     const reading = holeWindows({ ...fixtures({ goldens: [4, 4, 4, 4, 4, 4] }), window: 2 });
     expect(reading.candidates.map((candidate) => candidate.skip)).toEqual([3, 4, 2]);
     expect(reading.best).toMatchObject({ skip: 3, holesClosed: 2, goldensRecovered: 8 });
+  });
+
+  it('breaks a tie on fewer blocked rows before the smaller skip', () => {
+    const reading = holeWindows({
+      ...fixtures({ covered: [0, 1, 4, 5], goldens: [1, 2, 5, 5, 4, 6] }),
+      window: 2,
+      unreachable: { rows: [{ githubPrUrl: URLS[2], goldens: 5, run: '1' }] },
+    });
+    expect(reading.candidates.map((candidate) => candidate.skip)).toEqual([3, 2]);
+    expect(reading.best).toMatchObject({
+      skip: 3,
+      max: 2,
+      holesClosed: 1,
+      goldensRecovered: 5,
+      replayedRows: 1,
+      recordedRows: 1,
+      blockedRows: 0,
+    });
+    expect(reading.candidates[1]).toMatchObject({
+      skip: 2,
+      holesClosed: 1,
+      goldensRecovered: 5,
+      replayedRows: 0,
+      recordedRows: 1,
+      blockedRows: 1,
+    });
   });
 
   it('reports no recommendation when every pull request of the selection already has a row', () => {

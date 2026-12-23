@@ -33136,3 +33136,30 @@ reachable / 35**.
   `a-batch-keeps-request-order-and-isolates-each-failure` (5), and the host E2E case now runs one mixed batch
   with an isolated refusal and comparable digests (3 → 4). Full host-contract coverage remains 100 % on
   statements / branches / functions / lines.
+
+### 354 R-322 (2026-12-23): pre-registration — dispatch the zero-blocked AACR hole window (skip 138 / max 25) (B2 continuation)
+
+**1. The correction made before the dispatch.** §351/§352 left the ranking reading `skip 137 / max 25` (3 holes / 10
+goldens, 21 replayed, 3 recorded, **1 blocked** — ClickHouse#74070 at index 137, the row that failed at `stage: range`
+with `upload-pack: not our ref` in run 51220242790 and was written into `unreachable-rows.json`). The tie-break ranked
+equal windows by the smaller skip, so `137` was preferred over the equal `138` window even though `137` re-runs a row
+already written off. `scripts/aacr-hole-window.mjs` now breaks ties on **fewer blocked rows before the smaller skip**,
+and the committed reading (`benchmarks/aacr-hole-window.json`) is **`skip 138` / `max 25`**: the same 3 reachable
+holes for the same 10 goldens (elasticsearch#120546 3, elasticsearch#133945 4, ollama#9654 3) with **22 replayed
+rows, 3 recorded rows and 0 blocked rows**. The unit suite gains a synthetic tie in which the blocked window has the
+smaller skip and must lose; the E2E case pins `138` and reproduces the committed file byte for byte.
+
+**2. Pre-registered slice, arms and instruments (written before the dispatch).** One dispatch of `aacr-bench.yml` on
+the master head carrying this section: `dataset: aacr`, `skip_pull_requests: 138`, `max_pull_requests: 25`,
+`competitor: record`, `file_semantic_judge: on`; our shipped arm (`profile: advisory`, `code_context: off`, device
+switches off, `agent: off`, `pull_request_budget: 12`); competitor `@alibaba-group/open-code-review@1.13.8` through
+its own CLI on `deepseek-chat`; one judge `deepseek-chat` / `aacr-judge-v1` + `file-level-semantic-v1`; ceiling
+`AACR_MAX_USD=12`; expected under **$2** (three recorded rows; the one-record skip-6 slice cost $0.7367 and the
+three-record skip-127 slice cost $1.3752).
+
+**3. Acceptance rule.** Merge by union when the run reviews all twenty-five pull requests,
+`scripts/aacr-paired-replay.mjs --check` reproduces the shipped figures, the competitor arm is non-degenerate, and
+each of the three expected holes is either replayed (fingerprint match) or recorded, with any exclusion named (parse
+failures stay holes and remain retriable; an unreachable row is added to `benchmarks/aacr/unreachable-rows.json` only
+if its failure is `stage: range` and `not our ref` with the same golden count). The target floor stays **0.3739**:
+the competitor's same-LLM slice reading is reported beside it and the target rises only if the competitor exceeds it.

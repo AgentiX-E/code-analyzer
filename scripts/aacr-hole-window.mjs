@@ -15,8 +15,10 @@
 //
 // **The answer key is not uniform across the holes**: a window that closes one pull request holding 21 reference
 // comments buys more of the benchmark than a window that closes three holding six. So the windows are ranked on the
-// goldens their holes hold, then holes closed, then the smaller skip - a total order over the three committed files, so
-// the recommendation is reproducible rather than a search over an unordered map.
+// goldens their holes hold, then holes closed, then fewer blocked rows, then the smaller skip - a total order over the
+// committed files, so the recommendation is reproducible rather than a search over an unordered map. Blocked rows come
+// before skip because a known-unreachable row inside a window is a retry with no purchase behind it: two windows that
+// close the same holes are not equal when one of them also re-runs a row already written off.
 //
 // **A hole a remote no longer serves is not a purchase.** A corpus row pins a commit range; when GitHub rejects that
 // range with `upload-pack: not our ref` the run artifact records `stage: range`. The optional `--unreachable` list
@@ -196,6 +198,7 @@ export function holeWindows({
     (left, right) =>
       right.goldensRecovered - left.goldensRecovered ||
       right.holesClosed - left.holesClosed ||
+      left.blockedRows - right.blockedRows ||
       left.skip - right.skip,
   );
 
@@ -209,7 +212,7 @@ export function holeWindows({
       "`benchmarks/aacr/corpus-index.json`; no model is called and nothing is bought. A window is the workflow's",
       '`skip_pull_requests` / `max_pull_requests` pair over the corpus order, so it replays every row the record',
       'already holds and records only the holes it crosses. Windows are ranked on the goldens their holes hold, then',
-      'holes closed, then the smaller skip.',
+      'holes closed, then fewer blocked rows, then the smaller skip.',
     ],
     corpus: {
       rows: total,
