@@ -262,6 +262,35 @@ describe('the fold is a pure function over the comments it is given', () => {
     expect(outcome).toMatchObject({ sites: 1, concerns: 2, removed: 1 });
   });
 
+  it('orders three or more concerns by line and then by arrival, so the append is deterministic', () => {
+    const lead = comment({
+      id: 'lead',
+      startLine: 1,
+      endLine: 1,
+      severity: 'high',
+      content: 'lead',
+    });
+    const nine = comment({ id: 'nine', startLine: 9, endLine: 9, content: 'nine' });
+    const lateFive = comment({
+      id: 'late-five',
+      startLine: 5,
+      endLine: 5,
+      content: 'late five',
+      createdAt: '2026-12-24T00:01:00.000Z',
+    });
+    const earlyFive = comment({
+      id: 'early-five',
+      startLine: 5,
+      endLine: 5,
+      content: 'early five',
+      createdAt: '2026-12-24T00:00:00.000Z',
+    });
+    const folded = foldFileConcerns([lead, nine, lateFive, earlyFive]);
+    expect(folded.content).toBe(
+      'lead\n\nAlso at line 5: early five\n\nAlso at line 5: late five\n\nAlso at line 9: nine',
+    );
+  });
+
   it('refuses an empty group because a fold with no finding has no comment to anchor', () => {
     expect(() => foldFileConcerns([])).toThrow(/at least one finding/u);
   });
