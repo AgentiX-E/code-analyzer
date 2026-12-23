@@ -1,0 +1,46 @@
+name: Martian Agent Cuts
+
+# **What no cut of the reading agent's own verdicts buys, recomputed at $0 for every push.**
+#
+# The R-320 agent arm misses the Martian all-173 floor 0.3858 by 0.48 points. `benchmarks/martian-agent-cuts.json` is
+# the refusal table §374 reads: named cuts (severity, hedging, tests, configuration, grounding, score), a score sweep
+# and the arrival-order budget sweep, each scored by the board's own maximum matching on all 173 and Core 158 goldens.
+# This job holds the committed table to the matrix and golden corpus and asserts its own arithmetic and verdict. No LLM
+# call, no secret, no dependency to install.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [master]
+    paths:
+      - 'scripts/martian-agent-cuts.mjs'
+      - 'scripts/martian-agent-cuts.d.mts'
+      - 'benchmarks/martian-agent-cuts.json'
+      - 'benchmarks/martian-pool-matrix-agent.json'
+      - 'benchmarks/martian/golden_comments/**'
+      - 'scripts/martian-agent-fold.mjs'
+      - 'scripts/martian-pooled-price.mjs'
+      - 'scripts/lib/judge-matrix.mjs'
+      - 'scripts/lib/corpus-profile.mjs'
+      - 'tests/unit/scripts/no-cut-of-the-reading-agent-clears-the-martian-floor.test.ts'
+      - 'tests/e2e/the-agent-cut-refusal-is-read-from-committed-files.test.ts'
+      - '.github/workflows/martian-agent-cuts.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  agent-cuts:
+    name: Refuse every cut of the reading agent
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Hold the committed refusal table to the matrix and golden corpus
+        run: node scripts/martian-agent-cuts.mjs --check benchmarks/martian-agent-cuts.json
+
+      - name: Assert the table's own arithmetic and verdict
+        run: node scripts/martian-agent-cuts.mjs --assert benchmarks/martian-agent-cuts.json

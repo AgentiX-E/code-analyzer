@@ -634,7 +634,9 @@ describe('every module a package compiles is reachable from an entry its manifes
       // **242 since R-316**, which added `review/agent/call-graph.ts`: bounded, deterministic caller and callee
       // lookups that mask comments and strings while keeping template interpolation code visible, and report the
       // file/character/hit ceiling that stopped a scan.
-      intelligence: 242,
+      // **243 since R-328**, which added `review/agent/fold-file.ts`: the per-file fold - one comment carrying every
+      // concern a file's findings filed, anchor first - priced against the Martian all-173 floor (§374).
+      intelligence: 243,
       // **41 since R-214**, which added `tools/formal-verify.ts`: the 52nd MCP tool, the agent-facing surface for the
       // grounded formal verdict. It is a module rather than a handler inside index.ts because it wraps the single
       // `deliverFormalVerdict` gate and must be unit-tested on its own — the surface an agent calls is the one place a

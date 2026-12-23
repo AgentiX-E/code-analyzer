@@ -33880,8 +33880,8 @@ instruments size (fold 35 credits at no extra comments; one comment per at-line 
 requests at **all 0.3810 / Core 0.3852**: the Core floor 0.3735 is cleared by 1.17 points and **all misses 0.3858 by
 0.48 points**. No cut of the verdicts that run already paid for closes it: from the pre-cap pool (258 candidates, 82
 true positives reachable by maximum matching) dropping the low severity band reads 0.3791, dropping `hedged` rows 0.3816,
-dropping test files 0.3636, dropping the three configuration rows 0.3837, a score threshold at 0.50 0.3641, and the
-per-pull-request budget sweep from 8 to 20 peaks at 0.3832 (budget 16) - none reaches 0.3858. The registered device is
+dropping test files 0.3636, dropping documentation and configuration paths 0.3837, a score threshold at 0.50 0.3641, and the
+per-pull-request budget sweep from 8 to 20 peaks at 0.3850 (budget 15) - none reaches 0.3858. The registered device is
 therefore not a cut but a **fold**: one comment per file, carrying every concern the agent filed there.
 
 **2. The device (written before the paid dispatch).** `ReviewAgent` gains `fold: 'off' | 'file'` (default `'off'`, the

@@ -6,7 +6,7 @@
 //
 // **Why it is priced before it is shipped.** The R-320 agent arm (`agent: on`, run `51220834459`, §349) reads all 50
 // Martian pull requests at all F1 0.3810 / Core 0.3852: the Core floor 0.3735 is cleared by 1.17 points and **all is
-// 0.48 points short** of 0.3858. No cut of the same rows clears it (§375: the best of the tested windows reads 0.3837).
+// 0.48 points short** of 0.3858. No cut of the same rows clears it (§374: the best cut, budget 15, reads 0.3850 against 0.3858).
 // The fold is not a cut: it keeps every claim and removes one comment per merge, and the AACR fold already prices the
 // same trade - *"the second concern at a site costs 0.164 a comment as an append and nothing at all as part of a
 // comment"*. On the agent's own pre-cap verdict table (`scripts/martian-agent-fold.mjs`) folding every path into one
