@@ -613,9 +613,7 @@ async function main() {
       // the same emission gate and budget below, so the arm is a reviewer and not a second scoring path.
       const commits = await pullCommits(pr.url, TOKEN);
       const head = commits?.target ?? null;
-      const changedDiffs = new Map(
-        sections.map((section) => [section.path, section.lines.join(String.fromCharCode(10))]),
-      );
+      const changedDiffs = new Map(sections.map((section) => [section.path, section.diffText]));
       const checkout = head === null ? null : checkoutAt(pr.url, head);
       // **One working tree at a time.** A clone is a directory and a runner's disk is fixed; the current head is kept
       // and every other checkout the loop built is removed, the same bound the AACR arm applies (R-44).

@@ -61,6 +61,10 @@ describe('the reading agent reaches the Martian harness', () => {
     expect(HARNESS).toContain('new DirectoryRepository(');
     expect(HARNESS).toContain('new MappedRepository(');
     expect(HARNESS).toContain('fetchFileAt(');
+    // **`sectionsOf` returns `{path, diffText}`, not `lines`**: the first dispatch of this arm failed on that shape
+    // before spending a call, so the map is pinned to the shape the helper actually returns.
+    expect(HARNESS).toContain('sections.map((section) => [section.path, section.diffText])');
+    expect(HARNESS).not.toContain('section.lines.join');
     // **A failed clone is counted rather than silently reviewed as nothing**, the rule the AACR arm already follows.
     expect(HARNESS).toContain('checkoutFailures');
     expect(HARNESS).toContain('noRepository');
