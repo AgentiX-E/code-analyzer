@@ -11,35 +11,35 @@
       "name": "pool",
       "runId": "pool",
       "budget": null,
-      "rows": 174,
-      "goldens": 1398,
+      "rows": 177,
+      "goldens": 1406,
       "base": {
-        "emitted": 989,
-        "truePositives": 488,
+        "emitted": 990,
+        "truePositives": 489,
         "falsePositives": 501,
-        "falseNegatives": 910,
-        "precision": 0.49342770475227504,
-        "recall": 0.3490701001430615,
-        "f1": 0.40888144113950564
+        "falseNegatives": 917,
+        "precision": 0.49393939393939396,
+        "recall": 0.34779516358463725,
+        "f1": 0.4081803005008347
       },
       "gated": {
-        "emitted": 949,
-        "truePositives": 484,
+        "emitted": 950,
+        "truePositives": 485,
         "falsePositives": 465,
-        "falseNegatives": 914,
-        "precision": 0.5100105374077977,
-        "recall": 0.34620886981402005,
-        "f1": 0.4124414145717938
+        "falseNegatives": 921,
+        "precision": 0.5105263157894737,
+        "recall": 0.344950213371266,
+        "f1": 0.41171477079796265
       },
       "delta": {
         "precision": 0.0166,
-        "recall": -0.0029,
-        "f1": 0.0036
+        "recall": -0.0028,
+        "f1": 0.0035
       },
       "perRow": {
         "better": 19,
         "worse": 3,
-        "unchanged": 152,
+        "unchanged": 155,
         "p": 0.0009
       },
       "removed": {
@@ -51,7 +51,7 @@
           "low": 0.1232,
           "high": 0.375
         },
-        "breakEven": 0.2044,
+        "breakEven": 0.2041,
         "byLane": [
           {
             "name": "architecture",
@@ -261,7 +261,7 @@
         "name": "no record loses more F1 than the floor",
         "passes": true,
         "value": [
-          0.0036,
+          0.0035,
           -0.0005,
           0.0039
         ]

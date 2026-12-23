@@ -2,7 +2,7 @@
   "version": 1,
   "recordedAt": "2026-12-23",
   "corpus": {
-    "fingerprint": "sha256:705ba4958c3a421e91041aaa133740ce",
+    "fingerprint": "sha256:996fb91aa532ea21051302fa65276bdd",
     "judge": {
       "model": "deepseek-chat",
       "prompt": "aacr-judge-v1"
@@ -101,6 +101,14 @@
         "workflowRun": "51266919791",
         "source": "the record-mode artifact of run 51266919791, whose rows this file now replays",
         "checkedBy": "a per-pull golden fingerprint, and the replay of these rows to the figures the run that bought them published"
+      },
+      {
+        "how": "recorded",
+        "pulls": 3,
+        "run": "2026-12-23",
+        "workflowRun": "51292448567",
+        "source": "the record-mode artifact of run 51292448567, whose rows this file now replays",
+        "checkedBy": "a per-pull golden fingerprint, and the replay of these rows to the figures the run that bought them published"
       }
     ],
     "originRule": "a row that carries a `fingerprint` was recorded live and `resolveCompetitor` reports `verified: 'fingerprint'` for it; a row without one was transcribed from an artifact that published only the golden count, and reports `verified: 'count'`",
@@ -126,14 +134,11 @@
         "https://github.com/langflow-ai/langflow/pull/5388",
         "https://github.com/laravel/framework/pull/56591",
         "https://github.com/nodejs/node/pull/56185",
-        "https://github.com/ollama/ollama/pull/9654",
-        "https://github.com/symfony/symfony/pull/60342",
-        "https://github.com/symfony/symfony/pull/60956",
         "https://github.com/valkey-io/valkey/pull/2141"
       ],
       "reason": "the recording runs attempted these pull requests and the competitor produced nothing usable, so they are holes in the pairing rather than zeros - a later record-mode run buys exactly these and nothing else. The list is a union across the corpora this file holds, because a run that scores one corpus records nothing about another's holes and used to erase them"
     },
-    "recordedRows": 208,
+    "recordedRows": 211,
     "transcribedRows": 14
   },
   "pulls": {
@@ -47553,6 +47558,15 @@
       "findings": 4,
       "fingerprint": "sha256:8c29c0709ca22ef4e7ccd587c3aa1906"
     },
+    "https://github.com/ollama/ollama/pull/9654": {
+      "matches": [],
+      "goldens": 3,
+      "keep": [],
+      "detail": [],
+      "unanswered": 0,
+      "findings": 0,
+      "fingerprint": "sha256:18fc157b320cad480c86734efefd7582"
+    },
     "https://github.com/ollama/ollama/pull/9746": {
       "matches": [
         [
@@ -48861,6 +48875,24 @@
       "unanswered": 0,
       "findings": 9,
       "fingerprint": "sha256:bd3ba2219cb792216e8ee075f6fe5aea"
+    },
+    "https://github.com/symfony/symfony/pull/60342": {
+      "matches": [],
+      "goldens": 4,
+      "keep": [],
+      "detail": [],
+      "unanswered": 0,
+      "findings": 0,
+      "fingerprint": "sha256:2fa9549e56fb62c220dcfb0188f9c380"
+    },
+    "https://github.com/symfony/symfony/pull/60956": {
+      "matches": [],
+      "goldens": 1,
+      "keep": [],
+      "detail": [],
+      "unanswered": 0,
+      "findings": 0,
+      "fingerprint": "sha256:6eaa52aea383d38ad8146a834177eedf"
     },
     "https://github.com/symfony/symfony/pull/61601": {
       "matches": [

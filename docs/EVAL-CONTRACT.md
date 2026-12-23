@@ -33450,3 +33450,71 @@ recorded rows, the union merge moves the baseline by exactly those rows (174 →
 --check` reproduces the shipped figures, the competitor arm is non-degenerate, and if a hole still fails at
 `stage: parse` it stays a named hole rather than becoming a zero row. Target floor **0.3739** unchanged until the
 same-LLM slice says otherwise.
+
+### 363 R-324 (2026-12-23): the skip-159 retry closed all three holes, the record holds 177 of 196 rows, and the next window is skip 106
+
+**1. The run.** `51292448567` (§362) on the master head carrying the parser repair: `dataset: aacr`, `skip 159` /
+`max 25`, `competitor: record`, `file_semantic_judge: on`, 25/25 pull requests reviewed, 212 goldens.
+Spend **$0.9435** against the $12 ceiling: reviewer $0.5112 over 1,145 calls, 0 failures, 0 retries,
+96.1 % cache hit (cache-neutral $2.1052); judge $0.4323 over 5,337 calls, 0 failures, 0 rate-limited
+(cache-neutral $0.5008; total cache-neutral $2.6061). Competitor arm: 17 rows replayed, **3 recorded**
+(`ollama#9654`, `symfony#60956`, `symfony#60342`), 8 attempts, 0 failures, 0 unanswered judge calls, `k = 106`,
+F1 0.3150, comparable; the only failures are the five Keycloak rows the remote no longer serves (`stage: range`).
+
+**2. The merged record and the re-derived readings (no model called).** Union merge moved
+`benchmarks/aacr/competitor-baseline.json` from 222 to **225 pulls** (recorded 211 / transcribed 14; origins 12;
+knownAbsences 21; fingerprint `sha256:996fb91aa532ea21051302fa65276bdd`), the AACR slice to **177 of 196 rows**
+(19 holes, 100 goldens missing = 10 unreachable / 83 + 9 reachable / 17).
+
+- **Pooled head-to-head (177 rows / 1,406 goldens):** ours 990 comments / 489 TP, P **0.4939** / R **0.3478** /
+  F1 **0.4082**; competitor 400 / 195, P 0.4875 / R 0.1387 / F1 0.2159; gap **+0.1923** F1. At the competitor's own
+  volume ours reads P 0.6175 / R 0.1757 / F1 **0.2735**, still ahead.
+- **Operating point:** shipped `drop:test+drop-path:test+budget:12` 0.4082; best sweep cut `budget:20` 0.4150; the
+  union-credit upper bound 0.4401 is published to be read against the sweep and never as a target. Leave-one-pull-
+  request-out re-choice picks `budget:20` in 174 of 177 folds for a held-out 0.4130; the fold absorbed 130 credited
+  hits into 128 folded comments and 619 claimed comments (111 cut away).
+- **Cut admissibility:** 0 of 79 cuts admissible under `promotion-rule.json` (`minimumDelta` 0.0281, target 0.4363);
+  the best cut is +0.0068, 28 goldens short of the bar.
+- **Dispatch check:** the cut step is +0.0249, the dispatch step +0.0080, over-prediction 3.1125×; per row the cut
+  is better 5 / worse 2, the dispatch 16 / 17. Refused.
+- **Grounded gate / lane / taxonomy:** gate precision +0.0166 / +0.0177 / +0.0207, F1 +0.0035 / −0.0005 / +0.0039,
+  architecture share 0.80 → refused. Lane precision +0.0081 / +0.0109 / +0.0046, F1 +0.0013 / −0.0005 / +0.0001,
+  retention 0.488 / 0.6158 / 0.2222 → refused. Taxonomy category (same precision/F1 as lane, retention 0.488 /
+  0.6158 / 0.2222) and lane (precision +0.0030 / +0.0047 / +0.0030, F1 +0.0005 / −0.0022 / −0.0005, retention
+  0.1807 / 0.2655 / 0.1449, sign test p 0.146) both refused.
+- **Absent anatomy:** 676 unearned of 1,406 (730 credited) = 430 at-line / 180 elsewhere-on-file / 66 none; sample of
+  40 re-labelled seats reads 1 same / 39 different.
+- **The next window:** `benchmarks/aacr-hole-window.json` recommends **`skip 106 / max 25`**, closing **4 reachable
+  holes for 7 goldens** (`uv#12941` 1, `filament#15756` 1, `filament#15217` 3, `hyperswitch#8063` 2) with 20 replay
+  rows, 4 record rows and 1 blocked row (`uv#11088`, index 113, goldens 6, run `51075064789`). `--window 5` moves to
+  `skip 117 / max 5` (2 holes, 4 goldens, 3 replay, 2 record); without the unreachable list the same files recommend
+  `skip 169 / max 25` and six holes including rows the remote no longer serves. Not dispatched in R-324.
+
+**3. The slice's own reading (run `51292448567`).** Gated pairwise ours 129 emitted, 62 TP, P 0.4806 / R 0.2925 /
+F1 **0.3636** against the competitor 106 / 43, 0.4057 / 0.2575 / 0.3150; full emission ours 76 TP / 168 FP / 136 FN,
+0.3115 / 0.3585 / 0.3333. File-level ours 129 findings on 212 goldens (63 new hits, 7 duplicates, 82 covered),
+P 0.4884 / R 0.3868 / F1 **0.4317** against the competitor 49 findings on 167 goldens, P 0.4286 / R 0.1557 / F1
+0.2284: a paired F1 delta of **+0.0927** on 20 rows (competitor delta +0.2033 against its replay rows). Paired
+corpus (the 20 rows both arms hold): ours 0.5248 / 0.3174 / 0.3955 against 0.4694 / 0.1377 / 0.2130; everything
+emission ours 0.3446 / 0.3653 / 0.3547 against 0.4057 / 0.2575 / 0.3150; McNemar p = 0, oursOnly 38 / theirsOnly 8,
+coverage 0.80 (20 of 25). The target floor stays **0.3739**; the same-LLM slice does not raise it.
+
+### 364 R-324 (2026-12-23): issue #102 is answered by the shipped contract, and the window it leaves open is the record's own
+
+**1. What #102 asked for and where it is.** Metrics without a corpus dependency, a probe-set validator, threshold rules
+that report per-metric codes, decision traces with deterministic digests, a byte-stable evidence report and a CLI gate
+that fails CI — §361 lands all six in `@code-analyzer/verify` (`evidence/metrics.ts`, `evidence/probes.ts`,
+`evidence/decision-trace.ts`), `scripts/evidence-report.mjs`, 20 unit cases at 100 % four-dimension coverage and 3 E2E
+cases driving the real CLI. Capability register row 165 carries the contract beside row 164's agent arm.
+
+**2. What the contract deliberately does not own.** It scores numbers a caller supplies; it does not collect them, run
+probes, call a model or decide which probe set a repository should keep. The repository's own gate remains
+`verify-claim-gate` over its committed claims, and every AACR/Martian figure still comes from the named runs above —
+the contract is the shape those figures could take, not a second source of truth.
+
+**3. The open queue after R-324.** The next paid step on the AACR board is the recommended `skip 106 / max 25`
+window (4 holes, 7 goldens, 1 blocked row, expected under $1.2; it would close uv#12941, filament#15756,
+filament#15217 and hyperswitch#8063 if the parser repair holds on all four). The next product lever is not another
+cut — 0 of 79 cuts clear the promotion rule, the grounded gate/lane/taxonomy are all refused and the dispatch step is
+positive but small — it is credit on the 676 unearned reference comments, of which 430 are at-line and already
+touched.

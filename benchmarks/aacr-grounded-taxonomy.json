@@ -18,17 +18,17 @@
       "name": "pool",
       "runId": "pool",
       "budget": 12,
-      "rows": 174,
-      "goldens": 1398,
-      "kept": 989,
+      "rows": 177,
+      "goldens": 1406,
+      "kept": 990,
       "base": {
-        "emitted": 989,
-        "truePositives": 488,
+        "emitted": 990,
+        "truePositives": 489,
         "falsePositives": 501,
-        "falseNegatives": 910,
-        "precision": 0.49342770475227504,
-        "recall": 0.3490701001430615,
-        "f1": 0.40888144113950564
+        "falseNegatives": 917,
+        "precision": 0.49393939393939396,
+        "recall": 0.34779516358463725,
+        "f1": 0.4081803005008347
       },
       "ungrounded": {
         "comments": 40,
@@ -68,23 +68,23 @@
       "arms": {
         "unscoped": {
           "point": {
-            "emitted": 949,
-            "truePositives": 484,
+            "emitted": 950,
+            "truePositives": 485,
             "falsePositives": 465,
-            "falseNegatives": 914,
-            "precision": 0.5100105374077977,
-            "recall": 0.34620886981402005,
-            "f1": 0.4124414145717938
+            "falseNegatives": 921,
+            "precision": 0.5105263157894737,
+            "recall": 0.344950213371266,
+            "f1": 0.41171477079796265
           },
           "delta": {
             "precision": 0.0166,
-            "recall": -0.0029,
-            "f1": 0.0036
+            "recall": -0.0028,
+            "f1": 0.0035
           },
           "perRow": {
             "better": 19,
             "worse": 3,
-            "unchanged": 152,
+            "unchanged": 155,
             "p": 0.0009
           },
           "removed": {
@@ -127,13 +127,13 @@
         },
         "category": {
           "point": {
-            "emitted": 967,
-            "truePositives": 485,
+            "emitted": 968,
+            "truePositives": 486,
             "falsePositives": 482,
-            "falseNegatives": 913,
-            "precision": 0.5015511892450879,
-            "recall": 0.3469241773962804,
-            "f1": 0.41014799154334036
+            "falseNegatives": 920,
+            "precision": 0.5020661157024794,
+            "recall": 0.3456614509246088,
+            "f1": 0.409435551811289
           },
           "delta": {
             "precision": 0.0081,
@@ -143,7 +143,7 @@
           "perRow": {
             "better": 16,
             "worse": 2,
-            "unchanged": 156,
+            "unchanged": 159,
             "p": 0.0013
           },
           "retention": 0.488,
@@ -196,13 +196,13 @@
         },
         "lane": {
           "point": {
-            "emitted": 981,
-            "truePositives": 487,
+            "emitted": 982,
+            "truePositives": 488,
             "falsePositives": 494,
-            "falseNegatives": 911,
-            "precision": 0.4964322120285423,
-            "recall": 0.34835479256080115,
-            "f1": 0.4094157208911307
+            "falseNegatives": 918,
+            "precision": 0.4969450101832994,
+            "recall": 0.34708392603129445,
+            "f1": 0.40871021775544386
           },
           "delta": {
             "precision": 0.003,
@@ -212,7 +212,7 @@
           "perRow": {
             "better": 4,
             "worse": 1,
-            "unchanged": 169,
+            "unchanged": 172,
             "p": 0.375
           },
           "retention": 0.1807,
@@ -1072,8 +1072,8 @@
     "records": [
       {
         "name": "pool",
-        "rows": 174,
-        "goldens": 1398,
+        "rows": 177,
+        "goldens": 1406,
         "precision": 0.0081,
         "f1": 0.0013,
         "comments": 22,
