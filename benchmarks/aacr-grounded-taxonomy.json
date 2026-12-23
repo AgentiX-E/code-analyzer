@@ -18,17 +18,17 @@
       "name": "pool",
       "runId": "pool",
       "budget": 12,
-      "rows": 165,
-      "goldens": 1361,
-      "kept": 962,
+      "rows": 167,
+      "goldens": 1366,
+      "kept": 963,
       "base": {
-        "emitted": 962,
-        "truePositives": 469,
+        "emitted": 963,
+        "truePositives": 470,
         "falsePositives": 493,
-        "falseNegatives": 892,
-        "precision": 0.4875259875259875,
-        "recall": 0.34459955914768553,
-        "f1": 0.40378820490744727
+        "falseNegatives": 896,
+        "precision": 0.48805815160955346,
+        "recall": 0.3440702781844802,
+        "f1": 0.403606698153714
       },
       "ungrounded": {
         "comments": 40,
@@ -68,13 +68,13 @@
       "arms": {
         "unscoped": {
           "point": {
-            "emitted": 922,
-            "truePositives": 465,
+            "emitted": 923,
+            "truePositives": 466,
             "falsePositives": 457,
-            "falseNegatives": 896,
-            "precision": 0.5043383947939263,
-            "recall": 0.34166054371785454,
-            "f1": 0.4073587385019711
+            "falseNegatives": 900,
+            "precision": 0.504875406283857,
+            "recall": 0.3411420204978038,
+            "f1": 0.4071647007426824
           },
           "delta": {
             "precision": 0.0168,
@@ -84,7 +84,7 @@
           "perRow": {
             "better": 19,
             "worse": 3,
-            "unchanged": 143,
+            "unchanged": 145,
             "p": 0.0009
           },
           "removed": {
@@ -127,23 +127,23 @@
         },
         "category": {
           "point": {
-            "emitted": 940,
-            "truePositives": 466,
+            "emitted": 941,
+            "truePositives": 467,
             "falsePositives": 474,
-            "falseNegatives": 895,
-            "precision": 0.4957446808510638,
-            "recall": 0.3423952975753123,
-            "f1": 0.4050412863972186
+            "falseNegatives": 899,
+            "precision": 0.4962805526036132,
+            "recall": 0.3418740849194729,
+            "f1": 0.4048547897702644
           },
           "delta": {
             "precision": 0.0082,
             "recall": -0.0022,
-            "f1": 0.0013
+            "f1": 0.0012
           },
           "perRow": {
             "better": 16,
             "worse": 2,
-            "unchanged": 147,
+            "unchanged": 149,
             "p": 0.0013
           },
           "retention": 0.4881,
@@ -196,13 +196,13 @@
         },
         "lane": {
           "point": {
-            "emitted": 954,
-            "truePositives": 468,
+            "emitted": 955,
+            "truePositives": 469,
             "falsePositives": 486,
-            "falseNegatives": 893,
-            "precision": 0.49056603773584906,
-            "recall": 0.3438648052902278,
-            "f1": 0.4043196544276458
+            "falseNegatives": 897,
+            "precision": 0.49109947643979057,
+            "recall": 0.34333821376281115,
+            "f1": 0.4041361482119776
           },
           "delta": {
             "precision": 0.003,
@@ -212,7 +212,7 @@
           "perRow": {
             "better": 4,
             "worse": 1,
-            "unchanged": 160,
+            "unchanged": 162,
             "p": 0.375
           },
           "retention": 0.1786,
@@ -997,7 +997,7 @@
           "name": "no record loses more F1 than the floor",
           "passes": true,
           "value": [
-            0.0013,
+            0.0012,
             -0.0005,
             0.0001
           ]
@@ -1072,10 +1072,10 @@
     "records": [
       {
         "name": "pool",
-        "rows": 165,
-        "goldens": 1361,
+        "rows": 167,
+        "goldens": 1366,
         "precision": 0.0082,
-        "f1": 0.0013,
+        "f1": 0.0012,
         "comments": 22,
         "exempt": 18
       },

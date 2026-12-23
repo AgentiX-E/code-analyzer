@@ -10,6 +10,7 @@
 //       --pool benchmarks/aacr-pool-196.json \
 //       --baseline benchmarks/aacr/competitor-baseline.json \
 //       --corpus benchmarks/aacr/corpus-index.json \
+//       --unreachable benchmarks/aacr/unreachable-rows.json \
 //       --window 25
 //
 // **The answer key is not uniform across the holes**: a window that closes one pull request holding 21 reference
@@ -17,8 +18,10 @@
 // goldens their holes hold, then holes closed, then the smaller skip - a total order over the three committed files, so
 // the recommendation is reproducible rather than a search over an unordered map.
 //
-// **No model is called and nothing is bought.** The bill of a recorded row is priced by the run artifact that bought
-// it; this instrument counts rows and goldens on the corpus order the workflow slices by.
+// **A hole a remote no longer serves is not a purchase.** A corpus row pins a commit range; when GitHub rejects that
+// range with `upload-pack: not our ref` the run artifact records `stage: range`. The optional `--unreachable` list
+// names those rows with the same golden count, so they stay in the record's hole count but are not counted as a window
+// it can close. Parse failures are not excluded: a later run can parse successfully.
 
 import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -34,7 +37,7 @@ const DEFAULT_TOP = 5;
 
 const USAGE =
   'usage: node scripts/aacr-hole-window.mjs --pool <pool.json> --baseline <record.json> ' +
-  '--corpus <corpus-index.json> [--window 25] [--top 5] [--json] [--out <file.json>]\n';
+  '--corpus <corpus-index.json> [--unreachable <rows.json>] [--window 25] [--top 5] [--json] [--out <file.json>]\n';
 
 /**
  * **The corpus order the workflow slices by**, with each row's position in it.
@@ -72,6 +75,7 @@ export function holeWindows({
   pool,
   baseline,
   corpus,
+  unreachable = null,
   window = DEFAULT_WINDOW,
   top = DEFAULT_TOP,
 }) {
@@ -115,15 +119,45 @@ export function holeWindows({
     }),
   );
 
+  const blocked = new Map();
+  if (unreachable !== null && unreachable !== undefined) {
+    const listed = unreachable?.rows;
+    if (!Array.isArray(listed))
+      throw new Error(
+        'the unreachable list holds no `rows` array, so no row can be excluded safely',
+      );
+    const corpusUrls = new Set(rows.map((row) => row.url));
+    for (const entry of listed) {
+      const url = entry?.githubPrUrl;
+      if (typeof url !== 'string' || url === '')
+        throw new Error('an unreachable row names no pull request, so its exclusion has no key');
+      if (!corpusUrls.has(url))
+        throw new Error(
+          `the unreachable list names ${url}, which is not a pull request in the corpus, so it excludes nothing`,
+        );
+      if (blocked.has(url)) throw new Error(`the unreachable list names ${url} more than once`);
+      const goldens = Number(entry?.goldens);
+      const poolGoldens = goldensOf.get(url);
+      if (!Number.isInteger(goldens) || goldens !== poolGoldens)
+        throw new Error(
+          `the unreachable list gives ${String(entry?.goldens)} reference comments for ${url} while the pool ` +
+            `gives ${String(poolGoldens)}, so the two files disagree on the row`,
+        );
+      blocked.set(url, { githubPrUrl: url, goldens, run: entry?.run ?? null });
+    }
+  }
+
   const holes = rows.filter((row) => !(row.url in pulls));
+  const reachableHoles = holes.filter((row) => !blocked.has(row.url));
   const heldRows = rows.filter((row) => row.url in pulls);
   const sumOf = (rows_) => rows_.reduce((sum, row) => sum + (goldensOf.get(row.url) ?? 0), 0);
 
   const candidates = [];
   for (let skip = 0; skip + window <= total; skip += 1) {
     const slice = rows.slice(skip, skip + window);
+    const sliceBlocked = slice.filter((row) => !(row.url in pulls) && blocked.has(row.url));
     const closes = slice
-      .filter((row) => !(row.url in pulls))
+      .filter((row) => !(row.url in pulls) && !blocked.has(row.url))
       .map((row) => ({
         index: row.index,
         githubPrUrl: row.url,
@@ -137,7 +171,14 @@ export function holeWindows({
       holesClosed: closes.length,
       holesOutOf: holes.length,
       goldensRecovered: closes.reduce((sum, row) => sum + row.goldens, 0),
-      replayedRows: window - closes.length,
+      replayedRows: window - closes.length - sliceBlocked.length,
+      blockedRows: sliceBlocked.length,
+      blocked: sliceBlocked.map((row) => ({
+        index: row.index,
+        githubPrUrl: row.url,
+        goldens: goldensOf.get(row.url) ?? 0,
+        run: blocked.get(row.url)?.run ?? null,
+      })),
       recordedRows: closes.length,
       closes,
       dispatch: {
@@ -181,6 +222,22 @@ export function holeWindows({
       holes: holes.length,
       goldensHeld: sumOf(heldRows),
       goldensMissing: sumOf(holes),
+      unreachableHoles: blocked.size,
+      unreachableGoldens: sumOf(holes.filter((row) => blocked.has(row.url))),
+      reachableHoles: reachableHoles.length,
+      reachableGoldensMissing: sumOf(reachableHoles),
+    },
+    unreachable: {
+      pullRequests: blocked.size,
+      goldens: sumOf(holes.filter((row) => blocked.has(row.url))),
+      rows: rows
+        .filter((row) => blocked.has(row.url))
+        .map((row) => ({
+          index: row.index,
+          githubPrUrl: row.url,
+          goldens: goldensOf.get(row.url) ?? 0,
+          run: blocked.get(row.url)?.run ?? null,
+        })),
     },
     window,
     best: ranked[0] ?? null,
@@ -188,7 +245,7 @@ export function holeWindows({
     whatThisIsNot: [
       'it does not price the window: a recorded row is what the bill is made of, and the bill is read from the run artifact, not from this arithmetic',
       "it does not buy anything or edit the record: merging a run's rows is `scripts/aacr-competitor-merge.mjs`",
-      'it does not predict whether a hole is reachable: a remote ref the competitor cannot read is an exclusion the run names, not a forecast here',
+      'a row is excluded as unreachable only when the committed list names it with the same golden count; a parse failure stays a hole because a retry can close it',
     ],
   };
 }
@@ -197,8 +254,18 @@ export function holeWindows({
 export function recommendationOf(reading) {
   const record = reading.record;
   const best = reading.best;
-  if (best === null || best === undefined)
+  if (best === null || best === undefined) {
+    if (record.holes > 0)
+      return (
+        `AACR-HOLE-WINDOW ${String(record.holes)} hole(s) in ${String(record.pullRequests)} pull request(s) · ` +
+        'every one is excluded as unreachable, so no window can close a row'
+      );
     return `AACR-HOLE-WINDOW no hole in ${String(record.pullRequests)} pull request(s); every row has a verdict`;
+  }
+  const excluded =
+    record.unreachableHoles > 0
+      ? ` · ${String(record.unreachableHoles)} unreachable hole(s) excluded`
+      : '';
   return (
     `AACR-HOLE-WINDOW ${String(record.holes)} hole(s) in ${String(record.pullRequests)} pull request(s) · best window ` +
     `skip ${String(best.skip)} max ${String(best.max)} closes ${String(best.holesClosed)} hole(s) for ` +
@@ -206,7 +273,8 @@ export function recommendationOf(reading) {
     `record) · dispatch ${best.dispatch.workflow} ` +
     Object.entries(best.dispatch.inputs)
       .map(([name, value]) => `${name}=${value}`)
-      .join(' ')
+      .join(' ') +
+    excluded
   );
 }
 
@@ -215,6 +283,7 @@ function parseArguments(argv) {
     pool: '',
     baseline: '',
     corpus: '',
+    unreachable: '',
     window: null,
     top: null,
     json: false,
@@ -226,6 +295,7 @@ function parseArguments(argv) {
     if (token === '--pool') options.pool = argv[(at += 1)] ?? '';
     else if (token === '--baseline') options.baseline = argv[(at += 1)] ?? '';
     else if (token === '--corpus') options.corpus = argv[(at += 1)] ?? '';
+    else if (token === '--unreachable') options.unreachable = argv[(at += 1)] ?? '';
     else if (token === '--window') options.window = Number(argv[(at += 1)] ?? '');
     else if (token === '--top') options.top = Number(argv[(at += 1)] ?? '');
     else if (token === '--out') options.out = argv[(at += 1)] ?? '';
@@ -259,6 +329,7 @@ function main(argv) {
     pool: read(options.pool),
     baseline: read(options.baseline),
     corpus: read(options.corpus),
+    ...(options.unreachable === '' ? {} : { unreachable: read(options.unreachable) }),
     ...(options.window === null ? {} : { window: options.window }),
     ...(options.top === null ? {} : { top: options.top }),
   });

@@ -15,7 +15,7 @@ import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { holeWindows } from '../../../scripts/aacr-hole-window.mjs';
+import { holeWindows, recommendationOf } from '../../../scripts/aacr-hole-window.mjs';
 
 const URLS = [0, 1, 2, 3, 4, 5].map((n) => `https://example.test/r/pull/${n}`);
 
@@ -178,6 +178,152 @@ describe('the next dispatch window is chosen by the holes it closes', () => {
     expect(() => holeWindows({ ...fixtures(), window: 2, top: 0 })).toThrow(
       /positive whole number/u,
     );
+  });
+});
+
+describe('a hole the remote no longer serves is not a row a window can buy', () => {
+  const unreachableOf = (rows: Array<Record<string, unknown>>) => ({ rows });
+
+  it('keeps a blocked row as a hole but refuses to count it as closed and names it beside the window', () => {
+    const reading = holeWindows({
+      ...fixtures(),
+      window: 2,
+      unreachable: unreachableOf([{ githubPrUrl: URLS[4], goldens: 5, run: '1' }]),
+    });
+    expect(reading.record).toMatchObject({
+      pullRequests: 6,
+      covered: 3,
+      holes: 3,
+      goldensHeld: 6,
+      goldensMissing: 15,
+      unreachableHoles: 1,
+      unreachableGoldens: 5,
+      reachableHoles: 2,
+      reachableGoldensMissing: 10,
+    });
+    expect(reading.unreachable).toEqual({
+      pullRequests: 1,
+      goldens: 5,
+      rows: [{ index: 4, githubPrUrl: URLS[4], goldens: 5, run: '1' }],
+    });
+    expect(reading.best).toMatchObject({
+      skip: 4,
+      max: 2,
+      holesClosed: 1,
+      holesOutOf: 3,
+      goldensRecovered: 6,
+      replayedRows: 0,
+      recordedRows: 1,
+      blockedRows: 1,
+      blocked: [{ index: 4, githubPrUrl: URLS[4], goldens: 5, run: '1' }],
+    });
+    expect(reading.best?.closes).toEqual([{ index: 5, githubPrUrl: URLS[5], goldens: 6 }]);
+    expect(recommendationOf(reading)).toContain('1 unreachable hole(s) excluded');
+  });
+
+  it('says no window can close a hole when every hole is excluded as unreachable', () => {
+    const reading = holeWindows({
+      ...fixtures(),
+      window: 2,
+      unreachable: unreachableOf([
+        { githubPrUrl: URLS[3], goldens: 4 },
+        { githubPrUrl: URLS[4], goldens: 5 },
+        { githubPrUrl: URLS[5], goldens: 6 },
+      ]),
+    });
+    expect(reading.record).toMatchObject({
+      holes: 3,
+      reachableHoles: 0,
+      reachableGoldensMissing: 0,
+      unreachableHoles: 3,
+      unreachableGoldens: 15,
+    });
+    expect(reading.best).toBeNull();
+    expect(reading.candidates).toEqual([]);
+    expect(recommendationOf(reading)).toBe(
+      'AACR-HOLE-WINDOW 3 hole(s) in 6 pull request(s) · every one is excluded as unreachable, so no window can close a row',
+    );
+  });
+
+  it('refuses a list that is not a rows array, names no pull request, or names one outside the corpus', () => {
+    expect(() => holeWindows({ ...fixtures(), window: 2, unreachable: {} })).toThrow(
+      /no `rows` array/u,
+    );
+    expect(() =>
+      holeWindows({ ...fixtures(), window: 2, unreachable: unreachableOf([{ goldens: 1 }]) }),
+    ).toThrow(/names no pull request/u);
+    expect(() =>
+      holeWindows({
+        ...fixtures(),
+        window: 2,
+        unreachable: unreachableOf([{ githubPrUrl: 'https://example.test/r/pull/99', goldens: 1 }]),
+      }),
+    ).toThrow(/not a pull request in the corpus/u);
+  });
+
+  it('refuses a duplicate or a golden count that disagrees with the pool', () => {
+    expect(() =>
+      holeWindows({
+        ...fixtures(),
+        window: 2,
+        unreachable: unreachableOf([
+          { githubPrUrl: URLS[4], goldens: 5 },
+          { githubPrUrl: URLS[4], goldens: 5 },
+        ]),
+      }),
+    ).toThrow(/more than once/u);
+    expect(() =>
+      holeWindows({
+        ...fixtures(),
+        window: 2,
+        unreachable: unreachableOf([{ githubPrUrl: URLS[4], goldens: 99 }]),
+      }),
+    ).toThrow(/the two files disagree/u);
+    expect(() =>
+      holeWindows({
+        ...fixtures(),
+        window: 2,
+        unreachable: unreachableOf([{ githubPrUrl: URLS[4], goldens: 5.5 }]),
+      }),
+    ).toThrow(/the two files disagree/u);
+  });
+
+  it('accepts a row list from --unreachable on the command line and writes the same reading', () => {
+    const directory = mkdtempSync(join(tmpdir(), 'hole-window-unreachable-'));
+    const paths = writeFixtures(directory);
+    const unreachable = join(directory, 'unreachable.json');
+    writeFileSync(
+      unreachable,
+      JSON.stringify(unreachableOf([{ githubPrUrl: URLS[4], goldens: 5 }])),
+    );
+    const out = join(directory, 'reading.json');
+    const stdout = execFileSync(
+      process.execPath,
+      [
+        'scripts/aacr-hole-window.mjs',
+        '--pool',
+        paths.pool,
+        '--baseline',
+        paths.baseline,
+        '--corpus',
+        paths.corpus,
+        '--unreachable',
+        unreachable,
+        '--window',
+        '2',
+        '--out',
+        out,
+      ],
+      { encoding: 'utf8' },
+    );
+    const reading = holeWindows({
+      ...fixtures(),
+      window: 2,
+      unreachable: unreachableOf([{ githubPrUrl: URLS[4], goldens: 5 }]),
+    });
+    expect(stdout).toContain('skip 4 max 2 closes 1 hole(s) for 6 goldens');
+    expect(stdout).toContain('1 unreachable hole(s) excluded');
+    expect(readFileSync(out, 'utf8')).toBe(`${JSON.stringify(reading, null, 2)}\n`);
   });
 });
 

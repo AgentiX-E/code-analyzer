@@ -1,0 +1,344 @@
+{
+  "version": 1,
+  "measuredAt": "2026-12-22",
+  "run": "https://github.com/AgentiX-E/code-analyzer/actions/runs/51199100216",
+  "corpus": "Alibaba-Aone/aacr-bench (Apache-2.0, public on Hugging Face)",
+  "slice": {
+    "skip": 159,
+    "requested": 25
+  },
+  "pullRequestsReviewed": 25,
+  "goldens": 212,
+  "judge": {
+    "model": "deepseek-chat",
+    "endpoint": "https://api.deepseek.com/v1",
+    "prompt": "aacr-judge-v1"
+  },
+  "instruments": {
+    "pairwise": "aacr-judge-v1",
+    "fileLevel": "file-level-semantic-v1",
+    "fileSemanticJudge": true
+  },
+  "sameModel": {
+    "reviewer": "deepseek-chat",
+    "competitor": "deepseek-chat",
+    "judge": "deepseek-chat",
+    "competitorEndpoint": "https://api.deepseek.com/anthropic"
+  },
+  "arms": {
+    "ours": {
+      "pairwise": {
+        "emitted": 127,
+        "truePositives": 56,
+        "falsePositives": 71,
+        "falseNegatives": 156,
+        "precision": 0.4409,
+        "recall": 0.2642,
+        "f1": 0.3304
+      },
+      "fullEmission": {
+        "k": 235,
+        "truePositives": 66,
+        "falsePositives": 169,
+        "falseNegatives": 146,
+        "precision": 0.2809,
+        "recall": 0.3113,
+        "f1": 0.2953
+      },
+      "corpusArithmetic": {
+        "protocol": "file-level-semantic-v1",
+        "judge": "pairwise-over-numbered-list",
+        "findings": 127,
+        "goldens": 212,
+        "hitNewGt": 50,
+        "duplicateHits": 11,
+        "coveredGoldens": 56,
+        "crossFileVerdicts": 18,
+        "unlocatedGoldens": 0,
+        "precision": 0.3937,
+        "recall": 0.2642,
+        "f1": 0.3162
+      },
+      "fileLevel": {
+        "protocol": "file-level-semantic-v1",
+        "judge": "pairwise-over-numbered-list",
+        "findings": 127,
+        "goldens": 212,
+        "hitNewGt": 61,
+        "duplicateHits": 6,
+        "coveredGoldens": 78,
+        "crossFileVerdicts": 0,
+        "unlocatedGoldens": 0,
+        "precision": 0.4803,
+        "recall": 0.3679,
+        "f1": 0.4167
+      }
+    },
+    "competitor": {
+      "pairwise": {
+        "emitted": 106,
+        "truePositives": 43,
+        "falsePositives": 63,
+        "falseNegatives": 124,
+        "precision": 0.4057,
+        "recall": 0.2575,
+        "f1": 0.315
+      },
+      "corpusArithmetic": {
+        "protocol": "file-level-semantic-v1",
+        "judge": "pairwise-over-numbered-list",
+        "findings": 49,
+        "goldens": 159,
+        "hitNewGt": 21,
+        "duplicateHits": 2,
+        "coveredGoldens": 24,
+        "crossFileVerdicts": 7,
+        "unlocatedGoldens": 0,
+        "precision": 0.4286,
+        "recall": 0.1509,
+        "f1": 0.2233
+      },
+      "fileLevel": {
+        "protocol": "file-level-semantic-v1",
+        "judge": "pairwise-over-numbered-list",
+        "findings": 49,
+        "goldens": 159,
+        "hitNewGt": 22,
+        "duplicateHits": 0,
+        "coveredGoldens": 29,
+        "crossFileVerdicts": 0,
+        "unlocatedGoldens": 0,
+        "precision": 0.449,
+        "recall": 0.1824,
+        "f1": 0.2594
+      },
+      "pairing": {
+        "mode": "record",
+        "tool": "open-code-review",
+        "replayed": 15,
+        "recorded": 2,
+        "covered": 17,
+        "missing": 5,
+        "unread": 5,
+        "verifiedBy": {
+          "fingerprint": 15,
+          "count": 0
+        },
+        "judgeUnanswered": 0
+      }
+    }
+  },
+  "paired": {
+    "fileLevelDelta": {
+      "precision": 0.0866,
+      "recall": 0.1038,
+      "f1": 0.1005
+    },
+    "fileLevelCompetitorDelta": {
+      "precision": 0.0313,
+      "recall": 0.1855,
+      "f1": 0.1573
+    },
+    "degenerateReason": null,
+    "pairedCorpus": {
+      "pullRequests": 20,
+      "excluded": [
+        {
+          "key": "https://github.com/keycloak/keycloak/pull/41672",
+          "reason": "the competitor has no row for this pull request"
+        },
+        {
+          "key": "https://github.com/keycloak/keycloak/pull/37465",
+          "reason": "the competitor has no row for this pull request"
+        },
+        {
+          "key": "https://github.com/keycloak/keycloak/pull/35645",
+          "reason": "the competitor has no row for this pull request"
+        },
+        {
+          "key": "https://github.com/keycloak/keycloak/pull/36457",
+          "reason": "the competitor has no row for this pull request"
+        },
+        {
+          "key": "https://github.com/keycloak/keycloak/pull/37504",
+          "reason": "the competitor has no row for this pull request"
+        }
+      ],
+      "scoredByThemOnly": [],
+      "emissionRule": "the registered actionability gate, applied to both arms",
+      "ours": {
+        "k": 101,
+        "truePositives": 48,
+        "falsePositives": 53,
+        "falseNegatives": 119,
+        "precision": 0.4752,
+        "recall": 0.2874,
+        "f1": 0.3582
+      },
+      "theirs": {
+        "k": 49,
+        "truePositives": 23,
+        "falsePositives": 26,
+        "falseNegatives": 144,
+        "precision": 0.4694,
+        "recall": 0.1377,
+        "f1": 0.213
+      },
+      "oursEverything": {
+        "k": 174,
+        "truePositives": 55,
+        "falsePositives": 119,
+        "falseNegatives": 112,
+        "precision": 0.3161,
+        "recall": 0.3293,
+        "f1": 0.3226
+      },
+      "theirsEverything": {
+        "k": 106,
+        "truePositives": 43,
+        "falsePositives": 63,
+        "falseNegatives": 124,
+        "precision": 0.4057,
+        "recall": 0.2575,
+        "f1": 0.315
+      }
+    },
+    "mcnemar": {
+      "comparable": true,
+      "verdict": "significant at 0.05",
+      "withheldReason": null,
+      "oursOnly": 36,
+      "theirsOnly": 11,
+      "pValue": 0.0003,
+      "coverage": {
+        "requested": 25,
+        "covered": 20,
+        "missing": 5,
+        "share": 0.8
+      },
+      "scope": {
+        "basis": "paired subset",
+        "pullRequests": 20,
+        "requested": 25,
+        "excluded": 5
+      }
+    }
+  },
+  "spend": {
+    "ceilingUsd": 12,
+    "calls": 1145,
+    "failures": 0,
+    "retries": 0,
+    "unpricedCalls": 0,
+    "promptTokens": 5641916,
+    "cacheHitTokens": 1529088,
+    "cacheMissTokens": 4112828,
+    "completionTokens": 339990,
+    "costUsd": 0.8255054639999995,
+    "cacheNeutralUsd": 1.0502814000000007,
+    "cacheHitRatio": 0.2710228227431957,
+    "byTag": [
+      {
+        "tag": "review:testing",
+        "totals": {
+          "calls": 229,
+          "failures": 0,
+          "retries": 0,
+          "unpricedCalls": 0,
+          "promptTokens": 1124994,
+          "cacheHitTokens": 299648,
+          "cacheMissTokens": 825346,
+          "completionTokens": 91496,
+          "costUsd": 0.1795984439999999,
+          "cacheNeutralUsd": 0.22364670000000006,
+          "cacheHitRatio": 0.2663551983388356
+        }
+      },
+      {
+        "tag": "review:maintainability",
+        "totals": {
+          "calls": 229,
+          "failures": 0,
+          "retries": 0,
+          "unpricedCalls": 0,
+          "promptTokens": 1116521,
+          "cacheHitTokens": 299520,
+          "cacheMissTokens": 817001,
+          "completionTokens": 78730,
+          "costUsd": 0.17068671000000013,
+          "cacheNeutralUsd": 0.21471614999999997,
+          "cacheHitRatio": 0.26826185983067047
+        }
+      },
+      {
+        "tag": "review:architecture",
+        "totals": {
+          "calls": 229,
+          "failures": 0,
+          "retries": 0,
+          "unpricedCalls": 0,
+          "promptTokens": 1116063,
+          "cacheHitTokens": 299520,
+          "cacheMissTokens": 816543,
+          "completionTokens": 71327,
+          "costUsd": 0.16617621,
+          "cacheNeutralUsd": 0.21020565000000013,
+          "cacheHitRatio": 0.2683719467449418
+        }
+      },
+      {
+        "tag": "review:security",
+        "totals": {
+          "calls": 229,
+          "failures": 0,
+          "retries": 0,
+          "unpricedCalls": 0,
+          "promptTokens": 1158657,
+          "cacheHitTokens": 330496,
+          "cacheMissTokens": 828161,
+          "completionTokens": 49213,
+          "costUsd": 0.15474343799999984,
+          "cacheNeutralUsd": 0.20332634999999996,
+          "cacheHitRatio": 0.28524058457334656
+        }
+      },
+      {
+        "tag": "review:performance",
+        "totals": {
+          "calls": 229,
+          "failures": 0,
+          "retries": 0,
+          "unpricedCalls": 0,
+          "promptTokens": 1125681,
+          "cacheHitTokens": 299904,
+          "cacheMissTokens": 825777,
+          "completionTokens": 49224,
+          "costUsd": 0.15430066200000006,
+          "cacheNeutralUsd": 0.1983865500000001,
+          "cacheHitRatio": 0.2664200603901105
+        }
+      }
+    ],
+    "judge": {
+      "calls": 5078,
+      "failures": 0,
+      "promptTokens": 1473663,
+      "completionTokens": 25959,
+      "cacheHitTokens": 216448,
+      "cacheMissTokens": 1257215,
+      "rateLimited": 0,
+      "batchCalls": 0,
+      "batchFallbacks": 0,
+      "costUsd": 0.204806994,
+      "cacheNeutralUsd": 0.23662484999999997,
+      "cacheHitRatio": 0.1468775425589161
+    },
+    "totalUsd": 1.0303124579999994,
+    "totalCacheNeutralUsd": 1.2869062500000006
+  },
+  "whatThisIsNot": [
+    "not a subtraction across row sets: both arms are scored on the same slice and goldens",
+    "not a board rank: the slice is 25 pre-registered rows, not the competitor-published 50-PR figure",
+    "not a device promotion: no engine default, profile or cut changes with this row"
+  ]
+}

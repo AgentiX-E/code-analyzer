@@ -2,7 +2,7 @@
   "version": 1,
   "recordedAt": "2026-12-22",
   "corpus": {
-    "fingerprint": "sha256:28d1245e63ff07e4b062a53a75281029",
+    "fingerprint": "sha256:26131a78367495c052ee2a30387dd7ab",
     "judge": {
       "model": "deepseek-chat",
       "prompt": "aacr-judge-v1"
@@ -61,6 +61,14 @@
         "workflowRun": "51075064789",
         "source": "the record-mode artifact of run 51075064789, whose rows this file now replays",
         "checkedBy": "a per-pull golden fingerprint, and the replay of these rows to the figures the run that bought them published"
+      },
+      {
+        "how": "recorded",
+        "pulls": 2,
+        "run": "2026-12-22",
+        "workflowRun": "51199100216",
+        "source": "the record-mode artifact of run 51199100216, whose rows this file now replays",
+        "checkedBy": "a per-pull golden fingerprint, and the replay of these rows to the figures the run that bought them published"
       }
     ],
     "originRule": "a row that carries a `fingerprint` was recorded live and `resolveCompetitor` reports `verified: 'fingerprint'` for it; a row without one was transcribed from an artifact that published only the golden count, and reports `verified: 'count'`",
@@ -94,15 +102,13 @@
         "https://github.com/microsoft/PowerToys/pull/40814",
         "https://github.com/nodejs/node/pull/56185",
         "https://github.com/ollama/ollama/pull/9654",
-        "https://github.com/ppy/osu/pull/31232",
         "https://github.com/symfony/symfony/pull/60342",
         "https://github.com/symfony/symfony/pull/60956",
-        "https://github.com/symfony/symfony/pull/61601",
         "https://github.com/valkey-io/valkey/pull/2141"
       ],
       "reason": "the recording runs attempted these pull requests and the competitor produced nothing usable, so they are holes in the pairing rather than zeros - a later record-mode run buys exactly these and nothing else. The list is a union across the corpora this file holds, because a run that scores one corpus records nothing about another's holes and used to erase them"
     },
-    "recordedRows": 199,
+    "recordedRows": 201,
     "transcribedRows": 14
   },
   "pulls": {
@@ -47613,6 +47619,45 @@
       "findings": 2,
       "fingerprint": "sha256:bfa07402d2a817623c29526f98878d91"
     },
+    "https://github.com/ppy/osu/pull/31232": {
+      "matches": [
+        []
+      ],
+      "goldens": 2,
+      "keep": [
+        true
+      ],
+      "detail": [
+        {
+          "path": "osu.Game.Rulesets.Osu/Mods/OsuModSuddenDeath.cs",
+          "startLine": 22,
+          "endLine": 23,
+          "severity": "medium",
+          "category": "bug",
+          "score": 0.8493,
+          "features": {
+            "grounded": true,
+            "quotesDiff": true,
+            "namesSymbol": true,
+            "proposesChange": true,
+            "hedged": false,
+            "agreement": 1,
+            "severity": "medium",
+            "lane": null
+          },
+          "scoreTerms": {
+            "agreement": false,
+            "lane": false
+          },
+          "actionable": true,
+          "matchedGoldens": [],
+          "text": "With `SliderTailMiss` enabled, Sudden Death no longer allows a competitive/ranked :: With `SliderTailMiss` enabled, Sudden Death no longer allows a competitive/ranked\nscore even though it changes the fail condition relative to vanilla SD (previously slider tail\nmisses were free). All other configurable mods override `R"
+        }
+      ],
+      "unanswered": 0,
+      "findings": 1,
+      "fingerprint": "sha256:5ea7fc0ea17c8d1d219c877a610d924e"
+    },
     "https://github.com/ppy/osu/pull/33423": {
       "matches": [
         [
@@ -48013,6 +48058,45 @@
       "unanswered": 0,
       "findings": 9,
       "fingerprint": "sha256:bd3ba2219cb792216e8ee075f6fe5aea"
+    },
+    "https://github.com/symfony/symfony/pull/61601": {
+      "matches": [
+        []
+      ],
+      "goldens": 3,
+      "keep": [
+        true
+      ],
+      "detail": [
+        {
+          "path": "src/Symfony/Component/DependencyInjection/Tests/Loader/XmlFileLoaderTest.php",
+          "startLine": 1303,
+          "endLine": 1303,
+          "severity": "high",
+          "category": "bug",
+          "score": 0.8793,
+          "features": {
+            "grounded": true,
+            "quotesDiff": true,
+            "namesSymbol": true,
+            "proposesChange": true,
+            "hedged": false,
+            "agreement": 1,
+            "severity": "high",
+            "lane": null
+          },
+          "scoreTerms": {
+            "agreement": false,
+            "lane": false
+          },
+          "actionable": true,
+          "matchedGoldens": [],
+          "text": "`XmlFileLoader` throws :: `XmlFileLoader` throws\n`Symfony\\Component\\DependencyInjection\\Exception\\InvalidArgumentException` (already imported in this\nfile), which does **not** extend PHP's `\\InvalidArgumentException` (it extends\n`Symfony\\Component\\DependencyInjection\\Exception\\RuntimeException`). Catching the global\n`\\"
+        }
+      ],
+      "unanswered": 0,
+      "findings": 1,
+      "fingerprint": "sha256:fc41ad182c2e9b349743970995709078"
     },
     "https://github.com/timescale/timescaledb/pull/7632": {
       "matches": [

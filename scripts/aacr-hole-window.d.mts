@@ -7,6 +7,14 @@ export interface HoleWindowClose {
   goldens: number;
 }
 
+/** One hole crossed by a window that the unreachable list excludes from the purchase. */
+export interface HoleWindowBlocked {
+  index: number;
+  githubPrUrl: string;
+  goldens: number;
+  run: string | null;
+}
+
 /** One contiguous `skip_pull_requests` / `max_pull_requests` window and the holes it closes. */
 export interface HoleWindowCandidate {
   skip: number;
@@ -16,6 +24,8 @@ export interface HoleWindowCandidate {
   holesOutOf: number;
   goldensRecovered: number;
   replayedRows: number;
+  blockedRows: number;
+  blocked: HoleWindowBlocked[];
   recordedRows: number;
   closes: HoleWindowClose[];
   dispatch: { workflow: string; inputs: Record<string, string> };
@@ -32,6 +42,15 @@ export interface HoleWindowReading {
     holes: number;
     goldensHeld: number;
     goldensMissing: number;
+    unreachableHoles: number;
+    unreachableGoldens: number;
+    reachableHoles: number;
+    reachableGoldensMissing: number;
+  };
+  unreachable: {
+    pullRequests: number;
+    goldens: number;
+    rows: HoleWindowBlocked[];
   };
   window: number;
   best: HoleWindowCandidate | null;
@@ -45,6 +64,7 @@ export declare function holeWindows(input: {
   pool: unknown;
   baseline: unknown;
   corpus: unknown;
+  unreachable?: unknown;
   window?: number;
   top?: number;
 }): HoleWindowReading;

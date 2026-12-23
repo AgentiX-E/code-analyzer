@@ -32729,3 +32729,125 @@ summary JSON (and the per-repeat scoring inputs needed to recompute it where siz
 record each repeat's macro/micro augmented precision, recall, F1, matched/novel counts, spend and wall time, and
 state the judge-only reclassification rate. This run measures variance; it makes no metric claim against another arm
 unless a further pre-registered exact paired test is run.
+
+### 345 R-319 (2026-12-23): the hole-window slice is read, two rows merge, five holes are proven unreachable, and the next window avoids them (B2 continuation)
+
+**1. The run.** One dispatch of `aacr-bench.yml` (run
+[`51199100216`](https://github.com/AgentiX-E/code-analyzer/actions/runs/51199100216), master head `48dae0f`, §343
+inputs: `skip_pull_requests=159`, `max_pull_requests=25`, `competitor=record`, `file_semantic_judge=on`) completed
+success and reviewed all **25** pull requests of rows 159–183. Whole artifact:
+`benchmarks/aacr-same-llm-artifact-51199100216.json` (1.3 MB); derived row:
+`benchmarks/aacr-same-llm-51199100216.json`. Both arms ran under `deepseek-chat` and the same `aacr-judge-v1` /
+`file-level-semantic-v1` judge calls; `sameModel` is recorded for reviewer, competitor and judge, and
+`scripts/aacr-paired-replay.mjs --bench … --baseline … --check` reproduces the published shipped figures exactly.
+
+**2. Cost.** `spend.totalUsd` **$1.0303** (reviewer $0.8255 over 1,145 calls; judge $0.2048 over 5,078 calls;
+cache-neutral $1.2869), against the $12 ceiling — 0 failures, 0 retries, 0 unpriced calls. The §343 estimate of
+below $1 was exceeded by $0.03 because our arm reviewed all 25 pull requests fresh, not only the two it recorded.
+
+**3. What the slice scored.** The artifact publishes both arms' same-LLM pairwise and file-level readings over the
+slice (17 covered pull requests, 212 goldens for our arm):
+
+| arm                                                      | pairwise P | pairwise R | pairwise F1 | file-level P | file-level R | file-level F1 |
+| -------------------------------------------------------- | ---------: | ---------: | ----------: | -----------: | -----------: | ------------: |
+| this repository (127 findings)                           |     0.4409 |     0.2642 |      0.3304 |       0.4803 |       0.3679 |        0.4167 |
+| open-code-review (106 pairwise / 49 file-level findings) |     0.4057 |     0.2575 |      0.3150 |       0.4490 |       0.1824 |        0.2594 |
+| delta                                                    |    +0.0352 |    +0.0067 |     +0.0154 |      +0.0313 |      +0.1855 |   **+0.1005** |
+
+`degenerateReason: null`; file-level judge made 80 calls over 80 files with 0 fallbacks and 0 failures. The
+competitor pairing used **15 replayed rows and 2 newly recorded rows**, covering 17 keys, and names **8 exclusions**:
+5 keycloak rows whose corpus range the remote no longer serves (`stage: range`, `upload-pack: not our ref`) and 3
+parse failures (`ollama/ollama#9654`, `symfony/symfony#60342`, `#60956`). Acceptance therefore holds on its stated
+conditions (25 reviewed, replay check exact, non-degenerate file-level reading, `sameModel`), with the exclusions
+named rather than hidden.
+
+**4. The merge and the re-derived pool.** Union-merging the two recorded rows (`ppy/osu#31232`,
+`symfony/symfony#61601`) grows `benchmarks/aacr/competitor-baseline.json` from 213 to **215** rows: AACR coverage
+**165 → 167 of 196**, recordedRows 201, transcribedRows 14, provenance origins **6 → 7** (new origin: run 51199100216,
+2 pulls), `knownAbsences.pulls` **33 → 31**, corpus fingerprint
+`sha256:26131a78367495c052ee2a30387dd7ab`. Pointer-carrying absent sample label re-seated once
+(`electron#47361#4` → `symfony#61601#1`, `convention` / `different`); tally stays 1 same, 39 different.
+
+Every $0 reading is re-derived on 167 rows / 1,366 goldens:
+
+- **Pooled head-to-head** (`benchmarks/aacr-head-to-head-pool.json`): ours 963 comments, 470 TP, P **0.4881**, R
+  **0.3441**, F1 **0.4036**; competitor 391 comments, 190 TP, P 0.4859, R 0.1391, F1 **0.2163**; gap F1 **+0.1873**.
+  At the competitor's own volume (391 comments) ours reads P 0.6087, R 0.1742, F1 **0.2709** and still leads.
+- **Operating point** (`benchmarks/aacr-pool-operating-point.json`): shipped cut
+  `drop:test+drop-path:test+budget:12` reads P 0.4881 / R 0.3441 / F1 0.4036; best `budget:20` 0.4109; LOO 163 of 167
+  folds at 0.4088; union-credit bound 0.4391; 129 of 599 addressed goldens folded.
+- **Cut admissibility** (`benchmarks/aacr-cut-admissibility.json`): **0 of 79** cuts admissible; best `budget:20`
+  +0.0073 against the 0.0281 bar, short 0.0208 (26 goldens). Dispatch check stays refused.
+- **Absent anatomy** (`benchmarks/aacr-absent-anatomy.json`): 657 absent of 1,366 goldens = **425 at-line / 172
+  elsewhere-on-file / 60 no-finding-on-file**; 40 read: 1 same / 39 different.
+- **Grounded gate / lane / taxonomy**: re-derived and still refused; gate pool delta P +0.0168 / F1 +0.0036, lane
+  retention 0.488/0.616/0.222, taxonomy mirror unchanged.
+
+**5. Five holes are unreachable, and the next window avoids them.** The failed pull requests show that five keycloak
+rows (41672, 37465, 35645, 36457, 37504 — 45 goldens) plus `astral-sh/uv#11088` (6 goldens, from run 51075064789)
+name commit ranges the remote rejects with `not our ref`; a retry cannot close them. `benchmarks/aacr/unreachable-rows.json`
+lists those **6 rows / 51 goldens** with run ids and reasons; only `stage: range` rows with that reason are listed,
+and parse failures remain holes. `scripts/aacr-hole-window.mjs --unreachable` now keeps them in the record's hole
+count (29 holes, 140 goldens missing) while excluding them from purchasable rows: **6 unreachable holes / 51
+goldens**, **23 reachable holes / 89 goldens**. The recommendation moves from `skip 159 / max 25` (8 holes / 53
+goldens, of which 5 are unreachable) to **`skip_pull_requests: 127`, `max_pull_requests: 25`**, which closes **7
+reachable holes for 43 goldens** (18 replay, 7 record, 0 blocked; tie over skips 127–130) — hyperswitch#8063 (2),
+hyperswitch#7353 (8), ClickHouse#85266 (5), ClickHouse#74070 (16), elasticsearch#124403 (8), #118998 (1), #120546 (3).
+With `--window 5` the reading is **`skip 133 / max 5`**: 2 holes, 21 goldens, 3 replay, 2 record. Without the list
+the same three files still recommend the skip-159 window; the committed reading is generated with the list and the
+E2E holds both. The open question is why 10 of the 10 expected window holes split into 2 closed, 5 unreachable and 3
+parse failures; the next P1 dispatch is the skip-127 window.
+
+**6. Target floor.** On this slice the competitor's same-LLM file-level F1 is **0.2594** and pairwise F1 **0.3150**,
+both below the current pinned-50 target `benchmarks/targets.json` `aacr.f1.target` **0.3739**; the target is
+unchanged. The slice figure and the pooled 167-row figure are reported side by side and not subtracted across
+different row sets.
+
+### 346 R-319 (2026-12-23): ReviewBench six-repeat variance and the judge-only reclassification reading (B1)
+
+**1. The run.** One dispatch of `reviewbench.yml` (run
+[`51199741713`](https://github.com/AgentiX-E/code-analyzer/actions/runs/51199741713), master head `f1ce9dc`, §344
+inputs: `start=0`, `limit=3`, `model=deepseek-chat`, `judge_model=deepseek-v4-flash`, `max_usd=0.50`,
+`max_files=40`, `temperature=0`, `repeats=6`, `rejudge_first=true`) completed success. All six reviewer repeats and
+all six judge scorings completed; the judge hashes are identical across every repeat
+(`goldenHash 3488dc3d…`, `classifierPromptHash 366ed8de…`, `matcherPromptHash b47f849f…`,
+`evaluatedPrsHash 3f6b1d9b…`). Scoring inputs are committed under `benchmarks/reviewbench/51199741713/`; replaying
+`reviewbench:repeats --root benchmarks/reviewbench/51199741713 --repeats 6 --rejudge …` reproduces `repeats.json`
+exactly (after normalising the two recorded `/tmp/rb-run/...` path fields).
+
+**2. Six repeats on the canonical slice** (3 PRs, 28 golden TPs; same judge configuration in every repeat):
+
+| repeat | candidates | matched TP / golden-FP | novel TP / FP | macro grounded P / R / F1 | macro augmented P / R / F1 | micro augmented F1 |    cost |       time |
+| ------ | ---------: | ---------------------: | ------------: | ------------------------- | -------------------------- | -----------------: | ------: | ---------: |
+| 1      |         14 |                  3 / 0 |         2 / 9 | 1 / 0.0883 / 0.1623       | 0.4630 / 0.1717 / 0.2504   |             0.2273 | $0.1401 | 160,256 ms |
+| 2      |         16 |                  1 / 0 |        4 / 11 | 1 / 0.0256 / 0.0500       | 0.2778 / 0.1590 / 0.2022   |             0.2083 | $0.1143 | 156,308 ms |
+| 3      |         17 |                  2 / 1 |        4 / 10 | 0.6667 / 0.0627 / 0.1146  | 0.3889 / 0.1960 / 0.2606   |             0.2449 | $0.0890 | 156,297 ms |
+| 4      |         16 |                  2 / 1 |         8 / 5 | 0.6667 / 0.0627 / 0.1146  | 0.5556 / 0.2532 / 0.3478   |             0.3846 | $0.0867 | 152,990 ms |
+| 5      |         14 |                  2 / 0 |        1 / 11 | 1 / 0.0627 / 0.1180       | 0.3667 / 0.1103 / 0.1696   |             0.1395 | $0.0616 | 150,280 ms |
+| 6      |         16 |                  3 / 1 |         8 / 4 | 0.6667 / 0.0997 / 0.1735  | 0.7222 / 0.2902 / 0.4140   |             0.4231 | $0.0687 | 157,037 ms |
+
+Aggregates (`n = 6`, sample SD `n-1`):
+
+- **Macro augmented F1** mean **0.2741**, min **0.1696**, max **0.4140**, range **0.2444**, SD **0.0915**; precision
+  mean 0.4623 (range 0.4444, SD 0.1580); recall mean 0.1967 (range 0.1799, SD 0.0655).
+- **Macro grounded F1** mean **0.1222**, min **0.0500**, max **0.1735**, range **0.1235**, SD **0.0438**; precision
+  mean 0.8333, recall mean 0.0670.
+- **Micro augmented F1** mean **0.2713**, min **0.1395**, max **0.4231**, range **0.2835**, SD **0.1094**.
+- Candidates mean 15.5 (14–17); golden TPs constant 28; matched TP mean 2.17 (1–3); matched golden-FP mean 0.5
+  (0–1); novel TP mean 4.5 (1–8); novel FP mean 8.33 (4–11).
+- Reviewer spend **$0.560259** across the six repeats (mean $0.0934, range $0.0785, SD $0.0293), within the
+  pre-registered $0.5–1.0 estimate and the $9 ceiling; wall time mean 155,528 ms (range 9,976 ms). Judge calls are the
+  benchmark's own and outside the product ledger.
+
+**3. The judge is stable; the reviewer is the variance.** Re-judging the first repeat's 14 frozen findings leaves
+**14 identical and 0 changed** (`changes: []`) — no finding moved between the two judge calls. The six repeats'
+reviewer outputs differ (candidates 14–17, novel TPs 1–8), so the observed spread is reviewer variance, not judge
+reclassification. Reviewer temperature is pinned at 0 and the judge configuration did not move across repeats.
+
+**4. Decision and reading.** Per §344 this dispatch measures variance and makes no metric claim against another arm.
+The spread is large relative to the instrument: macro augmented F1 ranges 0.2444 (SD 0.0915) across six repeats at
+temperature 0, and the R-293 comparator maximum 0.359104 lies inside that range (below the repeat-6 max 0.4140,
+above the repeat-5 min 0.1696). A single 3-PR dispatch can therefore not distinguish policy deltas of the size this
+campaign has been reading; future policy comparisons need a pre-registered paired or repeated design, and the
+six-repeat extension previously reserved for p ≤ 0.05 now has a measured baseline spread. No product default, prompt,
+profile or policy changed; the AACR target stays 0.3739 and the Martian gate stays unchanged.

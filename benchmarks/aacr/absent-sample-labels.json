@@ -3,8 +3,8 @@
   "comment": [
     "**Forty reference comments the judge did not credit, at lines the run did comment on, read by hand and labelled.**",
     "",
-    "The anatomy says where the 645 absent reference comments sit. It cannot say *why* one is absent, because the",
-    "artifact holds a verdict and not a reading. This file is the reading: a stratified sample of the 418 that sit at a",
+    "The anatomy says where the 657 absent reference comments sit. It cannot say *why* one is absent, because the",
+    "artifact holds a verdict and not a reading. This file is the reading: a stratified sample of the 425 that sit at a",
     "line the run already commented on, drawn deterministically by the sha256 of the golden's key, and labelled on two",
     "axes - **family** (what the reference comment asks for) and **relation** (whether our comment at that line makes the",
     "same claim, differently worded, or a different one).",
@@ -29,7 +29,8 @@
     "(the key order is a sha256), and the labels are here so that a later round can disagree with a specific row rather",
     "than with a summary. `absentAnatomy` refuses a label set that does not cover the sample exactly.",
     "",
-    "**Re-labelled once, when the record grew.** A merge adds rows and the record then covers more pull requests, so the deterministic draw over the at-line bucket can move a seat: the 2026-12-22 merge of run 51075064789 (4 rows, +18 goldens) dropped `mpv-player/mpv#16090#10` and seated `dbeaver/dbeaver#38239#2` in its place, read on the same two axes on 2026-12-22 - the reference comment asks to rename `matches` to `matchesAny` (`convention`), and our finding at that line argues the varargs change breaks the public API and filter semantics rather than the name (`different`)."
+    "**Re-labelled once, when the record grew.** A merge adds rows and the record then covers more pull requests, so the deterministic draw over the at-line bucket can move a seat: the 2026-12-22 merge of run 51075064789 (4 rows, +18 goldens) dropped `mpv-player/mpv#16090#10` and seated `dbeaver/dbeaver#38239#2` in its place, read on the same two axes on 2026-12-22 - the reference comment asks to rename `matches` to `matchesAny` (`convention`), and our finding at that line argues the varargs change breaks the public API and filter semantics rather than the name (`different`).",
+    "**Re-labelled again when the record grew by two rows.** The 2026-12-22 merge of run 51199100216 (2 rows, +5 goldens; 167 of 196) dropped `electron/electron/pull/47361#4` and seated `symfony/symfony/pull/61601#1` in its place, read on the same two axes on 2026-12-23 - the reference comment asks to rename `$invalidXmlFileName` to match camelCase conventions and drop redundant PHPUnit assertion messages (`convention`), while our finding at that file argues the test relies on a fixture that may not exist and does not verify the exception class (`different`)."
   ],
   "sampleSize": 40,
   "strata": {
@@ -104,8 +105,8 @@
       "relation": "different"
     },
     {
-      "key": "https://github.com/electron/electron/pull/47361#4",
-      "family": "performance",
+      "key": "https://github.com/symfony/symfony/pull/61601#1",
+      "family": "convention",
       "relation": "different"
     },
     {
