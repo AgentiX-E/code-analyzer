@@ -1,0 +1,59 @@
+name: AACR Credit Price
+
+# **What a credit-raising device has to convert before the promotion rule would accept it - and the job keeps the
+# arithmetic true.** The queue after R-324 carries one product question: earn back part of the 676 reference comments
+# the shipped cut does not credit (430 of them at a line the run already comments on). `promotion-rule.json` says a
+# challenger must clear `pullRequestArm.f1` by 0.0281, and `2·TP/(C+G)` says what one credit is worth, so the bar is
+# arithmetic over three committed files: `benchmarks/aacr-pool-operating-point.json`,
+# `benchmarks/aacr-absent-anatomy.json` and the rule.
+#
+# **Folding needs 34 credits (5.03 % of the absent goldens) at no extra comments; one comment per at-line absent golden
+# writes 430 comments and needs 128 of them (29.77 %).** The job recomputes the committed reading byte for byte and
+# asserts its own identities, so a moved pool, anatomy or bar cannot leave a stale price on the page.
+#
+# **$0 cost: no LLM call, no model, no secret, no network.** The inputs are committed and the assertions are functions
+# in the script.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [master]
+    paths:
+      - 'scripts/aacr-credit-price.mjs'
+      - 'benchmarks/aacr-credit-price.json'
+      - 'benchmarks/aacr-pool-operating-point.json'
+      - 'benchmarks/aacr-absent-anatomy.json'
+      - 'packages/intelligence/config/promotion-rule.json'
+      - 'tests/unit/scripts/the-credit-bar-is-priced-before-the-device-is-bought.test.ts'
+      - 'tests/e2e/the-credit-bar-a-device-must-clear-is-read-from-committed-files.test.ts'
+      - '.github/workflows/aacr-credit-price.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  credit-price:
+    name: Price the credit bar a device must clear
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      # The CLI is a dependency-free .mjs: no pnpm install, no build, no network, no secret.
+      - name: Hold the committed reading to the files it was computed from
+        run: |
+          node scripts/aacr-credit-price.mjs \
+            --operating-point benchmarks/aacr-pool-operating-point.json \
+            --anatomy benchmarks/aacr-absent-anatomy.json \
+            --rule packages/intelligence/config/promotion-rule.json \
+            --check benchmarks/aacr-credit-price.json
+
+      - name: Assert the identities the price rests on
+        run: |
+          node scripts/aacr-credit-price.mjs \
+            --operating-point benchmarks/aacr-pool-operating-point.json \
+            --anatomy benchmarks/aacr-absent-anatomy.json \
+            --rule packages/intelligence/config/promotion-rule.json \
+            --assert benchmarks/aacr-credit-price.json

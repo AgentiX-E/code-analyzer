@@ -15,55 +15,55 @@
       "name": "pool",
       "runId": "pool",
       "budget": 12,
-      "rows": 177,
-      "goldens": 1406,
-      "kept": 990,
+      "rows": 181,
+      "goldens": 1413,
+      "kept": 999,
       "base": {
-        "emitted": 990,
-        "truePositives": 489,
-        "falsePositives": 501,
-        "falseNegatives": 917,
-        "precision": 0.49393939393939396,
-        "recall": 0.34779516358463725,
-        "f1": 0.4081803005008347
+        "emitted": 999,
+        "truePositives": 492,
+        "falsePositives": 507,
+        "falseNegatives": 921,
+        "precision": 0.4924924924924925,
+        "recall": 0.3481953290870488,
+        "f1": 0.4079601990049751
       },
       "unscoped": {
         "point": {
-          "emitted": 950,
-          "truePositives": 485,
-          "falsePositives": 465,
-          "falseNegatives": 921,
-          "precision": 0.5105263157894737,
-          "recall": 0.344950213371266,
-          "f1": 0.41171477079796265
+          "emitted": 959,
+          "truePositives": 488,
+          "falsePositives": 471,
+          "falseNegatives": 925,
+          "precision": 0.5088633993743483,
+          "recall": 0.3453644727530078,
+          "f1": 0.4114671163575042
         },
         "delta": {
-          "precision": 0.0166,
+          "precision": 0.0164,
           "recall": -0.0028,
           "f1": 0.0035
         }
       },
       "scoped": {
         "point": {
-          "emitted": 968,
-          "truePositives": 486,
-          "falsePositives": 482,
-          "falseNegatives": 920,
-          "precision": 0.5020661157024794,
-          "recall": 0.3456614509246088,
-          "f1": 0.409435551811289
+          "emitted": 977,
+          "truePositives": 489,
+          "falsePositives": 488,
+          "falseNegatives": 924,
+          "precision": 0.5005117707267144,
+          "recall": 0.346072186836518,
+          "f1": 0.4092050209205021
         },
         "delta": {
-          "precision": 0.0081,
+          "precision": 0.008,
           "recall": -0.0021,
-          "f1": 0.0013
+          "f1": 0.0012
         }
       },
-      "retention": 0.488,
+      "retention": 0.4878,
       "perRow": {
         "better": 16,
         "worse": 2,
-        "unchanged": 159,
+        "unchanged": 163,
         "p": 0.0013
       },
       "removed": {
@@ -102,7 +102,7 @@
       "decomposition": {
         "exemptValue": 0.0005,
         "restValue": 0.0004,
-        "ratio": 1.2826,
+        "ratio": 1.2833,
         "unscopedRemoved": 40
       },
       "exemptKept": {
@@ -359,9 +359,9 @@
     "records": [
       {
         "name": "pool",
-        "rows": 177,
-        "goldens": 1406,
-        "precision": 0.0166,
+        "rows": 181,
+        "goldens": 1413,
+        "precision": 0.0164,
         "f1": 0.0035,
         "comments": 40
       },
@@ -395,7 +395,7 @@
         "name": "every record gains precision",
         "passes": true,
         "value": [
-          0.0081,
+          0.008,
           0.0109,
           0.0046
         ]
@@ -404,7 +404,7 @@
         "name": "no record loses more F1 than the floor",
         "passes": true,
         "value": [
-          0.0013,
+          0.0012,
           -0.0005,
           0.0001
         ]
@@ -413,7 +413,7 @@
         "name": "the exemption keeps at least half the device",
         "passes": false,
         "value": [
-          0.488,
+          0.4878,
           0.6158,
           0.2222
         ]
@@ -436,7 +436,7 @@
         "name": "every record gains precision",
         "passes": true,
         "value": [
-          0.0081,
+          0.008,
           0.0109,
           0.0046
         ]
@@ -445,7 +445,7 @@
         "name": "no record loses more F1 than the floor",
         "passes": true,
         "value": [
-          0.0013,
+          0.0012,
           -0.0005,
           0.0001
         ]

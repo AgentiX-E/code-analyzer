@@ -2,7 +2,7 @@
   "version": 1,
   "recordedAt": "2026-12-23",
   "corpus": {
-    "fingerprint": "sha256:996fb91aa532ea21051302fa65276bdd",
+    "fingerprint": "sha256:033bb1eae31673883a97d68a15543bf6",
     "judge": {
       "model": "deepseek-chat",
       "prompt": "aacr-judge-v1"
@@ -109,6 +109,14 @@
         "workflowRun": "51292448567",
         "source": "the record-mode artifact of run 51292448567, whose rows this file now replays",
         "checkedBy": "a per-pull golden fingerprint, and the replay of these rows to the figures the run that bought them published"
+      },
+      {
+        "how": "recorded",
+        "pulls": 4,
+        "run": "2026-12-23",
+        "workflowRun": "51324432984",
+        "source": "the record-mode artifact of run 51324432984, whose rows this file now replays",
+        "checkedBy": "a per-pull golden fingerprint, and the replay of these rows to the figures the run that bought them published"
       }
     ],
     "originRule": "a row that carries a `fingerprint` was recorded live and `resolveCompetitor` reports `verified: 'fingerprint'` for it; a row without one was transcribed from an artifact that published only the golden count, and reports `verified: 'count'`",
@@ -117,14 +125,10 @@
         "https://github.com/ClickHouse/ClickHouse/pull/74070",
         "https://github.com/ClickHouse/ClickHouse/pull/85266",
         "https://github.com/astral-sh/uv/pull/11088",
-        "https://github.com/astral-sh/uv/pull/12941",
         "https://github.com/comfyanonymous/ComfyUI/pull/7952",
         "https://github.com/comfyanonymous/ComfyUI/pull/9560",
         "https://github.com/facebook/react/pull/33059",
-        "https://github.com/filamentphp/filament/pull/15217",
-        "https://github.com/filamentphp/filament/pull/15756",
         "https://github.com/getsentry/sentry/pull/80528",
-        "https://github.com/juspay/hyperswitch/pull/8063",
         "https://github.com/keycloak/keycloak/pull/35645",
         "https://github.com/keycloak/keycloak/pull/36457",
         "https://github.com/keycloak/keycloak/pull/36882",
@@ -138,7 +142,7 @@
       ],
       "reason": "the recording runs attempted these pull requests and the competitor produced nothing usable, so they are holes in the pairing rather than zeros - a later record-mode run buys exactly these and nothing else. The list is a union across the corpora this file holds, because a run that scores one corpus records nothing about another's holes and used to erase them"
     },
-    "recordedRows": 211,
+    "recordedRows": 215,
     "transcribedRows": 14
   },
   "pulls": {
@@ -13771,6 +13775,15 @@
       "unanswered": 0,
       "findings": 1,
       "fingerprint": "sha256:d67a803f068b4bec4cc4d3e860a776e5"
+    },
+    "https://github.com/astral-sh/uv/pull/12941": {
+      "matches": [],
+      "goldens": 1,
+      "keep": [],
+      "detail": [],
+      "unanswered": 0,
+      "findings": 0,
+      "fingerprint": "sha256:3f4eca394eec288fb3f64a9e817326aa"
     },
     "https://github.com/bitcoin/bitcoin/pull/31405": {
       "matches": [
@@ -27857,6 +27870,15 @@
       "findings": 3,
       "fingerprint": "sha256:fcd4c4cc53b15f8ddb7e99565844df24"
     },
+    "https://github.com/filamentphp/filament/pull/15217": {
+      "matches": [],
+      "goldens": 3,
+      "keep": [],
+      "detail": [],
+      "unanswered": 0,
+      "findings": 0,
+      "fingerprint": "sha256:d814ea939f79ae3d7e2780279e8f681a"
+    },
     "https://github.com/filamentphp/filament/pull/15267": {
       "matches": [
         [
@@ -27953,6 +27975,15 @@
       "unanswered": 0,
       "findings": 3,
       "fingerprint": "sha256:8caf9c6004adf344be49ed65825183b2"
+    },
+    "https://github.com/filamentphp/filament/pull/15756": {
+      "matches": [],
+      "goldens": 1,
+      "keep": [],
+      "detail": [],
+      "unanswered": 0,
+      "findings": 0,
+      "fingerprint": "sha256:b7a3f129e4d4dc34f22f530ed53a6229"
     },
     "https://github.com/getsentry/sentry/pull/67876": {
       "matches": [
@@ -35492,6 +35523,15 @@
       "unanswered": 0,
       "findings": 3,
       "fingerprint": "sha256:3c8baa92ff7a662bf17aae1cbfe80299"
+    },
+    "https://github.com/juspay/hyperswitch/pull/8063": {
+      "matches": [],
+      "goldens": 2,
+      "keep": [],
+      "detail": [],
+      "unanswered": 0,
+      "findings": 0,
+      "fingerprint": "sha256:10a63a499b1a047e996c7d51068215c3"
     },
     "https://github.com/juspay/hyperswitch/pull/9130": {
       "matches": [

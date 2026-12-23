@@ -33546,3 +33546,82 @@ target stays a ceiling, not a promise to spend: the run's spend is read from the
 joins `benchmarks/aacr/unreachable-rows.json` only on `stage: range` with `upload-pack: not our ref` and the same
 golden count). The target floor stays **0.3739**: the competitor's same-LLM slice reading is reported beside it and
 the target rises only if the competitor exceeds it.
+
+### 366 R-325 (2026-12-23): the credit bar is priced before a device is bought — 34 folded credits clear the rule, 129 of 433 at-line comments do not
+
+**1. What the queue asked and what the rule already answered.** The product question after R-324 is the 680 reference
+comments the shipped cut does not credit (433 at-line, 180 elsewhere-on-file, 67 no-finding-on-file). "Earn part of them
+back" is not a bar a device can be built against, and `promotion-rule.json` already writes the bar: `pullRequestArm.f1`
+by at least **0.0281** with precision and recall floors. `2·TP/(C+G)` then turns the bar into credits at any comment count, so
+`scripts/aacr-credit-price.mjs` reads three committed files (the operating point, the absent anatomy and the rule), calls
+no model, and writes `benchmarks/aacr-credit-price.json`.
+
+**2. The price table (shipped `drop:test+drop-path:test+budget:12`: 999 comments, 492 credits, 1,413 goldens; target
+0.4361).**
+
+- **Fold (0 extra comments): 34 credits** — 5.00 % of the 680 absent goldens — clears the bar at the comment count the
+  run already emits. Every folded credit is pure gain because nothing is added to the denominator.
+- **One comment per at-line absent golden: 433 comments → 129 credits (29.79 % of the 433).** The same shape over
+  elsewhere-on-file is 180 → 74 (41.11 %), over no-finding-on-file 67 → 49 (73.13 %), and over all absent goldens
+  680 → 183 (26.91 %). Writing a comment pays for it in the denominator whether it credits or not, which is why a
+  per-comment device needs about six times the conversion a fold needs.
+- **What this is not.** It prices the destination; it does not build the road. The 40-row sample (§267) already read
+  1 same claim in 38 re-readable rows and 39 different, so the bar is a build target and not a forecast, and the verdicts
+  are fixed: no cut can close it.
+
+**3. The check.** `.github/workflows/aacr-credit-price.yml` is the $0 gate: `--check` recomputes the committed
+reading byte for byte, `--assert` holds the identities (`target = f1 + minimumDelta`, each shape's `creditsRequired` is
+the target solved for TP at its own comment count, shares over their populations, prose quoting the figures it
+claims). `tests/unit/scripts/the-credit-bar-is-priced-before-the-device-is-bought.test.ts` (13 cases, synthetic pool
+for a moved bar and an unreachable reach) and `tests/e2e/the-credit-bar-a-device-must-clear-is-read-from-committed-files.test.ts`
+(3 cases, real CLI; moving the rule to 0.06 moves the fold bar to 73) cover it; capability register row 166.
+
+### 367 R-325 (2026-12-23): the skip-106 window closed four holes, the record holds 181 of 196 rows, and the next window is skip 55
+
+**1. The run.** `51324432984` (§365) on the master head carrying this section's parent: `dataset: aacr`, `skip 106` /
+`max 25`, `competitor: record`, `file_semantic_judge: on`, 25/25 pull requests reviewed, 120 goldens. Spend **$0.2078**
+against the $12 ceiling: reviewer $0.1419 over 710 calls, 0 failures, 0 retries, 90.57 % cache hit (cache-neutral
+$0.3908); judge $0.0659 over 1,586 calls, 0 failures, 0 rate-limited (cache-neutral $0.0731; total cache-neutral
+$0.4639). Competitor arm: 20 rows replayed, **4 recorded**, 5 attempted, 0 failures, 0 unanswered judge calls,
+coverage 24 of 25 (the blocked `uv#11088` range row), `k = 75`, pairwise F1 0.3492.
+
+**2. The merged record and the re-derived readings (no model called).** Union merge moved
+`benchmarks/aacr/competitor-baseline.json` from 225 to **229 pulls** (recorded 215 / transcribed 14; origins 13;
+knownAbsences 17), the AACR slice to **181 of 196 rows** (15 holes, 93 goldens missing = 10 unreachable / 83 +
+5 reachable / 10).
+
+- **Pooled head-to-head (181 rows / 1,413 goldens):** ours 999 comments / 492 TP, P **0.4925** / R **0.3482** /
+  F1 **0.4080**; competitor 400 / 195, P 0.4875 / R 0.1380 / F1 0.2151; gap **+0.1929** F1. At the competitor's own
+  volume ours reads P 0.6150 / R 0.1741 / F1 **0.2714**, still ahead.
+- **Operating point:** shipped `drop:test+drop-path:test+budget:12` 0.4080; best sweep cut `budget:20` 0.4147; the
+  union-credit upper bound 0.4397; leave-one-pull-request-out re-choice picks `budget:20` in 178 of 181 folds for a
+  held-out 0.4128; the fold absorbed 130 credited hits into 128 folded comments and 622 claimed comments (111 cut
+  away), comment concern counts `{1: 230, 2: 155, 3: 614}`.
+- **Cut admissibility:** 0 of 79 cuts admissible under `promotion-rule.json` (`minimumDelta` 0.0281, target 0.4361);
+  the best cut is +0.0067, 28 goldens short of the bar.
+- **Dispatch check:** unchanged at 50 paired rows / 452 goldens: cut +0.0249, dispatch +0.0080, over-prediction
+  3.1×, refused.
+- **Grounded gate / lane / taxonomy:** gate precision +0.0164 / +0.0177 / +0.0207, F1 +0.0035 / −0.0005 / +0.0039,
+  architecture share 0.80 / 0.57 / 0.76 → refused. Lane precision +0.0080 / +0.0109 / +0.0046, F1 +0.0012 / −0.0005
+  / +0.0001, retention 0.488 / 0.616 / 0.222 → refused. Taxonomy category (precision 0.0080 / 0.0109 / 0.0046) and
+  lane (precision 0.0030 / 0.0047 / 0.0030, retention 0.183 / 0.266 / 0.145) both refused.
+- **Absent anatomy:** 680 unearned of 1,413 (733 credited) = 433 at-line / 180 elsewhere-on-file / 67 none. The
+  sha-ranked 40-row sample was redrawn after the four rows were recorded: `filament#15217#2` replaced
+  `symfony#61601#1` (labelled `convention` / `different`); the reading stays 1 same / 39 different.
+- **Credit price (§366):** target 0.4361; fold 34 credits (5.00 % of 680); one comment per at-line absent golden
+  433 comments → 129 credits (29.79 %), elsewhere-on-file 180 → 74 (41.11 %), no-finding-on-file 67 → 49 (73.13 %),
+  all absent 680 → 183 (26.91 %).
+- **The next window:** `benchmarks/aacr-hole-window.json` recommends **`skip 55 / max 25`**, closing **3 reachable
+  holes for 6 goldens** (`nodejs/node#56185` 4, `laravel/framework#56591` 1, `valkey-io/valkey#2141` 1) with 22 replay
+  rows, 3 record rows and 0 blocked rows. `--window 5` reads `skip 55 / max 5` (1 hole, 4 goldens, 4 replay,
+  1 record); without the unreachable list the same files recommend `skip 169 / max 25` (6 holes, 48 goldens).
+  Not dispatched in R-325.
+
+**3. The slice's own reading (run `51324432984`).** Gated pairwise ours 69 emitted, 30 TP, P 0.4348 / R 0.2500 /
+F1 0.3175 against the competitor 75 / 33, 0.4400 / 0.2895 / 0.3492 (the competitor leads this slice's pairwise
+protocol); full emission ours 105 / 33 TP, 0.3143 / 0.2750 / 0.2933. File-level ours 69 findings on 120 goldens
+(41 new hits, 1 duplicate, 53 covered), P 0.5942 / R 0.4417 / F1 **0.5067** against the competitor 31 findings on
+114 goldens, P 0.5806 / R 0.1754 / F1 0.2695: a paired F1 delta of **+0.1698** on 24 rows (competitor delta +0.2372).
+Paired corpus (the 24 rows both arms hold): ours 0.4328 / 0.2544 / 0.3204 against 0.5484 / 0.1491 / 0.2345;
+everything emission ours 0.3168 / 0.2807 / 0.2977 against 0.4400 / 0.2895 / 0.3492; McNemar p = 0.0357,
+oursOnly 20 / theirsOnly 8, coverage 0.96 (24 of 25). The target floor stays **0.3739**.

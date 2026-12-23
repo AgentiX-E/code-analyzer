@@ -1,0 +1,126 @@
+{
+  "version": "aacr-credit-price-v1",
+  "comment": [
+    "**What a credit-raising device must convert before the promotion rule would accept it.**",
+    "",
+    "The inputs are `benchmarks/aacr-pool-operating-point.json` (the shipped cut on the 177-row pool),",
+    "`benchmarks/aacr-absent-anatomy.json` (where the absent reference comments sit) and",
+    "`packages/intelligence/config/promotion-rule.json` (the bar a challenger clears). No model is called.",
+    "",
+    "`creditsRequired` solves `2·TP/(C+G) >= target` for `TP` at each shape's comment count: `fold` adds no",
+    "comments, a `one-comment-per-<reach>` shape adds one per absent golden in that reach and pays for each in the",
+    "denominator, and `reachable` says whether that many credits fit inside the population it draws from."
+  ],
+  "rule": {
+    "version": 1,
+    "metric": "pullRequestArm.f1",
+    "primary": "f1",
+    "minimumDelta": 0.0281,
+    "guards": {
+      "precision": 0.2,
+      "recall": 0.15
+    },
+    "minimumSample": {
+      "pullRequests": 30,
+      "goldens": 300
+    }
+  },
+  "rowSet": {
+    "pullRequests": 181,
+    "goldens": 1413,
+    "findings": 1800,
+    "absent": 680,
+    "sampleSufficient": true
+  },
+  "incumbent": {
+    "cut": "drop:test+drop-path:test+budget:12",
+    "emitted": 999,
+    "tp": 492,
+    "precision": 0.4925,
+    "recall": 0.3482,
+    "f1": 0.408
+  },
+  "resolution": 0.0281,
+  "target": 0.4361,
+  "shapes": [
+    {
+      "label": "fold",
+      "reach": "existing comments",
+      "extraComments": 0,
+      "commentsAfter": 999,
+      "creditsRequired": 34,
+      "creditsAvailable": 680,
+      "shareOfAvailable": 0.05,
+      "shareOfAbsent": 0.05,
+      "creditsPerExtraComment": null,
+      "reachable": true
+    },
+    {
+      "label": "one-comment-per-at-line",
+      "reach": "at-line",
+      "extraComments": 433,
+      "commentsAfter": 1432,
+      "creditsRequired": 129,
+      "creditsAvailable": 433,
+      "shareOfAvailable": 0.2979,
+      "shareOfAbsent": 0.1897,
+      "creditsPerExtraComment": 0.2979,
+      "reachable": true
+    },
+    {
+      "label": "one-comment-per-elsewhere-on-file",
+      "reach": "elsewhere-on-file",
+      "extraComments": 180,
+      "commentsAfter": 1179,
+      "creditsRequired": 74,
+      "creditsAvailable": 180,
+      "shareOfAvailable": 0.4111,
+      "shareOfAbsent": 0.1088,
+      "creditsPerExtraComment": 0.4111,
+      "reachable": true
+    },
+    {
+      "label": "one-comment-per-no-finding-on-file",
+      "reach": "no-finding-on-file",
+      "extraComments": 67,
+      "commentsAfter": 1066,
+      "creditsRequired": 49,
+      "creditsAvailable": 67,
+      "shareOfAvailable": 0.7313,
+      "shareOfAbsent": 0.0721,
+      "creditsPerExtraComment": 0.7313,
+      "reachable": true
+    },
+    {
+      "label": "one-comment-per-absent",
+      "reach": "all-absent",
+      "extraComments": 680,
+      "commentsAfter": 1679,
+      "creditsRequired": 183,
+      "creditsAvailable": 680,
+      "shareOfAvailable": 0.2691,
+      "shareOfAbsent": 0.2691,
+      "creditsPerExtraComment": 0.2691,
+      "reachable": true
+    }
+  ],
+  "fold": {
+    "label": "fold",
+    "reach": "existing comments",
+    "extraComments": 0,
+    "commentsAfter": 999,
+    "creditsRequired": 34,
+    "creditsAvailable": 680,
+    "shareOfAvailable": 0.05,
+    "shareOfAbsent": 0.05,
+    "creditsPerExtraComment": null,
+    "reachable": true
+  },
+  "why": [
+    "the promotion rule asks for 0.0281 of pullRequestArm.f1, so the shipped drop:test+drop-path:test+budget:12 at 0.4080 has to reach 0.4361",
+    "folding 34 credits into comments already emitted clears the bar at 999 comments - 5.00 % of the 680 absent goldens",
+    "one comment per at-line absent golden adds 433 comments and needs 129 credits - 29.79 % of that reach",
+    "one comment per elsewhere-on-file absent golden adds 180 comments and needs 74 credits - 41.11 % of that reach",
+    "one comment per no-finding-on-file absent golden adds 67 comments and needs 49 credits - 73.13 % of that reach"
+  ]
+}
