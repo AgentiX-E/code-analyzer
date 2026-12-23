@@ -62,29 +62,29 @@
   point — a row without one is not accepted, whatever its unit coverage, because the last three defects here were joins
   between components that each passed their own tests.</p>
   <ul class="tiles">
-    <li><b>169</b><span>capabilities</span></li>
-    <li><b>165</b><span>done</span></li>
+    <li><b>170</b><span>capabilities</span></li>
+    <li><b>166</b><span>done</span></li>
     <li><b>4</b><span>partial</span></li>
     <li><b>0</b><span>not built</span></li>
-    <li><b>162</b><span>with an end-to-end case</span></li>
-    <li><b>148</b><span>ours only</span></li>
+    <li><b>163</b><span>with an end-to-end case</span></li>
+    <li><b>149</b><span>ours only</span></li>
     <li><b>0</b><span>competitor only</span></li>
   </ul>
 </header>
 <nav>
-  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">169</span></button>
+  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">170</span></button>
   <button data-filter="NONE" aria-pressed="false">Not built <span style="opacity:.6">0</span></button>
   <button data-filter="PART" aria-pressed="false">Partial <span style="opacity:.6">4</span></button>
-  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">165</span></button>
+  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">166</span></button>
   <button data-filter="C" aria-pressed="false">Competitor only <span style="opacity:.6">0</span></button>
   <button data-filter="no-e2e" aria-pressed="false">No end-to-end case <span style="opacity:.6">7</span></button>
   <input id="q" type="search" placeholder="filter by capability, file or surface" aria-label="filter">
 </nav>
 <main>
   <section>
-    <h2>developer opening a pull request, I want a review I can act on<span class="count">30</span></h2>
+    <h2>developer opening a pull request, I want a review I can act on<span class="count">31</span></h2>
     <p class="mix">
-      <span class="mine">ours-only 24</span>
+      <span class="mine">ours-only 25</span>
       <span class="public">public 6</span>
       <span class="rival">competitor-only 0</span>
       <span class="gap">1 without an end-to-end case</span>
@@ -362,6 +362,15 @@
         <td class="proof"><code>the-agent-file-fold-is-priced-from-the-committed-artifacts (3), the-fold-confirmation-is-read-from-committed-artifacts (3)</code></td>
         <td><span class="state DONE">DONE</span></td>
         <td class="why">DONE (§374–§375) — R-328. The reading agent's per-file fold was pre-registered, priced at $0 from the R-320 verdict table (all 0.4244 / Core 0.4316 predicted) and confirmed on run 51382718230 at all 0.4138 / Core 0.4204 (175 comments, 72 / 70 TP, +3.28 / +3.52 over the unfolded arm, clearing 0.3858 / 0.3735 by 2.80 / 4.69), landing 1.06 / 1.12 below the union prediction because the fresh run emitted 175 comments against 171 and the judge credited 72 TP against the union's 73. The 26-cut refusal table found no cut clears the floor (best budget:15 0.3850). Cost $0.99 generation (cache-neutral $2.06; 1,826 calls, 0 failures; 778 judge pairs cached). The confirmed fold is the reading agent's harness-default profile (agent_fold: file), off still reproduces R-320, and the class default stays off so category profiles that read individual comments are unaffected.</td>
+      </tr>
+      <tr data-state="DONE" data-who="O" data-e2e="true">
+        <td class="id">170</td>
+        <td class="cap">A researcher can see why the fold confirmation missed its union prediction, split into denominator, credit and the distance from the matrix the prediction folded<span class="surface">scripts (martian-fold-gap.mjs), benchmarks (martian-fold-gap.json, martian-fold-flags-agent-fold.json), CI (martian-fold-gap.yml)</span></td>
+        <td><span class="tag O">ours only</span></td>
+        <td class="proof"><code>the-fold-gap-is-decomposed-before-it-is-explained (19)</code></td>
+        <td class="proof"><code>the-fold-gap-is-read-from-committed-files (3)</code></td>
+        <td><span class="state DONE">DONE</span></td>
+        <td class="why">DONE (§377) — R-329. martian-fold-gap.mjs reads the §374 prediction, the §375 confirmed matrix, the fold flags read out of the run's own comment bodies (53 folded sites / 131 concerns / 78 removed, equal to the ledger), the R-320 matrix and the golden corpus. The 1.06 / 1.12 point miss is denominator 175 vs 171 comments (-0.0049) and credit 72 vs 73 TP (-0.0058) with interaction +0.0001; the confirmed run differs from the frozen matrix in 31 of 50 pull requests (path Jaccard 0.6476), and folded comments are credited on 32 of 53 (0.6038) against 52 of 122 single (0.4262). --check recomputes byte for byte, --assert holds every identity, --flags-from re-derives the flags from an artifact dir. $0.</td>
       </tr>
       </tbody>
     </table>

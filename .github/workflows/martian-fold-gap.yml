@@ -1,0 +1,52 @@
+name: Martian Fold Gap
+
+# **Why the fold confirmation read below its union prediction, read from committed files at $0.**
+#
+# §374 priced the reading agent's per-file fold at all 0.4244 / Core 0.4316 by folding the R-320 verdict table. The
+# §375 confirmation judged the folded text and read 0.4138 / 0.4204 on 175 comments - 1.06 / 1.12 points below the
+# prediction while clearing both floors. `benchmarks/martian-fold-gap.json` decomposes the miss into denominator
+# (171 -> 175 comments) and credit (73 -> 72 true positives), measures the regeneration distance against the frozen
+# matrix the prediction folded, and splits the judge's credit rate by concern count. This job holds the committed
+# record to the prediction, the two matrices, the fold flags and the golden corpus, and asserts its own arithmetic.
+# No LLM call, no secret, no dependency to install.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [master]
+    paths:
+      - 'scripts/martian-fold-gap.mjs'
+      - 'scripts/martian-fold-gap.d.mts'
+      - 'benchmarks/martian-fold-gap.json'
+      - 'benchmarks/martian-fold-flags-agent-fold.json'
+      - 'benchmarks/martian-agent-fold.json'
+      - 'benchmarks/martian-pool-matrix-agent-fold.json'
+      - 'benchmarks/martian-pool-matrix-agent.json'
+      - 'benchmarks/martian/golden_comments/**'
+      - 'scripts/martian-agent-fold.mjs'
+      - 'scripts/martian-pooled-price.mjs'
+      - 'scripts/lib/judge-matrix.mjs'
+      - 'scripts/lib/corpus-profile.mjs'
+      - 'tests/unit/scripts/the-fold-gap-is-decomposed-before-it-is-explained.test.ts'
+      - 'tests/e2e/the-fold-gap-is-read-from-committed-files.test.ts'
+      - '.github/workflows/martian-fold-gap.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  fold-gap:
+    name: Read the fold gap from committed files
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      # The CLI is a dependency-free .mjs: no pnpm install, no build, no network, no secret.
+      - name: Hold the committed gap record to its inputs
+        run: node scripts/martian-fold-gap.mjs --check benchmarks/martian-fold-gap.json
+
+      - name: Assert the gap record's own arithmetic
+        run: node scripts/martian-fold-gap.mjs --assert benchmarks/martian-fold-gap.json

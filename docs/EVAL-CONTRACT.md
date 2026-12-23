@@ -34054,3 +34054,42 @@ the same on Core-158, with R2 = run `51382718230` buildup (§375) at 0.4138 / 0.
 **5. Cost (written before the dispatch).** The R-328 confirmation spent **$0.989998** generation and all 778 judge
 pairs were cached; a repeat is expected at **≈ $1.0–1.5** (generation plus up to 778 judge pairs), ceiling `max_usd:
 30` / `max_pairs: 12000`.
+
+### 377 R-329 (2026-12-24): the fold confirmation's miss is decomposed at $0 - half denominator, half credit, and the run is 31 of 50 pull requests from the matrix the prediction folded
+
+**1. What the instrument is.** `scripts/martian-fold-gap.mjs` (with `.d.mts`, `benchmarks/martian-fold-gap.json`, the
+fold flags `benchmarks/martian-fold-flags-agent-fold.json` and the $0 gate `.github/workflows/martian-fold-gap.yml`)
+reads the §374 prediction (`benchmarks/martian-agent-fold.json`), the §375 confirmed matrix
+(`benchmarks/martian-pool-matrix-agent-fold.json`), the concern counts read out of the confirmation run's own comment
+bodies (53 folded sites / 131 concerns / 78 removed, equal to the ledger), the R-320 matrix the prediction folded
+(`benchmarks/martian-pool-matrix-agent.json`) and the committed golden categories. It calls no model;
+`--flags-from <artifact dir>` re-derives the flags from the run's `martian-benchmark-data.json`, a body carrying the
+fold's `Also at line` paragraph counting as `1 + occurrences` concerns.
+
+**2. The miss, decomposed (all-173 / Core-158).**
+
+| reading                             | comments | TP (all / Core) |      P |      R |      F1 all |     F1 Core |
+| ----------------------------------- | -------: | --------------: | -----: | -----: | ----------: | ----------: |
+| §374 prediction (union, `file`)     |      171 |           73/71 | 0.4269 | 0.4220 |      0.4244 |      0.4316 |
+| §375 confirmation (run 51382718230) |      175 |           72/70 | 0.4114 | 0.4162 |  **0.4138** |  **0.4204** |
+| gap                                 |       +4 |           -1/-1 |        |        | **-0.0106** | **-0.0112** |
+
+- **Denominator term:** at the confirmed comment count (175) and the predicted credits (73), F1 is **0.4195**
+  (**-0.0049**). **Credit term:** at the predicted comment count (171) and the confirmed credits (72), F1 is **0.4186**
+  (**-0.0058**). Interaction +0.0001. The miss is split 46 % / 54 % between the extra comments and the lost credit.
+- **Regeneration distance:** the confirmed run differs from the frozen matrix in **31 of 50 pull requests** (19 same
+  count; mean |Δ| 0.92, max 5); commented-path Jaccard **0.6476** (136 shared of 210 paths), and 136 of its 175
+  comments (0.7771) sit on paths the prediction commented on. The prediction folded a different sample of the arm's
+  own generation.
+- **The judge on folded text:** the 53 folded comments are credited on 32 of 53 (**0.6038**; 35 raw matches, 32
+  after maximum matching) against 52 of 122 single-concern comments (**0.4262**; 57 raw matches, 43 after matching).
+  Folded text is credited at a **higher** rate than single-concern text, not a lower one, so the miss is not explained
+  by the judge refusing multi-concern comments - it is the one-true-positive-per-comment matching rule acting on new
+  draws.
+
+**3. What this is not.** The confirmation's comments are new text and only that text was judged, so the decomposition
+is arithmetic rather than a counterfactual re-judgement of the frozen matrix. The repeat run pre-registered in §376
+bounds the regeneration spread directly; this reading is its $0 companion. 19 unit cases
+(`the-fold-gap-is-decomposed-before-it-is-explained`) and 3 E2E cases (`the-fold-gap-is-read-from-committed-files`)
+recompute the committed record byte for byte, refuse a tampered record, and exercise `--flags-from` on a temporary
+artifact directory. R-329 adds capability row 170.

@@ -1,0 +1,414 @@
+{
+  "version": "martian-fold-gap-v1",
+  "comment": [
+    "**Why the fold confirmation read below its union prediction, and how far the confirmed run is from the matrix",
+    "the prediction folded.** Inputs: the §374 prediction (`benchmarks/martian-agent-fold.json`), the confirmed",
+    "matrix (`benchmarks/martian-pool-matrix-agent-fold.json`), the fold flags read out of the run's comment bodies",
+    "(`benchmarks/martian-fold-flags-agent-fold.json`), the R-320 matrix the prediction folded",
+    "(`benchmarks/martian-pool-matrix-agent.json`) and the committed golden categories. No model is called.",
+    "",
+    "The miss is decomposed arithmetically into a denominator term (171 predicted comments → 175 confirmed) and a",
+    "credit term (73 → 72 true positives); the regeneration distance (per-pull-request counts and commented-path",
+    "overlap against the frozen matrix) is reported beside it; and the judge's credit rate on folded against",
+    "single-concern comments is split out. None of these is a re-judgement of the frozen matrix."
+  ],
+  "source": {
+    "prediction": "benchmarks/martian-agent-fold.json",
+    "predictionMatrix": "benchmarks/martian-pool-matrix-agent.json",
+    "matrix": "benchmarks/martian-pool-matrix-agent-fold.json",
+    "flags": "benchmarks/martian-fold-flags-agent-fold.json",
+    "run": "51382718230",
+    "pullRequests": 50
+  },
+  "floors": {
+    "all": 0.3858,
+    "core": 0.3735
+  },
+  "predicted": {
+    "comments": 171,
+    "truePositives": 73,
+    "goldens": 173,
+    "precision": 0.4269,
+    "recall": 0.422,
+    "f1": 0.4244,
+    "coreComments": 171,
+    "coreTruePositives": 71,
+    "coreGoldens": 158,
+    "corePrecision": 0.4152,
+    "coreRecall": 0.4494,
+    "coreF1": 0.4316,
+    "clearsBothFloors": true
+  },
+  "confirmed": {
+    "comments": 175,
+    "truePositives": 72,
+    "falsePositives": 103,
+    "falseNegatives": 101,
+    "goldens": 173,
+    "precision": 0.4114,
+    "recall": 0.4162,
+    "f1": 0.4138,
+    "coreComments": 175,
+    "coreTruePositives": 70,
+    "coreGoldens": 158,
+    "corePrecision": 0.4,
+    "coreRecall": 0.443,
+    "coreF1": 0.4204,
+    "clearsBothFloors": true
+  },
+  "gap": {
+    "f1": -0.0106,
+    "coreF1": -0.0112,
+    "comments": 4,
+    "truePositives": -1,
+    "coreTruePositives": -1
+  },
+  "decomposition": {
+    "commentsOnly": {
+      "comments": 175,
+      "truePositives": 73,
+      "f1": 0.4195,
+      "delta": -0.0049
+    },
+    "creditOnly": {
+      "comments": 171,
+      "truePositives": 72,
+      "f1": 0.4186,
+      "delta": -0.0058
+    },
+    "interaction": 0.0001
+  },
+  "regeneration": {
+    "sameCount": 19,
+    "differentCount": 31,
+    "meanAbsDelta": 0.92,
+    "maxAbsDelta": 5,
+    "sharedPaths": 136,
+    "unionPaths": 210,
+    "pathJaccard": 0.6476,
+    "commentsOnPredictedPaths": 136,
+    "shareOnPredictedPaths": 0.7771,
+    "rows": [
+      {
+        "url": "https://github.com/calcom/cal.com/pull/8087",
+        "predicted": 6,
+        "confirmed": 6,
+        "delta": 0
+      },
+      {
+        "url": "https://github.com/calcom/cal.com/pull/10600",
+        "predicted": 9,
+        "confirmed": 5,
+        "delta": -4
+      },
+      {
+        "url": "https://github.com/calcom/cal.com/pull/10967",
+        "predicted": 4,
+        "confirmed": 5,
+        "delta": 1
+      },
+      {
+        "url": "https://github.com/calcom/cal.com/pull/22345",
+        "predicted": 1,
+        "confirmed": 2,
+        "delta": 1
+      },
+      {
+        "url": "https://github.com/calcom/cal.com/pull/7232",
+        "predicted": 4,
+        "confirmed": 3,
+        "delta": -1
+      },
+      {
+        "url": "https://github.com/calcom/cal.com/pull/8330",
+        "predicted": 3,
+        "confirmed": 2,
+        "delta": -1
+      },
+      {
+        "url": "https://github.com/calcom/cal.com/pull/11059",
+        "predicted": 8,
+        "confirmed": 10,
+        "delta": 2
+      },
+      {
+        "url": "https://github.com/calcom/cal.com/pull/14943",
+        "predicted": 2,
+        "confirmed": 1,
+        "delta": -1
+      },
+      {
+        "url": "https://github.com/calcom/cal.com/pull/14740",
+        "predicted": 5,
+        "confirmed": 5,
+        "delta": 0
+      },
+      {
+        "url": "https://github.com/calcom/cal.com/pull/22532",
+        "predicted": 7,
+        "confirmed": 6,
+        "delta": -1
+      },
+      {
+        "url": "https://github.com/ai-code-review-evaluation/discourse-graphite/pull/1",
+        "predicted": 2,
+        "confirmed": 3,
+        "delta": 1
+      },
+      {
+        "url": "https://github.com/ai-code-review-evaluation/discourse-graphite/pull/2",
+        "predicted": 6,
+        "confirmed": 6,
+        "delta": 0
+      },
+      {
+        "url": "https://github.com/ai-code-review-evaluation/discourse-graphite/pull/3",
+        "predicted": 3,
+        "confirmed": 4,
+        "delta": 1
+      },
+      {
+        "url": "https://github.com/ai-code-review-evaluation/discourse-graphite/pull/4",
+        "predicted": 7,
+        "confirmed": 12,
+        "delta": 5
+      },
+      {
+        "url": "https://github.com/ai-code-review-evaluation/discourse-graphite/pull/5",
+        "predicted": 2,
+        "confirmed": 1,
+        "delta": -1
+      },
+      {
+        "url": "https://github.com/ai-code-review-evaluation/discourse-graphite/pull/6",
+        "predicted": 2,
+        "confirmed": 1,
+        "delta": -1
+      },
+      {
+        "url": "https://github.com/ai-code-review-evaluation/discourse-graphite/pull/7",
+        "predicted": 3,
+        "confirmed": 1,
+        "delta": -2
+      },
+      {
+        "url": "https://github.com/ai-code-review-evaluation/discourse-graphite/pull/8",
+        "predicted": 7,
+        "confirmed": 9,
+        "delta": 2
+      },
+      {
+        "url": "https://github.com/ai-code-review-evaluation/discourse-graphite/pull/9",
+        "predicted": 1,
+        "confirmed": 2,
+        "delta": 1
+      },
+      {
+        "url": "https://github.com/ai-code-review-evaluation/discourse-graphite/pull/10",
+        "predicted": 7,
+        "confirmed": 10,
+        "delta": 3
+      },
+      {
+        "url": "https://github.com/grafana/grafana/pull/79265",
+        "predicted": 2,
+        "confirmed": 2,
+        "delta": 0
+      },
+      {
+        "url": "https://github.com/grafana/grafana/pull/103633",
+        "predicted": 1,
+        "confirmed": 2,
+        "delta": 1
+      },
+      {
+        "url": "https://github.com/grafana/grafana/pull/76186",
+        "predicted": 3,
+        "confirmed": 1,
+        "delta": -2
+      },
+      {
+        "url": "https://github.com/grafana/grafana/pull/107534",
+        "predicted": 1,
+        "confirmed": 1,
+        "delta": 0
+      },
+      {
+        "url": "https://github.com/grafana/grafana/pull/106778",
+        "predicted": 2,
+        "confirmed": 3,
+        "delta": 1
+      },
+      {
+        "url": "https://github.com/grafana/grafana/pull/90045",
+        "predicted": 3,
+        "confirmed": 2,
+        "delta": -1
+      },
+      {
+        "url": "https://github.com/grafana/grafana/pull/80329",
+        "predicted": 1,
+        "confirmed": 2,
+        "delta": 1
+      },
+      {
+        "url": "https://github.com/grafana/grafana/pull/90939",
+        "predicted": 1,
+        "confirmed": 1,
+        "delta": 0
+      },
+      {
+        "url": "https://github.com/grafana/grafana/pull/94942",
+        "predicted": 3,
+        "confirmed": 3,
+        "delta": 0
+      },
+      {
+        "url": "https://github.com/grafana/grafana/pull/97529",
+        "predicted": 2,
+        "confirmed": 2,
+        "delta": 0
+      },
+      {
+        "url": "https://github.com/ai-code-review-evaluation/keycloak-greptile/pull/1",
+        "predicted": 3,
+        "confirmed": 3,
+        "delta": 0
+      },
+      {
+        "url": "https://github.com/keycloak/keycloak/pull/32918",
+        "predicted": 3,
+        "confirmed": 2,
+        "delta": -1
+      },
+      {
+        "url": "https://github.com/keycloak/keycloak/pull/33832",
+        "predicted": 2,
+        "confirmed": 2,
+        "delta": 0
+      },
+      {
+        "url": "https://github.com/keycloak/keycloak/pull/36882",
+        "predicted": 1,
+        "confirmed": 1,
+        "delta": 0
+      },
+      {
+        "url": "https://github.com/keycloak/keycloak/pull/36880",
+        "predicted": 2,
+        "confirmed": 1,
+        "delta": -1
+      },
+      {
+        "url": "https://github.com/keycloak/keycloak/pull/37038",
+        "predicted": 2,
+        "confirmed": 4,
+        "delta": 2
+      },
+      {
+        "url": "https://github.com/keycloak/keycloak/pull/37429",
+        "predicted": 6,
+        "confirmed": 4,
+        "delta": -2
+      },
+      {
+        "url": "https://github.com/keycloak/keycloak/pull/37634",
+        "predicted": 3,
+        "confirmed": 4,
+        "delta": 1
+      },
+      {
+        "url": "https://github.com/keycloak/keycloak/pull/38446",
+        "predicted": 4,
+        "confirmed": 4,
+        "delta": 0
+      },
+      {
+        "url": "https://github.com/keycloak/keycloak/pull/40940",
+        "predicted": 2,
+        "confirmed": 2,
+        "delta": 0
+      },
+      {
+        "url": "https://github.com/ai-code-review-evaluation/sentry-greptile/pull/1",
+        "predicted": 3,
+        "confirmed": 3,
+        "delta": 0
+      },
+      {
+        "url": "https://github.com/ai-code-review-evaluation/sentry-greptile/pull/2",
+        "predicted": 5,
+        "confirmed": 6,
+        "delta": 1
+      },
+      {
+        "url": "https://github.com/ai-code-review-evaluation/sentry-greptile/pull/3",
+        "predicted": 4,
+        "confirmed": 5,
+        "delta": 1
+      },
+      {
+        "url": "https://github.com/getsentry/sentry/pull/67876",
+        "predicted": 2,
+        "confirmed": 2,
+        "delta": 0
+      },
+      {
+        "url": "https://github.com/ai-code-review-evaluation/sentry-greptile/pull/5",
+        "predicted": 8,
+        "confirmed": 8,
+        "delta": 0
+      },
+      {
+        "url": "https://github.com/getsentry/sentry/pull/93824",
+        "predicted": 2,
+        "confirmed": 2,
+        "delta": 0
+      },
+      {
+        "url": "https://github.com/getsentry/sentry/pull/77754",
+        "predicted": 4,
+        "confirmed": 3,
+        "delta": -1
+      },
+      {
+        "url": "https://github.com/getsentry/sentry/pull/80528",
+        "predicted": 1,
+        "confirmed": 1,
+        "delta": 0
+      },
+      {
+        "url": "https://github.com/getsentry/sentry/pull/95633",
+        "predicted": 3,
+        "confirmed": 2,
+        "delta": -1
+      },
+      {
+        "url": "https://github.com/getsentry/sentry/pull/80168",
+        "predicted": 3,
+        "confirmed": 3,
+        "delta": 0
+      }
+    ]
+  },
+  "folds": {
+    "sites": 53,
+    "concerns": 131,
+    "removed": 78,
+    "folded": {
+      "comments": 53,
+      "credited": 32,
+      "sumMatches": 35,
+      "truePositives": 32,
+      "creditRate": 0.6038
+    },
+    "single": {
+      "comments": 122,
+      "credited": 52,
+      "sumMatches": 57,
+      "truePositives": 43,
+      "creditRate": 0.4262
+    }
+  },
+  "verdict": "confirmed all 0.4138 / Core 0.4204 against predicted 0.4244 / 0.4316: -1.06 / -1.12 points; denominator -0.49, credit -0.58, interaction 0.01; 31/50 pull requests differ in comment count, path Jaccard 0.6476, folded comments credited 0.6038 against single 0.4262"
+}
