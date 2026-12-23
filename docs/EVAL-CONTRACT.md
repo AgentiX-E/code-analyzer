@@ -33745,3 +33745,39 @@ hits, 6 duplicates, 66 covered), P 0.4107 / R 0.3729 / F1 **0.3909** against the
 45 TP, 0.4128 / 0.2601 / 0.3191 against 42 / 21, 0.5000 / 0.1214 / 0.1953; everything emission ours 182 / 54,
 0.2967 / 0.3121 / 0.3042 against 123 / 55, 0.4472 / 0.3179 / 0.3716; McNemar p = **0.0005**, oursOnly 35 / theirsOnly
 11, coverage 0.96 (24 of 25). The target floor stays **0.3739**.
+
+### 371 R-327 (2026-12-23): pre-registration — dispatch both remaining reachable AACR holes at once (skip 169 and skip 61, zero blocked holes left) (B2 continuation)
+
+**1. The windows and what they close.** `benchmarks/aacr-hole-window.json` (re-derived at $0 against the 183-row
+record, `benchmarks/aacr/competitor-baseline.json`, `benchmarks/aacr/corpus-index.json` and
+`benchmarks/aacr/unreachable-rows.json`) holds 13 hole rows in 196: **11 unreachable (87 goldens, `unreachable-rows.json`)
+and exactly two reachable (4 goldens)**. The first-ranked window is **`skip 169 / max 25`**: **1 reachable hole for 3
+goldens** — `langflow-ai/langflow#5388` (index 193) — with 19 replayed rows, 1 record row and **5 blocked** Keycloak
+rows (indices 172–178, all `stage: range` from run `51199100216`). The zero-blocked alternative is **`skip 61 / max
+25`**: **1 reachable hole for 1 golden** — `facebook/react#33059` (index 85) — with 24 replayed rows, 1 record row and
+**0 blocked**. `skip 170`/`171` repeat the first window and `skip 62` repeats the second. No other window closes a
+reachable hole: the two windows are disjoint (85 and 193), and unlike §368 the second one is not a substitute but a
+companion. **Dispatched together, they are the whole reachable remainder: expected 183 → 185 of 196 rows and
+1,415 → 1,419 goldens, after which the record's holes equal the unreachable list (11 = 11, reachable 0).**
+
+**2. Pre-registered arms and instruments (written before the dispatches).** Two dispatches of `aacr-bench.yml` in
+parallel on the master head carrying this section (their `concurrency.group` differs by `skip_pull_requests`, so both
+run at once): (A) `dataset: aacr`, `skip_pull_requests: 169`, `max_pull_requests: 25`; (B) `dataset: aacr`,
+`skip_pull_requests: 61`, `max_pull_requests: 25`; both with `competitor: record`, `file_semantic_judge: on`; our
+shipped arm (`profile: advisory`, `code_context: off`, device switches off, `agent: off`, `pull_request_budget: 12`);
+competitor `@alibaba-group/open-code-review@1.13.8` through its own CLI on `deepseek-chat`; one judge `deepseek-chat`
+/ `aacr-judge-v1` + `file-level-semantic-v1`; ceiling `AACR_MAX_USD=12` each; expected **under $1.0 each** (one recorded
+row each; the skip-106 four-record window cost $0.2078 and the skip-55 two-record window cost $0.4968). The five
+blocked rows in window A are not a purchase: they are retried by the workflow and recorded as missing where they fail,
+and are not counted as a hole the window closes.
+
+**3. Acceptance rule.** Merge each run by union when it reviews all twenty-five pull requests,
+`scripts/aacr-paired-replay.mjs --check` reproduces the shipped figures, the competitor arm is non-degenerate
+(`degenerateReason: null`, `judgeUnanswered: 0`), and the expected hole of that window is either replayed (fingerprint
+match) or recorded; a parse failure stays a hole and remains retriable, and a row joins
+`benchmarks/aacr/unreachable-rows.json` only on `stage: range` with `upload-pack: not our ref` and the same golden
+count. After both merges, `benchmarks/aacr-hole-window.json` must read **0 reachable holes** (`record.reachableHoles:
+0`, `record.holes == record.unreachableHoles == 11`) and every $0 reading (pool, operating point, cut admissibility,
+dispatch check, grounded three, absent anatomy, credit price, credit aim) is re-derived and committed. The target
+floor stays **0.3739**: the competitor's same-LLM slice readings are reported beside it and the target rises only if
+the competitor exceeds it.
