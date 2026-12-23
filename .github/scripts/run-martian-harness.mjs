@@ -21,11 +21,14 @@ import { join, resolve } from 'node:path';
 
 import { sectionsOf } from '../../scripts/lib/diff-sections.mjs';
 import { readReviewDefaults } from './lib/review-defaults.mjs';
+import { checkoutsToPrune } from './lib/one-index-cache.mjs';
 import {
   fetchDiff,
+  fetchFileAt,
   mergeCandidates,
   replayCandidates,
   mergeReviews,
+  pullCommits,
   readGolden,
 } from '../../scripts/lib/martian-harness.mjs';
 
@@ -154,6 +157,15 @@ const PRECAP_JUDGED = String(process.env['MARTIAN_PRECAP'] ?? 'off').toLowerCase
  * `configuration.cachePrefix` so a cache-aligned row can never be mistaken for the shipped one.
  */
 const CACHE_PREFIX = String(process.env['MARTIAN_CACHE_PREFIX'] ?? 'off').toLowerCase() === 'on';
+/**
+ * **Whether the reading reviewer replaces the five lanes** (`ReviewAgent`, R-316 / R-320).
+ *
+ * The lanes read a diff. The agent reads a checkout of the pull request's head commit through bounded read-only tools -
+ * `read_file`, `search_code`, and since R-316 `find_callers` / `find_callees` - which is the R2 device the pooled price
+ * registered for this board. **Off unless asked and recorded as `configuration.agent`**, because the two are two
+ * reviewers and a board comparing an agent row against a lane row without saying so would be comparing two products.
+ */
+const AGENT = String(process.env['MARTIAN_AGENT'] ?? 'off').toLowerCase() === 'on';
 /**
  * **Which named emission profile decides what reaches the judge** (`shipped` or `defects`), and why it is recorded.
  *
@@ -305,6 +317,9 @@ async function main() {
       // recorded cannot be attributed to a product: the same engine, the same corpus and the same judge produce two
       // different reviews through `reviewDiff` and `reviewPullRequest`, and only one of them is what a user runs.
       scope: SCOPE,
+      // **Which reviewer produced the row**: the five lanes (`off`) or the reading agent (`on`), recorded because a row
+      // measured on one cannot be read as a row of the other (R-320).
+      agent: AGENT ? 'on' : 'off',
       // **How much of the corpus's diff text this run actually showed**, filled in after the loop from the engine's own
       // report. A record that named the entry point without the number would say `pull-request` for a run whose prompts
       // held a quarter of each pull request - which is what the previous round's figure did, and why it read as a review.
@@ -367,6 +382,82 @@ async function main() {
   // `ReferenceError` on the one path that turns it on. CodeQL found it (`js/use-before-declaration`); the ordering below
   // is the fix, and it is ordered by dependency rather than alphabetically so that a reader can see it.
   const provider = new DeepSeekProvider({ ledger, ceilingUsd: CEILING_USD });
+  // **The reading agent's arm, loaded only when it is asked for (`MARTIAN_AGENT=on`, R-320).** The options are the
+  // published measured arm (`BASELINE_AGENT_OPTIONS`) and the published limits (`DEFAULT_AGENT_LIMITS`), imported
+  // rather than restated, so a change to the arm moves this harness and the artifact together. **The agent's tools
+  // include `find_callers` and `find_callees` (R-316), which is the R2 device this arm exists to measure.**
+  const AGENT_ARM = AGENT
+    ? await import('../../packages/intelligence/dist/review/agent/review-agent.js')
+    : null;
+  const { DEFAULT_AGENT_LIMITS } = AGENT
+    ? await import('../../packages/intelligence/dist/review/agent/budget.js')
+    : { DEFAULT_AGENT_LIMITS: null };
+  const { DirectoryRepository, MappedRepository } = AGENT
+    ? await import('../../packages/intelligence/dist/review/agent/repository.js')
+    : {};
+  const { execFileSync } = await import('node:child_process');
+  const { mkdtempSync, rmSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  /** **What the agent arm did**, summed from its ledgers; `agentArm` carries it only when the arm ran. */
+  const agentCounters = {
+    pulls: 0,
+    modelCalls: 0,
+    toolCalls: 0,
+    readChars: 0,
+    draftsFiled: 0,
+    filtered: 0,
+    groundingReads: 0,
+    disambiguated: 0,
+    callLookups: 0,
+    callScanFiles: 0,
+    callScanChars: 0,
+    checkouts: 0,
+    checkoutFailures: 0,
+    noRepository: 0,
+    accounts: {},
+    drops: {},
+  };
+  const checkouts = new Map();
+  /**
+   * **The repository, at the commit the review is about, on disk.**
+   *
+   * The agent's `read_file` is synchronous, so the transport is a checkout rather than an HTTP call inside the tool
+   * loop. `--filter=blob:none` downloads every commit and no file contents, so the clone is cheap and the checkout
+   * fetches only the blobs that commit needs. **A clone that fails returns null rather than throwing**, because the arm
+   * must still run and the caller falls back to the changed files the API can still deliver.
+   */
+  const checkoutAt = (url, sha) => {
+    if (checkouts.has(sha)) return checkouts.get(sha);
+    const m = /github\.com\/([^/]+)\/([^/]+)\/pull\/\d+/.exec(String(url ?? ''));
+    const repo = m === null ? null : `${m[1]}/${m[2]}`;
+    if (repo === null || !sha) {
+      checkouts.set(sha, null);
+      return null;
+    }
+    const dir = mkdtempSync(`${tmpdir()}/martian-agent-`);
+    try {
+      execFileSync(
+        'git',
+        [
+          'clone',
+          '-q',
+          '--filter=blob:none',
+          '--no-checkout',
+          `https://github.com/${repo}.git`,
+          dir,
+        ],
+        { stdio: 'pipe', timeout: 600_000 },
+      );
+      execFileSync('git', ['-C', dir, 'checkout', '-q', sha], { stdio: 'pipe', timeout: 600_000 });
+      checkouts.set(sha, dir);
+      agentCounters.checkouts += 1;
+      return dir;
+    } catch {
+      checkouts.set(sha, null);
+      agentCounters.checkoutFailures += 1;
+      return null;
+    }
+  };
   // **Loaded only when it is asked for**, because a run that does not buy the verifier should not pay for its import path
   // either - and because the pass's own budget is a separate decision from the review's.
   const CORRECTION = CROSSCHECK
@@ -514,25 +605,129 @@ async function main() {
     // **What the pull request offered against what reached the model**, summed over the corpus: the difference is the
     // number a reader needs to interpret recall, and it is knowable only here.
     offeredChars += diff.length;
-    const reviewed =
-      SCOPE === 'pull-request'
-        ? (await engine.reviewPullRequest(sections))
-            .filter((lane) => lane.success)
-            .flatMap((lane) => lane.findings)
-        : (
-            await sections.reduce(
-              async (previous, section) => [
-                ...(await previous),
-                ...(
-                  await engine.reviewDiff(
-                    createDiff(section.path, 'added', section.diffText),
-                    section.diffText,
-                  )
-                ).filter((lane) => lane.success),
-              ],
-              Promise.resolve([]),
-            )
-          ).flatMap((lane) => lane.findings);
+    let reviewed;
+    if (AGENT) {
+      // **The reading agent replaces the five lanes** (`ReviewAgent`, R-316 / R-320): it reads the repository at the
+      // pull request's head commit through bounded tools - `read_file`, `search_code`, `find_callers`, `find_callees` -
+      // and files only findings whose quoted code it can locate. Its findings are labelled `agent` and travel through
+      // the same emission gate and budget below, so the arm is a reviewer and not a second scoring path.
+      const commits = await pullCommits(pr.url, TOKEN);
+      const head = commits?.target ?? null;
+      const changedDiffs = new Map(
+        sections.map((section) => [section.path, section.lines.join(String.fromCharCode(10))]),
+      );
+      const checkout = head === null ? null : checkoutAt(pr.url, head);
+      // **One working tree at a time.** A clone is a directory and a runner's disk is fixed; the current head is kept
+      // and every other checkout the loop built is removed, the same bound the AACR arm applies (R-44).
+      if (head !== null) {
+        for (const directory of checkoutsToPrune(checkouts, head)) {
+          try {
+            rmSync(directory, { recursive: true, force: true });
+          } catch {
+            // A directory the runner cannot remove is a volume bound that stays held, not a review failure.
+          }
+          for (const [sha, dir] of checkouts) {
+            if (dir === directory) checkouts.delete(sha);
+          }
+        }
+      }
+      let repository = null;
+      let repositorySource = 'none';
+      if (checkout !== null) {
+        repository = new DirectoryRepository({ root: checkout, changed: changedDiffs });
+        repositorySource = 'checkout';
+      } else if (head !== null) {
+        // **The API fallback, named rather than hidden**: the changed files and nothing else, so a failed clone still
+        // measures the agent on a diff-shaped view and the artifact says which repository it read.
+        const files = new Map();
+        let readable = true;
+        for (const section of sections) {
+          const fetchedFile = await fetchFileAt(pr.url, head, section.path, TOKEN);
+          if (fetchedFile.ok) files.set(section.path, fetchedFile.text);
+          else if (fetchedFile.absent === true) continue;
+          else {
+            readable = false;
+            break;
+          }
+        }
+        if (readable && files.size > 0) {
+          repository = new MappedRepository({ files, changed: changedDiffs });
+          repositorySource = 'api';
+        }
+      }
+      if (repository === null) {
+        // **A repository that could not be read is counted rather than reviewed as nothing**: an arm that silently
+        // returns zero findings on that pull request would read as a reviewer that had something to say.
+        agentCounters.noRepository += 1;
+        reviewed = [];
+      } else {
+        const agent = new AGENT_ARM.ReviewAgent(provider, {
+          ...AGENT_ARM.BASELINE_AGENT_OPTIONS,
+          limits: { ...DEFAULT_AGENT_LIMITS },
+          tag: 'martian-agent',
+        });
+        const outcome = await agent.review({
+          repository,
+          changedPaths: sections.map((section) => section.path),
+        });
+        agentCounters.pulls += 1;
+        agentCounters.modelCalls += outcome.ledger.modelCalls;
+        agentCounters.toolCalls += outcome.ledger.toolCalls;
+        agentCounters.readChars += outcome.ledger.readChars;
+        agentCounters.draftsFiled += outcome.ledger.draftsFiled;
+        agentCounters.filtered += outcome.ledger.filtered;
+        agentCounters.groundingReads += outcome.ledger.groundingReads;
+        agentCounters.disambiguated += outcome.ledger.disambiguated;
+        agentCounters.callLookups += outcome.ledger.callLookups;
+        agentCounters.callScanFiles += outcome.ledger.callScanFiles;
+        agentCounters.callScanChars += outcome.ledger.callScanChars;
+        for (const account of outcome.accounts) {
+          agentCounters.accounts[account.status] =
+            (agentCounters.accounts[account.status] ?? 0) + 1;
+        }
+        for (const drop of outcome.drops) {
+          agentCounters.drops[drop.reason] = (agentCounters.drops[drop.reason] ?? 0) + 1;
+        }
+        reviewed = outcome.comments.map((comment) => {
+          const text = String(comment.content ?? '');
+          const breakAt = text.indexOf('\n');
+          const title = (breakAt === -1 ? text : text.slice(0, breakAt)).trim();
+          return {
+            path: comment.path,
+            startLine: comment.startLine,
+            endLine: comment.endLine,
+            severity: comment.severity,
+            category: comment.category,
+            title: title.length === 0 ? `Finding on ${comment.path}` : title,
+            description: text,
+            ...(comment.suggestionCode === undefined ? {} : { suggestion: comment.suggestionCode }),
+            lane: 'agent',
+            ...(typeof comment.agreement === 'number' ? { agreement: comment.agreement } : {}),
+            repository: repositorySource,
+          };
+        });
+      }
+    } else {
+      reviewed =
+        SCOPE === 'pull-request'
+          ? (await engine.reviewPullRequest(sections))
+              .filter((lane) => lane.success)
+              .flatMap((lane) => lane.findings)
+          : (
+              await sections.reduce(
+                async (previous, section) => [
+                  ...(await previous),
+                  ...(
+                    await engine.reviewDiff(
+                      createDiff(section.path, 'added', section.diffText),
+                      section.diffText,
+                    )
+                  ).filter((lane) => lane.success),
+                ],
+                Promise.resolve([]),
+              )
+            ).flatMap((lane) => lane.findings);
+    }
     const receipt = engine.lastProjection;
     if (receipt !== null) {
       projectionTotals.calls += 1;
@@ -589,8 +784,9 @@ async function main() {
      * **`engine.lastRanked` is the engine's pre-cap ranked pool**; the `file` arm ranks nothing (`null`) and keeps its
      * arrival order, as before.
      */
-    const rankedPool =
-      engine.lastRanked === null
+    const rankedPool = AGENT
+      ? rankedOrder
+      : engine.lastRanked === null
         ? rankedOrder
         : engine.lastRanked.map((entry) => correctedFor.get(entry.finding) ?? entry.finding);
     /**
@@ -674,8 +870,32 @@ async function main() {
      * scope, which spends per-lane slots and ranks nothing; that arm records its emitted rows as the pool so a reader
      * never mistakes an unscored arm for a ranked one.
      */
-    poolRows[pr.url] =
-      engine.lastRanked === null
+    poolRows[pr.url] = AGENT
+      ? rankedOrder.map((f, at) => {
+          const weighed = weighFinding({ finding: f, path: String(f.path ?? '') }, rankFacts);
+          return {
+            text: String(f.title ?? '').slice(0, 300),
+            path: String(f.path ?? ''),
+            line: Number(f.startLine ?? 1),
+            lane: 'agent',
+            severity: String(f.severity ?? ''),
+            severityRank: SEVERITY_ORDER[f.severity] ?? 0,
+            score: weighed.score,
+            evidence: {
+              grounded: weighed.features.grounded,
+              proposesChange: weighed.features.proposesChange,
+              quotesDiff: weighed.features.quotesDiff,
+              namesSymbol: weighed.features.namesSymbol,
+              hedged: weighed.features.hedged,
+              agreement: weighed.features.agreement,
+            },
+            emitted: posted.has(f),
+            arrival: at,
+            pathCrowding: null,
+            rank: at,
+          };
+        })
+      : engine.lastRanked === null
         ? (candidateRows[pr.url] ?? []).map((row) => ({ ...row, emitted: true }))
         : engine.lastRanked.map((entry, rank) => {
             const f = correctedFor.get(entry.finding) ?? entry.finding;
@@ -850,6 +1070,21 @@ async function main() {
   write({
     ...base,
     prsScored: scored,
+    /**
+     * **The reading agent's arm and what it spent**, present only when `MARTIAN_AGENT=on`; `null` otherwise, so an
+     * artifact distinguishes "not asked" from "asked and spent nothing". The options are the imported constants, so a
+     * stale copy cannot describe an arm that ran differently.
+     */
+    agentArm: AGENT
+      ? {
+          options: {
+            ...AGENT_ARM.BASELINE_AGENT_OPTIONS,
+            limits: { ...DEFAULT_AGENT_LIMITS },
+            tag: 'martian-agent',
+          },
+          counters: agentCounters,
+        }
+      : null,
     prsWithoutDiff: noDiff,
     /** **Where a replayed arm came from**, or `null` when this job bought every arm it scored. */
     replayedFrom: replayed,

@@ -142,6 +142,17 @@ on:
         type: choice
         default: 'pull-request'
         options: ['pull-request', 'file']
+      # **Which reviewer the arm runs, and why it is a dispatch input.** `off` is the five lanes every published figure
+      # was measured on; `on` replaces them with the reading reviewer (`ReviewAgent`), which reads a checkout of the
+      # pull request's head commit through bounded read-only tools - `read_file`, `search_code`, and the `find_callers`
+      # / `find_callees` lookups R-316 added. **The two are two reviewers**: `configuration.agent` records which one a
+      # row came from, so an agent row cannot be read as a lane row (R-320, §347).
+      agent:
+        description: 'Review arm: the five lanes (off) or the reading agent (on)'
+        required: false
+        type: choice
+        default: 'off'
+        options: ['off', 'on']
       # **The ceiling the run is allowed to spend, and it was not settable before this input existed.** The script has
       # read `LLM_MAX_USD` since the 8.53 USD run, defaulting to six - but the workflow never passed it, so a dispatch
       # could only ask for the default and §282.4's "$1.00 ceiling" was a sentence about a knob nobody could turn.
@@ -322,6 +333,7 @@ jobs:
           MARTIAN_EMISSION: ${{ inputs.emission || 'shipped' }}
           MARTIAN_EMISSION_BUDGET: ${{ inputs.emission_budget || '' }}
           MARTIAN_SCOPE: ${{ inputs.scope || 'pull-request' }}
+          MARTIAN_AGENT: ${{ inputs.agent || 'off' }}
           LLM_MAX_USD: ${{ inputs.max_usd || '6' }}
           MARTIAN_REPLAY: ${{ inputs.competitor == 'replay' && 'benchmarks/martian-candidates-open-code-review-deepseek.json' || '' }}
         run: node .github/scripts/run-martian-harness.mjs

@@ -118,6 +118,49 @@ export async function pullCommits(url, token = '') {
 }
 
 /**
+ * **One changed file at one revision, for the fallback repository the reading agent reads when no checkout exists.**
+ *
+ * The agent's `read_file` is synchronous, so it reads a repository object rather than an HTTP call inside the tool
+ * loop. A clone at the head commit is the primary repository; this request is the named fallback for the changed files
+ * alone, and it returns three answers rather than two - the text, a refusal with a reason, and `absent` for a 404, because
+ * a file the pull request deletes has no head version and reading that as a failure would make a deletion look like a
+ * transport fault.
+ */
+export async function fetchFileAt(url, ref, path, token = '') {
+  const pull = pullOf(url);
+  if (pull === null)
+    return { ok: false, reason: `"${String(url ?? '')}" is not a pull request URL` };
+  if (typeof ref !== 'string' || ref.length === 0)
+    return { ok: false, reason: 'the pull request carries no head commit to read the file at' };
+  try {
+    const res = await fetch(
+      `https://api.github.com/repos/${pull.owner}/${pull.repo}/contents/${String(path)
+        .split('/')
+        .map((part) => encodeURIComponent(part))
+        .join('/')}?ref=${encodeURIComponent(ref)}`,
+      {
+        headers: {
+          accept: 'application/vnd.github.raw',
+          'user-agent': 'agentix-e-martian-harness',
+          ...(token ? { authorization: `token ${token}` } : {}),
+        },
+      },
+    );
+    if (res.ok) return { ok: true, text: await res.text() };
+    if (res.status === 404) return { ok: false, absent: true, reason: `the file is not at ${ref}` };
+    const remaining = res.headers.get('x-ratelimit-remaining');
+    return {
+      ok: false,
+      reason:
+        `the file request returned ${String(res.status)}` +
+        (remaining === null ? '' : ` with ${remaining} requests left in the hour`),
+    };
+  } catch (error) {
+    return { ok: false, reason: `the file request threw: ${String(error?.message ?? error)}` };
+  }
+}
+
+/**
  * **Our rows into their file, without touching anyone else's.**
  *
  * `existing` is their shipped `benchmark_data.json`: one entry per golden pull request, each holding **every tool's**

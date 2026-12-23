@@ -32851,3 +32851,64 @@ above the repeat-5 min 0.1696). A single 3-PR dispatch can therefore not disting
 campaign has been reading; future policy comparisons need a pre-registered paired or repeated design, and the
 six-repeat extension previously reserved for p ≤ 0.05 now has a measured baseline spread. No product default, prompt,
 profile or policy changed; the AACR target stays 0.3739 and the Martian gate stays unchanged.
+
+### 347 R-320 (2026-12-23): pre-registration — paid Martian confirmation of the reading agent arm with caller/callee lookups (R2)
+
+**1. The question.** The pooled register puts the gate axis at a plateau: the best measured arm on this board (§337,
+run `51008354459`, `corroborated` gate-before-budget) reads **37.80 % all-173 / 37.72 % Core-158** against floors
+**38.58 / 37.35**, and the §337.2 cut register shows the remaining 0.78-point all gap is not bought by re-cutting the
+same 245 comments. R2 is the registered device that adds information rather than re-ranking: bounded read-only tools
+that read callers and callees (`find_callers` / `find_callees`, delivered in §339 / R-316 inside `ReviewAgent`). This
+dispatch measures the reading agent arm on the fifty-PR corpus, with one judge and our LLM, so the device has a paid
+confirmation rather than an estimate.
+
+**2. Pre-registered arm, slice and instruments (written before the dispatch).** One dispatch of `martian-harness.yml` on
+the master head carrying this section:
+
+- corpus: all `max_pull_requests: 50` golden pull requests (the board's own corpus, their goldens and their judge);
+- our arm: `agent: on` — the reading reviewer (`ReviewAgent`) with the published measured options
+  (`BASELINE_AGENT_OPTIONS`: `maxFindingsPerFile 3`, `filter true`, `allowOffDiff false`, `groupSize 4`) and the
+  published limits (`DEFAULT_AGENT_LIMITS`, including the per-group `maxCallLookups` budget), reading a checkout of
+  each pull request's head commit, with the GitHub contents API named as the fallback. The five lanes are replaced, not
+  merged: a figure over two reviewers at once is a figure about neither. The shipped emission profile (`shipped`, budget 12) gates the agent's findings before the budget, the same order the command applies;
+- judge: their pipeline's judge with `MARTIAN_MODEL=deepseek-chat` and `MARTIAN_BASE_URL=https://api.deepseek.com/v1`;
+- flags: `competitor: off`, `scope: pull-request`, `lane_set: shipped`, `defect_shapes: on`,
+  `context_projection: off`, `cache_prefix: off`, `remarks: off`, `emission: shipped`, `precap: on` (judge the whole
+  pre-agent-cap pool so a $0 re-cut stays possible), `max_usd: 30`, `max_pairs: 12000`;
+- cost ceiling and estimate: reviewer ceiling $30; expected ≈ $13–28 as registered in `planning/surpass-path-v2.md`.
+
+**3. Acceptance rule (written before the artifact is read).** Accept the row as a reading of the agent arm when the run
+scores all fifty pull requests (`prsScored == 50`) with no repository failure record (`noRepository == 0`, and any
+`checkoutFailures` named with the API fallback counter beside it), the artifact records `configuration.agent: 'on'` and
+the agent options/limits and call-lookup counters, and the judge has no unanswered pair. A partial run is reported as
+partial and moves nothing.
+
+**4. Registered prediction and falsifier.** The design table's stage-2 estimate for "+ R2 bounded tools" is P 28.0 /
+R 64.0 / F1 39.1 (≈ +1.3 over the 37.80 arm). The target floor stays **all ≥ 0.3858 / Core ≥ 0.3735** and is cleared
+only if this accepted reading meets both denominators; it is never lowered. Falsifier, written before the run: an
+accepted reading at or below the shipped lane arm's 29.91 all / 28.44 Core (R-312, run `50978119527`, same corpus and
+judge) says reading the repository through bounded tools did not add recall on this board, and the next paid direction
+is the reflection/dedup device (R3/R6) rather than more tool budget. No default moves: `agent: off` stays the shipped
+arm.
+
+### 348 R-320 (2026-12-23): pre-registration — dispatch the reachable AACR hole window (skip 127 / max 25) (B2 continuation)
+
+**1. The question.** The record holds 167 of the AACR pool's 196 pull requests (215 baseline rows). §345 named six
+rows whose corpus range the remote no longer serves (`benchmarks/aacr/unreachable-rows.json`, 51 goldens), and
+`scripts/aacr-hole-window.mjs --unreachable` recommends **`skip_pull_requests: 127`, `max_pull_requests: 25`**: it
+closes **7 reachable holes for 43 goldens** (18 replayed, 7 recorded, 0 blocked), taking the record to 174 of 196 and
+the remaining reachable holes from 23 to 16.
+
+**2. Pre-registered slice, arms and instruments (written before the dispatch).** One dispatch of `aacr-bench.yml` on the
+master head carrying this section: `dataset: aacr`, `skip_pull_requests: 127`, `max_pull_requests: 25`,
+`competitor: record`, `file_semantic_judge: on`; our shipped arm (`profile: advisory`, `code_context: off`, device
+switches off, `agent: off`, `pull_request_budget: 12`); competitor `@alibaba-group/open-code-review@1.13.8` through its
+own CLI on `deepseek-chat`; one judge `deepseek-chat` / `aacr-judge-v1` + `file-level-semantic-v1`; ceiling
+`AACR_MAX_USD=12`; expected < $1 (the R-319 25-PR slice with two new rows cost $1.0303).
+
+**3. Acceptance rule.** Merge by union when the run reviews all twenty-five pull requests, `scripts/aacr-paired-replay.mjs
+--check` reproduces the shipped figures, the competitor arm is non-degenerate, and each of the seven expected holes is
+either replayed (fingerprint match) or recorded, with any exclusion named (parse failures stay holes; an unreachable row
+is added to the list only if its failure is `stage: range` and `not our ref` with the same golden count). The target
+floor stays **0.3739**: the competitor's same-LLM slice reading is reported beside it and the target rises only if the
+competitor exceeds it.
