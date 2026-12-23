@@ -34005,3 +34005,52 @@ judge charge: all 778 pairs were cached (0 unanswered). The fold's $0 pricing cu
 committed matrix; `tests/e2e/the-fold-confirmation-is-read-from-committed-artifacts.test.ts` runs
 `martian-field.mjs --check` on the committed record and refuses a tampered row; `martian-agent-fold.yml` now also holds
 the confirmed record. R-328 adds capability row 169.
+
+### 376 R-329 (2026-12-24): pre-registration — a repeat of the confirmed fold arm to measure the run-to-run spread (R3)
+
+**1. The question.** §375 confirmed the folded reading agent at **all 0.4138 / Core 0.4204** against the §374 union
+prediction of **0.4244 / 0.4316**, a miss of **1.06 / 1.12 points**. Two terms explain the miss and the single
+confirmation cannot separate them: (a) **regeneration** - the confirmation is a fresh model run, not a re-score of the
+R-320 matrix the prediction folded: it emitted 175 comments where the frozen matrix folded to 171, and only 136 of the
+210 paths the two runs commented on are shared (Jaccard 0.6476; 31 of the 50 pull requests differ in comment count);
+(b) **the judge on multi-concern text** - the union arithmetic assumes every concern of a folded comment could credit
+its golden, and the fresh judge's verdicts yield 72 true positives where the union bound allowed 73. A single reading
+cannot say whether a 1.1-point miss is noise or a systematic effect of folded text. A repeat of the identical arm
+measures the spread under regeneration directly, at the price of one more generation bill.
+
+**2. Pre-registered arm and slice (written before the dispatch).** One dispatch of `martian-harness.yml` on the master
+head carrying this section, identical to §374's arm in every input:
+
+- corpus: all `max_pull_requests: 50` golden pull requests, their goldens and their judge;
+- our arm: `agent: on`, `agent_fold: file` - the reading agent with the published options (`BASELINE_AGENT_OPTIONS`
+  plus the fold) and limits (`DEFAULT_AGENT_LIMITS`), the shipped emission profile (`shipped`), `precap: on`,
+  `competitor: off`, `scope: pull-request`, `lane_set: shipped`, `defect_shapes: on`, `context_projection: off`,
+  `cache_prefix: off`, `remarks: off`, `emission: shipped`, `max_pairs: 12000`, `max_usd: 30`, `upstream: off`;
+- judge: their pipeline's `deepseek-chat` `step3_judge_comments`, unchanged.
+
+**3. Acceptance rule (written before the artifact is read).** Accept the row as a second reading of the fold arm when
+the run scores all fifty pull requests (`prsScored == 50`) with `noRepository == 0` (any `checkoutFailures` named beside
+the API fallback counter), the artifact records `configuration.agent: 'on'` and `configuration.agentFold: 'file'`, the
+agent counters record `foldedSites > 0`, the judge has no unanswered pair, and the workflow run is `success`. A partial
+run is reported as partial and moves nothing.
+
+**4. Pre-registered reading and decision rule (written before the run).** Let Δ be `F1(all, R3) − F1(all, R2)` and Δc
+the same on Core-158, with R2 = run `51382718230` buildup (§375) at 0.4138 / 0.4204. The rule is fixed in advance:
+
+- **Rule A - spread at or below the miss (|Δ| ≤ 0.0106 and |Δc| ≤ 0.0112):** the prediction miss is inside the
+  run-to-run band; the gap analysis attributes it to regeneration rather than to the judge, and the union prediction is
+  reported with the observed spread as its empirical precision.
+- **Rule B - spread above the board's resolution (|Δ| > 0.0388 or |Δc| > 0.0388):** the fold's clearance is not
+  reproducible at this resolution; the measured clearance is reported as one-run evidence and the `agent_fold: file`
+  default is withdrawn to opt-in pending further repeats.
+- **Rule C - between A and B:** the spread is reported as a measured band on the folded arm's figure; the floors and the
+  default stand as §375 recorded them.
+- **Recorded alongside, whichever rule fires:** per-pull-request comment-count agreement, the path Jaccard, the overlap
+  of the two runs' matched-golden sets (how much of the arm is stable), and whether both runs clear both floors.
+- **Floors stay all ≥ 0.3858 / Core ≥ 0.3735** and are never lowered. **Falsifier:** an accepted repeat at or below
+  either floor says the §375 clearance is not reproducible; the folded arm stays a measured arm behind `agent: on` and
+  the profile recommendation returns to what the repeat supports.
+
+**5. Cost (written before the dispatch).** The R-328 confirmation spent **$0.989998** generation and all 778 judge
+pairs were cached; a repeat is expected at **≈ $1.0–1.5** (generation plus up to 778 judge pairs), ceiling `max_usd:
+30` / `max_pairs: 12000`.
