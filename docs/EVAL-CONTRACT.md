@@ -33625,3 +33625,30 @@ protocol); full emission ours 105 / 33 TP, 0.3143 / 0.2750 / 0.2933. File-level 
 Paired corpus (the 24 rows both arms hold): ours 0.4328 / 0.2544 / 0.3204 against 0.5484 / 0.1491 / 0.2345;
 everything emission ours 0.3168 / 0.2807 / 0.2977 against 0.4400 / 0.2895 / 0.3492; McNemar p = 0.0357,
 oursOnly 20 / theirsOnly 8, coverage 0.96 (24 of 25). The target floor stays **0.3739**.
+
+### 368 R-326 (2026-12-23): pre-registration — dispatch the skip-55 AACR hole window (three reachable holes, zero blocked) (B2 continuation)
+
+**1. The window and what it closes.** `benchmarks/aacr-hole-window.json` (re-derived at $0 against the 181-row record,
+`benchmarks/aacr/competitor-baseline.json` and `benchmarks/aacr/unreachable-rows.json`) recommends **`skip 55 / max
+25`**: **3 reachable holes for 6 goldens** — `nodejs/node#56185` (index 59, 4 goldens),
+`laravel/framework#56591` (index 77, 1 golden), `valkey-io/valkey#2141` (index 79, 1 golden) — with 22 replayed rows,
+3 record rows and **0 blocked rows**. All three holes
+are reachable failures of earlier runs, not `stage: range` rows. `--window 5` reads `skip 55 / max 5` (1 hole,
+4 goldens, 4 replay, 1 record); without the unreachable list the same files recommend `skip 169 / max 25`
+(6 holes, 48 goldens) and pull in rows the remote no longer serves, so the full 25-row window is the recomputed best.
+
+**2. Pre-registered arms and instruments (written before the dispatch).** One dispatch of `aacr-bench.yml` on the
+master head carrying this section: `dataset: aacr`, `skip_pull_requests: 55`, `max_pull_requests: 25`,
+`competitor: record`, `file_semantic_judge: on`; our shipped arm (`profile: advisory`, `code_context: off`, device
+switches off, `agent: off`, `pull_request_budget: 12`); competitor `@alibaba-group/open-code-review@1.13.8` through
+its own CLI on `deepseek-chat`; one judge `deepseek-chat` / `aacr-judge-v1` + `file-level-semantic-v1`; ceiling
+`AACR_MAX_USD=12`; expected under **$1.0** (three recorded rows; the four-record skip-106 window cost $0.2078). Cost
+target stays a ceiling, not a promise to spend: the run's spend is read from the artifact, never from this estimate.
+
+**3. Acceptance rule.** Merge by union when the run reviews all twenty-five pull requests,
+`scripts/aacr-paired-replay.mjs --check` reproduces the shipped figures, the competitor arm is non-degenerate
+(`degenerateReason: null`, `judgeUnanswered: 0`), and each of the three expected holes is either replayed
+(fingerprint match) or recorded, with any exclusion named (parse failures stay holes and remain retriable; a row
+joins `benchmarks/aacr/unreachable-rows.json` only on `stage: range` with `upload-pack: not our ref` and the same
+golden count). The target floor stays **0.3739**: the competitor's same-LLM slice reading is reported beside it and
+the target rises only if the competitor exceeds it.
