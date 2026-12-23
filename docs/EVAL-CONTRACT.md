@@ -33873,3 +33873,77 @@ reachable AACR hole left, the next AACR lever is the English defect/convention c
 instruments size (fold 35 credits at no extra comments; one comment per at-line absent golden needs 129 of 434 at
 29.72 % conversion), not another dispatch window; the Martian all-173 point (0.3810 / 0.3852 against floors 0.3858 /
 0.3735) remains the other open lever. Both are P2 and both are priced before build.
+
+### 374 R-328 (2026-12-24): pre-registration — the reading agent's per-file fold, the candidate profile that targets the Martian all-173 floor
+
+**1. The question.** The R-320 reading agent arm (`agent: on`, run `51220834459`, §349) reads all fifty Martian pull
+requests at **all 0.3810 / Core 0.3852**: the Core floor 0.3735 is cleared by 1.17 points and **all misses 0.3858 by
+0.48 points**. No cut of the verdicts that run already paid for closes it: from the pre-cap pool (258 candidates, 82
+true positives reachable by maximum matching) dropping the low severity band reads 0.3791, dropping `hedged` rows 0.3816,
+dropping test files 0.3636, dropping the three configuration rows 0.3837, a score threshold at 0.50 0.3641, and the
+per-pull-request budget sweep from 8 to 20 peaks at 0.3832 (budget 16) - none reaches 0.3858. The registered device is
+therefore not a cut but a **fold**: one comment per file, carrying every concern the agent filed there.
+
+**2. The device (written before the paid dispatch).** `ReviewAgent` gains `fold: 'off' | 'file'` (default `'off'`, the
+arm every earlier figure was measured on). With `'file'`, after grounding and the precision filter, the kept comments
+are grouped by path and each group of more than one becomes one comment: **the anchor is the worst severity, earliest on
+a tie**; its own sentence comes first (so the first line, which consumers read as the title, is still the anchor
+finding) and every further concern follows as its own paragraph `Also at line N: <concern>`. Severity becomes the worst
+of the members; anchor line, quoted code, category, id, agreement and suggestion stay the anchor's;
+`ReviewComment.foldedConcerns` records the member count (absent on a singleton, which is returned object-identical).
+The ledger records `foldedSites`, `foldedConcerns` and `foldedRemoved` whether or not the switch ran. The harness gains
+the dispatch input `agent_fold: off|file` (`MARTIAN_AGENT_FOLD`), passes it over `BASELINE_AGENT_OPTIONS`, records
+`configuration.agentFold` only when the agent ran, and `scripts/martian-field.mjs` carries it into the record beside
+`configuration.agent` and refuses a third name.
+
+**3. The pre-registered prediction ($0, written before the run).** `scripts/martian-agent-fold.mjs` folds the R-320
+agent's pre-cap verdict table (`benchmarks/martian-pool-matrix-agent.json`) at every window - consecutive comments of
+one path merge while the forward line gap is at most the window, `'file'` merges the whole path - and scores each at
+the board's own maximum matching on all 173 and Core 158 goldens (`benchmarks/martian-agent-fold.json`). Window 0
+reproduces the bought arm exactly (247 / 80 / 0.3810 / 0.3852), which is the anchor of the curve:
+
+| window | comments |  TP |     P |     R |     F1 all |    F1 Core | sites | removed |
+| -----: | -------: | --: | ----: | ----: | ---------: | ---------: | ----: | ------: |
+|      0 |      247 |  80 | 0.324 | 0.462 |     0.3810 |     0.3852 |     0 |       0 |
+|      1 |      242 |  80 | 0.331 | 0.462 |     0.3855 |     0.3900 |     5 |       5 |
+|      2 |      241 |  80 | 0.332 | 0.462 |     0.3865 |     0.3910 |     6 |       6 |
+|      3 |      238 |  80 | 0.336 | 0.462 |     0.3893 |     0.3939 |     9 |       9 |
+|      4 |      235 |  79 | 0.336 | 0.457 |     0.3873 |     0.3919 |    12 |      12 |
+|      6 |      230 |  78 | 0.339 | 0.451 |     0.3871 |     0.3918 |    17 |      17 |
+|      8 |      226 |  78 | 0.345 | 0.451 |     0.3910 |     0.3958 |    20 |      21 |
+|     12 |      213 |  76 | 0.357 | 0.439 |     0.3938 |     0.3989 |    31 |      34 |
+|     24 |      209 |  76 | 0.364 | 0.439 |     0.3979 |     0.4033 |    33 |      38 |
+|   file |      171 |  73 | 0.427 | 0.422 | **0.4244** | **0.4316** |    54 |      76 |
+
+The curve is interpolating, so the window that is bought is fixed here rather than chosen from it: **`'file'`**, the
+only one that does not invent a distance. Its arithmetic reads **all 0.4244 / Core 0.4316** - +4.34 / +4.64 points over
+window 0, clearing both floors by 3.86 / 5.81 points, with 54 files folded and 76 comments removed (five of which
+covered a golden, which is why true positives fall 80 → 73). **This is a prediction and not a measurement**: the judged
+pairs belong to the individual comments, and a folded comment is new text the judge has not seen.
+
+**4. Pre-registered arm, slice and instruments (written before the dispatch).** One dispatch of `martian-harness.yml` on
+the master head carrying this section:
+
+- corpus: all `max_pull_requests: 50` golden pull requests, their goldens and their judge;
+- our arm: `agent: on`, `agent_fold: file` - the reading agent with the published options (`BASELINE_AGENT_OPTIONS`
+  plus the fold) and limits (`DEFAULT_AGENT_LIMITS`), the shipped emission profile (`shipped`), `precap: on` so the
+  whole pre-cap pool is judged, `competitor: off`, `scope: pull-request`, `lane_set: shipped`, `defect_shapes: on`,
+  `context_projection: off`, `cache_prefix: off`, `remarks: off`, `max_pairs: 12000`, `max_usd: 30`;
+- judge: their pipeline's `deepseek-chat` `step3_judge_comments`, unchanged;
+- cost: the fold adds no model call - the estimate is the R-320 reading's generation spend ($2.37) plus judge pairs on
+  fewer comments (171 against 247), ceiling $30.
+
+**5. Acceptance rule (written before the artifact is read).** Accept the row as a reading of the fold arm when the run
+scores all fifty pull requests (`prsScored == 50`) with `noRepository == 0` (any `checkoutFailures` named beside the API
+fallback counter), the artifact records `configuration.agent: 'on'` and `configuration.agentFold: 'file'`, the agent
+counters record `foldedSites > 0`, the judge has no unanswered pair, and the workflow run is `success`. A partial run is
+reported as partial and moves nothing.
+
+**6. The floor rule and falsifier (written before the run).** The floors stay **all ≥ 0.3858 / Core ≥ 0.3735** and are
+cleared only when both denominators meet on this run; the target is never lowered. If the accepted reading clears both,
+the fold arm is recorded as the reading agent's profile that clears the board's floor (the shipped default remains the
+five-lane reviewer, `agent: off`, which the reading agent only ever supplemented as opt-in). Falsifier: an accepted
+reading at or below the R-320 arm's 0.3810 all / 0.3852 Core says the fold loses what the union arithmetic predicted -
+the judge does not credit a multi-concern comment for the concerns it merges - and the fold stays `off` with no further
+paid run on this axis; a reading between the R-320 arm and the floors says the fold helps and is not enough, and the
+remaining gap is attributed to the judge's treatment of multi-concern text rather than to recall.

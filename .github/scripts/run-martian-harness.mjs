@@ -167,6 +167,20 @@ const CACHE_PREFIX = String(process.env['MARTIAN_CACHE_PREFIX'] ?? 'off').toLowe
  */
 const AGENT = String(process.env['MARTIAN_AGENT'] ?? 'off').toLowerCase() === 'on';
 /**
+ * **Whether the reading agent folds a file's findings into one comment** (`ReviewAgent`'s `fold` option, R-328).
+ *
+ * `off` is the arm the R-320 reading was bought on; `file` is the candidate profile §374 pre-registers - one comment
+ * per file carrying every concern it filed, so the fold changes comment boundaries and no claim. It is read only when
+ * the agent runs, recorded as `configuration.agentFold` beside `configuration.agent`, and an unknown value is refused
+ * rather than defaulted: a run that asked for a fold and silently got the unfolded arm would be priced as the wrong
+ * product.
+ */
+const AGENT_FOLD = (() => {
+  const raw = String(process.env['MARTIAN_AGENT_FOLD'] ?? 'off').toLowerCase();
+  if (raw === 'off' || raw === 'file') return raw;
+  throw new Error(`MARTIAN_AGENT_FOLD must be 'off' or 'file', received ${JSON.stringify(raw)}`);
+})();
+/**
  * **Which named emission profile decides what reaches the judge** (`shipped` or `defects`), and why it is recorded.
  *
  * `defects` keeps only the three categories a defect key pays for - `bug`, `security`, `performance` - after the
@@ -320,6 +334,9 @@ async function main() {
       // **Which reviewer produced the row**: the five lanes (`off`) or the reading agent (`on`), recorded because a row
       // measured on one cannot be read as a row of the other (R-320).
       agent: AGENT ? 'on' : 'off',
+      // **Whether the agent folded a file's findings into one comment** (R-328), present only when the agent ran so a
+      // lane row cannot be read as a folded agent row.
+      ...(AGENT ? { agentFold: AGENT_FOLD } : {}),
       // **How much of the corpus's diff text this run actually showed**, filled in after the loop from the engine's own
       // report. A record that named the entry point without the number would say `pull-request` for a run whose prompts
       // held a quarter of each pull request - which is what the previous round's figure did, and why it read as a review.
@@ -414,6 +431,9 @@ async function main() {
     checkouts: 0,
     checkoutFailures: 0,
     noRepository: 0,
+    foldedSites: 0,
+    foldedConcerns: 0,
+    foldedRemoved: 0,
     accounts: {},
     drops: {},
   };
@@ -661,6 +681,7 @@ async function main() {
       } else {
         const agent = new AGENT_ARM.ReviewAgent(provider, {
           ...AGENT_ARM.BASELINE_AGENT_OPTIONS,
+          fold: AGENT_FOLD,
           limits: { ...DEFAULT_AGENT_LIMITS },
           tag: 'martian-agent',
         });
@@ -679,6 +700,9 @@ async function main() {
         agentCounters.callLookups += outcome.ledger.callLookups;
         agentCounters.callScanFiles += outcome.ledger.callScanFiles;
         agentCounters.callScanChars += outcome.ledger.callScanChars;
+        agentCounters.foldedSites += outcome.ledger.foldedSites;
+        agentCounters.foldedConcerns += outcome.ledger.foldedConcerns;
+        agentCounters.foldedRemoved += outcome.ledger.foldedRemoved;
         for (const account of outcome.accounts) {
           agentCounters.accounts[account.status] =
             (agentCounters.accounts[account.status] ?? 0) + 1;
@@ -1077,6 +1101,7 @@ async function main() {
       ? {
           options: {
             ...AGENT_ARM.BASELINE_AGENT_OPTIONS,
+            fold: AGENT_FOLD,
             limits: { ...DEFAULT_AGENT_LIMITS },
             tag: 'martian-agent',
           },

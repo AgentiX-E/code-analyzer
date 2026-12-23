@@ -24,6 +24,7 @@
 //      own measured cost per pull request, and the ledger says which ceiling a run hit.
 
 import { AgentBudget, type AgentLedger, type AgentLimits } from './budget.js';
+import { AGENT_FOLDS, foldCommentsByFile, type AgentFold } from './fold-file.js';
 import { locateInDiff, locateInFile, type LocatedSpan } from './grounding.js';
 import {
   AGENT_TOOLS,
@@ -127,6 +128,10 @@ export interface AgentReviewOutcome {
     evidence: FilterEvidenceRecord[];
     /** What the filter replied, beyond the removed count (R-294). */
     filterReport: FilterReport;
+    /** Files the per-file fold merged, findings inside them, and the comments it removed (R-328); zero when off. */
+    foldedSites: number;
+    foldedConcerns: number;
+    foldedRemoved: number;
   };
 }
 
@@ -142,6 +147,11 @@ export interface ReviewAgentOptions {
   allowOffDiff?: boolean;
   /** Files per agent call. Default 4. */
   groupSize?: number;
+  /**
+   * Fold each file's comments into one comment carrying every concern it filed (R-328). Default `'off'` - **the arm
+   * every published figure was measured on**; `'file'` is the pre-registered candidate profile of §374.
+   */
+  fold?: AgentFold;
   /**
    * Sampling temperature of the reading loop (0-2). Defaults to `DEFAULT_REVIEW_TEMPERATURE` (0.1), the value every
    * published figure was measured at. A run that has to be reproducible pins this to 0; the precision filter stays at
@@ -192,6 +202,7 @@ export const BASELINE_AGENT_OPTIONS: Readonly<AgentArmOptions> = Object.freeze({
   filter: true,
   allowOffDiff: false,
   groupSize: 4,
+  fold: 'off',
 });
 
 /**
@@ -336,6 +347,12 @@ export class ReviewAgent {
         `review agent temperature must be a finite number between 0 and 2, received ${String(temperature)}`,
       );
     }
+    const fold = options.fold ?? SHIPPED_AGENT_OPTIONS.fold;
+    if (!AGENT_FOLDS.includes(fold)) {
+      throw new RangeError(
+        `agent fold must be one of ${AGENT_FOLDS.join(', ')}, received ${JSON.stringify(fold)}`,
+      );
+    }
     this.provider = provider;
     this.options = {
       // **Every default is read from the shipped arm rather than written here**, so the class and the command it backs
@@ -345,6 +362,7 @@ export class ReviewAgent {
       filter: options.filter ?? SHIPPED_AGENT_OPTIONS.filter,
       allowOffDiff: options.allowOffDiff ?? SHIPPED_AGENT_OPTIONS.allowOffDiff,
       groupSize: options.groupSize ?? SHIPPED_AGENT_OPTIONS.groupSize,
+      fold,
       limits: options.limits ?? {},
       temperature,
       tag: options.tag ?? 'agent-review',
@@ -578,9 +596,24 @@ export class ReviewAgent {
       filterReport = filterOutcome.filterReport;
     }
 
-    const accounts = this.accountFor(changed, kept, declared);
+    // **The per-file fold runs last, on what survives grounding and the filter** (R-328): folding before either would
+    // merge a claim the filter then cannot remove on its own, and a comment it removed would still have been counted
+    // as a denominator the run posted. The ledger records what the switch did even when it merged nothing.
+    let foldedSites = 0;
+    let foldedConcerns = 0;
+    let foldedRemoved = 0;
+    let comments = kept;
+    if (this.options.fold === 'file' && kept.length > 0) {
+      const folded = foldCommentsByFile(kept);
+      comments = folded.comments;
+      foldedSites = folded.sites;
+      foldedConcerns = folded.concerns;
+      foldedRemoved = folded.removed;
+    }
+
+    const accounts = this.accountFor(changed, comments, declared);
     return {
-      comments: kept,
+      comments,
       accounts,
       drops,
       trace,
@@ -598,6 +631,9 @@ export class ReviewAgent {
         evidenceChars,
         evidence,
         filterReport,
+        foldedSites,
+        foldedConcerns,
+        foldedRemoved,
       },
     };
   }

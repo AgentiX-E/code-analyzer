@@ -1,0 +1,234 @@
+{
+  "version": "martian-agent-fold-v1",
+  "source": {
+    "matrix": "benchmarks/martian-pool-matrix-agent.json",
+    "pullRequests": 50,
+    "goldens": 173,
+    "coreGoldens": 158
+  },
+  "rule": "Fold every emitted comment of a path into one comment whose claims are the union of its members: consecutive comments on a path merge while the line gap is at most the window, and 'file' merges a whole path.",
+  "floors": {
+    "all": 0.3858,
+    "core": 0.3735
+  },
+  "windows": [
+    {
+      "window": 0,
+      "comments": 247,
+      "truePositives": 80,
+      "goldens": 173,
+      "precision": 0.3239,
+      "recall": 0.4624,
+      "f1": 0.381,
+      "coreComments": 247,
+      "coreTruePositives": 78,
+      "coreGoldens": 158,
+      "corePrecision": 0.3158,
+      "coreRecall": 0.4937,
+      "coreF1": 0.3852,
+      "folded": {
+        "sites": 0,
+        "concerns": 0,
+        "removed": 0
+      }
+    },
+    {
+      "window": 1,
+      "comments": 242,
+      "truePositives": 80,
+      "goldens": 173,
+      "precision": 0.3306,
+      "recall": 0.4624,
+      "f1": 0.3855,
+      "coreComments": 242,
+      "coreTruePositives": 78,
+      "coreGoldens": 158,
+      "corePrecision": 0.3223,
+      "coreRecall": 0.4937,
+      "coreF1": 0.39,
+      "folded": {
+        "sites": 5,
+        "concerns": 10,
+        "removed": 5
+      }
+    },
+    {
+      "window": 2,
+      "comments": 241,
+      "truePositives": 80,
+      "goldens": 173,
+      "precision": 0.332,
+      "recall": 0.4624,
+      "f1": 0.3865,
+      "coreComments": 241,
+      "coreTruePositives": 78,
+      "coreGoldens": 158,
+      "corePrecision": 0.3237,
+      "coreRecall": 0.4937,
+      "coreF1": 0.391,
+      "folded": {
+        "sites": 6,
+        "concerns": 12,
+        "removed": 6
+      }
+    },
+    {
+      "window": 3,
+      "comments": 238,
+      "truePositives": 80,
+      "goldens": 173,
+      "precision": 0.3361,
+      "recall": 0.4624,
+      "f1": 0.3893,
+      "coreComments": 238,
+      "coreTruePositives": 78,
+      "coreGoldens": 158,
+      "corePrecision": 0.3277,
+      "coreRecall": 0.4937,
+      "coreF1": 0.3939,
+      "folded": {
+        "sites": 9,
+        "concerns": 18,
+        "removed": 9
+      }
+    },
+    {
+      "window": 4,
+      "comments": 235,
+      "truePositives": 79,
+      "goldens": 173,
+      "precision": 0.3362,
+      "recall": 0.4566,
+      "f1": 0.3873,
+      "coreComments": 235,
+      "coreTruePositives": 77,
+      "coreGoldens": 158,
+      "corePrecision": 0.3277,
+      "coreRecall": 0.4873,
+      "coreF1": 0.3919,
+      "folded": {
+        "sites": 12,
+        "concerns": 24,
+        "removed": 12
+      }
+    },
+    {
+      "window": 6,
+      "comments": 230,
+      "truePositives": 78,
+      "goldens": 173,
+      "precision": 0.3391,
+      "recall": 0.4509,
+      "f1": 0.3871,
+      "coreComments": 230,
+      "coreTruePositives": 76,
+      "coreGoldens": 158,
+      "corePrecision": 0.3304,
+      "coreRecall": 0.481,
+      "coreF1": 0.3918,
+      "folded": {
+        "sites": 17,
+        "concerns": 34,
+        "removed": 17
+      }
+    },
+    {
+      "window": 8,
+      "comments": 226,
+      "truePositives": 78,
+      "goldens": 173,
+      "precision": 0.3451,
+      "recall": 0.4509,
+      "f1": 0.391,
+      "coreComments": 226,
+      "coreTruePositives": 76,
+      "coreGoldens": 158,
+      "corePrecision": 0.3363,
+      "coreRecall": 0.481,
+      "coreF1": 0.3958,
+      "folded": {
+        "sites": 20,
+        "concerns": 41,
+        "removed": 21
+      }
+    },
+    {
+      "window": 12,
+      "comments": 213,
+      "truePositives": 76,
+      "goldens": 173,
+      "precision": 0.3568,
+      "recall": 0.4393,
+      "f1": 0.3938,
+      "coreComments": 213,
+      "coreTruePositives": 74,
+      "coreGoldens": 158,
+      "corePrecision": 0.3474,
+      "coreRecall": 0.4684,
+      "coreF1": 0.3989,
+      "folded": {
+        "sites": 31,
+        "concerns": 65,
+        "removed": 34
+      }
+    },
+    {
+      "window": 24,
+      "comments": 209,
+      "truePositives": 76,
+      "goldens": 173,
+      "precision": 0.3636,
+      "recall": 0.4393,
+      "f1": 0.3979,
+      "coreComments": 209,
+      "coreTruePositives": 74,
+      "coreGoldens": 158,
+      "corePrecision": 0.3541,
+      "coreRecall": 0.4684,
+      "coreF1": 0.4033,
+      "folded": {
+        "sites": 33,
+        "concerns": 71,
+        "removed": 38
+      }
+    },
+    {
+      "window": "file",
+      "comments": 171,
+      "truePositives": 73,
+      "goldens": 173,
+      "precision": 0.4269,
+      "recall": 0.422,
+      "f1": 0.4244,
+      "coreComments": 171,
+      "coreTruePositives": 71,
+      "coreGoldens": 158,
+      "corePrecision": 0.4152,
+      "coreRecall": 0.4494,
+      "coreF1": 0.4316,
+      "folded": {
+        "sites": 54,
+        "concerns": 130,
+        "removed": 76
+      }
+    }
+  ],
+  "arm": {
+    "window": "file",
+    "comments": 171,
+    "truePositives": 73,
+    "f1": 0.4244,
+    "coreF1": 0.4316,
+    "deltaAll": 0.0434,
+    "deltaCore": 0.0464,
+    "marginAll": 0.0386,
+    "marginCore": 0.0581,
+    "clearsBothFloors": true
+  },
+  "best": {
+    "window": "file",
+    "f1": 0.4244,
+    "coreF1": 0.4316
+  },
+  "verdict": "folding every path into one comment reads all 0.4244 / Core 0.4316 on the same verdicts: +4.34 / +4.64 points, clearing both floors by 3.86 / 5.81 points, and it is a prediction a paid confirmation has to buy"
+}

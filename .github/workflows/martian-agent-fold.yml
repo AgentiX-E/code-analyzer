@@ -1,0 +1,46 @@
+name: Martian Agent Fold
+
+# **The reading agent's per-file fold, priced at $0 from the verdict table before a paid run buys it.**
+#
+# The R-320 agent arm reads all 50 Martian pull requests at all F1 0.3810 / Core 0.3852 - Core clears its 0.3735 floor,
+# all misses 0.3858 by 0.48 points. `benchmarks/martian-agent-fold.json` re-derives the arm's $0 verdict table at each
+# comment-boundary window: window 0 is the bought arm, `'file'` folds every path into one comment carrying all its
+# claims. This job holds the committed curve to the matrix and golden corpus it was computed from, asserts its own
+# arithmetic, and prints the pre-registered prediction. No LLM call, no secret, no dependency to install.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [master]
+    paths:
+      - 'scripts/martian-agent-fold.mjs'
+      - 'scripts/martian-agent-fold.d.mts'
+      - 'benchmarks/martian-agent-fold.json'
+      - 'benchmarks/martian-pool-matrix-agent.json'
+      - 'benchmarks/martian/golden_comments/**'
+      - 'scripts/martian-pooled-price.mjs'
+      - 'scripts/lib/judge-matrix.mjs'
+      - 'scripts/lib/corpus-profile.mjs'
+      - 'tests/unit/scripts/the-reading-agent-s-fold-is-priced-before-the-device.test.ts'
+      - 'tests/e2e/the-agent-file-fold-is-priced-from-the-committed-artifacts.test.ts'
+      - '.github/workflows/martian-agent-fold.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  agent-fold:
+    name: Price the reading agent's file fold
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      # The CLI is a dependency-free .mjs: no pnpm install, no build, no network, no secret.
+      - name: Hold the committed fold curve to the matrix and golden corpus
+        run: node scripts/martian-agent-fold.mjs --check benchmarks/martian-agent-fold.json
+
+      - name: Assert the curve's own arithmetic and verdict
+        run: node scripts/martian-agent-fold.mjs --assert benchmarks/martian-agent-fold.json

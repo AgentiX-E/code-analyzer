@@ -153,6 +153,16 @@ on:
         type: choice
         default: 'off'
         options: ['off', 'on']
+      # **Whether the reading agent folds a file's findings into one comment (R-328, §374).** `off` is the arm R-320's
+      # reading was bought on; `file` is the candidate profile - one comment per file carrying every claim it filed,
+      # so the fold moves comment boundaries and no claim. Read only when `agent: on`, recorded beside it as
+      # `configuration.agentFold`, and refused if it is not one of the two names.
+      agent_fold:
+        description: 'Agent fold: one comment per finding (off) or one comment per file (file)'
+        required: false
+        type: choice
+        default: 'off'
+        options: ['off', 'file']
       # **The ceiling the run is allowed to spend, and it was not settable before this input existed.** The script has
       # read `LLM_MAX_USD` since the 8.53 USD run, defaulting to six - but the workflow never passed it, so a dispatch
       # could only ask for the default and §282.4's "$1.00 ceiling" was a sentence about a knob nobody could turn.
@@ -334,6 +344,7 @@ jobs:
           MARTIAN_EMISSION_BUDGET: ${{ inputs.emission_budget || '' }}
           MARTIAN_SCOPE: ${{ inputs.scope || 'pull-request' }}
           MARTIAN_AGENT: ${{ inputs.agent || 'off' }}
+          MARTIAN_AGENT_FOLD: ${{ inputs.agent_fold || 'off' }}
           LLM_MAX_USD: ${{ inputs.max_usd || '6' }}
           MARTIAN_REPLAY: ${{ inputs.competitor == 'replay' && 'benchmarks/martian-candidates-open-code-review-deepseek.json' || '' }}
         run: node .github/scripts/run-martian-harness.mjs

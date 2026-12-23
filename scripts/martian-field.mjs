@@ -155,6 +155,11 @@ export function engineOf(harness, constructorLine, scriptSource = null) {
   // devices but not the arm would compare the reading agent with the five-lane reviewer as if they were one product.
   const arm = harness?.configuration?.agent;
   const reviewerArm = arm === 'on' || arm === 'off' ? { agent: arm } : {};
+  // **Whether the reading agent folded a file's findings into one comment** (R-328), recorded by the fold arm's
+  // harness and absent on every earlier record. A row that named its arm but not its comment boundaries could not
+  // say whether its 171 comments or its 247 produced the figure.
+  const fold = harness?.configuration?.agentFold;
+  const agentFold = fold === 'off' || fold === 'file' ? { agentFold: fold } : {};
   const ranking =
     typeof harness?.configuration?.ranking === 'string' && harness.configuration.ranking !== ''
       ? { ranking: harness.configuration.ranking }
@@ -171,7 +176,9 @@ export function engineOf(harness, constructorLine, scriptSource = null) {
       ...profile,
       ...entryPoint,
       ...view,
+      ...view,
       ...reviewerArm,
+      ...agentFold,
       ...ranking,
     };
   if (typeof constructorLine === 'string') {
@@ -190,6 +197,7 @@ export function engineOf(harness, constructorLine, scriptSource = null) {
         ...entryPoint,
         ...view,
         ...reviewerArm,
+        ...agentFold,
         ...ranking,
       };
   }
@@ -373,7 +381,8 @@ function main() {
       (engine.cachePrefix !== undefined &&
         engine.cachePrefix !== 'on' &&
         engine.cachePrefix !== 'off') ||
-      (engine.agent !== undefined && engine.agent !== 'on' && engine.agent !== 'off')
+      (engine.agent !== undefined && engine.agent !== 'on' && engine.agent !== 'off') ||
+      (engine.agentFold !== undefined && engine.agentFold !== 'off' && engine.agentFold !== 'file')
     )
       throw new Error(`the record does not name its engine: ${JSON.stringify(engine)}`);
     const before = JSON.stringify(record.rows);

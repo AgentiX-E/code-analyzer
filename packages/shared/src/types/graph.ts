@@ -547,6 +547,12 @@ export interface ReviewComment {
    * absorbed, and a comment a reviewer filed once carries no number at all.
    */
   agreement?: number;
+  /**
+   * **How many findings this comment carries after a per-file fold** (R-328): absent means one, and the field is
+   * written only when a comment absorbed another. A consumer reading the comment list can tell a folded comment from a
+   * single finding without parsing its text.
+   */
+  foldedConcerns?: number;
 }
 
 // ---------------------------------------------------------------------------
