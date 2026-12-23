@@ -186,16 +186,19 @@ describe('the fold reports a file’s findings as one comment', () => {
     expect(outcome.ledger.foldedRemoved).toBe(1);
   });
 
-  it('leaves the review byte-identical when the switch is off, which is the measured arm', async () => {
+  it('leaves the review byte-identical when the switch is off, which is the class default', async () => {
     const off = await new ReviewAgent(new FilingProvider(), {
       ...BASELINE_AGENT_OPTIONS,
       filter: false,
+      fold: 'off',
     }).review({ repository: repository(), changedPaths: ['src/a.ts', 'src/b.ts'] });
     expect(off.comments).toHaveLength(3);
     expect(off.comments.every((comment) => comment.foldedConcerns === undefined)).toBe(true);
     expect(off.ledger.foldedSites).toBe(0);
     expect(off.ledger.foldedConcerns).toBe(0);
     expect(off.ledger.foldedRemoved).toBe(0);
+    // **The class default stays `off`**; the confirmed fold arm is an explicit profile (`fold: 'file'`, the harness's
+    // default), so category profiles that read individual comments are unaffected.
     expect(BASELINE_AGENT_OPTIONS.fold).toBe('off');
     expect(SHIPPED_AGENT_OPTIONS.fold).toBe('off');
   });

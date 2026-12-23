@@ -33947,3 +33947,61 @@ reading at or below the R-320 arm's 0.3810 all / 0.3852 Core says the fold loses
 the judge does not credit a multi-concern comment for the concerns it merges - and the fold stays `off` with no further
 paid run on this axis; a reading between the R-320 arm and the floors says the fold helps and is not enough, and the
 remaining gap is attributed to the judge's treatment of multi-concern text rather than to recall.
+
+### 375 R-328 (2026-12-24): the reading agent's per-file fold is confirmed at all 0.4138 / Core 0.4204, clears both Martian floors, and becomes the agent's default profile (R2)
+
+**1. The run.** One dispatch of `martian-harness.yml` (run
+[`51382718230`](https://github.com/AgentiX-E/code-analyzer/actions/runs/51382718230), head `73dfa637`, §374 inputs:
+`agent=on`, `agent_fold=file`, `competitor=off`, `max_pull_requests=50`, `scope=pull-request`, `lane_set=shipped`,
+`defect_shapes=on`, `context_projection=off`, `cache_prefix=off`, `remarks=off`, `emission=shipped`, `precap=on`,
+`max_usd=30`, `max_pairs=12000`) completed **success** in 55 minutes and reviewed 50/50 pull requests. As predicted the
+fold added no model call: **1,826 calls, 0 failures, 0 retries, 0 unpriced**, 12,474,723 prompt / 7,281,983 cache-hit /
+5,192,740 cache-miss / 315,402 completion tokens, **$0.989998** (cache-neutral $2.06045, 58.37 % cache hits). The judge
+answered 778 pairs with 0 unanswered (`deepseek-chat` / `step3_judge_comments`, maximum matching).
+
+**2. Acceptance and what the arm did.** Every pre-registered condition holds: `prsScored == 50`, `noRepository == 0`,
+`checkoutFailures == 0`, `configuration.agent: 'on'`, `configuration.agentFold: 'file'`, `foldedSites == 53 > 0`,
+judge `unanswered == 0`, workflow `success`. The artifact records `preCap: { candidates: 176, emitted: 175 }`,
+`totalFindings: 175`; the agent filed 284 drafts, filtered 5, disambiguated 14, made 3,844 tool calls, read 16,631,559
+characters and ran 62 caller/callee lookups across 19,322 scanned files / 57,188,282 characters (49 checkouts; accounts
+commented 176 / unaccounted 108 / reviewed-clean 292 / skipped 97; drops over-budget 21, filtered 5, duplicate 4). The
+fold merged **131 concerns from 53 files into 53 comments**, removing **78** comments from the pool. Committed
+artifacts: `benchmarks/martian-harness-agent-fold.json`,
+`benchmarks/martian-pool-comparison-agent-fold.json`, `benchmarks/martian-pool-matrix-agent-fold.json`,
+`benchmarks/martian-selection-curve-agent-fold.json` and the derived readback
+`benchmarks/martian-field-agent-fold.json` (`node scripts/martian-field.mjs --from <artifact dir> --precap on --run
+51382718230`).
+
+**3. The reading.**
+
+| Arm on run `51382718230` (all-173 / Core-158)  | emitted |    TP |     P |     R |      F1 all | P Core | R Core |     F1 Core |
+| ---------------------------------------------- | ------: | ----: | ----: | ----: | ----------: | -----: | -----: | ----------: |
+| reading agent, `agent_fold: file` (confirmed)  |     175 | 72/70 | 41.14 | 41.62 |   **41.38** |  40.00 |  44.30 |   **42.04** |
+| reading agent, unfolded (R-320, `51220834459`) |     247 | 80/78 | 32.39 | 46.24 |       38.10 |  31.58 |  49.37 |       38.52 |
+| §374 prediction (window `'file'`, union)       |     171 | 73/71 | 42.69 | 42.20 |       42.44 |  41.52 |  44.94 |       43.16 |
+| pre-registered target floors (unchanged)       |         |       |       |       | **≥ 38.58** |        |        | **≥ 37.35** |
+
+- **Against the R-320 arm:** **+3.28 F1 points all-173 / +3.52 Core-158**, precision +8.75 / +8.42, recall -4.62 / -5.07,
+  with **72 fewer comments** (175 against 247) and eight fewer true positives (72 against 80). The fold traded recalled
+  goldens for a smaller denominator without losing the floor: the denominator was the binding term.
+- **Against the floors:** both clear with margin - **all +2.80 points** (41.38 against 38.58) and **Core +4.69 points**
+  (42.04 against 37.35).
+- **Against the prediction:** the measurement landed **1.06 / 1.12 points below** the union arithmetic (0.4138 against
+  0.4244; 0.4204 against 0.4316). Two terms explain it: the model's own 176-candidate pre-cap pool emitted 175
+  comments where the frozen R-320 matrix folded to 171, and the judge's verdicts on the new multi-concern text give 72
+  true positives where the union bound allowed 73. The falsifier (`≤ 0.3810 / 0.3852`) did not fire; the reading is
+  above the unfolded arm and clears both floors.
+- **Verdict:** accepted as the reading of the fold arm and **the reading agent's confirmed profile**. The shipped
+  five-lane default (`agent: off`) is unchanged and the reading agent remains opt-in; `ReviewAgent`'s class default
+  stays `fold: 'off'` because other profiles read individual comments by category. The fold is recorded as the reading
+  agent's profile: the harness `agent_fold` input and `MARTIAN_AGENT_FOLD` fallback default to `file`, so the measured
+  reading agent runs the confirmed arm unless `off` is named; `agent_fold: off` still reproduces the historical R-320
+  arm byte for byte.
+
+**4. Cost and instruments.** The confirmation cost **$0.989998** generation (cache-neutral $2.06045) and no separate
+judge charge: all 778 pairs were cached (0 unanswered). The fold's $0 pricing curve (`benchmarks/martian-agent-fold.json`,
+§374) and the refusal table (`benchmarks/martian-agent-cuts.json`) remain committed beside the run. New $0 gates:
+`tests/unit/scripts/the-agent-file-fold-clears-the-martian-floor.test.ts` recomputes all 173 and Core 158 from the
+committed matrix; `tests/e2e/the-fold-confirmation-is-read-from-committed-artifacts.test.ts` runs
+`martian-field.mjs --check` on the committed record and refuses a tampered row; `martian-agent-fold.yml` now also holds
+the confirmed record. R-328 adds capability row 169.

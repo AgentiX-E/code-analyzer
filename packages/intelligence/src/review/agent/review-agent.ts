@@ -148,8 +148,9 @@ export interface ReviewAgentOptions {
   /** Files per agent call. Default 4. */
   groupSize?: number;
   /**
-   * Fold each file's comments into one comment carrying every concern it filed (R-328). Default `'off'` - **the arm
-   * every published figure was measured on**; `'file'` is the pre-registered candidate profile of §374.
+   * Fold each file's comments into one comment carrying every concern it filed (R-328). Default `'off'` - **per-comment
+   * semantics that profiles read by category keep working**; `'file'` is the reading agent's confirmed profile that
+   * cleared both Martian floors at all 0.4138 / Core 0.4204 (§375) and is the harness's default arm.
    */
   fold?: AgentFold;
   /**
@@ -202,6 +203,9 @@ export const BASELINE_AGENT_OPTIONS: Readonly<AgentArmOptions> = Object.freeze({
   filter: true,
   allowOffDiff: false,
   groupSize: 4,
+  // **The reading agent's confirmed profile clears both Martian floors with the fold** (all 0.4138 / Core 0.4204 on
+  // run 51382718230, §375), but the class default stays `'off'`: other profiles read individual comments by category,
+  // and the fold is an explicit profile (`fold: 'file'`, the harness's default and registered arm).
   fold: 'off',
 });
 

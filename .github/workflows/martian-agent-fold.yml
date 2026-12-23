@@ -17,12 +17,20 @@ on:
       - 'scripts/martian-agent-fold.d.mts'
       - 'benchmarks/martian-agent-fold.json'
       - 'benchmarks/martian-pool-matrix-agent.json'
+      - 'benchmarks/martian-harness-agent-fold.json'
+      - 'benchmarks/martian-pool-comparison-agent-fold.json'
+      - 'benchmarks/martian-pool-matrix-agent-fold.json'
+      - 'benchmarks/martian-selection-curve-agent-fold.json'
+      - 'benchmarks/martian-field-agent-fold.json'
       - 'benchmarks/martian/golden_comments/**'
       - 'scripts/martian-pooled-price.mjs'
+      - 'scripts/martian-field.mjs'
       - 'scripts/lib/judge-matrix.mjs'
       - 'scripts/lib/corpus-profile.mjs'
       - 'tests/unit/scripts/the-reading-agent-s-fold-is-priced-before-the-device.test.ts'
       - 'tests/e2e/the-agent-file-fold-is-priced-from-the-committed-artifacts.test.ts'
+      - 'tests/unit/scripts/the-agent-file-fold-clears-the-martian-floor.test.ts'
+      - 'tests/e2e/the-fold-confirmation-is-read-from-committed-artifacts.test.ts'
       - '.github/workflows/martian-agent-fold.yml'
 
 permissions:
@@ -44,3 +52,8 @@ jobs:
 
       - name: Assert the curve's own arithmetic and verdict
         run: node scripts/martian-agent-fold.mjs --assert benchmarks/martian-agent-fold.json
+
+      # **The confirmation's reading is a recomputation, not a transcription.** `--check` rebuilds the record from
+      # the harness's configuration and the pool matrix; a record whose counts or rates drifted exits non-zero.
+      - name: Hold the confirmed fold record to its run
+        run: node scripts/martian-field.mjs --check benchmarks/martian-field-agent-fold.json

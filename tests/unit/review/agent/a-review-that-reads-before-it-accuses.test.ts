@@ -390,7 +390,7 @@ describe('the round that has to conclude', () => {
       }),
       () => ({ toolCalls: [call('task_done', { reviewed: ['src/a.ts'] })] }),
     ]);
-    const outcome = await new ReviewAgent(provider, { filter: false }).review({
+    const outcome = await new ReviewAgent(provider, { filter: false, fold: 'off' }).review({
       repository: repositoryFor({ 'src/a.ts': FILE_A }),
       changedPaths: ['src/a.ts'],
     });

@@ -176,7 +176,7 @@ const AGENT = String(process.env['MARTIAN_AGENT'] ?? 'off').toLowerCase() === 'o
  * product.
  */
 const AGENT_FOLD = (() => {
-  const raw = String(process.env['MARTIAN_AGENT_FOLD'] ?? 'off').toLowerCase();
+  const raw = String(process.env['MARTIAN_AGENT_FOLD'] ?? 'file').toLowerCase();
   if (raw === 'off' || raw === 'file') return raw;
   throw new Error(`MARTIAN_AGENT_FOLD must be 'off' or 'file', received ${JSON.stringify(raw)}`);
 })();
