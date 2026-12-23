@@ -527,4 +527,25 @@ import { onMount } from 'svelte';
       expect(provider.isExported(code, 'MyStore')).toBe(true);
     });
   });
+
+  describe('invisible prefix normalization', () => {
+    // **A BOM is zero-width, so it must not move a capture or hide a template element.** The fuzzed capture contract
+    // caught `<A>` parsed at byte 1 when the file began with U+FEFF while the same text without the BOM parsed at 0.
+    it('parses a BOM-prefixed file exactly as the unprefixed text', () => {
+      const code = `<A>\n<script>\n  import { onMount } from 'svelte';\n  export let name;\n</script>`;
+      expect(provider.parse(`\uFEFF${code}`, 'test.svelte')).toEqual(
+        provider.parse(code, 'test.svelte'),
+      );
+    });
+
+    it('extracts the same imports from a BOM-prefixed file', () => {
+      const code = `<script>\n  import { onMount } from 'svelte';\n</script>`;
+      expect(provider.extractImports(`\uFEFF${code}`)).toEqual(provider.extractImports(code));
+    });
+
+    it('finds an export behind a BOM', () => {
+      const code = `<script>\n  export function boot() {}\n</script>`;
+      expect(provider.isExported(`\uFEFF${code}`, 'boot')).toBe(true);
+    });
+  });
 });

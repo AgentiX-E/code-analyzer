@@ -8,6 +8,7 @@ import { CAPTURE_TAGS } from '@code-analyzer/shared';
 
 import { findInlineBlockContents, findInlineBlocks, isInsideRanges } from './html-script-blocks.js';
 import { lineOf, OVERLONG_LINE_BUDGET, maskOverlongLines } from './line-index.js';
+import { sanitizeSource } from './regex-helpers.js';
 
 import type { ParsedImport, LanguageProvider } from './provider.js';
 import type { UnifiedCapture } from '@code-analyzer/shared';
@@ -22,7 +23,7 @@ export class SvelteProvider implements LanguageProvider {
   parse(original: string, filePath: string): UnifiedCapture[] {
     // **The mask is applied here and the offsets it preserves are what makes it safe**: every capture below carries a
     // byte offset into the file, so a mask that changed the length of a line would put the answer where the code is not.
-    const source = maskOverlongLines(original, OVERLONG_LINE_BUDGET).text;
+    const source = maskOverlongLines(sanitizeSource(original), OVERLONG_LINE_BUDGET).text;
     const captures: UnifiedCapture[] = [];
     const lineFromOffset = (off: number) => lineOf(source, off);
 
@@ -57,7 +58,8 @@ export class SvelteProvider implements LanguageProvider {
     return captures.sort((a, b) => a.startLine - b.startLine || a.startByte - b.startByte);
   }
 
-  extractImports(source: string): ParsedImport[] {
+  extractImports(raw: string): ParsedImport[] {
+    const source = sanitizeSource(raw);
     const imports: ParsedImport[] = [];
     const lineFromOffset = (off: number) => lineOf(source, off);
 
@@ -105,7 +107,8 @@ export class SvelteProvider implements LanguageProvider {
     return imports;
   }
 
-  isExported(source: string, symbolName: string): boolean {
+  isExported(raw: string, symbolName: string): boolean {
+    const source = sanitizeSource(raw);
     const escaped = symbolName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
     // Check for export statements: export function/const/let/class name
