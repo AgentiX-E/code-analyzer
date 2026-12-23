@@ -686,7 +686,11 @@ describe('every module a package compiles is reachable from an entry its manifes
       // **29 since R-307**, which added `backends/cbmc.ts`: the real CBMC external model-checker
       // adapter with a deterministic C harness and grounded trace interpretation, and
       // `provision/release.ts`: release-pinned asset/executable verification and gated registration.
-      verify: 29,
+      // **32 since R-324**, which added the three issue #102 evidence-contract modules:
+      // `evidence/metrics.ts` (pure retrieval/set metrics), `evidence/probes.ts` (versioned probe
+      // schema, threshold table, canonical evidence report) and `evidence/decision-trace.ts`
+      // (digest-bearing decision trace and boundary-matrix runner), all exported from the entry.
+      verify: 32,
       // **19 since R-287**, which added `components/ArchitecturePanel.tsx`: the seventh dashboard tab that posts a
       // topology to the server route and embeds the compiled page in a sandboxed frame.
       // **21 since R-297**, which added `api/hitl.ts` and `components/HitlReviewPanel.tsx`: the HITL Review tab.

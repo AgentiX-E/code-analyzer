@@ -96,6 +96,49 @@ export {
 } from './evidence/four-label.js';
 export { claimGate } from './evidence/claim-gate.js';
 export {
+  clusterPurity,
+  METRIC_DECIMALS,
+  mrr,
+  ndcgAtK,
+  pairwiseMetrics,
+  precisionAtK,
+  recallAtK,
+  roundMetric,
+  type PairwiseMetrics,
+} from './evidence/metrics.js';
+export {
+  buildEvidenceReport,
+  canonicalJson,
+  digestOf,
+  EVIDENCE_SCHEMA,
+  evaluateThresholds,
+  parseProbeSet,
+  PROBE_SCHEMA,
+  probeSetProblems,
+  type EvidenceGroup,
+  type EvidenceInput,
+  type EvidenceReport,
+  type ProbeCase,
+  type ProbeDecision,
+  type ProbeSet,
+  type ThresholdDecision,
+  type ThresholdReport,
+  type ThresholdRule,
+  type ThresholdTable,
+} from './evidence/probes.js';
+export {
+  decisionTrace,
+  runDecisionMatrix,
+  traceLogJson,
+  type DecisionCase,
+  type DecisionGate,
+  type DecisionInput,
+  type DecisionMatrixResult,
+  type DecisionMismatch,
+  type DecisionTrace,
+  type GateOutcome,
+} from './evidence/decision-trace.js';
+export {
   buildReceipt,
   verifyReceipt,
   type ReceiptInput,

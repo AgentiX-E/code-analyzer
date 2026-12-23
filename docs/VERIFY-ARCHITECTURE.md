@@ -159,3 +159,29 @@ formally verified synthesis ([arXiv:2509.22908](https://arxiv.org/abs/2509.22908
 The honest boundary is not a limitation of effort: general termination and equivalence are
 undecidable for Turing-complete languages. Bounded fragments with declared assumptions and explicit
 ceilings are the only defensible contract.
+
+## 8. The generic evaluation contract (issue #102)
+
+A host that wants to gate analyzer quality needs three things that do not name this repository's corpora or storage:
+a labelled probe set, pure metric functions and a thresholded, deterministic evidence report. `@code-analyzer/verify`
+now exports them from `src/evidence/metrics.ts`, `probes.ts` and `decision-trace.ts`:
+
+- **Metrics** — `recallAtK`, `precisionAtK`, `mrr`, `ndcgAtK` (graded gains), `pairwiseMetrics`
+  (`tp/fp/fn` plus precision, recall and F1) and `clusterPurity`. Every figure is rounded to four decimals by
+  `roundMetric`; a metric with no denominator returns `0` rather than `NaN`, and non-finite inputs throw `RangeError`.
+- **Probes** — `PROBE_SCHEMA = 'code-analyzer-probe-set/v1'`: `{ schema, cases: [{ id, fixture, relevant?, gains?,
+decision? }] }`, validated by `probeSetProblems` (all problems, not the first) and parsed by `parseProbeSet`.
+- **Thresholds** — `evaluateThresholds(metrics, table)` returns sorted per-metric decisions with `{accepted, code}`
+  (`OK`, `MISSING_METRIC`, `BELOW_MIN`, `ABOVE_MAX`, or a rule's own code). A missing metric is refused, never skipped.
+- **Evidence report** — `buildEvidenceReport` emits `EVIDENCE_SCHEMA = 'code-analyzer-evidence/v1'` with the probe
+  digest, sorted metrics, threshold decisions, optional sorted groups and a `sha256:` digest over its own body; no
+  timestamps, paths, pids or iteration-order fields exist in the shape.
+- **Decision traces** — `decisionTrace` records `{gate, subject, operation, target, allow, code, steps}` with a
+  `sha256:` digest over exactly those fields; `runDecisionMatrix(cases, gate)` compares outcomes and codes with the
+  registered matrix and counts `unexpectedAllows` and `falseDenies` separately. `traceLogJson` sorts traces by digest.
+- **CLI gate** — `pnpm exec tsx scripts/evidence-report.mjs --probes p.json --metrics m.json --thresholds t.json
+[--groups g.json] --out r.json [--check]` exits `0` when every threshold accepts (and `--check` matches byte for
+  byte), `1` when a threshold fails or the committed report drifted, `2` on malformed invocation or input.
+
+Verification: `packages/verify/src/__tests__/evidence-contract.test.ts` (20 cases, all three modules at 100 % of the
+measured dimensions) and `tests/e2e/a-probe-set-is-gated-by-its-thresholds.test.ts` (3 cases driving the CLI).

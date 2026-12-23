@@ -62,29 +62,29 @@
   point — a row without one is not accepted, whatever its unit coverage, because the last three defects here were joins
   between components that each passed their own tests.</p>
   <ul class="tiles">
-    <li><b>164</b><span>capabilities</span></li>
-    <li><b>160</b><span>done</span></li>
+    <li><b>165</b><span>capabilities</span></li>
+    <li><b>161</b><span>done</span></li>
     <li><b>4</b><span>partial</span></li>
     <li><b>0</b><span>not built</span></li>
-    <li><b>157</b><span>with an end-to-end case</span></li>
-    <li><b>143</b><span>ours only</span></li>
+    <li><b>158</b><span>with an end-to-end case</span></li>
+    <li><b>144</b><span>ours only</span></li>
     <li><b>0</b><span>competitor only</span></li>
   </ul>
 </header>
 <nav>
-  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">164</span></button>
+  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">165</span></button>
   <button data-filter="NONE" aria-pressed="false">Not built <span style="opacity:.6">0</span></button>
   <button data-filter="PART" aria-pressed="false">Partial <span style="opacity:.6">4</span></button>
-  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">160</span></button>
+  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">161</span></button>
   <button data-filter="C" aria-pressed="false">Competitor only <span style="opacity:.6">0</span></button>
   <button data-filter="no-e2e" aria-pressed="false">No end-to-end case <span style="opacity:.6">7</span></button>
   <input id="q" type="search" placeholder="filter by capability, file or surface" aria-label="filter">
 </nav>
 <main>
   <section>
-    <h2>developer opening a pull request, I want a review I can act on<span class="count">25</span></h2>
+    <h2>developer opening a pull request, I want a review I can act on<span class="count">26</span></h2>
     <p class="mix">
-      <span class="mine">ours-only 19</span>
+      <span class="mine">ours-only 20</span>
       <span class="public">public 6</span>
       <span class="rival">competitor-only 0</span>
       <span class="gap">1 without an end-to-end case</span>
@@ -317,6 +317,15 @@
         <td class="proof"><span class="none">no end-to-end case</span></td>
         <td><span class="state DONE">DONE</span></td>
         <td class="why">DONE (§347, §349) — R-320. The dispatch input agent (off default / on, env MARTIAN_AGENT) builds ReviewAgent from BASELINE_AGENT_OPTIONS and DEFAULT_AGENT_LIMITS, checks each pull request out at its head commit with an API fallback, labels findings lane: agent, passes them through the shipped emission profile and records configuration.agent plus agentArm. The paid confirmation (51220834459, 50 PRs, 0 failures) reads all-173 F1 0.3810 / Core-158 0.3852 against floors 0.3858 / 0.3735; martian-field.mjs carries configuration.agent into the record and validates it.</td>
+      </tr>
+      <tr data-state="DONE" data-who="O" data-e2e="true">
+        <td class="id">165</td>
+        <td class="cap">A host can gate analyzer quality with a versioned probe set, pure retrieval and pairwise metrics, an explicit threshold table, decision traces with deterministic digests and a byte-stable evidence report behind one CLI that exits non-zero on a refusal or a drifted artifact<span class="surface">verify (evidence contract), scripts (evidence-report.mjs)</span></td>
+        <td><span class="tag O">ours only</span></td>
+        <td class="proof"><code>evidence-contract (20)</code></td>
+        <td class="proof"><code>a-probe-set-is-gated-by-its-thresholds (3)</code></td>
+        <td><span class="state DONE">DONE</span></td>
+        <td class="why">DONE (§361) — R-324. recallAtK/precisionAtK/mrr/ndcgAtK/pairwiseMetrics/clusterPurity round to four decimals; parseProbeSet (code-analyzer-probe-set/v1) returns all shape problems; evaluateThresholds refuses a missing metric; buildEvidenceReport (code-analyzer-evidence/v1) is canonical JSON with a sha256: digest; decisionTrace/runDecisionMatrix count unexpectedAllows and falseDenies apart; scripts/evidence-report.mjs is the exit-code gate.</td>
       </tr>
       </tbody>
     </table>
