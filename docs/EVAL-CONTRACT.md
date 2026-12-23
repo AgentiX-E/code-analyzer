@@ -33229,3 +33229,29 @@ covered rows and **23 holes (111 goldens missing) = 10 unreachable / 83 + 13 rea
 skip (the §354 correction): a window that closes the same holes while re-running a row already written off is not
 the cheaper window. The synthetic unit case pins the order and the E2E case pins the real reading to
 `skip 97 / max 25` with `benchmarks/filter-ceiling.json` regenerated on the new baseline.
+
+### 356 R-323 (2026-12-23): pre-registration — dispatch the skip-97 AACR hole window (four parse-failure rows) (B2 continuation)
+
+**1. The slice and why it is the next one.** After §355 the pool holds 173 of 196 rows and **23 holes (111 goldens
+missing) = 10 unreachable / 83 + 13 reachable / 28**; the committed hole-window reading
+(`benchmarks/aacr-hole-window.json`) recommends **`skip 97 / max 25`** over rows 97–121, closing **4 reachable holes
+for 8 goldens** (`PowerToys#40814` 3, `uv#12941` 1, `filament#15756` 1, `filament#15217` 3) with 20 replayed rows,
+4 recorded rows and **1 blocked row** — `uv#11088` at index 113, written off after run `51075064789` and expected to
+fail at `stage: range` again without an LLM call. Candidates 97, 98 and 99 close the same four holes for the same
+eight goldens behind the same blocked row and are ordered by the smaller skip (§354); 159 and 160 also recover eight
+goldens behind **five** blocked rows, which is why the tie-break puts 97 first.
+
+**2. Pre-registered arms and instruments (written before the dispatch).** One dispatch of `aacr-bench.yml` on the
+master head carrying this section: `dataset: aacr`, `skip_pull_requests: 97`, `max_pull_requests: 25`,
+`competitor: record`, `file_semantic_judge: on`; our shipped arm (`profile: advisory`, `code_context: off`, device
+switches off, `agent: off`, `pull_request_budget: 12`); competitor `@alibaba-group/open-code-review@1.13.8` through
+its own CLI on `deepseek-chat`; one judge `deepseek-chat` / `aacr-judge-v1` + `file-level-semantic-v1`; ceiling
+`AACR_MAX_USD=12`; expected under **$2** (four recorded rows; the two-record skip-138 slice cost $0.4587 and the
+one-record skip-6 slice cost $0.7367).
+
+**3. Acceptance rule.** Merge by union when the run reviews all twenty-five pull requests,
+`scripts/aacr-paired-replay.mjs --check` reproduces the shipped figures, the competitor arm is non-degenerate, and
+each of the four expected holes is either replayed (fingerprint match) or recorded, with any exclusion named (parse
+failures stay holes and remain retriable; a row joins `benchmarks/aacr/unreachable-rows.json` only on `stage: range`
+with `upload-pack: not our ref` and the same golden count). The target floor stays **0.3739**: the competitor's
+same-LLM slice reading is reported beside it and the target rises only if the competitor exceeds it.
