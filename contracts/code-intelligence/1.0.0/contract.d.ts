@@ -238,7 +238,53 @@ export declare function describeHost(options?: HostDetectOptions): HostDescribeR
 
 export declare function hostDecisionOf(recommendation: string): HostDecision;
 
-export declare function stableJson(value: unknown): string;
+export declare const VOLATILE_FIELDS: readonly ['timestamp', 'durationMs'];
+
+export declare interface CanonicalOptions {
+  omit?: readonly string[];
+}
+
+export declare function stableJson(value: unknown, options?: CanonicalOptions): string;
+
+export declare function digestOf(value: unknown, options?: CanonicalOptions): string;
+
+export declare type HostBatchKind = 'review' | 'localize' | 'index';
+
+export declare const HOST_BATCH_ERROR_CODES: {
+  readonly input: 'E_CODE_ANALYZER_INPUT';
+  readonly internal: 'E_CODE_ANALYZER_INTERNAL';
+};
+
+export declare type HostBatchTask =
+  | { kind: 'review'; request: HostReviewRequest }
+  | { kind: 'localize'; request: HostLocalizeRequest }
+  | { kind: 'index'; request: HostIndexRequest };
+
+export declare interface HostBatchFailure {
+  ok: false;
+  index: number;
+  kind: HostBatchKind | null;
+  error: { code: string; message: string };
+}
+
+export declare type HostBatchOutcome =
+  | {
+      ok: true;
+      index: number;
+      kind: HostBatchKind;
+      result: HostReviewResult | HostLocalizeResult | HostIndexResult;
+    }
+  | HostBatchFailure;
+
+export declare interface HostBatchOptions {
+  concurrency?: number;
+}
+
+export declare function analyzeBatch(
+  provider: HostProvider,
+  tasks: readonly HostBatchTask[],
+  options?: HostBatchOptions,
+): Promise<HostBatchOutcome[]>;
 
 export declare function createCodeAnalyzerProvider(
   options?: CodeAnalyzerProviderOptions,

@@ -6,7 +6,7 @@
     "",
     "The AACR corpus pins each pull request to a commit range. A force-push or deleted ref makes `git fetch` reject that range with `upload-pack: not our ref`, so neither our reviewer nor the competitor can read the pull request; the hole is not a verdict anyone failed to earn and a later record-mode dispatch cannot close it. This file lists only the rows an artifact recorded with `stage: range` and a `not our ref` reason; parse failures stay out because a retry can succeed, and a row is listed only once.",
     "Read by `scripts/aacr-hole-window.mjs --unreachable` so a purchase window does not spend recorded rows on pull requests no run can read. `benchmarks/aacr-same-llm-artifact-51075064789.json`, `benchmarks/aacr-same-llm-artifact-51199100216.json` and `benchmarks/aacr-same-llm-artifact-51220242790.json` are the evidence.",
-    "Read by `scripts/aacr-hole-window.mjs --unreachable` so a purchase window does not spend recorded rows on pull requests no run can read. `benchmarks/aacr-same-llm-artifact-51075064789.json` and `benchmarks/aacr-same-llm-artifact-51199100216.json` are the evidence."
+    "Read by `scripts/aacr-hole-window.mjs --unreachable` so a purchase window does not spend recorded rows on pull requests no run can read. `benchmarks/aacr-same-llm-artifact-51075064789.json`, `benchmarks/aacr-same-llm-artifact-51199100216.json`, `benchmarks/aacr-same-llm-artifact-51220242790.json` and `benchmarks/aacr-same-llm-artifact-51239358524.json` are the evidence."
   ],
   "rows": [
     {
@@ -64,6 +64,20 @@
       "run": "51220242790",
       "stage": "range",
       "reason": "the corpus names a range this remote no longer holds: fatal: remote error: upload-pack: not our ref fd6ba0c19048b6a546188661d1092c6c76a72796"
+    },
+    {
+      "githubPrUrl": "https://github.com/comfyanonymous/ComfyUI/pull/7952",
+      "goldens": 5,
+      "run": "51239358524",
+      "stage": "range",
+      "reason": "the corpus names a range this remote no longer holds: fatal: remote error: upload-pack: not our ref 4936d01872b8719ede33f9a11dc8e898c33d39e4"
+    },
+    {
+      "githubPrUrl": "https://github.com/comfyanonymous/ComfyUI/pull/9560",
+      "goldens": 6,
+      "run": "51239358524",
+      "stage": "range",
+      "reason": "the corpus names a range this remote no longer holds: fatal: remote error: upload-pack: not our ref cfc312296c0b9f255bba6b4b2789ac7bbc66a7cb"
     }
   ]
 }

@@ -4,6 +4,7 @@
 // mapping, the real engine provider, the fixture-driven reference provider and the schema validator.
 
 export {
+  HOST_BATCH_ERROR_CODES,
   HOST_CONTRACT_VERSION,
   HOST_DETECTION_CODES,
   HOST_DETECTION_REASONS,
@@ -11,13 +12,22 @@ export {
   HOST_REFERENCE_UPSTREAM,
   HOST_REQUIRED_PACKAGES,
   HostContractError,
+  VOLATILE_FIELDS,
+  analyzeBatch,
   describeHost,
+  digestOf,
   detectHostInstallation,
   hostDecisionOf,
   resolveHostRoot,
   stableJson,
 } from './contract.js';
 export type {
+  CanonicalOptions,
+  HostBatchFailure,
+  HostBatchKind,
+  HostBatchOptions,
+  HostBatchOutcome,
+  HostBatchTask,
   HostDecision,
   HostDescribeResult,
   HostDetectOptions,

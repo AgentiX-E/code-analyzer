@@ -43,35 +43,35 @@
     "asymptoteAtThisPrecision": 0.4236
   },
   "theirs": {
-    "goldens": 436,
-    "kept": 110,
-    "truePositives": 77,
-    "precision": 0.7,
-    "recall": 0.1766,
-    "f1": 0.2821,
-    "generatorRecall": 0.4472,
-    "generatorMatched": 195,
-    "reachableGoldens": 195,
-    "reachablePairs": 164,
+    "goldens": 441,
+    "kept": 111,
+    "truePositives": 78,
+    "precision": 0.7027,
+    "recall": 0.1769,
+    "f1": 0.2826,
+    "generatorRecall": 0.4444,
+    "generatorMatched": 196,
+    "reachableGoldens": 196,
+    "reachablePairs": 165,
     "bases": {
       "golden": {
-        "kept": 110,
-        "matchedGoldens": 77,
-        "precision": 0.7,
-        "recall": 0.17660550458715596,
-        "f1": 0.28205128205128205
+        "kept": 111,
+        "matchedGoldens": 78,
+        "precision": 0.7027027027027027,
+        "recall": 0.17687074829931973,
+        "f1": 0.28260869565217395
       },
       "finding": {
-        "kept": 110,
-        "matchedFindings": 61,
-        "precision": 0.5545454545454546,
-        "recall": 0.13990825688073394,
-        "f1": 0.22344322344322345
+        "kept": 111,
+        "matchedFindings": 62,
+        "precision": 0.5585585585585585,
+        "recall": 0.14058956916099774,
+        "f1": 0.22463768115942032
       }
     },
-    "ceilingAtPerfectPrecision": 0.5467,
-    "ceilingRescued": 0.5165,
-    "asymptoteAtThisPrecision": 0.8235
+    "ceilingAtPerfectPrecision": 0.5446,
+    "ceilingRescued": 0.5148,
+    "asymptoteAtThisPrecision": 0.8254
   },
   "oursPublished": {
     "kept": 387,
@@ -82,72 +82,72 @@
     "goldensHit": 123
   },
   "shared": {
-    "pullRequests": 47,
+    "pullRequests": 48,
     "ours": {
-      "goldens": 436,
-      "kept": 378,
-      "truePositives": 98,
-      "precision": 0.2593,
-      "recall": 0.2248,
-      "f1": 0.2408,
-      "generatorRecall": 0.2683,
-      "generatorMatched": 117,
-      "reachableGoldens": 117,
-      "reachablePairs": 97,
+      "goldens": 441,
+      "kept": 379,
+      "truePositives": 99,
+      "precision": 0.2612,
+      "recall": 0.2245,
+      "f1": 0.2415,
+      "generatorRecall": 0.2676,
+      "generatorMatched": 118,
+      "reachableGoldens": 118,
+      "reachablePairs": 98,
       "bases": {
         "golden": {
-          "kept": 378,
-          "matchedGoldens": 98,
-          "precision": 0.25925925925925924,
-          "recall": 0.22477064220183487,
-          "f1": 0.24078624078624078
+          "kept": 379,
+          "matchedGoldens": 99,
+          "precision": 0.2612137203166227,
+          "recall": 0.22448979591836735,
+          "f1": 0.24146341463414633
         },
         "finding": {
-          "kept": 378,
-          "matchedFindings": 118,
-          "precision": 0.31216931216931215,
-          "recall": 0.2706422018348624,
-          "f1": 0.28992628992628994
+          "kept": 379,
+          "matchedFindings": 119,
+          "precision": 0.31398416886543534,
+          "recall": 0.2698412698412698,
+          "f1": 0.29024390243902437
         }
       },
-      "ceilingAtPerfectPrecision": 0.364,
-      "ceilingRescued": 0.3288,
-      "asymptoteAtThisPrecision": 0.4118
+      "ceilingAtPerfectPrecision": 0.3636,
+      "ceilingRescued": 0.3289,
+      "asymptoteAtThisPrecision": 0.4142
     },
     "theirs": {
-      "goldens": 436,
-      "kept": 110,
-      "truePositives": 77,
-      "precision": 0.7,
-      "recall": 0.1766,
-      "f1": 0.2821,
-      "generatorRecall": 0.4472,
-      "generatorMatched": 195,
-      "reachableGoldens": 195,
-      "reachablePairs": 164,
+      "goldens": 441,
+      "kept": 111,
+      "truePositives": 78,
+      "precision": 0.7027,
+      "recall": 0.1769,
+      "f1": 0.2826,
+      "generatorRecall": 0.4444,
+      "generatorMatched": 196,
+      "reachableGoldens": 196,
+      "reachablePairs": 165,
       "bases": {
         "golden": {
-          "kept": 110,
-          "matchedGoldens": 77,
-          "precision": 0.7,
-          "recall": 0.17660550458715596,
-          "f1": 0.28205128205128205
+          "kept": 111,
+          "matchedGoldens": 78,
+          "precision": 0.7027027027027027,
+          "recall": 0.17687074829931973,
+          "f1": 0.28260869565217395
         },
         "finding": {
-          "kept": 110,
-          "matchedFindings": 61,
-          "precision": 0.5545454545454546,
-          "recall": 0.13990825688073394,
-          "f1": 0.22344322344322345
+          "kept": 111,
+          "matchedFindings": 62,
+          "precision": 0.5585585585585585,
+          "recall": 0.14058956916099774,
+          "f1": 0.22463768115942032
         }
       },
-      "ceilingAtPerfectPrecision": 0.5467,
-      "ceilingRescued": 0.5165,
-      "asymptoteAtThisPrecision": 0.8235
+      "ceilingAtPerfectPrecision": 0.5446,
+      "ceilingRescued": 0.5148,
+      "asymptoteAtThisPrecision": 0.8254
     },
     "crossed": {
-      "theirPrecisionOnOurRecall": 0.388,
-      "ourPrecisionOnTheirRecall": 0.3282
+      "theirPrecisionOnOurRecall": 0.3876,
+      "ourPrecisionOnTheirRecall": 0.329
     }
   },
   "frontier": {
@@ -220,9 +220,9 @@
     "targetInsideOurCeiling": false,
     "targetInsideTheirCeiling": true,
     "ourCeiling": 0.3712,
-    "theirCeiling": 0.5467,
+    "theirCeiling": 0.5446,
     "ourGeneratorRecall": 0.2721,
-    "theirGeneratorRecall": 0.4472,
-    "whatTheirPrecisionWouldBuyOnOurFindings": 0.3919
+    "theirGeneratorRecall": 0.4444,
+    "whatTheirPrecisionWouldBuyOnOurFindings": 0.3923
   }
 }

@@ -139,6 +139,82 @@ Both providers satisfy the same JSON Schema. `validateHostContract(target, value
 `describe`, `reviewRequest`, `reviewResult`, `localizeRequest`, `localizeResult`, `indexRequest` or `indexResult`
 against the published schema and reports failing paths.
 
+## Deterministic results and digests
+
+Every result this contract returns is a pure function of its request: `reviewPullRequest` sorts comments by file, line,
+rule and message and derives `reviewId` from the canonical request; `indexRepository` sorts files, symbols, imports and
+edges and derives `digest` from the indexed files; `localizeFault` is a deterministic read of the lexer. **No field in
+`HostReviewResult`, `HostLocalizeResult` or `HostIndexResult` is a clock reading** — there is no timestamp, duration or
+run id — so the same request produces byte-identical results and the same digests on every call.
+
+Two helpers make that comparable across layers:
+
+- `stableJson(value, { omit? })` serialises with object keys sorted at every depth and arrays left in order; `omit`
+  drops named keys at every depth.
+- `digestOf(value, { omit? })` returns `sha256:` plus the hex SHA-256 of `stableJson(value, options)`.
+- `VOLATILE_FIELDS` (`['timestamp', 'durationMs']`) names the two clock fields that appear on records outside the
+  contract (notably `CodeAnalyzerError.toJSON()`); pass `{ omit: VOLATILE_FIELDS }` to normalise such a record before
+  comparing it across runs.
+
+```ts
+const a = digestOf(result);
+const b = digestOf(digestOf(result, { omit: VOLATILE_FIELDS }));
+```
+
+## Batch analysis
+
+`analyzeBatch(provider, tasks, { concurrency? })` runs `review`, `localize` and `index` tasks in one call:
+
+```ts
+const outcomes = await analyzeBatch(provider, [
+  { kind: 'review', request: reviewRequest },
+  { kind: 'localize', request: localizeRequest },
+  { kind: 'index', request: indexRequest },
+]);
+```
+
+- **Order is the request order.** `outcomes[i]` is the outcome for `tasks[i]`, whatever order the provider completed
+  them in. `concurrency` (positive integer, default 4) bounds items in flight and never changes the order.
+- **A failure is a value, not a rejected batch.** Each entry is `{ ok: true, index, kind, result }` or
+  `{ ok: false, index, kind, error: { code, message } }`. `kind` is `null` when the task envelope was malformed
+  (`E_CODE_ANALYZER_INPUT`) and the three call methods, not the provider, carry that refusal.
+- **Codes are stable.** `HostContractError` keeps its code (`E_CODE_ANALYZER_INPUT`); a foreign error with a non-empty
+  string `code` keeps it; everything else becomes `E_CODE_ANALYZER_INTERNAL`. `HOST_BATCH_ERROR_CODES` exports both.
+- A non-array `tasks` or an impossible `concurrency` (`0`, negative, fractional) rejects the call with
+  `E_CODE_ANALYZER_INPUT`.
+
+## Stable error taxonomy
+
+Host-facing codes are fixed strings; a host maps them without reading a message:
+
+| Code                               | Source                                                | Meaning                                                   |
+| ---------------------------------- | ----------------------------------------------------- | --------------------------------------------------------- |
+| `E_CODE_ANALYZER_ROOT_UNSET`       | `describe()` / `HOST_DETECTION_CODES.rootUnset`       | no root configured (`CODE_ANALYZER_ROOT` unset or blank)  |
+| `E_CODE_ANALYZER_PACKAGES_MISSING` | `describe()` / `HOST_DETECTION_CODES.packagesMissing` | root has no checkout, or not all five required packages   |
+| `E_CODE_ANALYZER_NOT_BUILT`        | `describe()` / `HOST_DETECTION_CODES.notBuilt`        | packages present, `dist/index.js` missing                 |
+| `E_CODE_ANALYZER_INPUT`            | `HostContractError` / `HOST_BATCH_ERROR_CODES.input`  | request or batch task cannot be answered without guessing |
+| `E_CODE_ANALYZER_INTERNAL`         | `HOST_BATCH_ERROR_CODES.internal`                     | a batch item failed with no stable code of its own        |
+
+Engine-level failures thrown by the packages use `CA_{CATEGORY}_{CODE}` (`CodeAnalyzerError` and subclasses):
+
+| Class                            | Category     | Stable code           | Typical host mapping                                        |
+| -------------------------------- | ------------ | --------------------- | ----------------------------------------------------------- |
+| `ConfigError`                    | `CONFIG`     | `CA_CONFIG_ERROR`     | bad or missing configuration — fix deployment, do not retry |
+| `IOError`                        | `IO`         | `CA_IO_ERROR`         | unreadable input or filesystem — fix input                  |
+| `ParseError`                     | `PARSE`      | `CA_PARSE_ERROR`      | unparseable source file — skip that file, not the request   |
+| `ResolutionError`                | `RESOLVE`    | `CA_RESOLVE_ERROR`    | symbol/import resolution failure — partial result possible  |
+| `GraphIntegrityError`            | `GRAPH`      | `CA_GRAPH_ERROR`      | knowledge-graph invariant violated — report a defect        |
+| `EmbeddingError`                 | `EMBED`      | `CA_EMBED_ERROR`      | embedding backend unavailable — retry or fall back          |
+| `LLMProviderError`               | `LLM`        | `CA_LLM_ERROR`        | model provider failed — retry with backoff                  |
+| `MCPProtocolError`               | `MCP`        | `CA_MCP_ERROR`        | MCP transport/protocol error                                |
+| `RateLimitError`                 | `RATE_LIMIT` | `CA_RATE_LIMIT_ERROR` | throttled — back off and retry                              |
+| `CodeAnalyzerError` (`INTERNAL`) | `INTERNAL`   | `CA_INTERNAL_UNKNOWN` | unexpected failure — report a defect                        |
+
+`CodeAnalyzerError.toJSON()` carries a `timestamp`; it is the one clock field in this taxonomy and is omitted by
+`{ omit: VOLATILE_FIELDS }`. Unsupported-language and limit/timeout failures currently surface as
+`CA_PARSE_ERROR` / `CA_INTERNAL_*` with context fields; splitting them into dedicated codes is tracked in issue #103
+and remains backlog work unless listed here.
+
 ## Versioning
 
 `HOST_CONTRACT_VERSION` (`1.0.0`), the schema's `contractVersion` constant and the declarations are bumped together;
@@ -146,10 +222,23 @@ adding, removing or renaming a field is a new version. The schema validates resu
 including `additionalProperties: false`, so an unexpected field is a contract violation rather than a silent
 extension.
 
+**Public export surface.** `@code-analyzer/intelligence` re-exports the host-contract entry point, and
+`contracts/code-intelligence/1.0.0/` mirrors it as `schema.json` (machine validation) and `contract.d.ts` (standalone
+declarations). The fields of `HostDescribeResult`, `HostReviewResult`, `HostLocalizeResult` and `HostIndexResult`,
+their `degraded` flag, the decision map and the detection/input codes are the compatibility promise.
+
+**Deprecation policy.** Adding an optional helper or a new method is additive and keeps the minor version; removing or
+renaming a field, narrowing an enum, or changing the meaning of a code is a breaking change and requires a new major
+contract version with the previous directory kept for at least one minor release so a host can migrate on its own
+schedule. A deprecated field or method is marked `@deprecated` in `contract.d.ts` and the document for one full minor
+version before removal; it is never silently repurposed.
+
 ## Verification
 
-- Unit: `packages/intelligence/src/host-contract/__tests__/the-host-contract-tells-an-unbuilt-checkout-from-a-missing-one-and-names-no-host.test.ts`
-  and `a-host-reviews-localizes-and-indexes-through-one-published-shape.test.ts`.
+- Unit: `packages/intelligence/src/host-contract/__tests__/the-host-contract-tells-an-unbuilt-checkout-from-a-missing-one-and-names-no-host.test.ts`,
+  `a-host-reviews-localizes-and-indexes-through-one-published-shape.test.ts`,
+  `a-digest-is-a-pure-function-of-content.test.ts` (5) and
+  `a-batch-keeps-request-order-and-isolates-each-failure.test.ts` (5).
 - End-to-end: `tests/e2e/a-host-adapter-can-review-localize-and-index-an-unbuilt-checkout-through-the-contract.test.ts`.
 - Schema check: `contracts/code-intelligence/1.0.0/schema.json` equals `HOST_CONTRACT_SCHEMA` and every definition is
   declared in `contract.d.ts`.

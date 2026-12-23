@@ -2,7 +2,7 @@
   "version": 1,
   "recordedAt": "2026-12-23",
   "corpus": {
-    "fingerprint": "sha256:45b30f313f16a4b45cac7e15dc123aaf",
+    "fingerprint": "sha256:0fa5ec26166cf028a2ce651c0e8a5353",
     "judge": {
       "model": "deepseek-chat",
       "prompt": "aacr-judge-v1"
@@ -77,6 +77,14 @@
         "workflowRun": "51220242790",
         "source": "the record-mode artifact of run 51220242790, whose rows this file now replays",
         "checkedBy": "a per-pull golden fingerprint, and the replay of these rows to the figures the run that bought them published"
+      },
+      {
+        "how": "recorded",
+        "pulls": 1,
+        "run": "2026-12-23",
+        "workflowRun": "51239358524",
+        "source": "the record-mode artifact of run 51239358524, whose rows this file now replays",
+        "checkedBy": "a per-pull golden fingerprint, and the replay of these rows to the figures the run that bought them published"
       }
     ],
     "originRule": "a row that carries a `fingerprint` was recorded live and `resolveCompetitor` reports `verified: 'fingerprint'` for it; a row without one was transcribed from an artifact that published only the golden count, and reports `verified: 'count'`",
@@ -84,7 +92,6 @@
       "pulls": [
         "https://github.com/ClickHouse/ClickHouse/pull/74070",
         "https://github.com/ClickHouse/ClickHouse/pull/85266",
-        "https://github.com/PowerShell/PowerShell/pull/24910",
         "https://github.com/astral-sh/uv/pull/11088",
         "https://github.com/astral-sh/uv/pull/12941",
         "https://github.com/comfyanonymous/ComfyUI/pull/7952",
@@ -113,7 +120,7 @@
       ],
       "reason": "the recording runs attempted these pull requests and the competitor produced nothing usable, so they are holes in the pairing rather than zeros - a later record-mode run buys exactly these and nothing else. The list is a union across the corpora this file holds, because a run that scores one corpus records nothing about another's holes and used to erase them"
     },
-    "recordedRows": 204,
+    "recordedRows": 205,
     "transcribedRows": 14
   },
   "pulls": {
@@ -7333,6 +7340,49 @@
       "unanswered": 0,
       "findings": 2,
       "failed": false
+    },
+    "https://github.com/PowerShell/PowerShell/pull/24910": {
+      "matches": [
+        [
+          1
+        ]
+      ],
+      "goldens": 5,
+      "keep": [
+        true
+      ],
+      "detail": [
+        {
+          "path": "src/System.Management.Automation/engine/CommandCompletion/CompletionCompleters.cs",
+          "startLine": 476,
+          "endLine": 479,
+          "severity": "medium",
+          "category": "maintainability",
+          "score": 0.8493,
+          "features": {
+            "grounded": true,
+            "quotesDiff": true,
+            "namesSymbol": true,
+            "proposesChange": true,
+            "hedged": false,
+            "agreement": 1,
+            "severity": "medium",
+            "lane": null
+          },
+          "scoreTerms": {
+            "agreement": false,
+            "lane": false
+          },
+          "actionable": true,
+          "matchedGoldens": [
+            1
+          ],
+          "text": "`new HashSet<PSModuleInfo>(from)` uses the default comparer, i.e. :: `new HashSet<PSModuleInfo>(from)` uses the default comparer, i.e.\nreference equality, because `PSModuleInfo` does not override `Equals`/`GetHashCode`. The filter\ntherefore only works while the loader happens to store the exact same `PSModuleInfo` inst"
+        }
+      ],
+      "unanswered": 0,
+      "findings": 1,
+      "fingerprint": "sha256:56ec0027b2ae251ab875439fd2a058d8"
     },
     "https://github.com/PowerShell/PowerShell/pull/25780": {
       "matches": [

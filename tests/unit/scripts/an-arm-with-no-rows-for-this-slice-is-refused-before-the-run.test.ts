@@ -106,7 +106,7 @@ describe('the competitor arm answers for a window, and the window is knowable be
 
     const recorded = load('aacr/competitor-baseline.json') as { pulls: Record<string, unknown> };
     // **The committed artifact is the corpus's first fifty rows**, which makes it the honest stand-in for the slice the
-    // record was bought on: 47 of its 50 pull requests are in the record and three are not, so the default replay is a
+    // record was bought on: 48 of its 50 pull requests are in the record and two are not, so the default replay is a
     // figure with a stated hole rather than a figure with no rows.
     const artifact = load('aacr-run-47967866401-contract-shared.json') as {
       pullRequestArm: { perPullRequest: { pr: string }[] };
@@ -120,7 +120,7 @@ describe('the competitor arm answers for a window, and the window is knowable be
       slice: { skip: 0, requested: 50 },
     });
     expect(first.decision).toBe('replay');
-    expect(first.replayable).toBe(47);
+    expect(first.replayable).toBe(48);
 
     // **And the slice that failed is refused by the same function**: the confirmation's window starts where the record
     // stops, so the geometry is a fact about this corpus rather than a mistake in the dispatch.

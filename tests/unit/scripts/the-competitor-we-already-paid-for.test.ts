@@ -126,15 +126,15 @@ describe('the recorded competitor result replays to the figures the recording ru
     // **The two numbers the run of 2026-11-11 published for its competitor arm**, which are not recomputed from a
     // summary anywhere: they fall out of the per-pair verdicts, which is why reproducing them is evidence that no row
     // was lost on the way into the file. Its precision is the same division the artifact printed: 113 / 281.
-    expect(counts.tp).toBe(114);
+    expect(counts.tp).toBe(115);
     expect(counts.fp).toBe(168);
-    expect(counts.precision).toBeCloseTo(0.4043, 4);
-    expect(counts.tp + counts.fp).toBe(282);
-    // **And the denominator is the 266 goldens of those thirty-three pull requests**, not the 282 findings the tool
+    expect(counts.precision).toBeCloseTo(0.4064, 4);
+    expect(counts.tp + counts.fp).toBe(283);
+    // **And the denominator is the 271 goldens of those thirty-four pull requests**, not the 283 findings the tool
     // emitted - the distinction the artifact draws one level up, and the one a reader is most likely to collapse:
-    // **114 found, 168 wrong and 152 missed is 282 findings against 266 goldens**, and only the first and the third
+    // **115 found, 168 wrong and 156 missed is 283 findings against 271 goldens**, and only the first and the third
     // belong on the same axis.
-    expect(counts.tp + counts.fn).toBe(266);
+    expect(counts.tp + counts.fn).toBe(271);
   });
 
   it('reproduces the 170 goldens both reviewers were scored against on 2026-11-09', () => {
@@ -162,24 +162,28 @@ describe('the recorded competitor result replays to the figures the recording ru
 
 describe('the record states its own two origins rather than the flattering one', () => {
   it('splits the run’s forty-seven rows into thirty-three recorded and fourteen transcribed, and says how to tell them apart', () => {
-    // **Forty-seven rows, not forty-six**: the run of 2026-11-12 closed one of the four holes by buying exactly that
-    // pull request, which is the mechanism's own claim tested on the corpus it was built for.
-    expect(keys).toHaveLength(47);
-    expect(recorded).toHaveLength(33);
+    // **Forty-eight rows, not forty-six**: the first hole was closed by the run of 2026-11-12 and PowerShell#24910 was
+    // closed by the skip-6 window of 2026-12-23, which is the mechanism's own claim tested on the corpus it was built
+    // for.
+    expect(keys).toHaveLength(48);
+    expect(recorded).toHaveLength(34);
     expect(transcribed).toHaveLength(14);
     // **The rule is stated in the file and is the same rule the resolver applies**, so a reader holding one row can
     // decide which check a figure rests on without running anything.
     expect(baseline.provenance.originRule).toContain('fingerprint');
     const origins = baseline.provenance.origins;
-    // **Eight origins, because the file has been grown eight times.** The first two are the record of 2026-11-25
+    // **Nine origins, because the file has been grown nine times.** The first two are the record of 2026-11-25
     // (81 rows) and the transcription of 2026-11-09 (14 rows); the next three are the record-mode runs of 2026-12-12,
     // which bought 45, 37 and 32 rows on the slices this file was missing (§265.3); the sixth is the same-LLM slice of
     // 2026-12-22 (§341), whose four newly recorded rows were merged in §342; the seventh is the hole-window run of
     // 2026-12-22 (run 51199100216, §345), whose two recorded rows closed two holes; and the eighth is the second
-    // hole-window run of 2026-12-23 (run 51220242790, §350), whose three recorded rows closed three holes. **A file that
-    // named one origin for all of them would be a file that attributes rows to a run that never saw them.**
-    expect(origins).toHaveLength(8);
+    // hole-window run of 2026-12-23 (run 51220242790, §350), whose three recorded rows closed three holes; and the
+    // ninth is the skip-6 hole-window run of 2026-12-23 (run 51239358524, §352), whose one recorded row closed
+    // PowerShell#24910. **A file that named one origin for all of them would be a file that attributes rows to a run
+    // that never saw them.**
+    expect(origins).toHaveLength(9);
     expect(origins.map((origin) => origin.how).sort()).toEqual([
+      'recorded',
       'recorded',
       'recorded',
       'recorded',
@@ -202,6 +206,7 @@ describe('the record states its own two origins rather than the flattering one',
       '51075064789',
       '51199100216',
       '51220242790',
+      '51239358524',
     ]);
     // **The header counts the file, and the file now holds two corpora's rows and four runs' purchases.** It is a
     // statement about the 209 rows a reader can turn to, not about the 47 this run scored - the alternative is a header
@@ -239,18 +244,18 @@ describe('the record states its own two origins rather than the flattering one',
     // **Three for this run, five in the file.** `PowerShell/24910` was bought by the run of 2026-11-12 and the two
     // ComfyUI pull requests are the ones its competitor still produced nothing usable on; the Martian board's two holes
     // were recorded beside them, and a run that scores one corpus must not erase another's.
-    // **Twenty-eight, because the file describes the pool rather than the slice, and nine more holes were closed by
-    // the three 2026-12-22/23 merges (§342, §345 and §350).** The three this slice cannot get a row for are still
-    // three; the rest belong to the pool's other pull requests and to the Martian board, and they are carried rather
-    // than erased - a hole found by one run is a fact about the corpus, and a later run that asks about another
-    // selection must not drop it.
+    // **Twenty-seven, because the file describes the pool rather than the slice, and ten holes were closed by the
+    // 2026-12-22/23 merges (§342, §345, §350 and §352); ComfyUI#7952 and #9560 became range-unreachable in §352 and
+    // stay holes.** Two remain uncovered in this slice; the rest belong to the pool's other pull requests and to the
+    // Martian board, and they are carried rather than erased - a hole found by one run is a fact about the corpus, and
+    // a later run that asks about another selection must not drop it.
     const absences = baseline.provenance.knownAbsences.pulls;
-    expect(absences).toHaveLength(28);
+    expect(absences).toHaveLength(27);
     for (const key of absences) expect(baseline.pulls[key]).toBeUndefined();
     // **Every hole this run's selection could have covered is named**, which is the property that makes the list usable:
     // a reader who selects all fifty AACR pull requests knows in advance which two they will not get a row for.
     const uncovered = [...SELECTED].filter((key) => !(key in baseline.pulls));
-    expect(uncovered).toHaveLength(3);
+    expect(uncovered).toHaveLength(2);
     for (const key of uncovered) expect(absences).toContain(key);
     // **A hole in the pairing, not a zero**: the competitor produced nothing usable, which is the distinction the
     // scoring draws between `missing` and a failed row scored as nothing found.

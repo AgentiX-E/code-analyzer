@@ -1480,6 +1480,7 @@ export type {
 // R-315: the published host adapter contract (issue #101) — reviewPullRequest, localizeFault, indexRepository and
 // describe with a versioned schema, stable build detection codes and an always-present `degraded` flag.
 export {
+  HOST_BATCH_ERROR_CODES,
   HOST_CONTRACT_VERSION,
   HOST_DETECTION_CODES,
   HOST_DETECTION_REASONS,
@@ -1489,17 +1490,26 @@ export {
   HOST_CONTRACT_SCHEMA,
   HostContractError,
   MAX_LOCALIZE_FILES,
+  VOLATILE_FIELDS,
+  analyzeBatch,
   createCodeAnalyzerProvider,
   createReferenceProvider,
   describeHost,
   detectHostInstallation,
+  digestOf,
   hostDecisionOf,
   resolveHostRoot,
   stableJson,
   validateHostContract,
 } from './host-contract/index.js';
 export type {
+  CanonicalOptions,
   CodeAnalyzerProviderOptions,
+  HostBatchFailure,
+  HostBatchKind,
+  HostBatchOptions,
+  HostBatchOutcome,
+  HostBatchTask,
   HostContractTarget,
   HostContractValidation,
   HostDecision,

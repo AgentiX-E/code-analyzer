@@ -16,13 +16,16 @@ import { afterEach, describe, expect, it } from 'vitest';
 import {
   HOST_CONTRACT_VERSION,
   HOST_REQUIRED_PACKAGES,
+  VOLATILE_FIELDS,
+  analyzeBatch,
   createCodeAnalyzerProvider,
   createReferenceProvider,
   describeHost,
+  digestOf,
   validateHostContract,
 } from '@code-analyzer/intelligence';
 
-import type { HostReviewResult, HostSourceFile } from '@code-analyzer/intelligence';
+import type { HostBatchTask, HostReviewResult, HostSourceFile } from '@code-analyzer/intelligence';
 
 const ROOT = resolve(import.meta.dirname, '..', '..');
 const SCHEMA_PATH = join(
@@ -217,6 +220,46 @@ describe('a host adapter indexes, localizes and reviews a checkout through the p
         (comment) => comment.rule === 'sec-eval' && comment.file === 'src/vulnerable.ts',
       ),
     ).toBe(true);
+  });
+
+  it('runs one mixed batch in request order, isolates a refusal and digests results deterministically', async () => {
+    const provider = createCodeAnalyzerProvider({ root: null, env: {} });
+    const tasks: HostBatchTask[] = [
+      {
+        kind: 'review',
+        request: { repository: 'acme/orders', prNumber: 9, diff: DIFF, files: FILES },
+      },
+      {
+        kind: 'localize',
+        request: {
+          repository: 'acme/orders',
+          stackFrame: 'at crashHere (src/service.ts:6:12)',
+          files: FILES,
+        },
+      },
+      { kind: 'review', request: { repository: '' } },
+      { kind: 'index', request: { repository: 'acme/orders', files: FILES } },
+    ];
+
+    const first = await analyzeBatch(provider, tasks, { concurrency: 2 });
+    const second = await analyzeBatch(provider, tasks, { concurrency: 4 });
+
+    expect(first.map((outcome) => [outcome.index, outcome.kind, outcome.ok])).toEqual([
+      [0, 'review', true],
+      [1, 'localize', true],
+      [2, 'review', false],
+      [3, 'index', true],
+    ]);
+    expect(first[2]).toMatchObject({
+      ok: false,
+      index: 2,
+      kind: 'review',
+      error: { code: 'E_CODE_ANALYZER_INPUT' },
+    });
+    const digest = (outcomes: typeof first): string =>
+      digestOf(outcomes, { omit: VOLATILE_FIELDS });
+    expect(digest(first)).toBe(digest(second));
+    expect(digest(first)).toMatch(/^sha256:[0-9a-f]{64}$/);
   });
 
   it('clears degraded once the same installation is built and keeps one shape for the reference provider', async () => {

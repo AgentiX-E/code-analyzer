@@ -33044,3 +33044,95 @@ each of the three expected holes is either replayed (fingerprint match) or recor
 failures stay holes and remain retriable; an unreachable row is added to `benchmarks/aacr/unreachable-rows.json` only
 if its failure is `stage: range` and `not our ref` with the same golden count). The target floor stays **0.3739**:
 the competitor's same-LLM slice reading is reported beside it and the target rises only if the competitor exceeds it.
+
+### 352 R-321 (2026-12-23): the skip-6 window records one row, two ComfyUI ranges are unreachable, and the pool re-derives on 171 rows (B2 continuation)
+
+**1. The run and the slice.** One dispatch of `aacr-bench.yml` (run
+[`51239358524`](https://github.com/AgentiX-E/code-analyzer/actions/runs/51239358524), head `05b3086`, §351 inputs:
+`dataset=aacr`, `skip_pull_requests=6`, `max_pull_requests=25`, `competitor=record`, `file_semantic_judge=on`)
+completed success and reviewed 25/25 pull requests of rows 6–30 (214 goldens on this slice). Committed reading:
+`benchmarks/aacr-same-llm-51239358524.json` and whole artifact
+`benchmarks/aacr-same-llm-artifact-51239358524.json`.
+
+**2. Cost.** `spend.totalUsd` **$0.7367** (reviewer $0.5435 over 1,155 calls, 0 failures, 0 retries, 0 unpriced;
+judge $0.1931 over 5,010 calls; cache-neutral $1.3588), against the $12 ceiling.
+
+**3. What the slice scored.** Pairwise reading over 25 pull requests / 214 goldens:
+
+| arm                                   | emitted |      P |      R |         F1 |
+| ------------------------------------- | ------: | -----: | -----: | ---------: |
+| this repository (pairwise)            |     123 | 0.4228 | 0.2430 | **0.3086** |
+| open-code-review (pairwise)           |     194 | 0.3299 | 0.3153 | **0.3224** |
+| this repository (file-level semantic) |     123 | 0.3333 | 0.2570 | **0.2902** |
+
+The full-emission reading is P 0.2838 / R 0.3037 / F1 0.2935 (229 findings, 65 TP); `judgeUnanswered: 0`,
+`degenerateReason: null`, file-level judge 58 calls / 58 files / 0 fallback. Paired on the 23 rows where the
+competitor has a reading (the two ComfyUI rows below are unreachable for it): ours P 0.4138 / R 0.2365 / F1
+**0.3009** (116 findings, 48 TP) against theirs P 0.4222 / R 0.0936 / F1 **0.1532** (45 findings, 19 TP), F1
+delta **+0.1477**, McNemar p = 0.0001 (41 ours-only / 12 theirs-only). The competitor's file-level semantic
+reading covers only the one newly recorded row (1 finding / 13 goldens, 2 file-level judge calls) because
+replayed rows carry pairwise verdicts only; that cell is therefore **not a like-for-like reading** and no
+file-level claim is made on this slice — the comparable instrument here is the pairwise row above.
+
+**4. Pairing, exclusions and the merge.** Of three attempted competitor records one succeeded:
+`PowerShell/PowerShell#24910` (5 goldens, 1 finding). `ComfyUI#7952` (5 goldens) and `ComfyUI#9560` (6
+goldens) failed at `stage: range` with `upload-pack: not our ref`, so both rows joined
+`benchmarks/aacr/unreachable-rows.json`, which now lists **10 rows / 83 goldens** (8 rows / 72 goldens from
+earlier runs plus these two). The competitor pairing used **22 replayed rows and 1 newly recorded row** (23
+covered keys, 2 missing). Union-merging the one row grows `benchmarks/aacr/competitor-baseline.json` from 218
+to **219 rows**: AACR coverage **170 → 171 of 196**, recordedRows 204 → 205, transcribedRows 14, origins
+**8 → 9** (new origin: run 51239358524, 1 pull), `knownAbsences.pulls` **28 → 27**, corpus fingerprint
+`sha256:0fa5ec26166cf028a2ce651c0e8a5353`. The two ComfyUI rows are absent from the pool-side counts by
+construction: the pool has 171 covered rows and **25 holes (118 goldens missing) = 10 unreachable / 83 + 15
+reachable / 35**.
+
+**5. Every $0 reading re-derived on 171 rows / 1,388 goldens.**
+
+- **Pooled head-to-head** (`benchmarks/aacr-head-to-head-pool.json`): ours 979 comments, 482 TP, P **0.4923**,
+  R **0.3473**, F1 **0.4073**; competitor 398 comments, 193 TP, P 0.4849, R 0.1390, F1 **0.2161**; gap F1
+  **+0.1912**. At the competitor's own volume (398 comments) ours reads P 0.6156, F1 **0.2744**.
+- **Operating point** (`benchmarks/aacr-pool-operating-point.json`): shipped cut reads P 0.4923 / R 0.3473 / F1
+  0.4073; best `budget:20` 0.4142; LOO 168 of 171 folds at 0.4122; union bound 0.4402; 130 of 612 addressed
+  goldens folded.
+- **Cut admissibility** (`benchmarks/aacr-cut-admissibility.json`): **0 of 79** cuts admissible; best `budget:20`
+  +0.0069 against the 0.0281 bar, short 0.0212 (27 goldens). `dispatch-check.json` still refused (cut +0.0249
+  marginal 0.375; dispatch +0.0080 marginal 0.265; over-prediction 3.1x on 50 paired rows / 452 goldens).
+- **Absent anatomy** (`benchmarks/aacr-absent-anatomy.json`): **666 absent** of 1,388 goldens = **428 at-line /
+  176 elsewhere-on-file / 62 no-finding-on-file**; sampled 40 seats, 1 same claim / 39 different.
+- **Grounded gate / lane / taxonomy**: re-derived and unchanged in verdict (gate P +0.0167 / +0.0177 / +0.0207,
+  F1 +0.0036 / -0.0005 / +0.0039; lane retention 0.491 / 0.616 / 0.222; taxonomy category refused, lane refused).
+- **Hole window** (`benchmarks/aacr-hole-window.json`): 25 holes / 118 goldens missing = **10 unreachable / 83 +
+  15 reachable / 35**. The best 25-row window is now **`skip_pull_requests: 137`, `max_pull_requests: 25`**,
+  closing **3 reachable holes for 10 goldens** (`elasticsearch#120546` 3, `elasticsearch#133945` 4,
+  `ollama#9654` 3) with 21 replayed rows, 3 recorded rows and **1 blocked row** inside the window
+  (`ClickHouse#74070`, 16 goldens, excluded from the purchase); `--window 5` → `skip 179 / max 5`, closing 2
+  holes for 5 goldens (`symfony#60956`, `#60342`); without the unreachable list the same files still recommend
+  `skip 159 / max 25` (8 holes / 53 goldens). The target stays **0.3739**: this slice's pairwise competitor
+  reading (0.3224 full, 0.1532 paired) is below it and no competitor same-LLM reading exceeds it.
+
+### 353 R-321 (2026-12-23): the host contract gains canonical digests, a failure-isolated batch method, a published error taxonomy and a deprecation policy (issue #103)
+
+`packages/intelligence/src/host-contract/contract.ts` now exports:
+
+- `VOLATILE_FIELDS` (`['timestamp', 'durationMs']`) and `CanonicalOptions { omit? }`; `stableJson(value, { omit })`
+  drops named keys at every depth while still sorting object keys; `digestOf(value, { omit })` returns
+  `sha256:` + the hex SHA-256 of the canonical JSON. Host results contain no clock fields, so `digestOf(result)`
+  is a pure function of the request; records that do carry a clock read are normalised with
+  `{ omit: VOLATILE_FIELDS }`.
+- `analyzeBatch(provider, tasks, { concurrency })`: `review` / `localize` / `index` tasks return one outcome per
+  task in **request order** whatever the completion order (bounded worker pool, default concurrency 4); a
+  malformed task envelope never reaches the provider and yields `E_CODE_ANALYZER_INPUT`; a provider refusal or
+  throw becomes `{ ok: false, index, kind, error: { code, message } }` beside successful outcomes, preserving a
+  `HostContractError` / foreign string code and mapping anything else to `E_CODE_ANALYZER_INTERNAL`
+  (`HOST_BATCH_ERROR_CODES`). A non-array `tasks` or impossible `concurrency` rejects with
+  `E_CODE_ANALYZER_INPUT`.
+- `docs/HOST-CONTRACT.md` publishes the deterministic-output contract, batch semantics, the stable error
+  taxonomy (`E_CODE_ANALYZER_*` and the ten `CA_{CATEGORY}_ERROR` classes with host mappings; the
+  unsupported-language and timeout/limit split remains named backlog), the public export surface and a
+  deprecation policy (additive changes keep the minor; field removal/rename/narrowing is a new major with the
+  previous directory kept for at least one minor release).
+- `contracts/code-intelligence/1.0.0/contract.d.ts` mirrors the new names; contract version stays `1.0.0`
+  (additive helpers, no result-field change). Tests: `a-digest-is-a-pure-function-of-content` (5),
+  `a-batch-keeps-request-order-and-isolates-each-failure` (5), and the host E2E case now runs one mixed batch
+  with an isolated refusal and comparable digests (3 → 4). Full host-contract coverage remains 100 % on
+  statements / branches / functions / lines.

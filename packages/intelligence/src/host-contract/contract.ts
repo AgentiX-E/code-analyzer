@@ -14,6 +14,7 @@
 // by the deterministic reference provider, says so on the result itself; a host that only ever looked at a missing field
 // would treat a stub as an answer.
 
+import { createHash } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -344,20 +345,192 @@ export function hostDecisionOf(recommendation: string): HostDecision {
   }
 }
 
+/** Fields whose value is a clock reading rather than a property of the analyzed input. */
+export const VOLATILE_FIELDS = ['timestamp', 'durationMs'] as const;
+
+export interface CanonicalOptions {
+  /** Object keys left out at every depth before serialisation, for example `VOLATILE_FIELDS`. */
+  omit?: readonly string[];
+}
+
 /**
  * **Canonical JSON for ids and digests.** Object keys are sorted at every depth, arrays keep their order, and values
  * outside JSON are never produced by this module's own shapes. Two hosts holding the same object serialise the same
- * bytes, so a digest is a property of the content rather than of key insertion order.
+ * bytes, so a digest is a property of the content rather than of key insertion order. `omit` removes named keys at
+ * every depth so a result that carries a clock reading can still be compared with another run over the same input.
  */
-export function stableJson(value: unknown): string {
-  return JSON.stringify(sortKeys(value));
+export function stableJson(value: unknown, options: CanonicalOptions = {}): string {
+  return JSON.stringify(sortKeys(value, new Set(options.omit ?? [])));
 }
 
-function sortKeys(value: unknown): unknown {
-  if (Array.isArray(value)) return value.map((entry) => sortKeys(entry));
+function sortKeys(value: unknown, omit: ReadonlySet<string>): unknown {
+  if (Array.isArray(value)) return value.map((entry) => sortKeys(entry, omit));
   if (value === null || typeof value !== 'object') return value;
   const record = value as Record<string, unknown>;
   const sorted: Record<string, unknown> = {};
-  for (const key of Object.keys(record).sort()) sorted[key] = sortKeys(record[key]);
+  for (const key of Object.keys(record).sort()) {
+    if (omit.has(key)) continue;
+    sorted[key] = sortKeys(record[key], omit);
+  }
   return sorted;
+}
+
+/**
+ * **The content digest of a contract value.** `sha256:` followed by the hexadecimal SHA-256 of `stableJson(value,
+ * options)`. Host results in this module contain no clock fields — they are pure functions of the request — so
+ * `digestOf(result)` is stable across calls; an error or record from another layer that does carry `timestamp` or
+ * `durationMs` can be normalised with `{ omit: VOLATILE_FIELDS }`.
+ */
+export function digestOf(value: unknown, options: CanonicalOptions = {}): string {
+  return `sha256:${createHash('sha256').update(stableJson(value, options)).digest('hex')}`;
+}
+
+/** The three batch-callable operations and the stable codes a failed batch item carries. */
+export type HostBatchKind = 'review' | 'localize' | 'index';
+
+export const HOST_BATCH_ERROR_CODES = {
+  input: 'E_CODE_ANALYZER_INPUT',
+  internal: 'E_CODE_ANALYZER_INTERNAL',
+} as const;
+
+/** One task in a batch: the operation name and the request the single-call method would take. */
+export type HostBatchTask =
+  | { kind: 'review'; request: HostReviewRequest }
+  | { kind: 'localize'; request: HostLocalizeRequest }
+  | { kind: 'index'; request: HostIndexRequest };
+
+export interface HostBatchFailure {
+  ok: false;
+  index: number;
+  /** `null` when the task envelope itself was not one of the three calls. */
+  kind: HostBatchKind | null;
+  error: { code: string; message: string };
+}
+
+export type HostBatchOutcome =
+  | {
+      ok: true;
+      index: number;
+      kind: HostBatchKind;
+      result: HostReviewResult | HostLocalizeResult | HostIndexResult;
+    }
+  | HostBatchFailure;
+
+export interface HostBatchOptions {
+  /** Items in flight at once; a positive integer, default 4. Output order never depends on it. */
+  concurrency?: number;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+
+function messageOf(error: unknown): string {
+  if (typeof error === 'string') return error;
+  if (typeof error === 'number' || typeof error === 'boolean') return String(error);
+  return 'non-error failure';
+}
+
+function failureOf(index: number, error: unknown): HostBatchFailure {
+  if (error instanceof HostContractError) {
+    return { ok: false, index, kind: null, error: { code: error.code, message: error.message } };
+  }
+  if (isRecord(error)) {
+    const code =
+      typeof error['code'] === 'string' && error['code'].length > 0
+        ? error['code']
+        : HOST_BATCH_ERROR_CODES.internal;
+    const message =
+      typeof error['message'] === 'string' && error['message'].length > 0
+        ? error['message']
+        : 'error object without a message';
+    return { ok: false, index, kind: null, error: { code, message } };
+  }
+  return {
+    ok: false,
+    index,
+    kind: null,
+    error: { code: HOST_BATCH_ERROR_CODES.internal, message: messageOf(error) },
+  };
+}
+
+function parseTask(task: unknown): HostBatchTask | null {
+  if (!isRecord(task)) return null;
+  const kind = task['kind'];
+  const request = task['request'];
+  if ((kind !== 'review' && kind !== 'localize' && kind !== 'index') || !isRecord(request)) {
+    return null;
+  }
+  return task as HostBatchTask;
+}
+
+async function runTask(
+  provider: HostProvider,
+  task: HostBatchTask,
+): Promise<HostReviewResult | HostLocalizeResult | HostIndexResult> {
+  switch (task.kind) {
+    case 'review':
+      return provider.reviewPullRequest(task.request);
+    case 'localize':
+      return provider.localizeFault(task.request);
+    case 'index':
+      return provider.indexRepository(task.request);
+  }
+}
+
+/**
+ * **Deterministic, failure-isolated batch analysis.**
+ *
+ * A host hands in a list of `review` / `localize` / `index` tasks and gets one outcome per task in request order,
+ * whatever order the provider finished them in. A malformed envelope never reaches the provider; a provider refusal
+ * or throw becomes `{ ok: false, error: { code, message } }` beside the other successful outcomes instead of rejecting
+ * the batch. `HostContractError` keeps its code, a foreign coded error keeps a non-empty string code, and anything
+ * else is reported as `E_CODE_ANALYZER_INTERNAL`.
+ */
+export async function analyzeBatch(
+  provider: HostProvider,
+  tasks: readonly HostBatchTask[],
+  options: HostBatchOptions = {},
+): Promise<HostBatchOutcome[]> {
+  if (!Array.isArray(tasks)) {
+    throw new HostContractError('E_CODE_ANALYZER_INPUT', 'tasks must be an array');
+  }
+  const concurrency = options.concurrency ?? 4;
+  if (!Number.isInteger(concurrency) || concurrency < 1) {
+    throw new HostContractError('E_CODE_ANALYZER_INPUT', 'concurrency must be a positive integer');
+  }
+  const outcomes: HostBatchOutcome[] = new Array<HostBatchOutcome>(tasks.length);
+  let next = 0;
+  const worker = async (): Promise<void> => {
+    while (next < tasks.length) {
+      const index = next;
+      next += 1;
+      const task = parseTask(tasks[index]);
+      if (task === null) {
+        outcomes[index] = {
+          ok: false,
+          index,
+          kind: null,
+          error: {
+            code: HOST_BATCH_ERROR_CODES.input,
+            message: 'task must be { kind: review|localize|index, request: object }',
+          },
+        };
+        continue;
+      }
+      try {
+        const result = await runTask(provider, task);
+        outcomes[index] = { ok: true, index, kind: task.kind, result };
+      } catch (error) {
+        const failure = failureOf(index, error);
+        outcomes[index] = {
+          ...failure,
+          kind: task.kind,
+        };
+      }
+    }
+  };
+  const workers = Array.from({ length: Math.min(concurrency, tasks.length) }, () => worker());
+  await Promise.all(workers);
+  return outcomes;
 }
