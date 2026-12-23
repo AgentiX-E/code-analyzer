@@ -33021,3 +33021,26 @@ Every $0 reading is re-derived on 170 rows / 1,383 goldens:
   closing 2 holes for 11 goldens. Targets: the slice's competitor reads file-level 0.2819 / pairwise 0.3250, below the
   pinned **0.3739** target; the target is unchanged. The open direction is still the 18 reachable holes, of which the
   two parse failures are retriable and the next dispatch is recorded by the hole-window artifact.
+
+### 351 R-321 (2026-12-23): pre-registration — dispatch the retryable parse-failure AACR hole window (skip 6 / max 25) (B2 continuation)
+
+**1. The question.** The record holds 170 of the AACR pool's 196 pull requests (218 baseline rows). §350 left 26 holes
+with 123 goldens missing, of which eight rows (72 goldens) are excluded as unreachable and 18 rows (51 goldens) are
+reachable. `scripts/aacr-hole-window.mjs --unreachable` ranks the 25-row windows and recommends
+**`skip_pull_requests: 6`, `max_pull_requests: 25`**: it closes **3 reachable holes for 16 goldens** — PowerShell#24910
+(5 goldens, index 17), ComfyUI#7952 (5, index 27) and ComfyUI#9560 (6, index 30) — with 22 replayed rows, 3 recorded
+rows and 0 blocked rows, taking the record to 173 of 196 and the reachable holes from 18 to 15.
+
+**2. Pre-registered slice, arms and instruments (written before the dispatch).** One dispatch of `aacr-bench.yml` on
+the master head carrying this section: `dataset: aacr`, `skip_pull_requests: 6`, `max_pull_requests: 25`,
+`competitor: record`, `file_semantic_judge: on`; our shipped arm (`profile: advisory`, `code_context: off`, device
+switches off, `agent: off`, `pull_request_budget: 12`); competitor `@alibaba-group/open-code-review@1.13.8` through its
+own CLI on `deepseek-chat`; one judge `deepseek-chat` / `aacr-judge-v1` + `file-level-semantic-v1`; ceiling
+`AACR_MAX_USD=12`; expected < $1 (the R-320 25-PR slice with three recorded rows cost $1.3752).
+
+**3. Acceptance rule.** Merge by union when the run reviews all twenty-five pull requests,
+`scripts/aacr-paired-replay.mjs --check` reproduces the shipped figures, the competitor arm is non-degenerate, and
+each of the three expected holes is either replayed (fingerprint match) or recorded, with any exclusion named (parse
+failures stay holes and remain retriable; an unreachable row is added to `benchmarks/aacr/unreachable-rows.json` only
+if its failure is `stage: range` and `not our ref` with the same golden count). The target floor stays **0.3739**:
+the competitor's same-LLM slice reading is reported beside it and the target rises only if the competitor exceeds it.
