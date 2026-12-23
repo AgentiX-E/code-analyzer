@@ -226,7 +226,7 @@ describe('the two lists priced against each other on the records §270 and §271
 
   it('prices the disagreement at the precision the two arms disagree by', () => {
     // **A number that could have been a sentence.** The category arm removes the fifteen and the lane arm keeps them, so
-    // the points between the arms are their price: `0.0052` on the pool, `0.0003` per comment - and `0.0003` is not a
+    // the points between the arms are their price: `0.0051` on the pool, `0.0003` per comment - and `0.0003` is not a
     // rounding error in a campaign whose resolution is `0.0281`, it is a tenth of it.
     for (const record of committed().records) {
       const { split, arms } = record;
@@ -240,7 +240,7 @@ describe('the two lists priced against each other on the records §270 and §271
           4,
         );
     }
-    expect(committed().records[0]?.split.laneOnlyPrecision).toBe(0.0052);
+    expect(committed().records[0]?.split.laneOnlyPrecision).toBe(0.0051);
     expect(committed().comparison.perComment).toEqual([0.0003, 0.0021, 0.0016]);
   });
 
@@ -269,7 +269,7 @@ describe('the two lists priced against each other on the records §270 and §271
     // and the comparison this file publishes would be a comparison to a figure nobody published.
     const reading = committed();
     const published = reading.published?.records ?? [];
-    expect(published.map((record) => record.precision)).toEqual([0.0082, 0.0109, 0.0046]);
+    expect(published.map((record) => record.precision)).toEqual([0.0081, 0.0109, 0.0046]);
     for (const record of published) {
       const mine = reading.records.find((candidate) => candidate.name === record.name);
       expect(mine?.arms.category.delta.precision).toBe(record.precision);

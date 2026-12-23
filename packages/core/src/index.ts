@@ -46,13 +46,21 @@ export {
   ConfigError,
   IOError,
   ParseError,
+  UnsupportedLanguageError,
   ResolutionError,
   GraphIntegrityError,
   EmbeddingError,
   LLMProviderError,
   MCPProtocolError,
   RateLimitError,
+  TimeoutError,
 } from './errors/index.js';
+
+// Timeouts
+// **The bound and the code that names it travel together.** A host bounds a call with `withTimeout` and receives a
+// `TimeoutError` (`CA_TIMEOUT_ERROR`) when the budget runs out, so the class that reports the failure and the helper
+// that raises it are exported from the same place.
+export { withTimeout } from './utils/with-timeout.js';
 
 // Internationalization
 export {

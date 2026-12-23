@@ -2,7 +2,7 @@
   "version": 1,
   "recordedAt": "2026-12-23",
   "corpus": {
-    "fingerprint": "sha256:144cb0723b39e456ba33b40d6566b44a",
+    "fingerprint": "sha256:705ba4958c3a421e91041aaa133740ce",
     "judge": {
       "model": "deepseek-chat",
       "prompt": "aacr-judge-v1"
@@ -93,6 +93,14 @@
         "workflowRun": "51254848377",
         "source": "the record-mode artifact of run 51254848377, whose rows this file now replays",
         "checkedBy": "a per-pull golden fingerprint, and the replay of these rows to the figures the run that bought them published"
+      },
+      {
+        "how": "recorded",
+        "pulls": 1,
+        "run": "2026-12-23",
+        "workflowRun": "51266919791",
+        "source": "the record-mode artifact of run 51266919791, whose rows this file now replays",
+        "checkedBy": "a per-pull golden fingerprint, and the replay of these rows to the figures the run that bought them published"
       }
     ],
     "originRule": "a row that carries a `fingerprint` was recorded live and `resolveCompetitor` reports `verified: 'fingerprint'` for it; a row without one was transcribed from an artifact that published only the golden count, and reports `verified: 'count'`",
@@ -117,7 +125,6 @@
         "https://github.com/keycloak/keycloak/pull/41672",
         "https://github.com/langflow-ai/langflow/pull/5388",
         "https://github.com/laravel/framework/pull/56591",
-        "https://github.com/microsoft/PowerToys/pull/40814",
         "https://github.com/nodejs/node/pull/56185",
         "https://github.com/ollama/ollama/pull/9654",
         "https://github.com/symfony/symfony/pull/60342",
@@ -126,7 +133,7 @@
       ],
       "reason": "the recording runs attempted these pull requests and the competitor produced nothing usable, so they are holes in the pairing rather than zeros - a later record-mode run buys exactly these and nothing else. The list is a union across the corpora this file holds, because a run that scores one corpus records nothing about another's holes and used to erase them"
     },
-    "recordedRows": 207,
+    "recordedRows": 208,
     "transcribedRows": 14
   },
   "pulls": {
@@ -42313,6 +42320,99 @@
       "unanswered": 0,
       "findings": 42,
       "fingerprint": "sha256:ec18cf80611952a2f1371da129c13688"
+    },
+    "https://github.com/microsoft/PowerToys/pull/40814": {
+      "matches": [
+        [],
+        [],
+        []
+      ],
+      "goldens": 3,
+      "keep": [
+        false,
+        false,
+        false
+      ],
+      "detail": [
+        {
+          "path": "src/modules/cmdpal/Microsoft.CmdPal.UI.ViewModels/TopLevelViewModel.cs",
+          "startLine": 70,
+          "endLine": 73,
+          "severity": "medium",
+          "category": "bug",
+          "score": 0.5093,
+          "features": {
+            "grounded": true,
+            "quotesDiff": false,
+            "namesSymbol": true,
+            "proposesChange": false,
+            "hedged": false,
+            "agreement": 1,
+            "severity": "medium",
+            "lane": null
+          },
+          "scoreTerms": {
+            "agreement": false,
+            "lane": false
+          },
+          "actionable": false,
+          "matchedGoldens": [],
+          "text": "The interface `ICommandItem.MoreCommands` is typed `IContextItem[]` in the IDL, so :: The interface `ICommandItem.MoreCommands` is typed `IContextItem[]` in the IDL, so\nexposing `null` entries here means any consumer that enumerates the array and passes elements to\nmanaged code / WinRT can get an `ArgumentException` (m"
+        },
+        {
+          "path": "src/modules/cmdpal/Microsoft.CmdPal.UI/Converters/ContextItemTemplateSelector.cs",
+          "startLine": 40,
+          "endLine": 44,
+          "severity": "medium",
+          "category": "bug",
+          "score": 0.4093,
+          "features": {
+            "grounded": true,
+            "quotesDiff": false,
+            "namesSymbol": true,
+            "proposesChange": false,
+            "hedged": true,
+            "agreement": 1,
+            "severity": "medium",
+            "lane": null
+          },
+          "scoreTerms": {
+            "agreement": false,
+            "lane": false
+          },
+          "actionable": false,
+          "matchedGoldens": [],
+          "text": "`SelectTemplateCore` returns `Default` without touching the container, but the :: `SelectTemplateCore` returns `Default` without touching the container, but the\nprevious `else` branch is now only reachable for ViewModels that are neither\n`SeparatorContextItemViewModel` nor `CommandContextItemViewModel`. For those (e.g."
+        },
+        {
+          "path": "src/modules/cmdpal/Microsoft.CmdPal.UI/rd.xml",
+          "startLine": 14,
+          "endLine": 14,
+          "severity": "low",
+          "category": "bug",
+          "score": 0.4733,
+          "features": {
+            "grounded": true,
+            "quotesDiff": false,
+            "namesSymbol": true,
+            "proposesChange": false,
+            "hedged": false,
+            "agreement": 1,
+            "severity": "low",
+            "lane": null
+          },
+          "scoreTerms": {
+            "agreement": false,
+            "lane": false
+          },
+          "actionable": false,
+          "matchedGoldens": [],
+          "text": "`RdXml` (`rd.xml`) is a NativeAOT TypeMetadata feature only; the WinRT :: `RdXml` (`rd.xml`) is a NativeAOT TypeMetadata feature only; the WinRT\n`Microsoft.UI.Xaml` types are rooted for CsWinRT/XAML, but entries for managed\n`Microsoft.CmdPal.Core.ViewModels` types are not used under `EnableCmdPalAOT` in the WinUI app. "
+        }
+      ],
+      "unanswered": 0,
+      "findings": 3,
+      "fingerprint": "sha256:0431e2dd538f96681ceaaef19124f68c"
     },
     "https://github.com/microsoft/semantic-kernel/pull/11361": {
       "matches": [

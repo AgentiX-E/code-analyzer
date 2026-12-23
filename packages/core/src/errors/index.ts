@@ -6,10 +6,12 @@ export {
   ConfigError,
   IOError,
   ParseError,
+  UnsupportedLanguageError,
   ResolutionError,
   GraphIntegrityError,
   EmbeddingError,
   LLMProviderError,
   MCPProtocolError,
   RateLimitError,
+  TimeoutError,
 } from './hierarchy.js';

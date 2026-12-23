@@ -1,5 +1,6 @@
 // @code-analyzer/analyzer — Pipeline Phase: Parse
 
+import { UnsupportedLanguageError } from '@code-analyzer/core';
 import {
   PhaseLogger,
   createNoopPhaseLogger,
@@ -86,6 +87,17 @@ export class ParsePhase implements ExecutablePhase {
        */
       let filesFailed = 0;
       const failurePaths: Array<{ filePath: string; message: string }> = [];
+      /**
+       * Files the scan admitted whose language has no parser, and the stable code that names the case.
+       *
+       * **A skipped file and a parsed file were the same answer from this phase.** The scan reads a `.pdf` into text
+       * and admits it by extension; `getOrLoadProvider('pdf')` answers null; the loop did `continue`, so the index
+       * held no symbols for the file and `filesFailed` stayed zero. The file is not a parse failure - nothing threw -
+       * and it is not absent - the scan found it. It is a file this engine cannot analyse, which a caller needs told,
+       * so the count is reported and each path carries `CA_LANGUAGE_UNSUPPORTED` rather than a message to parse.
+       */
+      let filesUnsupported = 0;
+      const unsupportedPaths: Array<{ filePath: string; language: string; code: string }> = [];
 
       const regexFallbackFiles: string[] = [];
 
@@ -94,7 +106,21 @@ export class ParsePhase implements ExecutablePhase {
         if (!lang) continue;
 
         const provider = await getOrLoadProvider(lang);
-        if (!provider) continue;
+        if (!provider) {
+          filesUnsupported++;
+          if (unsupportedPaths.length < MAX_FAILURE_PATHS) {
+            const refusal = new UnsupportedLanguageError(`no parser for language "${lang}"`, {
+              language: lang,
+              filePath: file.filePath,
+            });
+            unsupportedPaths.push({
+              filePath: file.filePath,
+              language: lang,
+              code: refusal.code,
+            });
+          }
+          continue;
+        }
 
         // **One file's failure is not the phase's.** The try this replaces was wrapped around the whole loop, so
         // a single input the grammar could not survive ended the phase and every other file went unparsed: measured
@@ -287,12 +313,14 @@ export class ParsePhase implements ExecutablePhase {
         regexFallbackPaths: regexFallbackFiles.slice(0, 20),
         filesFailed,
         failurePaths,
+        filesUnsupported,
+        unsupportedPaths,
       });
 
       return {
         phaseId: this.id,
         status: 'success',
-        output: { filesParsed: successCount, filesFailed },
+        output: { filesParsed: successCount, filesFailed, filesUnsupported },
       };
     } catch (err) {
       return toPhaseFailure(err, this.id, this.logger, ctx?.rootPath);

@@ -186,7 +186,7 @@ describe('RiskLevel', () => {
 
 describe('ErrorCategory', () => {
   it('has exactly the expected number of error categories', () => {
-    expect(ERROR_CATEGORIES).toHaveLength(10);
+    expect(ERROR_CATEGORIES).toHaveLength(12);
   });
 
   it('contains all expected categories', () => {
@@ -194,12 +194,14 @@ describe('ErrorCategory', () => {
       'CONFIG',
       'IO',
       'PARSE',
+      'LANGUAGE',
       'RESOLVE',
       'GRAPH',
       'EMBED',
       'LLM',
       'MCP',
       'RATE_LIMIT',
+      'TIMEOUT',
       'INTERNAL',
     ];
     for (const cat of expected) {

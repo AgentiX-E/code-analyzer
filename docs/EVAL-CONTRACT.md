@@ -33255,3 +33255,100 @@ each of the four expected holes is either replayed (fingerprint match) or record
 failures stay holes and remain retriable; a row joins `benchmarks/aacr/unreachable-rows.json` only on `stage: range`
 with `upload-pack: not our ref` and the same golden count). The target floor stays **0.3739**: the competitor's
 same-LLM slice reading is reported beside it and the target rises only if the competitor exceeds it.
+
+### 357 R-323 (2026-12-23): the skip-97 window records one row, three competitor parses fail, and the pool re-derives on 174 rows (B2 continuation)
+
+**1. The run and the slice.** One dispatch of `aacr-bench.yml` (run
+[`51266919791`](https://github.com/AgentiX-E/code-analyzer/actions/runs/51266919791), head `bdd7f596`, §356 inputs:
+`dataset=aacr`, `skip_pull_requests=97`, `max_pull_requests=25`, `competitor=record`, `file_semantic_judge=on`)
+completed success and reviewed 25/25 pull requests of rows 97–121 (159 goldens on this slice). Committed reading:
+`benchmarks/aacr-same-llm-51266919791.json` and whole artifact `benchmarks/aacr-same-llm-artifact-51266919791.json`.
+
+**2. Cost.** `spend.totalUsd` **$0.8127** (reviewer $0.5752 over 1,775 calls, 0 failures, 0 retries, 0 unpriced,
+75.2 % cache hit; judge $0.2375 over 2,891 calls, 0 failures, 0 rate-limited; cache-neutral $1.7517), against the $12
+ceiling and the < $2 pre-registered expectation. The blocked row `uv#11088` was attempted again and failed at
+`stage: range`, as written off in run 51075064789 — no LLM call.
+
+**3. What the slice scored.** 25 pull requests / 159 goldens:
+
+| arm              | instrument                              | emitted |      P |      R |         F1 |
+| ---------------- | --------------------------------------- | ------: | -----: | -----: | ---------: |
+| this repository  | shipped actionability gate              |      85 | 0.4471 | 0.2390 | **0.3115** |
+| this repository  | everything                              |     134 | 0.3209 | 0.2704 |     0.2935 |
+| open-code-review | everything                              |      96 | 0.3958 | 0.2484 |     0.3052 |
+| open-code-review | registered gate applied to its findings |      31 | 0.5161 | 0.1046 |     0.1739 |
+| this repository  | file-level semantic                     |      85 | 0.4471 | 0.3145 | **0.3692** |
+| open-code-review | file-level semantic                     |      31 | 0.4194 | 0.1014 |     0.1632 |
+
+The gated and file-level cells are scored over the 24 paired rows (`uv#11088` excluded: the competitor has no row);
+the 25-row gated cell is the shipped arm alone. Paired gated: ours 82 findings / 36 TP / P 0.4390 / R 0.2353 / F1
+**0.3064** against theirs 31 / 16 / 0.5161 / 0.1046 / **0.1739** — F1 delta **+0.1325**, McNemar p = 0.0012
+(28 ours-only / 8 theirs-only, coverage 0.96). Paired everything: ours 130 / 40 / 0.3077 / 0.2614 / 0.2827 against
+theirs 96 / 38 / 0.3958 / 0.2484 / 0.3052. The file-level instrument ran on both arms again (ours 50 calls /
+50 files / 0 fallback; competitor 38 calls / 38 files / 1 fallback, `web/src/service-worker/index.ts`). `judgeUnanswered:
+0`, `degenerateReason: null`. The target floor stays **0.3739**.
+
+**4. Pairing, failures and the merge.** Five competitor rows were attempted: one recorded, `PowerToys#40814` (3
+goldens, 3 findings, none matched); three failed at `stage: parse` with the report parsed to no findings
+(`uv#12941` 1 golden, `filament#15756` 1 golden, `filament#15217` 3 goldens) and stay **retriable holes**; one failed
+at `stage: range`, `uv#11088` (6 goldens), already written off. Pairing: 20 replayed by fingerprint + 1 recorded =
+21 rows with a competitor row, 3 parse failures read as empty answers, 1 missing. Union-merging the one row grows
+`benchmarks/aacr/competitor-baseline.json` from 221 to **222 rows**: AACR coverage **173 → 174 of 196**,
+recordedRows 207 → 208, transcribedRows 14, origins **10 → 11** (new origin: run 51266919791, 1 pull),
+`knownAbsences.pulls` **25 → 24**, corpus fingerprint `sha256:705ba4958c3a421e91041aaa133740ce`. The pool has 174
+covered rows and **22 holes (108 goldens missing) = 10 unreachable / 83 + 12 reachable / 25**.
+
+**5. Every $0 reading re-derived on 174 rows / 1,398 goldens.**
+
+- **Pooled head-to-head** (`benchmarks/aacr-head-to-head-pool.json`): ours 989 comments, 488 TP, P **0.4934**,
+  R **0.3491**, F1 **0.4089**; competitor 400 comments, 195 TP, P 0.4875, R 0.1395, F1 **0.2169**; gap F1
+  **+0.1920**. At the competitor's own volume (400 comments) ours reads P 0.6175, F1 **0.2747**.
+- **Operating point** (`benchmarks/aacr-pool-operating-point.json`): shipped `drop:test+drop-path:test+budget:12`
+  reads P 0.4934 / R 0.3491 / F1 0.4089; best `budget:20` 0.4157; union bound 0.4407; LOO 171 of 174 folds at 0.4137;
+  130 of 618 addressed goldens folded (128 at a multi-concern comment).
+- **Cut admissibility** (`benchmarks/aacr-cut-admissibility.json`): 79 cuts judged, **0 admissible**; best
+  `drop:test+drop-path:test+budget:20` +0.0068 against the 0.0281 bar, short by 0.0213 (28 goldens); dispatch check
+  refuses (cut +0.0249 at marginal 0.375; dispatch +0.0080 at marginal 0.265; over-prediction 3.1×).
+- **Grounded gate / lane / taxonomy**: re-derived and still **refused as defaults** (gate precision +0.0166 /
+  +0.0177 / +0.0207, F1 +0.0036 / −0.0005 / +0.0039, pooled 29 better / 6 worse p 0.0001; lane scoped precision
+  +0.0081 / +0.0109 / +0.0046, F1 +0.0013 / −0.0005 / +0.0001, retention 0.488 / 0.616 / 0.222, 23 better / 4 worse
+  p 0.0003; taxonomy category arm +0.0081 / +0.0109 / +0.0046, lane arm +0.0030 / +0.0047 / +0.0030, retention
+  0.181 / 0.266 / 0.145, both refused).
+- **Absent anatomy** (`benchmarks/aacr-absent-anatomy.json`): 670 of 1,398 goldens absent on 174 rows — 430
+  at-line, 178 elsewhere-on-file, 62 no-finding-on-file; of 40 read, 1 makes the same claim, 39 another.
+- **Hole window** (`benchmarks/aacr-hole-window.json`): best **`skip 159 / max 25`** closes **3 holes / 8 goldens**
+  (`ollama#9654` 3, `symfony#60956` 1, `symfony#60342` 4; 17 replayed, 3 recorded, **5 blocked** — the five Keycloak
+  rows `#41672|#37465|#35645|#36457|#37504` written off in run 51199100216); `--window 5` stays `skip 179 / max 5`
+  (2 holes / 5 goldens: symfony#60956, #60342); without the unreachable list `skip 159 / max 25` (8 holes / 53).
+  Every candidate that closes a hole carries the same five blocked rows, so the tie-break leaves them in place
+  rather than hiding them.
+
+**6. The parse-failure pattern.** Three of the four target holes failed in the competitor's own parser with the same
+message (`Review skipped`, report parsed to no findings) — the second time the skip windows have met this failure
+(`ollama#9654`, §355). They stay retriable holes: a window is not allowed to convert a parse failure into an
+unreachable row, and the next recommendation keeps asking for them until they parse or the corpus changes.
+
+### 358 R-323 (2026-12-23): the last two gaps of issue #103 close — CA_LANGUAGE_UNSUPPORTED and CA_TIMEOUT_ERROR are raised, not described (issue #103)
+
+**1. Two categories, two classes.** `ERROR_CATEGORIES` grows from 10 to 12 with `LANGUAGE` and `TIMEOUT`, and
+`@code-analyzer/core` gains `UnsupportedLanguageError` (`CA_LANGUAGE_UNSUPPORTED`, context
+`{ language, filePath }`) and `TimeoutError` (`CA_TIMEOUT_ERROR`, context `{ timeoutMs }`), both registered for
+`CodeAnalyzerError.fromJSON` and exported from the package index.
+
+**2. Unsupported language is now a value a caller sees.** A file the scan admitted whose language has no parser was
+dropped on a bare `continue` in the parse phase: the index reported zero failures and the file was indistinguishable
+from one never discovered. `ParsePhase` now counts it (`filesUnsupported`, carried in the phase output beside
+`filesParsed` and `filesFailed`) and names up to twenty paths in `phaseData.parse.unsupportedPaths` as
+`{ filePath, language, code: 'CA_LANGUAGE_UNSUPPORTED' }`. A `.pdf` whose text was extracted and then found no
+provider is the reachable case that exposed it; the provider table had no `pdf` loader.
+
+**3. Timeouts carry a code.** `withTimeout` — now exported from `@code-analyzer/core` — rejects a `TimeoutError`
+instead of a bare `Error`, keeping the caller's message and adding `{ timeoutMs }`. A host can tell an expired
+deadline from a defect, and a retry with a larger budget is a policy rather than a guess.
+
+**4. The host contract keeps both codes.** `analyzeBatch` preserves any non-empty string `code`; the sixth case of the
+batch suite drives the real `withTimeout` and the real `UnsupportedLanguageError` through two batch items and pins
+`CA_TIMEOUT_ERROR` and `CA_LANGUAGE_UNSUPPORTED` in the outcomes. `docs/HOST-CONTRACT.md` adds both rows to the
+taxonomy table and replaces the backlog paragraph with where each code is raised. Tests: `errors.test.ts` (3 more),
+`with-timeout.test.ts` (1 more), `parse-robustness.test.ts` (2 more), the batch suite (1 more) — +7 over the
+previous round, and the full suite reads **24,856 passed / 48 skipped (24,904 tests)**.

@@ -5,12 +5,14 @@ import {
   ConfigError,
   IOError,
   ParseError,
+  UnsupportedLanguageError,
   ResolutionError,
   GraphIntegrityError,
   EmbeddingError,
   LLMProviderError,
   MCPProtocolError,
   RateLimitError,
+  TimeoutError,
 } from '../errors/index.js';
 
 describe('CodeAnalyzerError', () => {
@@ -109,6 +111,25 @@ describe('Specific error types', () => {
     expect(err.category).toBe('RATE_LIMIT');
     expect(err.code).toBe('CA_RATE_LIMIT_ERROR');
   });
+
+  it('UnsupportedLanguageError should have LANGUAGE category and a stable code of its own', () => {
+    const err = new UnsupportedLanguageError('no parser for language "pdf"', {
+      language: 'pdf',
+      filePath: 'docs/spec.pdf',
+    });
+    expect(err.category).toBe('LANGUAGE');
+    expect(err.code).toBe('CA_LANGUAGE_UNSUPPORTED');
+    expect(err.context).toEqual({ language: 'pdf', filePath: 'docs/spec.pdf' });
+    expect(err).toBeInstanceOf(CodeAnalyzerError);
+  });
+
+  it('TimeoutError should have TIMEOUT category and carry the budget it exceeded', () => {
+    const err = new TimeoutError('operation timed out', { timeoutMs: 50 });
+    expect(err.category).toBe('TIMEOUT');
+    expect(err.code).toBe('CA_TIMEOUT_ERROR');
+    expect(err.context).toEqual({ timeoutMs: 50 });
+    expect(err).toBeInstanceOf(CodeAnalyzerError);
+  });
 });
 
 describe('CodeAnalyzerError.fromJSON', () => {
@@ -187,6 +208,20 @@ describe('CodeAnalyzerError.fromJSON', () => {
     const json = err.toJSON();
     const restored = CodeAnalyzerError.fromJSON(json);
     expect(restored).toBeInstanceOf(RateLimitError);
+  });
+
+  it('should restore UnsupportedLanguageError and TimeoutError from JSON', () => {
+    const unsupported = CodeAnalyzerError.fromJSON(
+      new UnsupportedLanguageError('no parser', { language: 'pdf' }).toJSON(),
+    );
+    expect(unsupported).toBeInstanceOf(UnsupportedLanguageError);
+    expect(unsupported.code).toBe('CA_LANGUAGE_UNSUPPORTED');
+
+    const timedOut = CodeAnalyzerError.fromJSON(
+      new TimeoutError('late', { timeoutMs: 1 }).toJSON(),
+    );
+    expect(timedOut).toBeInstanceOf(TimeoutError);
+    expect(timedOut.code).toBe('CA_TIMEOUT_ERROR');
   });
 
   it('should fallback to CodeAnalyzerError for unknown error name', () => {
@@ -320,6 +355,8 @@ describe('Error instanceof checks', () => {
       new LLMProviderError('x'),
       new MCPProtocolError('x'),
       new RateLimitError('x'),
+      new UnsupportedLanguageError('x'),
+      new TimeoutError('x'),
     ];
 
     for (const err of errors) {

@@ -558,12 +558,14 @@ export const ERROR_CATEGORIES = [
   'CONFIG',
   'IO',
   'PARSE',
+  'LANGUAGE',
   'RESOLVE',
   'GRAPH',
   'EMBED',
   'LLM',
   'MCP',
   'RATE_LIMIT',
+  'TIMEOUT',
   'INTERNAL',
 ] as const;
 

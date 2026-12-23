@@ -2,6 +2,7 @@
 
 import { describe, it, expect, afterEach, vi } from 'vitest';
 
+import { TimeoutError } from '../errors/hierarchy.js';
 import { withTimeout } from '../utils/with-timeout.js';
 
 describe('withTimeout', () => {
@@ -17,6 +18,19 @@ describe('withTimeout', () => {
     await expect(withTimeout(new Promise(() => {}), 10, 'operation timed out')).rejects.toThrow(
       'operation timed out',
     );
+  });
+
+  it('rejects with a TimeoutError carrying the stable code and the budget it exceeded', async () => {
+    const rejection = withTimeout(new Promise(() => {}), 10, 'operation timed out');
+    await expect(rejection).rejects.toBeInstanceOf(TimeoutError);
+    await rejection.catch((error: unknown) => {
+      expect(error).toMatchObject({
+        code: 'CA_TIMEOUT_ERROR',
+        category: 'TIMEOUT',
+        message: 'operation timed out',
+        context: { timeoutMs: 10 },
+      });
+    });
   });
 
   it('propagates the original rejection when the promise rejects first', async () => {

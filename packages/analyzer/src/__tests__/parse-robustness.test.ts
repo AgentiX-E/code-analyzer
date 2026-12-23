@@ -152,6 +152,61 @@ describe('the parse phase, when one of its files cannot be read', () => {
     );
   });
 
+  it('names a file whose language has no parser as unsupported with CA_LANGUAGE_UNSUPPORTED', async () => {
+    // **A PDF the scan admitted and no loader can parse.** `getOrLoadProvider('pdf')` answers null, and the loop
+    // used to `continue`: the file was counted neither parsed nor failed, and a caller could not tell it apart from a
+    // file that was never discovered. It is not a parse failure - nothing threw - it is an input this engine cannot
+    // analyse, so the phase counts it and carries the stable code.
+    const ctx: PipelineContext = {
+      projectId: 'robustness',
+      rootPath: '/proj',
+      phaseData: new Map([
+        [
+          'scan',
+          {
+            discoveredFiles: [
+              makeFile('/proj/docs/spec.pdf', 'pdf', 'extracted text'),
+              makeFile('/proj/a.ts', 'typescript', 'export const a = 1;\n'),
+            ],
+          },
+        ],
+      ]),
+      config: makeConfig(),
+    };
+
+    const result = await new ParsePhase().execute(ctx);
+
+    expect(result.output).toMatchObject({ filesParsed: 1, filesFailed: 0, filesUnsupported: 1 });
+    expect(
+      (ctx.phaseData.get('parse') as { unsupportedPaths: unknown[] }).unsupportedPaths,
+    ).toEqual([
+      {
+        filePath: '/proj/docs/spec.pdf',
+        language: 'pdf',
+        code: 'CA_LANGUAGE_UNSUPPORTED',
+      },
+    ]);
+  });
+
+  it('counts every unsupported file but carries only the paths it can name', async () => {
+    const unsupported = Array.from({ length: 21 }, (_unused, index) =>
+      makeFile(`/proj/spec-${index}.pdf`, 'pdf', 'extracted text'),
+    );
+    const ctx: PipelineContext = {
+      projectId: 'robustness',
+      rootPath: '/proj',
+      phaseData: new Map([['scan', { discoveredFiles: unsupported }]]),
+      config: makeConfig(),
+    };
+
+    const result = await new ParsePhase().execute(ctx);
+
+    expect(result.output).toMatchObject({ filesParsed: 0, filesFailed: 0, filesUnsupported: 21 });
+    expect(
+      (ctx.phaseData.get('parse') as { unsupportedPaths: unknown[] }).unsupportedPaths,
+    ).toHaveLength(20);
+  });
+
   it('reports zero failures on a corpus it can read entirely', async () => {
     const ctx: PipelineContext = {
       projectId: 'robustness',

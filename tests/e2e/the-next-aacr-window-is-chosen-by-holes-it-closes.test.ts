@@ -2,11 +2,12 @@
  * **As a researcher, I choose the next AACR record-mode dispatch window by the holes it closes, not by its length.**
  *
  * The unit suite drives the ranking over fixtures. This case runs the command on the committed files - the 196-row
- * pool, the record after the 2026-12-23 merge (173 rows, 23 holes) and the corpus index, plus the committed
+ * pool, the record after the 2026-12-23 merge (174 rows, 22 holes) and the corpus index, plus the committed
  * `unreachable-rows.json` list of ten rows whose corpus range the remote no longer serves - and checks that the
  * committed reading is reproduced byte for byte, that its holes and their goldens agree with an independent set
- * difference over the same files, that the chosen window carries no blocked row, and that a narrower
- * window moves the recommendation where the reachable holes are.
+ * difference over the same files, that the chosen window is the first of the equal windows the tie-break leaves and
+ * names the blocked rows it cannot avoid, and that a narrower window moves the recommendation where the reachable
+ * holes are.
  */
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync } from 'node:fs';
@@ -60,8 +61,8 @@ describe('the next AACR window is chosen by the holes it closes', () => {
     ]);
     expect(stderr).toBe('');
     expect(status).toBe(0);
-    expect(stdout).toContain('skip 97 max 25 closes 4 hole(s) for 8 goldens');
-    expect(stdout).toContain('skip_pull_requests=97 max_pull_requests=25');
+    expect(stdout).toContain('skip 159 max 25 closes 3 hole(s) for 8 goldens');
+    expect(stdout).toContain('skip_pull_requests=159 max_pull_requests=25');
     expect(stdout).toContain('10 unreachable hole(s) excluded');
     expect(readFileSync(out, 'utf8')).toBe(readFileSync(COMMITTED, 'utf8'));
   });
@@ -111,13 +112,13 @@ describe('the next AACR window is chosen by the holes it closes', () => {
     });
     expect(reading.record).toMatchObject({
       pullRequests: 196,
-      covered: 173,
-      holes: 23,
-      goldensMissing: 111,
+      covered: 174,
+      holes: 22,
+      goldensMissing: 108,
       unreachableHoles: 10,
       unreachableGoldens: 83,
-      reachableHoles: 13,
-      reachableGoldensMissing: 28,
+      reachableHoles: 12,
+      reachableGoldensMissing: 25,
     });
     expect(reading.unreachable).toMatchObject({ pullRequests: 10, goldens: 83 });
 
@@ -132,9 +133,9 @@ describe('the next AACR window is chosen by the holes it closes', () => {
       blocked: { index: number; githubPrUrl: string; goldens: number }[];
       closes: { index: number; githubPrUrl: string; goldens: number }[];
     };
-    expect(best.skip).toBe(97);
+    expect(best.skip).toBe(159);
     expect(best.max).toBe(25);
-    expect(best.holesClosed).toBe(4);
+    expect(best.holesClosed).toBe(3);
     expect(best.goldensRecovered).toBe(8);
     expect(best.replayedRows + best.recordedRows + best.blockedRows).toBe(best.max);
     expect(best.closes).toHaveLength(best.holesClosed);
@@ -153,17 +154,41 @@ describe('the next AACR window is chosen by the holes it closes', () => {
       expect(row.goldens).toBe(pool.goldensByPull[row.githubPrUrl]);
     }
     expect(best.closes.reduce((sum, row) => sum + row.goldens, 0)).toBe(best.goldensRecovered);
-    expect(best.blockedRows).toBe(1);
+    expect(best.blockedRows).toBe(5);
     expect(best.blocked).toEqual([
       {
-        index: 113,
-        githubPrUrl: 'https://github.com/astral-sh/uv/pull/11088',
-        goldens: 6,
-        run: '51075064789',
+        index: 172,
+        githubPrUrl: 'https://github.com/keycloak/keycloak/pull/41672',
+        goldens: 1,
+        run: '51199100216',
+      },
+      {
+        index: 173,
+        githubPrUrl: 'https://github.com/keycloak/keycloak/pull/37465',
+        goldens: 7,
+        run: '51199100216',
+      },
+      {
+        index: 174,
+        githubPrUrl: 'https://github.com/keycloak/keycloak/pull/35645',
+        goldens: 7,
+        run: '51199100216',
+      },
+      {
+        index: 175,
+        githubPrUrl: 'https://github.com/keycloak/keycloak/pull/36457',
+        goldens: 9,
+        run: '51199100216',
+      },
+      {
+        index: 178,
+        githubPrUrl: 'https://github.com/keycloak/keycloak/pull/37504',
+        goldens: 21,
+        run: '51199100216',
       },
     ]);
-    expect(best.replayedRows).toBe(20);
-    expect(best.recordedRows).toBe(4);
+    expect(best.replayedRows).toBe(17);
+    expect(best.recordedRows).toBe(3);
   });
 
   it('ranks every candidate by goldens, then holes, then blocked rows, then skip, and never leaves the selection', () => {
@@ -276,11 +301,11 @@ describe('the next AACR window is chosen by the holes it closes', () => {
       replayedRows: 17,
     });
     expect(reading.record).toMatchObject({
-      covered: 173,
-      holes: 23,
+      covered: 174,
+      holes: 22,
       unreachableHoles: 0,
-      reachableHoles: 23,
-      reachableGoldensMissing: 111,
+      reachableHoles: 22,
+      reachableGoldensMissing: 108,
     });
   });
 });

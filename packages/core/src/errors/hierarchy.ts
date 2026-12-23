@@ -122,6 +122,22 @@ export class ParseError extends CodeAnalyzerError {
 }
 
 /**
+ * Unsupported-language errors.
+ * Error code pattern: CA_LANGUAGE_*
+ *
+ * **A file whose language has no parser is not a parse failure and not an empty file.** The scanner admits a path by
+ * its extension, the reader turns it into text, and without a provider the parse phase used to drop it on a bare
+ * `continue`: the index reported zero failures and the caller could not tell the file apart from one that was never
+ * discovered. This class is the stable code for that case - a host maps it to "unanalysable input" rather than
+ * retrying or blaming the parser.
+ */
+export class UnsupportedLanguageError extends CodeAnalyzerError {
+  constructor(message: string, context: Record<string, unknown> = {}) {
+    super('LANGUAGE', 'UNSUPPORTED', message, context);
+  }
+}
+
+/**
  * Resolution errors.
  * Error code pattern: CA_RESOLVE_*
  */
@@ -181,6 +197,21 @@ export class RateLimitError extends CodeAnalyzerError {
   }
 }
 
+/**
+ * Timeout errors.
+ * Error code pattern: CA_TIMEOUT_*
+ *
+ * **A deadline that expired is a different answer from a failure.** `withTimeout` used to reject a bare `Error`, so
+ * every timeout reached a host with no code of its own and landed in the batch contract as `E_CODE_ANALYZER_INTERNAL`
+ * beside parser crashes. The message is unchanged - callers that print it keep printing it - and the code is now
+ * stable, so a host can retry with a larger budget instead of reporting a defect.
+ */
+export class TimeoutError extends CodeAnalyzerError {
+  constructor(message: string, context: Record<string, unknown> = {}) {
+    super('TIMEOUT', 'ERROR', message, context);
+  }
+}
+
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
@@ -194,11 +225,13 @@ const ERROR_REGISTRY: Record<string, new (...args: never[]) => CodeAnalyzerError
   ConfigError,
   IOError,
   ParseError,
+  UnsupportedLanguageError,
   ResolutionError,
   GraphIntegrityError,
   EmbeddingError,
   LLMProviderError,
   MCPProtocolError,
   RateLimitError,
+  TimeoutError,
   CodeAnalyzerError,
 };

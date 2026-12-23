@@ -3,6 +3,7 @@
 // request order whatever the completion order, a failure is a value with a stable code rather than a rejected batch,
 // and the provider is never called for a task whose envelope is not a contract call.
 
+import { TimeoutError, UnsupportedLanguageError, withTimeout } from '@code-analyzer/core';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -155,6 +156,50 @@ describe('a batch keeps request order and isolates each failure', () => {
       { code: HOST_BATCH_ERROR_CODES.internal, message: '42' },
       { code: HOST_BATCH_ERROR_CODES.internal, message: 'non-error failure' },
     ]);
+  });
+
+  it('reports the engine timeout and unsupported-language codes unchanged in the batch outcome', async () => {
+    // **The two codes a host used to receive as `E_CODE_ANALYZER_INTERNAL`.** A deadline was a bare `Error` and a file
+    // with no parser was dropped before anything could throw, so both reached a host with no code of their own. The
+    // timeout now comes from the real `withTimeout`; the language refusal from the real class; the contract adds
+    // nothing, it keeps what the engine threw.
+    const provider = createReferenceProvider();
+    const failing: HostProvider = {
+      ...provider,
+      async indexRepository() {
+        return withTimeout(new Promise<never>(() => {}), 5, 'indexer exceeded its 5ms budget');
+      },
+      async localizeFault() {
+        throw new UnsupportedLanguageError('no parser for language "pdf"', {
+          language: 'pdf',
+          filePath: 'docs/spec.pdf',
+        });
+      },
+    };
+
+    const outcomes = await analyzeBatch(failing, [
+      { kind: 'index', request: { repository: 'acme/host', files: [] } },
+      { kind: 'localize', request: { repository: 'acme/host', symptom: 'crash' } },
+    ]);
+
+    expect(outcomes).toEqual([
+      {
+        ok: false,
+        index: 0,
+        kind: 'index',
+        error: { code: 'CA_TIMEOUT_ERROR', message: 'indexer exceeded its 5ms budget' },
+      },
+      {
+        ok: false,
+        index: 1,
+        kind: 'localize',
+        error: {
+          code: 'CA_LANGUAGE_UNSUPPORTED',
+          message: 'no parser for language "pdf"',
+        },
+      },
+    ]);
+    expect(new TimeoutError('x').code).toBe('CA_TIMEOUT_ERROR');
   });
 
   it('accepts an empty batch and refuses a non-array or an impossible concurrency', async () => {

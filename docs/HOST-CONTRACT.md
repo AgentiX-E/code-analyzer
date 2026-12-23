@@ -197,23 +197,37 @@ Host-facing codes are fixed strings; a host maps them without reading a message:
 
 Engine-level failures thrown by the packages use `CA_{CATEGORY}_{CODE}` (`CodeAnalyzerError` and subclasses):
 
-| Class                            | Category     | Stable code           | Typical host mapping                                        |
-| -------------------------------- | ------------ | --------------------- | ----------------------------------------------------------- |
-| `ConfigError`                    | `CONFIG`     | `CA_CONFIG_ERROR`     | bad or missing configuration — fix deployment, do not retry |
-| `IOError`                        | `IO`         | `CA_IO_ERROR`         | unreadable input or filesystem — fix input                  |
-| `ParseError`                     | `PARSE`      | `CA_PARSE_ERROR`      | unparseable source file — skip that file, not the request   |
-| `ResolutionError`                | `RESOLVE`    | `CA_RESOLVE_ERROR`    | symbol/import resolution failure — partial result possible  |
-| `GraphIntegrityError`            | `GRAPH`      | `CA_GRAPH_ERROR`      | knowledge-graph invariant violated — report a defect        |
-| `EmbeddingError`                 | `EMBED`      | `CA_EMBED_ERROR`      | embedding backend unavailable — retry or fall back          |
-| `LLMProviderError`               | `LLM`        | `CA_LLM_ERROR`        | model provider failed — retry with backoff                  |
-| `MCPProtocolError`               | `MCP`        | `CA_MCP_ERROR`        | MCP transport/protocol error                                |
-| `RateLimitError`                 | `RATE_LIMIT` | `CA_RATE_LIMIT_ERROR` | throttled — back off and retry                              |
-| `CodeAnalyzerError` (`INTERNAL`) | `INTERNAL`   | `CA_INTERNAL_UNKNOWN` | unexpected failure — report a defect                        |
+| Class                            | Category     | Stable code               | Typical host mapping                                        |
+| -------------------------------- | ------------ | ------------------------- | ----------------------------------------------------------- |
+| `ConfigError`                    | `CONFIG`     | `CA_CONFIG_ERROR`         | bad or missing configuration — fix deployment, do not retry |
+| `IOError`                        | `IO`         | `CA_IO_ERROR`             | unreadable input or filesystem — fix input                  |
+| `ParseError`                     | `PARSE`      | `CA_PARSE_ERROR`          | unparseable source file — skip that file, not the request   |
+| `UnsupportedLanguageError`       | `LANGUAGE`   | `CA_LANGUAGE_UNSUPPORTED` | no parser for the file's language — mark it unanalysed      |
+| `ResolutionError`                | `RESOLVE`    | `CA_RESOLVE_ERROR`        | symbol/import resolution failure — partial result possible  |
+| `GraphIntegrityError`            | `GRAPH`      | `CA_GRAPH_ERROR`          | knowledge-graph invariant violated — report a defect        |
+| `EmbeddingError`                 | `EMBED`      | `CA_EMBED_ERROR`          | embedding backend unavailable — retry or fall back          |
+| `LLMProviderError`               | `LLM`        | `CA_LLM_ERROR`            | model provider failed — retry with backoff                  |
+| `MCPProtocolError`               | `MCP`        | `CA_MCP_ERROR`            | MCP transport/protocol error                                |
+| `RateLimitError`                 | `RATE_LIMIT` | `CA_RATE_LIMIT_ERROR`     | throttled — back off and retry                              |
+| `TimeoutError`                   | `TIMEOUT`    | `CA_TIMEOUT_ERROR`        | deadline exceeded — retry with a larger budget              |
+| `CodeAnalyzerError` (`INTERNAL`) | `INTERNAL`   | `CA_INTERNAL_UNKNOWN`     | unexpected failure — report a defect                        |
 
 `CodeAnalyzerError.toJSON()` carries a `timestamp`; it is the one clock field in this taxonomy and is omitted by
-`{ omit: VOLATILE_FIELDS }`. Unsupported-language and limit/timeout failures currently surface as
-`CA_PARSE_ERROR` / `CA_INTERNAL_*` with context fields; splitting them into dedicated codes is tracked in issue #103
-and remains backlog work unless listed here.
+`{ omit: VOLATILE_FIELDS }`.
+
+**Where the two newest codes are raised.**
+
+- `CA_LANGUAGE_UNSUPPORTED` — a file the scan admitted whose language has no parser. The `parse` phase reports
+  `filesUnsupported` and up to twenty `unsupportedPaths` entries `{ filePath, language, code }`; before this code
+  existed such a file was dropped on a bare `continue`, so the index reported zero failures and the caller could not
+  tell it apart from a file that was never discovered. A `.pdf` whose text was extracted and then found no parser is
+  the case that exposed it.
+- `CA_TIMEOUT_ERROR` — a deadline enforced by `withTimeout` (exported from `@code-analyzer/core`), with
+  `{ timeoutMs }` in the context and the caller's message preserved. A bare `Error` used to reach the batch contract as
+  `E_CODE_ANALYZER_INTERNAL`, where a host could not tell an expired budget from a defect.
+
+Both travel through `analyzeBatch` unchanged: an item whose provider times out or refuses a language reports
+`CA_TIMEOUT_ERROR` / `CA_LANGUAGE_UNSUPPORTED` in `error.code`, because the contract keeps any non-empty string code.
 
 ## Versioning
 
@@ -238,7 +252,7 @@ version before removal; it is never silently repurposed.
 - Unit: `packages/intelligence/src/host-contract/__tests__/the-host-contract-tells-an-unbuilt-checkout-from-a-missing-one-and-names-no-host.test.ts`,
   `a-host-reviews-localizes-and-indexes-through-one-published-shape.test.ts`,
   `a-digest-is-a-pure-function-of-content.test.ts` (5) and
-  `a-batch-keeps-request-order-and-isolates-each-failure.test.ts` (5).
+  `a-batch-keeps-request-order-and-isolates-each-failure.test.ts` (6).
 - End-to-end: `tests/e2e/a-host-adapter-can-review-localize-and-index-an-unbuilt-checkout-through-the-contract.test.ts`.
 - Schema check: `contracts/code-intelligence/1.0.0/schema.json` equals `HOST_CONTRACT_SCHEMA` and every definition is
   declared in `contract.d.ts`.
