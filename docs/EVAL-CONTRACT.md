@@ -33352,3 +33352,20 @@ batch suite drives the real `withTimeout` and the real `UnsupportedLanguageError
 taxonomy table and replaces the backlog paragraph with where each code is raised. Tests: `errors.test.ts` (3 more),
 `with-timeout.test.ts` (1 more), `parse-robustness.test.ts` (2 more), the batch suite (1 more) — +7 over the
 previous round, and the full suite reads **24,856 passed / 48 skipped (24,904 tests)**.
+
+### 359 R-323 (2026-12-23): the claim gate stops racing the e2e scratch checkouts (CI fix, B2 continuation)
+
+The `a8978906` CI run failed one test on both the unit leg and the coverage leg: `verify-claim-gate --check` reported
+the committed artifact had drifted. The artifact was right — the walk was wrong. `tests/e2e/scratch-root.ts` keeps
+its fixed-path fixtures under the git-ignored `.cache/test-scratch/`, and `issue-to-ranked-files` / `cross-session-qanda`
+write a `README.md` there. Because `test:unit` runs the verification test alongside the e2e files, the claim gate
+sometimes walked that scratch `README.md` and reported a different document list than the one committed. It had passed
+the prior rounds by scheduling luck.
+
+- `scripts/verify-claim-gate.mjs` adds `.cache` to the skip set next to `node_modules`, `dist`, `coverage`, `archive`
+  and `.turbo`: scratch checkouts are not committed documents.
+- `tests/unit/scripts/a-verification-layer-is-reproducible.test.ts` now writes a `README.md` under
+  `.cache/test-scratch/claim-gate-probe/` before running the gate and removes it in a `finally` block, so the green
+  check proves the scratch directory is ignored rather than merely absent.
+- The committed artifact is unchanged (135 documents, 4 negative controls); verification-layer test 6/6, full suite
+  re-run recorded in the state file.

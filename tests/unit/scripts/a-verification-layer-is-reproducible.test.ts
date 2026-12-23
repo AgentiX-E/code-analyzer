@@ -4,7 +4,7 @@
 // a drifted artifact.
 
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
@@ -256,12 +256,21 @@ describe('verification obligation gates are reproducible on the Runner at $0', (
     expect(trust.ok, trust.output).toBe(true);
     expect(trust.output).toContain('8 rejected');
 
-    const claims = runGate('verify-claim-gate.mjs', [
-      '--out',
-      resolve(ROOT, 'benchmarks/verify-claims.json'),
-      '--check',
-    ]);
-    expect(claims.ok, claims.output).toBe(true);
-    expect(claims.output).toContain('4 negative controls rejected');
+    // The e2e suite writes README.md into git-ignored `.cache/test-scratch` while this gate walks the checkout;
+    // a scratch checkout is not a committed document, so its presence must not change the scan.
+    const scratch = resolve(ROOT, '.cache/test-scratch/claim-gate-probe/README.md');
+    mkdirSync(resolve(scratch, '..'), { recursive: true });
+    writeFileSync(scratch, '# scratch fixture\n', 'utf8');
+    try {
+      const claims = runGate('verify-claim-gate.mjs', [
+        '--out',
+        resolve(ROOT, 'benchmarks/verify-claims.json'),
+        '--check',
+      ]);
+      expect(claims.ok, claims.output).toBe(true);
+      expect(claims.output).toContain('4 negative controls rejected');
+    } finally {
+      rmSync(scratch, { force: true });
+    }
   });
 });

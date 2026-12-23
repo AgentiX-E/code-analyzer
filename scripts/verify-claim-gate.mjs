@@ -14,7 +14,9 @@ import { join, relative, resolve } from 'node:path';
 import { claimGate } from '../packages/verify/src/index.ts';
 
 const SCHEMA = 'verify-claims/v1';
-const SKIP = new Set(['node_modules', '.git', 'dist', 'coverage', 'archive', '.turbo']);
+// `.cache` holds the e2e fixed fixtures (`tests/e2e/scratch-root.ts`), which are git-ignored scratch checkouts
+// with their own README.md files; scanning them made the gate race the parallel test that writes them.
+const SKIP = new Set(['node_modules', '.git', 'dist', 'coverage', 'archive', '.turbo', '.cache']);
 const NEGATIVE_CONTROLS = [
   'all supported languages are proven',
   'proven for all supported languages',
