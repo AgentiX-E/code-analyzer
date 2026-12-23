@@ -1,6 +1,6 @@
 // **What a credit-raising device must convert before the promotion rule would accept it.**
 //
-// The queue after R-324 is one product question - earn back part of the 680 reference comments the shipped cut does
+// The queue after R-324 is one product question - earn back part of the 681 reference comments the shipped cut does
 // not credit - and the repository already owns the two files that turn that question into arithmetic: the shipped cut
 // (`benchmarks/aacr-pool-operating-point.json`), where the absent goldens sit (`benchmarks/aacr-absent-anatomy.json`)
 // and the promotion rule (`promotion-rule.json`). This suite guards the arithmetic:
@@ -101,13 +101,13 @@ describe('the credit bar is priced before a device is bought', () => {
 
   it('prices the fold at zero extra comments and each reach at one comment per absent golden', () => {
     const reading = pricing();
-    expect(reading.target).toBe(0.4361);
+    expect(reading.target).toBe(0.4357);
     expect(reading.fold).toMatchObject({
       label: 'fold',
       extraComments: 0,
       commentsAfter: 999,
       creditsRequired: 34,
-      creditsAvailable: 680,
+      creditsAvailable: 681,
       creditsPerExtraComment: null,
       reachable: true,
     });
@@ -117,16 +117,16 @@ describe('the credit bar is priced before a device is bought', () => {
       ['existing comments', 0, 34],
       ['at-line', 433, 129],
       ['elsewhere-on-file', 180, 74],
-      ['no-finding-on-file', 67, 49],
-      ['all-absent', 680, 183],
+      ['no-finding-on-file', 68, 49],
+      ['all-absent', 681, 183],
     ]);
   });
 
   it('states the bar in the prose it generates, sentence by sentence', () => {
     const reading = pricing();
     expect(reading.why[0]).toContain('0.0281');
-    expect(reading.why[0]).toContain('0.4080');
-    expect(reading.why[0]).toContain('0.4361');
+    expect(reading.why[0]).toContain('0.4076');
+    expect(reading.why[0]).toContain('0.4357');
     expect(reading.why[1]).toContain('34 credits');
     expect(reading.why[1]).toContain('999 comments');
     expect(reading.why[2]).toContain('129 credits');
@@ -136,7 +136,7 @@ describe('the credit bar is priced before a device is bought', () => {
   it('reads the bar from the rule rather than from a constant', () => {
     const base = creditPrice(inputs());
     const steeper = creditPrice({ ...inputs(), rule: { ...inputs().rule, minimumDelta: 0.06 } });
-    expect(steeper.target).toBe(0.468);
+    expect(steeper.target).toBe(0.4676);
     expect(steeper.fold.creditsRequired).toBeGreaterThan(base.fold.creditsRequired);
     expect(steeper.shapes[1]?.creditsRequired).toBeGreaterThan(
       base.shapes[1]?.creditsRequired ?? 0,
@@ -317,7 +317,7 @@ describe('the credit bar is priced before a device is bought', () => {
         'no reaches',
         creditPrice.bind(null, {
           ...inputs(),
-          anatomy: { rowSet: { goldens: 1413, absent: 680 }, byReach: [] },
+          anatomy: { rowSet: { goldens: 1415, absent: 681 }, byReach: [] },
         }),
         /no byReach table/u,
       ],
@@ -334,7 +334,7 @@ describe('the credit bar is priced before a device is bought', () => {
         creditPrice.bind(null, {
           ...inputs(),
           anatomy: {
-            rowSet: { goldens: 1413, absent: 'many' },
+            rowSet: { goldens: 1415, absent: 'many' },
             byReach: [{ name: 'a', count: 1 }],
           },
         }),
@@ -344,7 +344,7 @@ describe('the credit bar is priced before a device is bought', () => {
         'a nameless reach',
         creditPrice.bind(null, {
           ...inputs(),
-          anatomy: { rowSet: { goldens: 1413, absent: 2 }, byReach: [{ name: '', count: 2 }] },
+          anatomy: { rowSet: { goldens: 1415, absent: 2 }, byReach: [{ name: '', count: 2 }] },
         }),
         /no name or no integer count/u,
       ],
@@ -352,15 +352,15 @@ describe('the credit bar is priced before a device is bought', () => {
         'reaches that do not sum',
         creditPrice.bind(null, {
           ...inputs(),
-          anatomy: { rowSet: { goldens: 1413, absent: 680 }, byReach: [{ name: 'a', count: 1 }] },
+          anatomy: { rowSet: { goldens: 1415, absent: 681 }, byReach: [{ name: 'a', count: 1 }] },
         }),
-        /sum to 1 and the anatomy says 680/u,
+        /sum to 1 and the anatomy says 681/u,
       ],
       [
         'nothing absent',
         creditPrice.bind(null, {
           ...inputs(),
-          anatomy: { rowSet: { goldens: 1413, absent: 0 }, byReach: [{ name: 'a', count: 0 }] },
+          anatomy: { rowSet: { goldens: 1415, absent: 0 }, byReach: [{ name: 'a', count: 0 }] },
         }),
         /nothing to price/u,
       ],

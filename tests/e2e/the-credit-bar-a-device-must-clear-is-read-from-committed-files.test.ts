@@ -2,8 +2,8 @@
  * **As a researcher, I read the bar a credit-raising device must clear from the committed files, not from a claim.**
  *
  * The unit suite drives the arithmetic over fixtures. This case runs the real command on the committed pool, anatomy
- * and rule - the shipped cut at 999 comments / 492 credits on 1,413 goldens, the absent anatomy's 433 at-line / 180
- * elsewhere-on-file / 67 no-finding-on-file split, and the promotion rule's 0.0281 bar - and checks that the committed
+ * and rule - the shipped cut at 999 comments / 492 credits on 1,415 goldens, the absent anatomy's 433 at-line / 180
+ * elsewhere-on-file / 68 no-finding-on-file split, and the promotion rule's 0.0281 bar - and checks that the committed
  * reading is reproduced byte for byte, that its required credits agree with an independent recomputation of
  * `2·TP/(C+G) >= target` at each shape's comment count, and that moving the rule moves the reading rather than
  * leaving it intact.
@@ -124,7 +124,7 @@ describe('the credit bar a device must clear is read from committed files', () =
         .status,
     ).toBe(0);
     const moved = read(out);
-    expect(moved.target).toBe(0.468);
+    expect(moved.target).toBe(0.4676);
     expect(moved.shapes[0].creditsRequired).toBe(73);
   });
 });

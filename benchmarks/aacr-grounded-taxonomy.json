@@ -18,17 +18,17 @@
       "name": "pool",
       "runId": "pool",
       "budget": 12,
-      "rows": 181,
-      "goldens": 1413,
+      "rows": 183,
+      "goldens": 1415,
       "kept": 999,
       "base": {
         "emitted": 999,
         "truePositives": 492,
         "falsePositives": 507,
-        "falseNegatives": 921,
+        "falseNegatives": 923,
         "precision": 0.4924924924924925,
-        "recall": 0.3481953290870488,
-        "f1": 0.4079601990049751
+        "recall": 0.34770318021201413,
+        "f1": 0.4076222038111019
       },
       "ungrounded": {
         "comments": 40,
@@ -71,10 +71,10 @@
             "emitted": 959,
             "truePositives": 488,
             "falsePositives": 471,
-            "falseNegatives": 925,
+            "falseNegatives": 927,
             "precision": 0.5088633993743483,
-            "recall": 0.3453644727530078,
-            "f1": 0.4114671163575042
+            "recall": 0.3448763250883392,
+            "f1": 0.4111204717775906
           },
           "delta": {
             "precision": 0.0164,
@@ -84,7 +84,7 @@
           "perRow": {
             "better": 19,
             "worse": 3,
-            "unchanged": 159,
+            "unchanged": 161,
             "p": 0.0009
           },
           "removed": {
@@ -130,10 +130,10 @@
             "emitted": 977,
             "truePositives": 489,
             "falsePositives": 488,
-            "falseNegatives": 924,
+            "falseNegatives": 926,
             "precision": 0.5005117707267144,
-            "recall": 0.346072186836518,
-            "f1": 0.4092050209205021
+            "recall": 0.34558303886925795,
+            "f1": 0.4088628762541806
           },
           "delta": {
             "precision": 0.008,
@@ -143,7 +143,7 @@
           "perRow": {
             "better": 16,
             "worse": 2,
-            "unchanged": 163,
+            "unchanged": 165,
             "p": 0.0013
           },
           "retention": 0.4878,
@@ -199,10 +199,10 @@
             "emitted": 991,
             "truePositives": 491,
             "falsePositives": 500,
-            "falseNegatives": 922,
+            "falseNegatives": 924,
             "precision": 0.4954591321897074,
-            "recall": 0.3474876150035386,
-            "f1": 0.4084858569051581
+            "recall": 0.3469964664310954,
+            "f1": 0.4081463009143807
           },
           "delta": {
             "precision": 0.003,
@@ -212,7 +212,7 @@
           "perRow": {
             "better": 4,
             "worse": 1,
-            "unchanged": 176,
+            "unchanged": 178,
             "p": 0.375
           },
           "retention": 0.1829,
@@ -1072,8 +1072,8 @@
     "records": [
       {
         "name": "pool",
-        "rows": 181,
-        "goldens": 1413,
+        "rows": 183,
+        "goldens": 1415,
         "precision": 0.008,
         "f1": 0.0012,
         "comments": 22,

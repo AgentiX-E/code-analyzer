@@ -2,8 +2,8 @@
  * **As a researcher, I choose the next AACR record-mode dispatch window by the holes it closes, not by its length.**
  *
  * The unit suite drives the ranking over fixtures. This case runs the command on the committed files - the 196-row
- * pool, the record after the 2026-12-23 skip-106 window (181 rows, 15 holes) and the corpus index, plus the committed
- * `unreachable-rows.json` list of ten rows whose corpus range the remote no longer serves - and checks that the
+ * pool, the record after the 2026-12-23 skip-55 window (183 rows, 13 holes) and the corpus index, plus the committed
+ * `unreachable-rows.json` list of eleven rows whose corpus range the remote no longer serves - and checks that the
  * committed reading is reproduced byte for byte, that its holes and their goldens agree with an independent set
  * difference over the same files, that the chosen window is the first of the equal windows the tie-break leaves and
  * names the blocked rows it cannot avoid, and that a narrower window moves the recommendation where the reachable
@@ -61,9 +61,9 @@ describe('the next AACR window is chosen by the holes it closes', () => {
     ]);
     expect(stderr).toBe('');
     expect(status).toBe(0);
-    expect(stdout).toContain('skip 55 max 25 closes 3 hole(s) for 6 goldens');
-    expect(stdout).toContain('skip_pull_requests=55 max_pull_requests=25');
-    expect(stdout).toContain('10 unreachable hole(s) excluded');
+    expect(stdout).toContain('skip 169 max 25 closes 1 hole(s) for 3 goldens');
+    expect(stdout).toContain('skip_pull_requests=169 max_pull_requests=25');
+    expect(stdout).toContain('11 unreachable hole(s) excluded');
     expect(readFileSync(out, 'utf8')).toBe(readFileSync(COMMITTED, 'utf8'));
   });
 
@@ -112,15 +112,15 @@ describe('the next AACR window is chosen by the holes it closes', () => {
     });
     expect(reading.record).toMatchObject({
       pullRequests: 196,
-      covered: 181,
-      holes: 15,
-      goldensMissing: 93,
-      unreachableHoles: 10,
-      unreachableGoldens: 83,
-      reachableHoles: 5,
-      reachableGoldensMissing: 10,
+      covered: 183,
+      holes: 13,
+      goldensMissing: 91,
+      unreachableHoles: 11,
+      unreachableGoldens: 87,
+      reachableHoles: 2,
+      reachableGoldensMissing: 4,
     });
-    expect(reading.unreachable).toMatchObject({ pullRequests: 10, goldens: 83 });
+    expect(reading.unreachable).toMatchObject({ pullRequests: 11, goldens: 87 });
 
     const best = reading.best as {
       skip: number;
@@ -133,10 +133,10 @@ describe('the next AACR window is chosen by the holes it closes', () => {
       blocked: { index: number; githubPrUrl: string; goldens: number }[];
       closes: { index: number; githubPrUrl: string; goldens: number }[];
     };
-    expect(best.skip).toBe(55);
+    expect(best.skip).toBe(169);
     expect(best.max).toBe(25);
-    expect(best.holesClosed).toBe(3);
-    expect(best.goldensRecovered).toBe(6);
+    expect(best.holesClosed).toBe(1);
+    expect(best.goldensRecovered).toBe(3);
     expect(best.replayedRows + best.recordedRows + best.blockedRows).toBe(best.max);
     expect(best.closes).toHaveLength(best.holesClosed);
     expect(best.closes.map((row) => row.index)).toEqual(
@@ -154,10 +154,15 @@ describe('the next AACR window is chosen by the holes it closes', () => {
       expect(row.goldens).toBe(pool.goldensByPull[row.githubPrUrl]);
     }
     expect(best.closes.reduce((sum, row) => sum + row.goldens, 0)).toBe(best.goldensRecovered);
-    expect(best.blockedRows).toBe(0);
-    expect(best.blocked).toEqual([]);
-    expect(best.replayedRows).toBe(22);
-    expect(best.recordedRows).toBe(3);
+    expect(best.blockedRows).toBe(5);
+    expect(best.blocked).toHaveLength(5);
+    for (const row of best.blocked) {
+      expect(row.index).toBeGreaterThanOrEqual(best.skip);
+      expect(row.index).toBeLessThan(best.skip + best.max);
+      expect(excluded.has(row.githubPrUrl)).toBe(true);
+    }
+    expect(best.replayedRows).toBe(19);
+    expect(best.recordedRows).toBe(1);
   });
 
   it('ranks every candidate by goldens, then holes, then blocked rows, then skip, and never leaves the selection', () => {
@@ -230,16 +235,16 @@ describe('the next AACR window is chosen by the holes it closes', () => {
     expect(status).toBe(0);
     const reading = JSON.parse(stdout);
     expect(reading.best).toMatchObject({
-      skip: 55,
+      skip: 189,
       max: 5,
       holesClosed: 1,
-      goldensRecovered: 4,
+      goldensRecovered: 3,
       recordedRows: 1,
       replayedRows: 4,
       blockedRows: 0,
     });
     expect(reading.best.closes.map((row: { githubPrUrl: string }) => row.githubPrUrl)).toEqual([
-      'https://github.com/nodejs/node/pull/56185',
+      'https://github.com/langflow-ai/langflow/pull/5388',
     ]);
   });
 
@@ -269,11 +274,11 @@ describe('the next AACR window is chosen by the holes it closes', () => {
       replayedRows: 19,
     });
     expect(reading.record).toMatchObject({
-      covered: 181,
-      holes: 15,
+      covered: 183,
+      holes: 13,
       unreachableHoles: 0,
-      reachableHoles: 15,
-      reachableGoldensMissing: 93,
+      reachableHoles: 13,
+      reachableGoldensMissing: 91,
     });
   });
 });

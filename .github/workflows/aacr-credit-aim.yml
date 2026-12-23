@@ -1,0 +1,54 @@
+name: AACR Credit Aim
+
+# **Which family of at-line absent goldens can pay the credit bar - and the job keeps the aim true.** R-325 priced
+# the bar (`benchmarks/aacr-credit-price.json`): a fold needs 34 credits at no extra comments and one comment per
+# at-line absent golden writes 433 and needs 129. This reading answers the next question a device is built against:
+# the hand-read sample of forty seats is stratified by context level, so each family's at-line count is
+# `Σ_h N_h · m_h / n_h` over the three at-line context populations, and a family-only device must convert the share of
+# its own family the priced bar asks for at the comments it writes. A family that cannot supply them (performance) is
+# marked unreachable, and the one same-claim seat is priced against the fold's 34 instead of a conversion rate.
+#
+# **$0 cost: no LLM call, no model, no secret, no network.** The inputs are committed and the assertions are functions
+# in the script.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [master]
+    paths:
+      - 'scripts/aacr-credit-aim.mjs'
+      - 'scripts/aacr-absent-anatomy.mjs'
+      - 'benchmarks/aacr-credit-aim.json'
+      - 'benchmarks/aacr-credit-price.json'
+      - 'benchmarks/aacr-absent-anatomy.json'
+      - 'tests/unit/scripts/the-credit-bar-names-which-family-can-pay-it.test.ts'
+      - 'tests/e2e/the-credit-bar-names-a-family-from-committed-files.test.ts'
+      - '.github/workflows/aacr-credit-aim.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  credit-aim:
+    name: Aim the credit bar at a family
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      # The CLI is a dependency-free .mjs: no pnpm install, no build, no network, no secret.
+      - name: Hold the committed aim to the files it was computed from
+        run: |
+          node scripts/aacr-credit-aim.mjs \
+            --price benchmarks/aacr-credit-price.json \
+            --anatomy benchmarks/aacr-absent-anatomy.json \
+            --check benchmarks/aacr-credit-aim.json
+
+      - name: Assert the identities the aim rests on
+        run: |
+          node scripts/aacr-credit-aim.mjs \
+            --price benchmarks/aacr-credit-price.json \
+            --anatomy benchmarks/aacr-absent-anatomy.json \
+            --assert benchmarks/aacr-credit-aim.json

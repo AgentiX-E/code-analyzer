@@ -3,7 +3,7 @@
   "comment": [
     "**What a credit-raising device must convert before the promotion rule would accept it.**",
     "",
-    "The inputs are `benchmarks/aacr-pool-operating-point.json` (the shipped cut on the 177-row pool),",
+    "The inputs are `benchmarks/aacr-pool-operating-point.json` (the shipped cut on the 183-row pool),",
     "`benchmarks/aacr-absent-anatomy.json` (where the absent reference comments sit) and",
     "`packages/intelligence/config/promotion-rule.json` (the bar a challenger clears). No model is called.",
     "",
@@ -26,10 +26,10 @@
     }
   },
   "rowSet": {
-    "pullRequests": 181,
-    "goldens": 1413,
-    "findings": 1800,
-    "absent": 680,
+    "pullRequests": 183,
+    "goldens": 1415,
+    "findings": 1801,
+    "absent": 681,
     "sampleSufficient": true
   },
   "incumbent": {
@@ -37,11 +37,11 @@
     "emitted": 999,
     "tp": 492,
     "precision": 0.4925,
-    "recall": 0.3482,
-    "f1": 0.408
+    "recall": 0.3477,
+    "f1": 0.4076
   },
   "resolution": 0.0281,
-  "target": 0.4361,
+  "target": 0.4357,
   "shapes": [
     {
       "label": "fold",
@@ -49,9 +49,9 @@
       "extraComments": 0,
       "commentsAfter": 999,
       "creditsRequired": 34,
-      "creditsAvailable": 680,
-      "shareOfAvailable": 0.05,
-      "shareOfAbsent": 0.05,
+      "creditsAvailable": 681,
+      "shareOfAvailable": 0.0499,
+      "shareOfAbsent": 0.0499,
       "creditsPerExtraComment": null,
       "reachable": true
     },
@@ -63,7 +63,7 @@
       "creditsRequired": 129,
       "creditsAvailable": 433,
       "shareOfAvailable": 0.2979,
-      "shareOfAbsent": 0.1897,
+      "shareOfAbsent": 0.1894,
       "creditsPerExtraComment": 0.2979,
       "reachable": true
     },
@@ -75,32 +75,32 @@
       "creditsRequired": 74,
       "creditsAvailable": 180,
       "shareOfAvailable": 0.4111,
-      "shareOfAbsent": 0.1088,
+      "shareOfAbsent": 0.1087,
       "creditsPerExtraComment": 0.4111,
       "reachable": true
     },
     {
       "label": "one-comment-per-no-finding-on-file",
       "reach": "no-finding-on-file",
-      "extraComments": 67,
-      "commentsAfter": 1066,
+      "extraComments": 68,
+      "commentsAfter": 1067,
       "creditsRequired": 49,
-      "creditsAvailable": 67,
-      "shareOfAvailable": 0.7313,
-      "shareOfAbsent": 0.0721,
-      "creditsPerExtraComment": 0.7313,
+      "creditsAvailable": 68,
+      "shareOfAvailable": 0.7206,
+      "shareOfAbsent": 0.072,
+      "creditsPerExtraComment": 0.7206,
       "reachable": true
     },
     {
       "label": "one-comment-per-absent",
       "reach": "all-absent",
-      "extraComments": 680,
-      "commentsAfter": 1679,
+      "extraComments": 681,
+      "commentsAfter": 1680,
       "creditsRequired": 183,
-      "creditsAvailable": 680,
-      "shareOfAvailable": 0.2691,
-      "shareOfAbsent": 0.2691,
-      "creditsPerExtraComment": 0.2691,
+      "creditsAvailable": 681,
+      "shareOfAvailable": 0.2687,
+      "shareOfAbsent": 0.2687,
+      "creditsPerExtraComment": 0.2687,
       "reachable": true
     }
   ],
@@ -110,17 +110,17 @@
     "extraComments": 0,
     "commentsAfter": 999,
     "creditsRequired": 34,
-    "creditsAvailable": 680,
-    "shareOfAvailable": 0.05,
-    "shareOfAbsent": 0.05,
+    "creditsAvailable": 681,
+    "shareOfAvailable": 0.0499,
+    "shareOfAbsent": 0.0499,
     "creditsPerExtraComment": null,
     "reachable": true
   },
   "why": [
-    "the promotion rule asks for 0.0281 of pullRequestArm.f1, so the shipped drop:test+drop-path:test+budget:12 at 0.4080 has to reach 0.4361",
-    "folding 34 credits into comments already emitted clears the bar at 999 comments - 5.00 % of the 680 absent goldens",
+    "the promotion rule asks for 0.0281 of pullRequestArm.f1, so the shipped drop:test+drop-path:test+budget:12 at 0.4076 has to reach 0.4357",
+    "folding 34 credits into comments already emitted clears the bar at 999 comments - 4.99 % of the 681 absent goldens",
     "one comment per at-line absent golden adds 433 comments and needs 129 credits - 29.79 % of that reach",
     "one comment per elsewhere-on-file absent golden adds 180 comments and needs 74 credits - 41.11 % of that reach",
-    "one comment per no-finding-on-file absent golden adds 67 comments and needs 49 credits - 73.13 % of that reach"
+    "one comment per no-finding-on-file absent golden adds 68 comments and needs 49 credits - 72.06 % of that reach"
   ]
 }

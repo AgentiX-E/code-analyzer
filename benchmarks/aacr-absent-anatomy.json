@@ -8,7 +8,7 @@
     "comment's path, line and context level). **No model is called**: the placement is a join, and the only reading in",
     "the file is the forty-row sample, which publishes its own interval.",
     "",
-    "**The split is `680` absent = `433` at-line + `180` elsewhere-on-file + `67` no-finding-on-file.** Every device this repository has built to raise recall emits or keeps more comments; the bucket",
+    "**The split is `681` absent = `433` at-line + `180` elsewhere-on-file + `68` no-finding-on-file.** Every device this repository has built to raise recall emits or keeps more comments; the bucket",
     "that needs one is the smallest of the three.",
     "",
     "**And the largest bucket is a producer gap rather than a phrasing gap**: of forty read by hand, one makes the same",
@@ -25,10 +25,10 @@
     "contradict the roadmap**, which is the point of publishing it."
   ],
   "rowSet": {
-    "pullRequests": 181,
-    "goldens": 1413,
-    "credited": 733,
-    "absent": 680
+    "pullRequests": 183,
+    "goldens": 1415,
+    "credited": 734,
+    "absent": 681
   },
   "corpus": {
     "file": "dataset/v1/positive_samples.json",
@@ -39,66 +39,66 @@
     {
       "name": "at-line",
       "count": 433,
-      "share": 0.6368,
-      "shareOfAbsent": 0.6368
+      "share": 0.6358,
+      "shareOfAbsent": 0.6358
     },
     {
       "name": "elsewhere-on-file",
       "count": 180,
-      "share": 0.2647,
-      "shareOfAbsent": 0.2647
+      "share": 0.2643,
+      "shareOfAbsent": 0.2643
     },
     {
       "name": "no-finding-on-file",
-      "count": 67,
-      "share": 0.0985,
-      "shareOfAbsent": 0.0985
+      "count": 68,
+      "share": 0.0999,
+      "shareOfAbsent": 0.0999
     }
   ],
   "byContext": [
     {
       "name": "Diff Level",
       "count": 341,
-      "share": 0.5015,
-      "shareOfAbsent": 0.5015
+      "share": 0.5007,
+      "shareOfAbsent": 0.5007
     },
     {
       "name": "File Level",
-      "count": 237,
-      "share": 0.3485,
-      "shareOfAbsent": 0.3485
+      "count": 238,
+      "share": 0.3495,
+      "shareOfAbsent": 0.3495
     },
     {
       "name": "Repo Level",
       "count": 102,
-      "share": 0.15,
-      "shareOfAbsent": 0.15
+      "share": 0.1498,
+      "shareOfAbsent": 0.1498
     }
   ],
   "byCategory": [
     {
       "name": "Maintainability and Readability",
       "count": 363,
-      "share": 0.5338,
-      "shareOfAbsent": 0.5338
+      "share": 0.533,
+      "shareOfAbsent": 0.533
     },
     {
       "name": "Code Defect",
       "count": 253,
-      "share": 0.3721,
-      "shareOfAbsent": 0.3721
+      "share": 0.3715,
+      "shareOfAbsent": 0.3715
     },
     {
       "name": "Performance",
       "count": 53,
-      "share": 0.0779,
-      "shareOfAbsent": 0.0779
+      "share": 0.0778,
+      "shareOfAbsent": 0.0778
     },
     {
       "name": "Security Vulnerability",
-      "count": 11,
-      "share": 0.0162,
-      "shareOfAbsent": 0.0162
+      "count": 12,
+      "share": 0.0176,
+      "shareOfAbsent": 0.0176
     }
   ],
   "byReachAndContext": [
@@ -106,37 +106,37 @@
       "reach": "at-line",
       "axis": "Diff Level",
       "count": 205,
-      "shareOfAbsent": 0.3015
+      "shareOfAbsent": 0.301
     },
     {
       "reach": "at-line",
       "axis": "File Level",
       "count": 162,
-      "shareOfAbsent": 0.2382
+      "shareOfAbsent": 0.2379
     },
     {
       "reach": "elsewhere-on-file",
       "axis": "Diff Level",
       "count": 91,
-      "shareOfAbsent": 0.1338
+      "shareOfAbsent": 0.1336
     },
     {
       "reach": "at-line",
       "axis": "Repo Level",
       "count": 66,
-      "shareOfAbsent": 0.0971
+      "shareOfAbsent": 0.0969
     },
     {
       "reach": "elsewhere-on-file",
       "axis": "File Level",
       "count": 60,
-      "shareOfAbsent": 0.0882
+      "shareOfAbsent": 0.0881
     },
     {
       "reach": "no-finding-on-file",
       "axis": "Diff Level",
       "count": 45,
-      "shareOfAbsent": 0.0662
+      "shareOfAbsent": 0.0661
     },
     {
       "reach": "elsewhere-on-file",
@@ -147,8 +147,8 @@
     {
       "reach": "no-finding-on-file",
       "axis": "File Level",
-      "count": 15,
-      "shareOfAbsent": 0.0221
+      "count": 16,
+      "shareOfAbsent": 0.0235
     },
     {
       "reach": "no-finding-on-file",
@@ -162,37 +162,37 @@
       "reach": "at-line",
       "axis": "Maintainability and Readability",
       "count": 211,
-      "shareOfAbsent": 0.3103
+      "shareOfAbsent": 0.3098
     },
     {
       "reach": "at-line",
       "axis": "Code Defect",
       "count": 177,
-      "shareOfAbsent": 0.2603
+      "shareOfAbsent": 0.2599
     },
     {
       "reach": "elsewhere-on-file",
       "axis": "Maintainability and Readability",
       "count": 97,
-      "shareOfAbsent": 0.1426
+      "shareOfAbsent": 0.1424
     },
     {
       "reach": "elsewhere-on-file",
       "axis": "Code Defect",
       "count": 69,
-      "shareOfAbsent": 0.1015
+      "shareOfAbsent": 0.1013
     },
     {
       "reach": "no-finding-on-file",
       "axis": "Maintainability and Readability",
       "count": 55,
-      "shareOfAbsent": 0.0809
+      "shareOfAbsent": 0.0808
     },
     {
       "reach": "at-line",
       "axis": "Performance",
       "count": 37,
-      "shareOfAbsent": 0.0544
+      "shareOfAbsent": 0.0543
     },
     {
       "reach": "elsewhere-on-file",
@@ -204,7 +204,7 @@
       "reach": "at-line",
       "axis": "Security Vulnerability",
       "count": 8,
-      "shareOfAbsent": 0.0118
+      "shareOfAbsent": 0.0117
     },
     {
       "reach": "no-finding-on-file",
@@ -216,13 +216,19 @@
       "reach": "no-finding-on-file",
       "axis": "Performance",
       "count": 5,
-      "shareOfAbsent": 0.0074
+      "shareOfAbsent": 0.0073
     },
     {
       "reach": "elsewhere-on-file",
       "axis": "Security Vulnerability",
       "count": 3,
       "shareOfAbsent": 0.0044
+    },
+    {
+      "reach": "no-finding-on-file",
+      "axis": "Security Vulnerability",
+      "count": 1,
+      "shareOfAbsent": 0.0015
     }
   ],
   "byReachAndLanguage": [
@@ -230,25 +236,25 @@
       "reach": "at-line",
       "axis": "typescript",
       "count": 118,
-      "shareOfAbsent": 0.1735
+      "shareOfAbsent": 0.1733
     },
     {
       "reach": "at-line",
       "axis": "cpp",
       "count": 83,
-      "shareOfAbsent": 0.1221
+      "shareOfAbsent": 0.1219
     },
     {
       "reach": "at-line",
       "axis": "java",
       "count": 61,
-      "shareOfAbsent": 0.0897
+      "shareOfAbsent": 0.0896
     },
     {
       "reach": "elsewhere-on-file",
       "axis": "cpp",
       "count": 47,
-      "shareOfAbsent": 0.0691
+      "shareOfAbsent": 0.069
     },
     {
       "reach": "elsewhere-on-file",
@@ -272,25 +278,25 @@
       "reach": "at-line",
       "axis": "javascript",
       "count": 28,
-      "shareOfAbsent": 0.0412
+      "shareOfAbsent": 0.0411
     },
     {
       "reach": "no-finding-on-file",
       "axis": "cpp",
       "count": 22,
-      "shareOfAbsent": 0.0324
+      "shareOfAbsent": 0.0323
     },
     {
       "reach": "at-line",
       "axis": "python",
       "count": 22,
-      "shareOfAbsent": 0.0324
+      "shareOfAbsent": 0.0323
     },
     {
       "reach": "at-line",
       "axis": "csharp",
       "count": 21,
-      "shareOfAbsent": 0.0309
+      "shareOfAbsent": 0.0308
     },
     {
       "reach": "elsewhere-on-file",
@@ -314,7 +320,7 @@
       "reach": "elsewhere-on-file",
       "axis": "c",
       "count": 15,
-      "shareOfAbsent": 0.0221
+      "shareOfAbsent": 0.022
     },
     {
       "reach": "at-line",
@@ -368,11 +374,17 @@
       "reach": "no-finding-on-file",
       "axis": "python",
       "count": 5,
-      "shareOfAbsent": 0.0074
+      "shareOfAbsent": 0.0073
     },
     {
       "reach": "at-line",
       "axis": "xml",
+      "count": 4,
+      "shareOfAbsent": 0.0059
+    },
+    {
+      "reach": "no-finding-on-file",
+      "axis": "c",
       "count": 4,
       "shareOfAbsent": 0.0059
     },
@@ -385,12 +397,6 @@
     {
       "reach": "no-finding-on-file",
       "axis": "rust",
-      "count": 3,
-      "shareOfAbsent": 0.0044
-    },
-    {
-      "reach": "no-finding-on-file",
-      "axis": "c",
       "count": 3,
       "shareOfAbsent": 0.0044
     },
@@ -471,8 +477,8 @@
       "elsewhere": 36,
       "none": 11,
       "creditRate": 0.4677,
-      "shareOfGoldens": 0.2194,
-      "shareOfAbsent": 0.2426,
+      "shareOfGoldens": 0.2191,
+      "shareOfAbsent": 0.2423,
       "prioritised": true
     },
     {
@@ -484,8 +490,8 @@
       "elsewhere": 47,
       "none": 22,
       "creditRate": 0.4591,
-      "shareOfGoldens": 0.1989,
-      "shareOfAbsent": 0.2235,
+      "shareOfGoldens": 0.1986,
+      "shareOfAbsent": 0.2232,
       "prioritised": false
     },
     {
@@ -497,8 +503,8 @@
       "elsewhere": 20,
       "none": 0,
       "creditRate": 0.4906,
-      "shareOfGoldens": 0.1125,
-      "shareOfAbsent": 0.1191,
+      "shareOfGoldens": 0.1124,
+      "shareOfAbsent": 0.1189,
       "prioritised": true
     },
     {
@@ -510,21 +516,21 @@
       "elsewhere": 16,
       "none": 12,
       "creditRate": 0.4766,
-      "shareOfGoldens": 0.0757,
-      "shareOfAbsent": 0.0824,
+      "shareOfGoldens": 0.0756,
+      "shareOfAbsent": 0.0822,
       "prioritised": true
     },
     {
       "name": "c",
-      "goldens": 120,
+      "goldens": 121,
       "credited": 69,
-      "absent": 51,
+      "absent": 52,
       "atLine": 33,
       "elsewhere": 15,
-      "none": 3,
-      "creditRate": 0.575,
-      "shareOfGoldens": 0.0849,
-      "shareOfAbsent": 0.075,
+      "none": 4,
+      "creditRate": 0.5702,
+      "shareOfGoldens": 0.0855,
+      "shareOfAbsent": 0.0764,
       "prioritised": false
     },
     {
@@ -536,8 +542,8 @@
       "elsewhere": 17,
       "none": 0,
       "creditRate": 0.6713,
-      "shareOfGoldens": 0.1012,
-      "shareOfAbsent": 0.0691,
+      "shareOfGoldens": 0.1011,
+      "shareOfAbsent": 0.069,
       "prioritised": false
     },
     {
@@ -549,8 +555,8 @@
       "elsewhere": 10,
       "none": 5,
       "creditRate": 0.6105,
-      "shareOfGoldens": 0.0672,
-      "shareOfAbsent": 0.0544,
+      "shareOfGoldens": 0.0671,
+      "shareOfAbsent": 0.0543,
       "prioritised": true
     },
     {
@@ -575,20 +581,20 @@
       "elsewhere": 7,
       "none": 3,
       "creditRate": 0.5102,
-      "shareOfGoldens": 0.0347,
-      "shareOfAbsent": 0.0353,
+      "shareOfGoldens": 0.0346,
+      "shareOfAbsent": 0.0352,
       "prioritised": false
     },
     {
       "name": "php",
-      "goldens": 39,
-      "credited": 23,
+      "goldens": 40,
+      "credited": 24,
       "absent": 16,
       "atLine": 9,
       "elsewhere": 0,
       "none": 7,
-      "creditRate": 0.5897,
-      "shareOfGoldens": 0.0276,
+      "creditRate": 0.6,
+      "shareOfGoldens": 0.0283,
       "shareOfAbsent": 0.0235,
       "prioritised": false
     },
@@ -602,7 +608,7 @@
       "none": 2,
       "creditRate": 0.7368,
       "shareOfGoldens": 0.0134,
-      "shareOfAbsent": 0.0074,
+      "shareOfAbsent": 0.0073,
       "prioritised": false
     },
     {
@@ -615,7 +621,7 @@
       "none": 1,
       "creditRate": 0.5,
       "shareOfGoldens": 0.0071,
-      "shareOfAbsent": 0.0074,
+      "shareOfAbsent": 0.0073,
       "prioritised": true
     },
     {
@@ -752,8 +758,8 @@
     ],
     "goldens": 689,
     "absent": 345,
-    "shareOfGoldens": 0.4876,
-    "shareOfAbsent": 0.5074,
+    "shareOfGoldens": 0.4869,
+    "shareOfAbsent": 0.5066,
     "unrepresented": [
       "groovy",
       "kotlin",

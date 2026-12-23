@@ -1,0 +1,192 @@
+{
+  "version": "aacr-credit-aim-v1",
+  "comment": [
+    "**Which family of at-line absent goldens can pay the credit bar, and what conversion a device aimed at it needs.**",
+    "",
+    "The inputs are `benchmarks/aacr-credit-price.json` (the priced bar and the incumbent) and",
+    "`benchmarks/aacr-absent-anatomy.json` (the at-line context populations and the labelled sample of forty",
+    "seats drawn from them). No model is called.",
+    "",
+    "Each family is estimated by stratum: `Σ_h N_h · m_h / n_h` over the three context levels, with the strata’s own",
+    "Wilson intervals scaled to their populations. `conversion` is the credits the priced bar asks for at the comments",
+    "that device writes, over the comments it writes; `reachable` says whether that many credits fit inside the family."
+  ],
+  "rowSet": {
+    "pullRequests": 183,
+    "goldens": 1415,
+    "findings": 1801,
+    "absent": 681,
+    "atLine": 433,
+    "sample": 40
+  },
+  "incumbent": {
+    "cut": "drop:test+drop-path:test+budget:12",
+    "emitted": 999,
+    "tp": 492,
+    "f1": 0.4076
+  },
+  "target": 0.4357,
+  "foldCreditsRequired": 34,
+  "population": [
+    {
+      "context": "Diff Level",
+      "atLine": 205,
+      "sampled": 14
+    },
+    {
+      "context": "File Level",
+      "atLine": 162,
+      "sampled": 14
+    },
+    {
+      "context": "Repo Level",
+      "atLine": 66,
+      "sampled": 12
+    }
+  ],
+  "aims": [
+    {
+      "family": "defect",
+      "seats": 19,
+      "strata": [
+        {
+          "context": "Diff Level",
+          "count": 6
+        },
+        {
+          "context": "File Level",
+          "count": 6
+        },
+        {
+          "context": "Repo Level",
+          "count": 7
+        }
+      ],
+      "estimate": 195.8,
+      "low": 99.6,
+      "high": 300.6,
+      "share": 0.4522,
+      "extraComments": 196,
+      "commentsAfter": 1195,
+      "creditsRequired": 77,
+      "conversion": 0.3929,
+      "reachable": true
+    },
+    {
+      "family": "convention",
+      "seats": 16,
+      "strata": [
+        {
+          "context": "Diff Level",
+          "count": 6
+        },
+        {
+          "context": "File Level",
+          "count": 6
+        },
+        {
+          "context": "Repo Level",
+          "count": 4
+        }
+      ],
+      "estimate": 179.3,
+      "low": 87.6,
+      "high": 287.6,
+      "share": 0.4141,
+      "extraComments": 179,
+      "commentsAfter": 1178,
+      "creditsRequired": 73,
+      "conversion": 0.4078,
+      "reachable": true
+    },
+    {
+      "family": "docs",
+      "seats": 4,
+      "strata": [
+        {
+          "context": "Diff Level",
+          "count": 2
+        },
+        {
+          "context": "File Level",
+          "count": 2
+        },
+        {
+          "context": "Repo Level",
+          "count": 0
+        }
+      ],
+      "estimate": 52.4,
+      "low": 14.7,
+      "high": 162.6,
+      "share": 0.121,
+      "extraComments": 52,
+      "commentsAfter": 1051,
+      "creditsRequired": 46,
+      "conversion": 0.8846,
+      "reachable": true
+    },
+    {
+      "family": "performance",
+      "seats": 1,
+      "strata": [
+        {
+          "context": "Diff Level",
+          "count": 0
+        },
+        {
+          "context": "File Level",
+          "count": 0
+        },
+        {
+          "context": "Repo Level",
+          "count": 1
+        }
+      ],
+      "estimate": 5.5,
+      "low": 1,
+      "high": 102.4,
+      "share": 0.0127,
+      "extraComments": 6,
+      "commentsAfter": 1005,
+      "creditsRequired": 36,
+      "conversion": 6,
+      "reachable": false
+    }
+  ],
+  "sameClaim": {
+    "relation": "same",
+    "seats": 1,
+    "strata": [
+      {
+        "context": "Diff Level",
+        "count": 0
+      },
+      {
+        "context": "File Level",
+        "count": 0
+      },
+      {
+        "context": "Repo Level",
+        "count": 1
+      }
+    ],
+    "estimate": 5.5,
+    "low": 1,
+    "high": 102.4,
+    "creditsRequired": 34,
+    "clearsAtPoint": false,
+    "clearsAtLow": false
+  },
+  "unseen": [
+    "security"
+  ],
+  "why": [
+    "the bar is 0.4357 at 999 comments and 1415 goldens; the fold needs 34 credits at no new comment, and a family-only device writes one comment per at-line golden of its family",
+    "the defect family holds 195.8 at-line goldens (99.6 to 300.6 at 95 %), so a device aimed at it writes 196 comments and must convert 77 of them (39.29 %) - inside the family",
+    "the convention family holds 179.3 at-line goldens (87.6 to 287.6 at 95 %), so a device aimed at it writes 179 comments and must convert 73 of them (40.78 %) - inside the family",
+    "the docs family holds 52.4 at-line goldens (14.7 to 162.6 at 95 %), so a device aimed at it writes 52 comments and must convert 46 of them (88.46 %) - inside the family",
+    "the performance family holds 5.5 at-line goldens (1.0 to 102.4 at 95 %), so a device aimed at it writes 6 comments and must convert 36 of them (600.00 %) - more credits than the family holds",
+    "the 1 same-claim seat among 40 projects to 5.5 at-line credits (1.0 to 102.4) against the fold bar of 34"
+  ]
+}

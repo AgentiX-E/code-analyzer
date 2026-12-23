@@ -225,7 +225,7 @@ export function creditPrice({ operatingPoint, anatomy, rule }) {
     comment: [
       '**What a credit-raising device must convert before the promotion rule would accept it.**',
       '',
-      'The inputs are `benchmarks/aacr-pool-operating-point.json` (the shipped cut on the 177-row pool),',
+      `The inputs are \`benchmarks/aacr-pool-operating-point.json\` (the shipped cut on the ${Number(rowSet.pullRequests ?? 0)}-row pool),`,
       '`benchmarks/aacr-absent-anatomy.json` (where the absent reference comments sit) and',
       '`packages/intelligence/config/promotion-rule.json` (the bar a challenger clears). No model is called.',
       '',
