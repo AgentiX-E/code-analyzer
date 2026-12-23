@@ -62,32 +62,32 @@
   point — a row without one is not accepted, whatever its unit coverage, because the last three defects here were joins
   between components that each passed their own tests.</p>
   <ul class="tiles">
-    <li><b>163</b><span>capabilities</span></li>
-    <li><b>159</b><span>done</span></li>
+    <li><b>164</b><span>capabilities</span></li>
+    <li><b>160</b><span>done</span></li>
     <li><b>4</b><span>partial</span></li>
     <li><b>0</b><span>not built</span></li>
     <li><b>157</b><span>with an end-to-end case</span></li>
-    <li><b>142</b><span>ours only</span></li>
+    <li><b>143</b><span>ours only</span></li>
     <li><b>0</b><span>competitor only</span></li>
   </ul>
 </header>
 <nav>
-  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">163</span></button>
+  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">164</span></button>
   <button data-filter="NONE" aria-pressed="false">Not built <span style="opacity:.6">0</span></button>
   <button data-filter="PART" aria-pressed="false">Partial <span style="opacity:.6">4</span></button>
-  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">159</span></button>
+  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">160</span></button>
   <button data-filter="C" aria-pressed="false">Competitor only <span style="opacity:.6">0</span></button>
-  <button data-filter="no-e2e" aria-pressed="false">No end-to-end case <span style="opacity:.6">6</span></button>
+  <button data-filter="no-e2e" aria-pressed="false">No end-to-end case <span style="opacity:.6">7</span></button>
   <input id="q" type="search" placeholder="filter by capability, file or surface" aria-label="filter">
 </nav>
 <main>
   <section>
-    <h2>developer opening a pull request, I want a review I can act on<span class="count">24</span></h2>
+    <h2>developer opening a pull request, I want a review I can act on<span class="count">25</span></h2>
     <p class="mix">
-      <span class="mine">ours-only 18</span>
+      <span class="mine">ours-only 19</span>
       <span class="public">public 6</span>
       <span class="rival">competitor-only 0</span>
-      <span class="ok">every row has an end-to-end case</span>
+      <span class="gap">1 without an end-to-end case</span>
       <span>0 partial</span>
     </p>
     <table>
@@ -289,7 +289,7 @@
         <td class="proof"><code>a-review-can-ask-who-calls-a-symbol (29)</code></td>
         <td class="proof"><code>a-reviewer-can-ask-who-calls-a-symbol-before-it-comments (1)</code></td>
         <td><span class="state DONE">DONE</span></td>
-        <td class="why">DONE (§339) — R-316. find_callers scans eligible source files for a plain identifier and reports each reference with path, line, kind (call or mention), text and innermost enclosing declaration; find_callees lists the calls within one declaration or a whole file and resolves same-file declaration lines. Every lookup stops at stated file, character and hit ceilings carried in CallScanCoverage (complete, file-limit, char-limit, hit-limit, truncated-read), refuses a non-identifier symbol, skips declarations and imports, masks comments and string bodies while keeping TypeScript and JavaScript template interpolation code visible, and charges an independent per-group maxCallLookups budget (default 3) with callLookups, callScanFiles and callScanChars in the agent ledger and a Call graph: line in the CLI report. 29 unit cases (100% statements, branches, functions and lines on call-graph.ts), 1 E2E case; no paid model dispatch ($0).</td>
+        <td class="why">DONE (§339) — R-316. find_callers scans eligible source files for a plain identifier and reports each reference with path, line, kind (call or mention), text and innermost enclosing declaration; find_callees lists the calls within one declaration or a whole file and resolves same-file declaration lines. Every lookup stops at stated file, character and hit ceilings carried in CallScanCoverage (complete, file-limit, char-limit, hit-limit, truncated-read), refuses a non-identifier symbol, skips declarations and imports, masks comments and string bodies while keeping TypeScript and JavaScript template interpolation code visible, and charges an independent per-group maxCallLookups budget (default 3) with callLookups, callScanFiles and callScanChars in the agent ledger and a Call graph: line in the CLI report. 29 unit cases (100% statements, branches, functions and lines on call-graph.ts), 1 E2E case; no paid model dispatch ($0). DONE (§347, §349) — R-320. Paid Martian confirmation of the arm (run 51220834459, agent: on, 50/50 pull requests, 0 repository failures, 1,828 model calls and 3,895 tool calls, 49 checkouts, 62 caller/callee lookups over 18,740 files, generation spend $2.367965): 247 emitted, 80 TP — all-173 P 0.3239 / R 0.4624 / F1 0.3810; Core-158 78 TP at P 0.3158 / R 0.4937 / F1 0.3852. Core clears its 0.3735 floor by 1.17 points, all misses 0.3858 by 0.48, so the floor is unchanged and the arm stays opt-in.</td>
       </tr>
       <tr data-state="DONE" data-who="O" data-e2e="true">
         <td class="id">162</td>
@@ -307,7 +307,16 @@
         <td class="proof"><code>the-next-dispatch-buys-the-most-holes-per-window (20)</code></td>
         <td class="proof"><code>the-next-aacr-window-is-chosen-by-holes-it-closes (5)</code></td>
         <td><span class="state DONE">DONE</span></td>
-        <td class="why">DONE (§342) — R-318. The 2026-12-22 same-LLM run 51075064789 bought 4 new competitor rows; merging them into benchmarks/aacr/competitor-baseline.json moved the record from 161 to 165 of 196 pull requests (31 holes, 145 of 1,506 reference comments missing) and the pooled head-to-head from 161 to 165 paired rows / 1,361 goldens: ours 962 comments, 469 TP, P 0.4875 / R 0.3446 / F1 0.4038 against the competitor 389 / 190 / 0.4884 / 0.1396 / 0.2171, gap +0.1867 F1 and +0.2709 at its own volume. The pool operating point re-derived on 165 rows reads shipped budget:12 F1 0.4038 against the best cut budget:20 0.4111 (+0.0073, still refused under the 0.0281 bar; 0 of 79 cuts admissible, leave-one-row-out 161/165 folds at 0.4089); the absent anatomy re-read 653 goldens (422 at-line, 172 elsewhere, 59 none) with one sampled seat re-labelled on the same axes (1 of 40 same claim). The hole-window reading ranks contiguous windows of the corpus order on the goldens their holes hold and names the best 25-pull-request dispatch: skip 159 / max 25, closing 10 holes for 58 goldens with 15 replayed rows and 10 recorded rows ($0, no model called). DONE (§345) — R-319. The 2026-12-23 hole-window run 51199100216 (skip 159 / max 25, all 25 reviewed, $1.0303) recorded 2 new competitor rows (ppy/osu#31232, symfony/symfony#61601) and named 8 exclusions (5 keycloak ranges the remote no longer serves, 3 parse failures); merging moved the record from 165 to 167 of 196 pull requests (29 holes, 140 goldens missing) and the pooled head-to-head from 165 to 167 paired rows / 1,366 goldens: ours 963 comments, 470 TP, P 0.4881 / R 0.3441 / F1 0.4036 against the competitor 391 / 190 / 0.4859 / 0.1391 / 0.2163, gap +0.1873 F1 and 0.2709 at its own volume. The slice under deepseek-chat and one judge reads ours file-level F1 0.4167 / pairwise 0.3304 against the competitor 0.2594 / 0.3150 (file-level delta +0.1005); the target stays 0.3739. Six rows (51 goldens) are listed in benchmarks/aacr/unreachable-rows.json; aacr-hole-window.mjs --unreachable keeps them as holes but not as purchases (6 unreachable / 23 reachable) and recommends skip 127 / max 25, closing 7 reachable holes for 43 goldens (18 replay, 7 record, 0 blocked).</td>
+        <td class="why">DONE (§342) — R-318. The 2026-12-22 same-LLM run 51075064789 bought 4 new competitor rows; merging them into benchmarks/aacr/competitor-baseline.json moved the record from 161 to 165 of 196 pull requests (31 holes, 145 of 1,506 reference comments missing) and the pooled head-to-head from 161 to 165 paired rows / 1,361 goldens: ours 962 comments, 469 TP, P 0.4875 / R 0.3446 / F1 0.4038 against the competitor 389 / 190 / 0.4884 / 0.1396 / 0.2171, gap +0.1867 F1 and +0.2709 at its own volume. The pool operating point re-derived on 165 rows reads shipped budget:12 F1 0.4038 against the best cut budget:20 0.4111 (+0.0073, still refused under the 0.0281 bar; 0 of 79 cuts admissible, leave-one-row-out 161/165 folds at 0.4089); the absent anatomy re-read 653 goldens (422 at-line, 172 elsewhere, 59 none) with one sampled seat re-labelled on the same axes (1 of 40 same claim). The hole-window reading ranks contiguous windows of the corpus order on the goldens their holes hold and names the best 25-pull-request dispatch: skip 159 / max 25, closing 10 holes for 58 goldens with 15 replayed rows and 10 recorded rows ($0, no model called). DONE (§345) — R-319. The 2026-12-23 hole-window run 51199100216 (skip 159 / max 25, all 25 reviewed, $1.0303) recorded 2 new competitor rows (ppy/osu#31232, symfony/symfony#61601) and named 8 exclusions (5 keycloak ranges the remote no longer serves, 3 parse failures); merging moved the record from 165 to 167 of 196 pull requests (29 holes, 140 goldens missing) and the pooled head-to-head from 165 to 167 paired rows / 1,366 goldens: ours 963 comments, 470 TP, P 0.4881 / R 0.3441 / F1 0.4036 against the competitor 391 / 190 / 0.4859 / 0.1391 / 0.2163, gap +0.1873 F1 and 0.2709 at its own volume. The slice under deepseek-chat and one judge reads ours file-level F1 0.4167 / pairwise 0.3304 against the competitor 0.2594 / 0.3150 (file-level delta +0.1005); the target stays 0.3739. Six rows (51 goldens) are listed in benchmarks/aacr/unreachable-rows.json; aacr-hole-window.mjs --unreachable keeps them as holes but not as purchases (6 unreachable / 23 reachable) and recommends skip 127 / max 25, closing 7 reachable holes for 43 goldens (18 replay, 7 record, 0 blocked). DONE (§350) — R-320. The 2026-12-23 hole-window run 51220242790 (skip 127 / max 25, 25 reviewed, $1.3752 total) recorded 3 new competitor rows (elasticsearch#118998, #124403, hyperswitch#7353) and named 4 failures (2 ClickHouse ranges unreachable, 2 parse failures: hyperswitch#8063, elasticsearch#120546); merging moved the record from 167 to 170 of 196 pull requests (26 holes, 123 goldens missing; recordedRows 204, origins 8, knownAbsences 28, fingerprint sha256:45b30f31...) and the pooled head-to-head from 167 to 170 paired rows / 1,383 goldens: ours 978 comments, 481 TP, P 0.4918 / R 0.3478 / F1 0.4075 against the competitor 397 / 192 / 0.4836 / 0.1388 / 0.2157, gap +0.1918 F1 and 0.2742 at its own volume. The slice reads ours file-level F1 0.3154 / pairwise 0.2985 against the competitor 0.2819 / 0.3250 (file-level delta +0.0335); the target stays 0.3739. benchmarks/aacr/unreachable-rows.json now lists 8 rows / 72 goldens (ClickHouse#85266, #74070 added); the hole window reads 8 unreachable / 18 reachable holes and recommends skip 6 / max 25, closing 3 reachable holes for 16 goldens (22 replay, 3 record, 0 blocked).</td>
+      </tr>
+      <tr data-state="DONE" data-who="O" data-e2e="false">
+        <td class="id">164</td>
+        <td class="cap">A researcher can dispatch the reading agent arm on the Martian board with one input, and the artifact records the arm, its repository route and its lookup counters beside the judge row<span class="surface">harness (.github/scripts/run-martian-harness.mjs, martian-harness.yml agent input), benchmarks (martian-harness-agent.json, martian-pool-comparison-agent.json, martian-field-agent.json)</span></td>
+        <td><span class="tag O">ours only</span></td>
+        <td class="proof"><code>the-reading-agent-reaches-the-martian-harness (8)</code></td>
+        <td class="proof"><span class="none">no end-to-end case</span></td>
+        <td><span class="state DONE">DONE</span></td>
+        <td class="why">DONE (§347, §349) — R-320. The dispatch input agent (off default / on, env MARTIAN_AGENT) builds ReviewAgent from BASELINE_AGENT_OPTIONS and DEFAULT_AGENT_LIMITS, checks each pull request out at its head commit with an API fallback, labels findings lane: agent, passes them through the shipped emission profile and records configuration.agent plus agentArm. The paid confirmation (51220834459, 50 PRs, 0 failures) reads all-173 F1 0.3810 / Core-158 0.3852 against floors 0.3858 / 0.3735; martian-field.mjs carries configuration.agent into the record and validates it.</td>
       </tr>
       </tbody>
     </table>

@@ -18,17 +18,17 @@
       "name": "pool",
       "runId": "pool",
       "budget": 12,
-      "rows": 167,
-      "goldens": 1366,
-      "kept": 963,
+      "rows": 170,
+      "goldens": 1383,
+      "kept": 978,
       "base": {
-        "emitted": 963,
-        "truePositives": 470,
-        "falsePositives": 493,
-        "falseNegatives": 896,
-        "precision": 0.48805815160955346,
-        "recall": 0.3440702781844802,
-        "f1": 0.403606698153714
+        "emitted": 978,
+        "truePositives": 481,
+        "falsePositives": 497,
+        "falseNegatives": 902,
+        "precision": 0.4918200408997955,
+        "recall": 0.3477946493130875,
+        "f1": 0.4074544684455739
       },
       "ungrounded": {
         "comments": 40,
@@ -68,23 +68,23 @@
       "arms": {
         "unscoped": {
           "point": {
-            "emitted": 923,
-            "truePositives": 466,
-            "falsePositives": 457,
-            "falseNegatives": 900,
-            "precision": 0.504875406283857,
-            "recall": 0.3411420204978038,
-            "f1": 0.4071647007426824
+            "emitted": 938,
+            "truePositives": 477,
+            "falsePositives": 461,
+            "falseNegatives": 906,
+            "precision": 0.5085287846481876,
+            "recall": 0.34490238611713664,
+            "f1": 0.4110297285652736
           },
           "delta": {
-            "precision": 0.0168,
+            "precision": 0.0167,
             "recall": -0.0029,
             "f1": 0.0036
           },
           "perRow": {
             "better": 19,
             "worse": 3,
-            "unchanged": 145,
+            "unchanged": 148,
             "p": 0.0009
           },
           "removed": {
@@ -127,26 +127,26 @@
         },
         "category": {
           "point": {
-            "emitted": 941,
-            "truePositives": 467,
-            "falsePositives": 474,
-            "falseNegatives": 899,
-            "precision": 0.4962805526036132,
-            "recall": 0.3418740849194729,
-            "f1": 0.4048547897702644
+            "emitted": 956,
+            "truePositives": 478,
+            "falsePositives": 478,
+            "falseNegatives": 905,
+            "precision": 0.5,
+            "recall": 0.34562545191612437,
+            "f1": 0.40872167592988456
           },
           "delta": {
             "precision": 0.0082,
             "recall": -0.0022,
-            "f1": 0.0012
+            "f1": 0.0013
           },
           "perRow": {
             "better": 16,
             "worse": 2,
-            "unchanged": 149,
+            "unchanged": 152,
             "p": 0.0013
           },
-          "retention": 0.4881,
+          "retention": 0.491,
           "removed": {
             "comments": 22,
             "claimants": 6,
@@ -196,13 +196,13 @@
         },
         "lane": {
           "point": {
-            "emitted": 955,
-            "truePositives": 469,
-            "falsePositives": 486,
-            "falseNegatives": 897,
-            "precision": 0.49109947643979057,
-            "recall": 0.34333821376281115,
-            "f1": 0.4041361482119776
+            "emitted": 970,
+            "truePositives": 480,
+            "falsePositives": 490,
+            "falseNegatives": 903,
+            "precision": 0.4948453608247423,
+            "recall": 0.3470715835140998,
+            "f1": 0.40798980025499365
           },
           "delta": {
             "precision": 0.003,
@@ -212,10 +212,10 @@
           "perRow": {
             "better": 4,
             "worse": 1,
-            "unchanged": 162,
+            "unchanged": 165,
             "p": 0.375
           },
-          "retention": 0.1786,
+          "retention": 0.1796,
           "removed": {
             "comments": 8,
             "claimants": 1,
@@ -997,7 +997,7 @@
           "name": "no record loses more F1 than the floor",
           "passes": true,
           "value": [
-            0.0012,
+            0.0013,
             -0.0005,
             0.0001
           ]
@@ -1006,7 +1006,7 @@
           "name": "the exemption keeps at least half the device",
           "passes": false,
           "value": [
-            0.4881,
+            0.491,
             0.6158,
             0.2222
           ]
@@ -1048,7 +1048,7 @@
           "name": "the exemption keeps at least half the device",
           "passes": false,
           "value": [
-            0.1786,
+            0.1796,
             0.2655,
             0.1449
           ]
@@ -1072,10 +1072,10 @@
     "records": [
       {
         "name": "pool",
-        "rows": 167,
-        "goldens": 1366,
+        "rows": 170,
+        "goldens": 1383,
         "precision": 0.0082,
-        "f1": 0.0012,
+        "f1": 0.0013,
         "comments": 22,
         "exempt": 18
       },

@@ -151,6 +151,10 @@ export function engineOf(harness, constructorLine, scriptSource = null) {
   // **The ranking policy the arm ranked by**, recorded by R-261's harness and absent on every run before it. A row that
   // named its remarks and scope but not its ordering could not say which of two orderings produced its figures, so the
   // field travels beside the others and is never defaulted.
+  // **The reviewer arm**, recorded by R-320's harness and absent on every earlier record. A row that names its prompt
+  // devices but not the arm would compare the reading agent with the five-lane reviewer as if they were one product.
+  const arm = harness?.configuration?.agent;
+  const reviewerArm = arm === 'on' || arm === 'off' ? { agent: arm } : {};
   const ranking =
     typeof harness?.configuration?.ranking === 'string' && harness.configuration.ranking !== ''
       ? { ranking: harness.configuration.ranking }
@@ -167,6 +171,7 @@ export function engineOf(harness, constructorLine, scriptSource = null) {
       ...profile,
       ...entryPoint,
       ...view,
+      ...reviewerArm,
       ...ranking,
     };
   if (typeof constructorLine === 'string') {
@@ -184,6 +189,7 @@ export function engineOf(harness, constructorLine, scriptSource = null) {
         ...profile,
         ...entryPoint,
         ...view,
+        ...reviewerArm,
         ...ranking,
       };
   }
@@ -366,7 +372,8 @@ function main() {
         engine.contextProjection !== 'off') ||
       (engine.cachePrefix !== undefined &&
         engine.cachePrefix !== 'on' &&
-        engine.cachePrefix !== 'off')
+        engine.cachePrefix !== 'off') ||
+      (engine.agent !== undefined && engine.agent !== 'on' && engine.agent !== 'off')
     )
       throw new Error(`the record does not name its engine: ${JSON.stringify(engine)}`);
     const before = JSON.stringify(record.rows);

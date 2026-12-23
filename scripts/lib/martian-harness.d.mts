@@ -37,6 +37,14 @@ export function pullCommits(
   token?: string,
 ): Promise<{ source: string; target: string } | null>;
 
+/** One changed file at one revision: the text, a refusal with a reason, or `absent` for a 404. */
+export function fetchFileAt(
+  url: string,
+  ref: string,
+  path: string,
+  token?: string,
+): Promise<{ ok: true; text: string } | { ok: false; absent?: boolean; reason: string }>;
+
 /** One comment as the field's schema stores it: where it points and what it says. */
 export interface ReviewComment {
   readonly path?: string;

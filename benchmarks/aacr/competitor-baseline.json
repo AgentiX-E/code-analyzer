@@ -1,8 +1,8 @@
 {
   "version": 1,
-  "recordedAt": "2026-12-22",
+  "recordedAt": "2026-12-23",
   "corpus": {
-    "fingerprint": "sha256:26131a78367495c052ee2a30387dd7ab",
+    "fingerprint": "sha256:45b30f313f16a4b45cac7e15dc123aaf",
     "judge": {
       "model": "deepseek-chat",
       "prompt": "aacr-judge-v1"
@@ -12,7 +12,7 @@
     "tool": "open-code-review"
   },
   "provenance": {
-    "measuredAt": "2026-11-09 and 2026-12-22",
+    "measuredAt": "2026-11-09 and 2026-12-23",
     "why": "a result already paid for is an input, and both runs that produced these rows published the per-pair verdicts rather than only a summary, so the record is read instead of re-bought",
     "origins": [
       {
@@ -69,6 +69,14 @@
         "workflowRun": "51199100216",
         "source": "the record-mode artifact of run 51199100216, whose rows this file now replays",
         "checkedBy": "a per-pull golden fingerprint, and the replay of these rows to the figures the run that bought them published"
+      },
+      {
+        "how": "recorded",
+        "pulls": 3,
+        "run": "2026-12-23",
+        "workflowRun": "51220242790",
+        "source": "the record-mode artifact of run 51220242790, whose rows this file now replays",
+        "checkedBy": "a per-pull golden fingerprint, and the replay of these rows to the figures the run that bought them published"
       }
     ],
     "originRule": "a row that carries a `fingerprint` was recorded live and `resolveCompetitor` reports `verified: 'fingerprint'` for it; a row without one was transcribed from an artifact that published only the golden count, and reports `verified: 'count'`",
@@ -81,15 +89,12 @@
         "https://github.com/astral-sh/uv/pull/12941",
         "https://github.com/comfyanonymous/ComfyUI/pull/7952",
         "https://github.com/comfyanonymous/ComfyUI/pull/9560",
-        "https://github.com/elastic/elasticsearch/pull/118998",
         "https://github.com/elastic/elasticsearch/pull/120546",
-        "https://github.com/elastic/elasticsearch/pull/124403",
         "https://github.com/elastic/elasticsearch/pull/133945",
         "https://github.com/facebook/react/pull/33059",
         "https://github.com/filamentphp/filament/pull/15217",
         "https://github.com/filamentphp/filament/pull/15756",
         "https://github.com/getsentry/sentry/pull/80528",
-        "https://github.com/juspay/hyperswitch/pull/7353",
         "https://github.com/juspay/hyperswitch/pull/8063",
         "https://github.com/keycloak/keycloak/pull/35645",
         "https://github.com/keycloak/keycloak/pull/36457",
@@ -108,7 +113,7 @@
       ],
       "reason": "the recording runs attempted these pull requests and the competitor produced nothing usable, so they are holes in the pairing rather than zeros - a later record-mode run buys exactly these and nothing else. The list is a union across the corpora this file holds, because a run that scores one corpus records nothing about another's holes and used to erase them"
     },
-    "recordedRows": 201,
+    "recordedRows": 204,
     "transcribedRows": 14
   },
   "pulls": {
@@ -25262,6 +25267,103 @@
       "findings": 2,
       "fingerprint": "sha256:8d1cbbd962a64db3259aa5795b499408"
     },
+    "https://github.com/elastic/elasticsearch/pull/118998": {
+      "matches": [
+        [],
+        [
+          0
+        ],
+        []
+      ],
+      "goldens": 1,
+      "keep": [
+        false,
+        true,
+        true
+      ],
+      "detail": [
+        {
+          "path": "server/src/main/java/org/elasticsearch/inference/UnifiedCompletionRequest.java",
+          "startLine": 125,
+          "endLine": 130,
+          "severity": "high",
+          "category": "bug",
+          "score": 0.4393,
+          "features": {
+            "grounded": true,
+            "quotesDiff": false,
+            "namesSymbol": true,
+            "proposesChange": false,
+            "hedged": true,
+            "agreement": 1,
+            "severity": "high",
+            "lane": null
+          },
+          "scoreTerms": {
+            "agreement": false,
+            "lane": false
+          },
+          "actionable": false,
+          "matchedGoldens": [],
+          "text": "`content` is now optional, so `Message.content()` can be `null`, but the serialization :: `content` is now optional, so `Message.content()` can be `null`, but the serialization\npath was not updated to match. `Message.writeTo` still calls `out.writeNamedWriteable(content)` and\nthe `StreamInput` constructor still calls `"
+        },
+        {
+          "path": "x-pack/plugin/inference/src/main/java/org/elasticsearch/xpack/inference/external/request/openai/OpenAiUnifiedChatCompletionRequestEntity.java",
+          "startLine": 81,
+          "endLine": 83,
+          "severity": "medium",
+          "category": "bug",
+          "score": 0.7493,
+          "features": {
+            "grounded": true,
+            "quotesDiff": true,
+            "namesSymbol": true,
+            "proposesChange": true,
+            "hedged": true,
+            "agreement": 1,
+            "severity": "medium",
+            "lane": null
+          },
+          "scoreTerms": {
+            "agreement": false,
+            "lane": false
+          },
+          "actionable": true,
+          "matchedGoldens": [
+            0
+          ],
+          "text": "Handling `null` here silently omits the `content` field rather than emitting an :: Handling `null` here silently omits the `content` field rather than emitting an\nexplicit `\"content\": null`. For OpenAI chat completions, messages produced via tool calls carry\n`\"content\": null` (the field is expected to be present with a"
+        },
+        {
+          "path": "server/src/main/java/org/elasticsearch/inference/UnifiedCompletionRequest.java",
+          "startLine": 125,
+          "endLine": 127,
+          "severity": "low",
+          "category": "maintainability",
+          "score": 0.5133,
+          "features": {
+            "grounded": true,
+            "quotesDiff": true,
+            "namesSymbol": true,
+            "proposesChange": false,
+            "hedged": true,
+            "agreement": 1,
+            "severity": "low",
+            "lane": null
+          },
+          "scoreTerms": {
+            "agreement": false,
+            "lane": false
+          },
+          "actionable": true,
+          "matchedGoldens": [],
+          "text": "Making `content` optional introduces a nullable value that the record :: Making `content` optional introduces a nullable value that the record\ndeclaration does not advertise: `Message.content` is not annotated `@Nullable` (unlike\n`name`/`toolCallId`), so callers such as `OpenAiUnifiedChatCompletionRequestEntity` and an"
+        }
+      ],
+      "unanswered": 0,
+      "findings": 3,
+      "fingerprint": "sha256:2d87bc49b404ca8563940bca1bcbcdbb"
+    },
     "https://github.com/elastic/elasticsearch/pull/119759": {
       "matches": [
         [
@@ -25713,6 +25815,256 @@
       "unanswered": 0,
       "findings": 5,
       "fingerprint": "sha256:28f1196acb49e5aa30cefcb983d39846"
+    },
+    "https://github.com/elastic/elasticsearch/pull/124403": {
+      "matches": [
+        [
+          0
+        ],
+        [],
+        [
+          7
+        ],
+        [
+          0,
+          6
+        ],
+        [
+          0
+        ],
+        [
+          2
+        ],
+        [],
+        []
+      ],
+      "goldens": 8,
+      "keep": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        true,
+        false
+      ],
+      "detail": [
+        {
+          "path": "server/src/main/java/org/elasticsearch/repositories/blobstore/BlobStoreRepository.java",
+          "startLine": 1740,
+          "endLine": 1740,
+          "severity": "high",
+          "category": "bug",
+          "score": 0.5393,
+          "features": {
+            "grounded": true,
+            "quotesDiff": false,
+            "namesSymbol": true,
+            "proposesChange": false,
+            "hedged": false,
+            "agreement": 1,
+            "severity": "high",
+            "lane": null
+          },
+          "scoreTerms": {
+            "agreement": false,
+            "lane": false
+          },
+          "actionable": false,
+          "matchedGoldens": [
+            0
+          ],
+          "text": "The new hard assertion `assertCurrentThreadPool(ThreadPool.Names.SNAPSHOT)` makes :: The new hard assertion `assertCurrentThreadPool(ThreadPool.Names.SNAPSHOT)` makes\n`BlobStoreRepository#finalizeSnapshot` unusable from any caller that is not already running on a\n`SNAPSHOT` thread. This is a behaviour change beyond the"
+        },
+        {
+          "path": "server/src/main/java/org/elasticsearch/snapshots/SnapshotsService.java",
+          "startLine": 1403,
+          "endLine": 1403,
+          "severity": "medium",
+          "category": "bug",
+          "score": 0.5093,
+          "features": {
+            "grounded": true,
+            "quotesDiff": false,
+            "namesSymbol": true,
+            "proposesChange": false,
+            "hedged": false,
+            "agreement": 1,
+            "severity": "medium",
+            "lane": null
+          },
+          "scoreTerms": {
+            "agreement": false,
+            "lane": false
+          },
+          "actionable": false,
+          "matchedGoldens": [],
+          "text": "`finalizeSnapshotEntry` now dispatches to the SNAPSHOT executor but :: `finalizeSnapshotEntry` now dispatches to the SNAPSHOT executor but\n`currentlyFinalizing` is a `synchronizedSet` and the `assert\nrepositoryOperations.assertNotQueued(snapshot)` / `tryEnterRepoLoop`-related state is shared.\nPreviously this bookkeepin"
+        },
+        {
+          "path": "server/src/main/java/org/elasticsearch/snapshots/SnapshotsService.java",
+          "startLine": 1590,
+          "endLine": 1597,
+          "severity": "medium",
+          "category": "bug",
+          "score": 0.4093,
+          "features": {
+            "grounded": true,
+            "quotesDiff": false,
+            "namesSymbol": true,
+            "proposesChange": false,
+            "hedged": true,
+            "agreement": 1,
+            "severity": "medium",
+            "lane": null
+          },
+          "scoreTerms": {
+            "agreement": false,
+            "lane": false
+          },
+          "actionable": false,
+          "matchedGoldens": [
+            7
+          ],
+          "text": "In `onRejection`, only `EsRejectedExecutionException` with :: In `onRejection`, only `EsRejectedExecutionException` with\n`isExecutorShutdown()==true` is treated as a shutdown rejection; everything else falls back to\n`onFailure`, which logs an error and asserts false. Given the doc of `AbstractRunnable#onRejection`\n(\"sh"
+        },
+        {
+          "path": "server/src/main/java/org/elasticsearch/repositories/blobstore/BlobStoreRepository.java",
+          "startLine": 1770,
+          "endLine": 1770,
+          "severity": "medium",
+          "category": "bug",
+          "score": 0.4093,
+          "features": {
+            "grounded": true,
+            "quotesDiff": false,
+            "namesSymbol": true,
+            "proposesChange": false,
+            "hedged": true,
+            "agreement": 1,
+            "severity": "medium",
+            "lane": null
+          },
+          "scoreTerms": {
+            "agreement": false,
+            "lane": false
+          },
+          "actionable": false,
+          "matchedGoldens": [
+            0,
+            6
+          ],
+          "text": "This is a behavioural change in how the listener is completed. :: This is a behavioural change in how the listener is completed.\n`getRepositoryData(executor, listener)` is documented to forward the listener: if `RepositoryData`\nis not immediately available it wraps it in a `ThreadedActionListener` and completes it\nasyn"
+        },
+        {
+          "path": "server/src/main/java/org/elasticsearch/snapshots/SnapshotsService.java",
+          "startLine": 1591,
+          "endLine": 1594,
+          "severity": "medium",
+          "category": "bug",
+          "score": 0.4093,
+          "features": {
+            "grounded": true,
+            "quotesDiff": false,
+            "namesSymbol": true,
+            "proposesChange": false,
+            "hedged": true,
+            "agreement": 1,
+            "severity": "medium",
+            "lane": null
+          },
+          "scoreTerms": {
+            "agreement": false,
+            "lane": false
+          },
+          "actionable": false,
+          "matchedGoldens": [
+            0
+          ],
+          "text": "On shutdown rejection, `handleFinalizationFailure` is invoked from the caller thread :: On shutdown rejection, `handleFinalizationFailure` is invoked from the caller thread\n(the thread that called `finalizeSnapshotEntry`, i.e. a cluster-state-applier / master-update\nthread), because `onRejection` runs inside `execute()"
+        },
+        {
+          "path": "server/src/main/java/org/elasticsearch/repositories/blobstore/BlobStoreRepository.java",
+          "startLine": 1838,
+          "endLine": 1843,
+          "severity": "low",
+          "category": "bug",
+          "score": 0.4733,
+          "features": {
+            "grounded": true,
+            "quotesDiff": false,
+            "namesSymbol": true,
+            "proposesChange": false,
+            "hedged": false,
+            "agreement": 1,
+            "severity": "low",
+            "lane": null
+          },
+          "scoreTerms": {
+            "agreement": false,
+            "lane": false
+          },
+          "actionable": false,
+          "matchedGoldens": [
+            2
+          ],
+          "text": "The SnapshotInfo blob write now runs inline on the current SNAPSHOT thread instead of :: The SnapshotInfo blob write now runs inline on the current SNAPSHOT thread instead of\nbeing dispatched to the pool. Because the surrounding `try (var allMetaListeners = ...)` block is\nentered directly on that thread, any failure of"
+        },
+        {
+          "path": "server/src/main/java/org/elasticsearch/snapshots/SnapshotsService.java",
+          "startLine": 1458,
+          "endLine": 1460,
+          "severity": "low",
+          "category": "maintainability",
+          "score": 0.5133,
+          "features": {
+            "grounded": true,
+            "quotesDiff": true,
+            "namesSymbol": true,
+            "proposesChange": false,
+            "hedged": true,
+            "agreement": 1,
+            "severity": "low",
+            "lane": null
+          },
+          "scoreTerms": {
+            "agreement": false,
+            "lane": false
+          },
+          "actionable": true,
+          "matchedGoldens": [],
+          "text": "`metadataListener` is now a `ListenableFuture` that is completed :: `metadataListener` is now a `ListenableFuture` that is completed\nsynchronously via `ActionListener.completeWith`, and `addListener` is invoked immediately\nafterwards. This only works because `ListenableFuture`/`SubscribableListener` supports retention "
+        },
+        {
+          "path": "server/src/main/java/org/elasticsearch/snapshots/SnapshotsService.java",
+          "startLine": 1599,
+          "endLine": 1604,
+          "severity": "low",
+          "category": "bug",
+          "score": 0.3733,
+          "features": {
+            "grounded": true,
+            "quotesDiff": false,
+            "namesSymbol": true,
+            "proposesChange": false,
+            "hedged": true,
+            "agreement": 1,
+            "severity": "low",
+            "lane": null
+          },
+          "scoreTerms": {
+            "agreement": false,
+            "lane": false
+          },
+          "actionable": false,
+          "matchedGoldens": [],
+          "text": "`doRun()` no longer wraps its body in `try/catch`, and `AbstractRunnable#run()` routes :: `doRun()` no longer wraps its body in `try/catch`, and `AbstractRunnable#run()` routes\n`doRun()` exceptions to `onFailure`. That is intentional, but note that `onFailure` unconditionally\ndoes `assert false : ...`, so any genuine e"
+        }
+      ],
+      "unanswered": 0,
+      "findings": 8,
+      "fingerprint": "sha256:206dc6a7986e5028adb4648b3c6ecb0b"
     },
     "https://github.com/elastic/elasticsearch/pull/125732": {
       "matches": [
@@ -34777,6 +35129,103 @@
       "unanswered": 0,
       "findings": 6,
       "fingerprint": "sha256:f8df3ff9abe614fac3db101b82fdaaaa"
+    },
+    "https://github.com/juspay/hyperswitch/pull/7353": {
+      "matches": [
+        [
+          1
+        ],
+        [],
+        []
+      ],
+      "goldens": 8,
+      "keep": [
+        true,
+        true,
+        true
+      ],
+      "detail": [
+        {
+          "path": "crates/api_models/src/events/payment.rs",
+          "startLine": 13,
+          "endLine": 14,
+          "severity": "low",
+          "category": "maintainability",
+          "score": 0.6133,
+          "features": {
+            "grounded": true,
+            "quotesDiff": true,
+            "namesSymbol": true,
+            "proposesChange": false,
+            "hedged": false,
+            "agreement": 1,
+            "severity": "low",
+            "lane": null
+          },
+          "scoreTerms": {
+            "agreement": false,
+            "lane": false
+          },
+          "actionable": true,
+          "matchedGoldens": [
+            1
+          ],
+          "text": "This `#[cfg(all(feature = \"v2\", feature = \"payment_methods_v2\"))]` import is :: This `#[cfg(all(feature = \"v2\", feature = \"payment_methods_v2\"))]` import is\nidentical in content and path to the `any(v2, v1) && not(payment_methods_v2)` import two lines\nabove, so it does not conflict, but it is now redundant with the mor"
+        },
+        {
+          "path": "crates/api_models/src/events/payment.rs",
+          "startLine": 168,
+          "endLine": 168,
+          "severity": "low",
+          "category": "maintainability",
+          "score": 0.6133,
+          "features": {
+            "grounded": true,
+            "quotesDiff": true,
+            "namesSymbol": true,
+            "proposesChange": false,
+            "hedged": false,
+            "agreement": 1,
+            "severity": "low",
+            "lane": null
+          },
+          "scoreTerms": {
+            "agreement": false,
+            "lane": false
+          },
+          "actionable": true,
+          "matchedGoldens": [],
+          "text": "Now that `PaymentsResponse` is imported from the unconditional block, this :: Now that `PaymentsResponse` is imported from the unconditional block, this\nimpl resolves to the same type as the v1 impl at line 213. `PaymentsResponse` is defined twice (v1\nat payments.rs:4586 and v2 at 5291) with the same name, so only one "
+        },
+        {
+          "path": "crates/api_models/src/events/payment.rs",
+          "startLine": 17,
+          "endLine": 17,
+          "severity": "low",
+          "category": "style",
+          "score": 0.5133,
+          "features": {
+            "grounded": true,
+            "quotesDiff": true,
+            "namesSymbol": true,
+            "proposesChange": false,
+            "hedged": true,
+            "agreement": 1,
+            "severity": "low",
+            "lane": null
+          },
+          "scoreTerms": {
+            "agreement": false,
+            "lane": false
+          },
+          "actionable": true,
+          "matchedGoldens": [],
+          "text": "The import ordering introduced here is no longer consistent with the rest of the file: :: The import ordering introduced here is no longer consistent with the rest of the file:\nthe `#[cfg(feature = \"v1\")]` block (lines 15-29) and the unconditional `use crate::{...}` block\n(lines 30-43) import from the same two modules "
+        }
+      ],
+      "unanswered": 0,
+      "findings": 3,
+      "fingerprint": "sha256:3c8baa92ff7a662bf17aae1cbfe80299"
     },
     "https://github.com/juspay/hyperswitch/pull/9130": {
       "matches": [

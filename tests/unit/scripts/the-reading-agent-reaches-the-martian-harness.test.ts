@@ -12,14 +12,25 @@
  *      fallback and counted;
  *   4. every finding is labelled `agent` and travels through the same emission gate and budget as the lanes.
  */
+import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
+import { profileIndex } from '../../../scripts/lib/corpus-profile.mjs';
+import { matchingOf } from '../../../scripts/lib/judge-matrix.mjs';
+import { goldenCategoriesOf } from '../../../scripts/martian-pooled-price.mjs';
+
 const ROOT = join(import.meta.dirname, '..', '..', '..');
 const HARNESS = readFileSync(join(ROOT, '.github', 'scripts', 'run-martian-harness.mjs'), 'utf8');
 const WORKFLOW = readFileSync(join(ROOT, '.github', 'workflows', 'martian-harness.yml'), 'utf8');
+const HARNESS_JSON = (): any =>
+  JSON.parse(readFileSync(join(ROOT, 'benchmarks', 'martian-harness-agent.json'), 'utf8'));
+const MATRIX = (): any =>
+  JSON.parse(readFileSync(join(ROOT, 'benchmarks', 'martian-pool-matrix-agent.json'), 'utf8'));
+const RECORD = (): any =>
+  JSON.parse(readFileSync(join(ROOT, 'benchmarks', 'martian-field-agent.json'), 'utf8'));
 
 describe('the reading agent reaches the Martian harness', () => {
   it('reads MARTIAN_AGENT, defaults to the five lanes, and records the arm on the configuration', () => {
@@ -87,5 +98,71 @@ describe('the reading agent reaches the Martian harness', () => {
     expect(HARNESS).toContain('callScanChars');
     expect(HARNESS).toContain('draftsFiled');
     expect(HARNESS).toContain('agentArm: AGENT');
+  });
+});
+
+describe('the reading agent reading is declared on both denominators', () => {
+  it('records the arm, its acceptance counters and the committed readback', () => {
+    const harness = HARNESS_JSON();
+    expect(harness.configuration.agent).toBe('on');
+    expect(harness.prsScored).toBe(50);
+    expect(harness.prsWithoutDiff).toBe(0);
+    expect(harness.agentArm.counters.pulls).toBe(50);
+    expect(harness.agentArm.counters.checkoutFailures).toBe(0);
+    expect(harness.agentArm.counters.noRepository).toBe(0);
+    expect(harness.agentArm.counters.callLookups).toBeGreaterThan(0);
+    expect(harness.generationSpend.failures).toBe(0);
+    const comparison = JSON.parse(
+      readFileSync(join(ROOT, 'benchmarks', 'martian-pool-comparison-agent.json'), 'utf8'),
+    );
+    expect(comparison.prsScored).toBe(50);
+    expect(comparison.judgeUnanswered).toBe(0);
+    expect(comparison.judgedPairs).toBe(1153);
+    const record = RECORD();
+    expect(record.run.id).toBe('51220834459');
+    expect(record.configuration.agent).toBe('on');
+    expect(record.rows.find((row: any) => row.isOurs)).toMatchObject({
+      candidates: 247,
+      tp: 80,
+      fp: 167,
+      fn: 93,
+      goldens: 173,
+    });
+    expect(() =>
+      execFileSync(
+        'node',
+        ['scripts/martian-field.mjs', '--check', 'benchmarks/martian-field-agent.json'],
+        { cwd: ROOT, encoding: 'utf8' },
+      ),
+    ).not.toThrow();
+  });
+
+  it('recomputes the Core-158 row from the matrix and the committed golden categories', () => {
+    const matrix = MATRIX();
+    const categories = goldenCategoriesOf(join(ROOT, 'benchmarks', 'martian', 'golden_comments'));
+    let emitted = 0;
+    let coreTp = 0;
+    let coreGoldens = 0;
+    for (const [url, entry] of Object.entries<any>(matrix.prs)) {
+      const rows = entry.tools['agentix-e'].rows.filter((row: any) => row.emitted !== false);
+      emitted += rows.length;
+      const core = profileIndex(categories[url] ?? [], 'core');
+      coreGoldens += core.size;
+      const remapped = rows.map((row: any) => ({
+        matches: (row.matches ?? [])
+          .map((golden: number) => core.get(golden))
+          .filter((golden: number | undefined) => golden !== undefined),
+      }));
+      coreTp += matchingOf(remapped).truePositives;
+    }
+    expect(emitted).toBe(247);
+    expect(coreGoldens).toBe(158);
+    expect(coreTp).toBe(78);
+    const precision = coreTp / emitted;
+    const recall = coreTp / coreGoldens;
+    const f1 = (2 * precision * recall) / (precision + recall);
+    expect(precision).toBeCloseTo(0.3158, 4);
+    expect(recall).toBeCloseTo(0.4937, 4);
+    expect(f1).toBeCloseTo(0.3852, 4);
   });
 });

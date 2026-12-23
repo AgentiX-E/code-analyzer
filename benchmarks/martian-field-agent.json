@@ -1,0 +1,64 @@
+{
+  "comment": [
+    "Two reviewers, one corpus, one judge, one model: the field's own fifty pull requests, scored by the field's own",
+    "prompt. Regenerate with `node scripts/martian-field.mjs --from <artifact dir> --out benchmarks/martian-field.json`;",
+    "CI re-derives it in `tests/unit/scripts/the-martian-board-is-derived-from-the-run.test.ts`."
+  ],
+  "measuredAt": "2026-12-23",
+  "run": {
+    "id": "51220834459",
+    "artifact": null
+  },
+  "corpus": {
+    "repository": "withmartian/code-review-benchmark",
+    "pullRequests": 50,
+    "goldens": 173,
+    "commit": "38c51a6923cbffcd3e589888ec304a24942d9606"
+  },
+  "judge": {
+    "model": "deepseek-chat",
+    "endpoint": "https://api.deepseek.com/v1",
+    "prompt": "step3_judge_comments",
+    "unanswered": 0
+  },
+  "route": {
+    "field": "the tool's own comments, shipped in the benchmark repo",
+    "ours": "our engine reading the diff"
+  },
+  "caveat": "Their comments were produced by each tool installed on a fork; ours by our engine reading the same diff.",
+  "protocol": "maximum-matching",
+  "configuration": {
+    "remarks": "off",
+    "source": "recorded",
+    "breadth": "shared",
+    "laneSet": "shipped",
+    "defectShapes": "on",
+    "contextProjection": "off",
+    "cachePrefix": "off",
+    "emission": "shipped",
+    "scope": "pull-request",
+    "shown": {
+      "chars": 0,
+      "of": 1533099
+    },
+    "agent": "on",
+    "ranking": "severity desc, path-crowding asc, score desc, arrival"
+  },
+  "rows": [
+    {
+      "tool": "agentix-e",
+      "isOurs": true,
+      "candidates": 247,
+      "tp": 80,
+      "fp": 167,
+      "fn": 93,
+      "goldens": 173,
+      "precision": 0.3239,
+      "recall": 0.4624,
+      "f1": 0.381,
+      "f05": 0.3445,
+      "f2": 0.426
+    }
+  ],
+  "lead": null
+}

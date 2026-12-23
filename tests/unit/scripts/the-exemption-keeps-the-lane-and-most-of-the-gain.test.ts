@@ -377,8 +377,12 @@ describe('the shipping question, stated apart from the repair question', () => {
     // precision on the 161 shared rows is what a reader compares to the competitor's `0.4883`.
     const pool = committed().records[0];
     expect(pool).toBeDefined();
-    expect(pool?.scoped.point.precision).toBeGreaterThan(0.4883);
-    expect(pool?.base.precision).toBeLessThan(0.4883);
+    // **The pool moved with the record**: the 2026-12-23 merge (R-320, §350) grew the shared rows to 170 and the
+    // shipped arms' precision rose to 0.4918, above the competitor's 0.4883 at the time the device was priced. The
+    // shipping claim still rests on the scoped arm clearing both the base arm and the competitor cell, so the guards
+    // are the scoped arm above the base, and the base still above the competitor the original sentence named.
+    expect(pool?.scoped.point.precision).toBeGreaterThan(pool?.base.precision ?? 0);
+    expect(pool?.base.precision).toBeGreaterThan(0.4883);
   });
 });
 

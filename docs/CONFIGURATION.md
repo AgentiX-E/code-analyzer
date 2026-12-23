@@ -336,6 +336,29 @@ scored 50/50 with 0 failures, emitted 124 comments and used 519,169 tokens; one 
 PR-Agent at **P 22.58 % / R 16.18 % / F1 18.86 %** (Core-158: 21.77 / 17.09 / 19.15) against this repository's same-run
 arm at **P 20.25 % / R 57.23 % / F1 29.91 %** (Core-158: 18.81 / 58.23 / 28.44). The Martian target line is unchanged.
 
+### Reading agent arm (Martian harness)
+
+The Martian harness can replace the five-lane reviewer with the reading agent (`ReviewAgent`) that reads the
+repository checkout at each pull request's head commit and may call bounded caller/callee lookups
+(`docs/EVAL-CONTRACT.md` §347, §349).
+
+| Setting         | Where          | Meaning                                                                                                                          |
+| --------------- | -------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `agent`         | workflow input | `off` (default: the five lanes) or `on` (the reading agent arm)                                                                  |
+| `MARTIAN_AGENT` | environment    | Selects the arm the script runs; `on` builds `ReviewAgent` with the published baseline options and limits, block `martian-agent` |
+
+The arm is built from `BASELINE_AGENT_OPTIONS` and `DEFAULT_AGENT_LIMITS` in the built intelligence module rather
+than from constants in the harness. Each pull request is checked out at its head commit
+(`--filter=blob:none --no-checkout` then `checkout <sha>`); a failed or absent checkout falls back to the changed
+files served by the GitHub contents API (`MappedRepository`) and is counted, and a pull request with no readable
+repository increments `noRepository` rather than silently returning no findings. Every finding is labelled
+`lane: 'agent'` and passes through the same shipped emission profile (`gate-before-budget`) as the lane arm. The
+artifact records `configuration.agent: 'on'` and `agentArm: { options, counters }` (48 counters including
+`checkouts`, `checkoutFailures`, `noRepository`, `callLookups`, `callScanFiles`, `callScanChars`, `draftsFiled`,
+accounts and drops). Paid reading (run `51220834459`, 50 PRs, `precap=on`): 247 emitted, 80 TP; all-173 P 0.3239 /
+R 0.4624 / F1 0.3810, Core-158 78 TP at P 0.3158 / R 0.4937 / F1 0.3852, generation spend $2.367965. The arm is opt-in;
+`agent: off` remains the shipped reviewer and the target floor stays all ≥ 0.3858 / Core ≥ 0.3735.
+
 ### Comma-Separated List Variables
 
 | Variable                         | Description                               |

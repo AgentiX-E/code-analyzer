@@ -32912,3 +32912,112 @@ either replayed (fingerprint match) or recorded, with any exclusion named (parse
 is added to the list only if its failure is `stage: range` and `not our ref` with the same golden count). The target
 floor stays **0.3739**: the competitor's same-LLM slice reading is reported beside it and the target rises only if the
 competitor exceeds it.
+
+### 349 R-320 (2026-12-23): the reading-agent Martian arm is confirmed on the fifty-PR board (R2)
+
+**1. The run.** One dispatch of `martian-harness.yml` (run
+[`51220834459`](https://github.com/AgentiX-E/code-analyzer/actions/runs/51220834459), head `960b403`, §347 inputs:
+`agent=on`, `competitor=off`, `max_pull_requests=50`, `scope=pull-request`, `lane_set=shipped`, `defect_shapes=on`,
+`context_projection=off`, `cache_prefix=off`, `remarks=off`, `emission=shipped`, `precap=on`, `max_usd=30`,
+`max_pairs=12000`) completed success and reviewed 50/50 pull requests. The artifact records `configuration.agent:
+'on'`, `prsWithoutDiff: 0`, `preCap: { candidates: 258, emitted: 247 }`, `totalFindings: 247`. Committed artifacts:
+`benchmarks/martian-harness-agent.json`, `benchmarks/martian-pool-comparison-agent.json`,
+`benchmarks/martian-pool-matrix-agent.json`, `benchmarks/martian-selection-curve-agent.json` and the derived readback
+`benchmarks/martian-field-agent.json` (`node scripts/martian-field.mjs --from <artifact dir> --precap on --run
+51220834459`, which now carries `configuration.agent` in the record and validates it in `--check`).
+
+**2. Acceptance and what the arm did.** The pre-registered conditions hold: `prsScored == 50`, `noRepository == 0`,
+`checkoutFailures == 0`, `configuration.agent: 'on'`, the published options and limits recorded, and the judge answered
+every one of 1,153 pairs (0 unanswered; 1,153 cached; judge `deepseek-chat`, prompt `step3_judge_comments`). The arm
+made 1,828 model calls (0 failures, 0 retries; 12,462,876 prompt / 5,965,056 cache-hit / 6,497,820 cache-miss /
+319,024 completion tokens), ran 3,895 tools, completed 49 checkouts, read 16,585,264 characters, filed 279 drafts,
+filtered 2, disambiguated 16, made 62 caller/callee lookups across 18,740 scanned files / 58,022,398 scanned
+characters, and accounted the 50 pulls as 179 commented / 289 reviewed-clean / 121 unaccounted / 84 skipped (drops:
+over-budget 15, duplicate 3, filtered 2, snippet-not-found 1). Generation spend **$2.367965** (cache-neutral
+$4.121692, 47.86 % cache hits).
+
+**3. The reading.**
+
+| Arm on run `51220834459` (all-173 / Core-158) | emitted |      TP |     P |     R |      F1 all | P Core | R Core |     F1 Core |
+| --------------------------------------------- | ------: | ------: | ----: | ----: | ----------: | -----: | -----: | ----------: |
+| reading agent (`agent: on`, shipped emission) |     247 | 80 / 78 | 32.39 | 46.24 |   **38.10** |  31.58 |  49.37 |   **38.52** |
+| shipped five lanes (R-312, run `50978119527`) |     489 | 99 / 92 | 20.25 | 57.23 |       29.91 |  18.81 |  58.23 |       28.44 |
+| corroborated gate-before-budget (R-314)       |     245 | 79 / 76 | 32.24 | 45.66 |       37.80 |  31.02 |  48.10 |       37.72 |
+| pre-registered target floor (unchanged)       |         |         |       |       | **≥ 38.58** |        |        | **≥ 37.35** |
+
+- **Against the shipped lane arm:** **+8.19 F1 points all-173 / +10.08 Core-158**; precision +12.14 all / +12.77 Core
+  with 242 fewer emitted comments (247 vs 489) and recall -10.99 all / -8.86 Core. Against the best measured arm
+  before this run (R-314 corroborated, 37.80 / 37.72): +0.30 / +0.80 F1.
+- **The pre-registered prediction was P 28.0 / R 64.0 / F1 39.1** (≈ +1.3 over the 37.80 arm). The arm landed at
+  P 32.39 / R 46.24 / F1 38.10: precision +4.39 above prediction, recall 17.76 below, F1 1.00 below. The predicted
+  recall did not materialise at the 247-comment emission; the agent's recall (46.24 %) sits below the shipped lanes'
+  57.23 % even though its precision is 12 points higher. The bounded tools added information (the falsifier - at or
+  below the shipped arm's 29.91 / 28.44 - is not triggered and is far away), but the device did not clear both floors.
+- **Verdict:** the row is accepted as a measured reading of the reading-agent arm. Core clears its floor by 1.17
+  points (38.52 vs 37.35), all misses its floor by 0.48 points (38.10 vs 38.58). Because the rule clears only when
+  both denominators meet, **the target floor stays all ≥ 0.3858 / Core ≥ 0.3735**, no default moves (`agent: off`
+  remains the shipped arm), and the reading is opt-in. The next paid direction named by §347's falsifier (reflection /
+  dedup, R3/R6) does not follow from this reading because the falsifier did not fire; the 0.48-point all gap is
+  priced at the same order as the corroborated axis's plateau and the remaining path is described in
+  `planning/surpass-path-v2.md`.
+
+### 350 R-320 (2026-12-23): the skip-127 hole window is read, three rows merge, and the unreachable list grows to eight (B2 continuation)
+
+**1. The run and the slice.** One dispatch of `aacr-bench.yml` (run
+[`51220242790`](https://github.com/AgentiX-E/code-analyzer/actions/runs/51220242790), head `c806422`, §348 inputs:
+`dataset=aacr`, `skip_pull_requests=127`, `max_pull_requests=25`, `competitor=record`, `file_semantic_judge=on`)
+completed success and reviewed 25/25 pull requests of rows 127–151. Committed reading:
+`benchmarks/aacr-same-llm-51220242790.json` and whole artifact
+`benchmarks/aacr-same-llm-artifact-51220242790.json`.
+
+**2. Cost.** `spend.totalUsd` **$1.3752** (reviewer $1.0034 over 1,395 calls, 8 transient failures retried, 0
+unpriced; judge $0.3717 over 4,537 calls; cache-neutral $1.9631), against the $12 ceiling.
+
+**3. What the slice scored.** Pairwise and file-level readings on 25 pull requests / 196 goldens:
+
+| arm                                 | pairwise P | pairwise R | pairwise F1 | file-level P | file-level R | file-level F1 |
+| ----------------------------------- | ---------: | ---------: | ----------: | -----------: | -----------: | ------------: |
+| this repository (140 emitted)       |     0.3571 |     0.2564 |      0.2985 |       0.3357 |       0.2974 |        0.3154 |
+| open-code-review (146 / 68 emitted) |     0.3562 |     0.2989 |      0.3250 |       0.4412 |       0.2071 |        0.2819 |
+| delta                               |    +0.0009 |    -0.0425 |     -0.0265 |      -0.1055 |      +0.0903 |   **+0.0335** |
+
+The full-emission reading is P 0.2295 / R 0.2872 / F1 0.2551 (244 emitted, 56 TP); `judgeUnanswered: 0`,
+`degenerateReason: null`, and the replay check reproduces the published figures. The competitor pairing used
+**18 replayed rows and 3 newly recorded rows** (21 covered keys, 2 missing ranges). Seven pull requests were attempted
+in record mode and four failed: two range-unreachable rows (ClickHouse#85266 5 goldens, #74070 16 goldens —
+`upload-pack: not our ref`) and two parse failures that remain retriable holes (hyperswitch#8063 2 goldens,
+elasticsearch#120546 3 goldens).
+
+**4. The merge and the re-derived pool.** Union-merging the three recorded rows (`elasticsearch#118998` 1 golden,
+`elasticsearch#124403` 8, `hyperswitch#7353` 8) grows `benchmarks/aacr/competitor-baseline.json` from 215 to **218**
+rows: AACR coverage **167 → 170 of 196**, recordedRows 201 → 204, transcribedRows 14, provenance origins **7 → 8**
+(new origin: run 51220242790, 3 pulls), `knownAbsences.pulls` **31 → 28**, corpus fingerprint
+`sha256:45b30f313f16a4b45cac7e15dc123aaf`. `benchmarks/aacr/unreachable-rows.json` gains the two ClickHouse rows and
+now lists **8 rows / 72 goldens** (6 rows / 51 goldens from the 2026-12-22 runs plus 2 / 21 from this run); the two
+parse failures stay holes.
+
+Every $0 reading is re-derived on 170 rows / 1,383 goldens:
+
+- **Pooled head-to-head** (`benchmarks/aacr-head-to-head-pool.json`): ours 978 comments, 481 TP, P **0.4918**, R
+  **0.3478**, F1 **0.4075**; competitor 397 comments, 192 TP, P 0.4836, R 0.1388, F1 **0.2157**; gap F1 **+0.1918**.
+  At the competitor's own volume (397 comments) ours reads P 0.6146, F1 **0.2742** and still leads.
+- **Operating point** (`benchmarks/aacr-pool-operating-point.json`): shipped cut
+  `drop:test+drop-path:test+budget:12` reads P 0.4918 / R 0.3478 / F1 0.4075; best `budget:20` 0.4144; LOO 167 of 170
+  folds at 0.4124; union-credit bound 0.4405; 130 of 611 addressed goldens folded.
+- **Cut admissibility** (`benchmarks/aacr-cut-admissibility.json`): **0 of 79** cuts admissible; best `budget:20`
+  +0.0069 against the 0.0281 bar, short 0.0212 (27 goldens). `dispatch-check.json` still refused: cut +0.0249
+  (marginal 0.375), dispatch +0.0080 (marginal 0.265), over-prediction 3.1x on 50 paired rows / 452 goldens.
+- **Absent anatomy** (`benchmarks/aacr-absent-anatomy.json`): 662 absent of 1,383 goldens = **426 at-line / 174
+  elsewhere-on-file / 62 no-finding-on-file**; 40 sampled seats unchanged, 1 same / 39 different.
+- **Grounded gate / lane / taxonomy**: re-derived and still refused — gate precision +0.0167 / +0.0177 / +0.0207,
+  F1 +0.0036 / -0.0005 / +0.0039, removed 40 / 14 / 17 comments for 4 / 3 / 2 credits, architecture share
+  0.80 / 0.57 / 0.76, pooled 29 better / 6 worse (p 0.0001); lane scoped precision +0.0082 / +0.0109 / +0.0046,
+  F1 +0.0013 / -0.0005 / +0.0001, retention 0.491 / 0.616 / 0.222, pooled 23 better / 4 worse (p 0.0003);
+  taxonomy category +0.0082 / +0.0109 / +0.0046, lane +0.0030 / +0.0047 / +0.0030, retention
+  0.180 / 0.266 / 0.145, mirror 1 / 0 / 0.
+- **Hole window** (`benchmarks/aacr-hole-window.json`): 26 holes / 123 goldens missing of which **8 unreachable / 72
+  goldens** and **18 reachable / 51 goldens**; the best 25-row window moves to **`skip 6 / max 25`**, closing **3
+  reachable holes for 16 goldens** (22 replay, 3 record, 0 blocked); with `--window 5` it is `skip 26 / max 5`,
+  closing 2 holes for 11 goldens. Targets: the slice's competitor reads file-level 0.2819 / pairwise 0.3250, below the
+  pinned **0.3739** target; the target is unchanged. The open direction is still the 18 reachable holes, of which the
+  two parse failures are retriable and the next dispatch is recorded by the hole-window artifact.

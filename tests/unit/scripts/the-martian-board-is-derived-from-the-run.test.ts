@@ -105,6 +105,14 @@ describe('the Martian board record', () => {
       remarks: 'on',
       source: 'recorded',
     });
+    // **The reviewer arm travels with the switches it was run under** (R-320, §347): a reading-agent row and a
+    // five-lane row are two products, so an artifact that recorded `agent` carries it into the record and a record
+    // that carries an unreadable value is refused by the check below.
+    expect(engineOf({ configuration: { remarks: 'off', agent: 'on' } }, null)).toEqual({
+      remarks: 'off',
+      source: 'recorded',
+      agent: 'on',
+    });
     // **The run that produced this board**: a script with no second argument, so the engine's documented defaults applied.
     expect(engineOf({}, 'const engine = new LLMReviewEngine(provider);')).toEqual({
       remarks: 'off',

@@ -16,24 +16,36 @@
   },
   "record": {
     "pullRequests": 196,
-    "covered": 167,
-    "holes": 29,
-    "goldensHeld": 1366,
-    "goldensMissing": 140,
-    "unreachableHoles": 6,
-    "unreachableGoldens": 51,
-    "reachableHoles": 23,
-    "reachableGoldensMissing": 89
+    "covered": 170,
+    "holes": 26,
+    "goldensHeld": 1383,
+    "goldensMissing": 123,
+    "unreachableHoles": 8,
+    "unreachableGoldens": 72,
+    "reachableHoles": 18,
+    "reachableGoldensMissing": 51
   },
   "unreachable": {
-    "pullRequests": 6,
-    "goldens": 51,
+    "pullRequests": 8,
+    "goldens": 72,
     "rows": [
       {
         "index": 113,
         "githubPrUrl": "https://github.com/astral-sh/uv/pull/11088",
         "goldens": 6,
         "run": "51075064789"
+      },
+      {
+        "index": 136,
+        "githubPrUrl": "https://github.com/ClickHouse/ClickHouse/pull/85266",
+        "goldens": 5,
+        "run": "51220242790"
+      },
+      {
+        "index": 137,
+        "githubPrUrl": "https://github.com/ClickHouse/ClickHouse/pull/74070",
+        "goldens": 16,
+        "run": "51220242790"
       },
       {
         "index": 172,
@@ -69,51 +81,31 @@
   },
   "window": 25,
   "best": {
-    "skip": 127,
+    "skip": 6,
     "max": 25,
     "pullRequests": 25,
-    "holesClosed": 7,
-    "holesOutOf": 29,
-    "goldensRecovered": 43,
-    "replayedRows": 18,
+    "holesClosed": 3,
+    "holesOutOf": 26,
+    "goldensRecovered": 16,
+    "replayedRows": 22,
     "blockedRows": 0,
     "blocked": [],
-    "recordedRows": 7,
+    "recordedRows": 3,
     "closes": [
       {
-        "index": 130,
-        "githubPrUrl": "https://github.com/juspay/hyperswitch/pull/8063",
-        "goldens": 2
-      },
-      {
-        "index": 131,
-        "githubPrUrl": "https://github.com/juspay/hyperswitch/pull/7353",
-        "goldens": 8
-      },
-      {
-        "index": 136,
-        "githubPrUrl": "https://github.com/ClickHouse/ClickHouse/pull/85266",
+        "index": 17,
+        "githubPrUrl": "https://github.com/PowerShell/PowerShell/pull/24910",
         "goldens": 5
       },
       {
-        "index": 137,
-        "githubPrUrl": "https://github.com/ClickHouse/ClickHouse/pull/74070",
-        "goldens": 16
+        "index": 27,
+        "githubPrUrl": "https://github.com/comfyanonymous/ComfyUI/pull/7952",
+        "goldens": 5
       },
       {
-        "index": 147,
-        "githubPrUrl": "https://github.com/elastic/elasticsearch/pull/124403",
-        "goldens": 8
-      },
-      {
-        "index": 150,
-        "githubPrUrl": "https://github.com/elastic/elasticsearch/pull/118998",
-        "goldens": 1
-      },
-      {
-        "index": 151,
-        "githubPrUrl": "https://github.com/elastic/elasticsearch/pull/120546",
-        "goldens": 3
+        "index": 30,
+        "githubPrUrl": "https://github.com/comfyanonymous/ComfyUI/pull/9560",
+        "goldens": 6
       }
     ],
     "dispatch": {
@@ -121,58 +113,38 @@
       "inputs": {
         "dataset": "aacr",
         "competitor": "record",
-        "skip_pull_requests": "127",
+        "skip_pull_requests": "6",
         "max_pull_requests": "25"
       }
     }
   },
   "candidates": [
     {
-      "skip": 127,
+      "skip": 6,
       "max": 25,
       "pullRequests": 25,
-      "holesClosed": 7,
-      "holesOutOf": 29,
-      "goldensRecovered": 43,
-      "replayedRows": 18,
+      "holesClosed": 3,
+      "holesOutOf": 26,
+      "goldensRecovered": 16,
+      "replayedRows": 22,
       "blockedRows": 0,
       "blocked": [],
-      "recordedRows": 7,
+      "recordedRows": 3,
       "closes": [
         {
-          "index": 130,
-          "githubPrUrl": "https://github.com/juspay/hyperswitch/pull/8063",
-          "goldens": 2
-        },
-        {
-          "index": 131,
-          "githubPrUrl": "https://github.com/juspay/hyperswitch/pull/7353",
-          "goldens": 8
-        },
-        {
-          "index": 136,
-          "githubPrUrl": "https://github.com/ClickHouse/ClickHouse/pull/85266",
+          "index": 17,
+          "githubPrUrl": "https://github.com/PowerShell/PowerShell/pull/24910",
           "goldens": 5
         },
         {
-          "index": 137,
-          "githubPrUrl": "https://github.com/ClickHouse/ClickHouse/pull/74070",
-          "goldens": 16
+          "index": 27,
+          "githubPrUrl": "https://github.com/comfyanonymous/ComfyUI/pull/7952",
+          "goldens": 5
         },
         {
-          "index": 147,
-          "githubPrUrl": "https://github.com/elastic/elasticsearch/pull/124403",
-          "goldens": 8
-        },
-        {
-          "index": 150,
-          "githubPrUrl": "https://github.com/elastic/elasticsearch/pull/118998",
-          "goldens": 1
-        },
-        {
-          "index": 151,
-          "githubPrUrl": "https://github.com/elastic/elasticsearch/pull/120546",
-          "goldens": 3
+          "index": 30,
+          "githubPrUrl": "https://github.com/comfyanonymous/ComfyUI/pull/9560",
+          "goldens": 6
         }
       ],
       "dispatch": {
@@ -180,57 +152,37 @@
         "inputs": {
           "dataset": "aacr",
           "competitor": "record",
-          "skip_pull_requests": "127",
+          "skip_pull_requests": "6",
           "max_pull_requests": "25"
         }
       }
     },
     {
-      "skip": 128,
+      "skip": 7,
       "max": 25,
       "pullRequests": 25,
-      "holesClosed": 7,
-      "holesOutOf": 29,
-      "goldensRecovered": 43,
-      "replayedRows": 18,
+      "holesClosed": 3,
+      "holesOutOf": 26,
+      "goldensRecovered": 16,
+      "replayedRows": 22,
       "blockedRows": 0,
       "blocked": [],
-      "recordedRows": 7,
+      "recordedRows": 3,
       "closes": [
         {
-          "index": 130,
-          "githubPrUrl": "https://github.com/juspay/hyperswitch/pull/8063",
-          "goldens": 2
-        },
-        {
-          "index": 131,
-          "githubPrUrl": "https://github.com/juspay/hyperswitch/pull/7353",
-          "goldens": 8
-        },
-        {
-          "index": 136,
-          "githubPrUrl": "https://github.com/ClickHouse/ClickHouse/pull/85266",
+          "index": 17,
+          "githubPrUrl": "https://github.com/PowerShell/PowerShell/pull/24910",
           "goldens": 5
         },
         {
-          "index": 137,
-          "githubPrUrl": "https://github.com/ClickHouse/ClickHouse/pull/74070",
-          "goldens": 16
+          "index": 27,
+          "githubPrUrl": "https://github.com/comfyanonymous/ComfyUI/pull/7952",
+          "goldens": 5
         },
         {
-          "index": 147,
-          "githubPrUrl": "https://github.com/elastic/elasticsearch/pull/124403",
-          "goldens": 8
-        },
-        {
-          "index": 150,
-          "githubPrUrl": "https://github.com/elastic/elasticsearch/pull/118998",
-          "goldens": 1
-        },
-        {
-          "index": 151,
-          "githubPrUrl": "https://github.com/elastic/elasticsearch/pull/120546",
-          "goldens": 3
+          "index": 30,
+          "githubPrUrl": "https://github.com/comfyanonymous/ComfyUI/pull/9560",
+          "goldens": 6
         }
       ],
       "dispatch": {
@@ -238,57 +190,37 @@
         "inputs": {
           "dataset": "aacr",
           "competitor": "record",
-          "skip_pull_requests": "128",
+          "skip_pull_requests": "7",
           "max_pull_requests": "25"
         }
       }
     },
     {
-      "skip": 129,
+      "skip": 8,
       "max": 25,
       "pullRequests": 25,
-      "holesClosed": 7,
-      "holesOutOf": 29,
-      "goldensRecovered": 43,
-      "replayedRows": 18,
+      "holesClosed": 3,
+      "holesOutOf": 26,
+      "goldensRecovered": 16,
+      "replayedRows": 22,
       "blockedRows": 0,
       "blocked": [],
-      "recordedRows": 7,
+      "recordedRows": 3,
       "closes": [
         {
-          "index": 130,
-          "githubPrUrl": "https://github.com/juspay/hyperswitch/pull/8063",
-          "goldens": 2
-        },
-        {
-          "index": 131,
-          "githubPrUrl": "https://github.com/juspay/hyperswitch/pull/7353",
-          "goldens": 8
-        },
-        {
-          "index": 136,
-          "githubPrUrl": "https://github.com/ClickHouse/ClickHouse/pull/85266",
+          "index": 17,
+          "githubPrUrl": "https://github.com/PowerShell/PowerShell/pull/24910",
           "goldens": 5
         },
         {
-          "index": 137,
-          "githubPrUrl": "https://github.com/ClickHouse/ClickHouse/pull/74070",
-          "goldens": 16
+          "index": 27,
+          "githubPrUrl": "https://github.com/comfyanonymous/ComfyUI/pull/7952",
+          "goldens": 5
         },
         {
-          "index": 147,
-          "githubPrUrl": "https://github.com/elastic/elasticsearch/pull/124403",
-          "goldens": 8
-        },
-        {
-          "index": 150,
-          "githubPrUrl": "https://github.com/elastic/elasticsearch/pull/118998",
-          "goldens": 1
-        },
-        {
-          "index": 151,
-          "githubPrUrl": "https://github.com/elastic/elasticsearch/pull/120546",
-          "goldens": 3
+          "index": 30,
+          "githubPrUrl": "https://github.com/comfyanonymous/ComfyUI/pull/9560",
+          "goldens": 6
         }
       ],
       "dispatch": {
@@ -296,57 +228,37 @@
         "inputs": {
           "dataset": "aacr",
           "competitor": "record",
-          "skip_pull_requests": "129",
+          "skip_pull_requests": "8",
           "max_pull_requests": "25"
         }
       }
     },
     {
-      "skip": 130,
+      "skip": 9,
       "max": 25,
       "pullRequests": 25,
-      "holesClosed": 7,
-      "holesOutOf": 29,
-      "goldensRecovered": 43,
-      "replayedRows": 18,
+      "holesClosed": 3,
+      "holesOutOf": 26,
+      "goldensRecovered": 16,
+      "replayedRows": 22,
       "blockedRows": 0,
       "blocked": [],
-      "recordedRows": 7,
+      "recordedRows": 3,
       "closes": [
         {
-          "index": 130,
-          "githubPrUrl": "https://github.com/juspay/hyperswitch/pull/8063",
-          "goldens": 2
-        },
-        {
-          "index": 131,
-          "githubPrUrl": "https://github.com/juspay/hyperswitch/pull/7353",
-          "goldens": 8
-        },
-        {
-          "index": 136,
-          "githubPrUrl": "https://github.com/ClickHouse/ClickHouse/pull/85266",
+          "index": 17,
+          "githubPrUrl": "https://github.com/PowerShell/PowerShell/pull/24910",
           "goldens": 5
         },
         {
-          "index": 137,
-          "githubPrUrl": "https://github.com/ClickHouse/ClickHouse/pull/74070",
-          "goldens": 16
+          "index": 27,
+          "githubPrUrl": "https://github.com/comfyanonymous/ComfyUI/pull/7952",
+          "goldens": 5
         },
         {
-          "index": 147,
-          "githubPrUrl": "https://github.com/elastic/elasticsearch/pull/124403",
-          "goldens": 8
-        },
-        {
-          "index": 150,
-          "githubPrUrl": "https://github.com/elastic/elasticsearch/pull/118998",
-          "goldens": 1
-        },
-        {
-          "index": 151,
-          "githubPrUrl": "https://github.com/elastic/elasticsearch/pull/120546",
-          "goldens": 3
+          "index": 30,
+          "githubPrUrl": "https://github.com/comfyanonymous/ComfyUI/pull/9560",
+          "goldens": 6
         }
       ],
       "dispatch": {
@@ -354,52 +266,37 @@
         "inputs": {
           "dataset": "aacr",
           "competitor": "record",
-          "skip_pull_requests": "130",
+          "skip_pull_requests": "9",
           "max_pull_requests": "25"
         }
       }
     },
     {
-      "skip": 131,
+      "skip": 10,
       "max": 25,
       "pullRequests": 25,
-      "holesClosed": 6,
-      "holesOutOf": 29,
-      "goldensRecovered": 41,
-      "replayedRows": 19,
+      "holesClosed": 3,
+      "holesOutOf": 26,
+      "goldensRecovered": 16,
+      "replayedRows": 22,
       "blockedRows": 0,
       "blocked": [],
-      "recordedRows": 6,
+      "recordedRows": 3,
       "closes": [
         {
-          "index": 131,
-          "githubPrUrl": "https://github.com/juspay/hyperswitch/pull/7353",
-          "goldens": 8
-        },
-        {
-          "index": 136,
-          "githubPrUrl": "https://github.com/ClickHouse/ClickHouse/pull/85266",
+          "index": 17,
+          "githubPrUrl": "https://github.com/PowerShell/PowerShell/pull/24910",
           "goldens": 5
         },
         {
-          "index": 137,
-          "githubPrUrl": "https://github.com/ClickHouse/ClickHouse/pull/74070",
-          "goldens": 16
+          "index": 27,
+          "githubPrUrl": "https://github.com/comfyanonymous/ComfyUI/pull/7952",
+          "goldens": 5
         },
         {
-          "index": 147,
-          "githubPrUrl": "https://github.com/elastic/elasticsearch/pull/124403",
-          "goldens": 8
-        },
-        {
-          "index": 150,
-          "githubPrUrl": "https://github.com/elastic/elasticsearch/pull/118998",
-          "goldens": 1
-        },
-        {
-          "index": 151,
-          "githubPrUrl": "https://github.com/elastic/elasticsearch/pull/120546",
-          "goldens": 3
+          "index": 30,
+          "githubPrUrl": "https://github.com/comfyanonymous/ComfyUI/pull/9560",
+          "goldens": 6
         }
       ],
       "dispatch": {
@@ -407,7 +304,7 @@
         "inputs": {
           "dataset": "aacr",
           "competitor": "record",
-          "skip_pull_requests": "131",
+          "skip_pull_requests": "10",
           "max_pull_requests": "25"
         }
       }
