@@ -195,6 +195,22 @@ const AGENT_FOLD = (() => {
  * **Off unless asked and recorded as `configuration.emission`**, because on AACR's remark-shaped key the same gate
  * loses and the board must be able to tell a defects row from a shipped one.
  */
+/**
+ * **The reading agent's per-group round budget** (R-337, §389). Default `4` is the ceiling every published reading
+ * agent figure ran under (`DEFAULT_AGENT_LIMITS.maxRounds`), where the last round cannot read. `6` is the
+ * generation-side device: two further reading rounds before the filing round, with the call ceiling scaled the same way
+ * (`rounds × 3`, which is the published 12 at the default) so the wider reading budget is not clipped by the old call
+ * ceiling. Recorded as `configuration.agentRounds` when the agent runs; a value outside 4..8 is refused rather than
+ * clamped, because a run that asked for six rounds and silently got four would be priced as the wrong product.
+ */
+const AGENT_ROUNDS = (() => {
+  const raw = String(process.env['MARTIAN_AGENT_ROUNDS'] ?? '4').trim();
+  if (!/^\d+$/u.test(raw) || Number(raw) < 4 || Number(raw) > 8)
+    throw new Error(
+      `MARTIAN_AGENT_ROUNDS is ${JSON.stringify(raw)}, which is not a round budget: use a whole number from 4 to 8`,
+    );
+  return Number(raw);
+})();
 const EMISSION = String(process.env['MARTIAN_EMISSION'] ?? 'shipped').toLowerCase();
 if (EMISSION !== 'shipped' && EMISSION !== 'defects' && EMISSION !== 'corroborated')
   throw new Error(
@@ -339,6 +355,9 @@ async function main() {
       // **Whether the agent folded a file's findings into one comment** (R-328), present only when the agent ran so a
       // lane row cannot be read as a folded agent row.
       ...(AGENT ? { agentFold: AGENT_FOLD } : {}),
+      // **The reading agent's per-group round budget** (R-337), present only when the agent ran so a 4-round row cannot
+      // be read as the 6-round generation-side device.
+      ...(AGENT ? { agentRounds: AGENT_ROUNDS } : {}),
       // **How much of the corpus's diff text this run actually showed**, filled in after the loop from the engine's own
       // report. A record that named the entry point without the number would say `pull-request` for a run whose prompts
       // held a quarter of each pull request - which is what the previous round's figure did, and why it read as a review.
@@ -411,6 +430,12 @@ async function main() {
   const { DEFAULT_AGENT_LIMITS } = AGENT
     ? await import('../../packages/intelligence/dist/review/agent/budget.js')
     : { DEFAULT_AGENT_LIMITS: null };
+  // **The reading budget this run buys**: the published limits with the dispatch's round ceiling and the call ceiling
+  // that grows with it (rounds x 3 is the published 12 at the default). Spread at both agent construction sites so the
+  // arm and the record cannot describe two different budgets.
+  const AGENT_LIMITS = AGENT
+    ? { ...DEFAULT_AGENT_LIMITS, maxRounds: AGENT_ROUNDS, maxToolCalls: AGENT_ROUNDS * 3 }
+    : null;
   const { DirectoryRepository, MappedRepository } = AGENT
     ? await import('../../packages/intelligence/dist/review/agent/repository.js')
     : {};
@@ -684,7 +709,7 @@ async function main() {
         const agent = new AGENT_ARM.ReviewAgent(provider, {
           ...AGENT_ARM.BASELINE_AGENT_OPTIONS,
           fold: AGENT_FOLD,
-          limits: { ...DEFAULT_AGENT_LIMITS },
+          limits: { ...AGENT_LIMITS },
           tag: 'martian-agent',
         });
         const outcome = await agent.review({
@@ -1104,7 +1129,7 @@ async function main() {
           options: {
             ...AGENT_ARM.BASELINE_AGENT_OPTIONS,
             fold: AGENT_FOLD,
-            limits: { ...DEFAULT_AGENT_LIMITS },
+            limits: { ...AGENT_LIMITS },
             tag: 'martian-agent',
           },
           counters: agentCounters,

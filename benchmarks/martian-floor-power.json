@@ -1,0 +1,797 @@
+{
+  "version": "martian-floor-power-v1",
+  "comment": "The folded reading agent across its three committed draws as one sample: per-draw clearing at every budget of the sweep, PR-level bootstrap intervals within each draw, exact binomial confirmation-rule tables at the observed clearing fraction, and the lift a single fresh run needs for 95% clearance. No model is called.",
+  "source": {
+    "runs": {
+      "R-328": "51382718230",
+      "R-329": "51460296319",
+      "R-336": "51567938800"
+    },
+    "matrices": {
+      "R-328": "benchmarks/martian-pool-matrix-agent-fold.json",
+      "R-329": "benchmarks/martian-pool-matrix-agent-fold-r3.json",
+      "R-336": "benchmarks/martian-pool-matrix-agent-fold-b7.json"
+    },
+    "corpus": "benchmarks/martian/golden_comments",
+    "pullRequests": 50
+  },
+  "floors": {
+    "all": 0.3858,
+    "core": 0.3735
+  },
+  "budgets": [
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12
+  ],
+  "sweep": [
+    {
+      "budget": 4,
+      "clears": 1,
+      "readings": [
+        {
+          "draw": "R-328",
+          "comments": 134,
+          "truePositives": 64,
+          "goldens": 173,
+          "f1": 0.4169,
+          "coreF1": 0.4247,
+          "clearsFloors": true
+        },
+        {
+          "draw": "R-329",
+          "comments": 138,
+          "truePositives": 58,
+          "goldens": 173,
+          "f1": 0.373,
+          "coreF1": 0.3649,
+          "clearsFloors": false
+        },
+        {
+          "draw": "R-336",
+          "comments": 133,
+          "truePositives": 54,
+          "goldens": 173,
+          "f1": 0.3529,
+          "coreF1": 0.3643,
+          "clearsFloors": false
+        }
+      ]
+    },
+    {
+      "budget": 5,
+      "clears": 1,
+      "readings": [
+        {
+          "draw": "R-328",
+          "comments": 147,
+          "truePositives": 66,
+          "goldens": 173,
+          "f1": 0.4125,
+          "coreF1": 0.4197,
+          "clearsFloors": true
+        },
+        {
+          "draw": "R-329",
+          "comments": 153,
+          "truePositives": 60,
+          "goldens": 173,
+          "f1": 0.3681,
+          "coreF1": 0.3601,
+          "clearsFloors": false
+        },
+        {
+          "draw": "R-336",
+          "comments": 146,
+          "truePositives": 57,
+          "goldens": 173,
+          "f1": 0.3574,
+          "coreF1": 0.3684,
+          "clearsFloors": false
+        }
+      ]
+    },
+    {
+      "budget": 6,
+      "clears": 1,
+      "readings": [
+        {
+          "draw": "R-328",
+          "comments": 156,
+          "truePositives": 69,
+          "goldens": 173,
+          "f1": 0.4195,
+          "coreF1": 0.4268,
+          "clearsFloors": true
+        },
+        {
+          "draw": "R-329",
+          "comments": 165,
+          "truePositives": 63,
+          "goldens": 173,
+          "f1": 0.3728,
+          "coreF1": 0.3653,
+          "clearsFloors": false
+        },
+        {
+          "draw": "R-336",
+          "comments": 154,
+          "truePositives": 60,
+          "goldens": 173,
+          "f1": 0.367,
+          "coreF1": 0.3782,
+          "clearsFloors": false
+        }
+      ]
+    },
+    {
+      "budget": 7,
+      "clears": 2,
+      "readings": [
+        {
+          "draw": "R-328",
+          "comments": 161,
+          "truePositives": 71,
+          "goldens": 173,
+          "f1": 0.4251,
+          "coreF1": 0.4326,
+          "clearsFloors": true
+        },
+        {
+          "draw": "R-329",
+          "comments": 174,
+          "truePositives": 67,
+          "goldens": 173,
+          "f1": 0.3862,
+          "coreF1": 0.3795,
+          "clearsFloors": true
+        },
+        {
+          "draw": "R-336",
+          "comments": 160,
+          "truePositives": 63,
+          "goldens": 173,
+          "f1": 0.3784,
+          "coreF1": 0.3899,
+          "clearsFloors": false
+        }
+      ]
+    },
+    {
+      "budget": 8,
+      "clears": 2,
+      "readings": [
+        {
+          "draw": "R-328",
+          "comments": 166,
+          "truePositives": 71,
+          "goldens": 173,
+          "f1": 0.4189,
+          "coreF1": 0.4259,
+          "clearsFloors": true
+        },
+        {
+          "draw": "R-329",
+          "comments": 180,
+          "truePositives": 68,
+          "goldens": 173,
+          "f1": 0.3853,
+          "coreF1": 0.3787,
+          "clearsFloors": false
+        },
+        {
+          "draw": "R-336",
+          "comments": 164,
+          "truePositives": 65,
+          "goldens": 173,
+          "f1": 0.3858,
+          "coreF1": 0.3975,
+          "clearsFloors": true
+        }
+      ]
+    },
+    {
+      "budget": 9,
+      "clears": 2,
+      "readings": [
+        {
+          "draw": "R-328",
+          "comments": 170,
+          "truePositives": 72,
+          "goldens": 173,
+          "f1": 0.4198,
+          "coreF1": 0.4268,
+          "clearsFloors": true
+        },
+        {
+          "draw": "R-329",
+          "comments": 184,
+          "truePositives": 68,
+          "goldens": 173,
+          "f1": 0.381,
+          "coreF1": 0.3743,
+          "clearsFloors": false
+        },
+        {
+          "draw": "R-336",
+          "comments": 167,
+          "truePositives": 66,
+          "goldens": 173,
+          "f1": 0.3882,
+          "coreF1": 0.4,
+          "clearsFloors": true
+        }
+      ]
+    },
+    {
+      "budget": 10,
+      "clears": 2,
+      "readings": [
+        {
+          "draw": "R-328",
+          "comments": 173,
+          "truePositives": 72,
+          "goldens": 173,
+          "f1": 0.4162,
+          "coreF1": 0.423,
+          "clearsFloors": true
+        },
+        {
+          "draw": "R-329",
+          "comments": 187,
+          "truePositives": 68,
+          "goldens": 173,
+          "f1": 0.3778,
+          "coreF1": 0.371,
+          "clearsFloors": false
+        },
+        {
+          "draw": "R-336",
+          "comments": 170,
+          "truePositives": 67,
+          "goldens": 173,
+          "f1": 0.3907,
+          "coreF1": 0.4024,
+          "clearsFloors": true
+        }
+      ]
+    },
+    {
+      "budget": 11,
+      "clears": 2,
+      "readings": [
+        {
+          "draw": "R-328",
+          "comments": 174,
+          "truePositives": 72,
+          "goldens": 173,
+          "f1": 0.415,
+          "coreF1": 0.4217,
+          "clearsFloors": true
+        },
+        {
+          "draw": "R-329",
+          "comments": 189,
+          "truePositives": 68,
+          "goldens": 173,
+          "f1": 0.3757,
+          "coreF1": 0.3689,
+          "clearsFloors": false
+        },
+        {
+          "draw": "R-336",
+          "comments": 172,
+          "truePositives": 67,
+          "goldens": 173,
+          "f1": 0.3884,
+          "coreF1": 0.4,
+          "clearsFloors": true
+        }
+      ]
+    },
+    {
+      "budget": 12,
+      "clears": 2,
+      "readings": [
+        {
+          "draw": "R-328",
+          "comments": 175,
+          "truePositives": 72,
+          "goldens": 173,
+          "f1": 0.4138,
+          "coreF1": 0.4204,
+          "clearsFloors": true
+        },
+        {
+          "draw": "R-329",
+          "comments": 190,
+          "truePositives": 68,
+          "goldens": 173,
+          "f1": 0.3747,
+          "coreF1": 0.3678,
+          "clearsFloors": false
+        },
+        {
+          "draw": "R-336",
+          "comments": 174,
+          "truePositives": 67,
+          "goldens": 173,
+          "f1": 0.3862,
+          "coreF1": 0.3976,
+          "clearsFloors": true
+        }
+      ]
+    }
+  ],
+  "profiles": {
+    "budget-7": {
+      "budget": 7,
+      "draws": [
+        {
+          "draw": "R-328",
+          "comments": 161,
+          "truePositives": 71,
+          "goldens": 173,
+          "f1": 0.4251,
+          "coreTruePositives": 69,
+          "coreF1": 0.4326,
+          "clearsFloors": true,
+          "bootstrap": {
+            "all": {
+              "low": 0.3618,
+              "high": 0.4956,
+              "sd": 0.0344
+            },
+            "core": {
+              "low": 0.3676,
+              "high": 0.5016,
+              "sd": 0.0347
+            }
+          }
+        },
+        {
+          "draw": "R-329",
+          "comments": 174,
+          "truePositives": 67,
+          "goldens": 173,
+          "f1": 0.3862,
+          "coreTruePositives": 63,
+          "coreF1": 0.3795,
+          "clearsFloors": true,
+          "bootstrap": {
+            "all": {
+              "low": 0.324,
+              "high": 0.4531,
+              "sd": 0.0324
+            },
+            "core": {
+              "low": 0.3193,
+              "high": 0.4425,
+              "sd": 0.0326
+            }
+          }
+        },
+        {
+          "draw": "R-336",
+          "comments": 160,
+          "truePositives": 63,
+          "goldens": 173,
+          "f1": 0.3784,
+          "coreTruePositives": 62,
+          "coreF1": 0.3899,
+          "clearsFloors": false,
+          "bootstrap": {
+            "all": {
+              "low": 0.3111,
+              "high": 0.4491,
+              "sd": 0.0347
+            },
+            "core": {
+              "low": 0.3282,
+              "high": 0.4581,
+              "sd": 0.0339
+            }
+          }
+        }
+      ],
+      "mean": {
+        "all": 0.3966,
+        "core": 0.4007
+      },
+      "sd": {
+        "all": 0.025,
+        "core": 0.0281
+      },
+      "range": {
+        "all": 0.0467,
+        "core": 0.0531
+      },
+      "clears": 2,
+      "probability": 0.6667,
+      "rules": {
+        "majority": {
+          "needed": {
+            "0.80": 7,
+            "0.90": 15
+          },
+          "table": [
+            {
+              "n": 1,
+              "majority": {
+                "k": 1,
+                "probability": 0.6667
+              },
+              "any": {
+                "probability": 0.6667
+              }
+            },
+            {
+              "n": 2,
+              "majority": {
+                "k": 2,
+                "probability": 0.4444
+              },
+              "any": {
+                "probability": 0.8889
+              }
+            },
+            {
+              "n": 3,
+              "majority": {
+                "k": 2,
+                "probability": 0.7407
+              },
+              "any": {
+                "probability": 0.963
+              }
+            },
+            {
+              "n": 4,
+              "majority": {
+                "k": 3,
+                "probability": 0.5926
+              },
+              "any": {
+                "probability": 0.9877
+              }
+            },
+            {
+              "n": 5,
+              "majority": {
+                "k": 3,
+                "probability": 0.7901
+              },
+              "any": {
+                "probability": 0.9959
+              }
+            },
+            {
+              "n": 6,
+              "majority": {
+                "k": 4,
+                "probability": 0.6804
+              },
+              "any": {
+                "probability": 0.9986
+              }
+            }
+          ]
+        },
+        "any": {
+          "needed": {
+            "0.80": 2,
+            "0.90": 3
+          },
+          "table": [
+            {
+              "n": 1,
+              "majority": {
+                "k": 1,
+                "probability": 0.6667
+              },
+              "any": {
+                "probability": 0.6667
+              }
+            },
+            {
+              "n": 2,
+              "majority": {
+                "k": 2,
+                "probability": 0.4444
+              },
+              "any": {
+                "probability": 0.8889
+              }
+            },
+            {
+              "n": 3,
+              "majority": {
+                "k": 2,
+                "probability": 0.7407
+              },
+              "any": {
+                "probability": 0.963
+              }
+            },
+            {
+              "n": 4,
+              "majority": {
+                "k": 3,
+                "probability": 0.5926
+              },
+              "any": {
+                "probability": 0.9877
+              }
+            },
+            {
+              "n": 5,
+              "majority": {
+                "k": 3,
+                "probability": 0.7901
+              },
+              "any": {
+                "probability": 0.9959
+              }
+            },
+            {
+              "n": 6,
+              "majority": {
+                "k": 4,
+                "probability": 0.6804
+              },
+              "any": {
+                "probability": 0.9986
+              }
+            }
+          ]
+        }
+      },
+      "lift": {
+        "uniformToClearAll": 0.0074,
+        "forNinetyFivePercent": {
+          "z": 1.6448536269514722,
+          "all": 0.0304,
+          "core": 0.0191
+        }
+      }
+    },
+    "budget-12": {
+      "budget": 12,
+      "draws": [
+        {
+          "draw": "R-328",
+          "comments": 175,
+          "truePositives": 72,
+          "goldens": 173,
+          "f1": 0.4138,
+          "coreTruePositives": 70,
+          "coreF1": 0.4204,
+          "clearsFloors": true,
+          "bootstrap": {
+            "all": {
+              "low": 0.3478,
+              "high": 0.4826,
+              "sd": 0.0343
+            },
+            "core": {
+              "low": 0.3544,
+              "high": 0.4911,
+              "sd": 0.0347
+            }
+          }
+        },
+        {
+          "draw": "R-329",
+          "comments": 190,
+          "truePositives": 68,
+          "goldens": 173,
+          "f1": 0.3747,
+          "coreTruePositives": 64,
+          "coreF1": 0.3678,
+          "clearsFloors": false,
+          "bootstrap": {
+            "all": {
+              "low": 0.3149,
+              "high": 0.439,
+              "sd": 0.0317
+            },
+            "core": {
+              "low": 0.3091,
+              "high": 0.4295,
+              "sd": 0.0318
+            }
+          }
+        },
+        {
+          "draw": "R-336",
+          "comments": 174,
+          "truePositives": 67,
+          "goldens": 173,
+          "f1": 0.3862,
+          "coreTruePositives": 66,
+          "coreF1": 0.3976,
+          "clearsFloors": true,
+          "bootstrap": {
+            "all": {
+              "low": 0.3188,
+              "high": 0.4573,
+              "sd": 0.0346
+            },
+            "core": {
+              "low": 0.3343,
+              "high": 0.4639,
+              "sd": 0.0337
+            }
+          }
+        }
+      ],
+      "mean": {
+        "all": 0.3916,
+        "core": 0.3953
+      },
+      "sd": {
+        "all": 0.0201,
+        "core": 0.0264
+      },
+      "range": {
+        "all": 0.0391,
+        "core": 0.0526
+      },
+      "clears": 2,
+      "probability": 0.6667,
+      "rules": {
+        "majority": {
+          "needed": {
+            "0.80": 7,
+            "0.90": 15
+          },
+          "table": [
+            {
+              "n": 1,
+              "majority": {
+                "k": 1,
+                "probability": 0.6667
+              },
+              "any": {
+                "probability": 0.6667
+              }
+            },
+            {
+              "n": 2,
+              "majority": {
+                "k": 2,
+                "probability": 0.4444
+              },
+              "any": {
+                "probability": 0.8889
+              }
+            },
+            {
+              "n": 3,
+              "majority": {
+                "k": 2,
+                "probability": 0.7407
+              },
+              "any": {
+                "probability": 0.963
+              }
+            },
+            {
+              "n": 4,
+              "majority": {
+                "k": 3,
+                "probability": 0.5926
+              },
+              "any": {
+                "probability": 0.9877
+              }
+            },
+            {
+              "n": 5,
+              "majority": {
+                "k": 3,
+                "probability": 0.7901
+              },
+              "any": {
+                "probability": 0.9959
+              }
+            },
+            {
+              "n": 6,
+              "majority": {
+                "k": 4,
+                "probability": 0.6804
+              },
+              "any": {
+                "probability": 0.9986
+              }
+            }
+          ]
+        },
+        "any": {
+          "needed": {
+            "0.80": 2,
+            "0.90": 3
+          },
+          "table": [
+            {
+              "n": 1,
+              "majority": {
+                "k": 1,
+                "probability": 0.6667
+              },
+              "any": {
+                "probability": 0.6667
+              }
+            },
+            {
+              "n": 2,
+              "majority": {
+                "k": 2,
+                "probability": 0.4444
+              },
+              "any": {
+                "probability": 0.8889
+              }
+            },
+            {
+              "n": 3,
+              "majority": {
+                "k": 2,
+                "probability": 0.7407
+              },
+              "any": {
+                "probability": 0.963
+              }
+            },
+            {
+              "n": 4,
+              "majority": {
+                "k": 3,
+                "probability": 0.5926
+              },
+              "any": {
+                "probability": 0.9877
+              }
+            },
+            {
+              "n": 5,
+              "majority": {
+                "k": 3,
+                "probability": 0.7901
+              },
+              "any": {
+                "probability": 0.9959
+              }
+            },
+            {
+              "n": 6,
+              "majority": {
+                "k": 4,
+                "probability": 0.6804
+              },
+              "any": {
+                "probability": 0.9986
+              }
+            }
+          ]
+        }
+      },
+      "lift": {
+        "uniformToClearAll": 0.0111,
+        "forNinetyFivePercent": {
+          "z": 1.6448536269514722,
+          "all": 0.0273,
+          "core": 0.0216
+        }
+      }
+    }
+  },
+  "summary": "budget 7 clears both floors in 2 of 3 draws (mean 0.3966 all / 0.4007 Core; draw-to-draw sd 0.0250 / 0.0281 against a PR-bootstrap sd of about 0.0344); a fresh draw clears with probability 0.6667; one clearing draw of n needs 2 draws for 80% and 3 for 90%, a majority needs 7 and 15; a single fresh run clears with 95% probability only after about +0.0304 all (0.0191 Core) of true lift"
+}

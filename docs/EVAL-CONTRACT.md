@@ -34723,12 +34723,12 @@ pre-registered draws** (each draw is one reading on the same 50 PRs; the pooled-
 secondary number and does not decide). Let `D_all = F1(corroborated refill) − F1̄` and `D_core =
 CoreF1(corroborated refill) − Core¯`, with resolution **0.0281**.
 
-| outcome                                          | reading                                                                                       | action                                                                                                                                      |
-| ------------------------------------------------ | --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| `D_all ≥ 0.0281` and `D_core ≥ 0.0281`           | the gate selects better comments at matched volume across two controls                        | recorded as the matched-volume selection result; corroborated stays opt-in; no default moves                                                 |
-| `abs(D_all) < 0.0281` and `abs(D_core) < 0.0281` | volume alone accounts for the gain; the gate adds nothing beyond budget on this corpus        | record the gain as a volume effect; `--emission-budget` is the named lever; corroborated stays opt-in; no default moves                      |
-| `D_all ≤ −0.0281` and `D_core ≤ −0.0281`         | the gate harms at matched volume                                                              | corroborated is retired as a Martian lever (it remains an AACR-neutral opt-in); no default moves                                             |
-| exactly one denominator clears                   | still inconclusive at this resolution                                                         | no product change; the question is recorded as closed for this control design (two draws), not re-bought a third time                        |
+| outcome                                          | reading                                                                                | action                                                                                                                  |
+| ------------------------------------------------ | -------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `D_all ≥ 0.0281` and `D_core ≥ 0.0281`           | the gate selects better comments at matched volume across two controls                 | recorded as the matched-volume selection result; corroborated stays opt-in; no default moves                            |
+| `abs(D_all) < 0.0281` and `abs(D_core) < 0.0281` | volume alone accounts for the gain; the gate adds nothing beyond budget on this corpus | record the gain as a volume effect; `--emission-budget` is the named lever; corroborated stays opt-in; no default moves |
+| `D_all ≤ −0.0281` and `D_core ≤ −0.0281`         | the gate harms at matched volume                                                       | corroborated is retired as a Martian lever (it remains an AACR-neutral opt-in); no default moves                        |
+| exactly one denominator clears                   | still inconclusive at this resolution                                                  | no product change; the question is recorded as closed for this control design (two draws), not re-bought a third time   |
 
 Secondary, recorded without changing the rule: the draw-to-draw spread `|F1_1 − F1_2|` and `|Core_1 − Core_2|`, and
 whether control 2 alone clears any floor. **No default, floor or target moves in this round.** Targets stay AACR
@@ -34740,3 +34740,57 @@ counts and rates from the committed corpus and matching, reproduces the §385 co
 two-control mean and both deltas, applies the table above, and refuses any verdict, mean or delta its inputs do not
 reproduce (`--check` byte-identical, `--assert`). Unit and E2E cases cover the arithmetic, the four outcomes, the
 secondary spread and tamper refusals; `.github/workflows/martian-budget-control-repeat.yml` runs both checks at $0.
+
+### 388 R-337 (2026-12-24): confirmation power of the folded reading agent at $0 — two of three draws clear at budget 7 and 12, the floor sits inside the regeneration and corpus-sampling band
+
+**1. The question.** §386's one-run rule refused the budget-7 profile on its third draw (all-173 0.3784 against
+0.3858; Core-158 0.3899 clears 0.3735). Three committed folded draws exist on the same 50 pull requests, corpus and
+judge (R-328 `51382718230`, R-329 `51460296319`, R-336 `51567938800`). Read as one sample at $0, they answer what a
+single-run rule cannot: how often a fresh draw clears, how wide the movement is against corpus sampling, how many
+draws a rule needs, and how much true lift the next generation-side device must deliver.
+
+**2. What the instrument reads.** `scripts/martian-floor-power.mjs` (+ `.d.mts`) reads the three committed folded
+matrices and the committed golden corpus with `martian-agent-floor.mjs`'s own `readingAt`, resamples whole pull
+requests within each draw (1,000 resamples, fixed seed 386, `F1 = 2·TP / (comments + goldens)` recomputed from the
+resampled sums), and computes exact binomial rule tables at the observed clearing fraction. The cells of every draw
+are asserted to sum to `readingAt`'s counts. `benchmarks/martian-floor-power.json` is its byte-identical
+recomputation (`--check`) and holds every identity (`--assert`).
+
+| budget | clears both floors | R-328 F1 / Core       | R-329 F1 / Core       | R-336 F1 / Core   | mean F1 / Core      | draw sd F1 / Core   | PR-bootstrap sd ≈ |
+| -----: | -----------------: | --------------------- | --------------------- | ----------------- | ------------------- | ------------------- | ----------------: |
+|      4 |             1 of 3 | 0.4169 / 0.4247 ✓     | 0.3730 / 0.3649       | 0.3529 / 0.3643   |                     |                     |                   |
+|      5 |             1 of 3 | 0.4125 / 0.4197 ✓     | 0.3681 / 0.3601       | 0.3574 / 0.3684   |                     |                     |                   |
+|      6 |             1 of 3 | 0.4195 / 0.4268 ✓     | 0.3728 / 0.3653       | 0.3670 / 0.3782   |                     |                     |                   |
+|  **7** |         **2 of 3** | **0.4251 / 0.4326 ✓** | **0.3862 / 0.3795 ✓** | 0.3784 / 0.3899   | **0.3966 / 0.4007** | **0.0250 / 0.0281** |   0.0338 / 0.0337 |
+|      8 |             2 of 3 | 0.4189 / 0.4259 ✓     | 0.3853 / 0.3787       | 0.3858 / 0.3975 ✓ |                     |                     |                   |
+|      9 |             2 of 3 | 0.4198 / 0.4268 ✓     | 0.3810 / 0.3743       | 0.3882 / 0.4000 ✓ |                     |                     |                   |
+|     10 |             2 of 3 | 0.4162 / 0.4230 ✓     | 0.3778 / 0.3710       | 0.3907 / 0.4024 ✓ |                     |                     |                   |
+|     11 |             2 of 3 | 0.4150 / 0.4217 ✓     | 0.3757 / 0.3689       | 0.3884 / 0.4000 ✓ |                     |                     |                   |
+|     12 |             2 of 3 | 0.4138 / 0.4204 ✓     | 0.3747 / 0.3678       | 0.3862 / 0.3976 ✓ | 0.3916 / 0.3953     | 0.0201 / 0.0264     |   0.0335 / 0.0334 |
+
+- **The band is wider than the gap.** At budget 7 the three draws span 4.67 points all-173 (range 0.3784–0.4251) and
+  5.31 Core; the 0.3858 floor sits inside that span. A PR-level bootstrap of the same draw is wider still (sd
+  ≈ 0.0338 / 0.0337 — about 3.4 points on either side for another set of fifty pull requests), so **the draw-to-draw
+  regeneration sd (0.0250 / 0.0281) is smaller than the corpus-sampling sd**: the floor's location relative to the arm
+  is a sample property, not a stable rank.
+- **Clearing probability and confirmation rules.** A fresh draw clears both floors with probability **2/3** at budget
+  7 and at budget 12 (0.6667). At that fraction: one clearing draw of `n` reaches 80 % at `n = 2` and 90 % at `n = 3`;
+  a majority reaches 80 % at `n = 7` and 90 % at `n = 15`. The three-run sample is too small for a one-run rule to be
+  stable: a one-run confirmation rejects a truly clearing arm one time in three.
+- **The lift a generation-side device must deliver.** With the observed draw-level sd, a single fresh run clears with
+  95 % probability only when the arm's mean reaches `floor + 1.645·sd` — **+0.0304 all / +0.0191 Core** above the
+  current mean (0.3966 → 0.4271; 0.4007 → 0.4199). The smallest uniform lift that would make all three existing draws
+  clear is only +0.0074 all (budget 7) / +0.0111 (budget 12) — the difference between "clears on a lucky draw" and
+  "clears with 95 % reliability" is the number the next device is priced against.
+- **What this changes.** No default, floor, target or profile moves. The next generation-side device (the reading
+  agent's per-group read budget, dispatched as §389) is required by this reading to **beat the incumbent's own mean**
+  (all > 0.3966 and Core > 0.4007), not only to re-clear the floor — a bar that sits at +1.82 / +2.72 points above the
+  floors and a single draw's ~3-point band inside the reliability requirement of +0.0304.
+
+**3. The check.** `benchmarks/martian-floor-power.json` is reproduced byte for byte by `--check` and held by
+`--assert` to the pinned per-draw readings at budgets 7 and 12, the sweep's clearing counts (`1,1,1,2,2,2,2,2,2`), the
+means, sds, ranges, probabilities, rule tables, uniform lifts and 95 % lifts; tampered version, draw, count,
+probability, rule, mean, sd, lift, sweep and bootstrap fields are refused. Unit suite
+`the-floor-confirmation-needs-this-many-draws` (11 cases); E2E suite `the-floor-power-is-read-from-the-committed-draws`
+(5 cases); CI `.github/workflows/martian-floor-power.yml` runs both checks at $0. Capability register row **178**.
+Cost this round **$0** (cumulative R-324…R-337 ≈ **$9.46** plus the §387 dispatch in flight).

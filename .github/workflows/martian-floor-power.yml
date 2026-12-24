@@ -1,0 +1,49 @@
+name: Martian Floor Power
+
+# **How many fresh runs a Martian floor confirmation needs, read at $0 from the three committed folded draws.**
+#
+# The folded reading agent at emission budget 7 cleared both floors in two of its three committed draws (R-328, R-329,
+# the §386 fresh run). `martian-floor-power.mjs` reads the three matrices as one sample: per-budget clearing counts,
+# PR-level bootstrap intervals within each draw, exact binomial confirmation-rule tables at the observed clearing
+# fraction, and the lift a single fresh draw needs for 95% clearance. The committed record is re-derived byte for byte
+# by `--check` and held to its own arithmetic and pins by `--assert`. No LLM call, no secret, no dependency to install.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [master]
+    paths:
+      - 'scripts/martian-floor-power.mjs'
+      - 'scripts/martian-floor-power.d.mts'
+      - 'benchmarks/martian-floor-power.json'
+      - 'benchmarks/martian-pool-matrix-agent-fold.json'
+      - 'benchmarks/martian-pool-matrix-agent-fold-r3.json'
+      - 'benchmarks/martian-pool-matrix-agent-fold-b7.json'
+      - 'benchmarks/martian/golden_comments/**'
+      - 'scripts/martian-agent-floor.mjs'
+      - 'scripts/martian-pooled-price.mjs'
+      - 'scripts/lib/judge-matrix.mjs'
+      - 'scripts/lib/corpus-profile.mjs'
+      - 'tests/unit/scripts/the-floor-confirmation-needs-this-many-draws.test.ts'
+      - 'tests/e2e/the-floor-power-is-read-from-the-committed-draws.test.ts'
+      - '.github/workflows/martian-floor-power.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  floor-power:
+    name: Read the floor power from the committed draws
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      # The CLI is a dependency-free .mjs: no pnpm install, no build, no network, no secret.
+      - name: Hold the committed power record to its inputs
+        run: node scripts/martian-floor-power.mjs --check benchmarks/martian-floor-power.json
+
+      - name: Assert the power record's own arithmetic and pins
+        run: node scripts/martian-floor-power.mjs --assert benchmarks/martian-floor-power.json

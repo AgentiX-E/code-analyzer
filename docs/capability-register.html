@@ -62,29 +62,29 @@
   point — a row without one is not accepted, whatever its unit coverage, because the last three defects here were joins
   between components that each passed their own tests.</p>
   <ul class="tiles">
-    <li><b>177</b><span>capabilities</span></li>
-    <li><b>172</b><span>done</span></li>
+    <li><b>178</b><span>capabilities</span></li>
+    <li><b>173</b><span>done</span></li>
     <li><b>5</b><span>partial</span></li>
     <li><b>0</b><span>not built</span></li>
-    <li><b>170</b><span>with an end-to-end case</span></li>
-    <li><b>156</b><span>ours only</span></li>
+    <li><b>171</b><span>with an end-to-end case</span></li>
+    <li><b>157</b><span>ours only</span></li>
     <li><b>0</b><span>competitor only</span></li>
   </ul>
 </header>
 <nav>
-  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">177</span></button>
+  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">178</span></button>
   <button data-filter="NONE" aria-pressed="false">Not built <span style="opacity:.6">0</span></button>
   <button data-filter="PART" aria-pressed="false">Partial <span style="opacity:.6">5</span></button>
-  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">172</span></button>
+  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">173</span></button>
   <button data-filter="C" aria-pressed="false">Competitor only <span style="opacity:.6">0</span></button>
   <button data-filter="no-e2e" aria-pressed="false">No end-to-end case <span style="opacity:.6">7</span></button>
   <input id="q" type="search" placeholder="filter by capability, file or surface" aria-label="filter">
 </nav>
 <main>
   <section>
-    <h2>developer opening a pull request, I want a review I can act on<span class="count">38</span></h2>
+    <h2>developer opening a pull request, I want a review I can act on<span class="count">39</span></h2>
     <p class="mix">
-      <span class="mine">ours-only 32</span>
+      <span class="mine">ours-only 33</span>
       <span class="public">public 6</span>
       <span class="rival">competitor-only 0</span>
       <span class="gap">1 without an end-to-end case</span>
@@ -434,6 +434,15 @@
         <td class="proof"><code>the-agent-floor-profile-is-read-from-committed-matrices (6)</code></td>
         <td><span class="state DONE">DONE</span></td>
         <td class="why">DONE (§386) — R-336. The sweep over the three committed agent pools (unfolded R-320 258 candidates, folded R-328 176, folded repeat R-329 191; budgets 4–12, gate before budget in arrival order) finds budget 7 the only budget clearing both floors on both folded pools (R-328 161 comments / 71 TP / F1 0.4251 / Core 0.4326; R-329 174 / 67 / 0.3862 / 0.3795); the unfolded pool clears at no budget (best 0.3810 at 12). A fresh dispatch (51567938800, agent: on, agent_fold: file, emission_budget: 7, precap: on, 50/50 PR) posted 160 comments of a 174-candidate pool and read all-173 P 0.3938 / R 0.3642 / F1 0.3784 (63 TP) and Core-158 P 0.3875 / R 0.3924 / F1 0.3899 (62 TP): Core clears by 1.64 points, all-173 misses by 0.74, so the pre-registered table returns refused ($0.964787; 1,826 calls, 0 failures, 0 retries, 60.22 % cache hits; 768 judge pairs, 0 unanswered). The fresh pool itself clears from budget 8 (164 / 65 / 0.3858 / 0.3975) — a post-hoc point, not a confirmation — and across three draws the folded arm reads 0.4251 / 0.3862 / 0.3784 at budget 7 and 0.4138 / 0.3747 / 0.3862 at budget 12, so the 0.3858 floor sits inside its regeneration band and the device closes without moving any default, floor or target. 16 unit + 6 E2E; narrative §386; cost $0.964787 (cumulative R-324…R-336 ≈ $9.46).</td>
+      </tr>
+      <tr data-state="DONE" data-who="O" data-e2e="true">
+        <td class="id">178</td>
+        <td class="cap">A researcher can read how often a fresh Martian floor confirmation clears, how wide the draw-to-draw and PR-bootstrap spread is, and how many draws a rule needs — the folded arm clears in 2 of 3 committed draws at budgets 7 and 12 (mean 0.3966 / 0.4007), and a single run needs +0.0304 all lift for 95% clearance<span class="surface">scripts (martian-floor-power.mjs), benchmarks (martian-floor-power.json), CI (martian-floor-power.yml)</span></td>
+        <td><span class="tag O">ours only</span></td>
+        <td class="proof"><code>the-floor-confirmation-needs-this-many-draws (11)</code></td>
+        <td class="proof"><code>the-floor-power-is-read-from-the-committed-draws (5)</code></td>
+        <td><span class="state DONE">DONE</span></td>
+        <td class="why">DONE (§388) — R-337. The three committed folded draws (R-328 51382718230, R-329 51460296319, R-336 51567938800) are read at every budget 4–12: clearing counts 1,1,1,2,2,2,2,2,2; budget 7 reads R-328 0.4251 / 0.4326, R-329 0.3862 / 0.3795, R-336 0.3784 / 0.3899 (mean 0.3966 / 0.4007, draw sd 0.0250 / 0.0281, range 4.67 / 5.31 points) and budget 12 reads 0.4138 / 0.4204, 0.3747 / 0.3678, 0.3862 / 0.3976 (mean 0.3916 / 0.3953, sd 0.0201 / 0.0264). A draw-to-draw clearing probability of 2/3 gives 80%/90% confirmation at n = 2/3 for one clearing draw and n = 7/15 for a majority; a PR-level bootstrap (1,000 resamples, seed 386) carries sd ≈ 0.0338 / 0.0337 — wider than the regeneration sd — so the 0.3858 floor sits inside both bands. A single fresh run clears with 95% probability only after +0.0304 all / +0.0191 Core lift; the smallest uniform lift that makes all three draws clear is +0.0074 (budget 7) / +0.0111 (budget 12). No default, floor or target moves. 11 unit + 5 E2E; narrative §388; cost $0.</td>
       </tr>
       </tbody>
     </table>
