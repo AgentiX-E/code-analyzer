@@ -34643,3 +34643,50 @@ denominators by per-pull-request maximum matching, asserts that budget 7 is the 
 both folded pools, and (after the run) recomputes the fresh run's reading from its committed artifacts. Unit and E2E
 cases pin the arithmetic, the discovery claim and the tamper refusals; `.github/workflows/martian-agent-floor.yml`
 runs both checks at $0.
+
+**6. The reading (run `51567938800`, 50/50 PRs, judge `deepseek-chat`, pre-registration commit `64fbc03c`).**
+The folded arm at emission budget 7 scored the same fifty pull requests with `agent: 'on'`, `agentFold: 'file'`,
+`emission: 'shipped'`, `emissionOrder: 'gate-before-budget'`, `emissionBudget: 7` and `preCapJudged: 'on'`; 174 pre-cap
+candidates became **160 emitted** (per-pull-request cap 7), with 1,826 generation calls, 0 failures, 0 retries, 60.22 %
+cache hits and **$0.964787** generation spend (cache-neutral $2.077104; 12,566,044 prompt / 7,566,783 cached / 320,329
+completion tokens), 3,856 tool calls, 49 checkouts, 62 folded sites / 148 concerns / 86 comments removed, 768 judge
+pairs all cached, 0 unanswered.
+
+| reading                                         | comments |  TP | P all-173 | R all-173 | F1 all-173 | P Core-158 | R Core-158 | F1 Core-158 | floor verdict      |
+| ----------------------------------------------- | -------: | --: | --------: | --------: | ---------: | ---------: | ---------: | ----------: | ------------------ |
+| R-328 folded, budget 7 (committed re-cut)       |      161 |  71 |   44.10 % |   41.04 % |     0.4251 |    42.86 % |    43.67 % |      0.4326 | clears both        |
+| R-329 folded, budget 7 (committed re-cut)       |      174 |  67 |   38.51 % |   38.73 % |     0.3862 |    36.21 % |    39.87 % |      0.3795 | clears both        |
+| **fresh run `51567938800`, budget 7 (emitted)** |      160 |  63 |   39.38 % |   36.42 % | **0.3784** |    38.75 % |    39.24 % |  **0.3899** | **misses all-173** |
+
+- **Rule fired: refused.** The fresh run clears Core-158 by 1.64 points (0.3899 against 0.3735) and **misses all-173
+  by 0.74 points** (0.3784 against 0.3858). Either floor missed is the second row of the pre-registered table: the
+  budget-7 profile does not reproduce the two committed re-cuts, is recorded as refused, and the reading agent's
+  all-floor device closes for this profile.
+- **Its own pool, read at $0 (secondary, not a confirmation).** The fresh 174-candidate pool re-cut at each budget
+  reads budget 4: 133 / 54 / 0.3529 / 0.3643; 5: 146 / 57 / 0.3574 / 0.3684; 6: 154 / 60 / 0.3670 / 0.3782; 7: 160 / 63
+  / 0.3784 / 0.3899; **8: 164 / 65 / 0.3858 / 0.3975 (clears both)**; 9: 167 / 66 / 0.3882 / 0.4000; 10: 170 / 67 /
+  0.3907 / 0.4024; 11: 172 / 67 / 0.3884 / 0.4000; 12: 174 / 67 / 0.3862 / 0.3976. On this draw the floor is reached
+  from budget 8, not 7: the budget the two earlier pools singled out is one of several readings inside the arm's own
+  regeneration band, and budget 8 is a post-hoc point of the fresh pool rather than a confirmed profile.
+- **What the three draws say.** At budget 7 the folded arm reads 0.4251, 0.3862, 0.3784 across R-328, R-329 and the
+  fresh run (mean 0.3966, range 4.67 points); at its own budget 12 it reads 0.4138, 0.3747, 0.3862 (mean 0.3916, range
+  3.91 points). Each profile clears both floors in two of the three runs, and the 0.3858 floor sits inside the arm's
+  regeneration band — the 0.48-point gap R-320 left is not closable by an emission-budget re-cut whose advantage is
+  smaller than the noise a fresh draw carries. A real gain has to come from the generation side (recall at the same
+  precision), not from another cut of the same pools.
+- **Not promoted.** `agent_fold: file`, `--emission-budget 7` and the fold arm remain opt-in exactly as before; the
+  shipped five-lane default (`agent: off`), both Martian floors (all ≥ 0.3858 / Core ≥ 0.3735), the AACR target
+  (F1 ≥ 0.3739) and the EMSE reading (0.9827 vs 0.8671) are unchanged.
+
+**7. The check.** `scripts/martian-agent-floor.mjs` (+ `.d.mts`) reads the three committed agent pools and the
+committed golden corpus, recomputes every budget's comments, true positives, rates and both denominators by
+per-pull-request maximum matching, asserts that budget 7 is the only dual-clearing budget of the three committed
+pools, and — once the fresh matrix is committed — recomputes the fresh run's reading, checks that its emitted rows
+equal its budget-7 slice, applies the pre-registered table (verdict `refused`) and records the fresh pool's curve.
+`benchmarks/martian-agent-floor.json` is its byte-identical recomputation (`--check`) and holds every identity
+(`--assert`); committed fresh artifacts `martian-harness-agent-fold-b7.json`,
+`martian-pool-comparison-agent-fold-b7.json`, `martian-pool-matrix-agent-fold-b7.json`,
+`martian-field-agent-fold-b7.json`. Unit suite `the-agent-floor-profile-is-priced-before-it-is-bought` (16 cases);
+E2E suite `the-agent-floor-profile-is-read-from-committed-matrices` (6 cases); CI
+`.github/workflows/martian-agent-floor.yml` runs both checks at $0. Capability register row **177**. Cost this round
+**$0.964787** (one dispatch; cumulative R-324…R-336 ≈ **$9.46**).

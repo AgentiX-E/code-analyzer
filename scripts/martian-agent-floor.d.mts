@@ -7,6 +7,9 @@ export declare const FOLDED_RUN: string;
 export declare const FOLDED_REPEAT_MATRIX_PATH: string;
 export declare const FOLDED_REPEAT_RUN: string;
 export declare const FRESH_MATRIX_PATH: string;
+export declare const FRESH_RUN: string;
+export declare const FRESH_HEAD: string;
+export declare const FRESH_PRE_REGISTRATION: string;
 export declare const FRESH_HARNESS_PATH: string;
 export declare const FRESH_FIELD_PATH: string;
 export declare const CORPUS_PATH: string;
@@ -116,7 +119,11 @@ export declare function confirmationOf(input: {
   readonly record: AgentFloorRecord;
   readonly fresh: unknown;
   readonly categories: Record<string, readonly string[] | undefined>;
-  readonly meta: { readonly run: string; readonly head: string; readonly preRegistration: string };
+  readonly meta: {
+    readonly run: string;
+    readonly head: string;
+    readonly preRegistration: string;
+  } | null;
 }): FloorConfirmation;
 
 /** The whole record, with the confirmation when the fresh matrix is present. */

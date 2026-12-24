@@ -1,0 +1,4511 @@
+{
+  "version": "judge-matrix-v1",
+  "measuredAt": "2026-12-24",
+  "judge": {
+    "model": "deepseek-chat",
+    "endpoint": "https://api.deepseek.com/v1",
+    "prompt": "step3_judge_comments"
+  },
+  "prs": {
+    "https://github.com/calcom/cal.com/pull/8087": {
+      "goldens": 2,
+      "tools": {
+        "agentix-e": {
+          "ranked": false,
+          "rows": [
+            {
+              "i": 0,
+              "text": "`getCalendar` now returns a Promise, but `getCalendarCredentials` in packages/core/CalendarManager.ts (line 28) still calls it synchronously and stores the Promise in `calendar`; `getConnectedCalendars` then awaits `item.calendar`, so the value is a Promise that resolves to a Calendar, not a Calenda",
+              "path": "packages/app-store/_utils/getCalendar.ts",
+              "line": 9,
+              "lane": "agent",
+              "severity": "high",
+              "severityRank": 3,
+              "score": 0.5393,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": false,
+                "quotesDiff": false,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 0,
+              "pathCrowding": null,
+              "matches": [],
+              "unanswered": 0
+            },
+            {
+              "i": 1,
+              "text": "`forEach` does not await the async callback, so `Reschedule` returns before `getCalendar`/`deleteEvent`/`deleteMeeting` finish and the surrounding `try/catch` cannot catch their rejections; a failed calendar lookup or deletion becomes an unhandled rejection and the reschedule email can be sent while",
+              "path": "packages/app-store/vital/lib/reschedule.ts",
+              "line": 125,
+              "lane": "agent",
+              "severity": "high",
+              "severityRank": 3,
+              "score": 0.5393,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": false,
+                "quotesDiff": false,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 1,
+              "pathCrowding": null,
+              "matches": [1],
+              "unanswered": 0
+            },
+            {
+              "i": 2,
+              "text": "`forEach` does not await an async callback, so the `try/catch` around it never sees rejections from `getCalendar` or `deleteEvent`; those become unhandled rejections and the function returns `true` (and sends the reschedule email) before the calendar/video events are deleted. Use `await Promise.all(",
+              "path": "packages/app-store/wipemycalother/lib/reschedule.ts",
+              "line": 125,
+              "lane": "agent",
+              "severity": "high",
+              "severityRank": 3,
+              "score": 0.7393,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": true,
+                "quotesDiff": false,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 2,
+              "pathCrowding": null,
+              "matches": [1],
+              "unanswered": 0
+            },
+            {
+              "i": 3,
+              "text": "`getCalendar` is now async, but `getCalendarCredentials` still stores its promise in `calendar` without awaiting it. `getConnectedCalendars` awaits `item.calendar` so that path works, but the returned `calendarCredentials` no longer contains a `Calendar` instance for any other caller that reads `cal",
+              "path": "packages/core/CalendarManager.ts",
+              "line": 28,
+              "lane": "agent",
+              "severity": "high",
+              "severityRank": 3,
+              "score": 0.2393,
+              "evidence": {
+                "grounded": false,
+                "proposesChange": false,
+                "quotesDiff": false,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 3,
+              "pathCrowding": null,
+              "matches": [],
+              "unanswered": 0
+            },
+            {
+              "i": 4,
+              "text": "This `forEach(async …)` callback is not awaited, so the `await getCalendar(credential)` and the `deleteEvent` calls it starts are detached from the handler: `apiDeletes` is still empty when `await apiDeletes` runs at line 617, and any rejection from `getCalendar`/`deleteEvent` becomes an unhandled r",
+              "path": "packages/features/bookings/lib/handleCancelBooking.ts",
+              "line": 458,
+              "lane": "agent",
+              "severity": "high",
+              "severityRank": 3,
+              "score": 0.5393,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": false,
+                "quotesDiff": false,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 4,
+              "pathCrowding": null,
+              "matches": [1],
+              "unanswered": 0
+            },
+            {
+              "i": 5,
+              "text": "`forEach` does not await its async callback, so the calendar `deleteEvent` and video `deleteMeeting` promises are detached and the handler proceeds to send the reschedule email and return before cleanup completes; any rejection also becomes an unhandled rejection. Collect the callbacks into promises",
+              "path": "packages/trpc/server/routers/viewer/bookings.tsx",
+              "line": 553,
+              "lane": "agent",
+              "severity": "high",
+              "severityRank": 3,
+              "score": 0.5393,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": false,
+                "quotesDiff": false,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 5,
+              "pathCrowding": null,
+              "matches": [1],
+              "unanswered": 0
+            }
+          ]
+        }
+      }
+    },
+    "https://github.com/calcom/cal.com/pull/10600": {
+      "goldens": 5,
+      "tools": {
+        "agentix-e": {
+          "ranked": false,
+          "rows": [
+            {
+              "i": 0,
+              "text": "When the user clicks \"lost access\" and then submits a backup code, `twoFactorLostAccess` stays `true`; if the code is wrong, `IncorrectBackupCode` only sets the error message, so the form remains in backup-code mode. That is fine, but if the user instead clicks \"go back\" from backup-code mode, `twoF",
+              "path": "apps/web/pages/auth/login.tsx",
+              "line": 70,
+              "lane": "agent",
+              "severity": "medium",
+              "severityRank": 2,
+              "score": 0.5093,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": false,
+                "quotesDiff": false,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 0,
+              "pathCrowding": null,
+              "matches": [],
+              "unanswered": 0
+            },
+            {
+              "i": 1,
+              "text": "The backup-code branch runs before the password check, and the password check at line 121 is skipped whenever `credentials.totpCode` is set. A caller that submits `email`, `backupCode`, and any non-empty `totpCode` therefore authenticates with a valid backup code without ever verifying the password ",
+              "path": "packages/features/auth/lib/next-auth-options.ts",
+              "line": 121,
+              "lane": "agent",
+              "severity": "high",
+              "severityRank": 3,
+              "score": 0.2393,
+              "evidence": {
+                "grounded": false,
+                "proposesChange": false,
+                "quotesDiff": false,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 1,
+              "pathCrowding": null,
+              "matches": [],
+              "unanswered": 0
+            },
+            {
+              "i": 2,
+              "text": "Setting `tabIndex={-1}` removes the password visibility toggle from the keyboard tab order, so keyboard-only users can no longer reach the button to switch between `password` and `text`; the `sr-only` label does not provide another activation path. Remove `tabIndex={-1}` so the toggle remains keyboa",
+              "path": "packages/ui/components/form/inputs/Input.tsx",
+              "line": 49,
+              "lane": "agent",
+              "severity": "medium",
+              "severityRank": 2,
+              "score": 0.6493,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": false,
+                "quotesDiff": true,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 2,
+              "pathCrowding": null,
+              "matches": [],
+              "unanswered": 0
+            }
+          ]
+        }
+      }
+    },
+    "https://github.com/calcom/cal.com/pull/10967": {
+      "goldens": 6,
+      "tools": {
+        "agentix-e": {
+          "ranked": false,
+          "rows": [
+            {
+              "i": 0,
+              "text": "When `externalCalendarId` is falsy, this predicate compares each destination calendar's `externalId` to that same falsy value, so it can never select a destination calendar and `calendarId` is passed as `undefined` to `events.update`. Select the destination calendar by credential (as `createEvent` d",
+              "path": "packages/app-store/googlecalendar/lib/CalendarService.ts",
+              "line": 254,
+              "lane": "agent",
+              "severity": "high",
+              "severityRank": 3,
+              "score": 0.5393,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": false,
+                "quotesDiff": false,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 0,
+              "pathCrowding": null,
+              "matches": [2],
+              "unanswered": 0
+            },
+            {
+              "i": 1,
+              "text": "When `evt.destinationCalendar` is null/undefined or empty, `mainHostDestinationCalendar` is undefined and this dereference throws for any Google Meet booking, so `create()` fails before creating the video event. Guard the lookup (e.g. `mainHostDestinationCalendar?.integration !== \"google_calendar\"`)",
+              "path": "packages/core/EventManager.ts",
+              "line": 118,
+              "lane": "agent",
+              "severity": "high",
+              "severityRank": 3,
+              "score": 0.5393,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": false,
+                "quotesDiff": false,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 1,
+              "pathCrowding": null,
+              "matches": [0],
+              "unanswered": 0
+            },
+            {
+              "i": 2,
+              "text": "`user.destinationCalendar` is never selected by the `prisma.booking.findUniqueOrThrow` query above (the select list only includes `booking.destinationCalendar`), so `user.destinationCalendar` is always `undefined` and the fallback to the organizer's destination calendar is dead. Previously the same ",
+              "path": "packages/trpc/server/routers/viewer/bookings/confirm.handler.ts",
+              "line": 175,
+              "lane": "agent",
+              "severity": "high",
+              "severityRank": 3,
+              "score": 0.5393,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": false,
+                "quotesDiff": false,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 2,
+              "pathCrowding": null,
+              "matches": [],
+              "unanswered": 0
+            },
+            {
+              "i": 3,
+              "text": "With IS_TEAM_BILLING_ENABLED true, this now writes `slug` directly on the new organization, so the org is published immediately and `requestedSlug` is never the only slug source. In publish.handler.ts the billing branch (line 39) returns a Stripe checkout URL and never reaches the `requestedSlug` ->",
+              "path": "packages/trpc/server/routers/viewer/organizations/create.handler.ts",
+              "line": 151,
+              "lane": "agent",
+              "severity": "high",
+              "severityRank": 3,
+              "score": 0.5393,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": false,
+                "quotesDiff": false,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 3,
+              "pathCrowding": null,
+              "matches": [3],
+              "unanswered": 0
+            },
+            {
+              "i": 4,
+              "text": "Making `credentialId` a required parameter on the `Calendar` interface breaks every existing implementation that still declares `createEvent(event: CalendarEvent)` (e.g. `packages/app-store/larkcalendar/lib/CalendarService.ts:125` and `packages/app-store/office365calendar/lib/CalendarService.ts:72`)",
+              "path": "packages/types/Calendar.d.ts",
+              "line": 221,
+              "lane": "agent",
+              "severity": "high",
+              "severityRank": 3,
+              "score": 0.5393,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": false,
+                "quotesDiff": false,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 4,
+              "pathCrowding": null,
+              "matches": [4],
+              "unanswered": 0
+            }
+          ]
+        }
+      }
+    },
+    "https://github.com/calcom/cal.com/pull/22345": {
+      "goldens": 2,
+      "tools": {
+        "agentix-e": {
+          "ranked": false,
+          "rows": [
+            {
+              "i": 0,
+              "text": "The removed \"Caching\" suite was the only test asserting that `getAuthorizationConditions` and `getFilterConditions` memoize their results; the new `getBaseConditions` test calls each getter once, so a regression that drops the `cachedAuthConditions`/`cachedFilterConditions` checks in `insightsBookin",
+              "path": "packages/lib/server/service/__tests__/insightsBooking.integration-test.ts",
+              "line": 437,
+              "lane": "agent",
+              "severity": "medium",
+              "severityRank": 2,
+              "score": 0.5093,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": false,
+                "quotesDiff": false,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 0,
+              "pathCrowding": null,
+              "matches": [],
+              "unanswered": 0
+            }
+          ]
+        }
+      }
+    },
+    "https://github.com/calcom/cal.com/pull/7232": {
+      "goldens": 3,
+      "tools": {
+        "agentix-e": {
+          "ranked": false,
+          "rows": [
+            {
+              "i": 0,
+              "text": "For a rescheduled booking whose email reminder has a SendGrid `referenceId`, `deleteScheduledEmailReminder(..., true)` cancels the scheduled send and returns without deleting the `workflowReminder` row (emailReminderManager.ts:213-222). The old booking's reminder therefore remains in the database an",
+              "path": "packages/features/bookings/lib/handleNewBooking.ts",
+              "line": 968,
+              "lane": "agent",
+              "severity": "high",
+              "severityRank": 3,
+              "score": 0.5393,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": false,
+                "quotesDiff": false,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 0,
+              "pathCrowding": null,
+              "matches": [1],
+              "unanswered": 0
+            },
+            {
+              "i": 1,
+              "text": "The new cancellation query omits `method: WorkflowMethods.EMAIL`, so it also selects cancelled SMS reminders (which have no SendGrid batch) and posts their `referenceId` to SendGrid's scheduled_sends endpoint; a failed request aborts the loop and leaves the remaining email reminders uncancelled. Fil",
+              "path": "packages/features/ee/workflows/api/scheduleEmailReminders.ts",
+              "line": 44,
+              "lane": "agent",
+              "severity": "high",
+              "severityRank": 3,
+              "score": 0.5393,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": false,
+                "quotesDiff": false,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 1,
+              "pathCrowding": null,
+              "matches": [],
+              "unanswered": 0
+            },
+            {
+              "i": 2,
+              "text": "When `immediateDelete` is true and `referenceId` is set, this branch cancels the SendGrid batch and returns without deleting the `workflowReminder` row, whereas the previous implementation cancelled and then deleted it. Callers such as `handleNewBooking.ts:968` and `workflows.tsx:214/521` pass `true",
+              "path": "packages/features/ee/workflows/lib/reminders/emailReminderManager.ts",
+              "line": 213,
+              "lane": "agent",
+              "severity": "high",
+              "severityRank": 3,
+              "score": 0.5393,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": false,
+                "quotesDiff": false,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 2,
+              "pathCrowding": null,
+              "matches": [1],
+              "unanswered": 0
+            },
+            {
+              "i": 3,
+              "text": "`deleteScheduledEmailReminder` returns immediately after cancelling the SendGrid batch when `immediateDelete` is true (emailReminderManager.ts:213-222), so the `workflowReminder` row is never deleted here. Because the workflow/step deletion that follows cascades or leaves the row behind, the reminde",
+              "path": "packages/trpc/server/routers/viewer/workflows.tsx",
+              "line": 214,
+              "lane": "agent",
+              "severity": "high",
+              "severityRank": 3,
+              "score": 0.5393,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": false,
+                "quotesDiff": false,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 3,
+              "pathCrowding": null,
+              "matches": [1],
+              "unanswered": 0
+            }
+          ]
+        }
+      }
+    },
+    "https://github.com/calcom/cal.com/pull/8330": {
+      "goldens": 2,
+      "tools": {
+        "agentix-e": {
+          "ranked": false,
+          "rows": [
+            {
+              "i": 0,
+              "text": "`override.timeZone` is optional in `TimeRange` (`packages/types/schedule.d.ts`), and `getUserAvailability` in `packages/core/getUserAvailability.ts` builds `dateOverrides` with only `start` and `end`, so `override.timeZone` is `undefined` here. `dayjs(...).tz(undefined)` falls back to the runtime's ",
+              "path": "packages/lib/slots.ts",
+              "line": 212,
+              "lane": "agent",
+              "severity": "high",
+              "severityRank": 3,
+              "score": 0.5393,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": false,
+                "quotesDiff": false,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 0,
+              "pathCrowding": null,
+              "matches": [],
+              "unanswered": 0
+            },
+            {
+              "i": 1,
+              "text": "`end` is computed from `slotStartTime` instead of `slotEndTime`, so the working-hours check never verifies that the booking fits before `workingHour.endTime` (e.g. a 60-minute slot at 17:30 passes a 09:00–18:00 schedule). Compute `end` from `slotEndTime` (or compare `slotEndTime` against the working",
+              "path": "packages/trpc/server/routers/viewer/slots.ts",
+              "line": 141,
+              "lane": "agent",
+              "severity": "high",
+              "severityRank": 3,
+              "score": 0.7393,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": true,
+                "quotesDiff": false,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 1,
+              "pathCrowding": null,
+              "matches": [0],
+              "unanswered": 0
+            }
+          ]
+        }
+      }
+    },
+    "https://github.com/calcom/cal.com/pull/11059": {
+      "goldens": 9,
+      "tools": {
+        "agentix-e": {
+          "ranked": false,
+          "rows": [
+            {
+              "i": 0,
+              "text": "The comment says the key \"must be 32 bytes\" and suggests `openssl rand -base64 24`, but base64 of 24 random bytes is a 32-character string, not 32 bytes of key material; `symmetricDecrypt` in `packages/lib/crypto.ts` is called with this value directly as the passphrase, so a self-hoster following th",
+              "path": ".env.example",
+              "line": 89,
+              "lane": "agent",
+              "severity": "medium",
+              "severityRank": 2,
+              "score": 0.2093,
+              "evidence": {
+                "grounded": false,
+                "proposesChange": false,
+                "quotesDiff": false,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 0,
+              "pathCrowding": null,
+              "matches": [],
+              "unanswered": 0
+            },
+            {
+              "i": 1,
+              "text": "When `CALCOM_WEBHOOK_SECRET` is unset, `process.env.CALCOM_WEBHOOK_SECRET` is `undefined`; a request that omits the `calcom-webhook-secret` header also yields `undefined`, so the comparison succeeds and the endpoint proceeds without authentication. `APP_CREDENTIAL_SHARING_ENABLED` in `packages/lib/c",
+              "path": "apps/web/pages/api/webhook/app-credential.ts",
+              "line": 24,
+              "lane": "agent",
+              "severity": "high",
+              "severityRank": 3,
+              "score": 0.6793,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": false,
+                "quotesDiff": true,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 1,
+              "pathCrowding": null,
+              "matches": [],
+              "unanswered": 0
+            },
+            {
+              "i": 2,
+              "text": "`minimumTokenResponseSchema` is built with computed keys `[z.string().toString()]` and `[z.string().optional().toString()]`, which evaluate to the literal keys `\"string\"` and `\"optional\"` rather than a catch-all. As a result, when `APP_CREDENTIAL_SHARING_ENABLED` and `CALCOM_CREDENTIAL_SYNC_ENDPOINT",
+              "path": "packages/app-store/_utils/oauth/parseRefreshTokenResponse.ts",
+              "line": 7,
+              "lane": "agent",
+              "severity": "high",
+              "severityRank": 3,
+              "score": 0.5393,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": false,
+                "quotesDiff": false,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 2,
+              "pathCrowding": null,
+              "matches": [1],
+              "unanswered": 0
+            },
+            {
+              "i": 3,
+              "text": "The sync branch returns the raw `fetch` `Response` object, but every caller (e.g. `packages/app-store/googlecalendar/lib/CalendarService.ts:86` and `packages/app-store/zoomvideo/lib/VideoApiAdapter.ts:79`) passes the result to `parseRefreshTokenResponse`, which expects a parsed JSON object and calls",
+              "path": "packages/app-store/_utils/oauth/refreshOAuthTokens.ts",
+              "line": 15,
+              "lane": "agent",
+              "severity": "high",
+              "severityRank": 3,
+              "score": 0.5393,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": false,
+                "quotesDiff": false,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 3,
+              "pathCrowding": null,
+              "matches": [3, 4],
+              "unanswered": 0
+            },
+            {
+              "i": 4,
+              "text": "When APP_CREDENTIAL_SHARING_ENABLED and CALCOM_CREDENTIAL_SYNC_ENDPOINT are set, refreshOAuthTokens returns the raw fetch Response instead of the HubSpot token object. The next line reads `hubspotRefreshToken.expiresIn`, which is undefined on a Response, so `expiryDate` becomes NaN and the credentia",
+              "path": "packages/app-store/hubspot/lib/CalendarService.ts",
+              "line": 177,
+              "lane": "agent",
+              "severity": "high",
+              "severityRank": 3,
+              "score": 0.5393,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": false,
+                "quotesDiff": false,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 4,
+              "pathCrowding": null,
+              "matches": [3, 4],
+              "unanswered": 0
+            },
+            {
+              "i": 5,
+              "text": "When APP_CREDENTIAL_SHARING_ENABLED and CALCOM_CREDENTIAL_SYNC_ENDPOINT are set, refreshOAuthTokens returns the sync endpoint's response instead of calling the Lark refresh fetch, but the next line still passes it to handleLarkError<RefreshTokenResp>, which requires a Lark `{code, msg, data}` body. ",
+              "path": "packages/app-store/larkcalendar/lib/CalendarService.ts",
+              "line": 67,
+              "lane": "agent",
+              "severity": "high",
+              "severityRank": 3,
+              "score": 0.5393,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": false,
+                "quotesDiff": false,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 5,
+              "pathCrowding": null,
+              "matches": [],
+              "unanswered": 0
+            },
+            {
+              "i": 6,
+              "text": "When credential sharing is enabled, `refreshOAuthTokens` returns the sync endpoint's response, which per its contract contains only the access token and expiry, and `parseRefreshTokenResponse` then substitutes the literal string `\"refresh_token\"` for the missing refresh token. Line 264 spreads that ",
+              "path": "packages/app-store/office365calendar/lib/CalendarService.ts",
+              "line": 264,
+              "lane": "agent",
+              "severity": "high",
+              "severityRank": 3,
+              "score": 0.2393,
+              "evidence": {
+                "grounded": false,
+                "proposesChange": false,
+                "quotesDiff": false,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 6,
+              "pathCrowding": null,
+              "matches": [0],
+              "unanswered": 0
+            },
+            {
+              "i": 7,
+              "text": "The refreshed token is persisted and validated, but the jsforce.Connection is still built from the stale `credentialKey.access_token` (and `credentialKey.instance_url`) instead of `accessTokenParsed.data.access_token`/`instance_url`. Every call after a refresh therefore keeps using the expired acces",
+              "path": "packages/app-store/salesforce/lib/CalendarService.ts",
+              "line": 101,
+              "lane": "agent",
+              "severity": "high",
+              "severityRank": 3,
+              "score": 0.2393,
+              "evidence": {
+                "grounded": false,
+                "proposesChange": false,
+                "quotesDiff": false,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": false,
+              "arrival": 7,
+              "pathCrowding": null,
+              "matches": [7],
+              "unanswered": 0
+            },
+            {
+              "i": 8,
+              "text": "When APP_CREDENTIAL_SHARING_ENABLED is true and CALCOM_CREDENTIAL_SYNC_ENDPOINT is set, refreshOAuthTokens returns the sync endpoint's response instead of calling the Webex refresh fetch, and that response is documented to contain only the access token and expiry date. The webexRefreshedTokenSchema ",
+              "path": "packages/app-store/webex/lib/VideoApiAdapter.ts",
+              "line": 62,
+              "lane": "agent",
+              "severity": "high",
+              "severityRank": 3,
+              "score": 0.5393,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": false,
+                "quotesDiff": false,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": false,
+              "arrival": 8,
+              "pathCrowding": null,
+              "matches": [3, 4],
+              "unanswered": 0
+            },
+            {
+              "i": 9,
+              "text": "`refreshOAuthTokens` expects the credential's `userId` (it posts `calcomUserId` to the sync endpoint and only takes that branch when the third argument is truthy), but this call passes `credentialId`. When `APP_CREDENTIAL_SHARING_ENABLED` and `CALCOM_CREDENTIAL_SYNC_ENDPOINT` are set, the sync endpo",
+              "path": "packages/app-store/zoho-bigin/lib/CalendarService.ts",
+              "line": 92,
+              "lane": "agent",
+              "severity": "high",
+              "severityRank": 3,
+              "score": 0.6793,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": false,
+                "quotesDiff": true,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": false,
+              "arrival": 9,
+              "pathCrowding": null,
+              "matches": [5],
+              "unanswered": 0
+            },
+            {
+              "i": 10,
+              "text": "When APP_CREDENTIAL_SHARING_ENABLED is true, CALCOM_CREDENTIAL_SYNC_ENDPOINT is set, and credential.userId is truthy, refreshOAuthTokens returns the raw fetch Response instead of an axios response, so `zohoCrmTokenInfo.data` is undefined and line 217 throws a TypeError that the catch block swallows;",
+              "path": "packages/app-store/zohocrm/lib/CalendarService.ts",
+              "line": 204,
+              "lane": "agent",
+              "severity": "high",
+              "severityRank": 3,
+              "score": 0.6793,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": false,
+                "quotesDiff": true,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": false,
+              "arrival": 10,
+              "pathCrowding": null,
+              "matches": [3, 4],
+              "unanswered": 0
+            },
+            {
+              "i": 11,
+              "text": "When credential sharing is enabled, `refreshOAuthTokens` returns the sync endpoint's response, which `parseRefreshTokenResponse` accepts with only `access_token` plus numeric fields. `zoomRefreshedTokenSchema` requires `token_type`, `refresh_token`, `expires_in`, and `scope`, so the sync response fa",
+              "path": "packages/app-store/zoomvideo/lib/VideoApiAdapter.ts",
+              "line": 104,
+              "lane": "agent",
+              "severity": "high",
+              "severityRank": 3,
+              "score": 0.5393,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": false,
+                "quotesDiff": false,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": false,
+              "arrival": 11,
+              "pathCrowding": null,
+              "matches": [],
+              "unanswered": 0
+            }
+          ]
+        }
+      }
+    },
+    "https://github.com/calcom/cal.com/pull/14943": {
+      "goldens": 2,
+      "tools": {
+        "agentix-e": {
+          "ranked": false,
+          "rows": [
+            {
+              "i": 0,
+              "text": "The new `OR` branch deletes every `WorkflowReminder` with `retryCount > 1` regardless of `method`, so this SMS cron also deletes EMAIL reminders (and any other method) that have retried twice. Scope the retry clause with `method: WorkflowMethods.SMS` (or move it into the existing SMS branch) so only",
+              "path": "packages/features/ee/workflows/api/scheduleSMSReminders.ts",
+              "line": 38,
+              "lane": "agent",
+              "severity": "high",
+              "severityRank": 3,
+              "score": 0.5393,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": false,
+                "quotesDiff": false,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 0,
+              "pathCrowding": null,
+              "matches": [1],
+              "unanswered": 0
+            }
+          ]
+        }
+      }
+    },
+    "https://github.com/calcom/cal.com/pull/14740": {
+      "goldens": 6,
+      "tools": {
+        "agentix-e": {
+          "ranked": false,
+          "rows": [
+            {
+              "i": 0,
+              "text": "The new \"add_members\" action is appended unconditionally to `editBookingActions`, so it is offered on every confirmed booking regardless of who is viewing it. `addGuestsHandler` (packages/trpc/server/routers/viewer/bookings/addGuests.handler.ts) only permits the organizer, a booking attendee, or a t",
+              "path": "apps/web/components/booking/BookingListItem.tsx",
+              "line": 193,
+              "lane": "agent",
+              "severity": "medium",
+              "severityRank": 2,
+              "score": 0.5093,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": false,
+                "quotesDiff": false,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 0,
+              "pathCrowding": null,
+              "matches": [],
+              "unanswered": 0
+            },
+            {
+              "i": 1,
+              "text": "`isInvalidEmail` is only cleared by the Cancel button, so after one failed validation the error stays visible even after the user fixes the emails and the mutation succeeds; the dialog closes on success but reopens with the stale error. Clear `isInvalidEmail` in `handleAdd` when validation succeeds ",
+              "path": "apps/web/components/dialog/AddGuestsDialog.tsx",
+              "line": 53,
+              "lane": "agent",
+              "severity": "medium",
+              "severityRank": 2,
+              "score": 0.5093,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": false,
+                "quotesDiff": false,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 1,
+              "pathCrowding": null,
+              "matches": [],
+              "unanswered": 0
+            },
+            {
+              "i": 2,
+              "text": "The branch is inverted: `newGuests.includes(attendee.email)` is true for the guests just added, but those recipients get `AttendeeScheduledEmail` (the original booking confirmation) while every pre-existing attendee gets `AttendeeAddGuestsEmail` (\"new guests added\"). Swap the two templates so newly ",
+              "path": "packages/emails/email-manager.ts",
+              "line": 541,
+              "lane": "agent",
+              "severity": "high",
+              "severityRank": 3,
+              "score": 0.7393,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": true,
+                "quotesDiff": false,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 2,
+              "pathCrowding": null,
+              "matches": [2],
+              "unanswered": 0
+            },
+            {
+              "i": 3,
+              "text": "`OrganizerScheduledEmail` passes `subject={t(subject)}` to `BaseScheduledEmail`, which then calls `t(props.subject || ...)` again (BaseScheduledEmail.tsx:43). Because this template supplies the raw key `guests_added_event_type_subject`, the key is translated twice, so the second lookup receives the ",
+              "path": "packages/emails/src/templates/OrganizerAddGuestsEmail.tsx",
+              "line": 7,
+              "lane": "agent",
+              "severity": "high",
+              "severityRank": 3,
+              "score": 0.5393,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": false,
+                "quotesDiff": false,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 3,
+              "pathCrowding": null,
+              "matches": [],
+              "unanswered": 0
+            },
+            {
+              "i": 4,
+              "text": "`AttendeeScheduledEmail` forwards `subject` to `BaseScheduledEmail`, which calls `t(props.subject || ...)` (BaseScheduledEmail.tsx:43); supplying the raw key `guests_added_event_type_subject` therefore translates it twice and the subject falls back to the untranslated key. Pass the translated subjec",
+              "path": "packages/emails/src/templates/AttendeeAddGuestsEmail.tsx",
+              "line": 7,
+              "lane": "agent",
+              "severity": "high",
+              "severityRank": 3,
+              "score": 0.5393,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": false,
+                "quotesDiff": false,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 4,
+              "pathCrowding": null,
+              "matches": [],
+              "unanswered": 0
+            },
+            {
+              "i": 5,
+              "text": "`this.calEvent.attendees[0].name` is used as the subject's `name` placeholder, but the organizer template's subject is about the event type and organizer/team (the attendee template uses `this.calEvent.team?.name || this.calEvent.organizer.name`). If `attendees` is empty this throws, and otherwise t",
+              "path": "packages/emails/templates/organizer-add-guests-email.ts",
+              "line": 28,
+              "lane": "agent",
+              "severity": "medium",
+              "severityRank": 2,
+              "score": 0.5093,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": false,
+                "quotesDiff": false,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 5,
+              "pathCrowding": null,
+              "matches": [],
+              "unanswered": 0
+            },
+            {
+              "i": 6,
+              "text": "`isTeamAdminOrOwner` requires the caller to be both a team admin and a team owner, so a team admin (or owner) who is neither the organizer nor an attendee is rejected with FORBIDDEN. Use `||` (or the membership-role check used in `confirm.handler.ts`) so either role grants access.",
+              "path": "packages/trpc/server/routers/viewer/bookings/addGuests.handler.ts",
+              "line": 46,
+              "lane": "agent",
+              "severity": "high",
+              "severityRank": 3,
+              "score": 0.7393,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": true,
+                "quotesDiff": false,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 6,
+              "pathCrowding": null,
+              "matches": [1],
+              "unanswered": 0
+            },
+            {
+              "i": 7,
+              "text": "The remove control is a `<button>` nested inside `EmailField`'s `addOnSuffix`, but `InputField` attaches `onClickAddon` to the surrounding `Addon` div (packages/ui/components/form/inputs/TextField.tsx:38-40, 152-158). Clicking the button therefore bubbles to the div and removes the row, but the butt",
+              "path": "packages/ui/form/MultiEmail.tsx",
+              "line": 46,
+              "lane": "agent",
+              "severity": "medium",
+              "severityRank": 2,
+              "score": 0.5093,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": false,
+                "quotesDiff": false,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": false,
+              "arrival": 7,
+              "pathCrowding": null,
+              "matches": [],
+              "unanswered": 0
+            }
+          ]
+        }
+      }
+    },
+    "https://github.com/calcom/cal.com/pull/22532": {
+      "goldens": 4,
+      "tools": {
+        "agentix-e": {
+          "ranked": false,
+          "rows": [
+            {
+              "i": 0,
+              "text": "Passing `{}` to `SelectedCalendarRepository.updateManyByCredentialId` produces `prisma.selectedCalendar.updateMany({ where: { credentialId }, data: {} })`, which does not touch `updatedAt`; Prisma only bumps `@updatedAt` when a field is actually written, so the stated goal of updating `SelectedCalen",
+              "path": "packages/app-store/googlecalendar/lib/CalendarService.ts",
+              "line": 1023,
+              "lane": "agent",
+              "severity": "high",
+              "severityRank": 3,
+              "score": 0.5393,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": false,
+                "quotesDiff": false,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 0,
+              "pathCrowding": null,
+              "matches": [0],
+              "unanswered": 0
+            },
+            {
+              "i": 1,
+              "text": "`deleteCacheMutation` never invalidates `viewer.calendars.connectedCalendars`, so after a successful delete the cached `cacheUpdatedAt` from the `connectedCalendars` query (read in `SelectedCalendarsSettingsWebWrapper.tsx`) is still truthy and the \"cache status\"/\"delete cached data\" items remain ren",
+              "path": "packages/features/apps/components/CredentialActionsDropdown.tsx",
+              "line": 42,
+              "lane": "agent",
+              "severity": "medium",
+              "severityRank": 2,
+              "score": 0.5093,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": false,
+                "quotesDiff": false,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 1,
+              "pathCrowding": null,
+              "matches": [],
+              "unanswered": 0
+            },
+            {
+              "i": 2,
+              "text": "`disableConnectionModification` is passed straight through here, but the wrapper computes `shouldDisableConnectionModification = isDisabled || disableConnectionModification` (line 166) and only uses it for the heading. When `disabledScope` matches the current scope, `isDisabled` is true and the cale",
+              "path": "packages/platform/atoms/selected-calendars/wrappers/SelectedCalendarsSettingsWebWrapper.tsx",
+              "line": 77,
+              "lane": "agent",
+              "severity": "medium",
+              "severityRank": 2,
+              "score": 0.5093,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": false,
+                "quotesDiff": false,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 2,
+              "pathCrowding": null,
+              "matches": [],
+              "unanswered": 0
+            },
+            {
+              "i": 3,
+              "text": "`sed -i ''` is BSD/macOS-only syntax; on GNU/Linux `sed` treats `''` as the script and `-E` as a file, so the existing `GOOGLE_WEBHOOK_URL` line is never updated while the script still prints success. Use a portable in-place update (e.g. write to a temp file and `mv`) or branch on the OS.",
+              "path": "scripts/test-gcal-webhooks.sh",
+              "line": 68,
+              "lane": "agent",
+              "severity": "high",
+              "severityRank": 3,
+              "score": 0.5793,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": false,
+                "quotesDiff": true,
+                "namesSymbol": true,
+                "hedged": true,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 3,
+              "pathCrowding": null,
+              "matches": [1],
+              "unanswered": 0
+            }
+          ]
+        }
+      }
+    },
+    "https://github.com/ai-code-review-evaluation/discourse-graphite/pull/1": {
+      "goldens": 4,
+      "tools": {
+        "agentix-e": {
+          "ranked": false,
+          "rows": [
+            {
+              "i": 0,
+              "text": "The client-side size check now ignores the configured limits: `config/site_settings.yml` defines `max_image_size_kb` and `max_attachment_size_kb` (both `client: true`, default 3072), and `validateUploadedFiles` passes `type` as `'image'` or `'attachment'` specifically to select between them. With th",
+              "path": "app/assets/javascripts/discourse/lib/utilities.js",
+              "line": 182,
+              "lane": "agent",
+              "severity": "high",
+              "severityRank": 3,
+              "score": 0.4593,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": false,
+                "quotesDiff": false,
+                "namesSymbol": false,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 0,
+              "pathCrowding": null,
+              "matches": [1],
+              "unanswered": 0
+            },
+            {
+              "i": 1,
+              "text": "`OptimizedImage.downsize` is called with `tempfile.path` as both `from` and `to`, but `OptimizedImage.optimize` builds a shell command that reads `from` and writes `to` in the same invocation (e.g. `convert <path>[0] ... <path>`), so ImageMagick truncates the input before reading it and the upload i",
+              "path": "app/controllers/uploads_controller.rb",
+              "line": 67,
+              "lane": "agent",
+              "severity": "high",
+              "severityRank": 3,
+              "score": 0.5393,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": false,
+                "quotesDiff": false,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 1,
+              "pathCrowding": null,
+              "matches": [],
+              "unanswered": 0
+            },
+            {
+              "i": 2,
+              "text": "This second `downsize` definition has the same arity as the one at line 145, so Ruby silently replaces the 5-argument version instead of overloading it. `OptimizedImage.downsize(path, path, 100, 100, opts)` in app/jobs/regular/resize_emoji.rb:14 now raises ArgumentError (4 given, 3 expected), breaki",
+              "path": "app/models/optimized_image.rb",
+              "line": 149,
+              "lane": "agent",
+              "severity": "critical",
+              "severityRank": 4,
+              "score": 0.5633,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": false,
+                "quotesDiff": false,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 2,
+              "pathCrowding": null,
+              "matches": [0],
+              "unanswered": 0
+            }
+          ]
+        }
+      }
+    },
+    "https://github.com/ai-code-review-evaluation/discourse-graphite/pull/2": {
+      "goldens": 2,
+      "tools": {
+        "agentix-e": {
+          "ranked": false,
+          "rows": [
+            {
+              "i": 0,
+              "text": "The property name `stopNotificiationsText` is misspelled, but the template `app/assets/javascripts/discourse/templates/topic/unsubscribe.hbs` renders `{{{stopNotificiationsText}}}`; the spelling matches, so this is not a defect. No finding.",
+              "path": "app/assets/javascripts/discourse/controllers/topic-unsubscribe.js.es6",
+              "line": 5,
+              "lane": "agent",
+              "severity": "low",
+              "severityRank": 1,
+              "score": 0.4733,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": false,
+                "quotesDiff": false,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 0,
+              "pathCrowding": null,
+              "matches": [],
+              "unanswered": 0
+            },
+            {
+              "i": 1,
+              "text": "For a logged-in user who has never visited this topic, `TopicUser.find_by` returns nil and `tu.notification_level` raises NoMethodError, so the unsubscribe link 500s instead of muting the topic. Use `TopicUser.change(current_user.id, params[:topic_id], notification_level: ...)` (or create the record",
+              "path": "app/controllers/topics_controller.rb",
+              "line": 105,
+              "lane": "agent",
+              "severity": "high",
+              "severityRank": 3,
+              "score": 0.6793,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": false,
+                "quotesDiff": true,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 1,
+              "pathCrowding": null,
+              "matches": [0],
+              "unanswered": 0
+            },
+            {
+              "i": 2,
+              "text": "`unsubscribe_url` is passed to `Email::MessageBuilder`, but `MessageBuilder#header_args` still builds `List-Unsubscribe` from `template_args[:user_preferences_url]` (lib/email/message_builder.rb:107), so the new topic-specific URL is never used in the header. Use `@opts[:unsubscribe_url]` (falling b",
+              "path": "app/mailers/user_notifications.rb",
+              "line": 295,
+              "lane": "agent",
+              "severity": "medium",
+              "severityRank": 2,
+              "score": 0.5093,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": false,
+                "quotesDiff": false,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 2,
+              "pathCrowding": null,
+              "matches": [],
+              "unanswered": 0
+            },
+            {
+              "i": 3,
+              "text": "The slugless summary route no longer sets `defaults: {summary: true}`, unlike the slugged route on line 439, so `/t/:topic_id/summary` now renders the normal topic instead of the summary view. Restore `defaults: {summary: true}` on this route.",
+              "path": "config/routes.rb",
+              "line": 442,
+              "lane": "agent",
+              "severity": "high",
+              "severityRank": 3,
+              "score": 0.5393,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": false,
+                "quotesDiff": false,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 3,
+              "pathCrowding": null,
+              "matches": [],
+              "unanswered": 0
+            },
+            {
+              "i": 4,
+              "text": "This spec now passes `unsubscribe_url: \"/t/1234/unsubscribe\"`, but `Email::MessageBuilder#header_args` (lib/email/message_builder.rb:107) still builds `List-Unsubscribe` from `template_args[:user_preferences_url]`, so the new option is never exercised and the test would pass even if the topic unsubs",
+              "path": "spec/components/email/message_builder_spec.rb",
+              "line": 169,
+              "lane": "agent",
+              "severity": "medium",
+              "severityRank": 2,
+              "score": 0.5093,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": false,
+                "quotesDiff": false,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 4,
+              "pathCrowding": null,
+              "matches": [],
+              "unanswered": 0
+            }
+          ]
+        }
+      }
+    },
+    "https://github.com/ai-code-review-evaluation/discourse-graphite/pull/3": {
+      "goldens": 3,
+      "tools": {
+        "agentix-e": {
+          "ranked": false,
+          "rows": [
+            {
+              "i": 0,
+              "text": "`rejectedEmails` is initialized on the controller class prototype, so every `CreateAccountController` instance shares the same `Em.A([])`. A rejected email in one account-creation session therefore remains rejected in later sessions (and the `rejectedEmails.@each` dependency can invalidate other ins",
+              "path": "app/assets/javascripts/discourse/controllers/create_account_controller.js",
+              "line": 17,
+              "lane": "agent",
+              "severity": "high",
+              "severityRank": 3,
+              "score": 0.5393,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": false,
+                "quotesDiff": false,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 0,
+              "pathCrowding": null,
+              "matches": [],
+              "unanswered": 0
+            },
+            {
+              "i": 1,
+              "text": "The new `values` field echoes `user.attributes.slice(\"name\", \"username\", \"email\")` back to the client on every validation failure, including the `email` value that was just rejected by `EmailValidator`/`BlockedEmail` (e.g. a blocked or blacklisted address). This exposes the submitted email in the JS",
+              "path": "app/controllers/users_controller.rb",
+              "line": 199,
+              "lane": "agent",
+              "severity": "medium",
+              "severityRank": 2,
+              "score": 0.5093,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": false,
+                "quotesDiff": false,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 1,
+              "pathCrowding": null,
+              "matches": [],
+              "unanswered": 0
+            },
+            {
+              "i": 2,
+              "text": "`should_block?` increments `match_count` and saves the record before returning its action, so a `:do_nothing` entry is also counted as a block match and `last_match_at` is set for it; the spec at spec/models/blocked_email_spec.rb:41-44 asserts this behavior for `:do_nothing`. Only update the statist",
+              "path": "app/models/blocked_email.rb",
+              "line": 13,
+              "lane": "agent",
+              "severity": "medium",
+              "severityRank": 2,
+              "score": 0.5093,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": false,
+                "quotesDiff": false,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 2,
+              "pathCrowding": null,
+              "matches": [0],
+              "unanswered": 0
+            },
+            {
+              "i": 3,
+              "text": "The domain regex is unanchored, so a blacklisted domain matches any address whose local part contains it: with `email_domains_blacklist = 'mailinator.com'`, `mailinator.com@gmail.com` is rejected even though `spec/models/user_spec.rb` asserts it is valid. Anchor the match to the end of the address (",
+              "path": "lib/validators/email_validator.rb",
+              "line": 20,
+              "lane": "agent",
+              "severity": "high",
+              "severityRank": 3,
+              "score": 0.5393,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": false,
+                "quotesDiff": false,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 3,
+              "pathCrowding": null,
+              "matches": [1],
+              "unanswered": 0
+            }
+          ]
+        }
+      }
+    },
+    "https://github.com/ai-code-review-evaluation/discourse-graphite/pull/4": {
+      "goldens": 8,
+      "tools": {
+        "agentix-e": {
+          "ranked": false,
+          "rows": [
+            {
+              "i": 0,
+              "text": "The origin check uses `discourseUrl.indexOf(e.origin) === -1`, which is a substring test rather than an origin comparison. A message from `https://evil.example/?https://discourse.example` (or any origin containing the configured URL as a substring) passes and can set the iframe height; compare `e.or",
+              "path": "app/assets/javascripts/embed.js",
+              "line": 17,
+              "lane": "agent",
+              "severity": "high",
+              "severityRank": 3,
+              "score": 0.5393,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": false,
+                "quotesDiff": false,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 0,
+              "pathCrowding": null,
+              "matches": [1],
+              "unanswered": 0
+            },
+            {
+              "i": 1,
+              "text": "`i.content` is nil for RSS items that only provide `description` (a common RSS shape), so `i.content.scrub` raises `NoMethodError` and aborts the whole poll, skipping every remaining item. Fall back to `i.description` (and skip items with neither) before calling `scrub`.",
+              "path": "app/jobs/scheduled/poll_feed.rb",
+              "line": 35,
+              "lane": "agent",
+              "severity": "high",
+              "severityRank": 3,
+              "score": 0.5393,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": false,
+                "quotesDiff": false,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 1,
+              "pathCrowding": null,
+              "matches": [6],
+              "unanswered": 0
+            },
+            {
+              "i": 2,
+              "text": "The raw_html branch returns before `Plugin::Filter.apply(:after_post_cook, ...)`, so plugins that register an `after_post_cook` filter (e.g. to rewrite links or add attributes) are silently skipped for every RSS/embed post, which is the only kind that uses `cook_method == raw_html`. Apply the filter",
+              "path": "app/models/post.rb",
+              "line": 133,
+              "lane": "agent",
+              "severity": "medium",
+              "severityRank": 2,
+              "score": 0.7093,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": true,
+                "quotesDiff": false,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 2,
+              "pathCrowding": null,
+              "matches": [],
+              "unanswered": 0
+            },
+            {
+              "i": 3,
+              "text": "`contents << ...` mutates the caller's string in place, so `PollFeed#poll_feed` (app/jobs/scheduled/poll_feed.rb) appends the \"imported from\" footer to the feed item's content on every poll; a second `TopicEmbed.import` call for the same URL therefore hashes a string that already contains the footer",
+              "path": "app/models/topic_embed.rb",
+              "line": 13,
+              "lane": "agent",
+              "severity": "medium",
+              "severityRank": 2,
+              "score": 0.5093,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": false,
+                "quotesDiff": false,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 3,
+              "pathCrowding": null,
+              "matches": [],
+              "unanswered": 0
+            },
+            {
+              "i": 4,
+              "text": "The `if` modifier on `<%- end if %>` is not valid ERB: `end` takes no condition, so rendering this template raises a syntax error instead of producing the header. Use a plain `<%- end %>` here, matching the closing tag at line 29.",
+              "path": "app/views/embed/best.html.erb",
+              "line": 6,
+              "lane": "agent",
+              "severity": "high",
+              "severityRank": 3,
+              "score": 0.6793,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": false,
+                "quotesDiff": true,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 4,
+              "pathCrowding": null,
+              "matches": [5],
+              "unanswered": 0
+            },
+            {
+              "i": 5,
+              "text": "`request.referer` is interpolated raw into a single-quoted JavaScript string, so a referer containing a quote (e.g. `https://host/path?q='`) breaks the script and can inject arbitrary JS into the embed page. Pass the value through `escape_javascript` (or better, use a fixed origin from `SiteSetting.",
+              "path": "app/views/layouts/embed.html.erb",
+              "line": 11,
+              "lane": "agent",
+              "severity": "high",
+              "severityRank": 3,
+              "score": 0.5393,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": false,
+                "quotesDiff": false,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 5,
+              "pathCrowding": null,
+              "matches": [7],
+              "unanswered": 0
+            },
+            {
+              "i": 6,
+              "text": "`Post.cook_methods` is `Enum.new(:regular, :raw_html)` (app/models/post.rb:63-65), so the default of `1` marks every existing post as `raw_html`; `Post#cook` (app/models/post.rb:133) then returns `raw` unchanged, so all pre-existing posts stop being cooked on re-cook. Use `default: 0` (or `Post.cook",
+              "path": "db/migrate/20131219203905_add_cook_method_to_posts.rb",
+              "line": 3,
+              "lane": "agent",
+              "severity": "critical",
+              "severityRank": 4,
+              "score": 0.5633,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": false,
+                "quotesDiff": false,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 6,
+              "pathCrowding": null,
+              "matches": [],
+              "unanswered": 0
+            },
+            {
+              "i": 7,
+              "text": "`retrieved_recently?` sets the 60-second throttle key before `perform_retrieve` runs, so a failed fetch (e.g. `TopicEmbed.import_remote` raising on a network error, or `embed_by_username` not resolving to a user) still blocks all retries for the full minute. Set the key only after a successful retri",
+              "path": "lib/topic_retriever.rb",
+              "line": 27,
+              "lane": "agent",
+              "severity": "medium",
+              "severityRank": 2,
+              "score": 0.5093,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": false,
+                "quotesDiff": false,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": false,
+              "arrival": 7,
+              "pathCrowding": null,
+              "matches": [],
+              "unanswered": 0
+            },
+            {
+              "i": 8,
+              "text": "The Disqus thread's own post is no longer imported: `TopicEmbed.import_remote` creates the topic post from the fetched remote page (or reuses the existing embed post), and the loop below then appends only `t[:posts]`. Previously the `PostCreator` call created a post containing the thread's permalink",
+              "path": "lib/tasks/disqus.thor",
+              "line": 148,
+              "lane": "agent",
+              "severity": "high",
+              "severityRank": 3,
+              "score": 0.5727,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": false,
+                "quotesDiff": false,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 2
+              },
+              "emitted": false,
+              "arrival": 8,
+              "pathCrowding": null,
+              "matches": [],
+              "unanswered": 0
+            },
+            {
+              "i": 9,
+              "text": "This example never stubs `SiteSetting.embeddable_host`, so it depends on the persisted setting being blank; if the test database has a host configured, `invalid_host?` returns false and `retrieved_recently?` runs against Redis, making the example fail or pass for the wrong reason. Stub `SiteSetting.",
+              "path": "spec/components/topic_retriever_spec.rb",
+              "line": 21,
+              "lane": "agent",
+              "severity": "medium",
+              "severityRank": 2,
+              "score": 0.5093,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": false,
+                "quotesDiff": false,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": false,
+              "arrival": 9,
+              "pathCrowding": null,
+              "matches": [],
+              "unanswered": 0
+            },
+            {
+              "i": 10,
+              "text": "The three \"requires\" examples only stub the one setting under test and leave the other two at their defaults from config/site_settings.yml (`feed_polling_enabled: false`, `feed_polling_url: ''`, `embed_by_username: ''`), so `execute` short-circuits on the first falsey condition and `poll_feed` is ne",
+              "path": "spec/jobs/poll_feed_spec.rb",
+              "line": 18,
+              "lane": "agent",
+              "severity": "medium",
+              "severityRank": 2,
+              "score": 0.6493,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": false,
+                "quotesDiff": true,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": false,
+              "arrival": 10,
+              "pathCrowding": null,
+              "matches": [],
+              "unanswered": 0
+            },
+            {
+              "i": 11,
+              "text": "This assertion is vacuous: `post.cooked.should =~ /new contents/` passes whenever the regex matches, but RSpec's `=~` matcher also passes when it returns `nil` (no match), so the update test cannot fail if `TopicEmbed.import` leaves the old cooked content in place. Use `post.cooked.should match(/new",
+              "path": "spec/models/topic_embed_spec.rb",
+              "line": 41,
+              "lane": "agent",
+              "severity": "medium",
+              "severityRank": 2,
+              "score": 0.6493,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": false,
+                "quotesDiff": true,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": false,
+              "arrival": 11,
+              "pathCrowding": null,
+              "matches": [],
+              "unanswered": 0
+            }
+          ]
+        }
+      }
+    },
+    "https://github.com/ai-code-review-evaluation/discourse-graphite/pull/5": {
+      "goldens": 3,
+      "tools": {
+        "agentix-e": {
+          "ranked": false,
+          "rows": [
+            {
+              "i": 0,
+              "text": "The legacy `-webkit-box-ordinal-group` property is 1-based, so passing the same `$val` used for `order` (which is 0-based) shifts every item by one in old WebKit: `order(0)` emits `-webkit-box-ordinal-group: 0`, which is invalid and ignored, and `order(1)` emits 1, which is the default first positio",
+              "path": "app/assets/stylesheets/common/foundation/mixins.scss",
+              "line": 126,
+              "lane": "agent",
+              "severity": "medium",
+              "severityRank": 2,
+              "score": 0.5093,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": false,
+                "quotesDiff": false,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 0,
+              "pathCrowding": null,
+              "matches": [2],
+              "unanswered": 0
+            }
+          ]
+        }
+      }
+    },
+    "https://github.com/ai-code-review-evaluation/discourse-graphite/pull/6": {
+      "goldens": 1,
+      "tools": {
+        "agentix-e": {
+          "ranked": false,
+          "rows": [
+            {
+              "i": 0,
+              "text": "`include_website_name` is defined without the trailing `?` that ActiveModel::Serializer looks for, so it is never consulted and `website_name` is serialized even when `website` is blank (returning `nil`). Rename it to `include_website_name?` so the attribute is omitted for users without a website.",
+              "path": "app/serializers/user_serializer.rb",
+              "line": 153,
+              "lane": "agent",
+              "severity": "medium",
+              "severityRank": 2,
+              "score": 0.7093,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": true,
+                "quotesDiff": false,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 0,
+              "pathCrowding": null,
+              "matches": [0],
+              "unanswered": 0
+            },
+            {
+              "i": 1,
+              "text": "The new `website_name` tests only cover `http://example.com/user`, so the `website_host == discourse_host` branch is never exercised with a bare host: for `http://example.com` the serializer returns `example.com` (no path), which is the same value the non-matching branch returns, so the test cannot ",
+              "path": "spec/serializers/user_serializer_spec.rb",
+              "line": 82,
+              "lane": "agent",
+              "severity": "low",
+              "severityRank": 1,
+              "score": 0.4733,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": false,
+                "quotesDiff": false,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 1,
+              "pathCrowding": null,
+              "matches": [],
+              "unanswered": 0
+            }
+          ]
+        }
+      }
+    },
+    "https://github.com/ai-code-review-evaluation/discourse-graphite/pull/7": {
+      "goldens": 5,
+      "tools": {
+        "agentix-e": {
+          "ranked": false,
+          "rows": []
+        }
+      }
+    },
+    "https://github.com/ai-code-review-evaluation/discourse-graphite/pull/8": {
+      "goldens": 6,
+      "tools": {
+        "agentix-e": {
+          "ranked": false,
+          "rows": [
+            {
+              "i": 0,
+              "text": "`showingFirst` is defined with `Em.computed.lte`, which does not exist in this Ember version (the repository has no occurrence of it), so evaluating the template's `showingFirst:disabled` binding throws and breaks rendering the group page. Use a supported computed property such as `Discourse.compute",
+              "path": "app/assets/javascripts/admin/controllers/admin-group.js.es6",
+              "line": 16,
+              "lane": "agent",
+              "severity": "high",
+              "severityRank": 3,
+              "score": 0.5393,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": false,
+                "quotesDiff": false,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 0,
+              "pathCrowding": null,
+              "matches": [],
+              "unanswered": 0
+            },
+            {
+              "i": 1,
+              "text": "`setupController` no longer waits for `findMembers()` or assigns the result to the controller's `members` property. `Discourse.Group.findMembers` (app/assets/javascripts/discourse/models/group.js:20-38) only sets `members` on the group model after the AJAX resolves, so the admin group template's `me",
+              "path": "app/assets/javascripts/admin/routes/admin_group_route.js",
+              "line": 11,
+              "lane": "agent",
+              "severity": "high",
+              "severityRank": 3,
+              "score": 0.5393,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": false,
+                "quotesDiff": false,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 1,
+              "pathCrowding": null,
+              "matches": [0],
+              "unanswered": 0
+            },
+            {
+              "i": 2,
+              "text": "The item view is rendered by `{{each member in members itemView=\"group-member\"}}` in `group.hbs`, but `automatic` is a property of the group controller, not of the member item view (`group-member.js.es6` only sets `classNames` and `templateName`). As a result `{{#unless automatic}}` is always true a",
+              "path": "app/assets/javascripts/admin/templates/group_member.hbs",
+              "line": 1,
+              "lane": "agent",
+              "severity": "medium",
+              "severityRank": 2,
+              "score": 0.5093,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": false,
+                "quotesDiff": false,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 2,
+              "pathCrowding": null,
+              "matches": [],
+              "unanswered": 0
+            },
+            {
+              "i": 3,
+              "text": "`findMembers()` is now fire-and-forget, so the route resolves and renders before the `/groups/:name/members.json` request completes and any rejection is unhandled; previously `afterModel` returned the promise so Ember waited for the members to be populated. Return `model.findMembers()` from `afterMo",
+              "path": "app/assets/javascripts/discourse/routes/group-members.js.es6",
+              "line": 10,
+              "lane": "agent",
+              "severity": "high",
+              "severityRank": 3,
+              "score": 0.5393,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": false,
+                "quotesDiff": false,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 3,
+              "pathCrowding": null,
+              "matches": [0],
+              "unanswered": 0
+            },
+            {
+              "i": 4,
+              "text": "`serialize_data` only treats an object as a collection when it responds to `to_ary` (see `ApplicationController#serialize_data`), and an ActiveRecord::Relation does not, so this passes the relation to `GroupUserSerializer.new` instead of serializing each member. Call `serialize_data(members.to_a, Gr",
+              "path": "app/controllers/groups_controller.rb",
+              "line": 29,
+              "lane": "agent",
+              "severity": "high",
+              "severityRank": 3,
+              "score": 0.5393,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": false,
+                "quotesDiff": false,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 4,
+              "pathCrowding": null,
+              "matches": [],
+              "unanswered": 0
+            },
+            {
+              "i": 5,
+              "text": "`remove_member` calls `group.users.delete(user_id)`, but `users` is a `has_many :through` association (app/models/group.rb:8), so `delete` expects a User record, not an integer id; passing `user_id` raises `ActiveRecord::AssociationTypeMismatch` and the DELETE /admin/groups/:group_id/members request",
+              "path": "app/controllers/admin/groups_controller.rb",
+              "line": 90,
+              "lane": "agent",
+              "severity": "high",
+              "severityRank": 3,
+              "score": 0.6793,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": false,
+                "quotesDiff": true,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 5,
+              "pathCrowding": null,
+              "matches": [],
+              "unanswered": 0
+            },
+            {
+              "i": 6,
+              "text": "This test sends `xhr :put, :remove_member`, but `config/routes.rb` only maps `delete \"members\" => \"groups#remove_member\"` (and the success test below uses `:delete`), so the request never reaches the action and the 422 assertion passes for the wrong reason. Use `xhr :delete, :remove_member, group_id",
+              "path": "spec/controllers/admin/groups_controller_spec.rb",
+              "line": 115,
+              "lane": "agent",
+              "severity": "medium",
+              "severityRank": 2,
+              "score": 0.5093,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": false,
+                "quotesDiff": false,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 6,
+              "pathCrowding": null,
+              "matches": [2],
+              "unanswered": 0
+            }
+          ]
+        }
+      }
+    },
+    "https://github.com/ai-code-review-evaluation/discourse-graphite/pull/9": {
+      "goldens": 2,
+      "tools": {
+        "agentix-e": {
+          "ranked": false,
+          "rows": [
+            {
+              "i": 0,
+              "text": "`I18n.fallbacks.ensure_loaded!` is called after `I18n.locale` is set, but `FallbackLocaleList#ensure_loaded!` (config/initializers/i18n.rb:20-22) only loads the fallback chain for the current locale. When `current_user.effective_locale` is a locale whose translations are not yet loaded, this eagerly",
+              "path": "app/controllers/application_controller.rb",
+              "line": 159,
+              "lane": "agent",
+              "severity": "medium",
+              "severityRank": 2,
+              "score": 0.6493,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": false,
+                "quotesDiff": true,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 0,
+              "pathCrowding": null,
+              "matches": [],
+              "unanswered": 0
+            },
+            {
+              "i": 1,
+              "text": "`SiteSetting.default_locale` is evaluated on every fallback lookup, including during boot before `SiteSetting` is autoloaded; `config/initializers/i18n.rb` runs after `02-freedom_patches.rb` but before `app/models/site_setting.rb` is loaded, so any early `I18n.fallbacks[...]` call can raise `NameErr",
+              "path": "config/initializers/i18n.rb",
+              "line": 17,
+              "lane": "agent",
+              "severity": "high",
+              "severityRank": 3,
+              "score": 0.6793,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": false,
+                "quotesDiff": true,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 1,
+              "pathCrowding": null,
+              "matches": [],
+              "unanswered": 0
+            },
+            {
+              "i": 2,
+              "text": "`ensure_loaded!` initializes `@loaded_locales` to `[]` but does not initialize `@cache`, so the first `I18n.translate` call after `ensure_loaded!` (e.g. from `ApplicationController#set_locale` via `I18n.fallbacks.ensure_loaded!`) still hits `@loaded_locales.include?` safely, but `translate`'s cache ",
+              "path": "lib/freedom_patches/translate_accelerator.rb",
+              "line": 62,
+              "lane": "agent",
+              "severity": "medium",
+              "severityRank": 2,
+              "score": 0.6493,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": false,
+                "quotesDiff": true,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 2,
+              "pathCrowding": null,
+              "matches": [],
+              "unanswered": 0
+            }
+          ]
+        }
+      }
+    },
+    "https://github.com/ai-code-review-evaluation/discourse-graphite/pull/10": {
+      "goldens": 7,
+      "tools": {
+        "agentix-e": {
+          "ranked": false,
+          "rows": [
+            {
+              "i": 0,
+              "text": "When a new host is created, `host.category` is null, so clicking edit on an existing host with no category throws on `this.get('host.category.id')` and the row can never be edited. Guard the lookup (e.g. `this.get('host.category.id')` via `Ember.get` on a possibly-null category) and default `categor",
+              "path": "app/assets/javascripts/admin/components/embeddable-host.js.es6",
+              "line": 26,
+              "lane": "agent",
+              "severity": "high",
+              "severityRank": 3,
+              "score": 0.4393,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": false,
+                "quotesDiff": false,
+                "namesSymbol": true,
+                "hedged": true,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 0,
+              "pathCrowding": null,
+              "matches": [],
+              "unanswered": 0
+            },
+            {
+              "i": 1,
+              "text": "The `{{#if embedding.embeddable_hosts}}` guard hides the table whenever the array is empty, so an admin with no configured hosts sees only the add button and no column headers; the table should render unconditionally (or guard on `embedding` instead) so the empty state still shows the host/category ",
+              "path": "app/assets/javascripts/admin/templates/embedding.hbs",
+              "line": 1,
+              "lane": "agent",
+              "severity": "low",
+              "severityRank": 1,
+              "score": 0.6133,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": false,
+                "quotesDiff": true,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 1,
+              "pathCrowding": null,
+              "matches": [],
+              "unanswered": 0
+            },
+            {
+              "i": 2,
+              "text": "When a plural `_ids` field is present but `_lookupSubType` returns no match for any ID (for example, the referenced records are absent from `root`), `map` returns an array of `undefined` values, so `hydrated || []` keeps that array and the model receives `[undefined, ...]` instead of an empty list. ",
+              "path": "app/assets/javascripts/discourse/models/store.js.es6",
+              "line": 197,
+              "lane": "agent",
+              "severity": "medium",
+              "severityRank": 2,
+              "score": 0.5093,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": false,
+                "quotesDiff": false,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 2,
+              "pathCrowding": null,
+              "matches": [],
+              "unanswered": 0
+            },
+            {
+              "i": 3,
+              "text": "When `params[:id]` does not match an `EmbeddableHost`, `host` is `nil` and `save_host(host)` raises `NoMethodError` on `host.host = ...` instead of returning a 404/JSON error. Guard the lookup (e.g. `find_by` plus `render_json_error`/404) before calling `save_host`.",
+              "path": "app/controllers/admin/embeddable_hosts_controller.rb",
+              "line": 9,
+              "lane": "agent",
+              "severity": "medium",
+              "severityRank": 2,
+              "score": 0.6493,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": false,
+                "quotesDiff": true,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 3,
+              "pathCrowding": null,
+              "matches": [1],
+              "unanswered": 0
+            },
+            {
+              "i": 4,
+              "text": "The `update` action is routed by `PUT /admin/customize/embedding` (config/routes.rb) but only re-renders the unchanged `@embedding`; it never reads or persists any request parameters, so embedding settings updates are silently discarded. Implement the update (or remove the route/action if updates ar",
+              "path": "app/controllers/admin/embedding_controller.rb",
+              "line": 9,
+              "lane": "agent",
+              "severity": "high",
+              "severityRank": 3,
+              "score": 0.5393,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": false,
+                "quotesDiff": false,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 4,
+              "pathCrowding": null,
+              "matches": [],
+              "unanswered": 0
+            },
+            {
+              "i": 5,
+              "text": "`record_for_host` compares `lower(host)` against the un-lowercased `uri.host`, so a stored host like `Example.com` (accepted by the case-insensitive format validation) is never matched by `host_allowed?('http://example.com')` or by `TopicEmbed.import`. Downcase the extracted host before the query.",
+              "path": "app/models/embeddable_host.rb",
+              "line": 17,
+              "lane": "agent",
+              "severity": "medium",
+              "severityRank": 2,
+              "score": 0.5093,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": false,
+                "quotesDiff": false,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 5,
+              "pathCrowding": null,
+              "matches": [2],
+              "unanswered": 0
+            },
+            {
+              "i": 6,
+              "text": "When `EmbeddableHost.record_for_host(url)` returns `false` (no matching host record), `eh.try(:category_id)` is `nil`, so the new topic is created with no category instead of the previous `SiteSetting.embed_category` fallback; `PostCreator` requires a category for a new topic, so imports from hosts ",
+              "path": "app/models/topic_embed.rb",
+              "line": 36,
+              "lane": "agent",
+              "severity": "high",
+              "severityRank": 3,
+              "score": 0.7393,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": true,
+                "quotesDiff": false,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 6,
+              "pathCrowding": null,
+              "matches": [],
+              "unanswered": 0
+            },
+            {
+              "i": 7,
+              "text": "When `embed_category` is unset, the fallback assumes an `uncategorized_category_id` row exists and indexes `[0]`; on a database without that row (the fixture in `db/fixtures/001_categories.rb` explicitly recreates it when missing), this raises `NoMethodError` and aborts the migration. Guard the resu",
+              "path": "db/migrate/20150818190757_create_embeddable_hosts.rb",
+              "line": 14,
+              "lane": "agent",
+              "severity": "high",
+              "severityRank": 3,
+              "score": 0.5393,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": false,
+                "quotesDiff": false,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": false,
+              "arrival": 7,
+              "pathCrowding": null,
+              "matches": [6],
+              "unanswered": 0
+            },
+            {
+              "i": 8,
+              "text": "This file now defines `:embeddable_host` instead of the category fabricators, while `spec/fabricators/embeddable_host_fabricator.rb` defines `:category`, `:diff_category`, `:happy_category`, and `:private_category`. The two fabricator bodies were swapped between files, so the filenames no longer mat",
+              "path": "spec/fabricators/category_fabricator.rb",
+              "line": 1,
+              "lane": "agent",
+              "severity": "medium",
+              "severityRank": 2,
+              "score": 0.5093,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": false,
+                "quotesDiff": false,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": false,
+              "arrival": 8,
+              "pathCrowding": null,
+              "matches": [4],
+              "unanswered": 0
+            },
+            {
+              "i": 9,
+              "text": "This new file named for `embeddable_host` actually contains the `:category`, `:diff_category`, `:happy_category`, and `:private_category` fabricators, while `spec/fabricators/category_fabricator.rb` contains `:embeddable_host`. The fabricator definitions are in the wrong files; put the category fabr",
+              "path": "spec/fabricators/embeddable_host_fabricator.rb",
+              "line": 1,
+              "lane": "agent",
+              "severity": "medium",
+              "severityRank": 2,
+              "score": 0.5093,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": false,
+                "quotesDiff": false,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": false,
+              "arrival": 9,
+              "pathCrowding": null,
+              "matches": [4],
+              "unanswered": 0
+            }
+          ]
+        }
+      }
+    },
+    "https://github.com/grafana/grafana/pull/79265": {
+      "goldens": 5,
+      "tools": {
+        "agentix-e": {
+          "ranked": false,
+          "rows": [
+            {
+              "i": 0,
+              "text": "`tagDeviceUI` inserts the device's cache key into `localCache` before `CreateOrUpdateDevice` runs, so when the store returns `anonstore.ErrDeviceLimitReached` (device limit reached, new device) the key stays cached for 29 minutes. Every later `Authenticate` for that device then hits the cache and re",
+              "path": "pkg/services/anonymous/anonimpl/impl.go",
+              "line": 87,
+              "lane": "agent",
+              "severity": "high",
+              "severityRank": 3,
+              "score": 0.2393,
+              "evidence": {
+                "grounded": false,
+                "proposesChange": false,
+                "quotesDiff": false,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 0,
+              "pathCrowding": null,
+              "matches": [4],
+              "unanswered": 0
+            },
+            {
+              "i": 1,
+              "text": "When the limit is reached, `updateDevice` matches `updated_at BETWEEN device.UpdatedAt - 30d AND device.UpdatedAt + 1m`, but `device.UpdatedAt` is the new timestamp supplied by the caller (e.g. `time.Now()` in `TagDevice`), not the stored value. An existing device whose stored `updated_at` is older ",
+              "path": "pkg/services/anonymous/anonimpl/anonstore/database.go",
+              "line": 80,
+              "lane": "agent",
+              "severity": "high",
+              "severityRank": 3,
+              "score": 0.5393,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": false,
+                "quotesDiff": false,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 1,
+              "pathCrowding": null,
+              "matches": [],
+              "unanswered": 0
+            }
+          ]
+        }
+      }
+    },
+    "https://github.com/grafana/grafana/pull/103633": {
+      "goldens": 3,
+      "tools": {
+        "agentix-e": {
+          "ranked": false,
+          "rows": [
+            {
+              "i": 0,
+              "text": "The denial cache is checked before the permission cache and is never invalidated when permissions change, so a denial cached for up to 30 seconds overrides a newly granted permission (and the new test explicitly asserts this precedence). Remove the denial cache or invalidate it whenever the permissi",
+              "path": "pkg/services/authz/rbac/service.go",
+              "line": 116,
+              "lane": "agent",
+              "severity": "high",
+              "severityRank": 3,
+              "score": 0.5393,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": false,
+                "quotesDiff": false,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 0,
+              "pathCrowding": null,
+              "matches": [],
+              "unanswered": 0
+            },
+            {
+              "i": 1,
+              "text": "The denial key concatenates five fields with `_` without escaping or length-prefixing, so distinct requests can collide (for example, action `a_b`, name `c`, parent `d` versus action `a`, name `b_c`, parent `d`). A denial for one request can therefore deny another; use an unambiguous encoding such a",
+              "path": "pkg/services/authz/rbac/cache.go",
+              "line": 30,
+              "lane": "agent",
+              "severity": "medium",
+              "severityRank": 2,
+              "score": 0.5093,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": false,
+                "quotesDiff": false,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 1,
+              "pathCrowding": null,
+              "matches": [2],
+              "unanswered": 0
+            }
+          ]
+        }
+      }
+    },
+    "https://github.com/grafana/grafana/pull/76186": {
+      "goldens": 3,
+      "tools": {
+        "agentix-e": {
+          "ranked": false,
+          "rows": [
+            {
+              "i": 0,
+              "text": "`d.l.FromContext(ctx)` returns a `log.Logger` interface, and the assertion to `*log.ConcreteLogger` fails whenever the underlying logger is a wrapper (e.g. a contextual/derived logger), so `FromContext` silently drops the supplied context and returns `d.New()`. Return the `log.Logger` from `d.l.From",
+              "path": "pkg/plugins/log/logger.go",
+              "line": 49,
+              "lane": "agent",
+              "severity": "high",
+              "severityRank": 3,
+              "score": 0.5393,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": false,
+                "quotesDiff": false,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 0,
+              "pathCrowding": null,
+              "matches": [],
+              "unanswered": 0
+            },
+            {
+              "i": 1,
+              "text": "SubscribeStream, PublishStream, and RunStream bypass instrumentContext, so stream requests never receive the endpoint/pluginId/dsName/dsUID/uname attributes that this middleware promises and that LoggerMiddleware now relies on via FromContext. Enrich the context with the corresponding endpoint const",
+              "path": "pkg/services/pluginsintegration/clientmiddleware/contextual_logger_middleware.go",
+              "line": 59,
+              "lane": "agent",
+              "severity": "medium",
+              "severityRank": 2,
+              "score": 0.5093,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": false,
+                "quotesDiff": false,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 1,
+              "pathCrowding": null,
+              "matches": [],
+              "unanswered": 0
+            }
+          ]
+        }
+      }
+    },
+    "https://github.com/grafana/grafana/pull/107534": {
+      "goldens": 1,
+      "tools": {
+        "agentix-e": {
+          "ranked": false,
+          "rows": []
+        }
+      }
+    },
+    "https://github.com/grafana/grafana/pull/106778": {
+      "goldens": 2,
+      "tools": {
+        "agentix-e": {
+          "ranked": false,
+          "rows": [
+            {
+              "i": 0,
+              "text": "The new OR combines the ruler-rule and prom-rule abilities, so a rule that is immutable or not removable according to one source can still expose Pause/Delete/Duplicate/Export when the other source reports it as allowed. For example, a provisioned Grafana rule is `NotSupported` in `useAllGrafanaProm",
+              "path": "public/app/features/alerting/unified/components/rule-viewer/AlertRuleMenu.tsx",
+              "line": 83,
+              "lane": "agent",
+              "severity": "high",
+              "severityRank": 3,
+              "score": 0.5393,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": false,
+                "quotesDiff": false,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 0,
+              "pathCrowding": null,
+              "matches": [],
+              "unanswered": 0
+            },
+            {
+              "i": 1,
+              "text": "The Grafana delete-permission tests only mock `useAlertRuleAbility` and `useGrafanaPromRuleAbilities`, but `AlertRuleMenu` (which renders the Delete menu item) reads `useRulerRuleAbilities` for Grafana rules. Because `beforeEach` leaves `useRulerRuleAbilities` returning `[false, false]` for every ac",
+              "path": "public/app/features/alerting/unified/components/rules/RulesTable.test.tsx",
+              "line": 136,
+              "lane": "agent",
+              "severity": "high",
+              "severityRank": 3,
+              "score": 0.5393,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": false,
+                "quotesDiff": false,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 1,
+              "pathCrowding": null,
+              "matches": [],
+              "unanswered": 0
+            },
+            {
+              "i": 2,
+              "text": "`useAllAlertRuleAbilities` now derives the rules source from `groupIdentifier.fromCombinedRule(rule)`, which returns `groupOrigin: 'datasource'` for any rule whose `namespace.rulesSource` is not a Grafana rules source (see `utils/groupIdentifier.ts`). Previously `getRulesSourceName(rule.namespace.ru",
+              "path": "public/app/features/alerting/unified/hooks/useAbilities.ts",
+              "line": 227,
+              "lane": "agent",
+              "severity": "high",
+              "severityRank": 3,
+              "score": 0.5393,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": false,
+                "quotesDiff": false,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 2,
+              "pathCrowding": null,
+              "matches": [],
+              "unanswered": 0
+            },
+            {
+              "i": 3,
+              "text": "When only `promRule` is supplied (the new list-view path), `rule` is undefined, so `useRulerRuleAbility` returns `[false, false]` and `AlertRuleMenu`'s `rulerRule` abilities are all false; the menu therefore renders no Delete item (`canDelete && rulerRule` in AlertRuleMenu.tsx) and no Pause item (`c",
+              "path": "public/app/features/alerting/unified/rule-list/components/RuleActionsButtons.V2.tsx",
+              "line": 53,
+              "lane": "agent",
+              "severity": "high",
+              "severityRank": 3,
+              "score": 0.4393,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": false,
+                "quotesDiff": false,
+                "namesSymbol": true,
+                "hedged": true,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 3,
+              "pathCrowding": null,
+              "matches": [],
+              "unanswered": 0
+            },
+            {
+              "i": 4,
+              "text": "The comment above this block still says the ruler rules are preloaded, but the `alertRuleApi.util.prefetch('getGrafanaRulerGroup', ...)` call was removed, so only the `getGrafanaGroups` cache is populated now. Update the comment to describe only the group cache population (or restore the prefetch if",
+              "path": "public/app/features/alerting/unified/rule-list/hooks/prometheusGroupsGenerator.ts",
+              "line": 81,
+              "lane": "agent",
+              "severity": "low",
+              "severityRank": 1,
+              "score": 0.0933,
+              "evidence": {
+                "grounded": false,
+                "proposesChange": false,
+                "quotesDiff": false,
+                "namesSymbol": false,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 4,
+              "pathCrowding": null,
+              "matches": [],
+              "unanswered": 0
+            }
+          ]
+        }
+      }
+    },
+    "https://github.com/grafana/grafana/pull/90045": {
+      "goldens": 3,
+      "tools": {
+        "agentix-e": {
+          "ranked": false,
+          "rows": [
+            {
+              "i": 0,
+              "text": "This line duplicates the identical `github.com/grafana/grafana/pkg/apimachinery v0.0.0-20240701135906-559738ce6ae1/go.mod` entry already present at line 404, so the same module hash is recorded twice in the workspace checksum file. Remove the duplicate line and keep a single entry.",
+              "path": "go.work.sum",
+              "line": 404,
+              "lane": "agent",
+              "severity": "low",
+              "severityRank": 1,
+              "score": 0.1733,
+              "evidence": {
+                "grounded": false,
+                "proposesChange": false,
+                "quotesDiff": false,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 0,
+              "pathCrowding": null,
+              "matches": [],
+              "unanswered": 0
+            },
+            {
+              "i": 1,
+              "text": "On a Storage.Create failure this records the elapsed time as a legacy duration (`recordLegacyDuration`) even though Legacy.Create is never called, so the legacy latency/error metrics are polluted with storage failures. Record the storage duration here instead, as the success path does.",
+              "path": "pkg/apiserver/rest/dualwriter_mode3.go",
+              "line": 45,
+              "lane": "agent",
+              "severity": "medium",
+              "severityRank": 2,
+              "score": 0.5427,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": false,
+                "quotesDiff": false,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 2
+              },
+              "emitted": true,
+              "arrival": 1,
+              "pathCrowding": null,
+              "matches": [1],
+              "unanswered": 0
+            },
+            {
+              "i": 2,
+              "text": "The Create test's legacy mock is registered but never asserted, and the legacy write now happens in a goroutine, so the test passes even if the legacy Create is never called or fails. Assert the legacy call (e.g. `m.AssertCalled`) after synchronizing on the goroutine, and add a case where Legacy.Cre",
+              "path": "pkg/apiserver/rest/dualwriter_mode3_test.go",
+              "line": 31,
+              "lane": "agent",
+              "severity": "medium",
+              "severityRank": 2,
+              "score": 0.5093,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": false,
+                "quotesDiff": false,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 2,
+              "pathCrowding": null,
+              "matches": [],
+              "unanswered": 0
+            }
+          ]
+        }
+      }
+    },
+    "https://github.com/grafana/grafana/pull/80329": {
+      "goldens": 2,
+      "tools": {
+        "agentix-e": {
+          "ranked": false,
+          "rows": [
+            {
+              "i": 0,
+              "text": "These success-path log calls use `r.log.Error`, so every cleanup batch emits error-level logs even when `fetchIDs` and `deleteByIDs` succeed (and the first logs `err` as nil). Use `Debug`/`Info` for the normal batch diagnostics and reserve `Error` for non-nil errors.",
+              "path": "pkg/services/annotations/annotationsimpl/xorm_store.go",
+              "line": 534,
+              "lane": "agent",
+              "severity": "medium",
+              "severityRank": 2,
+              "score": 0.5093,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": false,
+                "quotesDiff": false,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 0,
+              "pathCrowding": null,
+              "matches": [0],
+              "unanswered": 0
+            }
+          ]
+        }
+      }
+    },
+    "https://github.com/grafana/grafana/pull/90939": {
+      "goldens": 2,
+      "tools": {
+        "agentix-e": {
+          "ranked": false,
+          "rows": [
+            {
+              "i": 0,
+              "text": "The cache is only checked before taking the write lock, so concurrent callers that both miss the cache (e.g. the first requests after startup, or every request in `setting.Dev`) each acquire the lock in turn and re-read `assets-manifest.json` from disk instead of reusing the value the previous calle",
+              "path": "pkg/api/webassets/webassets.go",
+              "line": 48,
+              "lane": "agent",
+              "severity": "medium",
+              "severityRank": 2,
+              "score": 0.5093,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": false,
+                "quotesDiff": false,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 0,
+              "pathCrowding": null,
+              "matches": [0],
+              "unanswered": 0
+            }
+          ]
+        }
+      }
+    },
+    "https://github.com/grafana/grafana/pull/94942": {
+      "goldens": 2,
+      "tools": {
+        "agentix-e": {
+          "ranked": false,
+          "rows": [
+            {
+              "i": 0,
+              "text": "`enableSqlExpressions` returns `false` on both branches, so `ReadQuery` rejects every `QueryTypeSQL` query with \"sqlExpressions is not implemented\" even when `featuremgmt.FlagSqlExpressions` is enabled. Return `h.features.IsEnabledGlobally(featuremgmt.FlagSqlExpressions)` (the current `!` inversion ",
+              "path": "pkg/expr/reader.go",
+              "line": 194,
+              "lane": "agent",
+              "severity": "critical",
+              "severityRank": 4,
+              "score": 0.7633,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": true,
+                "quotesDiff": false,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 0,
+              "pathCrowding": null,
+              "matches": [0],
+              "unanswered": 0
+            },
+            {
+              "i": 1,
+              "text": "`RunCommands` always returns `errors.New(\"not implemented\")`, so `TablesList` in `pkg/expr/sql/parser.go` can never serialize SQL and `NewSQLCommand` (`pkg/expr/sql_command.go:30-35`) rejects every SQL expression with `sql-invalid-sql`. Restore the real DuckDB-backed implementation (previously `duck",
+              "path": "pkg/expr/sql/db.go",
+              "line": 16,
+              "lane": "agent",
+              "severity": "critical",
+              "severityRank": 4,
+              "score": 0.5633,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": false,
+                "quotesDiff": false,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 1,
+              "pathCrowding": null,
+              "matches": [1],
+              "unanswered": 0
+            }
+          ]
+        }
+      }
+    },
+    "https://github.com/grafana/grafana/pull/97529": {
+      "goldens": 2,
+      "tools": {
+        "agentix-e": {
+          "ranked": false,
+          "rows": [
+            {
+              "i": 0,
+              "text": "`History` and `Origin` now dereference `s.search` without the nil guard that `Search` has, and `NewResourceServer` leaves `s.search` nil whenever `opts.Search.Resources == nil` or `opts.Search.Backend == nil` (see `newSearchSupport` returning `nil, nil`). Previously the removed `s.Init(ctx)` call di",
+              "path": "pkg/storage/unified/resource/server.go",
+              "line": 924,
+              "lane": "agent",
+              "severity": "high",
+              "severityRank": 3,
+              "score": 0.2393,
+              "evidence": {
+                "grounded": false,
+                "proposesChange": false,
+                "quotesDiff": false,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 0,
+              "pathCrowding": null,
+              "matches": [],
+              "unanswered": 0
+            },
+            {
+              "i": 1,
+              "text": "Removing the lock around the whole build lets two concurrent BuildIndex calls for the same key both reach bleve.New on the same on-disk directory (when size > FileThreshold), so the second open can fail or corrupt the first index; the lock now only guards the final map write. Keep a per-key build lo",
+              "path": "pkg/storage/unified/search/bleve.go",
+              "line": 96,
+              "lane": "agent",
+              "severity": "high",
+              "severityRank": 3,
+              "score": 0.2393,
+              "evidence": {
+                "grounded": false,
+                "proposesChange": false,
+                "quotesDiff": false,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 1,
+              "pathCrowding": null,
+              "matches": [0],
+              "unanswered": 0
+            }
+          ]
+        }
+      }
+    },
+    "https://github.com/ai-code-review-evaluation/keycloak-greptile/pull/1": {
+      "goldens": 2,
+      "tools": {
+        "agentix-e": {
+          "ranked": false,
+          "rows": [
+            {
+              "i": 0,
+              "text": "`isConditionalPasskeysEnabled()` is called with no arguments, but the only declaration in the hierarchy is `UsernamePasswordForm.isConditionalPasskeysEnabled(UserModel user)` (line 160), so this does not compile. Pass the user, e.g. `!isConditionalPasskeysEnabled(context.getUser())`.",
+              "path": "services/src/main/java/org/keycloak/authentication/authenticators/browser/UsernameForm.java",
+              "line": 47,
+              "lane": "agent",
+              "severity": "critical",
+              "severityRank": 4,
+              "score": 0.5633,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": false,
+                "quotesDiff": false,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 0,
+              "pathCrowding": null,
+              "matches": [0],
+              "unanswered": 0
+            },
+            {
+              "i": 1,
+              "text": "`isConditionalPasskeysEnabled(user)` requires `user != null`, so both call sites (lines 115 and 137) are false whenever the user has not been identified yet — exactly the conditional-passkeys login case where the old code called `webauthnAuth.fillContextForm(context)` for `context.getUser() == null`",
+              "path": "services/src/main/java/org/keycloak/authentication/authenticators/browser/UsernamePasswordForm.java",
+              "line": 160,
+              "lane": "agent",
+              "severity": "high",
+              "severityRank": 3,
+              "score": 0.5393,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": false,
+                "quotesDiff": false,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 1,
+              "pathCrowding": null,
+              "matches": [1],
+              "unanswered": 0
+            },
+            {
+              "i": 2,
+              "text": "This try/catch swallows the `fail(\"Not expected to have webauthn button\")` assertion too, so the test passes even when the `//form[@id='webauth']` element is present. Catch only `NoSuchElementException` (or use `Assert.assertThrows`) so the assertion can fail; the same pattern is repeated at lines 3",
+              "path": "testsuite/integration-arquillian/tests/base/src/test/java/org/keycloak/testsuite/webauthn/passwordless/PasskeysUsernamePasswordFormTest.java",
+              "line": 291,
+              "lane": "agent",
+              "severity": "medium",
+              "severityRank": 2,
+              "score": 0.5093,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": false,
+                "quotesDiff": false,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 2,
+              "pathCrowding": null,
+              "matches": [],
+              "unanswered": 0
+            }
+          ]
+        }
+      }
+    },
+    "https://github.com/keycloak/keycloak/pull/32918": {
+      "goldens": 2,
+      "tools": {
+        "agentix-e": {
+          "ranked": false,
+          "rows": [
+            {
+              "i": 0,
+              "text": "When an IDP is updated from login-eligible to not login-eligible (e.g. `enabled` true -> false, or `hideOnLogin` false -> true), `getLoginPredicate().test(original)` is true and `test(updated)` is false, so this method falls through to the invalidation loop and invalidates the login caches. That con",
+              "path": "model/infinispan/src/main/java/org/keycloak/models/cache/infinispan/idp/InfinispanIdentityProviderStorageProvider.java",
+              "line": 409,
+              "lane": "agent",
+              "severity": "medium",
+              "severityRank": 2,
+              "score": 0.5093,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": false,
+                "quotesDiff": false,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 0,
+              "pathCrowding": null,
+              "matches": [],
+              "unanswered": 0
+            },
+            {
+              "i": 1,
+              "text": "The cleanup looks up the literal alias `\"alias\"`, which does not exist, so the created `idp-alias-*` providers are never removed and can leak into later tests. Register cleanup with the actual alias (e.g. `idpRep.getAlias()`), as the existing `testCacheIDPByOrg` setup does with its `alias` variable.",
+              "path": "testsuite/integration-arquillian/tests/base/src/test/java/org/keycloak/testsuite/organization/cache/OrganizationCacheTest.java",
+              "line": 303,
+              "lane": "agent",
+              "severity": "medium",
+              "severityRank": 2,
+              "score": 0.2427,
+              "evidence": {
+                "grounded": false,
+                "proposesChange": false,
+                "quotesDiff": false,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 2
+              },
+              "emitted": true,
+              "arrival": 1,
+              "pathCrowding": null,
+              "matches": [1],
+              "unanswered": 0
+            }
+          ]
+        }
+      }
+    },
+    "https://github.com/keycloak/keycloak/pull/33832": {
+      "goldens": 4,
+      "tools": {
+        "agentix-e": {
+          "ranked": false,
+          "rows": [
+            {
+              "i": 0,
+              "text": "The single key pair is generated with the default EC curve (P-256 on standard JDKs), so the ES384 and ES512 cases sign with a P-256 key while passing 96/132-byte signature lengths. The provider's asn1derToConcatenatedRS pads the 32-byte r/s to 48/66 bytes, so the round-trip assertion passes without ",
+              "path": "authz/client/src/test/java/org/keycloak/authorization/client/test/ECDSAAlgorithmTest.java",
+              "line": 42,
+              "lane": "agent",
+              "severity": "medium",
+              "severityRank": 2,
+              "score": 0.5093,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": false,
+                "quotesDiff": false,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 0,
+              "pathCrowding": null,
+              "matches": [],
+              "unanswered": 0
+            },
+            {
+              "i": 1,
+              "text": "When two providers have the same highest `order()` (for example `DefaultCryptoProvider`, `WildFlyElytronProvider`, and `FIPS1402Provider` all return 200), `sorted` preserves ServiceLoader discovery order, so the selected provider depends on classpath/service-file ordering and can silently change bet",
+              "path": "common/src/main/java/org/keycloak/common/crypto/CryptoIntegration.java",
+              "line": 57,
+              "lane": "agent",
+              "severity": "high",
+              "severityRank": 3,
+              "score": 0.5393,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": false,
+                "quotesDiff": false,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 1,
+              "pathCrowding": null,
+              "matches": [],
+              "unanswered": 0
+            }
+          ]
+        }
+      }
+    },
+    "https://github.com/keycloak/keycloak/pull/36882": {
+      "goldens": 2,
+      "tools": {
+        "agentix-e": {
+          "ranked": false,
+          "rows": [
+            {
+              "i": 0,
+              "text": "This caution says the Operator fails unless the `rolling-updates` feature is enabled, but the Operator's update path does not check that feature: `UpgradeLogicFactory.create` in `operator/src/main/java/org/keycloak/operator/upgrade/UpgradeLogicFactory.java` selects `RecreateOnImageChangeUpgradeLogic",
+              "path": "docs/guides/operator/advanced-configuration.adoc",
+              "line": 448,
+              "lane": "agent",
+              "severity": "medium",
+              "severityRank": 2,
+              "score": 0.5093,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": false,
+                "quotesDiff": false,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 0,
+              "pathCrowding": null,
+              "matches": [],
+              "unanswered": 0
+            }
+          ]
+        }
+      }
+    },
+    "https://github.com/keycloak/keycloak/pull/36880": {
+      "goldens": 5,
+      "tools": {
+        "agentix-e": {
+          "ranked": false,
+          "rows": [
+            {
+              "i": 0,
+              "text": "`getResourceName` only special-cases `USERS`, so for a `Clients` policy it falls through to `resource.getDisplayName()`. Client resources are created by `getOrCreateResource` with the client id as the name and no display name, so client permission listings return null/empty names instead of the clie",
+              "path": "server-spi-private/src/main/java/org/keycloak/authorization/AdminPermissionsSchema.java",
+              "line": 310,
+              "lane": "agent",
+              "severity": "medium",
+              "severityRank": 2,
+              "score": 0.2093,
+              "evidence": {
+                "grounded": false,
+                "proposesChange": false,
+                "quotesDiff": false,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 0,
+              "pathCrowding": null,
+              "matches": [],
+              "unanswered": 0
+            },
+            {
+              "i": 1,
+              "text": "When a client has no dedicated resource, this falls back to the \"Clients\" resource-type resource, but unlike UserPermissionsV2.hasPermission it never checks that the returned Permission's resourceId equals the evaluated resource's id. A permission granted on a different client resource can therefore",
+              "path": "services/src/main/java/org/keycloak/services/resources/admin/permissions/ClientPermissionsV2.java",
+              "line": 224,
+              "lane": "agent",
+              "severity": "high",
+              "severityRank": 3,
+              "score": 0.5393,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": false,
+                "quotesDiff": false,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 1,
+              "pathCrowding": null,
+              "matches": [],
+              "unanswered": 0
+            },
+            {
+              "i": 2,
+              "text": "The new javadoc for requireView() says \"Returns {@code true} if {@link #canView()} returns {@code true}\", but requireView() is void and throws ForbiddenException when canView() is false; the same wrong \"Returns true\" wording is used for requireViewClientScopes(). Correct these to describe the Forbid",
+              "path": "services/src/main/java/org/keycloak/services/resources/admin/permissions/ClientPermissionEvaluator.java",
+              "line": 95,
+              "lane": "agent",
+              "severity": "low",
+              "severityRank": 1,
+              "score": 0.4733,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": false,
+                "quotesDiff": false,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 2,
+              "pathCrowding": null,
+              "matches": [],
+              "unanswered": 0
+            },
+            {
+              "i": 3,
+              "text": "`testManageOnlyOneClient` grants only `MANAGE` on `myclient`, but then asserts that `addOptionalClientScope` succeeds. Adding an optional client scope is a client-scope configuration change, so this assertion exercises a scope the test never granted and will fail with `ForbiddenException`; grant `CO",
+              "path": "tests/base/src/test/java/org/keycloak/tests/admin/authz/fgap/PermissionClientTest.java",
+              "line": 177,
+              "lane": "agent",
+              "severity": "medium",
+              "severityRank": 2,
+              "score": 0.5093,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": false,
+                "quotesDiff": false,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 3,
+              "pathCrowding": null,
+              "matches": [],
+              "unanswered": 0
+            }
+          ]
+        }
+      }
+    },
+    "https://github.com/keycloak/keycloak/pull/37038": {
+      "goldens": 2,
+      "tools": {
+        "agentix-e": {
+          "ranked": false,
+          "rows": [
+            {
+              "i": 0,
+              "text": "The `!auth.users().canView()` guard was removed, so a caller who can view all users now still gets `UserModel.GROUPS` set whenever `getGroupIdsWithViewPermission()` is non-empty. `JpaUserProvider.searchForUserStream` (model/jpa/src/main/java/org/keycloak/models/jpa/JpaUserProvider.java:762-766) appl",
+              "path": "rest/admin-ui-ext/src/main/java/org/keycloak/admin/ui/rest/BruteForceUsersResource.java",
+              "line": 147,
+              "lane": "agent",
+              "severity": "high",
+              "severityRank": 3,
+              "score": 0.5393,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": false,
+                "quotesDiff": false,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 0,
+              "pathCrowding": null,
+              "matches": [],
+              "unanswered": 0
+            },
+            {
+              "i": 1,
+              "text": "`getResourceName` only special-cases `USERS`; for a `GROUPS` policy it falls through to `resource.getDisplayName()`, which is null for resources created by `getOrCreateResource` (they are created with `name` only). Add a `GROUPS` branch that returns \"All groups\" for the `GROUPS_RESOURCE_TYPE` resour",
+              "path": "server-spi-private/src/main/java/org/keycloak/authorization/AdminPermissionsSchema.java",
+              "line": 334,
+              "lane": "agent",
+              "severity": "medium",
+              "severityRank": 2,
+              "score": 0.2093,
+              "evidence": {
+                "grounded": false,
+                "proposesChange": false,
+                "quotesDiff": false,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 1,
+              "pathCrowding": null,
+              "matches": [],
+              "unanswered": 0
+            },
+            {
+              "i": 2,
+              "text": "`canManage()` accepts `AdminPermissionsSchema.VIEW` as well as `MANAGE`, so a caller granted only the `view` scope on the all-groups resource is reported as able to manage groups (and `requireManage()` passes). Only `MANAGE` should be accepted here, matching `canManage(GroupModel)` on line 79.",
+              "path": "services/src/main/java/org/keycloak/services/resources/admin/permissions/GroupPermissionsV2.java",
+              "line": 52,
+              "lane": "agent",
+              "severity": "high",
+              "severityRank": 3,
+              "score": 0.7393,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": true,
+                "quotesDiff": false,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 2,
+              "pathCrowding": null,
+              "matches": [0],
+              "unanswered": 0
+            },
+            {
+              "i": 3,
+              "text": "`canList()` now returns true only for `QUERY_GROUPS` or `canView()`, but `canView()` in this class checks only `MANAGE_USERS`/`VIEW_USERS`; the previous implementation also accepted `QUERY_GROUPS` together with the other roles. This is equivalent for the listed roles, but the V2 override of `canView",
+              "path": "services/src/main/java/org/keycloak/services/resources/admin/permissions/GroupPermissions.java",
+              "line": 149,
+              "lane": "agent",
+              "severity": "medium",
+              "severityRank": 2,
+              "score": 0.4093,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": false,
+                "quotesDiff": false,
+                "namesSymbol": true,
+                "hedged": true,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 3,
+              "pathCrowding": null,
+              "matches": [],
+              "unanswered": 0
+            },
+            {
+              "i": 4,
+              "text": "The javadoc for `requireManageMembers` says it throws when `canManageMembership` returns false, but the method checks `canManageMembers`; this documents the wrong permission and can mislead callers. Change the link to `#canManageMembers(GroupModel)`.",
+              "path": "services/src/main/java/org/keycloak/services/resources/admin/permissions/GroupPermissionEvaluator.java",
+              "line": 133,
+              "lane": "agent",
+              "severity": "low",
+              "severityRank": 1,
+              "score": 0.6733,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": true,
+                "quotesDiff": false,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 4,
+              "pathCrowding": null,
+              "matches": [],
+              "unanswered": 0
+            },
+            {
+              "i": 5,
+              "text": "`canMapRoles` now returns true whenever `canManageByGroup(user)` is true, even if the admin has no `map-roles` scope on the user and no `manage-users` role. Previously the group fallback was reached only through `canManage(user)`, which requires the `manage` scope; a group `manage-members` grant alo",
+              "path": "services/src/main/java/org/keycloak/services/resources/admin/permissions/UserPermissionsV2.java",
+              "line": 82,
+              "lane": "agent",
+              "severity": "high",
+              "severityRank": 3,
+              "score": 0.5393,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": false,
+                "quotesDiff": false,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 5,
+              "pathCrowding": null,
+              "matches": [],
+              "unanswered": 0
+            },
+            {
+              "i": 6,
+              "text": "`topGroup` is a field reused across tests, and `onBefore` only calls `setName`/`setId` on it; the previous test's `GroupRepresentation` state (e.g. `subGroups` populated by the `subGroup` calls in `testManageGroup`) is never cleared, so a later test can observe stale nested groups. Construct a fresh",
+              "path": "tests/base/src/test/java/org/keycloak/tests/admin/authz/fgap/GroupResourceTypeEvaluationTest.java",
+              "line": 68,
+              "lane": "agent",
+              "severity": "medium",
+              "severityRank": 2,
+              "score": 0.5093,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": false,
+                "quotesDiff": false,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 6,
+              "pathCrowding": null,
+              "matches": [],
+              "unanswered": 0
+            }
+          ]
+        }
+      }
+    },
+    "https://github.com/keycloak/keycloak/pull/37429": {
+      "goldens": 5,
+      "tools": {
+        "agentix-e": {
+          "ranked": false,
+          "rows": [
+            {
+              "i": 0,
+              "text": "The choice format is applied to argument {2}, but the message is rendered with only two arguments: MultiValueValidator.addError (services/src/main/java/org/keycloak/userprofile/validator/MultiValueValidator.java:137) passes `min, max` to `new ValidationError(ID, inputHint, MESSAGE_INVALID_SIZE, min,",
+              "path": "js/apps/admin-ui/maven-resources/theme/keycloak.v2/admin/messages/messages_en.properties",
+              "line": 3138,
+              "lane": "agent",
+              "severity": "high",
+              "severityRank": 3,
+              "score": 0.5393,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": false,
+                "quotesDiff": false,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 0,
+              "pathCrowding": null,
+              "matches": [],
+              "unanswered": 0
+            },
+            {
+              "i": 1,
+              "text": "The English path is derived with `replaceAll(\"_[a-zA-Z-_]*\\\\.properties\", \"_en.properties\")`, whose character class `[a-zA-Z-_]` is the range `Z`-`_` plus `a-z`, so it does not match digits. For a locale file such as `messages_zh_CN.properties` the pattern matches `_CN.properties` and yields `messag",
+              "path": "misc/theme-verifier/src/main/java/org/keycloak/themeverifier/VerifyMessageProperties.java",
+              "line": 74,
+              "lane": "agent",
+              "severity": "high",
+              "severityRank": 3,
+              "score": 0.5393,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": false,
+                "quotesDiff": false,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 1,
+              "pathCrowding": null,
+              "matches": [],
+              "unanswered": 0
+            },
+            {
+              "i": 2,
+              "text": "The Lithuanian `totpStep1` value is Italian (\"Installa una delle seguenti applicazioni sul tuo cellulare:\"), so Lithuanian users see Italian text in the TOTP setup screen. Replace it with a Lithuanian translation of the English source \"Install one of the following applications on your mobile:\".",
+              "path": "themes/src/main/resources-community/theme/base/account/messages/messages_lt.properties",
+              "line": 101,
+              "lane": "agent",
+              "severity": "medium",
+              "severityRank": 2,
+              "score": 0.5093,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": false,
+                "quotesDiff": false,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 2,
+              "pathCrowding": null,
+              "matches": [0],
+              "unanswered": 0
+            },
+            {
+              "i": 3,
+              "text": "The new value ends with a colon and says \"install one of the following applications\", but the account UI renders the app links/names separately after this message, so the sentence is left dangling and no longer tells the user which apps to install. Restore a complete sentence that names the supporte",
+              "path": "themes/src/main/resources-community/theme/base/account/messages/messages_zh_CN.properties",
+              "line": 112,
+              "lane": "agent",
+              "severity": "medium",
+              "severityRank": 2,
+              "score": 0.4293,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": false,
+                "quotesDiff": false,
+                "namesSymbol": false,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 3,
+              "pathCrowding": null,
+              "matches": [],
+              "unanswered": 0
+            },
+            {
+              "i": 4,
+              "text": "The Lithuanian `loginTotpStep1` value was replaced with Italian text (\"Installa una delle seguenti applicazioni sul tuo cellulare:\"), so Lithuanian users now see an Italian sentence in the TOTP setup screen. Restore a Lithuanian translation of the new English value `Install one of the following appl",
+              "path": "themes/src/main/resources-community/theme/base/login/messages/messages_lt.properties",
+              "line": 71,
+              "lane": "agent",
+              "severity": "high",
+              "severityRank": 3,
+              "score": 0.5393,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": false,
+                "quotesDiff": false,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 4,
+              "pathCrowding": null,
+              "matches": [0],
+              "unanswered": 0
+            }
+          ]
+        }
+      }
+    },
+    "https://github.com/keycloak/keycloak/pull/37634": {
+      "goldens": 4,
+      "tools": {
+        "agentix-e": {
+          "ranked": false,
+          "rows": [
+            {
+              "i": 0,
+              "text": "The grant-shortcut comparison is inverted: `matchesSafely` returns false when the encoded grant shortcut equals `expectedGrantShortcut`, so `isAccessTokenId(\"ac\")` rejects a valid authorization-code token ID and accepts one from any other grant. Invert the condition to `if (!items[0].substring(3, 5)",
+              "path": "testsuite/integration-arquillian/tests/base/src/test/java/org/keycloak/testsuite/AssertEvents.java",
+              "line": 483,
+              "lane": "agent",
+              "severity": "high",
+              "severityRank": 3,
+              "score": 0.5393,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": false,
+                "quotesDiff": false,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 0,
+              "pathCrowding": null,
+              "matches": [1],
+              "unanswered": 0
+            }
+          ]
+        }
+      }
+    },
+    "https://github.com/keycloak/keycloak/pull/38446": {
+      "goldens": 2,
+      "tools": {
+        "agentix-e": {
+          "ranked": false,
+          "rows": [
+            {
+              "i": 0,
+              "text": "The new helper calls `user.credentialManager().updateCredential(...)` before falling back to `createCredential`, so for a user whose storage does not accept the credential (the normal local-DB case) the update is attempted first and may persist a credential without the `generatedAt`/`userLabel` meta",
+              "path": "services/src/main/java/org/keycloak/authentication/requiredactions/RecoveryAuthnCodesAction.java",
+              "line": 116,
+              "lane": "agent",
+              "severity": "high",
+              "severityRank": 3,
+              "score": 0.4393,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": false,
+                "quotesDiff": false,
+                "namesSymbol": true,
+                "hedged": true,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 0,
+              "pathCrowding": null,
+              "matches": [],
+              "unanswered": 0
+            },
+            {
+              "i": 1,
+              "text": "`getCredentials` rebuilds the recovery credential with `RecoveryAuthnCodesCredentialModel.createFromValues(...)`, which hashes the already-hashed codes stored in `credentialData` a second time and leaves the new model's id unset (see `RecoveryAuthnCodesCredentialModel.createFromValues`/`createFromCr",
+              "path": "testsuite/integration-arquillian/servers/auth-server/services/testsuite-providers/src/main/java/org/keycloak/testsuite/federation/BackwardsCompatibilityUserStorage.java",
+              "line": 237,
+              "lane": "agent",
+              "severity": "high",
+              "severityRank": 3,
+              "score": 0.5393,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": false,
+                "quotesDiff": false,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 1,
+              "pathCrowding": null,
+              "matches": [1],
+              "unanswered": 0
+            }
+          ]
+        }
+      }
+    },
+    "https://github.com/keycloak/keycloak/pull/40940": {
+      "goldens": 2,
+      "tools": {
+        "agentix-e": {
+          "ranked": false,
+          "rows": [
+            {
+              "i": 0,
+              "text": "When the cached group has been deleted, `modelSupplier.get()` returns null and this method now returns null, violating `GroupModel.getSubGroupsCount()`'s documented \"Never returns null\" contract; `GroupUtils.toRepresentation` (services/src/main/java/org/keycloak/utils/GroupUtils.java:90) passes the ",
+              "path": "model/infinispan/src/main/java/org/keycloak/models/cache/infinispan/GroupAdapter.java",
+              "line": 274,
+              "lane": "agent",
+              "severity": "medium",
+              "severityRank": 2,
+              "score": 0.5093,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": false,
+                "quotesDiff": false,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 0,
+              "pathCrowding": null,
+              "matches": [0],
+              "unanswered": 0
+            },
+            {
+              "i": 1,
+              "text": "The reader thread is never joined, so the test can assert on `caughtExceptions` and finish while the thread is still inside `groups(...)`; any exception it records after the assertion is lost, and the thread keeps issuing requests against the realm after the test has completed. Keep the `Thread` ref",
+              "path": "tests/base/src/test/java/org/keycloak/tests/admin/group/GroupTest.java",
+              "line": 139,
+              "lane": "agent",
+              "severity": "medium",
+              "severityRank": 2,
+              "score": 0.5093,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": false,
+                "quotesDiff": false,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 1,
+              "pathCrowding": null,
+              "matches": [1],
+              "unanswered": 0
+            }
+          ]
+        }
+      }
+    },
+    "https://github.com/ai-code-review-evaluation/sentry-greptile/pull/1": {
+      "goldens": 4,
+      "tools": {
+        "agentix-e": {
+          "ranked": false,
+          "rows": [
+            {
+              "i": 0,
+              "text": "`OptimizedCursorPaginator.get_item_key` applies `math.floor`/`math.ceil` to the raw field value, but `organization_auditlogs.py` instantiates this paginator with `order_by=\"-datetime\"`, so `getattr(item, \"datetime\")` is a `datetime` and this raises `TypeError` on the first result. Use the same datet",
+              "path": "src/sentry/api/paginator.py",
+              "line": 222,
+              "lane": "agent",
+              "severity": "critical",
+              "severityRank": 4,
+              "score": 0.4033,
+              "evidence": {
+                "grounded": false,
+                "proposesChange": false,
+                "quotesDiff": true,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 0,
+              "pathCrowding": null,
+              "matches": [2],
+              "unanswered": 0
+            },
+            {
+              "i": 1,
+              "text": "`organization_context.member` is dereferenced unconditionally, so a superuser who is not a member of the organization (the case the `request.user.is_superuser` branch is meant to cover) raises AttributeError on `None.has_global_access` and the request 500s. Guard the member access, e.g. `request.use",
+              "path": "src/sentry/api/endpoints/organization_auditlogs.py",
+              "line": 71,
+              "lane": "agent",
+              "severity": "high",
+              "severityRank": 3,
+              "score": 0.5393,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": false,
+                "quotesDiff": false,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 1,
+              "pathCrowding": null,
+              "matches": [1],
+              "unanswered": 0
+            },
+            {
+              "i": 2,
+              "text": "This comment claims negative offsets are allowed and enable reverse pagination, but `Cursor.__init__` still stores `int(offset)` unchanged and nothing in this file validates or implements negative-offset pagination; the actual negative-offset handling lives in `src/sentry/api/paginator.py` (`Optimiz",
+              "path": "src/sentry/utils/cursors.py",
+              "line": 26,
+              "lane": "agent",
+              "severity": "low",
+              "severityRank": 1,
+              "score": 0.4733,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": false,
+                "quotesDiff": false,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 2,
+              "pathCrowding": null,
+              "matches": [],
+              "unanswered": 0
+            }
+          ]
+        }
+      }
+    },
+    "https://github.com/ai-code-review-evaluation/sentry-greptile/pull/2": {
+      "goldens": 4,
+      "tools": {
+        "agentix-e": {
+          "ranked": false,
+          "rows": [
+            {
+              "i": 0,
+              "text": "`start_offset = max(0, offset) if not cursor.is_prev else offset` lets a negative `cursor.offset` through whenever `cursor.is_prev` is true, and `Cursor.from_string` (src/sentry/utils/cursors.py) parses the offset straight from the client-supplied cursor string with no sign check. A request with `cu",
+              "path": "src/sentry/api/paginator.py",
+              "line": 182,
+              "lane": "agent",
+              "severity": "high",
+              "severityRank": 3,
+              "score": 0.6793,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": false,
+                "quotesDiff": true,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 0,
+              "pathCrowding": null,
+              "matches": [0, 1],
+              "unanswered": 0
+            },
+            {
+              "i": 1,
+              "text": "`organization_context.member` is not guaranteed to be present: `RpcUserOrganizationContext` is used for organization-scoped requests, and the endpoint's permission class (`OrganizationAuditPermission`) does not require a membership object. For a superuser or an organization context without a member,",
+              "path": "src/sentry/api/endpoints/organization_auditlogs.py",
+              "line": 71,
+              "lane": "agent",
+              "severity": "high",
+              "severityRank": 3,
+              "score": 0.5393,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": false,
+                "quotesDiff": false,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 1,
+              "pathCrowding": null,
+              "matches": [3],
+              "unanswered": 0
+            },
+            {
+              "i": 2,
+              "text": "When both merges run, the second `zunionstore` overwrites `span_count` with only the union of `set_key` and `parent_key`, so spans merged from `span_key` are omitted from the count. If the first merge brings the segment over 1000 spans and the second merge does not, the trim is skipped and the segme",
+              "path": "src/sentry/scripts/spans/add-buffer.lua",
+              "line": 52,
+              "lane": "agent",
+              "severity": "medium",
+              "severityRank": 2,
+              "score": 0.5093,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": false,
+                "quotesDiff": false,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 2,
+              "pathCrowding": null,
+              "matches": [],
+              "unanswered": 0
+            },
+            {
+              "i": 3,
+              "text": "The `max_segment_spans` guard was removed here, but `SpansBuffer.__init__` still exposes `max_segment_spans` (default 1001) and `add-buffer.lua` only trims to 1000 spans when a span is added. A segment that grows past the configured limit through merges or a non-default limit is now flushed instead ",
+              "path": "src/sentry/spans/buffer.py",
+              "line": 449,
+              "lane": "agent",
+              "severity": "medium",
+              "severityRank": 2,
+              "score": 0.5093,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": false,
+                "quotesDiff": false,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 3,
+              "pathCrowding": null,
+              "matches": [],
+              "unanswered": 0
+            },
+            {
+              "i": 4,
+              "text": "This comment claims `Cursor` now allows negative offsets as a performance optimization, but the only code change is the comment: `int(offset)` already accepted negative values and `Cursor` performs no validation. The claim is also contradicted by callers such as `src/sentry/api/paginator.py:286-287`",
+              "path": "src/sentry/utils/cursors.py",
+              "line": 26,
+              "lane": "agent",
+              "severity": "medium",
+              "severityRank": 2,
+              "score": 0.5093,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": false,
+                "quotesDiff": false,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 4,
+              "pathCrowding": null,
+              "matches": [],
+              "unanswered": 0
+            }
+          ]
+        }
+      }
+    },
+    "https://github.com/ai-code-review-evaluation/sentry-greptile/pull/3": {
+      "goldens": 3,
+      "tools": {
+        "agentix-e": {
+          "ranked": false,
+          "rows": [
+            {
+              "i": 0,
+              "text": "The upsampling decision is computed from the outer `dataset` and `request`, but `_get_event_stats` is also called with `discover` and a rewritten `errors_only_query`/`transactions_only_query` during dashboard widget splitting (lines 386-435). For a metrics-enhanced widget whose outer dataset is not ",
+              "path": "src/sentry/api/endpoints/organization_events_stats.py",
+              "line": 220,
+              "lane": "agent",
+              "severity": "high",
+              "severityRank": 3,
+              "score": 0.5393,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": false,
+                "quotesDiff": false,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 0,
+              "pathCrowding": null,
+              "matches": [2],
+              "unanswered": 0
+            },
+            {
+              "i": 1,
+              "text": "The cache key embeds Python's built-in `hash()`, which is salted per process (PYTHONHASHSEED), so the same organization/project set produces a different key in every worker. `invalidate_upsampling_cache` therefore deletes a key that the request workers never wrote, and the 60-second allowlist cache ",
+              "path": "src/sentry/api/helpers/error_upsampling.py",
+              "line": 27,
+              "lane": "agent",
+              "severity": "high",
+              "severityRank": 3,
+              "score": 0.5393,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": false,
+                "quotesDiff": false,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 1,
+              "pathCrowding": null,
+              "matches": [1],
+              "unanswered": 0
+            },
+            {
+              "i": 2,
+              "text": "The truthiness guard `if client_sample_rate:` silently drops a valid `0`/`0.0` client sample rate, so an event with `contexts.error_sampling.client_sample_rate = 0` never gets `sample_rate` set and the test helper cannot exercise the zero-rate path. Check for `is not None` instead (and validate the ",
+              "path": "src/sentry/testutils/factories.py",
+              "line": 353,
+              "lane": "agent",
+              "severity": "medium",
+              "severityRank": 2,
+              "score": 0.6493,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": false,
+                "quotesDiff": true,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 2,
+              "pathCrowding": null,
+              "matches": [0],
+              "unanswered": 0
+            },
+            {
+              "i": 3,
+              "text": "`setUp` calls `self.login_as(user=self.user)` and then replaces `self.user` with a newly created user, so the authenticated session belongs to the original user while the stored events are tagged with the new user's email. Any user-scoped filtering in these tests would therefore be exercised against",
+              "path": "tests/snuba/api/endpoints/test_organization_events_stats.py",
+              "line": 41,
+              "lane": "agent",
+              "severity": "medium",
+              "severityRank": 2,
+              "score": 0.3493,
+              "evidence": {
+                "grounded": false,
+                "proposesChange": false,
+                "quotesDiff": true,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 3,
+              "pathCrowding": null,
+              "matches": [],
+              "unanswered": 0
+            }
+          ]
+        }
+      }
+    },
+    "https://github.com/getsentry/sentry/pull/67876": {
+      "goldens": 3,
+      "tools": {
+        "agentix-e": {
+          "ranked": false,
+          "rows": [
+            {
+              "i": 0,
+              "text": "The OAuth authorize URL is built by string concatenation, so `redirect_uri` (an absolute URL containing `://` and `/`) is not percent-encoded and `state` is not encoded either. GitHub will parse the callback URL incorrectly and the OAuth round trip can fail; build the query with `urlencode` (or `req",
+              "path": "src/sentry/integrations/github/integration.py",
+              "line": 407,
+              "lane": "agent",
+              "severity": "high",
+              "severityRank": 3,
+              "score": 0.5393,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": false,
+                "quotesDiff": false,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 0,
+              "pathCrowding": null,
+              "matches": [],
+              "unanswered": 0
+            },
+            {
+              "i": 1,
+              "text": "`test_installation_not_found` no longer exercises the 404 path it is named for: the first request (with only `installation_id`) is discarded, and the assertion is made on a second request whose `state` (`ddd023d87a913d5226e2a882c4c4cc05`) does not match the pipeline signature, so `OAuthLoginView.dis",
+              "path": "tests/sentry/integrations/github/test_integration.py",
+              "line": 388,
+              "lane": "agent",
+              "severity": "medium",
+              "severityRank": 2,
+              "score": 0.5093,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": false,
+                "quotesDiff": false,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 1,
+              "pathCrowding": null,
+              "matches": [],
+              "unanswered": 0
+            }
+          ]
+        }
+      }
+    },
+    "https://github.com/ai-code-review-evaluation/sentry-greptile/pull/5": {
+      "goldens": 6,
+      "tools": {
+        "agentix-e": {
+          "ranked": false,
+          "rows": [
+            {
+              "i": 0,
+              "text": "`get_merged_pr_single_issue_template` is a staticmethod on `CommitContextIntegration`, but it calls `PRCommentWorkflow._truncate_title`; `_truncate_title` is defined on `CommitContextIntegration` (line 578) and `PRCommentWorkflow` has no such attribute, so every merged-PR comment call raises `Attrib",
+              "path": "src/sentry/integrations/source_code_management/commit_context.py",
+              "line": 601,
+              "lane": "agent",
+              "severity": "high",
+              "severityRank": 3,
+              "score": 0.5393,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": false,
+                "quotesDiff": false,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 0,
+              "pathCrowding": null,
+              "matches": [],
+              "unanswered": 0
+            },
+            {
+              "i": 1,
+              "text": "The mutual-exclusion checks use truthiness, so a report containing both `age: 0` and `timestamp: 0` (or either zero with the other field) passes validation even though both fields are present. Check key presence instead, e.g. `\"age\" in self.initial_data` and `\"timestamp\" in self.initial_data`, so th",
+              "path": "src/sentry/issues/endpoints/browser_reporting_collector.py",
+              "line": 50,
+              "lane": "agent",
+              "severity": "medium",
+              "severityRank": 2,
+              "score": 0.5093,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": false,
+                "quotesDiff": false,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 1,
+              "pathCrowding": null,
+              "matches": [4],
+              "unanswered": 0
+            },
+            {
+              "i": 2,
+              "text": "This records the assemble event before the `organizations:preprod-artifact-assemble` feature check, so requests from organizations without the flag (which return 404) are counted as assemble attempts. Move the `analytics.record` call below the feature-flag guard so only enabled organizations are rec",
+              "path": "src/sentry/preprod/api/endpoints/organization_preprod_artifact_assemble.py",
+              "line": 81,
+              "lane": "agent",
+              "severity": "medium",
+              "severityRank": 2,
+              "score": 0.5093,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": false,
+                "quotesDiff": false,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 2,
+              "pathCrowding": null,
+              "matches": [5],
+              "unanswered": 0
+            },
+            {
+              "i": 3,
+              "text": "`update()` only assigns the owner when `\"owner\" in validated_data`, but `ActorField` is `required=False`, so a PATCH that omits `owner` leaves the existing owner intact while a PATCH that sends `owner: null` clears it. That makes an omitted field behave differently from the explicit null and means a",
+              "path": "src/sentry/workflow_engine/endpoints/validators/base/detector.py",
+              "line": 67,
+              "lane": "agent",
+              "severity": "medium",
+              "severityRank": 2,
+              "score": 0.5093,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": false,
+                "quotesDiff": false,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 3,
+              "pathCrowding": null,
+              "matches": [],
+              "unanswered": 0
+            },
+            {
+              "i": 4,
+              "text": "`get_slow_conditions_for_groups` only returns keys for the ids passed in, and `event_data.dcg_ids` is built from the buffered event keys while `data_condition_groups` comes from `fetch_data_condition_groups(list(event_data.dcg_ids))`; if a DCG row was deleted between buffering and processing, `data_",
+              "path": "src/sentry/workflow_engine/processors/delayed_workflow.py",
+              "line": 364,
+              "lane": "agent",
+              "severity": "medium",
+              "severityRank": 2,
+              "score": 0.2093,
+              "evidence": {
+                "grounded": false,
+                "proposesChange": false,
+                "quotesDiff": false,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 4,
+              "pathCrowding": null,
+              "matches": [],
+              "unanswered": 0
+            },
+            {
+              "i": 5,
+              "text": "When the `use-table-widget-visualization` feature is enabled, this branch discards the computed `fields`, `result.meta`, and `result.data` and always renders `TableWidgetVisualization` with empty `columns` and `tableData`, so every table widget shows no rows. Pass the converted fields and result met",
+              "path": "static/app/views/dashboards/widgetCard/chart.tsx",
+              "line": 165,
+              "lane": "agent",
+              "severity": "high",
+              "severityRank": 3,
+              "score": 0.5393,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": false,
+                "quotesDiff": false,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 5,
+              "pathCrowding": null,
+              "matches": [3],
+              "unanswered": 0
+            }
+          ]
+        }
+      }
+    },
+    "https://github.com/getsentry/sentry/pull/93824": {
+      "goldens": 5,
+      "tools": {
+        "agentix-e": {
+          "ranked": false,
+          "rows": [
+            {
+              "i": 0,
+              "text": "`monkeypatch.setattr(\"time.sleep\", lambda _: None)` at line 15 replaces the module-level `time.sleep` used here, so this new `time.sleep(0.1)` returns immediately and gives the flusher threads no time to observe the drift change; the test can still race and fail intermittently. Use a real wait (e.g.",
+              "path": "tests/sentry/spans/consumers/process/test_consumer.py",
+              "line": 60,
+              "lane": "agent",
+              "severity": "medium",
+              "severityRank": 2,
+              "score": 0.6493,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": false,
+                "quotesDiff": true,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 0,
+              "pathCrowding": null,
+              "matches": [1, 3],
+              "unanswered": 0
+            }
+          ]
+        }
+      }
+    },
+    "https://github.com/getsentry/sentry/pull/77754": {
+      "goldens": 4,
+      "tools": {
+        "agentix-e": {
+          "ranked": false,
+          "rows": [
+            {
+              "i": 0,
+              "text": "The new `assignment_source` parameter is never forwarded by the only caller, `sync_status_outbound` in `src/sentry/integrations/tasks/sync_status_outbound.py`, which still calls `installation.sync_status_outbound(external_issue, ..., group.project_id)` and `should_sync(\"outbound_status\")` without a ",
+              "path": "src/sentry/integrations/mixins/issues.py",
+              "line": 411,
+              "lane": "agent",
+              "severity": "high",
+              "severityRank": 3,
+              "score": 0.6793,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": false,
+                "quotesDiff": true,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 0,
+              "pathCrowding": null,
+              "matches": [],
+              "unanswered": 0
+            },
+            {
+              "i": 1,
+              "text": "`queued` is evaluated once at class definition, so every `AssignmentSource` created without an explicit value (including all `from_integration` calls in `src/sentry/integrations/utils/sync.py`) gets the process-start timestamp instead of the time it was queued. Use `field(default_factory=timezone.no",
+              "path": "src/sentry/integrations/services/assignment_source.py",
+              "line": 18,
+              "lane": "agent",
+              "severity": "medium",
+              "severityRank": 2,
+              "score": 0.5093,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": false,
+                "quotesDiff": false,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 1,
+              "pathCrowding": null,
+              "matches": [0],
+              "unanswered": 0
+            },
+            {
+              "i": 2,
+              "text": "`AssignmentSource.from_dict` catches only `ValueError` and `TypeError`, so an unknown key such as `{\"foo\": \"bar\"}` raises `TypeError` and returns `None` as asserted, but a missing required field also raises `TypeError` and is indistinguishable from invalid data; this test does not cover the `ValueEr",
+              "path": "tests/sentry/integrations/services/test_assignment_source.py",
+              "line": 13,
+              "lane": "agent",
+              "severity": "low",
+              "severityRank": 1,
+              "score": 0.4733,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": false,
+                "quotesDiff": false,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 2,
+              "pathCrowding": null,
+              "matches": [],
+              "unanswered": 0
+            }
+          ]
+        }
+      }
+    },
+    "https://github.com/getsentry/sentry/pull/80528": {
+      "goldens": 2,
+      "tools": {
+        "agentix-e": {
+          "ranked": false,
+          "rows": [
+            {
+              "i": 0,
+              "text": "`get_monitor_environment_context` copies `monitor.config` into `config` and replaces `config[\"schedule_type\"]` with the display value, but then returns the original `monitor_environment.monitor.config`, so the substitution is discarded and the occurrence context still contains the raw schedule type.",
+              "path": "src/sentry/monitors/logic/incident_occurrence.py",
+              "line": 168,
+              "lane": "agent",
+              "severity": "medium",
+              "severityRank": 2,
+              "score": 0.5093,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": false,
+                "quotesDiff": false,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 0,
+              "pathCrowding": null,
+              "matches": [0],
+              "unanswered": 0
+            }
+          ]
+        }
+      }
+    },
+    "https://github.com/getsentry/sentry/pull/95633": {
+      "goldens": 2,
+      "tools": {
+        "agentix-e": {
+          "ranked": false,
+          "rows": [
+            {
+              "i": 0,
+              "text": "When `shutdown()` sets `worker.shutdown = True` before calling `q.shutdown(immediate=False)`, a worker that is blocked in `get()` can wake up, exit the `while not self.shutdown` loop, and leave queued items unprocessed; `close()`/`join()` therefore drops work instead of draining it. Let the queue's ",
+              "path": "src/sentry/remote_subscriptions/consumers/queue_consumer.py",
+              "line": 129,
+              "lane": "agent",
+              "severity": "high",
+              "severityRank": 3,
+              "score": 0.6793,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": false,
+                "quotesDiff": true,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 0,
+              "pathCrowding": null,
+              "matches": [],
+              "unanswered": 0
+            },
+            {
+              "i": 1,
+              "text": "`ResultsStrategyFactory.__init__` now constructs `self.result_processor` before the mode-specific setup, and `UptimeResultsStrategyFactory` relies on `result_processor` during grouping; this is safe for the current subclass, but the factory's `shutdown()` can be called after `create_with_partitions(",
+              "path": "src/sentry/remote_subscriptions/consumers/result_consumer.py",
+              "line": 183,
+              "lane": "agent",
+              "severity": "medium",
+              "severityRank": 2,
+              "score": 0.5093,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": false,
+                "quotesDiff": false,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 1,
+              "pathCrowding": null,
+              "matches": [],
+              "unanswered": 0
+            },
+            {
+              "i": 2,
+              "text": "`test_stats_reporting` asserts `total_items > 0` immediately after submitting 10 items to a pool whose workers are already running, so a fast worker can drain the queues before `get_stats()` and make the test fail nondeterministically. Assert the queue-depth shape/values without depending on worker ",
+              "path": "tests/sentry/remote_subscriptions/consumers/test_queue_consumer.py",
+              "line": 199,
+              "lane": "agent",
+              "severity": "medium",
+              "severityRank": 2,
+              "score": 0.5093,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": false,
+                "quotesDiff": false,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 2,
+              "pathCrowding": null,
+              "matches": [],
+              "unanswered": 0
+            },
+            {
+              "i": 3,
+              "text": "This test asserts that a failed message (offset 100) blocks all commits, but `OrderedQueueWorker.run` completes the offset in its `finally` block even when `result_processor` raises, so the tracker treats offset 100 as processed and the commit loop commits 101. The assertion `len(committed_offsets) ",
+              "path": "tests/sentry/uptime/consumers/test_results_consumer.py",
+              "line": 1921,
+              "lane": "agent",
+              "severity": "high",
+              "severityRank": 3,
+              "score": 0.6793,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": false,
+                "quotesDiff": true,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 3,
+              "pathCrowding": null,
+              "matches": [],
+              "unanswered": 0
+            }
+          ]
+        }
+      }
+    },
+    "https://github.com/getsentry/sentry/pull/80168": {
+      "goldens": 3,
+      "tools": {
+        "agentix-e": {
+          "ranked": false,
+          "rows": [
+            {
+              "i": 0,
+              "text": "`StatefulDetectorHandler` declares `counter_names`, `get_dedupe_value`, `get_group_key_values`, and `build_occurrence_and_event_data` as abstract methods (src/sentry/workflow_engine/processors/detector.py:142-170), but this subclass implements none of them, so `MetricAlertDetectorHandler(self)` rais",
+              "path": "src/sentry/incidents/grouptype.py",
+              "line": 11,
+              "lane": "agent",
+              "severity": "high",
+              "severityRank": 3,
+              "score": 0.5393,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": false,
+                "quotesDiff": false,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 0,
+              "pathCrowding": null,
+              "matches": [0],
+              "unanswered": 0
+            },
+            {
+              "i": 1,
+              "text": "`MetricAlertDetectorHandler` in `src/sentry/incidents/grouptype.py` subclasses `StatefulDetectorHandler` with only `pass`, so adding this abstract method makes the handler abstract and prevents it from being instantiated. Implement `build_occurrence_and_event_data` on `MetricAlertDetectorHandler` (o",
+              "path": "src/sentry/workflow_engine/processors/detector.py",
+              "line": 166,
+              "lane": "agent",
+              "severity": "high",
+              "severityRank": 3,
+              "score": 0.5393,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": false,
+                "quotesDiff": false,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 1,
+              "pathCrowding": null,
+              "matches": [0],
+              "unanswered": 0
+            },
+            {
+              "i": 2,
+              "text": "`test_state_results_multi_group` passes `group_2` value `10`, but `build_mock_occurrence_and_event` is called with `6`; the handler passes the actual evaluated value (`10`) to `build_occurrence_and_event_data`, so the expected occurrence/event data for `group_2` is wrong and the test will fail. Pass",
+              "path": "tests/sentry/workflow_engine/processors/test_detector.py",
+              "line": 190,
+              "lane": "agent",
+              "severity": "high",
+              "severityRank": 3,
+              "score": 0.5393,
+              "evidence": {
+                "grounded": true,
+                "proposesChange": false,
+                "quotesDiff": false,
+                "namesSymbol": true,
+                "hedged": false,
+                "agreement": 1
+              },
+              "emitted": true,
+              "arrival": 2,
+              "pathCrowding": null,
+              "matches": [2],
+              "unanswered": 0
+            }
+          ]
+        }
+      }
+    }
+  }
+}

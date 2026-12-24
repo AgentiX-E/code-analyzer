@@ -47,9 +47,11 @@ type FloorRecord = {
   };
   curves: Array<{ key: string; fold: boolean; points: Point[] }>;
   confirmation: null | {
-    source: { run: string };
+    source: { run: string; head: string; preRegistration: string; matrix: string };
     reading: Point;
+    curve: Point[];
     verdict: string;
+    statement: string;
   };
 };
 
@@ -164,14 +166,60 @@ describe('the agent floor profile is read from the committed files', () => {
     expect(counts.status).toBe(1);
     expect(counts.stderr).toContain('F1 is not its own two counts');
 
+    const verdict = load();
+    (verdict.confirmation as unknown as { verdict: string }).verdict = 'clears-floors';
+    const verdictPath = join(directory, 'verdict.json');
+    writeFileSync(verdictPath, JSON.stringify(verdict));
+    const refused = run(['--assert', verdictPath]);
+    expect(refused.status).toBe(1);
+    expect(refused.stderr).toContain('verdict is not the one its own reading gives');
+
     const usage = run([]);
     expect(usage.status).toBe(2);
     expect(usage.stderr).toContain('usage: node scripts/martian-agent-floor.mjs');
   });
 
-  it('agrees with the harness and field records of the fresh run once they are committed', () => {
+  it('reads the fresh run as refused at budget 7 while its own pool clears from budget 8', () => {
     const record = load();
-    if (record.confirmation === null || !existsSync(HARNESS) || !existsSync(FIELD)) return;
+    expect(record.confirmation).not.toBeNull();
+    const confirmation = record.confirmation!;
+    expect(confirmation.source).toMatchObject({
+      run: '51567938800',
+      head: '64fbc03cb4b5029f6e1b1dc009647c71a300d425',
+      preRegistration: '64fbc03cb4b5029f6e1b1dc009647c71a300d425',
+    });
+    expect(confirmation.verdict).toBe('refused');
+    expect(confirmation.reading).toMatchObject({
+      comments: 160,
+      truePositives: 63,
+      precision: 0.3938,
+      recall: 0.3642,
+      f1: 0.3784,
+      coreTruePositives: 62,
+      coreF1: 0.3899,
+      clearsFloors: false,
+      budget: 7,
+    });
+    const fresh = confirmation.curve;
+    expect(fresh.find((point) => point.budget === 7)).toMatchObject({
+      f1: 0.3784,
+      clearsFloors: false,
+    });
+    // Budget 8 on the fresh pool clears both floors and is reported — as a secondary reading, not a confirmation.
+    expect(fresh.find((point) => point.budget === 8)).toMatchObject({
+      comments: 164,
+      truePositives: 65,
+      f1: 0.3858,
+      clearsFloors: true,
+    });
+  });
+
+  it('agrees with the harness and field records of the fresh run', () => {
+    const record = load();
+    expect(record.confirmation).not.toBeNull();
+    const confirmation = record.confirmation!;
+    expect(existsSync(HARNESS)).toBe(true);
+    expect(existsSync(FIELD)).toBe(true);
     const harness = JSON.parse(readFileSync(HARNESS, 'utf8'));
     expect(harness.configuration).toMatchObject({
       emission: 'shipped',
@@ -186,7 +234,7 @@ describe('the agent floor profile is read from the committed files', () => {
     });
     expect(harness).toMatchObject({ prsInGolden: 50, prsScored: 50, prsWithoutDiff: 0 });
     expect(harness.configuration.preCap).toMatchObject({
-      emitted: record.confirmation.reading.comments,
+      emitted: confirmation.reading.comments,
     });
     expect(harness.agentArm.counters).toMatchObject({ noRepository: 0, checkoutFailures: 0 });
     expect(harness.agentArm.counters.foldedSites).toBeGreaterThan(0);
@@ -194,12 +242,19 @@ describe('the agent floor profile is read from the committed files', () => {
     const ours = field.rows.find((row: { isOurs?: boolean }) => row.isOurs);
     expect(ours).toMatchObject({
       tool: 'agentix-e',
-      candidates: record.confirmation.reading.comments,
-      tp: record.confirmation.reading.truePositives,
-      precision: record.confirmation.reading.precision,
-      recall: record.confirmation.reading.recall,
-      f1: record.confirmation.reading.f1,
+      candidates: confirmation.reading.comments,
+      tp: confirmation.reading.truePositives,
+      precision: confirmation.reading.precision,
+      recall: confirmation.reading.recall,
+      f1: confirmation.reading.f1,
     });
-    expect(field).toMatchObject({ prsScored: 50, judgeUnanswered: 0 });
+    expect(field.run).toMatchObject({ id: '51567938800' });
+    expect(field.judge).toMatchObject({ unanswered: 0, prompt: 'step3_judge_comments' });
+    expect(field.configuration).toMatchObject({
+      emission: 'shipped',
+      emissionBudget: 7,
+      agent: 'on',
+      agentFold: 'file',
+    });
   });
 });

@@ -62,29 +62,29 @@
   point — a row without one is not accepted, whatever its unit coverage, because the last three defects here were joins
   between components that each passed their own tests.</p>
   <ul class="tiles">
-    <li><b>176</b><span>capabilities</span></li>
-    <li><b>171</b><span>done</span></li>
+    <li><b>177</b><span>capabilities</span></li>
+    <li><b>172</b><span>done</span></li>
     <li><b>5</b><span>partial</span></li>
     <li><b>0</b><span>not built</span></li>
-    <li><b>169</b><span>with an end-to-end case</span></li>
-    <li><b>155</b><span>ours only</span></li>
+    <li><b>170</b><span>with an end-to-end case</span></li>
+    <li><b>156</b><span>ours only</span></li>
     <li><b>0</b><span>competitor only</span></li>
   </ul>
 </header>
 <nav>
-  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">176</span></button>
+  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">177</span></button>
   <button data-filter="NONE" aria-pressed="false">Not built <span style="opacity:.6">0</span></button>
   <button data-filter="PART" aria-pressed="false">Partial <span style="opacity:.6">5</span></button>
-  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">171</span></button>
+  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">172</span></button>
   <button data-filter="C" aria-pressed="false">Competitor only <span style="opacity:.6">0</span></button>
   <button data-filter="no-e2e" aria-pressed="false">No end-to-end case <span style="opacity:.6">7</span></button>
   <input id="q" type="search" placeholder="filter by capability, file or surface" aria-label="filter">
 </nav>
 <main>
   <section>
-    <h2>developer opening a pull request, I want a review I can act on<span class="count">37</span></h2>
+    <h2>developer opening a pull request, I want a review I can act on<span class="count">38</span></h2>
     <p class="mix">
-      <span class="mine">ours-only 31</span>
+      <span class="mine">ours-only 32</span>
       <span class="public">public 6</span>
       <span class="rival">competitor-only 0</span>
       <span class="gap">1 without an end-to-end case</span>
@@ -425,6 +425,15 @@
         <td class="proof"><code>the-budget-control-is-read-from-committed-files (5)</code></td>
         <td><span class="state DONE">DONE</span></td>
         <td class="why">DONE (§385) — R-335. The corroborated refill arm (245 comments, all 0.3780 / Core 0.3772) gained +7.89 / +9.28 over the shipped@12 reference (489 comments, 0.2991 / 0.2844), confounding the agreement gate with volume; §385 pre-registered a fresh shipped arm at budget 5 as the matched-volume control (244 comments on the committed matrix; budget 4, 196, kept as the $0 curve point). Run 51558075566 on commit 27997de3 emitted 243 comments (629 pre-cap, 250 calls, 0 failures, 97.87 % cache hits, $0.547311 generation, 852 judge pairs, 0 unanswered) and read all-173 P 30.45 % / R 42.77 % / F1 0.3558, Core-158 P 28.81 % / R 44.30 % / F1 0.3491. D_all 0.0222 and D_core 0.0281 (unrounded 0.02804) fire the pre-registered inconclusive rule (exactly one denominator clears 0.0281); volume explains 72 % / 70 % of the gate arm's gain and the residual sits at the resolution floor. No default, floor or target moved; corroborated stays opt-in and shipped@5 stays reachable only through --emission-budget 5; the control clears neither floor.</td>
+      </tr>
+      <tr data-state="DONE" data-who="O" data-e2e="true">
+        <td class="id">177</td>
+        <td class="cap">A researcher can read whether a per-pull-request emission budget closes the reading agent's 0.48-point all-173 gap from three committed folded pools, and see a fresh pre-registered run at budget 7 read 0.3784 / 0.3899 — refused — while its own pool clears from budget 8<span class="surface">scripts (martian-agent-floor.mjs), benchmarks (martian-agent-floor.json, martian-harness-agent-fold-b7.json, martian-pool-comparison-agent-fold-b7.json, martian-pool-matrix-agent-fold-b7.json, martian-field-agent-fold-b7.json), CI (martian-agent-floor.yml)</span></td>
+        <td><span class="tag O">ours only</span></td>
+        <td class="proof"><code>the-agent-floor-profile-is-priced-before-it-is-bought (16)</code></td>
+        <td class="proof"><code>the-agent-floor-profile-is-read-from-committed-matrices (6)</code></td>
+        <td><span class="state DONE">DONE</span></td>
+        <td class="why">DONE (§386) — R-336. The sweep over the three committed agent pools (unfolded R-320 258 candidates, folded R-328 176, folded repeat R-329 191; budgets 4–12, gate before budget in arrival order) finds budget 7 the only budget clearing both floors on both folded pools (R-328 161 comments / 71 TP / F1 0.4251 / Core 0.4326; R-329 174 / 67 / 0.3862 / 0.3795); the unfolded pool clears at no budget (best 0.3810 at 12). A fresh dispatch (51567938800, agent: on, agent_fold: file, emission_budget: 7, precap: on, 50/50 PR) posted 160 comments of a 174-candidate pool and read all-173 P 0.3938 / R 0.3642 / F1 0.3784 (63 TP) and Core-158 P 0.3875 / R 0.3924 / F1 0.3899 (62 TP): Core clears by 1.64 points, all-173 misses by 0.74, so the pre-registered table returns refused ($0.964787; 1,826 calls, 0 failures, 0 retries, 60.22 % cache hits; 768 judge pairs, 0 unanswered). The fresh pool itself clears from budget 8 (164 / 65 / 0.3858 / 0.3975) — a post-hoc point, not a confirmation — and across three draws the folded arm reads 0.4251 / 0.3862 / 0.3784 at budget 7 and 0.4138 / 0.3747 / 0.3862 at budget 12, so the 0.3858 floor sits inside its regeneration band and the device closes without moving any default, floor or target. 16 unit + 6 E2E; narrative §386; cost $0.964787 (cumulative R-324…R-336 ≈ $9.46).</td>
       </tr>
       </tbody>
     </table>

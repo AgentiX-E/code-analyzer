@@ -16,6 +16,7 @@ import {
   PROFILE_BUDGET,
   READING_VERSION,
   assertAgentFloor,
+  confirmationOf,
   curveOf,
   floorDiscovery,
   readingAt,
@@ -58,7 +59,19 @@ const RECORD = JSON.parse(
     profile: number | null;
     statement: string;
   };
-  confirmation: Record<string, any> | null;
+  confirmation: {
+    verdict: string;
+    reading: {
+      comments: number;
+      truePositives: number;
+      f1: number;
+      coreTruePositives: number;
+      coreF1: number;
+      clearsFloors: boolean;
+      budget: number;
+    };
+    curve: Array<{ budget: number; comments: number; truePositives: number }>;
+  } | null;
 };
 
 describe('the budget reading and the sweep', () => {
@@ -234,10 +247,76 @@ describe('the committed record refuses tampering', () => {
     expect(() => assertAgentFloor(budgets)).toThrow(/whole budget sweep/);
   });
 
-  it('records the fresh confirmation only once the fresh matrix is committed', () => {
+  it('records the refused fresh confirmation and its own arithmetic', () => {
     const record = structuredClone(RECORD) as typeof RECORD;
-    // Before the §386 dispatch is read, the record holds the discovery alone and asserts as such.
-    expect(record.confirmation).toBeNull();
-    expect(assertAgentFloor(record)).toContain('discovery only (confirmation pending)');
+    expect(record.confirmation).not.toBeNull();
+    const confirmation = record.confirmation!;
+    expect(confirmation.verdict).toBe('refused');
+    expect(confirmation.reading).toMatchObject({
+      comments: 160,
+      truePositives: 63,
+      f1: 0.3784,
+      coreTruePositives: 62,
+      coreF1: 0.3899,
+      clearsFloors: false,
+      budget: 7,
+    });
+    expect(assertAgentFloor(record)).toContain('51567938800 refused');
+  });
+
+  it('refuses a tampered confirmation or a confirmation whose reading is not its own slice', () => {
+    const record = structuredClone(RECORD) as typeof RECORD;
+    type Mutable = {
+      verdict: string;
+      reading: { [key: string]: unknown };
+      curve: readonly unknown[];
+    };
+    const verdict = structuredClone(record) as typeof RECORD;
+    (verdict.confirmation as unknown as Mutable).verdict = 'clears-floors';
+    expect(() => assertAgentFloor(verdict)).toThrow(/verdict is not the one its own reading gives/);
+    const counts = structuredClone(record) as typeof RECORD;
+    (counts.confirmation as unknown as Mutable).reading['f1'] = 0.9;
+    expect(() => assertAgentFloor(counts)).toThrow(/F1 is not its own two counts/);
+    const budget = structuredClone(record) as typeof RECORD;
+    (budget.confirmation as unknown as Mutable).reading = {
+      ...(record.confirmation!.reading as unknown as Record<string, unknown>),
+      budget: 8,
+    };
+    expect(() => assertAgentFloor(budget)).toThrow(/named profile budget/);
+    const curve = structuredClone(record) as typeof RECORD;
+    (curve.confirmation as unknown as Mutable).curve = [];
+    expect(() => assertAgentFloor(curve)).toThrow(/not its own curve at the profile budget/);
+  });
+
+  it('refuses a fresh matrix whose emitted rows are not its budget slice', () => {
+    const discovery = floorDiscovery({
+      unfolded: SMALL,
+      folded: CROWDED,
+      foldedRepeat: CROWDED,
+      categories: CATEGORIES,
+      budgets: [1, 12],
+    });
+    // The fresh pool's only row is not emitted, but it is the row a budget-1 slice would post.
+    const mismatched = matrix([{ matches: [0], emitted: false }]);
+    expect(() =>
+      confirmationOf({
+        record: discovery,
+        fresh: mismatched,
+        categories: CATEGORIES,
+        meta: { run: '1', head: 'abc', preRegistration: 'abc' },
+      }),
+    ).toThrow(/do not equal its budget-1 slice/);
+    const matched = matrix([{ matches: [0] }]);
+    const confirmation = confirmationOf({
+      record: discovery,
+      fresh: matched,
+      categories: CATEGORIES,
+      meta: { run: '1', head: 'abc', preRegistration: 'abc' },
+    });
+    expect(confirmation.verdict).toBe('clears-floors');
+    expect(confirmation.reading).toMatchObject({ comments: 1, truePositives: 1, budget: 1 });
+    expect(() =>
+      confirmationOf({ record: discovery, fresh: matched, categories: CATEGORIES, meta: null }),
+    ).toThrow(/run metadata/);
   });
 });

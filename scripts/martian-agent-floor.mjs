@@ -45,6 +45,9 @@ export const FOLDED_REPEAT_RUN = '51460296319';
 
 /** The fresh confirmation §386 dispatches (folded arm, emission budget 7). */
 export const FRESH_MATRIX_PATH = 'benchmarks/martian-pool-matrix-agent-fold-b7.json';
+export const FRESH_RUN = '51567938800';
+export const FRESH_HEAD = '64fbc03cb4b5029f6e1b1dc009647c71a300d425';
+export const FRESH_PRE_REGISTRATION = '64fbc03cb4b5029f6e1b1dc009647c71a300d425';
 export const FRESH_HARNESS_PATH = 'benchmarks/martian-harness-agent-fold-b7.json';
 export const FRESH_FIELD_PATH = 'benchmarks/martian-field-agent-fold-b7.json';
 
@@ -225,6 +228,10 @@ export function floorDiscovery({
  * budget, and the pool is committed in that order). The record carries the fresh pool's own curve beside the reading.
  */
 export function confirmationOf({ record, fresh, categories, meta }) {
+  if (meta === null || meta === undefined)
+    throw new Error(
+      'the fresh matrix is present but no run metadata was given (`--fresh-run <id>`)',
+    );
   const profile = record?.discovery?.profile;
   if (profile === null || profile === undefined)
     throw new Error('the discovery names no profile; a confirmation needs one');
@@ -277,7 +284,13 @@ export function agentFloorRecord({
   budgets = BUDGETS,
 }) {
   const record = floorDiscovery({ unfolded, folded, foldedRepeat, categories, budgets });
-  if (fresh !== null) record.confirmation = confirmationOf({ record, fresh, categories, meta });
+  if (fresh !== null) {
+    if (meta === null || meta === undefined)
+      throw new Error(
+        'the fresh matrix is present but no run metadata was given (`--fresh-run <id>`)',
+      );
+    record.confirmation = confirmationOf({ record, fresh, categories, meta });
+  }
   return record;
 }
 
@@ -406,7 +419,11 @@ export function readAgentFloorInputs({
   root = ROOT,
   corpus = CORPUS_PATH,
   freshMatrix = FRESH_MATRIX_PATH,
-  freshMeta = null,
+  freshMeta = {
+    run: FRESH_RUN,
+    head: FRESH_HEAD,
+    preRegistration: FRESH_PRE_REGISTRATION,
+  },
 } = {}) {
   const read = (path) => JSON.parse(readFileSync(join(root, path), 'utf8'));
   const freshPath = join(root, freshMatrix);
@@ -428,9 +445,9 @@ function argumentsOf(argv) {
   const options = {
     corpus: CORPUS_PATH,
     freshMatrix: FRESH_MATRIX_PATH,
-    freshRun: '',
-    freshHead: '',
-    freshPreRegistration: '',
+    freshRun: FRESH_RUN,
+    freshHead: FRESH_HEAD,
+    freshPreRegistration: FRESH_PRE_REGISTRATION,
     out: '',
     check: '',
     assert: '',
@@ -481,14 +498,11 @@ function main(argv) {
     }
     return;
   }
-  const meta =
-    options.freshRun === ''
-      ? null
-      : {
-          run: options.freshRun,
-          head: options.freshHead,
-          preRegistration: options.freshPreRegistration,
-        };
+  const meta = {
+    run: options.freshRun,
+    head: options.freshHead,
+    preRegistration: options.freshPreRegistration,
+  };
   const record = agentFloorRecord(
     readAgentFloorInputs({
       corpus: options.corpus,
