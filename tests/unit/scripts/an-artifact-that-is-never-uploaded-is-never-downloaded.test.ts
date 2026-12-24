@@ -750,6 +750,10 @@ describe('a download guard that the next device forgets to extend', () => {
       { input: 'agent', value: 'pair', varied: 'agent', armValue: 'on' },
       { input: 'idioms', value: 'pair', varied: 'idioms', armValue: 'on' },
       { input: 'remarks', value: 'pair', varied: 'remarks', armValue: 'on' },
+      // §379's at-line complement pass, paired on the same input: a `pair-complement` dispatch must collect the shipped
+      // arm and the complement arm and no other - the claim-check step once ran for this value and failed the
+      // comparison job after both arms had been paid for.
+      { input: 'remarks', value: 'pair-complement', varied: 'remarks', armValue: 'complement' },
       { input: 'second_concern', value: 'pair', varied: 'second_concern', armValue: 'on' },
       // R-221's generation-side device, paired on one key.
       { input: 'quote_grounding', value: 'pair', varied: 'quote_grounding', armValue: 'on' },

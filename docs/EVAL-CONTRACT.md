@@ -34200,3 +34200,46 @@ job reads the two artifacts by name and no other configuration key differs.
 **5. What is not claimed.** The pass is **off by default** because the shipped figures were all measured without it;
 this dispatch is a paired comparison, not a promotion. If the claim holds the next step is the promotion rule's own
 gate (same-LLM competitor rows and the promotion rule), not a default flip in this section.
+
+### 380 R-330 (2026-12-24): the at-line complement pass reads 0.3120 against 0.3135 — falsified, the pass stays off
+
+**The run.** `aacr-bench.yml` dispatch `51483064521` on head `9f0aff70` (`dataset: aacr`, `competitor: off`,
+`max_pull_requests: 50`, `remarks: pair-complement`, `pair: off`, `max_usd: 7.5`), two rows identical except
+`configuration.complement`: the shipped arm (`remarks: off`, `complement: false`, job `159100708500`) succeeded in
+48m39s and the pass arm (`remarks: complement`, `complement: true`, `REMARKS` false, job `159100708485`) in 59m34s;
+50 of 50 pull requests each, 452 goldens, judge unanswered 0.
+
+**The reading.** The comparison is `benchmarks/aacr-ablation-paired-51483064521.json`, computed by
+`.github/scripts/aacr-ablation-compare.mjs` from the two arm artifacts of the run:
+
+| arm (`complement`)     | file findings | file TP | file FP | file FN |  file P |  file R | file F1 | PR findings | PR TP | PR FP | PR FN |    PR P |   PR R |   PR F1 |
+| ---------------------- | ------------: | ------: | ------: | ------: | ------: | ------: | ------: | ----------: | ----: | ----: | ----: | ------: | -----: | ------: |
+| shipped (`false`)      |           417 |     117 |     123 |     335 |  0.4875 |  0.2588 |  0.3382 |         371 |   129 |   242 |   323 |  0.3477 | 0.2854 |  0.3135 |
+| pass (`true`)          |           432 |     113 |     134 |     339 |  0.4575 |  0.2500 |  0.3233 |         375 |   129 |   246 |   323 |  0.3440 | 0.2854 |  0.3120 |
+| delta (pass − shipped) |           +15 |      −4 |     +11 |      +4 | −0.0300 | −0.0088 | −0.0149 |          +4 |     0 |    +4 |     0 | −0.0037 | 0.0000 | −0.0015 |
+
+- **The registered claim is falsified.** Pull-request arm F1 moved **−0.0015** against the registered **+0.0281**, recall
+  did not rise (0.2854 both arms) and the file-arm guard fell by **−0.0149** (not lowered by 0 denied). The paired test on
+  the registered operating point read 84 both / 29 with-only / 33 without-only, **p = 0.7035** (not significant at 0.05);
+  the file-arm bootstrap over the 50 pull requests read mean −0.0148, sd 0.0216, 95 % interval [−0.0571, 0.0275],
+  p = 0.9447, `insideResolution: true` (0.024). Verdict: `falsified: the registered gain was not reached on the
+pull-request arm, and the file arm fell by 0.0149`.
+- **What the device did.** `engineCounters.complement`: `files: 531`, `kept: 17`, `notAddedLine: 2`, `notAtSite: 3`,
+  `duplicate: 0`, `capped: 0`, `notAPatch: 307` (files with no existing finding, which take the empty branch the counter
+  records under that name). The tag `review:complement` made **224 calls**, 0 failures, 882,226 prompt tokens (64,640
+  cache-hit, **7.33 %**) and 6,663 completion tokens: the model proposed 22 candidates across 224 calls and the rails kept
+  17 — a device that is mostly silent at a site where §267's hand sample said 39 of 40 seats carry a different claim not
+  yet written.
+- **Cost.** Shipped arm $1.156506 (cache-neutral $3.028207, 2,905 calls); pass arm $1.176478 (cache-neutral $3.311351,
+  3,129 calls); the pair **$2.332984** (cache-neutral $6.339558). The pass's own tag is **$0.253659** (cache-neutral
+  $0.272663) — 1.7–4.2× the §379.3 estimate of $0.06–0.15, because each call carries the full file context and the prior
+  comment list at a 7.33 % cache-hit ratio while the lanes sat at 82.08 %.
+- **The wiring defect the run exposed.** The compare job (`159155021719`) failed at _Download the run with the claim
+  check_: that step's guard excluded `remarks: pair` but not the new `pair-complement` value, so it looked for an artifact
+  this dispatch never uploaded after both arms had been paid for. The comparison above was therefore computed from the
+  two arm artifacts with the same script; the guard now also excludes `pair-complement`, and
+  `fires, on every pair dispatch, only the downloads that dispatch uploaded` carries the `pair-complement` dispatch (18
+  tests green).
+- **Consequence.** `complement` stays **off by default** and is recorded as a priced, tested ablation reference
+  (capability row 171). No lane, prompt, ranking or cut changed; the AACR target stays 0.3739 and the Martian floors
+  stand.

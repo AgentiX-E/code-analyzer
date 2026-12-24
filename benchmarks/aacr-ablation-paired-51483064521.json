@@ -1,0 +1,169 @@
+{
+  "measuredAt": "2026-12-24",
+  "where": "github-actions",
+  "compared": true,
+  "protocol": "two runs of the same job over the same pull requests, the same goldens and the same judge, differing in complement",
+  "variedField": "complement",
+  "arms": {
+    "with": true,
+    "without": false
+  },
+  "registration": {
+    "section": "§379 (R-330)",
+    "claim": "one further call per file that already carries a finding, told what the review said so it cannot restate it, raises the pull-request arm F1 by at least 0.0281 against the shipped arm on the same pull requests, without lowering the file arm",
+    "arm": "pullRequest",
+    "registeredGain": 0.0281,
+    "guard": {
+      "arm": "file",
+      "notLoweredBy": 0
+    },
+    "mechanism": "recall rises and precision does not fall by more than a golden is worth",
+    "mechanismRule": "recall-rises",
+    "confirmation": []
+  },
+  "registrationReadIn": null,
+  "registeredArm": "pullRequest",
+  "corpus": "Alibaba-Aone/aacr-bench (Apache-2.0, public on Hugging Face)",
+  "pullRequests": 50,
+  "corpusSlice": {
+    "skip": 0,
+    "requested": 50
+  },
+  "goldens": 452,
+  "resolution": 0.024,
+  "resolvable": true,
+  "byArm": {
+    "file": {
+      "with": {
+        "precision": 0.4575,
+        "recall": 0.25,
+        "f1": 0.3233,
+        "truePositives": 113,
+        "falsePositives": 134,
+        "falseNegatives": 339,
+        "findings": 432
+      },
+      "without": {
+        "precision": 0.4875,
+        "recall": 0.2588,
+        "f1": 0.3382,
+        "truePositives": 117,
+        "falsePositives": 123,
+        "falseNegatives": 335,
+        "findings": 417
+      },
+      "delta": {
+        "precision": -0.03,
+        "recall": -0.0088,
+        "f1": -0.0149
+      }
+    },
+    "pullRequest": {
+      "with": {
+        "precision": 0.344,
+        "recall": 0.2854,
+        "f1": 0.312,
+        "truePositives": 129,
+        "falsePositives": 246,
+        "falseNegatives": 323,
+        "findings": 375
+      },
+      "without": {
+        "precision": 0.3477,
+        "recall": 0.2854,
+        "f1": 0.3135,
+        "truePositives": 129,
+        "falsePositives": 242,
+        "falseNegatives": 323,
+        "findings": 371
+      },
+      "delta": {
+        "precision": -0.0037,
+        "recall": 0,
+        "f1": -0.0015
+      }
+    }
+  },
+  "withDevice": {
+    "precision": 0.344,
+    "recall": 0.2854,
+    "f1": 0.312,
+    "truePositives": 129,
+    "falsePositives": 246,
+    "falseNegatives": 323,
+    "findings": 375
+  },
+  "withoutDevice": {
+    "precision": 0.3477,
+    "recall": 0.2854,
+    "f1": 0.3135,
+    "truePositives": 129,
+    "falsePositives": 242,
+    "falseNegatives": 323,
+    "findings": 371
+  },
+  "removalPool": {
+    "removed": 0,
+    "truePositivesRemoved": 0,
+    "share": null,
+    "target": 0.04,
+    "withinTarget": null
+  },
+  "delta": {
+    "precision": -0.0037,
+    "recall": 0,
+    "f1": -0.0015,
+    "truePositives": 0,
+    "falsePositives": 4,
+    "findings": 4
+  },
+  "pairedTest": {
+    "view": "the registered operating point of each run, paired on pull request and golden index",
+    "both": 84,
+    "withOnly": 29,
+    "withoutOnly": 33,
+    "pValue": 0.7035,
+    "verdict": "not significant at 0.05"
+  },
+  "significance": {
+    "unit": "pull request",
+    "view": "the paired difference in file-arm F1, resampled over the pull requests both arms read",
+    "resamples": 4000,
+    "pullRequests": 50,
+    "mean": -0.0148,
+    "sd": 0.0216,
+    "lower": -0.0571,
+    "upper": 0.0275,
+    "positiveRate": 0.245,
+    "z": -0.0694,
+    "pValue": 0.9447,
+    "inconsistent": false,
+    "rowsWithDevice": 50,
+    "rowsWithoutDevice": 50
+  },
+  "verdict": {
+    "registeredGain": 0.0281,
+    "registeredArm": "pullRequest",
+    "observedGain": -0.0015,
+    "magnitudeMet": false,
+    "mechanismMet": false,
+    "sliceMatches": null,
+    "activity": null,
+    "reach": null,
+    "deviceInputs": null,
+    "guard": {
+      "arm": "file",
+      "gain": -0.0149,
+      "met": false
+    },
+    "confirmable": {
+      "bar": 0.0281,
+      "needs": 0.0423,
+      "confirmed": false
+    },
+    "signed": false,
+    "confirms": false,
+    "outcome": "falsified: the registered gain was not reached on the pull-request arm, and the file arm fell by 0.0149",
+    "insideResolution": true
+  }
+}
