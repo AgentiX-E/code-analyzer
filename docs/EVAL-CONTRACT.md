@@ -34794,3 +34794,67 @@ probability, rule, mean, sd, lift, sweep and bootstrap fields are refused. Unit 
 `the-floor-confirmation-needs-this-many-draws` (11 cases); E2E suite `the-floor-power-is-read-from-the-committed-draws`
 (5 cases); CI `.github/workflows/martian-floor-power.yml` runs both checks at $0. Capability register row **178**.
 Cost this round **$0** (cumulative R-324…R-337 ≈ **$9.46** plus the §387 dispatch in flight).
+
+### 389 R-337 (2026-12-24): pre-registration — a wider per-group reading budget (six rounds) for the folded reading agent at emission budget 7 on the Martian Code Review Bench
+
+**1. The question left to the generation side.** §386 refused the budget-7 folded profile on its third draw (all-173
+0.3784 against 0.3858; Core-158 0.3899). §388 reads the three committed draws as one sample: two of three clear at
+budget 7 and 12, the mean sits at **0.3966 all / 0.4007 Core** with a draw-to-draw sd of **0.0250 / 0.0281**, the
+0.3858 floor sits inside a band that is wider than it, and a single fresh run clears with 95 % probability only after
+**+0.0304 all / +0.0191 Core** of true lift. The next device therefore has to be a generation-side change that moves the
+mean, not another cut of the same pools. **The 0.48-point gap left after R-320 is a `budget:15` 0.3850 cut at best
+(§374), the fold cleared or missed depending on the draw (§375, §378), and the budget-7 profile cleared two of three
+(§388): none of those changes what the reviewer files.**
+
+**2. Diagnosis: the round ceiling bound on every pull request.** In the §386 fresh run (`51567938800`) each group is
+given four rounds of which **the last cannot read** (`ReviewAgent`'s filing round), and all fifty pull requests spent
+all four rounds in their first group (`g1:r4` is 50 calls; 441 groups reached a filing round over the run; 1,777 agent
+model calls = 1,336 reading rounds + 441 filing rounds; 111 of the 673 file accounts over the 50 PRs
+ended unaccounted for in `task_done` and 111 were declared skipped). The reading agent was reading for three rounds per group and then was forced to file: the read ceiling,
+not the prompt, ended its reading.
+
+**3. Device.** One dispatch of `.github/workflows/martian-harness.yml` on the commit carrying this paragraph with
+`agent: on`, `agent_fold: file`, `emission: shipped`, `emission_budget: 7`, `precap: on`, `agent_rounds: 6`,
+`competitor: off`, `scope: pull-request`, `lane_set: shipped`, `defect_shapes: on`, `context_projection: off`,
+`cache_prefix: off`, `remarks: off`, `breadth: shared`, `upstream: off`, `max_pull_requests: 50`, `max_usd: 3`,
+`max_pairs: 12000`. Six rounds give five reading rounds and one filing round per group; the call ceiling scales with the
+rounds (`rounds × 3` = 18 against the published 12 at four) so the wider read budget is not clipped by the old call
+ceiling, and every other limit (`maxReadChars`, `maxReadCharsPerReview`, `maxFilesRead`, `maxSearches`,
+`maxCallLookups`, call scan files and characters), the arm (`BASELINE_AGENT_OPTIONS` with `fold: 'file'`), the
+temperature, the prompt, the corpus, the judge and the emission contract are unchanged. The harness records
+`configuration.agentRounds: 6` beside `configuration.agent` and `configuration.agentFold`, and `agentArm.options.limits`
+carries `maxRounds: 6` and `maxToolCalls: 18`. The product default stays four rounds; the knob is a dispatch input and
+nothing else moves.
+
+**4. Cost ceiling and acceptance.** In the §386 run the 1,336 reading calls cost **$0.4601** (average $0.00034 per
+call) and the 441 filing rounds **$0.4401** ($0.00039 per late round); 441 groups × 2 further reading rounds priced at
+the average-to-late round cost is **+$0.30–0.34**, so generation is expected at **$1.20–1.40** (ceiling `max_usd: 3`,
+`max_pairs: 12000`). Acceptance: `prsScored == 50`, `prsWithoutDiff == 0`, `configuration.agent: 'on'`,
+`configuration.agentFold: 'file'`, `configuration.agentRounds: 6`, `configuration.emissionBudget: 7`, judge unanswered
+0, no failure record. Committed artifacts: `martian-harness-agent-fold-b7-r6.json`,
+`martian-pool-comparison-agent-fold-b7-r6.json`, `martian-pool-matrix-agent-fold-b7-r6.json`,
+`martian-field-agent-fold-b7-r6.json`; the reading is recomputed at $0 by `scripts/martian-agent-recall.mjs` from the
+committed matrices and the committed golden corpus.
+
+**5. Decision rule, fixed before dispatch.** Let `all` and `core` be the fresh run's all-173 and Core-158 F1 on its
+emitted budget-7 slice, and let the incumbent means from §388 be **0.3966 / 0.4007** with the unchanged floors
+**0.3858 / 0.3735**.
+
+| outcome                                                                 | reading                                                                      | action                                                                                                                                                                                                              |
+| ----------------------------------------------------------------------- | ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `all > 0.3966` and `core > 0.4007`                                      | the wider reading budget beats the incumbent's own mean on both denominators | recorded as the generation-side device's reading above the band; because a single draw carries ±0.025 all / ±0.028 Core, adoption requires a second pre-registered fresh draw of the same arm (a separate decision) |
+| clears both floors (`all ≥ 0.3858`, `core ≥ 0.3735`) but not both means | a floor-clearing draw inside the incumbent's band                            | recorded; no promotion, no default moves                                                                                                                                                                            |
+| misses either floor                                                     | refused: the device does not clear the floors                                | no default moves; the budget-7 folded profile closes                                                                                                                                                                |
+
+Secondary, recorded without changing the rule: the run's drafts filed, emitted, folded and dropped counters, its agent
+spend, calls and tool calls, how many groups used the fifth and sixth rounds (`g*:r5`, `g*:r6` tag calls against the
+441 groups), and the new pool's own $0 curve. **No default, floor or target moves in this round.** Targets stay AACR
+F1 ≥ 0.3739 and Martian all ≥ 0.3858 / Core ≥ 0.3735; the EMSE bar reading (0.9827 vs 0.8671) is untouched.
+
+**6. What the instrument will assert.** `scripts/martian-agent-recall.mjs` (+ `.d.mts`) reads the three incumbent
+folded matrices (recomputing the pinned means 0.3966 / 0.4007 from them, not restating them), the fresh run's matrix
+and its harness and field records, recomputes every count and rate on both denominators by per-pull-request maximum
+matching, checks that the emitted rows equal the budget-7 slice, applies the table above, and refuses any verdict, mean
+or reading its inputs do not reproduce (`--check` byte-identical, `--assert`). `benchmarks/martian-agent-recall.json`
+is the record; unit and E2E suites pin the arithmetic, the three outcomes and tamper refusals;
+`.github/workflows/martian-agent-recall.yml` runs both checks at $0. Capability register row **179**.
