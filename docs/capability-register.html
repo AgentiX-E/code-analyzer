@@ -62,29 +62,29 @@
   point — a row without one is not accepted, whatever its unit coverage, because the last three defects here were joins
   between components that each passed their own tests.</p>
   <ul class="tiles">
-    <li><b>173</b><span>capabilities</span></li>
-    <li><b>168</b><span>done</span></li>
+    <li><b>174</b><span>capabilities</span></li>
+    <li><b>169</b><span>done</span></li>
     <li><b>5</b><span>partial</span></li>
     <li><b>0</b><span>not built</span></li>
-    <li><b>166</b><span>with an end-to-end case</span></li>
-    <li><b>152</b><span>ours only</span></li>
+    <li><b>167</b><span>with an end-to-end case</span></li>
+    <li><b>153</b><span>ours only</span></li>
     <li><b>0</b><span>competitor only</span></li>
   </ul>
 </header>
 <nav>
-  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">173</span></button>
+  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">174</span></button>
   <button data-filter="NONE" aria-pressed="false">Not built <span style="opacity:.6">0</span></button>
   <button data-filter="PART" aria-pressed="false">Partial <span style="opacity:.6">5</span></button>
-  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">168</span></button>
+  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">169</span></button>
   <button data-filter="C" aria-pressed="false">Competitor only <span style="opacity:.6">0</span></button>
   <button data-filter="no-e2e" aria-pressed="false">No end-to-end case <span style="opacity:.6">7</span></button>
   <input id="q" type="search" placeholder="filter by capability, file or surface" aria-label="filter">
 </nav>
 <main>
   <section>
-    <h2>developer opening a pull request, I want a review I can act on<span class="count">34</span></h2>
+    <h2>developer opening a pull request, I want a review I can act on<span class="count">35</span></h2>
     <p class="mix">
-      <span class="mine">ours-only 28</span>
+      <span class="mine">ours-only 29</span>
       <span class="public">public 6</span>
       <span class="rival">competitor-only 0</span>
       <span class="gap">1 without an end-to-end case</span>
@@ -398,6 +398,15 @@
         <td class="proof"><code>the-emse-architecture-bar-is-read-from-committed-files (3)</code></td>
         <td><span class="state DONE">DONE</span></td>
         <td class="why">DONE (§382) — R-332. emse-architecture-reading.mjs stages M3SOulu/EMSE2025SAR-Replication at commit 1b8994471e9df0d32e22b31415eead8511078125 (tarball sha256 7dba5b1306a6ba254cb490a5adf80cdae9edb50e21f1e392ce959c6ff607f900), reads only its two subtrees and recomputes at $0 the ground truth censused at 17 applications, 182 components, 385 connections, 160 endpoints and seven single-tool micro rows: code2DFD 17 apps P 0.9419 / R 0.8033 / F1 0.8671, MicroDepGraph 10 · 0.9905 / 0.5859 / 0.7363, microMiner 5 · 0.9697 / 0.5614 / 0.7111, attack-graph-generator 12 · 0.4594 / 0.8590 / 0.5987, RAD 13 · 0.9375 / 0.2302 / 0.3696, RAD-source 17 · 0.8942 / 0.1706 / 0.2866, Prophet 17 · 0.5849 / 0.0547 / 0.1000. The bar is code2DFD at 0.8671, reproducing the article's best-single-tool 0.86 from the shipped records; per dimension the best rows are components code2DFD 0.9753 (178 TP / 4 FN / 5 FP), connections code2DFD 0.8852 (320 / 65 / 18) and endpoints RAD 0.7895 (90 TP / 42 FN / 6 FP), with only three of the seven tools recording endpoints and coverage uneven (17 / 17 / 17 / 13 / 12 / 10 / 5). Processed items are TP, FN or / (notApplicable, out of both denominators), false positives are listed in the FP block with attack-graph-generator writing extra edges - rather than -&gt;, and a line of no shape is refused. The article's four-tool combination (0.91) is not recomputed because its protocol is not the per-item record shipped beside the rows. Our own recovery is not scored here: the Spring Boot checkouts express edges in client annotations and framework properties and name components differently from their directories, so an alias protocol and JVM/Spring marker classes are the registered next device, with 0.8671 as its pre-registered bar. --check recomputes the committed file byte for byte from the package and --assert holds every total, rate, coverage bound, ranking and prose figure; the workflow runs both at $0.</td>
+      </tr>
+      <tr data-state="DONE" data-who="O" data-e2e="true">
+        <td class="id">174</td>
+        <td class="cap">A researcher can read our recovery row on the EMSE 2025 Spring/JVM corpus beside code2DFD — combined F1 0.9777 against the 0.8671 bar, every dimension above its own bar, at $0<span class="surface">packages (spring-workspace.ts, spring-service-recovery.ts), scripts (emse-architecture-reading.mjs), benchmarks (emse-architecture-reading.json), CI (emse-architecture-reading.yml)</span></td>
+        <td><span class="tag O">ours only</span></td>
+        <td class="proof"><code>the-emse-architecture-bar-is-recomputed-from-its-replication-package (10), spring-workspace (9), spring-service-recovery (12)</code></td>
+        <td class="proof"><code>the-emse-spring-recovery-arm-is-scored-on-analyzed-applications (1)</code></td>
+        <td><span class="state DONE">DONE</span></td>
+        <td class="why">DONE (§383) — R-333. spring-service-recovery-v1 recovers Spring/JVM architectures over 27 marker classes through one alias index: components 181/1/0 F1 0.9972 (bar 0.9753), connections 364/21/3 F1 0.9681 (bar 0.8852), endpoints 157/3/4 F1 0.9782 (bar 0.6641), combined 702/25/7 P 0.9901 / R 0.9656 / F1 0.9777 on the same 17 applications, +0.1106 over the code2DFD 0.8671 bar, cost $0.</td>
       </tr>
       </tbody>
     </table>

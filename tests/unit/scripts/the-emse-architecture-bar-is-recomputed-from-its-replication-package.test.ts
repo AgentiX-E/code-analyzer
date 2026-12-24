@@ -20,6 +20,7 @@ import {
   CORPUS_TARBALL_SHA256,
   emseArchitectureReading,
   parseGroundTruth,
+  parseGroundTruthItems,
   parseProcessedResults,
   READING_VERSION,
   TOOLS,
@@ -228,6 +229,12 @@ describe('the EMSE 2025 architecture-recovery bar is recomputed from its replica
     expect(() => parseGroundTruth('orphan line\nComponents:\na\n')).toThrow(
       /precedes every section/,
     );
+    const items = parseGroundTruthItems(
+      ['Components:', 'a', 'b', 'Connections:', 'a -> b', 'Endpoints:', 'a: "/x", "/y"'].join('\n'),
+    );
+    expect([...items.components]).toEqual(['a', 'b']);
+    expect([...items.connections]).toEqual(['a -> b']);
+    expect([...items.endpoints].sort()).toEqual(['a\u0000/x', 'a\u0000/y']);
   });
 
   it('parses every processed-result line shape the package uses', () => {
@@ -349,6 +356,123 @@ describe('the EMSE 2025 architecture-recovery bar is recomputed from its replica
       expect(summary).toContain('EMSE-ARCHITECTURE-READING green: 2 applications');
       expect(summary).toContain('best MicroDepGraph');
       expect(reading.why[0]).toContain(CORPUS_COMMIT.slice(0, 7));
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it('scores the recovery arm against the same gold items and holds its row arithmetic', () => {
+    const root = syntheticPackage();
+    try {
+      const analyzed = join(root, 'tool_comparison', 'analyzed_applications');
+      mkdirSync(join(analyzed, 'alpha'), { recursive: true });
+      mkdirSync(join(analyzed, 'beta'), { recursive: true });
+      const recovery = ({ root: appRoot }: { root: string }) =>
+        appRoot.endsWith('alpha')
+          ? {
+              version: 'recovery-test-v1',
+              components: ['api', 'db', 'queue', 'worker'],
+              connections: [
+                { caller: 'api', callee: 'db' },
+                { caller: 'api', callee: 'worker' },
+                { caller: 'worker', callee: 'queue' },
+              ],
+              endpoints: [
+                { service: 'api', path: '/orders' },
+                { service: 'api', path: '/orders/{id}' },
+              ],
+            }
+          : {
+              version: 'recovery-test-v1',
+              components: ['web', 'store'],
+              connections: [{ caller: 'web', callee: 'store' }],
+              endpoints: [{ service: 'web', path: '/' }],
+            };
+      const reading = emseArchitectureReading({ corpusDir: root, recovery });
+      expect(reading.recovery).toBeDefined();
+      expect(reading.recovery?.version).toBe('recovery-test-v1');
+      expect(reading.recovery?.applications).toBe(2);
+      expect(reading.recovery?.components).toMatchObject({
+        truePositives: 6,
+        falseNegatives: 0,
+        falsePositives: 0,
+        f1: 1,
+      });
+      expect(reading.recovery?.connections.f1).toBe(1);
+      expect(reading.recovery?.endpoints.f1).toBe(1);
+      expect(reading.recovery?.combined.f1).toBe(1);
+      expect(reading.recovery?.meetsBar).toBe(true);
+      expect(reading.recovery?.perApplication.map((row) => row.name)).toEqual(['alpha', 'beta']);
+      expect(reading.recovery?.bar).toEqual({
+        name: reading.best.name,
+        precision: reading.best.precision,
+        recall: reading.best.recall,
+        f1: reading.best.f1,
+      });
+      expect(reading.why[4]).toContain('100.00 %');
+      expect(reading.why[4]).toContain('1.0000');
+      const summary = assertEmseArchitectureReading(reading);
+      expect(summary).toContain('recovery P 100.00 % R 100.00 % F1 1.0000');
+      const tampered = JSON.parse(JSON.stringify(reading)) as any;
+      tampered.recovery.meetsBar = false;
+      expect(() => assertEmseArchitectureReading(tampered)).toThrow(
+        /verdict disagrees|does not clear/,
+      );
+      const delta = JSON.parse(JSON.stringify(reading)) as any;
+      delta.recovery.delta.combinedF1 = 0.5;
+      expect(() => assertEmseArchitectureReading(delta)).toThrow(/recovery delta combinedF1/);
+      const totals = JSON.parse(JSON.stringify(reading)) as any;
+      totals.recovery.components.truePositives = 1;
+      totals.recovery.components.precision = 1;
+      expect(() => assertEmseArchitectureReading(totals)).toThrow(
+        /f1 its own counts deny|totals are not the per-application sums/,
+      );
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it('refuses a recovery arm whose version or application rows are incomplete', () => {
+    const root = syntheticPackage();
+    try {
+      const analyzed = join(root, 'tool_comparison', 'analyzed_applications');
+      mkdirSync(join(analyzed, 'alpha'), { recursive: true });
+      mkdirSync(join(analyzed, 'beta'), { recursive: true });
+      const baseline = {
+        components: [],
+        connections: [],
+        endpoints: [],
+      };
+      expect(() =>
+        emseArchitectureReading({
+          corpusDir: root,
+          recovery: ({ root: appRoot }: { root: string }) => ({
+            version: appRoot.endsWith('alpha') ? 'one' : 'two',
+            ...baseline,
+          }),
+        }),
+      ).toThrow(/recovery versions disagree/);
+      expect(() =>
+        emseArchitectureReading({
+          corpusDir: root,
+          recovery: () => ({ version: '', ...baseline }),
+        }),
+      ).toThrow(/carries no version/);
+      expect(() =>
+        assertEmseArchitectureReading(
+          emseArchitectureReading({
+            corpusDir: root,
+            recovery: () => ({ version: 'v', ...baseline }),
+          }),
+        ),
+      ).toThrow(/does not clear the published combined-F1 bar/);
+      rmSync(join(analyzed, 'beta'), { recursive: true, force: true });
+      expect(() =>
+        emseArchitectureReading({
+          corpusDir: root,
+          recovery: () => ({ version: 'v', ...baseline }),
+        }),
+      ).toThrow(/no directory for beta/);
     } finally {
       rmSync(root, { recursive: true, force: true });
     }

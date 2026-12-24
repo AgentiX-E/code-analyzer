@@ -1,10 +1,11 @@
 name: EMSE Architecture Reading
 
-# **The EMSE 2025 architecture-recovery bar, recomputed from its replication package.** R-332 pins the published
-# package (seventeen microservice applications, seven single-tool correctness records), downloads only its two
-# subtrees and recomputes the seven rows and the code2DFD 0.8671 F1 bar at $0: no model call, no secret beyond the
-# repository token used to fetch the tarball. `--check` holds the committed reading byte for byte to the package and
-# `--assert` holds every total, rate, coverage bound, ranking and prose figure.
+# **The EMSE 2025 architecture-recovery bar and our Spring/JVM recovery arm, recomputed from the replication
+# package.** R-332 pins the published package (seventeen microservice applications, seven single-tool correctness
+# records); R-333 adds our own recovery arm over the package's `analyzed_applications` checkouts and scores it with
+# the same components/connections/endpoints P/R/F1 and combined F1. Both run at $0: no model call, no secret beyond
+# the repository token used to fetch the pinned tarball. `--check` holds the committed reading byte for byte to the
+# package and `--assert` holds every total, rate, coverage bound, ranking, recovery row, bar verdict and prose figure.
 
 on:
   workflow_dispatch:
@@ -14,6 +15,21 @@ on:
       - 'scripts/emse-architecture-reading.mjs'
       - 'scripts/emse-architecture-reading.d.mts'
       - 'benchmarks/emse-architecture-reading.json'
+      - 'packages/intelligence/src/architecture/spring-service-recovery.ts'
+      - 'packages/intelligence/src/architecture/spring-workspace.ts'
+      - 'tests/unit/scripts/the-emse-architecture-bar-is-recomputed-from-its-replication-package.test.ts'
+      - 'tests/unit/architecture/spring-service-recovery.test.ts'
+      - 'tests/unit/architecture/spring-workspace.test.ts'
+      - 'tests/e2e/the-emse-architecture-bar-is-read-from-committed-files.test.ts'
+      - 'tests/e2e/the-emse-spring-recovery-arm-is-scored-on-analyzed-applications.test.ts'
+      - '.github/workflows/emse-architecture-reading.yml'
+  pull_request:
+    paths:
+      - 'scripts/emse-architecture-reading.mjs'
+      - 'scripts/emse-architecture-reading.d.mts'
+      - 'benchmarks/emse-architecture-reading.json'
+      - 'packages/intelligence/src/architecture/spring-service-recovery.ts'
+      - 'packages/intelligence/src/architecture/spring-workspace.ts'
       - '.github/workflows/emse-architecture-reading.yml'
 
 permissions:
@@ -21,7 +37,7 @@ permissions:
 
 jobs:
   emse-architecture-reading:
-    name: Recompute the EMSE 2025 architecture-recovery bar
+    name: Recompute the EMSE 2025 architecture-recovery bar and recovery arm
     runs-on: ubuntu-latest
     timeout-minutes: 15
 
@@ -29,16 +45,40 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
-      - name: Hold the committed reading to the pinned package
+      - name: Setup pnpm
+        uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
+        with:
+          version: 9.15.0
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version-file: .nvmrc
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Hold the committed reading to the pinned package and recovery arm
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: >
-          node scripts/emse-architecture-reading.mjs
+          pnpm exec tsx scripts/emse-architecture-reading.mjs
           --check benchmarks/emse-architecture-reading.json
 
-      - name: Assert the identities the reading rests on
+      - name: Assert the identities the reading and recovery arm rest on
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: >
-          node scripts/emse-architecture-reading.mjs
+          pnpm exec tsx scripts/emse-architecture-reading.mjs
           --assert benchmarks/emse-architecture-reading.json
+
+      - name: Run the reading and recovery-arm unit and end-to-end tests
+        run: >
+          pnpm exec vitest run
+          tests/unit/scripts/the-emse-architecture-bar-is-recomputed-from-its-replication-package.test.ts
+          tests/unit/architecture/spring-workspace.test.ts
+          tests/unit/architecture/spring-service-recovery.test.ts
+          tests/e2e/the-emse-architecture-bar-is-read-from-committed-files.test.ts
+          tests/e2e/the-emse-spring-recovery-arm-is-scored-on-analyzed-applications.test.ts
+          --config vitest.config.ts

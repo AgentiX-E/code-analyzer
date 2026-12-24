@@ -26,11 +26,14 @@
 //    all run on all seventeen applications.
 // 3. **The bar**: the best single tool by combined F1, which the next device is measured against. The paper's
 //    four-tool combination is not recomputed here because its protocol is not the per-item record shipped beside it.
+// 4. **Our recovery arm**: when `analyzed_applications/` is staged beside the ground truth, the Spring/JVM recovery
+//    runs on all seventeen applications and is scored by the same sets, rates and combined definition.
 //
-// **What it cannot do.** It reproduces numbers from a public package; it does not score our own recovery on the same
-// applications. That reading needs a component-alias protocol and Spring/JVM marker classes (the manifest and URL-
-// literal markers the shipped recovery carries see almost none of these Spring Boot checkouts), and it is the
-// pre-registered next device rather than a number this instrument could honestly print.
+// **Our own arm on the same applications.** R-333 adds the Spring/JVM recovery arm (`spring-service-recovery.ts`:
+// component-alias protocol, annotation/route/Feign/config/compose marker classes) as a `recovery` block scored by the
+// same item sets, rates and combined definition against the seven published rows and the code2DFD bar. The recovery
+// rows carry only predicted counts and identities - no gold text, no source file - and the gate recomputes them from
+// the same pinned package.
 //
 // No model is called and no secret is read beyond the optional GitHub token that keeps the pinned download from being
 // rate-limited: the gate that keeps the committed reading true to the package costs $0.
@@ -73,6 +76,7 @@ export const TOOLS = [
 const SUBSET_PATHS = [
   '*/tool_comparison/groundtruth_textual/*',
   '*/tool_comparison/results/recovery_correctness/processed_results/*',
+  '*/tool_comparison/analyzed_applications/*',
 ];
 
 const rate = (value) => Math.round(value * 10_000) / 10_000;
@@ -112,8 +116,10 @@ function scoreOf(counts) {
  * line, counted by its quoted route strings. A line outside those shapes is refused rather than guessed at, because a
  * silent skip would shrink the denominator the tool rows are read against.
  */
-export function parseGroundTruth(text) {
-  const counts = { components: 0, connections: 0, endpoints: 0 };
+export function parseGroundTruthItems(text) {
+  const components = new Set();
+  const connections = new Set();
+  const endpoints = new Set();
   let section = '';
   for (const raw of String(text).split(/\r?\n/)) {
     const line = raw.trim();
@@ -123,25 +129,37 @@ export function parseGroundTruth(text) {
       continue;
     }
     if (section === 'Components') {
-      counts.components += 1;
+      components.add(line);
       continue;
     }
     if (section === 'Connections') {
       if (!/\s->\s/.test(line))
         throw new Error(`a connection line is not an arrow pair: ${line.slice(0, 80)}`);
-      counts.connections += 1;
+      connections.add(line.replace(/\s+/g, ' '));
       continue;
     }
     if (section === 'Endpoints') {
-      const routes = [...line.matchAll(/"([^"]*)"/g)].length;
-      if (routes === 0)
+      const colon = line.indexOf(':');
+      if (colon <= 0) throw new Error(`an endpoint line carries no service: ${line.slice(0, 80)}`);
+      const service = line.slice(0, colon).trim();
+      const routes = [...line.slice(colon + 1).matchAll(/"([^"]*)"/g)].map((match) => match[1]);
+      if (routes.length === 0)
         throw new Error(`an endpoint line carries no quoted route: ${line.slice(0, 80)}`);
-      counts.endpoints += routes;
+      for (const route of routes) endpoints.add(`${service}\u0000${route}`);
       continue;
     }
     throw new Error(`a ground-truth line precedes every section: ${line.slice(0, 80)}`);
   }
-  return counts;
+  return { components, connections, endpoints };
+}
+
+export function parseGroundTruth(text) {
+  const items = parseGroundTruthItems(text);
+  return {
+    components: items.components.size,
+    connections: items.connections.size,
+    endpoints: items.endpoints.size,
+  };
 }
 
 /**
@@ -213,6 +231,15 @@ function addInto(target, source) {
   for (const field of Object.keys(target)) target[field] += source[field];
 }
 
+/** **One predicted item set against its gold set.** Precision/recall/F1 are solved from the three counts. */
+function scoreItems(gold, predicted) {
+  let truePositives = 0;
+  for (const item of predicted) if (gold.has(item)) truePositives += 1;
+  const falsePositives = predicted.size - truePositives;
+  const falseNegatives = gold.size - truePositives;
+  return scoreOf({ truePositives, falseNegatives, falsePositives, notApplicable: 0 });
+}
+
 /**
  * **The reading, computed from an extracted subset of the pinned package.**
  *
@@ -220,7 +247,7 @@ function addInto(target, source) {
  * case-insensitively (the package lower-cases the `Tap-And-Eat-MicroServices` file name). A file naming an
  * application the ground truth does not carry, or two files for one application, is refused.
  */
-export function emseArchitectureReading({ corpusDir }) {
+export function emseArchitectureReading({ corpusDir, recovery }) {
   const base = join(corpusDir, 'tool_comparison');
   const truthDir = join(base, 'groundtruth_textual');
   const processedDir = join(base, 'results', 'recovery_correctness', 'processed_results');
@@ -229,15 +256,29 @@ export function emseArchitectureReading({ corpusDir }) {
       `the corpus at ${corpusDir} holds no tool_comparison/groundtruth_textual and processed_results`,
     );
 
-  const applications = readdirSync(truthDir)
+  const truthItems = readdirSync(truthDir)
     .filter((name) => name.endsWith('.txt'))
-    .map((name) => ({
-      name: name.slice(0, -'.txt'.length),
-      text: readFileSync(join(truthDir, name), 'utf8'),
+    .sort()
+    .map((file) => ({
+      name: file.slice(0, -'.txt'.length),
+      items: parseGroundTruthItems(readFileSync(join(truthDir, file), 'utf8')),
     }))
-    .map((entry) => ({ name: entry.name, ...parseGroundTruth(entry.text) }))
+    .map((entry) => ({
+      name: entry.name,
+      items: entry.items,
+      components: entry.items.components.size,
+      connections: entry.items.connections.size,
+      endpoints: entry.items.endpoints.size,
+    }))
     .sort((left, right) => left.name.localeCompare(right.name));
-  if (applications.length === 0) throw new Error('the corpus holds no ground-truth application');
+  if (truthItems.length === 0) throw new Error('the corpus holds no ground-truth application');
+  const goldWithItems = new Map(truthItems.map((entry) => [entry.name, entry.items]));
+  const applications = truthItems.map((entry) => ({
+    name: entry.name,
+    components: entry.components,
+    connections: entry.connections,
+    endpoints: entry.endpoints,
+  }));
 
   const byLowerName = new Map(applications.map((entry) => [entry.name.toLowerCase(), entry.name]));
   const totals = {
@@ -297,6 +338,119 @@ export function emseArchitectureReading({ corpusDir }) {
     }));
   const best = ranking[0];
 
+  let recoveryBlock;
+  if (recovery !== undefined) {
+    const analyzedDir = join(base, 'analyzed_applications');
+    if (!existsSync(analyzedDir))
+      throw new Error(`the corpus at ${corpusDir} holds no tool_comparison/analyzed_applications`);
+    const byLowerDir = new Map(readdirSync(analyzedDir).map((name) => [name.toLowerCase(), name]));
+    const perApplication = [];
+    const totalsByDimension = {
+      components: dimensionCounts(),
+      connections: dimensionCounts(),
+      endpoints: dimensionCounts(),
+    };
+    let recoveryVersion = '';
+    for (const app of applications) {
+      const directory = byLowerDir.get(app.name.toLowerCase());
+      if (directory === undefined)
+        throw new Error(`the analyzed applications hold no directory for ${app.name}`);
+      const predicted = recovery({ root: join(analyzedDir, directory) });
+      if (typeof predicted?.version !== 'string' || predicted.version === '')
+        throw new Error(`the recovery of ${app.name} carries no version`);
+      if (recoveryVersion === '') recoveryVersion = predicted.version;
+      else if (recoveryVersion !== predicted.version)
+        throw new Error(`the recovery versions disagree across applications (${app.name})`);
+      const gold = goldWithItems.get(app.name);
+      const row = {
+        name: app.name,
+        components: scoreItems(gold.components, new Set(predicted.components ?? [])),
+        connections: scoreItems(
+          gold.connections,
+          new Set((predicted.connections ?? []).map((edge) => `${edge.caller} -> ${edge.callee}`)),
+        ),
+        endpoints: scoreItems(
+          gold.endpoints,
+          new Set(
+            (predicted.endpoints ?? []).map((route) => `${route.service}\u0000${route.path}`),
+          ),
+        ),
+      };
+      perApplication.push(row);
+      for (const dimension of ['components', 'connections', 'endpoints'])
+        addInto(totalsByDimension[dimension], row[dimension]);
+    }
+    const combinedCounts = dimensionCounts();
+    for (const dimension of ['components', 'connections', 'endpoints'])
+      addInto(combinedCounts, totalsByDimension[dimension]);
+    const combinedScore = scoreOf(combinedCounts);
+    recoveryBlock = {
+      version: recoveryVersion,
+      applications: applications.length,
+      components: scoreOf(totalsByDimension.components),
+      connections: scoreOf(totalsByDimension.connections),
+      endpoints: scoreOf(totalsByDimension.endpoints),
+      combined: combinedScore,
+      bar: {
+        name: best.name,
+        precision: best.precision,
+        recall: best.recall,
+        f1: best.f1,
+      },
+      delta: {
+        componentsF1: rate(
+          scoreOf(totalsByDimension.components).f1 -
+            tools.find((tool) => tool.name === best.name).components.f1,
+        ),
+        connectionsF1: rate(
+          scoreOf(totalsByDimension.connections).f1 -
+            tools.find((tool) => tool.name === best.name).connections.f1,
+        ),
+        endpointsF1: rate(
+          scoreOf(totalsByDimension.endpoints).f1 -
+            tools.find((tool) => tool.name === best.name).endpoints.f1,
+        ),
+        combinedF1: rate(combinedScore.f1 - best.f1),
+      },
+      meetsBar: combinedScore.f1 >= best.f1,
+      perApplication,
+    };
+  }
+
+  const why = [
+    `The pinned EMSE 2025 package holds ${String(totals.applications)} applications whose ground-truth DFDs carry ` +
+      `${String(totals.components)} components, ${String(totals.connections)} connections and ` +
+      `${String(totals.endpoints)} endpoints in ${String(CORPUS_COMMIT.slice(0, 7))}.`,
+    `Of the seven tools the strongest single row is ${best.name} at precision ${pct(best.precision)}, recall ` +
+      `${pct(best.recall)} and F1 ${best.f1.toFixed(4)} across the applications it was evaluated on.`,
+    `Tool coverage is uneven: ${TOOLS.map((tool) => {
+      const row = tools.find((entry) => entry.name === tool);
+      return `${tool} ${String(row?.applications ?? 0)}`;
+    }).join(', ')} applications of ${String(totals.applications)}.`,
+    `The best dimension rows are ${['components', 'connections', 'endpoints']
+      .map((dimension) => {
+        const top = [...tools].sort(
+          (left, right) =>
+            right[dimension].f1 - left[dimension].f1 || left.name.localeCompare(right.name),
+        )[0];
+        return `${dimension} ${top.name} ${top[dimension].f1.toFixed(4)}`;
+      })
+      .join(', ')}; ${String(
+      tools.filter((tool) => tool.endpoints.truePositives + tool.endpoints.falseNegatives > 0)
+        .length,
+    )} of the ${String(TOOLS.length)} tools grade endpoints.`,
+  ];
+  if (recoveryBlock !== undefined)
+    why.push(
+      `Our Spring/JVM recovery arm reaches precision ${pct(recoveryBlock.combined.precision)}, recall ` +
+        `${pct(recoveryBlock.combined.recall)} and combined F1 ${recoveryBlock.combined.f1.toFixed(4)} on all ` +
+        `${String(recoveryBlock.applications)} applications (components ${recoveryBlock.components.f1.toFixed(4)}, ` +
+        `connections ${recoveryBlock.connections.f1.toFixed(4)}, endpoints ` +
+        `${recoveryBlock.endpoints.f1.toFixed(4)}), a combined delta of ` +
+        `${recoveryBlock.delta.combinedF1 >= 0 ? '+' : ''}${recoveryBlock.delta.combinedF1.toFixed(4)} against ` +
+        `${best.name}.`,
+    );
+
   return {
     version: READING_VERSION,
     comment: [
@@ -310,8 +464,8 @@ export function emseArchitectureReading({ corpusDir }) {
       'TP/(TP+FP), recall TP/(TP+FN), F1 their harmonic mean; combined pools components, connections and endpoints.',
       "Items marked `/` are counted as notApplicable and left out of both denominators. The paper's four-tool",
       'combination is not recomputed because its protocol is not the per-item record shipped beside it. No model is',
-      'called and our own recovery is not scored here; that needs the alias protocol and JVM marker classes that are',
-      'pre-registered as the next device.',
+      'called; the recovery block scores our Spring/JVM recovery arm on the same seventeen applications with the same',
+      'item sets, rates and combined definition.',
     ],
     corpus: {
       repo: CORPUS_REPO,
@@ -329,29 +483,8 @@ export function emseArchitectureReading({ corpusDir }) {
     tools,
     ranking,
     best,
-    why: [
-      `The pinned EMSE 2025 package holds ${String(totals.applications)} applications whose ground-truth DFDs carry ` +
-        `${String(totals.components)} components, ${String(totals.connections)} connections and ` +
-        `${String(totals.endpoints)} endpoints in ${String(CORPUS_COMMIT.slice(0, 7))}.`,
-      `Of the seven tools the strongest single row is ${best.name} at precision ${pct(best.precision)}, recall ` +
-        `${pct(best.recall)} and F1 ${best.f1.toFixed(4)} across the applications it was evaluated on.`,
-      `Tool coverage is uneven: ${TOOLS.map((tool) => {
-        const row = tools.find((entry) => entry.name === tool);
-        return `${tool} ${String(row?.applications ?? 0)}`;
-      }).join(', ')} applications of ${String(totals.applications)}.`,
-      `The best dimension rows are ${['components', 'connections', 'endpoints']
-        .map((dimension) => {
-          const top = [...tools].sort(
-            (left, right) =>
-              right[dimension].f1 - left[dimension].f1 || left.name.localeCompare(right.name),
-          )[0];
-          return `${dimension} ${top.name} ${top[dimension].f1.toFixed(4)}`;
-        })
-        .join(', ')}; ${String(
-        tools.filter((tool) => tool.endpoints.truePositives + tool.endpoints.falseNegatives > 0)
-          .length,
-      )} of the ${String(TOOLS.length)} tools grade endpoints.`,
-    ],
+    ...(recoveryBlock === undefined ? {} : { recovery: recoveryBlock }),
+    why,
   };
 }
 
@@ -490,6 +623,88 @@ export function assertEmseArchitectureReading(reading) {
   )
     throw new Error('the best row is not the top of the ranking');
 
+  const recovery = reading.recovery;
+  if (recovery !== undefined) {
+    const checkScored = (row, label) => {
+      for (const field of ['truePositives', 'falseNegatives', 'falsePositives', 'notApplicable'])
+        if (!Number.isInteger(row?.[field]) || row[field] < 0)
+          throw new Error(`the ${label} carries no non-negative ${field}`);
+      const expected = scoreOf({
+        truePositives: row.truePositives,
+        falseNegatives: row.falseNegatives,
+        falsePositives: row.falsePositives,
+        notApplicable: row.notApplicable,
+      });
+      for (const field of ['precision', 'recall', 'f1'])
+        if (row[field] !== expected[field])
+          throw new Error(`the ${label} publishes a ${field} its own counts deny`);
+    };
+    if (typeof recovery?.version !== 'string' || recovery.version === '')
+      throw new Error('the recovery row carries no recovery version');
+    if (recovery.applications !== applications.length)
+      throw new Error('the recovery row does not cover every gold application');
+    const perApplication = recovery.perApplication;
+    if (!Array.isArray(perApplication) || perApplication.length !== applications.length)
+      throw new Error('the recovery per-application rows do not cover every gold application');
+    const recoveryTotals = {
+      components: dimensionCounts(),
+      connections: dimensionCounts(),
+      endpoints: dimensionCounts(),
+    };
+    for (let index = 0; index < applications.length; index += 1) {
+      const app = applications[index];
+      const row = perApplication[index];
+      if (row?.name !== app.name)
+        throw new Error('the recovery per-application rows are not in ground-truth name order');
+      for (const dimension of ['components', 'connections', 'endpoints']) {
+        checkScored(row?.[dimension], `recovery ${String(row?.name)} ${dimension}`);
+        const graded = row[dimension].truePositives + row[dimension].falseNegatives;
+        if (graded > app[dimension])
+          throw new Error(
+            `the recovery ${String(row.name)} ${dimension} row grades more gold items than the application holds`,
+          );
+        addInto(recoveryTotals[dimension], row[dimension]);
+      }
+    }
+    for (const dimension of ['components', 'connections', 'endpoints']) {
+      checkScored(recovery?.[dimension], `recovery ${dimension}`);
+      for (const field of ['truePositives', 'falseNegatives', 'falsePositives', 'notApplicable'])
+        if (recovery[dimension][field] !== recoveryTotals[dimension][field])
+          throw new Error(`the recovery ${dimension} totals are not the per-application sums`);
+    }
+    const combined = dimensionCounts();
+    for (const dimension of ['components', 'connections', 'endpoints'])
+      addInto(combined, recovery[dimension]);
+    checkScored(recovery.combined, 'recovery combined');
+    for (const field of ['truePositives', 'falseNegatives', 'falsePositives', 'notApplicable'])
+      if (recovery.combined[field] !== combined[field])
+        throw new Error(
+          `the recovery combined row is not the sum of its three dimensions (${field})`,
+        );
+    const bar = recovery.bar;
+    if (
+      bar?.name !== best.name ||
+      bar.precision !== best.precision ||
+      bar.recall !== best.recall ||
+      bar.f1 !== best.f1
+    )
+      throw new Error('the recovery bar is not the published best tool row');
+    if (recovery.meetsBar !== recovery.combined.f1 >= best.f1)
+      throw new Error('the recovery bar verdict disagrees with the combined F1 comparison');
+    if (recovery.meetsBar !== true)
+      throw new Error('the recovery arm does not clear the published combined-F1 bar');
+    const bestTool = tools.find((row) => row.name === best.name);
+    const expectedDelta = {
+      componentsF1: rate(recovery.components.f1 - bestTool.components.f1),
+      connectionsF1: rate(recovery.connections.f1 - bestTool.connections.f1),
+      endpointsF1: rate(recovery.endpoints.f1 - bestTool.endpoints.f1),
+      combinedF1: rate(recovery.combined.f1 - best.f1),
+    };
+    for (const field of ['componentsF1', 'connectionsF1', 'endpointsF1', 'combinedF1'])
+      if (recovery.delta?.[field] !== expectedDelta[field])
+        throw new Error(`the recovery delta ${field} is not the difference against ${best.name}`);
+  }
+
   const why = Array.isArray(reading.why) ? reading.why.map(String) : [];
   if (why.length < 4) throw new Error('the reading carries fewer than four prose lines');
   const quoted = (index, figures, label) => {
@@ -524,13 +739,36 @@ export function assertEmseArchitectureReading(reading) {
     )[0];
     quoted(3, [`${dimension} ${top.name} ${top[dimension].f1.toFixed(4)}`], dimension);
   }
+  if (recovery !== undefined) {
+    if (why.length < 5) throw new Error('the reading carries no recovery prose line');
+    quoted(
+      4,
+      [
+        pct(recovery.combined.precision),
+        pct(recovery.combined.recall),
+        recovery.combined.f1.toFixed(4),
+        String(recovery.applications),
+        recovery.components.f1.toFixed(4),
+        recovery.connections.f1.toFixed(4),
+        recovery.endpoints.f1.toFixed(4),
+        recovery.delta.combinedF1.toFixed(4),
+        best.name,
+      ],
+      'recovery',
+    );
+  }
 
   return (
     `EMSE-ARCHITECTURE-READING green: ${String(corpus.applications)} applications, ` +
     `${String(corpus.components)} components, ${String(corpus.connections)} connections, ` +
     `${String(corpus.endpoints)} endpoints; best ${best.name} P ${pct(best.precision)} R ${pct(best.recall)} ` +
     `F1 ${best.f1.toFixed(4)} on ${String(tools.find((row) => row.name === best.name)?.applications ?? 0)} ` +
-    'applications'
+    'applications' +
+    (recovery === undefined
+      ? ''
+      : `; recovery P ${pct(recovery.combined.precision)} R ${pct(recovery.combined.recall)} ` +
+        `F1 ${recovery.combined.f1.toFixed(4)} vs bar ${best.f1.toFixed(4)} ` +
+        `(${recovery.delta.combinedF1 >= 0 ? '+' : ''}${recovery.delta.combinedF1.toFixed(4)})`)
   );
 }
 
@@ -600,6 +838,29 @@ export async function stageEmseCorpus(destination = DEFAULT_CORPUS_DIR) {
 /* CLI                                                                                                              */
 /* ---------------------------------------------------------------------------------------------------------------- */
 
+/** Load the Spring/JVM recovery arm: its built module when present, otherwise the TypeScript source under tsx. */
+async function loadRecovery() {
+  const candidates = [
+    '../packages/intelligence/dist/architecture/spring-service-recovery.js',
+    '../packages/intelligence/src/architecture/spring-service-recovery.ts',
+  ];
+  let lastError = null;
+  for (const candidate of candidates) {
+    try {
+      const module = await import(new URL(candidate, import.meta.url).href);
+      if (typeof module.recoverSpringArchitecture === 'function')
+        return module.recoverSpringArchitecture;
+    } catch (error) {
+      lastError = error;
+    }
+  }
+  throw new Error(
+    `could not load the Spring/JVM recovery arm (run with pnpm exec tsx or build the intelligence package): ${String(
+      lastError?.message ?? lastError,
+    )}`,
+  );
+}
+
 function argumentsOf(argv) {
   const options = { corpus: '', out: '', check: '', assert: '' };
   for (let at = 0; at < argv.length; at += 1) {
@@ -627,7 +888,9 @@ async function main(argv) {
 
   const corpusDir =
     options.corpus !== '' ? options.corpus : await stageEmseCorpus(DEFAULT_CORPUS_DIR);
-  const reading = emseArchitectureReading({ corpusDir });
+  const analyzedDir = join(corpusDir, 'tool_comparison', 'analyzed_applications');
+  const recovery = existsSync(analyzedDir) ? await loadRecovery() : undefined;
+  const reading = emseArchitectureReading({ corpusDir, recovery });
   const rendered = `${JSON.stringify(reading, null, 2)}\n`;
 
   if (options.out !== '') {
@@ -658,11 +921,15 @@ async function main(argv) {
     }
   }
 
-  const { corpus, best } = reading;
+  const { corpus, best, recovery: arm } = reading;
   process.stdout.write(
     `EMSE-ARCHITECTURE-READING ${String(corpus.applications)} applications, ${String(corpus.components)} components, ` +
       `${String(corpus.connections)} connections, ${String(corpus.endpoints)} endpoints; best ${best.name} ` +
-      `P ${pct(best.precision)} R ${pct(best.recall)} F1 ${best.f1.toFixed(4)}\n`,
+      `P ${pct(best.precision)} R ${pct(best.recall)} F1 ${best.f1.toFixed(4)}` +
+      (arm === undefined
+        ? '\n'
+        : `; recovery P ${pct(arm.combined.precision)} R ${pct(arm.combined.recall)} ` +
+          `F1 ${arm.combined.f1.toFixed(4)} vs bar ${best.f1.toFixed(4)}\n`),
   );
 }
 

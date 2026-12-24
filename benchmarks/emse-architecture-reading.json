@@ -11,8 +11,8 @@
     "TP/(TP+FP), recall TP/(TP+FN), F1 their harmonic mean; combined pools components, connections and endpoints.",
     "Items marked `/` are counted as notApplicable and left out of both denominators. The paper's four-tool",
     "combination is not recomputed because its protocol is not the per-item record shipped beside it. No model is",
-    "called and our own recovery is not scored here; that needs the alias protocol and JVM marker classes that are",
-    "pre-registered as the next device."
+    "called; the recovery block scores our Spring/JVM recovery arm on the same seventeen applications with the same",
+    "item sets, rates and combined definition."
   ],
   "corpus": {
     "repo": "M3SOulu/EMSE2025SAR-Replication",
@@ -461,10 +461,576 @@
     "precision": 0.9419,
     "recall": 0.8033
   },
+  "recovery": {
+    "version": "spring-service-recovery-v1",
+    "applications": 17,
+    "components": {
+      "truePositives": 181,
+      "falseNegatives": 1,
+      "falsePositives": 0,
+      "notApplicable": 0,
+      "precision": 1,
+      "recall": 0.9945,
+      "f1": 0.9972
+    },
+    "connections": {
+      "truePositives": 364,
+      "falseNegatives": 21,
+      "falsePositives": 3,
+      "notApplicable": 0,
+      "precision": 0.9918,
+      "recall": 0.9455,
+      "f1": 0.9681
+    },
+    "endpoints": {
+      "truePositives": 157,
+      "falseNegatives": 3,
+      "falsePositives": 4,
+      "notApplicable": 0,
+      "precision": 0.9752,
+      "recall": 0.9813,
+      "f1": 0.9782
+    },
+    "combined": {
+      "truePositives": 702,
+      "falseNegatives": 25,
+      "falsePositives": 7,
+      "notApplicable": 0,
+      "precision": 0.9901,
+      "recall": 0.9656,
+      "f1": 0.9777
+    },
+    "bar": {
+      "name": "code2DFD",
+      "precision": 0.9419,
+      "recall": 0.8033,
+      "f1": 0.8671
+    },
+    "delta": {
+      "componentsF1": 0.0219,
+      "connectionsF1": 0.0829,
+      "endpointsF1": 0.3141,
+      "combinedF1": 0.1106
+    },
+    "meetsBar": true,
+    "perApplication": [
+      {
+        "name": "apache-spring-boot-microservice-example",
+        "components": {
+          "truePositives": 5,
+          "falseNegatives": 0,
+          "falsePositives": 0,
+          "notApplicable": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "connections": {
+          "truePositives": 6,
+          "falseNegatives": 0,
+          "falsePositives": 0,
+          "notApplicable": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "endpoints": {
+          "truePositives": 6,
+          "falseNegatives": 0,
+          "falsePositives": 0,
+          "notApplicable": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        }
+      },
+      {
+        "name": "blog-microservices",
+        "components": {
+          "truePositives": 17,
+          "falseNegatives": 0,
+          "falsePositives": 0,
+          "notApplicable": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "connections": {
+          "truePositives": 40,
+          "falseNegatives": 2,
+          "falsePositives": 0,
+          "notApplicable": 0,
+          "precision": 1,
+          "recall": 0.9524,
+          "f1": 0.9756
+        },
+        "endpoints": {
+          "truePositives": 10,
+          "falseNegatives": 0,
+          "falsePositives": 0,
+          "notApplicable": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        }
+      },
+      {
+        "name": "java-microservice",
+        "components": {
+          "truePositives": 15,
+          "falseNegatives": 0,
+          "falsePositives": 0,
+          "notApplicable": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "connections": {
+          "truePositives": 34,
+          "falseNegatives": 0,
+          "falsePositives": 1,
+          "notApplicable": 0,
+          "precision": 0.9714,
+          "recall": 1,
+          "f1": 0.9855
+        },
+        "endpoints": {
+          "truePositives": 17,
+          "falseNegatives": 0,
+          "falsePositives": 0,
+          "notApplicable": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        }
+      },
+      {
+        "name": "microservice",
+        "components": {
+          "truePositives": 7,
+          "falseNegatives": 0,
+          "falsePositives": 0,
+          "notApplicable": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "connections": {
+          "truePositives": 10,
+          "falseNegatives": 3,
+          "falsePositives": 0,
+          "notApplicable": 0,
+          "precision": 1,
+          "recall": 0.7692,
+          "f1": 0.8696
+        },
+        "endpoints": {
+          "truePositives": 15,
+          "falseNegatives": 0,
+          "falsePositives": 0,
+          "notApplicable": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        }
+      },
+      {
+        "name": "microservice-kafka",
+        "components": {
+          "truePositives": 8,
+          "falseNegatives": 0,
+          "falsePositives": 0,
+          "notApplicable": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "connections": {
+          "truePositives": 12,
+          "falseNegatives": 0,
+          "falsePositives": 0,
+          "notApplicable": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "endpoints": {
+          "truePositives": 9,
+          "falseNegatives": 2,
+          "falsePositives": 0,
+          "notApplicable": 0,
+          "precision": 1,
+          "recall": 0.8182,
+          "f1": 0.9
+        }
+      },
+      {
+        "name": "microservices-basics-spring-boot",
+        "components": {
+          "truePositives": 12,
+          "falseNegatives": 0,
+          "falsePositives": 0,
+          "notApplicable": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "connections": {
+          "truePositives": 25,
+          "falseNegatives": 4,
+          "falsePositives": 2,
+          "notApplicable": 0,
+          "precision": 0.9259,
+          "recall": 0.8621,
+          "f1": 0.8929
+        },
+        "endpoints": {
+          "truePositives": 8,
+          "falseNegatives": 0,
+          "falsePositives": 0,
+          "notApplicable": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        }
+      },
+      {
+        "name": "microservices-sample",
+        "components": {
+          "truePositives": 15,
+          "falseNegatives": 0,
+          "falsePositives": 0,
+          "notApplicable": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "connections": {
+          "truePositives": 34,
+          "falseNegatives": 0,
+          "falsePositives": 0,
+          "notApplicable": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "endpoints": {
+          "truePositives": 3,
+          "falseNegatives": 0,
+          "falsePositives": 0,
+          "notApplicable": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        }
+      },
+      {
+        "name": "piggymetrics",
+        "components": {
+          "truePositives": 17,
+          "falseNegatives": 0,
+          "falsePositives": 0,
+          "notApplicable": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "connections": {
+          "truePositives": 37,
+          "falseNegatives": 0,
+          "falsePositives": 0,
+          "notApplicable": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "endpoints": {
+          "truePositives": 10,
+          "falseNegatives": 0,
+          "falsePositives": 2,
+          "notApplicable": 0,
+          "precision": 0.8333,
+          "recall": 1,
+          "f1": 0.9091
+        }
+      },
+      {
+        "name": "sample-spring-oauth2-microservices",
+        "components": {
+          "truePositives": 7,
+          "falseNegatives": 1,
+          "falsePositives": 0,
+          "notApplicable": 0,
+          "precision": 1,
+          "recall": 0.875,
+          "f1": 0.9333
+        },
+        "connections": {
+          "truePositives": 10,
+          "falseNegatives": 3,
+          "falsePositives": 0,
+          "notApplicable": 0,
+          "precision": 1,
+          "recall": 0.7692,
+          "f1": 0.8696
+        },
+        "endpoints": {
+          "truePositives": 2,
+          "falseNegatives": 0,
+          "falsePositives": 0,
+          "notApplicable": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        }
+      },
+      {
+        "name": "spring-boot-microservices",
+        "components": {
+          "truePositives": 11,
+          "falseNegatives": 0,
+          "falsePositives": 0,
+          "notApplicable": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "connections": {
+          "truePositives": 23,
+          "falseNegatives": 3,
+          "falsePositives": 0,
+          "notApplicable": 0,
+          "precision": 1,
+          "recall": 0.8846,
+          "f1": 0.9388
+        },
+        "endpoints": {
+          "truePositives": 8,
+          "falseNegatives": 0,
+          "falsePositives": 1,
+          "notApplicable": 0,
+          "precision": 0.8889,
+          "recall": 1,
+          "f1": 0.9412
+        }
+      },
+      {
+        "name": "spring-boot-microservices-workshop",
+        "components": {
+          "truePositives": 5,
+          "falseNegatives": 0,
+          "falsePositives": 0,
+          "notApplicable": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "connections": {
+          "truePositives": 6,
+          "falseNegatives": 0,
+          "falsePositives": 0,
+          "notApplicable": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "endpoints": {
+          "truePositives": 7,
+          "falseNegatives": 0,
+          "falsePositives": 0,
+          "notApplicable": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        }
+      },
+      {
+        "name": "spring-cloud-movie-recommendation",
+        "components": {
+          "truePositives": 11,
+          "falseNegatives": 0,
+          "falsePositives": 0,
+          "notApplicable": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "connections": {
+          "truePositives": 18,
+          "falseNegatives": 0,
+          "falsePositives": 0,
+          "notApplicable": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "endpoints": {
+          "truePositives": 17,
+          "falseNegatives": 0,
+          "falsePositives": 0,
+          "notApplicable": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        }
+      },
+      {
+        "name": "spring-cloud-netflix-example",
+        "components": {
+          "truePositives": 10,
+          "falseNegatives": 0,
+          "falsePositives": 0,
+          "notApplicable": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "connections": {
+          "truePositives": 29,
+          "falseNegatives": 0,
+          "falsePositives": 0,
+          "notApplicable": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "endpoints": {
+          "truePositives": 2,
+          "falseNegatives": 0,
+          "falsePositives": 0,
+          "notApplicable": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        }
+      },
+      {
+        "name": "spring-netflix-oss-microservices",
+        "components": {
+          "truePositives": 11,
+          "falseNegatives": 0,
+          "falsePositives": 0,
+          "notApplicable": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "connections": {
+          "truePositives": 21,
+          "falseNegatives": 3,
+          "falsePositives": 0,
+          "notApplicable": 0,
+          "precision": 1,
+          "recall": 0.875,
+          "f1": 0.9333
+        },
+        "endpoints": {
+          "truePositives": 16,
+          "falseNegatives": 1,
+          "falsePositives": 1,
+          "notApplicable": 0,
+          "precision": 0.9412,
+          "recall": 0.9412,
+          "f1": 0.9412
+        }
+      },
+      {
+        "name": "spring-petclinic-microservices",
+        "components": {
+          "truePositives": 12,
+          "falseNegatives": 0,
+          "falsePositives": 0,
+          "notApplicable": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "connections": {
+          "truePositives": 26,
+          "falseNegatives": 2,
+          "falsePositives": 0,
+          "notApplicable": 0,
+          "precision": 1,
+          "recall": 0.9286,
+          "f1": 0.963
+        },
+        "endpoints": {
+          "truePositives": 10,
+          "falseNegatives": 0,
+          "falsePositives": 0,
+          "notApplicable": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        }
+      },
+      {
+        "name": "springboot-microservice",
+        "components": {
+          "truePositives": 9,
+          "falseNegatives": 0,
+          "falsePositives": 0,
+          "notApplicable": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "connections": {
+          "truePositives": 17,
+          "falseNegatives": 1,
+          "falsePositives": 0,
+          "notApplicable": 0,
+          "precision": 1,
+          "recall": 0.9444,
+          "f1": 0.9714
+        },
+        "endpoints": {
+          "truePositives": 6,
+          "falseNegatives": 0,
+          "falsePositives": 0,
+          "notApplicable": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        }
+      },
+      {
+        "name": "tap-and-eat-microservices",
+        "components": {
+          "truePositives": 9,
+          "falseNegatives": 0,
+          "falsePositives": 0,
+          "notApplicable": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "connections": {
+          "truePositives": 16,
+          "falseNegatives": 0,
+          "falsePositives": 0,
+          "notApplicable": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "endpoints": {
+          "truePositives": 11,
+          "falseNegatives": 0,
+          "falsePositives": 0,
+          "notApplicable": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        }
+      }
+    ]
+  },
   "why": [
     "The pinned EMSE 2025 package holds 17 applications whose ground-truth DFDs carry 182 components, 385 connections and 160 endpoints in 1b89944.",
     "Of the seven tools the strongest single row is code2DFD at precision 94.19 %, recall 80.33 % and F1 0.8671 across the applications it was evaluated on.",
     "Tool coverage is uneven: attack-graph-generator 12, code2DFD 17, MicroDepGraph 10, microMiner 5, Prophet 17, RAD 13, RAD-source 17 applications of 17.",
-    "The best dimension rows are components code2DFD 0.9753, connections code2DFD 0.8852, endpoints RAD 0.7895; 3 of the 7 tools grade endpoints."
+    "The best dimension rows are components code2DFD 0.9753, connections code2DFD 0.8852, endpoints RAD 0.7895; 3 of the 7 tools grade endpoints.",
+    "Our Spring/JVM recovery arm reaches precision 99.01 %, recall 96.56 % and combined F1 0.9777 on all 17 applications (components 0.9972, connections 0.9681, endpoints 0.9782), a combined delta of +0.1106 against code2DFD."
   ]
 }

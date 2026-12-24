@@ -639,7 +639,10 @@ describe('every module a package compiles is reachable from an entry its manifes
       // **244 since R-330**, which added `review/complement-lane.ts`: the at-line complement rails and prompt - one
       // extra call per commented file asking for a different concrete issue within three lines of a posted comment,
       // dropping duplicates and capping what one file can add (§379).
-      intelligence: 244,
+      // **246 since R-333**, which added `architecture/spring-workspace.ts` and `architecture/spring-service-recovery.ts`:
+      // the Spring/JVM alias protocol, workspace/config/scanner layer and deterministic recovery exported from the
+      // package entry (§383).
+      intelligence: 246,
       // **41 since R-214**, which added `tools/formal-verify.ts`: the 52nd MCP tool, the agent-facing surface for the
       // grounded formal verdict. It is a module rather than a handler inside index.ts because it wraps the single
       // `deliverFormalVerdict` gate and must be unit-tested on its own — the surface an agent calls is the one place a

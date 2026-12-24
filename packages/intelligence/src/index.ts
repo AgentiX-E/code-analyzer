@@ -1331,6 +1331,23 @@ export type {
   ServiceGraphRecovery,
   ServiceGraphRecoveryOptions,
 } from './architecture/service-graph-recovery.js';
+// R-333: Spring/JVM service architecture recovery for the EMSE 2025 corpus — one alias index over Maven/Gradle
+// modules, compose services and external actors, with Spring marker classes recovering components, connections and
+// endpoints deterministically.
+export {
+  SPRING_RECOVERY_MARKER_KINDS,
+  SPRING_RECOVERY_VERSION,
+  recoverSpringArchitecture,
+} from './architecture/spring-service-recovery.js';
+export type {
+  SpringRecoveryConnection,
+  SpringRecoveryEndpoint,
+  SpringRecoveryMarker,
+  SpringRecoveryMarkerKind,
+  SpringRecoveryOptions,
+  SpringServiceComponent,
+  SpringServiceRecovery,
+} from './architecture/spring-service-recovery.js';
 
 // R-288: ReviewBench contract — fail-closed corpus and golden parsers, submission validation and deterministic
 // corpus summaries for the offline evaluation board.

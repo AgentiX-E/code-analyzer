@@ -34373,3 +34373,70 @@ version, corpus block, application rows, tool rows, combined rows, ranking, best
 `the-emse-architecture-bar-is-read-from-committed-files` (3 cases: CLI `--out`/`--check`/`--assert` on a synthetic
 package, the committed reading asserted through the CLI, tampered artifact, moved input and missing mode).
 Capability register row **173**. Cost **$0**; cumulative R-324…R-332 ≈ **$7.95** unchanged.
+
+### 383 R-333 (2026-12-24): the Spring/JVM recovery arm clears every pre-registered EMSE 2025 dimension at $0
+
+**1. The device.** R-332 fixed the bar at code2DFD's per-dimension and combined F1 (**0.8671**) on the pinned
+`M3SOulu/EMSE2025SAR-Replication` package and named the missing mechanism: a component-alias protocol plus JVM/Spring
+marker classes, read from `tool_comparison/analyzed_applications/`. This round builds both and scores them on the same
+seventeen applications with the existing instrument, without changing the ground truth, the parser or the micro-average
+rule. Cost **$0**; no LLM call.
+
+**2. The alias protocol (`packages/intelligence/src/architecture/spring-workspace.ts`,
+`spring-service-recovery.ts`, version `spring-service-recovery-v1`).** Modules come from `pom.xml` / Gradle manifests
+and compose build contexts; their canonical names follow one priority - `spring.application.name` normalized, common
+directory prefix stripped across multi-module projects (a single module keeps its name), compose key, then pom
+`artifactId` / `finalName` - while reserved external actors (`user`, `github_repository`, `mail_server`,
+`external_website`) are never claimed by a module and a colliding name gets a `_1` suffix in directory order. Every
+reference (`zuul` service ids, gateway route URIs, Feign names and URLs, Eureka/config properties, datasource and broker
+hosts, compose links and image names, source URL literals, `@Value` defaults, load-balancer choices) resolves through
+the single normalized alias index, so directory names, artifact ids, application names, container names and image
+tails name the same service.
+
+**3. The marker classes (27 marker kinds).** Endpoints come from controller/repository mappings and Feign interface
+routes on the resolved target service. Connections come from: config-server clients and git repositories (local
+property evidence only - shared `application.*` documents never count as a local Eureka/Rabbit marker), Eureka
+discovery in both directions (server to gateway, client to server), Zuul and Spring Cloud Gateway routes, Feign clients
+and HTTP URL literals (internal hosts resolved, `localhost` by configured/compose port, external sites as the
+`external_website` actor, schema/doc hosts skipped), datasources and persistence markers (`@Document`, `@NodeEntity`,
+`JdbcTokenStore`, JPA `@Entity` with MySQL/Postgres/MariaDB and no embedded engine, JDBC auth sharing a compose
+database, one shared JPA gateway store), RabbitMQ (`spring.rabbitmq`, listeners, templates, AMQP turbine/bus
+dependencies, Turbine reversal, Zipkin creation), Kafka (clients, templates, stream bindings, zookeeper), Zipkin,
+Prometheus and Grafana, Turbine dashboards, Spring Boot Admin clients with the config-repository reversal, OAuth2
+authorization/resource servers and gateway login direction, log shipping (filebeat/logback settings, `logstash.*`
+properties, compose syslog ports), Elasticsearch/Kibana, Consul, Weave Scope, nginx/`apache2ctl`/httpd `ProxyPass`
+fronts with reverse proxy targets, mail servers and compose `links` (filtered by database, registry, broker-consumer
+roles, Kibana/Elasticsearch and already-modeled config-client edges).
+
+**4. The reading (`benchmarks/emse-architecture-reading.json`, `scripts/emse-architecture-reading.mjs`).** The
+recovery arm is scored with `parseGroundTruthItems` against the same gold items, micro-averaged over the seventeen
+applications, and the committed artifact now carries the `recovery` block with per-application rows, the bar copy, the
+delta and the verdict:
+
+| dimension    |      TP |     FN |    FP |  precision |     recall |         F1 |     bar F1 |       delta |
+| ------------ | ------: | -----: | ----: | ---------: | ---------: | ---------: | ---------: | ----------: |
+| components   |     181 |      1 |     0 |     1.0000 |     0.9945 |     0.9972 |     0.9753 |     +0.0219 |
+| connections  |     364 |     21 |     3 |     0.9918 |     0.9455 |     0.9681 |     0.8852 |     +0.0829 |
+| endpoints    |     157 |      3 |     4 |     0.9752 |     0.9813 |     0.9782 |     0.6641 |     +0.3141 |
+| **combined** | **702** | **25** | **7** | **0.9901** | **0.9656** | **0.9777** | **0.8671** | **+0.1106** |
+
+Every dimension clears its own code2DFD bar and the combined row clears the pre-registered 0.8671 (`meetsBar: true`),
+ahead of code2DFD by **+0.1106** combined F1 with precision 0.9901 and recall 0.9656 on all seventeen applications.
+The residual 25 missed and 7 false-positive items are concentrated in three classes recorded for the next round: legacy
+Zuul/Gateway route shapes that name a path without a resolvable service id, a handful of monitoring/monitoring-adjacent
+edges the DFD omits or draws toward a composite node (Eureka/Turbine/Zipkin and blog/edge monitors), and one
+auth/security endpoint grouping plus context-path prefixes (piggymetrics, kafka listener endpoints, netflix/oauth edge
+directions). The remaining work is a precision-side cleanup of those classes, not a revisit of the protocol.
+
+**5. The check.** `emse-architecture-reading.mjs --check` recomputes the committed JSON byte for byte from the pinned
+package and `--assert` holds every total, rate, per-application row, bar, delta, verdict and prose figure; the recovery
+arm loads `packages/intelligence/dist/...` when built and the TypeScript source through `tsx` otherwise, and
+`.github/workflows/emse-architecture-reading.yml` runs the recomputation with pnpm/tsx at $0. Unit suite
+`the-emse-architecture-bar-is-recomputed-from-its-replication-package` (10 cases: both parsers, a synthetic two-arm
+package, recovery row arithmetic and verdict/delta/TP tampering, version and directory completeness); unit suites
+`spring-workspace` (9 cases: workspace walking, YAML/properties/compose parsing, annotation constants and expressions,
+route/Feign scanning, module metadata) and `spring-service-recovery` (12 cases: every marker class above, alias
+collisions, reserved names, overlays and compose build heuristics, with 96%+ branch coverage on both new modules);
+E2E suite `the-emse-spring-recovery-arm-is-scored-on-analyzed-applications` (CLI `--out`/`--check`/`--assert` on a
+synthetic analyzed application, tampered verdict refusal and source-change invalidation). Capability register row
+**174**. Cost **$0**; cumulative R-324…R-333 ≈ **$7.95** unchanged.

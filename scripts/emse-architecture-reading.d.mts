@@ -87,6 +87,74 @@ export interface EmseCorpusBlock {
   readonly licence: string;
 }
 
+/** The textual ground truth of one application, as the three identifier sets the reading scores against. */
+export interface EmseGroundTruthItems {
+  readonly components: ReadonlySet<string>;
+  readonly connections: ReadonlySet<string>;
+  readonly endpoints: ReadonlySet<string>;
+}
+
+/** One directed connection the recovery arm predicts (`caller -> callee`). */
+export interface EmseRecoveryConnection {
+  readonly caller: string;
+  readonly callee: string;
+}
+
+/** One HTTP endpoint the recovery arm predicts. */
+export interface EmseRecoveryEndpoint {
+  readonly service: string;
+  readonly path: string;
+}
+
+/** What the recovery arm returns for one application checkout. */
+export interface EmseRecoveryPrediction {
+  readonly version: string;
+  readonly components: readonly string[];
+  readonly connections: readonly EmseRecoveryConnection[];
+  readonly endpoints: readonly EmseRecoveryEndpoint[];
+}
+
+/** The recovery arm: a deterministic function of the checkout root. */
+export type EmseRecoveryArm = (input: { readonly root: string }) => EmseRecoveryPrediction;
+
+/** One application's recovery scores, in the same three dimensions as the published tools. */
+export interface EmseRecoveryApplication {
+  readonly name: string;
+  readonly components: ScoredDimension;
+  readonly connections: ScoredDimension;
+  readonly endpoints: ScoredDimension;
+}
+
+/** The published best-tool row the recovery arm is held against. */
+export interface EmseRecoveryBar {
+  readonly name: string;
+  readonly precision: number;
+  readonly recall: number;
+  readonly f1: number;
+}
+
+/** The recovery arm's F1 deltas against the published bar, per dimension. */
+export interface EmseRecoveryDelta {
+  readonly componentsF1: number;
+  readonly connectionsF1: number;
+  readonly endpointsF1: number;
+  readonly combinedF1: number;
+}
+
+/** The recovery arm's own scored row over the same applications. */
+export interface EmseRecoveryReading {
+  readonly version: string;
+  readonly applications: number;
+  readonly components: ScoredDimension;
+  readonly connections: ScoredDimension;
+  readonly endpoints: ScoredDimension;
+  readonly combined: ScoredDimension;
+  readonly bar: EmseRecoveryBar;
+  readonly delta: EmseRecoveryDelta;
+  readonly meetsBar: boolean;
+  readonly perApplication: readonly EmseRecoveryApplication[];
+}
+
 /** The reading the artifact carries. */
 export interface EmseArchitectureReading {
   readonly version: string;
@@ -96,13 +164,18 @@ export interface EmseArchitectureReading {
   readonly tools: readonly ToolReading[];
   readonly ranking: readonly ToolRankRow[];
   readonly best: ToolRankRow;
+  readonly recovery?: EmseRecoveryReading;
   readonly why: readonly string[];
 }
 
-/** The directory holding the extracted package subset (`tool_comparison/...`). */
+/** The directory holding the extracted package subset (`tool_comparison/...`) and the optional recovery arm. */
 export interface EmseReadingInputs {
   readonly corpusDir: string;
+  readonly recovery?: EmseRecoveryArm;
 }
+
+/** Parse one textual ground-truth DFD file into its three identifier sets. */
+export function parseGroundTruthItems(text: string): EmseGroundTruthItems;
 
 /** Parse one textual ground-truth DFD file into counts. */
 export function parseGroundTruth(text: string): GroundTruthCounts;
