@@ -43,7 +43,7 @@ import {
   stripSourceComments,
 } from './spring-workspace.js';
 
-export const SPRING_RECOVERY_VERSION = 'spring-service-recovery-v1';
+export const SPRING_RECOVERY_VERSION = 'spring-service-recovery-v2';
 
 export const SPRING_RECOVERY_MARKER_KINDS = [
   'application-name',
@@ -126,6 +126,74 @@ const RESERVED_EXTERNAL_NAMES = new Set([
 
 const APPLICATION_MARKER =
   /@SpringBootApplication|@SpringBootConfiguration|@EnableAutoConfiguration/;
+
+interface GatewayRouteIdentifier {
+  readonly segment: string;
+  readonly file: WorkspaceFile;
+  readonly line: number;
+}
+
+const ROUTE_IDENTIFIER_STOP_TOKENS = new Set([
+  'api',
+  'service',
+  'webservice',
+  'server',
+  'gateway',
+  'web',
+]);
+
+/** Token signature of a service name or route segment with generic service words removed. */
+function routeSignature(raw: string): string {
+  return normalizeAlias(raw)
+    .split('_')
+    .filter((token) => token !== '' && !ROUTE_IDENTIFIER_STOP_TOKENS.has(token))
+    .join('_');
+}
+
+/**
+ * Route identifiers a gateway module declares locally: static front-end links (`href`/`action` first path
+ * segment), security matcher patterns (`/api/<name>/**`) and Swagger resource registrations
+ * (`/<name>/v2/api-docs`). Each identifier names the service the gateway proxies for that path prefix.
+ */
+function gatewayRouteIdentifiers(module: ModuleModel): GatewayRouteIdentifier[] {
+  const found: GatewayRouteIdentifier[] = [];
+  const add = (file: WorkspaceFile, line: number, segment: string): void => {
+    if (/^[A-Za-z][A-Za-z0-9_-]*$/.test(segment)) found.push({ segment, file, line });
+  };
+  for (const file of module.files) {
+    const relative = file.path.slice(module.directory.length + 1);
+    if (
+      /^(?:src\/main\/resources\/(?:static|templates|public)|public)\/.+\.html?$/i.test(relative)
+    ) {
+      file.lines.forEach((text, index) => {
+        for (const match of text.matchAll(/(?:href|action)\s*=\s*["'](\/[^"']*)["']/gi)) {
+          const value = match[1] as string;
+          if (value.startsWith('//')) continue;
+          const segment = value
+            .split(/[?#]/)[0]
+            ?.split('/')
+            .find((part) => part !== '');
+          if (segment !== undefined) add(file, index + 1, segment);
+        }
+      });
+      continue;
+    }
+    if (
+      !/\.(java|kt|kts|groovy)$/.test(file.path) ||
+      /(^|\/)(src\/test|src\/it|test)\//.test(relative)
+    )
+      continue;
+    file.lines.forEach((text, index) => {
+      for (const match of text.matchAll(/["'](\/(?:api\/)?([A-Za-z][A-Za-z0-9_-]*)\/\*\*)["']/gi))
+        add(file, index + 1, match[2] as string);
+      for (const match of text.matchAll(
+        /["'](\/(?:api\/)?([A-Za-z][A-Za-z0-9_-]*)\/v\d+\/api-docs)["']/gi,
+      ))
+        add(file, index + 1, match[2] as string);
+    });
+  }
+  return found;
+}
 
 interface ModuleModel {
   directory: string;
@@ -1237,6 +1305,34 @@ export function recoverSpringArchitecture(options: SpringRecoveryOptions): Sprin
       const resolved = resolve(rawTarget);
       if (resolved !== null && resolved !== name)
         addEdge(name, resolved, propertyMarker('gateway-route', property, rawTarget));
+    }
+  }
+
+  // Gateway route identifiers in local Swagger resources, security matcher patterns and static front-end
+  // links name the services a gateway proxies. `userauth` or arbitrary prefixes resolve only on an exact
+  // alias match; the suffix-stripped token signature (`user-service` -> `user`) covers Eureka id conventions.
+  const gatewayRouteTarget = (gateway: string, segment: string): string | null => {
+    const isProxyTarget = (name: string): boolean =>
+      name !== gateway && !isGateway(name) && components.get(name)?.kind === 'service';
+    const direct = resolve(segment);
+    if (direct !== null && isProxyTarget(direct)) return direct;
+    const signature = routeSignature(segment);
+    if (signature === '') return null;
+    const matches = serviceNames.filter(
+      (name) => isProxyTarget(name) && routeSignature(name) === signature,
+    );
+    return matches.length === 1 ? (matches[0] as string) : null;
+  };
+  for (const gateway of gatewayNames) {
+    const module = moduleByName.get(gateway) as ModuleModel;
+    for (const identifier of gatewayRouteIdentifiers(module)) {
+      const target = gatewayRouteTarget(gateway, identifier.segment);
+      if (target !== null)
+        addEdge(
+          gateway,
+          target,
+          markerAt('gateway-route', identifier.file.path, identifier.line, identifier.segment),
+        );
     }
   }
 

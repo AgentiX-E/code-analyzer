@@ -62,29 +62,29 @@
   point — a row without one is not accepted, whatever its unit coverage, because the last three defects here were joins
   between components that each passed their own tests.</p>
   <ul class="tiles">
-    <li><b>174</b><span>capabilities</span></li>
-    <li><b>169</b><span>done</span></li>
+    <li><b>175</b><span>capabilities</span></li>
+    <li><b>170</b><span>done</span></li>
     <li><b>5</b><span>partial</span></li>
     <li><b>0</b><span>not built</span></li>
-    <li><b>167</b><span>with an end-to-end case</span></li>
-    <li><b>153</b><span>ours only</span></li>
+    <li><b>168</b><span>with an end-to-end case</span></li>
+    <li><b>154</b><span>ours only</span></li>
     <li><b>0</b><span>competitor only</span></li>
   </ul>
 </header>
 <nav>
-  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">174</span></button>
+  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">175</span></button>
   <button data-filter="NONE" aria-pressed="false">Not built <span style="opacity:.6">0</span></button>
   <button data-filter="PART" aria-pressed="false">Partial <span style="opacity:.6">5</span></button>
-  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">169</span></button>
+  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">170</span></button>
   <button data-filter="C" aria-pressed="false">Competitor only <span style="opacity:.6">0</span></button>
   <button data-filter="no-e2e" aria-pressed="false">No end-to-end case <span style="opacity:.6">7</span></button>
   <input id="q" type="search" placeholder="filter by capability, file or surface" aria-label="filter">
 </nav>
 <main>
   <section>
-    <h2>developer opening a pull request, I want a review I can act on<span class="count">35</span></h2>
+    <h2>developer opening a pull request, I want a review I can act on<span class="count">36</span></h2>
     <p class="mix">
-      <span class="mine">ours-only 29</span>
+      <span class="mine">ours-only 30</span>
       <span class="public">public 6</span>
       <span class="rival">competitor-only 0</span>
       <span class="gap">1 without an end-to-end case</span>
@@ -407,6 +407,15 @@
         <td class="proof"><code>the-emse-spring-recovery-arm-is-scored-on-analyzed-applications (1)</code></td>
         <td><span class="state DONE">DONE</span></td>
         <td class="why">DONE (§383) — R-333. spring-service-recovery-v1 recovers Spring/JVM architectures over 27 marker classes through one alias index: components 181/1/0 F1 0.9972 (bar 0.9753), connections 364/21/3 F1 0.9681 (bar 0.8852), endpoints 157/3/4 F1 0.9782 (bar 0.6641), combined 702/25/7 P 0.9901 / R 0.9656 / F1 0.9777 on the same 17 applications, +0.1106 over the code2DFD 0.8671 bar, cost $0.</td>
+      </tr>
+      <tr data-state="DONE" data-who="O" data-e2e="true">
+        <td class="id">175</td>
+        <td class="cap">A researcher sees the EMSE 2025 Spring/JVM recovery row recover gateway routes that only exist as front-end links, security matchers and Swagger resource ids — combined F1 0.9827 against the 0.8671 bar, at $0<span class="surface">packages (spring-workspace.ts, spring-service-recovery.ts), scripts (emse-architecture-reading.mjs), benchmarks (emse-architecture-reading.json), CI (emse-architecture-reading.yml)</span></td>
+        <td><span class="tag O">ours only</span></td>
+        <td class="proof"><code>the-emse-architecture-bar-is-recomputed-from-its-replication-package (10), spring-workspace (9), spring-service-recovery (13)</code></td>
+        <td class="proof"><code>the-emse-spring-recovery-arm-is-scored-on-analyzed-applications (1)</code></td>
+        <td><span class="state DONE">DONE</span></td>
+        <td class="why">DONE (§384) — R-334. spring-service-recovery-v2 adds the gateway route-identifier rule: static href/action links, /api/&lt;name&gt;/ security matchers and /&lt;name&gt;/vN/api-docs Swagger resources on gateway modules resolve to application services (exact alias then suffix-stripped signature). Connections 371/14/3 F1 0.9776 (bar 0.8852), components 181/1/0 F1 0.9972 (bar 0.9753), endpoints 157/3/4 F1 0.9782 (bar 0.6641), combined 709/18/7 P 0.9902 / R 0.9752 / F1 0.9827 vs 0.8671 (+0.1156), +7 TP and 0 FP, cost $0; remaining residuals recorded as external-config, stale-gold or gold-convention facts.</td>
       </tr>
       </tbody>
     </table>

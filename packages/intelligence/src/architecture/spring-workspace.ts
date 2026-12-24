@@ -118,6 +118,8 @@ const TEXT_EXTENSIONS = new Set([
   '.sql',
   '.sh',
   '.txt',
+  '.html',
+  '.htm',
 ]);
 
 const TEXT_BASENAMES = new Set([

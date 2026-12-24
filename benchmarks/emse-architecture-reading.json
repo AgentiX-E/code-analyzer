@@ -462,7 +462,7 @@
     "recall": 0.8033
   },
   "recovery": {
-    "version": "spring-service-recovery-v1",
+    "version": "spring-service-recovery-v2",
     "applications": 17,
     "components": {
       "truePositives": 181,
@@ -474,13 +474,13 @@
       "f1": 0.9972
     },
     "connections": {
-      "truePositives": 364,
-      "falseNegatives": 21,
+      "truePositives": 371,
+      "falseNegatives": 14,
       "falsePositives": 3,
       "notApplicable": 0,
-      "precision": 0.9918,
-      "recall": 0.9455,
-      "f1": 0.9681
+      "precision": 0.992,
+      "recall": 0.9636,
+      "f1": 0.9776
     },
     "endpoints": {
       "truePositives": 157,
@@ -492,13 +492,13 @@
       "f1": 0.9782
     },
     "combined": {
-      "truePositives": 702,
-      "falseNegatives": 25,
+      "truePositives": 709,
+      "falseNegatives": 18,
       "falsePositives": 7,
       "notApplicable": 0,
-      "precision": 0.9901,
-      "recall": 0.9656,
-      "f1": 0.9777
+      "precision": 0.9902,
+      "recall": 0.9752,
+      "f1": 0.9827
     },
     "bar": {
       "name": "code2DFD",
@@ -508,9 +508,9 @@
     },
     "delta": {
       "componentsF1": 0.0219,
-      "connectionsF1": 0.0829,
+      "connectionsF1": 0.0924,
       "endpointsF1": 0.3141,
-      "combinedF1": 0.1106
+      "combinedF1": 0.1156
     },
     "meetsBar": true,
     "perApplication": [
@@ -616,13 +616,13 @@
           "f1": 1
         },
         "connections": {
-          "truePositives": 10,
-          "falseNegatives": 3,
+          "truePositives": 13,
+          "falseNegatives": 0,
           "falsePositives": 0,
           "notApplicable": 0,
           "precision": 1,
-          "recall": 0.7692,
-          "f1": 0.8696
+          "recall": 1,
+          "f1": 1
         },
         "endpoints": {
           "truePositives": 15,
@@ -676,13 +676,13 @@
           "f1": 1
         },
         "connections": {
-          "truePositives": 25,
-          "falseNegatives": 4,
+          "truePositives": 27,
+          "falseNegatives": 2,
           "falsePositives": 2,
           "notApplicable": 0,
-          "precision": 0.9259,
-          "recall": 0.8621,
-          "f1": 0.8929
+          "precision": 0.931,
+          "recall": 0.931,
+          "f1": 0.931
         },
         "endpoints": {
           "truePositives": 8,
@@ -796,13 +796,13 @@
           "f1": 1
         },
         "connections": {
-          "truePositives": 23,
-          "falseNegatives": 3,
+          "truePositives": 25,
+          "falseNegatives": 1,
           "falsePositives": 0,
           "notApplicable": 0,
           "precision": 1,
-          "recall": 0.8846,
-          "f1": 0.9388
+          "recall": 0.9615,
+          "f1": 0.9804
         },
         "endpoints": {
           "truePositives": 8,
@@ -1031,6 +1031,6 @@
     "Of the seven tools the strongest single row is code2DFD at precision 94.19 %, recall 80.33 % and F1 0.8671 across the applications it was evaluated on.",
     "Tool coverage is uneven: attack-graph-generator 12, code2DFD 17, MicroDepGraph 10, microMiner 5, Prophet 17, RAD 13, RAD-source 17 applications of 17.",
     "The best dimension rows are components code2DFD 0.9753, connections code2DFD 0.8852, endpoints RAD 0.7895; 3 of the 7 tools grade endpoints.",
-    "Our Spring/JVM recovery arm reaches precision 99.01 %, recall 96.56 % and combined F1 0.9777 on all 17 applications (components 0.9972, connections 0.9681, endpoints 0.9782), a combined delta of +0.1106 against code2DFD."
+    "Our Spring/JVM recovery arm reaches precision 99.02 %, recall 97.52 % and combined F1 0.9827 on all 17 applications (components 0.9972, connections 0.9776, endpoints 0.9782), a combined delta of +0.1156 against code2DFD."
   ]
 }

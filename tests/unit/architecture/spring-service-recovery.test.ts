@@ -1577,4 +1577,79 @@ describe('Spring/JVM recovery: routes, Feign, config, Eureka and datasources', (
       );
     });
   });
+
+  describe('Spring/JVM recovery: gateway route identifiers declared in frontend assets and security matchers', () => {
+    it('routes a Zuul page and Cloud Gateway matchers/swagger resources to the services they name', () => {
+      const root = workspace({
+        'zuul/pom.xml': pom(
+          'zuul',
+          '<dependency>spring-boot</dependency><dependency>spring-cloud-starter-netflix-zuul</dependency><dependency>spring-cloud-starter-netflix-eureka-client</dependency>',
+        ),
+        'zuul/src/main/resources/bootstrap.yml': 'spring:\n  application:\n    name: zuul\n',
+        'zuul/src/main/resources/static/index.html': [
+          '<a href="/customer/list.html">Customer</a>',
+          '<a href="/catalog/searchForm.html">Catalog</a>',
+          '<a href="/order/">Order</a>',
+          '<a href="/">Home</a>',
+          '<a href="//cdn.example.org/customer">Protocol relative</a>',
+          '<a href="https://example.org/customer">External</a>',
+        ].join('\n'),
+        'edge/pom.xml': pom(
+          'edge',
+          '<dependency>spring-boot</dependency><dependency>spring-cloud-starter-gateway</dependency>',
+        ),
+        'edge/src/main/resources/bootstrap.yml': 'spring:\n  application:\n    name: edge\n',
+        'edge/src/main/java/SecurityConfiguration.java': [
+          'class SecurityConfiguration {',
+          '  void setup() {',
+          '    http.authorizeRequests()',
+          '      .antMatchers(HttpMethod.GET, "/api/user/**", "/api/task/**").access("#oauth2.hasScope(\'read\')");',
+          '  }',
+          '}',
+        ].join('\n'),
+        'edge/src/main/java/SwaggerConfiguration.java': [
+          'class SwaggerConfiguration {',
+          '  void docs() {',
+          '    resources.add(createSwaggerResource("userauth", "/userauth/v2/api-docs", "2.0"));',
+          '    resources.add(createSwaggerResource("task-service", "/task-service/v2/api-docs", "2.0"));',
+          '    resources.add(createSwaggerResource("user-service", "/user-service/v2/api-docs", "2.0"));',
+          '  }',
+          '}',
+        ].join('\n'),
+        'customer/pom.xml': pom('customer'),
+        'customer/src/main/java/CustomerApplication.java': 'class CustomerApplication {}\n',
+        'catalog/pom.xml': pom('catalog'),
+        'catalog/src/main/java/CatalogApplication.java': 'class CatalogApplication {}\n',
+        'order/pom.xml': pom('order'),
+        'order/src/main/java/OrderApplication.java': 'class OrderApplication {}\n',
+        'user-webservice/pom.xml': pom('user-webservice'),
+        'user-webservice/src/main/resources/bootstrap.yml':
+          'spring:\n  application:\n    name: user-webservice\n',
+        'task-webservice/pom.xml': pom('task-webservice'),
+        'task-webservice/src/main/resources/bootstrap.yml':
+          'spring:\n  application:\n    name: task-webservice\n',
+        'web-portal/pom.xml': pom('web-portal'),
+        'web-portal/src/main/resources/static/index.html':
+          '<a href="/customer/list.html">Customer</a>\n',
+      });
+      const { edges } = results(root);
+      expect(edges).toEqual(
+        expect.arrayContaining([
+          'zuul->customer',
+          'zuul->catalog',
+          'zuul->order',
+          'edge->user_webservice',
+          'edge->task_webservice',
+        ]),
+      );
+      expect(edges).not.toContain('edge->userauth');
+      expect(edges).not.toContain('web_portal->customer');
+      const edgeRoutes = recoverSpringArchitecture({ root })
+        .connections.filter((edge) => edge.caller === 'zuul' || edge.caller === 'edge')
+        .flatMap((edge) => edge.markers)
+        .filter((marker) => marker.kind === 'gateway-route');
+      expect(edgeRoutes.length).toBeGreaterThanOrEqual(5);
+      expect(edgeRoutes.every((marker) => marker.path !== '' && marker.line > 0)).toBe(true);
+    });
+  });
 });

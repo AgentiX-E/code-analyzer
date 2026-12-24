@@ -34440,3 +34440,49 @@ collisions, reserved names, overlays and compose build heuristics, with 96%+ bra
 E2E suite `the-emse-spring-recovery-arm-is-scored-on-analyzed-applications` (CLI `--out`/`--check`/`--assert` on a
 synthetic analyzed application, tampered verdict refusal and source-change invalidation). Capability register row
 **174**. Cost **$0**; cumulative R-324…R-333 ≈ **$7.95** unchanged.
+
+### 384 R-334 (2026-12-24): gateway route identifiers add seven true positives and no false positive on the EMSE 2025 recovery row at $0
+
+**1. The residual revisit.** §383 left 25 missed and 7 false-positive items on the seventeen EMSE 2025 applications and
+named the three classes. R-334 re-derived every residual from the analyzed checkouts before changing a rule. One class
+had local evidence under a general convention; the rest are recorded as corpus facts rather than overfit:
+
+- **Fixed — gateway route identifiers.** A gateway declares proxied services in its own module: static front-end
+  `href`/`action` links (`zuul`'s `index.html` links `/customer/list.html`, `/catalog/…`, `/order/`), security matcher
+  patterns (`/api/user/**`, `/api/task/**` in `api-gateway`'s `OAuthConfiguration`) and Swagger resource registrations
+  (`/user-service/v2/api-docs`, `/task-service/v2/api-docs`). These name the proxied services and resolve through the
+  same alias index; a route id that is not an exact alias falls back to a suffix-stripped token signature
+  (`user-service` → `user`) matched against a unique application service (`user_webservice`, `task_webservice`).
+  `spring-workspace.ts` now inventories `.html`/`.htm` so front-end assets are read. Version `spring-service-recovery-v2`.
+- **Recorded, not patched.** `blog-microservices` (`monitor_dashboard -> discovery_server`, `edge_server ->
+composite_service`), `spring-netflix-oss-microservices` (`edge_server -> card/statement/composite`) and
+  `spring-petclinic-microservices` (`tracing_server -> discovery_server`, `config_server -> tracing_server`) read
+  routing or Eureka settings from an external config repository or a container image that the analyzed checkout does not
+  contain; `sample-spring-oauth2-microservices`'s `customer_service` does not exist in the repository; `microservice-kafka`'s
+  `/customer` and `/item` endpoints are absent from the order controller; `microservice`'s gold DFD reverses
+  `auth_server -> api_gateway`, omits `auth_server -> comments_webservice`, and lists neither `task_webservice ->
+web_portal` nor a local route to `web_portal` in `spring-boot-microservices`; `java-microservice` omits
+  `user_service -> eureka_server` although the module carries the Eureka starter; `piggymetrics` lists only the client
+  interface route `/uaa/users`; `spring-boot-microservices` omits the class-root `/` mapping; the netflix DFD writes one
+  statement route without its leading slash; `Springboot-Microservice`'s `zipkin_server -> hystrix_dashboard` has no
+  zipkin or tracing marker in `hystrix-dashboard`. None of these can be added without a rule that contradicts the
+  evidence in another application, so they stay as recorded residuals.
+
+**2. The reading.** Regenerated `benchmarks/emse-architecture-reading.json`; the instrument still scores the same gold
+items with the same micro-average rule:
+
+| dimension    |      TP |     FN |    FP |  precision |     recall |         F1 |     bar F1 |       delta |
+| ------------ | ------: | -----: | ----: | ---------: | ---------: | ---------: | ---------: | ----------: |
+| components   |     181 |      1 |     0 |     1.0000 |     0.9945 |     0.9972 |     0.9753 |     +0.0219 |
+| connections  |     371 |     14 |     3 |     0.9920 |     0.9636 |     0.9776 |     0.8852 |     +0.0924 |
+| endpoints    |     157 |      3 |     4 |     0.9752 |     0.9813 |     0.9782 |     0.6641 |     +0.3141 |
+| **combined** | **709** | **18** | **7** | **0.9902** | **0.9752** | **0.9827** | **0.8671** | **+0.1156** |
+
+Connections move **+7 TP, 0 FP** (`microservice` +3, `microservices-basics-spring-boot` +2,
+`spring-boot-microservices` +2); components and endpoints are unchanged; the combined row improves **+0.0050** F1
+over R-333 and **+0.1156** over the code2DFD bar (`meetsBar: true`), with every dimension above its own bar.
+
+**3. The check.** `--check` recomputes the artifact byte for byte and `--assert` holds totals, rates, rows, bar, delta,
+verdict and prose; `spring-service-recovery` gains the gateway-identifier case (13 cases total, branch coverage 96.04 %
+for the new module, workspace 95.60 %); the E2E CLI case pins version `spring-service-recovery-v2`. Capability register
+row **175**. Cost **$0**; cumulative R-324…R-334 ≈ **$7.95**.

@@ -120,7 +120,7 @@ describe('the EMSE 2025 reading scores our Spring recovery arm on analyzed appli
     expect(written.stdout).toContain('recovery P 100.00 % R 100.00 % F1 1.0000 vs bar 0.0000');
     const reading = JSON.parse(readFileSync(out, 'utf8'));
     expect(reading.recovery).toMatchObject({
-      version: 'spring-service-recovery-v1',
+      version: 'spring-service-recovery-v2',
       applications: 1,
       meetsBar: true,
     });
