@@ -636,7 +636,10 @@ describe('every module a package compiles is reachable from an entry its manifes
       // file/character/hit ceiling that stopped a scan.
       // **243 since R-328**, which added `review/agent/fold-file.ts`: the per-file fold - one comment carrying every
       // concern a file's findings filed, anchor first - priced against the Martian all-173 floor (§374).
-      intelligence: 243,
+      // **244 since R-330**, which added `review/complement-lane.ts`: the at-line complement rails and prompt - one
+      // extra call per commented file asking for a different concrete issue within three lines of a posted comment,
+      // dropping duplicates and capping what one file can add (§379).
+      intelligence: 244,
       // **41 since R-214**, which added `tools/formal-verify.ts`: the 52nd MCP tool, the agent-facing surface for the
       // grounded formal verdict. It is a module rather than a handler inside index.ts because it wraps the single
       // `deliverFormalVerdict` gate and must be unit-tested on its own — the surface an agent calls is the one place a

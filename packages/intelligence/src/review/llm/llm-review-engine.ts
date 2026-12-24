@@ -23,15 +23,15 @@ import {
   rankFindings,
   type RankedFinding,
 } from '../actionability.js';
-import { EVIDENCE_EXTRACTOR, attachEvidence } from '../evidence.js';
-import { detectIdioms } from '../idiom-rules.js';
-import { reachLine, type ReachNote } from '../index/cross-file.js';
-import { remarkPrompt, selectRemarks, type RemarkSelection } from '../remark-lane.js';
 import {
   complementPrompt,
   selectComplements,
   type ComplementSelection,
 } from '../complement-lane.js';
+import { EVIDENCE_EXTRACTOR, attachEvidence } from '../evidence.js';
+import { detectIdioms } from '../idiom-rules.js';
+import { reachLine, type ReachNote } from '../index/cross-file.js';
+import { remarkPrompt, selectRemarks, type RemarkSelection } from '../remark-lane.js';
 import { codeContextForSections, type CodeContextLimits } from './code-context.js';
 import { foldSites } from './fold-same-site.js';
 import {
