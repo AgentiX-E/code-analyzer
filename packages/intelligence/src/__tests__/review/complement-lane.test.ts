@@ -185,21 +185,33 @@ describe('the at-line complement rail', () => {
 function providerWith(
   laneFindings: LLMFinding[],
   complementAnswer: string,
-  failComplement = false,
+  failComplement: boolean | 'non-error' = false,
+  answer: { usage?: CompletionResult['usage'] | null; costUsd?: number | null } = {},
 ) {
+  const usage =
+    answer.usage === undefined
+      ? { promptTokens: 40, completionTokens: 8, totalTokens: 48, cacheHitTokens: 5 }
+      : answer.usage;
+  const costUsd = answer.costUsd === undefined ? 0.001 : answer.costUsd;
   const seen: Array<{ tag?: string; prompt: string }> = [];
   const complete = vi.fn(
     (prompt: string, options?: { tag?: string }): Promise<CompletionResult> => {
       seen.push({ tag: options?.tag, prompt });
       if (options?.tag === 'review:complement') {
+        if (failComplement === 'non-error') {
+          // **A rejection with a string reason**, typed as an Error only so the lint rule about reject reasons stays on:
+          // the catch in `reviewComplement` has to read `String(err)` when the thrown value is not an Error.
+          const reason = 'complement failed as a string' as unknown as Error;
+          return Promise.reject(reason);
+        }
         if (failComplement) return Promise.reject(new Error('complement failed'));
         return Promise.resolve({
           content: complementAnswer,
           model: 'scripted-1',
-          usage: { promptTokens: 40, completionTokens: 8, totalTokens: 48, cacheHitTokens: 5 },
+          ...(usage === null ? {} : { usage }),
           createdAt: '2026-12-24T00:00:00.000Z',
           finishReason: 'stop',
-          costUsd: 0.001,
+          ...(costUsd === null ? {} : { costUsd }),
         });
       }
       return Promise.resolve({
@@ -305,5 +317,43 @@ describe('the complement pass in the review engine', () => {
     expect(complement?.error).toContain('complement failed');
     const lanes = results.filter((result) => result.source !== 'complement');
     expect(lanes.flatMap((result) => result.findings).length).toBeGreaterThan(0);
+  });
+
+  it('records a complement answer that reports neither usage nor a price', async () => {
+    const { provider } = providerWith(
+      [EMBEDDED_LANE_FINDING],
+      JSON.stringify({ findings: [] }),
+      false,
+      { usage: null, costUsd: null },
+    );
+    const engine = new LLMReviewEngine(provider, { lanes: ['security'], complement: true });
+    const results = await engine.reviewDiff(diff(), PATCH);
+    const complement = results.find((result) => result.source === 'complement');
+    expect(complement?.success).toBe(true);
+    expect(complement?.costUsd).toBeUndefined();
+    expect(engine.lastComplement.notAPatch).toBe(false);
+  });
+
+  it('accepts a usage block without the cache split, reading it as no cache hit', async () => {
+    const { provider } = providerWith(
+      [EMBEDDED_LANE_FINDING],
+      JSON.stringify({ findings: [] }),
+      false,
+      { usage: { promptTokens: 40, completionTokens: 8, totalTokens: 48 } },
+    );
+    const engine = new LLMReviewEngine(provider, { lanes: ['security'], complement: true });
+    const results = await engine.reviewDiff(diff(), PATCH);
+    const complement = results.find((result) => result.source === 'complement');
+    expect(complement?.success).toBe(true);
+    expect(complement?.tokenUsage?.cacheHitTokens).toBeUndefined();
+  });
+
+  it('records a rejection that is not an Error by its text', async () => {
+    const { provider } = providerWith([EMBEDDED_LANE_FINDING], '{}', 'non-error');
+    const engine = new LLMReviewEngine(provider, { lanes: ['security'], complement: true });
+    const results = await engine.reviewDiff(diff(), PATCH);
+    const complement = results.find((result) => result.source === 'complement');
+    expect(complement?.success).toBe(false);
+    expect(complement?.error).toBe('complement failed as a string');
   });
 });

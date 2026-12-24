@@ -14,7 +14,7 @@
 //
 // **Why the pass is aimed rather than general.** The credit price (`benchmarks/aacr-credit-price.json`) and aim table
 // (`benchmarks/aacr-credit-aim.json`) size the bar: a fold needs 35 credits at no extra comments, while one comment per
-// at-line absent golden needs 129 of 434 (29.72 %), and by family defects need 71 of 167 (42.51 %) and conventions 74
+// at-line absent golden needs 129 of 434 (29.72 %), and by family defects need 77 of 196 (39.29 %) and conventions 74
 // of 180 (41.11 %). A pass that adds one comment per already-commented site therefore has to convert its own
 // emissions at roughly two in five to pay the promotion rule.
 //

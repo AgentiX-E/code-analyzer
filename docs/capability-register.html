@@ -62,29 +62,29 @@
   point — a row without one is not accepted, whatever its unit coverage, because the last three defects here were joins
   between components that each passed their own tests.</p>
   <ul class="tiles">
-    <li><b>170</b><span>capabilities</span></li>
-    <li><b>165</b><span>done</span></li>
+    <li><b>171</b><span>capabilities</span></li>
+    <li><b>166</b><span>done</span></li>
     <li><b>5</b><span>partial</span></li>
     <li><b>0</b><span>not built</span></li>
-    <li><b>163</b><span>with an end-to-end case</span></li>
-    <li><b>149</b><span>ours only</span></li>
+    <li><b>164</b><span>with an end-to-end case</span></li>
+    <li><b>150</b><span>ours only</span></li>
     <li><b>0</b><span>competitor only</span></li>
   </ul>
 </header>
 <nav>
-  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">170</span></button>
+  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">171</span></button>
   <button data-filter="NONE" aria-pressed="false">Not built <span style="opacity:.6">0</span></button>
   <button data-filter="PART" aria-pressed="false">Partial <span style="opacity:.6">5</span></button>
-  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">165</span></button>
+  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">166</span></button>
   <button data-filter="C" aria-pressed="false">Competitor only <span style="opacity:.6">0</span></button>
   <button data-filter="no-e2e" aria-pressed="false">No end-to-end case <span style="opacity:.6">7</span></button>
   <input id="q" type="search" placeholder="filter by capability, file or surface" aria-label="filter">
 </nav>
 <main>
   <section>
-    <h2>developer opening a pull request, I want a review I can act on<span class="count">31</span></h2>
+    <h2>developer opening a pull request, I want a review I can act on<span class="count">32</span></h2>
     <p class="mix">
-      <span class="mine">ours-only 25</span>
+      <span class="mine">ours-only 26</span>
       <span class="public">public 6</span>
       <span class="rival">competitor-only 0</span>
       <span class="gap">1 without an end-to-end case</span>
@@ -371,6 +371,15 @@
         <td class="proof"><code>the-fold-gap-is-read-from-committed-files (3)</code></td>
         <td><span class="state DONE">DONE</span></td>
         <td class="why">DONE (§377) — R-329. martian-fold-gap.mjs reads the §374 prediction, the §375 confirmed matrix, the fold flags read out of the run's own comment bodies (53 folded sites / 131 concerns / 78 removed, equal to the ledger), the R-320 matrix and the golden corpus. The 1.06 / 1.12 point miss is denominator 175 vs 171 comments (-0.0049) and credit 72 vs 73 TP (-0.0058) with interaction +0.0001; the confirmed run differs from the frozen matrix in 31 of 50 pull requests (path Jaccard 0.6476), and folded comments are credited on 32 of 53 (0.6038) against 52 of 122 single (0.4262). --check recomputes byte for byte, --assert holds every identity, --flags-from re-derives the flags from an artifact dir. $0.</td>
+      </tr>
+      <tr data-state="DONE" data-who="O" data-e2e="true">
+        <td class="id">171</td>
+        <td class="cap">A reviewer can have the reading reviewer ask a second question at each line it already commented on — what else is wrong there, told what it already said — and a researcher can see those calls priced at $0 before a paired arm is bought against the promotion bar<span class="surface">packages/intelligence (review/complement-lane.ts, review/llm/llm-review-engine.ts), scripts (aacr-complement-price.mjs), benchmarks (aacr-complement-price.json), CI (aacr-complement-price.yml, aacr-bench.yml)</span></td>
+        <td><span class="tag O">ours only</span></td>
+        <td class="proof"><code>complement-lane (15), the-complement-pass-is-priced-before-it-is-bought (10)</code></td>
+        <td class="proof"><code>the-complement-pass-price-is-read-from-committed-files (4)</code></td>
+        <td><span class="state DONE">DONE</span></td>
+        <td class="why">DONE (§379) — R-330. LLMReviewEngine.complement (default false) runs one call per file that already carries a finding after the lanes merge, with a numbered list of the posted comments in the prompt, asking for another concrete problem within 3 lines of one of them; rails keep added lines only, drop restatements at 50 % content-word share, cap at 3 per file, and file findings under source: 'complement' with kept / notAddedLine / notAtSite / duplicate / capped / notAPatch / files counters in the artifact. aacr-complement-price.mjs reads the 233-row record (775 commented files, 221 commented pull requests) against §366/§372's 129 credits at the 434 at-line absent goldens: 29.72 % conversion and 0.1665 credits per call, $0; at R-327's $0.000338 per call a 50-pull-request pass costs about $0.06–0.15 extra. The registered remarks: pair-complement arm (aacr-ablation-compare complement, §379) asks the pull-request arm F1 for +0.0281 without lowering the file arm.</td>
       </tr>
       </tbody>
     </table>
