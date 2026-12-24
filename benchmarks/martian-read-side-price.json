@@ -1,0 +1,276 @@
+{
+  "version": "martian-read-side-price-v1",
+  "measuredAt": "2026-12-24",
+  "budget": 7,
+  "caps": {
+    "sweep": [
+      1,
+      2,
+      3,
+      5,
+      8,
+      12,
+      1000
+    ],
+    "primary": 1,
+    "threshold": 0.8
+  },
+  "source": {
+    "corpus": "benchmarks/martian/golden_comments",
+    "positive": "benchmarks/martian/positive_samples.json",
+    "changed": "benchmarks/martian/changed-lines.json",
+    "draws": [
+      {
+        "key": "R-336",
+        "run": "51567938800",
+        "matrix": "benchmarks/martian-pool-matrix-agent-fold-b7.json"
+      },
+      {
+        "key": "R-337",
+        "run": "51589771126",
+        "matrix": "benchmarks/martian-pool-matrix-agent-fold-b7-r6.json"
+      }
+    ]
+  },
+  "draws": [
+    {
+      "key": "R-336",
+      "run": "51567938800",
+      "matrix": "benchmarks/martian-pool-matrix-agent-fold-b7.json",
+      "reading": {
+        "comments": 160,
+        "truePositives": 63,
+        "goldens": 173,
+        "f1": 0.3784,
+        "coreTruePositives": 62,
+        "coreGoldens": 158,
+        "coreF1": 0.3899,
+        "clearsFloors": false
+      },
+      "credited": {
+        "n": 63,
+        "diffNamed": 57,
+        "rate": 0.9048
+      },
+      "missed": {
+        "n": 110,
+        "diffNamed": 101,
+        "rate": 0.9182
+      },
+      "wrongPullRequest": {
+        "diffNamed": 16,
+        "denominator": 110,
+        "uncontrolled": 0,
+        "rate": 0.1455
+      },
+      "buckets": {
+        "cutByBudget": 4,
+        "namedNotCredited": 49,
+        "neverNamed": 57
+      },
+      "sweep": [
+        {
+          "cap": 1,
+          "creditedDiffNamed": 57,
+          "creditedRate": 0.9048,
+          "missedDiffNamed": 101,
+          "missedRate": 0.9182,
+          "wrongDiffNamed": 16,
+          "wrongDenominator": 110,
+          "wrongRate": 0.1455
+        },
+        {
+          "cap": 2,
+          "creditedDiffNamed": 61,
+          "creditedRate": 0.9683,
+          "missedDiffNamed": 104,
+          "missedRate": 0.9455,
+          "wrongDiffNamed": 23,
+          "wrongDenominator": 110,
+          "wrongRate": 0.2091
+        },
+        {
+          "cap": 3,
+          "creditedDiffNamed": 62,
+          "creditedRate": 0.9841,
+          "missedDiffNamed": 107,
+          "missedRate": 0.9727,
+          "wrongDiffNamed": 34,
+          "wrongDenominator": 110,
+          "wrongRate": 0.3091
+        },
+        {
+          "cap": 5,
+          "creditedDiffNamed": 62,
+          "creditedRate": 0.9841,
+          "missedDiffNamed": 107,
+          "missedRate": 0.9727,
+          "wrongDiffNamed": 45,
+          "wrongDenominator": 110,
+          "wrongRate": 0.4091
+        },
+        {
+          "cap": 8,
+          "creditedDiffNamed": 62,
+          "creditedRate": 0.9841,
+          "missedDiffNamed": 107,
+          "missedRate": 0.9727,
+          "wrongDiffNamed": 50,
+          "wrongDenominator": 110,
+          "wrongRate": 0.4545
+        },
+        {
+          "cap": 12,
+          "creditedDiffNamed": 63,
+          "creditedRate": 1,
+          "missedDiffNamed": 108,
+          "missedRate": 0.9818,
+          "wrongDiffNamed": 55,
+          "wrongDenominator": 110,
+          "wrongRate": 0.5
+        },
+        {
+          "cap": 1000,
+          "creditedDiffNamed": 63,
+          "creditedRate": 1,
+          "missedDiffNamed": 108,
+          "missedRate": 0.9818,
+          "wrongDiffNamed": 55,
+          "wrongDenominator": 110,
+          "wrongRate": 0.5
+        }
+      ],
+      "prize": {
+        "all": {
+          "replacement": 2,
+          "additive": 2
+        },
+        "core": {
+          "replacement": 0,
+          "additive": 0
+        }
+      }
+    },
+    {
+      "key": "R-337",
+      "run": "51589771126",
+      "matrix": "benchmarks/martian-pool-matrix-agent-fold-b7-r6.json",
+      "reading": {
+        "comments": 165,
+        "truePositives": 62,
+        "goldens": 173,
+        "f1": 0.3669,
+        "coreTruePositives": 59,
+        "coreGoldens": 158,
+        "coreF1": 0.3653,
+        "clearsFloors": false
+      },
+      "credited": {
+        "n": 62,
+        "diffNamed": 54,
+        "rate": 0.871
+      },
+      "missed": {
+        "n": 111,
+        "diffNamed": 104,
+        "rate": 0.9369
+      },
+      "wrongPullRequest": {
+        "diffNamed": 17,
+        "denominator": 110,
+        "uncontrolled": 1,
+        "rate": 0.1545
+      },
+      "buckets": {
+        "cutByBudget": 4,
+        "namedNotCredited": 62,
+        "neverNamed": 45
+      },
+      "sweep": [
+        {
+          "cap": 1,
+          "creditedDiffNamed": 54,
+          "creditedRate": 0.871,
+          "missedDiffNamed": 104,
+          "missedRate": 0.9369,
+          "wrongDiffNamed": 17,
+          "wrongDenominator": 110,
+          "wrongRate": 0.1545
+        },
+        {
+          "cap": 2,
+          "creditedDiffNamed": 59,
+          "creditedRate": 0.9516,
+          "missedDiffNamed": 106,
+          "missedRate": 0.955,
+          "wrongDiffNamed": 23,
+          "wrongDenominator": 110,
+          "wrongRate": 0.2091
+        },
+        {
+          "cap": 3,
+          "creditedDiffNamed": 61,
+          "creditedRate": 0.9839,
+          "missedDiffNamed": 108,
+          "missedRate": 0.973,
+          "wrongDiffNamed": 35,
+          "wrongDenominator": 110,
+          "wrongRate": 0.3182
+        },
+        {
+          "cap": 5,
+          "creditedDiffNamed": 61,
+          "creditedRate": 0.9839,
+          "missedDiffNamed": 108,
+          "missedRate": 0.973,
+          "wrongDiffNamed": 45,
+          "wrongDenominator": 110,
+          "wrongRate": 0.4091
+        },
+        {
+          "cap": 8,
+          "creditedDiffNamed": 61,
+          "creditedRate": 0.9839,
+          "missedDiffNamed": 108,
+          "missedRate": 0.973,
+          "wrongDiffNamed": 52,
+          "wrongDenominator": 110,
+          "wrongRate": 0.4727
+        },
+        {
+          "cap": 12,
+          "creditedDiffNamed": 62,
+          "creditedRate": 1,
+          "missedDiffNamed": 109,
+          "missedRate": 0.982,
+          "wrongDiffNamed": 56,
+          "wrongDenominator": 110,
+          "wrongRate": 0.5091
+        },
+        {
+          "cap": 1000,
+          "creditedDiffNamed": 62,
+          "creditedRate": 1,
+          "missedDiffNamed": 109,
+          "missedRate": 0.982,
+          "wrongDiffNamed": 56,
+          "wrongDenominator": 110,
+          "wrongRate": 0.5091
+        }
+      ],
+      "prize": {
+        "all": {
+          "replacement": 4,
+          "additive": 4
+        },
+        "core": {
+          "replacement": 2,
+          "additive": 2
+        }
+      }
+    }
+  ],
+  "decision": "read-side-closed",
+  "rule": "read-side-closed when the diff-named share of the missed goldens at cap 1 is at least 0.80 on both draws; read-side-open otherwise",
+  "summary": "101 of 110 and 104 of 111 missed goldens name a symbol the diff writes: read-side-closed"
+}

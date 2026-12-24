@@ -422,3 +422,9 @@ benchmarks/martian-agent-floor.json
 # only disagreement with Prettier is that it collapses the nine-number budget list onto one line. The instrument is
 # the author of the record and the formatter is not a second one.
 benchmarks/martian-floor-power.json
+
+# **And the same rule for the read-side pricing record.** `benchmarks/martian-read-side-price.json` is written by
+# `scripts/martian-read-side-price.mjs` with `JSON.stringify(…, null, 2)` and re-derived byte for byte by `--check`;
+# the only disagreement with Prettier is that it collapses the short sweep rows onto one line. The instrument is the
+# author of the record and the formatter is not a second one.
+benchmarks/martian-read-side-price.json

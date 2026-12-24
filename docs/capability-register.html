@@ -62,29 +62,29 @@
   point — a row without one is not accepted, whatever its unit coverage, because the last three defects here were joins
   between components that each passed their own tests.</p>
   <ul class="tiles">
-    <li><b>180</b><span>capabilities</span></li>
-    <li><b>175</b><span>done</span></li>
+    <li><b>181</b><span>capabilities</span></li>
+    <li><b>176</b><span>done</span></li>
     <li><b>5</b><span>partial</span></li>
     <li><b>0</b><span>not built</span></li>
-    <li><b>173</b><span>with an end-to-end case</span></li>
-    <li><b>159</b><span>ours only</span></li>
+    <li><b>174</b><span>with an end-to-end case</span></li>
+    <li><b>160</b><span>ours only</span></li>
     <li><b>0</b><span>competitor only</span></li>
   </ul>
 </header>
 <nav>
-  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">180</span></button>
+  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">181</span></button>
   <button data-filter="NONE" aria-pressed="false">Not built <span style="opacity:.6">0</span></button>
   <button data-filter="PART" aria-pressed="false">Partial <span style="opacity:.6">5</span></button>
-  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">175</span></button>
+  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">176</span></button>
   <button data-filter="C" aria-pressed="false">Competitor only <span style="opacity:.6">0</span></button>
   <button data-filter="no-e2e" aria-pressed="false">No end-to-end case <span style="opacity:.6">7</span></button>
   <input id="q" type="search" placeholder="filter by capability, file or surface" aria-label="filter">
 </nav>
 <main>
   <section>
-    <h2>developer opening a pull request, I want a review I can act on<span class="count">41</span></h2>
+    <h2>developer opening a pull request, I want a review I can act on<span class="count">42</span></h2>
     <p class="mix">
-      <span class="mine">ours-only 35</span>
+      <span class="mine">ours-only 36</span>
       <span class="public">public 6</span>
       <span class="rival">competitor-only 0</span>
       <span class="gap">1 without an end-to-end case</span>
@@ -461,6 +461,15 @@
         <td class="proof"><code>the-budget-control-repeat-is-read-from-committed-files (6)</code></td>
         <td><span class="state DONE">DONE</span></td>
         <td class="why">DONE (§387, §390) — R-337. Control 2 (run 51588128433, 238 comments / 61 TP) reads 0.2968 / 0.2929; control 1 (run 51558075566, 243 / 74) is pinned at 0.3558 / 0.3491; the unweighted two-draw mean 0.3263 / 0.3210 is led by corroborated refill (245 / 79, 0.3780 / 0.3772) by +0.0517 / +0.0562, clearing the 0.0281 resolution on both denominators → selection; corroborated stays opt-in, no default moves. Spread 0.0590 / 0.0562; generation $0.267693. 5 unit + 6 E2E; narrative §387/§390; cost $0.267693.</td>
+      </tr>
+      <tr data-state="DONE" data-who="O" data-e2e="true">
+        <td class="id">181</td>
+        <td class="cap">A researcher can read whether a read-side context-selection device could close the reading agent's Martian gap — 101 of 110 and 104 of 111 missed goldens name a symbol the diff writes, so the evidence is already in the diff and the device is closed<span class="surface">scripts (martian-read-side-price.mjs), benchmarks (martian-read-side-price.json), CI (martian-read-side-price.yml)</span></td>
+        <td><span class="tag O">ours only</span></td>
+        <td class="proof"><code>the-read-side-is-priced-from-what-the-diff-names (8)</code></td>
+        <td class="proof"><code>the-read-side-is-read-from-the-committed-draws (5)</code></td>
+        <td><span class="state DONE">DONE</span></td>
+        <td class="why">DONE (§392, §393) — R-338. Both committed budget-7 draws (R-336 160 / 63 → 0.3784 / 0.3899; R-337 165 / 62 → 0.3669 / 0.3653) miss 110 / 111 goldens; diff-named 101 (0.9182) / 104 (0.9369) against a sibling-pull-request control of 0.1455 / 0.1545, so §392's rule fires read-side-closed: no paid read-side device is dispatched and no default, floor or target moves. Anatomy: 4 budget-cut / 62 same-symbol-not-credited / 45 never-named on the six-round draw; prize 4 credits (all-173) and 2 (Core-158) for the next claim-wording or coverage candidate. 8 unit + 5 E2E; narrative §392/§393; cost $0.</td>
       </tr>
       </tbody>
     </table>

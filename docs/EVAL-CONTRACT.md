@@ -34926,3 +34926,85 @@ inputs do not reproduce (`--check` byte-identical, `--assert`). `benchmarks/mart
 unit and 5 E2E cases pin the arithmetic, the three outcomes, the run pin and tamper refusals;
 `.github/workflows/martian-agent-recall.yml` runs both checks at $0. Capability register row **179**. Cost
 **$1.380143**; cumulative R-324…R-337 ≈ **$11.11**.
+
+### 392 R-338 (2026-12-24): the read-side context selection priced at $0 — whether the misses are about code the diff already writes
+
+**1. The question the queue names.** The folded reading agent at emission budget 7 read all-173 0.3784 / Core-158
+0.3899 in the four-round fresh run (R-336, run `51567938800`) and 0.3669 / 0.3653 in the six-round run (R-337, run
+`51589771126`), missing 110 and 111 of the 173 goldens. The queued P2 asks whether a **read-side context-selection
+device** — a wider or differently chosen read set — could close that gap, and names the first thing to price: whether
+the files the reading agent reads contain the golden's claim. The committed harness records the agent's spend in
+counters only (`readChars` 22,665,738, `toolCalls` 5,446, `callScanFiles` 29,153) and keep no per-pull-request read
+trace, so the pricing is taken from what the repository does commit: the 173 golden sentences, the 50 pull requests'
+own added-line identifiers (`benchmarks/martian/changed-lines.json`, §169), and the two committed budget-7 matrices.
+
+**2. What is measured.** For each golden its **symbols** are the identifier-shaped tokens of its sentence that occur in
+at most `cap` of the 50 pull requests' answer keys (`specificSymbols`; the document frequency is counted over the
+golden corpus, not over our own output, so the reading does not depend on the arm being read). A golden is
+**diff-named** when at least one of its symbols is also written by the pull request's own added lines
+(`symbolsTheDiffNames`). A missed golden whose sentence is diff-named is a claim about code the diff already wrote —
+the evidence was in the context the agent read before it read anything else, so a wider read set cannot surface it. A
+missed golden that is not diff-named is one a read-side device could in principle reach. The cap is swept over
+`1, 2, 3, 5, 8, 12, 1000`; the primary reading is the published default **cap 1**.
+
+**3. Controls.** (i) **Base rate:** the same share among the goldens the budget-7 slice credits. A share that is the
+same on both sides is a share that does not discriminate. (ii) **Wrong pull request:** each missed golden's symbols
+tested against the changed lines of the sibling pull request (the first sibling in the same repository by sorted URL,
+the control `symbol-anatomy.mjs` already uses). (iii) **Cap sweep:** the reading is published at every cap so a
+sentence-only vocabulary cannot masquerade as a name.
+
+**4. Decision rule, fixed before the record.** The read-side device is **closed** when the diff-named share of the
+missed goldens at the primary cap is **at least 0.80 on both draws**; it is **open** otherwise. Closed means no paid
+read-side device is dispatched in this round (the evidence of the missed claims is already in the diff). Open means a
+read-side device must be pre-registered before any spend. No default, floor or target moves either way.
+
+**5. Anatomy recorded without changing the rule.** Each missed golden is placed in one of three buckets: `cutByBudget`
+(credited by the full pool's maximum matching but beyond the 7-emission slice), `namedNotCredited` (not credited, and a
+pool row names one of its diff-named symbols), or `neverNamed` (no pool row names one). The prize is stated as the
+credits `conversionsNeeded` asks for at the recorded reading: how many existing comments would have to become credited
+for the floor to clear, with no comment added.
+
+**6. The instrument.** `scripts/martian-read-side-price.mjs` (+ `.d.mts`) reads the two committed matrices, the corpus
+and the changed lines, recomputes both drawings with `martian-agent-floor.mjs`'s `readingAt` at budget 7, pins them
+(160 / 63 / 0.3784 / 0.3899 and 165 / 62 / 0.3669 / 0.3653), applies the rule and refuses any decision, rate or pin its
+inputs do not reproduce (`--check` byte-identical, `--assert`). `benchmarks/martian-read-side-price.json` is the record;
+unit and E2E suites pin the arithmetic, the two decisions and tamper refusals;
+`.github/workflows/martian-read-side-price.yml` runs both checks at $0. Capability register row **181**. Cost **$0**.
+
+### 393 R-338 (2026-12-24): the read-side device is closed — 101 of 110 and 104 of 111 missed goldens name a symbol the diff writes
+
+**1. The reading and the decision.** Both committed budget-7 reading-agent draws were priced at cap 1 (§392.2). The
+four-round run (R-336, `51567938800`: 160 comments / 63 true positives, 0.3784 / 0.3899) missed 110 goldens and **101
+of them (0.9182)** name a symbol the pull request's own added lines write. The six-round run (R-337, `51589771126`:
+165 / 62, 0.3669 / 0.3653) missed 111 and **104 (0.9369)** are diff-named. Both shares clear §392's 0.80 threshold, so
+the rule publishes **`read-side-closed`**: no paid read-side context-selection device is dispatched in this round, and
+no default, floor or target moves. The evidence of the missed claims is in the diff the reading agent was given first.
+
+**2. Controls.** The same share among the credited goldens is 57 of 63 (0.9048) and 54 of 62 (0.8710): diff-naming is
+almost universal on this board and does not by itself separate a credited claim from a missed one — which is why the
+decision is about where the evidence is, not about a classifier. Against a sibling pull request in the same repository
+(§392.3) the same sentences are diff-named at **16 of 110 (0.1455)** and **17 of 110 (0.1545)**, one missed golden of
+the six-round run sitting in a repository without a sibling (uncontrolled 1, recorded). The cap sweep moves the missed
+share from 0.9182 / 0.9369 (cap 1) to 0.9818 / 0.9820 (cap 1000) with the wrong-pull-request control rising to 0.5000 /
+0.5091 — at every cap the share is far above the control and far above the threshold.
+
+**3. Anatomy, recorded without changing the rule.** Of the six-round run's 111 missed goldens, **4** are credited by the
+full pool's maximum matching but fall beyond the 7-emission slice (a budget cut, not a reading miss), **62** are named
+by a pool comment that was not credited to them (`namedNotCredited`), and **45** are named by no comment at all
+(`neverNamed`). The four-round run splits 4 / 49 / 57. So after reading is priced out, the gap sits in what the agent
+writes about code it has already seen: wording (a comment on the same symbol that the judge did not credit to the
+golden) and coverage (a golden no comment names).
+
+**4. The prize.** At the recorded reading, `conversionsNeeded` (`replacement`) asks for **4** existing comments of the
+six-round run to become credited for all-173 to clear 0.3858 (and **2** for Core-158 to clear 0.3735); the four-round
+run asks 2 and 0 (its Core already clears). No comment is added, so `k` does not move. That is the price the next
+candidate device — a claim-wording or coverage pass over the diff, to be pre-registered before any spend — has to be
+held to.
+
+**5. The instrument.** `scripts/martian-read-side-price.mjs` (+ `.d.mts`) reads the two committed matrices, the corpus
+and the changed lines, recomputes both drawings with `martian-agent-floor.mjs`'s `readingAt` at budget 7, pins them
+(160 / 63 / 0.3784 / 0.3899 and 165 / 62 / 0.3669 / 0.3653), requires the emitted rows to equal the slice, pins the
+census and the control, applies the rule and refuses any decision, rate or pin its inputs do not reproduce (`--check`
+byte-identical, `--assert`). `benchmarks/martian-read-side-price.json` is the record; 8 unit and 5 E2E cases pin the
+arithmetic, the two decisions and tamper refusals; `.github/workflows/martian-read-side-price.yml` runs both checks at
+$0. Capability register row **181**. Cost **$0**; cumulative R-324…R-338 ≈ **$11.11**.

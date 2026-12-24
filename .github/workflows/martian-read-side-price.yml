@@ -1,0 +1,52 @@
+name: Martian Read-Side Price
+
+# **Are the golden claims the reading agent misses about code the diff already writes, read at $0 from the committed
+# draws?**
+#
+# `martian-read-side-price.mjs` reads the two committed budget-7 reading-agent matrices, the 173 golden sentences and
+# the identifiers each pull request's own added lines write. For every golden it counts the sentence's specific symbols
+# and whether the diff names one of them; missed goldens that are diff-named are claims whose evidence was in the diff
+# the agent read first. The record pins both drawings, the wrong-pull-request control, the three missed buckets, the
+# cap sweep and the closed decision, and is re-derived byte for byte by `--check` and held to its arithmetic by
+# `--assert`. No LLM call, no secret, no dependency to install.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [master]
+    paths:
+      - 'scripts/martian-read-side-price.mjs'
+      - 'scripts/martian-read-side-price.d.mts'
+      - 'benchmarks/martian-read-side-price.json'
+      - 'benchmarks/martian-pool-matrix-agent-fold-b7.json'
+      - 'benchmarks/martian-pool-matrix-agent-fold-b7-r6.json'
+      - 'benchmarks/martian/golden_comments/**'
+      - 'benchmarks/martian/positive_samples.json'
+      - 'benchmarks/martian/changed-lines.json'
+      - 'scripts/martian-agent-floor.mjs'
+      - 'scripts/martian-pooled-price.mjs'
+      - 'scripts/lib/symbol-anatomy.mjs'
+      - 'scripts/lib/judge-matrix.mjs'
+      - 'tests/unit/scripts/the-read-side-is-priced-from-what-the-diff-names.test.ts'
+      - 'tests/e2e/the-read-side-is-read-from-the-committed-draws.test.ts'
+      - '.github/workflows/martian-read-side-price.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  read-side-price:
+    name: Read the read-side pricing from the committed draws
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      # The CLI is a dependency-free .mjs: no pnpm install, no build, no network, no secret.
+      - name: Hold the committed pricing record to its inputs
+        run: node scripts/martian-read-side-price.mjs --check benchmarks/martian-read-side-price.json
+
+      - name: Assert the pricing record's own arithmetic and pins
+        run: node scripts/martian-read-side-price.mjs --assert benchmarks/martian-read-side-price.json
