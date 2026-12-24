@@ -1,0 +1,255 @@
+{
+  "version": "martian-rewrite-price-v1",
+  "measuredAt": "2026-12-24",
+  "budget": 7,
+  "thresholds": {
+    "nearWorded": 0.5,
+    "sweep": [
+      0.02,
+      0.05,
+      0.1,
+      0.25,
+      0.5
+    ]
+  },
+  "source": {
+    "corpus": "benchmarks/martian/golden_comments",
+    "positive": "benchmarks/martian/positive_samples.json",
+    "changed": "benchmarks/martian/changed-lines.json",
+    "draws": [
+      {
+        "key": "R-336",
+        "run": "51567938800",
+        "matrix": "benchmarks/martian-pool-matrix-agent-fold-b7.json"
+      },
+      {
+        "key": "R-337",
+        "run": "51589771126",
+        "matrix": "benchmarks/martian-pool-matrix-agent-fold-b7-r6.json"
+      }
+    ]
+  },
+  "draws": [
+    {
+      "key": "R-336",
+      "run": "51567938800",
+      "matrix": "benchmarks/martian-pool-matrix-agent-fold-b7.json",
+      "reading": {
+        "comments": 160,
+        "truePositives": 63,
+        "goldens": 173,
+        "f1": 0.3784,
+        "coreTruePositives": 62,
+        "coreGoldens": 158,
+        "coreF1": 0.3899,
+        "clearsFloors": false
+      },
+      "buckets": {
+        "credited": 63,
+        "cutByBudget": 4,
+        "namedNotCredited": 49,
+        "neverNamed": 57
+      },
+      "rewrite": {
+        "named": 49,
+        "reach": 35,
+        "reachShare": 0.7143,
+        "namedByCreditedComments": 14,
+        "namedByLaterRows": 0,
+        "distinctFalsePositives": 36,
+        "nearWorded": 2,
+        "nearWordedShare": 0.0408,
+        "maxSymbolCoverage": 0.6667,
+        "medianSymbolCoverage": 0.1818,
+        "maxIdentifierOverlap": 0.1471,
+        "medianIdentifierOverlap": 0.0698,
+        "wrongPullRequest": {
+          "reach": 0,
+          "denominator": 35,
+          "uncontrolled": 0,
+          "rate": 0
+        },
+        "creditedBaseRate": {
+          "credited": 63,
+          "reach": 21,
+          "reachRate": 0.3333,
+          "nearWorded": 0,
+          "nearWordedShare": 0
+        },
+        "creditsNeeded": {
+          "all": 2,
+          "core": 0
+        },
+        "conversionNeeded": {
+          "all": 0.0571,
+          "core": 0
+        }
+      },
+      "coverage": {
+        "neverNamed": 57,
+        "diffNamed": 48,
+        "diffNamedShare": 0.8421,
+        "diffNames": 8917,
+        "namedBySlice": 898,
+        "uncoveredDiffNames": 8019,
+        "blindCreditsNeeded": 1549,
+        "additions": [
+          {
+            "added": 4,
+            "creditsNeeded": 3
+          },
+          {
+            "added": 10,
+            "creditsNeeded": 4
+          },
+          {
+            "added": 20,
+            "creditsNeeded": 6
+          },
+          {
+            "added": 50,
+            "creditsNeeded": 11
+          },
+          {
+            "added": 100,
+            "creditsNeeded": 21
+          },
+          {
+            "added": 180,
+            "creditsNeeded": 36
+          },
+          {
+            "added": 200,
+            "creditsNeeded": 40
+          }
+        ],
+        "maxAdditionsPayable": 242
+      }
+    },
+    {
+      "key": "R-337",
+      "run": "51589771126",
+      "matrix": "benchmarks/martian-pool-matrix-agent-fold-b7-r6.json",
+      "reading": {
+        "comments": 165,
+        "truePositives": 62,
+        "goldens": 173,
+        "f1": 0.3669,
+        "coreTruePositives": 59,
+        "coreGoldens": 158,
+        "coreF1": 0.3653,
+        "clearsFloors": false
+      },
+      "buckets": {
+        "credited": 62,
+        "cutByBudget": 4,
+        "namedNotCredited": 62,
+        "neverNamed": 45
+      },
+      "rewrite": {
+        "named": 62,
+        "reach": 48,
+        "reachShare": 0.7742,
+        "namedByCreditedComments": 14,
+        "namedByLaterRows": 0,
+        "distinctFalsePositives": 48,
+        "nearWorded": 1,
+        "nearWordedShare": 0.0161,
+        "maxSymbolCoverage": 0.5,
+        "medianSymbolCoverage": 0.1818,
+        "maxIdentifierOverlap": 0.2188,
+        "medianIdentifierOverlap": 0.0714,
+        "wrongPullRequest": {
+          "reach": 3,
+          "denominator": 48,
+          "uncontrolled": 0,
+          "rate": 0.0625
+        },
+        "creditedBaseRate": {
+          "credited": 62,
+          "reach": 24,
+          "reachRate": 0.3871,
+          "nearWorded": 3,
+          "nearWordedShare": 0.0484
+        },
+        "creditsNeeded": {
+          "all": 4,
+          "core": 2
+        },
+        "conversionNeeded": {
+          "all": 0.0833,
+          "core": 0.0417
+        }
+      },
+      "coverage": {
+        "neverNamed": 45,
+        "diffNamed": 38,
+        "diffNamedShare": 0.8444,
+        "diffNames": 8917,
+        "namedBySlice": 904,
+        "uncoveredDiffNames": 8013,
+        "blindCreditsNeeded": 1549,
+        "additions": [
+          {
+            "added": 4,
+            "creditsNeeded": 4
+          },
+          {
+            "added": 10,
+            "creditsNeeded": 6
+          },
+          {
+            "added": 20,
+            "creditsNeeded": 8
+          },
+          {
+            "added": 50,
+            "creditsNeeded": 13
+          },
+          {
+            "added": 100,
+            "creditsNeeded": 23
+          },
+          {
+            "added": 180,
+            "creditsNeeded": 38
+          },
+          {
+            "added": 200,
+            "creditsNeeded": 42
+          }
+        ],
+        "maxAdditionsPayable": 180
+      }
+    }
+  ],
+  "thresholdSweep": [
+    {
+      "nearWorded": 0.02,
+      "rewrite": "rewrite-closed"
+    },
+    {
+      "nearWorded": 0.05,
+      "rewrite": "rewrite-closed"
+    },
+    {
+      "nearWorded": 0.1,
+      "rewrite": "rewrite-closed"
+    },
+    {
+      "nearWorded": 0.25,
+      "rewrite": "rewrite-closed"
+    },
+    {
+      "nearWorded": 0.5,
+      "rewrite": "rewrite-closed"
+    }
+  ],
+  "decision": {
+    "rewrite": "rewrite-closed",
+    "coverage": "coverage-closed",
+    "overall": "devices-closed"
+  },
+  "rule": "rewrite-open when the near-worded share of the named-not-credited bucket is at least 0.50 on both draws; rewrite-closed otherwise. coverage-open when the credits a pass firing on every unmentioned diff symbol would need are at most the never-named diff-named goldens on both draws; coverage-closed otherwise",
+  "summary": "near-worded share 0.0408 and 0.0161 (rewrite-closed); a blind coverage pass would need 1549 and 1549 credits for 48 and 38 reachable goldens (coverage-closed)"
+}

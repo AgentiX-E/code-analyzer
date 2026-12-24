@@ -1,0 +1,53 @@
+name: Martian Rewrite Price
+
+# **Could a claim-rewriting or coverage device buy the credits the Martian floor asks for, read at $0?**
+#
+# `martian-rewrite-price.mjs` reads the two committed budget-7 reading-agent matrices, the 173 golden sentences and the
+# identifiers each pull request's own added lines write. For every missed golden in the named-not-credited bucket it
+# measures the rewrite reach over the emitted false positives, the near-worded set the rule is read on, the sibling
+# control and the credited base rate; for the never-named bucket it counts the unmentioned diff symbols a blind
+# coverage pass would fire on and the credits that costs at `k + sites`. The record pins both halves, the threshold
+# sweep and the two closed verdicts, and is re-derived byte for byte by `--check` and held to its arithmetic by
+# `--assert`. No LLM call, no secret, no dependency to install.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [master]
+    paths:
+      - 'scripts/martian-rewrite-price.mjs'
+      - 'scripts/martian-rewrite-price.d.mts'
+      - 'benchmarks/martian-rewrite-price.json'
+      - 'benchmarks/martian-pool-matrix-agent-fold-b7.json'
+      - 'benchmarks/martian-pool-matrix-agent-fold-b7-r6.json'
+      - 'benchmarks/martian/golden_comments/**'
+      - 'benchmarks/martian/positive_samples.json'
+      - 'benchmarks/martian/changed-lines.json'
+      - 'scripts/martian-agent-floor.mjs'
+      - 'scripts/martian-pooled-price.mjs'
+      - 'scripts/martian-read-side-price.mjs'
+      - 'scripts/lib/symbol-anatomy.mjs'
+      - 'scripts/lib/judge-matrix.mjs'
+      - 'tests/unit/scripts/the-rewrite-and-coverage-devices-are-priced-from-the-emitted-comments.test.ts'
+      - 'tests/e2e/the-rewrite-and-coverage-price-is-read-from-the-committed-draws.test.ts'
+      - '.github/workflows/martian-rewrite-price.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  rewrite-price:
+    name: Read the rewrite and coverage pricing from the committed draws
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      # The CLI is a dependency-free .mjs: no pnpm install, no build, no network, no secret.
+      - name: Hold the committed pricing record to its inputs
+        run: node scripts/martian-rewrite-price.mjs --check benchmarks/martian-rewrite-price.json
+
+      - name: Assert the pricing record's own arithmetic and pins
+        run: node scripts/martian-rewrite-price.mjs --assert benchmarks/martian-rewrite-price.json

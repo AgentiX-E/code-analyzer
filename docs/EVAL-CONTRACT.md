@@ -35008,3 +35008,97 @@ census and the control, applies the rule and refuses any decision, rate or pin i
 byte-identical, `--assert`). `benchmarks/martian-read-side-price.json` is the record; 8 unit and 5 E2E cases pin the
 arithmetic, the two decisions and tamper refusals; `.github/workflows/martian-read-side-price.yml` runs both checks at
 $0. Capability register row **181**. Cost **$0**; cumulative R-324…R-338 ≈ **$11.11**.
+
+### 394 R-339 (2026-12-24): the claim-rewriting and coverage devices priced at $0 — whether the misses sit on comments that state other claims
+
+**1. The question the queue names.** §393 closed the read-side device and left the gap in what the budget-7 reading
+agent writes about code it has already read: of the six-round run's 111 missed goldens, **62** are named by a comment
+the judge did not credit to them (`namedNotCredited`) and **45** are named by no comment (`neverNamed`); the four-round
+run splits 49 / 57. Two devices could buy the credits `conversionsNeeded` asks (2 and 4 for all-173; 0 and 2 for
+Core-158): a **claim-rewriting device** that rewrites the comment already on the golden's symbol, and a **coverage
+device** that writes at a symbol no comment names. Both are priced here before either is bought.
+
+**2. What is measured.** The **emitted** rows are the budget-7 slice; an emitted row is a **false positive** when it is
+not the owner of any golden in the slice's maximum matching (`matchingOf(slice).owners`). A missed golden's **specific
+symbols** and **diff-named symbols** are §392's at the primary cap 1. In the named-not-credited bucket a golden is
+**reachable** when an emitted false-positive comment names one of its diff-named symbols, and **near-worded** when
+that same comment also names at least **half** of the golden's specific symbols. Near-wording is the rewriting device's
+addressable set: a comment that names a minority of the subject's names is about a different claim, and no rewording
+of it becomes this one. The identifier overlap (Jaccard over the identifiers each sentence names) of the best naming
+comment is recorded beside the count. In the never-named bucket the coverage device fires once per **unmentioned diff
+symbol** — every identifier `benchmarks/martian/changed-lines.json` says the pull request's own added lines write that
+no emitted comment names — so its site count is that class size, and the credits it fires for are the floor's
+`conversionsNeeded` (`replacement`) at `k + sites`. An additive table states the credits at `k + m` for `m` in
+`4, 10, 20, 50, 100, 180, 200` and the largest `m` at which the never-named diff-named goldens could pay.
+
+**3. Controls.** (i) **Credited base rate:** the same reach and near-worded rates among the goldens the budget-7 slice
+credits — a rate that does not discriminate cannot select. (ii) **Wrong pull request:** the sibling pull request's
+emitted false positives tested against the golden's diff-named symbols (§392.3). (iii) **Threshold sweep:** the
+near-worded decision is printed at `0.02, 0.05, 0.1, 0.25, 0.5` so a reader sees where it flips.
+
+**4. Decision rule, fixed before the record.** The rewriting device is **`rewrite-open`** when the near-worded share of
+the named-not-credited bucket is **at least 0.50 on both draws**, and **`rewrite-closed`** otherwise. The coverage
+device is **`coverage-open`** when the credits a pass firing on every unmentioned diff symbol would need are **at most**
+the never-named diff-named goldens on both draws, and **`coverage-closed`** otherwise. Both closed is
+**`devices-closed`** and no paid pass is dispatched. No default, floor or target moves either way.
+
+**5. The instrument.** `scripts/martian-rewrite-price.mjs` (+ `.d.mts`) reads the two committed matrices, the corpus
+and the changed lines through §392's loader, recomputes both drawings with `readingAt` at budget 7, pins them
+(160 / 63 / 0.3784 / 0.3899 and 165 / 62 / 0.3669 / 0.3653), prices both halves, applies the two rules and refuses any
+count, rate, row or verdict its inputs do not reproduce (`--check` byte-identical, `--assert`).
+`benchmarks/martian-rewrite-price.json` is the record; 8 unit and 5 E2E cases pin the arithmetic, the two decisions and
+tamper refusals; `.github/workflows/martian-rewrite-price.yml` runs both checks at $0. Capability register row **182**.
+Cost **$0**.
+
+### 395 R-339 (2026-12-24): both devices close — the comments at the golden's symbol state other claims (2 of 49 and 1 of 62), and a blind coverage pass would need 1 549 credits for 38 reachable goldens
+
+**1. The rewriting device is closed.** The six-round run's named-not-credited bucket is 62 goldens; **48 (0.7742)** are
+reachable from an emitted false positive (48 distinct comments), 14 are named only by a comment that already owns a
+credit, and none is named only by a comment past the budget. The four-round run reads 35 of 49 (**0.7143**), 36
+distinct comments, 14 credited-only, none later. But the comments at those sites state a different claim: the best
+naming comment names a **median 0.1818** of the golden's specific symbols (maximum 0.6667 and 0.5000) and shares a
+median **0.0698 / 0.0714** of its identifiers (maximum 0.1471 / 0.2188). Only **2 goldens of 49 (0.0408)** and **1 of 62
+(0.0161)** are near-worded (≥ half the specific symbols); both miss §394's 0.50 threshold, so the rule publishes
+**`rewrite-closed`**. The threshold sweep is `rewrite-closed` at every swept threshold down to 0.02 and would flip only
+below 0.0161 — a device whose addressable set is one golden. The prize the rewrite would have to buy is 2 / 4 credits
+(all-173) over 35 / 48 reachable goldens — 5.71 % / 8.33 % conversion — and 0 / 2 over the near-worded set, 100 % /
+400 %, which no rewrite reaches.
+
+**2. The controls keep the reading honest.** Among the goldens the budget-7 slice already credits, **21 of 63 (0.3333)**
+and **24 of 62 (0.3871)** are also adjacent to an emitted false positive and **0 of 63** and **3 of 62 (0.0484)** are
+near-worded: adjacency is common on both sides and near-wording is rare on both, so neither is a classifier of the
+misses. Against a sibling pull request the same sentences are named **0 of 35** and **3 of 48 (0.0625)** (uncontrolled 0) — vocabulary coincidence, not place.
+
+**3. The coverage device is closed by arithmetic.** The never-named buckets hold 57 and 45 goldens; **48 (0.8421)** and
+**38 (0.8444)** are diff-named. The diff writes **8 917** identifiers across the fifty pull requests and the emitted
+comments name **898 / 904** of them (10.1 %), leaving **8 019 / 8 013** unmentioned sites. A pass firing once per
+unmentioned symbol would add 8 019 / 8 013 comments and need **1 549 credits** at `k + sites` against **48 / 38**
+reachable never-named goldens — the rule publishes **`coverage-closed`**. Adding `m` comments instead asks
+(R-337 / R-336): `m = 4` → 4 / 3 credits, `10` → 6 / 4, `20` → 8 / 6, `50` → 13 / 11, `100` → 23 / 21, `180` → 38 / 36,
+`200` → 42 / 40; the largest `m` the reachable goldens could pay is **180 / 242** and it requires every reachable golden
+to convert at 100 % precision.
+
+**4. What the reading says about the gap.** After reading (§393) and rewriting/coverage (§395) are priced out, the
+deficit is **discovery** of a claim at a symbol — sometimes a symbol already commented, usually a symbol not commented —
+and both shapes already have paid falsifiers in this campaign: the at-line complement pass wrote 224 calls and moved
+pull-request F1 by −0.0015 (§380), and the six-round reading budget was refused against the incumbent mean (§391). A
+discovery device that follows must name its selector and clear its own pre-registered price before a paired arm is
+dispatched; no default, floor or target moves (all-173 0.3858, Core-158 0.3735, AACR 0.3739).
+
+**5. The instrument.** `scripts/martian-rewrite-price.mjs` (+ `.d.mts`) and `benchmarks/martian-rewrite-price.json`;
+8 unit cases (`the-rewrite-and-coverage-devices-are-priced-from-the-emitted-comments`) and 5 E2E cases
+(`the-rewrite-and-coverage-price-is-read-from-the-committed-draws`) pin the buckets, the reach and near-worded set, both
+controls, the coverage class, the additive table, the threshold sweep and both verdicts, and refuse every tampered pin.
+Cost **$0**; cumulative R-324…R-339 ≈ **$11.11**.
+
+### 396 R-339 (2026-12-24): the AACR credit bar stays blocked at $0 — the pool is unchanged since R-280 and no class clears its conversion column
+
+The conditional P3 asks whether any class can now pay the AACR credit bar (§366, §369). Re-run at $0:
+`node scripts/aacr-atline-cover.mjs --pool benchmarks/aacr-pool-196.json --record
+benchmarks/aacr/competitor-baseline.json --corpus benchmarks/aacr/corpus-index.json --labels
+benchmarks/aacr/absent-sample-labels.json --price benchmarks/aacr-credit-price.json --check/--assert
+benchmarks/aacr-atline-cover.json` reproduces the record byte for byte and passes its assertions: 434 at-line seats on
+1 806 comments over 185 pull requests, and the four blind classes still need 78.32 % (folded site), 68.79 %
+(three-concern site), 101.87 % (architecture-led, unreachable) and 98.62 % (any commented site) of their own goldens
+converted. `benchmarks/aacr-pool-196.json` is unchanged since R-280, so no qualifying class exists and no paid pass is
+dispatched. The AACR target stays 0.3739 (ours 0.4081, competitor on our LLM 0.2144).

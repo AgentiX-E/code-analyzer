@@ -428,3 +428,9 @@ benchmarks/martian-floor-power.json
 # the only disagreement with Prettier is that it collapses the short sweep rows onto one line. The instrument is the
 # author of the record and the formatter is not a second one.
 benchmarks/martian-read-side-price.json
+
+# **And the same rule for the rewrite pricing record.** `benchmarks/martian-rewrite-price.json` is written by
+# `scripts/martian-rewrite-price.mjs` with `JSON.stringify(…, null, 2)` and re-derived byte for byte by `--check`; the
+# only disagreement with Prettier is that it collapses the short addition rows onto one line. The instrument is the
+# author of the record and the formatter is not a second one.
+benchmarks/martian-rewrite-price.json

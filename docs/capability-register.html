@@ -62,29 +62,29 @@
   point — a row without one is not accepted, whatever its unit coverage, because the last three defects here were joins
   between components that each passed their own tests.</p>
   <ul class="tiles">
-    <li><b>181</b><span>capabilities</span></li>
-    <li><b>176</b><span>done</span></li>
+    <li><b>182</b><span>capabilities</span></li>
+    <li><b>177</b><span>done</span></li>
     <li><b>5</b><span>partial</span></li>
     <li><b>0</b><span>not built</span></li>
-    <li><b>174</b><span>with an end-to-end case</span></li>
-    <li><b>160</b><span>ours only</span></li>
+    <li><b>175</b><span>with an end-to-end case</span></li>
+    <li><b>161</b><span>ours only</span></li>
     <li><b>0</b><span>competitor only</span></li>
   </ul>
 </header>
 <nav>
-  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">181</span></button>
+  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">182</span></button>
   <button data-filter="NONE" aria-pressed="false">Not built <span style="opacity:.6">0</span></button>
   <button data-filter="PART" aria-pressed="false">Partial <span style="opacity:.6">5</span></button>
-  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">176</span></button>
+  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">177</span></button>
   <button data-filter="C" aria-pressed="false">Competitor only <span style="opacity:.6">0</span></button>
   <button data-filter="no-e2e" aria-pressed="false">No end-to-end case <span style="opacity:.6">7</span></button>
   <input id="q" type="search" placeholder="filter by capability, file or surface" aria-label="filter">
 </nav>
 <main>
   <section>
-    <h2>developer opening a pull request, I want a review I can act on<span class="count">42</span></h2>
+    <h2>developer opening a pull request, I want a review I can act on<span class="count">43</span></h2>
     <p class="mix">
-      <span class="mine">ours-only 36</span>
+      <span class="mine">ours-only 37</span>
       <span class="public">public 6</span>
       <span class="rival">competitor-only 0</span>
       <span class="gap">1 without an end-to-end case</span>
@@ -470,6 +470,15 @@
         <td class="proof"><code>the-read-side-is-read-from-the-committed-draws (5)</code></td>
         <td><span class="state DONE">DONE</span></td>
         <td class="why">DONE (§392, §393) — R-338. Both committed budget-7 draws (R-336 160 / 63 → 0.3784 / 0.3899; R-337 165 / 62 → 0.3669 / 0.3653) miss 110 / 111 goldens; diff-named 101 (0.9182) / 104 (0.9369) against a sibling-pull-request control of 0.1455 / 0.1545, so §392's rule fires read-side-closed: no paid read-side device is dispatched and no default, floor or target moves. Anatomy: 4 budget-cut / 62 same-symbol-not-credited / 45 never-named on the six-round draw; prize 4 credits (all-173) and 2 (Core-158) for the next claim-wording or coverage candidate. 8 unit + 5 E2E; narrative §392/§393; cost $0.</td>
+      </tr>
+      <tr data-state="DONE" data-who="O" data-e2e="true">
+        <td class="id">182</td>
+        <td class="cap">A researcher can read whether a claim-rewriting or coverage device could buy the Martian floor's credits — the comment at the golden's symbol states another claim (2 of 49 and 1 of 62 near-worded), and a blind coverage pass would need 1 549 credits for 48 / 38 reachable goldens, so both devices close<span class="surface">scripts (martian-rewrite-price.mjs), benchmarks (martian-rewrite-price.json), CI (martian-rewrite-price.yml)</span></td>
+        <td><span class="tag O">ours only</span></td>
+        <td class="proof"><code>the-rewrite-and-coverage-devices-are-priced-from-the-emitted-comments (8)</code></td>
+        <td class="proof"><code>the-rewrite-and-coverage-price-is-read-from-the-committed-draws (5)</code></td>
+        <td><span class="state DONE">DONE</span></td>
+        <td class="why">DONE (§394, §395, §396) — R-339. Both committed budget-7 draws are priced at $0: named-not-credited reach 35 / 49 and 48 / 62 over emitted false positives, near-worded only 2 (0.0408) and 1 (0.0161) with a median 0.1818 of the specific symbols and 0.0698 / 0.0714 identifier overlap → rewrite-closed; the never-named buckets are 48 / 57 and 38 / 45 diff-named against 8 917 diff names, 8 019 / 8 013 unmentioned, and a blind pass would need 1 549 credits for 48 / 38 reachable → coverage-closed; both closed is devices-closed and no paid pass is dispatched. The conditional AACR credit bar re-checks byte for byte at $0 and stays blocked (pool unchanged since R-280). 8 unit + 5 E2E; narrative §394/§395/§396; cost $0.</td>
       </tr>
       </tbody>
     </table>
