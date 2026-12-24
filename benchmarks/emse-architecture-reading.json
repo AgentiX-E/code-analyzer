@@ -1,0 +1,470 @@
+{
+  "version": "emse-architecture-reading-v1",
+  "comment": [
+    "**The EMSE 2025 architecture-recovery bar, recomputed from its replication package.**",
+    "",
+    "Package `M3SOulu/EMSE2025SAR-Replication` at `1b8994471e9df0d32e22b31415eead8511078125`, tarball sha256 `7dba5b1306a6ba254cb490a5adf80cdae9edb50e21f1e392ce959c6ff607f900`,",
+    "replicating DOI 10.1007/s10664-025-10686-2. Seventeen applications, their textual DFD ground truth and the per-item",
+    "correctness records of seven tools are read; no gold text or source file is copied into this artifact.",
+    "",
+    "Each tool row is a micro average over the applications that tool was actually evaluated on: precision is",
+    "TP/(TP+FP), recall TP/(TP+FN), F1 their harmonic mean; combined pools components, connections and endpoints.",
+    "Items marked `/` are counted as notApplicable and left out of both denominators. The paper's four-tool",
+    "combination is not recomputed because its protocol is not the per-item record shipped beside it. No model is",
+    "called and our own recovery is not scored here; that needs the alias protocol and JVM marker classes that are",
+    "pre-registered as the next device."
+  ],
+  "corpus": {
+    "repo": "M3SOulu/EMSE2025SAR-Replication",
+    "commit": "1b8994471e9df0d32e22b31415eead8511078125",
+    "tarballSha256": "7dba5b1306a6ba254cb490a5adf80cdae9edb50e21f1e392ce959c6ff607f900",
+    "doi": "10.1007/s10664-025-10686-2",
+    "applications": 17,
+    "components": 182,
+    "connections": 385,
+    "endpoints": 160,
+    "licence": "no licence file in the pinned package; only derived counts and digests are committed, never source or gold"
+  },
+  "applications": [
+    {
+      "name": "apache-spring-boot-microservice-example",
+      "components": 5,
+      "connections": 6,
+      "endpoints": 6
+    },
+    {
+      "name": "blog-microservices",
+      "components": 17,
+      "connections": 42,
+      "endpoints": 10
+    },
+    {
+      "name": "java-microservice",
+      "components": 15,
+      "connections": 34,
+      "endpoints": 17
+    },
+    {
+      "name": "microservice",
+      "components": 7,
+      "connections": 13,
+      "endpoints": 15
+    },
+    {
+      "name": "microservice-kafka",
+      "components": 8,
+      "connections": 12,
+      "endpoints": 11
+    },
+    {
+      "name": "microservices-basics-spring-boot",
+      "components": 12,
+      "connections": 29,
+      "endpoints": 8
+    },
+    {
+      "name": "microservices-sample",
+      "components": 15,
+      "connections": 34,
+      "endpoints": 3
+    },
+    {
+      "name": "piggymetrics",
+      "components": 17,
+      "connections": 37,
+      "endpoints": 10
+    },
+    {
+      "name": "sample-spring-oauth2-microservices",
+      "components": 8,
+      "connections": 13,
+      "endpoints": 2
+    },
+    {
+      "name": "spring-boot-microservices",
+      "components": 11,
+      "connections": 26,
+      "endpoints": 8
+    },
+    {
+      "name": "spring-boot-microservices-workshop",
+      "components": 5,
+      "connections": 6,
+      "endpoints": 7
+    },
+    {
+      "name": "spring-cloud-movie-recommendation",
+      "components": 11,
+      "connections": 18,
+      "endpoints": 17
+    },
+    {
+      "name": "spring-cloud-netflix-example",
+      "components": 10,
+      "connections": 29,
+      "endpoints": 2
+    },
+    {
+      "name": "spring-netflix-oss-microservices",
+      "components": 11,
+      "connections": 24,
+      "endpoints": 17
+    },
+    {
+      "name": "spring-petclinic-microservices",
+      "components": 12,
+      "connections": 28,
+      "endpoints": 10
+    },
+    {
+      "name": "springboot-microservice",
+      "components": 9,
+      "connections": 18,
+      "endpoints": 6
+    },
+    {
+      "name": "tap-and-eat-microservices",
+      "components": 9,
+      "connections": 16,
+      "endpoints": 11
+    }
+  ],
+  "tools": [
+    {
+      "name": "attack-graph-generator",
+      "applications": 12,
+      "components": {
+        "truePositives": 123,
+        "falseNegatives": 21,
+        "falsePositives": 42,
+        "notApplicable": 0,
+        "precision": 0.7455,
+        "recall": 0.8542,
+        "f1": 0.7961
+      },
+      "connections": {
+        "truePositives": 279,
+        "falseNegatives": 45,
+        "falsePositives": 431,
+        "notApplicable": 0,
+        "precision": 0.393,
+        "recall": 0.8611,
+        "f1": 0.5397
+      },
+      "endpoints": {
+        "truePositives": 0,
+        "falseNegatives": 0,
+        "falsePositives": 0,
+        "notApplicable": 0,
+        "precision": 0,
+        "recall": 0,
+        "f1": 0
+      },
+      "combined": {
+        "truePositives": 402,
+        "falseNegatives": 66,
+        "falsePositives": 473,
+        "notApplicable": 0,
+        "precision": 0.4594,
+        "recall": 0.859,
+        "f1": 0.5987
+      }
+    },
+    {
+      "name": "code2DFD",
+      "applications": 17,
+      "components": {
+        "truePositives": 178,
+        "falseNegatives": 4,
+        "falsePositives": 5,
+        "notApplicable": 0,
+        "precision": 0.9727,
+        "recall": 0.978,
+        "f1": 0.9753
+      },
+      "connections": {
+        "truePositives": 320,
+        "falseNegatives": 65,
+        "falsePositives": 18,
+        "notApplicable": 0,
+        "precision": 0.9467,
+        "recall": 0.8312,
+        "f1": 0.8852
+      },
+      "endpoints": {
+        "truePositives": 86,
+        "falseNegatives": 74,
+        "falsePositives": 13,
+        "notApplicable": 0,
+        "precision": 0.8687,
+        "recall": 0.5375,
+        "f1": 0.6641
+      },
+      "combined": {
+        "truePositives": 584,
+        "falseNegatives": 143,
+        "falsePositives": 36,
+        "notApplicable": 0,
+        "precision": 0.9419,
+        "recall": 0.8033,
+        "f1": 0.8671
+      }
+    },
+    {
+      "name": "MicroDepGraph",
+      "applications": 10,
+      "components": {
+        "truePositives": 84,
+        "falseNegatives": 26,
+        "falsePositives": 0,
+        "notApplicable": 0,
+        "precision": 1,
+        "recall": 0.7636,
+        "f1": 0.866
+      },
+      "connections": {
+        "truePositives": 124,
+        "falseNegatives": 121,
+        "falsePositives": 2,
+        "notApplicable": 0,
+        "precision": 0.9841,
+        "recall": 0.5061,
+        "f1": 0.6685
+      },
+      "endpoints": {
+        "truePositives": 0,
+        "falseNegatives": 0,
+        "falsePositives": 0,
+        "notApplicable": 0,
+        "precision": 0,
+        "recall": 0,
+        "f1": 0
+      },
+      "combined": {
+        "truePositives": 208,
+        "falseNegatives": 147,
+        "falsePositives": 2,
+        "notApplicable": 0,
+        "precision": 0.9905,
+        "recall": 0.5859,
+        "f1": 0.7363
+      }
+    },
+    {
+      "name": "microMiner",
+      "applications": 5,
+      "components": {
+        "truePositives": 32,
+        "falseNegatives": 25,
+        "falsePositives": 1,
+        "notApplicable": 0,
+        "precision": 0.9697,
+        "recall": 0.5614,
+        "f1": 0.7111
+      },
+      "connections": {
+        "truePositives": 0,
+        "falseNegatives": 0,
+        "falsePositives": 0,
+        "notApplicable": 125,
+        "precision": 0,
+        "recall": 0,
+        "f1": 0
+      },
+      "endpoints": {
+        "truePositives": 0,
+        "falseNegatives": 0,
+        "falsePositives": 0,
+        "notApplicable": 0,
+        "precision": 0,
+        "recall": 0,
+        "f1": 0
+      },
+      "combined": {
+        "truePositives": 32,
+        "falseNegatives": 25,
+        "falsePositives": 1,
+        "notApplicable": 125,
+        "precision": 0.9697,
+        "recall": 0.5614,
+        "f1": 0.7111
+      }
+    },
+    {
+      "name": "Prophet",
+      "applications": 17,
+      "components": {
+        "truePositives": 27,
+        "falseNegatives": 155,
+        "falsePositives": 21,
+        "notApplicable": 0,
+        "precision": 0.5625,
+        "recall": 0.1484,
+        "f1": 0.2348
+      },
+      "connections": {
+        "truePositives": 4,
+        "falseNegatives": 381,
+        "falsePositives": 1,
+        "notApplicable": 0,
+        "precision": 0.8,
+        "recall": 0.0104,
+        "f1": 0.0205
+      },
+      "endpoints": {
+        "truePositives": 0,
+        "falseNegatives": 0,
+        "falsePositives": 0,
+        "notApplicable": 0,
+        "precision": 0,
+        "recall": 0,
+        "f1": 0
+      },
+      "combined": {
+        "truePositives": 31,
+        "falseNegatives": 536,
+        "falsePositives": 22,
+        "notApplicable": 0,
+        "precision": 0.5849,
+        "recall": 0.0547,
+        "f1": 0.1
+      }
+    },
+    {
+      "name": "RAD",
+      "applications": 13,
+      "components": {
+        "truePositives": 0,
+        "falseNegatives": 0,
+        "falsePositives": 0,
+        "notApplicable": 132,
+        "precision": 0,
+        "recall": 0,
+        "f1": 0
+      },
+      "connections": {
+        "truePositives": 0,
+        "falseNegatives": 259,
+        "falsePositives": 0,
+        "notApplicable": 0,
+        "precision": 0,
+        "recall": 0,
+        "f1": 0
+      },
+      "endpoints": {
+        "truePositives": 90,
+        "falseNegatives": 42,
+        "falsePositives": 6,
+        "notApplicable": 0,
+        "precision": 0.9375,
+        "recall": 0.6818,
+        "f1": 0.7895
+      },
+      "combined": {
+        "truePositives": 90,
+        "falseNegatives": 301,
+        "falsePositives": 6,
+        "notApplicable": 132,
+        "precision": 0.9375,
+        "recall": 0.2302,
+        "f1": 0.3696
+      }
+    },
+    {
+      "name": "RAD-source",
+      "applications": 17,
+      "components": {
+        "truePositives": 0,
+        "falseNegatives": 0,
+        "falsePositives": 0,
+        "notApplicable": 182,
+        "precision": 0,
+        "recall": 0,
+        "f1": 0
+      },
+      "connections": {
+        "truePositives": 7,
+        "falseNegatives": 378,
+        "falsePositives": 2,
+        "notApplicable": 0,
+        "precision": 0.7778,
+        "recall": 0.0182,
+        "f1": 0.0355
+      },
+      "endpoints": {
+        "truePositives": 86,
+        "falseNegatives": 74,
+        "falsePositives": 9,
+        "notApplicable": 0,
+        "precision": 0.9053,
+        "recall": 0.5375,
+        "f1": 0.6745
+      },
+      "combined": {
+        "truePositives": 93,
+        "falseNegatives": 452,
+        "falsePositives": 11,
+        "notApplicable": 182,
+        "precision": 0.8942,
+        "recall": 0.1706,
+        "f1": 0.2866
+      }
+    }
+  ],
+  "ranking": [
+    {
+      "name": "code2DFD",
+      "f1": 0.8671,
+      "precision": 0.9419,
+      "recall": 0.8033
+    },
+    {
+      "name": "MicroDepGraph",
+      "f1": 0.7363,
+      "precision": 0.9905,
+      "recall": 0.5859
+    },
+    {
+      "name": "microMiner",
+      "f1": 0.7111,
+      "precision": 0.9697,
+      "recall": 0.5614
+    },
+    {
+      "name": "attack-graph-generator",
+      "f1": 0.5987,
+      "precision": 0.4594,
+      "recall": 0.859
+    },
+    {
+      "name": "RAD",
+      "f1": 0.3696,
+      "precision": 0.9375,
+      "recall": 0.2302
+    },
+    {
+      "name": "RAD-source",
+      "f1": 0.2866,
+      "precision": 0.8942,
+      "recall": 0.1706
+    },
+    {
+      "name": "Prophet",
+      "f1": 0.1,
+      "precision": 0.5849,
+      "recall": 0.0547
+    }
+  ],
+  "best": {
+    "name": "code2DFD",
+    "f1": 0.8671,
+    "precision": 0.9419,
+    "recall": 0.8033
+  },
+  "why": [
+    "The pinned EMSE 2025 package holds 17 applications whose ground-truth DFDs carry 182 components, 385 connections and 160 endpoints in 1b89944.",
+    "Of the seven tools the strongest single row is code2DFD at precision 94.19 %, recall 80.33 % and F1 0.8671 across the applications it was evaluated on.",
+    "Tool coverage is uneven: attack-graph-generator 12, code2DFD 17, MicroDepGraph 10, microMiner 5, Prophet 17, RAD 13, RAD-source 17 applications of 17.",
+    "The best dimension rows are components code2DFD 0.9753, connections code2DFD 0.8852, endpoints RAD 0.7895; 3 of the 7 tools grade endpoints."
+  ]
+}

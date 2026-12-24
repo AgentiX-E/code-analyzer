@@ -34301,3 +34301,75 @@ cross-tab, share, device price, prose figure and the join of labels to seats ass
 `AACR At-Line Cover` runs both at $0. Any paid device that follows must name the class it fires on and clear the
 conversion column above before a paired arm is dispatched; the blind classes as priced here are a falsifier already
 recorded, not a plan.
+
+### 382 R-332 (2026-12-24): the EMSE 2025 architecture-recovery bar is recomputed from its replication package at $0
+
+**1. What the queue asked and what the field already published.** The architecture line (R-277 to R-287) has been
+measured on one physical-boundary fixture, one curated semantic gold and the PolyEats service corpus; its external
+corpus has been named open since §311. The EMSE 2025 article _Comparison of static analysis architecture recovery
+tools for microservice applications_ (DOI `10.1007/s10664-025-10686-2`) publishes a replication package with
+seventeen microservice applications, their textual data-flow-diagram ground truth and the per-item correctness
+records of seven executable tools. This round pins that package and recomputes the published single-tool bar from its
+own files at **$0**: no model is called, no gold text or source file is copied into this repository, and our own
+recovery is not scored here.
+
+**2. The pinned package and the reading protocol.** `M3SOulu/EMSE2025SAR-Replication` at commit
+`1b8994471e9df0d32e22b31415eead8511078125`, tarball sha256
+`7dba5b1306a6ba254cb490a5adf80cdae9edb50e21f1e392ce959c6ff607f900`. Only two subtrees are read:
+`tool_comparison/groundtruth_textual/` (seventeen `<application>.txt` files in the three-section DFD shape) and
+`tool_comparison/results/recovery_correctness/processed_results/` (seven tool directories, one processed file per
+application the tool was evaluated on). A processed item is `TP` (recovered), `FN` (missed by the tool that was
+evaluated on it) or `/` (not evaluated, counted as `notApplicable` and left out of both denominators); endpoint counts
+are written `TP(n)` / `FN(n)` / `FP(n)`; false positives are enumerated in the `FP` block (connections by their arrow,
+components by name) and in trailing `FP a -> b` lines, with `attack-graph-generator` writing its extra edges with
+`-` instead of `->`. A line fitting none of these shapes is refused rather than skipped. Per dimension precision
+is `TP / (TP + FP)`, recall `TP / (TP + FN)` and F1 their harmonic mean; `combined` pools components, connections
+and endpoints. Every tool row is a micro average over the applications that tool was actually evaluated on, and its
+coverage is printed beside it because the seven tools were not all run on all seventeen applications.
+
+**3. The corpus and the seven rows (`benchmarks/emse-architecture-reading.json`).** The ground truth carries
+**17 applications, 182 components, 385 connections and 160 endpoints**; the smallest gold DFDs are
+`spring-boot-microservices-workshop` (5/6/7) and `apache-spring-boot-microservice-example` (5/6/6), the largest
+connection count is `blog-microservices` (17 components / 42 connections / 10 endpoints). Recomputed micro rows:
+
+| tool                   | apps | precision | recall |     F1 |
+| ---------------------- | ---: | --------: | -----: | -----: |
+| code2DFD               |   17 |    0.9419 | 0.8033 | 0.8671 |
+| MicroDepGraph          |   10 |    0.9905 | 0.5859 | 0.7363 |
+| microMiner             |    5 |    0.9697 | 0.5614 | 0.7111 |
+| attack-graph-generator |   12 |    0.4594 | 0.8590 | 0.5987 |
+| RAD                    |   13 |    0.9375 | 0.2302 | 0.3696 |
+| RAD-source             |   17 |    0.8942 | 0.1706 | 0.2866 |
+| Prophet                |   17 |    0.5849 | 0.0547 | 0.1000 |
+
+- **The bar is code2DFD at P 0.9419 / R 0.8033 / F1 0.8671**, which reproduces the article's best-single-tool `0.86`
+  from the shipped records. Per dimension the best rows are components code2DFD 0.9753 (178 TP / 4 FN / 5 FP),
+  connections code2DFD 0.8852 (320 / 65 / 18) and endpoints RAD 0.7895 (90 TP / 42 FN / 6 FP); only three of the
+  seven tools record endpoint counts. Coverage is uneven: code2DFD, Prophet and RAD-source cover 17 applications,
+  RAD 13, attack-graph-generator 12, MicroDepGraph 10, microMiner 5. The article's four-tool combination (`0.91`) is
+  not recomputed because its protocol is not the per-item record shipped beside the single-tool rows.
+
+**4. What is claimed and what is not.** Claimed: the seven single-tool rows above, recomputed byte for byte from the
+pinned package and asserted for every count, rate, ordering and prose figure. Not claimed: any our-versus-tool row on
+this corpus. The shipped deterministic recovery reads deployment manifests and source URL literals; these Spring Boot
+checkouts express their edges in client annotations and framework properties, and their component names differ from
+directory names, so scoring ours needs two things first - a component-alias protocol and JVM/Spring marker classes - and
+that device is the registered next step rather than a number this round could print honestly.
+
+**5. The registered next device.** Once the alias protocol and the Spring/JVM marker classes exist (Feign client
+names, config-server and Eureka client URLs, datasource and broker hosts, plus direction mapped to the DFD's
+information-flow convention), score the extended recovery on the same seventeen applications with this instrument and
+compare its row with the table above, in code2DFD's own terms; the bar to clear is **F1 0.8671**. The next round that
+proposes that device pre-registers its acceptance and cost before any paid call.
+
+**6. The check.** `scripts/emse-architecture-reading.mjs` (+ `.d.mts`) stages the pinned tarball under `.cache/`,
+extracts only the two subtrees, parses both families fail-closed, computes the reading and writes or checks
+`benchmarks/emse-architecture-reading.json`. `--check` recomputes the committed file byte for byte from the package and
+`--assert` holds every total, rate, coverage bound, ranking and prose figure; `.github/workflows/emse-architecture-reading.yml`
+runs both at $0 with the repository token for the download. Unit suite
+`the-emse-architecture-bar-is-recomputed-from-its-replication-package` (8 cases: both parsers on every line shape and
+their refusals, a synthetic two-application seven-tool package, the committed reading and one-at-a-time tampering of
+version, corpus block, application rows, tool rows, combined rows, ranking, best row and prose); E2E suite
+`the-emse-architecture-bar-is-read-from-committed-files` (3 cases: CLI `--out`/`--check`/`--assert` on a synthetic
+package, the committed reading asserted through the CLI, tampered artifact, moved input and missing mode).
+Capability register row **173**. Cost **$0**; cumulative R-324…R-332 ≈ **$7.95** unchanged.
