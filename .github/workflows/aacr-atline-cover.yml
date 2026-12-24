@@ -1,0 +1,54 @@
+name: AACR At-Line Cover
+
+# **Who covers the 434 at-line absent goldens and what a blind pass costs to reach them.** R-331 joins the pool, the
+# record, the corpus index, the forty-seat labels and the credit bar at $0: no model call, no secret, no network. The
+# gate keeps the committed reading true to the five files it came from and to its own arithmetic under `--check` /
+# `--assert`.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [master]
+    paths:
+      - 'scripts/aacr-atline-cover.mjs'
+      - 'scripts/aacr-atline-cover.d.mts'
+      - 'benchmarks/aacr-atline-cover.json'
+      - 'benchmarks/aacr-pool-196.json'
+      - 'benchmarks/aacr/competitor-baseline.json'
+      - 'benchmarks/aacr/corpus-index.json'
+      - 'benchmarks/aacr/absent-sample-labels.json'
+      - 'benchmarks/aacr-credit-price.json'
+      - '.github/workflows/aacr-atline-cover.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  atline-cover:
+    name: Read the at-line cover and price a blind pass
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Hold the committed reading to the files it came from
+        run: >
+          node scripts/aacr-atline-cover.mjs
+          --pool benchmarks/aacr-pool-196.json
+          --record benchmarks/aacr/competitor-baseline.json
+          --corpus benchmarks/aacr/corpus-index.json
+          --labels benchmarks/aacr/absent-sample-labels.json
+          --price benchmarks/aacr-credit-price.json
+          --check benchmarks/aacr-atline-cover.json
+
+      - name: Assert the identities the reading rests on
+        run: >
+          node scripts/aacr-atline-cover.mjs
+          --pool benchmarks/aacr-pool-196.json
+          --record benchmarks/aacr/competitor-baseline.json
+          --corpus benchmarks/aacr/corpus-index.json
+          --labels benchmarks/aacr/absent-sample-labels.json
+          --price benchmarks/aacr-credit-price.json
+          --assert benchmarks/aacr-atline-cover.json

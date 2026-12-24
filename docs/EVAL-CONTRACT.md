@@ -34243,3 +34243,61 @@ pull-request arm, and the file arm fell by 0.0149`.
 - **Consequence.** `complement` stays **off by default** and is recorded as a priced, tested ablation reference
   (capability row 171). No lane, prompt, ranking or cut changed; the AACR target stays 0.3739 and the Martian floors
   stand.
+
+### 381 R-331 (2026-12-24): the 434 at-line goldens are read from the covering comment — a blind pass cannot pay the 434-credit-class bar at $0
+
+**The question the earlier devices never asked.** §266/§267 counted the 434 at-line absent goldens and the forty-seat
+hand read said thirty-nine of forty ask for a different claim; every device since then asked the _generator_ for
+another claim or remark. None asked what the **covering comment** is. This section joins the committed pool
+(`benchmarks/aacr-pool-196.json`), the competitor record, the corpus index, the forty-seat labels and the credit bar
+(`benchmarks/aacr-credit-price.json`, incumbent 1 002 comments / 494 TP, target 0.4362) at **$0**: no model is called,
+no finding invented. A seat is an absent golden whose path and line one of our comments covers within three lines (the
+same window `aacr-absent-anatomy.mjs` uses); the covering comment is picked by score, then start line, then end line,
+so the join is a function of the files; a golden credited anywhere in its pull request is never a seat; the labels join
+only to real seats (a label naming no seat is refused).
+
+**The reading (`benchmarks/aacr-atline-cover.json`, `scripts/aacr-atline-cover.mjs`).** 185 pull requests, 1 419
+goldens, 1 806 findings, 683 absent goldens, **434 at-line seats**:
+
+| axis          | leading class                   |      count |                   share |
+| ------------- | ------------------------------- | ---------: | ----------------------: |
+| covering lane | architecture                    |        267 |                 61.52 % |
+|               | security / maintainability      |      92/41 |          21.20 / 9.45 % |
+| golden class  | Maintainability and Readability |        212 |                 48.85 % |
+|               | Code Defect / Performance       |     177/37 |          40.78 / 8.53 % |
+| context level | Diff / File / Repo              | 206/162/66 | 47.47 / 37.33 / 15.21 % |
+| fold size     | folded (≥2 concerns)            |        392 |                 90.32 % |
+|               | three concerns                  |        346 |                 79.72 % |
+| actionability | actionable / not actionable     |     346/88 |         79.72 / 20.28 % |
+
+The covering comments are folded almost everywhere: 392 of 434 seats (90.32 %) sit on a comment already carrying more
+than one concern and 346 (79.72 %) on one carrying three, while 88 (20.28 %) sit on a comment the actionability gate
+would remove. The forty labelled seats carry 19 defect, 16 convention, 4 docs and 1 performance family; 39 of 40 are
+relations `different` (the hand read in §267), so the population the labels sample is not a family surprise but a
+density problem: the covering comment already stated its three concerns and the judge credited none of the seat's
+claim.
+
+**What a blind pass would pay.** A device that cannot see the answer key fires once per site of its class, not on the
+seats alone, so its comment count is the class's whole site count over the pool. Solving the bar
+`ceil(target · (C + extra + G) / 2) − TP` at the incumbent point gives:
+
+| class (one comment per…)   | sites | at-line on sites | extra comments | credits required | conversion of comments | share of its goldens needed | reachable                                             |
+| -------------------------- | ----: | ---------------: | -------------: | ---------------: | ---------------------: | --------------------------: | ----------------------------------------------------- |
+| folded site (`folded > 1`) | 1 249 |              392 |          1 249 |              307 |                24.58 % |                     78.32 % | yes by count, 78 % of its own goldens                 |
+| three-concern site         |   935 |              346 |            935 |              238 |                25.45 % |                     68.79 % | yes by count                                          |
+| architecture-led site      | 1 089 |              267 |          1 089 |              272 |                24.98 % |                    101.87 % | **no** (needs more credits than goldens on its sites) |
+| any commented site         | 1 806 |              434 |          1 806 |              428 |                23.70 % |                     98.62 % | yes by count, 98.6 % of its own goldens               |
+
+At zero extra comments the bar itself asks **35 credits** `(= ceil(0.4362 · (1002 + 1419) / 2) − 494)`; a per-comment
+device needs at least **21.81 %** of its added comments plus **34.02** at no volume. The reading therefore rules out a
+blind second-claim pass on arithmetic before it is bought: a folded-site class would have to convert **78.32 %** of
+the goldens its sites touch, the architecture-led class is unreachable outright (101.87 %), and the any-comment class
+needs **98.62 %**. This is consistent with the R-330 paid arm (§380): the complement pass wrote 1 249-class-scale
+calls at lines already commented (224 calls, 17 kept) and moved pull-request F1 by −0.0015.
+
+**What is claimed and what is not.** No device is shipped and no bar moves. The $0 instrument, its unit suite (11
+cases) and its e2e CLI case (4 cases) keep the reading recomputable byte for byte (`--check`) and keep every partition,
+cross-tab, share, device price, prose figure and the join of labels to seats asserted (`--assert`); the CI job
+`AACR At-Line Cover` runs both at $0. Any paid device that follows must name the class it fires on and clear the
+conversion column above before a paired arm is dispatched; the blind classes as priced here are a falsifier already
+recorded, not a plan.

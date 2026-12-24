@@ -1,0 +1,971 @@
+{
+  "version": "aacr-atline-cover-v1",
+  "comment": [
+    "**The at-line absent goldens read from the comment that covers them, and the price of a blind pass.**",
+    "",
+    "The pool (`benchmarks/aacr-pool-196.json`), the record, the corpus index and the labels are joined at $0: no",
+    "model is called, no finding invented. A seat is an absent golden whose path and line one of our comments covers",
+    "(the same window the absent anatomy uses); the covering comment is picked by score and then by line, so the join",
+    "is a function of the files. The price section solves the credit bar (`benchmarks/aacr-credit-price.json`) for the",
+    "comment count each candidate site class would write, because a blind device fires on every site of its class and",
+    "not on the seats alone."
+  ],
+  "rowSet": {
+    "pullRequests": 185,
+    "goldens": 1419,
+    "findings": 1806,
+    "absent": 683,
+    "atLine": 434
+  },
+  "covering": {
+    "lanes": [
+      {
+        "name": "architecture",
+        "count": 267,
+        "share": 0.6152
+      },
+      {
+        "name": "security",
+        "count": 92,
+        "share": 0.212
+      },
+      {
+        "name": "maintainability",
+        "count": 41,
+        "share": 0.0945
+      },
+      {
+        "name": "testing",
+        "count": 27,
+        "share": 0.0622
+      },
+      {
+        "name": "performance",
+        "count": 7,
+        "share": 0.0161
+      }
+    ],
+    "categories": [
+      {
+        "name": "bug",
+        "count": 233,
+        "share": 0.5369
+      },
+      {
+        "name": "architecture",
+        "count": 108,
+        "share": 0.2488
+      },
+      {
+        "name": "security",
+        "count": 36,
+        "share": 0.0829
+      },
+      {
+        "name": "test",
+        "count": 28,
+        "share": 0.0645
+      },
+      {
+        "name": "documentation",
+        "count": 12,
+        "share": 0.0276
+      },
+      {
+        "name": "maintainability",
+        "count": 11,
+        "share": 0.0253
+      },
+      {
+        "name": "performance",
+        "count": 6,
+        "share": 0.0138
+      }
+    ],
+    "severities": [
+      {
+        "name": "high",
+        "count": 239,
+        "share": 0.5507
+      },
+      {
+        "name": "medium",
+        "count": 158,
+        "share": 0.3641
+      },
+      {
+        "name": "low",
+        "count": 28,
+        "share": 0.0645
+      },
+      {
+        "name": "critical",
+        "count": 9,
+        "share": 0.0207
+      }
+    ],
+    "actionable": [
+      {
+        "value": true,
+        "count": 346,
+        "share": 0.7972
+      },
+      {
+        "value": false,
+        "count": 88,
+        "share": 0.2028
+      }
+    ],
+    "folded": [
+      {
+        "concerns": 3,
+        "count": 346,
+        "share": 0.7972
+      },
+      {
+        "concerns": 2,
+        "count": 46,
+        "share": 0.106
+      },
+      {
+        "concerns": 1,
+        "count": 42,
+        "share": 0.0968
+      }
+    ],
+    "foldedTogether": {
+      "folded": 392,
+      "single": 42,
+      "share": 0.9032
+    },
+    "goldenCategories": [
+      {
+        "name": "Maintainability and Readability",
+        "count": 212,
+        "share": 0.4885
+      },
+      {
+        "name": "Code Defect",
+        "count": 177,
+        "share": 0.4078
+      },
+      {
+        "name": "Performance",
+        "count": 37,
+        "share": 0.0853
+      },
+      {
+        "name": "Security Vulnerability",
+        "count": 8,
+        "share": 0.0184
+      }
+    ],
+    "contexts": [
+      {
+        "name": "Diff Level",
+        "count": 206,
+        "share": 0.4747
+      },
+      {
+        "name": "File Level",
+        "count": 162,
+        "share": 0.3733
+      },
+      {
+        "name": "Repo Level",
+        "count": 66,
+        "share": 0.1521
+      }
+    ]
+  },
+  "crossed": {
+    "goldenCategoryByLane": [
+      {
+        "goldenCategory": "Maintainability and Readability",
+        "lane": "architecture",
+        "count": 138
+      },
+      {
+        "goldenCategory": "Code Defect",
+        "lane": "architecture",
+        "count": 102
+      },
+      {
+        "goldenCategory": "Code Defect",
+        "lane": "security",
+        "count": 47
+      },
+      {
+        "goldenCategory": "Maintainability and Readability",
+        "lane": "security",
+        "count": 32
+      },
+      {
+        "goldenCategory": "Maintainability and Readability",
+        "lane": "maintainability",
+        "count": 28
+      },
+      {
+        "goldenCategory": "Performance",
+        "lane": "architecture",
+        "count": 22
+      },
+      {
+        "goldenCategory": "Code Defect",
+        "lane": "testing",
+        "count": 13
+      },
+      {
+        "goldenCategory": "Code Defect",
+        "lane": "maintainability",
+        "count": 11
+      },
+      {
+        "goldenCategory": "Maintainability and Readability",
+        "lane": "testing",
+        "count": 11
+      },
+      {
+        "goldenCategory": "Performance",
+        "lane": "security",
+        "count": 10
+      },
+      {
+        "goldenCategory": "Security Vulnerability",
+        "lane": "architecture",
+        "count": 5
+      },
+      {
+        "goldenCategory": "Code Defect",
+        "lane": "performance",
+        "count": 4
+      },
+      {
+        "goldenCategory": "Maintainability and Readability",
+        "lane": "performance",
+        "count": 3
+      },
+      {
+        "goldenCategory": "Security Vulnerability",
+        "lane": "security",
+        "count": 3
+      },
+      {
+        "goldenCategory": "Performance",
+        "lane": "testing",
+        "count": 3
+      },
+      {
+        "goldenCategory": "Performance",
+        "lane": "maintainability",
+        "count": 2
+      }
+    ],
+    "contextByLane": [
+      {
+        "context": "Diff Level",
+        "lane": "architecture",
+        "count": 130
+      },
+      {
+        "context": "File Level",
+        "lane": "architecture",
+        "count": 98
+      },
+      {
+        "context": "Diff Level",
+        "lane": "security",
+        "count": 43
+      },
+      {
+        "context": "Repo Level",
+        "lane": "architecture",
+        "count": 39
+      },
+      {
+        "context": "File Level",
+        "lane": "security",
+        "count": 31
+      },
+      {
+        "context": "Diff Level",
+        "lane": "maintainability",
+        "count": 21
+      },
+      {
+        "context": "Repo Level",
+        "lane": "security",
+        "count": 18
+      },
+      {
+        "context": "File Level",
+        "lane": "maintainability",
+        "count": 16
+      },
+      {
+        "context": "File Level",
+        "lane": "testing",
+        "count": 13
+      },
+      {
+        "context": "Diff Level",
+        "lane": "testing",
+        "count": 10
+      },
+      {
+        "context": "Repo Level",
+        "lane": "maintainability",
+        "count": 4
+      },
+      {
+        "context": "File Level",
+        "lane": "performance",
+        "count": 4
+      },
+      {
+        "context": "Repo Level",
+        "lane": "testing",
+        "count": 4
+      },
+      {
+        "context": "Diff Level",
+        "lane": "performance",
+        "count": 2
+      },
+      {
+        "context": "Repo Level",
+        "lane": "performance",
+        "count": 1
+      }
+    ],
+    "foldedByLane": [
+      {
+        "fold": "folded",
+        "lane": "architecture",
+        "count": 257
+      },
+      {
+        "fold": "folded",
+        "lane": "security",
+        "count": 90
+      },
+      {
+        "fold": "folded",
+        "lane": "maintainability",
+        "count": 26
+      },
+      {
+        "fold": "single",
+        "lane": "maintainability",
+        "count": 15
+      },
+      {
+        "fold": "folded",
+        "lane": "testing",
+        "count": 15
+      },
+      {
+        "fold": "single",
+        "lane": "testing",
+        "count": 12
+      },
+      {
+        "fold": "single",
+        "lane": "architecture",
+        "count": 10
+      },
+      {
+        "fold": "folded",
+        "lane": "performance",
+        "count": 4
+      },
+      {
+        "fold": "single",
+        "lane": "performance",
+        "count": 3
+      },
+      {
+        "fold": "single",
+        "lane": "security",
+        "count": 2
+      }
+    ]
+  },
+  "sample": {
+    "size": 40,
+    "families": [
+      {
+        "name": "defect",
+        "count": 19,
+        "share": 0.475
+      },
+      {
+        "name": "convention",
+        "count": 16,
+        "share": 0.4
+      },
+      {
+        "name": "docs",
+        "count": 4,
+        "share": 0.1
+      },
+      {
+        "name": "performance",
+        "count": 1,
+        "share": 0.025
+      }
+    ],
+    "relations": [
+      {
+        "name": "different",
+        "count": 39,
+        "share": 0.975
+      },
+      {
+        "name": "same",
+        "count": 1,
+        "share": 0.025
+      }
+    ],
+    "familyByLane": [
+      {
+        "family": "convention",
+        "lane": "architecture",
+        "count": 9,
+        "share": 0.225
+      },
+      {
+        "family": "defect",
+        "lane": "architecture",
+        "count": 8,
+        "share": 0.2
+      },
+      {
+        "family": "defect",
+        "lane": "security",
+        "count": 5,
+        "share": 0.125
+      },
+      {
+        "family": "convention",
+        "lane": "security",
+        "count": 3,
+        "share": 0.075
+      },
+      {
+        "family": "convention",
+        "lane": "maintainability",
+        "count": 3,
+        "share": 0.075
+      },
+      {
+        "family": "defect",
+        "lane": "testing",
+        "count": 2,
+        "share": 0.05
+      },
+      {
+        "family": "defect",
+        "lane": "maintainability",
+        "count": 2,
+        "share": 0.05
+      },
+      {
+        "family": "defect",
+        "lane": "performance",
+        "count": 2,
+        "share": 0.05
+      },
+      {
+        "family": "docs",
+        "lane": "architecture",
+        "count": 2,
+        "share": 0.05
+      },
+      {
+        "family": "convention",
+        "lane": "performance",
+        "count": 1,
+        "share": 0.025
+      },
+      {
+        "family": "docs",
+        "lane": "maintainability",
+        "count": 1,
+        "share": 0.025
+      },
+      {
+        "family": "docs",
+        "lane": "performance",
+        "count": 1,
+        "share": 0.025
+      },
+      {
+        "family": "performance",
+        "lane": "architecture",
+        "count": 1,
+        "share": 0.025
+      }
+    ],
+    "familyByFolded": [
+      {
+        "family": "defect",
+        "fold": "folded",
+        "count": 17,
+        "share": 0.425
+      },
+      {
+        "family": "convention",
+        "fold": "folded",
+        "count": 11,
+        "share": 0.275
+      },
+      {
+        "family": "convention",
+        "fold": "single",
+        "count": 5,
+        "share": 0.125
+      },
+      {
+        "family": "docs",
+        "fold": "folded",
+        "count": 4,
+        "share": 0.1
+      },
+      {
+        "family": "defect",
+        "fold": "single",
+        "count": 2,
+        "share": 0.05
+      },
+      {
+        "family": "performance",
+        "fold": "folded",
+        "count": 1,
+        "share": 0.025
+      }
+    ],
+    "seats": [
+      {
+        "key": "https://github.com/bluewave-labs/Checkmate/pull/2883#26",
+        "family": "docs",
+        "relation": "different",
+        "lane": "maintainability",
+        "folded": 3,
+        "goldenCategory": "Maintainability and Readability",
+        "context": "Diff Level"
+      },
+      {
+        "key": "https://github.com/mrdoob/three.js/pull/30750#3",
+        "family": "docs",
+        "relation": "different",
+        "lane": "architecture",
+        "folded": 3,
+        "goldenCategory": "Maintainability and Readability",
+        "context": "Diff Level"
+      },
+      {
+        "key": "https://github.com/elastic/elasticsearch/pull/127697#4",
+        "family": "convention",
+        "relation": "different",
+        "lane": "architecture",
+        "folded": 3,
+        "goldenCategory": "Maintainability and Readability",
+        "context": "Diff Level"
+      },
+      {
+        "key": "https://github.com/timescale/timescaledb/pull/7915#3",
+        "family": "defect",
+        "relation": "different",
+        "lane": "testing",
+        "folded": 1,
+        "goldenCategory": "Code Defect",
+        "context": "Diff Level"
+      },
+      {
+        "key": "https://github.com/lvgl/lvgl/pull/8164#2",
+        "family": "defect",
+        "relation": "different",
+        "lane": "architecture",
+        "folded": 3,
+        "goldenCategory": "Security Vulnerability",
+        "context": "Diff Level"
+      },
+      {
+        "key": "https://github.com/google-gemini/gemini-cli/pull/8797#1",
+        "family": "convention",
+        "relation": "different",
+        "lane": "architecture",
+        "folded": 3,
+        "goldenCategory": "Maintainability and Readability",
+        "context": "Diff Level"
+      },
+      {
+        "key": "https://github.com/FreeCAD/FreeCAD/pull/20825#24",
+        "family": "convention",
+        "relation": "different",
+        "lane": "performance",
+        "folded": 1,
+        "goldenCategory": "Maintainability and Readability",
+        "context": "Diff Level"
+      },
+      {
+        "key": "https://github.com/elastic/elasticsearch/pull/127697#2",
+        "family": "defect",
+        "relation": "different",
+        "lane": "architecture",
+        "folded": 3,
+        "goldenCategory": "Code Defect",
+        "context": "Diff Level"
+      },
+      {
+        "key": "https://github.com/opencv/opencv/pull/27284#10",
+        "family": "defect",
+        "relation": "different",
+        "lane": "security",
+        "folded": 3,
+        "goldenCategory": "Security Vulnerability",
+        "context": "Diff Level"
+      },
+      {
+        "key": "https://github.com/ClickHouse/ClickHouse/pull/75474#5",
+        "family": "convention",
+        "relation": "different",
+        "lane": "architecture",
+        "folded": 3,
+        "goldenCategory": "Maintainability and Readability",
+        "context": "Diff Level"
+      },
+      {
+        "key": "https://github.com/ollama/ollama/pull/9746#2",
+        "family": "defect",
+        "relation": "different",
+        "lane": "security",
+        "folded": 3,
+        "goldenCategory": "Code Defect",
+        "context": "Diff Level"
+      },
+      {
+        "key": "https://github.com/ClickHouse/ClickHouse/pull/73546#2",
+        "family": "convention",
+        "relation": "different",
+        "lane": "security",
+        "folded": 3,
+        "goldenCategory": "Maintainability and Readability",
+        "context": "Diff Level"
+      },
+      {
+        "key": "https://github.com/ollama/ollama/pull/9379#3",
+        "family": "defect",
+        "relation": "different",
+        "lane": "maintainability",
+        "folded": 3,
+        "goldenCategory": "Maintainability and Readability",
+        "context": "Diff Level"
+      },
+      {
+        "key": "https://github.com/filamentphp/filament/pull/15217#2",
+        "family": "convention",
+        "relation": "different",
+        "lane": "maintainability",
+        "folded": 1,
+        "goldenCategory": "Code Defect",
+        "context": "Diff Level"
+      },
+      {
+        "key": "https://github.com/elastic/elasticsearch/pull/133365#2",
+        "family": "defect",
+        "relation": "different",
+        "lane": "security",
+        "folded": 3,
+        "goldenCategory": "Code Defect",
+        "context": "File Level"
+      },
+      {
+        "key": "https://github.com/elastic/elasticsearch/pull/123744#1",
+        "family": "defect",
+        "relation": "different",
+        "lane": "performance",
+        "folded": 3,
+        "goldenCategory": "Code Defect",
+        "context": "File Level"
+      },
+      {
+        "key": "https://github.com/google-gemini/gemini-cli/pull/8154#3",
+        "family": "defect",
+        "relation": "different",
+        "lane": "testing",
+        "folded": 3,
+        "goldenCategory": "Code Defect",
+        "context": "File Level"
+      },
+      {
+        "key": "https://github.com/ollama/ollama/pull/9746#17",
+        "family": "defect",
+        "relation": "different",
+        "lane": "architecture",
+        "folded": 3,
+        "goldenCategory": "Code Defect",
+        "context": "File Level"
+      },
+      {
+        "key": "https://github.com/bluewave-labs/Checkmate/pull/2883#21",
+        "family": "convention",
+        "relation": "different",
+        "lane": "security",
+        "folded": 3,
+        "goldenCategory": "Code Defect",
+        "context": "File Level"
+      },
+      {
+        "key": "https://github.com/google-gemini/gemini-cli/pull/4828#11",
+        "family": "convention",
+        "relation": "different",
+        "lane": "architecture",
+        "folded": 3,
+        "goldenCategory": "Maintainability and Readability",
+        "context": "File Level"
+      },
+      {
+        "key": "https://github.com/cline/cline/pull/2347#0",
+        "family": "docs",
+        "relation": "different",
+        "lane": "performance",
+        "folded": 3,
+        "goldenCategory": "Maintainability and Readability",
+        "context": "File Level"
+      },
+      {
+        "key": "https://github.com/ppy/osu/pull/33423#5",
+        "family": "defect",
+        "relation": "different",
+        "lane": "architecture",
+        "folded": 3,
+        "goldenCategory": "Code Defect",
+        "context": "File Level"
+      },
+      {
+        "key": "https://github.com/elastic/elasticsearch/pull/125732#1",
+        "family": "convention",
+        "relation": "different",
+        "lane": "security",
+        "folded": 3,
+        "goldenCategory": "Code Defect",
+        "context": "File Level"
+      },
+      {
+        "key": "https://github.com/lvgl/lvgl/pull/8689#30",
+        "family": "docs",
+        "relation": "different",
+        "lane": "architecture",
+        "folded": 3,
+        "goldenCategory": "Maintainability and Readability",
+        "context": "File Level"
+      },
+      {
+        "key": "https://github.com/infiniflow/ragflow/pull/6553#2",
+        "family": "defect",
+        "relation": "different",
+        "lane": "maintainability",
+        "folded": 2,
+        "goldenCategory": "Code Defect",
+        "context": "File Level"
+      },
+      {
+        "key": "https://github.com/google-gemini/gemini-cli/pull/4828#5",
+        "family": "convention",
+        "relation": "different",
+        "lane": "architecture",
+        "folded": 3,
+        "goldenCategory": "Maintainability and Readability",
+        "context": "File Level"
+      },
+      {
+        "key": "https://github.com/elastic/elasticsearch/pull/132077#6",
+        "family": "convention",
+        "relation": "different",
+        "lane": "maintainability",
+        "folded": 1,
+        "goldenCategory": "Maintainability and Readability",
+        "context": "File Level"
+      },
+      {
+        "key": "https://github.com/dbeaver/dbeaver/pull/38239#2",
+        "family": "convention",
+        "relation": "different",
+        "lane": "architecture",
+        "folded": 3,
+        "goldenCategory": "Maintainability and Readability",
+        "context": "File Level"
+      },
+      {
+        "key": "https://github.com/elastic/elasticsearch/pull/118626#4",
+        "family": "defect",
+        "relation": "different",
+        "lane": "architecture",
+        "folded": 3,
+        "goldenCategory": "Code Defect",
+        "context": "Repo Level"
+      },
+      {
+        "key": "https://github.com/ClickHouse/ClickHouse/pull/75474#7",
+        "family": "defect",
+        "relation": "different",
+        "lane": "architecture",
+        "folded": 3,
+        "goldenCategory": "Code Defect",
+        "context": "Repo Level"
+      },
+      {
+        "key": "https://github.com/dbeaver/dbeaver/pull/38915#1",
+        "family": "convention",
+        "relation": "same",
+        "lane": "architecture",
+        "folded": 3,
+        "goldenCategory": "Maintainability and Readability",
+        "context": "Repo Level"
+      },
+      {
+        "key": "https://github.com/infiniflow/ragflow/pull/7151#2",
+        "family": "defect",
+        "relation": "different",
+        "lane": "security",
+        "folded": 3,
+        "goldenCategory": "Code Defect",
+        "context": "Repo Level"
+      },
+      {
+        "key": "https://github.com/elastic/elasticsearch/pull/133365#4",
+        "family": "defect",
+        "relation": "different",
+        "lane": "security",
+        "folded": 3,
+        "goldenCategory": "Code Defect",
+        "context": "Repo Level"
+      },
+      {
+        "key": "https://github.com/alibaba/spring-ai-alibaba/pull/903#4",
+        "family": "defect",
+        "relation": "different",
+        "lane": "architecture",
+        "folded": 3,
+        "goldenCategory": "Code Defect",
+        "context": "Repo Level"
+      },
+      {
+        "key": "https://github.com/opencv/opencv/pull/27284#13",
+        "family": "convention",
+        "relation": "different",
+        "lane": "maintainability",
+        "folded": 1,
+        "goldenCategory": "Maintainability and Readability",
+        "context": "Repo Level"
+      },
+      {
+        "key": "https://github.com/linera-io/linera-protocol/pull/4639#3",
+        "family": "performance",
+        "relation": "different",
+        "lane": "architecture",
+        "folded": 3,
+        "goldenCategory": "Performance",
+        "context": "Repo Level"
+      },
+      {
+        "key": "https://github.com/laravel/framework/pull/54226#0",
+        "family": "convention",
+        "relation": "different",
+        "lane": "architecture",
+        "folded": 3,
+        "goldenCategory": "Maintainability and Readability",
+        "context": "Repo Level"
+      },
+      {
+        "key": "https://github.com/alibaba/spring-ai-alibaba/pull/869#1",
+        "family": "convention",
+        "relation": "different",
+        "lane": "architecture",
+        "folded": 1,
+        "goldenCategory": "Security Vulnerability",
+        "context": "Repo Level"
+      },
+      {
+        "key": "https://github.com/linera-io/linera-protocol/pull/3075#2",
+        "family": "defect",
+        "relation": "different",
+        "lane": "performance",
+        "folded": 1,
+        "goldenCategory": "Code Defect",
+        "context": "Repo Level"
+      },
+      {
+        "key": "https://github.com/gofr-dev/gofr/pull/1355#2",
+        "family": "defect",
+        "relation": "different",
+        "lane": "architecture",
+        "folded": 3,
+        "goldenCategory": "Code Defect",
+        "context": "Repo Level"
+      }
+    ]
+  },
+  "price": {
+    "point": {
+      "comments": 1002,
+      "truePositives": 494,
+      "goldens": 1419,
+      "target": 0.4362
+    },
+    "devices": [
+      {
+        "label": "one-comment-per-folded-site",
+        "sites": 1249,
+        "atLineOnSites": 392,
+        "extraComments": 1249,
+        "creditsRequired": 307,
+        "conversion": 0.2458,
+        "coverage": 0.3139,
+        "needsShare": 0.7832,
+        "reachable": true
+      },
+      {
+        "label": "one-comment-per-three-concern-site",
+        "sites": 935,
+        "atLineOnSites": 346,
+        "extraComments": 935,
+        "creditsRequired": 238,
+        "conversion": 0.2545,
+        "coverage": 0.3701,
+        "needsShare": 0.6879,
+        "reachable": true
+      },
+      {
+        "label": "one-comment-per-architecture-led-site",
+        "sites": 1089,
+        "atLineOnSites": 267,
+        "extraComments": 1089,
+        "creditsRequired": 272,
+        "conversion": 0.2498,
+        "coverage": 0.2452,
+        "needsShare": 1.0187,
+        "reachable": false
+      },
+      {
+        "label": "one-comment-per-commented-site",
+        "sites": 1806,
+        "atLineOnSites": 434,
+        "extraComments": 1806,
+        "creditsRequired": 428,
+        "conversion": 0.237,
+        "coverage": 0.2403,
+        "needsShare": 0.9862,
+        "reachable": true
+      }
+    ]
+  },
+  "why": [
+    "The 434 at-line absent goldens sit on 434 covering comments among the 1806 this pool emits on 185 pull requests: the largest lane is architecture with 267 (61.52 %).",
+    "Of the 434 seats 392 (90.32 %) sit on a comment carrying more than one concern and 346 (79.72 %) on one carrying three; 88 (20.28 %) sit on a comment the actionability gate would remove.",
+    "Priced against the bar at 0.4362, a blind pass that writes one comment per folded site writes 1249 comments to reach 392 at-line goldens (31.39 % of its sites) and has to convert 307 of them: 78.32 % of the goldens on its sites against 24.58 % of its own comments.",
+    "A three-concern-site pass writes 935 comments for 346 goldens and needs 238 credits (68.79 %); the bar needs 35 credits at no extra comments, and a per-comment device needs at least 21.81 % of its added comments plus 34.02 at no volume."
+  ]
+}

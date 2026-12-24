@@ -62,29 +62,29 @@
   point — a row without one is not accepted, whatever its unit coverage, because the last three defects here were joins
   between components that each passed their own tests.</p>
   <ul class="tiles">
-    <li><b>171</b><span>capabilities</span></li>
-    <li><b>166</b><span>done</span></li>
+    <li><b>172</b><span>capabilities</span></li>
+    <li><b>167</b><span>done</span></li>
     <li><b>5</b><span>partial</span></li>
     <li><b>0</b><span>not built</span></li>
-    <li><b>164</b><span>with an end-to-end case</span></li>
-    <li><b>150</b><span>ours only</span></li>
+    <li><b>165</b><span>with an end-to-end case</span></li>
+    <li><b>151</b><span>ours only</span></li>
     <li><b>0</b><span>competitor only</span></li>
   </ul>
 </header>
 <nav>
-  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">171</span></button>
+  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">172</span></button>
   <button data-filter="NONE" aria-pressed="false">Not built <span style="opacity:.6">0</span></button>
   <button data-filter="PART" aria-pressed="false">Partial <span style="opacity:.6">5</span></button>
-  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">166</span></button>
+  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">167</span></button>
   <button data-filter="C" aria-pressed="false">Competitor only <span style="opacity:.6">0</span></button>
   <button data-filter="no-e2e" aria-pressed="false">No end-to-end case <span style="opacity:.6">7</span></button>
   <input id="q" type="search" placeholder="filter by capability, file or surface" aria-label="filter">
 </nav>
 <main>
   <section>
-    <h2>developer opening a pull request, I want a review I can act on<span class="count">32</span></h2>
+    <h2>developer opening a pull request, I want a review I can act on<span class="count">33</span></h2>
     <p class="mix">
-      <span class="mine">ours-only 26</span>
+      <span class="mine">ours-only 27</span>
       <span class="public">public 6</span>
       <span class="rival">competitor-only 0</span>
       <span class="gap">1 without an end-to-end case</span>
@@ -380,6 +380,15 @@
         <td class="proof"><code>the-complement-pass-price-is-read-from-committed-files (4)</code></td>
         <td><span class="state DONE">DONE</span></td>
         <td class="why">DONE (§379) — R-330. LLMReviewEngine.complement (default false) runs one call per file that already carries a finding after the lanes merge, with a numbered list of the posted comments in the prompt, asking for another concrete problem within 3 lines of one of them; rails keep added lines only, drop restatements at 50 % content-word share, cap at 3 per file, and file findings under source: 'complement' with kept / notAddedLine / notAtSite / duplicate / capped / notAPatch / files counters in the artifact. aacr-complement-price.mjs reads the 233-row record (775 commented files, 221 commented pull requests) against §366/§372's 129 credits at the 434 at-line absent goldens: 29.72 % conversion and 0.1665 credits per call, $0; at R-327's $0.000338 per call a 50-pull-request pass costs about $0.06–0.15 extra. The registered remarks: pair-complement arm (aacr-ablation-compare complement, §379) asks the pull-request arm F1 for +0.0281 without lowering the file arm. The 2026-12-24 pair dispatch 51483064521 read pull-request arm F1 0.3120 against 0.3135 (−0.0015) and file arm 0.3233 against 0.3382 (−0.0149) with recall flat; 224 calls kept 17 candidates (2 not an added line, 3 not at site), and the comparison job's claim-check download guard is fixed to exclude pair-complement. Falsified (§380): the pass stays off by default.</td>
+      </tr>
+      <tr data-state="DONE" data-who="O" data-e2e="true">
+        <td class="id">172</td>
+        <td class="cap">A researcher can see who covers the 434 at-line absent goldens — the lane, fold size and actionability of the covering comment — and what a blind comment-per-site pass would have to convert to clear the credit bar, at $0<span class="surface">scripts (aacr-atline-cover.mjs), benchmarks (aacr-atline-cover.json), CI (aacr-atline-cover.yml)</span></td>
+        <td><span class="tag O">ours only</span></td>
+        <td class="proof"><code>the-at-line-covering-comment-is-read-from-the-pool (11)</code></td>
+        <td class="proof"><code>the-at-line-covering-comment-is-read-from-committed-files (4)</code></td>
+        <td><span class="state DONE">DONE</span></td>
+        <td class="why">DONE (§381) — R-331. aacr-atline-cover.mjs joins the pool, the competitor record, the corpus index, the forty-seat labels and the credit bar at $0: 185 pull requests, 1 419 goldens, 1 806 findings, 683 absent, 434 at-line seats covered by architecture 267 (61.52 %), security 92, maintainability 41, testing 27, performance 7; golden class Maintainability and Readability 212 / Code Defect 177 / Performance 37 / Security 8; context Diff 206 / File 162 / Repo 66; folded 392 (90.32 %) and three-concern 346 (79.72 %); not actionable 88 (20.28 %). A blind site pass is priced at the 0.4362 target: folded-site 1 249 sites → 307 credits (24.58 % of comments, 78.32 % of its own goldens), three-concern 935 → 238 (68.79 %), architecture-led 1 089 → 272 (unreachable, 101.87 %), any-comment 1 806 → 428 (98.62 %); the bar itself asks 35 credits at no volume and a per-comment device at least 21.81 % plus 34.02 at no volume. --check recomputes byte for byte and --assert holds every partition, cross-tab, share, device, prose figure and the label join.</td>
       </tr>
       </tbody>
     </table>
