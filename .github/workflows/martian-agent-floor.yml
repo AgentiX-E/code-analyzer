@@ -1,0 +1,50 @@
+name: Martian Agent Floor
+
+# **The reading agent's folded arm at emission budget 7, priced at $0 before the fresh run is read.**
+#
+# The R-320 reading agent misses the Martian all-173 floor by 0.48 points (0.3810 against 0.3858). The per-file fold
+# cleared both floors once (0.4138 / 0.4204) and missed on its repeat (0.3747 / 0.3678, §378). §386 reads the three
+# committed agent pools at every per-pull-request emission budget and finds budget 7 the only budget that clears both
+# floors on both folded pools; a fresh dispatch is the confirmation. `benchmarks/martian-agent-floor.json` recomputes
+# every point from committed matrices and the committed corpus, and asserts the discovery and the confirmation.
+# No LLM call, no secret, no dependency to install.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [master]
+    paths:
+      - 'scripts/martian-agent-floor.mjs'
+      - 'scripts/martian-agent-floor.d.mts'
+      - 'benchmarks/martian-agent-floor.json'
+      - 'benchmarks/martian-pool-matrix-agent.json'
+      - 'benchmarks/martian-pool-matrix-agent-fold.json'
+      - 'benchmarks/martian-pool-matrix-agent-fold-r3.json'
+      - 'benchmarks/martian-pool-matrix-agent-fold-b7.json'
+      - 'benchmarks/martian/golden_comments/**'
+      - 'scripts/martian-pooled-price.mjs'
+      - 'scripts/lib/judge-matrix.mjs'
+      - 'scripts/lib/corpus-profile.mjs'
+      - 'tests/unit/scripts/the-agent-floor-profile-is-priced-before-it-is-bought.test.ts'
+      - 'tests/e2e/the-agent-floor-profile-is-read-from-committed-matrices.test.ts'
+      - '.github/workflows/martian-agent-floor.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  agent-floor:
+    name: Read the agent floor profile from committed files
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      # The CLI is a dependency-free .mjs: no pnpm install, no build, no network, no secret.
+      - name: Hold the committed floor record to its inputs
+        run: node scripts/martian-agent-floor.mjs --check benchmarks/martian-agent-floor.json
+
+      - name: Assert the floor record's own arithmetic and discovery
+        run: node scripts/martian-agent-floor.mjs --assert benchmarks/martian-agent-floor.json

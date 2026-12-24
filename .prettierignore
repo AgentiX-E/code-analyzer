@@ -405,3 +405,9 @@ benchmarks/hitl-cli.json
 # output is the artifact**, and the formatter is not a second author of it.
 benchmarks/martian-judge-matrix-shipped-at-five.json
 benchmarks/martian-selection-curve-shipped-at-five.json
+
+# **The same rule for the agent-floor record.** `benchmarks/martian-agent-floor.json` is written by
+# `scripts/martian-agent-floor.mjs` with `JSON.stringify(…, null, 2)` and re-derived byte for byte by `--check`; the
+# only disagreement with Prettier is that it collapses the nine-number budget sweep onto one line. The instrument is
+# the author of the record and the formatter is not a second one.
+benchmarks/martian-agent-floor.json
