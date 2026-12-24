@@ -1,0 +1,104 @@
+{
+  "version": "martian-budget-control-repeat-v1",
+  "comment": [
+    "**Whether the corroborated profile’s matched-volume residual survives a second identical control draw, decided by",
+    "the rule §387 pre-registered before dispatch.** Inputs: the corroborated refill matrix (245 comments), two",
+    "shipped@5 control matrices on the same 50 PRs, engine, judge and prompt, and the committed golden corpus. The",
+    "decisive statistic is the unweighted mean of the two pre-registered draws; the pooled-count reading is recorded",
+    "as a secondary number and does not decide. No model is called."
+  ],
+  "source": {
+    "gateMatrix": "benchmarks/martian-pool-matrix-corroborated-refill.json",
+    "gateRun": "51008354459",
+    "control1Matrix": "benchmarks/martian-judge-matrix-shipped-at-five.json",
+    "control1Run": "51558075566",
+    "control2Matrix": "benchmarks/martian-judge-matrix-shipped-at-five-r2.json",
+    "control2Run": "51588128433",
+    "corpus": "benchmarks/martian/golden_comments",
+    "pullRequests": 50
+  },
+  "resolution": 0.0281,
+  "floors": {
+    "all": 0.3858,
+    "core": 0.3735
+  },
+  "gate": {
+    "comments": 245,
+    "truePositives": 79,
+    "goldens": 173,
+    "precision": 0.3224,
+    "recall": 0.4566,
+    "f1": 0.378,
+    "coreComments": 245,
+    "coreTruePositives": 76,
+    "coreGoldens": 158,
+    "corePrecision": 0.3102,
+    "coreRecall": 0.481,
+    "coreF1": 0.3772,
+    "clearsBothFloors": false
+  },
+  "controls": [
+    {
+      "run": "51558075566",
+      "comments": 243,
+      "truePositives": 74,
+      "goldens": 173,
+      "precision": 0.3045,
+      "recall": 0.4277,
+      "f1": 0.3558,
+      "coreComments": 243,
+      "coreTruePositives": 70,
+      "coreGoldens": 158,
+      "corePrecision": 0.2881,
+      "coreRecall": 0.443,
+      "coreF1": 0.3491
+    },
+    {
+      "run": "51588128433",
+      "comments": 238,
+      "truePositives": 61,
+      "goldens": 173,
+      "precision": 0.2563,
+      "recall": 0.3526,
+      "f1": 0.2968,
+      "coreComments": 238,
+      "coreTruePositives": 58,
+      "coreGoldens": 158,
+      "corePrecision": 0.2437,
+      "coreRecall": 0.3671,
+      "coreF1": 0.2929
+    }
+  ],
+  "mean": {
+    "all": 0.3263,
+    "core": 0.321
+  },
+  "delta": {
+    "all": 0.0517,
+    "core": 0.0562
+  },
+  "spread": {
+    "all": 0.059,
+    "core": 0.0562
+  },
+  "rule": {
+    "name": "selection",
+    "text": "the gate selects better comments at matched volume: corroborated refill leads the two-control mean by at least the 0.0281 resolution on both all-173 and Core-158"
+  },
+  "secondary": {
+    "pooled": {
+      "comments": 481,
+      "truePositives": 135,
+      "goldens": 346,
+      "f1": 0.3265,
+      "coreTruePositives": 128,
+      "coreGoldens": 316,
+      "coreF1": 0.3212
+    },
+    "delta": {
+      "all": 0.0515,
+      "core": 0.056
+    }
+  },
+  "verdict": "corroborated refill 0.3780 / 0.3772 against the two-control mean 0.3263 / 0.3210 (controls 0.3558 and 0.2968 all-173); delta 0.0517 / 0.0562; rule selection"
+}

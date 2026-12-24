@@ -1,0 +1,102 @@
+{
+  "comment": [
+    "Our review engine's output, in the schema Martian's pipeline documents, for their judge to score.",
+    "",
+    "**The route matters and is recorded**: their `step0_fork_prs` installs a bot account and a tool on 50 forked",
+    "PRs. **This job has no bot account**, so **our reviews come from the engine reading each PR's diff** - the same",
+    "input every other tool saw. **The profile and judge model are theirs and are recorded by their pipeline**, not",
+    "by this file."
+  ],
+  "measuredAt": "2026-12-24",
+  "tool": "agentix-e",
+  "martianDir": "/tmp/martian",
+  "route": "engine-reads-diff (no bot account installed)",
+  "configuration": {
+    "remarks": "off",
+    "breadth": "shared",
+    "laneSet": "shipped",
+    "defectShapes": "on",
+    "contextProjection": "off",
+    "cachePrefix": "off",
+    "emission": "shipped",
+    "emissionOrder": "gate-before-budget",
+    "emissionBudget": 5,
+    "preCapJudged": "off",
+    "scope": "pull-request",
+    "agent": "off",
+    "shown": {
+      "chars": 1221702,
+      "of": 1533099
+    },
+    "ranking": "severity desc, path-crowding asc, score desc, arrival",
+    "order": "engine-rank",
+    "preCap": {
+      "candidates": 639,
+      "emitted": 238
+    }
+  },
+  "prsInGolden": 50,
+  "prsScored": 50,
+  "agentArm": null,
+  "prsWithoutDiff": 0,
+  "replayedFrom": null,
+  "symbolCrosscheck": null,
+  "totalFindings": 238,
+  "contextProjection": null,
+  "generationSpend": {
+    "calls": 250,
+    "failures": 0,
+    "retries": 0,
+    "unpricedCalls": 0,
+    "promptTokens": 2223525,
+    "cacheHitTokens": 2176212,
+    "cacheMissTokens": 47313,
+    "completionTokens": 423445,
+    "costUsd": 0.267693,
+    "cacheNeutralUsd": 0.587596,
+    "cacheHitRatio": 0.9787,
+    "byTag": [
+      {
+        "tag": "review:testing",
+        "calls": 50,
+        "promptTokens": 443965,
+        "cacheHitTokens": 434674,
+        "completionTokens": 99295,
+        "costUsd": 0.062275
+      },
+      {
+        "tag": "review:maintainability",
+        "calls": 50,
+        "promptTokens": 442115,
+        "cacheHitTokens": 432628,
+        "completionTokens": 91162,
+        "costUsd": 0.057418
+      },
+      {
+        "tag": "review:architecture",
+        "calls": 50,
+        "promptTokens": 442015,
+        "cacheHitTokens": 432497,
+        "completionTokens": 85916,
+        "costUsd": 0.054275
+      },
+      {
+        "tag": "review:security",
+        "calls": 50,
+        "promptTokens": 451315,
+        "cacheHitTokens": 441728,
+        "completionTokens": 74169,
+        "costUsd": 0.047265
+      },
+      {
+        "tag": "review:performance",
+        "calls": 50,
+        "promptTokens": 444115,
+        "cacheHitTokens": 434685,
+        "completionTokens": 72903,
+        "costUsd": 0.04646
+      }
+    ]
+  },
+  "skipped": null
+}

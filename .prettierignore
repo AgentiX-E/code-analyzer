@@ -406,6 +406,11 @@ benchmarks/hitl-cli.json
 benchmarks/martian-judge-matrix-shipped-at-five.json
 benchmarks/martian-selection-curve-shipped-at-five.json
 
+# **And the same rule for the repeat control's judge matrix.** `benchmarks/martian-judge-matrix-shipped-at-five-r2.json`
+# is the artifact the repeat run uploaded with `JSON.stringify(…, null, 2)`; Prettier would collapse its short arrays,
+# so the formatter is not a second author of the artifact.
+benchmarks/martian-judge-matrix-shipped-at-five-r2.json
+
 # **The same rule for the agent-floor record.** `benchmarks/martian-agent-floor.json` is written by
 # `scripts/martian-agent-floor.mjs` with `JSON.stringify(…, null, 2)` and re-derived byte for byte by `--check`; the
 # only disagreement with Prettier is that it collapses the nine-number budget sweep onto one line. The instrument is

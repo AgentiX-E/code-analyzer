@@ -34858,3 +34858,71 @@ matching, checks that the emitted rows equal the budget-7 slice, applies the tab
 or reading its inputs do not reproduce (`--check` byte-identical, `--assert`). `benchmarks/martian-agent-recall.json`
 is the record; unit and E2E suites pin the arithmetic, the three outcomes and tamper refusals;
 `.github/workflows/martian-agent-recall.yml` runs both checks at $0. Capability register row **179**.
+
+### 390 R-337 (2026-12-24): the matched-volume repeat reads 0.3263 / 0.3210 and the corroborated gate leads it by 0.0517 / 0.0562 — selection at matched volume, no default moves
+
+**1. The repeat and the mean.** The second shipped@5 control arm (run `51588128433`, same 50 PRs, engine, `deepseek-chat`
+judge and prompt as control 1) posted **238 comments / 61 true positives** → all-173 P **0.2563** / R **0.3526** / F1
+**0.2968**, Core-158 58 true positives → P **0.2437** / R **0.3671** / F1 **0.2929**. Control 1 (run `51558075566`,
+243 / 74) reproduces its §385 pin at 0.3558 / 0.3491. §387's decisive statistic is the unweighted mean of the two draws:
+`F̄ = (0.3558 + 0.2968) / 2 = 0.3263` and `CoreF̄ = (0.3491 + 0.2929) / 2 = 0.3210`. Against the corroborated refill
+arm (run `51008354459`, 245 / 79, 0.3780 / 0.3772) the gaps are **`D_all = +0.0517`** and **`D_core = +0.0562`**.
+
+**2. The rule.** Both denominators clear the **0.0281** resolution in the gate's favour, which is the §387 table's
+**`selection`** row: the gate selects better comments at matched volume across two controls; recorded as the
+matched-volume selection result, corroborated stays opt-in, and **no default moves**.
+
+**3. What the spread says about one-draw comparisons.** The draw-to-draw spread is **`|0.3558 − 0.2968| = 0.0590`**
+all and **0.0562** Core — a single control draw moves by more than twice the 0.0281 resolution. The two pre-registered
+draws straddle the shipped default's own reading (0.2991 / 0.2844); neither control clears a floor (0.3858 / 0.3735).
+The secondary pooled-count reading agrees with the mean (481 comments / 135 true positives → 0.3265 / 0.3212, gap
+0.0515 / 0.0560), and does not decide. §385's single-draw residual (+0.0222 / +0.0281) is therefore not the gate's
+matched-volume size: on the two-draw mean the gate's lead is nearly twice the resolution, and a one-draw control at
+budget 5 cannot resolve a three-point effect at all.
+
+**4. Acceptance and cost.** `prsScored == 50`, `prsWithoutDiff == 0`, `emissionBudget: 5`, `emission: 'shipped'`,
+`preCapJudged: 'off'`, `totalFindings: 238`, judge unanswered **0** (843 judged pairs, 827 cache hits). Generation:
+250 calls, 0 failures, 0 retries, 0 unpriced, **$0.2677** (cacheHitRatio 0.9787); only 16 judge pairs were not cached,
+so the run stays below the pre-registered $1 ceiling. Artifacts: `martian-harness-shipped-at-five-r2.json`,
+`field-comparison-shipped-at-five-r2.json`, `martian-judge-matrix-shipped-at-five-r2.json`.
+
+**5. The instrument.** `scripts/martian-budget-control-repeat.mjs` (+ `.d.mts`) recomputes the gate arm and both
+controls from the three committed matrices and the committed golden corpus, pins control 1 to its §385 reading, applies
+the §387 rule, records the spread and the pooled secondary reading, and refuses any verdict, mean, spread, pooled
+number or pin its inputs do not reproduce (`--check` byte-identical, `--assert`).
+`benchmarks/martian-budget-control-repeat.json` is the record; 5 unit and 6 E2E cases pin the four outcomes, the
+pinned control-1 reading and tamper refusals; `.github/workflows/martian-budget-control-repeat.yml` runs both checks at
+$0. Capability register row **180**.
+
+### 391 R-337 (2026-12-24): six reading rounds read 0.3669 / 0.3653 and miss both floors — refused, the budget-7 folded profile closes
+
+**1. The reading.** The six-round folded arm (run `51589771126`, 50/50 PRs, `agent: on`, `agent_fold: file`,
+`agent_rounds: 6`, `emission: shipped`, `emissionBudget: 7`, `precap: on`, judge `deepseek-chat`, unanswered 0) read
+**165 comments / 62 true positives** → all-173 P **0.3758** / R **0.3584** / F1 **0.3669**, Core-158 **59 true
+positives** → P **0.3576** / R **0.3734** / F1 **0.3653**. Against the §388 incumbent mean (0.3966 / 0.4007) and the
+unchanged floors (0.3858 / 0.3735) the draw misses both floors and both means, so §389's table fires **`refused`**: no
+default moves, and the budget-7 folded profile closes.
+
+**2. What the extra rounds did.** Six rounds per group (five reading rounds and the filing round) raised the pool from
+174 to **177 candidates** and from 160 to **165 emitted**, but true positives fell from 63 to **62** and precision from
+0.3938 to 0.3758: five more comments produced one fewer match. The wider read budget did not add recall; the reading
+loop was saturating, not clipped by the three reading rounds it had at four-round policy. The round ceiling that bound
+on every pull request (§389) was real, and lifting it did not move what the reviewer files. Fold counters moved with
+the wider reads: 51 folded sites / 123 concerns / 72 comments removed (at four rounds: 62 / 148 / 86); 1,113 file
+accounts: 177 commented, 287 reviewed clean, **75 unaccounted** (down from 111) and 134 declared skipped (up from 111).
+The sixth round was taken by 49 of 50 first groups (`g1:r6` 49 calls against 50 at `g1:r5`); later groups also reached
+their fifth and sixth rounds (`r11` 47 / `r12` 44; `r17` 42 / `r18` 39), so the extra rounds were spent, not skipped.
+
+**3. Spend.** 2,674 model calls (1,826 at four rounds) and 5,446 tool calls, 0 failures, 0 retries, 0 unpriced, cache
+hit ratio 67.16 %, **$1.380143** (inside the pre-registered $1.20–1.40 expectation, below the $3 ceiling); judge
+unanswered 0. Artifacts: `martian-harness-agent-fold-b7-r6.json`,
+`martian-pool-comparison-agent-fold-b7-r6.json`, `martian-pool-matrix-agent-fold-b7-r6.json`,
+`martian-field-agent-fold-b7-r6.json`.
+
+**4. The instrument.** `scripts/martian-agent-recall.mjs` (+ `.d.mts`) recomputes the fresh draw's budget-7 slice and
+the incumbent three-draw mean from the committed matrices and corpus, checks the emitted rows equal the slice, pins the
+run reading (165 / 62 / 0.3669 / 0.3653 / refused), applies §389's table and refuses any verdict, mean or reading its
+inputs do not reproduce (`--check` byte-identical, `--assert`). `benchmarks/martian-agent-recall.json` is the record; 6
+unit and 5 E2E cases pin the arithmetic, the three outcomes, the run pin and tamper refusals;
+`.github/workflows/martian-agent-recall.yml` runs both checks at $0. Capability register row **179**. Cost
+**$1.380143**; cumulative R-324…R-337 ≈ **$11.11**.

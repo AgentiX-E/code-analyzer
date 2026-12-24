@@ -1,0 +1,110 @@
+{
+  "version": "martian-agent-recall-v1",
+  "comment": [
+    "**Whether a wider per-group reading budget moves the folded reading agent’s recall at budget 7, decided by the",
+    "rule §389 pre-registered before dispatch.** The fresh six-round run’s emitted budget-7 slice is read beside the",
+    "incumbent’s three-draw mean at the same budget (0.3966 all-173 / 0.4007 Core-158 from §388); the verdict is",
+    "above-the-band when both denominators beat the mean, floor-clearing when the floors clear inside the band, and",
+    "refused otherwise. No model is called."
+  ],
+  "source": {
+    "runs": {
+      "R-328": "51382718230",
+      "R-329": "51460296319",
+      "R-336": "51567938800",
+      "R-337": "51589771126"
+    },
+    "matrices": {
+      "R-328": "benchmarks/martian-pool-matrix-agent-fold.json",
+      "R-329": "benchmarks/martian-pool-matrix-agent-fold-r3.json",
+      "R-336": "benchmarks/martian-pool-matrix-agent-fold-b7.json",
+      "R-337": "benchmarks/martian-pool-matrix-agent-fold-b7-r6.json"
+    },
+    "harness": "benchmarks/martian-harness-agent-fold-b7-r6.json",
+    "field": "benchmarks/martian-field-agent-fold-b7-r6.json",
+    "corpus": "benchmarks/martian/golden_comments",
+    "pullRequests": 50
+  },
+  "floors": {
+    "all": 0.3858,
+    "core": 0.3735
+  },
+  "budget": 7,
+  "rounds": 6,
+  "incumbent": {
+    "draws": [
+      {
+        "draw": "R-328",
+        "run": "51382718230",
+        "comments": 161,
+        "truePositives": 71,
+        "f1": 0.4251,
+        "coreF1": 0.4326,
+        "clearsFloors": true
+      },
+      {
+        "draw": "R-329",
+        "run": "51460296319",
+        "comments": 174,
+        "truePositives": 67,
+        "f1": 0.3862,
+        "coreF1": 0.3795,
+        "clearsFloors": true
+      },
+      {
+        "draw": "R-336",
+        "run": "51567938800",
+        "comments": 160,
+        "truePositives": 63,
+        "f1": 0.3784,
+        "coreF1": 0.3899,
+        "clearsFloors": false
+      }
+    ],
+    "mean": {
+      "all": 0.3966,
+      "core": 0.4007
+    }
+  },
+  "reading": {
+    "comments": 165,
+    "truePositives": 62,
+    "goldens": 173,
+    "precision": 0.3758,
+    "recall": 0.3584,
+    "f1": 0.3669,
+    "coreComments": 165,
+    "coreTruePositives": 59,
+    "coreGoldens": 158,
+    "corePrecision": 0.3576,
+    "coreRecall": 0.3734,
+    "coreF1": 0.3653,
+    "clearsFloors": false,
+    "budget": 7,
+    "emittedAgreesWithSlice": true
+  },
+  "verdict": "refused",
+  "rule": {
+    "name": "refused",
+    "text": "the device does not clear the floors: no default moves and the budget-7 folded profile closes"
+  },
+  "agent": {
+    "call": "on",
+    "fold": "file",
+    "rounds": 6,
+    "emissionBudget": 7,
+    "prsScored": 50,
+    "prsWithoutDiff": 0,
+    "counters": {
+      "draftsFiled": 270,
+      "foldedSites": 51,
+      "foldedConcerns": 123,
+      "foldedRemoved": 72,
+      "toolCalls": 5446,
+      "modelCalls": 2674
+    },
+    "costUsd": 1.380143,
+    "judgeUnanswered": 0
+  },
+  "statement": "six rounds per group read all-173 0.3669 / Core-158 0.3653 against the incumbent mean 0.3966 / 0.4007 (floors 0.3858 / 0.3735): refused"
+}

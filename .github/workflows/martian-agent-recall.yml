@@ -1,0 +1,53 @@
+name: Martian Agent Recall
+
+# **The six-round reading agent at emission budget 7, read at $0 against the incumbent's three-draw mean.**
+#
+# §388 read the three committed folded draws as one sample: at emission budget 7 the mean is 0.3966 all-173 /
+# 0.4007 Core-158 with a draw-to-draw sd of 0.0250 / 0.0281. §389 raised the per-group round budget from four — which
+# bound on every pull request of the §386 run — to six so the agent reads five rounds before filing, and fixed the
+# outcome table before dispatch. `benchmarks/martian-agent-recall.json` recomputes the reading and the incumbent means
+# from committed matrices and the committed corpus and applies the table. This job holds the committed record to its
+# inputs and asserts its own arithmetic. No LLM call, no secret, no dependency to install.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [master]
+    paths:
+      - 'scripts/martian-agent-recall.mjs'
+      - 'scripts/martian-agent-recall.d.mts'
+      - 'benchmarks/martian-agent-recall.json'
+      - 'benchmarks/martian-pool-matrix-agent-fold.json'
+      - 'benchmarks/martian-pool-matrix-agent-fold-r3.json'
+      - 'benchmarks/martian-pool-matrix-agent-fold-b7.json'
+      - 'benchmarks/martian-pool-matrix-agent-fold-b7-r6.json'
+      - 'benchmarks/martian-harness-agent-fold-b7-r6.json'
+      - 'benchmarks/martian-field-agent-fold-b7-r6.json'
+      - 'benchmarks/martian/golden_comments/**'
+      - 'scripts/martian-agent-floor.mjs'
+      - 'scripts/martian-pooled-price.mjs'
+      - 'scripts/lib/judge-matrix.mjs'
+      - 'scripts/lib/corpus-profile.mjs'
+      - 'tests/unit/scripts/the-reading-budget-is-read-against-the-incumbent-mean.test.ts'
+      - 'tests/e2e/the-agent-recall-is-read-from-committed-files.test.ts'
+      - '.github/workflows/martian-agent-recall.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  agent-recall:
+    name: Read the six-round agent draw from committed files
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      # The CLI is a dependency-free .mjs: no pnpm install, no build, no network, no secret.
+      - name: Hold the committed recall record to its inputs
+        run: node scripts/martian-agent-recall.mjs --check benchmarks/martian-agent-recall.json
+
+      - name: Assert the recall record's own arithmetic and verdict
+        run: node scripts/martian-agent-recall.mjs --assert benchmarks/martian-agent-recall.json
