@@ -186,7 +186,7 @@ describe('the fold reaches the harness, the workflow and the record', () => {
   const field = text('scripts/martian-field.mjs');
 
   it('reads the switch in the harness, defaults it to off and refuses a name it does not know', () => {
-    expect(harness).toContain("process.env['MARTIAN_AGENT_FOLD'] ?? 'file'");
+    expect(harness).toContain("process.env['MARTIAN_AGENT_FOLD'] ?? 'off'");
     expect(harness).toContain("if (raw === 'off' || raw === 'file') return raw;");
     expect(harness).toContain('MARTIAN_AGENT_FOLD must be');
     // **The option is spread over the published arm rather than restated**, so the fold arm and the measured arm are
@@ -198,9 +198,9 @@ describe('the fold reaches the harness, the workflow and the record', () => {
 
   it('declares the dispatch input defaulting to off and passes it to the scoring step', () => {
     expect(workflow).toMatch(
-      /agent_fold:\n\s+description: '[^']*'\n\s+required: false\n\s+type: choice\n\s+default: 'file'\n\s+options: \['off', 'file'\]/u,
+      /agent_fold:\n\s+description: '[^']*'\n\s+required: false\n\s+type: choice\n\s+default: 'off'\n\s+options: \['off', 'file'\]/u,
     );
-    expect(workflow).toContain("MARTIAN_AGENT_FOLD: ${{ inputs.agent_fold || 'file' }}");
+    expect(workflow).toContain("MARTIAN_AGENT_FOLD: ${{ inputs.agent_fold || 'off' }}");
   });
 
   it('carries the fold in the readback’s configuration and checks the names it may hold', () => {

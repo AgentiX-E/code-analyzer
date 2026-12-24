@@ -1,0 +1,83 @@
+{
+  "version": "martian-fold-repeat-v1",
+  "comment": [
+    "**The run-to-run spread of the confirmed fold arm, applying the rule §376 pre-registered.** Inputs: the two",
+    "judged matrices of the same arm (R2 and R3), their fold-flag readings and the committed golden categories. No",
+    "model is called. The spread is the second run minus the first; agreement is per-pull-request comment counts,",
+    "commented-path Jaccard and the overlap of the goldens each run's maximum matching covers."
+  ],
+  "source": {
+    "firstMatrix": "benchmarks/martian-pool-matrix-agent-fold.json",
+    "firstFlags": "benchmarks/martian-fold-flags-agent-fold.json",
+    "secondMatrix": "benchmarks/martian-pool-matrix-agent-fold-r3.json",
+    "secondFlags": "benchmarks/martian-fold-flags-agent-fold-r3.json",
+    "firstRun": "51382718230",
+    "secondRun": "51460296319",
+    "pullRequests": 50
+  },
+  "floors": {
+    "all": 0.3858,
+    "core": 0.3735
+  },
+  "missBound": {
+    "all": 0.0106,
+    "core": 0.0112
+  },
+  "resolution": 0.0388,
+  "first": {
+    "comments": 175,
+    "truePositives": 72,
+    "goldens": 173,
+    "precision": 0.4114,
+    "recall": 0.4162,
+    "f1": 0.4138,
+    "coreComments": 175,
+    "coreTruePositives": 70,
+    "coreGoldens": 158,
+    "corePrecision": 0.4,
+    "coreRecall": 0.443,
+    "coreF1": 0.4204,
+    "clearsBothFloors": true
+  },
+  "second": {
+    "comments": 190,
+    "truePositives": 68,
+    "goldens": 173,
+    "precision": 0.3579,
+    "recall": 0.3931,
+    "f1": 0.3747,
+    "coreComments": 190,
+    "coreTruePositives": 64,
+    "coreGoldens": 158,
+    "corePrecision": 0.3368,
+    "coreRecall": 0.4051,
+    "coreF1": 0.3678,
+    "clearsBothFloors": false
+  },
+  "spread": {
+    "f1": -0.0391,
+    "coreF1": -0.0526,
+    "comments": 15,
+    "truePositives": -4,
+    "coreTruePositives": -6
+  },
+  "agreement": {
+    "sameCount": 23,
+    "differentCount": 27,
+    "meanAbsDelta": 0.86,
+    "maxAbsDelta": 3,
+    "sharedPaths": 144,
+    "unionPaths": 221,
+    "pathJaccard": 0.6516,
+    "matchedShared": 54,
+    "matchedUnion": 86,
+    "matchedJaccard": 0.6279,
+    "shareOfFirstMatched": 0.75
+  },
+  "rule": {
+    "name": "B",
+    "text": "the repeat differs from the first reading by more than the board resolution (0.0388): the fold clearance is not reproducible at this resolution and the measured clearance stands as one-run evidence"
+  },
+  "bothClearFloors": false,
+  "verdict": "two runs of the folded arm: 0.4138 / 0.4204 and 0.3747 / 0.3678; spread -3.91 / -5.26 points, comments 15, path Jaccard 0.6516, matched-golden overlap 54/86; rule B"
+}

@@ -479,6 +479,7 @@ function argumentsOf(argv) {
     check: '',
     assert: '',
     flagsFrom: '',
+    flagsOut: FLAGS_PATH,
     run: '',
   };
   for (let at = 0; at < argv.length; at += 1) {
@@ -493,6 +494,7 @@ function argumentsOf(argv) {
     else if (flag === '--check') options.check = value;
     else if (flag === '--assert') options.assert = value;
     else if (flag === '--flags-from') options.flagsFrom = value;
+    else if (flag === '--flags-out') options.flagsOut = value;
     else if (flag === '--run') options.run = value;
     else continue;
     at += 1;
@@ -520,9 +522,9 @@ function main(argv) {
       matrix: JSON.parse(readFileSync(local(options.matrix), 'utf8')),
       run: options.run,
     });
-    writeFileSync(local(FLAGS_PATH), `${JSON.stringify(flags, null, 2)}\n`);
+    writeFileSync(local(options.flagsOut), `${JSON.stringify(flags, null, 2)}\n`);
     process.stdout.write(
-      `MARTIAN-FOLD-GAP ${FLAGS_PATH} written: ${String(flags.totals.foldedSites)} folded sites, ` +
+      `MARTIAN-FOLD-GAP ${options.flagsOut} written: ${String(flags.totals.foldedSites)} folded sites, ` +
         `${String(flags.totals.foldedConcerns)} concerns, ${String(flags.totals.foldedRemoved)} removed\n`,
     );
   }

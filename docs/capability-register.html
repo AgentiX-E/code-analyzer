@@ -63,8 +63,8 @@
   between components that each passed their own tests.</p>
   <ul class="tiles">
     <li><b>170</b><span>capabilities</span></li>
-    <li><b>166</b><span>done</span></li>
-    <li><b>4</b><span>partial</span></li>
+    <li><b>165</b><span>done</span></li>
+    <li><b>5</b><span>partial</span></li>
     <li><b>0</b><span>not built</span></li>
     <li><b>163</b><span>with an end-to-end case</span></li>
     <li><b>149</b><span>ours only</span></li>
@@ -74,8 +74,8 @@
 <nav>
   <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">170</span></button>
   <button data-filter="NONE" aria-pressed="false">Not built <span style="opacity:.6">0</span></button>
-  <button data-filter="PART" aria-pressed="false">Partial <span style="opacity:.6">4</span></button>
-  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">166</span></button>
+  <button data-filter="PART" aria-pressed="false">Partial <span style="opacity:.6">5</span></button>
+  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">165</span></button>
   <button data-filter="C" aria-pressed="false">Competitor only <span style="opacity:.6">0</span></button>
   <button data-filter="no-e2e" aria-pressed="false">No end-to-end case <span style="opacity:.6">7</span></button>
   <input id="q" type="search" placeholder="filter by capability, file or surface" aria-label="filter">
@@ -88,7 +88,7 @@
       <span class="public">public 6</span>
       <span class="rival">competitor-only 0</span>
       <span class="gap">1 without an end-to-end case</span>
-      <span>0 partial</span>
+      <span>1 partial</span>
     </p>
     <table>
       <thead><tr><th>#</th><th>Capability</th><th>Ships at</th><th>Unit</th><th>End-to-end</th><th>State</th><th>What the state means</th></tr></thead>
@@ -354,14 +354,14 @@
         <td><span class="state DONE">DONE</span></td>
         <td class="why">DONE (§372) — R-327. creditCalibrate re-reads the 40-seat hand-labelled sample along the corpus category axis (Σ_c N_c·m_c/n_c, Wilson 95 % bounds) beside the context-stratified creditAim reading and records whether the two agree on reachability. On the 185-row / 1,419-golden pool at target 0.4362 (fold 35): convention 180.3 at-line goldens (109.6–286.0) against 179.7 from the context strata → 180 comments, 74 credits (41.11 %); defect 166.9 (114.4–261.3) against 196.2 → 167 comments, 71 credits (42.51 %); docs 49.9 (20.3–163.8) against 52.6 → 50 comments, 45 credits (90.00 %); performance 37.0 (7.6–110.3) against 5.5 → 37 comments, 43 credits (116.22 %) — unreachable; the two readings agree on the verdict for all four families (4 of 4). --check recomputes byte for byte and --assert holds every stratum, arm and verdict agreement; workflow aacr-credit-calibrate.yml is the $0 gate.</td>
       </tr>
-      <tr data-state="DONE" data-who="O" data-e2e="true">
+      <tr data-state="PART" data-who="O" data-e2e="true">
         <td class="id">169</td>
         <td class="cap">A reviewer can have the reading agent report a file's findings as one comment carrying every concern, and a researcher can see the fold priced at $0 and then confirmed against both Martian floors<span class="surface">packages/intelligence (review/agent/fold-file.ts, review-agent.ts), scripts (martian-agent-fold.mjs, martian-agent-cuts.mjs), benchmarks (martian-agent-fold.json, martian-agent-cuts.json, martian-*-agent-fold.json), CI (martian-agent-fold.yml, martian-agent-cuts.yml)</span></td>
         <td><span class="tag O">ours only</span></td>
         <td class="proof"><code>a-file-s-findings-are-posted-as-one-comment (8), the-reading-agent-s-fold-is-priced-before-the-device (11), no-cut-of-the-reading-agent-clears-the-martian-floor (8), the-agent-file-fold-clears-the-martian-floor (4)</code></td>
         <td class="proof"><code>the-agent-file-fold-is-priced-from-the-committed-artifacts (3), the-fold-confirmation-is-read-from-committed-artifacts (3)</code></td>
-        <td><span class="state DONE">DONE</span></td>
-        <td class="why">DONE (§374–§375) — R-328. The reading agent's per-file fold was pre-registered, priced at $0 from the R-320 verdict table (all 0.4244 / Core 0.4316 predicted) and confirmed on run 51382718230 at all 0.4138 / Core 0.4204 (175 comments, 72 / 70 TP, +3.28 / +3.52 over the unfolded arm, clearing 0.3858 / 0.3735 by 2.80 / 4.69), landing 1.06 / 1.12 below the union prediction because the fresh run emitted 175 comments against 171 and the judge credited 72 TP against the union's 73. The 26-cut refusal table found no cut clears the floor (best budget:15 0.3850). Cost $0.99 generation (cache-neutral $2.06; 1,826 calls, 0 failures; 778 judge pairs cached). The confirmed fold is the reading agent's harness-default profile (agent_fold: file), off still reproduces R-320, and the class default stays off so category profiles that read individual comments are unaffected.</td>
+        <td><span class="state PART">PART</span></td>
+        <td class="why">PART (§374–§375, §378) — R-328/R-329. The reading agent's per-file fold was pre-registered, priced at $0 from the R-320 verdict table (all 0.4244 / Core 0.4316 predicted) and confirmed on run 51382718230 at all 0.4138 / Core 0.4204 (175 comments, 72 / 70 TP, +3.28 / +3.52 over the unfolded arm, clearing 0.3858 / 0.3735 by 2.80 / 4.69), landing 1.06 / 1.12 below the union prediction because the fresh run emitted 175 comments against 171 and the judge credited 72 TP against the union's 73. The 26-cut refusal table found no cut clears the floor (best budget:15 0.3850). Cost $0.99 generation (cache-neutral $2.06; 1,826 calls, 0 failures; 778 judge pairs cached). The confirmed fold is the reading agent's harness-default profile (agent_fold: file), off still reproduces R-320, and the class default stays off so category profiles that read individual comments are unaffected. Why PART: the floor clearance was one-run evidence; the pre-registered repeat (§378, run 51460296319) reads all 0.3747 / Core 0.3678 (spread -3.91 / -5.26 against §375, Rule B), so agent_fold: file is withdrawn from the harness default to opt-in and off reproduces R-320. The fold code stays implemented, priced and tested; what failed is the reproducibility of clearing 0.3858 / 0.3735.</td>
       </tr>
       <tr data-state="DONE" data-who="O" data-e2e="true">
         <td class="id">170</td>

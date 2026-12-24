@@ -34093,3 +34093,60 @@ bounds the regeneration spread directly; this reading is its $0 companion. 19 un
 (`the-fold-gap-is-decomposed-before-it-is-explained`) and 3 E2E cases (`the-fold-gap-is-read-from-committed-files`)
 recompute the committed record byte for byte, refuse a tampered record, and exercise `--flags-from` on a temporary
 artifact directory. R-329 adds capability row 170.
+
+### 378 R-329 (2026-12-24): the identical repeat reads 0.3747 / 0.3678, the pre-registered Rule B fires, and the fold default is withdrawn to opt-in
+
+**1. The run.** One dispatch of `martian-harness.yml` on head `e535692b` (the §376 pre-registration, inputs identical
+to §374: `agent=on`, `agent_fold=file`, `competitor=off`, `max_pull_requests=50`, `scope=pull-request`,
+`lane_set=shipped`, `defect_shapes=on`, `emission=shipped`, `context_projection=off`, `cache_prefix=off`,
+`remarks=off`, `precap=on`, `max_usd=30`, `max_pairs=12000`, `upstream=off`), run
+[`51460296319`](https://github.com/AgentiX-E/code-analyzer/actions/runs/51460296319), completed **success** in 55
+minutes. Every §376 acceptance condition holds: `prsScored == 50`, `noRepository == 0`, `checkoutFailures == 0`,
+`configuration.agent: 'on'`, `configuration.agentFold: 'file'`, `foldedSites == 51 > 0`, judge 843 pairs with 0
+unanswered, workflow success. `preCap { candidates: 191, emitted: 190 }`, `totalFindings: 190`; the fold merged 118
+concerns (ledger) from 51 files into 51 comments, removing 67. The bodies themselves carry 116 `Also at line` paragraphs
+(65 removed): two concerns of the ledger's count are not present as paragraphs in the posted bodies - the same 51
+folded sites, so the concern split below is unaffected. Generation spend **$1.003042** (1,830 calls, 0 failures, 0
+retries, 0 unpriced; cache-neutral $2.092441); judge 843 pairs, 0 unanswered (`deepseek-chat` /
+`step3_judge_comments`). Committed artifacts: `benchmarks/martian-harness-agent-fold-r3.json`,
+`benchmarks/martian-pool-comparison-agent-fold-r3.json`, `benchmarks/martian-pool-matrix-agent-fold-r3.json`,
+`benchmarks/martian-field-agent-fold-r3.json`, `benchmarks/martian-fold-flags-agent-fold-r3.json`.
+
+**2. The two readings, and the spread that Rule B fires on.**
+
+| run (all-173 / Core-158)  | comments | TP all / Core |      P |      R |      F1 all |     F1 Core |
+| ------------------------- | -------: | ------------: | -----: | -----: | ----------: | ----------: |
+| R2 `51382718230` (§375)   |      175 |         72/70 | 0.4114 | 0.4162 |      0.4138 |      0.4204 |
+| R3 `51460296319` (repeat) |      190 |         68/64 | 0.3579 | 0.3931 |      0.3747 |      0.3678 |
+| spread (R3 − R2)          |      +15 |         -4/-6 |        |        | **-0.0391** | **-0.0526** |
+
+- **R3 misses both floors**: all 0.3747 against 0.3858 (−1.11 points), Core 0.3678 against 0.3735 (−0.57 points).
+- **Agreement:** 27 of 50 pull requests differ in comment count (23 same; mean |Δ| 0.86, max 3); commented-path Jaccard
+  **0.6516** (144 shared of 221); matched-golden overlap **54 of 86** (Jaccard 0.6279; 54 of R2's 72 true positives =
+  0.75). The two identical-arm runs are as far apart as the confirmation was from the frozen R-320 matrix (§377:
+  31/50, Jaccard 0.6476).
+- **Rule B (pre-registered in §376):** |spread| 0.0391 all and 0.0526 Core both exceed the board's 0.0388
+  resolution, so the clearance is not reproducible at this resolution and stands as one-run evidence. The falsifier
+  also fires (a repeat at or below either floor).
+
+**3. What the rule changes.** In the order §376 fixed before the run:
+
+- `agent_fold: file` is **withdrawn as the harness default to opt-in**: `.github/workflows/martian-harness.yml`
+  dispatches `default: 'off'` and `MARTIAN_AGENT_FOLD` falls back to `off`; `run-martian-harness.mjs` defaults
+  `MARTIAN_AGENT_FOLD` to `off`. The `file` arm stays nameable and recorded (`configuration.agentFold`); the
+  `ReviewAgent` class default was already `off` (§375) and the five-lane default (`agent: off`) is unchanged.
+- The floors stay **all ≥ 0.3858 / Core ≥ 0.3735**; no default claims the fold. The §375 reading remains a measured
+  one-run reading (0.4138 / 0.4204), not a reproducible clearance: two runs of the same arm span **3.91 / 5.26 points**,
+  which is the size of the board's own 50-pull-request resolution (3.88) and larger than the 0.48-point all gap the
+  fold was bought to close.
+- **Root cause of the §375 clearance:** not the fold's arithmetic - §377 showed folded text is credited at least as
+  well as single-concern text (0.6038 against 0.4262) - but the regeneration spread of the reading agent itself:
+  15 comments, 4 true positives and a 0.652 path overlap between two runs of the identical prompt, model and corpus.
+
+**4. Instruments and acceptance.** `scripts/martian-fold-repeat.mjs` (+ `.d.mts`, `benchmarks/martian-fold-repeat.json`,
+`martian-fold-gap.yml` companion `martian-fold-repeat.yml`) reads the two judged matrices, their fold-flag readings
+and the golden corpus at $0, applies the §376 rule, and recomputes byte for byte under `--check` / `--assert`. Unit:
+9 cases in `the-fold-repeat-applies-the-spread-rule` (synthetic Rule A/C/B fixtures, refusals, committed record
+recomputation from the committed runs); E2E: 3 cases in `the-fold-repeat-is-read-from-committed-files` (CLI `--check`,
+`--assert`, tampered refusal). R-328/R-329 adds capability row 170; row 169's status moves from `DONE` to `PART` with
+the non-reproducible clearance named. Cumulative R-324…R-329 spend ≈ **$5.62**.

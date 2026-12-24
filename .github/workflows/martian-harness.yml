@@ -153,15 +153,18 @@ on:
         type: choice
         default: 'off'
         options: ['off', 'on']
-      # **Whether the reading agent folds a file's findings into one comment (R-328, §374-§375).** `off` is the arm
-      # R-320's reading was bought on; `file` is the confirmed profile that cleared both Martian floors (175 comments,
-      # all 0.4138 / Core 0.4204) - one comment per file carrying every claim it filed. Read only when `agent: on`,
-      # recorded beside it as `configuration.agentFold`, and refused if it is not one of the two names.
+      # **Whether the reading agent folds a file's findings into one comment (R-328, §374-§378).** `off` is the arm
+      # R-320's reading was bought on and the default again since R-329: the fold cleared both Martian floors on one
+      # run (51382718230, all 0.4138 / Core 0.4204) and missed both on an identical repeat (51460296319, all 0.3747 /
+      # Core 0.3678), a spread of -3.91 / -5.26 points that fired the pre-registered Rule B, so its clearance stands
+      # as one-run evidence. `file` remains nameable as an opt-in profile: one comment per file carrying every claim
+      # it filed. Read only when `agent: on`, recorded beside it as `configuration.agentFold`, and refused if it is not
+      # one of the two names.
       agent_fold:
         description: 'Agent fold: one comment per finding (off) or one comment per file (file)'
         required: false
         type: choice
-        default: 'file'
+        default: 'off'
         options: ['off', 'file']
       # **The ceiling the run is allowed to spend, and it was not settable before this input existed.** The script has
       # read `LLM_MAX_USD` since the 8.53 USD run, defaulting to six - but the workflow never passed it, so a dispatch
@@ -344,7 +347,7 @@ jobs:
           MARTIAN_EMISSION_BUDGET: ${{ inputs.emission_budget || '' }}
           MARTIAN_SCOPE: ${{ inputs.scope || 'pull-request' }}
           MARTIAN_AGENT: ${{ inputs.agent || 'off' }}
-          MARTIAN_AGENT_FOLD: ${{ inputs.agent_fold || 'file' }}
+          MARTIAN_AGENT_FOLD: ${{ inputs.agent_fold || 'off' }}
           LLM_MAX_USD: ${{ inputs.max_usd || '6' }}
           MARTIAN_REPLAY: ${{ inputs.competitor == 'replay' && 'benchmarks/martian-candidates-open-code-review-deepseek.json' || '' }}
         run: node .github/scripts/run-martian-harness.mjs

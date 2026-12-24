@@ -169,14 +169,16 @@ const AGENT = String(process.env['MARTIAN_AGENT'] ?? 'off').toLowerCase() === 'o
 /**
  * **Whether the reading agent folds a file's findings into one comment** (`ReviewAgent`'s `fold` option, R-328).
  *
- * `off` is the arm the R-320 reading was bought on; `file` is the candidate profile §374 pre-registers - one comment
- * per file carrying every concern it filed, so the fold changes comment boundaries and no claim. It is read only when
+ * `off` is the arm the R-320 reading was bought on and the default again since R-329: the fold cleared both Martian
+ * floors on run 51382718230 (§375) and missed both on its identical repeat 51460296319 (§378), firing Rule B, so its
+ * clearance stands as one-run evidence. `file` is the opt-in profile §374 pre-registers - one comment per file
+ * carrying every concern it filed, so the fold changes comment boundaries and no claim. It is read only when
  * the agent runs, recorded as `configuration.agentFold` beside `configuration.agent`, and an unknown value is refused
  * rather than defaulted: a run that asked for a fold and silently got the unfolded arm would be priced as the wrong
  * product.
  */
 const AGENT_FOLD = (() => {
-  const raw = String(process.env['MARTIAN_AGENT_FOLD'] ?? 'file').toLowerCase();
+  const raw = String(process.env['MARTIAN_AGENT_FOLD'] ?? 'off').toLowerCase();
   if (raw === 'off' || raw === 'file') return raw;
   throw new Error(`MARTIAN_AGENT_FOLD must be 'off' or 'file', received ${JSON.stringify(raw)}`);
 })();

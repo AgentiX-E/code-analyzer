@@ -1,0 +1,50 @@
+name: Martian Fold Repeat
+
+# **The run-to-run spread of the confirmed fold arm, applying the rule §376 pre-registered at $0.**
+#
+# The §374 union prediction read all 0.4244 / Core 0.4316, the §375 confirmation read 0.4138 / 0.4204 and the §377
+# decomposition split the miss half denominator, half credit. Before the repeat ran, §376 fixed the decision rule:
+# Rule A when the spread lands within the predicted miss, Rule B when it exceeds the board's 0.0388 resolution, Rule C
+# between. `benchmarks/martian-fold-repeat.json` reads the two judged matrices and fold-flag records and publishes the
+# spread, the per-pull-request agreement, the matched-golden overlap and the rule the spread fires. This job holds the
+# committed record to its inputs and asserts its own arithmetic. No LLM call, no secret, no dependency to install.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [master]
+    paths:
+      - 'scripts/martian-fold-repeat.mjs'
+      - 'scripts/martian-fold-repeat.d.mts'
+      - 'benchmarks/martian-fold-repeat.json'
+      - 'benchmarks/martian-pool-matrix-agent-fold.json'
+      - 'benchmarks/martian-fold-flags-agent-fold.json'
+      - 'benchmarks/martian-pool-matrix-agent-fold-r3.json'
+      - 'benchmarks/martian-fold-flags-agent-fold-r3.json'
+      - 'benchmarks/martian/golden_comments/**'
+      - 'scripts/martian-pooled-price.mjs'
+      - 'scripts/lib/judge-matrix.mjs'
+      - 'scripts/lib/corpus-profile.mjs'
+      - 'tests/unit/scripts/the-fold-repeat-applies-the-spread-rule.test.ts'
+      - 'tests/e2e/the-fold-repeat-is-read-from-committed-files.test.ts'
+      - '.github/workflows/martian-fold-repeat.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  fold-repeat:
+    name: Read the fold repeat spread from committed files
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      # The CLI is a dependency-free .mjs: no pnpm install, no build, no network, no secret.
+      - name: Hold the committed repeat record to its inputs
+        run: node scripts/martian-fold-repeat.mjs --check benchmarks/martian-fold-repeat.json
+
+      - name: Assert the repeat record's own arithmetic and rule
+        run: node scripts/martian-fold-repeat.mjs --assert benchmarks/martian-fold-repeat.json
