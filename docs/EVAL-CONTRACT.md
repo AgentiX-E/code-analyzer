@@ -34690,3 +34690,53 @@ equal its budget-7 slice, applies the pre-registered table (verdict `refused`) a
 E2E suite `the-agent-floor-profile-is-read-from-committed-matrices` (6 cases); CI
 `.github/workflows/martian-agent-floor.yml` runs both checks at $0. Capability register row **177**. Cost this round
 **$0.964787** (one dispatch; cumulative R-324…R-336 ≈ **$9.46**).
+
+### 387 R-337 (2026-12-24): pre-registration — a second volume-matched shipped control arm at budget 5 on the Martian Code Review Bench
+
+**1. The question §385 left at its resolution edge.** R-335's volume-matched control (run `51558075566`, shipped
+emission at budget 5, 243 comments) read all-173 P 0.3045 / R 0.4277 / F1 **0.3558** and Core-158 P 0.2881 / R 0.4430 /
+F1 **0.3491** against the corroborated refill arm (run `51008354459`, 245 comments) at **0.3780 / 0.3772**. The
+pre-registered promotion rule's resolution is **0.0281**, and the gap landed at `D_all = 0.0222` and `D_core = 0.0281`
+(unrounded 0.02804): exactly one denominator cleared, which the §385 table maps to **inconclusive**. One control draw
+cannot say whether the +2.2 / +2.8 residual is a property of the gate or of the control's own draw — the folded reading
+agent's three draws spread 3.9 points (§386), and a single 243-comment reading carries that much regeneration noise.
+
+**2. Design: one identical repeat, no configuration change.** A single dispatch of `.github/workflows/
+martian-harness.yml` on the commit carrying this paragraph (`competitor: off`, `emission: shipped`, `emission_budget: 5`,
+`precap: off`, `scope: pull-request`, `lane_set: shipped`, `defect_shapes: on`, `context_projection: off`,
+`cache_prefix: off`, `remarks: off`, `breadth: shared`, `agent: off`, `agent_fold: off`, `upstream: off`,
+`max_pull_requests: 50`, `max_usd: 2`, `max_pairs: 6000`) produces control 2 on the same 50 PRs, the same engine, the
+same `deepseek-chat` judge and the same prompt as control 1. Nothing else moves: no product default, no floor, no
+corpus, no judge.
+
+**3. Cost ceiling and acceptance.** Generation makes the same 250 lane calls as control 1; expected generation cost
+**$0.26–0.55** (off-peak/peak) plus judge pairs inside the 6,000 ceiling, **total below $1**. Acceptance: `prsScored ==
+50`, `prsWithoutDiff == 0`, `emissionBudget: 5` and `emission: 'shipped'` recorded on the harness artifact, judge
+unanswered 0, no failure record. Committed artifacts: `martian-harness-shipped-at-five-r2.json`,
+`field-comparison-shipped-at-five-r2.json`, `martian-judge-matrix-shipped-at-five-r2.json`. The repeat's own reading
+and the two-control combination are recomputed at $0 by `scripts/martian-budget-control-repeat.mjs` from the committed
+matrices and the committed golden corpus.
+
+**4. Decision rule, fixed before dispatch.** Let `F1_c` and `Core_c` for `c ∈ {1, 2}` be the two controls' all-173 and
+Core-158 F1, and let `F1̄ = (F1_1 + F1_2) / 2`, `Core¯ = (Core_1 + Core_2) / 2` — **the unweighted mean of the two
+pre-registered draws** (each draw is one reading on the same 50 PRs; the pooled-count reading is recorded as a
+secondary number and does not decide). Let `D_all = F1(corroborated refill) − F1̄` and `D_core =
+CoreF1(corroborated refill) − Core¯`, with resolution **0.0281**.
+
+| outcome                                          | reading                                                                                       | action                                                                                                                                      |
+| ------------------------------------------------ | --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `D_all ≥ 0.0281` and `D_core ≥ 0.0281`           | the gate selects better comments at matched volume across two controls                        | recorded as the matched-volume selection result; corroborated stays opt-in; no default moves                                                 |
+| `abs(D_all) < 0.0281` and `abs(D_core) < 0.0281` | volume alone accounts for the gain; the gate adds nothing beyond budget on this corpus        | record the gain as a volume effect; `--emission-budget` is the named lever; corroborated stays opt-in; no default moves                      |
+| `D_all ≤ −0.0281` and `D_core ≤ −0.0281`         | the gate harms at matched volume                                                              | corroborated is retired as a Martian lever (it remains an AACR-neutral opt-in); no default moves                                             |
+| exactly one denominator clears                   | still inconclusive at this resolution                                                         | no product change; the question is recorded as closed for this control design (two draws), not re-bought a third time                        |
+
+Secondary, recorded without changing the rule: the draw-to-draw spread `|F1_1 − F1_2|` and `|Core_1 − Core_2|`, and
+whether control 2 alone clears any floor. **No default, floor or target moves in this round.** Targets stay AACR
+F1 ≥ 0.3739 and Martian all ≥ 0.3858 / Core ≥ 0.3735; the EMSE bar reading (0.9827 vs 0.8671) is untouched.
+
+**5. What the instrument will assert.** `scripts/martian-budget-control-repeat.mjs` reads the three committed
+matrices (corroborated refill, shipped@5 control 1, shipped@5 control 2), recomputes each arm's all-173 and Core-158
+counts and rates from the committed corpus and matching, reproduces the §385 control-1 reading exactly, computes the
+two-control mean and both deltas, applies the table above, and refuses any verdict, mean or delta its inputs do not
+reproduce (`--check` byte-identical, `--assert`). Unit and E2E cases cover the arithmetic, the four outcomes, the
+secondary spread and tamper refusals; `.github/workflows/martian-budget-control-repeat.yml` runs both checks at $0.
