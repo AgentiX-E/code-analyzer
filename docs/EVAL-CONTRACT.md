@@ -34572,3 +34572,74 @@ resolution invariant and tamper refusals); E2E suite `the-budget-control-is-read
 `field-comparison-shipped-at-five.json`, tampered delta/rule refusal, usage exit 2); CI
 `.github/workflows/martian-budget-control.yml` runs both checks at $0. Capability register row **176**. Cost this
 round **$0.547311** (one dispatch; cumulative R-324…R-335 ≈ **$8.50**).
+
+### 386 R-336 (2026-12-24): pre-registration — the reading agent's folded arm at emission budget 7 on the Martian Code Review Bench
+
+**1. The question the R-320 reading-agent reading left open.** The reading agent's unfolded arm (run `51220834459`,
+§349) posted 247 comments and read all-173 P 0.3239 / R 0.4624 / F1 **0.3810**, Core-158 P 0.3158 / R 0.4937 / F1
+**0.3852**: Core clears 0.3735 by 1.17 points, all-173 misses 0.3858 by **0.48**. The $0 refusal table of 26 single
+cuts of that pool (`benchmarks/martian-agent-cuts.json`, §374) found none that clears both floors — the best,
+`budget:15`, reads 0.3850, 0.08 short. The per-file fold then cleared both floors on one run (`51382718230`, all
+0.4138 / Core 0.4204) and its pre-registered repeat (`51460296319`) read 0.3747 / 0.3678: a spread of −3.91 / −5.26
+triggered Rule B (§376/§378) and the fold was withdrawn to opt-in. The queued question is whether **any** profile of
+this arm clears both floors in more than one independent reading.
+
+**2. The $0 discovery, read from the committed matrices before any dispatch.** The repository holds three agent
+matrices on the same 50 PRs, the same judge (`deepseek-chat`, `step3_judge_comments`) and the same golden corpus:
+the unfolded R-320 pool (258 candidates), the folded R-328 pool (176) and the folded R-329 repeat pool (191). Re-cutting
+each pool at a per-pull-request emission budget in arrival order — the harness's own order, `gate-before-budget`,
+`agent_fold: file` — gives:
+
+| budget | R-320 unfolded F1 all / Core (comments) | R-328 folded F1 all / Core (comments) | R-329 folded F1 all / Core (comments) |
+| -----: | --------------------------------------- | ------------------------------------- | ------------------------------------- |
+|      4 | 0.3373 / 0.3406 (165)                   | 0.4169 / 0.4247 (134) ✓               | 0.3730 / 0.3649 (138)                 |
+|      5 | 0.3667 / 0.3710 (187)                   | 0.4125 / 0.4197 (147) ✓               | 0.3681 / 0.3601 (153)                 |
+|      6 | 0.3723 / 0.3767 (203)                   | 0.4195 / 0.4268 (156) ✓               | 0.3728 / 0.3653 (165)                 |
+|  **7** | 0.3753 / 0.3797 (216)                   | **0.4251 / 0.4326 (161) ✓**           | **0.3862 / 0.3795 (174) ✓**           |
+|      8 | 0.3719 / 0.3760 (225)                   | 0.4189 / 0.4259 (166) ✓               | 0.3853 / 0.3787 (180)                 |
+|      9 | 0.3753 / 0.3795 (232)                   | 0.4198 / 0.4268 (170) ✓               | 0.3810 / 0.3743 (184)                 |
+|     10 | 0.3796 / 0.3838 (238)                   | 0.4162 / 0.4230 (173) ✓               | 0.3778 / 0.3710 (187)                 |
+|     11 | 0.3798 / 0.3840 (243)                   | 0.4150 / 0.4217 (174) ✓               | 0.3757 / 0.3689 (189)                 |
+|     12 | 0.3810 / 0.3852 (247)                   | 0.4138 / 0.4204 (175) ✓               | 0.3747 / 0.3678 (190)                 |
+
+✓ marks both floors cleared (all ≥ 0.3858, Core ≥ 0.3735). **Budget 7 is the only budget that clears both floors on
+both folded pools**: R-328 re-cut at 7 is 161 comments / 71 TP / P 0.4410 / R 0.4104 / F1 0.4251 and Core 69 TP / P
+0.4286 / R 0.4367 / F1 0.4326; R-329 re-cut at 7 is 174 comments / 67 TP / P 0.3851 / R 0.3873 / F1 0.3862 and Core
+63 TP / P 0.3621 / R 0.3987 / F1 0.3795. Budget 8 misses all-173 on R-329 by 0.0005 (0.3853); budgets 4–6 and 9–12
+fail at least one folded pool on all-173; the unfolded pool clears at no budget of the sweep. **Budget 7 was read off
+these two pools, which is exactly why the confirmation must be a fresh run and not another re-cut.**
+
+**3. Pre-registered arm, cost ceiling and acceptance (written before the dispatch).** One dispatch of
+`.github/workflows/martian-harness.yml` on the master head carrying this section, identical to the R-328/R-329 arms in
+every input but one:
+
+- corpus: all `max_pull_requests: 50` golden pull requests, their goldens and their judge;
+- our arm: `agent: on`, `agent_fold: file`, `emission: shipped`, `emission_budget: 7` (gate before budget, the
+  harness's `emissionOrder: gate-before-budget`), `precap: on`, `competitor: off`, `scope: pull-request`,
+  `lane_set: shipped`, `defect_shapes: on`, `context_projection: off`, `cache_prefix: off`, `remarks: off`,
+  `breadth: shared`, `upstream: off`, `max_usd: 6`, `max_pairs: 12000`;
+- judge: their pipeline's `deepseek-chat` `step3_judge_comments`, unchanged;
+- cost ceiling: expected generation **$1.0–1.3** (R-328 $0.989998, R-329 $1.003042 at the same settings) plus judge
+  pairs inside the 12,000 ceiling; cap `max_usd: 6`, total below **$3**.
+
+Acceptance (written before the artifact is read): `prsScored == 50` with `prsWithoutDiff == 0`, the artifact records
+`configuration.agent: 'on'`, `configuration.agentFold: 'file'` and `configuration.emissionBudget: 7`, the agent
+counters record `foldedSites > 0` and `noRepository == 0`, the judge has no unanswered pair, and the workflow run is
+`success`. A partial run is reported as partial and moves nothing.
+
+**4. Decision rule, fixed before the run.**
+
+| outcome of the accepted fresh run  | reading                                                                                                    | action                                                                                                                                                                                                   |
+| ---------------------------------- | ---------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **all ≥ 0.3858 and Core ≥ 0.3735** | the folded reading agent at an emission budget of 7 clears both Martian floors on a fresh, independent run | recorded as the reading agent's confirmed floor-clearing profile; **still opt-in** (`agent: off` remains the shipped arm; `agent` and `fold` keep their opt-in doors); no default, floor or target moves |
+| **either floor missed**            | the budget-7 profile does not reproduce the two committed re-cuts                                          | refused and recorded as refused; the reading-agent all-floor device closes for this profile; the next direction is not another budget sweep of the same pools                                            |
+
+Secondary, recorded without changing the rule: the fresh run's pre-cap pool is a third folded matrix; its budget
+curve is recomputed at $0 and reported beside the two committed ones.
+
+**5. What the instrument will assert.** A new $0 script `scripts/martian-agent-floor.mjs` reads the three committed
+agent matrices and the committed golden corpus, recomputes every budget's comments, true positives, rates and both
+denominators by per-pull-request maximum matching, asserts that budget 7 is the only budget clearing both floors on
+both folded pools, and (after the run) recomputes the fresh run's reading from its committed artifacts. Unit and E2E
+cases pin the arithmetic, the discovery claim and the tamper refusals; `.github/workflows/martian-agent-floor.yml`
+runs both checks at $0.
