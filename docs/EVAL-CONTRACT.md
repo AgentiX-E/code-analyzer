@@ -34150,3 +34150,53 @@ and the golden corpus at $0, applies the §376 rule, and recomputes byte for byt
 recomputation from the committed runs); E2E: 3 cases in `the-fold-repeat-is-read-from-committed-files` (CLI `--check`,
 `--assert`, tampered refusal). R-328/R-329 adds capability row 170; row 169's status moves from `DONE` to `PART` with
 the non-reproducible clearance named. Cumulative R-324…R-329 spend ≈ **$5.62**.
+
+### 379 R-330 (2026-12-24): pre-registration — the at-line complement pass, one call per commented file, targeting the 434 at-line absent goldens
+
+**1. The gap it targets.** §266/§267 left 683 absent goldens on the 185-row record: 434 at-line (63.5 %), 181
+elsewhere-on-file and 68 on a file with no finding. §267's forty-seat sample read **39 different claims and 1 same
+claim** on the at-line seats, so the bucket is not a wording gap: the reviewer already commented on the line and the
+judge credited a different reference comment there. Every device this repository has built to raise recall (fold,
+unfold, remarks, reach, budget sweep) added comments elsewhere; none reads a commented line and asks what else is true
+there.
+
+**2. The device.** `LLMReviewEngine` gains `complement?: boolean` (default `false`), implemented in
+`packages/intelligence/src/review/complement-lane.ts`. After a file's lanes are merged, one further call receives the
+patch and a numbered list of the comments the review already posted on that file (line, category, title, description)
+and is asked for at most one further concrete problem within `AT_LINE_WINDOW = 3` lines of an existing comment, a
+different claim rather than a restatement. Rails, applied in order: only added lines read from the patch; within three
+lines of an existing comment; content-word share below `COMPLEMENT_DUPLICATE_SHARE = 0.5` against every comment at the
+site; at most `COMPLEMENT_PER_FILE_CEILING = 3` per file. A file with no existing finding buys no call; text that is
+not a patch buys none either. Findings are filed under `complement` (`LLMReviewResult.source = 'complement'`), never
+under a lane, and counters `kept / notAddedLine / notAtSite / duplicate / capped / notAPatch / files` travel in the
+artifact.
+
+**3. The price, at $0.** `scripts/aacr-complement-price.mjs` (`benchmarks/aacr-complement-price.json`,
+`aacr-complement-price.yml`) reads the record's findings per pull request and the credit aim:
+
+| reading                                                            |                                    value | source                                           |
+| ------------------------------------------------------------------ | ---------------------------------------: | ------------------------------------------------ |
+| commented pull requests / commented files (one call each)          |                            221 / **775** | record `detail` rows (233 pulls, 1,816 findings) |
+| at-line population · credits the promotion rule needs              |                            434 · **129** | §366 / §372                                      |
+| conversion required over at-line sites · credits per call required |                 **29.72 %** · **0.1665** | 129 / 434 · 129 / 775                            |
+| defect · convention family bars (comments · credits · conversion)  |  196 · 77 · 39.29 % / 180 · 74 · 41.11 % | §372                                             |
+| docs · performance                                                 | 53 · 46 · 86.79 % / 6 · 36 · unreachable | §372                                             |
+
+At the measured lane call price of R-327 (`51362480501`: $0.272213 generation / 805 reviewer calls = $0.000338 per
+call), 50 pull requests buy about 166 calls (775 / 233 × 50) and **≈ $0.06–0.15** of extra generation on the pass arm.
+The pair dispatch buys both arms, so the run is expected at **$1.8–2.8** generation total (50 rows × two arms, one of
+which carries the pass).
+
+**4. The registered arm and the claim.** `aacr-bench.yml` input `remarks: pair-complement` plans two rows identical
+except `complement` in `configuration`: the shipped arm (`remarks: off`, `complement: false`) and the pass arm
+(`remarks: complement`, `complement: true`; `REMARKS` stays false). `aacr-ablation-compare.mjs` registers
+`complement` (§379 / R-330): **the pass raises the pull-request arm F1 by at least 0.0281 over the shipped arm on the
+same 50 pull requests, without lowering the file arm**, mechanism `recall-rises` (recall is what an at-line second
+claim should move; precision may not fall by more than a golden is worth). Falsifier: the paired difference fails the
+bar or the file arm falls; then the pass stays off by default and the reason is recorded. The workflow dispatch runs
+`dataset: aacr`, `competitor: off`, `max_pull_requests: 50`, `remarks: pair-complement`, `pair: off` — the comparison
+job reads the two artifacts by name and no other configuration key differs.
+
+**5. What is not claimed.** The pass is **off by default** because the shipped figures were all measured without it;
+this dispatch is a paired comparison, not a promotion. If the claim holds the next step is the promotion rule's own
+gate (same-LLM competitor rows and the promotion rule), not a default flip in this section.

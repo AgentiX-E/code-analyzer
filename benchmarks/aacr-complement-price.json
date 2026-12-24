@@ -1,0 +1,50 @@
+{
+  "version": "aacr-complement-price-v1",
+  "comment": [
+    "**What the at-line complement pass has to convert to clear the promotion bar.**",
+    "",
+    "Inputs: `benchmarks/aacr/competitor-baseline.json` (the findings each pull request carries, for the call",
+    "population) and `benchmarks/aacr-credit-aim.json` (the at-line credit requirement and the family bars). No",
+    "model is called; `--check` recomputes this file byte for byte and `--assert` holds every identity."
+  ],
+  "rowSet": {
+    "pullRequests": 233,
+    "commentedPullRequests": 221,
+    "commentedFiles": 775,
+    "findings": 1816
+  },
+  "atLine": 434,
+  "creditsRequired": 129,
+  "conversionRequired": 0.29723502304147464,
+  "creditsPerCallRequired": 0.1664516129032258,
+  "families": [
+    {
+      "family": "defect",
+      "comments": 196,
+      "creditsRequired": 77,
+      "conversion": 0.3929,
+      "reachable": true
+    },
+    {
+      "family": "convention",
+      "comments": 180,
+      "creditsRequired": 74,
+      "conversion": 0.4111,
+      "reachable": true
+    },
+    {
+      "family": "docs",
+      "comments": 53,
+      "creditsRequired": 46,
+      "conversion": 0.8679,
+      "reachable": true
+    },
+    {
+      "family": "performance",
+      "comments": 6,
+      "creditsRequired": 36,
+      "conversion": 6,
+      "reachable": false
+    }
+  ]
+}

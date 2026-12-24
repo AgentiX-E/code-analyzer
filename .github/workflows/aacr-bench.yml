@@ -242,9 +242,9 @@ on:
         #
         # **`off` is the default** because every published lane figure was measured without it, and `pair` is how the
         # device is priced: the same hundred pull requests reviewed twice inside one dispatch, differing in this line.
-        description: 'Remark pass: five lanes (off), the pass alone (on), or both arms (pair)'
+        description: 'Remark pass or at-line complement pass: five lanes (off), remark pass (on), both arms (pair), at-line complement pass (complement), or the complement pass beside the shipped arm (pair-complement)'
         type: choice
-        options: ['off', 'on', 'pair']
+        options: ['off', 'on', 'pair', 'complement', 'pair-complement']
         default: 'off'
 
       second_concern:
@@ -1275,7 +1275,7 @@ jobs:
     # upload; this is its third layer. **The verdict is a reading of two artifacts**, each of which names its own layout
     # and refuses to be a comparison of one run, so what decides whether there is a pair to read is the dispatch's gate -
     # and `!cancelled()` keeps a cancelled run from pairing whatever it happened to leave behind (§58.1).
-    if: ${{ !cancelled() && ((inputs.window || 'off') == 'pair' || (inputs.pair || 'off') == 'contract' || (inputs.agent || 'off') == 'pair' || (inputs.remarks || 'off') == 'pair' || (inputs.ensemble || 'off') == 'pair' || (inputs.ensemble || 'off') == 'pair-reader' || (inputs.second_concern || 'off') == 'pair' || (inputs.second_concern || 'off') == 'pair-fold' || (inputs.lane_set || 'off') == 'pair' || (inputs.lane_set || 'off') == 'pair-wide' || (inputs.lane_set || 'off') == 'pair-lean' || ((inputs.agent || 'off') != 'on' && ((inputs.pair || 'off') == 'on' || (inputs.pair || 'off') == 'falsifier' || (inputs.pair || 'off') == 'falsifier-v2' || (inputs.pair || 'off') == 'falsifier-v3' || (inputs.pair || 'off') == 'change-shape' || (inputs.pair || 'off') == 'falsifier-v4' || (inputs.idioms || 'off') == 'pair'))) }}
+    if: ${{ !cancelled() && ((inputs.window || 'off') == 'pair' || (inputs.pair || 'off') == 'contract' || (inputs.agent || 'off') == 'pair' || (inputs.remarks || 'off') == 'pair' || (inputs.remarks || 'off') == 'pair-complement' || (inputs.ensemble || 'off') == 'pair' || (inputs.ensemble || 'off') == 'pair-reader' || (inputs.second_concern || 'off') == 'pair' || (inputs.second_concern || 'off') == 'pair-fold' || (inputs.lane_set || 'off') == 'pair' || (inputs.lane_set || 'off') == 'pair-wide' || (inputs.lane_set || 'off') == 'pair-lean' || ((inputs.agent || 'off') != 'on' && ((inputs.pair || 'off') == 'on' || (inputs.pair || 'off') == 'falsifier' || (inputs.pair || 'off') == 'falsifier-v2' || (inputs.pair || 'off') == 'falsifier-v3' || (inputs.pair || 'off') == 'change-shape' || (inputs.pair || 'off') == 'falsifier-v4' || (inputs.idioms || 'off') == 'pair'))) }}
     timeout-minutes: 10
     steps:
       - name: Checkout
@@ -1424,6 +1424,16 @@ jobs:
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: aacr-bench-advisory-off-off-off-off-off-on-off-off-off-shipped-off-off
+          path: /tmp/with
+
+      # **The at-line complement pass, §379's device side.** A `remarks: pair-complement` dispatch uploads the shipped
+      # arm and the same arm with one extra call per file that already carries a finding; the comparison's
+      # registration asks the pull-request arm F1 to clear the promotion bar.
+      - name: Download the run with the at-line complement pass
+        if: (inputs.remarks || 'off') == 'pair-complement'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: aacr-bench-advisory-off-off-off-off-off-complement-off-off-off-shipped-off-off
           path: /tmp/with
 
       # **And the second-concern arm, which is §59's device side and the only arm whose two sides differ in one key.**

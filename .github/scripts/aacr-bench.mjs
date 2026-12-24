@@ -2592,8 +2592,16 @@ async function main() {
    * **Off by default**, because every published figure here was measured with the five lanes and a switch that cannot be
    * turned off cannot be compared with them.
    */
-  const REMARKS =
-    String(process.env['AACR_REMARKS'] ?? onOff(SHIPPED.knobs.remarks)).toLowerCase() === 'on';
+  const REMARKS_MODE = String(
+    process.env['AACR_REMARKS'] ?? onOff(SHIPPED.knobs.remarks),
+  ).toLowerCase();
+  const REMARKS = REMARKS_MODE === 'on';
+  /**
+   * **Whether the at-line complement pass runs: one further call per file that already carries a finding, told what the
+   * review said so it cannot restate it (§379's device).** `AACR_REMARKS=complement` selects the pass instead of the
+   * remark lane; the two are one slot of the same dispatch input because `workflow_dispatch` caps inputs at twenty-five.
+   */
+  const COMPLEMENT = REMARKS_MODE === 'complement';
   /**
    * **The shared defect-shape sweep, shipped on since R-267** after R-266's table accepted it (F1 0.3103 against the
    * shipped 0.2754, §297). It reads the file like the other shipped knobs, so a dispatch that names nothing measures the
@@ -2773,6 +2781,7 @@ async function main() {
     touchedLinesOf: (path) => shapeLinesForGate.get(path),
     idioms: IDIOMS,
     remarks: REMARKS,
+    complement: COMPLEMENT,
     secondConcern: SECOND_CONCERN,
     // **The fold**, passed to the engine that will merge and recorded in the artifact below: a run whose line said
     // `fold` while the engine emitted three comments would be §58.1 again, one device later.
@@ -2914,6 +2923,20 @@ async function main() {
     // the device working, and a rail that refused every line it named is the device measuring its own prompt.
     remarks: REMARKS
       ? { enabled: true, kept: 0, notAddedLine: 0, capped: 0, notAPatch: 0, files: 0 }
+      : { enabled: false },
+    // **What the at-line complement pass filed and refused**, with the same reading as the remark counters: a pass
+    // that filed nothing because the file was clean and one whose every candidate a rail refused are opposite findings.
+    complement: COMPLEMENT
+      ? {
+          enabled: true,
+          kept: 0,
+          notAddedLine: 0,
+          notAtSite: 0,
+          duplicate: 0,
+          capped: 0,
+          notAPatch: 0,
+          files: 0,
+        }
       : { enabled: false },
     // **What the category profile removed and why**, filled during the loop and published beside the figure, because
     // **a precision that rose because two thirds of the emission left is a different claim from one that rose because
@@ -4436,6 +4459,17 @@ async function main() {
           totals.files += 1;
           totals.kept += selection.kept.length;
           totals.notAddedLine += selection.notAddedLine;
+          totals.capped += selection.capped;
+          if (selection.notAPatch) totals.notAPatch += 1;
+        }
+        if (COMPLEMENT) {
+          const selection = engine.lastComplement;
+          const totals = engineCounters.complement;
+          totals.files += 1;
+          totals.kept += selection.kept.length;
+          totals.notAddedLine += selection.notAddedLine;
+          totals.notAtSite += selection.notAtSite;
+          totals.duplicate += selection.duplicate;
           totals.capped += selection.capped;
           if (selection.notAPatch) totals.notAPatch += 1;
         }
@@ -6081,6 +6115,9 @@ async function main() {
         ceilingPerFile: REMARKS_PER_FILE_CEILING,
         why: '386 of 724 goldens had one of our findings on their own path and were still judged not to address them; 29 of 50 read goldens are maintainability or convention remarks',
       },
+      // **§379's at-line complement pass**, on the same slot as the remark pass because the workflow input cap is
+      // twenty-five: the boolean is the device, and the arm that runs it differs from the shipped one in this key alone.
+      complement: COMPLEMENT,
       // **The cap that §23.7 measured to bind**: 25 of one run's 225 drafts were refused a slot rather than found
       // wanting. **A figure from a capped run and a figure from an uncapped one are two reviewers**, so the number is a
       // coordinate of the figure beside `agent` rather than a detail of the harness.

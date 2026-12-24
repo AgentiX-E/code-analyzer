@@ -331,6 +331,17 @@ export const REGISTRATIONS = Object.freeze({
    * of an effect that is smaller than the instrument's resolution, so `confirmation` is empty for the same reason §8's
    * is.
    */
+  complement: {
+    section: '§379 (R-330)',
+    claim:
+      'one further call per file that already carries a finding, told what the review said so it cannot restate it, raises the pull-request arm F1 by at least 0.0281 against the shipped arm on the same pull requests, without lowering the file arm',
+    arm: 'pullRequest',
+    registeredGain: 0.0281,
+    guard: { arm: 'file', notLoweredBy: 0 },
+    mechanism: 'recall rises and precision does not fall by more than a golden is worth',
+    mechanismRule: 'recall-rises',
+    confirmation: [],
+  },
   remarks: {
     section: '§53 (R-25)',
     claim:

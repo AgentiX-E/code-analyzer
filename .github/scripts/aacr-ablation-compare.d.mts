@@ -90,6 +90,7 @@ export declare const REGISTRATIONS: Readonly<
     | 'idioms'
     | 'languageChecklist'
     | 'remarks'
+    | 'complement'
     | 'secondConcern'
     | 'secondConcern200'
     | 'sameSiteConcerns'

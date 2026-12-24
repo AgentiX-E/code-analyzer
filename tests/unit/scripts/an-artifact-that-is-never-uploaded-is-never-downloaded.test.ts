@@ -239,6 +239,13 @@ describe('the artifact names of the benchmark workflow', () => {
         uploaded[0]!,
         pair('remarks', 'on').find((arm) => arm['remarks'] === 'on')!,
       ),
+      // **And §379's at-line complement arm**, which buys the shipped arm and one further call per file that already
+      // carries a finding. It rides on the remark input's unused values because the dispatch cap is twenty-five, and
+      // the comparison downloads it by the name its matrix row produces.
+      expand(
+        uploaded[0]!,
+        pair('remarks', 'complement').find((arm) => arm['remarks'] === 'complement')!,
+      ),
       // **And the merge's arm**, because §56's device is dispatched by `ensemble: pair` and the comparison job is the
       // only thing that reads it: an arm that is paid for and never downloaded is the failure this file exists for.
       expand(
@@ -500,8 +507,8 @@ describe('the matrix is one experiment', () => {
       // is the only entry here whose configuration is not a constant. It is enumerated rather than bounded like the rest:
       // a dispatch nobody chose costs money, and this one is the control every future pair will be priced against.
       1,
-      1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2,
-      2, 2, 2, 2, 2, 2, 2, 8,
+      1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2,
+      2, 2, 2, 2, 2, 2, 2, 2, 2, 8,
     ]);
   });
 

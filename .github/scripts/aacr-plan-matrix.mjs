@@ -138,6 +138,8 @@ export const ALL_DISPATCHES = Object.freeze([
   { idioms: 'on' },
   { remarks: 'pair' },
   { remarks: 'on' },
+  { remarks: 'complement' },
+  { remarks: 'pair-complement' },
   { pair: 'falsifier-v4' },
   { pair: 'change-shape' },
   { pair: 'falsifier-v3' },
@@ -210,6 +212,10 @@ export function planMatrix(inputs = {}) {
   // --- remarks ----------------------------------------------------------------------------------------------------
   if (is(inputs.remarks, 'pair')) return [row(), row({ remarks: 'on' })];
   if (is(inputs.remarks, 'on')) return [row({ remarks: 'on' })];
+  // **§379's at-line complement pass rides on this input's unused values**, because the workflow has a hard limit of
+  // twenty-five inputs: `complement` is the device arm alone and `pair-complement` buys it beside the shipped arm.
+  if (is(inputs.remarks, 'pair-complement')) return [row(), row({ remarks: 'complement' })];
+  if (is(inputs.remarks, 'complement')) return [row({ remarks: 'complement' })];
 
   // --- `pair` names the contract of the device under test, and its half is always the baseline --------------------
   if (is(inputs.pair, 'falsifier-v4')) return [row({ adjudicate: 'falsifier-v4' }), row()];

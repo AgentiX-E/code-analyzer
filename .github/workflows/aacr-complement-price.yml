@@ -1,0 +1,36 @@
+name: AACR Complement Price
+
+# **How many calls the at-line complement pass buys and what each one has to convert.** R-325 priced the bar and R-327
+# aimed it at families; §379's pass is one further call per file that already carries a finding, so the price is
+# `creditsRequired / commentedFiles` and the family bars are the aim's. A $0 gate: no model call, no secret, no network.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [master]
+    paths:
+      - 'scripts/aacr-complement-price.mjs'
+      - 'benchmarks/aacr-complement-price.json'
+      - 'benchmarks/aacr/competitor-baseline.json'
+      - 'benchmarks/aacr-credit-aim.json'
+      - 'benchmarks/aacr-credit-price.json'
+      - '.github/workflows/aacr-complement-price.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  complement-price:
+    name: Price the at-line complement pass
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Hold the committed price to the files it came from
+        run: node scripts/aacr-complement-price.mjs --check benchmarks/aacr-complement-price.json
+
+      - name: Assert the identities the price rests on
+        run: node scripts/aacr-complement-price.mjs --assert benchmarks/aacr-complement-price.json

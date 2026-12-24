@@ -27,6 +27,11 @@ import { EVIDENCE_EXTRACTOR, attachEvidence } from '../evidence.js';
 import { detectIdioms } from '../idiom-rules.js';
 import { reachLine, type ReachNote } from '../index/cross-file.js';
 import { remarkPrompt, selectRemarks, type RemarkSelection } from '../remark-lane.js';
+import {
+  complementPrompt,
+  selectComplements,
+  type ComplementSelection,
+} from '../complement-lane.js';
 import { codeContextForSections, type CodeContextLimits } from './code-context.js';
 import { foldSites } from './fold-same-site.js';
 import {
@@ -383,6 +388,13 @@ export interface LLMReviewOptions {
    */
   remarks?: boolean;
   /**
+   * **Whether one further call reads the lines the review already commented on and asks what else is wrong there.**
+   * Defaults to **false**. The pass targets the at-line absent goldens (§266/§267: 434 of 683 sit on a line a comment
+   * already covers, and 39 of 40 read seats are a different claim), one call per file that carries a finding, with the
+   * existing comments listed in the prompt so the model cannot restate them.
+   */
+  complement?: boolean;
+  /**
    * **Where a lane's cross-file reach comes from, or `null` for a review that has no repository to consult.**
    *
    * **The index had one caller and it was a report** (§100): `buildRepoIndex` was measured by
@@ -420,7 +432,7 @@ export interface LLMReviewResult {
    * as a sixth lane would report a call the five did not make, and a reader comparing two runs would see the same lane
    * names and different products.**
    */
-  source?: 'idioms' | 'remarks';
+  source?: 'idioms' | 'remarks' | 'complement';
   /** Optional token usage tracking. */
   tokenUsage?: {
     promptTokens: number;
@@ -615,6 +627,7 @@ const DEFAULT_OPTIONS: Required<LLMReviewOptions> = {
   // a run that turns it on says so in its artifact, and a default of `true` would silently re-price every published
   // lane figure by one call per file.
   remarks: REVIEW_DEFAULTS.knobs.remarks,
+  complement: false,
   // **Off, because the range rule has merged unconditionally since the first run and every published figure was measured
   // under it.** The switch is §59's device: a finding of a *different category* whose range overlaps a survivor's is a
   // second concern at the site rather than a duplicate of it, and the run that turns it on says so in its artifact.
@@ -859,10 +872,18 @@ export class LLMReviewEngine {
       results.push(await this.reviewRemarks(diff, fileContext));
     }
     const merged = this.deduplicateAcrossLanes(results);
+    // **The at-line complement pass, after the merge because it reads what the review already said.** It is one call
+    // per file that carries a finding, its candidates are distinct from every existing comment at their site by
+    // construction, so it is appended rather than merged again.
+    const withComplement = this.options.complement
+      ? [...merged, await this.reviewComplement(diff, fileContext, merged)]
+      : merged;
     // **The free gate before the paid one**, and the order is not cosmetic: a claim a quoted line refutes is one the
     // adjudicator would have been paid to look at. **Neither device is on by default**, so this branch is empty on every
     // run that produced a figure in this repository.
-    const gated = this.options.falsify ? await this.gateClaims(merged, diff, fileContext) : merged;
+    const gated = this.options.falsify
+      ? await this.gateClaims(withComplement, diff, fileContext)
+      : withComplement;
     if (!this.options.adjudicate) return gated;
     return this.checkClaims(gated, diff, fileContext);
   }
@@ -959,8 +980,109 @@ export class LLMReviewEngine {
     }
   }
 
+  /**
+   * **One call per file, asked what else is true at the lines the review already commented on.**
+   *
+   * The prompt, the rails and the ceiling are `complement-lane.ts`'s. A file with no existing finding gets no call,
+   * because there is no commented site to complement. The candidates are filtered by the same coordinate filter as
+   * every lane and then by the at-line rail, so a second claim is filed only where the review already spoke.
+   */
+  async reviewComplement(
+    diff: GitDiff,
+    fileContext: string | undefined,
+    priorResults: readonly LLMReviewResult[],
+  ): Promise<LLMReviewResult> {
+    const startTime = Date.now();
+    const prior = priorResults
+      .filter((result) => result.success)
+      .flatMap((result) => result.findings)
+      .filter((finding) => String(finding.path ?? diff.filePath) === diff.filePath);
+    const empty: ComplementSelection = {
+      kept: [],
+      notAddedLine: 0,
+      notAtSite: 0,
+      duplicate: 0,
+      capped: 0,
+      notAPatch: true,
+    };
+    if (!fileContext || prior.length === 0) {
+      this.lastComplement = empty;
+      return {
+        filePath: diff.filePath,
+        lane: 'maintainability',
+        findings: [],
+        success: true,
+        durationMs: Date.now() - startTime,
+        source: 'complement',
+      };
+    }
+    const patch = fileContext;
+    const ctx: PromptContext = {
+      diffContent: this.truncateDiff(patch),
+      filePath: diff.filePath,
+      changeType: diff.changeType,
+      fileContext,
+      languageChecklist: this.options.languageChecklist,
+      promptOrder: this.options.promptOrder,
+      quoteGrounding: this.options.quoteGrounding,
+      determinism: this.options.determinism,
+      defectShapes: this.options.defectShapes,
+      cachePrefix: this.options.cachePrefix,
+      improvementContract: this.options.improvementContract,
+    };
+    try {
+      const result = await this.provider.complete(complementPrompt(ctx, prior), {
+        maxTokens: this.options.maxTokensPerLane,
+        temperature: this.options.temperature,
+        timeout: this.options.laneTimeout,
+        tag: 'review:complement',
+      });
+      this.spend.calls += 1;
+      if (result.usage) {
+        this.spend.promptTokens += result.usage.promptTokens;
+        this.spend.completionTokens += result.usage.completionTokens;
+        this.spend.cacheHitTokens += result.usage.cacheHitTokens ?? 0;
+      }
+      this.spend.costUsd += result.costUsd ?? 0;
+      const parsed = parseLLMResponse(result.content);
+      const selection = selectComplements(this.filterFindings(parsed, ctx), prior, patch);
+      this.lastComplement = selection;
+      return {
+        filePath: diff.filePath,
+        lane: 'maintainability',
+        findings: filedBy([...selection.kept], 'complement'),
+        success: true,
+        durationMs: Date.now() - startTime,
+        source: 'complement',
+        tokenUsage: result.usage,
+        costUsd: result.costUsd,
+      };
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : String(err);
+      this.lastComplement = empty;
+      return {
+        filePath: diff.filePath,
+        lane: 'maintainability',
+        findings: [],
+        success: false,
+        error: message,
+        durationMs: Date.now() - startTime,
+        source: 'complement',
+      };
+    }
+  }
+
   /** **What the last remark pass kept and what the two rails removed**, so a low count can be explained. */
   lastRemarks: RemarkSelection = { kept: [], notAddedLine: 0, capped: 0, notAPatch: false };
+  /** What the at-line complement pass filed and what its rails refused, per call. */
+  lastComplement: ComplementSelection = {
+    kept: [],
+    notAddedLine: 0,
+    notAtSite: 0,
+    duplicate: 0,
+    capped: 0,
+    notAPatch: false,
+  };
 
   /**
    * **The remarks the deterministic lane has to make about one diff, with no model call.**
