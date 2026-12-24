@@ -34486,3 +34486,51 @@ over R-333 and **+0.1156** over the code2DFD bar (`meetsBar: true`), with every 
 verdict and prose; `spring-service-recovery` gains the gateway-identifier case (13 cases total, branch coverage 96.04 %
 for the new module, workspace 95.60 %); the E2E CLI case pins version `spring-service-recovery-v2`. Capability register
 row **175**. Cost **$0**; cumulative R-324…R-334 ≈ **$7.95**.
+
+### 385 R-335 (2026-12-24): pre-registration — the volume-matched shipped control arm at budget 5 on the Martian Code Review Bench
+
+**1. The question the queued `shipped@4` arm left open.** R-314's paid confirmation (`51008354459`,
+`emission: corroborated`, gate-before-budget) posted **245 comments** and read all-173 P 0.3224 / R 0.4566 / F1
+**0.3780**, Core-158 P 0.3102 / R 0.4810 / F1 **0.3772**. The shipped reference (`50978119527`) posted **489** and read
+all-173 F1 0.2991 / Core 0.2844. Two things changed at once: an agreement gate (`require agreement 2`) and roughly half
+the volume, so the **+7.89 / +9.28** gain is not attributable to either alone. The queued control was named
+`shipped@4`; the committed shipped matrix re-cut at budget 4 emits 196 comments (all-173 F1 0.3360).
+
+**2. Design: the volume-matched control is budget 5, not budget 4.** The same committed re-cut (`benchmarks/
+martian-judge-matrix.json`, 173 goldens) at **budget 5** emits **244 comments** — one fewer than the 245 the corroborated
+refill arm posted — and is the curve's maximum all-173 F1 at **0.3405**. A single dispatch of `.github/workflows/
+martian-harness.yml` on the commit carrying this paragraph (`competitor: off`, `emission: shipped`,
+`emission_budget: 5`, `precap: off`, `scope: pull-request`, `lane_set: shipped`, `defect_shapes: on`,
+`context_projection: off`, `cache_prefix: off`, `remarks: off`, `breadth: shared`, `agent: off`, `agent_fold: off`,
+`upstream: off`, `max_pull_requests: 50`, `max_usd: 2`, `max_pairs: 6000`) produces it on the same 50 PRs, the same
+engine, the same `deepseek-chat` judge and the same prompt. Budget 4 stays reported from the committed matrix at $0 as
+the secondary curve point and is not dispatched.
+
+**3. Cost ceiling and acceptance.** Generation makes the same 250 lane calls as every shipped run; the expected cost is
+**$0.26–0.55** (off-peak/peak) plus judge pairs inside the 6,000 ceiling, **total below $1**. Acceptance: `prsScored ==
+50`, `prsWithoutDiff == 0`, `emissionBudget: 5` and `emission: 'shipped'` recorded on the harness artifact, no failure
+record. The fresh arm's artifact is committed as `martian-harness-shipped-at-five.json`,
+`field-comparison-shipped-at-five.json`, `martian-judge-matrix-shipped-at-five.json`; all-173 and Core-158 rows are
+recomputed by a new $0 instrument (`scripts/martian-budget-control.mjs`) from the matrix and the committed corpus.
+
+**4. Decision rule, fixed before dispatch.** Let `D_all = F1(corroborated refill) − F1(shipped@5)` and `D_core =
+CoreF1(corroborated refill) − CoreF1(shipped@5)`, with the promotion rule's resolution **0.0281**
+(`packages/intelligence/config/promotion-rule.json`).
+
+| outcome | reading | action |
+| --- | --- | --- |
+| `D_all ≥ 0.0281` and `D_core ≥ 0.0281` | the gate selects better comments at matched volume | corroborated stays the Martian precision profile; no default moves; the remaining all-floor gap (0.78 on the refill arm) is the next registered device |
+| `|D_all| < 0.0281` and `|D_core| < 0.0281` | volume alone accounts for the gain; the gate adds nothing beyond budget on this corpus | record the gain as a volume effect; `--emission-budget` is the named lever; corroborated stays opt-in; no default moves |
+| `D_all ≤ −0.0281` and `D_core ≤ −0.0281` | the gate harms at matched volume | corroborated is retired as a Martian lever (it remains an AACR-neutral opt-in); no default moves |
+| exactly one denominator clears | inconclusive at this resolution | no product change; the reading is recorded as inconclusive |
+
+Secondary, recorded without changing the rule: if the fresh shipped@5 arm clears both floors (all ≥ 0.3858, Core ≥
+0.3735), that clearance is published as a measured budget-5 result, and any promotion is a separate decision under
+`promotion-rule.json` with its own fresh confirmation. **No default, floor or target moves in this round.** Targets stay
+AACR F1 ≥ 0.3739 and Martian all ≥ 0.3858 / Core ≥ 0.3735; the EMSE bar reading (0.9827 vs 0.8671) is untouched.
+
+**5. What the instrument will assert.** The new $0 script reads the three committed records (corroborated refill matrix,
+shipped@5 matrix, shipped matrix re-cut), recomputes every count, rate, all-173 and Core-158 row from the committed
+corpus and matching, applies the table above, and refuses a verdict, delta or emitted count that its inputs do not
+reproduce (`--check` byte-identical, `--assert`). Unit and E2E cases pin the arithmetic, the four outcomes and the
+tamper refusals; `.github/workflows/martian-budget-control.yml` runs both checks at $0.
