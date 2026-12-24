@@ -765,8 +765,11 @@ export function parseAnnotationArguments(raw: string): Map<string, string> {
 /** Collect simple `String NAME = "literal"` constants declared in one file. */
 export function collectStringConstants(source: string): Map<string, string> {
   const out = new Map<string, string>();
-  const pattern =
-    /(?:^|[;\s])(?:public|private|protected)?\s*(?:static\s+)?(?:final\s+)?String\s+([A-Za-z_][A-Za-z0-9_]*)\s*=\s*((?:"(?:[^"\\]|\\.)*"\s*\+?\s*)+)\s*;/g;
+  const stringLiteral = '"(?:[^"\\\\]|\\\\.)*"';
+  const pattern = new RegExp(
+    `(?:^|[;\\s])(?:public|private|protected)?\\s*(?:static\\s+)?(?:final\\s+)?String\\s+([A-Za-z_][A-Za-z0-9_]*)\\s*=\\s*(${stringLiteral}(?:\\s*\\+\\s*${stringLiteral})*)\\s*;`,
+    'g',
+  );
   for (const match of source.matchAll(pattern)) {
     const name = match[1] as string;
     const expression = match[2] as string;
