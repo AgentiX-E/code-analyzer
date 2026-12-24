@@ -1,0 +1,108 @@
+{
+  "version": "martian-budget-control-v1",
+  "comment": [
+    "**Whether the corroborated profile’s Martian gain is selection or volume, decided by the control §385",
+    "pre-registered.** Inputs: the corroborated refill matrix (gate before budget, 245 comments), the fresh shipped",
+    "control matrix at budget 5 (five comments per pull request on the same 50 PRs, engine, judge and prompt), the committed",
+    "shipped matrix and the committed golden corpus. No model is called. All-173 and Core-158 are recomputed from",
+    "verdicts already paid for; the shipped matrix re-cut at budgets 4 and 5 is the $0 forecast of the control."
+  ],
+  "source": {
+    "gateMatrix": "benchmarks/martian-pool-matrix-corroborated-refill.json",
+    "gateRun": "51008354459",
+    "controlMatrix": "benchmarks/martian-judge-matrix-shipped-at-five.json",
+    "controlRun": "51558075566",
+    "shippedMatrix": "benchmarks/martian-judge-matrix.json",
+    "corpus": "benchmarks/martian/golden_comments",
+    "pullRequests": 50
+  },
+  "resolution": 0.0281,
+  "floors": {
+    "all": 0.3858,
+    "core": 0.3735
+  },
+  "gate": {
+    "comments": 245,
+    "truePositives": 79,
+    "goldens": 173,
+    "precision": 0.3224,
+    "recall": 0.4566,
+    "f1": 0.378,
+    "coreComments": 245,
+    "coreTruePositives": 76,
+    "coreGoldens": 158,
+    "corePrecision": 0.3102,
+    "coreRecall": 0.481,
+    "coreF1": 0.3772,
+    "clearsBothFloors": false
+  },
+  "control": {
+    "comments": 243,
+    "truePositives": 74,
+    "goldens": 173,
+    "precision": 0.3045,
+    "recall": 0.4277,
+    "f1": 0.3558,
+    "coreComments": 243,
+    "coreTruePositives": 70,
+    "coreGoldens": 158,
+    "corePrecision": 0.2881,
+    "coreRecall": 0.443,
+    "coreF1": 0.3491,
+    "clearsBothFloors": false
+  },
+  "delta": {
+    "all": 0.0222,
+    "core": 0.0281
+  },
+  "rule": {
+    "name": "inconclusive",
+    "text": "inconclusive at this resolution: exactly one denominator clears the 0.0281 resolution"
+  },
+  "forecast": {
+    "matrix": "benchmarks/martian-judge-matrix.json",
+    "shippedAtTwelve": {
+      "comments": 504,
+      "truePositives": 90,
+      "goldens": 173,
+      "precision": 0.1786,
+      "recall": 0.5202,
+      "f1": 0.2659,
+      "coreComments": 504,
+      "coreTruePositives": 84,
+      "coreGoldens": 158,
+      "corePrecision": 0.1667,
+      "coreRecall": 0.5316,
+      "coreF1": 0.2538
+    },
+    "budget4": {
+      "comments": 196,
+      "truePositives": 62,
+      "goldens": 173,
+      "precision": 0.3163,
+      "recall": 0.3584,
+      "f1": 0.336,
+      "coreComments": 196,
+      "coreTruePositives": 59,
+      "coreGoldens": 158,
+      "corePrecision": 0.301,
+      "coreRecall": 0.3734,
+      "coreF1": 0.3333
+    },
+    "budget5": {
+      "comments": 244,
+      "truePositives": 71,
+      "goldens": 173,
+      "precision": 0.291,
+      "recall": 0.4104,
+      "f1": 0.3405,
+      "coreComments": 244,
+      "coreTruePositives": 67,
+      "coreGoldens": 158,
+      "corePrecision": 0.2746,
+      "coreRecall": 0.4241,
+      "coreF1": 0.3333
+    }
+  },
+  "verdict": "corroborated refill 0.3780 / 0.3772 against shipped@5 0.3558 / 0.3491 (243 comments vs 245); delta 0.0222 / 0.0281; rule inconclusive"
+}

@@ -62,29 +62,29 @@
   point — a row without one is not accepted, whatever its unit coverage, because the last three defects here were joins
   between components that each passed their own tests.</p>
   <ul class="tiles">
-    <li><b>175</b><span>capabilities</span></li>
-    <li><b>170</b><span>done</span></li>
+    <li><b>176</b><span>capabilities</span></li>
+    <li><b>171</b><span>done</span></li>
     <li><b>5</b><span>partial</span></li>
     <li><b>0</b><span>not built</span></li>
-    <li><b>168</b><span>with an end-to-end case</span></li>
-    <li><b>154</b><span>ours only</span></li>
+    <li><b>169</b><span>with an end-to-end case</span></li>
+    <li><b>155</b><span>ours only</span></li>
     <li><b>0</b><span>competitor only</span></li>
   </ul>
 </header>
 <nav>
-  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">175</span></button>
+  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">176</span></button>
   <button data-filter="NONE" aria-pressed="false">Not built <span style="opacity:.6">0</span></button>
   <button data-filter="PART" aria-pressed="false">Partial <span style="opacity:.6">5</span></button>
-  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">170</span></button>
+  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">171</span></button>
   <button data-filter="C" aria-pressed="false">Competitor only <span style="opacity:.6">0</span></button>
   <button data-filter="no-e2e" aria-pressed="false">No end-to-end case <span style="opacity:.6">7</span></button>
   <input id="q" type="search" placeholder="filter by capability, file or surface" aria-label="filter">
 </nav>
 <main>
   <section>
-    <h2>developer opening a pull request, I want a review I can act on<span class="count">36</span></h2>
+    <h2>developer opening a pull request, I want a review I can act on<span class="count">37</span></h2>
     <p class="mix">
-      <span class="mine">ours-only 30</span>
+      <span class="mine">ours-only 31</span>
       <span class="public">public 6</span>
       <span class="rival">competitor-only 0</span>
       <span class="gap">1 without an end-to-end case</span>
@@ -416,6 +416,15 @@
         <td class="proof"><code>the-emse-spring-recovery-arm-is-scored-on-analyzed-applications (1)</code></td>
         <td><span class="state DONE">DONE</span></td>
         <td class="why">DONE (§384) — R-334. spring-service-recovery-v2 adds the gateway route-identifier rule: static href/action links, /api/&lt;name&gt;/ security matchers and /&lt;name&gt;/vN/api-docs Swagger resources on gateway modules resolve to application services (exact alias then suffix-stripped signature). Connections 371/14/3 F1 0.9776 (bar 0.8852), components 181/1/0 F1 0.9972 (bar 0.9753), endpoints 157/3/4 F1 0.9782 (bar 0.6641), combined 709/18/7 P 0.9902 / R 0.9752 / F1 0.9827 vs 0.8671 (+0.1156), +7 TP and 0 FP, cost $0; remaining residuals recorded as external-config, stale-gold or gold-convention facts.</td>
+      </tr>
+      <tr data-state="DONE" data-who="O" data-e2e="true">
+        <td class="id">176</td>
+        <td class="cap">A researcher can read whether the corroborated profile's Martian gain is selection or volume from a pre-registered matched-volume shipped control arm — the gate adds +2.22 all-173 / +2.81 Core-158 points at 243 against 245 comments, inconclusive at the 0.0281 resolution, for $0.547311<span class="surface">scripts (martian-budget-control.mjs), benchmarks (martian-budget-control.json, martian-judge-matrix-shipped-at-five.json, martian-harness-shipped-at-five.json, field-comparison-shipped-at-five.json), CI (martian-budget-control.yml)</span></td>
+        <td><span class="tag O">ours only</span></td>
+        <td class="proof"><code>the-budget-control-separates-selection-from-volume (11)</code></td>
+        <td class="proof"><code>the-budget-control-is-read-from-committed-files (5)</code></td>
+        <td><span class="state DONE">DONE</span></td>
+        <td class="why">DONE (§385) — R-335. The corroborated refill arm (245 comments, all 0.3780 / Core 0.3772) gained +7.89 / +9.28 over the shipped@12 reference (489 comments, 0.2991 / 0.2844), confounding the agreement gate with volume; §385 pre-registered a fresh shipped arm at budget 5 as the matched-volume control (244 comments on the committed matrix; budget 4, 196, kept as the $0 curve point). Run 51558075566 on commit 27997de3 emitted 243 comments (629 pre-cap, 250 calls, 0 failures, 97.87 % cache hits, $0.547311 generation, 852 judge pairs, 0 unanswered) and read all-173 P 30.45 % / R 42.77 % / F1 0.3558, Core-158 P 28.81 % / R 44.30 % / F1 0.3491. D_all 0.0222 and D_core 0.0281 (unrounded 0.02804) fire the pre-registered inconclusive rule (exactly one denominator clears 0.0281); volume explains 72 % / 70 % of the gate arm's gain and the residual sits at the resolution floor. No default, floor or target moved; corroborated stays opt-in and shipped@5 stays reachable only through --emission-budget 5; the control clears neither floor.</td>
       </tr>
       </tbody>
     </table>

@@ -34517,12 +34517,12 @@ recomputed by a new $0 instrument (`scripts/martian-budget-control.mjs`) from th
 CoreF1(corroborated refill) − CoreF1(shipped@5)`, with the promotion rule's resolution **0.0281**
 (`packages/intelligence/config/promotion-rule.json`).
 
-| outcome | reading | action |
-| --- | --- | --- |
-| `D_all ≥ 0.0281` and `D_core ≥ 0.0281` | the gate selects better comments at matched volume | corroborated stays the Martian precision profile; no default moves; the remaining all-floor gap (0.78 on the refill arm) is the next registered device |
-| `|D_all| < 0.0281` and `|D_core| < 0.0281` | volume alone accounts for the gain; the gate adds nothing beyond budget on this corpus | record the gain as a volume effect; `--emission-budget` is the named lever; corroborated stays opt-in; no default moves |
-| `D_all ≤ −0.0281` and `D_core ≤ −0.0281` | the gate harms at matched volume | corroborated is retired as a Martian lever (it remains an AACR-neutral opt-in); no default moves |
-| exactly one denominator clears | inconclusive at this resolution | no product change; the reading is recorded as inconclusive |
+| outcome                                          | reading                                                                                | action                                                                                                                                                 |
+| ------------------------------------------------ | -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `D_all ≥ 0.0281` and `D_core ≥ 0.0281`           | the gate selects better comments at matched volume                                     | corroborated stays the Martian precision profile; no default moves; the remaining all-floor gap (0.78 on the refill arm) is the next registered device |
+| `abs(D_all) < 0.0281` and `abs(D_core) < 0.0281` | volume alone accounts for the gain; the gate adds nothing beyond budget on this corpus | record the gain as a volume effect; `--emission-budget` is the named lever; corroborated stays opt-in; no default moves                                |
+| `D_all ≤ −0.0281` and `D_core ≤ −0.0281`         | the gate harms at matched volume                                                       | corroborated is retired as a Martian lever (it remains an AACR-neutral opt-in); no default moves                                                       |
+| exactly one denominator clears                   | inconclusive at this resolution                                                        | no product change; the reading is recorded as inconclusive                                                                                             |
 
 Secondary, recorded without changing the rule: if the fresh shipped@5 arm clears both floors (all ≥ 0.3858, Core ≥
 0.3735), that clearance is published as a measured budget-5 result, and any promotion is a separate decision under
@@ -34534,3 +34534,41 @@ shipped@5 matrix, shipped matrix re-cut), recomputes every count, rate, all-173 
 corpus and matching, applies the table above, and refuses a verdict, delta or emitted count that its inputs do not
 reproduce (`--check` byte-identical, `--assert`). Unit and E2E cases pin the arithmetic, the four outcomes and the
 tamper refusals; `.github/workflows/martian-budget-control.yml` runs both checks at $0.
+
+**6. The reading (run `51558075566`, 50/50 PRs, judge `deepseek-chat`, pre-registration commit `27997de3`).**
+The control arm scored the same fifty pull requests with `emission: 'shipped'`, `emissionOrder:
+'gate-before-budget'`, `emissionBudget: 5`, `preCapJudged: 'off'`, `agent: 'off'` and `defectShapes: 'on'`; 629 pre-cap
+candidates became **243 emitted** (seven pull requests had fewer than five admitted findings), with 250 generation
+calls, 0 failures, 0 retries, 97.87 % cache hits and **$0.547311** generation spend (cache-neutral $1.187117);
+852 judge pairs, 0 unanswered.
+
+| arm (run)                                        | emitted |  TP |  FP |  FN | P all-173 | R all-173 | F1 all-173 | P Core-158 | R Core-158 | F1 Core-158 |
+| ------------------------------------------------ | ------: | --: | --: | --: | --------: | --------: | ---------: | ---------: | ---------: | ----------: |
+| shipped@12 (R-312 `50978119527`)                 |     489 |  99 | 390 |  74 |   20.25 % |   57.23 % |     0.2991 |    18.81 % |    58.23 % |      0.2844 |
+| corroborated refill (R-314 `51008354459`)        |     245 |  79 | 166 |  94 |   32.24 % |   45.66 % | **0.3780** |    31.02 % |    48.10 % |  **0.3772** |
+| **shipped@5 control (R-335 `51558075566`)**      |     243 |  74 | 169 |  99 |   30.45 % |   42.77 % | **0.3558** |    28.81 % |    44.30 % |  **0.3491** |
+| $0 re-cut forecast, committed matrix at budget 5 |     244 |  71 | 173 | 102 |   29.10 % |   41.04 % |     0.3405 |    27.46 % |    42.41 % |      0.3333 |
+
+- **Rule fired: inconclusive.** `D_all = 0.0222` is below the 0.0281 resolution; `D_core = 0.0281` equals it on the
+  four-decimal readings (the unrounded counts give 0.02804, 0.00006 below the threshold). Exactly one denominator
+  clears, so the pre-registered table returns **no product change**; the reading is recorded as inconclusive.
+- **What the control explains.** Moving from 489 to 243 comments with no gate at all recovers **+5.67 all / +6.47
+  Core** of the corroborated arm's **+7.89 / +9.28** over the shipped@12 reference — about **72 % / 70 %** of the
+  gain. The residual the gate adds at matched volume is **+2.22 / +2.81** points, at or below the 0.0281 resolution.
+  The fresh control also read **+1.53 / +1.58** above its $0 re-cut forecast, the same fresh-sampling direction seen
+  in R-313 (0.3546 against the single-record re-cut 0.4145).
+- **Not promoted.** The control clears neither floor (0.3558 < 0.3858, 0.3491 < 0.3735); `shipped@5` stays reachable
+  only as `--emission-budget 5`, and `corroborated` stays an opt-in profile. The shipped default, both Martian floors
+  (all ≥ 0.3858 / Core ≥ 0.3735), the AACR target (F1 ≥ 0.3739) and the EMSE reading (0.9827 vs 0.8671) are
+  unchanged.
+
+**7. The check.** `scripts/martian-budget-control.mjs` (+ `.d.mts`) reads the three committed matrices and the
+committed golden corpus, recomputes all-173 and Core-158 by per-pull-request maximum matching, and applies the
+pre-registered rule; `benchmarks/martian-budget-control.json` is its byte-identical recomputation (`--check`) and
+holds every identity (`--assert`). Unit suite `the-budget-control-separates-selection-from-volume` (11 cases: all/Core
+arithmetic, emitted filter and budget slice, the four rule outcomes, floor verdicts, forecast, the promotion-rule
+resolution invariant and tamper refusals); E2E suite `the-budget-control-is-read-from-committed-files` (5 cases: CLI
+`--check`/`--assert`, the two runs and arms, agreement with `martian-harness-shipped-at-five.json` and
+`field-comparison-shipped-at-five.json`, tampered delta/rule refusal, usage exit 2); CI
+`.github/workflows/martian-budget-control.yml` runs both checks at $0. Capability register row **176**. Cost this
+round **$0.547311** (one dispatch; cumulative R-324…R-335 ≈ **$8.50**).

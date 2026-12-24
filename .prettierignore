@@ -397,3 +397,11 @@ benchmarks/verify-cache.json
 benchmarks/verify-external.json
 docs/verify-console.html
 benchmarks/hitl-cli.json
+
+# **The same rule for this round's two harness outputs.** `benchmarks/martian-judge-matrix-shipped-at-five.json`
+# (214 KB of per-candidate rows) and `benchmarks/martian-selection-curve-shipped-at-five.json` are written by the judge
+# pass and the curve script with `JSON.stringify(…, null, 2)`; Prettier's only disagreement is that it collapses short
+# arrays, so `--write` would make the committed file differ from the artifact the run uploaded. **The harness's own
+# output is the artifact**, and the formatter is not a second author of it.
+benchmarks/martian-judge-matrix-shipped-at-five.json
+benchmarks/martian-selection-curve-shipped-at-five.json

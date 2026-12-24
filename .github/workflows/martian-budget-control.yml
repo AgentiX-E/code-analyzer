@@ -1,0 +1,49 @@
+name: Martian Budget Control
+
+# **The volume-matched shipped control arm, applying the rule §385 pre-registered at $0.**
+#
+# The corroborated refill arm posted 245 comments and read all-173 F1 0.3780 / Core-158 0.3772; the shipped reference
+# posted 489 and read 0.2991 / 0.2844. One agreement gate and half the volume moved together, so §385 pre-registered a
+# fresh shipped arm at budget 5 — 244–245 comments on the committed matrix — as the volume-matched control, with a
+# decision rule fixed before dispatch. `benchmarks/martian-budget-control.json` recomputes both arms and the $0
+# re-cut forecast from committed matrices and the committed corpus, and applies the rule. This job holds the committed
+# record to its inputs and asserts its own arithmetic. No LLM call, no secret, no dependency to install.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [master]
+    paths:
+      - 'scripts/martian-budget-control.mjs'
+      - 'scripts/martian-budget-control.d.mts'
+      - 'benchmarks/martian-budget-control.json'
+      - 'benchmarks/martian-pool-matrix-corroborated-refill.json'
+      - 'benchmarks/martian-judge-matrix-shipped-at-five.json'
+      - 'benchmarks/martian-judge-matrix.json'
+      - 'benchmarks/martian/golden_comments/**'
+      - 'scripts/martian-pooled-price.mjs'
+      - 'scripts/lib/judge-matrix.mjs'
+      - 'scripts/lib/corpus-profile.mjs'
+      - 'tests/unit/scripts/the-budget-control-separates-selection-from-volume.test.ts'
+      - 'tests/e2e/the-budget-control-is-read-from-committed-files.test.ts'
+      - '.github/workflows/martian-budget-control.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  budget-control:
+    name: Read the budget control from committed files
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      # The CLI is a dependency-free .mjs: no pnpm install, no build, no network, no secret.
+      - name: Hold the committed control record to its inputs
+        run: node scripts/martian-budget-control.mjs --check benchmarks/martian-budget-control.json
+
+      - name: Assert the control record's own arithmetic and rule
+        run: node scripts/martian-budget-control.mjs --assert benchmarks/martian-budget-control.json
