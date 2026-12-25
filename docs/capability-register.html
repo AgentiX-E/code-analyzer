@@ -66,7 +66,7 @@
     <li><b>183</b><span>done</span></li>
     <li><b>5</b><span>partial</span></li>
     <li><b>0</b><span>not built</span></li>
-    <li><b>183</b><span>with an end-to-end case</span></li>
+    <li><b>184</b><span>with an end-to-end case</span></li>
     <li><b>167</b><span>ours only</span></li>
     <li><b>0</b><span>competitor only</span></li>
   </ul>
@@ -77,7 +77,7 @@
   <button data-filter="PART" aria-pressed="false">Partial <span style="opacity:.6">5</span></button>
   <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">183</span></button>
   <button data-filter="C" aria-pressed="false">Competitor only <span style="opacity:.6">0</span></button>
-  <button data-filter="no-e2e" aria-pressed="false">No end-to-end case <span style="opacity:.6">5</span></button>
+  <button data-filter="no-e2e" aria-pressed="false">No end-to-end case <span style="opacity:.6">4</span></button>
   <input id="q" type="search" placeholder="filter by capability, file or surface" aria-label="filter">
 </nav>
 <main>
@@ -675,7 +675,7 @@
       <span class="mine">ours-only 127</span>
       <span class="public">public 4</span>
       <span class="rival">competitor-only 0</span>
-      <span class="gap">5 without an end-to-end case</span>
+      <span class="gap">4 without an end-to-end case</span>
       <span>5 partial</span>
     </p>
     <table>
@@ -906,12 +906,12 @@
         <td><span class="state DONE">DONE</span></td>
         <td class="why">DONE (§177) — ComfyUI#7952 and #9560 name commits the remote no longer holds, so the competitor's git range fails before it reviews anything; the failure branch recognised only a credit refusal and scored every other failure as &quot;ran and found nothing&quot;, charging 11 goldens to its recall (R 0.3673 where the 48 rows it held rebuild 0.3764). The pricing shrank its own denominator to the arm's coverage at the same time, so the two instruments could not agree and the guard blamed the rows. Three outcomes are now named (credit, unreachable, ran), only the third scores a zero, the pricing's universe is the run's slice minus the unread keys it names, and a run that calls a pull request unread while a row exists for it is refused rather than believed</td>
       </tr>
-      <tr data-state="DONE" data-who="O" data-e2e="false">
+      <tr data-state="DONE" data-who="O" data-e2e="true">
         <td class="id">60</td>
         <td class="cap">A target is never set below the competitor under our LLM, and a baseline is the number its artifact carries<span class="surface">docs, harness</span></td>
         <td><span class="tag O">ours only</span></td>
         <td class="proof"><code>a-target-is-never-set-below-the-competitor</code></td>
-        <td class="proof"><span class="none">no end-to-end case</span></td>
+        <td class="proof"><code>a-target-is-never-set-below-the-competitor-under-our-model</code></td>
         <td><span class="state DONE">DONE</span></td>
         <td class="why">DONE (§178) — S63 was registered as code defect 0.3110 → ≥ 0.40: 0.3110 was the live board's reading after the diff repair moved it to 0.3828, and 0.40 sat below the competitor's 0.4641 under our DeepSeek. benchmarks/targets.json is now the single source; scripts/target-gate.mjs re-reads each artifact and refuses a target below its competitor, a baseline that disagrees with its source, an unreadable source, a selector matching no row, and an empty registry. Nine cases; wired into competitor-matrix.yml so a stale target fails a pull request</td>
       </tr>
@@ -1307,7 +1307,7 @@
         <td class="cap">A team that ships a review budget gets one derived from the pool it cuts, not one inherited from a pool that no longer exists<span class="surface">Benchmark, CI</span></td>
         <td><span class="tag O">ours only</span></td>
         <td class="proof"><code>a-budget-that-wins-on-one-board-and-loses-on-the-other-is-a-board-parameter</code></td>
-        <td class="proof"><code>— (the evidence is a re-cut over verdicts two runs already paid for; no dispatch is bought and no user story crosses HTTP)</code></td>
+        <td class="proof"><code>a-team-reads-the-budget-its-board-chose-not-a-constant</code></td>
         <td><span class="state DONE">DONE</span></td>
         <td class="why">DONE (§254) — R-236. cut-curve.mjs --split-half re-cuts a committed artifact and chooses the budget on one half of the pull requests, reporting on the other. On the four pools this corpus has produced the shipped twelve is below the maximum on every one: cap 1 33.56 → 34.74 at 32 (held out +1.65), cap 3 32.55 → 35.36 at 32 (+2.81), cap 3 + fold 40.39 → 42.94 at 32 with the split half choosing 20 (+2.17), Martian cap 3 + fold 33.45 → 36.85 at 8 (+0.69). The two boards disagree in opposite directions, and AACR itself will not hold still: across three folded pools the twenty-cut gains +2.49, +1.85 and +0.80 (mean +1.71) while twenty is −2.34 on Martian — summed, twelve 73.84 against twenty 73.99. promotion-rule.json refuses the move on its own minimumDelta: 0.0281, which two of the three AACR runs are under, so the constant stays and the finding is that the budget is a board parameter whose price is smaller than the bar — held by five assertions over three committed artifacts rather than by a table.</td>
       </tr>
