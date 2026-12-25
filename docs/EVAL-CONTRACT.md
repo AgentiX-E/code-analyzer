@@ -35303,3 +35303,62 @@ repeat in its own pre-registration.
 `martian-field-agent-fold-b7-discovery-repeat.json`), recomputes byte for byte (`--check`) and passes its arithmetic
 and pins (`--assert`); `martian-discovery-price.yml` checks both records at $0. The two pinned committed draws, the
 first fresh record and the rule do not move.
+
+### 401 R-342 (2026-12-25): pre-registration — a second independent reading pass, merged per file, priced at $0 from two committed draws
+
+**The question §400 leaves behind.** The discovery device was refused on its repeat because two identical dispatches of
+one arm drifted 5.63 points (0.4199 / 0.4150 and 0.3636 / 0.3677) against a 0.48-point floor gap. A single-draw
+challenger cannot be distinguished at that spread. **What the two draws do give is two independent samples of the same
+reader on the same fifty pull requests.**
+
+**What is priced, and at $0.** A product that reads each pull request twice independently and reports the **file-merged
+union**: every file either pass commented on appears once, carrying the union of the judge verdicts already committed
+for the two passes' comments there, scored by per-pull-request maximum matching on all-173 and Core-158. No verdict is
+re-made, no comment is rewritten, no model is called. The five committed folded budget-7 draws are read together for the
+variance block (R-328, R-329, R-336, R-340, R-341); the pair R-340 / R-341 differs only by sampling.
+
+**The rule, fixed before the record is written.** `two-pass-open` when the file-merged union of the two sampling draws
+clears both Martian floors (all-173 F1 ≥ 0.3858 and Core-158 F1 ≥ 0.3735) **and** files both passes named carry a higher
+credit rate than files only one pass named; `two-pass-closed` otherwise. An open verdict is a price for the next
+device, not a product change: **a paid two-pass arm must carry its own repeat and must clear both floors on both fresh
+draws**, under a cost envelope read from the two committed runs (`$2.058–$4.037` per two-pass arm, `$4.116–$8.074` for
+the arm plus its repeat, ceiling `$9`). No default, floor or target moves at this stage.
+
+**The record.** `benchmarks/martian-two-pass-price.json` (written by `scripts/martian-two-pass-price.mjs`), reproduced
+byte for byte with `--check` and held to its arithmetic and pins with `--assert`; CI `martian-two-pass-price.yml`.
+Capability row 184.
+
+### 402 R-342 (2026-12-25): reading — the file-merged union of two sampling draws clears both floors (234 / 84, 0.4128 / 0.4082) and both-pass files carry the credits; `two-pass-open`
+
+**1. The five folded budget-7 draws.**
+
+| draw  | run         | comments |  TP | all F1 | Core TP | Core F1 | clears |
+| ----- | ----------- | -------: | --: | -----: | ------: | ------: | ------ |
+| R-328 | 51382718230 |      161 |  71 | 0.4251 |      69 |  0.4326 | yes    |
+| R-329 | 51460296319 |      174 |  67 | 0.3862 |      63 |  0.3795 | yes    |
+| R-336 | 51567938800 |      160 |  63 | 0.3784 |      62 |  0.3899 | no     |
+| R-340 | 51727874018 |      189 |  76 | 0.4199 |      72 |  0.4150 | yes    |
+| R-341 | 51736170319 |      201 |  68 | 0.3636 |      66 |  0.3677 | no     |
+
+Mean **0.3946 / 0.3969**, sample sd **0.0268 / 0.0265**, range **0.0615 / 0.0649**, 3 of 5 clear both floors. The
+single-draw 95% band (±1.96 sd ≈ ±0.0525 all) is wider than the 0.48-point gap between the shipped arm and the floor.
+
+**2. The file-merged union of the two sampling draws.** 234 comments, **84 TP**, all **P 0.3590 / R 0.4855 / F1
+0.4128**; 80 Core TP, Core **P 0.3419 / R 0.5063 / F1 0.4082**. Both floors are cleared (+0.0270 all, +0.0347 Core).
+
+**3. Where the credits live.** Files named by both passes: **156 files, 72 credits** (rate **0.4615**; 70 Core). Files
+named by only one pass: 33 + 45 = **78 files, 12 credits** (rate **0.1538**; 10 Core). The shared files carry 86% of
+the merged credits from 67% of the files.
+
+**4. Verdict.** Under §401 this is **`two-pass-open`**. No paid run was bought in this round and **no default, floor or
+target moves**: `SHIPPED_AGENT_OPTIONS` stays as measured (`fold: off`, `discovery: 0`), Martian targets stay all
+0.3858 / Core 0.3735, AACR 0.3739, EMSE 0.9827 vs 0.8671. The next device is a second independent reading pass merged
+per file before the gates, with its own repeat (two fresh draws, both must clear both floors) and a $4.116–$8.074
+envelope against a $9 ceiling.
+
+**5. The register's user-story tables were also re-cut.** Twenty-two rows whose capability is a research instrument
+(ids 162–168, 170, 172–184, all whose text is "A researcher can …") sat in story 1's table because each round appended
+to the first table; they now sit under story 6, where they are described. Story 1 reads 23 rows (22 DONE / 1 PART / 17
+O / 6 P / 23 e2e / 19 unit), story 6 reads 127 (124 DONE / 3 PART / 123 O / 4 P / 114 e2e / 124 unit), total unchanged
+at 184 rows / 179 DONE / 5 PART / 163 O / 21 P / 0 C / 171 e2e / 161 unit. The §7 block and the per-story recount test
+hold the new split.

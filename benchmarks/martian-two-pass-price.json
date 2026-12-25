@@ -1,0 +1,238 @@
+{
+  "version": "martian-two-pass-price-v1",
+  "measuredAt": "2026-12-25",
+  "budget": 7,
+  "merge": "file",
+  "floors": {
+    "all": 0.3858,
+    "core": 0.3735
+  },
+  "rule": "two-pass-open when the file-merged union of the two independent readings clears both floors (all-173 F1 >= 0.3858, Core-158 F1 >= 0.3735) and files both passes named carry a higher credit rate than files only one pass named; two-pass-closed otherwise. A paid two-pass arm carries its own repeat and must clear both floors on both fresh draws.",
+  "draws": [
+    {
+      "key": "R-328",
+      "run": "51382718230",
+      "matrix": "benchmarks/martian-pool-matrix-agent-fold.json",
+      "reading": {
+        "comments": 161,
+        "truePositives": 71,
+        "goldens": 173,
+        "precision": 0.441,
+        "recall": 0.4104,
+        "f1": 0.4251,
+        "coreComments": 161,
+        "coreTruePositives": 69,
+        "coreGoldens": 158,
+        "corePrecision": 0.4286,
+        "coreRecall": 0.4367,
+        "coreF1": 0.4326,
+        "clearsFloors": true
+      }
+    },
+    {
+      "key": "R-329",
+      "run": "51460296319",
+      "matrix": "benchmarks/martian-pool-matrix-agent-fold-r3.json",
+      "reading": {
+        "comments": 174,
+        "truePositives": 67,
+        "goldens": 173,
+        "precision": 0.3851,
+        "recall": 0.3873,
+        "f1": 0.3862,
+        "coreComments": 174,
+        "coreTruePositives": 63,
+        "coreGoldens": 158,
+        "corePrecision": 0.3621,
+        "coreRecall": 0.3987,
+        "coreF1": 0.3795,
+        "clearsFloors": true
+      }
+    },
+    {
+      "key": "R-336",
+      "run": "51567938800",
+      "matrix": "benchmarks/martian-pool-matrix-agent-fold-b7.json",
+      "reading": {
+        "comments": 160,
+        "truePositives": 63,
+        "goldens": 173,
+        "precision": 0.3938,
+        "recall": 0.3642,
+        "f1": 0.3784,
+        "coreComments": 160,
+        "coreTruePositives": 62,
+        "coreGoldens": 158,
+        "corePrecision": 0.3875,
+        "coreRecall": 0.3924,
+        "coreF1": 0.3899,
+        "clearsFloors": false
+      }
+    },
+    {
+      "key": "R-340",
+      "run": "51727874018",
+      "matrix": "benchmarks/martian-pool-matrix-agent-fold-b7-discovery.json",
+      "reading": {
+        "comments": 189,
+        "truePositives": 76,
+        "goldens": 173,
+        "precision": 0.4021,
+        "recall": 0.4393,
+        "f1": 0.4199,
+        "coreComments": 189,
+        "coreTruePositives": 72,
+        "coreGoldens": 158,
+        "corePrecision": 0.381,
+        "coreRecall": 0.4557,
+        "coreF1": 0.415,
+        "clearsFloors": true
+      }
+    },
+    {
+      "key": "R-341",
+      "run": "51736170319",
+      "matrix": "benchmarks/martian-pool-matrix-agent-fold-b7-discovery-repeat.json",
+      "reading": {
+        "comments": 201,
+        "truePositives": 68,
+        "goldens": 173,
+        "precision": 0.3383,
+        "recall": 0.3931,
+        "f1": 0.3636,
+        "coreComments": 201,
+        "coreTruePositives": 66,
+        "coreGoldens": 158,
+        "corePrecision": 0.3284,
+        "coreRecall": 0.4177,
+        "coreF1": 0.3677,
+        "clearsFloors": false
+      }
+    }
+  ],
+  "variance": {
+    "draws": 5,
+    "all": {
+      "mean": 0.3946,
+      "sd": 0.0268,
+      "min": 0.3636,
+      "max": 0.4251,
+      "range": 0.0615,
+      "clearing": 3
+    },
+    "core": {
+      "mean": 0.3969,
+      "sd": 0.0265,
+      "min": 0.3677,
+      "max": 0.4326,
+      "range": 0.0649,
+      "clearing": 3
+    }
+  },
+  "pair": {
+    "keys": [
+      "R-340",
+      "R-341"
+    ],
+    "single": [
+      {
+        "key": "R-340",
+        "reading": {
+          "comments": 189,
+          "truePositives": 76,
+          "goldens": 173,
+          "precision": 0.4021,
+          "recall": 0.4393,
+          "f1": 0.4199,
+          "coreComments": 189,
+          "coreTruePositives": 72,
+          "coreGoldens": 158,
+          "corePrecision": 0.381,
+          "coreRecall": 0.4557,
+          "coreF1": 0.415,
+          "clearsFloors": true
+        }
+      },
+      {
+        "key": "R-341",
+        "reading": {
+          "comments": 201,
+          "truePositives": 68,
+          "goldens": 173,
+          "precision": 0.3383,
+          "recall": 0.3931,
+          "f1": 0.3636,
+          "coreComments": 201,
+          "coreTruePositives": 66,
+          "coreGoldens": 158,
+          "corePrecision": 0.3284,
+          "coreRecall": 0.4177,
+          "coreF1": 0.3677,
+          "clearsFloors": false
+        }
+      }
+    ],
+    "merged": {
+      "comments": 234,
+      "truePositives": 84,
+      "goldens": 173,
+      "precision": 0.359,
+      "recall": 0.4855,
+      "f1": 0.4128,
+      "coreComments": 234,
+      "coreTruePositives": 80,
+      "coreGoldens": 158,
+      "corePrecision": 0.3419,
+      "coreRecall": 0.5063,
+      "coreF1": 0.4082,
+      "clearsFloors": true,
+      "partition": {
+        "both": {
+          "files": 156,
+          "credits": 72,
+          "coreCredits": 70,
+          "creditRate": 0.4615,
+          "coreCreditRate": 0.4487
+        },
+        "aOnly": {
+          "files": 33,
+          "credits": 9,
+          "coreCredits": 7,
+          "creditRate": 0.2727,
+          "coreCreditRate": 0.2121
+        },
+        "bOnly": {
+          "files": 45,
+          "credits": 3,
+          "coreCredits": 3,
+          "creditRate": 0.0667,
+          "coreCreditRate": 0.0667
+        }
+      }
+    },
+    "singlePresenceCreditRate": 0.1538,
+    "decision": "two-pass-open"
+  },
+  "cost": {
+    "single": {
+      "halfPrice": 1.029008,
+      "fullPrice": 2.018514
+    },
+    "twoPass": {
+      "low": 2.058,
+      "high": 4.037
+    },
+    "paid": {
+      "low": 4.116,
+      "high": 8.0741,
+      "ceiling": 9
+    },
+    "note": "a two-pass arm buys two single readings; the two draws buy four; the low/high bound is the half-price and full-price API window (§400)."
+  },
+  "decision": "two-pass-open",
+  "next": {
+    "device": "a second independent reading pass merged per file before the gates",
+    "drawsRequired": 2,
+    "changeWhenFresh": "both fresh two-pass draws clear both floors; otherwise the device closes as the discovery repeat did"
+  }
+}

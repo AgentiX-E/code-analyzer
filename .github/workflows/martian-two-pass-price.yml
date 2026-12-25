@@ -1,0 +1,51 @@
+name: Martian Two-Pass Price
+
+# **Is a second independent reading pass merged per file worth building, read at $0?**
+#
+# `martian-two-pass-price.mjs` reads the five committed folded budget-7 reading-agent matrices and the golden corpus:
+# the five draws' readings and their variance, the file-merged union of the two draws that differ only by sampling
+# (R-340 / R-341), the credit partition between files both passes named and files only one named, the pre-registered
+# decision (`two-pass-open` when the merge clears both floors and shared files carry more credits than single files)
+# and the cost envelope of the paid arm and its repeat. No LLM call, no secret, no dependency to install.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [master]
+    paths:
+      - 'scripts/martian-two-pass-price.mjs'
+      - 'scripts/martian-two-pass-price.d.mts'
+      - 'benchmarks/martian-two-pass-price.json'
+      - 'benchmarks/martian-pool-matrix-agent-fold.json'
+      - 'benchmarks/martian-pool-matrix-agent-fold-r3.json'
+      - 'benchmarks/martian-pool-matrix-agent-fold-b7.json'
+      - 'benchmarks/martian-pool-matrix-agent-fold-b7-discovery.json'
+      - 'benchmarks/martian-pool-matrix-agent-fold-b7-discovery-repeat.json'
+      - 'benchmarks/martian/golden_comments/**'
+      - 'scripts/martian-agent-floor.mjs'
+      - 'scripts/martian-pooled-price.mjs'
+      - 'scripts/lib/corpus-profile.mjs'
+      - 'scripts/lib/judge-matrix.mjs'
+      - 'tests/unit/scripts/the-second-pass-is-priced-before-it-is-bought.test.ts'
+      - 'tests/e2e/the-two-pass-merge-is-read-from-the-committed-draws.test.ts'
+      - '.github/workflows/martian-two-pass-price.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  two-pass-price:
+    name: Read the two-pass merge's price from the committed draws
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      # The CLI is a dependency-free .mjs: no pnpm install, no build, no network, no secret.
+      - name: Hold the committed pricing record to its inputs
+        run: node scripts/martian-two-pass-price.mjs --check benchmarks/martian-two-pass-price.json
+
+      - name: Assert the pricing record's own arithmetic and pins
+        run: node scripts/martian-two-pass-price.mjs --assert benchmarks/martian-two-pass-price.json
