@@ -8,7 +8,7 @@
 // This is also the fuzzer OpenSSF Scorecard detects: its TypeScript language spec credits a repository whose `.ts`
 // files import `fast-check`, and `checks/raw/fuzzing.go` reads the import, not a comment.
 
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
 import { ArkTSProvider } from '../../packages/analyzer/src/languages/arkts.js';

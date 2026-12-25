@@ -14,7 +14,7 @@
 //   3. `collectDiffFacts` / `coversAddedLine` - arbitrary text never throws, an interval is an interval, and widening
 //      a range never turns a covered line uncovered.
 
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -350,15 +350,28 @@ describe('fuzz: matching and curve invariants', () => {
 
   it('the maximum matching is a graph property and ignores row order', () => {
     fc.assert(
-      fc.property(matchesArb, goldensArb, (matches, goldens) => {
-        const shuffled = fc.sample(
-          fc.shuffledSubarray(matches, { minLength: matches.length, maxLength: matches.length }),
-          1,
-        )[0]!;
-        expect(maximumMatchingCount(shuffled, goldens)).toBe(
-          maximumMatchingCount(matches, goldens),
-        );
-      }),
+      fc.property(
+        matchesArb,
+        goldensArb,
+        fc.integer({ min: 0, max: 0x7fffffff }),
+        (matches, goldens, seed) => {
+          // **The permutation is drawn by a seed rather than by `fc.sample`**: fast-check 5 made `sample` return a
+          // Promise, so the old call read `[0]` off a Promise, passed `undefined` into the matcher and the failure
+          // surfaced as an unhandled rejection rather than a shrinking counterexample.
+          const shuffled = [...matches];
+          let state = seed >>> 0;
+          for (let i = shuffled.length - 1; i > 0; i -= 1) {
+            state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+            const j = state % (i + 1);
+            const held = shuffled[i]!;
+            shuffled[i] = shuffled[j]!;
+            shuffled[j] = held;
+          }
+          expect(maximumMatchingCount(shuffled, goldens)).toBe(
+            maximumMatchingCount(matches, goldens),
+          );
+        },
+      ),
       { numRuns: 120 },
     );
   });
