@@ -35606,3 +35606,21 @@ rule is untouched and produces neither `confirmed` nor `refused`: the pair is **
 re-dispatched with identical inputs once the account is funded; nothing about the rule, the arm, the floors or the
 defaults changes in this round (`SHIPPED_AGENT_OPTIONS` stays `passes: 1`, `fold: 'off'`, `discovery: 0`,
 `corroboratedFirst: false`).
+
+### 409 R-347 (2026-12-25): the section 407 pair is re-dispatched on the current master once the account is funded — identical inputs, rule untouched
+
+**1. Why this section exists.** §408 recorded the §407 pair unread because DeepSeek answered `402 Insufficient
+Balance` at 34 of 50 pull requests. The account is funded again, so §407's recovery is executed exactly as §408 stated
+it: the same pre-registered pair, identical inputs, on `d4c4f529` (master at dispatch).
+
+**2. The dispatches.** D1 `51820149148` (started 17:13:38Z) and D2 `51820177390` (queued 17:13:52Z behind the same
+`martian-harness` concurrency group). Inputs, verbatim §407: `max_pull_requests: 50`, `agent: on`, `agent_fold: file`,
+`agent_rounds: 4`, `agent_discovery: on`, `agent_passes: 2`, `agent_corroborated_first: on`, `emission: shipped`,
+`emission_budget: 7`, `precap: on`, `competitor: off`, `scope: pull-request`, `lane_set: shipped`, `defect_shapes: on`,
+`context_projection: off`, `cache_prefix: off`, `remarks: off`, `breadth: shared`, `upstream: off`, `max_usd: 4.5`,
+`max_pairs: 12000`.
+
+**3. What does not move.** The §407 acceptance, decision rule, floors (all 0.3858 / Core 0.3735), defaults
+(`SHIPPED_AGENT_OPTIONS`: `passes: 1`, `fold: 'off'`, `discovery: 0`, `corroboratedFirst: false`) and targets (AACR
+0.3739, EMSE 0.9827 vs 0.8671) are untouched. The reading will be recorded against §407 exactly as pre-registered:
+`two-pass-corroborated-first-confirmed` or `two-pass-corroborated-first-refused`. Cost ceiling $9 for the pair.
