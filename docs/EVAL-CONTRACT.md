@@ -35402,3 +35402,21 @@ Secondary, recorded without changing the rule: each draw's comments, true positi
 counters, `passDrafts`, spend and cache ratio; the pair's mean. **No default, floor or target moves in this round**:
 `SHIPPED_AGENT_OPTIONS.passes` stays 1, `fold: off`, `discovery: 0`, Martian targets stay all ≥ 0.3858 / Core ≥
 0.3735, AACR 0.3739, EMSE 0.9827 vs 0.8671. The register gains row 185 for the option and its user-story E2E.
+
+### 405 R-344 (2026-12-25): pre-registration — the per-pass budget curve of the two-pass arm, and the re-cut of the two fresh draws
+
+**1. The pair curve.** §402 priced the two-pass merge at emission budget 7 because every committed folded draw was
+taken at 7. `scripts/martian-two-pass-budget.mjs` re-cuts the two committed one-pass draws of that arm (R-340, R-341)
+at every per-pass budget from 1 to 7 — each pass sliced to its first `b` rows in arrival order, then merged per file
+on the committed verdicts — and reads both floors on each budget. Rule fixed in the instrument before the record is
+written: `two-pass-budget-open` when a budget strictly below 7 clears both floors and files fewer comments than budget
+7; `two-pass-budget-closed` otherwise. The best clearing budget is the highest all-173 F1 among the clearing budgets,
+ties to the smaller budget.
+
+**2. The fresh re-cut, written down before the second draw exists.** D1 (`51758416963`) has concluded and D2
+(`51758420660`) is still in flight at the time this paragraph is committed. The emission budget is applied to a
+two-pass arm after every gate in arrival order and does not change what the reading loop reads, so the two committed
+two-pass matrices can be re-cut at any budget as the committed one-pass pools are. The rule, fixed before D2's
+artifact: take the best clearing budget the pair curve names and re-cut D1 and D2 at it; `two-pass-budget-fresh-open`
+when **both** fresh draws clear both floors at that budget, `two-pass-budget-fresh-closed` otherwise. No default, floor
+or target moves on this record.
