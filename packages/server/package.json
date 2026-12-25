@@ -58,7 +58,7 @@
     "@code-analyzer/intelligence": "workspace:*",
     "@code-analyzer/mcp": "workspace:^",
     "@code-analyzer/shared": "workspace:*",
-    "fastify": "^5.12.8",
+    "fastify": "^5.12.10",
     "graphql": "^17.1.0",
     "graphql-yoga": "^6.1.1"
   },
