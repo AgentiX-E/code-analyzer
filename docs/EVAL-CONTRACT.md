@@ -35587,3 +35587,22 @@ re-cut beside its corroborated-first reading. **No default, floor or target move
 `SHIPPED_AGENT_OPTIONS.corroboratedFirst` stays `false` beside `passes: 1`, `fold: 'off'`, `discovery: 0`; Martian
 targets stay all ≥ 0.3858 / Core ≥ 0.3735, AACR 0.3739, EMSE 0.9827 vs 0.8671. Register row 188 covers the option and
 the gap instrument.
+
+### 408 R-346 (2026-12-25): the §407 pair is unread — the account's balance ended D1 at 34 of 50 and D2 was cancelled while queued → `two-pass-corroborated-first-unread`
+
+**1. What was dispatched.** §407's pair on `5909e34c`: D1 `51798587753`, D2 `51798595259`.
+
+**2. What happened.** D1 started 14:20:28Z, scored 34 of 50 pull requests (`cal_dot_com` 10, `discourse` 10, `grafana` 10, `keycloak` 4) and failed at 15:37:10Z inside `Score the 50 PRs with our engine` when the provider answered
+`402 Insufficient Balance (request_id 10d2021b-484d-402b-a3d9-8ec42e2203f4)`. The harness reported `spend
+1.203686333999998 USD over 2228 calls (8831528 cached prompt tokens, 0 unpriced)`. The run's own ceiling was
+`max_usd: 4.5` and was not reached — the account-level balance was. D2 was still queued behind the same
+`martian-harness` concurrency group and was cancelled before it started; it spent nothing.
+
+**3. What does not exist.** No reading. The judge step never finished, so no field record, matrix, or counter file for
+the draw was written; a partial draw of 34 pull requests cannot be read against a 50-pull-request acceptance. The §407
+rule is untouched and produces neither `confirmed` nor `refused`: the pair is **`two-pass-corroborated-first-unread`**.
+
+**4. Cost and recovery.** The pair cost **$1.203686** in total, $0 on D2. The recovery is the same pre-registered pair
+re-dispatched with identical inputs once the account is funded; nothing about the rule, the arm, the floors or the
+defaults changes in this round (`SHIPPED_AGENT_OPTIONS` stays `passes: 1`, `fold: 'off'`, `discovery: 0`,
+`corroboratedFirst: false`).
