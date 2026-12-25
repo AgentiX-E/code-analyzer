@@ -217,9 +217,6 @@ importers:
       tree-sitter-scala:
         specifier: ^0.23.0
         version: 0.23.4(tree-sitter@0.25.0)
-      tree-sitter-sql:
-        specifier: ^0.1.0
-        version: 0.1.0
       tree-sitter-swift:
         specifier: ^0.7.1
         version: 0.7.1(tree-sitter@0.25.0)
@@ -508,9 +505,6 @@ importers:
       tree-sitter-scala:
         specifier: ^0.23.0
         version: 0.23.4(tree-sitter@0.25.0)
-      tree-sitter-sql:
-        specifier: ^0.1.0
-        version: 0.1.0
       tree-sitter-swift:
         specifier: ^0.7.1
         version: 0.7.1(tree-sitter@0.25.0)
@@ -3350,9 +3344,6 @@ packages:
     peerDependenciesMeta:
       tree-sitter:
         optional: true
-
-  tree-sitter-sql@0.1.0:
-    resolution: {integrity: sha512-8RDVqEGgtVj8FRJ8WkVEzNkfSflkABHJte4KoC1Dl1DucUL7qQzvnAVKVjVW+nGFD+lOgcdl0PkN/oy0/cIbww==}
 
   tree-sitter-swift@0.7.1:
     resolution: {integrity: sha512-pneKVTuGamaBsqqqfB9BvNQjktzh/0IVPR54jLB5Fq/JTDQwYHd0Wo6pVyZ5jAYpbztzq+rJ/rpL9ruxTmSoKw==}
@@ -6504,10 +6495,6 @@ snapshots:
       node-gyp-build: 4.8.4
     optionalDependencies:
       tree-sitter: 0.25.0
-
-  tree-sitter-sql@0.1.0:
-    dependencies:
-      nan: 2.30.0
 
   tree-sitter-swift@0.7.1(tree-sitter@0.25.0):
     dependencies:

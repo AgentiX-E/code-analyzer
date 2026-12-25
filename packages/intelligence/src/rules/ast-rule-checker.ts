@@ -192,7 +192,9 @@ const GRAMMAR_PACKAGES: Record<string, string> = {
   // `__tests__/yaml-rule-fallback.test.ts`): a working extraction traded for a silent one. Re-adding the entry is a change to the walker with
   // a measurement attached, not a dependency bump.
   toml: 'tree-sitter-toml',
-  sql: 'tree-sitter-sql',
+  // **SQL is deliberately absent**: the `tree-sitter-sql` package ships only `nodeTypeInfo` metadata and no compiled
+  // `Language` object, so the AST path was unreachable; the entry only bought a native build that fails on Node
+  // 22.23.4. SQL is parsed by the regex provider (`packages/analyzer/src/languages/sql.ts`).
   bash: 'tree-sitter-bash',
   html: 'tree-sitter-html',
   css: 'tree-sitter-css',

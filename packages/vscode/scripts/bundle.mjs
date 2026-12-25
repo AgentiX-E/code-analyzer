@@ -58,7 +58,6 @@ const treeSitter = [
   'tree-sitter-ruby',
   'tree-sitter-rust',
   'tree-sitter-scala',
-  'tree-sitter-sql',
   'tree-sitter-swift',
   'tree-sitter-typescript',
   'tree-sitter-zig',
