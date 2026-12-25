@@ -35219,3 +35219,35 @@ artifacts (`benchmarks/martian-pool-matrix-agent-fold-b7-discovery.json`,
 `benchmarks/martian-field-agent-fold-b7-discovery.json`; run `51727874018`), applies the outcome table and records it
 under `fresh`; `benchmarks/martian-discovery-price.json` recomputes byte for byte (`--check`) and passes its arithmetic
 and pins (`--assert`). No pinned draw, bar, bucket, histogram or decision of the two committed draws moved.
+
+### 399 R-341 (2026-12-25): pre-registration — repeat the one discovery question per pull request at the same arm
+
+**1. Why a repeat, fixed before it runs.** §398 read **all 0.4199 / Core 0.4150** (189 comments, 76 / 72 TP) on
+`51727874018`, above the §388 incumbent folded mean **0.3966 / 0.4007** and both §397 floors **0.3858 / 0.3735**. Under
+§397 that is `above-mean` on a single draw, and a single draw carries ±0.025; §397 names the repeat as the next
+registration. This paragraph registers the repeat **before** it runs, with its own table, so the second draw cannot be
+read under a rule written after seeing it.
+
+**2. The arm.** One dispatch of `.github/workflows/martian-harness.yml` on the commit carrying this paragraph with the
+identical inputs to §397/§398: `max_pull_requests: 50`, `agent: on`, `agent_fold: file`, `agent_rounds: 4`,
+`agent_discovery: on`, `emission: shipped`, `emission_budget: 7`, `precap: on`, `competitor: off`, `scope: pull-request`,
+`lane_set: shipped`, `defect_shapes: on`, `context_projection: off`, `cache_prefix: off`, `remarks: off`,
+`breadth: shared`, `upstream: off`, `max_usd: 3`, `max_pairs: 12000`. Measured generation on the first draw was
+**$1.029008** (§398); ceiling `max_usd: 3`. Acceptance identical to §397: `prsScored == 50`, no lookup failure,
+`configuration.agent: 'on'`, `agentFold: 'file'`, `agentRounds: 4`, `emissionBudget: 7`, `agentDiscovery: 2`,
+`agentArm.counters.discoveryCalls == 50`, judge unanswered 0, workflow `success`.
+
+**3. Decision rule, fixed before the run.** Let the repeat's budget-7 reading be `all` / `core`, the first draw
+`D1` = 0.4199 / 0.4150, the incumbent folded mean §388 **0.3966 / 0.4007**, the floors **0.3858 / 0.3735**:
+
+| outcome                                                              | reading                                                           | action                                                                                                                                                           |
+| -------------------------------------------------------------------- | ----------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `all ≥ 0.3858`, `core ≥ 0.3735`, and `all > 0.3966`, `core > 0.4007` | a second independent draw clears both floors and beats both means | **`confirmed-above-mean`**: two independent draws above the band; recorded as the device's corroborated reading; still opt-in, no default, floor or target moves |
+| clears both floors but not both means                                | one draw above the band, one inside it                            | **`split`**: recorded as inconclusive; no promotion; no further dispatch at this cap without a new device                                                        |
+| misses either floor                                                  | the repeat does not reproduce the first draw                      | **`refused-repeat`**: Rule B; the device's claim does not reproduce and closes for this cap; no default, floor or target moves                                   |
+
+Secondary, recorded without changing the rule: the repeat's anchor share of the all-173 floor, its own bucket census,
+counters, addressable never-named population, bar table and spend. **No default, floor or target moves in this
+round**: `SHIPPED_AGENT_OPTIONS.discovery` stays `0`, Martian targets stay all ≥ 0.3858 / Core ≥ 0.3735, AACR stays
+0.3739, EMSE stays 0.9827 vs 0.8671. The repeat's record is committed beside the first as
+`benchmarks/martian-discovery-repeat.json` (same instrument, explicit `--fresh`/`--harness`/`--field`/`--run`).
