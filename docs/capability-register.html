@@ -62,20 +62,20 @@
   point — a row without one is not accepted, whatever its unit coverage, because the last three defects here were joins
   between components that each passed their own tests.</p>
   <ul class="tiles">
-    <li><b>185</b><span>capabilities</span></li>
-    <li><b>180</b><span>done</span></li>
+    <li><b>187</b><span>capabilities</span></li>
+    <li><b>182</b><span>done</span></li>
     <li><b>5</b><span>partial</span></li>
     <li><b>0</b><span>not built</span></li>
-    <li><b>178</b><span>with an end-to-end case</span></li>
-    <li><b>164</b><span>ours only</span></li>
+    <li><b>180</b><span>with an end-to-end case</span></li>
+    <li><b>166</b><span>ours only</span></li>
     <li><b>0</b><span>competitor only</span></li>
   </ul>
 </header>
 <nav>
-  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">185</span></button>
+  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">187</span></button>
   <button data-filter="NONE" aria-pressed="false">Not built <span style="opacity:.6">0</span></button>
   <button data-filter="PART" aria-pressed="false">Partial <span style="opacity:.6">5</span></button>
-  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">180</span></button>
+  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">182</span></button>
   <button data-filter="C" aria-pressed="false">Competitor only <span style="opacity:.6">0</span></button>
   <button data-filter="no-e2e" aria-pressed="false">No end-to-end case <span style="opacity:.6">7</span></button>
   <input id="q" type="search" placeholder="filter by capability, file or surface" aria-label="filter">
@@ -670,9 +670,9 @@
     </table>
   </section>
   <section>
-    <h2>researcher, I want every number to be reproducible and every difference to be real<span class="count">128</span></h2>
+    <h2>researcher, I want every number to be reproducible and every difference to be real<span class="count">130</span></h2>
     <p class="mix">
-      <span class="mine">ours-only 124</span>
+      <span class="mine">ours-only 126</span>
       <span class="public">public 4</span>
       <span class="rival">competitor-only 0</span>
       <span class="gap">7 without an end-to-end case</span>
@@ -1832,6 +1832,24 @@
         <td class="proof"><code>a-review-that-reads-twice-posts-one-merged-list (2)</code></td>
         <td><span class="state DONE">DONE</span></td>
         <td class="why">DONE (§403) — R-343. The two-pass-open price of §402 becomes a product option: ReviewAgent.passes (whole number 1..4, default 1), review pr --agent --passes &lt;n&gt; and the harness input agent_passes, recorded as configuration.agentPasses and carried into the field record. Each pass is the whole reading loop with its own budget and, when asked, its own discovery call; the union goes through the off-diff, per-file ceiling, grounding, duplicate, filter and fold gates once in pass order, a shared line and category is kept once with agreement two, and the ledger sums the budgets beside per-pass draft counts. One-pass traces and artifacts are byte-identical to before; no default, floor or target moves.</td>
+      </tr>
+      <tr data-state="DONE" data-who="O" data-e2e="true">
+        <td class="id">186</td>
+        <td class="cap">A researcher can read the paid two-pass arm from its two fresh draws — each draw's reading, the twelve acceptance checks, the pair mean and the pre-registered refusal — without calling a model<span class="surface">Evaluation (scripts/martian-two-pass-arm.mjs, CI martian-two-pass-arm.yml)</span></td>
+        <td><span class="tag O">ours only</span></td>
+        <td class="proof"><code>the-paid-two-pass-arm-is-read-from-its-two-draws (45)</code></td>
+        <td class="proof"><code>the-two-pass-arm-is-read-from-its-two-draws (4)</code></td>
+        <td><span class="state DONE">DONE</span></td>
+        <td class="why">DONE (§404) — R-344. Reads D1 51758416963 (206 comments / 71 TP → all 0.3747, Core 0.3626) and D2 51758420660 (211 / 72 → 0.3750, 0.3740), all twelve §403 acceptance checks pass on both, pair mean 0.3749 / 0.3683 → two-pass-refused; the two-pass device closes as a default candidate and no default, floor or target moves. The harness now sums the pass count and per-pass draft counts into its counters.</td>
+      </tr>
+      <tr data-state="DONE" data-who="O" data-e2e="true">
+        <td class="id">187</td>
+        <td class="cap">A researcher can price the cheapest per-pass emission budget of a two-pass arm from the committed draws and re-cut the two fresh two-pass draws at it<span class="surface">Evaluation (scripts/martian-two-pass-budget.mjs, CI martian-two-pass-budget.yml)</span></td>
+        <td><span class="tag O">ours only</span></td>
+        <td class="proof"><code>the-two-pass-arm-s-cheapest-budget-is-priced-at-zero (40)</code></td>
+        <td class="proof"><code>the-cheapest-two-pass-budget-is-read-from-the-committed-draws (5)</code></td>
+        <td><span class="state DONE">DONE</span></td>
+        <td class="why">DONE (§405) — R-344. On the committed pair (R-340 / R-341 merged per file) budget 3 is the smallest clearing budget (0.3951 / 0.3885) and budget 4 is best (0.4134 / 0.4082, 185 comments against 234) → two-pass-budget-open. Re-cut at the named budget 4, D1 clears (0.3879 / 0.3810) and D2 misses (0.3686 / 0.3671) → two-pass-budget-fresh-closed.</td>
       </tr>
       </tbody>
     </table>

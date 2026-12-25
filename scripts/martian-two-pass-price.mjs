@@ -85,11 +85,11 @@ export const CORPUS_PATH = 'benchmarks/martian/golden_comments';
 const rate = (value) => Math.round(value * 10_000) / 10_000;
 
 /** The rows one pass emitted for one pull request, in the order the harness gates and caps them. */
-export function selectedRows(matrix, url) {
+export function selectedRows(matrix, url, budget = BUDGET) {
   const rows = matrix?.prs?.[url]?.tools?.['agentix-e']?.rows;
   if (!Array.isArray(rows))
     throw new Error(`the matrix holds no agentix-e rows for ${String(url)}`);
-  return rows.slice(0, BUDGET);
+  return rows.slice(0, budget);
 }
 
 /** The slice of a merged row that belongs to one pass. */
@@ -113,7 +113,7 @@ function partitionOf(merged) {
  * the union of their verdicts and is counted once; a file named by one pass is kept. The per-pull-request maximum
  * matching is run over the merged rows, so a credit is attributed to the row that actually earned it.
  */
-export function mergePair({ a, b, categories }) {
+export function mergePair({ a, b, categories, budget = BUDGET }) {
   const urls = Object.keys(a?.prs ?? {});
   if (urls.length === 0) throw new Error('the matrix holds no pull requests');
   const other = Object.keys(b?.prs ?? {}).sort();
@@ -133,8 +133,8 @@ export function mergePair({ a, b, categories }) {
     const cats = categories?.[url];
     if (!Array.isArray(cats))
       throw new Error(`the matrix names ${String(url)}, which the golden corpus does not hold`);
-    const rowsA = selectedRows(a, url);
-    const rowsB = selectedRows(b, url);
+    const rowsA = selectedRows(a, url, budget);
+    const rowsB = selectedRows(b, url, budget);
     const byPath = new Map();
     for (const [tag, rows] of [
       ['a', rowsA],

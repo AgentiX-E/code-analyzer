@@ -1,0 +1,47 @@
+name: Martian Two-Pass Budget
+
+# **Which per-pass emission budget does a two-pass arm need to clear both floors, read at $0?**
+#
+# `martian-two-pass-budget.mjs` re-cuts the two committed one-pass draws of the folded arm (R-340, R-341) at every
+# per-pass budget from 1 to 7, merges each pair per file on the committed verdicts, and records the smallest budget
+# whose union clears both Martian floors, the best clearing budget by F1, the comment saving against budget 7 and the
+# pre-registered decision. No LLM call, no secret, no dependency to install.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [master]
+    paths:
+      - 'scripts/martian-two-pass-budget.mjs'
+      - 'scripts/martian-two-pass-budget.d.mts'
+      - 'scripts/martian-two-pass-price.mjs'
+      - 'benchmarks/martian-two-pass-budget.json'
+      - 'benchmarks/martian-pool-matrix-agent-fold-b7-discovery.json'
+      - 'benchmarks/martian-pool-matrix-agent-fold-b7-discovery-repeat.json'
+      - 'benchmarks/martian/golden_comments/**'
+      - 'scripts/martian-agent-floor.mjs'
+      - 'scripts/martian-pooled-price.mjs'
+      - 'scripts/lib/corpus-profile.mjs'
+      - 'scripts/lib/judge-matrix.mjs'
+      - 'tests/unit/scripts/the-two-pass-arm-s-cheapest-budget-is-priced-at-zero.test.ts'
+      - 'tests/e2e/the-cheapest-two-pass-budget-is-read-from-the-committed-draws.test.ts'
+      - '.github/workflows/martian-two-pass-budget.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  two-pass-budget:
+    name: Price the cheapest per-pass budget of a two-pass arm from the committed draws
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Hold the committed budget record to its inputs
+        run: node scripts/martian-two-pass-budget.mjs --check benchmarks/martian-two-pass-budget.json
+
+      - name: Assert the budget record's own arithmetic and decision
+        run: node scripts/martian-two-pass-budget.mjs --assert benchmarks/martian-two-pass-budget.json

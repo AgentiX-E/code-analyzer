@@ -89,11 +89,12 @@ export interface TwoPassRecord {
   };
 }
 
-export declare function selectedRows(matrix: unknown, url: string): any[];
+export declare function selectedRows(matrix: unknown, url: string, budget?: number): any[];
 export declare function mergePair(input: {
   a: unknown;
   b: unknown;
   categories: Record<string, readonly string[]>;
+  budget?: number;
 }): TwoPassMerged;
 export declare function singlePresenceRate(partition: TwoPassMerged['partition']): number;
 export declare function decisionOf(merged: TwoPassMerged | undefined): string;

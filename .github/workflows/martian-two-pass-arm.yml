@@ -1,0 +1,51 @@
+name: Martian Two-Pass Arm
+
+# **Did the paid two-pass arm reproduce its $0 price on two fresh draws?**
+#
+# `martian-two-pass-arm.mjs` reads the two judged matrices of the two-pass arm (D1 run `51758416963`, D2 run
+# `51758420660`) beside their harness artifacts and field records, re-derives each draw's budget-7 reading on all-173
+# and Core-158 goldens, runs the fourteen acceptance checks §403 fixed, and names `two-pass-confirmed` only when both
+# draws clear both floors and both pass acceptance. No LLM call, no secret, no dependency to install.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [master]
+    paths:
+      - 'scripts/martian-two-pass-arm.mjs'
+      - 'scripts/martian-two-pass-arm.d.mts'
+      - 'benchmarks/martian-two-pass-arm.json'
+      - 'benchmarks/martian-pool-matrix-agent-two-pass.json'
+      - 'benchmarks/martian-pool-matrix-agent-two-pass-repeat.json'
+      - 'benchmarks/martian-harness-agent-two-pass.json'
+      - 'benchmarks/martian-harness-agent-two-pass-repeat.json'
+      - 'benchmarks/martian-field-agent-two-pass.json'
+      - 'benchmarks/martian-field-agent-two-pass-repeat.json'
+      - 'benchmarks/martian/golden_comments/**'
+      - 'scripts/martian-agent-floor.mjs'
+      - 'scripts/martian-pooled-price.mjs'
+      - 'scripts/lib/corpus-profile.mjs'
+      - 'scripts/lib/judge-matrix.mjs'
+      - 'tests/unit/scripts/the-paid-two-pass-arm-is-read-from-its-two-draws.test.ts'
+      - 'tests/e2e/the-two-pass-arm-is-read-from-its-two-draws.test.ts'
+      - '.github/workflows/martian-two-pass-arm.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  two-pass-arm:
+    name: Read the paid two-pass arm from its two fresh draws
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      # The CLI is a dependency-free .mjs: no pnpm install, no build, no network, no secret.
+      - name: Hold the committed arm record to its two draws
+        run: node scripts/martian-two-pass-arm.mjs --check benchmarks/martian-two-pass-arm.json
+
+      - name: Assert the arm record's own arithmetic, acceptance and decision
+        run: node scripts/martian-two-pass-arm.mjs --assert benchmarks/martian-two-pass-arm.json

@@ -1,0 +1,294 @@
+{
+  "version": "martian-two-pass-arm-v1",
+  "measuredAt": "2026-12-25",
+  "section": 404,
+  "budget": 7,
+  "floors": {
+    "all": 0.3858,
+    "core": 0.3735
+  },
+  "preRegistration": {
+    "section": 403,
+    "commit": "24bbb63d7e014d94249587df6a70de60375c0c70"
+  },
+  "rule": "two-pass-confirmed when both fresh two-pass draws clear both Martian floors (all-173 F1 >= 0.3858, Core-158 F1 >= 0.3735) and pass every acceptance check of §403; two-pass-refused otherwise. Any miss closes the device as a default candidate; no default, floor or target moves in this round.",
+  "price": {
+    "section": 402,
+    "merged": {
+      "all": 0.4128,
+      "core": 0.4082
+    },
+    "fiveDrawMean": {
+      "all": 0.3946,
+      "core": 0.3969
+    }
+  },
+  "draws": [
+    {
+      "key": "D1",
+      "run": "51758416963",
+      "matrix": "benchmarks/martian-pool-matrix-agent-two-pass.json",
+      "harness": "benchmarks/martian-harness-agent-two-pass.json",
+      "field": "benchmarks/martian-field-agent-two-pass.json",
+      "reading": {
+        "comments": 206,
+        "truePositives": 71,
+        "goldens": 173,
+        "precision": 0.3447,
+        "recall": 0.4104,
+        "f1": 0.3747,
+        "coreComments": 206,
+        "coreTruePositives": 66,
+        "coreGoldens": 158,
+        "corePrecision": 0.3204,
+        "coreRecall": 0.4177,
+        "coreF1": 0.3626,
+        "clearsFloors": false
+      },
+      "fieldReading": {
+        "precision": 0.3447,
+        "recall": 0.4104,
+        "f1": 0.3747,
+        "candidates": 206
+      },
+      "fieldMatchesReading": true,
+      "acceptance": {
+        "ok": true,
+        "checks": [
+          {
+            "name": "prsScored",
+            "ok": true,
+            "expected": "50",
+            "actual": 50
+          },
+          {
+            "name": "checkoutFailures",
+            "ok": true,
+            "expected": "0",
+            "actual": 0
+          },
+          {
+            "name": "noRepository",
+            "ok": true,
+            "expected": "0",
+            "actual": 0
+          },
+          {
+            "name": "agent",
+            "ok": true,
+            "expected": "on",
+            "actual": "on"
+          },
+          {
+            "name": "agentFold",
+            "ok": true,
+            "expected": "file",
+            "actual": "file"
+          },
+          {
+            "name": "agentRounds",
+            "ok": true,
+            "expected": "4",
+            "actual": 4
+          },
+          {
+            "name": "agentDiscovery",
+            "ok": true,
+            "expected": "2",
+            "actual": 2
+          },
+          {
+            "name": "agentPasses",
+            "ok": true,
+            "expected": "2",
+            "actual": 2
+          },
+          {
+            "name": "emissionBudget",
+            "ok": true,
+            "expected": "7",
+            "actual": 7
+          },
+          {
+            "name": "optionsPasses",
+            "ok": true,
+            "expected": "2",
+            "actual": 2
+          },
+          {
+            "name": "discoveryCalls",
+            "ok": true,
+            "expected": ">= 50",
+            "actual": 100
+          },
+          {
+            "name": "judgeUnanswered",
+            "ok": true,
+            "expected": "0",
+            "actual": 0
+          }
+        ]
+      },
+      "counters": {
+        "modelCalls": 3712,
+        "toolCalls": 7685,
+        "readChars": 32759202,
+        "draftsFiled": 715,
+        "filtered": 8,
+        "groundingReads": 540,
+        "checkoutFailures": 0,
+        "noRepository": 0,
+        "foldedSites": 100,
+        "foldedConcerns": 248,
+        "foldedRemoved": 148,
+        "discoveryCalls": 100,
+        "discoveryFiled": 125,
+        "discoveryCapped": 0
+      }
+    },
+    {
+      "key": "D2",
+      "run": "51758420660",
+      "matrix": "benchmarks/martian-pool-matrix-agent-two-pass-repeat.json",
+      "harness": "benchmarks/martian-harness-agent-two-pass-repeat.json",
+      "field": "benchmarks/martian-field-agent-two-pass-repeat.json",
+      "reading": {
+        "comments": 211,
+        "truePositives": 72,
+        "goldens": 173,
+        "precision": 0.3412,
+        "recall": 0.4162,
+        "f1": 0.375,
+        "coreComments": 211,
+        "coreTruePositives": 69,
+        "coreGoldens": 158,
+        "corePrecision": 0.327,
+        "coreRecall": 0.4367,
+        "coreF1": 0.374,
+        "clearsFloors": false
+      },
+      "fieldReading": {
+        "precision": 0.3412,
+        "recall": 0.4162,
+        "f1": 0.375,
+        "candidates": 211
+      },
+      "fieldMatchesReading": true,
+      "acceptance": {
+        "ok": true,
+        "checks": [
+          {
+            "name": "prsScored",
+            "ok": true,
+            "expected": "50",
+            "actual": 50
+          },
+          {
+            "name": "checkoutFailures",
+            "ok": true,
+            "expected": "0",
+            "actual": 0
+          },
+          {
+            "name": "noRepository",
+            "ok": true,
+            "expected": "0",
+            "actual": 0
+          },
+          {
+            "name": "agent",
+            "ok": true,
+            "expected": "on",
+            "actual": "on"
+          },
+          {
+            "name": "agentFold",
+            "ok": true,
+            "expected": "file",
+            "actual": "file"
+          },
+          {
+            "name": "agentRounds",
+            "ok": true,
+            "expected": "4",
+            "actual": 4
+          },
+          {
+            "name": "agentDiscovery",
+            "ok": true,
+            "expected": "2",
+            "actual": 2
+          },
+          {
+            "name": "agentPasses",
+            "ok": true,
+            "expected": "2",
+            "actual": 2
+          },
+          {
+            "name": "emissionBudget",
+            "ok": true,
+            "expected": "7",
+            "actual": 7
+          },
+          {
+            "name": "optionsPasses",
+            "ok": true,
+            "expected": "2",
+            "actual": 2
+          },
+          {
+            "name": "discoveryCalls",
+            "ok": true,
+            "expected": ">= 50",
+            "actual": 100
+          },
+          {
+            "name": "judgeUnanswered",
+            "ok": true,
+            "expected": "0",
+            "actual": 0
+          }
+        ]
+      },
+      "counters": {
+        "modelCalls": 3703,
+        "toolCalls": 7635,
+        "readChars": 31771893,
+        "draftsFiled": 701,
+        "filtered": 11,
+        "groundingReads": 556,
+        "checkoutFailures": 0,
+        "noRepository": 0,
+        "foldedSites": 106,
+        "foldedConcerns": 265,
+        "foldedRemoved": 159,
+        "discoveryCalls": 100,
+        "discoveryFiled": 127,
+        "discoveryCapped": 0
+      }
+    }
+  ],
+  "pair": {
+    "draws": 2,
+    "mean": {
+      "comments": 208.5,
+      "truePositives": 71.5,
+      "f1": 0.3749,
+      "coreF1": 0.3683
+    },
+    "clearing": {
+      "all": [],
+      "core": [
+        "D2"
+      ]
+    },
+    "allClear": false,
+    "allAccepted": true
+  },
+  "decision": "two-pass-refused",
+  "next": {
+    "verdict": "the paid two-pass arm does not reproduce the $0 price on both fresh draws",
+    "change": "the device closes as a default candidate for this cap; no default, floor or target moves"
+  }
+}

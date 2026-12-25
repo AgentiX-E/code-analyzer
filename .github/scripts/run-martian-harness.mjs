@@ -506,6 +506,12 @@ async function main() {
     discoveryCalls: 0,
     discoveryFiled: 0,
     discoveryCapped: 0,
+    // **How many passes each review ran, and the drafts each pass filed (R-344).** A two-pass arm's ledger carries
+    // `passes` and `passDrafts`; the harness used to sum only the totals, so a two-pass artifact could not say how
+    // many drafts belonged to each pass. `passes` is the count every review of the arm ran (they are identical by
+    // construction) and `passDrafts[at]` is the sum of pass `at + 1`'s drafts over the fifty pull requests.
+    passes: 0,
+    passDrafts: [],
     accounts: {},
     drops: {},
   };
@@ -780,6 +786,10 @@ async function main() {
         agentCounters.discoveryCalls += outcome.ledger.discoveryCalls;
         agentCounters.discoveryFiled += outcome.ledger.discoveryFiled;
         agentCounters.discoveryCapped += outcome.ledger.discoveryCapped;
+        agentCounters.passes = Math.max(agentCounters.passes, outcome.ledger.passes);
+        outcome.ledger.passDrafts.forEach((count, at) => {
+          agentCounters.passDrafts[at] = (agentCounters.passDrafts[at] ?? 0) + count;
+        });
         for (const account of outcome.accounts) {
           agentCounters.accounts[account.status] =
             (agentCounters.accounts[account.status] ?? 0) + 1;

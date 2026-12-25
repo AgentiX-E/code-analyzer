@@ -451,3 +451,12 @@ benchmarks/martian-discovery-repeat.json
 # only disagreement with Prettier is that it collapses the short partition rows onto one line. The instrument is the
 # author of the record and the formatter is not a second one.
 benchmarks/martian-two-pass-price.json
+
+# **And the same rule for the paid two-pass arm record.** `benchmarks/martian-two-pass-arm.json` is written by
+# `scripts/martian-two-pass-arm.mjs` with `JSON.stringify(…, null, 2)` and re-derived byte for byte by `--check`; the
+# instrument is the author, so Prettier must not reformat it.
+benchmarks/martian-two-pass-arm.json
+
+# **And the budget curve record.** `benchmarks/martian-two-pass-budget.json` is written by
+# `scripts/martian-two-pass-budget.mjs` with `JSON.stringify(…, null, 2)` and re-derived byte for byte by `--check`.
+benchmarks/martian-two-pass-budget.json

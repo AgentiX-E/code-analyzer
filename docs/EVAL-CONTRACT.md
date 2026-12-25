@@ -35420,3 +35420,73 @@ two-pass matrices can be re-cut at any budget as the committed one-pass pools ar
 artifact: take the best clearing budget the pair curve names and re-cut D1 and D2 at it; `two-pass-budget-fresh-open`
 when **both** fresh draws clear both floors at that budget, `two-pass-budget-fresh-closed` otherwise. No default, floor
 or target moves on this record.
+
+### 404 R-344 (2026-12-25): reading — both fresh two-pass draws miss the all-173 floor (0.3747 / 0.3626 and 0.3750 / 0.3740), `two-pass-refused`; the device closes as a default candidate
+
+**1. Acceptance, per §403, on both draws.** `prsScored: 50`, `checkoutFailures: 0`, `noRepository: 0`,
+`configuration.agent: 'on'`, `agentFold: 'file'`, `agentRounds: 4`, `agentDiscovery: 2`, `agentPasses: 2`,
+`emissionBudget: 7`, `agentArm.options.passes: 2`, `agentArm.counters.discoveryCalls: 100` (>= 50), judge unanswered 0;
+both workflows `success`. Every check is carried in the record as its own `{ name, ok, expected, actual }` entry and the
+field row's F1 equals the matrix's reading on both draws.
+
+**2. The readings, at the registered budget 7.**
+
+| draw | run           | comments |   TP |      P |      R |     all F1 |  Core TP | Core P | Core R |    Core F1 |
+| ---- | ------------- | -------: | ---: | -----: | -----: | ---------: | -------: | -----: | -----: | ---------: |
+| D1   | `51758416963` |      206 |   71 | 0.3447 | 0.4104 | **0.3747** | 66 / 158 | 0.3204 | 0.4177 | **0.3626** |
+| D2   | `51758420660` |      211 |   72 | 0.3412 | 0.4162 | **0.3750** | 69 / 158 | 0.3270 | 0.4367 | **0.3740** |
+| mean |               |    208.5 | 71.5 |        |        | **0.3749** |          |        |        | **0.3683** |
+
+D1 misses both floors (−0.0111 all, −0.0109 Core); D2 misses the all-173 floor by −0.0108 and clears Core by +0.0005.
+Clearing sets: all none, Core `[D2]`. Decision by the §403 rule: **`two-pass-refused`**.
+
+**3. Against the $0 price and why it did not reproduce.** §402 priced the file-merged union of R-340 and R-341 at 234
+comments / 84 credits → 0.4128 / 0.4082; the paid arm's mean is 0.3749 / 0.3683 (−0.0379 / −0.0400). The paid two-pass
+arm emits fewer comments (206 / 211 against 234) and earns fewer credits (71 / 72 against 84): each pass is folded to
+one comment per file before the merge, and the merge keeps a shared claim once only when path, line and category agree,
+so the union the product actually emits is strictly smaller than the per-file union the price merged. **Diagnostic,
+recorded without changing the rule**: reading only the rows both passes filed (`evidence.agreement === 2`) gives D1
+93 comments / 45 TP → 0.3383 all, 0.3426 Core and D2 88 / 37 → 0.2835 all, 0.2846 Core — the agreement subset is
+precise (0.4839 / 0.4205) but far too small to clear either floor. Neither the union nor its agreement subset is a
+candidate at this cap.
+
+**4. Action.** `two-pass-refused` closes the device as a default candidate for this cap, as the discovery repeat closed
+discovery. No default, floor or target moves: `SHIPPED_AGENT_OPTIONS.passes` stays 1, `fold: off`, `discovery: 0`;
+Martian all ≥ 0.3858 / Core ≥ 0.3735, AACR 0.3739, EMSE 0.9827 vs 0.8671 unchanged.
+
+**5. Cost.** Generation spend D1 `$3.288327` (3,712 calls, 25.24M prompt / 0.67M completion tokens, cache hit 0.6131)
+and D2 `$1.913188` (3,703 calls, 25.38M prompt / 0.66M completion, cache hit 0.6134): **$5.201515 for the pair**, inside
+the $9 ceiling. D1 counters: 715 drafts, 8 filtered, 100 discovery calls / 125 filed, fold 100 sites / 248 concerns /
+148 removed; D2: 701 drafts, 11 filtered, 100 discovery calls / 127 filed, fold 106 / 265 / 159. The harness now sums
+the pass count and the per-pass draft counts into its counters (`passes`, `passDrafts`).
+
+**6. Instrument.** `scripts/martian-two-pass-arm.mjs` (+ `.d.mts`), `benchmarks/martian-two-pass-arm.json`
+(Prettier-exempt, `--check` byte for byte, `--assert` green), CI `martian-two-pass-arm.yml`; 45 unit cases in
+`the-paid-two-pass-arm-is-read-from-its-two-draws` and 4 E2E cases in `the-two-pass-arm-is-read-from-its-two-draws`;
+register rows 186–187.
+
+### 405 R-344 (2026-12-25): reading — the pair's cheapest clearing per-pass budget is 3 (best 4) but the fresh pair at budget 4 does not clear, `two-pass-budget-fresh-closed`
+
+**1. The pair curve, re-cut from R-340 / R-341 and merged per file.**
+
+| per-pass budget | comments |  TP |  all P |  all R | all F1 | Core F1 | clears both |
+| --------------: | -------: | --: | -----: | -----: | -----: | ------: | :---------: |
+|               1 |       66 |  26 | 0.3939 | 0.1503 | 0.2176 |  0.2054 |     no      |
+|               2 |      121 |  50 | 0.4132 | 0.2890 | 0.3401 |  0.3297 |     no      |
+|               3 |      156 |  65 | 0.4167 | 0.3757 | 0.3951 |  0.3885 |     yes     |
+|               4 |      185 |  74 | 0.4000 | 0.4277 | 0.4134 |  0.4082 |     yes     |
+|               5 |      206 |  78 | 0.3786 | 0.4509 | 0.4116 |  0.4066 |     yes     |
+|               6 |      224 |  82 | 0.3661 | 0.4740 | 0.4131 |  0.4084 |     yes     |
+|               7 |      234 |  84 | 0.3590 | 0.4855 | 0.4128 |  0.4082 |     yes     |
+
+Smallest clearing budget **3**; best clearing budget **4** (0.4134 / 0.4082, 185 comments against 234, 49 fewer, 20.94
+%); decision **`two-pass-budget-open`**.
+
+**2. The fresh re-cut at the named budget 4.** D1 157 comments / 64 TP → 0.3879 all, 0.3810 Core, clears both; D2 158 /
+61 → 0.3686 all, 0.3671 Core, misses both. By the rule fixed in §405 before D2's artifact existed:
+**`two-pass-budget-fresh-closed`**. No default, floor or target moves; the two-pass budget-4 arm is not a candidate.
+
+**3. Instrument.** `scripts/martian-two-pass-budget.mjs` (+ `.d.mts`), `benchmarks/martian-two-pass-budget.json`
+(Prettier-exempt, `--check` byte for byte, `--assert` green), CI `martian-two-pass-budget.yml`; 40 unit cases in
+`the-two-pass-arm-s-cheapest-budget-is-priced-at-zero` and 5 E2E cases in
+`the-cheapest-two-pass-budget-is-read-from-the-committed-draws`; register row 187.

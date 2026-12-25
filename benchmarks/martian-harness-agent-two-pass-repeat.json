@@ -1,0 +1,5426 @@
+{
+  "comment": [
+    "Our review engine's output, in the schema Martian's pipeline documents, for their judge to score.",
+    "",
+    "**The route matters and is recorded**: their `step0_fork_prs` installs a bot account and a tool on 50 forked",
+    "PRs. **This job has no bot account**, so **our reviews come from the engine reading each PR's diff** - the same",
+    "input every other tool saw. **The profile and judge model are theirs and are recorded by their pipeline**, not",
+    "by this file."
+  ],
+  "measuredAt": "2026-12-25",
+  "tool": "agentix-e",
+  "martianDir": "/tmp/martian",
+  "route": "engine-reads-diff (no bot account installed)",
+  "configuration": {
+    "remarks": "off",
+    "breadth": "shared",
+    "laneSet": "shipped",
+    "defectShapes": "on",
+    "contextProjection": "off",
+    "cachePrefix": "off",
+    "emission": "shipped",
+    "emissionOrder": "gate-before-budget",
+    "emissionBudget": 7,
+    "preCapJudged": "on",
+    "scope": "pull-request",
+    "agent": "on",
+    "agentFold": "file",
+    "agentRounds": 4,
+    "agentDiscovery": 2,
+    "agentPasses": 2,
+    "shown": {
+      "chars": 0,
+      "of": 1533099
+    },
+    "ranking": "severity desc, path-crowding asc, score desc, arrival",
+    "order": "arrival",
+    "preCap": {
+      "candidates": 242,
+      "emitted": 211
+    }
+  },
+  "prsInGolden": 50,
+  "prsScored": 50,
+  "agentArm": {
+    "options": {
+      "maxFindingsPerFile": 3,
+      "filter": true,
+      "allowOffDiff": false,
+      "groupSize": 4,
+      "fold": "file",
+      "discovery": 2,
+      "passes": 2,
+      "limits": {
+        "maxRounds": 4,
+        "maxToolCalls": 12,
+        "maxReadChars": 120000,
+        "maxReadCharsPerReview": 1200000,
+        "maxFilesRead": 12,
+        "maxSearches": 4,
+        "maxCallLookups": 3,
+        "maxCallScanFiles": 400,
+        "maxCallScanChars": 1000000
+      },
+      "tag": "martian-agent"
+    },
+    "counters": {
+      "pulls": 50,
+      "modelCalls": 3703,
+      "toolCalls": 7635,
+      "readChars": 31771893,
+      "draftsFiled": 701,
+      "filtered": 11,
+      "groundingReads": 556,
+      "disambiguated": 32,
+      "callLookups": 122,
+      "callScanFiles": 38243,
+      "callScanChars": 113816162,
+      "checkouts": 49,
+      "checkoutFailures": 0,
+      "noRepository": 0,
+      "foldedSites": 106,
+      "foldedConcerns": 265,
+      "foldedRemoved": 159,
+      "discoveryCalls": 100,
+      "discoveryFiled": 127,
+      "discoveryCapped": 0,
+      "accounts": {
+        "commented": 242,
+        "unaccounted": 62,
+        "reviewed-clean": 258,
+        "skipped": 111
+      },
+      "drops": {
+        "duplicate": 133,
+        "filtered": 11,
+        "over-budget": 153,
+        "snippet-not-found": 3
+      }
+    }
+  },
+  "prsWithoutDiff": 0,
+  "replayedFrom": null,
+  "symbolCrosscheck": null,
+  "totalFindings": 211,
+  "contextProjection": null,
+  "generationSpend": {
+    "calls": 3703,
+    "failures": 0,
+    "retries": 0,
+    "unpricedCalls": 0,
+    "promptTokens": 25378766,
+    "cacheHitTokens": 15566173,
+    "cacheMissTokens": 9812593,
+    "completionTokens": 657667,
+    "costUsd": 1.913188,
+    "cacheNeutralUsd": 4.201415,
+    "cacheHitRatio": 0.6134,
+    "byTag": [
+      {
+        "tag": "martian-agent:filter",
+        "calls": 50,
+        "promptTokens": 721547,
+        "cacheHitTokens": 208896,
+        "completionTokens": 587,
+        "costUsd": 0.077877
+      },
+      {
+        "tag": "martian-agent:p2:discovery",
+        "calls": 50,
+        "promptTokens": 419108,
+        "cacheHitTokens": 38528,
+        "completionTokens": 14537,
+        "costUsd": 0.065925
+      },
+      {
+        "tag": "martian-agent:p1:discovery",
+        "calls": 50,
+        "promptTokens": 417174,
+        "cacheHitTokens": 40576,
+        "completionTokens": 15242,
+        "costUsd": 0.065757
+      },
+      {
+        "tag": "martian-agent:p1:g1:r4",
+        "calls": 49,
+        "promptTokens": 497516,
+        "cacheHitTokens": 142720,
+        "completionTokens": 11155,
+        "costUsd": 0.060341
+      },
+      {
+        "tag": "martian-agent:p2:g1:r4",
+        "calls": 50,
+        "promptTokens": 493993,
+        "cacheHitTokens": 157824,
+        "completionTokens": 12248,
+        "costUsd": 0.058248
+      },
+      {
+        "tag": "martian-agent:p2:g2:r8",
+        "calls": 48,
+        "promptTokens": 461847,
+        "cacheHitTokens": 137600,
+        "completionTokens": 14724,
+        "costUsd": 0.057884
+      },
+      {
+        "tag": "martian-agent:p1:g2:r8",
+        "calls": 47,
+        "promptTokens": 467547,
+        "cacheHitTokens": 149248,
+        "completionTokens": 14305,
+        "costUsd": 0.056776
+      },
+      {
+        "tag": "martian-agent:p2:g3:r12",
+        "calls": 43,
+        "promptTokens": 484390,
+        "cacheHitTokens": 169856,
+        "completionTokens": 12243,
+        "costUsd": 0.055035
+      },
+      {
+        "tag": "martian-agent:p1:g3:r12",
+        "calls": 41,
+        "promptTokens": 429925,
+        "cacheHitTokens": 161664,
+        "completionTokens": 11399,
+        "costUsd": 0.047564
+      },
+      {
+        "tag": "martian-agent:p2:g4:r16",
+        "calls": 35,
+        "promptTokens": 351714,
+        "cacheHitTokens": 117888,
+        "completionTokens": 7762,
+        "costUsd": 0.040085
+      },
+      {
+        "tag": "martian-agent:p1:g4:r16",
+        "calls": 32,
+        "promptTokens": 346987,
+        "cacheHitTokens": 114688,
+        "completionTokens": 6519,
+        "costUsd": 0.0391
+      },
+      {
+        "tag": "martian-agent:p1:g1:r2",
+        "calls": 50,
+        "promptTokens": 357376,
+        "cacheHitTokens": 178939,
+        "completionTokens": 6621,
+        "costUsd": 0.031275
+      },
+      {
+        "tag": "martian-agent:p2:g6:r24",
+        "calls": 25,
+        "promptTokens": 269212,
+        "cacheHitTokens": 87296,
+        "completionTokens": 5580,
+        "costUsd": 0.030897
+      },
+      {
+        "tag": "martian-agent:p1:g6:r24",
+        "calls": 23,
+        "promptTokens": 248386,
+        "cacheHitTokens": 70784,
+        "completionTokens": 4978,
+        "costUsd": 0.029839
+      },
+      {
+        "tag": "martian-agent:p1:g7:r28",
+        "calls": 23,
+        "promptTokens": 240442,
+        "cacheHitTokens": 70528,
+        "completionTokens": 4258,
+        "costUsd": 0.028253
+      },
+      {
+        "tag": "martian-agent:p2:g2:r6",
+        "calls": 48,
+        "promptTokens": 318532,
+        "cacheHitTokens": 171136,
+        "completionTokens": 6360,
+        "costUsd": 0.026439
+      },
+      {
+        "tag": "martian-agent:p2:g7:r28",
+        "calls": 23,
+        "promptTokens": 234540,
+        "cacheHitTokens": 82560,
+        "completionTokens": 5052,
+        "costUsd": 0.026076
+      },
+      {
+        "tag": "martian-agent:p2:g1:r2",
+        "calls": 50,
+        "promptTokens": 330523,
+        "cacheHitTokens": 189696,
+        "completionTokens": 6641,
+        "costUsd": 0.025678
+      },
+      {
+        "tag": "martian-agent:p2:g5:r20",
+        "calls": 27,
+        "promptTokens": 246057,
+        "cacheHitTokens": 103168,
+        "completionTokens": 6021,
+        "costUsd": 0.025355
+      },
+      {
+        "tag": "martian-agent:p1:g5:r20",
+        "calls": 25,
+        "promptTokens": 223181,
+        "cacheHitTokens": 78720,
+        "completionTokens": 5458,
+        "costUsd": 0.02518
+      },
+      {
+        "tag": "martian-agent:p1:g2:r6",
+        "calls": 48,
+        "promptTokens": 319213,
+        "cacheHitTokens": 184320,
+        "completionTokens": 6357,
+        "costUsd": 0.024601
+      },
+      {
+        "tag": "martian-agent:p2:g3:r10",
+        "calls": 44,
+        "promptTokens": 303923,
+        "cacheHitTokens": 171643,
+        "completionTokens": 6250,
+        "costUsd": 0.024107
+      },
+      {
+        "tag": "martian-agent:p1:g2:r7",
+        "calls": 48,
+        "promptTokens": 433104,
+        "cacheHitTokens": 308992,
+        "completionTokens": 7286,
+        "costUsd": 0.023915
+      },
+      {
+        "tag": "martian-agent:p2:g4:r14",
+        "calls": 36,
+        "promptTokens": 263098,
+        "cacheHitTokens": 144512,
+        "completionTokens": 5504,
+        "costUsd": 0.021524
+      },
+      {
+        "tag": "martian-agent:p1:g3:r10",
+        "calls": 44,
+        "promptTokens": 309951,
+        "cacheHitTokens": 196222,
+        "completionTokens": 6453,
+        "costUsd": 0.02152
+      },
+      {
+        "tag": "martian-agent:p1:g4:r14",
+        "calls": 36,
+        "promptTokens": 262539,
+        "cacheHitTokens": 153856,
+        "completionTokens": 6016,
+        "costUsd": 0.020374
+      },
+      {
+        "tag": "martian-agent:p1:g3:r11",
+        "calls": 43,
+        "promptTokens": 395788,
+        "cacheHitTokens": 302464,
+        "completionTokens": 7717,
+        "costUsd": 0.019536
+      },
+      {
+        "tag": "martian-agent:p2:g3:r11",
+        "calls": 43,
+        "promptTokens": 398822,
+        "cacheHitTokens": 305536,
+        "completionTokens": 7310,
+        "costUsd": 0.019296
+      },
+      {
+        "tag": "martian-agent:p2:g2:r7",
+        "calls": 48,
+        "promptTokens": 405932,
+        "cacheHitTokens": 315648,
+        "completionTokens": 7577,
+        "costUsd": 0.019036
+      },
+      {
+        "tag": "martian-agent:p2:g1:r3",
+        "calls": 50,
+        "promptTokens": 418083,
+        "cacheHitTokens": 329088,
+        "completionTokens": 7340,
+        "costUsd": 0.018741
+      },
+      {
+        "tag": "martian-agent:p1:g1:r3",
+        "calls": 50,
+        "promptTokens": 429837,
+        "cacheHitTokens": 355072,
+        "completionTokens": 7550,
+        "costUsd": 0.01681
+      },
+      {
+        "tag": "martian-agent:p1:g7:r26",
+        "calls": 25,
+        "promptTokens": 190099,
+        "cacheHitTokens": 97792,
+        "completionTokens": 3420,
+        "costUsd": 0.016191
+      },
+      {
+        "tag": "martian-agent:p1:g4:r15",
+        "calls": 35,
+        "promptTokens": 306775,
+        "cacheHitTokens": 229504,
+        "completionTokens": 5791,
+        "costUsd": 0.015754
+      },
+      {
+        "tag": "martian-agent:p1:g6:r22",
+        "calls": 25,
+        "promptTokens": 176740,
+        "cacheHitTokens": 88320,
+        "completionTokens": 3389,
+        "costUsd": 0.015561
+      },
+      {
+        "tag": "martian-agent:p2:g9:r36",
+        "calls": 17,
+        "promptTokens": 152471,
+        "cacheHitTokens": 64123,
+        "completionTokens": 3048,
+        "costUsd": 0.015273
+      },
+      {
+        "tag": "martian-agent:p2:g7:r26",
+        "calls": 25,
+        "promptTokens": 182948,
+        "cacheHitTokens": 97024,
+        "completionTokens": 3164,
+        "costUsd": 0.015078
+      },
+      {
+        "tag": "martian-agent:p1:g9:r36",
+        "calls": 16,
+        "promptTokens": 141039,
+        "cacheHitTokens": 58109,
+        "completionTokens": 3814,
+        "costUsd": 0.014902
+      },
+      {
+        "tag": "martian-agent:p1:g5:r18",
+        "calls": 28,
+        "promptTokens": 186312,
+        "cacheHitTokens": 108416,
+        "completionTokens": 4357,
+        "costUsd": 0.014624
+      },
+      {
+        "tag": "martian-agent:p2:g4:r15",
+        "calls": 35,
+        "promptTokens": 310533,
+        "cacheHitTokens": 245375,
+        "completionTokens": 5857,
+        "costUsd": 0.014024
+      },
+      {
+        "tag": "martian-agent:p2:g8:r32",
+        "calls": 18,
+        "promptTokens": 125504,
+        "cacheHitTokens": 49152,
+        "completionTokens": 2999,
+        "costUsd": 0.0134
+      },
+      {
+        "tag": "martian-agent:p1:g8:r32",
+        "calls": 19,
+        "promptTokens": 136062,
+        "cacheHitTokens": 60416,
+        "completionTokens": 3116,
+        "costUsd": 0.013398
+      },
+      {
+        "tag": "martian-agent:p1:g10:r40",
+        "calls": 12,
+        "promptTokens": 109634,
+        "cacheHitTokens": 31744,
+        "completionTokens": 1974,
+        "costUsd": 0.012963
+      },
+      {
+        "tag": "martian-agent:p1:g11:r44",
+        "calls": 11,
+        "promptTokens": 114673,
+        "cacheHitTokens": 38784,
+        "completionTokens": 2062,
+        "costUsd": 0.012737
+      },
+      {
+        "tag": "martian-agent:p2:g6:r23",
+        "calls": 25,
+        "promptTokens": 230793,
+        "cacheHitTokens": 165888,
+        "completionTokens": 4098,
+        "costUsd": 0.012692
+      },
+      {
+        "tag": "martian-agent:p2:g10:r40",
+        "calls": 12,
+        "promptTokens": 110693,
+        "cacheHitTokens": 35840,
+        "completionTokens": 2086,
+        "costUsd": 0.012587
+      },
+      {
+        "tag": "martian-agent:p1:g6:r23",
+        "calls": 25,
+        "promptTokens": 224936,
+        "cacheHitTokens": 163584,
+        "completionTokens": 4801,
+        "costUsd": 0.012574
+      },
+      {
+        "tag": "martian-agent:p2:g6:r22",
+        "calls": 25,
+        "promptTokens": 159878,
+        "cacheHitTokens": 96640,
+        "completionTokens": 3744,
+        "costUsd": 0.012022
+      },
+      {
+        "tag": "martian-agent:p2:g5:r18",
+        "calls": 28,
+        "promptTokens": 173936,
+        "cacheHitTokens": 113152,
+        "completionTokens": 3463,
+        "costUsd": 0.011535
+      },
+      {
+        "tag": "martian-agent:p2:g11:r44",
+        "calls": 11,
+        "promptTokens": 105352,
+        "cacheHitTokens": 42880,
+        "completionTokens": 2680,
+        "costUsd": 0.011107
+      },
+      {
+        "tag": "martian-agent:p2:g5:r19",
+        "calls": 27,
+        "promptTokens": 221158,
+        "cacheHitTokens": 169728,
+        "completionTokens": 4225,
+        "costUsd": 0.010759
+      },
+      {
+        "tag": "martian-agent:p1:g7:r27",
+        "calls": 25,
+        "promptTokens": 222979,
+        "cacheHitTokens": 176768,
+        "completionTokens": 5079,
+        "costUsd": 0.010509
+      },
+      {
+        "tag": "martian-agent:p1:g13:r52",
+        "calls": 8,
+        "promptTokens": 76708,
+        "cacheHitTokens": 22272,
+        "completionTokens": 1085,
+        "costUsd": 0.008883
+      },
+      {
+        "tag": "martian-agent:p2:g13:r52",
+        "calls": 8,
+        "promptTokens": 75329,
+        "cacheHitTokens": 22144,
+        "completionTokens": 1352,
+        "costUsd": 0.008855
+      },
+      {
+        "tag": "martian-agent:p1:g12:r48",
+        "calls": 9,
+        "promptTokens": 74280,
+        "cacheHitTokens": 24576,
+        "completionTokens": 1835,
+        "costUsd": 0.00863
+      },
+      {
+        "tag": "martian-agent:p2:g8:r31",
+        "calls": 21,
+        "promptTokens": 142544,
+        "cacheHitTokens": 98304,
+        "completionTokens": 2727,
+        "costUsd": 0.008567
+      },
+      {
+        "tag": "martian-agent:p1:g5:r19",
+        "calls": 27,
+        "promptTokens": 202071,
+        "cacheHitTokens": 165120,
+        "completionTokens": 4132,
+        "costUsd": 0.008517
+      },
+      {
+        "tag": "martian-agent:p2:g8:r30",
+        "calls": 21,
+        "promptTokens": 112850,
+        "cacheHitTokens": 71168,
+        "completionTokens": 2905,
+        "costUsd": 0.008209
+      },
+      {
+        "tag": "martian-agent:p1:g2:r5",
+        "calls": 48,
+        "promptTokens": 169667,
+        "cacheHitTokens": 158079,
+        "completionTokens": 9161,
+        "costUsd": 0.007709
+      },
+      {
+        "tag": "martian-agent:p2:g9:r34",
+        "calls": 18,
+        "promptTokens": 108790,
+        "cacheHitTokens": 68992,
+        "completionTokens": 2226,
+        "costUsd": 0.007512
+      },
+      {
+        "tag": "martian-agent:p2:g2:r5",
+        "calls": 48,
+        "promptTokens": 166975,
+        "cacheHitTokens": 157951,
+        "completionTokens": 9460,
+        "costUsd": 0.007503
+      },
+      {
+        "tag": "martian-agent:p2:g10:r39",
+        "calls": 13,
+        "promptTokens": 106074,
+        "cacheHitTokens": 65408,
+        "completionTokens": 1947,
+        "costUsd": 0.007464
+      },
+      {
+        "tag": "martian-agent:p1:g1:r1",
+        "calls": 50,
+        "promptTokens": 165081,
+        "cacheHitTokens": 155515,
+        "completionTokens": 9263,
+        "costUsd": 0.007459
+      },
+      {
+        "tag": "martian-agent:p1:g3:r9",
+        "calls": 44,
+        "promptTokens": 163133,
+        "cacheHitTokens": 148476,
+        "completionTokens": 7723,
+        "costUsd": 0.007278
+      },
+      {
+        "tag": "martian-agent:p2:g7:r27",
+        "calls": 25,
+        "promptTokens": 212085,
+        "cacheHitTokens": 187519,
+        "completionTokens": 4872,
+        "costUsd": 0.007171
+      },
+      {
+        "tag": "martian-agent:p2:g12:r48",
+        "calls": 9,
+        "promptTokens": 69828,
+        "cacheHitTokens": 30720,
+        "completionTokens": 1816,
+        "costUsd": 0.007048
+      },
+      {
+        "tag": "martian-agent:p1:g4:r13",
+        "calls": 36,
+        "promptTokens": 152022,
+        "cacheHitTokens": 133248,
+        "completionTokens": 6311,
+        "costUsd": 0.007002
+      },
+      {
+        "tag": "martian-agent:p2:g1:r1",
+        "calls": 50,
+        "promptTokens": 165081,
+        "cacheHitTokens": 155515,
+        "completionTokens": 8377,
+        "costUsd": 0.006928
+      },
+      {
+        "tag": "martian-agent:p1:g14:r56",
+        "calls": 8,
+        "promptTokens": 64329,
+        "cacheHitTokens": 27008,
+        "completionTokens": 1925,
+        "costUsd": 0.006834
+      },
+      {
+        "tag": "martian-agent:p2:g3:r9",
+        "calls": 44,
+        "promptTokens": 156753,
+        "cacheHitTokens": 148348,
+        "completionTokens": 8358,
+        "costUsd": 0.006721
+      },
+      {
+        "tag": "martian-agent:p1:g9:r34",
+        "calls": 18,
+        "promptTokens": 104845,
+        "cacheHitTokens": 72320,
+        "completionTokens": 2616,
+        "costUsd": 0.006665
+      },
+      {
+        "tag": "martian-agent:p1:g8:r31",
+        "calls": 21,
+        "promptTokens": 133067,
+        "cacheHitTokens": 102144,
+        "completionTokens": 2825,
+        "costUsd": 0.00664
+      },
+      {
+        "tag": "martian-agent:p2:g11:r42",
+        "calls": 12,
+        "promptTokens": 89233,
+        "cacheHitTokens": 53632,
+        "completionTokens": 1772,
+        "costUsd": 0.006564
+      },
+      {
+        "tag": "martian-agent:p1:g9:r35",
+        "calls": 18,
+        "promptTokens": 131332,
+        "cacheHitTokens": 100864,
+        "completionTokens": 2606,
+        "costUsd": 0.006436
+      },
+      {
+        "tag": "martian-agent:p2:g9:r35",
+        "calls": 18,
+        "promptTokens": 135979,
+        "cacheHitTokens": 108032,
+        "completionTokens": 3056,
+        "costUsd": 0.00635
+      },
+      {
+        "tag": "martian-agent:p1:g10:r39",
+        "calls": 13,
+        "promptTokens": 96402,
+        "cacheHitTokens": 67968,
+        "completionTokens": 2699,
+        "costUsd": 0.006088
+      },
+      {
+        "tag": "martian-agent:p1:g8:r30",
+        "calls": 21,
+        "promptTokens": 102956,
+        "cacheHitTokens": 75520,
+        "completionTokens": 2546,
+        "costUsd": 0.00587
+      },
+      {
+        "tag": "martian-agent:p1:g11:r42",
+        "calls": 12,
+        "promptTokens": 81407,
+        "cacheHitTokens": 49664,
+        "completionTokens": 1503,
+        "costUsd": 0.005812
+      },
+      {
+        "tag": "martian-agent:p2:g4:r13",
+        "calls": 36,
+        "promptTokens": 144692,
+        "cacheHitTokens": 134016,
+        "completionTokens": 6310,
+        "costUsd": 0.005789
+      },
+      {
+        "tag": "martian-agent:p1:g15:r60",
+        "calls": 7,
+        "promptTokens": 54939,
+        "cacheHitTokens": 24192,
+        "completionTokens": 1755,
+        "costUsd": 0.005738
+      },
+      {
+        "tag": "martian-agent:p2:g14:r56",
+        "calls": 8,
+        "promptTokens": 61017,
+        "cacheHitTokens": 30336,
+        "completionTokens": 1401,
+        "costUsd": 0.005534
+      },
+      {
+        "tag": "martian-agent:p1:g10:r38",
+        "calls": 13,
+        "promptTokens": 72005,
+        "cacheHitTokens": 44928,
+        "completionTokens": 1877,
+        "costUsd": 0.005323
+      },
+      {
+        "tag": "martian-agent:p2:g11:r43",
+        "calls": 12,
+        "promptTokens": 108677,
+        "cacheHitTokens": 86528,
+        "completionTokens": 2846,
+        "costUsd": 0.00529
+      },
+      {
+        "tag": "martian-agent:p1:g12:r46",
+        "calls": 10,
+        "promptTokens": 64209,
+        "cacheHitTokens": 36096,
+        "completionTokens": 1314,
+        "costUsd": 0.005114
+      },
+      {
+        "tag": "martian-agent:p2:g15:r60",
+        "calls": 7,
+        "promptTokens": 48689,
+        "cacheHitTokens": 22528,
+        "completionTokens": 1783,
+        "costUsd": 0.005062
+      },
+      {
+        "tag": "martian-agent:p2:g16:r64",
+        "calls": 5,
+        "promptTokens": 42350,
+        "cacheHitTokens": 16128,
+        "completionTokens": 1726,
+        "costUsd": 0.005017
+      },
+      {
+        "tag": "martian-agent:p1:g12:r47",
+        "calls": 10,
+        "promptTokens": 81967,
+        "cacheHitTokens": 56832,
+        "completionTokens": 1755,
+        "costUsd": 0.004994
+      },
+      {
+        "tag": "martian-agent:p2:g13:r50",
+        "calls": 9,
+        "promptTokens": 60635,
+        "cacheHitTokens": 32768,
+        "completionTokens": 1082,
+        "costUsd": 0.004928
+      },
+      {
+        "tag": "martian-agent:p1:g11:r43",
+        "calls": 12,
+        "promptTokens": 99471,
+        "cacheHitTokens": 78592,
+        "completionTokens": 2459,
+        "costUsd": 0.004843
+      },
+      {
+        "tag": "martian-agent:p2:g15:r59",
+        "calls": 8,
+        "promptTokens": 64846,
+        "cacheHitTokens": 39936,
+        "completionTokens": 1484,
+        "costUsd": 0.004747
+      },
+      {
+        "tag": "martian-agent:p1:g15:r59",
+        "calls": 8,
+        "promptTokens": 64481,
+        "cacheHitTokens": 40832,
+        "completionTokens": 1589,
+        "costUsd": 0.004623
+      },
+      {
+        "tag": "martian-agent:p2:g12:r46",
+        "calls": 10,
+        "promptTokens": 65789,
+        "cacheHitTokens": 41728,
+        "completionTokens": 1452,
+        "costUsd": 0.004606
+      },
+      {
+        "tag": "martian-agent:p1:g7:r25",
+        "calls": 25,
+        "promptTokens": 92059,
+        "cacheHitTokens": 82294,
+        "completionTokens": 4754,
+        "costUsd": 0.004564
+      },
+      {
+        "tag": "martian-agent:p1:g20:r80",
+        "calls": 4,
+        "promptTokens": 38939,
+        "cacheHitTokens": 12928,
+        "completionTokens": 902,
+        "costUsd": 0.004482
+      },
+      {
+        "tag": "martian-agent:p1:g13:r50",
+        "calls": 9,
+        "promptTokens": 57641,
+        "cacheHitTokens": 32896,
+        "completionTokens": 1103,
+        "costUsd": 0.004472
+      },
+      {
+        "tag": "martian-agent:p2:g10:r38",
+        "calls": 13,
+        "promptTokens": 68718,
+        "cacheHitTokens": 46588,
+        "completionTokens": 1514,
+        "costUsd": 0.004368
+      },
+      {
+        "tag": "martian-agent:p1:g5:r17",
+        "calls": 28,
+        "promptTokens": 102278,
+        "cacheHitTokens": 92409,
+        "completionTokens": 4217,
+        "costUsd": 0.004288
+      },
+      {
+        "tag": "martian-agent:p1:g16:r64",
+        "calls": 5,
+        "promptTokens": 40040,
+        "cacheHitTokens": 17152,
+        "completionTokens": 1160,
+        "costUsd": 0.004181
+      },
+      {
+        "tag": "martian-agent:p2:g5:r17",
+        "calls": 28,
+        "promptTokens": 96596,
+        "cacheHitTokens": 91001,
+        "completionTokens": 4898,
+        "costUsd": 0.004051
+      },
+      {
+        "tag": "martian-agent:p1:g21:r84",
+        "calls": 3,
+        "promptTokens": 33784,
+        "cacheHitTokens": 9088,
+        "completionTokens": 491,
+        "costUsd": 0.004026
+      },
+      {
+        "tag": "martian-agent:p1:g6:r21",
+        "calls": 25,
+        "promptTokens": 84887,
+        "cacheHitTokens": 80125,
+        "completionTokens": 4923,
+        "costUsd": 0.003908
+      },
+      {
+        "tag": "martian-agent:p2:g6:r21",
+        "calls": 25,
+        "promptTokens": 83281,
+        "cacheHitTokens": 78589,
+        "completionTokens": 4945,
+        "costUsd": 0.003907
+      },
+      {
+        "tag": "martian-agent:p2:g12:r47",
+        "calls": 10,
+        "promptTokens": 75184,
+        "cacheHitTokens": 58112,
+        "completionTokens": 1883,
+        "costUsd": 0.003865
+      },
+      {
+        "tag": "martian-agent:p2:g7:r25",
+        "calls": 25,
+        "promptTokens": 86465,
+        "cacheHitTokens": 82038,
+        "completionTokens": 4920,
+        "costUsd": 0.003862
+      },
+      {
+        "tag": "martian-agent:p1:g14:r54",
+        "calls": 9,
+        "promptTokens": 50916,
+        "cacheHitTokens": 32256,
+        "completionTokens": 1380,
+        "costUsd": 0.003724
+      },
+      {
+        "tag": "martian-agent:p2:g15:r58",
+        "calls": 8,
+        "promptTokens": 49842,
+        "cacheHitTokens": 33792,
+        "completionTokens": 1487,
+        "costUsd": 0.003401
+      },
+      {
+        "tag": "martian-agent:p1:g15:r58",
+        "calls": 8,
+        "promptTokens": 52488,
+        "cacheHitTokens": 35712,
+        "completionTokens": 1104,
+        "costUsd": 0.003286
+      },
+      {
+        "tag": "martian-agent:p2:g8:r29",
+        "calls": 21,
+        "promptTokens": 66362,
+        "cacheHitTokens": 59392,
+        "completionTokens": 3405,
+        "costUsd": 0.003267
+      },
+      {
+        "tag": "martian-agent:p2:g21:r84",
+        "calls": 2,
+        "promptTokens": 26395,
+        "cacheHitTokens": 6656,
+        "completionTokens": 158,
+        "costUsd": 0.003076
+      },
+      {
+        "tag": "martian-agent:p1:g18:r72",
+        "calls": 5,
+        "promptTokens": 32218,
+        "cacheHitTokens": 14464,
+        "completionTokens": 593,
+        "costUsd": 0.003062
+      },
+      {
+        "tag": "martian-agent:p2:g14:r54",
+        "calls": 9,
+        "promptTokens": 52469,
+        "cacheHitTokens": 38016,
+        "completionTokens": 1201,
+        "costUsd": 0.003003
+      },
+      {
+        "tag": "martian-agent:p1:g13:r51",
+        "calls": 9,
+        "promptTokens": 68057,
+        "cacheHitTokens": 56448,
+        "completionTokens": 1805,
+        "costUsd": 0.002994
+      },
+      {
+        "tag": "martian-agent:p1:g22:r88",
+        "calls": 3,
+        "promptTokens": 30606,
+        "cacheHitTokens": 13696,
+        "completionTokens": 618,
+        "costUsd": 0.002948
+      },
+      {
+        "tag": "martian-agent:p2:g17:r68",
+        "calls": 4,
+        "promptTokens": 28036,
+        "cacheHitTokens": 12032,
+        "completionTokens": 683,
+        "costUsd": 0.002846
+      },
+      {
+        "tag": "martian-agent:p1:g8:r29",
+        "calls": 21,
+        "promptTokens": 63773,
+        "cacheHitTokens": 59264,
+        "completionTokens": 3265,
+        "costUsd": 0.002813
+      },
+      {
+        "tag": "martian-agent:p2:g20:r80",
+        "calls": 3,
+        "promptTokens": 32372,
+        "cacheHitTokens": 15232,
+        "completionTokens": 320,
+        "costUsd": 0.002809
+      },
+      {
+        "tag": "martian-agent:p2:g9:r33",
+        "calls": 18,
+        "promptTokens": 62763,
+        "cacheHitTokens": 58879,
+        "completionTokens": 3372,
+        "costUsd": 0.002782
+      },
+      {
+        "tag": "martian-agent:p1:g9:r33",
+        "calls": 18,
+        "promptTokens": 63768,
+        "cacheHitTokens": 59007,
+        "completionTokens": 3022,
+        "costUsd": 0.002704
+      },
+      {
+        "tag": "martian-agent:p1:g14:r55",
+        "calls": 9,
+        "promptTokens": 63835,
+        "cacheHitTokens": 52480,
+        "completionTokens": 1376,
+        "costUsd": 0.002686
+      },
+      {
+        "tag": "martian-agent:p2:g13:r51",
+        "calls": 9,
+        "promptTokens": 68979,
+        "cacheHitTokens": 59136,
+        "completionTokens": 1630,
+        "costUsd": 0.002632
+      },
+      {
+        "tag": "martian-agent:p1:g17:r68",
+        "calls": 5,
+        "promptTokens": 32106,
+        "cacheHitTokens": 18176,
+        "completionTokens": 758,
+        "costUsd": 0.002599
+      },
+      {
+        "tag": "martian-agent:p1:g26:r103",
+        "calls": 2,
+        "promptTokens": 21110,
+        "cacheHitTokens": 6144,
+        "completionTokens": 342,
+        "costUsd": 0.002469
+      },
+      {
+        "tag": "martian-agent:p2:g14:r55",
+        "calls": 9,
+        "promptTokens": 60559,
+        "cacheHitTokens": 51072,
+        "completionTokens": 1339,
+        "costUsd": 0.00238
+      },
+      {
+        "tag": "martian-agent:p2:g20:r79",
+        "calls": 4,
+        "promptTokens": 32044,
+        "cacheHitTokens": 20864,
+        "completionTokens": 949,
+        "costUsd": 0.002309
+      },
+      {
+        "tag": "martian-agent:p2:g26:r103",
+        "calls": 2,
+        "promptTokens": 19775,
+        "cacheHitTokens": 6016,
+        "completionTokens": 348,
+        "costUsd": 0.002291
+      },
+      {
+        "tag": "martian-agent:p2:g16:r62",
+        "calls": 5,
+        "promptTokens": 30608,
+        "cacheHitTokens": 19712,
+        "completionTokens": 922,
+        "costUsd": 0.002247
+      },
+      {
+        "tag": "martian-agent:p2:g11:r41",
+        "calls": 12,
+        "promptTokens": 44584,
+        "cacheHitTokens": 41724,
+        "completionTokens": 2650,
+        "costUsd": 0.002144
+      },
+      {
+        "tag": "martian-agent:p1:g11:r41",
+        "calls": 12,
+        "promptTokens": 44825,
+        "cacheHitTokens": 41724,
+        "completionTokens": 2586,
+        "costUsd": 0.002142
+      },
+      {
+        "tag": "martian-agent:p2:g21:r82",
+        "calls": 3,
+        "promptTokens": 25293,
+        "cacheHitTokens": 12928,
+        "completionTokens": 378,
+        "costUsd": 0.00212
+      },
+      {
+        "tag": "martian-agent:p2:g16:r63",
+        "calls": 5,
+        "promptTokens": 39699,
+        "cacheHitTokens": 30336,
+        "completionTokens": 986,
+        "costUsd": 0.002087
+      },
+      {
+        "tag": "martian-agent:p1:g21:r82",
+        "calls": 3,
+        "promptTokens": 23143,
+        "cacheHitTokens": 11264,
+        "completionTokens": 407,
+        "costUsd": 0.00206
+      },
+      {
+        "tag": "martian-agent:p1:g21:r83",
+        "calls": 3,
+        "promptTokens": 34216,
+        "cacheHitTokens": 23040,
+        "completionTokens": 380,
+        "costUsd": 0.001974
+      },
+      {
+        "tag": "martian-agent:p1:g20:r78",
+        "calls": 4,
+        "promptTokens": 25896,
+        "cacheHitTokens": 16000,
+        "completionTokens": 606,
+        "costUsd": 0.001896
+      },
+      {
+        "tag": "martian-agent:p2:g10:r37",
+        "calls": 13,
+        "promptTokens": 43730,
+        "cacheHitTokens": 39419,
+        "completionTokens": 1872,
+        "costUsd": 0.001888
+      },
+      {
+        "tag": "martian-agent:p1:g10:r37",
+        "calls": 13,
+        "promptTokens": 43730,
+        "cacheHitTokens": 39419,
+        "completionTokens": 1867,
+        "costUsd": 0.001885
+      },
+      {
+        "tag": "martian-agent:p1:g16:r62",
+        "calls": 5,
+        "promptTokens": 29906,
+        "cacheHitTokens": 20480,
+        "completionTokens": 664,
+        "costUsd": 0.001874
+      },
+      {
+        "tag": "martian-agent:p1:g16:r63",
+        "calls": 5,
+        "promptTokens": 37927,
+        "cacheHitTokens": 29568,
+        "completionTokens": 859,
+        "costUsd": 0.001858
+      },
+      {
+        "tag": "martian-agent:p2:g18:r72",
+        "calls": 4,
+        "promptTokens": 24497,
+        "cacheHitTokens": 14464,
+        "completionTokens": 477,
+        "costUsd": 0.001835
+      },
+      {
+        "tag": "martian-agent:p1:g12:r45",
+        "calls": 10,
+        "promptTokens": 36738,
+        "cacheHitTokens": 33792,
+        "completionTokens": 1922,
+        "costUsd": 0.001696
+      },
+      {
+        "tag": "martian-agent:p2:g22:r87",
+        "calls": 3,
+        "promptTokens": 24990,
+        "cacheHitTokens": 16768,
+        "completionTokens": 572,
+        "costUsd": 0.001627
+      },
+      {
+        "tag": "martian-agent:p2:g12:r45",
+        "calls": 10,
+        "promptTokens": 36673,
+        "cacheHitTokens": 33792,
+        "completionTokens": 1815,
+        "costUsd": 0.001623
+      },
+      {
+        "tag": "martian-agent:p1:g20:r79",
+        "calls": 4,
+        "promptTokens": 33301,
+        "cacheHitTokens": 25600,
+        "completionTokens": 636,
+        "costUsd": 0.001614
+      },
+      {
+        "tag": "martian-agent:p1:g4:r12",
+        "calls": 3,
+        "promptTokens": 19750,
+        "cacheHitTokens": 11776,
+        "completionTokens": 549,
+        "costUsd": 0.001561
+      },
+      {
+        "tag": "martian-agent:p1:g13:r49",
+        "calls": 9,
+        "promptTokens": 32500,
+        "cacheHitTokens": 30845,
+        "completionTokens": 1981,
+        "costUsd": 0.001529
+      },
+      {
+        "tag": "martian-agent:p2:g17:r66",
+        "calls": 5,
+        "promptTokens": 25216,
+        "cacheHitTokens": 17792,
+        "completionTokens": 540,
+        "costUsd": 0.001491
+      },
+      {
+        "tag": "martian-agent:p1:g27:r107",
+        "calls": 2,
+        "promptTokens": 14301,
+        "cacheHitTokens": 5376,
+        "completionTokens": 131,
+        "costUsd": 0.001433
+      },
+      {
+        "tag": "martian-agent:p1:g19:r76",
+        "calls": 4,
+        "promptTokens": 22891,
+        "cacheHitTokens": 16000,
+        "completionTokens": 572,
+        "costUsd": 0.001425
+      },
+      {
+        "tag": "martian-agent:p1:g15:r57",
+        "calls": 8,
+        "promptTokens": 32454,
+        "cacheHitTokens": 28800,
+        "completionTokens": 1295,
+        "costUsd": 0.001411
+      },
+      {
+        "tag": "martian-agent:p2:g14:r53",
+        "calls": 9,
+        "promptTokens": 30727,
+        "cacheHitTokens": 28928,
+        "completionTokens": 1758,
+        "costUsd": 0.001411
+      },
+      {
+        "tag": "martian-agent:p1:g24:r95",
+        "calls": 2,
+        "promptTokens": 15490,
+        "cacheHitTokens": 7808,
+        "completionTokens": 352,
+        "costUsd": 0.001387
+      },
+      {
+        "tag": "martian-agent:p2:g4:r12",
+        "calls": 1,
+        "promptTokens": 14608,
+        "cacheHitTokens": 6016,
+        "completionTokens": 93,
+        "costUsd": 0.001363
+      },
+      {
+        "tag": "martian-agent:p2:g13:r49",
+        "calls": 9,
+        "promptTokens": 32503,
+        "cacheHitTokens": 30845,
+        "completionTokens": 1695,
+        "costUsd": 0.001358
+      },
+      {
+        "tag": "martian-agent:p1:g26:r101",
+        "calls": 2,
+        "promptTokens": 14434,
+        "cacheHitTokens": 7424,
+        "completionTokens": 429,
+        "costUsd": 0.001331
+      },
+      {
+        "tag": "martian-agent:p1:g14:r53",
+        "calls": 9,
+        "promptTokens": 30748,
+        "cacheHitTokens": 28928,
+        "completionTokens": 1603,
+        "costUsd": 0.001322
+      },
+      {
+        "tag": "martian-agent:p1:g17:r66",
+        "calls": 5,
+        "promptTokens": 27494,
+        "cacheHitTokens": 21376,
+        "completionTokens": 515,
+        "costUsd": 0.001291
+      },
+      {
+        "tag": "martian-agent:p2:g22:r88",
+        "calls": 2,
+        "promptTokens": 18187,
+        "cacheHitTokens": 11648,
+        "completionTokens": 426,
+        "costUsd": 0.001271
+      },
+      {
+        "tag": "martian-agent:p2:g26:r101",
+        "calls": 2,
+        "promptTokens": 14467,
+        "cacheHitTokens": 7424,
+        "completionTokens": 241,
+        "costUsd": 0.001223
+      },
+      {
+        "tag": "martian-agent:p2:g19:r75",
+        "calls": 4,
+        "promptTokens": 22739,
+        "cacheHitTokens": 17152,
+        "completionTokens": 527,
+        "costUsd": 0.001206
+      },
+      {
+        "tag": "martian-agent:p2:g17:r67",
+        "calls": 5,
+        "promptTokens": 30060,
+        "cacheHitTokens": 24960,
+        "completionTokens": 582,
+        "costUsd": 0.001189
+      },
+      {
+        "tag": "martian-agent:p1:g18:r70",
+        "calls": 5,
+        "promptTokens": 23072,
+        "cacheHitTokens": 17792,
+        "completionTokens": 496,
+        "costUsd": 0.001143
+      },
+      {
+        "tag": "martian-agent:p1:g22:r86",
+        "calls": 3,
+        "promptTokens": 21715,
+        "cacheHitTokens": 15744,
+        "completionTokens": 297,
+        "costUsd": 0.001121
+      },
+      {
+        "tag": "martian-agent:p1:g18:r71",
+        "calls": 5,
+        "promptTokens": 26914,
+        "cacheHitTokens": 22784,
+        "completionTokens": 704,
+        "costUsd": 0.00111
+      },
+      {
+        "tag": "martian-agent:p2:g20:r77",
+        "calls": 4,
+        "promptTokens": 20088,
+        "cacheHitTokens": 15616,
+        "completionTokens": 628,
+        "costUsd": 0.001094
+      },
+      {
+        "tag": "martian-agent:p2:g15:r57",
+        "calls": 8,
+        "promptTokens": 32454,
+        "cacheHitTokens": 30976,
+        "completionTokens": 1254,
+        "costUsd": 0.001067
+      },
+      {
+        "tag": "martian-agent:p2:g21:r83",
+        "calls": 3,
+        "promptTokens": 25975,
+        "cacheHitTokens": 21248,
+        "completionTokens": 485,
+        "costUsd": 0.001064
+      },
+      {
+        "tag": "martian-agent:p2:g18:r71",
+        "calls": 5,
+        "promptTokens": 27856,
+        "cacheHitTokens": 24448,
+        "completionTokens": 669,
+        "costUsd": 0.000986
+      },
+      {
+        "tag": "martian-agent:p1:g28:r111",
+        "calls": 1,
+        "promptTokens": 9283,
+        "cacheHitTokens": 3584,
+        "completionTokens": 200,
+        "costUsd": 0.000986
+      },
+      {
+        "tag": "martian-agent:p2:g19:r76",
+        "calls": 3,
+        "promptTokens": 16465,
+        "cacheHitTokens": 11008,
+        "completionTokens": 222,
+        "costUsd": 0.000985
+      },
+      {
+        "tag": "martian-agent:p1:g16:r61",
+        "calls": 5,
+        "promptTokens": 20083,
+        "cacheHitTokens": 19195,
+        "completionTokens": 1308,
+        "costUsd": 0.000976
+      },
+      {
+        "tag": "martian-agent:p2:g25:r99",
+        "calls": 2,
+        "promptTokens": 13897,
+        "cacheHitTokens": 8448,
+        "completionTokens": 199,
+        "costUsd": 0.000962
+      },
+      {
+        "tag": "martian-agent:p2:g18:r70",
+        "calls": 5,
+        "promptTokens": 24166,
+        "cacheHitTokens": 20864,
+        "completionTokens": 655,
+        "costUsd": 0.000951
+      },
+      {
+        "tag": "martian-agent:p2:g22:r85",
+        "calls": 3,
+        "promptTokens": 14597,
+        "cacheHitTokens": 10240,
+        "completionTokens": 363,
+        "costUsd": 0.000902
+      },
+      {
+        "tag": "martian-agent:p2:g16:r61",
+        "calls": 5,
+        "promptTokens": 20083,
+        "cacheHitTokens": 19195,
+        "completionTokens": 1167,
+        "costUsd": 0.000891
+      },
+      {
+        "tag": "martian-agent:p1:g26:r102",
+        "calls": 2,
+        "promptTokens": 18363,
+        "cacheHitTokens": 14336,
+        "completionTokens": 403,
+        "costUsd": 0.000889
+      },
+      {
+        "tag": "martian-agent:p2:g20:r78",
+        "calls": 4,
+        "promptTokens": 26807,
+        "cacheHitTokens": 24192,
+        "completionTokens": 685,
+        "costUsd": 0.000876
+      },
+      {
+        "tag": "martian-agent:p1:g17:r67",
+        "calls": 5,
+        "promptTokens": 30467,
+        "cacheHitTokens": 27264,
+        "completionTokens": 520,
+        "costUsd": 0.000874
+      },
+      {
+        "tag": "martian-agent:p1:g19:r75",
+        "calls": 4,
+        "promptTokens": 23113,
+        "cacheHitTokens": 19584,
+        "completionTokens": 442,
+        "costUsd": 0.000853
+      },
+      {
+        "tag": "martian-agent:p2:g24:r95",
+        "calls": 2,
+        "promptTokens": 14916,
+        "cacheHitTokens": 11136,
+        "completionTokens": 393,
+        "costUsd": 0.000836
+      },
+      {
+        "tag": "martian-agent:p1:g24:r93",
+        "calls": 2,
+        "promptTokens": 11703,
+        "cacheHitTokens": 7040,
+        "completionTokens": 187,
+        "costUsd": 0.000833
+      },
+      {
+        "tag": "martian-agent:p2:g27:r107",
+        "calls": 2,
+        "promptTokens": 11463,
+        "cacheHitTokens": 7936,
+        "completionTokens": 466,
+        "costUsd": 0.000832
+      },
+      {
+        "tag": "martian-agent:p1:g17:r65",
+        "calls": 5,
+        "promptTokens": 18026,
+        "cacheHitTokens": 17152,
+        "completionTokens": 1048,
+        "costUsd": 0.000811
+      },
+      {
+        "tag": "martian-agent:p1:g27:r105",
+        "calls": 2,
+        "promptTokens": 11084,
+        "cacheHitTokens": 6912,
+        "completionTokens": 228,
+        "costUsd": 0.000783
+      },
+      {
+        "tag": "martian-agent:p1:g5:r16",
+        "calls": 3,
+        "promptTokens": 13822,
+        "cacheHitTokens": 11520,
+        "completionTokens": 672,
+        "costUsd": 0.000783
+      },
+      {
+        "tag": "martian-agent:p2:g21:r81",
+        "calls": 3,
+        "promptTokens": 13184,
+        "cacheHitTokens": 11008,
+        "completionTokens": 682,
+        "costUsd": 0.000769
+      },
+      {
+        "tag": "martian-agent:p2:g22:r86",
+        "calls": 3,
+        "promptTokens": 22342,
+        "cacheHitTokens": 19712,
+        "completionTokens": 517,
+        "costUsd": 0.000764
+      },
+      {
+        "tag": "martian-agent:p2:g19:r73",
+        "calls": 4,
+        "promptTokens": 15350,
+        "cacheHitTokens": 12925,
+        "completionTokens": 566,
+        "costUsd": 0.000742
+      },
+      {
+        "tag": "martian-agent:p2:g19:r74",
+        "calls": 4,
+        "promptTokens": 20396,
+        "cacheHitTokens": 17664,
+        "completionTokens": 449,
+        "costUsd": 0.000732
+      },
+      {
+        "tag": "martian-agent:p1:g23:r90",
+        "calls": 2,
+        "promptTokens": 10930,
+        "cacheHitTokens": 7296,
+        "completionTokens": 231,
+        "costUsd": 0.000706
+      },
+      {
+        "tag": "martian-agent:p1:g18:r69",
+        "calls": 5,
+        "promptTokens": 16375,
+        "cacheHitTokens": 15488,
+        "completionTokens": 769,
+        "costUsd": 0.000641
+      },
+      {
+        "tag": "martian-agent:p2:g17:r65",
+        "calls": 5,
+        "promptTokens": 18026,
+        "cacheHitTokens": 17152,
+        "completionTokens": 759,
+        "costUsd": 0.000638
+      },
+      {
+        "tag": "martian-agent:p2:g18:r69",
+        "calls": 5,
+        "promptTokens": 18047,
+        "cacheHitTokens": 17152,
+        "completionTokens": 744,
+        "costUsd": 0.000632
+      },
+      {
+        "tag": "martian-agent:p1:g29:r115",
+        "calls": 1,
+        "promptTokens": 7655,
+        "cacheHitTokens": 3968,
+        "completionTokens": 73,
+        "costUsd": 0.000609
+      },
+      {
+        "tag": "martian-agent:p1:g19:r74",
+        "calls": 4,
+        "promptTokens": 19250,
+        "cacheHitTokens": 17536,
+        "completionTokens": 471,
+        "costUsd": 0.000592
+      },
+      {
+        "tag": "martian-agent:p2:g25:r97",
+        "calls": 2,
+        "promptTokens": 9875,
+        "cacheHitTokens": 7296,
+        "completionTokens": 294,
+        "costUsd": 0.000585
+      },
+      {
+        "tag": "martian-agent:p2:g25:r98",
+        "calls": 2,
+        "promptTokens": 12282,
+        "cacheHitTokens": 9728,
+        "completionTokens": 287,
+        "costUsd": 0.000584
+      },
+      {
+        "tag": "martian-agent:p2:g24:r94",
+        "calls": 2,
+        "promptTokens": 13555,
+        "cacheHitTokens": 10880,
+        "completionTokens": 242,
+        "costUsd": 0.000579
+      },
+      {
+        "tag": "martian-agent:p1:g20:r77",
+        "calls": 4,
+        "promptTokens": 16157,
+        "cacheHitTokens": 15488,
+        "completionTokens": 710,
+        "costUsd": 0.000573
+      },
+      {
+        "tag": "martian-agent:p1:g22:r87",
+        "calls": 3,
+        "promptTokens": 23292,
+        "cacheHitTokens": 21504,
+        "completionTokens": 391,
+        "costUsd": 0.000567
+      },
+      {
+        "tag": "martian-agent:p1:g24:r94",
+        "calls": 2,
+        "promptTokens": 13944,
+        "cacheHitTokens": 11520,
+        "completionTokens": 275,
+        "costUsd": 0.000563
+      },
+      {
+        "tag": "martian-agent:p2:g41:r163",
+        "calls": 1,
+        "promptTokens": 8640,
+        "cacheHitTokens": 7808,
+        "completionTokens": 673,
+        "costUsd": 0.000552
+      },
+      {
+        "tag": "martian-agent:p2:g26:r102",
+        "calls": 2,
+        "promptTokens": 16227,
+        "cacheHitTokens": 14336,
+        "completionTokens": 344,
+        "costUsd": 0.000533
+      },
+      {
+        "tag": "martian-agent:p2:g27:r106",
+        "calls": 2,
+        "promptTokens": 11791,
+        "cacheHitTokens": 9472,
+        "completionTokens": 260,
+        "costUsd": 0.000532
+      },
+      {
+        "tag": "martian-agent:p1:g25:r99",
+        "calls": 2,
+        "promptTokens": 12466,
+        "cacheHitTokens": 9856,
+        "completionTokens": 185,
+        "costUsd": 0.000532
+      },
+      {
+        "tag": "martian-agent:p2:g23:r91",
+        "calls": 2,
+        "promptTokens": 12381,
+        "cacheHitTokens": 9984,
+        "completionTokens": 227,
+        "costUsd": 0.000526
+      },
+      {
+        "tag": "martian-agent:p1:g41:r163",
+        "calls": 1,
+        "promptTokens": 8658,
+        "cacheHitTokens": 7808,
+        "completionTokens": 591,
+        "costUsd": 0.000506
+      },
+      {
+        "tag": "martian-agent:p1:g29:r113",
+        "calls": 1,
+        "promptTokens": 7719,
+        "cacheHitTokens": 4736,
+        "completionTokens": 71,
+        "costUsd": 0.000504
+      },
+      {
+        "tag": "martian-agent:p1:g21:r81",
+        "calls": 3,
+        "promptTokens": 11507,
+        "cacheHitTokens": 10880,
+        "completionTokens": 608,
+        "costUsd": 0.000491
+      },
+      {
+        "tag": "martian-agent:p1:g19:r73",
+        "calls": 4,
+        "promptTokens": 13512,
+        "cacheHitTokens": 12797,
+        "completionTokens": 564,
+        "costUsd": 0.000484
+      },
+      {
+        "tag": "martian-agent:p1:g27:r106",
+        "calls": 2,
+        "promptTokens": 13175,
+        "cacheHitTokens": 11008,
+        "completionTokens": 209,
+        "costUsd": 0.000483
+      },
+      {
+        "tag": "martian-agent:p1:g24:r96",
+        "calls": 1,
+        "promptTokens": 6236,
+        "cacheHitTokens": 3456,
+        "completionTokens": 83,
+        "costUsd": 0.000477
+      },
+      {
+        "tag": "martian-agent:p2:g23:r92",
+        "calls": 1,
+        "promptTokens": 6186,
+        "cacheHitTokens": 3584,
+        "completionTokens": 94,
+        "costUsd": 0.000457
+      },
+      {
+        "tag": "martian-agent:p2:g24:r96",
+        "calls": 1,
+        "promptTokens": 6248,
+        "cacheHitTokens": 3584,
+        "completionTokens": 71,
+        "costUsd": 0.000453
+      },
+      {
+        "tag": "martian-agent:p1:g23:r92",
+        "calls": 1,
+        "promptTokens": 6186,
+        "cacheHitTokens": 3584,
+        "completionTokens": 71,
+        "costUsd": 0.000444
+      },
+      {
+        "tag": "martian-agent:p1:g28:r109",
+        "calls": 1,
+        "promptTokens": 6604,
+        "cacheHitTokens": 4224,
+        "completionTokens": 119,
+        "costUsd": 0.000441
+      },
+      {
+        "tag": "martian-agent:p2:g23:r90",
+        "calls": 2,
+        "promptTokens": 11063,
+        "cacheHitTokens": 9472,
+        "completionTokens": 234,
+        "costUsd": 0.000407
+      },
+      {
+        "tag": "martian-agent:p2:g5:r16",
+        "calls": 1,
+        "promptTokens": 8624,
+        "cacheHitTokens": 6912,
+        "completionTokens": 173,
+        "costUsd": 0.000381
+      },
+      {
+        "tag": "martian-agent:p1:g25:r98",
+        "calls": 2,
+        "promptTokens": 11732,
+        "cacheHitTokens": 10496,
+        "completionTokens": 255,
+        "costUsd": 0.00037
+      },
+      {
+        "tag": "martian-agent:p1:g22:r85",
+        "calls": 3,
+        "promptTokens": 10648,
+        "cacheHitTokens": 10112,
+        "completionTokens": 417,
+        "costUsd": 0.000361
+      },
+      {
+        "tag": "martian-agent:p2:g53:r210",
+        "calls": 1,
+        "promptTokens": 8602,
+        "cacheHitTokens": 8320,
+        "completionTokens": 446,
+        "costUsd": 0.000335
+      },
+      {
+        "tag": "martian-agent:p2:g53:r211",
+        "calls": 1,
+        "promptTokens": 8233,
+        "cacheHitTokens": 7296,
+        "completionTokens": 264,
+        "costUsd": 0.000321
+      },
+      {
+        "tag": "martian-agent:p1:g7:r24",
+        "calls": 2,
+        "promptTokens": 7585,
+        "cacheHitTokens": 7168,
+        "completionTokens": 389,
+        "costUsd": 0.000317
+      },
+      {
+        "tag": "martian-agent:p2:g49:r195",
+        "calls": 1,
+        "promptTokens": 6718,
+        "cacheHitTokens": 5888,
+        "completionTokens": 285,
+        "costUsd": 0.000313
+      },
+      {
+        "tag": "martian-agent:p2:g26:r100",
+        "calls": 2,
+        "promptTokens": 7620,
+        "cacheHitTokens": 7168,
+        "completionTokens": 369,
+        "costUsd": 0.000311
+      },
+      {
+        "tag": "martian-agent:p1:g77:r304",
+        "calls": 1,
+        "promptTokens": 4650,
+        "cacheHitTokens": 4480,
+        "completionTokens": 449,
+        "costUsd": 0.000308
+      },
+      {
+        "tag": "martian-agent:p2:g24:r93",
+        "calls": 2,
+        "promptTokens": 11057,
+        "cacheHitTokens": 10368,
+        "completionTokens": 284,
+        "costUsd": 0.000305
+      },
+      {
+        "tag": "martian-agent:p1:g23:r89",
+        "calls": 2,
+        "promptTokens": 7432,
+        "cacheHitTokens": 7040,
+        "completionTokens": 370,
+        "costUsd": 0.000302
+      },
+      {
+        "tag": "martian-agent:p2:g23:r89",
+        "calls": 2,
+        "promptTokens": 8763,
+        "cacheHitTokens": 8320,
+        "completionTokens": 344,
+        "costUsd": 0.000298
+      },
+      {
+        "tag": "martian-agent:p2:g70:r279",
+        "calls": 1,
+        "promptTokens": 4359,
+        "cacheHitTokens": 3712,
+        "completionTokens": 312,
+        "costUsd": 0.000295
+      },
+      {
+        "tag": "martian-agent:p1:g53:r211",
+        "calls": 1,
+        "promptTokens": 8192,
+        "cacheHitTokens": 7296,
+        "completionTokens": 228,
+        "costUsd": 0.000293
+      },
+      {
+        "tag": "martian-agent:p2:g48:r191",
+        "calls": 1,
+        "promptTokens": 5749,
+        "cacheHitTokens": 5248,
+        "completionTokens": 336,
+        "costUsd": 0.000292
+      },
+      {
+        "tag": "martian-agent:p2:g28:r111",
+        "calls": 1,
+        "promptTokens": 4602,
+        "cacheHitTokens": 3456,
+        "completionTokens": 182,
+        "costUsd": 0.000291
+      },
+      {
+        "tag": "martian-agent:p2:g60:r239",
+        "calls": 1,
+        "promptTokens": 4020,
+        "cacheHitTokens": 3456,
+        "completionTokens": 322,
+        "costUsd": 0.000288
+      },
+      {
+        "tag": "martian-agent:p1:g48:r191",
+        "calls": 1,
+        "promptTokens": 5825,
+        "cacheHitTokens": 5120,
+        "completionTokens": 273,
+        "costUsd": 0.000285
+      },
+      {
+        "tag": "martian-agent:p1:g26:r100",
+        "calls": 2,
+        "promptTokens": 7620,
+        "cacheHitTokens": 7168,
+        "completionTokens": 325,
+        "costUsd": 0.000284
+      },
+      {
+        "tag": "martian-agent:p2:g27:r105",
+        "calls": 2,
+        "promptTokens": 7884,
+        "cacheHitTokens": 7552,
+        "completionTokens": 349,
+        "costUsd": 0.000282
+      },
+      {
+        "tag": "martian-agent:p1:g23:r91",
+        "calls": 2,
+        "promptTokens": 11795,
+        "cacheHitTokens": 10752,
+        "completionTokens": 154,
+        "costUsd": 0.000281
+      },
+      {
+        "tag": "martian-agent:p1:g9:r32",
+        "calls": 2,
+        "promptTokens": 5335,
+        "cacheHitTokens": 4864,
+        "completionTokens": 325,
+        "costUsd": 0.00028
+      },
+      {
+        "tag": "martian-agent:p2:g53:r209",
+        "calls": 1,
+        "promptTokens": 8390,
+        "cacheHitTokens": 8064,
+        "completionTokens": 345,
+        "costUsd": 0.00028
+      },
+      {
+        "tag": "martian-agent:p1:g50:r199",
+        "calls": 1,
+        "promptTokens": 5249,
+        "cacheHitTokens": 4480,
+        "completionTokens": 250,
+        "costUsd": 0.000279
+      },
+      {
+        "tag": "martian-agent:p2:g52:r206",
+        "calls": 1,
+        "promptTokens": 6775,
+        "cacheHitTokens": 6528,
+        "completionTokens": 367,
+        "costUsd": 0.000277
+      },
+      {
+        "tag": "martian-agent:p1:g53:r209",
+        "calls": 1,
+        "promptTokens": 8397,
+        "cacheHitTokens": 8064,
+        "completionTokens": 336,
+        "costUsd": 0.000276
+      },
+      {
+        "tag": "martian-agent:p1:g53:r210",
+        "calls": 1,
+        "promptTokens": 8600,
+        "cacheHitTokens": 8320,
+        "completionTokens": 344,
+        "costUsd": 0.000273
+      },
+      {
+        "tag": "martian-agent:p1:g44:r175",
+        "calls": 1,
+        "promptTokens": 4389,
+        "cacheHitTokens": 3712,
+        "completionTokens": 267,
+        "costUsd": 0.000273
+      },
+      {
+        "tag": "martian-agent:p2:g49:r194",
+        "calls": 1,
+        "promptTokens": 6975,
+        "cacheHitTokens": 6784,
+        "completionTokens": 371,
+        "costUsd": 0.000272
+      },
+      {
+        "tag": "martian-agent:p2:g46:r183",
+        "calls": 1,
+        "promptTokens": 7204,
+        "cacheHitTokens": 6656,
+        "completionTokens": 280,
+        "costUsd": 0.00027
+      },
+      {
+        "tag": "martian-agent:p2:g43:r171",
+        "calls": 1,
+        "promptTokens": 4949,
+        "cacheHitTokens": 4224,
+        "completionTokens": 247,
+        "costUsd": 0.00027
+      },
+      {
+        "tag": "martian-agent:p2:g47:r187",
+        "calls": 1,
+        "promptTokens": 6404,
+        "cacheHitTokens": 5504,
+        "completionTokens": 193,
+        "costUsd": 0.000267
+      },
+      {
+        "tag": "martian-agent:p2:g8:r28",
+        "calls": 2,
+        "promptTokens": 5577,
+        "cacheHitTokens": 5120,
+        "completionTokens": 304,
+        "costUsd": 0.000266
+      },
+      {
+        "tag": "martian-agent:p1:g46:r183",
+        "calls": 1,
+        "promptTokens": 7191,
+        "cacheHitTokens": 6528,
+        "completionTokens": 245,
+        "costUsd": 0.000266
+      },
+      {
+        "tag": "martian-agent:p1:g77:r305",
+        "calls": 1,
+        "promptTokens": 4970,
+        "cacheHitTokens": 4608,
+        "completionTokens": 321,
+        "costUsd": 0.000261
+      },
+      {
+        "tag": "martian-agent:p1:g43:r171",
+        "calls": 1,
+        "promptTokens": 4884,
+        "cacheHitTokens": 4096,
+        "completionTokens": 211,
+        "costUsd": 0.000257
+      },
+      {
+        "tag": "martian-agent:p1:g41:r162",
+        "calls": 1,
+        "promptTokens": 9060,
+        "cacheHitTokens": 8832,
+        "completionTokens": 325,
+        "costUsd": 0.000256
+      },
+      {
+        "tag": "martian-agent:p2:g41:r162",
+        "calls": 1,
+        "promptTokens": 9042,
+        "cacheHitTokens": 8832,
+        "completionTokens": 325,
+        "costUsd": 0.000253
+      },
+      {
+        "tag": "martian-agent:p1:g52:r206",
+        "calls": 1,
+        "promptTokens": 6905,
+        "cacheHitTokens": 6656,
+        "completionTokens": 325,
+        "costUsd": 0.000252
+      },
+      {
+        "tag": "martian-agent:p1:g47:r187",
+        "calls": 1,
+        "promptTokens": 6281,
+        "cacheHitTokens": 5632,
+        "completionTokens": 221,
+        "costUsd": 0.000247
+      },
+      {
+        "tag": "martian-agent:p2:g32:r127",
+        "calls": 1,
+        "promptTokens": 4433,
+        "cacheHitTokens": 3712,
+        "completionTokens": 211,
+        "costUsd": 0.000246
+      },
+      {
+        "tag": "martian-agent:p2:g52:r207",
+        "calls": 1,
+        "promptTokens": 6401,
+        "cacheHitTokens": 5760,
+        "completionTokens": 220,
+        "costUsd": 0.000245
+      },
+      {
+        "tag": "martian-agent:p1:g68:r270",
+        "calls": 1,
+        "promptTokens": 7684,
+        "cacheHitTokens": 7424,
+        "completionTokens": 306,
+        "costUsd": 0.000245
+      },
+      {
+        "tag": "martian-agent:p2:g46:r182",
+        "calls": 1,
+        "promptTokens": 7608,
+        "cacheHitTokens": 7424,
+        "completionTokens": 323,
+        "costUsd": 0.000244
+      },
+      {
+        "tag": "martian-agent:p1:g46:r182",
+        "calls": 1,
+        "promptTokens": 7595,
+        "cacheHitTokens": 7424,
+        "completionTokens": 323,
+        "costUsd": 0.000242
+      },
+      {
+        "tag": "martian-agent:p1:g48:r190",
+        "calls": 1,
+        "promptTokens": 6234,
+        "cacheHitTokens": 6016,
+        "completionTokens": 318,
+        "costUsd": 0.000242
+      },
+      {
+        "tag": "martian-agent:p1:g41:r160",
+        "calls": 1,
+        "promptTokens": 8623,
+        "cacheHitTokens": 8448,
+        "completionTokens": 316,
+        "costUsd": 0.000241
+      },
+      {
+        "tag": "martian-agent:p1:g58:r231",
+        "calls": 1,
+        "promptTokens": 4933,
+        "cacheHitTokens": 4224,
+        "completionTokens": 203,
+        "costUsd": 0.000241
+      },
+      {
+        "tag": "martian-agent:p2:g50:r199",
+        "calls": 1,
+        "promptTokens": 5095,
+        "cacheHitTokens": 4480,
+        "completionTokens": 225,
+        "costUsd": 0.000241
+      },
+      {
+        "tag": "martian-agent:p1:g39:r155",
+        "calls": 1,
+        "promptTokens": 4712,
+        "cacheHitTokens": 4096,
+        "completionTokens": 226,
+        "costUsd": 0.00024
+      },
+      {
+        "tag": "martian-agent:p2:g43:r169",
+        "calls": 1,
+        "promptTokens": 5185,
+        "cacheHitTokens": 4864,
+        "completionTokens": 295,
+        "costUsd": 0.00024
+      },
+      {
+        "tag": "martian-agent:p1:g76:r302",
+        "calls": 1,
+        "promptTokens": 5943,
+        "cacheHitTokens": 5760,
+        "completionTokens": 325,
+        "costUsd": 0.00024
+      },
+      {
+        "tag": "martian-agent:p2:g76:r302",
+        "calls": 1,
+        "promptTokens": 5939,
+        "cacheHitTokens": 5760,
+        "completionTokens": 325,
+        "costUsd": 0.000239
+      },
+      {
+        "tag": "martian-agent:p1:g30:r119",
+        "calls": 1,
+        "promptTokens": 4942,
+        "cacheHitTokens": 3968,
+        "completionTokens": 131,
+        "costUsd": 0.000237
+      },
+      {
+        "tag": "martian-agent:p2:g78:r311",
+        "calls": 1,
+        "promptTokens": 5351,
+        "cacheHitTokens": 4864,
+        "completionTokens": 247,
+        "costUsd": 0.000236
+      },
+      {
+        "tag": "martian-agent:p2:g55:r219",
+        "calls": 1,
+        "promptTokens": 3833,
+        "cacheHitTokens": 3328,
+        "completionTokens": 249,
+        "costUsd": 0.000235
+      },
+      {
+        "tag": "martian-agent:p2:g63:r248",
+        "calls": 1,
+        "promptTokens": 4323,
+        "cacheHitTokens": 4096,
+        "completionTokens": 312,
+        "costUsd": 0.000234
+      },
+      {
+        "tag": "martian-agent:p2:g41:r160",
+        "calls": 1,
+        "promptTokens": 8623,
+        "cacheHitTokens": 8448,
+        "completionTokens": 298,
+        "costUsd": 0.00023
+      },
+      {
+        "tag": "martian-agent:p2:g74:r295",
+        "calls": 1,
+        "promptTokens": 5970,
+        "cacheHitTokens": 5248,
+        "completionTokens": 177,
+        "costUsd": 0.00023
+      },
+      {
+        "tag": "martian-agent:p2:g68:r270",
+        "calls": 1,
+        "promptTokens": 7709,
+        "cacheHitTokens": 7552,
+        "completionTokens": 306,
+        "costUsd": 0.00023
+      },
+      {
+        "tag": "martian-agent:p1:g25:r97",
+        "calls": 2,
+        "promptTokens": 8998,
+        "cacheHitTokens": 8576,
+        "completionTokens": 233,
+        "costUsd": 0.000229
+      },
+      {
+        "tag": "martian-agent:p2:g39:r155",
+        "calls": 1,
+        "promptTokens": 4717,
+        "cacheHitTokens": 4096,
+        "completionTokens": 205,
+        "costUsd": 0.000228
+      },
+      {
+        "tag": "martian-agent:p2:g32:r125",
+        "calls": 1,
+        "promptTokens": 4766,
+        "cacheHitTokens": 4352,
+        "completionTokens": 255,
+        "costUsd": 0.000228
+      },
+      {
+        "tag": "martian-agent:p1:g77:r307",
+        "calls": 1,
+        "promptTokens": 4683,
+        "cacheHitTokens": 3840,
+        "completionTokens": 148,
+        "costUsd": 0.000227
+      },
+      {
+        "tag": "martian-agent:p1:g76:r303",
+        "calls": 1,
+        "promptTokens": 5541,
+        "cacheHitTokens": 4864,
+        "completionTokens": 184,
+        "costUsd": 0.000227
+      },
+      {
+        "tag": "martian-agent:p2:g76:r303",
+        "calls": 1,
+        "promptTokens": 5537,
+        "cacheHitTokens": 4864,
+        "completionTokens": 184,
+        "costUsd": 0.000226
+      },
+      {
+        "tag": "martian-agent:p2:g30:r119",
+        "calls": 1,
+        "promptTokens": 4949,
+        "cacheHitTokens": 3968,
+        "completionTokens": 110,
+        "costUsd": 0.000225
+      },
+      {
+        "tag": "martian-agent:p1:g52:r205",
+        "calls": 1,
+        "promptTokens": 6699,
+        "cacheHitTokens": 6528,
+        "completionTokens": 296,
+        "costUsd": 0.000223
+      },
+      {
+        "tag": "martian-agent:p1:g68:r271",
+        "calls": 1,
+        "promptTokens": 7261,
+        "cacheHitTokens": 6528,
+        "completionTokens": 155,
+        "costUsd": 0.000223
+      },
+      {
+        "tag": "martian-agent:p1:g34:r135",
+        "calls": 1,
+        "promptTokens": 4889,
+        "cacheHitTokens": 3968,
+        "completionTokens": 120,
+        "costUsd": 0.000222
+      },
+      {
+        "tag": "martian-agent:p2:g29:r115",
+        "calls": 1,
+        "promptTokens": 5076,
+        "cacheHitTokens": 3968,
+        "completionTokens": 73,
+        "costUsd": 0.000222
+      },
+      {
+        "tag": "martian-agent:p1:g43:r170",
+        "calls": 1,
+        "promptTokens": 5316,
+        "cacheHitTokens": 5120,
+        "completionTokens": 295,
+        "costUsd": 0.000222
+      },
+      {
+        "tag": "martian-agent:p2:g73:r291",
+        "calls": 1,
+        "promptTokens": 4170,
+        "cacheHitTokens": 3968,
+        "completionTokens": 297,
+        "costUsd": 0.00022
+      },
+      {
+        "tag": "martian-agent:p2:g62:r247",
+        "calls": 1,
+        "promptTokens": 4357,
+        "cacheHitTokens": 3712,
+        "completionTokens": 187,
+        "costUsd": 0.00022
+      },
+      {
+        "tag": "martian-agent:p2:g63:r249",
+        "calls": 1,
+        "promptTokens": 4630,
+        "cacheHitTokens": 4224,
+        "completionTokens": 243,
+        "costUsd": 0.000219
+      },
+      {
+        "tag": "martian-agent:p1:g67:r267",
+        "calls": 1,
+        "promptTokens": 4113,
+        "cacheHitTokens": 3456,
+        "completionTokens": 184,
+        "costUsd": 0.000219
+      },
+      {
+        "tag": "martian-agent:p1:g6:r20",
+        "calls": 2,
+        "promptTokens": 5063,
+        "cacheHitTokens": 4736,
+        "completionTokens": 258,
+        "costUsd": 0.000218
+      },
+      {
+        "tag": "martian-agent:p1:g74:r295",
+        "calls": 1,
+        "promptTokens": 5941,
+        "cacheHitTokens": 5376,
+        "completionTokens": 195,
+        "costUsd": 0.000218
+      },
+      {
+        "tag": "martian-agent:p1:g48:r188",
+        "calls": 1,
+        "promptTokens": 5837,
+        "cacheHitTokens": 5632,
+        "completionTokens": 279,
+        "costUsd": 0.000215
+      },
+      {
+        "tag": "martian-agent:p1:g27:r104",
+        "calls": 2,
+        "promptTokens": 6949,
+        "cacheHitTokens": 6656,
+        "completionTokens": 246,
+        "costUsd": 0.000212
+      },
+      {
+        "tag": "martian-agent:p2:g27:r104",
+        "calls": 2,
+        "promptTokens": 6949,
+        "cacheHitTokens": 6656,
+        "completionTokens": 246,
+        "costUsd": 0.000212
+      },
+      {
+        "tag": "martian-agent:p2:g33:r131",
+        "calls": 1,
+        "promptTokens": 4541,
+        "cacheHitTokens": 3840,
+        "completionTokens": 158,
+        "costUsd": 0.000211
+      },
+      {
+        "tag": "martian-agent:p1:g65:r259",
+        "calls": 1,
+        "promptTokens": 4518,
+        "cacheHitTokens": 3840,
+        "completionTokens": 163,
+        "costUsd": 0.000211
+      },
+      {
+        "tag": "martian-agent:p2:g49:r193",
+        "calls": 1,
+        "promptTokens": 6821,
+        "cacheHitTokens": 6528,
+        "completionTokens": 243,
+        "costUsd": 0.000209
+      },
+      {
+        "tag": "martian-agent:p1:g37:r147",
+        "calls": 1,
+        "promptTokens": 4740,
+        "cacheHitTokens": 4096,
+        "completionTokens": 166,
+        "costUsd": 0.000208
+      },
+      {
+        "tag": "martian-agent:p2:g63:r251",
+        "calls": 1,
+        "promptTokens": 4321,
+        "cacheHitTokens": 3584,
+        "completionTokens": 145,
+        "costUsd": 0.000208
+      },
+      {
+        "tag": "martian-agent:p1:g56:r223",
+        "calls": 1,
+        "promptTokens": 4132,
+        "cacheHitTokens": 3584,
+        "completionTokens": 192,
+        "costUsd": 0.000208
+      },
+      {
+        "tag": "martian-agent:p1:g68:r268",
+        "calls": 1,
+        "promptTokens": 7347,
+        "cacheHitTokens": 7168,
+        "completionTokens": 266,
+        "costUsd": 0.000208
+      },
+      {
+        "tag": "martian-agent:p1:g49:r195",
+        "calls": 1,
+        "promptTokens": 6618,
+        "cacheHitTokens": 5888,
+        "completionTokens": 134,
+        "costUsd": 0.000208
+      },
+      {
+        "tag": "martian-agent:p1:g43:r168",
+        "calls": 1,
+        "promptTokens": 4945,
+        "cacheHitTokens": 4736,
+        "completionTokens": 270,
+        "costUsd": 0.000208
+      },
+      {
+        "tag": "martian-agent:p1:g40:r159",
+        "calls": 1,
+        "promptTokens": 3932,
+        "cacheHitTokens": 3328,
+        "completionTokens": 178,
+        "costUsd": 0.000207
+      },
+      {
+        "tag": "martian-agent:p1:g5:r15",
+        "calls": 1,
+        "promptTokens": 7034,
+        "cacheHitTokens": 6784,
+        "completionTokens": 249,
+        "costUsd": 0.000207
+      },
+      {
+        "tag": "martian-agent:p1:g50:r198",
+        "calls": 1,
+        "promptTokens": 5698,
+        "cacheHitTokens": 5376,
+        "completionTokens": 237,
+        "costUsd": 0.000207
+      },
+      {
+        "tag": "martian-agent:p2:g78:r309",
+        "calls": 1,
+        "promptTokens": 5578,
+        "cacheHitTokens": 5376,
+        "completionTokens": 267,
+        "costUsd": 0.000207
+      },
+      {
+        "tag": "martian-agent:p1:g57:r227",
+        "calls": 1,
+        "promptTokens": 4329,
+        "cacheHitTokens": 3712,
+        "completionTokens": 170,
+        "costUsd": 0.000206
+      },
+      {
+        "tag": "martian-agent:p2:g57:r227",
+        "calls": 1,
+        "promptTokens": 4301,
+        "cacheHitTokens": 3712,
+        "completionTokens": 177,
+        "costUsd": 0.000206
+      },
+      {
+        "tag": "martian-agent:p1:g78:r310",
+        "calls": 1,
+        "promptTokens": 5691,
+        "cacheHitTokens": 5504,
+        "completionTokens": 267,
+        "costUsd": 0.000205
+      },
+      {
+        "tag": "martian-agent:p1:g53:r208",
+        "calls": 1,
+        "promptTokens": 8154,
+        "cacheHitTokens": 7936,
+        "completionTokens": 247,
+        "costUsd": 0.000205
+      },
+      {
+        "tag": "martian-agent:p1:g76:r300",
+        "calls": 1,
+        "promptTokens": 5625,
+        "cacheHitTokens": 5376,
+        "completionTokens": 252,
+        "costUsd": 0.000205
+      },
+      {
+        "tag": "martian-agent:p2:g68:r268",
+        "calls": 1,
+        "promptTokens": 7347,
+        "cacheHitTokens": 7168,
+        "completionTokens": 260,
+        "costUsd": 0.000204
+      },
+      {
+        "tag": "martian-agent:p2:g43:r168",
+        "calls": 1,
+        "promptTokens": 4945,
+        "cacheHitTokens": 4736,
+        "completionTokens": 264,
+        "costUsd": 0.000204
+      },
+      {
+        "tag": "martian-agent:p1:g35:r139",
+        "calls": 1,
+        "promptTokens": 4058,
+        "cacheHitTokens": 3456,
+        "completionTokens": 171,
+        "costUsd": 0.000203
+      },
+      {
+        "tag": "martian-agent:p2:g78:r310",
+        "calls": 1,
+        "promptTokens": 5805,
+        "cacheHitTokens": 5632,
+        "completionTokens": 267,
+        "costUsd": 0.000203
+      },
+      {
+        "tag": "martian-agent:p2:g76:r300",
+        "calls": 1,
+        "promptTokens": 5625,
+        "cacheHitTokens": 5376,
+        "completionTokens": 248,
+        "costUsd": 0.000202
+      },
+      {
+        "tag": "martian-agent:p2:g67:r266",
+        "calls": 1,
+        "promptTokens": 4555,
+        "cacheHitTokens": 4352,
+        "completionTokens": 264,
+        "costUsd": 0.000202
+      },
+      {
+        "tag": "martian-agent:p1:g51:r203",
+        "calls": 1,
+        "promptTokens": 4038,
+        "cacheHitTokens": 3456,
+        "completionTokens": 173,
+        "costUsd": 0.000201
+      },
+      {
+        "tag": "martian-agent:p2:g33:r130",
+        "calls": 1,
+        "promptTokens": 4996,
+        "cacheHitTokens": 4736,
+        "completionTokens": 247,
+        "costUsd": 0.000201
+      },
+      {
+        "tag": "martian-agent:p2:g66:r263",
+        "calls": 1,
+        "promptTokens": 4180,
+        "cacheHitTokens": 3584,
+        "completionTokens": 168,
+        "costUsd": 0.000201
+      },
+      {
+        "tag": "martian-agent:p2:g53:r208",
+        "calls": 1,
+        "promptTokens": 8154,
+        "cacheHitTokens": 7936,
+        "completionTokens": 240,
+        "costUsd": 0.000201
+      },
+      {
+        "tag": "martian-agent:p2:g47:r184",
+        "calls": 1,
+        "promptTokens": 6374,
+        "cacheHitTokens": 6144,
+        "completionTokens": 245,
+        "costUsd": 0.0002
+      },
+      {
+        "tag": "martian-agent:p1:g60:r239",
+        "calls": 1,
+        "promptTokens": 4046,
+        "cacheHitTokens": 3456,
+        "completionTokens": 164,
+        "costUsd": 0.000197
+      },
+      {
+        "tag": "martian-agent:p1:g32:r127",
+        "calls": 1,
+        "promptTokens": 4479,
+        "cacheHitTokens": 3840,
+        "completionTokens": 149,
+        "costUsd": 0.000197
+      },
+      {
+        "tag": "martian-agent:p1:g33:r131",
+        "calls": 1,
+        "promptTokens": 4441,
+        "cacheHitTokens": 3712,
+        "completionTokens": 127,
+        "costUsd": 0.000197
+      },
+      {
+        "tag": "martian-agent:p2:g38:r151",
+        "calls": 1,
+        "promptTokens": 4345,
+        "cacheHitTokens": 3712,
+        "completionTokens": 151,
+        "costUsd": 0.000197
+      },
+      {
+        "tag": "martian-agent:p2:g77:r307",
+        "calls": 1,
+        "promptTokens": 4496,
+        "cacheHitTokens": 3840,
+        "completionTokens": 144,
+        "costUsd": 0.000196
+      },
+      {
+        "tag": "martian-agent:p1:g64:r255",
+        "calls": 1,
+        "promptTokens": 4052,
+        "cacheHitTokens": 3456,
+        "completionTokens": 160,
+        "costUsd": 0.000196
+      },
+      {
+        "tag": "martian-agent:p1:g62:r247",
+        "calls": 1,
+        "promptTokens": 4353,
+        "cacheHitTokens": 3712,
+        "completionTokens": 147,
+        "costUsd": 0.000195
+      },
+      {
+        "tag": "martian-agent:p1:g47:r186",
+        "calls": 1,
+        "promptTokens": 6648,
+        "cacheHitTokens": 6400,
+        "completionTokens": 231,
+        "costUsd": 0.000195
+      },
+      {
+        "tag": "martian-agent:p1:g78:r311",
+        "calls": 1,
+        "promptTokens": 5321,
+        "cacheHitTokens": 4608,
+        "completionTokens": 122,
+        "costUsd": 0.000194
+      },
+      {
+        "tag": "martian-agent:p2:g47:r186",
+        "calls": 1,
+        "promptTokens": 6802,
+        "cacheHitTokens": 6656,
+        "completionTokens": 250,
+        "costUsd": 0.000192
+      },
+      {
+        "tag": "martian-agent:p2:g44:r175",
+        "calls": 1,
+        "promptTokens": 4386,
+        "cacheHitTokens": 3712,
+        "completionTokens": 130,
+        "costUsd": 0.00019
+      },
+      {
+        "tag": "martian-agent:p2:g77:r305",
+        "calls": 1,
+        "promptTokens": 4796,
+        "cacheHitTokens": 4608,
+        "completionTokens": 246,
+        "costUsd": 0.00019
+      },
+      {
+        "tag": "martian-agent:p2:g61:r243",
+        "calls": 1,
+        "promptTokens": 4207,
+        "cacheHitTokens": 3584,
+        "completionTokens": 141,
+        "costUsd": 0.000189
+      },
+      {
+        "tag": "martian-agent:p1:g61:r243",
+        "calls": 1,
+        "promptTokens": 4187,
+        "cacheHitTokens": 3584,
+        "completionTokens": 145,
+        "costUsd": 0.000188
+      },
+      {
+        "tag": "martian-agent:p1:g50:r197",
+        "calls": 1,
+        "promptTokens": 5466,
+        "cacheHitTokens": 5248,
+        "completionTokens": 232,
+        "costUsd": 0.000188
+      },
+      {
+        "tag": "martian-agent:p2:g31:r123",
+        "calls": 1,
+        "promptTokens": 4457,
+        "cacheHitTokens": 3712,
+        "completionTokens": 107,
+        "costUsd": 0.000187
+      },
+      {
+        "tag": "martian-agent:p1:g28:r110",
+        "calls": 1,
+        "promptTokens": 7308,
+        "cacheHitTokens": 6528,
+        "completionTokens": 84,
+        "costUsd": 0.000187
+      },
+      {
+        "tag": "martian-agent:p2:g75:r299",
+        "calls": 1,
+        "promptTokens": 3887,
+        "cacheHitTokens": 3328,
+        "completionTokens": 155,
+        "costUsd": 0.000187
+      },
+      {
+        "tag": "martian-agent:p1:g54:r215",
+        "calls": 1,
+        "promptTokens": 4268,
+        "cacheHitTokens": 3840,
+        "completionTokens": 184,
+        "costUsd": 0.000186
+      },
+      {
+        "tag": "martian-agent:p1:g58:r230",
+        "calls": 1,
+        "promptTokens": 5365,
+        "cacheHitTokens": 5120,
+        "completionTokens": 223,
+        "costUsd": 0.000186
+      },
+      {
+        "tag": "martian-agent:p1:g55:r219",
+        "calls": 1,
+        "promptTokens": 3870,
+        "cacheHitTokens": 3328,
+        "completionTokens": 157,
+        "costUsd": 0.000185
+      },
+      {
+        "tag": "martian-agent:p1:g63:r251",
+        "calls": 1,
+        "promptTokens": 4153,
+        "cacheHitTokens": 3584,
+        "completionTokens": 148,
+        "costUsd": 0.000185
+      },
+      {
+        "tag": "martian-agent:p2:g68:r269",
+        "calls": 1,
+        "promptTokens": 7564,
+        "cacheHitTokens": 7424,
+        "completionTokens": 236,
+        "costUsd": 0.000185
+      },
+      {
+        "tag": "martian-agent:p1:g63:r250",
+        "calls": 1,
+        "promptTokens": 4612,
+        "cacheHitTokens": 4224,
+        "completionTokens": 189,
+        "costUsd": 0.000184
+      },
+      {
+        "tag": "martian-agent:p2:g50:r198",
+        "calls": 1,
+        "promptTokens": 5544,
+        "cacheHitTokens": 5376,
+        "completionTokens": 237,
+        "costUsd": 0.000184
+      },
+      {
+        "tag": "martian-agent:p2:g58:r230",
+        "calls": 1,
+        "promptTokens": 5391,
+        "cacheHitTokens": 5120,
+        "completionTokens": 212,
+        "costUsd": 0.000183
+      },
+      {
+        "tag": "martian-agent:p1:g52:r204",
+        "calls": 1,
+        "promptTokens": 6500,
+        "cacheHitTokens": 6272,
+        "completionTokens": 215,
+        "costUsd": 0.000182
+      },
+      {
+        "tag": "martian-agent:p2:g42:r167",
+        "calls": 1,
+        "promptTokens": 4165,
+        "cacheHitTokens": 3584,
+        "completionTokens": 140,
+        "costUsd": 0.000182
+      },
+      {
+        "tag": "martian-agent:p1:g59:r235",
+        "calls": 1,
+        "promptTokens": 3999,
+        "cacheHitTokens": 3456,
+        "completionTokens": 150,
+        "costUsd": 0.000182
+      },
+      {
+        "tag": "martian-agent:p2:g47:r185",
+        "calls": 1,
+        "promptTokens": 6681,
+        "cacheHitTokens": 6272,
+        "completionTokens": 169,
+        "costUsd": 0.000182
+      },
+      {
+        "tag": "martian-agent:p1:g67:r266",
+        "calls": 1,
+        "promptTokens": 4574,
+        "cacheHitTokens": 4352,
+        "completionTokens": 225,
+        "costUsd": 0.000181
+      },
+      {
+        "tag": "martian-agent:p2:g37:r146",
+        "calls": 1,
+        "promptTokens": 5189,
+        "cacheHitTokens": 4992,
+        "completionTokens": 228,
+        "costUsd": 0.000181
+      },
+      {
+        "tag": "martian-agent:p1:g41:r161",
+        "calls": 1,
+        "promptTokens": 8940,
+        "cacheHitTokens": 8576,
+        "completionTokens": 168,
+        "costUsd": 0.000181
+      },
+      {
+        "tag": "martian-agent:p2:g32:r124",
+        "calls": 1,
+        "promptTokens": 4479,
+        "cacheHitTokens": 4224,
+        "completionTokens": 217,
+        "costUsd": 0.000181
+      },
+      {
+        "tag": "martian-agent:p2:g56:r223",
+        "calls": 1,
+        "promptTokens": 4188,
+        "cacheHitTokens": 3712,
+        "completionTokens": 163,
+        "costUsd": 0.00018
+      },
+      {
+        "tag": "martian-agent:p2:g58:r229",
+        "calls": 1,
+        "promptTokens": 5226,
+        "cacheHitTokens": 4992,
+        "completionTokens": 216,
+        "costUsd": 0.00018
+      },
+      {
+        "tag": "martian-agent:p2:g59:r235",
+        "calls": 1,
+        "promptTokens": 4016,
+        "cacheHitTokens": 3584,
+        "completionTokens": 173,
+        "costUsd": 0.000179
+      },
+      {
+        "tag": "martian-agent:p1:g78:r308",
+        "calls": 1,
+        "promptTokens": 5321,
+        "cacheHitTokens": 5120,
+        "completionTokens": 223,
+        "costUsd": 0.000179
+      },
+      {
+        "tag": "martian-agent:p2:g78:r308",
+        "calls": 1,
+        "promptTokens": 5321,
+        "cacheHitTokens": 5120,
+        "completionTokens": 223,
+        "costUsd": 0.000179
+      },
+      {
+        "tag": "martian-agent:p1:g31:r123",
+        "calls": 1,
+        "promptTokens": 4919,
+        "cacheHitTokens": 4480,
+        "completionTokens": 166,
+        "costUsd": 0.000179
+      },
+      {
+        "tag": "martian-agent:p2:g45:r179",
+        "calls": 1,
+        "promptTokens": 4143,
+        "cacheHitTokens": 3840,
+        "completionTokens": 203,
+        "costUsd": 0.000179
+      },
+      {
+        "tag": "martian-agent:p2:g41:r161",
+        "calls": 1,
+        "promptTokens": 8922,
+        "cacheHitTokens": 8576,
+        "completionTokens": 168,
+        "costUsd": 0.000178
+      },
+      {
+        "tag": "martian-agent:p2:g74:r292",
+        "calls": 1,
+        "promptTokens": 6103,
+        "cacheHitTokens": 5888,
+        "completionTokens": 213,
+        "costUsd": 0.000178
+      },
+      {
+        "tag": "martian-agent:p2:g58:r231",
+        "calls": 1,
+        "promptTokens": 4955,
+        "cacheHitTokens": 4480,
+        "completionTokens": 155,
+        "costUsd": 0.000178
+      },
+      {
+        "tag": "martian-agent:p2:g43:r170",
+        "calls": 1,
+        "promptTokens": 5350,
+        "cacheHitTokens": 5120,
+        "completionTokens": 213,
+        "costUsd": 0.000178
+      },
+      {
+        "tag": "martian-agent:p2:g67:r267",
+        "calls": 1,
+        "promptTokens": 4194,
+        "cacheHitTokens": 3456,
+        "completionTokens": 94,
+        "costUsd": 0.000177
+      },
+      {
+        "tag": "martian-agent:p1:g42:r167",
+        "calls": 1,
+        "promptTokens": 4165,
+        "cacheHitTokens": 3712,
+        "completionTokens": 162,
+        "costUsd": 0.000176
+      },
+      {
+        "tag": "martian-agent:p2:g48:r188",
+        "calls": 1,
+        "promptTokens": 5837,
+        "cacheHitTokens": 5632,
+        "completionTokens": 214,
+        "costUsd": 0.000176
+      },
+      {
+        "tag": "martian-agent:p1:g75:r299",
+        "calls": 1,
+        "promptTokens": 3880,
+        "cacheHitTokens": 3328,
+        "completionTokens": 138,
+        "costUsd": 0.000176
+      },
+      {
+        "tag": "martian-agent:p1:g46:r181",
+        "calls": 1,
+        "promptTokens": 7463,
+        "cacheHitTokens": 7168,
+        "completionTokens": 183,
+        "costUsd": 0.000176
+      },
+      {
+        "tag": "martian-agent:p2:g21:r80",
+        "calls": 1,
+        "promptTokens": 3257,
+        "cacheHitTokens": 3072,
+        "completionTokens": 229,
+        "costUsd": 0.000174
+      },
+      {
+        "tag": "martian-agent:p1:g72:r287",
+        "calls": 1,
+        "promptTokens": 5242,
+        "cacheHitTokens": 4736,
+        "completionTokens": 140,
+        "costUsd": 0.000174
+      },
+      {
+        "tag": "martian-agent:p1:g30:r118",
+        "calls": 1,
+        "promptTokens": 5461,
+        "cacheHitTokens": 4736,
+        "completionTokens": 85,
+        "costUsd": 0.000174
+      },
+      {
+        "tag": "martian-agent:p2:g36:r143",
+        "calls": 1,
+        "promptTokens": 4059,
+        "cacheHitTokens": 3584,
+        "completionTokens": 153,
+        "costUsd": 0.000174
+      },
+      {
+        "tag": "martian-agent:p1:g34:r132",
+        "calls": 1,
+        "promptTokens": 4737,
+        "cacheHitTokens": 4603,
+        "completionTokens": 233,
+        "costUsd": 0.000174
+      },
+      {
+        "tag": "martian-agent:p2:g33:r128",
+        "calls": 1,
+        "promptTokens": 4547,
+        "cacheHitTokens": 4352,
+        "completionTokens": 219,
+        "costUsd": 0.000174
+      },
+      {
+        "tag": "martian-agent:p2:g5:r15",
+        "calls": 1,
+        "promptTokens": 7034,
+        "cacheHitTokens": 6784,
+        "completionTokens": 192,
+        "costUsd": 0.000173
+      },
+      {
+        "tag": "martian-agent:p2:g70:r278",
+        "calls": 1,
+        "promptTokens": 4779,
+        "cacheHitTokens": 4608,
+        "completionTokens": 222,
+        "costUsd": 0.000173
+      },
+      {
+        "tag": "martian-agent:p2:g40:r159",
+        "calls": 1,
+        "promptTokens": 3921,
+        "cacheHitTokens": 3456,
+        "completionTokens": 154,
+        "costUsd": 0.000173
+      },
+      {
+        "tag": "martian-agent:p2:g46:r180",
+        "calls": 1,
+        "promptTokens": 7264,
+        "cacheHitTokens": 7040,
+        "completionTokens": 196,
+        "costUsd": 0.000172
+      },
+      {
+        "tag": "martian-agent:p1:g63:r248",
+        "calls": 1,
+        "promptTokens": 4323,
+        "cacheHitTokens": 4096,
+        "completionTokens": 209,
+        "costUsd": 0.000172
+      },
+      {
+        "tag": "martian-agent:p1:g49:r193",
+        "calls": 1,
+        "promptTokens": 6818,
+        "cacheHitTokens": 6528,
+        "completionTokens": 181,
+        "costUsd": 0.000172
+      },
+      {
+        "tag": "martian-agent:p1:g58:r228",
+        "calls": 1,
+        "promptTokens": 5049,
+        "cacheHitTokens": 4864,
+        "completionTokens": 215,
+        "costUsd": 0.000171
+      },
+      {
+        "tag": "martian-agent:p1:g14:r52",
+        "calls": 1,
+        "promptTokens": 2611,
+        "cacheHitTokens": 2432,
+        "completionTokens": 227,
+        "costUsd": 0.00017
+      },
+      {
+        "tag": "martian-agent:p1:g48:r189",
+        "calls": 1,
+        "promptTokens": 6117,
+        "cacheHitTokens": 5760,
+        "completionTokens": 165,
+        "costUsd": 0.00017
+      },
+      {
+        "tag": "martian-agent:p2:g65:r259",
+        "calls": 1,
+        "promptTokens": 4509,
+        "cacheHitTokens": 4096,
+        "completionTokens": 159,
+        "costUsd": 0.00017
+      },
+      {
+        "tag": "martian-agent:p2:g49:r192",
+        "calls": 1,
+        "promptTokens": 6614,
+        "cacheHitTokens": 6400,
+        "completionTokens": 197,
+        "costUsd": 0.00017
+      },
+      {
+        "tag": "martian-agent:p2:g37:r147",
+        "calls": 1,
+        "promptTokens": 4743,
+        "cacheHitTokens": 4608,
+        "completionTokens": 225,
+        "costUsd": 0.000169
+      },
+      {
+        "tag": "martian-agent:p2:g51:r203",
+        "calls": 1,
+        "promptTokens": 3999,
+        "cacheHitTokens": 3456,
+        "completionTokens": 128,
+        "costUsd": 0.000169
+      },
+      {
+        "tag": "martian-agent:p1:g45:r179",
+        "calls": 1,
+        "promptTokens": 4182,
+        "cacheHitTokens": 3968,
+        "completionTokens": 207,
+        "costUsd": 0.000168
+      },
+      {
+        "tag": "martian-agent:p1:g46:r180",
+        "calls": 1,
+        "promptTokens": 7264,
+        "cacheHitTokens": 7040,
+        "completionTokens": 189,
+        "costUsd": 0.000168
+      },
+      {
+        "tag": "martian-agent:p2:g37:r145",
+        "calls": 1,
+        "promptTokens": 5055,
+        "cacheHitTokens": 4864,
+        "completionTokens": 208,
+        "costUsd": 0.000168
+      },
+      {
+        "tag": "martian-agent:p1:g65:r258",
+        "calls": 1,
+        "promptTokens": 4968,
+        "cacheHitTokens": 4736,
+        "completionTokens": 198,
+        "costUsd": 0.000168
+      },
+      {
+        "tag": "martian-agent:p1:g49:r192",
+        "calls": 1,
+        "promptTokens": 6614,
+        "cacheHitTokens": 6400,
+        "completionTokens": 194,
+        "costUsd": 0.000168
+      },
+      {
+        "tag": "martian-agent:p1:g34:r133",
+        "calls": 1,
+        "promptTokens": 5089,
+        "cacheHitTokens": 4608,
+        "completionTokens": 136,
+        "costUsd": 0.000168
+      },
+      {
+        "tag": "martian-agent:p1:g34:r134",
+        "calls": 1,
+        "promptTokens": 5377,
+        "cacheHitTokens": 4992,
+        "completionTokens": 157,
+        "costUsd": 0.000167
+      },
+      {
+        "tag": "martian-agent:p1:g51:r200",
+        "calls": 1,
+        "promptTokens": 4236,
+        "cacheHitTokens": 4096,
+        "completionTokens": 222,
+        "costUsd": 0.000166
+      },
+      {
+        "tag": "martian-agent:p1:g67:r265",
+        "calls": 1,
+        "promptTokens": 4448,
+        "cacheHitTokens": 4224,
+        "completionTokens": 200,
+        "costUsd": 0.000166
+      },
+      {
+        "tag": "martian-agent:p2:g35:r139",
+        "calls": 1,
+        "promptTokens": 3939,
+        "cacheHitTokens": 3456,
+        "completionTokens": 139,
+        "costUsd": 0.000166
+      },
+      {
+        "tag": "martian-agent:p1:g52:r207",
+        "calls": 1,
+        "promptTokens": 6494,
+        "cacheHitTokens": 5888,
+        "completionTokens": 95,
+        "costUsd": 0.000166
+      },
+      {
+        "tag": "martian-agent:p1:g38:r148",
+        "calls": 1,
+        "promptTokens": 4561,
+        "cacheHitTokens": 4352,
+        "completionTokens": 201,
+        "costUsd": 0.000165
+      },
+      {
+        "tag": "martian-agent:p2:g74:r293",
+        "calls": 1,
+        "promptTokens": 6331,
+        "cacheHitTokens": 6016,
+        "completionTokens": 166,
+        "costUsd": 0.000165
+      },
+      {
+        "tag": "martian-agent:p1:g76:r301",
+        "calls": 1,
+        "promptTokens": 5824,
+        "cacheHitTokens": 5504,
+        "completionTokens": 167,
+        "costUsd": 0.000165
+      },
+      {
+        "tag": "martian-agent:p2:g31:r120",
+        "calls": 1,
+        "promptTokens": 4523,
+        "cacheHitTokens": 4352,
+        "completionTokens": 210,
+        "costUsd": 0.000165
+      },
+      {
+        "tag": "martian-agent:p1:g78:r309",
+        "calls": 1,
+        "promptTokens": 5578,
+        "cacheHitTokens": 5248,
+        "completionTokens": 165,
+        "costUsd": 0.000164
+      },
+      {
+        "tag": "martian-agent:p2:g76:r301",
+        "calls": 1,
+        "promptTokens": 5820,
+        "cacheHitTokens": 5504,
+        "completionTokens": 167,
+        "costUsd": 0.000164
+      },
+      {
+        "tag": "martian-agent:p1:g42:r166",
+        "calls": 1,
+        "promptTokens": 4631,
+        "cacheHitTokens": 4352,
+        "completionTokens": 182,
+        "costUsd": 0.000164
+      },
+      {
+        "tag": "martian-agent:p1:g66:r263",
+        "calls": 1,
+        "promptTokens": 4167,
+        "cacheHitTokens": 3712,
+        "completionTokens": 141,
+        "costUsd": 0.000164
+      },
+      {
+        "tag": "martian-agent:p2:g48:r190",
+        "calls": 1,
+        "promptTokens": 6200,
+        "cacheHitTokens": 6016,
+        "completionTokens": 197,
+        "costUsd": 0.000164
+      },
+      {
+        "tag": "martian-agent:p2:g29:r114",
+        "calls": 1,
+        "promptTokens": 5088,
+        "cacheHitTokens": 4864,
+        "completionTokens": 192,
+        "costUsd": 0.000163
+      },
+      {
+        "tag": "martian-agent:p2:g58:r228",
+        "calls": 1,
+        "promptTokens": 5049,
+        "cacheHitTokens": 4864,
+        "completionTokens": 201,
+        "costUsd": 0.000163
+      },
+      {
+        "tag": "martian-agent:p2:g71:r283",
+        "calls": 1,
+        "promptTokens": 5498,
+        "cacheHitTokens": 4992,
+        "completionTokens": 120,
+        "costUsd": 0.000163
+      },
+      {
+        "tag": "martian-agent:p1:g35:r138",
+        "calls": 1,
+        "promptTokens": 4533,
+        "cacheHitTokens": 4224,
+        "completionTokens": 173,
+        "costUsd": 0.000163
+      },
+      {
+        "tag": "martian-agent:p1:g70:r278",
+        "calls": 1,
+        "promptTokens": 4796,
+        "cacheHitTokens": 4608,
+        "completionTokens": 201,
+        "costUsd": 0.000163
+      },
+      {
+        "tag": "martian-agent:p1:g33:r129",
+        "calls": 1,
+        "promptTokens": 4809,
+        "cacheHitTokens": 4480,
+        "completionTokens": 166,
+        "costUsd": 0.000162
+      },
+      {
+        "tag": "martian-agent:p2:g33:r129",
+        "calls": 1,
+        "promptTokens": 4860,
+        "cacheHitTokens": 4480,
+        "completionTokens": 153,
+        "costUsd": 0.000162
+      },
+      {
+        "tag": "martian-agent:p1:g60:r236",
+        "calls": 1,
+        "promptTokens": 4200,
+        "cacheHitTokens": 3968,
+        "completionTokens": 192,
+        "costUsd": 0.000162
+      },
+      {
+        "tag": "martian-agent:p1:g73:r291",
+        "calls": 1,
+        "promptTokens": 4170,
+        "cacheHitTokens": 3968,
+        "completionTokens": 199,
+        "costUsd": 0.000162
+      },
+      {
+        "tag": "martian-agent:p1:g38:r151",
+        "calls": 1,
+        "promptTokens": 4396,
+        "cacheHitTokens": 3840,
+        "completionTokens": 111,
+        "costUsd": 0.000162
+      },
+      {
+        "tag": "martian-agent:p2:g46:r181",
+        "calls": 1,
+        "promptTokens": 7470,
+        "cacheHitTokens": 7296,
+        "completionTokens": 189,
+        "costUsd": 0.000161
+      },
+      {
+        "tag": "martian-agent:p2:g77:r306",
+        "calls": 1,
+        "promptTokens": 4953,
+        "cacheHitTokens": 4736,
+        "completionTokens": 191,
+        "costUsd": 0.000161
+      },
+      {
+        "tag": "martian-agent:p1:g11:r40",
+        "calls": 1,
+        "promptTokens": 2803,
+        "cacheHitTokens": 2560,
+        "completionTokens": 195,
+        "costUsd": 0.000161
+      },
+      {
+        "tag": "martian-agent:p1:g74:r293",
+        "calls": 1,
+        "promptTokens": 6302,
+        "cacheHitTokens": 6016,
+        "completionTokens": 166,
+        "costUsd": 0.000161
+      },
+      {
+        "tag": "martian-agent:p1:g44:r174",
+        "calls": 1,
+        "promptTokens": 4854,
+        "cacheHitTokens": 4608,
+        "completionTokens": 183,
+        "costUsd": 0.000161
+      },
+      {
+        "tag": "martian-agent:p1:g63:r249",
+        "calls": 1,
+        "promptTokens": 4481,
+        "cacheHitTokens": 4224,
+        "completionTokens": 182,
+        "costUsd": 0.00016
+      },
+      {
+        "tag": "martian-agent:p1:g74:r292",
+        "calls": 1,
+        "promptTokens": 6103,
+        "cacheHitTokens": 5888,
+        "completionTokens": 184,
+        "costUsd": 0.00016
+      },
+      {
+        "tag": "martian-agent:p1:g68:r269",
+        "calls": 1,
+        "promptTokens": 7570,
+        "cacheHitTokens": 7296,
+        "completionTokens": 162,
+        "costUsd": 0.00016
+      },
+      {
+        "tag": "martian-agent:p2:g11:r40",
+        "calls": 1,
+        "promptTokens": 2803,
+        "cacheHitTokens": 2560,
+        "completionTokens": 193,
+        "costUsd": 0.00016
+      },
+      {
+        "tag": "martian-agent:p2:g25:r96",
+        "calls": 1,
+        "promptTokens": 3037,
+        "cacheHitTokens": 2816,
+        "completionTokens": 197,
+        "costUsd": 0.00016
+      },
+      {
+        "tag": "martian-agent:p1:g77:r306",
+        "calls": 1,
+        "promptTokens": 5161,
+        "cacheHitTokens": 4864,
+        "completionTokens": 167,
+        "costUsd": 0.000159
+      },
+      {
+        "tag": "martian-agent:p2:g68:r271",
+        "calls": 1,
+        "promptTokens": 7286,
+        "cacheHitTokens": 6912,
+        "completionTokens": 137,
+        "costUsd": 0.000159
+      },
+      {
+        "tag": "martian-agent:p2:g28:r110",
+        "calls": 1,
+        "promptTokens": 5125,
+        "cacheHitTokens": 4480,
+        "completionTokens": 81,
+        "costUsd": 0.000159
+      },
+      {
+        "tag": "martian-agent:p1:g47:r185",
+        "calls": 1,
+        "promptTokens": 6527,
+        "cacheHitTokens": 6272,
+        "completionTokens": 169,
+        "costUsd": 0.000158
+      },
+      {
+        "tag": "martian-agent:p2:g60:r236",
+        "calls": 1,
+        "promptTokens": 4200,
+        "cacheHitTokens": 3968,
+        "completionTokens": 186,
+        "costUsd": 0.000158
+      },
+      {
+        "tag": "martian-agent:p1:g70:r279",
+        "calls": 1,
+        "promptTokens": 4358,
+        "cacheHitTokens": 3840,
+        "completionTokens": 115,
+        "costUsd": 0.000158
+      },
+      {
+        "tag": "martian-agent:p2:g14:r52",
+        "calls": 1,
+        "promptTokens": 2611,
+        "cacheHitTokens": 2432,
+        "completionTokens": 206,
+        "costUsd": 0.000158
+      },
+      {
+        "tag": "martian-agent:p1:g72:r284",
+        "calls": 1,
+        "promptTokens": 5470,
+        "cacheHitTokens": 5248,
+        "completionTokens": 180,
+        "costUsd": 0.000157
+      },
+      {
+        "tag": "martian-agent:p2:g72:r284",
+        "calls": 1,
+        "promptTokens": 5470,
+        "cacheHitTokens": 5248,
+        "completionTokens": 180,
+        "costUsd": 0.000157
+      },
+      {
+        "tag": "martian-agent:p2:g44:r174",
+        "calls": 1,
+        "promptTokens": 4806,
+        "cacheHitTokens": 4608,
+        "completionTokens": 188,
+        "costUsd": 0.000156
+      },
+      {
+        "tag": "martian-agent:p2:g30:r118",
+        "calls": 1,
+        "promptTokens": 5468,
+        "cacheHitTokens": 4864,
+        "completionTokens": 85,
+        "costUsd": 0.000156
+      },
+      {
+        "tag": "martian-agent:p2:g65:r257",
+        "calls": 1,
+        "promptTokens": 4843,
+        "cacheHitTokens": 4608,
+        "completionTokens": 178,
+        "costUsd": 0.000156
+      },
+      {
+        "tag": "martian-agent:p1:g4:r11",
+        "calls": 1,
+        "promptTokens": 6145,
+        "cacheHitTokens": 6011,
+        "completionTokens": 195,
+        "costUsd": 0.000155
+      },
+      {
+        "tag": "martian-agent:p1:g37:r145",
+        "calls": 1,
+        "promptTokens": 5086,
+        "cacheHitTokens": 4864,
+        "completionTokens": 178,
+        "costUsd": 0.000155
+      },
+      {
+        "tag": "martian-agent:p2:g56:r222",
+        "calls": 1,
+        "promptTokens": 4641,
+        "cacheHitTokens": 4480,
+        "completionTokens": 195,
+        "costUsd": 0.000155
+      },
+      {
+        "tag": "martian-agent:p1:g64:r252",
+        "calls": 1,
+        "promptTokens": 4238,
+        "cacheHitTokens": 4096,
+        "completionTokens": 200,
+        "costUsd": 0.000154
+      },
+      {
+        "tag": "martian-agent:p2:g44:r172",
+        "calls": 1,
+        "promptTokens": 4548,
+        "cacheHitTokens": 4352,
+        "completionTokens": 185,
+        "costUsd": 0.000153
+      },
+      {
+        "tag": "martian-agent:p1:g71:r283",
+        "calls": 1,
+        "promptTokens": 5536,
+        "cacheHitTokens": 5120,
+        "completionTokens": 126,
+        "costUsd": 0.000153
+      },
+      {
+        "tag": "martian-agent:p1:g62:r246",
+        "calls": 1,
+        "promptTokens": 4822,
+        "cacheHitTokens": 4608,
+        "completionTokens": 179,
+        "costUsd": 0.000153
+      },
+      {
+        "tag": "martian-agent:p1:g37:r146",
+        "calls": 1,
+        "promptTokens": 5213,
+        "cacheHitTokens": 4992,
+        "completionTokens": 175,
+        "costUsd": 0.000153
+      },
+      {
+        "tag": "martian-agent:p1:g45:r178",
+        "calls": 1,
+        "promptTokens": 4637,
+        "cacheHitTokens": 4480,
+        "completionTokens": 193,
+        "costUsd": 0.000153
+      },
+      {
+        "tag": "martian-agent:p1:g56:r221",
+        "calls": 1,
+        "promptTokens": 4495,
+        "cacheHitTokens": 4224,
+        "completionTokens": 165,
+        "costUsd": 0.000152
+      },
+      {
+        "tag": "martian-agent:p1:g64:r254",
+        "calls": 1,
+        "promptTokens": 4507,
+        "cacheHitTokens": 4352,
+        "completionTokens": 193,
+        "costUsd": 0.000152
+      },
+      {
+        "tag": "martian-agent:p2:g64:r255",
+        "calls": 1,
+        "promptTokens": 4018,
+        "cacheHitTokens": 3584,
+        "completionTokens": 127,
+        "costUsd": 0.000152
+      },
+      {
+        "tag": "martian-agent:p2:g56:r221",
+        "calls": 1,
+        "promptTokens": 4497,
+        "cacheHitTokens": 4352,
+        "completionTokens": 195,
+        "costUsd": 0.000152
+      },
+      {
+        "tag": "martian-agent:p2:g62:r244",
+        "calls": 1,
+        "promptTokens": 4501,
+        "cacheHitTokens": 4352,
+        "completionTokens": 193,
+        "costUsd": 0.000151
+      },
+      {
+        "tag": "martian-agent:p1:g56:r222",
+        "calls": 1,
+        "promptTokens": 4612,
+        "cacheHitTokens": 4352,
+        "completionTokens": 165,
+        "costUsd": 0.000151
+      },
+      {
+        "tag": "martian-agent:p1:g2:r4",
+        "calls": 1,
+        "promptTokens": 2503,
+        "cacheHitTokens": 2304,
+        "completionTokens": 190,
+        "costUsd": 0.000151
+      },
+      {
+        "tag": "martian-agent:p1:g45:r177",
+        "calls": 1,
+        "promptTokens": 4495,
+        "cacheHitTokens": 4352,
+        "completionTokens": 193,
+        "costUsd": 0.00015
+      },
+      {
+        "tag": "martian-agent:p1:g40:r157",
+        "calls": 1,
+        "promptTokens": 4292,
+        "cacheHitTokens": 4096,
+        "completionTokens": 180,
+        "costUsd": 0.00015
+      },
+      {
+        "tag": "martian-agent:p2:g28:r109",
+        "calls": 1,
+        "promptTokens": 4529,
+        "cacheHitTokens": 4224,
+        "completionTokens": 152,
+        "costUsd": 0.00015
+      },
+      {
+        "tag": "martian-agent:p1:g44:r173",
+        "calls": 1,
+        "promptTokens": 4729,
+        "cacheHitTokens": 4480,
+        "completionTokens": 164,
+        "costUsd": 0.000149
+      },
+      {
+        "tag": "martian-agent:p2:g29:r113",
+        "calls": 1,
+        "promptTokens": 4973,
+        "cacheHitTokens": 4736,
+        "completionTokens": 163,
+        "costUsd": 0.000148
+      },
+      {
+        "tag": "martian-agent:p1:g39:r152",
+        "calls": 1,
+        "promptTokens": 4920,
+        "cacheHitTokens": 4736,
+        "completionTokens": 176,
+        "costUsd": 0.000147
+      },
+      {
+        "tag": "martian-agent:p1:g71:r280",
+        "calls": 1,
+        "promptTokens": 5774,
+        "cacheHitTokens": 5632,
+        "completionTokens": 182,
+        "costUsd": 0.000147
+      },
+      {
+        "tag": "martian-agent:p1:g32:r126",
+        "calls": 1,
+        "promptTokens": 4936,
+        "cacheHitTokens": 4608,
+        "completionTokens": 140,
+        "costUsd": 0.000147
+      },
+      {
+        "tag": "martian-agent:p2:g65:r258",
+        "calls": 1,
+        "promptTokens": 4984,
+        "cacheHitTokens": 4736,
+        "completionTokens": 159,
+        "costUsd": 0.000147
+      },
+      {
+        "tag": "martian-agent:p1:g60:r238",
+        "calls": 1,
+        "promptTokens": 4492,
+        "cacheHitTokens": 4224,
+        "completionTokens": 156,
+        "costUsd": 0.000146
+      },
+      {
+        "tag": "martian-agent:p2:g30:r117",
+        "calls": 1,
+        "promptTokens": 4868,
+        "cacheHitTokens": 4608,
+        "completionTokens": 156,
+        "costUsd": 0.000146
+      },
+      {
+        "tag": "martian-agent:p1:g62:r245",
+        "calls": 1,
+        "promptTokens": 4690,
+        "cacheHitTokens": 4480,
+        "completionTokens": 169,
+        "costUsd": 0.000146
+      },
+      {
+        "tag": "martian-agent:p1:g65:r257",
+        "calls": 1,
+        "promptTokens": 4843,
+        "cacheHitTokens": 4608,
+        "completionTokens": 162,
+        "costUsd": 0.000146
+      },
+      {
+        "tag": "martian-agent:p2:g4:r11",
+        "calls": 1,
+        "promptTokens": 6145,
+        "cacheHitTokens": 6011,
+        "completionTokens": 180,
+        "costUsd": 0.000146
+      },
+      {
+        "tag": "martian-agent:p2:g34:r135",
+        "calls": 1,
+        "promptTokens": 4603,
+        "cacheHitTokens": 4224,
+        "completionTokens": 127,
+        "costUsd": 0.000146
+      },
+      {
+        "tag": "martian-agent:p2:g31:r121",
+        "calls": 1,
+        "promptTokens": 4797,
+        "cacheHitTokens": 4480,
+        "completionTokens": 141,
+        "costUsd": 0.000146
+      },
+      {
+        "tag": "martian-agent:p2:g39:r153",
+        "calls": 1,
+        "promptTokens": 5084,
+        "cacheHitTokens": 4864,
+        "completionTokens": 163,
+        "costUsd": 0.000145
+      },
+      {
+        "tag": "martian-agent:p1:g30:r117",
+        "calls": 1,
+        "promptTokens": 4861,
+        "cacheHitTokens": 4608,
+        "completionTokens": 156,
+        "costUsd": 0.000145
+      },
+      {
+        "tag": "martian-agent:p1:g69:r275",
+        "calls": 1,
+        "promptTokens": 3900,
+        "cacheHitTokens": 3584,
+        "completionTokens": 145,
+        "costUsd": 0.000145
+      },
+      {
+        "tag": "martian-agent:p1:g3:r8",
+        "calls": 1,
+        "promptTokens": 5767,
+        "cacheHitTokens": 5632,
+        "completionTokens": 180,
+        "costUsd": 0.000145
+      },
+      {
+        "tag": "martian-agent:p2:g57:r226",
+        "calls": 1,
+        "promptTokens": 4771,
+        "cacheHitTokens": 4608,
+        "completionTokens": 178,
+        "costUsd": 0.000145
+      },
+      {
+        "tag": "martian-agent:p2:g74:r294",
+        "calls": 1,
+        "promptTokens": 6449,
+        "cacheHitTokens": 6272,
+        "completionTokens": 166,
+        "costUsd": 0.000145
+      },
+      {
+        "tag": "martian-agent:p2:g34:r132",
+        "calls": 1,
+        "promptTokens": 4737,
+        "cacheHitTokens": 4603,
+        "completionTokens": 185,
+        "costUsd": 0.000145
+      },
+      {
+        "tag": "martian-agent:p1:g39:r153",
+        "calls": 1,
+        "promptTokens": 5079,
+        "cacheHitTokens": 4864,
+        "completionTokens": 163,
+        "costUsd": 0.000145
+      },
+      {
+        "tag": "martian-agent:p2:g67:r265",
+        "calls": 1,
+        "promptTokens": 4441,
+        "cacheHitTokens": 4224,
+        "completionTokens": 165,
+        "costUsd": 0.000144
+      },
+      {
+        "tag": "martian-agent:p2:g62:r246",
+        "calls": 1,
+        "promptTokens": 4844,
+        "cacheHitTokens": 4608,
+        "completionTokens": 158,
+        "costUsd": 0.000144
+      },
+      {
+        "tag": "martian-agent:p2:g39:r154",
+        "calls": 1,
+        "promptTokens": 5199,
+        "cacheHitTokens": 4992,
+        "completionTokens": 163,
+        "costUsd": 0.000144
+      },
+      {
+        "tag": "martian-agent:p2:g63:r250",
+        "calls": 1,
+        "promptTokens": 4797,
+        "cacheHitTokens": 4608,
+        "completionTokens": 169,
+        "costUsd": 0.000144
+      },
+      {
+        "tag": "martian-agent:p1:g39:r154",
+        "calls": 1,
+        "promptTokens": 5194,
+        "cacheHitTokens": 4992,
+        "completionTokens": 163,
+        "costUsd": 0.000143
+      },
+      {
+        "tag": "martian-agent:p2:g34:r134",
+        "calls": 1,
+        "promptTokens": 5091,
+        "cacheHitTokens": 4864,
+        "completionTokens": 157,
+        "costUsd": 0.000143
+      },
+      {
+        "tag": "martian-agent:p2:g60:r238",
+        "calls": 1,
+        "promptTokens": 4466,
+        "cacheHitTokens": 4224,
+        "completionTokens": 156,
+        "costUsd": 0.000143
+      },
+      {
+        "tag": "martian-agent:p1:g50:r196",
+        "calls": 1,
+        "promptTokens": 5286,
+        "cacheHitTokens": 5120,
+        "completionTokens": 170,
+        "costUsd": 0.000142
+      },
+      {
+        "tag": "martian-agent:p1:g55:r218",
+        "calls": 1,
+        "promptTokens": 4350,
+        "cacheHitTokens": 4096,
+        "completionTokens": 153,
+        "costUsd": 0.000142
+      },
+      {
+        "tag": "martian-agent:p2:g50:r197",
+        "calls": 1,
+        "promptTokens": 5426,
+        "cacheHitTokens": 5248,
+        "completionTokens": 166,
+        "costUsd": 0.000142
+      },
+      {
+        "tag": "martian-agent:p1:g33:r130",
+        "calls": 1,
+        "promptTokens": 4924,
+        "cacheHitTokens": 4736,
+        "completionTokens": 165,
+        "costUsd": 0.000141
+      },
+      {
+        "tag": "martian-agent:p1:g32:r125",
+        "calls": 1,
+        "promptTokens": 4683,
+        "cacheHitTokens": 4480,
+        "completionTokens": 162,
+        "costUsd": 0.000141
+      },
+      {
+        "tag": "martian-agent:p2:g45:r178",
+        "calls": 1,
+        "promptTokens": 4612,
+        "cacheHitTokens": 4478,
+        "completionTokens": 179,
+        "costUsd": 0.000141
+      },
+      {
+        "tag": "martian-agent:p2:g66:r262",
+        "calls": 1,
+        "promptTokens": 4641,
+        "cacheHitTokens": 4480,
+        "completionTokens": 172,
+        "costUsd": 0.000141
+      },
+      {
+        "tag": "martian-agent:p1:g74:r294",
+        "calls": 1,
+        "promptTokens": 6420,
+        "cacheHitTokens": 6272,
+        "completionTokens": 166,
+        "costUsd": 0.000141
+      },
+      {
+        "tag": "martian-agent:p2:g38:r150",
+        "calls": 1,
+        "promptTokens": 4821,
+        "cacheHitTokens": 4608,
+        "completionTokens": 158,
+        "costUsd": 0.000141
+      },
+      {
+        "tag": "martian-agent:p2:g52:r205",
+        "calls": 1,
+        "promptTokens": 6655,
+        "cacheHitTokens": 6400,
+        "completionTokens": 137,
+        "costUsd": 0.00014
+      },
+      {
+        "tag": "martian-agent:p2:g51:r200",
+        "calls": 1,
+        "promptTokens": 4236,
+        "cacheHitTokens": 4096,
+        "completionTokens": 177,
+        "costUsd": 0.000139
+      },
+      {
+        "tag": "martian-agent:p2:g69:r275",
+        "calls": 1,
+        "promptTokens": 3893,
+        "cacheHitTokens": 3584,
+        "completionTokens": 137,
+        "costUsd": 0.000139
+      },
+      {
+        "tag": "martian-agent:p1:g37:r144",
+        "calls": 1,
+        "promptTokens": 4912,
+        "cacheHitTokens": 4736,
+        "completionTokens": 164,
+        "costUsd": 0.000139
+      },
+      {
+        "tag": "martian-agent:p2:g24:r92",
+        "calls": 1,
+        "promptTokens": 3062,
+        "cacheHitTokens": 2816,
+        "completionTokens": 155,
+        "costUsd": 0.000138
+      },
+      {
+        "tag": "martian-agent:p1:g12:r44",
+        "calls": 1,
+        "promptTokens": 3632,
+        "cacheHitTokens": 3456,
+        "completionTokens": 169,
+        "costUsd": 0.000138
+      },
+      {
+        "tag": "martian-agent:p2:g31:r122",
+        "calls": 1,
+        "promptTokens": 4949,
+        "cacheHitTokens": 4736,
+        "completionTokens": 153,
+        "costUsd": 0.000138
+      },
+      {
+        "tag": "martian-agent:p2:g42:r166",
+        "calls": 1,
+        "promptTokens": 4644,
+        "cacheHitTokens": 4480,
+        "completionTokens": 166,
+        "costUsd": 0.000138
+      },
+      {
+        "tag": "martian-agent:p1:g36:r141",
+        "calls": 1,
+        "promptTokens": 4425,
+        "cacheHitTokens": 4224,
+        "completionTokens": 158,
+        "costUsd": 0.000138
+      },
+      {
+        "tag": "martian-agent:p2:g28:r108",
+        "calls": 1,
+        "promptTokens": 4313,
+        "cacheHitTokens": 4096,
+        "completionTokens": 154,
+        "costUsd": 0.000137
+      },
+      {
+        "tag": "martian-agent:p1:g54:r213",
+        "calls": 1,
+        "promptTokens": 4629,
+        "cacheHitTokens": 4480,
+        "completionTokens": 169,
+        "costUsd": 0.000137
+      },
+      {
+        "tag": "martian-agent:p1:g43:r169",
+        "calls": 1,
+        "promptTokens": 5213,
+        "cacheHitTokens": 4864,
+        "completionTokens": 117,
+        "costUsd": 0.000137
+      },
+      {
+        "tag": "martian-agent:p2:g77:r304",
+        "calls": 1,
+        "promptTokens": 4650,
+        "cacheHitTokens": 4480,
+        "completionTokens": 163,
+        "costUsd": 0.000137
+      },
+      {
+        "tag": "martian-agent:p1:g36:r142",
+        "calls": 1,
+        "promptTokens": 4543,
+        "cacheHitTokens": 4352,
+        "completionTokens": 158,
+        "costUsd": 0.000137
+      },
+      {
+        "tag": "martian-agent:p2:g56:r220",
+        "calls": 1,
+        "promptTokens": 4332,
+        "cacheHitTokens": 4096,
+        "completionTokens": 148,
+        "costUsd": 0.000136
+      },
+      {
+        "tag": "martian-agent:p2:g32:r126",
+        "calls": 1,
+        "promptTokens": 4921,
+        "cacheHitTokens": 4736,
+        "completionTokens": 157,
+        "costUsd": 0.000136
+      },
+      {
+        "tag": "martian-agent:p1:g54:r214",
+        "calls": 1,
+        "promptTokens": 4747,
+        "cacheHitTokens": 4608,
+        "completionTokens": 169,
+        "costUsd": 0.000136
+      },
+      {
+        "tag": "martian-agent:p1:g75:r298",
+        "calls": 1,
+        "promptTokens": 4353,
+        "cacheHitTokens": 4096,
+        "completionTokens": 142,
+        "costUsd": 0.000136
+      },
+      {
+        "tag": "martian-agent:p2:g52:r204",
+        "calls": 1,
+        "promptTokens": 6500,
+        "cacheHitTokens": 6272,
+        "completionTokens": 138,
+        "costUsd": 0.000136
+      },
+      {
+        "tag": "martian-agent:p2:g36:r142",
+        "calls": 1,
+        "promptTokens": 4538,
+        "cacheHitTokens": 4352,
+        "completionTokens": 158,
+        "costUsd": 0.000136
+      },
+      {
+        "tag": "martian-agent:p2:g54:r213",
+        "calls": 1,
+        "promptTokens": 4682,
+        "cacheHitTokens": 4480,
+        "completionTokens": 153,
+        "costUsd": 0.000136
+      },
+      {
+        "tag": "martian-agent:p1:g56:r220",
+        "calls": 1,
+        "promptTokens": 4332,
+        "cacheHitTokens": 4096,
+        "completionTokens": 146,
+        "costUsd": 0.000135
+      },
+      {
+        "tag": "martian-agent:p2:g62:r245",
+        "calls": 1,
+        "promptTokens": 4740,
+        "cacheHitTokens": 4480,
+        "completionTokens": 138,
+        "costUsd": 0.000135
+      },
+      {
+        "tag": "martian-agent:p2:g42:r165",
+        "calls": 1,
+        "promptTokens": 4494,
+        "cacheHitTokens": 4224,
+        "completionTokens": 136,
+        "costUsd": 0.000135
+      },
+      {
+        "tag": "martian-agent:p1:g71:r282",
+        "calls": 1,
+        "promptTokens": 6019,
+        "cacheHitTokens": 5760,
+        "completionTokens": 131,
+        "costUsd": 0.000135
+      },
+      {
+        "tag": "martian-agent:p2:g36:r141",
+        "calls": 1,
+        "promptTokens": 4425,
+        "cacheHitTokens": 4224,
+        "completionTokens": 153,
+        "costUsd": 0.000135
+      },
+      {
+        "tag": "martian-agent:p2:g54:r215",
+        "calls": 1,
+        "promptTokens": 4295,
+        "cacheHitTokens": 4096,
+        "completionTokens": 154,
+        "costUsd": 0.000135
+      },
+      {
+        "tag": "martian-agent:p1:g47:r184",
+        "calls": 1,
+        "promptTokens": 6374,
+        "cacheHitTokens": 6144,
+        "completionTokens": 136,
+        "costUsd": 0.000135
+      },
+      {
+        "tag": "martian-agent:p1:g58:r229",
+        "calls": 1,
+        "promptTokens": 5247,
+        "cacheHitTokens": 4992,
+        "completionTokens": 135,
+        "costUsd": 0.000134
+      },
+      {
+        "tag": "martian-agent:p2:g34:r133",
+        "calls": 1,
+        "promptTokens": 4992,
+        "cacheHitTokens": 4736,
+        "completionTokens": 136,
+        "costUsd": 0.000134
+      },
+      {
+        "tag": "martian-agent:p2:g54:r212",
+        "calls": 1,
+        "promptTokens": 4504,
+        "cacheHitTokens": 4352,
+        "completionTokens": 163,
+        "costUsd": 0.000134
+      },
+      {
+        "tag": "martian-agent:p1:g38:r150",
+        "calls": 1,
+        "promptTokens": 4858,
+        "cacheHitTokens": 4608,
+        "completionTokens": 137,
+        "costUsd": 0.000134
+      },
+      {
+        "tag": "martian-agent:p2:g45:r177",
+        "calls": 1,
+        "promptTokens": 4495,
+        "cacheHitTokens": 4352,
+        "completionTokens": 165,
+        "costUsd": 0.000134
+      },
+      {
+        "tag": "martian-agent:p1:g10:r36",
+        "calls": 1,
+        "promptTokens": 2844,
+        "cacheHitTokens": 2688,
+        "completionTokens": 170,
+        "costUsd": 0.000133
+      },
+      {
+        "tag": "martian-agent:p2:g10:r36",
+        "calls": 1,
+        "promptTokens": 2844,
+        "cacheHitTokens": 2688,
+        "completionTokens": 170,
+        "costUsd": 0.000133
+      },
+      {
+        "tag": "martian-agent:p1:g66:r262",
+        "calls": 1,
+        "promptTokens": 4624,
+        "cacheHitTokens": 4480,
+        "completionTokens": 164,
+        "costUsd": 0.000133
+      },
+      {
+        "tag": "martian-agent:p1:g67:r264",
+        "calls": 1,
+        "promptTokens": 4284,
+        "cacheHitTokens": 4096,
+        "completionTokens": 154,
+        "costUsd": 0.000133
+      },
+      {
+        "tag": "martian-agent:p2:g64:r253",
+        "calls": 1,
+        "promptTokens": 4369,
+        "cacheHitTokens": 4224,
+        "completionTokens": 164,
+        "costUsd": 0.000133
+      },
+      {
+        "tag": "martian-agent:p2:g54:r214",
+        "calls": 1,
+        "promptTokens": 4787,
+        "cacheHitTokens": 4608,
+        "completionTokens": 153,
+        "costUsd": 0.000132
+      },
+      {
+        "tag": "martian-agent:p1:g72:r285",
+        "calls": 1,
+        "promptTokens": 5599,
+        "cacheHitTokens": 5376,
+        "completionTokens": 137,
+        "costUsd": 0.000132
+      },
+      {
+        "tag": "martian-agent:p2:g72:r285",
+        "calls": 1,
+        "promptTokens": 5599,
+        "cacheHitTokens": 5376,
+        "completionTokens": 137,
+        "costUsd": 0.000132
+      },
+      {
+        "tag": "martian-agent:p1:g40:r158",
+        "calls": 1,
+        "promptTokens": 4414,
+        "cacheHitTokens": 4224,
+        "completionTokens": 151,
+        "costUsd": 0.000132
+      },
+      {
+        "tag": "martian-agent:p1:g60:r237",
+        "calls": 1,
+        "promptTokens": 4341,
+        "cacheHitTokens": 4096,
+        "completionTokens": 137,
+        "costUsd": 0.000131
+      },
+      {
+        "tag": "martian-agent:p1:g57:r226",
+        "calls": 1,
+        "promptTokens": 4794,
+        "cacheHitTokens": 4608,
+        "completionTokens": 149,
+        "costUsd": 0.000131
+      },
+      {
+        "tag": "martian-agent:p1:g72:r286",
+        "calls": 1,
+        "promptTokens": 5719,
+        "cacheHitTokens": 5504,
+        "completionTokens": 137,
+        "costUsd": 0.000131
+      },
+      {
+        "tag": "martian-agent:p2:g72:r286",
+        "calls": 1,
+        "promptTokens": 5719,
+        "cacheHitTokens": 5504,
+        "completionTokens": 137,
+        "costUsd": 0.000131
+      },
+      {
+        "tag": "martian-agent:p1:g36:r143",
+        "calls": 1,
+        "promptTokens": 4064,
+        "cacheHitTokens": 3840,
+        "completionTokens": 143,
+        "costUsd": 0.000131
+      },
+      {
+        "tag": "martian-agent:p2:g40:r157",
+        "calls": 1,
+        "promptTokens": 4292,
+        "cacheHitTokens": 4096,
+        "completionTokens": 148,
+        "costUsd": 0.00013
+      },
+      {
+        "tag": "martian-agent:p1:g32:r124",
+        "calls": 1,
+        "promptTokens": 4479,
+        "cacheHitTokens": 4224,
+        "completionTokens": 132,
+        "costUsd": 0.00013
+      },
+      {
+        "tag": "martian-agent:p2:g39:r152",
+        "calls": 1,
+        "promptTokens": 4920,
+        "cacheHitTokens": 4736,
+        "completionTokens": 147,
+        "costUsd": 0.00013
+      },
+      {
+        "tag": "martian-agent:p1:g33:r128",
+        "calls": 1,
+        "promptTokens": 4547,
+        "cacheHitTokens": 4352,
+        "completionTokens": 146,
+        "costUsd": 0.00013
+      },
+      {
+        "tag": "martian-agent:p1:g57:r225",
+        "calls": 1,
+        "promptTokens": 4680,
+        "cacheHitTokens": 4480,
+        "completionTokens": 144,
+        "costUsd": 0.00013
+      },
+      {
+        "tag": "martian-agent:p1:g51:r202",
+        "calls": 1,
+        "promptTokens": 4518,
+        "cacheHitTokens": 4352,
+        "completionTokens": 153,
+        "costUsd": 0.00013
+      },
+      {
+        "tag": "martian-agent:p2:g40:r158",
+        "calls": 1,
+        "promptTokens": 4404,
+        "cacheHitTokens": 4224,
+        "completionTokens": 150,
+        "costUsd": 0.00013
+      },
+      {
+        "tag": "martian-agent:p2:g67:r264",
+        "calls": 1,
+        "promptTokens": 4284,
+        "cacheHitTokens": 4096,
+        "completionTokens": 147,
+        "costUsd": 0.000129
+      },
+      {
+        "tag": "martian-agent:p2:g71:r282",
+        "calls": 1,
+        "promptTokens": 5982,
+        "cacheHitTokens": 5760,
+        "completionTokens": 130,
+        "costUsd": 0.000129
+      },
+      {
+        "tag": "martian-agent:p2:g42:r164",
+        "calls": 1,
+        "promptTokens": 4346,
+        "cacheHitTokens": 4096,
+        "completionTokens": 131,
+        "costUsd": 0.000128
+      },
+      {
+        "tag": "martian-agent:p1:g51:r201",
+        "calls": 1,
+        "promptTokens": 4407,
+        "cacheHitTokens": 4224,
+        "completionTokens": 147,
+        "costUsd": 0.000128
+      },
+      {
+        "tag": "martian-agent:p1:g73:r288",
+        "calls": 1,
+        "promptTokens": 4351,
+        "cacheHitTokens": 4096,
+        "completionTokens": 129,
+        "costUsd": 0.000128
+      },
+      {
+        "tag": "martian-agent:p2:g73:r288",
+        "calls": 1,
+        "promptTokens": 4351,
+        "cacheHitTokens": 4096,
+        "completionTokens": 129,
+        "costUsd": 0.000128
+      },
+      {
+        "tag": "martian-agent:p1:g49:r194",
+        "calls": 1,
+        "promptTokens": 6948,
+        "cacheHitTokens": 6784,
+        "completionTokens": 137,
+        "costUsd": 0.000127
+      },
+      {
+        "tag": "martian-agent:p1:g69:r272",
+        "calls": 1,
+        "promptTokens": 4170,
+        "cacheHitTokens": 3968,
+        "completionTokens": 141,
+        "costUsd": 0.000127
+      },
+      {
+        "tag": "martian-agent:p2:g69:r272",
+        "calls": 1,
+        "promptTokens": 4170,
+        "cacheHitTokens": 3968,
+        "completionTokens": 141,
+        "costUsd": 0.000127
+      },
+      {
+        "tag": "martian-agent:p2:g38:r149",
+        "calls": 1,
+        "promptTokens": 4686,
+        "cacheHitTokens": 4480,
+        "completionTokens": 137,
+        "costUsd": 0.000127
+      },
+      {
+        "tag": "martian-agent:p2:g71:r280",
+        "calls": 1,
+        "promptTokens": 5774,
+        "cacheHitTokens": 5632,
+        "completionTokens": 147,
+        "costUsd": 0.000126
+      },
+      {
+        "tag": "martian-agent:p2:g30:r116",
+        "calls": 1,
+        "promptTokens": 4694,
+        "cacheHitTokens": 4480,
+        "completionTokens": 134,
+        "costUsd": 0.000126
+      },
+      {
+        "tag": "martian-agent:p2:g22:r84",
+        "calls": 1,
+        "promptTokens": 2995,
+        "cacheHitTokens": 2816,
+        "completionTokens": 151,
+        "costUsd": 0.000126
+      },
+      {
+        "tag": "martian-agent:p2:g72:r287",
+        "calls": 1,
+        "promptTokens": 5242,
+        "cacheHitTokens": 4992,
+        "completionTokens": 122,
+        "costUsd": 0.000126
+      },
+      {
+        "tag": "martian-agent:p2:g29:r112",
+        "calls": 1,
+        "promptTokens": 4785,
+        "cacheHitTokens": 4608,
+        "completionTokens": 142,
+        "costUsd": 0.000126
+      },
+      {
+        "tag": "martian-agent:p2:g57:r225",
+        "calls": 1,
+        "promptTokens": 4660,
+        "cacheHitTokens": 4480,
+        "completionTokens": 141,
+        "costUsd": 0.000125
+      },
+      {
+        "tag": "martian-agent:p2:g61:r240",
+        "calls": 1,
+        "promptTokens": 4407,
+        "cacheHitTokens": 4224,
+        "completionTokens": 141,
+        "costUsd": 0.000125
+      },
+      {
+        "tag": "martian-agent:p2:g55:r218",
+        "calls": 1,
+        "promptTokens": 4273,
+        "cacheHitTokens": 4096,
+        "completionTokens": 143,
+        "costUsd": 0.000125
+      },
+      {
+        "tag": "martian-agent:p1:g61:r241",
+        "calls": 1,
+        "promptTokens": 4563,
+        "cacheHitTokens": 4352,
+        "completionTokens": 133,
+        "costUsd": 0.000125
+      },
+      {
+        "tag": "martian-agent:p1:g61:r242",
+        "calls": 1,
+        "promptTokens": 4662,
+        "cacheHitTokens": 4480,
+        "completionTokens": 139,
+        "costUsd": 0.000124
+      },
+      {
+        "tag": "martian-agent:p1:g61:r240",
+        "calls": 1,
+        "promptTokens": 4407,
+        "cacheHitTokens": 4224,
+        "completionTokens": 139,
+        "costUsd": 0.000124
+      },
+      {
+        "tag": "martian-agent:p2:g35:r137",
+        "calls": 1,
+        "promptTokens": 4311,
+        "cacheHitTokens": 4096,
+        "completionTokens": 131,
+        "costUsd": 0.000123
+      },
+      {
+        "tag": "martian-agent:p1:g44:r172",
+        "calls": 1,
+        "promptTokens": 4548,
+        "cacheHitTokens": 4352,
+        "completionTokens": 133,
+        "costUsd": 0.000122
+      },
+      {
+        "tag": "martian-agent:p1:g30:r116",
+        "calls": 1,
+        "promptTokens": 4694,
+        "cacheHitTokens": 4480,
+        "completionTokens": 127,
+        "costUsd": 0.000122
+      },
+      {
+        "tag": "martian-agent:p1:g24:r92",
+        "calls": 1,
+        "promptTokens": 3062,
+        "cacheHitTokens": 2816,
+        "completionTokens": 127,
+        "costUsd": 0.000122
+      },
+      {
+        "tag": "martian-agent:p1:g55:r216",
+        "calls": 1,
+        "promptTokens": 4077,
+        "cacheHitTokens": 3840,
+        "completionTokens": 124,
+        "costUsd": 0.000121
+      },
+      {
+        "tag": "martian-agent:p1:g35:r137",
+        "calls": 1,
+        "promptTokens": 4311,
+        "cacheHitTokens": 4096,
+        "completionTokens": 128,
+        "costUsd": 0.000121
+      },
+      {
+        "tag": "martian-agent:p2:g61:r242",
+        "calls": 1,
+        "promptTokens": 4655,
+        "cacheHitTokens": 4480,
+        "completionTokens": 135,
+        "costUsd": 0.000121
+      },
+      {
+        "tag": "martian-agent:p1:g42:r164",
+        "calls": 1,
+        "promptTokens": 4346,
+        "cacheHitTokens": 4096,
+        "completionTokens": 118,
+        "costUsd": 0.000121
+      },
+      {
+        "tag": "martian-agent:p1:g59:r232",
+        "calls": 1,
+        "promptTokens": 4249,
+        "cacheHitTokens": 4096,
+        "completionTokens": 142,
+        "costUsd": 0.00012
+      },
+      {
+        "tag": "martian-agent:p2:g35:r138",
+        "calls": 1,
+        "promptTokens": 4450,
+        "cacheHitTokens": 4224,
+        "completionTokens": 123,
+        "costUsd": 0.00012
+      },
+      {
+        "tag": "martian-agent:p1:g62:r244",
+        "calls": 1,
+        "promptTokens": 4501,
+        "cacheHitTokens": 4352,
+        "completionTokens": 141,
+        "costUsd": 0.00012
+      },
+      {
+        "tag": "martian-agent:p2:g48:r189",
+        "calls": 1,
+        "promptTokens": 6054,
+        "cacheHitTokens": 5888,
+        "completionTokens": 129,
+        "costUsd": 0.00012
+      },
+      {
+        "tag": "martian-agent:p2:g64:r254",
+        "calls": 1,
+        "promptTokens": 4508,
+        "cacheHitTokens": 4352,
+        "completionTokens": 139,
+        "costUsd": 0.00012
+      },
+      {
+        "tag": "martian-agent:p1:g64:r253",
+        "calls": 1,
+        "promptTokens": 4387,
+        "cacheHitTokens": 4224,
+        "completionTokens": 137,
+        "costUsd": 0.000119
+      },
+      {
+        "tag": "martian-agent:p2:g75:r298",
+        "calls": 1,
+        "promptTokens": 4358,
+        "cacheHitTokens": 4224,
+        "completionTokens": 144,
+        "costUsd": 0.000119
+      },
+      {
+        "tag": "martian-agent:p1:g55:r217",
+        "calls": 1,
+        "promptTokens": 4218,
+        "cacheHitTokens": 3968,
+        "completionTokens": 115,
+        "costUsd": 0.000118
+      },
+      {
+        "tag": "martian-agent:p2:g51:r201",
+        "calls": 1,
+        "promptTokens": 4396,
+        "cacheHitTokens": 4224,
+        "completionTokens": 133,
+        "costUsd": 0.000118
+      },
+      {
+        "tag": "martian-agent:p1:g70:r276",
+        "calls": 1,
+        "promptTokens": 4519,
+        "cacheHitTokens": 4352,
+        "completionTokens": 133,
+        "costUsd": 0.000118
+      },
+      {
+        "tag": "martian-agent:p1:g71:r281",
+        "calls": 1,
+        "promptTokens": 5905,
+        "cacheHitTokens": 5760,
+        "completionTokens": 131,
+        "costUsd": 0.000118
+      },
+      {
+        "tag": "martian-agent:p1:g69:r274",
+        "calls": 1,
+        "promptTokens": 4385,
+        "cacheHitTokens": 4224,
+        "completionTokens": 134,
+        "costUsd": 0.000117
+      },
+      {
+        "tag": "martian-agent:p2:g13:r48",
+        "calls": 1,
+        "promptTokens": 2501,
+        "cacheHitTokens": 2304,
+        "completionTokens": 134,
+        "costUsd": 0.000117
+      },
+      {
+        "tag": "martian-agent:p2:g60:r237",
+        "calls": 1,
+        "promptTokens": 4335,
+        "cacheHitTokens": 4096,
+        "completionTokens": 114,
+        "costUsd": 0.000117
+      },
+      {
+        "tag": "martian-agent:p1:g65:r256",
+        "calls": 1,
+        "promptTokens": 4671,
+        "cacheHitTokens": 4480,
+        "completionTokens": 124,
+        "costUsd": 0.000116
+      },
+      {
+        "tag": "martian-agent:p2:g65:r256",
+        "calls": 1,
+        "promptTokens": 4671,
+        "cacheHitTokens": 4480,
+        "completionTokens": 124,
+        "costUsd": 0.000116
+      },
+      {
+        "tag": "martian-agent:p2:g37:r144",
+        "calls": 1,
+        "promptTokens": 4912,
+        "cacheHitTokens": 4736,
+        "completionTokens": 126,
+        "costUsd": 0.000116
+      },
+      {
+        "tag": "martian-agent:p1:g57:r224",
+        "calls": 1,
+        "promptTokens": 4538,
+        "cacheHitTokens": 4352,
+        "completionTokens": 125,
+        "costUsd": 0.000116
+      },
+      {
+        "tag": "martian-agent:p2:g57:r224",
+        "calls": 1,
+        "promptTokens": 4538,
+        "cacheHitTokens": 4352,
+        "completionTokens": 124,
+        "costUsd": 0.000115
+      },
+      {
+        "tag": "martian-agent:p1:g31:r121",
+        "calls": 1,
+        "promptTokens": 5265,
+        "cacheHitTokens": 5120,
+        "completionTokens": 130,
+        "costUsd": 0.000115
+      },
+      {
+        "tag": "martian-agent:p1:g13:r48",
+        "calls": 1,
+        "promptTokens": 2501,
+        "cacheHitTokens": 2304,
+        "completionTokens": 131,
+        "costUsd": 0.000115
+      },
+      {
+        "tag": "martian-agent:p1:g42:r165",
+        "calls": 1,
+        "promptTokens": 4481,
+        "cacheHitTokens": 4347,
+        "completionTokens": 136,
+        "costUsd": 0.000115
+      },
+      {
+        "tag": "martian-agent:p2:g51:r202",
+        "calls": 1,
+        "promptTokens": 4496,
+        "cacheHitTokens": 4352,
+        "completionTokens": 133,
+        "costUsd": 0.000114
+      },
+      {
+        "tag": "martian-agent:p2:g50:r196",
+        "calls": 1,
+        "promptTokens": 5286,
+        "cacheHitTokens": 5120,
+        "completionTokens": 123,
+        "costUsd": 0.000114
+      },
+      {
+        "tag": "martian-agent:p2:g70:r277",
+        "calls": 1,
+        "promptTokens": 4675,
+        "cacheHitTokens": 4480,
+        "completionTokens": 118,
+        "costUsd": 0.000113
+      },
+      {
+        "tag": "martian-agent:p1:g75:r297",
+        "calls": 1,
+        "promptTokens": 4238,
+        "cacheHitTokens": 4096,
+        "completionTokens": 133,
+        "costUsd": 0.000113
+      },
+      {
+        "tag": "martian-agent:p2:g44:r173",
+        "calls": 1,
+        "promptTokens": 4706,
+        "cacheHitTokens": 4480,
+        "completionTokens": 110,
+        "costUsd": 0.000113
+      },
+      {
+        "tag": "martian-agent:p2:g69:r274",
+        "calls": 1,
+        "promptTokens": 4385,
+        "cacheHitTokens": 4224,
+        "completionTokens": 127,
+        "costUsd": 0.000113
+      },
+      {
+        "tag": "martian-agent:p2:g64:r252",
+        "calls": 1,
+        "promptTokens": 4238,
+        "cacheHitTokens": 4096,
+        "completionTokens": 132,
+        "costUsd": 0.000113
+      },
+      {
+        "tag": "martian-agent:p1:g35:r136",
+        "calls": 1,
+        "promptTokens": 4109,
+        "cacheHitTokens": 3968,
+        "completionTokens": 130,
+        "costUsd": 0.000111
+      },
+      {
+        "tag": "martian-agent:p2:g35:r136",
+        "calls": 1,
+        "promptTokens": 4109,
+        "cacheHitTokens": 3968,
+        "completionTokens": 130,
+        "costUsd": 0.000111
+      },
+      {
+        "tag": "martian-agent:p1:g38:r149",
+        "calls": 1,
+        "promptTokens": 4777,
+        "cacheHitTokens": 4480,
+        "completionTokens": 88,
+        "costUsd": 0.000111
+      },
+      {
+        "tag": "martian-agent:p1:g25:r96",
+        "calls": 1,
+        "promptTokens": 3037,
+        "cacheHitTokens": 2816,
+        "completionTokens": 115,
+        "costUsd": 0.000111
+      },
+      {
+        "tag": "martian-agent:p2:g20:r76",
+        "calls": 1,
+        "promptTokens": 3137,
+        "cacheHitTokens": 2944,
+        "completionTokens": 121,
+        "costUsd": 0.00011
+      },
+      {
+        "tag": "martian-agent:p2:g69:r273",
+        "calls": 1,
+        "promptTokens": 4289,
+        "cacheHitTokens": 4096,
+        "completionTokens": 115,
+        "costUsd": 0.00011
+      },
+      {
+        "tag": "martian-agent:p1:g69:r273",
+        "calls": 1,
+        "promptTokens": 4289,
+        "cacheHitTokens": 4096,
+        "completionTokens": 114,
+        "costUsd": 0.00011
+      },
+      {
+        "tag": "martian-agent:p2:g59:r234",
+        "calls": 1,
+        "promptTokens": 4499,
+        "cacheHitTokens": 4352,
+        "completionTokens": 124,
+        "costUsd": 0.00011
+      },
+      {
+        "tag": "martian-agent:p1:g73:r290",
+        "calls": 1,
+        "promptTokens": 4627,
+        "cacheHitTokens": 4480,
+        "completionTokens": 123,
+        "costUsd": 0.000109
+      },
+      {
+        "tag": "martian-agent:p2:g73:r290",
+        "calls": 1,
+        "promptTokens": 4627,
+        "cacheHitTokens": 4480,
+        "completionTokens": 123,
+        "costUsd": 0.000109
+      },
+      {
+        "tag": "martian-agent:p2:g38:r148",
+        "calls": 1,
+        "promptTokens": 4561,
+        "cacheHitTokens": 4352,
+        "completionTokens": 108,
+        "costUsd": 0.000109
+      },
+      {
+        "tag": "martian-agent:p1:g28:r108",
+        "calls": 1,
+        "promptTokens": 4313,
+        "cacheHitTokens": 4096,
+        "completionTokens": 107,
+        "costUsd": 0.000109
+      },
+      {
+        "tag": "martian-agent:p1:g66:r260",
+        "calls": 1,
+        "promptTokens": 4369,
+        "cacheHitTokens": 4224,
+        "completionTokens": 122,
+        "costUsd": 0.000108
+      },
+      {
+        "tag": "martian-agent:p2:g75:r297",
+        "calls": 1,
+        "promptTokens": 4247,
+        "cacheHitTokens": 4096,
+        "completionTokens": 121,
+        "costUsd": 0.000108
+      },
+      {
+        "tag": "martian-agent:p2:g66:r261",
+        "calls": 1,
+        "promptTokens": 4505,
+        "cacheHitTokens": 4352,
+        "completionTokens": 119,
+        "costUsd": 0.000107
+      },
+      {
+        "tag": "martian-agent:p2:g59:r232",
+        "calls": 1,
+        "promptTokens": 4249,
+        "cacheHitTokens": 4096,
+        "completionTokens": 120,
+        "costUsd": 0.000107
+      },
+      {
+        "tag": "martian-agent:p1:g45:r176",
+        "calls": 1,
+        "promptTokens": 4354,
+        "cacheHitTokens": 4220,
+        "completionTokens": 124,
+        "costUsd": 0.000107
+      },
+      {
+        "tag": "martian-agent:p2:g45:r176",
+        "calls": 1,
+        "promptTokens": 4354,
+        "cacheHitTokens": 4220,
+        "completionTokens": 124,
+        "costUsd": 0.000107
+      },
+      {
+        "tag": "martian-agent:p1:g73:r289",
+        "calls": 1,
+        "promptTokens": 4487,
+        "cacheHitTokens": 4352,
+        "completionTokens": 123,
+        "costUsd": 0.000107
+      },
+      {
+        "tag": "martian-agent:p2:g73:r289",
+        "calls": 1,
+        "promptTokens": 4487,
+        "cacheHitTokens": 4352,
+        "completionTokens": 123,
+        "costUsd": 0.000107
+      },
+      {
+        "tag": "martian-agent:p1:g29:r114",
+        "calls": 1,
+        "promptTokens": 7872,
+        "cacheHitTokens": 7680,
+        "completionTokens": 91,
+        "costUsd": 0.000106
+      },
+      {
+        "tag": "martian-agent:p1:g8:r28",
+        "calls": 1,
+        "promptTokens": 2396,
+        "cacheHitTokens": 2176,
+        "completionTokens": 111,
+        "costUsd": 0.000106
+      },
+      {
+        "tag": "martian-agent:p2:g55:r217",
+        "calls": 1,
+        "promptTokens": 4179,
+        "cacheHitTokens": 3968,
+        "completionTokens": 104,
+        "costUsd": 0.000106
+      },
+      {
+        "tag": "martian-agent:p2:g9:r32",
+        "calls": 1,
+        "promptTokens": 2532,
+        "cacheHitTokens": 2304,
+        "completionTokens": 108,
+        "costUsd": 0.000106
+      },
+      {
+        "tag": "martian-agent:p1:g59:r233",
+        "calls": 1,
+        "promptTokens": 4389,
+        "cacheHitTokens": 4224,
+        "completionTokens": 114,
+        "costUsd": 0.000106
+      },
+      {
+        "tag": "martian-agent:p2:g66:r260",
+        "calls": 1,
+        "promptTokens": 4369,
+        "cacheHitTokens": 4224,
+        "completionTokens": 119,
+        "costUsd": 0.000106
+      },
+      {
+        "tag": "martian-agent:p2:g61:r241",
+        "calls": 1,
+        "promptTokens": 4565,
+        "cacheHitTokens": 4352,
+        "completionTokens": 100,
+        "costUsd": 0.000105
+      },
+      {
+        "tag": "martian-agent:p2:g75:r296",
+        "calls": 1,
+        "promptTokens": 4113,
+        "cacheHitTokens": 3968,
+        "completionTokens": 118,
+        "costUsd": 0.000104
+      },
+      {
+        "tag": "martian-agent:p2:g19:r72",
+        "calls": 1,
+        "promptTokens": 2839,
+        "cacheHitTokens": 2688,
+        "completionTokens": 121,
+        "costUsd": 0.000103
+      },
+      {
+        "tag": "martian-agent:p2:g70:r276",
+        "calls": 1,
+        "promptTokens": 4519,
+        "cacheHitTokens": 4352,
+        "completionTokens": 108,
+        "costUsd": 0.000103
+      },
+      {
+        "tag": "martian-agent:p1:g59:r234",
+        "calls": 1,
+        "promptTokens": 4493,
+        "cacheHitTokens": 4352,
+        "completionTokens": 113,
+        "costUsd": 0.000102
+      },
+      {
+        "tag": "martian-agent:p1:g31:r120",
+        "calls": 1,
+        "promptTokens": 4523,
+        "cacheHitTokens": 4352,
+        "completionTokens": 105,
+        "costUsd": 0.000102
+      },
+      {
+        "tag": "martian-agent:p1:g36:r140",
+        "calls": 1,
+        "promptTokens": 4272,
+        "cacheHitTokens": 4096,
+        "completionTokens": 105,
+        "costUsd": 0.000102
+      },
+      {
+        "tag": "martian-agent:p2:g36:r140",
+        "calls": 1,
+        "promptTokens": 4272,
+        "cacheHitTokens": 4096,
+        "completionTokens": 105,
+        "costUsd": 0.000102
+      },
+      {
+        "tag": "martian-agent:p1:g40:r156",
+        "calls": 1,
+        "promptTokens": 4137,
+        "cacheHitTokens": 3968,
+        "completionTokens": 107,
+        "costUsd": 0.000101
+      },
+      {
+        "tag": "martian-agent:p2:g40:r156",
+        "calls": 1,
+        "promptTokens": 4137,
+        "cacheHitTokens": 3968,
+        "completionTokens": 107,
+        "costUsd": 0.000101
+      },
+      {
+        "tag": "martian-agent:p1:g15:r56",
+        "calls": 1,
+        "promptTokens": 4244,
+        "cacheHitTokens": 4096,
+        "completionTokens": 111,
+        "costUsd": 0.000101
+      },
+      {
+        "tag": "martian-agent:p2:g15:r56",
+        "calls": 1,
+        "promptTokens": 4244,
+        "cacheHitTokens": 4096,
+        "completionTokens": 111,
+        "costUsd": 0.000101
+      },
+      {
+        "tag": "martian-agent:p1:g54:r212",
+        "calls": 1,
+        "promptTokens": 4504,
+        "cacheHitTokens": 4352,
+        "completionTokens": 108,
+        "costUsd": 0.000101
+      },
+      {
+        "tag": "martian-agent:p2:g12:r44",
+        "calls": 1,
+        "promptTokens": 3632,
+        "cacheHitTokens": 3456,
+        "completionTokens": 104,
+        "costUsd": 0.000099
+      },
+      {
+        "tag": "martian-agent:p1:g75:r296",
+        "calls": 1,
+        "promptTokens": 4113,
+        "cacheHitTokens": 3968,
+        "completionTokens": 109,
+        "costUsd": 0.000099
+      },
+      {
+        "tag": "martian-agent:p2:g23:r88",
+        "calls": 1,
+        "promptTokens": 3080,
+        "cacheHitTokens": 2944,
+        "completionTokens": 116,
+        "costUsd": 0.000099
+      },
+      {
+        "tag": "martian-agent:p2:g18:r68",
+        "calls": 1,
+        "promptTokens": 2839,
+        "cacheHitTokens": 2688,
+        "completionTokens": 111,
+        "costUsd": 0.000097
+      },
+      {
+        "tag": "martian-agent:p2:g55:r216",
+        "calls": 1,
+        "promptTokens": 4077,
+        "cacheHitTokens": 3840,
+        "completionTokens": 78,
+        "costUsd": 0.000094
+      },
+      {
+        "tag": "martian-agent:p1:g31:r122",
+        "calls": 1,
+        "promptTokens": 5409,
+        "cacheHitTokens": 5248,
+        "completionTokens": 87,
+        "costUsd": 0.000092
+      },
+      {
+        "tag": "martian-agent:p1:g66:r261",
+        "calls": 1,
+        "promptTokens": 4508,
+        "cacheHitTokens": 4352,
+        "completionTokens": 92,
+        "costUsd": 0.000092
+      },
+      {
+        "tag": "martian-agent:p2:g59:r233",
+        "calls": 1,
+        "promptTokens": 4386,
+        "cacheHitTokens": 4224,
+        "completionTokens": 89,
+        "costUsd": 0.00009
+      },
+      {
+        "tag": "martian-agent:p2:g71:r281",
+        "calls": 1,
+        "promptTokens": 5904,
+        "cacheHitTokens": 5760,
+        "completionTokens": 85,
+        "costUsd": 0.00009
+      },
+      {
+        "tag": "martian-agent:p1:g70:r277",
+        "calls": 1,
+        "promptTokens": 4667,
+        "cacheHitTokens": 4480,
+        "completionTokens": 78,
+        "costUsd": 0.000088
+      },
+      {
+        "tag": "martian-agent:p1:g29:r112",
+        "calls": 1,
+        "promptTokens": 4785,
+        "cacheHitTokens": 4608,
+        "completionTokens": 79,
+        "costUsd": 0.000088
+      }
+    ]
+  },
+  "skipped": null
+}

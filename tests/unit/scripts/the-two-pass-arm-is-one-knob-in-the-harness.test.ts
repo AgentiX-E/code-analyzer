@@ -37,6 +37,17 @@ describe('the two-pass arm is one recorded input of the harness', () => {
     expect(workflow).toContain("MARTIAN_AGENT_PASSES: ${{ inputs.agent_passes || '1' }}");
   });
 
+  it('sums the pass count and the per-pass draft counts into the harness counters', () => {
+    expect(harness).toContain('passes: 0,');
+    expect(harness).toContain('passDrafts: [],');
+    expect(harness).toContain(
+      'agentCounters.passes = Math.max(agentCounters.passes, outcome.ledger.passes);',
+    );
+    expect(harness).toContain(
+      'agentCounters.passDrafts[at] = (agentCounters.passDrafts[at] ?? 0) + count;',
+    );
+  });
+
   it('carries the pass count into the field record and refuses a value outside 1..4', () => {
     expect(field).toContain('const passCount = harness?.configuration?.agentPasses;');
     expect(field).toContain('? { agentPasses: passCount }');
