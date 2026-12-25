@@ -111,7 +111,10 @@ function pointAt(rows, k, floor, pullRequests, goldens, count) {
       if (entry.score >= floor) kept.push({ pr, credited: entry.credited });
     }
   }
-  return { goldens, ...count(kept) };
+  // **Each half is divided by its own goldens.** `count` closed over the whole profile's denominator once, so both
+  // halves' F1 was computed against the whole board while the split printed the halves' counts beside it - a floor
+  // priced over one half and judged on the other was then judged on a figure neither half was scored by.
+  return { goldens, ...count(kept, goldens) };
 }
 
 const options = parseArgs(process.argv.slice(2));
@@ -156,9 +159,9 @@ if (chosenGoldens + heldOutGoldens !== goldens) {
  * `coverage` says it covered, and the competitor's is `616 / 109` on the board's 158 — the figure §160 published. A floor
  * priced over a different emission is a floor priced over a different run.
  */
-const count = (kept) => {
+const count = (kept, onGoldens) => {
   const findings = kept.map((item) => ({ pr: item.pr, matchedGoldens: item.credited }));
-  return score(findings, (finding) => finding.matchedGoldens, goldens);
+  return score(findings, (finding) => finding.matchedGoldens, onGoldens);
 };
 
 const readings = {};

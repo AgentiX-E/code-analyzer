@@ -73,7 +73,11 @@ interface FloorReading {
   split: { chosen: { goldens: number }; heldOut: { goldens: number } };
   readings: Record<
     'ours' | 'theirs',
-    { calibration: { floor: number }; heldOut: { delta: number }; verdict: string }
+    {
+      calibration: { floor: number };
+      heldOut: { base: { f1: number }; atFloor: { f1: number }; delta: number };
+      verdict: string;
+    }
   >;
 }
 
@@ -153,13 +157,20 @@ describe('the comparison is at the same cut on both sides', () => {
     // from misses in the tail of the list and ours does not.
     const five = floor(5);
     expect(five.readings.ours.calibration.floor).toBeCloseTo(0.4, 2);
-    expect(five.readings.ours.heldOut.delta).toBeCloseTo(0.0017, 4);
+    // **Each half is divided by its own goldens** (84 held out, not the profile's 158): 32 credited of 115 comments over
+    // 84 goldens is 0.3216 at the base and 0.3249 at the floor, not the 0.2344 the whole-profile denominator produced.
+    expect(five.readings.ours.heldOut.base.f1).toBeCloseTo(0.3216, 4);
+    expect(five.readings.ours.heldOut.atFloor.f1).toBeCloseTo(0.3249, 4);
+    expect(five.readings.ours.heldOut.delta).toBeCloseTo(0.0033, 4);
     expect(five.readings.ours.verdict).toBe('refused');
+    // The competitor's chosen half now optimises its own F1, which moves its floor from 0.38 to 0.56 and still refuses.
+    expect(five.readings.theirs.calibration.floor).toBeCloseTo(0.56, 2);
+    expect(five.readings.theirs.verdict).toBe('refused');
     const twelve = floor(12);
-    expect(twelve.readings.ours.heldOut.delta).toBeCloseTo(0.0026, 4);
+    expect(twelve.readings.ours.heldOut.delta).toBeCloseTo(0.0041, 4);
     expect(twelve.readings.ours.verdict).toBe('refused');
     expect(twelve.readings.theirs.calibration.floor).toBeCloseTo(0.48, 2);
-    expect(twelve.readings.theirs.heldOut.delta).toBeCloseTo(0.0254, 4);
+    expect(twelve.readings.theirs.heldOut.delta).toBeCloseTo(0.0549, 4);
     expect(twelve.readings.theirs.verdict).toBe('transfers');
     // **And the split is the corpus's, counted rather than assumed**: two halves of the board's 158.
     expect(twelve.split.chosen.goldens + twelve.split.heldOut.goldens).toBe(158);

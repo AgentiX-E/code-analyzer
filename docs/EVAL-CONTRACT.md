@@ -17805,6 +17805,12 @@ choose it** — and the verdict is `transfers` only when the held-out half gains
 |     12 | ours   |         0.40 |     +0.0026 | `refused`       |
 |     12 | theirs |         0.48 | **+0.0254** | **`transfers`** |
 
+> **Corrected by §410 (R-347).** The instrument behind this table divided each half's F1 by the whole profile's
+> denominator (158) rather than by the half's own (74 chosen / 84 held out), and calibrated the chosen floor against
+> the same wrong denominator. The corrected readings are `+0.0033` / `+0.0016` at `k = 5` (the competitor's chosen
+> floor moves from `0.38` to `0.56`) and `+0.0041` / `+0.0549` at `k = 12`. **Every verdict stands** — `refused`,
+> `refused`, `refused`, `transfers` — and §162.6's conclusion is unchanged.
+
 **At the top of the list neither arm's floor pays**, which is the expected shape: five comments per pull request is
 already an admission decision and there is nothing left to prune. **At twelve the two arms separate**, and they separate
 in the direction 162.3 measured from the other end: their score still knows which of its comments are misses — a floor of
@@ -35624,3 +35630,37 @@ it: the same pre-registered pair, identical inputs, on `d4c4f529` (master at dis
 (`SHIPPED_AGENT_OPTIONS`: `passes: 1`, `fold: 'off'`, `discovery: 0`, `corroboratedFirst: false`) and targets (AACR
 0.3739, EMSE 0.9827 vs 0.8671) are untouched. The reading will be recorded against §407 exactly as pre-registered:
 `two-pass-corroborated-first-confirmed` or `two-pass-corroborated-first-refused`. Cost ceiling $9 for the pair.
+
+### 410 R-347 (2026-12-25): the score floor divided both halves by the whole profile — the unit case that closed row 48's strict gap found it; the verdicts stand
+
+**1. What was found.** Row 48's strict unit case was written on a two-pull-request fixture where each half is one golden:
+the chosen half should score F1 `1.0000` at the grid floor `0.46`, and the instrument printed `0.6667` = `2·1/(1+2)` —
+the whole profile's two goldens. In `scripts/score-floor.mjs`, `count(kept)` closed over the profile's `goldens`, so
+`pointAt` accepted each half's own denominator and only printed it. **Every half's F1, `delta`, `chosenF1`, and the
+calibration that chooses the floor were divided by the board's full denominator (158) instead of the half's (74 chosen,
+84 held out).** The calibration's objective changes with the denominator, and for the competitor at `k = 5` it chose a
+different floor: `0.38` before, `0.56` after.
+
+**2. The fix.** `count(kept, onGoldens)` takes the denominator of the half being scored, and `pointAt` passes its own
+`goldens` into it. One line at the root; both halves' points and the calibration now measure the half they describe.
+
+**3. Corrected readings** (regenerated into `benchmarks/score-floor-k5.json` and `benchmarks/score-floor-k12.json`):
+
+| budget | arm    | floor chosen | held-out base F1 | held-out floor F1 | held-out Δ | verdict         |
+| -----: | ------ | -----------: | ---------------: | ----------------: | ---------: | --------------- |
+|      5 | ours   |         0.40 |         `0.3216` |          `0.3249` | `+0.0033`  | `refused`       |
+|      5 | theirs |         0.56 |         `0.4063` |          `0.4079` | `+0.0016`  | `refused`       |
+|     12 | ours   |         0.40 |         `0.2966` |          `0.3007` | `+0.0041`  | `refused`       |
+|     12 | theirs |         0.48 |         `0.3885` |          `0.4434` | **`+0.0549`** | **`transfers`** |
+
+**4. What stands and what changes.** Every verdict is unchanged: neither arm's floor pays at `k = 5`, and at `k = 12`
+only the competitor's pays. So §162.6's conclusion holds and gains magnitude — **their score separates hits from misses
+once past the fifth comment, ours does not** — with `+0.0549` four times the board's `0.0126` resolution; the floor
+`0.48` still removes `57` of `194` comments for `5` credited goldens. What changes is the table of §162.6, which §410
+supersedes, and the reading that the held-out gain is `+0.0549`, not `+0.0254`. The E2E
+(`tests/e2e/the-comparison-is-at-the-same-cut-on-both-sides.test.ts`) now pins the corrected deltas and the base and
+floor F1 of the held-out half on its own 84 goldens; the strict unit case
+(`tests/unit/scripts/a-score-floor-is-priced-on-one-half-and-accepted-on-the-other.test.ts`) holds the arithmetic on a
+synthetic fixture, including the denominator guard. **Strict unit cases are now 188 of 188 rows.**
+
+**5. Cost.** `$0`: no paid call was made to find or fix this.
