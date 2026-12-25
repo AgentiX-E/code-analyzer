@@ -173,6 +173,107 @@ describe('the page', () => {
     expect((tally['DONE'] ?? 0) + (tally['PART'] ?? 0) + (tally['NONE'] ?? 0)).toBe(ROWS.length);
   });
 
+  it('recounts the per-story split and the two-rule sentence, so neither can drift by hand', () => {
+    // **The story table and the sentence beside it were typed by hand and drifted for four rounds.** Every round added a
+    // row to one story and no one incremented the split; by R-340 the table claimed story 1 held thirty-five rows while
+    // the parser read forty-four, and the prose claimed four complete stories while three were. The aggregate block was
+    // covered, the split was not, so a reader comparing the two halves of §7 saw them disagree and had no way to know
+    // which to believe. The rule is the same as the aggregate: compute it from the parse the page uses.
+    const hasCase = (cell: string) => /`[^`]+`/u.test(cell) && !cell.startsWith('—');
+    const sections = [...new Set(ROWS.map((row) => String(row.section)))];
+    const live = sections.map((section) => {
+      const own = ROWS.filter((row) => String(row.section) === section);
+      const side = (want: string) =>
+        own.filter(
+          (row) =>
+            String(row.who ?? '')
+              .replace(/[*`]/gu, '')
+              .trim()
+              .charAt(0) === want,
+        ).length;
+      return {
+        rows: own.length,
+        DONE: own.filter((row) => state(String(row.status ?? '')) === 'DONE').length,
+        PART: own.filter((row) => state(String(row.status ?? '')) === 'PART').length,
+        O: side('O'),
+        P: side('P'),
+        C: side('C'),
+        e2e: own.filter((row) => hasCase(String(row.e2e ?? ''))).length,
+        unit: own.filter((row) => hasCase(String(row.unit ?? ''))).length,
+      };
+    });
+
+    const block = MARKDOWN.slice(
+      MARKDOWN.indexOf('## 7. Coverage, counted'),
+      MARKDOWN.indexOf('## 8. '),
+    );
+    const lines = block.split('\n').filter((line) => line.startsWith('|'));
+    const cellsOf = (line: string) =>
+      line
+        .split('|')
+        .slice(1, -1)
+        .map((cell) => cell.replace(/[*`]/gu, '').trim());
+    const numbers = (line: string) => cellsOf(line).slice(1).map(Number);
+    const storyLines = lines.filter((line) => /^\|\s*\d+\.\s/u.test(line));
+    expect(storyLines).toHaveLength(sections.length);
+    storyLines.forEach((line, index) => {
+      const own = live[index];
+      expect(own).toBeDefined();
+      const [rows, done, part, o, p, c, e2e, unit] = numbers(line);
+      expect({ rows, DONE: done, PART: part, O: o, P: p, C: c, e2e, unit }).toEqual(own);
+    });
+    const totalLine = lines.find((line) => /^\|\s*(?:\*\*)?total(?:\*\*)?\s*\|/u.test(line));
+    expect(totalLine).toBeDefined();
+    const total = numbers(String(totalLine));
+    expect(total).toEqual([
+      ROWS.length,
+      live.reduce((sum, own) => sum + (own?.DONE ?? 0), 0),
+      live.reduce((sum, own) => sum + (own?.PART ?? 0), 0),
+      live.reduce((sum, own) => sum + (own?.O ?? 0), 0),
+      live.reduce((sum, own) => sum + (own?.P ?? 0), 0),
+      live.reduce((sum, own) => sum + (own?.C ?? 0), 0),
+      live.reduce((sum, own) => sum + (own?.e2e ?? 0), 0),
+      live.reduce((sum, own) => sum + (own?.unit ?? 0), 0),
+    ]);
+
+    // **The sentence that compares the two counting rules**, which named 175 / 161 while the tile counted 176 / 162.
+    const flat = block.replace(/\s+/gu, ' ');
+    const twoRule = /\((\d+) end-to-end, (\d+) unit; the stricter count is (\d+) and (\d+)\)/u.exec(
+      flat,
+    );
+    expect(twoRule).not.toBeNull();
+    const loose = count(ROWS);
+    expect(Number(twoRule?.[1])).toBe(loose.e2e);
+    expect(Number(twoRule?.[2])).toBe(loose.unit);
+    expect(Number(twoRule?.[3])).toBe(live.reduce((sum, own) => sum + (own?.e2e ?? 0), 0));
+    expect(Number(twoRule?.[4])).toBe(live.reduce((sum, own) => sum + (own?.unit ?? 0), 0));
+    const spread = /differ by (\w+) on end-to-end and (\w+) on unit/u.exec(flat);
+    expect(spread).not.toBeNull();
+    const words: Record<string, number> = {
+      one: 1,
+      two: 2,
+      three: 3,
+      four: 4,
+      five: 5,
+      six: 6,
+      seven: 7,
+      eight: 8,
+      nine: 9,
+    };
+    expect(words[String(spread?.[1])]).toBe(
+      loose.e2e - live.reduce((sum, own) => sum + (own?.e2e ?? 0), 0),
+    );
+    expect(words[String(spread?.[2])]).toBe(
+      loose.unit - live.reduce((sum, own) => sum + (own?.unit ?? 0), 0),
+    );
+    // **How many stories are complete**, which the sentence beside the table states and the rows decide: a story is
+    // complete when none of its rows is `PART` or `NONE`.
+    const complete = live.filter((own) => own.DONE === own.rows).length;
+    const statedComplete = /(\w+) of the six stories are complete/u.exec(flat);
+    expect(statedComplete).not.toBeNull();
+    expect(words[String(statedComplete?.[1])]).toBe(complete);
+  });
+
   it('does not call a competitor-only row unproved when its proof ships', () => {
     // **A status may be PART because the number trails the competitor; it may not be PART because of a stale claim
     // that the E2E and the corpus do not exist.** Row 32 once said "no E2E, no competitor corpus" while all three

@@ -249,17 +249,17 @@ a register that only lists what exists cannot be used to decide what to build.**
 | **`P` public**              |   21 |  12 % |
 | **`C` competitor-only**     |    0 |   0 % |
 
-**And the same count by the user story the row belongs to**, because the totals hide where the gaps are: four of the six
-stories are complete, and the five open `PART` rows sit in stories 5 and 6.
+**And the same count by the user story the row belongs to**, because the totals hide where the gaps are: three of the six
+stories are complete, and the five open `PART` rows sit in stories 1, 5 and 6.
 
 | story                                                                                      | rows | DONE | PART |   O |   P |   C | e2e | unit |
 | ------------------------------------------------------------------------------------------ | ---: | ---: | ---: | --: | --: | --: | --: | ---: |
-| 1. As a developer opening a pull request, I want a review I can act on                     |   35 |   35 |    0 |  27 |   8 |   0 |  35 |   31 |
+| 1. As a developer opening a pull request, I want a review I can act on                     |   44 |   43 |    1 |  38 |   6 |   0 |  43 |   40 |
 | 2. As a maintainer, I want the review to be right about my language                        |    6 |    6 |    0 |   5 |   1 |   0 |   6 |    2 |
 | 3. As an agent, I want one answer from whichever surface I ask                             |   11 |   11 |    0 |   8 |   3 |   0 |  11 |    4 |
-| 4. As a platform owner, I want several repositories and several languages                  |   14 |   14 |    0 |  11 |   3 |   0 |  14 |   10 |
+| 4. As a platform owner, I want several repositories and several languages                  |   13 |   13 |    0 |  10 |   3 |   0 |  13 |    9 |
 | 5. As a security owner, I want to know what the code exposes                               |    4 |    3 |    1 |   0 |   4 |   0 |   4 |    3 |
-| 6. As a researcher, I want every number to be reproducible and every difference to be real |  113 |  109 |    4 | 111 |   2 |   0 | 100 |  110 |
+| 6. As a researcher, I want every number to be reproducible and every difference to be real |  105 |  102 |    3 | 101 |   4 |   0 |  93 |  102 |
 | **total**                                                                                  |  183 |  178 |    5 | 162 |  21 |   0 | 170 |  160 |
 
 **The five open rows are named rather than counted**: #32 (dead-code precision, green under the corrected oracle and still
@@ -272,11 +272,11 @@ no default moved and a larger corpus is required before a second arm). #169 (the
 instrument whose entry point is the harness rather than the product, which is stated on the row rather than excused here.
 **Story 5 is the only story with no ours-only capability at all**, and that is a fact about the field rather than about
 this repository: static application-security testing is the one area where every serious competitor ships the same
-promise. It is recorded so the next round does not read 161 ours-only as "nothing is left".
+promise. It is recorded so the next round does not read 162 ours-only as "nothing is left".
 
 **Counted, not estimated**: one hundred and eighty-three rows, and **the two case rows are counted by the stricter of the two rules** - a
 cell that names a file in backticks, which is the rule the test beside the renderer applies - while the page's tile counts
-every cell that is not `—` (175 end-to-end, 161 unit; the stricter count is 170 and 160). The two rules now differ by five on end-to-end and one on unit,
+every cell that is not `—` (176 end-to-end, 162 unit; the stricter count is 170 and 160). The two rules now differ by six on end-to-end and two on unit,
 they are both true, and **writing down which rule produces
 which is the point**: the previous block said `41` end-to-end and `21` unit cases while the stricter count was `44` and `27`,
 because the prose was typed by hand and drifted every round a row was added. **The interesting number is the last pair**: 162 capabilities no competitor in this register ships, against 0 that only
