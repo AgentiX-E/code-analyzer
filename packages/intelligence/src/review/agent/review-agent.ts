@@ -24,6 +24,7 @@
 //      own measured cost per pull request, and the ledger says which ceiling a run hit.
 
 import { AgentBudget, type AgentLedger, type AgentLimits } from './budget.js';
+import { discoveryPrompt } from './discovery.js';
 import { AGENT_FOLDS, foldCommentsByFile, type AgentFold } from './fold-file.js';
 import { locateInDiff, locateInFile, type LocatedSpan } from './grounding.js';
 import {
@@ -132,6 +133,10 @@ export interface AgentReviewOutcome {
     foldedSites: number;
     foldedConcerns: number;
     foldedRemoved: number;
+    /** The one discovery call per pull request (R-340): calls made, drafts it filed, and drafts above the cap. */
+    discoveryCalls: number;
+    discoveryFiled: number;
+    discoveryCapped: number;
   };
 }
 
@@ -153,6 +158,14 @@ export interface ReviewAgentOptions {
    * cleared both Martian floors at all 0.4138 / Core 0.4204 (§375) and is the harness's default arm.
    */
   fold?: AgentFold;
+  /**
+   * **The one discovery question asked after the reading rounds (R-340).** A whole number 0-8: the most new claims
+   * one further call per pull request may file, shown the diffs and the comments the review already posted and asked
+   * for claims none of them makes. Default `0` (off) - the reading agent every published figure was measured on asked
+   * no second question; `2` is the cap §397 pre-registers at a bar of 0.21 / 0.23 added-comment precision against an
+   * incumbent 0.3938 / 0.3758.
+   */
+  discovery?: number;
   /**
    * Sampling temperature of the reading loop (0-2). Defaults to `DEFAULT_REVIEW_TEMPERATURE` (0.1), the value every
    * published figure was measured at. A run that has to be reproducible pins this to 0; the precision filter stays at
@@ -207,6 +220,9 @@ export const BASELINE_AGENT_OPTIONS: Readonly<AgentArmOptions> = Object.freeze({
   // run 51382718230, §375), but the class default stays `'off'`: other profiles read individual comments by category,
   // and the fold is an explicit profile (`fold: 'file'`, the harness's default and registered arm).
   fold: 'off',
+  // **The discovery question is off in every published arm** (R-340): the bar is priced in §397 and a fresh dispatch
+  // with `discovery: 2` reads it; the class default and the shipped command ask no second question.
+  discovery: 0,
 });
 
 /**
@@ -357,6 +373,12 @@ export class ReviewAgent {
         `agent fold must be one of ${AGENT_FOLDS.join(', ')}, received ${JSON.stringify(fold)}`,
       );
     }
+    const discovery = options.discovery ?? SHIPPED_AGENT_OPTIONS.discovery;
+    if (!Number.isInteger(discovery) || discovery < 0 || discovery > 8) {
+      throw new RangeError(
+        `agent discovery cap must be a whole number from 0 to 8, received ${String(discovery)}`,
+      );
+    }
     this.provider = provider;
     this.options = {
       // **Every default is read from the shipped arm rather than written here**, so the class and the command it backs
@@ -367,6 +389,7 @@ export class ReviewAgent {
       allowOffDiff: options.allowOffDiff ?? SHIPPED_AGENT_OPTIONS.allowOffDiff,
       groupSize: options.groupSize ?? SHIPPED_AGENT_OPTIONS.groupSize,
       fold,
+      discovery,
       limits: options.limits ?? {},
       temperature,
       tag: options.tag ?? 'agent-review',
@@ -499,6 +522,65 @@ export class ReviewAgent {
           `ASSISTANT: ${said.length > 0 ? said : '(tool calls)'}`,
           rendered.join('\n\n'),
         );
+      }
+    }
+
+    // **The one discovery question, after every group has run** (R-340). The reading rounds end on a filing round that
+    // cannot read; this call is the opposite: it reads what the review **said** beside the diff and asks for a claim
+    // none of it makes. Its drafts join the reading rounds' drafts and pass the same gates - off-diff, the per-file
+    // ceiling, grounding, the duplicate check, the precision filter and the fold - in arrival after them, because a
+    // second question competes for the same slots as the first. It is one call per pull request and is counted in the
+    // ledger even when it files nothing.
+    let discoveryCalls = 0;
+    let discoveryFiled = 0;
+    let discoveryCapped = 0;
+    if (this.options.discovery > 0 && changed.length > 0) {
+      const entries = changed.map((path) => ({ path, diff: repository.diffOf(path) ?? '' }));
+      const question = discoveryPrompt(entries, drafts, this.options.discovery);
+      modelCalls += 1;
+      discoveryCalls += 1;
+      const result = await this.provider.completeWithTools(question, [...FILING_TOOLS], {
+        maxTokens: 4_000,
+        temperature: this.options.temperature,
+        tag: `${this.options.tag}:discovery`,
+      });
+      const calls = result.toolCalls ?? [];
+      trace.push(
+        `discovery: ${
+          calls.length === 0 ? '(no tool call)' : calls.map((call) => call.name).join(', ')
+        } | ${result.content.trim().replace(/\s+/g, ' ').slice(0, 160)}`,
+      );
+      for (const call of calls) {
+        // **Only `file_comment` is dispatchable here**; the call was offered the filing tools and nothing else, and a
+        // name it was not offered is refused rather than run, the same guard the filing round carries.
+        if (call.name !== 'file_comment') {
+          trace.push(`discovery refused ${call.name}`);
+          continue;
+        }
+        let parsed: unknown = {};
+        try {
+          parsed = JSON.parse(call.arguments.length > 0 ? call.arguments : '{}');
+        } catch {
+          parsed = {};
+        }
+        const outcome = dispatchTool(
+          { name: call.name, arguments: parsed },
+          {
+            repository,
+            round: 0,
+            changedPaths: changed,
+            takeToolCall: () => ({ ok: true }),
+            chargeRead: () => ({ ok: true }),
+          },
+        );
+        for (const comment of outcome.comments) {
+          if (discoveryFiled >= this.options.discovery) {
+            discoveryCapped += 1;
+            continue;
+          }
+          drafts.push(comment);
+          discoveryFiled += 1;
+        }
       }
     }
 
@@ -638,6 +720,9 @@ export class ReviewAgent {
         foldedSites,
         foldedConcerns,
         foldedRemoved,
+        discoveryCalls,
+        discoveryFiled,
+        discoveryCapped,
       },
     };
   }

@@ -35102,3 +35102,70 @@ benchmarks/aacr-atline-cover.json` reproduces the record byte for byte and passe
 (three-concern site), 101.87 % (architecture-led, unreachable) and 98.62 % (any commented site) of their own goldens
 converted. `benchmarks/aacr-pool-196.json` is unchanged since R-280, so no qualifying class exists and no paid pass is
 dispatched. The AACR target stays 0.3739 (ours 0.4081, competitor on our LLM 0.2144).
+
+### 397 R-340 (2026-12-25): pre-registration — one discovery question per pull request (cap two new claims) for the folded reading agent at emission budget 7 on the Martian Code Review Bench
+
+**1. What is left after three devices close.** The folded reading agent at emission budget 7 reads 160 comments / 63
+true positives (R-336, run `51567938800`, 0.3784 / 0.3899) and 165 / 62 (R-337, `51589771126`, 0.3669 / 0.3653). §393
+closed the read-side device (101 of 110 and 104 of 111 missed goldens name a symbol the diff writes, 0.9182 / 0.9369,
+above the 0.80 threshold), §395 closed claim rewriting (near-worded 2 of 49 and 1 of 62, 0.0408 / 0.0161) and blind
+coverage (8 019 / 8 013 unmentioned diff symbols, 1 549 credits for 48 / 38 reachable never-named goldens), and §396
+found the conditional AACR credit bar still blocked. The misses that remain are a **discovery** question: a concrete
+claim about the diff that no posted comment states, at a line no comment names or whose comment states something else.
+
+**2. The $0 price, read from the committed draws before any dispatch.** The device is **one further call per pull
+request after the reading rounds**, shown the diffs and the comments the review already filed, offered only
+`file_comment` / `task_done`, and **capped at two new claims** (`CAP = 2`). Over fifty pull requests it can add at most
+**100 comments**; at the all-173 floor `conversionsNeeded` (`replacement`) asks **21** (R-336) and **23** (R-337)
+credits at `k + 100`, i.e. the added comments must be right **0.21 / 0.23** of the time. The full table
+(added = 10, 20, 50, 100, 150, 200) is 0.40 / 0.60, 0.30 / 0.40, 0.22 / 0.26, **0.21 / 0.23**, 0.2067 / 0.22, 0.20 / 0.21.
+The reader's own emitted precision is **0.3938** (63/160) and **0.3758** (62/165). The addressable never-named
+population (§393's cap 1) is **48** and **38** diff-named goldens, sitting in **30** and **25** of the fifty pull
+requests (at most 5 and 3 in one; histogram 20 / 18 / 9 / 1 / 1 / 1 and 25 / 14 / 9 / 2 for 0 / 1 / 2 / 3 / 4 / 5).
+
+**3. The rule, fixed before the record.** `discovery-open` when the added-comment precision needed at the registered
+cap is **at most the incumbent's emitted precision on both draws** - the same reader asked one more question only has
+to keep the precision it already achieves - and `discovery-closed` otherwise. Both read 0.21 ≤ 0.3938 and 0.23 ≤
+0.3758, so the rule publishes **`discovery-open`** and the fresh arm is dispatched; a diagnostic is no substitute for
+the measurement.
+
+**4. The device, in the product and in the harness.** `ReviewAgent`'s `discovery` option (whole number 0-8, default
+`0` in `BASELINE_AGENT_OPTIONS` and `SHIPPED_AGENT_OPTIONS`, so every published arm asks no question) adds one call per
+pull request after the group rounds: `discoveryPrompt` (`review/agent/discovery.ts`) lists the comments already filed
+(path + 280 characters each) and the diffs clipped to 48 000 characters and asks for at most `cap` claims none of them
+makes. The call is offered only `file_comment` and `task_done`; a tool outside those two is refused and recorded. Its
+drafts join the reading rounds' drafts and pass the **same gates in arrival after them** - off-diff, the per-file
+ceiling, grounding, the duplicate check, the precision filter and the per-file fold - because a second question
+competes for the same slots as the first; no gate, prompt, budget, arm or judge of the reading rounds changes. The
+ledger records `discoveryCalls` / `discoveryFiled` / `discoveryCapped`. `.github/workflows/martian-harness.yml`'s
+`agent_discovery` input (`off` default; `on` = cap two) reaches `MARTIAN_AGENT_DISCOVERY`, which is recorded as
+`configuration.agentDiscovery` and `agentArm.options.discovery`, and the counters are summed into `agentArm.counters`.
+`scripts/martian-discovery-price.mjs` (+ `.d.mts`) is the instrument: it prices both draws, applies the rule, reads a
+fresh draw from its three artifacts (`--fresh`/`--harness`/`--field`/`--run`), pins it, applies the outcome table and
+refuses any pin, bar, bucket, histogram or decision its inputs do not reproduce (`--check` byte-identical, `--assert`);
+`benchmarks/martian-discovery-price.json` is the record; 12 unit and 4 E2E cases pin the arithmetic, the rules, the
+fresh reader and tamper refusals; `.github/workflows/martian-discovery-price.yml` runs both checks at $0.
+
+**5. Pre-registered arm, cost ceiling and acceptance.** One dispatch of `.github/workflows/martian-harness.yml` on the
+commit carrying this paragraph: `max_pull_requests: 50`, `agent: on`, `agent_fold: file`, `agent_rounds: 4`,
+`agent_discovery: on`, `emission: shipped`, `emission_budget: 7`, `precap: on`, `competitor: off`, `scope: pull-request`,
+`lane_set: shipped`, `defect_shapes: on`, `context_projection: off`, `cache_prefix: off`, `remarks: off`,
+`breadth: shared`, `upstream: off`, `max_usd: 3`, `max_pairs: 12000`. The R-336 run at the same rounds and budget cost
+**$0.964787**; fifty discovery calls at the 48 000-character ceiling add roughly **$0.10–0.20**, so generation is
+expected at **$1.05–1.20** (ceiling `max_usd: 3`). Acceptance: `prsScored == 50`, no failure in the repository lookup,
+`configuration.agent: 'on'`, `agentFold: 'file'`, `agentRounds: 4`, `emissionBudget: 7`, `agentDiscovery: 2`,
+`agentArm.counters.discoveryCalls == 50`, judge unanswered 0, workflow `success`.
+
+**6. Decision rule, fixed before the run.** Let `all` and `core` be the fresh run's budget-7 F1 on both denominators,
+against §388's incumbent folded mean **0.3966 / 0.4007** and the unchanged floors **0.3858 / 0.3735**:
+
+| outcome                                                                 | reading                                                                    | action                                                                                                                             |
+| ----------------------------------------------------------------------- | -------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `all > 0.3966` and `core > 0.4007`                                      | the discovery question beats the incumbent's own mean on both denominators | recorded as the device's reading above the band; a single draw carries ±0.025, so a repeat is the next registration, not a default |
+| clears both floors (`all ≥ 0.3858`, `core ≥ 0.3735`) but not both means | a floor-clearing draw inside the incumbent's band                          | recorded; no promotion, no default moves                                                                                           |
+| misses either floor                                                     | refused: the discovery question does not clear the floors                  | no default moves; the device closes for this cap                                                                                   |
+
+Secondary, recorded without changing the rule: the run's discovery calls, filed and capped counts, how the added
+claims distribute over the 25 / 30 pull requests that carry an addressable golden, the fresh draw's own bucket census
+and bar, and its spend. **No default, floor or target moves in this round.** Targets stay AACR F1 ≥ 0.3739 and Martian
+all ≥ 0.3858 / Core ≥ 0.3735; the EMSE bar (0.9827 vs 0.8671) is untouched. Capability register row **183**.

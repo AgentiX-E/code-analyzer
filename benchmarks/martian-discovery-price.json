@@ -1,0 +1,200 @@
+{
+  "version": "martian-discovery-price-v1",
+  "measuredAt": "2026-12-25",
+  "budget": 7,
+  "cap": {
+    "perPullRequest": 2,
+    "pullRequests": 50,
+    "maxAdded": 100
+  },
+  "table": [
+    10,
+    20,
+    50,
+    100,
+    150,
+    200
+  ],
+  "rule": "discovery-open when the added-comment precision needed at the registered cap (100 added comments) is at most the incumbent emitted precision on both draws; discovery-closed otherwise",
+  "draws": [
+    {
+      "key": "R-336",
+      "run": "51567938800",
+      "matrix": "benchmarks/martian-pool-matrix-agent-fold-b7.json",
+      "reading": {
+        "comments": 160,
+        "truePositives": 63,
+        "goldens": 173,
+        "f1": 0.3784,
+        "coreTruePositives": 62,
+        "coreGoldens": 158,
+        "coreF1": 0.3899
+      },
+      "buckets": {
+        "credited": 63,
+        "cutByBudget": 4,
+        "namedNotCredited": 49,
+        "neverNamed": 57
+      },
+      "addressable": {
+        "neverNamedDiffNamed": 48,
+        "pullRequestsWithAddressable": 30,
+        "maxPerPullRequest": 5,
+        "histogram": {
+          "0": 20,
+          "1": 18,
+          "2": 9,
+          "3": 1,
+          "4": 1,
+          "5": 1
+        }
+      },
+      "incumbentPrecision": 0.3938,
+      "bars": [
+        {
+          "added": 10,
+          "creditsNeeded": 4,
+          "precisionNeeded": 0.4
+        },
+        {
+          "added": 20,
+          "creditsNeeded": 6,
+          "precisionNeeded": 0.3
+        },
+        {
+          "added": 50,
+          "creditsNeeded": 11,
+          "precisionNeeded": 0.22
+        },
+        {
+          "added": 100,
+          "creditsNeeded": 21,
+          "precisionNeeded": 0.21
+        },
+        {
+          "added": 150,
+          "creditsNeeded": 31,
+          "precisionNeeded": 0.2067
+        },
+        {
+          "added": 200,
+          "creditsNeeded": 40,
+          "precisionNeeded": 0.2
+        }
+      ],
+      "registered": {
+        "capPerPullRequest": 2,
+        "pullRequests": 50,
+        "maxAdded": 100,
+        "creditsNeeded": 21,
+        "precisionNeeded": 0.21
+      },
+      "pin": {
+        "comments": 160,
+        "truePositives": 63,
+        "f1": 0.3784,
+        "coreF1": 0.3899,
+        "credited": 63,
+        "cutByBudget": 4,
+        "namedNotCredited": 49,
+        "neverNamed": 57,
+        "neverNamedDiffNamed": 48,
+        "pullRequestsWithAddressable": 30,
+        "maxPerPullRequest": 5,
+        "creditsAt100": 21,
+        "precisionAt100": 0.21,
+        "incumbentPrecision": 0.3938
+      }
+    },
+    {
+      "key": "R-337",
+      "run": "51589771126",
+      "matrix": "benchmarks/martian-pool-matrix-agent-fold-b7-r6.json",
+      "reading": {
+        "comments": 165,
+        "truePositives": 62,
+        "goldens": 173,
+        "f1": 0.3669,
+        "coreTruePositives": 59,
+        "coreGoldens": 158,
+        "coreF1": 0.3653
+      },
+      "buckets": {
+        "credited": 62,
+        "cutByBudget": 4,
+        "namedNotCredited": 62,
+        "neverNamed": 45
+      },
+      "addressable": {
+        "neverNamedDiffNamed": 38,
+        "pullRequestsWithAddressable": 25,
+        "maxPerPullRequest": 3,
+        "histogram": {
+          "0": 25,
+          "1": 14,
+          "2": 9,
+          "3": 2
+        }
+      },
+      "incumbentPrecision": 0.3758,
+      "bars": [
+        {
+          "added": 10,
+          "creditsNeeded": 6,
+          "precisionNeeded": 0.6
+        },
+        {
+          "added": 20,
+          "creditsNeeded": 8,
+          "precisionNeeded": 0.4
+        },
+        {
+          "added": 50,
+          "creditsNeeded": 13,
+          "precisionNeeded": 0.26
+        },
+        {
+          "added": 100,
+          "creditsNeeded": 23,
+          "precisionNeeded": 0.23
+        },
+        {
+          "added": 150,
+          "creditsNeeded": 33,
+          "precisionNeeded": 0.22
+        },
+        {
+          "added": 200,
+          "creditsNeeded": 42,
+          "precisionNeeded": 0.21
+        }
+      ],
+      "registered": {
+        "capPerPullRequest": 2,
+        "pullRequests": 50,
+        "maxAdded": 100,
+        "creditsNeeded": 23,
+        "precisionNeeded": 0.23
+      },
+      "pin": {
+        "comments": 165,
+        "truePositives": 62,
+        "f1": 0.3669,
+        "coreF1": 0.3653,
+        "credited": 62,
+        "cutByBudget": 4,
+        "namedNotCredited": 62,
+        "neverNamed": 45,
+        "neverNamedDiffNamed": 38,
+        "pullRequestsWithAddressable": 25,
+        "maxPerPullRequest": 3,
+        "creditsAt100": 23,
+        "precisionAt100": 0.23,
+        "incumbentPrecision": 0.3758
+      }
+    }
+  ],
+  "decision": "discovery-open",
+  "summary": "discovery-open: added-comment precision needed R-336 0.21 vs 0.3938; R-337 0.23 vs 0.3758",
+  "fresh": null
+}

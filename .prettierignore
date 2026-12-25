@@ -434,3 +434,9 @@ benchmarks/martian-read-side-price.json
 # only disagreement with Prettier is that it collapses the short addition rows onto one line. The instrument is the
 # author of the record and the formatter is not a second one.
 benchmarks/martian-rewrite-price.json
+
+# **And the same rule for the discovery pricing record.** `benchmarks/martian-discovery-price.json` is written by
+# `scripts/martian-discovery-price.mjs` with `JSON.stringify(…, null, 2)` and re-derived byte for byte by `--check`; the
+# only disagreement with Prettier is that it collapses the short bar rows onto one line. The instrument is the author
+# of the record and the formatter is not a second one.
+benchmarks/martian-discovery-price.json

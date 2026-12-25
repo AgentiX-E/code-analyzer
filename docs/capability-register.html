@@ -62,29 +62,29 @@
   point — a row without one is not accepted, whatever its unit coverage, because the last three defects here were joins
   between components that each passed their own tests.</p>
   <ul class="tiles">
-    <li><b>182</b><span>capabilities</span></li>
-    <li><b>177</b><span>done</span></li>
+    <li><b>183</b><span>capabilities</span></li>
+    <li><b>178</b><span>done</span></li>
     <li><b>5</b><span>partial</span></li>
     <li><b>0</b><span>not built</span></li>
-    <li><b>175</b><span>with an end-to-end case</span></li>
-    <li><b>161</b><span>ours only</span></li>
+    <li><b>176</b><span>with an end-to-end case</span></li>
+    <li><b>162</b><span>ours only</span></li>
     <li><b>0</b><span>competitor only</span></li>
   </ul>
 </header>
 <nav>
-  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">182</span></button>
+  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">183</span></button>
   <button data-filter="NONE" aria-pressed="false">Not built <span style="opacity:.6">0</span></button>
   <button data-filter="PART" aria-pressed="false">Partial <span style="opacity:.6">5</span></button>
-  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">177</span></button>
+  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">178</span></button>
   <button data-filter="C" aria-pressed="false">Competitor only <span style="opacity:.6">0</span></button>
   <button data-filter="no-e2e" aria-pressed="false">No end-to-end case <span style="opacity:.6">7</span></button>
   <input id="q" type="search" placeholder="filter by capability, file or surface" aria-label="filter">
 </nav>
 <main>
   <section>
-    <h2>developer opening a pull request, I want a review I can act on<span class="count">43</span></h2>
+    <h2>developer opening a pull request, I want a review I can act on<span class="count">44</span></h2>
     <p class="mix">
-      <span class="mine">ours-only 37</span>
+      <span class="mine">ours-only 38</span>
       <span class="public">public 6</span>
       <span class="rival">competitor-only 0</span>
       <span class="gap">1 without an end-to-end case</span>
@@ -479,6 +479,15 @@
         <td class="proof"><code>the-rewrite-and-coverage-price-is-read-from-the-committed-draws (5)</code></td>
         <td><span class="state DONE">DONE</span></td>
         <td class="why">DONE (§394, §395, §396) — R-339. Both committed budget-7 draws are priced at $0: named-not-credited reach 35 / 49 and 48 / 62 over emitted false positives, near-worded only 2 (0.0408) and 1 (0.0161) with a median 0.1818 of the specific symbols and 0.0698 / 0.0714 identifier overlap → rewrite-closed; the never-named buckets are 48 / 57 and 38 / 45 diff-named against 8 917 diff names, 8 019 / 8 013 unmentioned, and a blind pass would need 1 549 credits for 48 / 38 reachable → coverage-closed; both closed is devices-closed and no paid pass is dispatched. The conditional AACR credit bar re-checks byte for byte at $0 and stays blocked (pool unchanged since R-280). 8 unit + 5 E2E; narrative §394/§395/§396; cost $0.</td>
+      </tr>
+      <tr data-state="DONE" data-who="O" data-e2e="true">
+        <td class="id">183</td>
+        <td class="cap">A reader is offered one further discovery question after its reading rounds, files at most two new claims about the diff, and the harness prices the added-comment precision the Martian floor needs before that answer is bought<span class="surface">Intelligence (review agent discovery prompt), harness, scripts (martian-discovery-price.mjs), benchmarks (martian-discovery-price.json), CI (martian-discovery-price.yml)</span></td>
+        <td><span class="tag O">ours only</span></td>
+        <td class="proof"><code>the-reading-agent-asks-one-discovery-question (11), the-discovery-question-is-priced-from-the-emitted-comments (12)</code></td>
+        <td class="proof"><code>the-discovery-question-is-read-from-the-committed-draws (4)</code></td>
+        <td><span class="state DONE">DONE</span></td>
+        <td class="why">DONE (§397) — R-340. Pre-registered and priced at $0: one extra call per pull request after the reading rounds, shown the comments already filed and the diffs clipped to 48 000 characters, offered only file_comment / task_done and capped at two claims — at most 100 comments over fifty pull requests, while the all-173 floor asks 21 (R-336) and 23 (R-337) credits at k + 100, i.e. added comments must be right 0.21 / 0.23 against the reader's own emitted precision 0.3938 / 0.3758; the addressable never-named population is 48 / 38 diff-named goldens in 30 / 25 pull requests; the rule publishes discovery-open and the fresh arm is dispatched, with no default, floor or target moved.</td>
       </tr>
       </tbody>
     </table>

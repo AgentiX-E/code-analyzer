@@ -175,6 +175,16 @@ on:
         required: false
         type: string
         default: '4'
+      # **The reading agent's one discovery question per pull request** (R-340, §397). `off` is every published reading
+      # agent figure; `on` is the registered cap of two new claims from one further call per pull request that is shown
+      # the diffs and the comments already filed. Read only when `agent: on`, recorded beside it as
+      # `configuration.agentDiscovery` and in `agentArm.options.discovery`.
+      agent_discovery:
+        description: 'Agent discovery question: off (the published arm) or on (one call per pull request, cap two)'
+        required: false
+        type: choice
+        default: 'off'
+        options: ['off', 'on']
 
       # **The ceiling the run is allowed to spend, and it was not settable before this input existed.** The script has
       # read `LLM_MAX_USD` since the 8.53 USD run, defaulting to six - but the workflow never passed it, so a dispatch
@@ -359,6 +369,7 @@ jobs:
           MARTIAN_AGENT: ${{ inputs.agent || 'off' }}
           MARTIAN_AGENT_FOLD: ${{ inputs.agent_fold || 'off' }}
           MARTIAN_AGENT_ROUNDS: ${{ inputs.agent_rounds || '4' }}
+          MARTIAN_AGENT_DISCOVERY: ${{ inputs.agent_discovery || 'off' }}
           LLM_MAX_USD: ${{ inputs.max_usd || '6' }}
           MARTIAN_REPLAY: ${{ inputs.competitor == 'replay' && 'benchmarks/martian-candidates-open-code-review-deepseek.json' || '' }}
         run: node .github/scripts/run-martian-harness.mjs

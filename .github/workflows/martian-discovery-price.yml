@@ -1,0 +1,55 @@
+name: Martian Discovery Price
+
+# **Could one discovery question per pull request buy the credits the Martian floor asks for, read at $0?**
+#
+# `martian-discovery-price.mjs` reads the two committed budget-7 reading-agent matrices, the 173 golden sentences and
+# the identifiers each pull request's own added lines write. It prices a pass that asks one further question per pull
+# request, told what the review already posted and capped at two new claims: the added-comment precision the all-173
+# floor asks for at 10, 20, 50, 100, 150 and 200 added comments, the never-named diff-named goldens and how they
+# distribute over pull requests, the incumbent emitted precision and the fixed rule (`discovery-open` when the bar at
+# the registered cap is at most the incumbent precision on both draws). The record pins both draws, the table and the
+# decision, is re-derived byte for byte by `--check`, and is held to its arithmetic by `--assert`. After the paid arm
+# the same script reads the fresh draw from its committed artifacts. No LLM call, no secret, no dependency to install.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [master]
+    paths:
+      - 'scripts/martian-discovery-price.mjs'
+      - 'scripts/martian-discovery-price.d.mts'
+      - 'benchmarks/martian-discovery-price.json'
+      - 'benchmarks/martian-pool-matrix-agent-fold-b7.json'
+      - 'benchmarks/martian-pool-matrix-agent-fold-b7-r6.json'
+      - 'benchmarks/martian/golden_comments/**'
+      - 'benchmarks/martian/positive_samples.json'
+      - 'benchmarks/martian/changed-lines.json'
+      - 'scripts/martian-agent-floor.mjs'
+      - 'scripts/martian-pooled-price.mjs'
+      - 'scripts/martian-rewrite-price.mjs'
+      - 'scripts/martian-read-side-price.mjs'
+      - 'scripts/lib/symbol-anatomy.mjs'
+      - 'scripts/lib/judge-matrix.mjs'
+      - 'tests/unit/scripts/the-discovery-question-is-priced-from-the-emitted-comments.test.ts'
+      - 'tests/e2e/the-discovery-question-is-read-from-the-committed-draws.test.ts'
+      - '.github/workflows/martian-discovery-price.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  discovery-price:
+    name: Read the discovery question's price from the committed draws
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      # The CLI is a dependency-free .mjs: no pnpm install, no build, no network, no secret.
+      - name: Hold the committed pricing record to its inputs
+        run: node scripts/martian-discovery-price.mjs --check benchmarks/martian-discovery-price.json
+
+      - name: Assert the pricing record's own arithmetic and pins
+        run: node scripts/martian-discovery-price.mjs --assert benchmarks/martian-discovery-price.json

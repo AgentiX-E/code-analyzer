@@ -211,6 +211,26 @@ const AGENT_ROUNDS = (() => {
     );
   return Number(raw);
 })();
+/**
+ * **Whether the reading agent asks its one discovery question per pull request** (`ReviewAgent`'s `discovery`
+ * option, R-340). `off` is every published reading agent figure; `2` is the cap §397 pre-registers - one further call
+ * per pull request, shown the diffs and the comments already filed, at most two new claims - and `1`/`3` leave the
+ * cap sweepable without a code change. Read only when the agent runs and recorded as `configuration.agentDiscovery`
+ * beside `configuration.agent`, because a row that asked a second question cannot be read as the arm that did not.
+ */
+const AGENT_DISCOVERY = (() => {
+  const raw = String(process.env['MARTIAN_AGENT_DISCOVERY'] ?? 'off')
+    .toLowerCase()
+    .trim();
+  if (raw === 'off') return 0;
+  if (raw === 'on') return 2;
+  if (!/^\d+$/u.test(raw) || Number(raw) < 1 || Number(raw) > 8)
+    throw new Error(
+      `MARTIAN_AGENT_DISCOVERY is ${JSON.stringify(raw)}, which is not a discovery cap: use 'off', 'on' ` +
+        '(the registered cap of two) or a whole number from 1 to 8',
+    );
+  return Number(raw);
+})();
 const EMISSION = String(process.env['MARTIAN_EMISSION'] ?? 'shipped').toLowerCase();
 if (EMISSION !== 'shipped' && EMISSION !== 'defects' && EMISSION !== 'corroborated')
   throw new Error(
@@ -358,6 +378,9 @@ async function main() {
       // **The reading agent's per-group round budget** (R-337), present only when the agent ran so a 4-round row cannot
       // be read as the 6-round generation-side device.
       ...(AGENT ? { agentRounds: AGENT_ROUNDS } : {}),
+      // **The discovery question's cap** (R-340), present only when the agent ran so a row that asked a second question
+      // cannot be read as the arm that asked none.
+      ...(AGENT ? { agentDiscovery: AGENT_DISCOVERY } : {}),
       // **How much of the corpus's diff text this run actually showed**, filled in after the loop from the engine's own
       // report. A record that named the entry point without the number would say `pull-request` for a run whose prompts
       // held a quarter of each pull request - which is what the previous round's figure did, and why it read as a review.
@@ -461,6 +484,9 @@ async function main() {
     foldedSites: 0,
     foldedConcerns: 0,
     foldedRemoved: 0,
+    discoveryCalls: 0,
+    discoveryFiled: 0,
+    discoveryCapped: 0,
     accounts: {},
     drops: {},
   };
@@ -709,6 +735,7 @@ async function main() {
         const agent = new AGENT_ARM.ReviewAgent(provider, {
           ...AGENT_ARM.BASELINE_AGENT_OPTIONS,
           fold: AGENT_FOLD,
+          discovery: AGENT_DISCOVERY,
           limits: { ...AGENT_LIMITS },
           tag: 'martian-agent',
         });
@@ -730,6 +757,9 @@ async function main() {
         agentCounters.foldedSites += outcome.ledger.foldedSites;
         agentCounters.foldedConcerns += outcome.ledger.foldedConcerns;
         agentCounters.foldedRemoved += outcome.ledger.foldedRemoved;
+        agentCounters.discoveryCalls += outcome.ledger.discoveryCalls;
+        agentCounters.discoveryFiled += outcome.ledger.discoveryFiled;
+        agentCounters.discoveryCapped += outcome.ledger.discoveryCapped;
         for (const account of outcome.accounts) {
           agentCounters.accounts[account.status] =
             (agentCounters.accounts[account.status] ?? 0) + 1;
@@ -1129,6 +1159,7 @@ async function main() {
           options: {
             ...AGENT_ARM.BASELINE_AGENT_OPTIONS,
             fold: AGENT_FOLD,
+            discovery: AGENT_DISCOVERY,
             limits: { ...AGENT_LIMITS },
             tag: 'martian-agent',
           },
