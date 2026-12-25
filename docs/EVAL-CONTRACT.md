@@ -35362,3 +35362,43 @@ to the first table; they now sit under story 6, where they are described. Story 
 O / 6 P / 23 e2e / 19 unit), story 6 reads 127 (124 DONE / 3 PART / 123 O / 4 P / 114 e2e / 124 unit), total unchanged
 at 184 rows / 179 DONE / 5 PART / 163 O / 21 P / 0 C / 171 e2e / 161 unit. The §7 block and the per-story recount test
 hold the new split.
+
+### 403 R-343 (2026-12-25): pre-registration — two independent reading passes merged per file, built and dispatched as two fresh draws
+
+**1. The device, from price to product.** §402 priced `two-pass-open` at $0: the file-merged union of two sampling
+draws clears both Martian floors (234 comments / 84 credits → all 0.4128, Core 0.4082) and files both passes named
+carry 72 credits against 12 from single-pass files. This round builds it into the reviewer: `ReviewAgent.passes`
+(a whole number 1..4, default 1), `review pr --agent --passes <n>`, and the harness input `agent_passes`
+(`MARTIAN_AGENT_PASSES`, default 1, refused outside 1..4), recorded as `configuration.agentPasses`, carried into the
+field record and into `agentArm.options.passes`. Each pass is the whole reading loop (groups, rounds, tool calls and,
+when on, the discovery question) with its own budget; the gates (off-diff, the per-file ceiling, grounding, duplicate,
+precision filter, fold) run once on the union in pass order; a claim both passes filed at the same path, line and
+category is kept once with `agreement` two, so `--emission corroborated` reads two passes as second producers. The
+one-pass path leaves every trace line, tag, ledger field and artifact byte-identical.
+
+**2. The arm, fixed before the draws.** Two fresh dispatches of `.github/workflows/martian-harness.yml` on the commit
+carrying this paragraph, identical inputs, run D1 and D2: `max_pull_requests: 50`, `agent: on`, `agent_fold: file`,
+`agent_rounds: 4`, `agent_discovery: on`, `agent_passes: 2`, `emission: shipped`, `emission_budget: 7`, `precap: on`,
+`competitor: off`, `scope: pull-request`, `lane_set: shipped`, `defect_shapes: on`, `context_projection: off`,
+`cache_prefix: off`, `remarks: off`, `breadth: shared`, `upstream: off`, `max_usd: 4.5`, `max_pairs: 12000`.
+The discovery question stays on because both draws §402 merged asked it; the fold stays `file` because both were
+folded budget-7 runs. Expected generation: two passes per pull request, **$2.058–$4.037 per draw** (§402 envelope),
+`max_usd: 4.5` per run and **$9 for the pair**.
+
+**3. Acceptance.** Per draw: `prsScored == 50`, no lookup failure (`checkoutFailures: 0`, `noRepository: 0`),
+`configuration.agent: 'on'`, `agentFold: 'file'`, `agentRounds: 4`, `agentDiscovery: 2`, `agentPasses: 2`,
+`emissionBudget: 7`, `agentArm.options.passes: 2`, `agentArm.counters.discoveryCalls >= 50`, judge unanswered 0,
+workflow `success`.
+
+**4. Decision rule, fixed before the runs.** Let each draw's budget-7 reading be `all` / `core`, the floors
+**0.3858 / 0.3735**.
+
+| outcome                          | reading                                                 | action                                                                                                                                                               |
+| -------------------------------- | ------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| both D1 and D2 clear both floors | a second independent two-pass draw reproduces the price | **`two-pass-confirmed`**: recorded as the device's paid evidence; still opt-in (no default moves in this round), the next round may name it as the shipped candidate |
+| either draw misses either floor  | the price does not reproduce on a paid run              | **`two-pass-refused`**: Rule B; the device closes as a default candidate for this cap; no default, floor or target moves                                             |
+
+Secondary, recorded without changing the rule: each draw's comments, true positives, precision and recall, buckets,
+counters, `passDrafts`, spend and cache ratio; the pair's mean. **No default, floor or target moves in this round**:
+`SHIPPED_AGENT_OPTIONS.passes` stays 1, `fold: off`, `discovery: 0`, Martian targets stay all ≥ 0.3858 / Core ≥
+0.3735, AACR 0.3739, EMSE 0.9827 vs 0.8671. The register gains row 185 for the option and its user-story E2E.

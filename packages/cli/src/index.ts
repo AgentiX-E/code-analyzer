@@ -475,6 +475,8 @@ interface ScopeOptionBag {
   agent?: unknown;
   /** `--ensemble`: review with both reviewers and post one merged list (`requires --agent`). */
   ensemble?: unknown;
+  /** `--passes <number>`: independent reading passes merged before the gates (`requires --agent`). */
+  passes?: unknown;
   /** `--max-findings-per-file <number>`. */
   maxFindingsPerFile?: unknown;
   /** `--emission <profile>`: the named emission policy (shipped, defects, focused, local, corroborated). */
@@ -503,6 +505,7 @@ function scopeOf(opts: ScopeOptionBag): {
     | 'projectId'
     | 'agent'
     | 'ensemble'
+    | 'passes'
     | 'maxFindingsPerFile'
     | 'emissionProfile'
     | 'emissionBudget'
@@ -527,6 +530,15 @@ function scopeOf(opts: ScopeOptionBag): {
   }
   const emissionBudget = readEmissionBudget(opts.emissionBudget);
   if (emissionBudget.error !== undefined) return { error: emissionBudget.error };
+  // **`--passes` is a whole number 1..4, refused outside it rather than clamped** (R-343): a run that asked for two
+  // reading passes and silently got one would be priced as a different reviewer.
+  const passes = readPositiveInt(opts.passes, 'passes');
+  if (passes.error !== undefined) return { error: passes.error };
+  if (passes.value !== undefined && (passes.value < 1 || passes.value > 4)) {
+    return {
+      error: `--passes must be a whole number from 1 to 4, received ${String(passes.value)}`,
+    };
+  }
 
   // **`--token` falls back to GITHUB_TOKEN**, which every GitHub runner already exports: an invocation that names a
   // pull request and not a token is a caller who expected the environment to supply it, and refusing is not a favour.
@@ -561,6 +573,7 @@ function scopeOf(opts: ScopeOptionBag): {
       // is not a merge, and the alternative is a flag that silently becomes a synonym for `--agent` on a run whose report
       // would still say it merged.
       ensemble: opts.ensemble === true ? true : undefined,
+      ...(passes.value === undefined ? {} : { passes: passes.value }),
       exclude: splitList(opts.exclude),
       languages: splitList(opts.languages),
       projectId: textOption(opts.projectId),
@@ -623,6 +636,10 @@ function prReviewOptionFlags(command: Command): Command {
     .option(
       '--ensemble',
       'With --agent: also run the five lanes and post one merged list, at most 12 comments per pull request (§56)',
+    )
+    .option(
+      '--passes <number>',
+      'With --agent: independent reading passes merged before the gates, 1..4 (default: 1)',
     )
     .option(
       '--max-findings-per-file <number>',

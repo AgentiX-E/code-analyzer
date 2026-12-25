@@ -62,20 +62,20 @@
   point — a row without one is not accepted, whatever its unit coverage, because the last three defects here were joins
   between components that each passed their own tests.</p>
   <ul class="tiles">
-    <li><b>184</b><span>capabilities</span></li>
-    <li><b>179</b><span>done</span></li>
+    <li><b>185</b><span>capabilities</span></li>
+    <li><b>180</b><span>done</span></li>
     <li><b>5</b><span>partial</span></li>
     <li><b>0</b><span>not built</span></li>
-    <li><b>177</b><span>with an end-to-end case</span></li>
-    <li><b>163</b><span>ours only</span></li>
+    <li><b>178</b><span>with an end-to-end case</span></li>
+    <li><b>164</b><span>ours only</span></li>
     <li><b>0</b><span>competitor only</span></li>
   </ul>
 </header>
 <nav>
-  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">184</span></button>
+  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">185</span></button>
   <button data-filter="NONE" aria-pressed="false">Not built <span style="opacity:.6">0</span></button>
   <button data-filter="PART" aria-pressed="false">Partial <span style="opacity:.6">5</span></button>
-  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">179</span></button>
+  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">180</span></button>
   <button data-filter="C" aria-pressed="false">Competitor only <span style="opacity:.6">0</span></button>
   <button data-filter="no-e2e" aria-pressed="false">No end-to-end case <span style="opacity:.6">7</span></button>
   <input id="q" type="search" placeholder="filter by capability, file or surface" aria-label="filter">
@@ -670,9 +670,9 @@
     </table>
   </section>
   <section>
-    <h2>researcher, I want every number to be reproducible and every difference to be real<span class="count">127</span></h2>
+    <h2>researcher, I want every number to be reproducible and every difference to be real<span class="count">128</span></h2>
     <p class="mix">
-      <span class="mine">ours-only 123</span>
+      <span class="mine">ours-only 124</span>
       <span class="public">public 4</span>
       <span class="rival">competitor-only 0</span>
       <span class="gap">7 without an end-to-end case</span>
@@ -1823,6 +1823,15 @@
         <td class="proof"><code>the-two-pass-merge-is-read-from-the-committed-draws (4)</code></td>
         <td><span class="state DONE">DONE</span></td>
         <td class="why">DONE (§401, §402) — R-342. The five committed folded budget-7 draws read 0.4251 / 0.4326, 0.3862 / 0.3795, 0.3784 / 0.3899, 0.4199 / 0.4150 and 0.3636 / 0.3677 (mean 0.3946 / 0.3969, sd 0.0268 / 0.0265, 3 of 5 clear); the file-merged union of the two sampling draws clears both floors (234 comments, 84 credits, 0.4128 / 0.4082) and both-pass files earn 0.4615 credits per file against 0.1538 for single-pass files, so the device is two-pass-open with a two-draw repeat bar and a $4.12–$8.08 envelope.</td>
+      </tr>
+      <tr data-state="DONE" data-who="O" data-e2e="true">
+        <td class="id">185</td>
+        <td class="cap">A review can read a pull request twice and merge the two passes before its gates, keeping a shared claim once with agreement two and reporting each pass's drafts beside a summed bill<span class="surface">Intelligence (review agent passes, CLI --passes, harness agent_passes), CI (martian-harness.yml)</span></td>
+        <td><span class="tag O">ours only</span></td>
+        <td class="proof"><code>a-review-that-reads-twice-merges-before-the-gates (6), the-two-pass-arm-is-one-knob-in-the-harness (4)</code></td>
+        <td class="proof"><code>a-review-that-reads-twice-posts-one-merged-list (2)</code></td>
+        <td><span class="state DONE">DONE</span></td>
+        <td class="why">DONE (§403) — R-343. The two-pass-open price of §402 becomes a product option: ReviewAgent.passes (whole number 1..4, default 1), review pr --agent --passes &lt;n&gt; and the harness input agent_passes, recorded as configuration.agentPasses and carried into the field record. Each pass is the whole reading loop with its own budget and, when asked, its own discovery call; the union goes through the off-diff, per-file ceiling, grounding, duplicate, filter and fold gates once in pass order, a shared line and category is kept once with agreement two, and the ledger sums the budgets beside per-pass draft counts. One-pass traces and artifacts are byte-identical to before; no default, floor or target moves.</td>
       </tr>
       </tbody>
     </table>

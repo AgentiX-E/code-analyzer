@@ -186,6 +186,16 @@ on:
         default: 'off'
         options: ['off', 'on']
 
+      # **Independent reading passes merged before the gates** (R-343, §403). `1` is every published reading agent
+      # figure; `2` runs the whole reading loop twice with fresh sampling and its own budget and puts the union
+      # through every gate once - the `two-pass-open` device §402 priced at $0. Read only when `agent: on`, recorded
+      # beside it as `configuration.agentPasses` and in `agentArm.options.passes`, and refused if it is not a whole
+      # number from 1 to 4.
+      agent_passes:
+        description: 'Independent reading passes merged before the gates when agent is on (1..4; default 1)'
+        required: false
+        type: string
+        default: '1'
       # **The ceiling the run is allowed to spend, and it was not settable before this input existed.** The script has
       # read `LLM_MAX_USD` since the 8.53 USD run, defaulting to six - but the workflow never passed it, so a dispatch
       # could only ask for the default and §282.4's "$1.00 ceiling" was a sentence about a knob nobody could turn.
@@ -370,6 +380,7 @@ jobs:
           MARTIAN_AGENT_FOLD: ${{ inputs.agent_fold || 'off' }}
           MARTIAN_AGENT_ROUNDS: ${{ inputs.agent_rounds || '4' }}
           MARTIAN_AGENT_DISCOVERY: ${{ inputs.agent_discovery || 'off' }}
+          MARTIAN_AGENT_PASSES: ${{ inputs.agent_passes || '1' }}
           LLM_MAX_USD: ${{ inputs.max_usd || '6' }}
           MARTIAN_REPLAY: ${{ inputs.competitor == 'replay' && 'benchmarks/martian-candidates-open-code-review-deepseek.json' || '' }}
         run: node .github/scripts/run-martian-harness.mjs

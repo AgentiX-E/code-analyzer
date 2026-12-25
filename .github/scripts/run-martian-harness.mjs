@@ -231,6 +231,22 @@ const AGENT_DISCOVERY = (() => {
     );
   return Number(raw);
 })();
+/**
+ * **How many independent reading passes one pull request gets before the gates** (`ReviewAgent`'s `passes`, R-343).
+ * `1` is every published reading-agent figure. `2` runs the whole reading loop twice with fresh sampling and its own
+ * budget, then applies every gate once to the union in pass order - the `two-pass-open` device §402 priced at $0 from
+ * two committed draws. Read only when the agent runs and recorded as `configuration.agentPasses` beside
+ * `configuration.agent`, because a two-pass row cannot be read as the one-pass arm. A value outside 1..4 is refused
+ * rather than clamped: a run that asked for two passes and silently got one would be priced as the wrong product.
+ */
+const AGENT_PASSES = (() => {
+  const raw = String(process.env['MARTIAN_AGENT_PASSES'] ?? '1').trim();
+  if (!/^\d+$/u.test(raw) || Number(raw) < 1 || Number(raw) > 4)
+    throw new Error(
+      `MARTIAN_AGENT_PASSES is ${JSON.stringify(raw)}, which is not a pass count: use a whole number from 1 to 4`,
+    );
+  return Number(raw);
+})();
 const EMISSION = String(process.env['MARTIAN_EMISSION'] ?? 'shipped').toLowerCase();
 if (EMISSION !== 'shipped' && EMISSION !== 'defects' && EMISSION !== 'corroborated')
   throw new Error(
@@ -381,6 +397,9 @@ async function main() {
       // **The discovery question's cap** (R-340), present only when the agent ran so a row that asked a second question
       // cannot be read as the arm that asked none.
       ...(AGENT ? { agentDiscovery: AGENT_DISCOVERY } : {}),
+      // **How many independent reading passes the review merged before its gates** (R-343), present only when the
+      // agent ran so a one-pass row cannot be read as a two-pass arm.
+      ...(AGENT ? { agentPasses: AGENT_PASSES } : {}),
       // **How much of the corpus's diff text this run actually showed**, filled in after the loop from the engine's own
       // report. A record that named the entry point without the number would say `pull-request` for a run whose prompts
       // held a quarter of each pull request - which is what the previous round's figure did, and why it read as a review.
@@ -736,6 +755,7 @@ async function main() {
           ...AGENT_ARM.BASELINE_AGENT_OPTIONS,
           fold: AGENT_FOLD,
           discovery: AGENT_DISCOVERY,
+          passes: AGENT_PASSES,
           limits: { ...AGENT_LIMITS },
           tag: 'martian-agent',
         });
@@ -1160,6 +1180,7 @@ async function main() {
             ...AGENT_ARM.BASELINE_AGENT_OPTIONS,
             fold: AGENT_FOLD,
             discovery: AGENT_DISCOVERY,
+            passes: AGENT_PASSES,
             limits: { ...AGENT_LIMITS },
             tag: 'martian-agent',
           },

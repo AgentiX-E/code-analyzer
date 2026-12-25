@@ -295,6 +295,9 @@ export interface PrReviewReport {
     toolCalls: number;
     readChars: number;
     draftsFiled: number;
+    /** Independent reading passes merged before the gates (R-343); 1 when off, with drafts per pass. */
+    passes: number;
+    passDrafts: number[];
     accounts: Record<string, number>;
     /** Repository files the precision filter was shown, and the characters they cost (R-292). */
     evidenceFiles: number;
@@ -372,6 +375,12 @@ export interface PrReviewOptions {
    * becoming a synonym for `--agent`.
    */
   ensemble?: boolean;
+  /**
+   * `--passes <n>`: independent reading passes merged before the gates (R-343), a whole number 1..4. Requires
+   * `--agent`; absent leaves the shipped one-pass reviewer in charge, because the two-pass merge is priced and
+   * pre-registered (§402-§403) and no default moves until its paid arm clears both floors on both fresh draws.
+   */
+  passes?: number;
   /**
    * The provider the agent calls. Absent builds `DeepSeekProvider` from `DEEPSEEK_API_KEY`.
    *
@@ -747,6 +756,7 @@ async function reviewWithTheAgent(
     // `review-agent.ts`, where that pair and its one-key difference are declared and asserted.
     ...SHIPPED_AGENT_OPTIONS,
     maxFindingsPerFile: options.maxFindingsPerFile ?? AGENT_FINDINGS_PER_FILE,
+    ...(options.passes === undefined ? {} : { passes: options.passes }),
     ...(temperature === undefined ? {} : { temperature }),
     tag: 'pr-review:agent',
   });
@@ -783,6 +793,8 @@ async function reviewWithTheAgent(
       toolCalls: outcome.ledger.toolCalls,
       readChars: outcome.ledger.readChars,
       draftsFiled: outcome.ledger.draftsFiled,
+      passes: outcome.ledger.passes,
+      passDrafts: outcome.ledger.passDrafts,
       accounts,
       drops,
       evidenceFiles: outcome.ledger.evidenceFiles,
@@ -802,6 +814,9 @@ interface AgentSpend {
   toolCalls: number;
   readChars: number;
   draftsFiled: number;
+  /** Independent reading passes merged before the gates (R-343); 1 when off, with drafts per pass. */
+  passes: number;
+  passDrafts: number[];
   accounts: Record<string, number>;
   /** Why a draft did not become a finding, by reason. **`0` is "none", and an absent key is "did not apply".** */
   drops: Record<string, number>;
@@ -1283,6 +1298,8 @@ export async function runPrReview(options: PrReviewOptions): Promise<PrReviewRun
             toolCalls: spend.toolCalls,
             readChars: spend.readChars,
             draftsFiled: spend.draftsFiled,
+            passes: spend.passes,
+            passDrafts: spend.passDrafts,
             accounts: spend.accounts,
             evidenceFiles: spend.evidenceFiles,
             evidenceChars: spend.evidenceChars,
@@ -1537,7 +1554,12 @@ export function formatPrReviewText(report: PrReviewReport): string {
       `Reviewer: agent — ${String(report.agent.modelCalls)} model calls, ` +
         `${String(report.agent.toolCalls)} tool calls, ` +
         `${String(report.agent.readChars)} characters read, ` +
-        `${String(report.agent.draftsFiled)} drafts filed`,
+        `${String(report.agent.draftsFiled)} drafts filed` +
+        // **A merged review names how many passes produced it**, because the same four numbers from one pass and two
+        // passes are different bills and two passes that disagree are a second sample rather than a repeated read.
+        (report.agent.passes > 1
+          ? ` across ${String(report.agent.passes)} merged passes (${report.agent.passDrafts.join(' + ')})`
+          : ''),
     );
     if (report.agent.callLookups > 0) {
       lines.push(

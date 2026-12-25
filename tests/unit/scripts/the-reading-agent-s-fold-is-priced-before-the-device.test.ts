@@ -206,7 +206,7 @@ describe('the fold reaches the harness, the workflow and the record', () => {
   it('carries the fold in the readback’s configuration and checks the names it may hold', () => {
     expect(field).toContain("fold === 'off' || fold === 'file' ? { agentFold: fold } : {}");
     expect(field).toContain('...agentFold,');
-    expect(field).toContain(
+    expect(field.replace(/\s+/gu, ' ')).toContain(
       "engine.agentFold !== undefined && engine.agentFold !== 'off' && engine.agentFold !== 'file'",
     );
   });

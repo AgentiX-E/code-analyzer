@@ -160,6 +160,14 @@ export function engineOf(harness, constructorLine, scriptSource = null) {
   // say whether its 171 comments or its 247 produced the figure.
   const fold = harness?.configuration?.agentFold;
   const agentFold = fold === 'off' || fold === 'file' ? { agentFold: fold } : {};
+  // **How many independent reading passes the review merged before its gates** (R-343), recorded by the two-pass
+  // arm's harness and absent on every earlier record. Optional on read, so every committed record rebuilds byte for
+  // byte; carried so a two-pass row says its pass count in the field record and not only in the artifact.
+  const passCount = harness?.configuration?.agentPasses;
+  const agentPasses =
+    typeof passCount === 'number' && Number.isInteger(passCount) && passCount >= 1 && passCount <= 4
+      ? { agentPasses: passCount }
+      : {};
   const ranking =
     typeof harness?.configuration?.ranking === 'string' && harness.configuration.ranking !== ''
       ? { ranking: harness.configuration.ranking }
@@ -179,6 +187,7 @@ export function engineOf(harness, constructorLine, scriptSource = null) {
       ...view,
       ...reviewerArm,
       ...agentFold,
+      ...agentPasses,
       ...ranking,
     };
   if (typeof constructorLine === 'string') {
@@ -382,7 +391,14 @@ function main() {
         engine.cachePrefix !== 'on' &&
         engine.cachePrefix !== 'off') ||
       (engine.agent !== undefined && engine.agent !== 'on' && engine.agent !== 'off') ||
-      (engine.agentFold !== undefined && engine.agentFold !== 'off' && engine.agentFold !== 'file')
+      (engine.agentFold !== undefined &&
+        engine.agentFold !== 'off' &&
+        engine.agentFold !== 'file') ||
+      (engine.agentPasses !== undefined &&
+        (typeof engine.agentPasses !== 'number' ||
+          !Number.isInteger(engine.agentPasses) ||
+          engine.agentPasses < 1 ||
+          engine.agentPasses > 4))
     )
       throw new Error(`the record does not name its engine: ${JSON.stringify(engine)}`);
     const before = JSON.stringify(record.rows);

@@ -137,6 +137,11 @@ export interface AgentReviewOutcome {
     discoveryCalls: number;
     discoveryFiled: number;
     discoveryCapped: number;
+    /** Independent reading passes merged before the gates (R-343); 1 when off. **The budget counters above are the
+     * sum across passes**, so a two-pass review's `rounds`, `toolCalls` and `readChars` are its whole bill. */
+    passes: number;
+    /** Drafts each pass filed, in pass order: a second pass that filed nothing is visible rather than inferred. */
+    passDrafts: number[];
   };
 }
 
@@ -167,6 +172,17 @@ export interface ReviewAgentOptions {
    */
   discovery?: number;
   /**
+   * **Independent reading passes merged before the gates (R-343, §403).** Default `1` - one reading loop, the arm
+   * every published figure was measured on. `2` runs the whole reading loop (groups, rounds, tool calls and the
+   * discovery question when asked) a second time on the same pull request with fresh sampling and its own budget,
+   * then applies every gate once to the union of the drafts in pass order: a file either pass commented on appears
+   * once, the per-file ceiling is the ceiling on what the two passes found together, and a claim both passes filed at
+   * the same line and category is kept once with `agreement` two, so `--emission corroborated` reads two independent
+   * passes as the second producer. No verdict is re-made and no comment is rewritten. Whole number 1..4; out-of-range
+   * values are refused rather than clamped, so a run that asked for two passes cannot silently be priced as one.
+   */
+  passes?: number;
+  /**
    * Sampling temperature of the reading loop (0-2). Defaults to `DEFAULT_REVIEW_TEMPERATURE` (0.1), the value every
    * published figure was measured at. A run that has to be reproducible pins this to 0; the precision filter stays at
    * 0 because it is a verifier, not a sampler. Out-of-range values are refused rather than clamped.
@@ -178,6 +194,10 @@ export interface ReviewAgentOptions {
 
 /** The reading loop's sampling temperature when no caller pins one — the value every published figure used. */
 export const DEFAULT_REVIEW_TEMPERATURE = 0.1;
+
+/** The most independent reading passes one review may merge (R-343). **Two is the priced device**; four bounds a
+ * sweep without letting a dispatch turn one review into an unbounded bill. */
+export const MAX_REVIEW_PASSES = 4;
 
 /**
  * **How much repository context the precision filter may be shown.** The filter is one call; its evidence is code the
@@ -223,6 +243,10 @@ export const BASELINE_AGENT_OPTIONS: Readonly<AgentArmOptions> = Object.freeze({
   // **The discovery question is off in every published arm** (R-340): the bar is priced in §397 and a fresh dispatch
   // with `discovery: 2` reads it; the class default and the shipped command ask no second question.
   discovery: 0,
+  // **One reading pass is every published arm** (R-343): the two-pass merge was priced at $0 from two committed
+  // draws in §402 and is `two-pass-open`, which is a price rather than a product change - no default moves until a
+  // paid arm with its own repeat clears both floors on both draws.
+  passes: 1,
 });
 
 /**
@@ -379,6 +403,12 @@ export class ReviewAgent {
         `agent discovery cap must be a whole number from 0 to 8, received ${String(discovery)}`,
       );
     }
+    const passes = options.passes ?? SHIPPED_AGENT_OPTIONS.passes;
+    if (!Number.isInteger(passes) || passes < 1 || passes > MAX_REVIEW_PASSES) {
+      throw new RangeError(
+        `agent passes must be a whole number from 1 to ${String(MAX_REVIEW_PASSES)}, received ${String(passes)}`,
+      );
+    }
     this.provider = provider;
     this.options = {
       // **Every default is read from the shipped arm rather than written here**, so the class and the command it backs
@@ -390,6 +420,7 @@ export class ReviewAgent {
       groupSize: options.groupSize ?? SHIPPED_AGENT_OPTIONS.groupSize,
       fold,
       discovery,
+      passes,
       limits: options.limits ?? {},
       temperature,
       tag: options.tag ?? 'agent-review',
@@ -402,187 +433,50 @@ export class ReviewAgent {
      * between the two is the defect that filed 199 files under the competitor's name in an earlier run. */
     changedPaths: ReadonlyArray<string>;
   }): Promise<AgentReviewOutcome> {
-    const budget = new AgentBudget(this.options.limits);
     const repository = input.repository;
     const changed =
       input.changedPaths.length > 0 ? [...input.changedPaths] : [...repository.changedPaths()];
     const changedSet = new Set(changed);
 
-    const drafts: DraftComment[] = [];
+    // **Independent passes, merged before the gates (R-343).** Each pass is the whole reading loop with its own
+    // budget; the union is then put through the gates exactly as one pass's drafts are, so a claim two passes filed
+    // at the same line and category is kept once and counted as agreeing. **The order is pass 1 then pass 2**, so
+    // the per-file ceiling spends the first pass's findings before the second pass's - deterministic, not dependent
+    // on which model call returned first.
+    const passResults: Array<{
+      budget: AgentBudget;
+      drafts: DraftComment[];
+      trace: string[];
+      declared: ReviewDeclaration | null;
+      modelCalls: number;
+      groups: number;
+      discoveryCalls: number;
+      discoveryFiled: number;
+      discoveryCapped: number;
+    }> = [];
+    for (let pass = 1; pass <= this.options.passes; pass += 1) {
+      passResults.push(await this.readPass(pass, repository, changed));
+    }
+    const drafts: DraftComment[] = passResults.flatMap((result) => result.drafts);
     const drops: DropRecord[] = [];
-    const trace: string[] = [];
-    let declared: ReviewDeclaration | null = null;
-    let modelCalls = 0;
+    const trace: string[] = passResults.flatMap((result) => result.trace);
+    const declared = passResults.reduce<ReviewDeclaration | null>(
+      (merged, result) =>
+        result.declared === null ? merged : mergeDeclarations(merged, result.declared),
+      null,
+    );
+    let modelCalls = passResults.reduce((sum, result) => sum + result.modelCalls, 0);
+    const groups = passResults.reduce((sum, result) => sum + result.groups, 0);
+    const discoveryCalls = passResults.reduce((sum, result) => sum + result.discoveryCalls, 0);
+    const discoveryFiled = passResults.reduce((sum, result) => sum + result.discoveryFiled, 0);
+    const discoveryCapped = passResults.reduce((sum, result) => sum + result.discoveryCapped, 0);
+    const ledger = mergePassLedgers(
+      passResults.map((result) => result.budget.report()),
+      this.options.passes,
+    );
     let groundingReads = 0;
     let groundingChars = 0;
     let disambiguated = 0;
-    let groups = 0;
-
-    const groupList = groupChangedFiles(changed, this.options.groupSize);
-    for (const group of groupList) {
-      groups += 1;
-      // **Each group gets its own rounds and calls.** The first measured run of this agent spent the entire budget on
-      // group one of every pull request - 36 of 36 - so groups two and three never ran and their files were counted
-      // unaccounted for. A ceiling meant for one group was being counted once for the review.
-      budget.beginGroup(groups);
-      const entries = group.map((path) => ({ path, diff: repository.diffOf(path) ?? '' }));
-      const others = changed.filter((path) => !group.includes(path));
-      const transcript: string[] = [SYSTEM, '', groupPrompt(entries, others)];
-      let finished = false;
-      // **A `while` rather than a `for`, so the round that is refused is refused by the budget** - which records the
-      // reason. A `for (round = 1; round <= maxRounds; …)` stops one step earlier and leaves the ledger saying nothing
-      // about why the review ended, which is the difference between a run that finished and a run that ran out.
-      while (!finished) {
-        // **`roundsLeft` counts the round about to be taken**, so `1` means this is it. Asking the budget for the round
-        // first is what records a refusal in the ledger: a group that ends because its ceiling is spent and a group that
-        // ends because it declared itself done produce the same comments and different explanations.
-        const left = budget.roundsLeft();
-        const started = budget.startRound();
-        if (!started.ok) break;
-        // **The last round cannot read.** One round of every group is reserved for concluding: the run that produced
-        // nothing did so by reading until the budget ended, so the ceiling now ends in a round where the only two tools
-        // are `file_comment` and `task_done`. A budget that can be spent entirely on reading is a budget that measures
-        // how much an agent likes reading.
-        const filing = left === 1;
-        transcript.push(
-          `BUDGET: round ${String(budget.policy().maxRounds - left + 1)} of ${String(budget.policy().maxRounds)} for this group of ${String(group.length)} file(s).` +
-            (filing
-              ? ' **This is the last round: reading is over.** File the findings you can support from what you have read, then call `task_done` naming every file you reviewed and every file you skipped.'
-              : ` ${String(left - 1)} round(s) remain after this one, and the last cannot read.`),
-        );
-        const round = budget.report().rounds;
-        modelCalls += 1;
-        const result = await this.provider.completeWithTools(
-          transcript.join('\n\n'),
-          filing ? [...FILING_TOOLS] : [...AGENT_TOOLS],
-          {
-            maxTokens: 4_000,
-            temperature: this.options.temperature,
-            tag: `${this.options.tag}:g${String(groups)}:r${String(round)}`,
-          },
-        );
-        const calls = result.toolCalls ?? [];
-        const said = result.content.trim();
-        trace.push(
-          `g${String(groups)} r${String(round)}${filing ? ' filing' : ''}: ${
-            calls.length === 0 ? '(no tool call)' : calls.map((call) => call.name).join(', ')
-          } | ${said.replace(/\s+/g, ' ').slice(0, 160)}`,
-        );
-        if (calls.length === 0) {
-          // **A round that called nothing is a round the model spent talking.** It is recorded in the transcript so the
-          // next round can answer it, and it is not treated as `task_done`: an agent that stops without declaring its
-          // coverage is an agent whose files are unaccounted for, and that is a fact about the review.
-          transcript.push(
-            `ASSISTANT: ${said.length > 0 ? said : '(no tool call)'}`,
-            'Continue with a tool call.',
-          );
-          continue;
-        }
-        const rendered: string[] = [];
-        for (const call of calls) {
-          // **A tool the round did not offer is refused here rather than dispatched.** The provider has the list, but a
-          // model can name anything, and a filing round that quietly executed `read_file` would be the round this was
-          // built to prevent.
-          if (filing && !isFilingTool(call.name)) {
-            trace.push(`g${String(groups)} r${String(round)} refused ${call.name} (filing round)`);
-            rendered.push(
-              `TOOL ${call.name} -> refused: the reading budget is spent, so this round offers only file_comment and task_done`,
-            );
-            continue;
-          }
-          let parsed: unknown = {};
-          try {
-            parsed = JSON.parse(call.arguments.length > 0 ? call.arguments : '{}');
-          } catch {
-            parsed = {};
-          }
-          const outcome = dispatchTool(
-            { name: call.name, arguments: parsed },
-            {
-              repository,
-              round,
-              changedPaths: changed,
-              takeToolCall: (name) => budget.takeToolCall(name),
-              chargeRead: (path, chars) => budget.chargeRead(path, chars),
-              callScan: {
-                maxFiles: budget.policy().maxCallScanFiles,
-                maxChars: budget.policy().maxCallScanChars,
-                onScan: (files, chars) => budget.recordCallScan(files, chars),
-              },
-            },
-          );
-          drafts.push(...outcome.comments);
-          if (outcome.done !== null) {
-            declared = mergeDeclarations(declared, outcome.done);
-            finished = true;
-          }
-          rendered.push(`TOOL ${call.name} -> ${outcome.text}`);
-        }
-        transcript.push(
-          `ASSISTANT: ${said.length > 0 ? said : '(tool calls)'}`,
-          rendered.join('\n\n'),
-        );
-      }
-    }
-
-    // **The one discovery question, after every group has run** (R-340). The reading rounds end on a filing round that
-    // cannot read; this call is the opposite: it reads what the review **said** beside the diff and asks for a claim
-    // none of it makes. Its drafts join the reading rounds' drafts and pass the same gates - off-diff, the per-file
-    // ceiling, grounding, the duplicate check, the precision filter and the fold - in arrival after them, because a
-    // second question competes for the same slots as the first. It is one call per pull request and is counted in the
-    // ledger even when it files nothing.
-    let discoveryCalls = 0;
-    let discoveryFiled = 0;
-    let discoveryCapped = 0;
-    if (this.options.discovery > 0 && changed.length > 0) {
-      const entries = changed.map((path) => ({ path, diff: repository.diffOf(path) ?? '' }));
-      const question = discoveryPrompt(entries, drafts, this.options.discovery);
-      modelCalls += 1;
-      discoveryCalls += 1;
-      const result = await this.provider.completeWithTools(question, [...FILING_TOOLS], {
-        maxTokens: 4_000,
-        temperature: this.options.temperature,
-        tag: `${this.options.tag}:discovery`,
-      });
-      const calls = result.toolCalls ?? [];
-      trace.push(
-        `discovery: ${
-          calls.length === 0 ? '(no tool call)' : calls.map((call) => call.name).join(', ')
-        } | ${result.content.trim().replace(/\s+/g, ' ').slice(0, 160)}`,
-      );
-      for (const call of calls) {
-        // **Only `file_comment` is dispatchable here**; the call was offered the filing tools and nothing else, and a
-        // name it was not offered is refused rather than run, the same guard the filing round carries.
-        if (call.name !== 'file_comment') {
-          trace.push(`discovery refused ${call.name}`);
-          continue;
-        }
-        let parsed: unknown = {};
-        try {
-          parsed = JSON.parse(call.arguments.length > 0 ? call.arguments : '{}');
-        } catch {
-          parsed = {};
-        }
-        const outcome = dispatchTool(
-          { name: call.name, arguments: parsed },
-          {
-            repository,
-            round: 0,
-            changedPaths: changed,
-            takeToolCall: () => ({ ok: true }),
-            chargeRead: () => ({ ok: true }),
-          },
-        );
-        for (const comment of outcome.comments) {
-          if (discoveryFiled >= this.options.discovery) {
-            discoveryCapped += 1;
-            continue;
-          }
-          drafts.push(comment);
-          discoveryFiled += 1;
-        }
-      }
-    }
 
     // **Grounding happens after every group has run**, because a finding filed in one group about a file in another is
     // still a finding, and dropping it because of which call produced it would be an artefact of the grouping.
@@ -704,7 +598,7 @@ export class ReviewAgent {
       drops,
       trace,
       ledger: {
-        ...budget.report(),
+        ...ledger,
         modelCalls,
         groups,
         draftsFiled: drafts.length,
@@ -723,7 +617,223 @@ export class ReviewAgent {
         discoveryCalls,
         discoveryFiled,
         discoveryCapped,
+        passes: this.options.passes,
+        passDrafts: passResults.map((result) => result.drafts.length),
       },
+    };
+  }
+
+  /**
+   * **One independent reading pass (R-343).** The whole loop the review has always run - groups, rounds, tool calls
+   * and, when asked, the one discovery question - given its own budget so the second pass is a second sample rather
+   * than a continuation that inherits the first pass's spent rounds. A pass returns drafts; it runs no gate, because
+   * the gates belong to the merged union and are applied once.
+   */
+  private async readPass(
+    pass: number,
+    repository: ReviewRepository,
+    changed: ReadonlyArray<string>,
+  ): Promise<{
+    budget: AgentBudget;
+    drafts: DraftComment[];
+    trace: string[];
+    declared: ReviewDeclaration | null;
+    modelCalls: number;
+    groups: number;
+    discoveryCalls: number;
+    discoveryFiled: number;
+    discoveryCapped: number;
+  }> {
+    const budget = new AgentBudget(this.options.limits);
+    const drafts: DraftComment[] = [];
+    const trace: string[] = [];
+    let declared: ReviewDeclaration | null = null;
+    let modelCalls = 0;
+    let groups = 0;
+    // **A one-pass review keeps every trace line and tag exactly as published**; a two-pass review prefixes both with
+    // the pass number, because two runs of the same round label would otherwise be indistinguishable in a trace.
+    const label = this.options.passes > 1 ? `p${String(pass)} ` : '';
+    const tag = this.options.passes > 1 ? `${this.options.tag}:p${String(pass)}` : this.options.tag;
+
+    const groupList = groupChangedFiles(changed, this.options.groupSize);
+    for (const group of groupList) {
+      groups += 1;
+      // **Each group gets its own rounds and calls.** The first measured run of this agent spent the entire budget on
+      // group one of every pull request - 36 of 36 - so groups two and three never ran and their files were counted
+      // unaccounted for. A ceiling meant for one group was being counted once for the review.
+      budget.beginGroup(groups);
+      const entries = group.map((path) => ({ path, diff: repository.diffOf(path) ?? '' }));
+      const others = changed.filter((path) => !group.includes(path));
+      const transcript: string[] = [SYSTEM, '', groupPrompt(entries, others)];
+      let finished = false;
+      // **A `while` rather than a `for`, so the round that is refused is refused by the budget** - which records the
+      // reason. A `for (round = 1; round <= maxRounds; …)` stops one step earlier and leaves the ledger saying nothing
+      // about why the review ended, which is the difference between a run that finished and a run that ran out.
+      while (!finished) {
+        // **`roundsLeft` counts the round about to be taken**, so `1` means this is it. Asking the budget for the round
+        // first is what records a refusal in the ledger: a group that ends because its ceiling is spent and a group that
+        // ends because it declared itself done produce the same comments and different explanations.
+        const left = budget.roundsLeft();
+        const started = budget.startRound();
+        if (!started.ok) break;
+        // **The last round cannot read.** One round of every group is reserved for concluding: the run that produced
+        // nothing did so by reading until the budget ended, so the ceiling now ends in a round where the only two tools
+        // are `file_comment` and `task_done`. A budget that can be spent entirely on reading is a budget that measures
+        // how much an agent likes reading.
+        const filing = left === 1;
+        transcript.push(
+          `BUDGET: round ${String(budget.policy().maxRounds - left + 1)} of ${String(budget.policy().maxRounds)} for this group of ${String(group.length)} file(s).` +
+            (filing
+              ? ' **This is the last round: reading is over.** File the findings you can support from what you have read, then call `task_done` naming every file you reviewed and every file you skipped.'
+              : ` ${String(left - 1)} round(s) remain after this one, and the last cannot read.`),
+        );
+        const round = budget.report().rounds;
+        modelCalls += 1;
+        const result = await this.provider.completeWithTools(
+          transcript.join('\n\n'),
+          filing ? [...FILING_TOOLS] : [...AGENT_TOOLS],
+          {
+            maxTokens: 4_000,
+            temperature: this.options.temperature,
+            tag: `${tag}:g${String(groups)}:r${String(round)}`,
+          },
+        );
+        const calls = result.toolCalls ?? [];
+        const said = result.content.trim();
+        trace.push(
+          `${label}g${String(groups)} r${String(round)}${filing ? ' filing' : ''}: ${
+            calls.length === 0 ? '(no tool call)' : calls.map((call) => call.name).join(', ')
+          } | ${said.replace(/\s+/g, ' ').slice(0, 160)}`,
+        );
+        if (calls.length === 0) {
+          // **A round that called nothing is a round the model spent talking.** It is recorded in the transcript so the
+          // next round can answer it, and it is not treated as `task_done`: an agent that stops without declaring its
+          // coverage is an agent whose files are unaccounted for, and that is a fact about the review.
+          transcript.push(
+            `ASSISTANT: ${said.length > 0 ? said : '(no tool call)'}`,
+            'Continue with a tool call.',
+          );
+          continue;
+        }
+        const rendered: string[] = [];
+        for (const call of calls) {
+          // **A tool the round did not offer is refused here rather than dispatched.** The provider has the list, but a
+          // model can name anything, and a filing round that quietly executed `read_file` would be the round this was
+          // built to prevent.
+          if (filing && !isFilingTool(call.name)) {
+            trace.push(
+              `${label}g${String(groups)} r${String(round)} refused ${call.name} (filing round)`,
+            );
+            rendered.push(
+              `TOOL ${call.name} -> refused: the reading budget is spent, so this round offers only file_comment and task_done`,
+            );
+            continue;
+          }
+          let parsed: unknown = {};
+          try {
+            parsed = JSON.parse(call.arguments.length > 0 ? call.arguments : '{}');
+          } catch {
+            parsed = {};
+          }
+          const outcome = dispatchTool(
+            { name: call.name, arguments: parsed },
+            {
+              repository,
+              round,
+              changedPaths: changed,
+              takeToolCall: (name) => budget.takeToolCall(name),
+              chargeRead: (path, chars) => budget.chargeRead(path, chars),
+              callScan: {
+                maxFiles: budget.policy().maxCallScanFiles,
+                maxChars: budget.policy().maxCallScanChars,
+                onScan: (files, chars) => budget.recordCallScan(files, chars),
+              },
+            },
+          );
+          drafts.push(...outcome.comments);
+          if (outcome.done !== null) {
+            declared = mergeDeclarations(declared, outcome.done);
+            finished = true;
+          }
+          rendered.push(`TOOL ${call.name} -> ${outcome.text}`);
+        }
+        transcript.push(
+          `ASSISTANT: ${said.length > 0 ? said : '(tool calls)'}`,
+          rendered.join('\n\n'),
+        );
+      }
+    }
+
+    // **The one discovery question, after every group has run** (R-340). The reading rounds end on a filing round that
+    // cannot read; this call is the opposite: it reads what the review **said** beside the diff and asks for a claim
+    // none of it makes. Its drafts join the reading rounds' drafts and pass the same gates - off-diff, the per-file
+    // ceiling, grounding, the duplicate check, the precision filter and the fold - in arrival after them, because a
+    // second question competes for the same slots as the first. It is one call per pull request and is counted in the
+    // ledger even when it files nothing. **With `passes: 2` each pass asks its own question**, because the device the
+    // price was read from is two complete reading runs, and a pass that skipped the question would not be that device.
+    let discoveryCalls = 0;
+    let discoveryFiled = 0;
+    let discoveryCapped = 0;
+    if (this.options.discovery > 0 && changed.length > 0) {
+      const entries = changed.map((path) => ({ path, diff: repository.diffOf(path) ?? '' }));
+      const question = discoveryPrompt(entries, drafts, this.options.discovery);
+      modelCalls += 1;
+      discoveryCalls += 1;
+      const result = await this.provider.completeWithTools(question, [...FILING_TOOLS], {
+        maxTokens: 4_000,
+        temperature: this.options.temperature,
+        tag: `${tag}:discovery`,
+      });
+      const calls = result.toolCalls ?? [];
+      trace.push(
+        `${label}discovery: ${
+          calls.length === 0 ? '(no tool call)' : calls.map((call) => call.name).join(', ')
+        } | ${result.content.trim().replace(/\s+/g, ' ').slice(0, 160)}`,
+      );
+      for (const call of calls) {
+        // **Only `file_comment` is dispatchable here**; the call was offered the filing tools and nothing else, and a
+        // name it was not offered is refused rather than run, the same guard the filing round carries.
+        if (call.name !== 'file_comment') {
+          trace.push(`${label}discovery refused ${call.name}`);
+          continue;
+        }
+        let parsed: unknown = {};
+        try {
+          parsed = JSON.parse(call.arguments.length > 0 ? call.arguments : '{}');
+        } catch {
+          parsed = {};
+        }
+        const outcome = dispatchTool(
+          { name: call.name, arguments: parsed },
+          {
+            repository,
+            round: 0,
+            changedPaths: changed,
+            takeToolCall: () => ({ ok: true }),
+            chargeRead: () => ({ ok: true }),
+          },
+        );
+        for (const comment of outcome.comments) {
+          if (discoveryFiled >= this.options.discovery) {
+            discoveryCapped += 1;
+            continue;
+          }
+          drafts.push(comment);
+          discoveryFiled += 1;
+        }
+      }
+    }
+
+    return {
+      budget,
+      drafts,
+      trace,
+      declared,
+      modelCalls,
+      groups,
+      discoveryCalls,
+      discoveryFiled,
+      discoveryCapped,
     };
   }
 
@@ -1119,6 +1229,43 @@ function quoteIsSupported(quote: string, lines: ReadonlyArray<string>): boolean 
 }
 
 /** Merge two declarations from two groups. **A file reviewed in either group is reviewed.** */
+/** Sum the per-pass budgets into the review's ledger (R-343). **A one-pass review is its own budget**, unchanged in
+ * every field; a multi-pass review's refusals name the pass that hit the ceiling, because "rounds spent" is a
+ * two-pass figure and "which pass was refused" is not recoverable from the sum. */
+function mergePassLedgers(reports: ReadonlyArray<AgentLedger>, passes: number): AgentLedger {
+  const first = reports[0];
+  if (first === undefined) {
+    return {
+      rounds: 0,
+      toolCalls: 0,
+      readChars: 0,
+      filesRead: 0,
+      searches: 0,
+      callLookups: 0,
+      callScanFiles: 0,
+      callScanChars: 0,
+      refusals: [],
+    };
+  }
+  if (passes === 1) return first;
+  return {
+    rounds: reports.reduce((sum, report) => sum + report.rounds, 0),
+    toolCalls: reports.reduce((sum, report) => sum + report.toolCalls, 0),
+    readChars: reports.reduce((sum, report) => sum + report.readChars, 0),
+    filesRead: reports.reduce((sum, report) => sum + report.filesRead, 0),
+    searches: reports.reduce((sum, report) => sum + report.searches, 0),
+    callLookups: reports.reduce((sum, report) => sum + report.callLookups, 0),
+    callScanFiles: reports.reduce((sum, report) => sum + report.callScanFiles, 0),
+    callScanChars: reports.reduce((sum, report) => sum + report.callScanChars, 0),
+    refusals: reports.flatMap((report, at) =>
+      report.refusals.map((refusal) => ({
+        kind: refusal.kind,
+        reason: `p${String(at + 1)}: ${refusal.reason}`,
+      })),
+    ),
+  };
+}
+
 function mergeDeclarations(
   current: ReviewDeclaration | null,
   next: ReviewDeclaration,
