@@ -66,7 +66,7 @@
     <li><b>183</b><span>done</span></li>
     <li><b>5</b><span>partial</span></li>
     <li><b>0</b><span>not built</span></li>
-    <li><b>181</b><span>with an end-to-end case</span></li>
+    <li><b>183</b><span>with an end-to-end case</span></li>
     <li><b>167</b><span>ours only</span></li>
     <li><b>0</b><span>competitor only</span></li>
   </ul>
@@ -77,7 +77,7 @@
   <button data-filter="PART" aria-pressed="false">Partial <span style="opacity:.6">5</span></button>
   <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">183</span></button>
   <button data-filter="C" aria-pressed="false">Competitor only <span style="opacity:.6">0</span></button>
-  <button data-filter="no-e2e" aria-pressed="false">No end-to-end case <span style="opacity:.6">7</span></button>
+  <button data-filter="no-e2e" aria-pressed="false">No end-to-end case <span style="opacity:.6">5</span></button>
   <input id="q" type="search" placeholder="filter by capability, file or surface" aria-label="filter">
 </nav>
 <main>
@@ -675,7 +675,7 @@
       <span class="mine">ours-only 127</span>
       <span class="public">public 4</span>
       <span class="rival">competitor-only 0</span>
-      <span class="gap">7 without an end-to-end case</span>
+      <span class="gap">5 without an end-to-end case</span>
       <span>5 partial</span>
     </p>
     <table>
@@ -686,25 +686,25 @@
         <td class="cap">The score is ablated term by term, and the artifact is rebuilt to the digit before a delta is printed<span class="surface">harness</span></td>
         <td><span class="tag O">ours only</span></td>
         <td class="proof"><code>a-score-term-is-worth-what-removing-it-costs</code></td>
-        <td class="proof"><code>— (harness, not product)</code></td>
+        <td class="proof"><code>a-score-term-is-priced-by-removing-it-from-a-real-artifact</code></td>
         <td><span class="state DONE">DONE</span></td>
         <td class="why">DONE</td>
       </tr>
-      <tr data-state="DONE" data-who="O" data-e2e="false">
+      <tr data-state="DONE" data-who="O" data-e2e="true">
         <td class="id">36</td>
         <td class="cap">A difference the corpus cannot resolve is recorded as indistinguishable<span class="surface">harness</span></td>
         <td><span class="tag O">ours only</span></td>
         <td class="proof"><code>a-difference-the-corpus-cannot-resolve-is-not-a-difference</code></td>
-        <td class="proof"><span class="none">no end-to-end case</span></td>
+        <td class="proof"><code>a-difference-below-the-instruments-resolution-is-recorded-as-indistinguishable</code></td>
         <td><span class="state DONE">DONE</span></td>
         <td class="why">DONE</td>
       </tr>
-      <tr data-state="DONE" data-who="O" data-e2e="false">
+      <tr data-state="DONE" data-who="O" data-e2e="true">
         <td class="id">37</td>
         <td class="cap">A board's denominator is part of the question (Martian Core = 158)<span class="surface">harness</span></td>
         <td><span class="tag O">ours only</span></td>
         <td class="proof"><code>a-denominator-is-part-of-the-question</code></td>
-        <td class="proof"><span class="none">no end-to-end case</span></td>
+        <td class="proof"><code>a-board-names-the-denominator-it-scores-by</code></td>
         <td><span class="state DONE">DONE</span></td>
         <td class="why">DONE</td>
       </tr>
