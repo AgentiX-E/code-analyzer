@@ -642,7 +642,10 @@ describe('every module a package compiles is reachable from an entry its manifes
       // **246 since R-333**, which added `architecture/spring-workspace.ts` and `architecture/spring-service-recovery.ts`:
       // the Spring/JVM alias protocol, workspace/config/scanner layer and deterministic recovery exported from the
       // package entry (§383).
-      intelligence: 246,
+      // **247 since R-340**, which added `review/agent/discovery.ts`: the discovery prompt - one further call per pull
+      // request after the reading rounds, shown the comments already filed and the clipped diffs, offered only
+      // `file_comment` / `task_done` and capped at two new claims (§397).
+      intelligence: 247,
       // **41 since R-214**, which added `tools/formal-verify.ts`: the 52nd MCP tool, the agent-facing surface for the
       // grounded formal verdict. It is a module rather than a handler inside index.ts because it wraps the single
       // `deliverFormalVerdict` gate and must be unit-tested on its own — the surface an agent calls is the one place a

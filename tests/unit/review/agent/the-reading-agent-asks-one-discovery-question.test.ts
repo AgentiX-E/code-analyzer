@@ -326,6 +326,15 @@ describe('the discovery prompt is a pure function over the diffs and the filed c
     );
     expect(two).toContain('<file path="a.ts">');
     expect(two).toContain('<file path="b.ts">');
+    const full = discoveryDiffs(
+      [
+        { path: 'a.ts', diff: 'a'.repeat(40) },
+        { path: 'b.ts', diff: 'b'.repeat(30) },
+      ],
+      40,
+    );
+    expect(full).toContain('<file path="a.ts">');
+    expect(full).not.toContain('<file path="b.ts">');
   });
 
   it('states the cap once by number and lists nothing as none', () => {
