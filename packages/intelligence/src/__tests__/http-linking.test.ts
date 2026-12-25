@@ -13,7 +13,7 @@ import {
   buildChannelEdge,
 } from '../cross-service/http-linking.js';
 
-import type { ResolvedCall } from '../cross-service/types.js';
+import type { ResolvedCall, ServiceClassification } from '../cross-service/types.js';
 
 function makeCall(overrides: Partial<ResolvedCall> = {}): ResolvedCall {
   return {
@@ -484,7 +484,10 @@ describe('synthesizeRouteNode', () => {
 
   it('throws for unknown edge type', () => {
     expect(() =>
-      synthesizeRouteNode({ edgeType: 'THROWS' as any, via: 'library_pattern' }),
+      synthesizeRouteNode({
+        edgeType: 'THROWS' as unknown as ServiceClassification['edgeType'],
+        via: 'library_pattern',
+      }),
     ).toThrow(/Cannot synthesize route/);
   });
 
