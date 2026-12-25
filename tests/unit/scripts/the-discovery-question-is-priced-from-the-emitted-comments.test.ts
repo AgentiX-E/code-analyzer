@@ -309,25 +309,25 @@ describe('the committed record holds its arithmetic and pins', () => {
     expect(record.draws.map((draw) => draw.key)).toEqual(['R-336', 'R-337']);
     expect(record.draws.map((draw) => draw.registered.precisionNeeded)).toEqual([0.21, 0.23]);
     expect(record.draws.map((draw) => draw.incumbentPrecision)).toEqual([0.3938, 0.3758]);
-    const fresh = record.fresh as unknown as Loose;
+    const fresh = record.fresh as unknown as Record<string, any>;
     expect(fresh).not.toBeNull();
-    expect(fresh.run).toBe('51727874018');
-    expect(fresh.verdict).toBe(FRESH_VERDICTS.aboveMean);
-    expect(fresh.reading).toMatchObject({
+    expect(fresh['run']).toBe('51727874018');
+    expect(fresh['verdict']).toBe(FRESH_VERDICTS.aboveMean);
+    expect(fresh['reading']).toMatchObject({
       comments: 189,
       truePositives: 76,
       f1: 0.4199,
       coreTruePositives: 72,
       coreF1: 0.415,
     });
-    expect(fresh.registered).toEqual({
+    expect(fresh['registered']).toEqual({
       capPerPullRequest: 2,
       pullRequests: 50,
       maxAdded: 100,
       creditsNeeded: 14,
       precisionNeeded: 0.14,
     });
-    expect(fresh.counters).toMatchObject({
+    expect(fresh['counters']).toMatchObject({
       discoveryCalls: 50,
       discoveryFiled: 65,
       discoveryCapped: 0,
@@ -432,7 +432,7 @@ describe('the fresh draw is read only when it is the registered arm', () => {
     expect(fresh.reading.truePositives).toBe(50);
     expect(fresh.counters.discoveryCalls).toBe(50);
     expect(fresh.counters.discoveryFiled).toBe(40);
-    expect(fresh.verdict).toBe(FRESH_VERDICTS.aboveMean);
+    expect(fresh['verdict']).toBe(FRESH_VERDICTS.aboveMean);
     expect(fresh.spendUsd).toBe(1.05);
   });
 
