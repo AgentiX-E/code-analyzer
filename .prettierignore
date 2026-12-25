@@ -460,3 +460,8 @@ benchmarks/martian-two-pass-arm.json
 # **And the budget curve record.** `benchmarks/martian-two-pass-budget.json` is written by
 # `scripts/martian-two-pass-budget.mjs` with `JSON.stringify(…, null, 2)` and re-derived byte for byte by `--check`.
 benchmarks/martian-two-pass-budget.json
+
+# **And the two-pass gap record.** `benchmarks/martian-two-pass-gap.json` is written by
+# `scripts/martian-two-pass-gap.mjs` with `JSON.stringify(…, null, 2)` and re-derived byte for byte by `--check`; the
+# instrument is the author, so Prettier must not reformat it.
+benchmarks/martian-two-pass-gap.json

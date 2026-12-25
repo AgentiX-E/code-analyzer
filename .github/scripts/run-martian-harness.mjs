@@ -247,6 +247,24 @@ const AGENT_PASSES = (() => {
     );
   return Number(raw);
 })();
+/**
+ * **Whether a multi-pass reading review spends its per-pull-request budget on corroborated comments first**
+ * (`ReviewAgent`'s `corroboratedFirst`, R-345, §406). `off` is every published agent figure; `on` orders the
+ * comments both passes reached (`agreement` two or more) before the rest, each group in the arm's own arrival order,
+ * so an emission budget spends its slots on corroborated claims first at the same comment counts. Read only when the
+ * agent runs and recorded as `configuration.agentCorroboratedFirst` beside `configuration.agentPasses`, because a
+ * corroborated-first row cannot be read as the arrival-order arm. Any value other than `off`/`on` is refused.
+ */
+const AGENT_CORROBORATED_FIRST = (() => {
+  const raw = String(process.env['MARTIAN_AGENT_CORROBORATED_FIRST'] ?? 'off')
+    .toLowerCase()
+    .trim();
+  if (raw === 'off') return false;
+  if (raw === 'on') return true;
+  throw new Error(
+    `MARTIAN_AGENT_CORROBORATED_FIRST is ${JSON.stringify(raw)}, which is not an order: use 'off' or 'on'`,
+  );
+})();
 const EMISSION = String(process.env['MARTIAN_EMISSION'] ?? 'shipped').toLowerCase();
 if (EMISSION !== 'shipped' && EMISSION !== 'defects' && EMISSION !== 'corroborated')
   throw new Error(
@@ -400,6 +418,9 @@ async function main() {
       // **How many independent reading passes the review merged before its gates** (R-343), present only when the
       // agent ran so a one-pass row cannot be read as a two-pass arm.
       ...(AGENT ? { agentPasses: AGENT_PASSES } : {}),
+      // **Whether a multi-pass review ordered corroborated comments first** (R-345, §406), present only when the
+      // agent ran so an arrival-order row cannot be read as the corroborated-first arm.
+      ...(AGENT ? { agentCorroboratedFirst: AGENT_CORROBORATED_FIRST ? 'on' : 'off' } : {}),
       // **How much of the corpus's diff text this run actually showed**, filled in after the loop from the engine's own
       // report. A record that named the entry point without the number would say `pull-request` for a run whose prompts
       // held a quarter of each pull request - which is what the previous round's figure did, and why it read as a review.
@@ -762,6 +783,7 @@ async function main() {
           fold: AGENT_FOLD,
           discovery: AGENT_DISCOVERY,
           passes: AGENT_PASSES,
+          corroboratedFirst: AGENT_CORROBORATED_FIRST,
           limits: { ...AGENT_LIMITS },
           tag: 'martian-agent',
         });
@@ -1191,6 +1213,7 @@ async function main() {
             fold: AGENT_FOLD,
             discovery: AGENT_DISCOVERY,
             passes: AGENT_PASSES,
+            corroboratedFirst: AGENT_CORROBORATED_FIRST,
             limits: { ...AGENT_LIMITS },
             tag: 'martian-agent',
           },

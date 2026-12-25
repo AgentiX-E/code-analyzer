@@ -1,0 +1,276 @@
+{
+  "version": "martian-two-pass-gap-v1",
+  "measuredAt": "2026-12-25",
+  "section": 406,
+  "budget": 7,
+  "floors": {
+    "all": 0.3858,
+    "core": 0.3735
+  },
+  "incumbent": {
+    "all": 0.3946,
+    "core": 0.3969
+  },
+  "price": {
+    "section": 402,
+    "keys": [
+      "R-340",
+      "R-341"
+    ],
+    "matrices": [
+      "benchmarks/martian-pool-matrix-agent-fold-b7-discovery.json",
+      "benchmarks/martian-pool-matrix-agent-fold-b7-discovery-repeat.json"
+    ],
+    "recapRule": "severityRank desc, pathCrowding asc, score desc, pass (R-340 first) asc, arrival asc; merged file anchor = worst severity, first pass on a tie",
+    "uncapped": {
+      "comments": 234,
+      "truePositives": 84,
+      "goldens": 173,
+      "precision": 0.359,
+      "recall": 0.4855,
+      "f1": 0.4128,
+      "coreComments": 234,
+      "coreTruePositives": 80,
+      "coreGoldens": 158,
+      "corePrecision": 0.3419,
+      "coreRecall": 0.5063,
+      "coreF1": 0.4082,
+      "clearsFloors": true
+    },
+    "recap": {
+      "comments": 219,
+      "truePositives": 79,
+      "goldens": 173,
+      "precision": 0.3607,
+      "recall": 0.4566,
+      "f1": 0.4031,
+      "coreComments": 219,
+      "coreTruePositives": 77,
+      "coreGoldens": 158,
+      "corePrecision": 0.3516,
+      "coreRecall": 0.4873,
+      "coreF1": 0.4085,
+      "clearsFloors": true
+    },
+    "droppedComments": 15,
+    "droppedCredits": 5,
+    "prsOverBudget": 11,
+    "extraRows": 15
+  },
+  "draws": [
+    {
+      "key": "D1",
+      "run": "51758416963",
+      "matrix": "benchmarks/martian-pool-matrix-agent-two-pass.json",
+      "preCap": {
+        "comments": 240,
+        "truePositives": 82,
+        "goldens": 173,
+        "precision": 0.3417,
+        "recall": 0.474,
+        "f1": 0.3971,
+        "coreComments": 240,
+        "coreTruePositives": 77,
+        "coreGoldens": 158,
+        "corePrecision": 0.3208,
+        "coreRecall": 0.4873,
+        "coreF1": 0.3869,
+        "clearsFloors": true
+      },
+      "capped": {
+        "comments": 206,
+        "truePositives": 71,
+        "goldens": 173,
+        "precision": 0.3447,
+        "recall": 0.4104,
+        "f1": 0.3747,
+        "coreComments": 206,
+        "coreTruePositives": 66,
+        "coreGoldens": 158,
+        "corePrecision": 0.3204,
+        "coreRecall": 0.4177,
+        "coreF1": 0.3626,
+        "clearsFloors": false
+      },
+      "capTax": {
+        "droppedComments": 34,
+        "droppedCredits": 11,
+        "prsOverBudget": 9,
+        "extraRows": 34,
+        "f1Delta": -0.0224,
+        "coreF1Delta": -0.0243
+      },
+      "agreement": {
+        "counts": {
+          "1": 133,
+          "2": 99,
+          "3": 6,
+          "4": 2
+        },
+        "total": 240,
+        "atLeastTwo": 107
+      },
+      "corroborated": {
+        "comments": 206,
+        "truePositives": 75,
+        "precision": 0.3641,
+        "recall": 0.4335,
+        "f1": 0.3958,
+        "goldens": 173,
+        "coreTruePositives": 70,
+        "coreGoldens": 158,
+        "corePrecision": 0.3398,
+        "coreRecall": 0.443,
+        "coreF1": 0.3846,
+        "clearsFloors": true,
+        "sameComments": true,
+        "deltaTruePositives": 4,
+        "deltaF1": 0.0211,
+        "deltaCoreF1": 0.022,
+        "reorderedPrs": 32
+      }
+    },
+    {
+      "key": "D2",
+      "run": "51758420660",
+      "matrix": "benchmarks/martian-pool-matrix-agent-two-pass-repeat.json",
+      "preCap": {
+        "comments": 242,
+        "truePositives": 80,
+        "goldens": 173,
+        "precision": 0.3306,
+        "recall": 0.4624,
+        "f1": 0.3855,
+        "coreComments": 242,
+        "coreTruePositives": 77,
+        "coreGoldens": 158,
+        "corePrecision": 0.3182,
+        "coreRecall": 0.4873,
+        "coreF1": 0.385,
+        "clearsFloors": false
+      },
+      "capped": {
+        "comments": 211,
+        "truePositives": 72,
+        "goldens": 173,
+        "precision": 0.3412,
+        "recall": 0.4162,
+        "f1": 0.375,
+        "coreComments": 211,
+        "coreTruePositives": 69,
+        "coreGoldens": 158,
+        "corePrecision": 0.327,
+        "coreRecall": 0.4367,
+        "coreF1": 0.374,
+        "clearsFloors": false
+      },
+      "capTax": {
+        "droppedComments": 31,
+        "droppedCredits": 8,
+        "prsOverBudget": 8,
+        "extraRows": 31,
+        "f1Delta": -0.0105,
+        "coreF1Delta": -0.011
+      },
+      "agreement": {
+        "counts": {
+          "1": 140,
+          "2": 91,
+          "3": 8,
+          "4": 2,
+          "5": 1
+        },
+        "total": 242,
+        "atLeastTwo": 102
+      },
+      "corroborated": {
+        "comments": 211,
+        "truePositives": 75,
+        "precision": 0.3555,
+        "recall": 0.4335,
+        "f1": 0.3906,
+        "goldens": 173,
+        "coreTruePositives": 72,
+        "coreGoldens": 158,
+        "corePrecision": 0.3412,
+        "coreRecall": 0.4557,
+        "coreF1": 0.3902,
+        "clearsFloors": true,
+        "sameComments": true,
+        "deltaTruePositives": 3,
+        "deltaF1": 0.0156,
+        "deltaCoreF1": 0.0162,
+        "reorderedPrs": 26
+      }
+    }
+  ],
+  "challenger": {
+    "name": "two-pass-corroborated-first",
+    "budget": 7,
+    "rule": "two-pass-corroborated-first-open when both committed two-pass draws re-cut with corroborated comments first clear both Martian floors (all-173 F1 >= 0.3858, Core-158 F1 >= 0.3735) at the as-run comment counts, the mean margin over both floors exceeds the arm's own draw-to-draw spread at budget 7 on both dimensions, and no draw reads below its as-run reading; two-pass-corroborated-first-closed otherwise.",
+    "recuts": [
+      {
+        "key": "D1",
+        "comments": 206,
+        "truePositives": 75,
+        "precision": 0.3641,
+        "recall": 0.4335,
+        "f1": 0.3958,
+        "coreTruePositives": 70,
+        "corePrecision": 0.3398,
+        "coreRecall": 0.443,
+        "coreF1": 0.3846,
+        "clearsFloors": true,
+        "sameComments": true,
+        "deltaTruePositives": 4,
+        "deltaF1": 0.0211,
+        "deltaCoreF1": 0.022
+      },
+      {
+        "key": "D2",
+        "comments": 211,
+        "truePositives": 75,
+        "precision": 0.3555,
+        "recall": 0.4335,
+        "f1": 0.3906,
+        "coreTruePositives": 72,
+        "corePrecision": 0.3412,
+        "coreRecall": 0.4557,
+        "coreF1": 0.3902,
+        "clearsFloors": true,
+        "sameComments": true,
+        "deltaTruePositives": 3,
+        "deltaF1": 0.0156,
+        "deltaCoreF1": 0.0162
+      }
+    ],
+    "mean": {
+      "f1": 0.3932,
+      "coreF1": 0.3874
+    },
+    "spread": {
+      "all": 0.0052,
+      "core": 0.0056
+    },
+    "asRunSpread": {
+      "all": 0.0003,
+      "core": 0.0114
+    },
+    "margins": {
+      "all": 0.0074,
+      "core": 0.0139
+    },
+    "gate": {
+      "bothClear": true,
+      "sameComments": true,
+      "notBelowAsRun": true,
+      "marginOverSpreadAll": true,
+      "marginOverSpreadCore": true
+    },
+    "verdict": "two-pass-corroborated-first-open"
+  },
+  "next": {
+    "verdict": "the corroboration-first re-cut clears both floors on both committed draws at the as-run comments",
+    "change": "the device is priced for a fresh pre-registered two-draw pair (§407): the option is built as ReviewAgent.corroboratedFirst (--corroborated-first, harness agent_corroborated_first), default off, and no default, floor or target moves until that pair reads"
+  }
+}

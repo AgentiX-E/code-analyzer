@@ -382,6 +382,13 @@ export interface PrReviewOptions {
    */
   passes?: number;
   /**
+   * `--corroborated-first`: with `--agent` and more than one pass, order the returned comments so the ones both
+   * passes reached (`agreement` two or more) come before the rest, each group in the arm's own arrival order
+   * (R-345, §406). Priced at $0 on the committed two-pass draws at the same comment counts; opt-in until the fresh
+   * pair §407 reads. Absent keeps the arm's arrival order.
+   */
+  corroboratedFirst?: boolean;
+  /**
    * The provider the agent calls. Absent builds `DeepSeekProvider` from `DEEPSEEK_API_KEY`.
    *
    * **A seam rather than an environment variable**, because the end-to-end test that proves this path works must not
@@ -757,6 +764,7 @@ async function reviewWithTheAgent(
     ...SHIPPED_AGENT_OPTIONS,
     maxFindingsPerFile: options.maxFindingsPerFile ?? AGENT_FINDINGS_PER_FILE,
     ...(options.passes === undefined ? {} : { passes: options.passes }),
+    ...(options.corroboratedFirst === true ? { corroboratedFirst: true } : {}),
     ...(temperature === undefined ? {} : { temperature }),
     tag: 'pr-review:agent',
   });
@@ -1253,10 +1261,20 @@ export async function runPrReview(options: PrReviewOptions): Promise<PrReviewRun
   lensFindings = grounded.findings;
 
   const merged = sortFindings([...lensFindings, ...standardsFindings(standardsResults, inDiff)]);
+  // **Corroboration-first order (R-345, §406):** with `--corroborated-first`, findings both passes reached come
+  // before the rest, each group keeping the report's severity order, so the emission budget spends its slots on
+  // corroborated claims first. No finding is added or removed.
+  const ordered =
+    options.corroboratedFirst === true
+      ? [
+          ...merged.filter((finding) => (finding.agreement ?? 1) >= 2),
+          ...merged.filter((finding) => (finding.agreement ?? 1) < 2),
+        ]
+      : merged;
 
   // **The threshold filters, it does not discard the count.** `--severity` decides what is reported; the number that
   // did not reach the report is kept so a reader can lower the bar instead of wondering where the findings went.
-  const reported = merged.filter(
+  const reported = ordered.filter(
     (finding) => severityRank(finding.severity) >= severityRank(severity),
   );
   const cap = maxFindingsOf(options);

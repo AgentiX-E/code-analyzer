@@ -238,19 +238,20 @@ a register that only lists what exists cannot be used to decide what to build.**
 | 185 | **A review can read a pull request twice and merge the two passes before its gates, keeping a shared claim once with agreement two and reporting each pass's drafts beside a summed bill** | Intelligence (review agent `passes`, CLI `--passes`, harness `agent_passes`), CI (`martian-harness.yml`) | O (no competitor or public harness offers independent reading passes merged per file before grounding, filtering and the per-file ceiling, with a claim both passes reached counted as two producers) | `a-review-that-reads-twice-merges-before-the-gates` (6), `the-two-pass-arm-is-one-knob-in-the-harness` (4) | `a-review-that-reads-twice-posts-one-merged-list` (2) | DONE (§403) — R-343. The `two-pass-open` price of §402 becomes a product option: `ReviewAgent.passes` (whole number 1..4, default 1), `review pr --agent --passes <n>` and the harness input `agent_passes`, recorded as `configuration.agentPasses` and carried into the field record. Each pass is the whole reading loop with its own budget and, when asked, its own discovery call; the union goes through the off-diff, per-file ceiling, grounding, duplicate, filter and fold gates once in pass order, a shared line and category is kept once with `agreement` two, and the ledger sums the budgets beside per-pass draft counts. One-pass traces and artifacts are byte-identical to before; no default, floor or target moves. |
 | 186 | **A researcher can read the paid two-pass arm from its two fresh draws — each draw's reading, the twelve acceptance checks, the pair mean and the pre-registered refusal — without calling a model** | Evaluation (`scripts/martian-two-pass-arm.mjs`, CI `martian-two-pass-arm.yml`) | O (no competitor or public harness reads a dispatched arm's two draws through a pre-registered acceptance and decision table in a dependency-free record) | `the-paid-two-pass-arm-is-read-from-its-two-draws` (45) | `the-two-pass-arm-is-read-from-its-two-draws` (4) | DONE (§404) — R-344. Reads D1 `51758416963` (206 comments / 71 TP → all 0.3747, Core 0.3626) and D2 `51758420660` (211 / 72 → 0.3750, 0.3740), all twelve §403 acceptance checks pass on both, pair mean 0.3749 / 0.3683 → `two-pass-refused`; the two-pass device closes as a default candidate and no default, floor or target moves. The harness now sums the pass count and per-pass draft counts into its counters. |
 | 187 | **A researcher can price the cheapest per-pass emission budget of a two-pass arm from the committed draws and re-cut the two fresh two-pass draws at it** | Evaluation (`scripts/martian-two-pass-budget.mjs`, CI `martian-two-pass-budget.yml`) | O (no competitor or public harness prices a two-pass arm's per-pass budget curve and applies the pair's named budget to fresh two-pass draws before spending) | `the-two-pass-arm-s-cheapest-budget-is-priced-at-zero` (40) | `the-cheapest-two-pass-budget-is-read-from-the-committed-draws` (5) | DONE (§405) — R-344. On the committed pair (R-340 / R-341 merged per file) budget 3 is the smallest clearing budget (0.3951 / 0.3885) and budget 4 is best (0.4134 / 0.4082, 185 comments against 234) → `two-pass-budget-open`. Re-cut at the named budget 4, D1 clears (0.3879 / 0.3810) and D2 misses (0.3686 / 0.3671) → `two-pass-budget-fresh-closed`. |
+| 188 | **A researcher can decompose why a paid two-pass arm reads below its $0 price at $0 — the post-merge ceiling's tax on the merged union — and price a corroboration-first emission order on the committed draws; and a multi-pass review can spend its per-pull-request budget on the comments both passes reached first at the same comment count** | Intelligence (review agent `corroboratedFirst`, CLI `--corroborated-first`, harness `agent_corroborated_first`), Evaluation (`scripts/martian-two-pass-gap.mjs`, CI `martian-two-pass-gap.yml`) | O (no competitor or public harness decomposes its own two-pass price into a post-merge cap tax or spends a per-pull-request budget on corroborated claims first without adding a comment) | `the-two-pass-price-gap-is-a-post-merge-cap-tax` (8), `a-two-pass-review-spends-its-budget-on-corroborated-claims` (5), `the-corroborated-first-option-is-one-knob` (6) | `the-two-pass-gap-names-the-corroborated-first-challenger` (6), `a-two-pass-review-posts-corroborated-findings-first` (3) | DONE (§406) — R-345. The §402 price union re-capped with the committed post-merge keys reads 219 / 79 → 0.4031 / 0.4085 (drops 15 comments / 5 credits on 11 PRs); the fresh draws' pre-cap pools (D1 240 / 82, D2 242 / 80) are larger than the union and the budget-7 ceiling is the whole gap (D1 −34 comments / −11 credits on 9 PRs, −0.0224 / −0.0243; D2 −31 / −8 on 8 PRs, −0.0105 / −0.0110). Ordering `agreement` two or more first at the same budget reads D1 206 / 75 → 0.3958 / 0.3846 and D2 211 / 75 → 0.3906 / 0.3902; both clear both floors and the mean margin exceeds the as-run spread → `two-pass-corroborated-first-open`. The option is built default off (`corroboratedFirst`, `--corroborated-first`, `agent_corroborated_first`, `configuration.agentCorroboratedFirst`); a fresh pre-registered pair is §407; no default, floor or target moves. |
 ---
 
 ## 7. Coverage, counted
 
 |                             | rows | share |
 | --------------------------- | ---: | ----: |
-| `DONE`                      |  182 |  97 % |
+| `DONE`                      |  183 |  97 % |
 | `PART`                      |    5 |   3 % |
 | `NONE`                      |    0 |   0 % |
-| **with an end-to-end case** |  174 |  93 % |
-| **with a unit case**        |  164 |  88 % |
-| **`O` ours-only**           |  166 |  89 % |
-| **`P` public**              |   21 |  12 % |
+| **with an end-to-end case** |  175 |  93 % |
+| **with a unit case**        |  165 |  88 % |
+| **`O` ours-only**           |  167 |  89 % |
+| **`P` public**              |   21 |  11 % |
 | **`C` competitor-only**     |    0 |   0 % |
 
 **And the same count by the user story the row belongs to**, because the totals hide where the gaps are: three of the six
@@ -263,8 +264,8 @@ stories are complete, and the five open `PART` rows sit in stories 1, 5 and 6.
 | 3. As an agent, I want one answer from whichever surface I ask                             |   11 |   11 |    0 |   8 |   3 |   0 |  11 |    4 |
 | 4. As a platform owner, I want several repositories and several languages                  |   13 |   13 |    0 |  10 |   3 |   0 |  13 |    9 |
 | 5. As a security owner, I want to know what the code exposes                               |    4 |    3 |    1 |   0 |   4 |   0 |   4 |    3 |
-| 6. As a researcher, I want every number to be reproducible and every difference to be real |  130 |  127 |    3 | 126 |   4 |   0 | 117 |  127 |
-| **total**                                                                                  |  187 |  182 |    5 | 166 |  21 |   0 | 174 |  164 |
+| 6. As a researcher, I want every number to be reproducible and every difference to be real |  131 |  128 |    3 | 127 |   4 |   0 | 118 |  128 |
+| **total**                                                                                  |  188 |  183 |    5 | 167 |  21 |   0 | 175 |  165 |
 
 **The five open rows are named rather than counted**: #32 (dead-code precision, green under the corrected oracle and still
 `PART` because flask's ambiguity-corrected precision is 0.5 and the TypeScript corpora have no decidable dead symbol), #51
@@ -278,12 +279,12 @@ instrument whose entry point is the harness rather than the product, which is st
 this repository: static application-security testing is the one area where every serious competitor ships the same
 promise. It is recorded so the next round does not read 163 ours-only as "nothing is left".
 
-**Counted, not estimated**: one hundred and eighty-seven rows, and **the two case rows are counted by the stricter of the two rules** - a
+**Counted, not estimated**: one hundred and eighty-eight rows, and **the two case rows are counted by the stricter of the two rules** - a
 cell that names a file in backticks, which is the rule the test beside the renderer applies - while the page's tile counts
-every cell that is not `—` (180 end-to-end, 166 unit; the stricter count is 174 and 164). The two rules now differ by six on end-to-end and two on unit,
+every cell that is not `—` (181 end-to-end, 167 unit; the stricter count is 175 and 165). The two rules now differ by six on end-to-end and two on unit,
 they are both true, and **writing down which rule produces
 which is the point**: the previous block said `41` end-to-end and `21` unit cases while the stricter count was `44` and `27`,
-because the prose was typed by hand and drifted every round a row was added. **The interesting number is the last pair**: 166 capabilities no competitor in this register ships, against 0 that only
+because the prose was typed by hand and drifted every round a row was added. **The interesting number is the last pair**: 167 capabilities no competitor in this register ships, against 0 that only
 a competitor ships (down from 1 — R-191/§197 moved #32 from `C` to `P`: the last "competitor-only" row was dead-code
 precision, whose sole stated gap — ioredis recall 0 — was a false oracle positive, not a product gap; R-187/§193 had
 earlier moved #33 from `C` to `P` by pricing the cross-service HTTP-taint join).

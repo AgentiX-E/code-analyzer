@@ -196,6 +196,17 @@ on:
         required: false
         type: string
         default: '1'
+      # **Corroboration-first emission order for a multi-pass reading review** (R-345, §406). `off` is every published
+      # agent figure; `on` orders the comments both passes reached (`agreement` two or more) before the rest, each
+      # group in the arm's own arrival order, so a per-pull-request emission budget spends its slots on corroborated
+      # claims first at the same comment counts. Read only when `agent: on`; recorded as
+      # `configuration.agentCorroboratedFirst` beside `configuration.agentPasses`.
+      agent_corroborated_first:
+        description: 'Order the comments both passes reached before the rest when agent is on (off|on; default off)'
+        required: false
+        type: choice
+        default: 'off'
+        options: ['off', 'on']
       # **The ceiling the run is allowed to spend, and it was not settable before this input existed.** The script has
       # read `LLM_MAX_USD` since the 8.53 USD run, defaulting to six - but the workflow never passed it, so a dispatch
       # could only ask for the default and §282.4's "$1.00 ceiling" was a sentence about a knob nobody could turn.
@@ -381,6 +392,7 @@ jobs:
           MARTIAN_AGENT_ROUNDS: ${{ inputs.agent_rounds || '4' }}
           MARTIAN_AGENT_DISCOVERY: ${{ inputs.agent_discovery || 'off' }}
           MARTIAN_AGENT_PASSES: ${{ inputs.agent_passes || '1' }}
+          MARTIAN_AGENT_CORROBORATED_FIRST: ${{ inputs.agent_corroborated_first || 'off' }}
           LLM_MAX_USD: ${{ inputs.max_usd || '6' }}
           MARTIAN_REPLAY: ${{ inputs.competitor == 'replay' && 'benchmarks/martian-candidates-open-code-review-deepseek.json' || '' }}
         run: node .github/scripts/run-martian-harness.mjs

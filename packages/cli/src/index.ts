@@ -477,6 +477,8 @@ interface ScopeOptionBag {
   ensemble?: unknown;
   /** `--passes <number>`: independent reading passes merged before the gates (`requires --agent`). */
   passes?: unknown;
+  /** `--corroborated-first`: with `--agent` and more than one pass, corroborated comments come first. */
+  corroboratedFirst?: unknown;
   /** `--max-findings-per-file <number>`. */
   maxFindingsPerFile?: unknown;
   /** `--emission <profile>`: the named emission policy (shipped, defects, focused, local, corroborated). */
@@ -506,6 +508,7 @@ function scopeOf(opts: ScopeOptionBag): {
     | 'agent'
     | 'ensemble'
     | 'passes'
+    | 'corroboratedFirst'
     | 'maxFindingsPerFile'
     | 'emissionProfile'
     | 'emissionBudget'
@@ -574,6 +577,8 @@ function scopeOf(opts: ScopeOptionBag): {
       // would still say it merged.
       ensemble: opts.ensemble === true ? true : undefined,
       ...(passes.value === undefined ? {} : { passes: passes.value }),
+      // **A boolean flag with no argument**: present is `true`, absent leaves the shipped arrival order in charge.
+      corroboratedFirst: opts.corroboratedFirst === true ? true : undefined,
       exclude: splitList(opts.exclude),
       languages: splitList(opts.languages),
       projectId: textOption(opts.projectId),
@@ -640,6 +645,10 @@ function prReviewOptionFlags(command: Command): Command {
     .option(
       '--passes <number>',
       'With --agent: independent reading passes merged before the gates, 1..4 (default: 1)',
+    )
+    .option(
+      '--corroborated-first',
+      'With --agent and more than one pass: order comments both passes reached before the rest (default: off)',
     )
     .option(
       '--max-findings-per-file <number>',

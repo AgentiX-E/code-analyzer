@@ -35490,3 +35490,100 @@ Smallest clearing budget **3**; best clearing budget **4** (0.4134 / 0.4082, 185
 (Prettier-exempt, `--check` byte for byte, `--assert` green), CI `martian-two-pass-budget.yml`; 40 unit cases in
 `the-two-pass-arm-s-cheapest-budget-is-priced-at-zero` and 5 E2E cases in
 `the-cheapest-two-pass-budget-is-read-from-the-committed-draws`; register row 187.
+
+### 406 R-345 (2026-12-25): reading — the gap between the paid two-pass arm and its $0 price is the post-merge cap tax, and the corroboration-first re-cut clears both floors on both draws at the same comments → `two-pass-corroborated-first-open`
+
+**1. The question, answered at $0.** §402 priced the two-pass merge at 234 comments / 84 credits → all 0.4128 / Core
+0.4082 (`two-pass-open`), while §404's two paid draws read 206 / 71 → 0.3747 / 0.3626 and 211 / 72 → 0.3750 / 0.3740
+(`two-pass-refused`). Three explanations were open: the arm emitted fewer candidates, the merge lost credits, or the
+price measured a different cap. `scripts/martian-two-pass-gap.mjs` reads the four committed matrices and the golden
+corpus with no model call and settles all three. Rule fixed before the record is written:
+`two-pass-corroborated-first-open` when both fresh two-pass draws, re-cut from the committed rows with corroborated
+comments first at the same budget and comment counts, clear both Martian floors (all-173 F1 >= 0.3858, Core-158 F1 >=
+0.3735), the mean margin over both floors exceeds the arm's own draw-to-draw spread at budget 7 on both dimensions, and
+no draw reads below its as-run reading; `two-pass-corroborated-first-closed` otherwise.
+
+**2. The $402 price never re-applied the single post-merge ceiling.** The price sliced each pass to budget 7 before
+merging and never re-applied budget 7 to the merged union: its 234 comments include 15 over-budget rows on 11 pull
+requests. Re-capping the union with the committed ranking keys (`severityRank desc, pathCrowding asc, score desc, pass
+(R-340 first) asc, arrival asc`; merged anchor = worst severity, first pass on a tie) drops 15 comments / 5 credits and
+reads **219 / 79 → 0.4031 / 0.4085**, still clearing both floors.
+
+**3. The paid arm did not emit fewer candidates — the post-merge ceiling taxed it.** Each fresh draw's own pre-cap
+pool is larger than the price union:
+
+| draw | run           | pre-cap comments / TP | pre-cap all / Core | capped comments / TP | capped all / Core | dropped (comments / TP, PRs) |    tax all / Core |
+| ---- | ------------- | --------------------: | -----------------: | -------------------: | ----------------: | ---------------------------: | ----------------: |
+| D1   | `51758416963` |              240 / 82 |    0.3971 / 0.3869 |             206 / 71 |   0.3747 / 0.3626 |              34 / 11 (9 PRs) | −0.0224 / −0.0243 |
+| D2   | `51758420660` |              242 / 80 |    0.3855 / 0.3850 |             211 / 72 |   0.3750 / 0.3740 |               31 / 8 (8 PRs) | −0.0105 / −0.0110 |
+
+The whole gap between the paid arm and its price is therefore the emission budget's tax on the merged union, not
+generation: the draws emitted 240 and 242 comments against the price's 234.
+
+**4. Agreement in the pre-cap pool.** D1 `{1: 133, 2: 99, 3: 6, 4: 2}`, total 240, at least two 107; D2 `{1: 140, 2:
+91, 3: 8, 4: 2, 5: 1}`, total 242, at least two 102.
+
+**5. The challenger, priced before it is bought.** `two-pass-corroborated-first` keeps the budget at 7 and the comment
+counts identical and orders the final merged comments by `evidence.agreement` descending (stable, so each group keeps
+the arm's arrival order): a comment both passes reached is spent before one pass did.
+
+| draw | comments |  TP | all F1 | Core F1 | delta TP |  delta all / Core | PRs reordered |
+| ---- | -------: | --: | -----: | ------: | -------: | ----------------: | ------------: |
+| D1   |      206 |  75 | 0.3958 |  0.3846 |       +4 | +0.0211 / +0.0220 |            32 |
+| D2   |      211 |  75 | 0.3906 |  0.3902 |       +3 | +0.0156 / +0.0162 |            26 |
+
+Both draws clear both floors at the as-run comment counts; mean 0.3932 / 0.3874; re-cut spread 0.0052 / 0.0056; as-run
+spread 0.0003 / 0.0114; margins 0.0074 / 0.0139 exceed the as-run spread on both dimensions, and neither draw reads
+below its as-run reading. Gate all true → **`two-pass-corroborated-first-open`**.
+
+**6. Product and default.** The option is built: `ReviewAgent.corroboratedFirst` (default `false`), `review pr --agent
+--corroborated-first`, the harness input `agent_corroborated_first` (`MARTIAN_AGENT_CORROBORATED_FIRST`, default
+`off`), recorded as `configuration.agentCorroboratedFirst` and carried into the field record and
+`agentArm.options.corroboratedFirst`. A one-pass review has no agreement above one, so the flag leaves its output
+byte-identical. Open is the price of a fresh pre-registered pair (§407), not a default move: `SHIPPED_AGENT_OPTIONS`
+keeps `passes: 1`, `fold: 'off'`, `discovery: 0`, `corroboratedFirst: false`; Martian floors, AACR 0.3739 and EMSE
+0.9827 vs 0.8671 do not move.
+
+**7. Instrument.** `scripts/martian-two-pass-gap.mjs` (+ `.d.mts`), `benchmarks/martian-two-pass-gap.json`
+(Prettier-exempt, `--check` byte for byte, `--assert` green), CI `martian-two-pass-gap.yml`; unit cases in
+`the-two-pass-price-gap-is-a-post-merge-cap-tax` (8), `a-two-pass-review-spends-its-budget-on-corroborated-claims` (5)
+and `the-corroborated-first-option-is-one-knob` (6); E2E cases in
+`the-two-pass-gap-names-the-corroborated-first-challenger` (6) and `a-two-pass-review-posts-corroborated-findings-first`
+(3); register row 188.
+
+### 407 R-345 (2026-12-25): pre-registration — a fresh pre-registered two-draw pair for the two-pass arm with corroboration-first ordering on, default off
+
+**1. The device, from price to product.** §406 priced `two-pass-corroborated-first` from the two committed paid draws:
+at the same budget 7 and the same comment counts, ordering the comments both passes reached first reads D1 206 / 75 →
+0.3958 / 0.3846 and D2 211 / 75 → 0.3906 / 0.3902, both clearing both floors. That re-cut was made on rows whose runs
+were not asked for the order. This round dispatches a fresh pair of the same arm with `agent_corroborated_first: on`
+so the price is reproduced by runs asked for it.
+
+**2. The arm, fixed before the draws.** Two fresh dispatches of `.github/workflows/martian-harness.yml` on the commit
+carrying this paragraph, identical inputs, run D1 and D2: `max_pull_requests: 50`, `agent: on`, `agent_fold: file`,
+`agent_rounds: 4`, `agent_discovery: on`, `agent_passes: 2`, `agent_corroborated_first: on`, `emission: shipped`,
+`emission_budget: 7`, `precap: on`, `competitor: off`, `scope: pull-request`, `lane_set: shipped`, `defect_shapes: on`,
+`context_projection: off`, `cache_prefix: off`, `remarks: off`, `breadth: shared`, `upstream: off`, `max_usd: 4.5`,
+`max_pairs: 12000`. Every input is the §403 arm with the one new switch on. Expected generation: **$2.058–$4.037 per
+draw** (§402 envelope; the §404 pair spent $5.201515), `max_usd: 4.5` per run and **$9 for the pair**.
+
+**3. Acceptance, per draw.** `prsScored: 50`, `checkoutFailures: 0`, `noRepository: 0`, `configuration.agent: 'on'`,
+`agentFold: 'file'`, `agentRounds: 4`, `agentDiscovery: 2`, `agentPasses: 2`, `agentCorroboratedFirst: 'on'`,
+`emissionBudget: 7`, `agentArm.options.passes: 2`, `agentArm.options.corroboratedFirst: true`,
+`agentArm.counters.discoveryCalls >= 50`, judge unanswered 0, workflow `success`; the field record carries
+`agentCorroboratedFirst: 'on'`.
+
+**4. Decision rule, fixed before the runs.** Let each draw's budget-7 reading be `all` / `core`, the floors **0.3858 /
+0.3735**.
+
+| outcome                          | reading                                                          | action                                                                                                                                                                                  |
+| -------------------------------- | ---------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| both D1 and D2 clear both floors | a fresh pair asked for the order reproduces the §406 price       | **`two-pass-corroborated-first-confirmed`**: recorded as the device's paid evidence; still opt-in (no default moves in this round), the next round may name it as the shipped candidate |
+| either draw misses either floor  | the re-cut price does not reproduce when the arm is asked for it | **`two-pass-corroborated-first-refused`**: the device closes as a default candidate; no default, floor or target moves                                                                  |
+
+Secondary, recorded without changing the rule: each draw's comments, true positives, precision and recall, agreement
+distribution, cap tax, `passDrafts`, counters, spend and cache ratio, the pair mean, and each fresh draw's arrival-order
+re-cut beside its corroborated-first reading. **No default, floor or target moves in this round**:
+`SHIPPED_AGENT_OPTIONS.corroboratedFirst` stays `false` beside `passes: 1`, `fold: 'off'`, `discovery: 0`; Martian
+targets stay all ≥ 0.3858 / Core ≥ 0.3735, AACR 0.3739, EMSE 0.9827 vs 0.8671. Register row 188 covers the option and
+the gap instrument.

@@ -183,6 +183,15 @@ export interface ReviewAgentOptions {
    */
   passes?: number;
   /**
+   * **Corroboration-first emission order (R-345, §406).** Default `false` — the arm every published two-pass figure
+   * was measured on. `true` puts the comments both passes reached (`agreement` two or more) before the rest, each
+   * group keeping the arm's own arrival order, so a per-pull-request emission budget spends its slots on corroborated
+   * claims first. **No comment is added, removed or rewritten**; a one-pass review has no agreement above one and is
+   * left in its arrival order. Priced at $0 on D1/D2: both draws clear both Martian floors at the same comment counts
+   * (0.3958 / 0.3846 and 0.3906 / 0.3902), which is what the fresh pair §407 pre-registers.
+   */
+  corroboratedFirst?: boolean;
+  /**
    * Sampling temperature of the reading loop (0-2). Defaults to `DEFAULT_REVIEW_TEMPERATURE` (0.1), the value every
    * published figure was measured at. A run that has to be reproducible pins this to 0; the precision filter stays at
    * 0 because it is a verifier, not a sampler. Out-of-range values are refused rather than clamped.
@@ -247,6 +256,10 @@ export const BASELINE_AGENT_OPTIONS: Readonly<AgentArmOptions> = Object.freeze({
   // draws in §402 and is `two-pass-open`, which is a price rather than a product change - no default moves until a
   // paid arm with its own repeat clears both floors on both draws.
   passes: 1,
+  // **Corroboration-first emission order is off in every published arm** (R-345, §406): the two-pass re-cut that
+  // puts both-pass comments first clears both floors on both committed draws at the same comment counts, and the fresh
+  // pair §407 pre-registers is the only evidence that could move it; the default order stays the arm's arrival order.
+  corroboratedFirst: false,
 });
 
 /**
@@ -421,6 +434,7 @@ export class ReviewAgent {
       fold,
       discovery,
       passes,
+      corroboratedFirst: options.corroboratedFirst === true,
       limits: options.limits ?? {},
       temperature,
       tag: options.tag ?? 'agent-review',
@@ -589,6 +603,17 @@ export class ReviewAgent {
       foldedSites = folded.sites;
       foldedConcerns = folded.concerns;
       foldedRemoved = folded.removed;
+    }
+
+    // **Corroboration-first order runs last, on the final comment list** (R-345, §406): the fold keeps each file's
+    // anchor, and the anchor's `agreement` is how many passes reached that claim. A stable sort by agreement descending
+    // moves the corroborated comments ahead of the rest without touching a sentence, a line or a count - only which
+    // comments a per-pull-request emission budget spends its slots on first. A one-pass review has no agreement above
+    // one, so the order is byte-identical to the arm every published figure was measured on.
+    if (this.options.corroboratedFirst && this.options.passes > 1) {
+      comments = [...comments].sort(
+        (left, right) => (right.agreement ?? 1) - (left.agreement ?? 1),
+      );
     }
 
     const accounts = this.accountFor(changed, comments, declared);

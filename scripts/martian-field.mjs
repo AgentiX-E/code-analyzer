@@ -168,6 +168,13 @@ export function engineOf(harness, constructorLine, scriptSource = null) {
     typeof passCount === 'number' && Number.isInteger(passCount) && passCount >= 1 && passCount <= 4
       ? { agentPasses: passCount }
       : {};
+  // **Whether a multi-pass review ordered corroborated comments first** (R-345, §406), recorded by the two-pass
+  // harness and absent on every earlier record. Optional on read, so every committed record rebuilds byte for byte.
+  const corroboratedFirst = harness?.configuration?.agentCorroboratedFirst;
+  const agentCorroboratedFirst =
+    corroboratedFirst === 'on' || corroboratedFirst === 'off'
+      ? { agentCorroboratedFirst: corroboratedFirst }
+      : {};
   const ranking =
     typeof harness?.configuration?.ranking === 'string' && harness.configuration.ranking !== ''
       ? { ranking: harness.configuration.ranking }
@@ -188,6 +195,7 @@ export function engineOf(harness, constructorLine, scriptSource = null) {
       ...reviewerArm,
       ...agentFold,
       ...agentPasses,
+      ...agentCorroboratedFirst,
       ...ranking,
     };
   if (typeof constructorLine === 'string') {
@@ -398,7 +406,10 @@ function main() {
         (typeof engine.agentPasses !== 'number' ||
           !Number.isInteger(engine.agentPasses) ||
           engine.agentPasses < 1 ||
-          engine.agentPasses > 4))
+          engine.agentPasses > 4)) ||
+      (engine.agentCorroboratedFirst !== undefined &&
+        engine.agentCorroboratedFirst !== 'on' &&
+        engine.agentCorroboratedFirst !== 'off')
     )
       throw new Error(`the record does not name its engine: ${JSON.stringify(engine)}`);
     const before = JSON.stringify(record.rows);

@@ -1,0 +1,48 @@
+name: Martian Two-Pass Gap
+
+# **Why did the paid two-pass arm read below its $0 price, and what does the gap name at $0?**
+#
+# `martian-two-pass-gap.mjs` reads the two committed one-pass draws of the §402 price and the two fresh paid two-pass
+# draws (D1, D2), re-caps the price union with the product's single post-merge ceiling, measures each draw's cap tax,
+# and prices the corroboration-first re-cut at the same budget and comment counts. No LLM call, no secret.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [master]
+    paths:
+      - 'scripts/martian-two-pass-gap.mjs'
+      - 'scripts/martian-two-pass-gap.d.mts'
+      - 'scripts/martian-two-pass-price.mjs'
+      - 'benchmarks/martian-two-pass-gap.json'
+      - 'benchmarks/martian-pool-matrix-agent-fold-b7-discovery.json'
+      - 'benchmarks/martian-pool-matrix-agent-fold-b7-discovery-repeat.json'
+      - 'benchmarks/martian-pool-matrix-agent-two-pass.json'
+      - 'benchmarks/martian-pool-matrix-agent-two-pass-repeat.json'
+      - 'benchmarks/martian/golden_comments/**'
+      - 'scripts/martian-agent-floor.mjs'
+      - 'scripts/martian-pooled-price.mjs'
+      - 'scripts/lib/corpus-profile.mjs'
+      - 'scripts/lib/judge-matrix.mjs'
+      - 'tests/unit/scripts/the-two-pass-price-gap-is-a-post-merge-cap-tax.test.ts'
+      - 'tests/e2e/the-two-pass-gap-names-the-corroborated-first-challenger.test.ts'
+      - '.github/workflows/martian-two-pass-gap.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  two-pass-gap:
+    name: Decompose the two-pass price gap and price the corroboration-first re-cut at $0
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Hold the committed gap record to its inputs
+        run: node scripts/martian-two-pass-gap.mjs --check benchmarks/martian-two-pass-gap.json
+
+      - name: Assert the gap record's own arithmetic and decision
+        run: node scripts/martian-two-pass-gap.mjs --assert benchmarks/martian-two-pass-gap.json
