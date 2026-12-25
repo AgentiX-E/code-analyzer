@@ -250,6 +250,7 @@ describe('the page', () => {
     const spread = /differ by (\w+) on end-to-end and (\w+) on unit/u.exec(flat);
     expect(spread).not.toBeNull();
     const words: Record<string, number> = {
+      zero: 0,
       one: 1,
       two: 2,
       three: 3,

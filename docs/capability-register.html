@@ -712,7 +712,7 @@
         <td class="id">38</td>
         <td class="cap">A competitor run is bought once<span class="surface">harness</span></td>
         <td><span class="tag O">ours only</span></td>
-        <td class="proof"><span class="none">no unit case</span></td>
+        <td class="proof"><code>a-competitor-is-paid-for-once</code></td>
         <td class="proof"><code>a-competitor-run-is-bought-once</code></td>
         <td><span class="state DONE">DONE</span></td>
         <td class="why">DONE</td>
@@ -802,10 +802,10 @@
         <td class="id">48</td>
         <td class="cap">A score floor is priced on one half of the board and accepted or refused on the half that did not choose it<span class="surface">harness</span></td>
         <td><span class="tag O">ours only</span></td>
-        <td class="proof"><code>— (the end-to-end case drives the instrument's guard, verdict and split)</code></td>
+        <td class="proof"><code>a-score-floor-is-priced-on-one-half-and-accepted-on-the-other</code></td>
         <td class="proof"><code>the-comparison-is-at-the-same-cut-on-both-sides</code></td>
         <td><span class="state DONE">DONE</span></td>
-        <td class="why">DONE (§162.6) — the floor pays for neither arm at k = 5 and for only one at k = 12, and the one it pays for is theirs (+0.0254 on the held-out half, twice the resolution, removing 57 of 194 comments for 5 credited goldens); ours moves +0.0026 and changes nothing, so the deficit is the ranker's separation and not the threshold</td>
+        <td class="why">DONE (§162.6) — the floor pays for neither arm at k = 5 and for only one at k = 12, and the one it pays for is theirs (+0.0549 on the held-out half, four times the resolution, removing 57 of 194 comments for 5 credited goldens; §410 corrected the denominator each half is scored by); ours moves +0.0041 and changes nothing, so the deficit is the ranker's separation and not the threshold</td>
       </tr>
       <tr data-state="DONE" data-who="O" data-e2e="true">
         <td class="id">49</td>
@@ -820,7 +820,7 @@
         <td class="id">50</td>
         <td class="cap">Every committed cut curve is re-derived by CI from a committed artifact, and a half-corpus denominator is readable from the record<span class="surface">harness</span></td>
         <td><span class="tag O">ours only</span></td>
-        <td class="proof"><code>— (the end-to-end case re-runs the instrument against the tree)</code></td>
+        <td class="proof"><code>a-half-of-a-curve-is-divided-by-the-counts-in-its-record</code></td>
         <td class="proof"><code>the-cut-a-step-is-worth-is-priced-on-every-board</code></td>
         <td><span class="state DONE">DONE</span></td>
         <td class="why">DONE (§163.1) — the wide arm's artifact was at /tmp/run-45629019118/, so two of the four published curves were readings of files no repository holds; the artifact is committed, coverage.byPullRequest now supplies a split-half denominator guarded by its own sum, and the AACR split-half reproduces exactly through the new path (220/226, 0.2051/0.2538)</td>
