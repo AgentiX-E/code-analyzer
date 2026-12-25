@@ -440,3 +440,8 @@ benchmarks/martian-rewrite-price.json
 # only disagreement with Prettier is that it collapses the short bar rows onto one line. The instrument is the author
 # of the record and the formatter is not a second one.
 benchmarks/martian-discovery-price.json
+
+# **And the repeat's record.** `benchmarks/martian-discovery-repeat.json` is written by the same instrument with
+# explicit `--fresh/--harness/--field/--run` flags and re-derived byte for byte by `--check`; the instrument is the
+# author of the record and the formatter is not a second one.
+benchmarks/martian-discovery-repeat.json
