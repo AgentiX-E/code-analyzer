@@ -66,7 +66,7 @@
     <li><b>183</b><span>done</span></li>
     <li><b>5</b><span>partial</span></li>
     <li><b>0</b><span>not built</span></li>
-    <li><b>184</b><span>with an end-to-end case</span></li>
+    <li><b>185</b><span>with an end-to-end case</span></li>
     <li><b>167</b><span>ours only</span></li>
     <li><b>0</b><span>competitor only</span></li>
   </ul>
@@ -77,7 +77,7 @@
   <button data-filter="PART" aria-pressed="false">Partial <span style="opacity:.6">5</span></button>
   <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">183</span></button>
   <button data-filter="C" aria-pressed="false">Competitor only <span style="opacity:.6">0</span></button>
-  <button data-filter="no-e2e" aria-pressed="false">No end-to-end case <span style="opacity:.6">4</span></button>
+  <button data-filter="no-e2e" aria-pressed="false">No end-to-end case <span style="opacity:.6">3</span></button>
   <input id="q" type="search" placeholder="filter by capability, file or surface" aria-label="filter">
 </nav>
 <main>
@@ -675,7 +675,7 @@
       <span class="mine">ours-only 127</span>
       <span class="public">public 4</span>
       <span class="rival">competitor-only 0</span>
-      <span class="gap">4 without an end-to-end case</span>
+      <span class="gap">3 without an end-to-end case</span>
       <span>5 partial</span>
     </p>
     <table>
@@ -753,12 +753,12 @@
         <td><span class="state DONE">DONE</span></td>
         <td class="why">DONE (§151.2) — the Martian corpus names no commits, which is why that board never had a competitor row</td>
       </tr>
-      <tr data-state="DONE" data-who="O" data-e2e="false">
+      <tr data-state="DONE" data-who="O" data-e2e="true">
         <td class="id">43</td>
         <td class="cap">One parser reads the competitor's report for both boards, and a self-check proves it without a model<span class="surface">harness</span></td>
         <td><span class="tag O">ours only</span></td>
         <td class="proof"><code>the-competitors-report-has-one-parser</code></td>
-        <td class="proof"><span class="none">no end-to-end case</span></td>
+        <td class="proof"><code>one-parser-reads-the-competitors-report-for-both-boards-and-checks-itself</code></td>
         <td><span class="state DONE">DONE</span></td>
         <td class="why">DONE (§151.3) — the fixture failed twice on its own guesses before the parser could be trusted</td>
       </tr>
