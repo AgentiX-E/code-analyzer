@@ -9,6 +9,12 @@ export declare const FRESH_VERDICTS: {
   readonly refused: string;
 };
 export declare const INCUMBENT_MEAN: { readonly all: number; readonly core: number };
+export declare const FRESH: {
+  readonly run: string;
+  readonly matrix: string;
+  readonly harness: string;
+  readonly field: string;
+};
 
 export interface DiscoveryPin {
   readonly comments: number;
