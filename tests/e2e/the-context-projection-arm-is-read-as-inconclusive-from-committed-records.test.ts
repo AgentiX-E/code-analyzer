@@ -121,9 +121,7 @@ describe('the context-projection arm is read as inconclusive from the committed 
       join(dir, 'x.json'),
     ]);
     expect(one.status).toBe(1);
-    expect(one.stderr).toContain(
-      'the baseline record ran contextProjection: "on", not off',
-    );
+    expect(one.stderr).toContain('the baseline record ran contextProjection: "on", not off');
 
     const arm = JSON.parse(readFileSync(ARM, 'utf8')) as Record<string, unknown>;
     (arm['configuration'] as Record<string, unknown>)['contextProjection'] = 'off';
@@ -216,7 +214,9 @@ describe('the context-projection arm is read as inconclusive from the committed 
     expect(on.lastProjection?.outcome).toBe('projected');
     expect(on.lastProjection?.savedBytes).toBeGreaterThan(0);
     for (const prompt of onProvider.prompts) {
-      expect(prompt).toContain('... [2 unchanged context lines omitted; next new-file line is 12] ...');
+      expect(prompt).toContain(
+        '... [2 unchanged context lines omitted; next new-file line is 12] ...',
+      );
       expect(prompt).toContain('+    new_call()');
       expect(prompt).not.toContain('retry_context_line_zero');
     }

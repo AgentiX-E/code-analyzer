@@ -61,6 +61,8 @@ export interface CorroboratedArrivalRecut {
   readonly deltaF1: number;
   readonly deltaCoreF1: number;
   readonly reorderedPrs: number;
+  readonly counterfactual: boolean;
+  readonly note: string | null;
 }
 
 export interface CorroboratedCapTax {

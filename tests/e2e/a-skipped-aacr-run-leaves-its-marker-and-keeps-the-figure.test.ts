@@ -24,12 +24,7 @@ function credentialFree(corpus: string): NodeJS.ProcessEnv {
     ...process.env,
     AACR_DIR: corpus,
   };
-  for (const name of [
-    'AACR_JUDGE_KEY',
-    'DEEPSEEK_API_KEY',
-    'ZHIPU_API_KEY',
-    'MARTIAN_API_KEY',
-  ])
+  for (const name of ['AACR_JUDGE_KEY', 'DEEPSEEK_API_KEY', 'ZHIPU_API_KEY', 'MARTIAN_API_KEY'])
     delete env[name];
   return env;
 }

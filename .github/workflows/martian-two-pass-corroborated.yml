@@ -1,0 +1,51 @@
+name: Martian Two-Pass Corroborated
+
+# **Did the fresh corroboration-first pair reproduce the §406 re-cut price under the rule fixed before it ran?**
+#
+# `martian-two-pass-corroborated.mjs` reads the two fresh paid draws of the §407 arm (`agent_corroborated_first: on`,
+# re-dispatched as §409), re-derives each draw's budget-7 reading on all-173 and Core-158 goldens, applies the fifteen
+# acceptance checks fixed before the dispatches, records the agreement distribution, cap tax and arrival-order re-cut
+# beside each as-run reading, and names `two-pass-corroborated-first-confirmed` or `-refused`. No LLM call, no secret.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [master]
+    paths:
+      - 'scripts/martian-two-pass-corroborated.mjs'
+      - 'scripts/martian-two-pass-corroborated.d.mts'
+      - 'benchmarks/martian-two-pass-corroborated.json'
+      - 'benchmarks/martian-pool-matrix-agent-two-pass-corroborated.json'
+      - 'benchmarks/martian-pool-matrix-agent-two-pass-corroborated-repeat.json'
+      - 'benchmarks/martian-harness-agent-two-pass-corroborated.json'
+      - 'benchmarks/martian-harness-agent-two-pass-corroborated-repeat.json'
+      - 'benchmarks/martian-field-agent-two-pass-corroborated.json'
+      - 'benchmarks/martian-field-agent-two-pass-corroborated-repeat.json'
+      - 'benchmarks/martian/golden_comments/**'
+      - 'scripts/martian-agent-floor.mjs'
+      - 'scripts/martian-pooled-price.mjs'
+      - 'scripts/martian-two-pass-gap.mjs'
+      - 'scripts/lib/corpus-profile.mjs'
+      - 'scripts/lib/judge-matrix.mjs'
+      - 'tests/unit/scripts/the-corroborated-first-pair-is-read-from-its-two-draws.test.ts'
+      - 'tests/e2e/the-corroborated-first-pair-is-read-against-its-pre-registered-rule.test.ts'
+      - '.github/workflows/martian-two-pass-corroborated.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  two-pass-corroborated:
+    name: Read the corroborated-first pair against the rule fixed before it ran
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Hold the committed pair record to its inputs
+        run: node scripts/martian-two-pass-corroborated.mjs --check benchmarks/martian-two-pass-corroborated.json
+
+      - name: Assert the pair record's own arithmetic and decision
+        run: node scripts/martian-two-pass-corroborated.mjs --assert benchmarks/martian-two-pass-corroborated.json

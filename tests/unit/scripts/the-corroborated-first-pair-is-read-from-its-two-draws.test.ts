@@ -1,6 +1,6 @@
 /**
  * **As a researcher, the §407 corroboration-first pair is read from its two draws under the rule fixed before they
- * ran** (R-347, §410).
+ * ran** (R-347, §411).
  *
  * The unit suite drives `martian-two-pass-corroborated.mjs` with synthetic matrices, harness artifacts and field
  * records: the acceptance checks (including the three that say the order was asked for), the arrival-order re-cut,
@@ -228,6 +228,30 @@ describe('the §407 corroboration-first pair is read from its two draws under th
     expect(recut.deltaF1).toBe(0.1667);
     expect(recut.deltaCoreF1).toBe(0.1667);
     expect(recut.reorderedPrs).toBe(1);
+    expect(recut.counterfactual).toBe(true);
+    expect(recut.note).toBeNull();
+  });
+
+  it('says no arrival counterfactual survives when the arm numbered arrival in its emitted order', () => {
+    // **What a corroborated-first matrix actually records**: the arm sorted its comments by agreement before the
+    // harness numbered `arrival`, so every pull request's rows are non-increasing in agreement with `arrival` 0..n-1.
+    // Re-sorting by `arrival` recovers the emitted order; the block names that instead of passing a no-op as a
+    // counterfactual, and the §406 re-cut stays the arrival-order counterfactual.
+    const emitted = matrixOf({
+      [A]: [
+        { path: 'a0.ts', matches: [0], agreement: 2, arrival: 0 },
+        { path: 'a1.ts', matches: [], agreement: 1, arrival: 1 },
+      ],
+      [B]: [{ path: 'b0.ts', matches: [], agreement: 1, arrival: 0 }],
+    });
+    const recut = arrivalRecutOf({ matrix: emitted, categories: CATEGORIES, budget: BUDGET });
+    expect(recut.reorderedPrs).toBe(0);
+    expect(recut.counterfactual).toBe(false);
+    expect(recut.note).toMatch(/numbered in the emitted order/u);
+    expect(recut.sameComments).toBe(true);
+    expect(recut.deltaTruePositives).toBe(0);
+    expect(recut.deltaF1).toBe(0);
+    expect(recut.deltaCoreF1).toBe(0);
   });
 
   it('reads one draw: both profiles, the field row beside it, agreement, cap tax and counters', () => {

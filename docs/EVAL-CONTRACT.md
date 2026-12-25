@@ -35646,11 +35646,11 @@ different floor: `0.38` before, `0.56` after.
 
 **3. Corrected readings** (regenerated into `benchmarks/score-floor-k5.json` and `benchmarks/score-floor-k12.json`):
 
-| budget | arm    | floor chosen | held-out base F1 | held-out floor F1 | held-out Δ | verdict         |
-| -----: | ------ | -----------: | ---------------: | ----------------: | ---------: | --------------- |
-|      5 | ours   |         0.40 |         `0.3216` |          `0.3249` | `+0.0033`  | `refused`       |
-|      5 | theirs |         0.56 |         `0.4063` |          `0.4079` | `+0.0016`  | `refused`       |
-|     12 | ours   |         0.40 |         `0.2966` |          `0.3007` | `+0.0041`  | `refused`       |
+| budget | arm    | floor chosen | held-out base F1 | held-out floor F1 |    held-out Δ | verdict         |
+| -----: | ------ | -----------: | ---------------: | ----------------: | ------------: | --------------- |
+|      5 | ours   |         0.40 |         `0.3216` |          `0.3249` |     `+0.0033` | `refused`       |
+|      5 | theirs |         0.56 |         `0.4063` |          `0.4079` |     `+0.0016` | `refused`       |
+|     12 | ours   |         0.40 |         `0.2966` |          `0.3007` |     `+0.0041` | `refused`       |
 |     12 | theirs |         0.48 |         `0.3885` |          `0.4434` | **`+0.0549`** | **`transfers`** |
 
 **4. What stands and what changes.** Every verdict is unchanged: neither arm's floor pays at `k = 5`, and at `k = 12`
@@ -35664,3 +35664,56 @@ floor F1 of the held-out half on its own 84 goldens; the strict unit case
 synthetic fixture, including the denominator guard. **Strict unit cases are now 188 of 188 rows.**
 
 **5. Cost.** `$0`: no paid call was made to find or fix this.
+
+### 411 R-347 (2026-12-25): reading — the fresh corroborated-first pair is refused: D1 0.3763 / 0.3753 and D2 0.3492 / 0.3471 miss the all-173 floor, `two-pass-corroborated-first-refused`
+
+**1. Acceptance, per §407, on both draws.** `prsScored: 50`, `checkoutFailures: 0`, `noRepository: 0`,
+`configuration.agent: 'on'`, `agentFold: 'file'`, `agentRounds: 4`, `agentDiscovery: 2`, `agentPasses: 2`,
+`agentCorroboratedFirst: 'on'`, `emissionBudget: 7`, `agentArm.options.passes: 2`,
+`agentArm.options.corroboratedFirst: true`, `agentArm.counters.discoveryCalls: 100` (>= 50), judge unanswered 0; both
+workflows `success`; the field record carries `agentCorroboratedFirst: 'on'` on both (`fieldCorroboratedFirst`). Every
+check is carried in the record as its own `{ name, ok, expected, actual }` entry — fifteen per draw, all `true` — and
+each field row's F1 equals the matrix's reading (`fieldMatchesReading: true`).
+
+**2. The readings, at the registered budget 7.**
+
+| draw | run           | comments |   TP |      P |      R |     all F1 |  Core TP | Core P | Core R |    Core F1 |
+| ---- | ------------- | -------: | ---: | -----: | -----: | ---------: | -------: | -----: | -----: | ---------: |
+| D1   | `51820149148` |      215 |   73 | 0.3395 |  0.422 | **0.3763** | 70 / 158 | 0.3256 |  0.443 | **0.3753** |
+| D2   | `51820177390` |      205 |   66 |  0.322 | 0.3815 | **0.3492** | 63 / 158 | 0.3073 | 0.3987 | **0.3471** |
+| mean |               |      210 | 69.5 |        |        | **0.3628** |          |        |        | **0.3612** |
+
+D1 misses the all-173 floor by −0.0095 and clears Core by +0.0018; D2 misses both (−0.0366 all, −0.0264 Core).
+Clearing sets: all none, Core `[D1]`. Decision by the rule fixed in §407 before the pair ran:
+**`two-pass-corroborated-first-refused`**.
+
+**3. Against the §406 price and why it did not reproduce.** §406's re-cut on the arrival-order pair pinned the order
+at the same budget and comment counts to D1 206 / 75 → 0.3958 / 0.3846 and D2 211 / 75 → 0.3906 / 0.3902 (mean margin
+0.0074 / 0.0139 over the floors). The fresh draws asked for the order read below that price on both draws (D1 −0.0195
+all / −0.0093 Core; D2 −0.0414 / −0.0431): the pre-cap pools differ (D1 244 rows / 78 credits, D2 237 / 70 against the
+240 / 82 and 242 / 80 the §406 matrices carried) and so does the post-merge ceiling's tax — D1 loses 29 comments / 5
+credits across 9 PRs (f1Delta +0.0022; pre-cap 0.3741 / 0.3731 → capped 0.3763 / 0.3753) and D2 32 / 4 across 8 PRs
+(+0.0077; 0.3415 / 0.3392 → 0.3492 / 0.3471). The order did concentrate the slots — on both draws the budget-7 emission
+reads _above_ the uncapped pool, unlike the arrival-order pair where the cap cost 0.0224 / 0.0243 and 0.0105 / 0.0110 —
+but the agreement distribution it sorted by is smaller here (D1 105 corroborated of 244: `1: 139, 2: 100, 3: 3, 4: 2`;
+D2 100 of 237: `1: 137, 2: 94, 3: 4, 4: 2`) and fewer of them credit a golden. **Diagnostic, recorded without
+changing the rule**: the arrival-order re-cut block in this record is not a counterfactual — on a corroborated-first
+arm the harness numbers `arrival` in the emitted order (all 50 PRs per draw row non-increasing in agreement with
+`arrival` 0..n−1), so re-sorting by `arrival` recovers the emitted reading; the record says so (`counterfactual:
+false` beside a note) and the §406 re-cut stays the arrival-order counterfactual.
+
+**4. Action.** `two-pass-corroborated-first-refused` closes the corroboration-first order as a default candidate: it
+stays an opt-in switch (`ReviewAgent.corroboratedFirst`, `review pr --agent --corroborated-first`, harness
+`agent_corroborated_first`), and no default, floor or target moves — `SHIPPED_AGENT_OPTIONS.corroboratedFirst` stays
+`false` beside `passes: 1`, `fold: 'off'`, `discovery: 0`; Martian all ≥ 0.3858 / Core ≥ 0.3735, AACR 0.3739, EMSE
+0.9827 vs 0.8671 unchanged.
+
+**5. Cost.** Generation spend D1 `$1.885923` (3,710 calls, 25.51M prompt / 0.66M completion tokens, cache hit 0.6232,
+cache-neutral `$4.222583`) and D2 `$1.878653` (3,706 calls, 25.51M prompt / 0.67M completion, cache hit 0.6264,
+cache-neutral `$4.227937`): **$3.764576 for the pair**, inside the $9 ceiling. D1 counters: 704 drafts, 5 filtered, 100
+discovery calls / 125 filed, 2 passes [349, 355]; D2: 677 drafts, 5 filtered, 100 / 130, 2 passes [340, 337].
+
+**6. Instrument.** `scripts/martian-two-pass-corroborated.mjs` (+ `.d.mts`), `benchmarks/martian-two-pass-corroborated.json`
+(Prettier-exempt, `--check` byte for byte, `--assert` green), CI `martian-two-pass-corroborated.yml`; 9 unit cases in
+`the-corroborated-first-pair-is-read-from-its-two-draws` and 6 E2E cases in
+`the-corroborated-first-pair-is-read-against-its-pre-registered-rule`; register row 189.

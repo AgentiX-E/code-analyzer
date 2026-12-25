@@ -1,0 +1,449 @@
+{
+  "version": "martian-two-pass-corroborated-v1",
+  "measuredAt": "2026-12-25",
+  "section": 407,
+  "reDispatch": 409,
+  "budget": 7,
+  "floors": {
+    "all": 0.3858,
+    "core": 0.3735
+  },
+  "preRegistration": {
+    "section": 407,
+    "reDispatch": 409,
+    "commit": "d4c4f529c50d88243e1913ba10b35469b9c17d7a"
+  },
+  "rule": "two-pass-corroborated-first-confirmed when both fresh corroboration-first draws clear both Martian floors (all-173 F1 >= 0.3858, Core-158 F1 >= 0.3735) and pass every acceptance check of §407; two-pass-corroborated-first-refused otherwise. No default, floor or target moves in this round.",
+  "price": {
+    "section": 406,
+    "verdict": "two-pass-corroborated-first-open",
+    "recuts": {
+      "D1": {
+        "all": 0.3958,
+        "core": 0.3846
+      },
+      "D2": {
+        "all": 0.3906,
+        "core": 0.3902
+      }
+    },
+    "meanMargin": {
+      "all": 0.0074,
+      "core": 0.0139
+    },
+    "asRunSpread": {
+      "all": 0.0003,
+      "core": 0.0114
+    }
+  },
+  "draws": [
+    {
+      "key": "D1",
+      "run": "51820149148",
+      "matrix": "benchmarks/martian-pool-matrix-agent-two-pass-corroborated.json",
+      "harness": "benchmarks/martian-harness-agent-two-pass-corroborated.json",
+      "field": "benchmarks/martian-field-agent-two-pass-corroborated.json",
+      "reading": {
+        "comments": 215,
+        "truePositives": 73,
+        "goldens": 173,
+        "precision": 0.3395,
+        "recall": 0.422,
+        "f1": 0.3763,
+        "coreComments": 215,
+        "coreTruePositives": 70,
+        "coreGoldens": 158,
+        "corePrecision": 0.3256,
+        "coreRecall": 0.443,
+        "coreF1": 0.3753,
+        "clearsFloors": false
+      },
+      "fieldReading": {
+        "precision": 0.3395,
+        "recall": 0.422,
+        "f1": 0.3763,
+        "candidates": 215
+      },
+      "fieldMatchesReading": true,
+      "acceptance": {
+        "ok": true,
+        "checks": [
+          {
+            "name": "prsScored",
+            "ok": true,
+            "expected": "50",
+            "actual": 50
+          },
+          {
+            "name": "checkoutFailures",
+            "ok": true,
+            "expected": "0",
+            "actual": 0
+          },
+          {
+            "name": "noRepository",
+            "ok": true,
+            "expected": "0",
+            "actual": 0
+          },
+          {
+            "name": "agent",
+            "ok": true,
+            "expected": "on",
+            "actual": "on"
+          },
+          {
+            "name": "agentFold",
+            "ok": true,
+            "expected": "file",
+            "actual": "file"
+          },
+          {
+            "name": "agentRounds",
+            "ok": true,
+            "expected": "4",
+            "actual": 4
+          },
+          {
+            "name": "agentDiscovery",
+            "ok": true,
+            "expected": "2",
+            "actual": 2
+          },
+          {
+            "name": "agentPasses",
+            "ok": true,
+            "expected": "2",
+            "actual": 2
+          },
+          {
+            "name": "agentCorroboratedFirst",
+            "ok": true,
+            "expected": "on",
+            "actual": "on"
+          },
+          {
+            "name": "fieldCorroboratedFirst",
+            "ok": true,
+            "expected": "on",
+            "actual": "on"
+          },
+          {
+            "name": "emissionBudget",
+            "ok": true,
+            "expected": "7",
+            "actual": 7
+          },
+          {
+            "name": "optionsPasses",
+            "ok": true,
+            "expected": "2",
+            "actual": 2
+          },
+          {
+            "name": "optionsCorroboratedFirst",
+            "ok": true,
+            "expected": "true",
+            "actual": true
+          },
+          {
+            "name": "discoveryCalls",
+            "ok": true,
+            "expected": ">= 50",
+            "actual": 100
+          },
+          {
+            "name": "judgeUnanswered",
+            "ok": true,
+            "expected": "0",
+            "actual": 0
+          }
+        ]
+      },
+      "counters": {
+        "modelCalls": 3710,
+        "toolCalls": 7613,
+        "readChars": 32333460,
+        "draftsFiled": 704,
+        "filtered": 5,
+        "groundingReads": 553,
+        "checkoutFailures": 0,
+        "noRepository": 0,
+        "foldedSites": 112,
+        "foldedConcerns": 280,
+        "foldedRemoved": 168,
+        "discoveryCalls": 100,
+        "discoveryFiled": 125,
+        "discoveryCapped": 0,
+        "passes": 2,
+        "passDrafts": [
+          349,
+          355
+        ]
+      },
+      "agreement": {
+        "counts": {
+          "1": 139,
+          "2": 100,
+          "3": 3,
+          "4": 2
+        },
+        "total": 244,
+        "atLeastTwo": 105
+      },
+      "capTax": {
+        "preCap": {
+          "comments": 244,
+          "truePositives": 78,
+          "f1": 0.3741,
+          "coreF1": 0.3731
+        },
+        "droppedComments": 29,
+        "droppedCredits": 5,
+        "prsOverBudget": 9,
+        "extraRows": 29,
+        "f1Delta": 0.0022,
+        "coreF1Delta": 0.0022
+      },
+      "arrivalRecut": {
+        "reading": {
+          "comments": 215,
+          "truePositives": 73,
+          "goldens": 173,
+          "precision": 0.3395,
+          "recall": 0.422,
+          "f1": 0.3763,
+          "coreComments": 215,
+          "coreTruePositives": 70,
+          "coreGoldens": 158,
+          "corePrecision": 0.3256,
+          "coreRecall": 0.443,
+          "coreF1": 0.3753,
+          "clearsFloors": false
+        },
+        "sameComments": true,
+        "deltaTruePositives": 0,
+        "deltaF1": 0,
+        "deltaCoreF1": 0,
+        "reorderedPrs": 0,
+        "counterfactual": false,
+        "note": "arrival is numbered in the emitted order on a corroborated-first arm, so no pre-order arrival sequence survives to re-cut; the §406 re-cut is the arrival-order counterfactual"
+      }
+    },
+    {
+      "key": "D2",
+      "run": "51820177390",
+      "matrix": "benchmarks/martian-pool-matrix-agent-two-pass-corroborated-repeat.json",
+      "harness": "benchmarks/martian-harness-agent-two-pass-corroborated-repeat.json",
+      "field": "benchmarks/martian-field-agent-two-pass-corroborated-repeat.json",
+      "reading": {
+        "comments": 205,
+        "truePositives": 66,
+        "goldens": 173,
+        "precision": 0.322,
+        "recall": 0.3815,
+        "f1": 0.3492,
+        "coreComments": 205,
+        "coreTruePositives": 63,
+        "coreGoldens": 158,
+        "corePrecision": 0.3073,
+        "coreRecall": 0.3987,
+        "coreF1": 0.3471,
+        "clearsFloors": false
+      },
+      "fieldReading": {
+        "precision": 0.322,
+        "recall": 0.3815,
+        "f1": 0.3492,
+        "candidates": 205
+      },
+      "fieldMatchesReading": true,
+      "acceptance": {
+        "ok": true,
+        "checks": [
+          {
+            "name": "prsScored",
+            "ok": true,
+            "expected": "50",
+            "actual": 50
+          },
+          {
+            "name": "checkoutFailures",
+            "ok": true,
+            "expected": "0",
+            "actual": 0
+          },
+          {
+            "name": "noRepository",
+            "ok": true,
+            "expected": "0",
+            "actual": 0
+          },
+          {
+            "name": "agent",
+            "ok": true,
+            "expected": "on",
+            "actual": "on"
+          },
+          {
+            "name": "agentFold",
+            "ok": true,
+            "expected": "file",
+            "actual": "file"
+          },
+          {
+            "name": "agentRounds",
+            "ok": true,
+            "expected": "4",
+            "actual": 4
+          },
+          {
+            "name": "agentDiscovery",
+            "ok": true,
+            "expected": "2",
+            "actual": 2
+          },
+          {
+            "name": "agentPasses",
+            "ok": true,
+            "expected": "2",
+            "actual": 2
+          },
+          {
+            "name": "agentCorroboratedFirst",
+            "ok": true,
+            "expected": "on",
+            "actual": "on"
+          },
+          {
+            "name": "fieldCorroboratedFirst",
+            "ok": true,
+            "expected": "on",
+            "actual": "on"
+          },
+          {
+            "name": "emissionBudget",
+            "ok": true,
+            "expected": "7",
+            "actual": 7
+          },
+          {
+            "name": "optionsPasses",
+            "ok": true,
+            "expected": "2",
+            "actual": 2
+          },
+          {
+            "name": "optionsCorroboratedFirst",
+            "ok": true,
+            "expected": "true",
+            "actual": true
+          },
+          {
+            "name": "discoveryCalls",
+            "ok": true,
+            "expected": ">= 50",
+            "actual": 100
+          },
+          {
+            "name": "judgeUnanswered",
+            "ok": true,
+            "expected": "0",
+            "actual": 0
+          }
+        ]
+      },
+      "counters": {
+        "modelCalls": 3706,
+        "toolCalls": 7638,
+        "readChars": 32088188,
+        "draftsFiled": 677,
+        "filtered": 5,
+        "groundingReads": 547,
+        "checkoutFailures": 0,
+        "noRepository": 0,
+        "foldedSites": 112,
+        "foldedConcerns": 278,
+        "foldedRemoved": 166,
+        "discoveryCalls": 100,
+        "discoveryFiled": 130,
+        "discoveryCapped": 0,
+        "passes": 2,
+        "passDrafts": [
+          340,
+          337
+        ]
+      },
+      "agreement": {
+        "counts": {
+          "1": 137,
+          "2": 94,
+          "3": 4,
+          "4": 2
+        },
+        "total": 237,
+        "atLeastTwo": 100
+      },
+      "capTax": {
+        "preCap": {
+          "comments": 237,
+          "truePositives": 70,
+          "f1": 0.3415,
+          "coreF1": 0.3392
+        },
+        "droppedComments": 32,
+        "droppedCredits": 4,
+        "prsOverBudget": 8,
+        "extraRows": 32,
+        "f1Delta": 0.0077,
+        "coreF1Delta": 0.0079
+      },
+      "arrivalRecut": {
+        "reading": {
+          "comments": 205,
+          "truePositives": 66,
+          "goldens": 173,
+          "precision": 0.322,
+          "recall": 0.3815,
+          "f1": 0.3492,
+          "coreComments": 205,
+          "coreTruePositives": 63,
+          "coreGoldens": 158,
+          "corePrecision": 0.3073,
+          "coreRecall": 0.3987,
+          "coreF1": 0.3471,
+          "clearsFloors": false
+        },
+        "sameComments": true,
+        "deltaTruePositives": 0,
+        "deltaF1": 0,
+        "deltaCoreF1": 0,
+        "reorderedPrs": 0,
+        "counterfactual": false,
+        "note": "arrival is numbered in the emitted order on a corroborated-first arm, so no pre-order arrival sequence survives to re-cut; the §406 re-cut is the arrival-order counterfactual"
+      }
+    }
+  ],
+  "pair": {
+    "draws": 2,
+    "mean": {
+      "comments": 210,
+      "truePositives": 69.5,
+      "f1": 0.3628,
+      "coreF1": 0.3612
+    },
+    "clearing": {
+      "all": [],
+      "core": [
+        "D1"
+      ]
+    },
+    "allClear": false,
+    "allAccepted": true
+  },
+  "decision": "two-pass-corroborated-first-refused",
+  "next": {
+    "verdict": "the re-cut price does not reproduce when the arm is asked for it",
+    "change": "the device closes as a default candidate; no default, floor or target moves"
+  }
+}

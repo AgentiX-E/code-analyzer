@@ -207,9 +207,15 @@ function ourFieldRow(field) {
 }
 
 /**
- * **The arrival-order re-cut of one draw**: the same pre-cap rows, the same budget, sorted stably by `arrival`
- * ascending before the ceiling is applied — the reading the arm would have emitted had it not been asked for the
- * corroboration-first order. Recorded beside the as-run reading, never used by the decision rule.
+ * **The arrival-order re-cut of one draw**, where the matrix still carries a pre-order arrival sequence: the same
+ * pre-cap rows, the same budget, sorted stably by `arrival` ascending before the ceiling is applied.
+ *
+ * **On a corroborated-first arm there is no such sequence to re-cut.** The harness numbers `arrival` in the emitted
+ * order, and the arm has already sorted the comments by agreement before it numbers them — so re-sorting by `arrival`
+ * recovers the emitted order itself: `reorderedPrs` is 0 and the reading is the as-run one. The block says so rather
+ * than presenting a no-op as a counterfactual (`counterfactual: false` beside the note); the §406 re-cut on the
+ * arrival-order draws stays the arrival-order counterfactual. Recorded beside the as-run reading, never used by the
+ * decision rule.
  */
 export function arrivalRecutOf({ matrix, categories, budget = BUDGET }) {
   const rowsByUrl = new Map();
@@ -232,6 +238,11 @@ export function arrivalRecutOf({ matrix, categories, budget = BUDGET }) {
     deltaF1: rate(reading.f1 - capped.f1),
     deltaCoreF1: rate(reading.coreF1 - capped.coreF1),
     reorderedPrs,
+    counterfactual: reorderedPrs > 0,
+    note:
+      reorderedPrs > 0
+        ? null
+        : 'arrival is numbered in the emitted order on a corroborated-first arm, so no pre-order arrival sequence survives to re-cut; the §406 re-cut is the arrival-order counterfactual',
   };
 }
 
@@ -404,6 +415,14 @@ export function assertTwoPassCorroborated(record) {
     }
     if (draw.arrivalRecut?.reading === undefined)
       throw new Error(`${draw.key} holds no arrival-order re-cut`);
+    if (typeof draw.arrivalRecut.counterfactual !== 'boolean')
+      throw new Error(`${draw.key} arrival re-cut does not say whether it is a counterfactual`);
+    if (draw.arrivalRecut.counterfactual !== draw.arrivalRecut.reorderedPrs > 0)
+      throw new Error(`${draw.key} arrival re-cut counterfactual flag disagrees with reorderedPrs`);
+    if (draw.arrivalRecut.counterfactual === false && typeof draw.arrivalRecut.note !== 'string')
+      throw new Error(
+        `${draw.key} arrival re-cut says there is no counterfactual and names no reason`,
+      );
     if (draw.agreement?.total === undefined || draw.capTax?.droppedComments === undefined)
       throw new Error(`${draw.key} holds no agreement or cap-tax block`);
   }
