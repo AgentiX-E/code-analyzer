@@ -100,7 +100,28 @@ describe('the discovery price is read from the committed draws', () => {
       30, 25,
     ]);
     expect(record.decision).toBe('discovery-open');
-    expect(record.fresh).toBeNull();
+    const fresh = record.fresh as {
+      run: string;
+      verdict: string;
+      reading: { comments: number; truePositives: number; f1: number; coreF1: number };
+      registered: { creditsNeeded: number; precisionNeeded: number };
+      counters: { discoveryCalls: number; discoveryFiled: number };
+      spendUsd: number;
+      judgeUnanswered: number;
+    };
+    expect(fresh).not.toBeNull();
+    expect(fresh.run).toBe('51727874018');
+    expect(fresh.verdict).toBe('above-mean');
+    expect(fresh.reading).toMatchObject({
+      comments: 189,
+      truePositives: 76,
+      f1: 0.4199,
+      coreF1: 0.415,
+    });
+    expect(fresh.registered).toMatchObject({ creditsNeeded: 14, precisionNeeded: 0.14 });
+    expect(fresh.counters).toMatchObject({ discoveryCalls: 50, discoveryFiled: 65 });
+    expect(fresh.judgeUnanswered).toBe(0);
+    expect(fresh.spendUsd).toBeCloseTo(1.029008, 5);
   });
 
   it('refuses a tampered record and a run with no action', () => {

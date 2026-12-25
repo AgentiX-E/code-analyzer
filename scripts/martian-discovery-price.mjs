@@ -32,7 +32,7 @@
 //     node scripts/martian-discovery-price.mjs --check benchmarks/martian-discovery-price.json
 //     node scripts/martian-discovery-price.mjs --assert benchmarks/martian-discovery-price.json
 
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -79,6 +79,18 @@ export const FRESH_VERDICTS = Object.freeze({
 
 /** The incumbent folded draws' mean F1 on both denominators (re-read from §388's committed draws). */
 export const INCUMBENT_MEAN = Object.freeze({ all: 0.3966, core: 0.4007 });
+
+/**
+ * **The fresh draw's committed artifacts.** §397 dispatched one arm on `0e0dc245`; the run's matrix, harness record
+ * and field record are committed beside the price, so `--check` re-derives the fresh reading and its outcome without
+ * a flag. `--fresh` / `--harness` / `--field` / `--run` still name another draw.
+ */
+export const FRESH = Object.freeze({
+  run: '51727874018',
+  matrix: 'benchmarks/martian-pool-matrix-agent-fold-b7-discovery.json',
+  harness: 'benchmarks/martian-harness-agent-fold-b7-discovery.json',
+  field: 'benchmarks/martian-field-agent-fold-b7-discovery.json',
+});
 
 /** The counts each committed draw is pinned at before any dispatch. */
 export const PINS = Object.freeze({
@@ -371,7 +383,7 @@ export function freshOf({
       draftsFiled: Number(counters.draftsFiled ?? 0),
     },
     spendUsd: Number(harness?.generationSpend?.costUsd ?? 0),
-    judgeUnanswered: Number(field?.judge?.unanswered ?? 0),
+    judgeUnanswered: Number(field?.judge?.unanswered ?? field?.judgeUnanswered ?? 0),
     verdict,
   };
 }
@@ -530,20 +542,30 @@ function main(argv) {
     positive: options.positive,
     changed: options.changed,
   });
+  const explicit = options.fresh !== '';
+  const committed =
+    existsSync(local(FRESH.matrix)) &&
+    existsSync(local(FRESH.harness)) &&
+    existsSync(local(FRESH.field))
+      ? { fresh: FRESH.matrix, harness: FRESH.harness, field: FRESH.field, run: FRESH.run }
+      : null;
+  const chosen = explicit
+    ? { fresh: options.fresh, harness: options.harness, field: options.field, run: options.run }
+    : committed;
   const fresh =
-    options.fresh === ''
+    chosen === null
       ? null
       : freshOf({
-          matrix: JSON.parse(readFileSync(local(options.fresh), 'utf8')),
-          harness: JSON.parse(readFileSync(local(options.harness), 'utf8')),
-          field: JSON.parse(readFileSync(local(options.field), 'utf8')),
+          matrix: JSON.parse(readFileSync(local(chosen.fresh), 'utf8')),
+          harness: JSON.parse(readFileSync(local(chosen.harness), 'utf8')),
+          field: JSON.parse(readFileSync(local(chosen.field), 'utf8')),
           names: inputs.names,
           notes: inputs.notes,
           categories: inputs.categories,
-          run: options.run,
-          matrixPath: options.fresh,
-          harnessPath: options.harness,
-          fieldPath: options.field,
+          run: chosen.run,
+          matrixPath: chosen.fresh,
+          harnessPath: chosen.harness,
+          fieldPath: chosen.field,
         });
   const record = discoveryRecord({ ...inputs, fresh });
   const text = `${JSON.stringify(record, null, 2)}\n`;

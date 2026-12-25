@@ -196,5 +196,87 @@
   ],
   "decision": "discovery-open",
   "summary": "discovery-open: added-comment precision needed R-336 0.21 vs 0.3938; R-337 0.23 vs 0.3758",
-  "fresh": null
+  "fresh": {
+    "key": "R-340",
+    "run": "51727874018",
+    "matrix": "benchmarks/martian-pool-matrix-agent-fold-b7-discovery.json",
+    "harness": "benchmarks/martian-harness-agent-fold-b7-discovery.json",
+    "field": "benchmarks/martian-field-agent-fold-b7-discovery.json",
+    "reading": {
+      "comments": 189,
+      "truePositives": 76,
+      "goldens": 173,
+      "f1": 0.4199,
+      "coreTruePositives": 72,
+      "coreGoldens": 158,
+      "coreF1": 0.415
+    },
+    "buckets": {
+      "credited": 76,
+      "cutByBudget": 3,
+      "namedNotCredited": 60,
+      "neverNamed": 34
+    },
+    "addressable": {
+      "neverNamedDiffNamed": 27,
+      "pullRequestsWithAddressable": 16,
+      "maxPerPullRequest": 3,
+      "histogram": {
+        "0": 34,
+        "1": 7,
+        "2": 7,
+        "3": 2
+      }
+    },
+    "incumbentPrecision": 0.4021,
+    "bars": [
+      {
+        "added": 10,
+        "creditsNeeded": 0,
+        "precisionNeeded": 0
+      },
+      {
+        "added": 20,
+        "creditsNeeded": 0,
+        "precisionNeeded": 0
+      },
+      {
+        "added": 50,
+        "creditsNeeded": 4,
+        "precisionNeeded": 0.08
+      },
+      {
+        "added": 100,
+        "creditsNeeded": 14,
+        "precisionNeeded": 0.14
+      },
+      {
+        "added": 150,
+        "creditsNeeded": 23,
+        "precisionNeeded": 0.1533
+      },
+      {
+        "added": 200,
+        "creditsNeeded": 33,
+        "precisionNeeded": 0.165
+      }
+    ],
+    "registered": {
+      "capPerPullRequest": 2,
+      "pullRequests": 50,
+      "maxAdded": 100,
+      "creditsNeeded": 14,
+      "precisionNeeded": 0.14
+    },
+    "counters": {
+      "discoveryCalls": 50,
+      "discoveryFiled": 65,
+      "discoveryCapped": 0,
+      "modelCalls": 1877,
+      "draftsFiled": 353
+    },
+    "spendUsd": 1.029008,
+    "judgeUnanswered": 0,
+    "verdict": "above-mean"
+  }
 }

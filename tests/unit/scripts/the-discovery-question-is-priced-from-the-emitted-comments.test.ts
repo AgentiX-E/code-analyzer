@@ -300,22 +300,47 @@ describe('the decision rule is the incumbent precision and nothing else', () => 
 });
 
 describe('the committed record holds its arithmetic and pins', () => {
-  it('publishes discovery-open and passes its own assertions with no fresh draw yet', () => {
+  it('publishes discovery-open, reads the fresh arm above the incumbent mean, and passes its own assertions', () => {
     const record = committed();
     expect(record.version).toBe(DISCOVERY_VERSION);
     expect(record.budget).toBe(7);
     expect(record.cap).toEqual({ perPullRequest: 2, pullRequests: 50, maxAdded: 100 });
     expect(record.decision).toBe(VERDICTS.open);
-    expect(record.fresh).toBeNull();
     expect(record.draws.map((draw) => draw.key)).toEqual(['R-336', 'R-337']);
     expect(record.draws.map((draw) => draw.registered.precisionNeeded)).toEqual([0.21, 0.23]);
     expect(record.draws.map((draw) => draw.incumbentPrecision)).toEqual([0.3938, 0.3758]);
+    const fresh = record.fresh as unknown as Loose;
+    expect(fresh).not.toBeNull();
+    expect(fresh.run).toBe('51727874018');
+    expect(fresh.verdict).toBe(FRESH_VERDICTS.aboveMean);
+    expect(fresh.reading).toMatchObject({
+      comments: 189,
+      truePositives: 76,
+      f1: 0.4199,
+      coreTruePositives: 72,
+      coreF1: 0.415,
+    });
+    expect(fresh.registered).toEqual({
+      capPerPullRequest: 2,
+      pullRequests: 50,
+      maxAdded: 100,
+      creditsNeeded: 14,
+      precisionNeeded: 0.14,
+    });
+    expect(fresh.counters).toMatchObject({
+      discoveryCalls: 50,
+      discoveryFiled: 65,
+      discoveryCapped: 0,
+    });
     expect(assertDiscoveryPrice(record)).toBe(true);
   });
 
   it('refuses every tampered pin, bucket, bar, histogram and verdict', () => {
     const cases: Array<[string, (record: Loose) => void, RegExp]> = [
       ['version', (r) => (r.version = 'other'), /is not martian-discovery-price-v1/u],
+      ['fresh verdict', (r) => (r.fresh.verdict = FRESH_VERDICTS.refused), /fresh draw verdict/u],
+      ['fresh bar', (r) => (r.fresh.registered.creditsNeeded = 99), /fresh draw registered bar/u],
+      ['fresh calls', (r) => (r.fresh.counters.discoveryCalls = 49), /one discovery question/u],
       ['budget', (r) => (r.budget = 6), /not read at budget 7/u],
       ['cap', (r) => (r.cap.maxAdded = 50), /not read at the registered cap/u],
       ['draw count', (r) => r.draws.pop(), /both committed draws/u],

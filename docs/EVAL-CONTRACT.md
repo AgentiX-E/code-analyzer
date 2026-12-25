@@ -35169,3 +35169,53 @@ Secondary, recorded without changing the rule: the run's discovery calls, filed 
 claims distribute over the 25 / 30 pull requests that carry an addressable golden, the fresh draw's own bucket census
 and bar, and its spend. **No default, floor or target moves in this round.** Targets stay AACR F1 ≥ 0.3739 and Martian
 all ≥ 0.3858 / Core ≥ 0.3735; the EMSE bar (0.9827 vs 0.8671) is untouched. Capability register row **183**.
+
+### 398 R-340 (2026-12-25): reading — one discovery question per pull request clears both floors and beats the incumbent mean on both denominators (§397)
+
+**1. The arm that ran.** One dispatch of `.github/workflows/martian-harness.yml` on
+`0e0dc2456d4a13a19c34705c2d8d864b35abfb86` (run
+[`51727874018`](https://github.com/AgentiX-E/code-analyzer/actions/runs/51727874018), workflow `success`) with the
+§397 inputs: `max_pull_requests: 50`, `agent: on`, `agent_fold: file`, `agent_rounds: 4`, `agent_discovery: on`,
+`emission: shipped`, `emission_budget: 7`, `precap: on`, `competitor: off`, `scope: pull-request`, `lane_set: shipped`,
+`defect_shapes: on`, `context_projection: off`, `cache_prefix: off`, `remarks: off`, `breadth: shared`, `upstream: off`,
+`max_usd: 3`, `max_pairs: 12000`. Acceptance holds: `prsScored` 50, repository lookups with zero failures
+(`checkouts: 49`, `checkoutFailures: 0`, `noRepository: 0`), `configuration.agent: 'on'`, `agentFold: 'file'`,
+`agentRounds: 4`, `emissionBudget: 7`, `agentDiscovery: 2`, `agentArm.counters.discoveryCalls: 50`, judge unanswered
+0 (891 pairs judged, 891 cached), workflow `success`. The device ran as registered: **50 discovery calls, 65 drafts
+filed, 0 capped**; discovery prompt tokens 418 221 / completion 15 565 across the 50 calls, tag spend **$0.066484**.
+
+**2. The reading.**
+
+| denominator | comments | true positives | precision | recall |         F1 | §388 incumbent mean | §397 floor |
+| ----------- | -------: | -------------: | --------: | -----: | ---------: | ------------------: | ---------: |
+| all-173     |      189 |             76 |    0.4021 | 0.4393 | **0.4199** |              0.3966 |     0.3858 |
+| Core-158    |      189 |             72 |    0.3810 | 0.4557 | **0.4150** |              0.4007 |     0.3735 |
+
+Both denominators clear the floors **and** beat the incumbent folded mean: `all` +0.0233 over the mean (+0.0341 over
+the floor), `Core` +0.0143 over the mean (+0.0415 over the floor). Against the two committed draws the pass added
+**+29 / +24 comments** (160 / 165 → 189) and **+13 / +14 true positives** (63 / 62 → 76), lifting emitted precision
+from 0.3938 / 0.3758 to **0.4021**. `generationSpend.costUsd` **$1.029008** (1 877 model calls, 3 848 tool calls,
+16 368 386 read characters, 353 drafts filed, 6 filtered, 324 grounding reads, 20 disambiguations, 60 folded sites /
+153 folded concerns / 93 folded away, cache-hit ratio 0.5863), inside the §397 expectation of $1.05–1.20 and the $3
+ceiling; the discovery call cost $0.066484 of it.
+
+**3. What the new claims did to the buckets.** Buckets on the fresh slice: credited **76**, cut-by-budget **3**,
+named-not-credited **60**, never-named **34**, against R-336 (63 / 4 / 49 / 57) and R-337 (62 / 4 / 62 / 45). The
+never-named bucket fell by **23** and **11** goldens; named-not-credited moved +11 and −2 and cut-by-budget −1 / −1.
+The remaining addressable never-named diff-named population is **27** goldens over **16** pull requests (at most 3 in
+one; histogram 34 / 7 / 7 / 2 for 0 / 1 / 2 / 3), down from 48 over 30 and 38 over 25. On this draw the all-173 floor
+now asks **14** credits at 100 added comments, i.e. **0.14** added precision (table: 10 → 0, 20 → 0, 50 → 4 / 0.08,
+100 → 14 / 0.14, 150 → 23 / 0.1533, 200 → 33 / 0.165) — the pass cleared its own bar at its own cap.
+
+**4. Verdict and what it does not do.** Under the §397 table this is **`above-mean`**: recorded as the device's
+reading above the band. **No default, floor or target moves**: `SHIPPED_AGENT_OPTIONS.discovery` stays `0`, the
+Martian targets stay all ≥ 0.3858 / Core ≥ 0.3735, AACR stays 0.3739, EMSE stays 0.9827 vs 0.8671. A single draw
+carries ±0.025, so the next registration is a **pre-registered repeat of the identical arm**; its own decision table
+decides whether the device is confirmed above the band or returned to inconclusive.
+
+**5. The committed record.** `scripts/martian-discovery-price.mjs` now reads the fresh draw from its committed
+artifacts (`benchmarks/martian-pool-matrix-agent-fold-b7-discovery.json`,
+`benchmarks/martian-harness-agent-fold-b7-discovery.json`,
+`benchmarks/martian-field-agent-fold-b7-discovery.json`; run `51727874018`), applies the outcome table and records it
+under `fresh`; `benchmarks/martian-discovery-price.json` recomputes byte for byte (`--check`) and passes its arithmetic
+and pins (`--assert`). No pinned draw, bar, bucket, histogram or decision of the two committed draws moved.
