@@ -24,6 +24,10 @@ on:
       - 'benchmarks/martian-pool-matrix-agent-fold-b7-discovery.json'
       - 'benchmarks/martian-harness-agent-fold-b7-discovery.json'
       - 'benchmarks/martian-field-agent-fold-b7-discovery.json'
+      - 'benchmarks/martian-discovery-repeat.json'
+      - 'benchmarks/martian-pool-matrix-agent-fold-b7-discovery-repeat.json'
+      - 'benchmarks/martian-harness-agent-fold-b7-discovery-repeat.json'
+      - 'benchmarks/martian-field-agent-fold-b7-discovery-repeat.json'
       - 'benchmarks/martian/golden_comments/**'
       - 'benchmarks/martian/positive_samples.json'
       - 'benchmarks/martian/changed-lines.json'
@@ -56,3 +60,10 @@ jobs:
 
       - name: Assert the pricing record's own arithmetic and pins
         run: node scripts/martian-discovery-price.mjs --assert benchmarks/martian-discovery-price.json
+
+      # **And the repeat's own record**, read from its own three artifacts with the flags that name them.
+      - name: Hold the repeat record to its inputs
+        run: node scripts/martian-discovery-price.mjs --fresh benchmarks/martian-pool-matrix-agent-fold-b7-discovery-repeat.json --harness benchmarks/martian-harness-agent-fold-b7-discovery-repeat.json --field benchmarks/martian-field-agent-fold-b7-discovery-repeat.json --run 51736170319 --check benchmarks/martian-discovery-repeat.json
+
+      - name: Assert the repeat record's own arithmetic and pins
+        run: node scripts/martian-discovery-price.mjs --assert benchmarks/martian-discovery-repeat.json

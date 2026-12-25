@@ -138,6 +138,59 @@ describe('the discovery price is read from the committed draws', () => {
     expect(silent.stderr).toContain('usage: node scripts/martian-discovery-price.mjs');
   });
 
+  it('reproduces the repeat record with its own draw and holds its refused verdict', () => {
+    const repeatPath = join(ROOT, 'benchmarks', 'martian-discovery-repeat.json');
+    const checked = run([
+      '--fresh',
+      'benchmarks/martian-pool-matrix-agent-fold-b7-discovery-repeat.json',
+      '--harness',
+      'benchmarks/martian-harness-agent-fold-b7-discovery-repeat.json',
+      '--field',
+      'benchmarks/martian-field-agent-fold-b7-discovery-repeat.json',
+      '--run',
+      '51736170319',
+      '--check',
+      repeatPath,
+    ]);
+    expect(checked.status).toBe(0);
+    expect(checked.stdout).toContain('recomputes byte for byte');
+    const record = JSON.parse(readFileSync(repeatPath, 'utf8')) as DiscoveryRecord;
+    const fresh = record.fresh as {
+      run: string;
+      verdict: string;
+      reading: {
+        comments: number;
+        truePositives: number;
+        f1: number;
+        coreTruePositives: number;
+        coreF1: number;
+      };
+      registered: { creditsNeeded: number; precisionNeeded: number };
+      counters: { discoveryCalls: number; discoveryFiled: number; discoveryCapped: number };
+      spendUsd: number;
+      judgeUnanswered: number;
+    };
+    expect(fresh.run).toBe('51736170319');
+    expect(fresh.verdict).toBe('refused');
+    expect(fresh.reading).toMatchObject({
+      comments: 201,
+      truePositives: 68,
+      f1: 0.3636,
+      coreTruePositives: 66,
+      coreF1: 0.3677,
+    });
+    expect(fresh.registered).toMatchObject({ creditsNeeded: 24, precisionNeeded: 0.24 });
+    expect(fresh.counters).toMatchObject({
+      discoveryCalls: 50,
+      discoveryFiled: 60,
+      discoveryCapped: 0,
+    });
+    expect(fresh.spendUsd).toBeCloseTo(2.018514, 5);
+    expect(fresh.judgeUnanswered).toBe(0);
+    const asserted = run(['--assert', repeatPath]);
+    expect(asserted.status).toBe(0);
+  });
+
   it('wires the discovery input from the workflow through the harness to the agent option', () => {
     expect(WORKFLOW).toMatch(
       /agent_discovery:\n\s+description: '[^']*'\n\s+required: false\n\s+type: choice\n\s+default: 'off'\n\s+options: \['off', 'on'\]/u,

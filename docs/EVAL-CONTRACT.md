@@ -35251,3 +35251,55 @@ counters, addressable never-named population, bar table and spend. **No default,
 round**: `SHIPPED_AGENT_OPTIONS.discovery` stays `0`, Martian targets stay all ≥ 0.3858 / Core ≥ 0.3735, AACR stays
 0.3739, EMSE stays 0.9827 vs 0.8671. The repeat's record is committed beside the first as
 `benchmarks/martian-discovery-repeat.json` (same instrument, explicit `--fresh`/`--harness`/`--field`/`--run`).
+
+### 400 R-341 (2026-12-25): reading — the discovery repeat misses both floors and the claim does not reproduce (`refused-repeat`)
+
+**1. The arm that ran.** One dispatch of `.github/workflows/martian-harness.yml` on
+`a2cdc8549dfb39a49788322cedab5dc9c9597b83` (run
+[`51736170319`](https://github.com/AgentiX-E/code-analyzer/actions/runs/51736170319), workflow `success`) with the
+§399 inputs identical to §397/§398: `max_pull_requests: 50`, `agent: on`, `agent_fold: file`, `agent_rounds: 4`,
+`agent_discovery: on`, `emission: shipped`, `emission_budget: 7`, `precap: on`, `competitor: off`, `scope: pull-request`,
+`lane_set: shipped`, `defect_shapes: on`, `context_projection: off`, `cache_prefix: off`, `remarks: off`,
+`breadth: shared`, `upstream: off`, `max_usd: 3`, `max_pairs: 12000`. Acceptance holds: `prsScored` 50, `checkouts` 49
+with `checkoutFailures: 0` and `noRepository: 0`, `configuration.agent: 'on'`, `agentFold: 'file'`, `agentRounds: 4`,
+`emissionBudget: 7`, `agentDiscovery: 2`, `agentArm.counters.discoveryCalls: 50`, judge unanswered 0 (975 pairs judged),
+workflow `success`. The device ran as registered: **50 discovery calls, 60 drafts filed, 0 capped**; discovery tag
+spend $0.132541.
+
+**2. The reading.**
+
+| denominator | comments | true positives | precision | recall |         F1 | §388 incumbent mean | §399 floor |
+| ----------- | -------: | -------------: | --------: | -----: | ---------: | ------------------: | ---------: |
+| all-173     |      201 |             68 |    0.3383 | 0.3931 | **0.3636** |              0.3966 |     0.3858 |
+| Core-158    |      201 |             66 |    0.3284 | 0.4177 | **0.3677** |              0.4007 |     0.3735 |
+
+Both floors are missed (all −0.0222, Core −0.0058) and both means are missed (both −0.0330). `generationSpend.costUsd`
+**$2.018514** (1 881 model calls, 3 828 tool calls, 16 297 766 read characters, 361 drafts filed, 4 filtered, 341
+grounding reads, 61 folded sites / 154 folded concerns / 93 folded away, cache-hit ratio 0.5962), inside the $3
+ceiling: tokens are almost identical to the first draw (13 014 815 vs 12 979 472 prompt tokens, hit ratio 0.5962 vs
+0.5863) and the price is **2×** because the first run started at 04:55 UTC (the vendor's half-price window) and the
+repeat at 06:01 UTC (the full-price window).
+
+**3. The two draws side by side.** The first draw (`51727874018`, §398) read 189 comments / 76 TP → 0.4199 / 0.4150
+(**above-mean**); the repeat reads 201 / 68 → 0.3636 / 0.3677. The spread is **0.0563 all / 0.0473 Core**, more than
+twice the ±0.025 single-draw band §397 names, and the two-draw mean **0.3918 / 0.3914** is below the incumbent mean
+**0.3966 / 0.4007**. The extra twelve comments of the repeat bought no extra true positives (76 → 68, −8). Buckets:
+credited 68, cut-by-budget 6, named-not-credited 59, never-named 40 (first draw 76 / 3 / 60 / 34); the remaining
+addressable never-named diff-named population is 32 goldens over 22 pull requests (histogram 28 / 14 / 6 / 2), and the
+all-173 floor asks 24 credits → 0.24 added precision.
+
+**4. Verdict.** Under the §399 table this is **`refused-repeat`**: the repeat misses both floors, the first draw's
+`above-mean` does not reproduce, and the device **closes for this cap** (two new claims per pull request). **No
+default, floor or target moves**: `SHIPPED_AGENT_OPTIONS.discovery` stays `0`, Martian targets stay all ≥ 0.3858 /
+Core ≥ 0.3735, AACR stays 0.3739, EMSE stays 0.9827 vs 0.8671. The lesson recorded for the next registration: the
+variation between two identical dispatches — same arm, same inputs, same model — is larger than the 0.025 band the
+instrument assumed, so a single-draw challenger is a sample, not a result, and any future discovery device must carry a
+repeat in its own pre-registration.
+
+**5. The committed record.** `benchmarks/martian-discovery-repeat.json` is written by the same instrument with
+`--fresh/--harness/--field/--run` naming the repeat's three committed artifacts
+(`martian-pool-matrix-agent-fold-b7-discovery-repeat.json`,
+`martian-harness-agent-fold-b7-discovery-repeat.json`,
+`martian-field-agent-fold-b7-discovery-repeat.json`), recomputes byte for byte (`--check`) and passes its arithmetic
+and pins (`--assert`); `martian-discovery-price.yml` checks both records at $0. The two pinned committed draws, the
+first fresh record and the rule do not move.

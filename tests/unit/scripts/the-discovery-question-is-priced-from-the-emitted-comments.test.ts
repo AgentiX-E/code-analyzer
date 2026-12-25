@@ -335,6 +335,27 @@ describe('the committed record holds its arithmetic and pins', () => {
     expect(assertDiscoveryPrice(record)).toBe(true);
   });
 
+  it('publishes the repeat draw as refused and passes its own assertions', () => {
+    const repeat = JSON.parse(
+      readFileSync(join(ROOT, 'benchmarks', 'martian-discovery-repeat.json'), 'utf8'),
+    ) as DiscoveryRecord;
+    expect(assertDiscoveryPrice(repeat)).toBe(true);
+    const fresh = repeat.fresh as unknown as Record<string, any>;
+    expect(fresh['run']).toBe('51736170319');
+    expect(fresh['verdict']).toBe(FRESH_VERDICTS.refused);
+    expect(fresh['reading']).toMatchObject({
+      comments: 201,
+      truePositives: 68,
+      f1: 0.3636,
+      coreF1: 0.3677,
+    });
+    expect(fresh['counters']).toMatchObject({
+      discoveryCalls: 50,
+      discoveryFiled: 60,
+      discoveryCapped: 0,
+    });
+  });
+
   it('refuses every tampered pin, bucket, bar, histogram and verdict', () => {
     const cases: Array<[string, (record: Loose) => void, RegExp]> = [
       ['version', (r) => (r.version = 'other'), /is not martian-discovery-price-v1/u],
