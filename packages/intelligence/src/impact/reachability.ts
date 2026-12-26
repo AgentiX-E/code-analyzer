@@ -296,18 +296,75 @@ function inJavaPublishedTree(path: string): boolean {
   return JAVA_PUBLISHED_SOURCE.test(path);
 }
 
+/**
+ * A Kotlin source file in a published source set (`src/main/kotlin/…` or a multiplatform set such as
+ * `src/commonMain/kotlin/…`, `src/jvmMain/kotlin/…`).
+ *
+ * **Kotlin libraries are published from a source set, and Kotlin Multiplatform's public API lives in `commonMain`.**
+ * `square/okio@3.19.0` keeps all 41 of its shared files in `okio/src/commonMain/kotlin`, which no entry file names,
+ * so without this rule the published surface was empty and **377 members of the library's API were reported dead**.
+ * Test source sets (`commonTest`, `jvmTest`) do not match.
+ */
+const KOTLIN_PUBLISHED_SOURCE = /(^|\/)src\/(main|[A-Za-z0-9]+Main)\/kotlin\//;
+
+function inKotlinPublishedTree(path: string): boolean {
+  return KOTLIN_PUBLISHED_SOURCE.test(path);
+}
+
+/**
+ * A Kotlin Multiplatform source set that is not the whole module (`src/commonMain/kotlin/…`, not `src/main/kotlin/…`).
+ *
+ * **A shared source set is not a closed world.** `commonMain` compiles into every target, so an `internal` declaration
+ * written there is visible to and called from the module's platform source sets (`jvmMain`, `nativeMain`, …). When the
+ * measured tree is one source set - as `square/okio@3.19.0`'s `okio/src/commonMain/kotlin` is - an internal helper
+ * nothing inside it calls may still be called from a sibling source set: `commonInternalGet`, `commonEqualsConstantTime`,
+ * `decodeHexIgnoreWhitespace` and the three `reverseBytes` overloads all are. Calling them dead on that package alone
+ * reported six live helpers dead. `src/main/kotlin` is the complete module for a JVM library like
+ * `JetBrains/Exposed@0.50.1`, so internal names there remain answerable.
+ */
+const KOTLIN_MULTIPLATFORM_SOURCE = /(^|\/)src\/(?!main\/)[A-Za-z0-9]+Main\/kotlin\//;
+
+function isKotlinModuleVisible(path: string, node: GraphNode): boolean {
+  if (node.properties['visibility'] !== 'internal') return false;
+  if (!KOTLIN_MULTIPLATFORM_SOURCE.test(path)) return false;
+  return /\.kts?$/.test(path) || /kotlin/i.test(String(node.language ?? ''));
+}
+
 /** A member a consumer outside the repository can call, in the language's own notion of visibility. */
 function isPublishedMember(owner: GraphNode, member: GraphNode): boolean {
   const language = String(member.language ?? '');
   if (/^(java|kotlin|groovy)$/i.test(language)) {
+    // **An `expect` declaration is the multiplatform contract itself.** `expect open class ByteString` writes
+    // `internal fun internalGet(pos: Int): Byte` with no body; platform source sets implement it and the shared set
+    // does not call it - a contract member is not dead because its own source set is silent about it.
+    if (member.properties['expect'] === 'true') return true;
+    // **Module-internal members of one multiplatform source set are visible to the rest of the module** - see
+    // `KOTLIN_MULTIPLATFORM_SOURCE`.
+    if (
+      /^kotlin$/i.test(language) &&
+      isKotlinModuleVisible(separatorless(String(member.filePath ?? '')), member)
+    ) {
+      return true;
+    }
     // **A `public` modifier is the export bit**, which the Java provider now records from the `public` keyword itself
     // (before §427 every Java node carried `exported=false` — see `provider.ts`'s `exportedNames` contract).
     if (member.properties['exported'] === 'true') return true;
     // **`protected` is reachable by any subclass**, which may live in another repository, so it is part of the API.
-    if (/\bprotected\b/.test(String(member.signature ?? ''))) return true;
-    // **An interface member is implicitly public** unless it says `private` (Java 9); an interface whose methods were
-    // not published would report its whole contract dead.
-    return owner.label === 'Interface' && !/\bprivate\b/.test(String(member.signature ?? ''));
+    // Kotlin's provider records the visibility keyword as a property because its captures carry no full signature.
+    if (
+      member.properties['visibility'] === 'protected' ||
+      /\bprotected\b/.test(String(member.signature ?? ''))
+    ) {
+      return true;
+    }
+    // **An interface member is implicitly public** unless it says `private` (Java 9) or `internal` (Kotlin); an
+    // interface whose methods were not published would report its whole contract dead.
+    return (
+      owner.label === 'Interface' &&
+      member.properties['visibility'] !== 'private' &&
+      member.properties['visibility'] !== 'internal' &&
+      !/\bprivate\b/.test(String(member.signature ?? ''))
+    );
   }
   return isPublicName(member.name);
 }
@@ -597,6 +654,11 @@ export function computeReachability(
       continue;
     const filePath = node.filePath;
     if (filePath === null) continue;
+    // **A local declaration is not a symbol another file or a caller by name can reach, so "nothing calls it" is not
+    // a finding.** Kotlin local functions (`fun parseTable` inside `fetchAllTables`) and members of anonymous objects
+    // are code the enclosing body runs; asking the dead-code question about them reported three of
+    // `JetBrains/Exposed@0.50.1`'s findings about the language itself.
+    if (node.properties['local'] === 'true') continue;
     // **A heading in a README is not a symbol.** The markdown phase files code blocks and headings as nodes, and a
     // report that carries `src/flask/sansio/README.md: Sansio` as dead code is a report a reader stops trusting.
     if (!isCodeFile(filePath)) continue;
@@ -650,7 +712,13 @@ export function computeReachability(
   // base library's code, which dispatches to the override. A class nothing reaches and nothing publishes keeps its
   // override dead, so the link is from the class rather than a root on the method.
   for (const [memberId, home] of members.classOf) {
-    if (graph.nodes.get(memberId)?.properties['externalBaseOverride'] !== 'true') continue;
+    const member = graph.nodes.get(memberId);
+    if (
+      member?.properties['externalBaseOverride'] !== 'true' &&
+      member?.properties['override'] !== 'true'
+    ) {
+      continue;
+    }
     link(home.classId, memberId);
   }
 
@@ -664,7 +732,7 @@ export function computeReachability(
 
   const published = publishedRoots(graph, rootPath);
   const isPublishedPath = (path: string): boolean =>
-    inPublishedTree(path, published) || inJavaPublishedTree(path);
+    inPublishedTree(path, published) || inJavaPublishedTree(path) || inKotlinPublishedTree(path);
   const entryNames = new Set([...ENTRY_NAMES, ...(options.entryNames ?? [])]);
   const entryFiles = [...ENTRY_FILES, ...(options.entryFiles ?? [])];
   const declared = new Set(options.entryPoints ?? []);
@@ -765,6 +833,29 @@ export function computeReachability(
         nodeId: node.id,
         kind: 'published',
         because: 'it is exported from a published package',
+      });
+      publishedSeeds.push(node.id);
+    }
+    // **An `expect` declaration or a module-internal name in one multiplatform source set is a contract, not an
+    // unpublished implementation.** The expectation is implemented by platform source sets and the internal name is
+    // consumed by them; both are reachable from outside the single source set being analysed even when no line in it
+    // names them.
+    if (
+      isPublishedPath(path) &&
+      (node.properties['expect'] === 'true' || isKotlinModuleVisible(path, node)) &&
+      (node.label === 'Class' ||
+        node.label === 'Interface' ||
+        node.label === 'Enum' ||
+        isCallable(node.label)) &&
+      !members.classOf.has(node.id)
+    ) {
+      roots.push({
+        nodeId: node.id,
+        kind: 'published',
+        because:
+          node.properties['expect'] === 'true'
+            ? 'it is an expect declaration the platform source sets implement'
+            : 'it is module-internal in a multiplatform source set',
       });
       publishedSeeds.push(node.id);
     }

@@ -29,6 +29,10 @@ interface NodeSpec {
   signature?: string;
   /** Set on a method whose `super` call reaches a base member declared outside the checkout. */
   externalBaseOverride?: boolean;
+  visibility?: 'public' | 'internal' | 'private' | 'protected';
+  expect?: boolean;
+  local?: boolean;
+  override?: boolean;
 }
 
 let nextId = 1;
@@ -52,6 +56,10 @@ function makeNode(spec: NodeSpec): GraphNode {
       ...(spec.decoratorNames === undefined ? {} : { decoratorNames: spec.decoratorNames }),
       ...(spec.exported === undefined ? {} : { exported: String(spec.exported) }),
       ...(spec.externalBaseOverride === true ? { externalBaseOverride: 'true' } : {}),
+      ...(spec.visibility === undefined ? {} : { visibility: spec.visibility }),
+      ...(spec.expect === true ? { expect: 'true' } : {}),
+      ...(spec.local === true ? { local: 'true' } : {}),
+      ...(spec.override === true ? { override: 'true' } : {}),
     },
     signature: spec.signature ?? null,
     docstring: null,
@@ -1367,5 +1375,133 @@ describe('the Java published surface', () => {
       makeGraph([tool, run], [{ from: run.id, to: run.id, type: 'CALLS' }]),
     );
     expect(report.published).toEqual([]);
+  });
+});
+
+/**
+ * The Kotlin rules that keep a shared source set's declarations alive.
+ *
+ * **Each is a measured false positive on `square/okio@3.19.0` or `JetBrains/Exposed@0.50.1`.** An `expect` member has
+ * no body in the shared source set and is implemented by platform source sets; an internal helper in `commonMain` is
+ * called by `jvmMain`/`nativeMain`; a local function is reached by the body it sits in, not by a name; and an override
+ * is dispatched from a base declared outside the checkout.
+ */
+describe('Kotlin multiplatform and local declarations', () => {
+  const KOTLIN = 'kotlin';
+  const COMMON = 'okio/src/commonMain/kotlin/okio/ByteString.kt';
+  const MAIN = 'exposed-core/src/main/kotlin/org/jetbrains/exposed/Queries.kt';
+
+  it('keeps an expect member alive although the shared source set writes no body and no caller', () => {
+    const contract = makeNode({
+      name: 'ByteString',
+      file: COMMON,
+      label: 'Class',
+      language: KOTLIN,
+      exported: true,
+      expect: true,
+    });
+    const member = makeNode({
+      name: 'internalGet',
+      file: COMMON,
+      language: KOTLIN,
+      enclosingClass: 'ByteString',
+      visibility: 'private',
+      expect: true,
+    });
+    const report = computeReachability(
+      makeGraph(
+        [contract, member],
+        // A call edge somewhere, because an empty graph is refused as an unanswered question.
+        [{ from: contract.id, to: contract.id, type: 'CALLS' }],
+      ),
+    );
+    expect(report.dead).toEqual([]);
+    expect(report.published.map((symbol) => symbol.name)).toContain('internalGet');
+    expect(report.published.find((symbol) => symbol.name === 'internalGet')?.because).toContain(
+      'public member',
+    );
+  });
+
+  it('keeps module-internal helpers alive in a multiplatform source set but not in a JVM main source tree', () => {
+    const common = makeNode({
+      name: 'commonInternalGet',
+      file: COMMON,
+      language: KOTLIN,
+      visibility: 'internal',
+    });
+    const main = makeNode({
+      name: 'removeLastBatch',
+      file: MAIN,
+      language: KOTLIN,
+      visibility: 'internal',
+    });
+    const report = computeReachability(
+      makeGraph([common, main], [{ from: common.id, to: common.id, type: 'CALLS' }]),
+    );
+    expect(report.dead.map((symbol) => symbol.name)).toEqual(['removeLastBatch']);
+    expect(report.published.map((symbol) => symbol.name)).toEqual(['commonInternalGet']);
+  });
+
+  it('does not ask the dead-code question about a local declaration', () => {
+    const caller = makeNode({
+      name: 'fetchAllTables',
+      file: MAIN,
+      label: 'Function',
+      language: KOTLIN,
+      visibility: 'private',
+      exported: false,
+    });
+    const local = makeNode({
+      name: 'parseTable',
+      file: MAIN,
+      language: KOTLIN,
+      local: true,
+    });
+    const report = computeReachability(
+      makeGraph([caller, local], [{ from: caller.id, to: caller.id, type: 'CALLS' }]),
+    );
+    expect(report.considered).toBe(1);
+    expect(report.dead.map((symbol) => symbol.name)).toEqual(['fetchAllTables']);
+  });
+
+  it('keeps an override alive through its live class and lets a dead class keep its override dead', () => {
+    const liveClass = makeNode({
+      name: 'Transaction',
+      file: MAIN,
+      label: 'Class',
+      language: KOTLIN,
+      exported: true,
+    });
+    const liveOverride = makeNode({
+      name: 'commit',
+      file: MAIN,
+      language: KOTLIN,
+      enclosingClass: 'Transaction',
+      visibility: 'private',
+      override: true,
+    });
+    const deadClass = makeNode({
+      name: 'UnusedIterator',
+      file: MAIN,
+      label: 'Class',
+      language: KOTLIN,
+      visibility: 'private',
+    });
+    const deadOverride = makeNode({
+      name: 'hasNext',
+      file: MAIN,
+      language: KOTLIN,
+      enclosingClass: 'UnusedIterator',
+      visibility: 'private',
+      override: true,
+    });
+    const report = computeReachability(
+      makeGraph(
+        [liveClass, liveOverride, deadClass, deadOverride],
+        [{ from: liveClass.id, to: liveClass.id, type: 'CALLS' }],
+      ),
+    );
+    expect(report.dead.map((symbol) => symbol.name).sort()).toEqual(['UnusedIterator', 'hasNext']);
+    expect(report.published.map((symbol) => symbol.name)).toContain('commit');
   });
 });

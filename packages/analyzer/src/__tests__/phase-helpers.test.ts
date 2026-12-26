@@ -543,6 +543,20 @@ describe('walkDirectory', () => {
     });
   });
 
+  it('counts a PDF that decodes to nothing in the walk report', async () => {
+    await withTempDir(async (dir) => {
+      writeFileSync(join(dir, 'blank.pdf'), 'not really a pdf');
+      const report = { stoppedAtLimit: false, skippedOverSize: 0, skippedUnreadable: 0 };
+      const results: DiscoveredFile[] = [];
+      await walkDirectory(dir, dir, results, [], 1024 * 1024, 1000, {
+        readSource: async (_filePath, language) => (language === 'pdf' ? '' : 'export {};\n'),
+        report,
+      });
+      expect(results).toEqual([]);
+      expect(report.skippedUnreadable).toBe(1);
+    });
+  });
+
   it('returns immediately when the result set is already full', async () => {
     await withTempDir(async (dir) => {
       writeFileSync(join(dir, 'app.ts'), 'export const a = 1;\n');
@@ -1000,6 +1014,49 @@ describe('resolveImportPath — Python modules', () => {
       join(root, 'src', 'main', 'kotlin', 'kotlinx', 'coroutines', 'MainDispatcherLoader.kt'),
     );
 
+    rmSync(root, { recursive: true, force: true });
+  });
+
+  it('resolves a Kotlin import of a top-level function to the file of the package that declares it', () => {
+    // **`import okio.internal.commonReadByte` names a symbol, not a file**, and the shared source set lives in
+    // `src/commonMain/kotlin` while the importer sits in `src/jvmMain/kotlin`: the package directory is searched across
+    // every `src/<main|*Main>/kotlin` root of the module.
+    const root = mkdtempSync(join(tmpdir(), 'ca-resolve-kt-symbol-'));
+    mkdirSync(join(root, 'src', 'jvmMain', 'kotlin', 'okio', 'internal'), { recursive: true });
+    mkdirSync(join(root, 'src', 'commonMain', 'kotlin', 'okio', 'internal'), { recursive: true });
+    mkdirSync(join(root, 'src', 'resources'), { recursive: true });
+    const importer = join(root, 'src', 'jvmMain', 'kotlin', 'okio', 'internal', 'Use.kt');
+    writeFileSync(
+      importer,
+      'package okio.internal\nimport okio.internal.commonReadByte\nfun use() = commonReadByte()\n',
+    );
+    const helper = join(root, 'src', 'commonMain', 'kotlin', 'okio', 'internal', 'Buffer.kt');
+    writeFileSync(helper, 'package okio.internal\ninternal fun commonReadByte(): Byte = 0\n');
+    writeFileSync(
+      join(root, 'src', 'commonMain', 'kotlin', 'okio', 'internal', 'Alpha.kt'),
+      'package okio.internal\ninternal fun other(): Byte = 0\n',
+    );
+
+    expect(resolveImportPath('okio.internal.commonReadByte', importer, root)).toBe(helper);
+    // A symbol no file declares stays unresolved.
+    expect(resolveImportPath('okio.internal.noSuchFunction', importer, root)).toBeNull();
+
+    // The importer outside a `src` tree anchors at the project root, whose `src` may be absent.
+    const loose = join(root, 'Use.kt');
+    writeFileSync(loose, 'import okio.internal.commonReadByte\n');
+    expect(resolveImportPath('okio.internal.commonReadByte', loose, root)).toBe(helper);
+    rmSync(root, { recursive: true, force: true });
+  });
+
+  it('anchors a Python absolute import at the project root when the importer is a root-level module', () => {
+    const root = mkdtempSync(join(tmpdir(), 'ca-resolve-py-root-'));
+    mkdirSync(join(root, 'flask'), { recursive: true });
+    writeFileSync(join(root, 'flask', 'helpers.py'), 'def redirect():\n    return None\n');
+    const importer = join(root, 'app.py');
+    writeFileSync(importer, 'from flask.helpers import redirect\n');
+    expect(resolveImportPath('flask.helpers', importer, root)).toBe(
+      join(root, 'flask', 'helpers.py'),
+    );
     rmSync(root, { recursive: true, force: true });
   });
 

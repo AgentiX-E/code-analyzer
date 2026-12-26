@@ -36768,3 +36768,121 @@ row and records `languages: ["java", "javascript", "python", "typescript"]`.
 **5. Cost.** $0 — no model call. The Java row is measured against pinned downloads (PMD 7.7.0 zip, Joda-Time tag
 `v2.13.0`) with the shipped `pmd` and `javac` tools on a runner; the new CI job downloads one 71 MB tool archive and
 one source tree.
+
+### 428 R-359 (2026-12-26): dead code measured in a fifth language — Kotlin on `JetBrains/Exposed@0.50.1` and `square/okio@3.19.0`, zero findings against detekt 1.23.8's zero, and the product defects the checkouts exposed
+
+**One line.** The Story 10 measurement now covers **eight checkouts in five languages**. On `JetBrains/Exposed@0.50.1`
+(`exposed-core/src/main/kotlin`, 77 files, 68 private functions in the `Kotlin` compiler PSI oracle's universe) and
+`square/okio@3.19.0` (`okio/src/commonMain/kotlin`, 41 files, 13 private functions) the product reports **0 findings**,
+matching **detekt 1.23.8's `UnusedPrivateMember`** (0 findings on both) and the compiler oracle (0 dead on both). Getting
+there exposed **twelve product defects**, measured while Exposed's report fell from **48 findings to 0** and okio's
+shared source set from **71 to 0**: a delegated class body parsed as a trailing lambda swallowed every member of
+`Transaction`; local functions and anonymous-object members were asked a dead-code question; `override` members whose
+base is the JDK (or another artifact) had no caller; top-level `internal` objects and wildcard-imported package helpers
+had no package-scope resolution; same-package Kotlin overloads were joined to one declaration only; companion
+`operator fun invoke` was never called by `Class(args)`; nested object access (`ForUpdateOption.NoForUpdateOption`) lost
+its receiver; same-file extension calls on untyped receivers resolved to nothing; `expect` class members looked like
+bodyless dead code; and `internal` helpers in one Multiplatform source set looked unreachable although sibling platform
+source sets call them. **The assertion load fell from 52 claims to 4 (1.1 % of the competitors' 372)** because the 48
+Exposed false positives carry zero weight now.
+
+**1. What changed** (product and measurement):
+
+1. `packages/analyzer/src/languages/kotlin.ts`: class/object captures carry `expect: 'true'` when the declaration says
+   `expect`; function captures carry `expect: 'true'` for an `expect` declaration or a member of an `expect` class,
+   `extensionReceiver` from the written receiver type before the name (`fun String.toSlash()` → `String`), `override`
+   from the modifier, `async` from `suspend`, and `local: 'true'` when the declaration sits inside a function body,
+   anonymous function, anonymous object or non-delegation lambda. `isDelegationBodyLambda` reads through the
+   tree-sitter-kotlin 0.3.8 misfiling of `class T(...) : Iface by impl { … }` as a trailing lambda, in `walkAndCapture`,
+   `collectExportedNames` and `enclosingClassNameOf`; `isReferenceName` / `simple_identifier` capture records name
+   mentions as `VARIABLE_ACCESS` with the full navigation text (`ForUpdateOption.NoForUpdateOption`).
+2. `packages/analyzer/src/pipeline/phases/scope-resolution.ts`: `kotlinTopLevelSymbolOf` resolves a simple name across
+   the package's top-level declarations; `kotlinExtensions` indexes top-level extension functions per file so a
+   receiver call resolves even when a name has several overloads; `kotlinOverloadsInPackage` joins every same-name
+   overload in the package by arity on each resolved call; a Kotlin `Class(args)` call also links a companion's
+   `operator fun invoke` (`resolution: 'companion-invoke'`); Kotlin calls and mentions accept wildcard imports; a
+   nested-object access resolves through `classMemberOf` or the imported file's nested type; a receiver call matches
+   same-file top-level extension functions by name and arity; and a single imported file declaring an otherwise
+   unresolved callable name is the last fallback.
+3. `packages/analyzer/src/pipeline/phases/cross-file.ts`: a Kotlin wildcard import (`import pkg.*`) expands to every
+   `.kt` file in that package directory (the package is the namespace, not the single file `resolveImportPath`
+   returns), and `IMPORTS` edges are written for every resolved file.
+4. `packages/analyzer/src/pipeline/phase-helpers.ts`: `receiverOf` also reads a receiver from a `VARIABLE_ACCESS`
+   capture, so `ForUpdateOption.NoForUpdateOption` is parsed as a receiver-qualified access; Kotlin `.kt` symbol
+   resolution spans `main` and any `*Main` source set.
+5. `packages/intelligence/src/impact/reachability.ts`: local declarations (`properties.local === 'true'`) are not
+   subjects of the dead-code question; `override: 'true'` links its class to the member the way `externalBaseOverride`
+   does; `expect` members and classes are published surface; `KOTLIN_MULTIPLATFORM_SOURCE` treats module-internal
+   (`internal`) declarations in a shared source set (`src/commonMain/kotlin/…`, not `src/main/kotlin/…`) as visible to
+   the module's other source sets; `KOTLIN_PUBLISHED_SOURCE` already kept the shared tree published.
+6. `packages/shared/src/types/graph.ts`: `visibility` admits `'internal'`.
+7. `scripts/deadcode-oracle-kotlin.java` (new): the official Kotlin compiler's PSI (`kotlin-compiler-embeddable` +
+   `kotlin-stdlib` + `kotlinx-coroutines-core-jvm`), walking `KtNamedFunction` declarations with `private` and
+   `!isLocal()`, counting every name reference in the root, emitting `{privateFunctions, oracleDead, universe}` as
+   JSON. Exposed and okio both emit `oracleDead: []`.
+8. `scripts/lib/deadcode-competitor.mjs` (+ `.d.mts`): `parseDetektFindings` reads
+   `UnusedPrivateMember - [name] at <path>:line:col - Signature=…`; `detektVersion` strips ANSI SGR before matching.
+9. `scripts/dead-code-quality.ts`: `--lang kotlin` runs detekt 1.23.8 with a temporary config enabling only
+   `UnusedPrivateMember` (`UnusedPrivateProperty` off), asserts exit 0, deletes the temporary config/report in
+   `finally`, and runs the PSI oracle from `KOTLIN_ORACLE_CLASSPATH` (required; refuses a run without it). The merged
+   record's comment now names detekt and Kotlin the same way it names the other three languages.
+10. `scripts/dead-code-gate.js`: `FLOORS['JetBrains/Exposed']` and `FLOORS['square/okio']` hold 0 findings with
+    `competitorMinimum: 0` (the observed detekt count on detekt-linted libraries; `assertCompetitorRan` in the quality
+    script still refuses a crashed detekt run), both entries in `VERIFIED` are `[]`, and the language loop adds
+    `kotlin`.
+11. `.github/workflows/dead-code-quality.yml`: a fifth `kotlin` job (Temurin 21, detekt 1.23.8 jar from its pinned
+    release, Kotlin 2.0.21 embeddable compiler/stdlib and coroutines 1.8.1 from Maven Central with printed sha256,
+    Exposed tag `0.50.1`, okio tag `parent-3.19.0`, artifact `dead-code-kotlin` at the single-file layout), the gate
+    needs all five language jobs, the merge records `kotlinMeasuredAt`, requires **8 corpora / 5 languages**, and the
+    trigger paths add `scripts/deadcode-oracle-kotlin.java` and `cross-file.ts`. `.prettierignore` excludes the new
+    Java oracle.
+12. Tests: `kotlin-provider.test.ts` (+14, 144): `expect` class/member facts, `extensionReceiver` for both overloads,
+    local function / local class / local object and anonymous-object member `local` flags, `override` / `suspend`
+    (`async`), delegation body members with `enclosingClass`, a nested lambda four scopes deep, a named argument value,
+    class-header and initializer-lambda declarations, companion public members, parser-less `exportedNames` and a
+    destructuring property. `exported-names.test.ts` (4): Kotlin export collection includes public names and
+    excludes private/internal/protected ones. `reachability.test.ts` (+4, 62): expect member kept alive, internal
+    helper in a Multiplatform source set kept alive while the same visibility in `src/main/kotlin` is a finding, local
+    declaration excluded from `considered`, live class keeps its override alive while a dead class keeps its override
+    dead. New `tests/unit/scripts/a-kotlin-finding-is-read-from-detekt-text.test.ts` (4): detekt line shapes, rule
+    filter, absolute path/line/name, ANSI version banner, exit-0 acceptance and crash refusal. New E2E
+    `a-kotlin-library-keeps-its-shared-source-set-as-the-surface.test.ts`: an okio-shaped `src/commonMain/kotlin`
+    checkout with `expect open class ByteString`, two same-file `toSlash` extensions, wildcard-imported `commonWrite`
+    overloads, nested `ForUpdateOption.NoForUpdateOption`, companion `operator fun invoke`, JDK `override` members and
+    a delegated `Transaction` body; asserts edges and the dead list. Coverage cases in the per-file gate:
+    `phase-helpers.test.ts` (+3, 106), `phase-capture-helpers.test.ts` (+4, 55) and new
+    `scope-resolution-kotlin.test.ts` (14) drive the Kotlin package / module / import / receiver / companion-invoke
+    arms and the walk report; unreachable guards in `kotlin.ts`, `phase-helpers.ts` and `scope-resolution.ts` were
+    removed rather than annotated.
+
+**2. The measurement** (`benchmarks/dead-code.json`, merged from the five language runs):
+
+| repo                | language   | ours  | precision / recall | competitor    | competitor findings | explained | oracle universe / dead | published rescued |
+| ------------------- | ---------- | ----- | ------------------ | ------------- | ------------------- | --------- | ---------------------- | ----------------- |
+| `pallets/flask`     | python     | 2     | 1 / 1              | vulture       | 64                  | 43/59     | 37 / 1                 | 76                |
+| `pallets/werkzeug`  | python     | 2     | 0.5 / 1            | vulture       | 207                 | 104/198   | 107 / 1                | 214               |
+| `colinhacks/zod`    | typescript | 0     | null / null        | ts-prune      | 14                  | 14/14     | 75 / 0                 | 47                |
+| `JodaOrg/joda-time` | java       | 0     | null / null        | pmd 7.7.0     | 2                   | 2/2       | 187 / 0                | 8                 |
+| `preactjs/preact`   | javascript | 0     | null / null        | ts-prune      | 43                  | 33/43     | 33 / 0                 | 22                |
+| `redis/ioredis`     | typescript | 0     | null / null        | ts-prune      | 42                  | 37/42     | 69 / 0                 | 1731              |
+| `JetBrains/Exposed` | kotlin     | **0** | null / null        | detekt 1.23.8 | **0**               | —         | **68 / 0**             | **152**           |
+| `square/okio`       | kotlin     | **0** | null / null        | detekt 1.23.8 | **0**               | —         | **13 / 0**             | **81**            |
+
+On Exposed the graph reports `callEdges` and `considered` with the 48 earlier findings gone; both Kotlin rows report
+`oracleDead = 0`, `oursDead = 0` and `competitorTotal = 0`. `dead-code-gate.js` prints `dead-code-gate: 8 corpora held
+to their floors`; the total assertion load is **4 claims against 372 (1.1 %)**, down from 52 because the 48 Exposed
+findings were false positives.
+
+**3. Cases and verification.** Targeted suites: `kotlin-provider` (144), `exported-names` (4), `reachability` (62),
+`a-java-finding-is-read-from-pmd-text` (6), new `a-kotlin-finding-is-read-from-detekt-text` (4), E2E
+`a-kotlin-parameter-type-resolves-the-call` (1), `kotlin-question-in-a-java-checkout` (2), the new Kotlin
+Multiplatform E2E (1), `phase-helpers` (106), `phase-capture-helpers` (55) and `scope-resolution-kotlin` (14); the
+full typecheck is green and the gate passes on the merged artifact with detekt 1.23.8 and the PSI oracle pinned.
+
+**4. What did not move.** Every floor and target is unchanged: Martian all-173 >= 0.3858 / Core-158 >= 0.3735, AACR >=
+0.3739 (ours 0.4081, competitor same-LLM 0.2144), competitor same-LLM Martian 0.2591, EMSE 0.9827 vs 0.8671. The six
+existing corpora keep their measured rows; the merge adds the two Kotlin rows and records
+`languages: ["java", "javascript", "kotlin", "python", "typescript"]`.
+
+**5. Cost.** $0 — no model call. The Kotlin rows are measured against pinned downloads (detekt 1.23.8 jar, Kotlin
+2.0.21 compiler/stdlib, coroutines 1.8.1, Exposed `0.50.1`, okio `parent-3.19.0`) locally and in CI.

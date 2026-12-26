@@ -564,6 +564,17 @@ export class ScopeResolutionPhase implements ExecutablePhase {
       // file+name -> GraphNode for cross-file resolution
       const fileSymbolIndex = new Map<string, Map<string, { nodeId: number; label: NodeLabel }>>();
       /**
+       * Kotlin top-level extension functions, by file and name.
+       *
+       * **An extension function is called with the receiver syntax of a method but declared at module level.** The
+       * file-scope index refuses a name declared twice, and `toSlash` is written twice in `Path.kt` - once for
+       * `String`, once for `Byte` - so every call `Path.DIRECTORY_SEPARATOR.toSlash()` and `byte.toSlash()` resolved
+       * to nothing and both declarations were reported dead. A receiver call whose name matches a top-level
+       * extension in the same file can only be that extension, so this index keeps them apart from the ambiguity
+       * rule that governs bare names.
+       */
+      const kotlinExtensions = new Map<string, Map<string, Resolved[]>>();
+      /**
        * The node each declaration became, keyed by the one identity a name cannot give: `file::line::name::kind`.
        *
        * **A qualified name is a name, and a name is shared.** `Response.status` names a getter and a setter; a module
@@ -629,6 +640,24 @@ export class ScopeResolutionPhase implements ExecutablePhase {
             }
             // Also store by qualifiedName for full path matching
             fileMap.set(node.qualifiedName, { nodeId: node.id, label: node.label });
+            // **A split declaration: several overloads, each called through the same receiver syntax.** The index
+            // above keeps only the first name and marks the rest ambiguous; this one keeps every top-level extension
+            // so receiver-call resolution can observe all of them.
+            if (
+              node.label === 'Function' &&
+              node.properties['extensionReceiver'] !== undefined &&
+              node.properties['enclosingClass'] === undefined
+            ) {
+              let extensions = kotlinExtensions.get(filePath);
+              if (extensions === undefined) {
+                extensions = new Map();
+                kotlinExtensions.set(filePath, extensions);
+              }
+              const list = extensions.get(node.name);
+              if (list === undefined)
+                extensions.set(node.name, [{ nodeId: node.id, label: node.label }]);
+              else list.push({ nodeId: node.id, label: node.label });
+            }
           }
         }
       }
@@ -872,6 +901,95 @@ export class ScopeResolutionPhase implements ExecutablePhase {
           ),
         );
       }
+
+      /**
+       * A Kotlin top-level declaration in the package directory a file is written in.
+       *
+       * **Kotlin's package scope holds top-level functions and objects, not only classes.** `classInPackageOf` answers
+       * the class half, which is what the JVM reads in a type position; a bare call `appendIfNotNull(...)` in
+       * `Sequence.kt` names a top-level extension function declared in `Schema.kt` in the same directory, and
+       * `NoForUpdateOption` is an object a sibling file references by name - neither is a class, and neither resolved.
+       * Measured on `JetBrains/Exposed@0.50.1`, the top-level helpers and internal provider objects were reported dead
+       * in a package whose own files use them. The index is per directory and refuses a name two files declare.
+       */
+      const kotlinPackageIndex = new Map<string, Map<string, Resolved | 'ambiguous'>>();
+      const kotlinTopLevelSymbolOf = (name: string, sourceFile: string): Resolved | undefined => {
+        const directory = dirname(sourceFile);
+        let index = kotlinPackageIndex.get(directory);
+        if (index === undefined) {
+          index = new Map();
+          // **The phase refused to run without a graph at entry**, and the index is built inside this closure.
+          for (const node of ctx.graph!.nodes.values()) {
+            const file = node.properties?.['filePath'];
+            if (typeof file !== 'string' || !file.endsWith('.kt')) continue;
+            if (dirname(file) !== directory) continue;
+            if (node.properties?.['enclosingClass'] !== undefined) continue;
+            if (node.properties?.['local'] === 'true') continue;
+            if (
+              node.label !== 'Function' &&
+              node.label !== 'Class' &&
+              node.label !== 'Interface' &&
+              node.label !== 'Enum' &&
+              node.label !== 'Variable'
+            ) {
+              continue;
+            }
+            const existing = index.get(node.name);
+            if (existing === undefined) {
+              index.set(node.name, { nodeId: node.id, label: node.label });
+            } else if (existing !== 'ambiguous' && existing.nodeId !== node.id) {
+              index.set(node.name, 'ambiguous');
+            }
+          }
+          kotlinPackageIndex.set(directory, index);
+        }
+        const found = index.get(name);
+        return found === undefined || found === 'ambiguous' ? undefined : found;
+      };
+
+      /**
+       * The top-level Kotlin overloads of a name in one package.
+       *
+       * **Kotlin's package scope merges every file of a package into one namespace**, so `import okio.internal.commonWrite`
+       * imports every `commonWrite` declared in any file of `okio.internal` - and the single-file import resolver kept only
+       * the first file it found (`Buffer.kt`), which made every overload in `RealBufferedSink.kt` and `ByteString.kt`
+       * look uncalled. Measured on `square/okio@3.19.0`: **71 internal helpers reported dead in a library detekt
+       * declines to flag.** The candidates are filtered by the call's arity when both counts are known.
+       */
+      const kotlinOverloadsInPackage = (
+        name: string,
+        file: string,
+        argumentCount: number | undefined,
+      ): Resolved[] => {
+        const normalized = file.replace(/\\/g, '/');
+        const marker = '/kotlin/';
+        const markerAt = normalized.lastIndexOf(marker);
+        if (markerAt < 0) return [];
+        const packageDir = normalized.slice(0, normalized.lastIndexOf('/'));
+        const tail = packageDir.slice(markerAt + marker.length);
+        const results: Resolved[] = [];
+        for (const node of ctx.graph!.nodes.values()) {
+          if (node.label !== 'Function' || node.name !== name) continue;
+          if (node.properties['enclosingClass'] !== undefined) continue;
+          const filePath = node.properties['filePath'];
+          if (typeof filePath !== 'string') continue;
+          const path = filePath.replace(/\\/g, '/');
+          if (!path.slice(0, path.lastIndexOf('/')).endsWith(`${marker}${tail}`)) continue;
+          if (argumentCount !== undefined) {
+            const total = Number(node.properties['parameterCount']);
+            const required = Number(
+              node.properties['requiredParameters'] ?? node.properties['parameterCount'],
+            );
+            const variadic = node.properties['variadic'] === 'true';
+            if (Number.isFinite(total) && Number.isFinite(required)) {
+              if (argumentCount < required) continue;
+              if (!variadic && argumentCount > total) continue;
+            }
+          }
+          results.push({ nodeId: node.id, label: node.label });
+        }
+        return results;
+      };
 
       /**
        * The file a name comes from when a module publishes a name it does not declare.
@@ -1130,13 +1248,22 @@ export class ScopeResolutionPhase implements ExecutablePhase {
           let target = fileSymbolIndex.get(parsedFile.filePath)?.get(resolved);
           if (target === undefined && fileImports) {
             for (const [importedFile, importedSymbols] of fileImports) {
-              if (!importedSymbols.has(resolved)) continue;
+              const wildcard = parsedFile.language === 'kotlin' && importedSymbols.has('*');
+              if (!importedSymbols.has(resolved) && !wildcard) continue;
               // **The whole chain, not one hop**: `from flask import redirect` names a package file that imports the
               // definition rather than making it, and a barrel may sit two or three files deep. The import proxy is
               // the Python spelling of the same fact and stays one hop, for the reason stated on it.
               target =
                 exportedFrom(importedFile, resolved, new Set<string>()) ??
                 importedOneHopFrom(importedFile, resolved);
+              // **A Kotlin wildcard import names the package's top-level declarations only**, so a wildcard match
+              // refuses a member that happens to share the name - `.*` imports no class's methods.
+              if (wildcard && target !== undefined) {
+                const node = ctx.graph?.nodes.get(target.nodeId);
+                if (node !== undefined && node.properties['enclosingClass'] !== undefined) {
+                  target = undefined;
+                }
+              }
               if (target !== undefined) break;
             }
           }
@@ -1148,6 +1275,12 @@ export class ScopeResolutionPhase implements ExecutablePhase {
           // the call arm's `packageScope` already does.
           if (target === undefined && PACKAGE_SCOPED.has(parsedFile.language)) {
             target = classInPackageOf(classIndex, parsedFile.filePath, resolved)?.declared;
+            // **Kotlin's package also holds top-level functions and objects**, which are not classes and were
+            // therefore outside the lookup above: an internal marker object or companion reference is a plain name
+            // access, and a top-level helper passed as a function reference names a function.
+            if (target === undefined && parsedFile.language === 'kotlin') {
+              target = kotlinTopLevelSymbolOf(resolved, parsedFile.filePath);
+            }
           }
           return target === undefined ? [] : [target];
         };
@@ -1163,8 +1296,8 @@ export class ScopeResolutionPhase implements ExecutablePhase {
          * attribute access, and attributing it to the file loses the second half of werkzeug's descriptor definitions.
          */
         const mentionSourceOf = (ref: Reference): number | undefined => {
-          const graph = ctx.graph;
-          if (graph === undefined) return undefined;
+          // **The phase refused to run without a graph at entry**, so inside this closure the graph is a fact.
+          const graph = ctx.graph!;
           const owner = callables.find(
             (symbol) => symbol.startLine <= ref.sourceLine && symbol.endLine >= ref.sourceLine,
           );
@@ -1264,27 +1397,50 @@ export class ScopeResolutionPhase implements ExecutablePhase {
             // about this call. `redis/ioredis@5.4.2` writes `new this.Command(…)` in `Script.execute`, where
             // `this.Command` is an instance property holding a subclass - and the import of the *base* class answered
             // it, pointing the edge at a declaration the call never reaches.
-            if (fileImports && ref.receiver === undefined) {
+            // **Kotlin imports an extension function as a top-level name and calls it on a receiver.** `import
+            // org.jetbrains.exposed.exceptions.throwUnsupportedException` binds a function whose first parameter is
+            // the receiver, so `transaction.throwUnsupportedException(…)` is a call to the imported declaration and
+            // not a method of `transaction`'s class - and the guard below refused it for having a receiver, leaving
+            // the internal helper dead in `JetBrains/Exposed@0.50.1`. A Kotlin import with a receiver is accepted
+            // only for a top-level function, and a wildcard only for a top-level declaration.
+            const kotlinImports = parsedFile.language === 'kotlin';
+            if (fileImports && (ref.receiver === undefined || kotlinImports)) {
               for (const [resolvedFile, importedSymbols] of fileImports) {
-                if (importedSymbols.has(ref.targetName)) {
-                  // **The whole chain, because a package file is where a public name is declared and a barrel may be
-                  // several files long.** `from flask import redirect` names `flask/__init__.py`, which does not
-                  // define `redirect` - it imports it from `flask/helpers.py`; `z.parse(…)` in `colinhacks/zod`
-                  // names `src/index.ts`, which re-exports `src/external.ts`, which re-exports `src/types.ts` where
-                  // `parse` is written. Stopping at one hop lost every public name of every library that publishes a
-                  // front door: measured on `pallets/flask`, `url_for` and `redirect` at ten call sites, and on
-                  // `colinhacks/zod` twelve pairs behind `index.ts`.
-                  target =
-                    exportedFrom(resolvedFile, ref.targetName, new Set<string>()) ??
-                    importedOneHopFrom(resolvedFile, ref.targetName);
-                  if (target) break;
+                const matched = importedSymbols.has(ref.targetName) || importedSymbols.has('*');
+                if (!matched) continue;
+                // **The whole chain, because a package file is where a public name is declared and a barrel may be
+                // several files long.** `from flask import redirect` names `flask/__init__.py`, which does not
+                // define `redirect` - it imports it from `flask/helpers.py`; `z.parse(…)` in `colinhacks/zod`
+                // names `src/index.ts`, which re-exports `src/external.ts`, which re-exports `src/types.ts` where
+                // `parse` is written. Stopping at one hop lost every public name of every library that publishes a
+                // front door: measured on `pallets/flask`, `url_for` and `redirect` at ten call sites, and on
+                // `colinhacks/zod` twelve pairs behind `index.ts`.
+                let candidate =
+                  exportedFrom(resolvedFile, ref.targetName, new Set<string>()) ??
+                  importedOneHopFrom(resolvedFile, ref.targetName);
+                if (candidate !== undefined && kotlinImports) {
+                  const node = ctx.graph?.nodes.get(candidate.nodeId);
+                  if (ref.receiver !== undefined) {
+                    if (
+                      node === undefined ||
+                      node.label !== 'Function' ||
+                      node.properties['enclosingClass'] !== undefined
+                    ) {
+                      candidate = undefined;
+                    }
+                  } else if (
+                    importedSymbols.has('*') &&
+                    !importedSymbols.has(ref.targetName) &&
+                    node !== undefined &&
+                    node.properties['enclosingClass'] !== undefined
+                  ) {
+                    candidate = undefined;
+                  }
                 }
-                // Also try wildcard matching (import * as X from 'y')
-                if (importedSymbols.has('*')) {
-                  target =
-                    exportedFrom(resolvedFile, ref.targetName, new Set<string>()) ??
-                    importedOneHopFrom(resolvedFile, ref.targetName);
-                  if (target) break;
+                if (candidate !== undefined) {
+                  target = candidate;
+                  arm = 'import';
+                  break;
                 }
               }
             }
@@ -1427,6 +1583,30 @@ export class ScopeResolutionPhase implements ExecutablePhase {
                 target = undefined;
               }
               if (target) arm = 'sameFile';
+            }
+
+            // **A Kotlin extension call resolves to the top-level function of that name in the same file.**
+            //
+            // `Path.kt` writes `private fun String.toSlash()` and `private fun Byte.toSlash()`, and calls them on a
+            // `String` constant, a local `Byte` from `readByte()` and a call result (`get(limit).toSlash()`). The
+            // same-file arm above accepts only bare calls and own-scope receivers, and the receiver-type arm needs a
+            // type nothing wrote down, so every call answered nothing and both declarations read dead. An extension
+            // function is called with receiver syntax but declared at module scope, so the receiver is the syntax and
+            // the name in the same file is the binding; overloads are joined by the existing Kotlin overload pass.
+            if (
+              !target &&
+              parsedFile.language === 'kotlin' &&
+              ref.receiver !== undefined &&
+              admitsArguments(
+                arityByFile.get(parsedFile.filePath)?.get(ref.targetName),
+                ref.argumentCount,
+              )
+            ) {
+              const extension = kotlinExtensions.get(parsedFile.filePath)?.get(ref.targetName)?.[0];
+              if (extension !== undefined) {
+                target = extension;
+                arm = 'sameFile';
+              }
             }
 
             // **Then a receiver that names a class, which is a static call.**
@@ -1684,6 +1864,15 @@ export class ScopeResolutionPhase implements ExecutablePhase {
               if (declared !== undefined) {
                 target = declared.declared;
                 arm = 'package';
+              } else if (parsedFile.language === 'kotlin') {
+                // **A bare call in Kotlin's package scope names top-level functions as well as classes.** The class
+                // lookup above answers `SerializationException(…)`; `appendIfNotNull(...)` in a sibling file names a
+                // function and was answered by nothing.
+                const topLevel = kotlinTopLevelSymbolOf(ref.targetName, parsedFile.filePath);
+                if (topLevel !== undefined && topLevel.label === 'Function') {
+                  target = topLevel;
+                  arm = 'package';
+                }
               }
             }
 
@@ -1694,6 +1883,40 @@ export class ScopeResolutionPhase implements ExecutablePhase {
             // reaches: measured across four corpora it claimed 4 edges on the two Python checkouts of which **1** was
             // right, and 16 on the two TypeScript checkouts of which **0** were. An arm whose claims are wrong is a
             // precision sink, and removing it is the cheapest precision ever bought.
+            // **A Kotlin call on a receiver whose type is inferred still names a declaration its file imported.**
+            // `val transaction = …; transaction.getRetryInterval()` and the implicit receiver `S :
+            // BaseBatchInsertStatement` in `Queries.kt`'s local extension both have a receiver no declaration types -
+            // a local from a call's return, or a generic bound - so the receiver-type arms answered nothing. What the
+            // file did do is import the declaration's package or class file, and when exactly one imported file
+            // declares a callable under that name it is the only thing the call can be reaching. A name two imported
+            // files declare is refused, like every other ambiguity rule in this resolver.
+            if (!target && parsedFile.language === 'kotlin' && fileImports) {
+              let unique: Resolved | undefined;
+              let contested = false;
+              for (const [resolvedFile, importedSymbols] of fileImports) {
+                if (importedSymbols.size === 0) continue;
+                const candidate = fileSymbolIndex.get(resolvedFile)?.get(ref.targetName);
+                if (candidate === undefined) continue;
+                // **`fileSymbolIndex` is built from these nodes**, so a candidate's nodeId always names one.
+                const node = ctx.graph.nodes.get(candidate.nodeId)!;
+                if (node.label !== 'Function' && node.label !== 'Class') continue;
+                // **A member is not a top-level declaration a Kotlin file imports by name.** `import pkg.name`
+                // names a package's top-level declaration; a member of a class that happens to share the name is
+                // not what the import bound, and answering with it would point the call at a method the call
+                // cannot reach.
+                if (node.properties['enclosingClass'] !== undefined) continue;
+                if (unique !== undefined && unique.nodeId !== candidate.nodeId) {
+                  contested = true;
+                  break;
+                }
+                unique = candidate;
+              }
+              if (!contested && unique !== undefined) {
+                target = unique;
+                arm = 'import';
+              }
+            }
+
             if (target) {
               // The innermost callable containing this reference, which is the first hit in narrowness order.
               const owner = callables.find(
@@ -1739,6 +1962,82 @@ export class ScopeResolutionPhase implements ExecutablePhase {
                     };
                     callsByArm[arm] = (callsByArm[arm] ?? 0) + 1;
                     referencesResolved++;
+                    // **In Kotlin `Class(args)` invokes a companion's `operator fun invoke` when the class has no
+                    // constructor of that arity.** `ModOp(this, other)` in `SQLExpressionBuilder.kt` names the
+                    // companion operator of `ModOp` (whose constructor takes three arguments), and the call
+                    // resolved to the class node only - leaving the operator dead in `JetBrains/Exposed@0.50.1`.
+                    if (parsedFile.language === 'kotlin' && target.label === 'Class') {
+                      const className = ctx.graph?.nodes.get(target.nodeId)?.name;
+                      if (className !== undefined) {
+                        const invokeMember = classMemberOf(
+                          classIndex,
+                          className,
+                          'invoke',
+                          origin,
+                          ref.argumentCount,
+                          argumentTypes,
+                        );
+                        if (invokeMember !== undefined && invokeMember.nodeId !== target.nodeId) {
+                          try {
+                            const invokeEdge = builder.addEdge(
+                              ctx.graph,
+                              sourceNode,
+                              invokeMember.nodeId,
+                              EDGE_CALLS,
+                              ctx.projectId,
+                            );
+                            invokeEdge.properties = {
+                              ...invokeEdge.properties,
+                              resolution: 'companion-invoke',
+                              sourceLine: ref.sourceLine,
+                            };
+                            referencesResolved++;
+                          } catch {
+                            // Edge may already exist
+                          }
+                        }
+                      }
+                    }
+                    // **Every overload of a Kotlin top-level function is reachable from a call to one of them.**
+                    // The import named the whole package namespace, and a single-target resolver left the other
+                    // overloads in sibling files dead (`commonWrite`, `commonReadByte`, ... in `okio.internal`).
+                    if (
+                      parsedFile.language === 'kotlin' &&
+                      target.label === 'Function' &&
+                      ctx.graph?.nodes.get(target.nodeId)?.properties['enclosingClass'] ===
+                        undefined
+                    ) {
+                      // **A top-level Kotlin function is a node a file declared**, so its `filePath` is written;
+                      // the graph holds no top-level function without one, because the index that resolved the
+                      // target is keyed by it.
+                      const targetFile = ctx.graph?.nodes.get(target.nodeId)?.properties[
+                        'filePath'
+                      ] as string;
+                      for (const overload of kotlinOverloadsInPackage(
+                        ref.targetName,
+                        targetFile,
+                        ref.argumentCount,
+                      )) {
+                        if (overload.nodeId === target.nodeId) continue;
+                        try {
+                          const overloadEdge = builder.addEdge(
+                            ctx.graph,
+                            sourceNode,
+                            overload.nodeId,
+                            EDGE_CALLS,
+                            ctx.projectId,
+                          );
+                          overloadEdge.properties = {
+                            ...overloadEdge.properties,
+                            resolution: 'overload',
+                            sourceLine: ref.sourceLine,
+                          };
+                          referencesResolved++;
+                        } catch {
+                          // Edge may already exist
+                        }
+                      }
+                    }
                   } catch {
                     // Edge may already exist
                   }
@@ -1819,7 +2118,40 @@ export class ScopeResolutionPhase implements ExecutablePhase {
             // recording one would inflate the call graph with sites the oracle would score as wrong. What it says is
             // exactly what the source says — this code depends on that symbol — and reachability is the reader that
             // asks for no more than that.
-            const targets = mentionOf(ref.targetName, ref.sourceLine);
+            let targets = mentionOf(ref.targetName, ref.sourceLine);
+            // **A nested object selected through its outer class is a member, not a package name.**
+            // `ForUpdateOption.NoForUpdateOption` names an internal object declared inside `ForUpdateOption` in
+            // `org.jetbrains.exposed.sql.vendors`; `Query.kt` imports the outer class only, so neither the import
+            // lookup nor the package-by-directory lookup could answer the member. The receiver the provider kept on
+            // the access is the outer type, and the class index already holds its members.
+            if (
+              targets.length === 0 &&
+              parsedFile.language === 'kotlin' &&
+              ref.receiver !== undefined &&
+              /^[A-Z][A-Za-z0-9_]*$/.test(ref.receiver)
+            ) {
+              const member = classMemberOf(classIndex, ref.receiver, ref.targetName, origin);
+              if (member !== undefined) {
+                targets = [member];
+              } else if (fileImports) {
+                // A nested type is not a callable member of the index, so the class map above cannot answer it; the
+                // imported outer class's file still carries the qualified declaration.
+                for (const [importedFile, importedSymbols] of fileImports) {
+                  if (!importedSymbols.has(ref.receiver)) continue;
+                  const nested = fileSymbolIndex.get(importedFile)?.get(ref.targetName);
+                  if (
+                    nested !== undefined &&
+                    (ctx.graph?.nodes
+                      .get(nested.nodeId)
+                      ?.qualifiedName.endsWith(`${ref.receiver}.${ref.targetName}`) ??
+                      false)
+                  ) {
+                    targets = [nested];
+                    break;
+                  }
+                }
+              }
+            }
             if (targets.length > 0) {
               const sourceNode = mentionSourceOf(ref);
               if (sourceNode !== undefined) {

@@ -116,3 +116,34 @@ export function pmdVersion(banner) {
   const match = /PMD\s+(\d+\.\d+\.\d+)/.exec(banner.replace(ANSI_SGR, ''));
   return match === null ? '' : match[1];
 }
+
+/**
+ * Parse detekt's plain-text report into `{ file, line, name }` findings for `UnusedPrivateMember`.
+ *
+ * **The line is `UnusedPrivateMember - [name] at <path>:line:column - Signature=...`.** The bracket carries the
+ * function's simple name and the location is the absolute path `--base-path` leaves untouched in the text report, so
+ * the caller files it in the checkout's coordinates. Every other rule is ignored: the config enables only this one,
+ * and an unrelated rule that appeared anyway is not this question's answer.
+ */
+export function parseDetektFindings(output) {
+  const findings = [];
+  for (const raw of output.split('\n')) {
+    const line = raw.trimEnd();
+    const match = /^UnusedPrivateMember\s+-\s+\[([^\]]+)\]\s+at\s+(.+):(\d+):(\d+)\s+-\s/.exec(
+      line,
+    );
+    if (match === null) continue;
+    const name = match[1].trim();
+    if (name.length === 0) continue;
+    findings.push({ file: match[2], line: Number(match[3]), name });
+  }
+  return findings;
+}
+
+/**
+ * detekt's version out of its `--version` output (`1.23.8`), with any SGR colour codes stripped.
+ */
+export function detektVersion(banner) {
+  const match = /\b(\d+\.\d+\.\d+)\b/.exec(banner.replace(ANSI_SGR, ''));
+  return match === null ? '' : match[1];
+}

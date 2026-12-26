@@ -8,16 +8,17 @@ name: Dead Code Accuracy
 # `pallets/flask@3.0.3` — nine tenths of a published library, which is a report about the question rather than about
 # the code.
 #
-# This job measures the question the way the field measures it, on six real checkouts in four languages, against the
+# This job measures the question the way the field measures it, on eight real checkouts in five languages, against the
 # reference tool of each language, and against a third reader that shares nothing with either:
 #
-#   * **`vulture`** for Python, **`ts-prune`** for TypeScript and JavaScript, and **PMD 7.7.0** (`UnusedPrivateMethod`)
-#     for Java — the tools the field actually uses, run on the same checkout, the same package and the same universe
-#     the product is asked about.
+#   * **`vulture`** for Python, **`ts-prune`** for TypeScript and JavaScript, **PMD 7.7.0** (`UnusedPrivateMethod`)
+#     for Java and **detekt 1.23.8** (`UnusedPrivateMember`) for Kotlin — the tools the field actually uses, run on the
+#     same checkout, the same package and the same universe the product is asked about.
 #   * **`scripts/deadcode-oracle.py`** (CPython's `ast`), **`scripts/deadcode-oracle-ts.mjs`** (the TypeScript parser,
-#     no checker) and **`scripts/deadcode-oracle-java.java`** (`javac`'s own Tree API, single-file source launch) ask
-#     one mechanical question: is this symbol reachable by any route the language offers — a call, a mention, an import,
-#     a re-export from the package entry?
+#     no checker), **`scripts/deadcode-oracle-java.java`** (`javac`'s own Tree API, single-file source launch) and
+#     **`scripts/deadcode-oracle-kotlin.java`** (the official Kotlin compiler's PSI, run against the embeddable
+#     compiler jars) ask one mechanical question: is this symbol reachable by any route the language offers — a call, a
+#     mention, an import, a re-export from the package entry?
 #
 # **Why an oracle per language.** The Python question is "does anything name this private function"; the TypeScript
 # question is not the same one, because a TypeScript module exports its own helpers and `ts-prune` reports *re-export
@@ -40,6 +41,7 @@ on:
       - 'packages/mcp/src/tools/dead-code-detection.ts'
       - 'packages/mcp/src/__tests__/dead-code-e2e.test.ts'
       - 'packages/analyzer/src/pipeline/phases/scope-resolution.ts'
+      - 'packages/analyzer/src/pipeline/phases/cross-file.ts'
       - 'packages/analyzer/src/pipeline/phase-helpers.ts'
       # **The producers, not only the consumer.** The measurement reads edges this repository builds, and half of them
       # are built by a language provider: iteration 83's fix to a published library's false finding was a change to
@@ -51,6 +53,7 @@ on:
       - 'scripts/deadcode-oracle.py'
       - 'scripts/deadcode-oracle-ts.mjs'
       - 'scripts/deadcode-oracle-java.java'
+      - 'scripts/deadcode-oracle-kotlin.java'
       - 'scripts/dead-code-gate.js'
       - 'benchmarks/dead-code.json'
       - '.github/workflows/dead-code-quality.yml'
@@ -70,6 +73,13 @@ env:
   PREACT_TAG: '10.25.4'
   JODA_TAG: 'v2.13.0'
   PMD_VERSION: '7.7.0'
+  EXPOSED_TAG: '0.50.1'
+  # **The upstream tag, not `3.19.0`.** okio's GitHub tags are `parent-<version>`, which is the release the Maven
+  # artifact is cut from.
+  OKIO_TAG: 'parent-3.19.0'
+  DETEKT_VERSION: '1.23.8'
+  KOTLIN_VERSION: '2.0.21'
+  COROUTINES_VERSION: '1.8.1'
 
 jobs:
   python:
@@ -348,9 +358,98 @@ jobs:
           if-no-files-found: error
           retention-days: 90
 
+  kotlin:
+    name: detekt's UnusedPrivateMember and the Kotlin compiler's PSI, on Exposed and okio
+    runs-on: ubuntu-latest
+    # **Twenty-five minutes.** Exposed's `exposed-core` is 77 files and okio's shared source set is 41; what runs slow
+    # is downloading the 56 MB embeddable Kotlin compiler and the 70 MB detekt distribution, not the two parses.
+    timeout-minutes: 25
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
+        with:
+          version: 9.15.0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version-file: .nvmrc
+          cache: 'pnpm'
+
+      # **A JDK, because both readers are JVM programs.** detekt's CLI jar runs on it directly and `javac` launched in
+      # source-file mode compiles the PSI oracle against the Kotlin compiler jars the measurement passes by classpath.
+      - name: Setup JDK
+        uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build all packages
+        run: pnpm build
+
+      - name: Install detekt and the Kotlin compiler jars
+        run: |
+          set -euo pipefail
+          mkdir -p benchmarks/tools
+          cd benchmarks/tools
+          # **Pinned, because the number this job publishes is detekt 1.23.8's.** The compiler jars are the ones the
+          # PSI oracle compiles against: embeddable compiler, stdlib and coroutines, at the versions the local
+          # measurement used.
+          curl -fsSL "https://github.com/detekt/detekt/releases/download/v${DETEKT_VERSION}/detekt-cli-${DETEKT_VERSION}-all.jar" -o detekt-cli-all.jar
+          curl -fsSL "https://repo1.maven.org/maven2/org/jetbrains/kotlin/kotlin-compiler-embeddable/${KOTLIN_VERSION}/kotlin-compiler-embeddable-${KOTLIN_VERSION}.jar" -o kotlin-compiler-embeddable.jar
+          curl -fsSL "https://repo1.maven.org/maven2/org/jetbrains/kotlin/kotlin-stdlib/${KOTLIN_VERSION}/kotlin-stdlib-${KOTLIN_VERSION}.jar" -o kotlin-stdlib.jar
+          curl -fsSL "https://repo1.maven.org/maven2/org/jetbrains/kotlinx/kotlinx-coroutines-core-jvm/${COROUTINES_VERSION}/kotlinx-coroutines-core-jvm-${COROUTINES_VERSION}.jar" -o kotlinx-coroutines-core-jvm.jar
+          sha256sum *.jar | tee -a "$GITHUB_STEP_SUMMARY"
+          java -jar detekt-cli-all.jar --version | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Fetch the two checkouts
+        run: |
+          set -euo pipefail
+          mkdir -p benchmarks/corpora
+          cd benchmarks/corpora
+          curl -fsSL "https://codeload.github.com/JetBrains/Exposed/tar.gz/refs/tags/${EXPOSED_TAG}" -o exposed.tgz
+          curl -fsSL "https://codeload.github.com/square/okio/tar.gz/refs/tags/${OKIO_TAG}" -o okio.tgz
+          sha256sum exposed.tgz okio.tgz | tee -a "$GITHUB_STEP_SUMMARY"
+          tar xzf exposed.tgz
+          tar xzf okio.tgz
+          ls -d Exposed-* okio-*
+
+      - name: Ask both readers the same question
+        env:
+          DETEKT_JAR: ${{ github.workspace }}/benchmarks/tools/detekt-cli-all.jar
+          KOTLIN_ORACLE_CLASSPATH: ${{ github.workspace }}/benchmarks/tools/kotlin-compiler-embeddable.jar:${{ github.workspace }}/benchmarks/tools/kotlin-stdlib.jar:${{ github.workspace }}/benchmarks/tools/kotlinx-coroutines-core-jvm.jar
+        run: |
+          set -euo pipefail
+          exposed_dir=$(ls -d benchmarks/corpora/Exposed-* | head -1)
+          okio_dir=$(ls -d benchmarks/corpora/okio-* | head -1)
+          npx tsx scripts/dead-code-quality.ts \
+            --repo "JetBrains/Exposed=$exposed_dir@exposed-core/src/main/kotlin" \
+            --repo "square/okio=$okio_dir@okio/src/commonMain/kotlin" \
+            --lang kotlin \
+            --out benchmarks/dead-code.json | tee -a "$GITHUB_STEP_SUMMARY"
+          mkdir -p artifact
+          cp benchmarks/dead-code.json artifact/dead-code.json
+
+      - name: Upload the Kotlin half
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: dead-code-kotlin
+          # The same single-file layout the other halves use — see the comment there.
+          path: artifact/dead-code.json
+          if-no-files-found: error
+          retention-days: 90
+
   gate:
     name: Every language held to its floor, and to the ceiling
-    needs: [python, typescript, javascript, java]
+    needs: [python, typescript, javascript, java, kotlin]
     runs-on: ubuntu-latest
     # **Two minutes**: the gate reads a JSON file. It runs as its own job so that a red floor is one line in the checks
     # list rather than a step inside a job whose name is about measurement.
@@ -396,6 +495,12 @@ jobs:
           name: dead-code-java
           path: java-half
 
+      - name: Download the Kotlin half
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: dead-code-kotlin
+          path: kotlin-half
+
       - name: Merge the halves into one record
         run: |
           set -euo pipefail
@@ -415,17 +520,20 @@ jobs:
           const typescript = read('ts-half/dead-code.json');
           const javascript = read('js-half/dead-code.json');
           const java = read('java-half/dead-code.json');
+          const kotlin = read('kotlin-half/dead-code.json');
           const rows = [
             ...python.rows,
             ...typescript.rows,
             ...javascript.rows,
             ...java.rows,
+            ...kotlin.rows,
           ].sort((a, b) => String(a.repo).localeCompare(String(b.repo)));
           const merged = {
             ...python,
             typescriptMeasuredAt: typescript.measuredAt,
             javascriptMeasuredAt: javascript.measuredAt,
             javaMeasuredAt: java.measuredAt,
+            kotlinMeasuredAt: kotlin.measuredAt,
             languages: [...new Set(rows.map((row) => String(row.language)))].sort(),
             corpora: rows.map((row) => ({
               repo: String(row.repo),
@@ -437,10 +545,11 @@ jobs:
               Object.entries(python.byRepo ?? {})
                 .concat(Object.entries(typescript.byRepo ?? {}))
                 .concat(Object.entries(javascript.byRepo ?? {}))
-                .concat(Object.entries(java.byRepo ?? {})),
+                .concat(Object.entries(java.byRepo ?? {}))
+                .concat(Object.entries(kotlin.byRepo ?? {})),
             ),
           };
-          if (merged.corpora.length !== 6 || merged.languages.length !== 4) {
+          if (merged.corpora.length !== 8 || merged.languages.length !== 5) {
             console.error(`merged record has ${merged.corpora.length} corpora and ${merged.languages.length} languages`);
             process.exit(1);
           }

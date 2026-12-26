@@ -143,6 +143,36 @@ export class KotlinProvider extends TreeSitterBaseProvider {
       this.captureUserType(node, captures);
       return;
     }
+    // **A name used as a value is a name the code depends on, and Kotlin captured none of them.** An internal object
+    // referenced as a marker (`value != DefaultValueMarker`), a private provider passed to a base constructor
+    // (`MysqlDataTypeProvider`) or a private enum referenced by name (`MysqlMatchMode.STRICT`) is a use with no call
+    // at all; without a reference the reachability pass reported every provider object of `JetBrains/Exposed@0.50.1`
+    // dead. The declaration names and callee heads are excluded here because their own branches emit them, and the
+    // package/import path is a module name rather than a symbol.
+    if (nodeType === 'simple_identifier' && this.isReferenceName(node)) {
+      // **A member selected through an object is named with the object in front of it.** `ForUpdateOption.NoForUpdateOption`
+      // selects a nested object: `NoForUpdateOption` alone lives in a package the caller never imports, and the
+      // `Class.Member` path is the only spelling that names it. The prefix travels as the capture's text so the
+      // reference carries its receiver, the way a method call's callee does.
+      let text = node.text;
+      const parent = node.parent;
+      if (parent?.type === 'navigation_suffix') {
+        const navigation = parent.parent;
+        if (navigation !== null && navigation.type === 'navigation_expression') {
+          text = navigation.text.trim();
+        }
+      }
+      captures.push({
+        tag: CAPTURE_TAGS.VARIABLE_ACCESS,
+        text,
+        startLine: node.startPosition.row + 1,
+        endLine: node.endPosition.row + 1,
+        startByte: node.startIndex,
+        endByte: node.endIndex,
+        name: node.text,
+        properties: { filePath: this.filePath },
+      });
+    }
     if (nodeType === 'type_parameter') {
       // **A `type_parameter` always writes its name** - `type_parameter_modifiers? type_identifier (':' user_type)?` -
       // so the lookup cannot come back empty and the `!` states the production rather than a hope.
@@ -210,8 +240,15 @@ export class KotlinProvider extends TreeSitterBaseProvider {
         name: nameNode.text,
         properties: {
           filePath: this.filePath,
+          visibility: this.visibilityOf(node),
           ...heritage,
           ...(isObject ? { isObject: 'true' } : {}),
+          // **An `expect` declaration is a multiplatform contract, not an implementation.** `expect open class
+          // ByteString` declares `internalGet` and `write` with no body; platform source sets implement them and the
+          // shared set never calls them directly, so treating the member as unpublished dead reported two members of
+          // `square/okio@3.19.0`'s contract dead. The flag travels so reachability can keep the declaration alive.
+          ...(this.hasModifier(node, 'expect') ? { expect: 'true' } : {}),
+          ...(this.isLocalDeclaration(node) ? { local: 'true' } : {}),
         },
       });
     } else if (nodeType === 'function_declaration') {
@@ -223,6 +260,9 @@ export class KotlinProvider extends TreeSitterBaseProvider {
       // member under the class that encloses it, and this provider emitted no container at all, so a Kotlin method's
       // qualified name was `file:<path>:<name>` and a parameter could not be keyed by `Service.send`.
       const enclosingClass = this.enclosingClassNameOf(node);
+      // **An extension function writes its receiver type before its own name** - `private fun String.toSlash()` -
+      // and that type is what tells an unresolved `receiver.name()` call which top-level declaration it reaches.
+      const extensionReceiver = this.extensionReceiverOf(node, nameNode);
       captures.push({
         tag: CAPTURE_TAGS.FUNCTION_DEF,
         text: nameNode.text,
@@ -233,7 +273,22 @@ export class KotlinProvider extends TreeSitterBaseProvider {
         name: nameNode.text,
         properties: {
           filePath: this.filePath,
+          visibility: this.visibilityOf(node),
           ...(enclosingClass === undefined ? {} : { enclosingClass }),
+          ...(extensionReceiver === undefined ? {} : { extensionReceiver }),
+          // **A member of an `expect` class is part of the expect/actual contract** even when the member itself
+          // writes no modifier: `internalGet` and `write` inside `expect open class ByteString` are declarations
+          // platform source sets implement and call, so the shared source set's silence about them is not death.
+          ...(this.hasModifier(node, 'expect') || this.enclosingClassIsExpect(node)
+            ? { expect: 'true' }
+            : {}),
+          // **`override` is Kotlin's own statement that a member is called through a base contract.** A private
+          // `ResultIterator : Iterator<ResultRow>` overrides `hasNext`, and the base is in the JDK rather than in this
+          // graph, so no `METHOD_OVERRIDES` edge can join the two: the call goes to the interface and the override read
+          // as dead. Reachability treats the property the way it treats a `super` proof - the live class keeps its
+          // override alive - and a class nothing reaches keeps its override dead.
+          ...(this.hasModifier(node, 'override') ? { override: 'true' } : {}),
+          ...(this.isLocalDeclaration(node) ? { local: 'true' } : {}),
           // **`suspend` is Kotlin's word for a function that may be awaited**, and it is one word in a `modifiers`
           // child. Nothing in the graph said it, so a coroutine call read as an ordinary one.
           ...(childrenOf(node).some(
@@ -323,25 +378,212 @@ export class KotlinProvider extends TreeSitterBaseProvider {
     return this.attachDeclaredFacts(decorated);
   }
 
-  protected override checkExported(node: TreeSitterSyntaxNode, symbolName: string): boolean {
+  /**
+   * Kotlin's declared visibility, which is **public when no modifier is written**.
+   *
+   * **The grammar puts the keyword in a `visibility_modifier` child of `modifiers`**, so a declaration that says
+   * nothing - the majority of Kotlin's API - is public, and every `private`, `internal` and `protected` keyword is a
+   * fact of its own. The previous predicate returned `true` for every declaration named, private ones included, so a
+   * library's internal helpers were filed as its exported surface; on `square/okio@3.19.0` **377 members of the
+   * published API were reported dead** because the published surface carried every private helper and no package was
+   * public at all.
+   */
+  private visibilityOf(node: TreeSitterSyntaxNode): string {
+    for (const child of childrenOf(node)) {
+      if (child.type !== 'modifiers') continue;
+      for (const modifier of childrenOf(child)) {
+        if (modifier.type === 'visibility_modifier') return modifier.text.trim();
+      }
+    }
+    return 'public';
+  }
+
+  /** Whether a declaration writes a modifier keyword such as `override` or `open`. */
+  private hasModifier(node: TreeSitterSyntaxNode, keyword: string): boolean {
+    for (const child of childrenOf(node)) {
+      if (child.type !== 'modifiers') continue;
+      for (const modifier of childrenOf(child)) {
+        if (modifier.text.trim() === keyword) return true;
+      }
+    }
+    return false;
+  }
+
+  /**
+   * Whether a `lambda_literal` is really the class body the Kotlin grammar swallowed.
+   *
+   * **tree-sitter-kotlin 0.3.8 reads a delegate whose class body opens on the same line as a call with a trailing
+   * lambda.** `class Transaction(...) : UserDataHolder(), TransactionInterface by transactionImpl { … }` parses the
+   * brace as `transactionImpl { … }` - a `call_expression` with an `annotated_lambda` inside the
+   * `explicit_delegation` - so the class body lives under a `lambda_literal` and every walk that stops at a lambda
+   * (local scope, export collection) treated the members of `Transaction` as locals. Measured on
+   * `JetBrains/Exposed@0.50.1`: the seven public and internal members of `Transaction` in `Transaction.kt` reported
+   * dead, `commit` and `rollback` among them. The lambda is class-body syntax, so the walk reads through it.
+   */
+  private isDelegationBodyLambda(node: TreeSitterSyntaxNode): boolean {
+    let current: TreeSitterSyntaxNode = node;
+    for (let depth = 0; depth < 4; depth++) {
+      const parent: TreeSitterSyntaxNode | null = current.parent;
+      if (parent === null) return false;
+      if (parent.type === 'explicit_delegation') return true;
+      current = parent;
+    }
+    return false;
+  }
+
+  /**
+   * Whether a declaration is a local one - inside a function body or an anonymous object.
+   *
+   * **A local function has no name anything outside can reach, and reporting it dead is reporting the language.**
+   * `fun parseTable(table: Table)` inside `fetchAllTables()` in `SchemaUtils.kt` was two of the findings on Exposed,
+   * beside the local `toLong` in `Query.kt`; none of them is a declaration a dead-code question is about, and the
+   * compiler's own PSI oracle excludes a local by construction. An anonymous object's members are in the same
+   * position: they are reached only as the object moves, never by a qualified name.
+   */
+  private isLocalDeclaration(node: TreeSitterSyntaxNode): boolean {
+    let current = node.parent;
+    while (current !== null) {
+      const type = current.type;
+      if (
+        type === 'function_declaration' ||
+        type === 'anonymous_function' ||
+        type === 'object_literal'
+      ) {
+        return true;
+      }
+      if (type === 'lambda_literal' && !this.isDelegationBodyLambda(current)) return true;
+      current = current.parent;
+    }
+    return false;
+  }
+
+  /**
+   * Whether a `simple_identifier` is a name the code reads rather than one it declares.
+   *
+   * The declaration names were captured by their own branches (a function's own name, a variable's declarator, a
+   * parameter's name), and the callee head of a call is captured as a `FUNCTION_CALL`/`METHOD_CALL` already - a
+   * second capture for the same name would file two references to one site. Import and package paths name modules and
+   * no declaration this graph holds.
+   */
+  private isReferenceName(node: TreeSitterSyntaxNode): boolean {
+    // **A `simple_identifier` is always a child of a parsed production**, so the parent is the node that
+    // says whether this spelling declares or reads; the root is a `source_file` and never reaches here.
+    const parent = node.parent!;
+    const type = parent.type;
+    if (
+      type === 'function_declaration' ||
+      type === 'variable_declaration' ||
+      type === 'parameter' ||
+      type === 'class_parameter' ||
+      type === 'enum_entry'
+    ) {
+      return false;
+    }
+    if (type === 'call_expression' && namedChildrenOf(parent)[0] === node) return false;
+    if (type === 'value_argument' && namedChildrenOf(parent)[0] === node) {
+      // `arg = value` names the parameter an argument binds; it is a label rather than a symbol of its own.
+      const next = namedChildrenOf(parent)[1];
+      if (next !== undefined && next.startIndex > node.endIndex) return false;
+    }
+    if (type === 'identifier') {
+      const owner = parent.parent;
+      if (owner !== null && (owner.type === 'package_header' || owner.type === 'import_header')) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  /**
+   * Collect the file's public declaration names in one walk.
+   *
+   * **Only declarations a consumer can name count as exported**: a public top-level declaration, a public member of a
+   * public class, interface, object or companion object. A member of an internal or private class is not public API even
+   * when it is written without a visibility keyword, and declarations inside function bodies or property initializers are
+   * local. `private`, `internal` and `protected` are excluded; `protected` is a published member of a class rather than
+   * an export (`reachability`'s `isPublishedMember` reads the visibility property for that half).
+   */
+  private collectExportedNames(
+    node: TreeSitterSyntaxNode,
+    containerExported: boolean,
+    names: Set<string>,
+  ): void {
     const nodeType = node.type;
     if (
       nodeType === 'class_declaration' ||
       nodeType === 'object_declaration' ||
-      nodeType === 'function_declaration' ||
-      nodeType === 'property_declaration'
+      nodeType === 'companion_object'
     ) {
-      const nameNode =
-        this.findChild(node, 'type_identifier') ??
-        this.findChild(node, 'simple_identifier') ??
-        this.findChild(node, 'identifier');
-      if (nameNode && nameNode.text === symbolName) return true;
+      const isPublic = this.visibilityOf(node) === 'public';
+      if (containerExported && isPublic && nodeType !== 'companion_object') {
+        // **A class, object or interface always writes its name** - `class_declaration` and `object_declaration`
+        // both carry a direct `type_identifier` child (the grammar's `alias(simple_identifier, type_identifier)`),
+        // and a declaration without one's is an `ERROR` node the walk never reaches.
+        names.add(this.findChild(node, 'type_identifier')!.text);
+      }
+      for (const child of namedChildrenOf(node)) {
+        this.collectExportedNames(child, containerExported && isPublic, names);
+      }
+      return;
     }
-    // Also check children for other exportable nodes
-    for (const child of childrenOf(node)) {
-      if (this.checkExported(child, symbolName)) return true;
+    if (nodeType === 'function_declaration') {
+      if (containerExported && this.visibilityOf(node) === 'public') {
+        // A `function_declaration` always carries its name as a direct `simple_identifier` child.
+        names.add(this.findChild(node, 'simple_identifier')!.text);
+      }
+      return;
     }
-    return false;
+    if (nodeType === 'property_declaration') {
+      if (containerExported && this.visibilityOf(node) === 'public') {
+        const declaration = this.findChild(node, 'variable_declaration');
+        const nameNode =
+          declaration === null ? null : this.findChild(declaration, 'simple_identifier');
+        if (nameNode !== null) names.add(nameNode.text);
+      }
+      return;
+    }
+    // **Error-recovered trees file a broken class body's declarations under `statements`**, so the walk descends
+    // through structural nodes rather than a fixed list of body types; the scopes that hold local declarations are
+    // the three excluded here, and function and property initializers are already stopped above.
+    if (nodeType === 'lambda_literal' && !this.isDelegationBodyLambda(node)) {
+      return;
+    }
+    if (nodeType === 'anonymous_function' || nodeType === 'object_literal') {
+      return;
+    }
+    for (const child of namedChildrenOf(node)) {
+      this.collectExportedNames(child, containerExported, names);
+    }
+  }
+
+  override exportedNames(source: string): Set<string> | null {
+    if (!this.parser || !this.languageGrammar) return null;
+    // **`cachedTree` answers `null` only when there is no parser**, which the guard above already refused, so the
+    // tree is what the walk reads and the second null check the first draft carried was a branch no input takes.
+    const tree = this.cachedTree(source)!;
+    const names = new Set<string>();
+    this.collectExportedNames(tree.rootNode, true, names);
+    return names;
+  }
+
+  /**
+   * Read through the grammar's `ERROR` spans rather than handing the file to the regex reader.
+   *
+   * **tree-sitter-kotlin (0.3.8) cannot read a primary constructor written with the `constructor` keyword** -
+   * `class ByteString internal constructor(...) : Serializable { … }` - and turns the rest of the class into a
+   * `statements` block under one error. The regex reader loses every call in the class, so `square/okio@3.19.0`'s
+   * 20 `jvmMain` / `commonMain` platform files (the KMP `actual` classes, which all use that constructor form) indexed
+   * with **zero call edges into their shared implementations and reported 94 internal helpers dead**. The recovered
+   * tree still carries every declaration and call, and the provider's walk records them.
+   */
+  protected override readsThroughErrors(): boolean {
+    return true;
+  }
+
+  protected override checkExported(node: TreeSitterSyntaxNode, symbolName: string): boolean {
+    const names = new Set<string>();
+    this.collectExportedNames(node, true, names);
+    return names.has(symbolName);
   }
 
   /** Public wrapper for checkExported used by direct tests. */
@@ -574,7 +816,7 @@ export class KotlinProvider extends TreeSitterBaseProvider {
       if (
         current.type === 'function_declaration' ||
         current.type === 'anonymous_function' ||
-        current.type === 'lambda_literal'
+        (current.type === 'lambda_literal' && !this.isDelegationBodyLambda(current))
       ) {
         return undefined;
       }
@@ -676,6 +918,35 @@ export class KotlinProvider extends TreeSitterBaseProvider {
       if (WRITTEN_TYPE_NODES.has(child.type)) return child.text;
     }
     return undefined;
+  }
+
+  /**
+   * The receiver type an extension function writes before its own name, from `fun String.toSlash()` to `String`.
+   *
+   * **The receiver is the first written type before the name, and the return type is the one after the parameter
+   * list**, so the two cannot be confused by position: only children that start before the name are considered.
+   */
+  private extensionReceiverOf(
+    node: TreeSitterSyntaxNode,
+    nameNode: TreeSitterSyntaxNode,
+  ): string | undefined {
+    for (const child of childrenOf(node)) {
+      if (child.startIndex >= nameNode.startIndex) break;
+      if (WRITTEN_TYPE_NODES.has(child.type)) return child.text;
+    }
+    return undefined;
+  }
+
+  /** Whether the nearest enclosing class or object declaration says `expect`. */
+  private enclosingClassIsExpect(node: TreeSitterSyntaxNode): boolean {
+    let current = node.parent;
+    while (current !== null) {
+      if (current.type === 'class_declaration' || current.type === 'object_declaration') {
+        return this.hasModifier(current, 'expect');
+      }
+      current = current.parent;
+    }
+    return false;
   }
 
   /** File what a declaration says it returns and how many arguments it takes, keyed the way a capture is. */

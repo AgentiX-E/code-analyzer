@@ -140,7 +140,7 @@ export interface NodeProperties {
   cognitiveComplexity?: number;
   parameterCount?: number;
   isAsync?: boolean;
-  visibility?: 'public' | 'private' | 'protected';
+  visibility?: 'public' | 'internal' | 'private' | 'protected';
   isAbstract?: boolean;
   isStatic?: boolean;
   isConst?: boolean;
@@ -318,7 +318,7 @@ export interface SymbolDefinition {
   docstring?: string;
   containerName?: string;
   isExported: boolean;
-  visibility?: 'public' | 'private' | 'protected';
+  visibility?: 'public' | 'internal' | 'private' | 'protected';
   properties: Record<string, unknown>;
 }
 

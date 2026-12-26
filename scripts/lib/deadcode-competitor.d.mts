@@ -37,3 +37,16 @@ export function parsePmdFindings(output: string): PmdFinding[];
 
 /** The `x.y.z` version out of PMD's banner, or the empty string when the banner does not name one. */
 export function pmdVersion(banner: string): string;
+
+/** A finding parsed out of detekt's plain-text report. */
+export interface DetektFinding {
+  readonly file: string;
+  readonly line: number;
+  readonly name: string;
+}
+
+/** Parse detekt's text report into findings for the `UnusedPrivateMember` rule. */
+export function parseDetektFindings(output: string): DetektFinding[];
+
+/** The `x.y.z` version out of detekt's `--version` output, or the empty string when absent. */
+export function detektVersion(banner: string): string;

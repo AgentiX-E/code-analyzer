@@ -114,12 +114,33 @@ describe('exportedNames agrees with the predicate it replaces', () => {
     expect(collected.has('declared')).toBe(false);
   }, 600_000);
 
-  it('hands the question back for a language whose exports are not export_statement nodes', async () => {
-    // **The failure this contract was changed for.** A provider that overrides `checkExported` for another syntax
-    // must not be told "this file exports nothing" by the base collector; `null` selects the predicate fallback.
+  it('collects the Kotlin public names and refuses the private, internal and protected ones', async () => {
+    // **Kotlin's visibility is a keyword, not a statement.** `private fun secret` and `internal fun shared` are
+    // not part of a library's surface, while a public member of a public class is. `exportedNames` walks the tree
+    // for exactly that, and `null` now means the provider has no answer rather than "Kotlin is unsupported".
     const provider = await getOrLoadProvider('kotlin');
     expect(provider).not.toBeNull();
     if (!provider) return;
-    expect(provider.exportedNames?.('fun f() {}')).toBeNull();
+    const names = provider.exportedNames?.(
+      [
+        'package demo',
+        'class Outer {',
+        '  fun run() {}',
+        '  private fun secret() {}',
+        '  internal fun shared() {}',
+        '  protected fun kept() {}',
+        '}',
+        'private fun top() {}',
+        'fun visible() {}',
+      ].join('\n'),
+    );
+    expect(names).not.toBeNull();
+    expect(names?.has('Outer')).toBe(true);
+    expect(names?.has('run')).toBe(true);
+    expect(names?.has('visible')).toBe(true);
+    expect(names?.has('secret')).toBe(false);
+    expect(names?.has('shared')).toBe(false);
+    expect(names?.has('kept')).toBe(false);
+    expect(names?.has('top')).toBe(false);
   }, 600_000);
 });

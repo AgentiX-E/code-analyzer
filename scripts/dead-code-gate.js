@@ -78,6 +78,20 @@ const FLOORS = {
   // `2` rather than the default ten because this rule is narrower than vulture — it asks only about private methods,
   // and a run that failed to install PMD prints zero, which the floor still refuses.
   'JodaOrg/joda-time': { findings: 0, recall: null, confirmed: 0, competitorMinimum: 2 },
+  // **Kotlin measured with detekt 1.23.8 `UnusedPrivateMember` on `JetBrains/Exposed@0.50.1`
+  // (`exposed-core/src/main/kotlin`, 77 files, 68 private functions in the oracle's universe).** Both the oracle and
+  // detekt report zero dead private functions on a detekt-linted library, and the product reports zero too: the 48
+  // findings this corpus once carried were the delegate body lambda swallowing `Transaction`'s members, local
+  // functions, `override` members whose base is the JDK, package-level wildcards and companion `invoke` - each fixed
+  // in R-359. `competitorMinimum: 0` is the observed count; `assertCompetitorRan` in the quality script still refuses
+  // a detekt run that crashed.
+  'JetBrains/Exposed': { findings: 0, recall: null, confirmed: 0, competitorMinimum: 0 },
+  // **Kotlin Multiplatform's shared source set, `square/okio@3.19.0` (`okio/src/commonMain/kotlin`, 41 files, 13
+  // private functions in the oracle's universe).** detekt reports zero and so does the product after R-359: extension
+  // calls (`String.toSlash`, `Byte.toSlash`), `expect` class members (`ByteString.internalGet`, `write`), and
+  // module-internal helpers consumed by `jvmMain`/`nonJvmMain`/`appleMain` (`commonInternalGet`,
+  // `commonEqualsConstantTime`, `decodeHexIgnoreWhitespace`, `reverseBytes`) are no longer reported dead.
+  'square/okio': { findings: 0, recall: null, confirmed: 0, competitorMinimum: 0 },
 };
 
 /**
@@ -97,6 +111,8 @@ const VERIFIED = {
   'colinhacks/zod': [],
   'redis/ioredis': [],
   'JodaOrg/joda-time': [],
+  'JetBrains/Exposed': [],
+  'square/okio': [],
 };
 
 /** The competitor must have run at all: a crashed tool is not a tool that found nothing. */
@@ -115,7 +131,7 @@ function check(artifact) {
     return messages;
   }
   const languages = new Set(rows.map((row) => String(row.language)));
-  for (const language of ['python', 'typescript', 'javascript', 'java']) {
+  for (const language of ['python', 'typescript', 'javascript', 'java', 'kotlin']) {
     if (!languages.has(language)) {
       messages.push(`no corpus was measured for ${language}: that language is unmeasured`);
     }

@@ -117,18 +117,38 @@ export class CrossFilePhase implements ExecutablePhase {
 
         // Resolve each import to a file path
         for (const imp of fileImports) {
-          const resolvedFile = resolveImportPath(
-            imp.source,
-            parsedFile.filePath,
-            ctx.rootPath,
-            packageRoots,
-          );
+          // **A Kotlin wildcard import names every top-level declaration of a package, which live in any file of the
+          // package directory.** `import org.jetbrains.exposed.sql.*` in `SQLServerDialect.kt` is how a subpackage
+          // reaches `appendIfNotNull` in `Schema.kt`; a single-file resolver found no `sql.kt` and returned nothing,
+          // so every call through the wildcard was unanswered and the internal helper read as dead. The files are
+          // collected from the checkout itself across the module's `main`/`*Main` source sets.
+          let resolvedFiles: string[];
+          let importedSymbols = imp.names;
+          if (lang === 'kotlin' && imp.type === 'wildcard' && imp.source.length > 0) {
+            const packagePath = imp.source.split('.').join('/');
+            const escaped = packagePath.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+            const pattern = new RegExp(
+              `/src/(main|[A-Za-z0-9]+Main)/kotlin/${escaped}/[^/]+\\.kt$`,
+            );
+            resolvedFiles = [...contentCache.keys()]
+              .filter((file) => pattern.test(file.replace(/\\/g, '/')))
+              .sort();
+            importedSymbols = ['*'];
+          } else {
+            const resolvedFile = resolveImportPath(
+              imp.source,
+              parsedFile.filePath,
+              ctx.rootPath,
+              packageRoots,
+            );
+            resolvedFiles = resolvedFile ? [resolvedFile] : [];
+          }
 
           resolvedImports.push({
             sourceFile: parsedFile.filePath,
             importPath: imp.source,
-            importedSymbols: imp.names,
-            resolvedFiles: resolvedFile ? [resolvedFile] : [],
+            importedSymbols,
+            resolvedFiles,
             semantics:
               imp.type === 'reexport'
                 ? imp.names.includes('*')
@@ -144,12 +164,12 @@ export class CrossFilePhase implements ExecutablePhase {
               : {}),
           });
 
-          // Create IMPORTS edge if resolved
-          if (resolvedFile && ctx.graph) {
+          // Create IMPORTS edges for every resolved file
+          if (ctx.graph) {
             const sourceFileNodeId = ctx.graph.fileIndex.get(parsedFile.filePath);
-            const targetFileNodeId = ctx.graph.fileIndex.get(resolvedFile);
-
-            if (sourceFileNodeId && targetFileNodeId) {
+            for (const resolvedFile of resolvedFiles) {
+              const targetFileNodeId = ctx.graph.fileIndex.get(resolvedFile);
+              if (!sourceFileNodeId || !targetFileNodeId) continue;
               const builder = new GraphBuilder(null as unknown as InMemoryGraphStore);
               try {
                 builder.addEdge(

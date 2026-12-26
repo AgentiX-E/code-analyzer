@@ -1,7 +1,7 @@
 // @code-analyzer/analyzer — Pipeline Phase Helpers
 
 import { createHash } from 'node:crypto';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { readFile, readdir, stat } from 'node:fs/promises';
 import { basename, dirname, relative, resolve, join, sep } from 'node:path';
 
@@ -483,8 +483,16 @@ export function receiverOf(
   // **`new x.Y()` names `x` exactly as `x.Y()` does.** The tag carries the receiver, and a construction site is its own
   // tag - so every `new` on a member was resolved by name alone, which is how `new this.Command(…)` in
   // `redis/ioredis`'s `Script.execute` reached the *imported* base class instead of the property that holds the
-  // subclass the call actually runs.
-  if (tag !== CAPTURE_TAGS.METHOD_CALL && tag !== CAPTURE_TAGS.NEW_EXPRESSION) return undefined;
+  // subclass the call actually runs. **A Kotlin access through an object carries the same path** -
+  // `ForUpdateOption.NoForUpdateOption` selects a nested object of a class the file imports - and dropping the prefix
+  // left the access to a bare name no package lookup could answer.
+  if (
+    tag !== CAPTURE_TAGS.METHOD_CALL &&
+    tag !== CAPTURE_TAGS.NEW_EXPRESSION &&
+    tag !== CAPTURE_TAGS.VARIABLE_ACCESS
+  ) {
+    return undefined;
+  }
   if (typeof text !== 'string') return undefined;
   const cut = text.lastIndexOf('.');
   if (cut <= 0) return undefined;
@@ -952,7 +960,9 @@ function resolveJavaType(
   extensions: readonly string[] = ['.java'],
 ): string | null {
   const segments = specifier.split('.').filter((part) => part.length > 0);
-  const base = packageAnchor(segments[0] ?? '', sourceFile, projectRoot);
+  // **The guard above admits only `a.b.C`**, so the first segment is written; the fallback the first draft carried
+  // was a branch no import could take.
+  const base = packageAnchor(segments[0] as string, sourceFile, projectRoot);
   const dotted = segments.join(sep);
   // **Kotlin's imports are Java's** - `import kotlinx.coroutines.internal.MainDispatcherLoader` is a dotted package path
   // and the file is `MainDispatcherLoader.kt` - so the same anchoring applies and only the extension differs. Without
@@ -961,6 +971,48 @@ function resolveJavaType(
   for (const extension of extensions) {
     const candidate = join(base, `${dotted}${extension}`);
     if (existsSync(candidate)) return candidate;
+  }
+  // **A Kotlin import names a symbol, not only a file.** `import okio.internal.commonReadByte` names a top-level
+  // function declared in `okio/internal/Buffer.kt`; no file is called `commonReadByte.kt`, so the type rule found
+  // nothing and **every call from okio's `jvmMain` actuals into its `commonMain` helpers was unresolved**, leaving the
+  // shared implementation dead in a published library. Kotlin allows a package's top-level functions and properties to
+  // live in any file of that package, so the package directory is searched for the one that declares the name.
+  if (extensions.includes('.kt') && segments.length >= 2) {
+    const simple = segments[segments.length - 1] as string;
+    const escaped = simple.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    // **A declaration line states the name before any `=`** - an expression body (`fun use() = commonReadByte()`)
+    // mentions the helper on the same line, and a pattern that only asked for the keyword before it resolved
+    // `import okio.internal.commonReadByte` to the importing file itself.
+    const declaration = new RegExp(
+      `\\b(?:fun|val|var|class|object|interface|typealias)\\b[^\\n=]*\\b${escaped}\\b`,
+    );
+    const packagePath = segments.slice(0, -1).join(sep);
+    // **Kotlin Multiplatform's packages span source sets.** A file in `src/jvmMain/kotlin` imports
+    // `okio.internal.commonReadByte` from `src/commonMain/kotlin/okio/internal/Buffer.kt`; the importing set's own
+    // `okio/internal` directory does not exist, so the package is searched across every `src/<main|*Main>/kotlin` root
+    // of the module, the importer's own first.
+    const directories = dirname(sourceFile).split(sep);
+    const srcIndex = directories.lastIndexOf('src');
+    const moduleRoot = srcIndex > 0 ? directories.slice(0, srcIndex).join(sep) : projectRoot;
+    const sourceRoots = [base];
+    const srcDir = join(moduleRoot, 'src');
+    if (existsSync(srcDir)) {
+      for (const set of readdirSync(srcDir).sort()) {
+        if (set !== 'main' && !/[A-Za-z0-9]Main$/.test(set)) continue;
+        const root = join(srcDir, set, 'kotlin');
+        if (existsSync(root) && !sourceRoots.includes(root)) sourceRoots.push(root);
+      }
+    }
+    for (const root of sourceRoots) {
+      const packageDir = join(root, packagePath);
+      if (!existsSync(packageDir)) continue;
+      for (const file of readdirSync(packageDir)
+        .filter((name) => name.endsWith('.kt'))
+        .sort()) {
+        const candidate = join(packageDir, file);
+        if (declaration.test(readFileSync(candidate, 'utf8'))) return candidate;
+      }
+    }
   }
   return null;
 }
@@ -1013,7 +1065,9 @@ function resolvePythonModule(
     for (let level = 1; level < dots; level += 1) base = dirname(base);
     bases.push(base);
   } else {
-    bases.push(packageAnchor(segments[0] ?? '', sourceFile, projectRoot));
+    // **An absolute specifier that reached here wrote a first segment**; only a relative one has an empty
+    // `segments`, and that is the other arm.
+    bases.push(packageAnchor(segments[0] as string, sourceFile, projectRoot));
     // **A checkout of a library holds the library, and its own tests import it by name.** `from flask import redirect`
     // in `examples/tutorial/flaskr/auth.py` names the *installed* flask, so a resolver anchored at the importing file
     // looked for `<root>/flask/__init__.py` and found nothing: measured on `pallets/flask` 3.0.3, every import from
@@ -1038,7 +1092,7 @@ function resolvePythonModule(
   // conventions - none of which is where `examples/tutorial/flaskr` lives. A relative import is already anchored at
   // its own package, so this arm is only for an absolute one.
   if (dots === 0) {
-    for (const root of rootsFor(roots, segments[0] ?? '')) {
+    for (const root of rootsFor(roots, segments[0] as string)) {
       for (const candidate of moduleCandidates(root, relative)) {
         if (existsSync(candidate)) return candidate;
       }

@@ -32,6 +32,8 @@ import { ambiguousNamesFromUniverse } from './lib/deadcode-ambiguity.mjs';
 import {
   assertCompetitorRan,
   competitorConfig,
+  detektVersion,
+  parseDetektFindings,
   parsePmdFindings,
   pmdVersion,
 } from './lib/deadcode-competitor.mjs';
@@ -49,7 +51,7 @@ interface RepoArgument {
   package: string;
 }
 
-type Lang = 'python' | 'typescript' | 'javascript' | 'java';
+type Lang = 'python' | 'typescript' | 'javascript' | 'java' | 'kotlin';
 
 interface Finding {
   file: string;
@@ -247,7 +249,9 @@ async function measure(repo: RepoArgument, language: Lang): Promise<Record<strin
         ? /\.(js|jsx|mjs|cjs)$/
         : language === 'java'
           ? /\.java$/
-          : /\.[cm]?[jt]sx?$/;
+          : language === 'kotlin'
+            ? /\.kt$/
+            : /\.[cm]?[jt]sx?$/;
   const inUniverse = (filePath: string): boolean =>
     (filePath.startsWith(`${packageRoot}${sep}`) || filePath === packageRoot) &&
     ownLanguage.test(filePath);
@@ -400,6 +404,87 @@ async function measure(repo: RepoArgument, language: Lang): Promise<Record<strin
     );
     const parsed = JSON.parse(oracleRaw.slice(oracleRaw.indexOf('{'))) as {
       privateMethods: number;
+      oracleDead: { file: string; line: number; name: string }[];
+      universe: { file: string; line: number; name: string }[];
+    };
+    oracleDead = new Set(parsed.oracleDead.map((item) => `${pkg}/${item.file}::${item.name}`));
+    oracleUniverse = new Set(parsed.universe.map((item) => `${pkg}/${item.file}::${item.name}`));
+    oracleUniverseEntries = parsed.universe;
+  } else if (language === 'kotlin') {
+    // **detekt 1.23.8 is the Kotlin reference rule set, and `UnusedPrivateMember` is its question.** The repository's
+    // own config is replaced by a temporary one that enables exactly this rule, so the measurement is the rule and not
+    // whichever style rules a corpus happens to configure. `square/okio@3.19.0` and `JetBrains/Exposed@0.50.1` are
+    // detekt-linted projects, so a clean checkout is the honest expected result and a finding on one is a finding about
+    // this product's understanding of the published surface.
+    competitorName = 'detekt';
+    const detektJar = process.env['DETEKT_JAR'] ?? 'detekt-cli-all.jar';
+    competitorVersion = detektVersion(run('java', ['-jar', detektJar, '--version'], repo.path));
+    const stamp = `${String(process.pid)}-${String(Date.now())}`;
+    const report = join(tmpdir(), `code-analyzer-detekt-${stamp}.txt`);
+    const config = join(tmpdir(), `code-analyzer-detekt-${stamp}.yml`);
+    writeFileSync(
+      config,
+      [
+        'build:',
+        '  maxIssues: 1000',
+        'style:',
+        '  UnusedPrivateMember:',
+        '    active: true',
+        '  UnusedPrivateProperty:',
+        '    active: false',
+        '',
+      ].join('\n'),
+    );
+    let detektOutput: string;
+    try {
+      const raw = run(
+        'java',
+        [
+          '-jar',
+          detektJar,
+          '--input',
+          packageRoot,
+          '--config',
+          config,
+          '--report',
+          `txt:${report}`,
+          '--base-path',
+          repo.path,
+        ],
+        repo.path,
+      );
+      assertCompetitorRan(competitorName, raw, [0]);
+      detektOutput = existsSync(report) ? readFileSync(report, 'utf8') : '';
+    } finally {
+      rmSync(report, { force: true });
+      rmSync(config, { force: true });
+    }
+    competitor = parseDetektFindings(detektOutput).map((finding) => ({
+      ...finding,
+      file: repoPath(repo.path, resolve(repo.path, finding.file)),
+    }));
+    // **The oracle is the official Kotlin compiler's PSI, loaded from jars the tool does not ship with.** Its universe
+    // is private functions and its question is whether the name occurs as a reference anywhere in the package, the
+    // same question detekt asks; `KOTLIN_ORACLE_CLASSPATH` is the three jars the workflow pins beside detekt.
+    const oracleClasspath = process.env['KOTLIN_ORACLE_CLASSPATH'] ?? '';
+    if (oracleClasspath.length === 0) {
+      throw new Error(
+        'KOTLIN_ORACLE_CLASSPATH must name kotlin-compiler-embeddable, kotlin-stdlib and kotlinx-coroutines-core-jvm for the Kotlin oracle',
+      );
+    }
+    const oracleRaw = run(
+      'java',
+      [
+        '-cp',
+        oracleClasspath,
+        resolve('scripts', 'deadcode-oracle-kotlin.java'),
+        '--root',
+        packageRoot,
+      ],
+      process.cwd(),
+    );
+    const parsed = JSON.parse(oracleRaw.slice(oracleRaw.indexOf('{'))) as {
+      privateFunctions: number;
       oracleDead: { file: string; line: number; name: string }[];
       universe: { file: string; line: number; name: string }[];
     };
@@ -591,9 +676,10 @@ async function main(): Promise<void> {
     language !== 'python' &&
     language !== 'typescript' &&
     language !== 'javascript' &&
-    language !== 'java'
+    language !== 'java' &&
+    language !== 'kotlin'
   )
-    throw new Error(`--lang must be python, typescript, javascript or java`);
+    throw new Error(`--lang must be python, typescript, javascript, java or kotlin`);
   // **Optional, because each repository may name its own package** with `path@package`.
   const pkg = args('package')[0] ?? '';
   const out = arg('out', 'benchmarks/dead-code.json');
@@ -683,9 +769,11 @@ async function main(): Promise<void> {
     })),
     comment:
       'Story 10 measured against the reference dead-code tool of each language — vulture for Python, ts-prune for ' +
-      'TypeScript and JavaScript, PMD 7 (UnusedPrivateMethod) for Java — on the same checkouts, the same package and ' +
+      'TypeScript and JavaScript, PMD 7 (UnusedPrivateMethod) for Java, detekt 1.23.8 (UnusedPrivateMember) for ' +
+      'Kotlin — on the same checkouts, the same package and ' +
       "the same universe. Both sides are scored over the oracle's decidable universe and nothing else: private " +
-      'functions for Python, module-scope declarations for TypeScript and JavaScript, private methods for Java, with ' +
+      'functions for Python and Kotlin, module-scope declarations for TypeScript and JavaScript, private methods for ' +
+      'Java, with ' +
       'a re-export from the package entry counting as publication. Claims outside that universe are neither right ' +
       'nor wrong and are reported as `outside`. The public half is reported as the disagreement it is, with the root ' +
       'that keeps each symbol alive.',

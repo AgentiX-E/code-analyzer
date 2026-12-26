@@ -10,6 +10,8 @@ import { describe, it, expect } from 'vitest';
 
 import {
   attachDecorators,
+  argumentCountOf,
+  argumentNamesOf,
   captureTagToNodeLabel,
   captureTagToReferenceKind,
   groupCaptures,
@@ -391,5 +393,63 @@ describe('attachDecorators', () => {
       makeCapture(CAPTURE_TAGS.DECORATOR, { startLine: 9, name: 'Trailing' }),
     ]);
     expect(method.properties?.['decoratorNames']).toBe('A,B');
+  });
+
+  it('drops a decorator with no definition after it, and one that names nothing', () => {
+    // A decorator with no definition at or after it attaches to nothing rather than to the next file's first symbol.
+    expect(() =>
+      attachDecorators([makeCapture(CAPTURE_TAGS.DECORATOR, { name: 'Orphan' })]),
+    ).not.toThrow();
+    const method = makeCapture(CAPTURE_TAGS.METHOD_DEF, {
+      startLine: 4,
+      properties: { filePath: 'Api.java' },
+    });
+    const nameless = makeCapture(CAPTURE_TAGS.DECORATOR, { startLine: 3, text: '' });
+    attachDecorators([nameless, method]);
+    expect(method.properties?.['decoratorNames']).toBeUndefined();
+  });
+
+  it('takes a decorator name from its text when the capture carries no name', () => {
+    const method = makeCapture(CAPTURE_TAGS.METHOD_DEF, {
+      startLine: 4,
+      properties: { filePath: 'Api.java' },
+    });
+    const decorator = makeCapture(CAPTURE_TAGS.DECORATOR, { startLine: 3, text: 'Route' });
+    delete (decorator as { name?: string }).name;
+    attachDecorators([decorator, method]);
+    expect(method.properties?.['decoratorNames']).toBe('Route');
+  });
+});
+
+// ---------------------------------------------------------------------------
+// argumentCountOf / argumentNamesOf
+// ---------------------------------------------------------------------------
+
+describe('argumentCountOf', () => {
+  it('reads a non-negative integer and refuses anything else', () => {
+    const withCount = (value: string | undefined) =>
+      makeCapture(CAPTURE_TAGS.FUNCTION_CALL, {
+        properties: value === undefined ? {} : { argumentCount: value },
+      });
+    expect(argumentCountOf(withCount(undefined))).toBeUndefined();
+    expect(argumentCountOf(withCount('2'))).toBe(2);
+    expect(argumentCountOf(withCount('0'))).toBe(0);
+    expect(argumentCountOf(withCount('-1'))).toBeUndefined();
+    expect(argumentCountOf(withCount('two'))).toBeUndefined();
+  });
+});
+
+describe('argumentNamesOf', () => {
+  it('reads a JSON array of non-empty strings and refuses every other blob', () => {
+    const withNames = (value: string | undefined) =>
+      makeCapture(CAPTURE_TAGS.FUNCTION_CALL, {
+        properties: value === undefined ? {} : { argumentNames: value },
+      });
+    expect(argumentNamesOf(withNames(undefined))).toBeUndefined();
+    expect(argumentNamesOf(withNames('["a","b"]'))).toEqual(['a', 'b']);
+    expect(argumentNamesOf(withNames('not json'))).toBeUndefined();
+    expect(argumentNamesOf(withNames('{"a":1}'))).toBeUndefined();
+    expect(argumentNamesOf(withNames('[""]'))).toBeUndefined();
+    expect(argumentNamesOf(withNames('["a",2]'))).toBeUndefined();
   });
 });

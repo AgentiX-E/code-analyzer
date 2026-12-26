@@ -1070,3 +1070,179 @@ describe('a Kotlin call site', () => {
     ).toBe(undefined);
   });
 });
+
+/**
+ * The declaration facts a Kotlin member's liveness depends on.
+ *
+ * **Each of these was a false dead-code finding measured on `JetBrains/Exposed@0.50.1` or `square/okio@3.19.0`** - a
+ * delegate body parsed as a lambda, a local function filed as a method, a JDK override nobody calls by name, an
+ * `expect` member with no body, and an extension function whose receiver type is what makes the call a call.
+ */
+describe('a Kotlin declaration fact', () => {
+  const reader = new KotlinProvider();
+  const functions = (source: string) =>
+    reader.parse(source, 'Facts.kt').filter((capture) => capture.tag === CAPTURE_TAGS.FUNCTION_DEF);
+  const classes = (source: string) =>
+    reader.parse(source, 'Facts.kt').filter((capture) => capture.tag === CAPTURE_TAGS.CLASS_DEF);
+
+  it('files an `expect` class and its bodyless members as the multiplatform contract', () => {
+    const source = [
+      'expect open class ByteString {',
+      '  internal fun internalGet(pos: Int): Byte',
+      '  internal fun write(buffer: Buffer, offset: Int, byteCount: Int)',
+      '}',
+    ].join('\n');
+    expect(classes(source)[0]?.properties?.['expect']).toBe('true');
+    const members = functions(source);
+    expect(members.map((member) => member.name)).toEqual(['internalGet', 'write']);
+    expect(members.every((member) => member.properties?.['expect'] === 'true')).toBe(true);
+  });
+
+  it('does not mark an ordinary class or function `expect`', () => {
+    const source = 'class Plain {\n  fun run() {}\n}\nfun top() {}';
+    expect(classes(source)[0]?.properties?.['expect']).toBeUndefined();
+    expect(functions(source).every((fn) => fn.properties?.['expect'] === undefined)).toBe(true);
+  });
+
+  it('records the receiver type an extension function writes', () => {
+    const [stringExtension, byteExtension, plain] = functions(
+      [
+        'private fun String.toSlash(): ByteString = TODO()',
+        'private fun Byte.toSlash(): ByteString = TODO()',
+        'fun run() {}',
+      ].join('\n'),
+    );
+    expect(stringExtension?.properties?.['extensionReceiver']).toBe('String');
+    expect(byteExtension?.properties?.['extensionReceiver']).toBe('Byte');
+    expect(plain?.properties?.['extensionReceiver']).toBeUndefined();
+  });
+
+  it('marks a local function and an anonymous object member `local`, and a class member not', () => {
+    const source = [
+      'class Holder {',
+      '  fun member() {',
+      '    fun localHelper() {}',
+      '    val anon = object : Runnable { override fun run() {} }',
+      '  }',
+      '}',
+    ].join('\n');
+    const byName = new Map(functions(source).map((capture) => [capture.name, capture]));
+    expect(byName.get('member')?.properties?.['local']).toBeUndefined();
+    expect(byName.get('member')?.properties?.['enclosingClass']).toBe('Holder');
+    expect(byName.get('localHelper')?.properties?.['local']).toBe('true');
+    expect(byName.get('run')?.properties?.['local']).toBe('true');
+  });
+
+  it('reads an override as a contract proof and a suspend function as async', () => {
+    const source = [
+      'class Transaction {',
+      '  override fun commit() {}',
+      '  suspend fun await() {}',
+      '}',
+    ].join('\n');
+    const byName = new Map(functions(source).map((capture) => [capture.name, capture]));
+    expect(byName.get('commit')?.properties?.['override']).toBe('true');
+    expect(byName.get('commit')?.properties?.['async']).toBeUndefined();
+    expect(byName.get('await')?.properties?.['async']).toBe('true');
+    expect(byName.get('await')?.properties?.['override']).toBeUndefined();
+  });
+
+  it('reads through a delegated class body lambda rather than filing its members as locals', () => {
+    // **tree-sitter-kotlin 0.3.8 parses `class T : Iface by impl { … }` as a call with a trailing lambda**; every
+    // member of `Transaction` was filed local and reported dead until the walk learned this shape.
+    const source = [
+      'class Transaction : UserDataHolder(), TransactionInterface by impl {',
+      '  fun commit() {}',
+      '  private fun rollback() {}',
+      '}',
+    ].join('\n');
+    const members = functions(source);
+    expect(members.map((member) => member.name)).toEqual(['commit', 'rollback']);
+    expect(members.every((member) => member.properties?.['local'] === undefined)).toBe(true);
+    expect(members.every((member) => member.properties?.['enclosingClass'] === 'Transaction')).toBe(
+      true,
+    );
+  });
+
+  it('marks a local class and a local object declaration as local, keeping its own name', () => {
+    const source = [
+      'class Holder {',
+      '  fun build() {',
+      '    class Local',
+      '    object LocalObj',
+      '  }',
+      '}',
+    ].join('\n');
+    const specs = reader.parse(source, 'Holder.kt');
+    const byName = new Map(
+      specs.filter((c) => c.tag === CAPTURE_TAGS.CLASS_DEF).map((c) => [c.name, c]),
+    );
+    expect(byName.get('Holder')?.properties?.['local']).toBeUndefined();
+    expect(byName.get('Local')?.properties?.['local']).toBe('true');
+    expect(byName.get('LocalObj')?.properties?.['local']).toBe('true');
+    expect(byName.get('LocalObj')?.properties?.['isObject']).toBe('true');
+  });
+
+  it('marks a function declared inside a lambda as local, even four scopes deep', () => {
+    const source = [
+      'class Holder {',
+      '  fun build() {',
+      '    run { run { run { run { fun deep() {} } } } }',
+      '  }',
+      '}',
+    ].join('\n');
+    const byName = new Map(functions(source).map((capture) => [capture.name, capture]));
+    expect(byName.get('deep')?.properties?.['local']).toBe('true');
+    expect(byName.get('build')?.properties?.['local']).toBeUndefined();
+  });
+
+  it('marks a class declared inside a top-level initializer lambda as local', () => {
+    const specs = reader.parse('val factory = { class InFactory }\n', 'Factory.kt');
+    const local = specs.find((c) => c.tag === CAPTURE_TAGS.CLASS_DEF && c.name === 'InFactory');
+    expect(local?.properties?.['local']).toBe('true');
+  });
+
+  it('forwards the value of a named argument as a reference and not its label', () => {
+    const refs = reader
+      .parse('fun build() { register(arg = value) }\n', 'Build.kt')
+      .filter((c) => c.tag === CAPTURE_TAGS.VARIABLE_ACCESS);
+    expect(refs.map((c) => c.name)).toEqual(['value']);
+  });
+
+  it('does not export declarations written inside a class-header lambda or initializer object', () => {
+    const header = 'class A : Base({ val hidden = 1 }) { fun shown() {} }\n';
+    expect([...(reader.exportedNames(header) ?? [])]).toEqual(['A', 'shown']);
+    const init = 'class A { init { register(object : Base { fun hidden() {} }) } }\n';
+    expect([...(reader.exportedNames(init) ?? [])]).toEqual(['A']);
+  });
+
+  it("exports a companion object's public members but neither private ones nor its own name", () => {
+    const source = [
+      'class A {',
+      '  companion object {',
+      '    fun shown() {}',
+      '    private fun hidden() {}',
+      '  }',
+      '  private class Nested',
+      '}',
+    ].join('\n');
+    expect([...(reader.exportedNames(source) ?? [])].sort()).toEqual(['A', 'shown']);
+  });
+
+  it('returns null from exportedNames without a parser or without a grammar', () => {
+    const noParser = Object.create(reader) as KotlinProvider;
+    Object.defineProperty(noParser, 'parser', { value: null });
+    expect(noParser.exportedNames('class A')).toBeNull();
+    const noGrammar = Object.create(reader) as KotlinProvider;
+    Object.defineProperty(noGrammar, 'languageGrammar', { value: null });
+    expect(noGrammar.exportedNames('class A')).toBeNull();
+  });
+
+  it('reads a destructuring property as a declaration that exports and files no single name', () => {
+    expect([...(reader.exportedNames('class A { val (left, right) = pair }\n') ?? [])]).toEqual([
+      'A',
+    ]);
+    const captures = reader.parse('fun build() { val (left, right) = pair }\n', 'Destructure.kt');
+    expect(captures.some((capture) => capture.tag === CAPTURE_TAGS.VARIABLE_DEF)).toBe(false);
+  });
+});

@@ -105,8 +105,26 @@ function javaRow(overrides: Record<string, unknown> = {}): unknown {
   };
 }
 
+function kotlinRow(overrides: Record<string, unknown> = {}): unknown {
+  return {
+    repo: 'JetBrains/Exposed',
+    language: 'kotlin',
+    callEdges: 100,
+    considered: 50,
+    competitorTotal: 0,
+    competitor: 'detekt',
+    oursDead: 0,
+    decidable: { oracleDead: 0, ours: { recall: null } },
+    comparison: { competitorOnly: 0 },
+    rows: { agree: [], oursOnly: [], competitorOnly: [] },
+    ...overrides,
+  };
+}
+
 function artifactWith(oracleSays: string): unknown {
-  return { rows: [pythonRow(oracleSays), typescriptRow(), javascriptRow(), javaRow()] };
+  return {
+    rows: [pythonRow(oracleSays), typescriptRow(), javascriptRow(), javaRow(), kotlinRow()],
+  };
 }
 
 describe('a hand-verified finding is never a decidable oracle error', () => {
@@ -136,9 +154,18 @@ describe('a hand-verified finding is never a decidable oracle error', () => {
 
   it('rejects a record with no Java corpus at all', () => {
     const messages = gate.check({
-      rows: [pythonRow('ambiguous'), typescriptRow(), javascriptRow()],
+      rows: [pythonRow('ambiguous'), typescriptRow(), javascriptRow(), kotlinRow()],
     });
     expect(messages.some((message) => /no corpus was measured for java/.test(message))).toBe(true);
+  });
+
+  it('rejects a record with no Kotlin corpus at all', () => {
+    const messages = gate.check({
+      rows: [pythonRow('ambiguous'), typescriptRow(), javascriptRow(), javaRow()],
+    });
+    expect(messages.some((message) => /no corpus was measured for kotlin/.test(message))).toBe(
+      true,
+    );
   });
 
   it('holds PMD to the two findings it was observed to report, not to the default ten', () => {
@@ -146,11 +173,19 @@ describe('a hand-verified finding is never a decidable oracle error', () => {
     // requiring ten would fail a run that happened correctly, while requiring zero would pass a PMD that never
     // installed. The per-corpus floor is the observed count.
     expect(
-      gate.check({ rows: [pythonRow('dead'), typescriptRow(), javascriptRow(), javaRow()] }),
+      gate.check({
+        rows: [pythonRow('dead'), typescriptRow(), javascriptRow(), javaRow(), kotlinRow()],
+      }),
     ).toEqual([]);
     for (const competitorTotal of [0, 1]) {
       const messages = gate.check({
-        rows: [pythonRow('dead'), typescriptRow(), javascriptRow(), javaRow({ competitorTotal })],
+        rows: [
+          pythonRow('dead'),
+          typescriptRow(),
+          javascriptRow(),
+          javaRow({ competitorTotal }),
+          kotlinRow(),
+        ],
       });
       expect(
         messages.some(
