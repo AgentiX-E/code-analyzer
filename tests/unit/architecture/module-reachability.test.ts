@@ -709,7 +709,7 @@ describe('every module a package compiles is reachable from an entry its manifes
       // browser with its JSON arguments, pretty reply and run history.
       // **23 since R-352**, which added `components/AskPanel.tsx`: the Ask tab putting a natural-language question to
       // `ask_codebase` and drawing the prose, citations, evidence blocks and file ranking it returns.
-      web: 23,
+      web: 25,
     });
   });
 

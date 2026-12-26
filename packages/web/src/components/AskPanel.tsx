@@ -1,6 +1,7 @@
 import React, { useRef, useState } from 'react';
 
-import { callTool, type ToolCallResponse } from '../api/client';
+import { callTool } from '../api/client';
+import { toolErrorText, toolReplyText } from '../api/tool-reply';
 
 /* ------------------------------------------------------------------ */
 /*  Types                                                              */
@@ -62,12 +63,7 @@ export const SAMPLE_QUESTIONS: readonly string[] = [
 ];
 
 /** Join every text payload of a tool reply, or name the empty reply rather than showing nothing. */
-export function askReplyText(response: ToolCallResponse): string {
-  const parts = response.content
-    .map((item) => item.text ?? item.data ?? '')
-    .filter((part) => part.length > 0);
-  return parts.length > 0 ? parts.join('\n\n') : '(no content)';
-}
+export const askReplyText = toolReplyText;
 
 /** Parse and shape-check the tool's text payload into the answer a reader sees. */
 export function parseAskAnswer(text: string): AskAnswer {
@@ -83,20 +79,8 @@ export function parseAskAnswer(text: string): AskAnswer {
   return parsed as AskAnswer;
 }
 
-/** Turn a failed tool reply into a sentence: the tool's own `error` field when it has one, its text otherwise. */
-export function askErrorText(response: ToolCallResponse): string {
-  const text = askReplyText(response);
-  try {
-    const parsed: unknown = JSON.parse(text);
-    if (parsed !== null && typeof parsed === 'object' && !Array.isArray(parsed)) {
-      const error = (parsed as { error?: unknown }).error;
-      if (typeof error === 'string' && error.length > 0) return error;
-    }
-  } catch {
-    // A tool that failed with plain prose is reported in that prose.
-  }
-  return text;
-}
+/** Turn a failed tool reply into the sentence the tool wrote. */
+export const askErrorText = toolErrorText;
 
 const percentOf = (score: number, max: number): number =>
   max > 0 ? Math.round((score / max) * 100) : 0;

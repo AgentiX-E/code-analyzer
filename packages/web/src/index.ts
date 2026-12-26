@@ -11,4 +11,5 @@ export { default as CrossRepoDashboard } from './components/CrossRepoDashboard';
 export { default as PRReviewPanel } from './components/PRReviewPanel';
 export { default as RepoGroupManager } from './components/RepoGroupManager';
 export { default as AskPanel } from './components/AskPanel';
+export { default as DeadCodePanel } from './components/DeadCodePanel';
 export { default as ToolWorkbench } from './components/ToolWorkbench';

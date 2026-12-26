@@ -36139,3 +36139,74 @@ draws mean 0.3884 / 0.3900, 3 of 6 clear both), AACR ≥ 0.3739 (ours 0.4081, co
 or prompt content), not trim an existing set, and is priced at $0 from committed rows before any pair is bought.
 
 **6. Cost.** $0 — committed matrices, the committed golden corpus and CI documents; no model call. **Round total: $0.**
+
+### 419 R-353 (2026-12-26): the candidate pool is priced at $0 and closes — more candidates or cross-draw consensus do not clear the Martian floor, while the perfect-selector ceiling says the gap is a deployable signal; the web adds a Dead Code panel
+
+**One line.** §416 and §417 closed how a pull request's slots are spent and §418 closed every device that removes
+rows before scoring; the one direction left unpriced was the one that **adds** candidates. Over the five committed
+folded draws, the union of every emitted row pools to **0.2857** (budget-7: 499 rows / 96 true positives) and
+**0.1948** (all five: 864 / 101), twenty cross-draw consensus cells close with the best at **0.2832 / 0.2934**, and
+a perfect selector over the same pools would read **0.7138 / 0.7309** (budget-7) and **0.7372 / 0.7559** (all five) —
+above the floors, so the pool holds enough positives and the gap is a **deployable selection signal**, not the pool →
+**`ensemble-closed`** at **$0**; no paid pair, no default, floor or target move. In parallel the web gains a **Dead
+Code** tab over `find_dead_code` and the two consoles share one tool-reply helper.
+
+**1. The rule and what it prices.** The draws are the five committed folded matrices (R-328 / R-329 at budget 12,
+R-336 / R-337 / R-348 at budget 7); the baseline is the §416 baseline exactly — the three budget-7 draws' emitted
+mean **0.3675 / 0.3702**, spread **0.0211 / 0.0345**. A union cell pools every emitted row of a group (`emitted !==
+false`) and scores it once, with the same pool de-duplicated (same path, line, whitespace-normalised text) recorded
+beside it. A consensus cell keeps a row of one draw when at least `minSupport` draws of the group hold a row on the
+same path whose word-set Jaccard (words longer than three characters, lower-cased) with it is at least the
+threshold, over Jaccard 0.5–0.9 × support 2–3 on the two groups (budget-7, all-five): 20 cells. Both devices read
+only the row's own text and path and **never its matches** (the unit suite blinds every match and asserts identical
+selections). The pre-registered rule is §416–§418's: a cell opens a fresh paid pair only if its mean clears both
+floors and its mean gain exceeds the draws' spread on both axes. The perfect-selector ceiling (a selector that knows
+which rows matched would keep only those, reading 2·TP/(TP + goldens)) is recorded as a bound and never opens.
+
+**2. Readings (committed record `benchmarks/martian-agent-ensemble.json`).** Union:
+
+| group    | pooled comments | pooled TP | pooled all / Core | deduped comments | deduped all / Core |
+| -------- | --------------: | --------: | ----------------- | ---------------: | ------------------ |
+| budget-7 |             499 |        96 | 0.2857 / 0.2770   |              499 | 0.2857 / 0.2770    |
+| all-five |             864 |       101 | 0.1948 / 0.1879   |              862 | 0.1952 / 0.1882    |
+
+Consensus best cell **all-five, Jaccard 0.5, support 2: 0.2832 / 0.2934** (−8.43 / −7.68 points, 312 comments /
+167 TP); budget-7 best (0.5, 2) reads 0.1844 / 0.1917. Every cell is below the floors and below the baseline.
+Ceilings: per draw 0.5878 (R-328), 0.5643 (R-329), 0.5339 (R-336), 0.5277 (R-337, R-348); pools **0.7138 / 0.7309**
+(budget-7) and **0.7372 / 0.7559** (all-five); both pools exceed 0.3858 / 0.3735. Verdict **`ensemble-closed`**:
+the pool holds the positives; no deployable consensus signal picks them (the scope grid of §418 already closed every
+removal signal), so the next challenger must change the reading itself.
+
+**3. Cases.** Unit `the-candidate-pool-union-and-consensus-are-priced-before-a-pair-is-bought` **83** (byte-identical
+record, baseline anchors, union 499/96 and 864/101 with dedup 862, 20-cell grid and ordering, best cell, ceilings,
+missing/empty/uncategorised draw refusals, unemitted rows ignored, a synthetic five-draw fixture that opens
+consensus at 1.0000, word/Jaccard behaviour, a blinded-matches selection-equality case, and 68 tampered-record
+refusals); E2E `the-candidate-pool-union-and-consensus-are-read-from-the-committed-draws` **4** (`--check`,
+`--assert`, scratch rebuild byte-identical, tamper exit 1, no-argument usage exit 2). `renderEnsemble` writes the two
+primitive grids on one line so the committed bytes are both the CLI's output and `prettier --check` clean.
+
+**4. Product web presentation layer — Dead Code panel.** `packages/web/src/components/DeadCodePanel.tsx` adds a
+`Dead Code` tab (between Ask and Tools, exported from the package entry): a Project ID field, a Scan button disabled
+until a project is named or while in flight, `Include published API` (default on) and `Count tests as roots` (default
+off) switches, `find_dead_code` through `callTool` (the route's default-store fallback supplies the graph), badges
+for unreachable / published-but-uncalled / asked-of counts / ignored-by-name, the roots-reach sentence, an
+Unreachable section and a `Not called here, but published` section with symbol, file:line, label and reason, `… and N
+more not listed` lines, and a status sentence when the graph holds no use edges. `parseDeadCodeReport` reads the
+tool's text report; `packages/web/src/api/tool-reply.ts` carries the shared reply-text / reply-error rules and
+`AskPanel` re-exports them unchanged. Its suite (`packages/web/src/__tests__/dead-code-panel.test.tsx`, 16) holds the
+component and parser at **100 % statements, branches, functions and lines**; `App.test.tsx` gains the Dead Code-tab
+case; full web suite **204 passed**. `tests/e2e/the-dead-code-panel-reaches-the-servers-own-graph.test.ts` (2) indexes
+a real Python fixture through the shipped pipeline and posts `find_dead_code` naming `run` as an entry point over
+HTTP with no store in the body: `orphan` is the one unreachable symbol and `run` / `helper` are not; a storeless
+server replies `No graph store available`. No evaluation code enters `packages/web` or `packages/server`.
+
+**5. Register and action.** Rows **194** (`DONE`, story 6) and **195** (`DONE`, story 5) added; §7 recounts **195
+rows, 191 DONE / 4 PART / 0 NONE, 174 O / 21 P / 0 C, strict unit 195 / 195, strict end-to-end 195 / 195**; story 5
+is 5 rows (1 O, 4 P), story 6 is 136 rows (133 DONE, 3 PART); page **195 capabilities / 334,453 bytes**;
+`docs:numbers` 2,726. No default, floor or target moves: `SHIPPED_AGENT_OPTIONS` unchanged (passes 1, fold off,
+discovery 0, corroboratedFirst false); Martian all-173 ≥ 0.3858 / Core-158 ≥ 0.3735 (six single-pass folded draws
+mean 0.3884 / 0.3900, 3 of 6 clear both), AACR ≥ 0.3739 (ours 0.4081, competitor on our LLM 0.2144), EMSE 0.9827 vs
+0.8671. With the union and consensus now closed, every post-hoc device on the committed draws is closed at $0; the
+next Martian challenger must add evidence or true positives at the reading stage.
+
+**6. Cost.** $0 — committed matrices, committed golden corpus and CI documents; no model call. **Round total: $0.**

@@ -4,6 +4,7 @@ import ArchitecturePanel from './components/ArchitecturePanel';
 import AskPanel from './components/AskPanel';
 import CrossRepoDashboard from './components/CrossRepoDashboard';
 import Dashboard from './components/Dashboard';
+import DeadCodePanel from './components/DeadCodePanel';
 import GraphExplorer from './components/GraphExplorer';
 import HitlReviewPanel from './components/HitlReviewPanel';
 import PRReviewPanel from './components/PRReviewPanel';
@@ -19,6 +20,7 @@ type Tab =
   | 'cross-repo'
   | 'pr-review'
   | 'ask'
+  | 'dead-code'
   | 'tools'
   | 'repo-groups'
   | 'hitl-review';
@@ -31,6 +33,7 @@ const TAB_LABELS: Record<Tab, string> = {
   'cross-repo': 'Cross-Repo',
   'pr-review': 'PR Review',
   ask: 'Ask',
+  'dead-code': 'Dead Code',
   tools: 'Tools',
   'repo-groups': 'Repo Groups',
   'hitl-review': 'HITL Review',
@@ -63,6 +66,7 @@ const App: React.FC = () => {
         {activeTab === 'cross-repo' && <CrossRepoDashboard />}
         {activeTab === 'pr-review' && <PRReviewPanel />}
         {activeTab === 'ask' && <AskPanel />}
+        {activeTab === 'dead-code' && <DeadCodePanel />}
         {activeTab === 'tools' && <ToolWorkbench />}
         {activeTab === 'repo-groups' && <RepoGroupManager />}
         {activeTab === 'hitl-review' && <HitlReviewPanel />}

@@ -62,20 +62,20 @@
   point — a row without one is not accepted, whatever its unit coverage, because the last three defects here were joins
   between components that each passed their own tests.</p>
   <ul class="tiles">
-    <li><b>193</b><span>capabilities</span></li>
-    <li><b>189</b><span>done</span></li>
+    <li><b>195</b><span>capabilities</span></li>
+    <li><b>191</b><span>done</span></li>
     <li><b>4</b><span>partial</span></li>
     <li><b>0</b><span>not built</span></li>
-    <li><b>193</b><span>with an end-to-end case</span></li>
-    <li><b>172</b><span>ours only</span></li>
+    <li><b>195</b><span>with an end-to-end case</span></li>
+    <li><b>174</b><span>ours only</span></li>
     <li><b>0</b><span>competitor only</span></li>
   </ul>
 </header>
 <nav>
-  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">193</span></button>
+  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">195</span></button>
   <button data-filter="NONE" aria-pressed="false">Not built <span style="opacity:.6">0</span></button>
   <button data-filter="PART" aria-pressed="false">Partial <span style="opacity:.6">4</span></button>
-  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">189</span></button>
+  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">191</span></button>
   <button data-filter="C" aria-pressed="false">Competitor only <span style="opacity:.6">0</span></button>
   <button data-filter="no-e2e" aria-pressed="false">No end-to-end case <span style="opacity:.6">0</span></button>
   <input id="q" type="search" placeholder="filter by capability, file or surface" aria-label="filter">
@@ -628,9 +628,9 @@
     </table>
   </section>
   <section>
-    <h2>security owner, I want to know what the code exposes<span class="count">4</span></h2>
+    <h2>security owner, I want to know what the code exposes<span class="count">5</span></h2>
     <p class="mix">
-      <span class="mine">ours-only 0</span>
+      <span class="mine">ours-only 1</span>
       <span class="public">public 4</span>
       <span class="rival">competitor-only 0</span>
       <span class="ok">every row has an end-to-end case</span>
@@ -675,13 +675,22 @@
         <td><span class="state DONE">DONE</span></td>
         <td class="why">DONE</td>
       </tr>
+      <tr data-state="DONE" data-who="O" data-e2e="true">
+        <td class="id">195</td>
+        <td class="cap">A maintainer can see in the browser which indexed symbols can never run — the Dead Code panel names a project, chooses whether the published API and tests count as roots, sends find_dead_code over the server's own graph store and draws the unreachable and published-but-uncalled sections with the reason each symbol is listed<span class="surface">Web (DeadCodePanel), server (tools route default store), MCP (find_dead_code), shared web helper (api/tool-reply)</span></td>
+        <td><span class="tag O">ours only</span></td>
+        <td class="proof"><code>dead-code-panel (16), routes (2 default-store cases)</code></td>
+        <td class="proof"><code>the-dead-code-panel-reaches-the-servers-own-graph (2)</code></td>
+        <td><span class="state DONE">DONE</span></td>
+        <td class="why">DONE (§419) — R-353. packages/web/src/components/DeadCodePanel.tsx adds the Dead Code tab (between Ask and Tools, exported from the entry): a Project ID field, a Scan button disabled until a project is named or while in flight, Include published API (default on) and Count tests as roots (default off) switches, find_dead_code through callTool with the route's own graph-store fallback, badges for unreachable / published-but-uncalled / asked-of counts / ignored-by-name, the roots reach sentence, an Unreachable section and a Not called here, but published section with symbol, file:line, label and reason, … and N more not listed lines, and a status sentence for a graph with no use edges. Parsing is parseDeadCodeReport; 16 component and parser cases at 100 % statements, branches, functions and lines + 1 App case, 204 web tests green. The E2E indexes a real Python fixture and posts find_dead_code naming run as an entry point over HTTP: orphan is the one unreachable symbol, run and helper are not; a storeless server replies No graph store available.</td>
+      </tr>
       </tbody>
     </table>
   </section>
   <section>
-    <h2>researcher, I want every number to be reproducible and every difference to be real<span class="count">135</span></h2>
+    <h2>researcher, I want every number to be reproducible and every difference to be real<span class="count">136</span></h2>
     <p class="mix">
-      <span class="mine">ours-only 131</span>
+      <span class="mine">ours-only 132</span>
       <span class="public">public 4</span>
       <span class="rival">competitor-only 0</span>
       <span class="ok">every row has an end-to-end case</span>
@@ -1904,6 +1913,15 @@
         <td class="proof"><code>the-review-scope-grid-is-read-from-the-committed-draws (4)</code></td>
         <td><span class="state DONE">DONE</span></td>
         <td class="why">DONE (§418) — R-352. Starts from the rows the three committed budget-7 folded draws actually emitted (160 / 165 / 174, reproducing the §416 baseline 0.3675 / 0.3702, spread 0.0211 / 0.0345) and applies each device at each parameter, reading only the row's own recorded fields and never its matches. All 22 cells miss both floors: the best, evidence gate unhedged, removes 12 hedged rows and one true positive (499 → 487 comments, 187 → 186 positives); a critical-only severity floor keeps 22 comments and 15 positives at 0.0552 / 0.0602; an 0.8 text threshold removes nothing and equals the baseline to the last digit. Every reducer loses positives at or above the arm's own precision, so no scope removal buys the floor → scope-closed; no paid pair dispatched, no default, floor or target moves.</td>
+      </tr>
+      <tr data-state="DONE" data-who="O" data-e2e="true">
+        <td class="id">194</td>
+        <td class="cap">A researcher can read whether a wider candidate pool or cross-draw consensus closes the Martian floor, and the perfect-selector ceiling the pool would reach at $0 — the union of the five committed folded draws reads 0.2857 / 0.1948, twenty consensus cells close at best 0.2832 / 0.2934, and a perfect selector over the same pool would read 0.7138 / 0.7309, so the gap is a deployable signal, not the pool<span class="surface">Evaluation (scripts/martian-agent-ensemble.mjs, CI martian-agent-ensemble.yml), benchmarks (martian-agent-ensemble.json)</span></td>
+        <td><span class="tag O">ours only</span></td>
+        <td class="proof"><code>the-candidate-pool-union-and-consensus-are-priced-before-a-pair-is-bought (83)</code></td>
+        <td class="proof"><code>the-candidate-pool-union-and-consensus-are-read-from-the-committed-draws (4)</code></td>
+        <td><span class="state DONE">DONE</span></td>
+        <td class="why">DONE (§419) — R-353. Pools every emitted row of the five committed folded draws (R-328 175, R-329 190, R-336 160, R-337 165, R-348 174; baseline is the three budget-7 draws 0.3675 / 0.3702, spread 0.0211 / 0.0345): budget-7 pooled 499 rows / 96 true positives (0.2857 / 0.2770), all-five 864 / 101 (0.1948 / 0.1879; deduped 862 / 0.1952). Consensus keeps a row when at least minSupport draws of the group hold a same-path row with word-set Jaccard at least the threshold, over Jaccard 0.5–0.9 × support 2–3 on the two groups (20 cells); a device reads only text and path and never matches. Every cell closes, the best being all-five 0.5/2 at 0.2832 / 0.2934 (−8.43 / −7.68 points). Perfect-selector ceilings, recorded and not deployable: per draw 0.5339–0.5878; budget-7 pool 0.7138 / 0.7309 and all-five pool 0.7372 / 0.7559, above the floor → ensemble-closed; no paid pair, no default, floor or target moves.</td>
       </tr>
       </tbody>
     </table>

@@ -141,6 +141,16 @@ describe('App Integration', () => {
     expect(screen.getByLabelText('Question')).toBeInTheDocument();
   });
 
+  it('should render the Dead Code panel tab on click', async () => {
+    const { default: App } = await import('../App');
+    render(<App />);
+
+    fireEvent.click(screen.getByText('Dead Code'));
+
+    expect(screen.getByRole('heading', { name: 'Dead code' })).toBeInTheDocument();
+    expect(screen.getByLabelText('Project ID')).toBeInTheDocument();
+  });
+
   it('should render the Tools workbench tab on click', async () => {
     const { default: App } = await import('../App');
     render(<App />);

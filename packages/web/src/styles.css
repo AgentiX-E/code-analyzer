@@ -2863,3 +2863,145 @@ body {
   color: var(--text-muted);
   margin-left: auto;
 }
+
+.dead-code-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.dead-code-panel__header h2 {
+  margin: 0 0 4px;
+  font-size: 1.35rem;
+}
+
+.dead-code-panel__header p {
+  margin: 0;
+  color: var(--text-muted);
+  max-width: 70ch;
+}
+
+.dead-code-panel__form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.dead-code-panel__project {
+  min-width: 220px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--bg-secondary);
+  color: var(--text);
+}
+
+.dead-code-panel__toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+
+.dead-code-panel__error {
+  padding: 10px 12px;
+  border-radius: 6px;
+  border: 1px solid var(--danger, #f85149);
+  background: rgba(248, 81, 73, 0.12);
+  color: var(--danger, #f85149);
+}
+
+.dead-code-panel__empty {
+  padding: 12px;
+  border-radius: 6px;
+  border: 1px dashed var(--border);
+  color: var(--text-muted);
+}
+
+.dead-code-panel__report {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.dead-code-panel__badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.dead-code-panel__badge {
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--bg-secondary);
+  font-size: 0.85rem;
+}
+
+.dead-code-panel__asked,
+.dead-code-panel__ignored {
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+
+.dead-code-panel__roots {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+
+.dead-code-panel__group h3 {
+  margin: 0 0 6px;
+  font-size: 1rem;
+}
+
+.dead-code-panel__note,
+.dead-code-panel__none,
+.dead-code-panel__more {
+  margin: 4px 0;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+
+.dead-code-panel__symbols {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.dead-code-panel__symbols li {
+  padding: 8px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--bg-secondary);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.dead-code-panel__where {
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+
+.dead-code-panel__label {
+  padding: 1px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  font-size: 0.75rem;
+  color: var(--accent);
+}
+
+.dead-code-panel__because {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}

@@ -1,0 +1,52 @@
+name: Martian Agent Ensemble
+
+# **Whether a wider candidate pool or cross-draw consensus closes the Martian floor - priced at $0 from the committed
+# folded draw matrices before a fresh arm could be bought.**
+#
+# §416 and §417 closed the budget and the evidence order; §418 closed every device that removes rows before scoring.
+# `benchmarks/martian-agent-ensemble.json` prices the other direction: the union of the five committed folded draws'
+# emitted rows, the cross-draw consensus over a Jaccard x support grid and the perfect-selector ceiling the pool
+# would reach if a selector knew which rows matched. This job holds the committed curve to its matrices and golden
+# corpus, asserts its arithmetic and prints the verdict. No LLM call, no secret, no dependency to install.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [master]
+    paths:
+      - 'scripts/martian-agent-ensemble.mjs'
+      - 'scripts/martian-agent-ensemble.d.mts'
+      - 'benchmarks/martian-agent-ensemble.json'
+      - 'scripts/martian-agent-order.mjs'
+      - 'benchmarks/martian-pool-matrix-agent-fold.json'
+      - 'benchmarks/martian-pool-matrix-agent-fold-r3.json'
+      - 'benchmarks/martian-pool-matrix-agent-fold-b7.json'
+      - 'benchmarks/martian-pool-matrix-agent-fold-b7-r6.json'
+      - 'benchmarks/martian-pool-matrix-agent-fold-b7-r7.json'
+      - 'benchmarks/martian/golden_comments/**'
+      - 'scripts/martian-pooled-price.mjs'
+      - 'scripts/lib/judge-matrix.mjs'
+      - 'scripts/lib/corpus-profile.mjs'
+      - 'tests/unit/scripts/the-candidate-pool-union-and-consensus-are-priced-before-a-pair-is-bought.test.ts'
+      - 'tests/e2e/the-candidate-pool-union-and-consensus-are-read-from-the-committed-draws.test.ts'
+      - '.github/workflows/martian-agent-ensemble.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  agent-ensemble:
+    name: Price the candidate-pool curve
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      # The CLI is a dependency-free .mjs: no pnpm install, no build, no network, no secret.
+      - name: Hold the committed curve to the matrices and golden corpus
+        run: node scripts/martian-agent-ensemble.mjs --check benchmarks/martian-agent-ensemble.json
+
+      - name: Assert the curve's own arithmetic and verdict
+        run: node scripts/martian-agent-ensemble.mjs --assert benchmarks/martian-agent-ensemble.json
