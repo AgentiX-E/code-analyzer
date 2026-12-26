@@ -36385,3 +36385,51 @@ $1.184366.**
 `benchmarks/martian-field-agent-fold-b7-title.json` (derived by `scripts/martian-field.mjs --from <artifact> --precap
 on --run 51927222391 --artifact 17905344568`) and `benchmarks/martian-agent-title-draw.json`. §421 and every earlier
 record stand.
+
+### 423 R-356 (2026-12-26): pre-registration — the independent repeat of the title draw, and the default move it decides (`title-repeat-cleared` / `title-repeat-missed`)
+
+**One line.** §422 read the pre-registered fresh title draw at **0.4128 / 0.4073** -> `title-floor-cleared` and fixed
+that no default moves before an independent repeat. This round **pre-registers that repeat before dispatch**: the §421
+inputs unchanged (`agent_title: on`, budget 7, `max_usd: 4`), a fresh run id, the same two floors — clear both ->
+`title-repeat-cleared` and the default move written below is executed exactly as written; miss either ->
+`title-repeat-missed` and the title stays an opt-in device.
+
+**1. The rule and the inputs.** Same corpus and judge (Martian 50 pull requests / 173 goldens, core 158; `deepseek-chat`
+judge, `step3_judge_comments`, `maximum-matching`). The dispatch inputs are §421's byte for byte — `competitor: off`,
+`max_pull_requests: 50`, `remarks: off`, `breadth: shared`, `lane_set: shipped`, `defect_shapes: on`,
+`context_projection: off`, `cache_prefix: off`, `scope: pull-request`, `agent: on`, `agent_fold: file`,
+`agent_passes: 1`, `agent_discovery: off`, `agent_corroborated_first: off`, `agent_rounds: 4`, **`agent_title: on`**,
+`emission: shipped`, `emission_budget: 7`, `precap: on`, `max_pairs: 12000`, `max_usd: 4`, `upstream: off` — and the
+run must be a fresh dispatch (a run id and artifact of its own, not the §421 run `51927222391`). The decision table is
+fixed before the run:
+
+| outcome                                            | verdict                | what happens                                                                                                      |
+| -------------------------------------------------- | ---------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| all-173 F1 >= 0.3858 **and** Core-158 F1 >= 0.3735 | `title-repeat-cleared` | the default move of §423.2 is executed in its own commit, proven by tests and CI                                  |
+| either floor missed                                | `title-repeat-missed`  | no default moves; the title stays opt-in and no further title draw is bought on this hypothesis (Rule B, as §378) |
+
+Neither outcome moves a floor or a target. The §422 first draw stays committed as the first of the pair.
+
+**2. The default move, written before the result.** Exactly these changes, and only on `title-repeat-cleared`:
+
+1. `SHIPPED_AGENT_OPTIONS.title = true`; `BASELINE_AGENT_OPTIONS.title` stays `false`; `AGENT_ARM_DIVERGENCE` becomes
+   `['allowOffDiff', 'title']`.
+2. CLI: `review pr --agent` reads the pull request's title by default (`agentTitle` absent = the shipped default
+   `true`), and a new `--no-agent-title` flag turns it off (one `getPR` metadata read, no model call).
+3. Harness: the `MARTIAN_AGENT_TITLE` default becomes `on` and the `martian-harness.yml` input `agent_title` default
+   becomes `on`; an explicit `off` still reproduces the pre-title prompt byte for byte, so every earlier arm stays
+   replayable.
+4. Tests: the knob cases assert the shipped default `true`, the baseline `false`, the divergence list and the
+   `--no-agent-title` path; every earlier measurement record stands unchanged.
+
+**3. Cases.** The repeat is read by `scripts/martian-agent-title-repeat.mjs` (+ `.d.mts`) from its four committed
+artifacts and the committed first draw (`benchmarks/martian-agent-title-draw.json`), with the same 27 checks and both
+F1 identities as §422, and a verdict derived from the table above; `benchmarks/martian-agent-title-repeat.json` is
+rebuilt byte for byte by `--check` and asserted by `--assert` in `.github/workflows/martian-agent-title-repeat.yml`.
+Unit `the-title-repeat-is-read-against-its-pre-registered-rule` and E2E
+`the-title-repeat-rebuilds-from-its-committed-files` cover the byte rebuild, both outcomes of the rule, tampered-record
+refusals and the CLI. If the verdict is `title-repeat-cleared`, the default move above adds its own cases (shipped and
+baseline defaults, divergence, `--no-agent-title`, harness and workflow defaults) before it lands.
+
+**4. Cost.** $0 for the pre-registration; the repeat is bounded at **$4** (the §422 draw of this arm cost $1.184366;
+judge pairs cached). **Round total so far: $0.**
