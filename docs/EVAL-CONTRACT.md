@@ -36236,11 +36236,11 @@ if every title-only golden were converted, recorded as a bound only.
 
 **2. Readings (committed record `benchmarks/martian-agent-title.json`).**
 
-| draw  | comments | TP | all F1 | Core F1 | missed | title-anchored | title-only | core title-only | needed all / core | ceiling all / Core | opens |
-| ----- | -------: | -: | -----: | ------: | -----: | -------------: | ---------: | --------------: | ----------------: | -----------------: | ----- |
-| R-336 |      160 | 63 | 0.3784 |  0.3899 |    110 |             46 |          8 |               7 |            2 / 0  |     0.4264 / 0.4340 | true  |
-| R-337 |      165 | 62 | 0.3669 |  0.3653 |    111 |             42 |          8 |               7 |            4 / 2  |     0.4142 / 0.4087 | true  |
-| R-348 |      174 | 62 | 0.3573 |  0.3554 |    111 |             47 |          9 |               8 |            5 / 4  |     0.4092 / 0.4036 | true  |
+| draw  | comments |  TP | all F1 | Core F1 | missed | title-anchored | title-only | core title-only | needed all / core | ceiling all / Core | opens |
+| ----- | -------: | --: | -----: | ------: | -----: | -------------: | ---------: | --------------: | ----------------: | -----------------: | ----- |
+| R-336 |      160 |  63 | 0.3784 |  0.3899 |    110 |             46 |          8 |               7 |             2 / 0 |    0.4264 / 0.4340 | true  |
+| R-337 |      165 |  62 | 0.3669 |  0.3653 |    111 |             42 |          8 |               7 |             4 / 2 |    0.4142 / 0.4087 | true  |
+| R-348 |      174 |  62 | 0.3573 |  0.3554 |    111 |             47 |          9 |               8 |             5 / 4 |    0.4092 / 0.4036 | true  |
 
 Verdict **`title-open`**: title-only missed goldens cover the credits both floors ask on all three draws (R-336 8/2,
 R-337 8/4, R-348 9/5); title-only samples name `import`, `integration`, `existing`, `users`, `validation`, `themes`,
