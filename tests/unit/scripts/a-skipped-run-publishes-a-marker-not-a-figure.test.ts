@@ -107,4 +107,30 @@ describe('the file a run writes', () => {
       'benchmarks/aacr-bench.skipped.json',
     );
   });
+
+  it('needs no built package to write its skip marker, because every built import sits below both guards', () => {
+    /**
+     * **A fresh checkout has no `dist/`.** The harness used to import the emission policy at module scope and the arm's
+     * options at the top of `main`, so a dispatch with no credential — or a clone missing its named corpus version —
+     * died on the import before it could write either skip marker (seen on CI run `51844173362`, where the two skip
+     * paths in `a-skipped-aacr-run-leaves-its-marker-and-keeps-the-figure` exited 1 instead of 0). Both built imports
+     * now sit below the credential guard, and the module-scope rule is what keeps them there.
+     */
+    expect(BENCH).not.toMatch(/^[^\s][^\n]*= await import\('\.\.\/\.\.\/packages\//mu);
+    expect(BENCH).not.toMatch(/^const POLICY_STEPS = emissionStepsWithBudget/mu);
+    const credentialGuard = BENCH.indexOf('if (!KEY) {');
+    const loadPolicy = BENCH.indexOf('await loadEmissionPolicy();', credentialGuard);
+    const loadArm = BENCH.indexOf(
+      "await import('../../packages/intelligence/dist/review/agent/review-agent.js')",
+      credentialGuard,
+    );
+    expect(credentialGuard).toBeGreaterThan(0);
+    expect(loadPolicy).toBeGreaterThan(credentialGuard);
+    expect(loadArm).toBeGreaterThan(credentialGuard);
+    // **The dry run loads the same module by the same function**, so the one policy table is still read once per run
+    // rather than hand-assembled in a second place.
+    expect(
+      BENCH.slice(BENCH.indexOf('async function dryRun()')).indexOf('await loadEmissionPolicy();'),
+    ).toBeGreaterThan(0);
+  });
 });

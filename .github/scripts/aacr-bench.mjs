@@ -383,20 +383,36 @@ const laneRuleKeep = (entries, profileKept) =>
   entries.map((entry) => entry.score.actionable && profileKept.has(entry));
 
 /**
- * **The product's emission policy, imported from the package that ships it.**
+ * **The product's emission policy, imported from the package that ships it when a run reaches the point of scoring.**
  *
- * Read at module load rather than inside `main`, because the rule below is a top-level constant and **a rule that had to
- * be passed around a five-hundred-line loop is a rule that gets a second copy**. `dist/` is built by the workflow before
- * the dry run (`Build all packages` precedes `--dry-run`), which is the same order every other built import in this file
- * relies on; a checkout without it fails by name instead of silently measuring something else.
+ * **Why the import is deferred rather than read at module load.** It was a module-scope `await import` because the
+ * rule below is consumed by synchronously-called helpers, and it made the two skip paths depend on a build: on a fresh
+ * checkout without `dist/`, a dispatch with no credential or a corpus version that is not in the clone died on the
+ * import before it could write either skip marker (§231). **A run that measured nothing must still be able to say
+ * so**, so the module is loaded at the two places that actually score — the dry run and the paying path below the
+ * credential guard — and every helper reads the same binding once it is loaded. `dist/` is still built by the workflow
+ * before both (`Build all packages` precedes `--dry-run`), and a checkout without it on the scoring path still fails by
+ * name instead of silently measuring something else.
  */
-const {
-  applyEmissionPolicy,
-  describeEmissionSteps,
-  emissionStepsWithBudget,
-  PREVIOUS_EMISSION_STEPS,
-  SHIPPED_EMISSION_STEPS,
-} = await import('../../packages/intelligence/dist/review/emission-policy.js');
+let applyEmissionPolicy;
+let describeEmissionSteps;
+let emissionStepsWithBudget;
+let PREVIOUS_EMISSION_STEPS;
+let SHIPPED_EMISSION_STEPS;
+let POLICY_STEPS;
+let emissionPolicyLoaded = false;
+async function loadEmissionPolicy() {
+  if (emissionPolicyLoaded) return;
+  ({
+    applyEmissionPolicy,
+    describeEmissionSteps,
+    emissionStepsWithBudget,
+    PREVIOUS_EMISSION_STEPS,
+    SHIPPED_EMISSION_STEPS,
+  } = await import('../../packages/intelligence/dist/review/emission-policy.js'));
+  POLICY_STEPS = emissionStepsWithBudget(PR_BUDGET);
+  emissionPolicyLoaded = true;
+}
 
 /**
  * **One pull request's findings under a named policy, with the counts the policy refused them on.**
@@ -571,10 +587,10 @@ const PR_BUDGET = (() => {
  *
  * `SHIPPED_EMISSION_STEPS` is the product's own table and it is frozen at twelve. **A dispatch that asks for a different
  * budget used to reach the engine's pull-request arm and never the policy**, so run `48540900587` published a
- * twelve-cut under a `configuration` that said twenty (§254.5). The constant is still the product's default; this
- * binding is what makes the input an experiment instead of a decoration.
+ * twelve-cut under a `configuration` that said twenty (§254.5). The constant is still the product's default; `POLICY_STEPS`
+ * below is assigned by `loadEmissionPolicy()` rather than at module scope, because the module that computes it is not
+ * imported until a run is going to score.
  */
-const POLICY_STEPS = emissionStepsWithBudget(PR_BUDGET);
 
 /**
  * **Which model family reviews the corpus, and why the arm exists.**
@@ -1140,6 +1156,7 @@ async function judgeFileSemanticPulls(pulls) {
  */
 async function dryRun() {
   const assert = (await import('node:assert/strict')).default;
+  await loadEmissionPolicy();
   const {
     collectDiffFacts,
     matchedGoldenIndices,
@@ -2128,14 +2145,11 @@ async function main() {
    * (`lib/figure-target.mjs`), and the deletion happens only on the path that is going to write a figure - still
    * before the first request, which is the property the original position was chosen for.
    */
-  // **The arm's definition, loaded once for the whole run.** The reviewer is built from these and the artifact records
-  // them, so two separate loads could only ever disagree by being two - and a figure whose configuration was resolved
-  // twice is a figure that can name a configuration it did not run. Loaded after the dry-run return on purpose: the dry
-  // run's job is to check arithmetic on a runner with no build, and importing the built package would make it need one.
-  const { BASELINE_AGENT_OPTIONS, SHIPPED_AGENT_OPTIONS, AGENT_ARM_DIVERGENCE } =
-    await import('../../packages/intelligence/dist/review/agent/review-agent.js');
-  const { DEFAULT_AGENT_LIMITS } =
-    await import('../../packages/intelligence/dist/review/agent/budget.js');
+  // **The arm's definition is loaded once, below both skip guards.** The reviewer is built from these and the artifact
+  // records them, so two separate loads could only ever disagree by being two - and a figure whose configuration was
+  // resolved twice is a figure that can name a configuration it did not run. It moved below the guards with the
+  // emission policy (§231): a runner with no credential and a clone missing its named corpus version both exit before
+  // this point, and neither should need a built `dist/` to say so.
   const base = {
     comment: [
       'Our review engine on AACR-Bench, the corpus a direct competitor published.',
@@ -2216,6 +2230,15 @@ async function main() {
     console.log('AACR-BENCH skipped: no judge credential');
     return;
   }
+
+  // **Now that the run is going to measure, the shipped policy and the arm's definition are loaded** — the first point
+  // that needs them, both below the two skip guards so a fresh checkout without `dist/` can still write a skip marker
+  // (§231). Every symbol is read by code below this line.
+  await loadEmissionPolicy();
+  const { BASELINE_AGENT_OPTIONS, SHIPPED_AGENT_OPTIONS, AGENT_ARM_DIVERGENCE } =
+    await import('../../packages/intelligence/dist/review/agent/review-agent.js');
+  const { DEFAULT_AGENT_LIMITS } =
+    await import('../../packages/intelligence/dist/review/agent/budget.js');
 
   // **Now that this run is going to measure, the previous figure must not survive it** (§58.1, §231). The deletion is
   // here rather than above the guards because a run that skips writes a marker at its own name and never touches this
