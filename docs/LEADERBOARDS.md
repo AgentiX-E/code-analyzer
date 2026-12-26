@@ -268,12 +268,12 @@ Reviewer_ ([Zenodo 20519584](https://zenodo.org/records/20519584)) runs 33 artif
 exactly one model**, median cross-family Jaccard **0.29**, and **a second reviewer from another family takes per-artifact
 coverage from 47 % to 72 %**.
 
-| reading                                                                                           | best                                                 | the field                                            | this repository (46 rows)             |
-| ------------------------------------------------------------------------------------------------- | ---------------------------------------------------- | ---------------------------------------------------- | ------------------------------------- |
-| 200 000 PRs, F1                                                                                   | **51.7 %**                                           | ≈25 % precision                                      | 0.2268 F1 / 0.2399 precision          |
-| closed-source precision band ([Kodus 2026](https://kodus.io/en/open-source-llms-for-code-review)) | **52.6 – 62.7 %**                                    | —                                                    | 0.2399                                |
-| open-source best (**Kimi K3.1 Pro**)                                                              | **68.6 % recall / 49.1 % precision / $1.244 per PR** | GLM-5.3 41.3 % recall at 43.5 % precision            | 0.2152 / 0.2399                       |
-| a blind mutation test ([guibai.dev](https://guibai.dev/a/7702064982633152546))                    | 13 of 20 mutants (65 %)                              | **5 of the 7 misses are one deleted defensive step** | 68.5 % of the corpus has no candidate |
+| reading                                                                                            | best                                                 | the field                                            | this repository (46 rows)             |
+| -------------------------------------------------------------------------------------------------- | ---------------------------------------------------- | ---------------------------------------------------- | ------------------------------------- |
+| 200 000 PRs, F1                                                                                    | **51.7 %**                                           | ≈25 % precision                                      | 0.2268 F1 / 0.2399 precision          |
+| closed-source precision band ([Kodus 2026](https://kodus.io/en/open-source-llms-for-code-review/)) | **52.6 – 62.7 %**                                    | —                                                    | 0.2399                                |
+| open-source best (**Kimi K3.1 Pro**)                                                               | **68.6 % recall / 49.1 % precision / $1.244 per PR** | GLM-5.3 41.3 % recall at 43.5 % precision            | 0.2152 / 0.2399                       |
+| a blind mutation test ([guibai.dev](https://guibai.dev/a/7702064982633152546))                     | 13 of 20 mutants (65 %)                              | **5 of the 7 misses are one deleted defensive step** | 68.5 % of the corpus has no candidate |
 
 **What this repository takes from §2f, and what it refuses to take.** The **+25 points for a second family** is the
 largest published effect the campaign has found and is now registered as **R-65** (EVAL-CONTRACT §125.6) - with a bar of

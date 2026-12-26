@@ -36595,6 +36595,18 @@ expression's method took a shared container name that collided across files.
    outside the caller's allowed list — the second push's Python job then caught that **vulture exits 3 when it finds
    unused code**, so vulture's allowed list is `[3]` while a real crash still throws. Re-measured on the clean tag:
    the same **43** findings and the same row; six unit cases lock both behaviours.
+10. **A second CI failure on the same push, in the hostile-line guard.** The Node 22.23.4 unit job rejected
+    `a-hostile-line-does-not-take-quadratic-time.test.ts` at `analyzeApi on digits: 47 ms against 9 ms at half the size`
+    (the Node 22.14.0 job passed). The bounded `(\w{1,128})\s*:\s*(?:async\s*)?\(` pattern was linear with a
+    128-check constant, so a busy runner could quadruple the reading on a doubling; the pattern is replaced by
+    `graphQLResolverFieldName`, which starts at the parenthesis and steps back once over the optional `async`, the colon
+    and the name (last 128 characters, the pattern's own reading). Forty thousand digits went from 20 ms locally (47 ms
+    on the failing runner) to 0.03 ms; five contract cases pin the scanner against the pattern it replaces, including
+    every short line over its alphabet (30 cases in that file).
+11. **Documentation CI on the same push.** `Check Markdown Links` timed out on the Kodus citation host
+    (`kodus.io/en/open-source-llms-for-code-review`) after the 20-second retry window; the host answers automated
+    requests with 502 or no response, so the canonical URL is updated to the trailing-slash form and the host is named
+    in the link-check exclusion list beside the Octopus Review citation, with the reason in the workflow.
 
 **2. The measurement** (`benchmarks/dead-code.json`, merged from the three language runs):
 
@@ -36627,7 +36639,8 @@ directory with an exported `function BaseComponent`, `BaseComponent.prototype.se
 entry re-export and an uncalled `orphan` keeps `setState`/`forceUpdate` alive and published, keeps `_internal` and
 `orphan` as findings, and records `enclosingClass` without rewriting the qualified name. `javascript-provider`,
 `reachability`, `dead-code-e2e` (27), the gate case (+1, 4), the competitor-helper case (6) and the register page case
-(33) are green: 10 files / 244 tests.
+(33) are green: 10 files / 244 tests. `a-hostile-line-does-not-take-quadratic-time.test.ts` gains 5 contract cases
+(30 in the file) for the resolver scanner.
 
 **4. What did not move.** Every floor and target is unchanged: Martian all-173 >= 0.3858 / Core-158 >= 0.3735, AACR >=
 0.3739 (ours 0.4081, competitor same-LLM 0.2144), competitor same-LLM Martian 0.2591, EMSE 0.9827 vs 0.8671. The four

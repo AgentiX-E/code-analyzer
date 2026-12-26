@@ -23,7 +23,7 @@ import { parseCitationIds } from '../qa/citations.js';
 import { collectDiffFacts } from '../review/actionability.js';
 import { DiffParser } from '../review/diff-parser.js';
 import { readImportSpecifier } from '../review/import-specifier.js';
-import { analyzeApi } from '../review/lenses/api-lens.js';
+import { analyzeApi, graphQLResolverFieldName } from '../review/lenses/api-lens.js';
 import { analyzeStructure } from '../review/lenses/structure-lens.js';
 import { analyzeStyle } from '../review/lenses/style-lens.js';
 import { LLMReviewEngine } from '../review/llm/llm-review-engine.js';
@@ -503,5 +503,90 @@ describe('a gap that two quantifiers can both read', () => {
     );
     expect(diffs).toHaveLength(1);
     expect(diffs[0]?.filePath).toBe('src/a b.ts');
+  });
+});
+
+describe('the GraphQL resolver field finder', () => {
+  // **The 128-character bound made the scan linear and still cost 128 checks per character**: at forty thousand
+  // digits the bounded pattern took twenty milliseconds here and forty-seven on a runner, and the two readings did
+  // not scale by two because the constant was large enough for a pause to outweigh the algorithm. **The pattern was
+  // the wrong instrument for the same reason it was for the import matcher**: "the word before a colon before an
+  // optional `async` before a parenthesis" is one backward step from the parenthesis, not a scan that starts at every
+  // position. The scanner is a function, so its contract is pinned here against the pattern it replaces.
+  const reference = /(\w{1,128})\s*:\s*(?:async\s*)?\(/;
+
+  function captured(line: string): string | null {
+    return reference.exec(line)?.[1] ?? null;
+  }
+
+  it('reads the field shapes a resolver map is written in', () => {
+    for (const line of [
+      '    users: async () => [],',
+      '  posts: async () => [],',
+      '  createUser: async (_, { input }) => input,',
+      '  user: (_, { id }) => db.findUser(id),',
+      '  count: async(_, args) => 1,',
+      '  spaced :   (a) => a,',
+      '  tabs:\tasync\t(a) => a,',
+      '  digits123: (a) => a,',
+      '  _private_field: (a) => a,',
+      'éfield: (a) => a,',
+    ]) {
+      const name = graphQLResolverFieldName(line);
+      expect(name, line).toBe(captured(line));
+      expect(name, line).not.toBeNull();
+    }
+  });
+
+  it('keeps the last 128 characters of a word longer than the bound', () => {
+    // The pattern could start anywhere, so on a two-hundred-character word it started at the last position that left
+    // 128 characters before the colon. **A word that long is not a GraphQL field**, and the name it returned is the
+    // tail rather than a miss - the scanner keeps that reading so the bound stays where it was.
+    expect(graphQLResolverFieldName(`${'a'.repeat(200)}: (`)).toBe('a'.repeat(128));
+    expect(graphQLResolverFieldName(`${'a'.repeat(128)}: (`)).toBe('a'.repeat(128));
+    expect(graphQLResolverFieldName(`${'a'.repeat(127)}: (`)).toBe('a'.repeat(127));
+  });
+
+  it('refuses a parenthesis that has no field in front of it', () => {
+    for (const line of [
+      'foo: bar()',
+      'no colon (',
+      ': async ()',
+      'foo: myasync (',
+      '   (a) => a',
+      '0'.repeat(40_000),
+    ]) {
+      expect(graphQLResolverFieldName(line), line.slice(0, 30)).toBe(captured(line));
+    }
+  });
+
+  it('agrees with the pattern on every short line over its own alphabet', () => {
+    // **Exhaustive at four characters**, so the backward step is checked against every order of word, colon, space,
+    // `async`-forming letters and parentheses rather than the four cases a person would write down.
+    const alphabet = ['a', 's', 'y', 'n', 'c', ':', ' ', '(', ')', '1', '_'];
+    const check = (line: string): void => {
+      expect(graphQLResolverFieldName(line), JSON.stringify(line)).toBe(captured(line));
+    };
+    const walk = (prefix: string, depth: number): void => {
+      check(prefix);
+      if (depth === 0) return;
+      for (const char of alphabet) walk(prefix + char, depth - 1);
+    };
+    // Four levels over eleven symbols is 14 641 lines, each a string no longer than four characters.
+    walk('', 4);
+  });
+
+  it('agrees with the pattern when the keyword is spelled beside the other tokens', () => {
+    const prefixes = ['', 'foo', 'foo:', 'foo: ', 'foo: async', 'foo: async ', 'async:', 'async: '];
+    const middle = ['', ' ', ' async', '\tasync', 'myasync', ' async ', ' asyncasync'];
+    const suffixes = ['', '(', ' ()', '(a)', ':', ': (', ':(', ': async(', ': myasync(', ' foo('];
+    for (const prefix of prefixes) {
+      for (const keyword of middle) {
+        for (const suffix of suffixes) {
+          const line = `${prefix}${keyword}${suffix}`;
+          expect(graphQLResolverFieldName(line), JSON.stringify(line)).toBe(captured(line));
+        }
+      }
+    }
   });
 });

@@ -153,16 +153,16 @@ Each has a stopwatch case in `packages/intelligence/src/__tests__/a-hostile-line
 measured at 20 KB and 40 KB against a 500 ms ceiling **and** against the ratio, so neither a fast machine nor a slow one
 can decide the answer.
 
-| site                                | before   | after     | the correction                                                                            |
-| ----------------------------------- | -------- | --------- | ----------------------------------------------------------------------------------------- |
-| `lenses/structure-lens.ts` branches | 1 512 ms | **1 ms**  | a ternary is `?` not followed by `.` or `?` - one character, no scan across the line      |
-| `lenses/structure-lens.ts` imports  | hang     | **1 ms**  | **the pattern replaced by `review/import-specifier.ts`**                                  |
-| `review/diff-parser.ts` hunk        | 2 724 ms | **0 ms**  | git writes one space and one comma; the pattern says that instead of `\s+` and `,?`       |
-| `lenses/api-lens.ts` routes         | 2 079 ms | **50 ms** | the token is bounded at 128 characters, four times the longest published field name       |
-| `lenses/api-lens.ts` types          | 1 081 ms | —         | one whitespace run, inside the optional group, instead of two around it                   |
-| `lenses/api-lens.ts` fields         | —        | —         | the same correction                                                                       |
-| `git/git-operations.ts` hunk        | 750 ms   | —         | as `diff-parser`, and the same correction `review/actionability.ts` already carries       |
-| `git/git-operations.ts` header      | 940 ms   | —         | `a/(.+?) b/(.+)` - one space, which is what git writes and what a path with a space needs |
+| site                                | before   | after    | the correction                                                                                                                  |
+| ----------------------------------- | -------- | -------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `lenses/structure-lens.ts` branches | 1 512 ms | **1 ms** | a ternary is `?` not followed by `.` or `?` - one character, no scan across the line                                            |
+| `lenses/structure-lens.ts` imports  | hang     | **1 ms** | **the pattern replaced by `review/import-specifier.ts`**                                                                        |
+| `review/diff-parser.ts` hunk        | 2 724 ms | **0 ms** | git writes one space and one comma; the pattern says that instead of `\s+` and `,?`                                             |
+| `lenses/api-lens.ts` routes         | 2 079 ms | **0 ms** | a scanner walks back from the parenthesis (see §1.7); the 128-character bound it replaces read 20 ms here and 47 ms on a runner |
+| `lenses/api-lens.ts` types          | 1 081 ms | —        | one whitespace run, inside the optional group, instead of two around it                                                         |
+| `lenses/api-lens.ts` fields         | —        | —        | the same correction                                                                                                             |
+| `git/git-operations.ts` hunk        | 750 ms   | —        | as `diff-parser`, and the same correction `review/actionability.ts` already carries                                             |
+| `git/git-operations.ts` header      | 940 ms   | —        | `a/(.+?) b/(.+)` - one space, which is what git writes and what a path with a space needs                                       |
 
 **The import matcher is the case worth reading.** Bounding the two whitespace runs took it from "did not return" to
 514 ms on 40 KB: linear, and still not shippable, because forty thousand candidate positions each tried sixty-four widths
@@ -170,6 +170,14 @@ before giving up. **The pattern was the wrong instrument.** "Find the keyword `f
 followed by a quote" is a scan, and `readImportSpecifier` is one cursor that only moves forward - every character examined
 a bounded number of times, whatever the line contains. It carries its own contract test, because a scanner is a function
 and a function's contract should not be inferred from its caller.
+
+**The resolver pattern was the same lesson one step further.** Bounding its word to 128 characters took it from 2 079 ms
+to 20 ms on 40 KB and left the stopwatch flaky: on a runner the same call read 9 ms at half the size and 47 ms at the
+full size, because 128 checks at each of forty thousand positions leaves a scheduler pause enough room to outgrow the
+doubling allowance. A resolver field is a name in front of a colon in front of an optional `async` in front of a
+parenthesis, and the parenthesis is the last of the four, so `graphQLResolverFieldName` starts there and walks back
+once; forty thousand digits now cost 0.03 ms locally, and the scanner is pinned against the pattern it replaces on every
+short line over the pattern's own alphabet (5 cases in the same stopwatch file).
 
 ### 1.8 Which of the remaining sixty-nine are reachable, measured rather than assumed
 

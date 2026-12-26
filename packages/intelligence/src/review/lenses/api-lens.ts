@@ -80,6 +80,43 @@ function detectPythonRoutes(lines: string[], filePath: string): DetectedRoute[] 
   return routes;
 }
 
+const WORD_CHARACTER = /[A-Za-z0-9_]/;
+const WHITESPACE_CHARACTER = /\s/;
+
+/**
+ * **The field name a resolver line opens, read by walking back from its parenthesis.**
+ *
+ * The pattern this replaces was `(\w{1,128})\s*:\s*(?:async\s*)?\(`. Bounding the word to 128 characters made it
+ * linear, and still cost a hundred and twenty-eight checks at every character: forty thousand digits took twenty
+ * milliseconds locally and forty-seven on a CI runner, because the constant was large enough that a scheduler pause
+ * outweighed the doubling. **A GraphQL field is a name in front of a colon in front of an optional `async` in front of
+ * a parenthesis**, and the parenthesis is the last of the four, so one backward step reads the name without starting a
+ * scan at any position that is not a parenthesis. The reading is unchanged: the last 128 characters of the word, an
+ * `async` that sits between the colon and the parenthesis, and the first match on the line.
+ */
+export function graphQLResolverFieldName(line: string): string | null {
+  let open = line.indexOf('(');
+  while (open !== -1) {
+    let cursor = open - 1;
+    while (cursor >= 0 && WHITESPACE_CHARACTER.test(line[cursor]!)) cursor--;
+    if (cursor >= 4 && line.slice(cursor - 4, cursor + 1) === 'async') {
+      cursor -= 5;
+      while (cursor >= 0 && WHITESPACE_CHARACTER.test(line[cursor]!)) cursor--;
+    }
+    if (cursor >= 0 && line[cursor] === ':') {
+      cursor--;
+      while (cursor >= 0 && WHITESPACE_CHARACTER.test(line[cursor]!)) cursor--;
+      let start = cursor;
+      while (start >= 0 && WORD_CHARACTER.test(line[start]!)) start--;
+      if (cursor > start) {
+        return line.slice(Math.max(start + 1, cursor - 127), cursor + 1);
+      }
+    }
+    open = line.indexOf('(', open + 1);
+  }
+  return null;
+}
+
 /** Detect GraphQL resolver patterns */
 function detectGraphQLResolvers(lines: string[], filePath: string): DetectedRoute[] {
   const routes: DetectedRoute[] = [];
@@ -88,18 +125,14 @@ function detectGraphQLResolvers(lines: string[], filePath: string): DetectedRout
     if (/Query\s*:\s*\{/.test(lines[i]!)) inResolver = true;
     if (/Mutation\s*:\s*\{/.test(lines[i]!)) inResolver = true;
     if (inResolver) {
-      // **The token is bounded because a scan from every position inside an unbounded token costs the square of it**:
-      // forty thousand digits made the engine walk the remaining digits from each of the forty thousand positions. A
-      // GraphQL field name is a name, and a hundred and twenty-eight characters is four times the longest one in any
-      // published schema.
-      const m = lines[i]!.match(/(\w{1,128})\s*:\s*(?:async\s*)?\(/);
-      if (m && !['Query', 'Mutation', 'Subscription'].includes(m[1]!)) {
+      const field = graphQLResolverFieldName(lines[i]!);
+      if (field !== null && !['Query', 'Mutation', 'Subscription'].includes(field)) {
         routes.push({
           filePath,
           line: i + 1,
           method: 'GRAPHQL',
-          path: m[1]!,
-          handler: m[1]!,
+          path: field,
+          handler: field,
           code: lines[i]!.trim().slice(0, 200),
         });
       }

@@ -129,6 +129,11 @@ jobs:
           # The Octopus Review blog article cited in EVAL-CONTRACT.md answers automated requests with Cloudflare
           # HTTP 530 while the public page remains reachable in a browser; the evidence stays in the prose and the
           # host is excluded here so a bot-blocked origin does not turn a content citation into a red check.
+          #
+          # The Kodus benchmark article cited in LEADERBOARDS.md is the same shape one host over: the origin answers
+          # automated requests with `502` or no response inside the 30 s timeout while the page is served to a
+          # browser, and it failed the link check on 2026-12-26 after the full retry window. The citation stays in
+          # the table; the host is named here so its bot policy is recorded rather than retried into the job timeout.
           args: >
             --verbose
             --no-progress
@@ -149,6 +154,7 @@ jobs:
             --exclude '^https://github\.com/AgentiX-E/code-analyzer/actions'
             --exclude '^https://zenodo\.org/records/\d+$'
             --exclude '^https://octopus-review\.ai/.*'
+            --exclude '^https://kodus\.io/.*'
 
             './**/*.md'
           failIfEmpty: false
