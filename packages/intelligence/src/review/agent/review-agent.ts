@@ -192,12 +192,12 @@ export interface ReviewAgentOptions {
    */
   corroboratedFirst?: boolean;
   /**
-   * **Whether the reading prompt carries the pull request's title (R-355, §421).** Default `false` - every published
-   * figure was measured without it. `true` puts a normalised `<pull_request_title>` block above the changed-file list
-   * whenever the caller supplies a `title` to `review`, so a claim that only echoes the title can be read against the
-   * change; a missing or blank title adds nothing. The title is the one prompt input §420 priced at $0: title-only
-   * missed goldens covered both floors' credits on all three committed budget-7 folded draws (`title-open`). No
-   * default moves until one fresh paid draw with it clears both floors.
+   * **Whether the reading prompt carries the pull request's title (R-355, §421; default moved in §424).** The shipped
+   * arm runs with it `true` since both pre-registered title draws cleared both Martian floors (§422 0.4128 / 0.4073,
+   * §424 repeat 0.4058 / 0.4061); `BASELINE_AGENT_OPTIONS` keeps `false`, the arm every earlier published figure was
+   * measured on. `true` puts a normalised `<pull_request_title>` block above the changed-file list whenever the
+   * caller supplies a `title` to `review`, so a claim that only echoes the title can be read against the change; a
+   * missing or blank title adds nothing.
    */
   title?: boolean;
   /**
@@ -269,26 +269,29 @@ export const BASELINE_AGENT_OPTIONS: Readonly<AgentArmOptions> = Object.freeze({
   // puts both-pass comments first clears both floors on both committed draws at the same comment counts, and the fresh
   // pair §407 pre-registers is the only evidence that could move it; the default order stays the arm's arrival order.
   corroboratedFirst: false,
-  // **The pull request's title is not shown in any published arm** (R-355, §421): §420 priced the prompt input at $0
-  // (`title-open`: title-only missed goldens cover both floors' credits on all three committed budget-7 draws), and
-  // the one fresh paid draw with it is the evidence that could move the default; until then the prompt is byte for
-  // byte the arm every number was measured on.
+  // **The baseline that every earlier published figure was measured on keeps the title off** (R-355, §421; default
+  // moved to the shipped arm in §424): both pre-registered title draws cleared both Martian floors (§422 0.4128 /
+  // 0.4073, §424 repeat 0.4058 / 0.4061), so the default move §423.2 wrote down before the repeat executes in
+  // `SHIPPED_AGENT_OPTIONS`; the measured baseline itself stays byte for byte the prompt those figures ran on.
   title: false,
 });
 
 /**
- * **The configuration `review pr --agent` runs, which differs from the measured one in exactly one key.**
+ * **The configuration `review pr --agent` runs, which differs from the measured baseline in two declared keys.**
  *
  * A change can break an untouched caller, and refusing to say so is the recall this repository exists to keep - so the
  * shipped arm allows an off-diff finding and marks it `inDiff: false`, which is the flag a consumer that cannot post it
- * reads. **The difference is `allowOffDiff` and nothing else**, and
- * `tests/unit/review/the-shipped-review-is-the-measured-review-plus-one-key.test.ts` fails if it ever becomes two: the
- * published number would then describe a configuration the product does not ship, which is the defect this pair exists
- * to make visible rather than to forbid.
+ * reads. **The second difference is the pull request's title (§423.2 / §424):** both pre-registered title draws cleared
+ * both Martian floors (§422 0.4128 / 0.4073, §424 repeat 0.4058 / 0.4061), so the pre-registered default move sets
+ * `title: true` here; an explicit `--no-agent-title` turns it off and an explicit `off` in the harness reproduces the
+ * pre-title prompt byte for byte. The two keys are `allowOffDiff` and `title` and nothing else, and
+ * `tests/unit/review/the-shipped-review-is-the-measured-review-plus-one-key.test.ts` fails if the list ever grows: a
+ * difference nobody declared would make the published number describe a configuration the product does not ship.
  */
 export const SHIPPED_AGENT_OPTIONS: Readonly<AgentArmOptions> = Object.freeze({
   ...BASELINE_AGENT_OPTIONS,
   allowOffDiff: true,
+  title: true,
 });
 
 /** The key the two arms differ in, derived rather than written down twice. */
@@ -458,7 +461,7 @@ export class ReviewAgent {
       discovery,
       passes,
       corroboratedFirst: options.corroboratedFirst === true,
-      title: options.title === true,
+      title: options.title ?? SHIPPED_AGENT_OPTIONS.title,
       limits: options.limits ?? {},
       temperature,
       tag: options.tag ?? 'agent-review',

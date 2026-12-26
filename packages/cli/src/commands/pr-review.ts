@@ -389,9 +389,11 @@ export interface PrReviewOptions {
    */
   corroboratedFirst?: boolean;
   /**
-   * `--agent-title`: with `--agent`, show the pull request's title in the reading prompt (R-355, §421). Priced at $0
-   * in §420 (`title-open`) and pre-registered as one fresh paid folded budget-7 draw (§421); off by default, so the
-   * prompt stays the one every published figure was measured on. Absent or `--pr` without a title shows no block.
+   * `--agent-title` / `--no-agent-title`: with `--agent`, show the pull request's title in the reading prompt (R-355,
+   * §421). Priced at $0 in §420 (`title-open`), the pre-registered fresh draw cleared both Martian floors (§422) and
+   * its independent repeat cleared them again (§424), so the shipped default now reads the title: absent keeps the
+   * shipped default (`SHIPPED_AGENT_OPTIONS.title`, `true`), `false` (`--no-agent-title`) turns it off and restores the
+   * pre-title prompt byte for byte. Absent or `--pr` without a title shows no block.
    */
   agentTitle?: boolean;
   /**
@@ -765,13 +767,13 @@ async function reviewWithTheAgent(
   const temperature = temperatureOf(options);
   const agent = new ReviewAgent(provider, {
     // **Named, not spelled out.** `SHIPPED_AGENT_OPTIONS` is the arm this command runs; `BASELINE_AGENT_OPTIONS` is the
-    // arm every published figure was measured on, and the two differ in `allowOffDiff` alone - see
-    // `review-agent.ts`, where that pair and its one-key difference are declared and asserted.
+    // arm every earlier published figure was measured on, and the two differ in `allowOffDiff` and `title` - see
+    // `review-agent.ts`, where that pair and its declared divergence are asserted.
     ...SHIPPED_AGENT_OPTIONS,
     maxFindingsPerFile: options.maxFindingsPerFile ?? AGENT_FINDINGS_PER_FILE,
     ...(options.passes === undefined ? {} : { passes: options.passes }),
     ...(options.corroboratedFirst === true ? { corroboratedFirst: true } : {}),
-    ...(options.agentTitle === true ? { title: true } : {}),
+    ...(options.agentTitle === false ? { title: false } : {}),
     ...(temperature === undefined ? {} : { temperature }),
     tag: 'pr-review:agent',
   });
@@ -1103,7 +1105,7 @@ export async function runPrReview(options: PrReviewOptions): Promise<PrReviewRun
       maxFiles: options.maxFiles,
       exclude: options.exclude ?? [],
       extensions,
-      title: options.agentTitle === true,
+      title: options.agent === true && options.agentTitle !== false,
     });
   } catch (error) {
     return { ok: false, exitCode: EXIT_USAGE, error: (error as Error).message };

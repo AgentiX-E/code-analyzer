@@ -82,6 +82,25 @@ export const TITLE_DRAW_PINS: {
 export const TITLE_DRAW_DECISIONS: { cleared: string; missed: string };
 export const EXPECTED_CONFIGURATION: Readonly<Record<string, unknown>>;
 
+export function readTitleRun(input: {
+  matrix: unknown;
+  harness: unknown;
+  field: unknown;
+  categories: Record<string, ReadonlyArray<unknown>>;
+  pin?: typeof TITLE_DRAW_PINS;
+}): {
+  reading: TitleDrawReading;
+  checks: TitleDrawCheck[];
+  clears: { all: boolean; core: boolean; both: boolean };
+  fieldRow: TitleDrawFieldRow | null;
+  counters: {
+    modelCalls: number | null;
+    toolCalls: number | null;
+    draftsFiled: number | null;
+    foldedSites: number | null;
+    checkouts: number | null;
+  };
+};
 export function titleDrawOf(input: {
   matrix: unknown;
   harness: unknown;

@@ -36502,3 +36502,48 @@ $0.972253.**
 `benchmarks/martian-field-agent-fold-b7-title-repeat.json` (derived by `scripts/martian-field.mjs --from <artifact>
 --precap on --run 51937229397 --artifact 17910077297`) and `benchmarks/martian-agent-title-repeat.json`. §423 and every
 earlier record stand.
+
+### 425 R-356 (2026-12-26): the §423 default move executed — the shipped CLI and harness show the pull request's title by default, the baseline arm keeps the pre-title prompt byte for byte
+
+**One line.** §424 read the pre-registered independent repeat at 0.4058 / 0.4061 -> `title-repeat-cleared`, so the
+§423.2 default move executes exactly as written: `SHIPPED_AGENT_OPTIONS.title = true`, CLI `review pr --agent` reads the
+title by default with `--no-agent-title` to turn it off, `MARTIAN_AGENT_TITLE` and the workflow input `agent_title`
+default `on`; `BASELINE_AGENT_OPTIONS.title` stays `false` and explicit `off` still reproduces every earlier prompt byte
+for byte. No floor, target or earlier record moves.
+
+**1. What changed** (exactly the four points §423.2 wrote before the repeat):
+
+1. `SHIPPED_AGENT_OPTIONS.title = true` (`packages/intelligence/src/review/agent/review-agent.ts`);
+   `BASELINE_AGENT_OPTIONS.title` stays `false`; `AGENT_ARM_DIVERGENCE` becomes `['allowOffDiff', 'title']`; the
+   constructor reads the shipped arm (`options.title ?? SHIPPED_AGENT_OPTIONS.title`), so `new ReviewAgent(provider,
+{})` shows a supplied title, while `{ ...BASELINE_AGENT_OPTIONS }` keeps the measured prompt.
+2. CLI: `PrReviewOptions.agentTitle` absent means the shipped default (`true`); `--no-agent-title` sets `false`;
+   `resolveChangeSet` is asked for the title only when `agent === true && agentTitle !== false` (one `getPR` metadata
+   read, no model call - a non-agent review pays nothing); `--agent-title` is still accepted and changes nothing.
+3. Harness: `MARTIAN_AGENT_TITLE` defaults to `on`; `martian-harness.yml` input `agent_title` defaults `on` and passes
+   `inputs.agent_title || 'on'`; an explicit `off` records `configuration.agentTitle: 'off'` and leaves the prompt byte
+   for byte the pre-title one, so every earlier arm stays replayable.
+4. Tests: the knob cases assert the shipped default `true`, the baseline `false`, the divergence `['allowOffDiff',
+'title']`, the shipped agent showing a supplied title, the `--no-agent-title` path (no metadata request, no title
+   block) and both CLI flags on the command a user types.
+
+**2. Cases.** `the-title-is-shown-only-when-asked` (6): off is byte for byte the measured prompt, on shows the title in
+every group and pass, normalisation, blank/missing adds nothing, and the last case now drives `SHIPPED_AGENT_OPTIONS`
+(shows the title) against `BASELINE_AGENT_OPTIONS` (does not) and pins the divergence list.
+`the-title-prompt-is-one-knob` (6): the option defaults, `--agent-title` / `--no-agent-title`, `agentTitle: opts.
+agentTitle === false ? false : undefined`, `title: options.agent === true && options.agentTitle !== false`,
+`options.agentTitle === false ? { title: false } : {}`, `MARTIAN_AGENT_TITLE ?? 'on'`, workflow default `on`.
+`the-pull-request-title-reaches-the-review-prompt` (3): the default `review pr --agent` reads the title (two requests)
+and shows it in the prompt while posting the finding; `agentTitle: false` makes one request and leaves the prompt
+untouched; both flags are accepted by the CLI. `the-shipped-review-is-the-measured-review-plus-one-key` pins the two
+declared differences (`allowOffDiff`, `title`) and the behavioural defaults. The targeted suite ran 30 files / 495
+tests green; the full `tests/unit` + `packages/cli` + `tests/e2e` run is 620 files green after the contract fix
+(`resolveChangeSet` remains opt-in so a change-set read without `--agent` costs no metadata request).
+
+**3. What did not move.** Floors and targets are unchanged: Martian all-173 >= 0.3858 / Core-158 >= 0.3735 (five
+committed single-pass folded budget-7 draws mean 0.3842 / 0.3848; the two title draws mean 0.4093 / 0.4067), AACR >=
+0.3739 (ours 0.4081, competitor on our LLM 0.2144), the competitor's same-LLM Martian reading 0.2591, and EMSE 0.9827
+vs 0.8671. Every committed measurement record and draw stands unchanged.
+
+**4. Cost.** $0 - no model call; the shipped default adds one GitHub metadata read per `review pr --agent`, and
+`--no-agent-title` (or a non-agent review) adds none.

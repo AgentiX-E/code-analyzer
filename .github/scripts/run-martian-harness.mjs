@@ -268,14 +268,16 @@ const AGENT_CORROBORATED_FIRST = (() => {
 /**
  * **Whether the reading prompt carries the pull request's title** (`ReviewAgent`'s `title` option, R-355, §421).
  *
- * `off` is every published agent figure; `on` shows a normalised `<pull_request_title>` block above the changed-file
- * list in every group prompt - the one prompt input §420 priced at $0 and opens (`title-open`: title-only missed
- * goldens cover both floors' credits on all three committed budget-7 folded draws). Read only when the agent runs and
- * recorded as `configuration.agentTitle` beside `configuration.agent`, because a row that saw the title cannot be read
- * as the arm that did not. Any value other than `off`/`on` is refused rather than defaulted.
+ * `on` is the default since both pre-registered title draws cleared both Martian floors (§422 0.4128 / 0.4073, §424
+ * repeat 0.4058 / 0.4061), matching `SHIPPED_AGENT_OPTIONS.title`; `off` is the arm every earlier published agent
+ * figure was measured on and still reproduces that prompt byte for byte. `on` shows a normalised
+ * `<pull_request_title>` block above the changed-file list in every group prompt - the one prompt input §420 priced at
+ * $0 (`title-open`). Read only when the agent runs and recorded as `configuration.agentTitle` beside
+ * `configuration.agent`, because a row that saw the title cannot be read as the arm that did not. Any value other
+ * than `off`/`on` is refused rather than defaulted.
  */
 const AGENT_TITLE = (() => {
-  const raw = String(process.env['MARTIAN_AGENT_TITLE'] ?? 'off')
+  const raw = String(process.env['MARTIAN_AGENT_TITLE'] ?? 'on')
     .toLowerCase()
     .trim();
   if (raw === 'off') return false;

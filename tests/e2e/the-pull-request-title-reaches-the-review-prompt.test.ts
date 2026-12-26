@@ -1,11 +1,13 @@
-// @code-analyzer — End-to-end: `review pr --pr N --agent --agent-title` reads the PR title and shows it to the reviewer
+// @code-analyzer — End-to-end: the shipped `review pr --agent` reads the PR title into the reading prompt, and
+// `--no-agent-title` restores the pre-title prompt
 //
-// **The user story, in one sentence**: *I asked for the reading reviewer with `--agent-title`, and its prompt named the
-// pull request `"Clamp the discount rate"` above the diff, without a second metadata call when I did not ask for it.*
-// **Why this is end-to-end rather than a unit test of `ReviewAgent`.** The option only matters if the command reads
-// the title from the pull request, carries it through the change set into the reviewer and leaves the prompt untouched
-// when the flag is absent. The network is stubbed at `fetch` (the seam the change-set tests already use); the change
-// resolution, the reviewer loop, the tool dispatch and the report all run for real.
+// **The user story, in one sentence**: *I asked for the reading reviewer and its prompt named the pull request
+// `"Clamp the discount rate"` above the diff; when I passed `--no-agent-title` it made no metadata call and the prompt
+// stayed the one every earlier figure was measured on.*
+// **Why this is end-to-end rather than a unit test of `ReviewAgent`.** The shipped default only matters if the command
+// reads the title from the pull request, carries it through the change set into the reviewer, and leaves the prompt
+// untouched when the switch is off. The network is stubbed at `fetch` (the seam the change-set tests already use); the
+// change resolution, the reviewer loop, the tool dispatch and the report all run for real.
 
 import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
@@ -124,8 +126,8 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe('`review pr --agent --agent-title` — the pull request title reaches the reading prompt', () => {
-  it('shows the title in the prompt and still posts the grounded finding', async () => {
+describe('`review pr --agent` — the pull request title reaches the reading prompt by default', () => {
+  it('shows the title in the prompt by default and still posts the grounded finding', async () => {
     const spy = stubGitHub(DIFF, TITLE);
     const provider = new ScriptedReviewer();
 
@@ -135,7 +137,6 @@ describe('`review pr --agent --agent-title` — the pull request title reaches t
       token: 'test-token',
       checkout: checkout(),
       agent: true,
-      agentTitle: true,
       provider,
     });
     if (!run.ok) throw new Error(run.error);
@@ -152,7 +153,31 @@ describe('`review pr --agent --agent-title` — the pull request title reaches t
     expect(spy).toHaveBeenCalledTimes(2);
   });
 
-  it('accepts the flag on the command a user types', () => {
+  it('reads no title and leaves the prompt untouched when --no-agent-title turns it off', async () => {
+    const spy = stubGitHub(DIFF, TITLE);
+    const provider = new ScriptedReviewer();
+
+    const run = await runPrReview({
+      repo: 'AgentiX-E/demo',
+      pr: 7,
+      token: 'test-token',
+      checkout: checkout(),
+      agent: true,
+      agentTitle: false,
+      provider,
+    });
+    if (!run.ok) throw new Error(run.error);
+
+    expect(run.report.findings).toHaveLength(1);
+    for (const prompt of provider.prompts) {
+      expect(prompt).not.toContain('<pull_request_title>');
+      expect(prompt).not.toContain(TITLE);
+    }
+    // Only the diff request: the switch is off, so no title was asked for or paid for.
+    expect(spy).toHaveBeenCalledTimes(1);
+  });
+
+  it('accepts --agent-title and --no-agent-title on the command a user types', () => {
     const dir = mkdtempSync(join(tmpdir(), 'code-analyzer-title-cli-'));
     const git = (...args: string[]): string =>
       execFileSync('git', args, {
@@ -177,53 +202,32 @@ describe('`review pr --agent --agent-title` — the pull request title reaches t
     git('commit', '--quiet', '-m', 'clamp the rate');
 
     const root = join(import.meta.dirname, '..', '..');
-    const result = spawnSync(
-      join(root, 'node_modules', '.bin', 'tsx'),
-      [
-        'packages/cli/src/index.ts',
-        'review',
-        'pr',
-        '--repo',
-        dir,
-        '--target-branch',
-        'main',
-        '--source-branch',
-        'feature',
-        '--agent-title',
-        '--format',
-        'json',
-      ],
-      {
-        cwd: root,
-        encoding: 'utf8',
-        env: { ...process.env, TSX_TSCONFIG_PATH: 'tsconfig.tests.json' },
-      },
-    );
-    expect(result.status).toBe(0);
-    const report = JSON.parse(result.stdout) as { findings: unknown[] };
-    expect(Array.isArray(report.findings)).toBe(true);
-  });
-
-  it('does not fetch the title and leaves the prompt untouched when the flag is absent', async () => {
-    const spy = stubGitHub(DIFF, TITLE);
-    const provider = new ScriptedReviewer();
-
-    const run = await runPrReview({
-      repo: 'AgentiX-E/demo',
-      pr: 7,
-      token: 'test-token',
-      checkout: checkout(),
-      agent: true,
-      provider,
-    });
-    if (!run.ok) throw new Error(run.error);
-
-    expect(run.report.findings).toHaveLength(1);
-    for (const prompt of provider.prompts) {
-      expect(prompt).not.toContain('<pull_request_title>');
-      expect(prompt).not.toContain(TITLE);
+    for (const flag of ['--agent-title', '--no-agent-title']) {
+      const result = spawnSync(
+        join(root, 'node_modules', '.bin', 'tsx'),
+        [
+          'packages/cli/src/index.ts',
+          'review',
+          'pr',
+          '--repo',
+          dir,
+          '--target-branch',
+          'main',
+          '--source-branch',
+          'feature',
+          flag,
+          '--format',
+          'json',
+        ],
+        {
+          cwd: root,
+          encoding: 'utf8',
+          env: { ...process.env, TSX_TSCONFIG_PATH: 'tsconfig.tests.json' },
+        },
+      );
+      expect(result.status, flag).toBe(0);
+      const report = JSON.parse(result.stdout) as { findings: unknown[] };
+      expect(Array.isArray(report.findings), flag).toBe(true);
     }
-    // Only the diff request: no title was asked for, so none was paid for.
-    expect(spy).toHaveBeenCalledTimes(1);
   });
 });

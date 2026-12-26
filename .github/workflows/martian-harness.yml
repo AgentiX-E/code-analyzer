@@ -207,16 +207,17 @@ on:
         type: choice
         default: 'off'
         options: ['off', 'on']
-      # **Whether the reading prompt carries the pull request's title** (R-355, §421). `off` is every published agent
-      # figure; `on` shows a normalised `<pull_request_title>` block above the changed-file list in every group prompt,
-      # the one prompt input §420 priced at $0 (`title-open`: title-only missed goldens cover both floors' credits on
-      # all three committed budget-7 folded draws). Read only when `agent: on`, recorded beside it as
-      # `configuration.agentTitle`, and refused if it is not one of the two names.
+      # **Whether the reading prompt carries the pull request's title** (R-355, §421). `on` is the default since both
+      # pre-registered title draws cleared both Martian floors (§422 0.4128 / 0.4073, §424 repeat 0.4058 / 0.4061),
+      # matching the shipped agent; `off` is the arm every earlier published agent figure was measured on and still
+      # reproduces that prompt byte for byte. `on` shows a normalised `<pull_request_title>` block above the
+      # changed-file list in every group prompt - the one prompt input §420 priced at $0. Read only when `agent: on`,
+      # recorded beside it as `configuration.agentTitle`, and refused if it is not one of the two names.
       agent_title:
-        description: 'Show the pull request title in the reading prompt when agent is on (off|on; default off)'
+        description: 'Show the pull request title in the reading prompt when agent is on (off|on; default on)'
         required: false
         type: choice
-        default: 'off'
+        default: 'on'
         options: ['off', 'on']
       # **The ceiling the run is allowed to spend, and it was not settable before this input existed.** The script has
       # read `LLM_MAX_USD` since the 8.53 USD run, defaulting to six - but the workflow never passed it, so a dispatch
@@ -404,7 +405,7 @@ jobs:
           MARTIAN_AGENT_DISCOVERY: ${{ inputs.agent_discovery || 'off' }}
           MARTIAN_AGENT_PASSES: ${{ inputs.agent_passes || '1' }}
           MARTIAN_AGENT_CORROBORATED_FIRST: ${{ inputs.agent_corroborated_first || 'off' }}
-          MARTIAN_AGENT_TITLE: ${{ inputs.agent_title || 'off' }}
+          MARTIAN_AGENT_TITLE: ${{ inputs.agent_title || 'on' }}
           LLM_MAX_USD: ${{ inputs.max_usd || '6' }}
           MARTIAN_REPLAY: ${{ inputs.competitor == 'replay' && 'benchmarks/martian-candidates-open-code-review-deepseek.json' || '' }}
         run: node .github/scripts/run-martian-harness.mjs

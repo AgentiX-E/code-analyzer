@@ -479,7 +479,7 @@ interface ScopeOptionBag {
   passes?: unknown;
   /** `--corroborated-first`: with `--agent` and more than one pass, corroborated comments come first. */
   corroboratedFirst?: unknown;
-  /** `--agent-title`: with `--agent`, show the pull request's title in the reading prompt. */
+  /** `--agent-title` / `--no-agent-title`: with `--agent`, show the pull request's title in the reading prompt. */
   agentTitle?: unknown;
   /** `--max-findings-per-file <number>`. */
   maxFindingsPerFile?: unknown;
@@ -582,8 +582,9 @@ function scopeOf(opts: ScopeOptionBag): {
       ...(passes.value === undefined ? {} : { passes: passes.value }),
       // **A boolean flag with no argument**: present is `true`, absent leaves the shipped arrival order in charge.
       corroboratedFirst: opts.corroboratedFirst === true ? true : undefined,
-      // **A boolean flag with no argument**: present shows the title in the reading prompt, absent leaves it off.
-      agentTitle: opts.agentTitle === true ? true : undefined,
+      // **A boolean flag with no argument**: absent keeps the shipped default (the title is shown after §424's
+      // pre-registered repeat cleared both floors); `--no-agent-title` sets `false` and restores the pre-title prompt.
+      agentTitle: opts.agentTitle === false ? false : undefined,
       exclude: splitList(opts.exclude),
       languages: splitList(opts.languages),
       projectId: textOption(opts.projectId),
@@ -657,7 +658,11 @@ function prReviewOptionFlags(command: Command): Command {
     )
     .option(
       '--agent-title',
-      'With --agent: show the pull request title in the reading prompt (default: off)',
+      'With --agent: show the pull request title in the reading prompt (default: on)',
+    )
+    .option(
+      '--no-agent-title',
+      'With --agent: do not read the pull request title into the reading prompt',
     )
     .option(
       '--max-findings-per-file <number>',

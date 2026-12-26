@@ -40,8 +40,9 @@ export interface ChangeRequest {
   /** Token for `github` mode. */
   token?: string;
   /**
-   * **`--agent-title`: also read the pull request's title from the API** (R-355, §421). Absent skips the extra call,
-   * so a review that does not show the title pays nothing for it; present puts `title` on the resolved change.
+   * **Also read the pull request's title from the API** (R-355, §421). Absent skips the extra call, so a review that
+   * does not show the title pays nothing for it; `true` puts `title` on the resolved change. `review pr --agent` passes
+   * it by default since §424 (`--no-agent-title` turns it off).
    */
   title?: boolean;
   /** Base ref for `refs` mode. */
@@ -439,7 +440,8 @@ export async function resolveChangeSet(
     const client = new GitHubApiClient({ token: request.token });
     const diffText = await client.getPRDiff(owner, name, request.pr);
     // **The title is a second metadata read, paid only when the caller asked** - a review that does not show it in the
-    // prompt should not spend a request on it.
+    // prompt should not spend a request on it. `review pr --agent` asks by default since §424 and `--no-agent-title`
+    // turns it off; an absent title adds no block and changes no prompt byte.
     const title =
       request.title === true ? (await client.getPR(owner, name, request.pr)).title : undefined;
     const diffs = parser.parseUnifiedDiff(diffText);

@@ -6,7 +6,8 @@
  * floors' credits on all three committed budget-7 draws). The device is one option on the agent - `title` - and the
  * title travels with the review call rather than the constructor, because one agent configuration is used for many
  * pull requests. These cases drive the real loop with a scripted model and assert the prompt, the ordering of the
- * block, the normalisation, the blank-title fallback, the two-pass reach and that the default arms still say off.
+ * block, the normalisation, the blank-title fallback, the two-pass reach, and the shipped default against the
+ * measured baseline that keeps the title off.
  */
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -220,12 +221,34 @@ describe('the reading prompt shows the pull request title only when asked', () =
     }
   });
 
-  it('keeps the option off in both published arms and the divergence at allowOffDiff alone', () => {
+  it('shows the title under the shipped default while the measured baseline keeps it off', async () => {
     expect(BASELINE_AGENT_OPTIONS.title).toBe(false);
-    expect(SHIPPED_AGENT_OPTIONS.title).toBe(false);
-    expect(AGENT_ARM_DIVERGENCE).toEqual(['allowOffDiff']);
+    expect(SHIPPED_AGENT_OPTIONS.title).toBe(true);
+    expect(AGENT_ARM_DIVERGENCE).toEqual(['allowOffDiff', 'title']);
 
-    const source = new ReviewAgent(new ScriptedProvider(), { ...BASE });
-    expect(source).toBeInstanceOf(ReviewAgent);
+    const shipped = new ScriptedProvider();
+    const outcome = await new ReviewAgent(shipped, {
+      ...SHIPPED_AGENT_OPTIONS,
+      filter: false,
+      fold: 'off',
+    }).review({
+      repository: repository(),
+      changedPaths: ['src/a.ts'],
+      title: 'Add a configurable device limit',
+    });
+    expect(outcome.comments).toEqual([]);
+    expect(shipped.prompts.length).toBeGreaterThan(0);
+    for (const prompt of shipped.prompts)
+      expect(prompt).toContain(
+        '<pull_request_title>\nAdd a configurable device limit\n</pull_request_title>',
+      );
+
+    const baseline = new ScriptedProvider();
+    await new ReviewAgent(baseline, { ...BASE }).review({
+      repository: repository(),
+      changedPaths: ['src/a.ts'],
+      title: 'Add a configurable device limit',
+    });
+    for (const prompt of baseline.prompts) expect(prompt).not.toContain('<pull_request_title>');
   });
 });

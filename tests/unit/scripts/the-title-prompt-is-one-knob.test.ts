@@ -1,6 +1,6 @@
 /**
  * **As a researcher, the title shown in the reading prompt is one recorded knob from the option to the harness row**
- * (R-355, §421).
+ * (R-355, §421), shipped on after the pre-registered repeat cleared both Martian floors (§423–§424).
  *
  * §420 priced the title at $0 (`title-open`); the device only becomes measurable when the agent option, the harness
  * input and the artifact field all name it. These tests read the wiring as text, so a refactor that drops one link
@@ -19,10 +19,11 @@ const workflow = readFileSync('.github/workflows/martian-harness.yml', 'utf8');
 const field = readFileSync('scripts/martian-field.mjs', 'utf8');
 
 describe('the pull request title is one knob from the agent to the harness row', () => {
-  it('declares the option on the agent, keeps it off in both arms, and injects the block only when asked', () => {
+  it('declares the option on the agent, turns it on in the shipped arm only, and injects the block only when on', () => {
     expect(agent).toContain('title?: boolean;');
     expect(agent).toContain('title: false,');
-    expect(agent).toContain('title: options.title === true,');
+    expect(agent).toContain('title: true,');
+    expect(agent).toContain('title: options.title ?? SHIPPED_AGENT_OPTIONS.title,');
     expect(agent).toContain('title?: string;');
     expect(agent).toContain('const title = this.options.title');
     expect(agent).toContain(
@@ -35,20 +36,21 @@ describe('the pull request title is one knob from the agent to the harness row',
     );
   });
 
-  it('parses the CLI flag, reads the PR title only when asked, and passes it into the reviewer', () => {
+  it('parses both CLI switches, reads the PR title unless turned off, and passes it into the reviewer', () => {
     expect(cli).toContain("'--agent-title',");
-    expect(cli).toContain('agentTitle: opts.agentTitle === true ? true : undefined,');
+    expect(cli).toContain("'--no-agent-title',");
+    expect(cli).toContain('agentTitle: opts.agentTitle === false ? false : undefined,');
     expect(prReview).toContain('agentTitle?: boolean;');
-    expect(prReview).toContain('title: options.agentTitle === true,');
-    expect(prReview).toContain('...(options.agentTitle === true ? { title: true } : {}),');
+    expect(prReview).toContain('title: options.agent === true && options.agentTitle !== false,');
+    expect(prReview).toContain('...(options.agentTitle === false ? { title: false } : {}),');
     expect(prReview).toContain('...(change.title === undefined ? {} : { title: change.title }),');
     expect(changeSet).toContain('getPR(owner, name, request.pr)');
     expect(changeSet).toContain('title?: boolean;');
     expect(changeSet).toContain('title?: string;');
   });
 
-  it('parses MARTIAN_AGENT_TITLE, defaults it off, and records it beside the arm', () => {
-    expect(harness).toContain("process.env['MARTIAN_AGENT_TITLE'] ?? 'off'");
+  it('parses MARTIAN_AGENT_TITLE, defaults it on with the shipped arm, and records it beside the arm', () => {
+    expect(harness).toContain("process.env['MARTIAN_AGENT_TITLE'] ?? 'on'");
     expect(harness).toContain("if (raw === 'off') return false;");
     expect(harness).toContain("if (raw === 'on') return true;");
     expect(harness).toContain("is not a switch: use 'off' or 'on'");
@@ -60,11 +62,11 @@ describe('the pull request title is one knob from the agent to the harness row',
     expect(harness).toContain('title: pr.prTitle,');
   });
 
-  it('declares the dispatch input defaulting to off and passes it to the scoring step', () => {
+  it('declares the dispatch input defaulting to on like the shipped arm and passes it to the scoring step', () => {
     expect(workflow).toMatch(
-      /agent_title:\n\s+description: '[^']*'\n\s+required: false\n\s+type: choice\n\s+default: 'off'\n\s+options: \['off', 'on'\]/u,
+      /agent_title:\n\s+description: '[^']*'\n\s+required: false\n\s+type: choice\n\s+default: 'on'\n\s+options: \['off', 'on'\]/u,
     );
-    expect(workflow).toContain("MARTIAN_AGENT_TITLE: ${{ inputs.agent_title || 'off' }}");
+    expect(workflow).toContain("MARTIAN_AGENT_TITLE: ${{ inputs.agent_title || 'on' }}");
   });
 
   it('carries the title switch into the field record when the harness wrote it', () => {

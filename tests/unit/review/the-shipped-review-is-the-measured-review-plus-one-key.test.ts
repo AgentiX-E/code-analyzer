@@ -106,12 +106,14 @@ function repository(): DirectoryRepository {
   return new DirectoryRepository({ root, changed: new Map([['src/a.ts', DIFF_A]]) });
 }
 
-describe('the two arms differ in one key, and the file says which', () => {
+describe('the two arms differ in the declared keys, and the file says which', () => {
   it('names the divergence rather than leaving it to be discovered', () => {
-    // **A second divergence is not forbidden, it is required to be declared here first.** The failure message says what
-    // the consequence would be, because the person who adds one is the person who can decide whether the published
-    // figure still describes the shipped reviewer.
-    expect(AGENT_ARM_DIVERGENCE).toEqual(['allowOffDiff']);
+    // **A second divergence is not forbidden, it is required to be declared here first.** `allowOffDiff` is the
+    // product's untouched-caller recall; `title` moved into the shipped arm after both pre-registered title draws
+    // cleared both Martian floors (§422 0.4128 / 0.4073, §424 repeat 0.4058 / 0.4061, the §423.2 default move). The
+    // failure message says what the consequence would be, because the person who adds a key is the person who can
+    // decide whether the published figure still describes the shipped reviewer.
+    expect(AGENT_ARM_DIVERGENCE).toEqual(['allowOffDiff', 'title']);
   });
 
   it('is otherwise the same reviewer, key by key', () => {
