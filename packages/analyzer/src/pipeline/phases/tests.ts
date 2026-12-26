@@ -8,12 +8,13 @@ import {
   createNoopPhaseLogger,
   EDGE_IMPORTS,
   EDGE_TESTS,
+  isDeclarationLabel,
 } from '@code-analyzer/shared';
 
 import { GraphBuilder } from '../../graph/graph-builder.js';
 
 import type { ExecutablePhase, PhaseExecutionResult } from '../phase-helpers.js';
-import type { PipelinePhaseId, PipelineContext } from '@code-analyzer/shared';
+import type { GraphNode, PipelinePhaseId, PipelineContext } from '@code-analyzer/shared';
 
 // ---------------------------------------------------------------------------
 // Tests helpers
@@ -38,6 +39,65 @@ function isTestFile(filePath: string): boolean {
   return false;
 }
 
+/**
+ * The source file a test file names by convention, for test files that import nothing.
+ *
+ * `foo.test.ts`, `test_foo.py`, `foo_test.py`, `foo_test.go`, `FooTest.java` and `foo.spec.ts` all name `foo`.
+ * **The language's convention is part of the name**, and a rule that only knew the TypeScript one reported every
+ * Python test in a `tests/` directory as covering nothing - the caller asks whether a symbol is covered, and
+ * "nothing imports it" is not an answer.
+ */
+function sourceStemOf(testFilePath: string): string {
+  let stem = basename(testFilePath, extname(testFilePath));
+  stem = stem.replace(/\.(?:test|spec)$/i, '');
+  stem = stem.replace(/^test[_-]/i, '');
+  stem = stem.replace(/[_-](?:test|spec)$/i, '');
+  stem = stem.replace(/(?:Tests?|Specs?)$/, '');
+  return stem.toLowerCase();
+}
+
+/**
+ * Every node a file holds, by path.
+ *
+ * **A test file covers the file it imports, not one arbitrary node of it.** The phase used to keep one node per
+ * path in a `Map<path, id>`, last writer wins, so the same import became an edge to `File:utils.ts` on one graph
+ * and to `Function:helper` on the next - and `tests_for`, `structure-lens` and `impact_analyzer` all read that
+ * edge as "this test covers this symbol". **Every consumer resolves symbols, so the phase writes symbol edges**,
+ * beside the File edge that still says which file the test imports.
+ */
+function targetIdsByFile(nodes: Map<number, GraphNode>): Map<string, number[]> {
+  const ids = new Map<string, number[]>();
+  for (const [nodeId, node] of nodes) {
+    if (node.label !== 'File' && !isDeclarationLabel(node.label)) continue;
+    const filePath = node.properties?.filePath;
+    if (typeof filePath !== 'string' || filePath.length === 0) continue;
+    const list = ids.get(filePath);
+    if (list === undefined) ids.set(filePath, [nodeId]);
+    else list.push(nodeId);
+  }
+  return ids;
+}
+
+/**
+ * The node a test file speaks for: its `File` node, or the first node naming it on a graph assembled without one.
+ */
+function fileNodeIdByPath(
+  nodes: Map<number, GraphNode>,
+  targets: Map<string, number[]>,
+): Map<string, number> {
+  const fileNodes = new Map<string, number>();
+  for (const [nodeId, node] of nodes) {
+    const filePath = node.properties?.filePath;
+    if (node.label === 'File' && typeof filePath === 'string' && filePath.length > 0) {
+      fileNodes.set(filePath, nodeId);
+    }
+  }
+  for (const [filePath, ids] of targets) {
+    if (!fileNodes.has(filePath)) fileNodes.set(filePath, ids[0]!);
+  }
+  return fileNodes;
+}
+
 // ---------------------------------------------------------------------------
 // Phase 14: tests — Detect test files and relationships
 // ---------------------------------------------------------------------------
@@ -56,66 +116,67 @@ export class TestsPhase implements ExecutablePhase {
       }
 
       const builder = new GraphBuilder(null as unknown as InMemoryGraphStore);
+      const graph = ctx.graph;
+      const targets = targetIdsByFile(graph.nodes);
+      const fileNodes = fileNodeIdByPath(graph.nodes, targets);
       let testsFound = 0;
 
-      // Build a mapping of source file paths to their graph node IDs
-      const filePathToNodeId = new Map<string, number>();
-      for (const [nodeId, node] of ctx.graph.nodes) {
-        const filePath = node.properties?.filePath;
-        if (
-          filePath &&
-          (node.label === 'File' || node.label === 'Function' || node.label === 'Class')
-        ) {
-          filePathToNodeId.set(filePath, nodeId);
-        }
+      const written = new Set<string>();
+      for (const [, edge] of graph.edges) {
+        if (edge.type === EDGE_TESTS)
+          written.add(`${String(edge.sourceId)}->${String(edge.targetId)}`);
       }
 
-      for (const [filePath, fileNodeId] of filePathToNodeId) {
-        if (!isTestFile(filePath)) continue;
+      const addEdge = (sourceNodeId: number, targetNodeId: number): void => {
+        const key = `${String(sourceNodeId)}->${String(targetNodeId)}`;
+        if (written.has(key)) return;
+        builder.addEdge(graph, sourceNodeId, targetNodeId, EDGE_TESTS, ctx.projectId);
+        written.add(key);
+        testsFound++;
+      };
 
-        // Find what this test file imports
+      const testPaths = [...fileNodes.keys()].filter((filePath) => isTestFile(filePath));
+      for (const filePath of testPaths) {
+        const fileNodeId = fileNodes.get(filePath)!;
+
+        // Find what this test file imports, from its File node: every import edge the parsers emit starts there.
         const importedFiles = new Set<string>();
-        for (const [, edge] of ctx.graph.edges) {
-          if (edge.sourceId === fileNodeId && edge.type === EDGE_IMPORTS) {
-            const targetNode = ctx.graph.nodes.get(edge.targetId);
-            if (targetNode?.properties?.filePath) {
-              importedFiles.add(targetNode.properties.filePath);
-            }
+        for (const [, edge] of graph.edges) {
+          if (edge.sourceId !== fileNodeId || edge.type !== EDGE_IMPORTS) continue;
+          const imported = graph.nodes.get(edge.targetId)?.properties?.filePath;
+          if (
+            typeof imported === 'string' &&
+            imported.length > 0 &&
+            imported !== filePath &&
+            targets.has(imported)
+          ) {
+            importedFiles.add(imported);
           }
         }
 
-        // Create TESTS edges to imported files
         for (const importedFile of importedFiles) {
-          const targetNodeId = filePathToNodeId.get(importedFile);
-          if (targetNodeId && targetNodeId !== fileNodeId) {
-            try {
-              builder.addEdge(ctx.graph, fileNodeId, targetNodeId, EDGE_TESTS, ctx.projectId);
-              testsFound++;
-            } catch {
-              // Edge may already exist
-            }
+          for (const targetNodeId of targets.get(importedFile)!) {
+            addEdge(fileNodeId, targetNodeId);
           }
         }
 
-        // If no import-based relationships found, check by filename convention
+        // If no import-based relationships found, check by filename convention. **By stem, not by substring**:
+        // `utils` tests `utils`, and neither `test_utils.py` nor `utils_test.py` used to be read as naming it.
         if (importedFiles.size === 0) {
-          const fileName = basename(filePath).replace(
-            /\.(test|spec)\.(ts|tsx|js|jsx|py|go|rs|java|kt)/i,
-            '',
-          );
-          for (const [srcPath, srcNodeId] of filePathToNodeId) {
-            if (srcPath.includes(fileName) && srcNodeId !== fileNodeId) {
-              const srcFileName = basename(srcPath, extname(srcPath));
-              if (fileName.includes(srcFileName) || srcFileName.includes(fileName)) {
-                try {
-                  builder.addEdge(ctx.graph, fileNodeId, srcNodeId, EDGE_TESTS, ctx.projectId);
-                  testsFound++;
-                  break;
-                } catch {
-                  // Skip
-                }
-              }
+          const testStem = sourceStemOf(filePath);
+          for (const [sourcePath, sourceNodeIds] of targets) {
+            if (sourcePath === filePath || isTestFile(sourcePath)) continue;
+            const sourceStem = basename(sourcePath, extname(sourcePath)).toLowerCase();
+            // **Either name containing the other matches**, as it always has: `util.test.ts` still reaches
+            // `myutil.ts`, while `test_ledger.py` now names `ledger.py` after the prefix is stripped.
+            if (
+              sourceStem.length === 0 ||
+              !(sourceStem.includes(testStem) || testStem.includes(sourceStem))
+            ) {
+              continue;
             }
+            for (const targetNodeId of sourceNodeIds) addEdge(fileNodeId, targetNodeId);
+            break;
           }
         }
       }

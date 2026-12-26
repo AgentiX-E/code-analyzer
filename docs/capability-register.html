@@ -62,20 +62,20 @@
   point — a row without one is not accepted, whatever its unit coverage, because the last three defects here were joins
   between components that each passed their own tests.</p>
   <ul class="tiles">
-    <li><b>195</b><span>capabilities</span></li>
-    <li><b>191</b><span>done</span></li>
+    <li><b>196</b><span>capabilities</span></li>
+    <li><b>192</b><span>done</span></li>
     <li><b>4</b><span>partial</span></li>
     <li><b>0</b><span>not built</span></li>
-    <li><b>195</b><span>with an end-to-end case</span></li>
-    <li><b>174</b><span>ours only</span></li>
+    <li><b>196</b><span>with an end-to-end case</span></li>
+    <li><b>175</b><span>ours only</span></li>
     <li><b>0</b><span>competitor only</span></li>
   </ul>
 </header>
 <nav>
-  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">195</span></button>
+  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">196</span></button>
   <button data-filter="NONE" aria-pressed="false">Not built <span style="opacity:.6">0</span></button>
   <button data-filter="PART" aria-pressed="false">Partial <span style="opacity:.6">4</span></button>
-  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">191</span></button>
+  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">192</span></button>
   <button data-filter="C" aria-pressed="false">Competitor only <span style="opacity:.6">0</span></button>
   <button data-filter="no-e2e" aria-pressed="false">No end-to-end case <span style="opacity:.6">0</span></button>
   <input id="q" type="search" placeholder="filter by capability, file or surface" aria-label="filter">
@@ -688,9 +688,9 @@
     </table>
   </section>
   <section>
-    <h2>researcher, I want every number to be reproducible and every difference to be real<span class="count">136</span></h2>
+    <h2>researcher, I want every number to be reproducible and every difference to be real<span class="count">137</span></h2>
     <p class="mix">
-      <span class="mine">ours-only 132</span>
+      <span class="mine">ours-only 133</span>
       <span class="public">public 4</span>
       <span class="rival">competitor-only 0</span>
       <span class="ok">every row has an end-to-end case</span>
@@ -1922,6 +1922,15 @@
         <td class="proof"><code>the-candidate-pool-union-and-consensus-are-read-from-the-committed-draws (4)</code></td>
         <td><span class="state DONE">DONE</span></td>
         <td class="why">DONE (§419) — R-353. Pools every emitted row of the five committed folded draws (R-328 175, R-329 190, R-336 160, R-337 165, R-348 174; baseline is the three budget-7 draws 0.3675 / 0.3702, spread 0.0211 / 0.0345): budget-7 pooled 499 rows / 96 true positives (0.2857 / 0.2770), all-five 864 / 101 (0.1948 / 0.1879; deduped 862 / 0.1952). Consensus keeps a row when at least minSupport draws of the group hold a same-path row with word-set Jaccard at least the threshold, over Jaccard 0.5–0.9 × support 2–3 on the two groups (20 cells); a device reads only text and path and never matches. Every cell closes, the best being all-five 0.5/2 at 0.2832 / 0.2934 (−8.43 / −7.68 points). Perfect-selector ceilings, recorded and not deployable: per draw 0.5339–0.5878; budget-7 pool 0.7138 / 0.7309 and all-five pool 0.7372 / 0.7559, above the floor → ensemble-closed; no paid pair, no default, floor or target moves.</td>
+      </tr>
+      <tr data-state="DONE" data-who="O" data-e2e="true">
+        <td class="id">196</td>
+        <td class="cap">A researcher can read whether showing a pull request's title in the reading prompt closes the Martian floor — title-only missed goldens cover the credits both floors ask on all three committed budget-7 folded draws (R-336 8/2, R-337 8/4, R-348 9/5), so the title evidence opens at $0 and one fresh paid draw with the title shown is the next challenger<span class="surface">Evaluation (scripts/martian-agent-title.mjs, CI martian-agent-title.yml), benchmarks (martian-agent-title.json)</span></td>
+        <td><span class="tag O">ours only</span></td>
+        <td class="proof"><code>the-title-evidence-is-priced-before-a-paid-draw-is-bought (41)</code></td>
+        <td class="proof"><code>the-title-evidence-is-read-from-the-committed-draws (4)</code></td>
+        <td><span class="state DONE">DONE</span></td>
+        <td class="why">DONE (§420) — R-354. Reads the three committed budget-7 folded draws (R-336 160 comments / 63 TP / 0.3784, R-337 165 / 62 / 0.3669, R-348 174 / 62 / 0.3573; baseline 0.3675 / 0.3702, spread 0.0211 / 0.0345) against the 50-PR / 173-golden corpus with its PR titles and changed-line names. A missed golden is title-anchored when a note shares a ≥4-character title word (stopwords removed, whole-word case-insensitive) and title-only when none of those shared words appears in the pull request's changed-line names. Title-only misses read R-336 8 (core 7), R-337 8 (7) and R-348 9 (8); the conversion credits needed to clear all-173 0.3858 / Core-158 0.3735 are 2 / 0, 4 / 2 and 5 / 4, so title-only covers both floors on every draw → title-open: one fresh paid folded draw at budget 7 with the PR title shown in the reading prompt is the next challenger. No default, floor or target moves; --check is byte-idempotent and --assert restates every pin.</td>
       </tr>
       </tbody>
     </table>

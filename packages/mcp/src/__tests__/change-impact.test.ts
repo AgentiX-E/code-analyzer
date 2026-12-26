@@ -737,4 +737,60 @@ describe('tests_for', () => {
     expect(parseText(result)['found']).toBe(true);
     expect(parseText(result)['tests']).toEqual([]);
   });
+
+  it('counts a TESTS edge that points at the symbol’s File node, as every language writes it', async () => {
+    const store = new InMemoryGraphStore();
+    const file = store.insertNode(
+      makeNode({
+        name: 'fn.ts',
+        qualifiedName: 'src/fn.ts',
+        filePath: '/src/fn.ts',
+        label: 'File',
+      }),
+    );
+    const target = store.insertNode(makeNode({ name: 'fn', qualifiedName: SYMBOL }));
+    const testFile = store.insertNode(
+      makeNode({
+        name: 'a.test.ts',
+        qualifiedName: 'test/a',
+        filePath: '/test/a.test.ts',
+        label: 'File',
+      }),
+    );
+    store.insertEdge(makeEdge({ sourceId: testFile, targetId: file, type: EDGE_TESTS }));
+
+    const result = await testsFor({ symbol: SYMBOL }, new ToolContextImpl(store));
+
+    expect(target).not.toBe(file);
+    expect(parseText(result)['tested']).toBe(true);
+    expect((parseText(result)['tests'] as Array<{ filePath: string }>)[0]!.filePath).toBe(
+      '/test/a.test.ts',
+    );
+  });
+
+  it('counts a TESTS edge to a sibling symbol in the same file and ignores a different file', async () => {
+    const store = new InMemoryGraphStore();
+    const target = store.insertNode(makeNode({ name: 'fn', qualifiedName: SYMBOL }));
+    const sibling = store.insertNode(
+      makeNode({ name: 'other', qualifiedName: 'pkg.other', filePath: '/src/fn.ts' }),
+    );
+    const elsewhere = store.insertNode(
+      makeNode({ name: 'far', qualifiedName: 'pkg.far', filePath: '/src/far.ts' }),
+    );
+    const testA = store.insertNode(
+      makeNode({ name: 'a', qualifiedName: 'test.a', filePath: '/test/a.test.ts', label: 'Test' }),
+    );
+    const testB = store.insertNode(
+      makeNode({ name: 'b', qualifiedName: 'test.b', filePath: '/test/b.test.ts', label: 'Test' }),
+    );
+    store.insertEdge(makeEdge({ sourceId: testA, targetId: sibling, type: EDGE_TESTS }));
+    store.insertEdge(makeEdge({ sourceId: testB, targetId: elsewhere, type: EDGE_TESTS }));
+
+    const result = await testsFor({ symbol: SYMBOL }, new ToolContextImpl(store));
+
+    expect(target).toBeGreaterThan(0);
+    expect(parseText(result)['tested']).toBe(true);
+    const tests = parseText(result)['tests'] as Array<{ filePath: string }>;
+    expect(tests.map((test) => test.filePath)).toEqual(['/test/a.test.ts']);
+  });
 });

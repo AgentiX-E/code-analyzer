@@ -1,0 +1,55 @@
+name: Martian Agent Title
+
+# **Whether a reading prompt that carries the pull request's title can reach the goldens the committed draws miss -
+# priced at $0 from committed draws, the golden corpus and the diff names before a paid draw is bought.**
+#
+# §419 closed the candidate pool at $0: union and cross-draw consensus do not clear the floors, while the
+# perfect-selector ceiling (0.7138 / 0.7309 and 0.7372 / 0.7559) says the pool holds enough positives, so the next
+# challenger must change what the reading pass is shown. `benchmarks/martian-agent-title.json` reads each missed
+# golden against its pull request's title: title-anchored when the sentence shares a title word, title-only when no
+# shared word is an identifier the added lines write. This job holds the committed reading to its matrices, corpus
+# and changed-line names, asserts its arithmetic and prints the verdict. No LLM call, no secret, no dependency.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [master]
+    paths:
+      - 'scripts/martian-agent-title.mjs'
+      - 'scripts/martian-agent-title.d.mts'
+      - 'benchmarks/martian-agent-title.json'
+      - 'scripts/martian-agent-order.mjs'
+      - 'scripts/martian-agent-floor.mjs'
+      - 'benchmarks/martian-pool-matrix-agent-fold-b7.json'
+      - 'benchmarks/martian-pool-matrix-agent-fold-b7-r6.json'
+      - 'benchmarks/martian-pool-matrix-agent-fold-b7-r7.json'
+      - 'benchmarks/martian/golden_comments/**'
+      - 'benchmarks/martian/changed-lines.json'
+      - 'scripts/martian-pooled-price.mjs'
+      - 'scripts/lib/judge-matrix.mjs'
+      - 'scripts/lib/corpus-profile.mjs'
+      - 'scripts/lib/symbol-anatomy.mjs'
+      - 'scripts/lib/operating-point.mjs'
+      - 'tests/unit/scripts/the-title-evidence-is-priced-before-a-paid-draw-is-bought.test.ts'
+      - 'tests/e2e/the-title-evidence-is-read-from-the-committed-draws.test.ts'
+      - '.github/workflows/martian-agent-title.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  agent-title:
+    name: Price the title evidence
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      # The CLI is a dependency-free .mjs: no pnpm install, no build, no network, no secret.
+      - name: Hold the committed title reading to the draws, corpus and changed lines
+        run: node scripts/martian-agent-title.mjs --check benchmarks/martian-agent-title.json
+
+      - name: Assert the reading's own arithmetic and verdict
+        run: node scripts/martian-agent-title.mjs --assert benchmarks/martian-agent-title.json

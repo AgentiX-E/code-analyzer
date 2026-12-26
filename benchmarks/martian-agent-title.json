@@ -1,0 +1,137 @@
+{
+  "version": "martian-agent-title-v1",
+  "source": {
+    "corpus": "benchmarks/martian/golden_comments",
+    "changed": "benchmarks/martian/changed-lines.json",
+    "pullRequests": 50,
+    "goldens": 173,
+    "coreGoldens": 158,
+    "draws": [
+      {
+        "key": "R-336",
+        "run": "51567938800",
+        "matrix": "benchmarks/martian-pool-matrix-agent-fold-b7.json",
+        "rows": 160
+      },
+      {
+        "key": "R-337",
+        "run": "51589771126",
+        "matrix": "benchmarks/martian-pool-matrix-agent-fold-b7-r6.json",
+        "rows": 165
+      },
+      {
+        "key": "R-348",
+        "run": "51872237905",
+        "matrix": "benchmarks/martian-pool-matrix-agent-fold-b7-r7.json",
+        "rows": 174
+      }
+    ]
+  },
+  "floors": {
+    "all": 0.3858,
+    "core": 0.3735
+  },
+  "budget": 7,
+  "rule": "A golden a draw misses is title-anchored when its sentence shares a title word (a lower-cased alphanumeric token of four or more characters that is not an English stopword) and title-only when none of the shared words is an identifier the pull request's added lines write. A title device opens one fresh paid folded draw at budget 7 with the title shown in the reading prompt only when on every committed budget-7 draw the title-only missed goldens are at least the credits both floors ask at that draw's own comment count (conversionsNeeded replacement). Otherwise the device closes; no pair is bought for a closed device.",
+  "baseline": {
+    "reads": [
+      {
+        "key": "R-336",
+        "comments": 160,
+        "truePositives": 63,
+        "f1": 0.3784,
+        "coreTruePositives": 62,
+        "coreF1": 0.3899
+      },
+      {
+        "key": "R-337",
+        "comments": 165,
+        "truePositives": 62,
+        "f1": 0.3669,
+        "coreTruePositives": 59,
+        "coreF1": 0.3653
+      },
+      {
+        "key": "R-348",
+        "comments": 174,
+        "truePositives": 62,
+        "f1": 0.3573,
+        "coreTruePositives": 59,
+        "coreF1": 0.3554
+      }
+    ],
+    "meanAll": 0.3675,
+    "meanCore": 0.3702,
+    "spreadAll": 0.0211,
+    "spreadCore": 0.0345
+  },
+  "draws": [
+    {
+      "key": "R-336",
+      "comments": 160,
+      "truePositives": 63,
+      "f1": 0.3784,
+      "coreTruePositives": 62,
+      "coreF1": 0.3899,
+      "missed": 110,
+      "titleAnchored": 46,
+      "titleOnly": 8,
+      "coreTitleOnly": 7,
+      "needed": {
+        "all": 2,
+        "core": 0,
+        "credits": 2
+      },
+      "ceilings": {
+        "all": 0.4264,
+        "core": 0.434
+      },
+      "opens": true
+    },
+    {
+      "key": "R-337",
+      "comments": 165,
+      "truePositives": 62,
+      "f1": 0.3669,
+      "coreTruePositives": 59,
+      "coreF1": 0.3653,
+      "missed": 111,
+      "titleAnchored": 42,
+      "titleOnly": 8,
+      "coreTitleOnly": 7,
+      "needed": {
+        "all": 4,
+        "core": 2,
+        "credits": 4
+      },
+      "ceilings": {
+        "all": 0.4142,
+        "core": 0.4087
+      },
+      "opens": true
+    },
+    {
+      "key": "R-348",
+      "comments": 174,
+      "truePositives": 62,
+      "f1": 0.3573,
+      "coreTruePositives": 59,
+      "coreF1": 0.3554,
+      "missed": 111,
+      "titleAnchored": 47,
+      "titleOnly": 9,
+      "coreTitleOnly": 8,
+      "needed": {
+        "all": 5,
+        "core": 4,
+        "credits": 5
+      },
+      "ceilings": {
+        "all": 0.4092,
+        "core": 0.4036
+      },
+      "opens": true
+    }
+  ],
+  "verdict": "title-open: title-only missed goldens cover the credits both floors ask on all 3 committed budget-7 draws (R-336 8/2, R-337 8/4, R-348 9/5); one fresh paid folded draw at budget 7 with the title shown in the reading prompt is the next challenger"
+}

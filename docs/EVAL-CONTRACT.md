@@ -36210,3 +36210,78 @@ mean 0.3884 / 0.3900, 3 of 6 clear both), AACR ≥ 0.3739 (ours 0.4081, competit
 next Martian challenger must add evidence or true positives at the reading stage.
 
 **6. Cost.** $0 — committed matrices, committed golden corpus and CI documents; no model call. **Round total: $0.**
+
+### 420 R-354 (2026-12-26): the reading prompt's title evidence is priced at $0 and opens — title-only missed goldens cover the floor credits on all three committed budget-7 folded draws; `tests_for` now answers for Python and every language's naming convention
+
+**One line.** §416–§419 closed how slots are spent, which devices trim rows and which candidates a pool holds; the one
+prompt input never priced was the **pull request's title**, which the reading agent's `groupPrompt` does not show.
+Over the three committed budget-7 folded draws (baseline **0.3675 / 0.3702**, spread **0.0211 / 0.0345**), the missed
+goldens whose words echo the title and **only** the title — no shared word in the pull request's changed-line names —
+number **8 / 8 / 9** (core **7 / 7 / 8**) against the credits needed to clear all-173 **0.3858** / Core-158 **0.3735**
+of **2 / 4 / 5**, so every draw covers both floors → **`title-open`**: one fresh paid folded draw at budget 7 with the
+PR title shown in the reading prompt is the next challenger, at **$0** to have priced it. In parallel a real defect
+in `tests_for` was fixed: a Python test file's `TESTS` edges now reach the symbols its module declares, so the tool
+answers for every language, not only TypeScript.
+
+**1. The rule and what it prices.** Draws are the three committed budget-7 folded matrices — R-336 (`51567938800`,
+160 comments), R-337 (`51589771126`, 165), R-348 (`51872237905`, 174) — read against the 50-PR / 173-golden corpus
+(`benchmarks/martian/golden_comments/*.json`, core 158) and `benchmarks/martian/changed-lines.json`'s per-PR added
+names. A title word is an alphanumeric-token ≥ 4 characters, lower-cased, not an English stopword (`TITLE_STOPWORDS`);
+a golden note is **title-anchored** when it matches at least one title word as a whole word, case-insensitively
+(`namesWord`), and **title-only** when none of those shared words appears in the pull request's changed-line names
+(lower-cased). Credits needed are `conversionsNeeded` from `scripts/lib/symbol-anatomy.mjs`: the fewest missed goldens
+converted into emitted true positives, additive or replacing false positives, to reach each floor. A draw opens when
+its title-only missed goldens are at least the larger of the two credits. The ceiling column is the all-comment F1
+if every title-only golden were converted, recorded as a bound only.
+
+**2. Readings (committed record `benchmarks/martian-agent-title.json`).**
+
+| draw  | comments | TP | all F1 | Core F1 | missed | title-anchored | title-only | core title-only | needed all / core | ceiling all / Core | opens |
+| ----- | -------: | -: | -----: | ------: | -----: | -------------: | ---------: | --------------: | ----------------: | -----------------: | ----- |
+| R-336 |      160 | 63 | 0.3784 |  0.3899 |    110 |             46 |          8 |               7 |            2 / 0  |     0.4264 / 0.4340 | true  |
+| R-337 |      165 | 62 | 0.3669 |  0.3653 |    111 |             42 |          8 |               7 |            4 / 2  |     0.4142 / 0.4087 | true  |
+| R-348 |      174 | 62 | 0.3573 |  0.3554 |    111 |             47 |          9 |               8 |            5 / 4  |     0.4092 / 0.4036 | true  |
+
+Verdict **`title-open`**: title-only missed goldens cover the credits both floors ask on all three draws (R-336 8/2,
+R-337 8/4, R-348 9/5); title-only samples name `import`, `integration`, `existing`, `users`, `validation`, `themes`,
+`memberships` and `middleware`. No default, floor or target moves: `SHIPPED_AGENT_OPTIONS` is unchanged, and the
+challenger is named but not yet bought.
+
+**3. Cases and CI.** `tests/unit/scripts/the-title-evidence-is-priced-before-a-paid-draw-is-bought.test.ts` (**41**):
+byte-identical committed record, baseline anchors (three draws' comments / TP / F1 / Core F1 and the 0.3675 / 0.3702 /
+0.0211 / 0.0345 identity), title-word and whole-word cases, corpus title/note and changed-name readings, missing
+matrix / no-PR / unknown-PR refusals, and per-draw tampered-record refusals (key, matrix, TP, F1, title-only,
+anchored, needed, ceiling, opens). `tests/e2e/the-title-evidence-is-read-from-the-committed-draws.test.ts` (**4**):
+`--check` rebuilds byte for byte, `--assert` prints the green line, scratch `--out` is byte-identical, and a tampered
+record fails both `--assert` (exit 1, `failed its own arithmetic`) and `--check` (exit 1, `is not the recomputation`).
+`.github/workflows/martian-agent-title.yml` runs `--check` and `--assert` on push paths and dispatch; every action is
+SHA-pinned.
+
+**4. Product fix — `tests_for` answers for every language.** `packages/analyzer/src/pipeline/phases/tests.ts` kept
+one node per path in a `Map<path, id>` with last-writer-wins, so the same import became a `TESTS` edge to
+`File:ledger.ts` on one graph and to `Function:total` on the next; `tests_for` matches symbol nodes, so a Python test
+file that imported `ledger.py` produced **no** `TESTS` edge to `total` and the tool replied `tested: false` for code
+that was covered. The phase now anchors each test file on its `File` node, writes `TESTS` edges to the `File` node
+**and every symbol** a module declares, dedupes by edge key, and matches convention-named tests by stem for
+`foo.test.ts`, `foo.spec.ts`, `test_foo.py`, `foo_test.py`, `foo_test.go`, `FooTest.java` and Kotlin. `testsFor`
+(`packages/mcp/src/tools/change-impact.ts`) additionally resolves an edge that points at the target's `File` node or
+a sibling symbol in the same file, so older indexes answer the same question, and it builds one node index instead of
+scanning all nodes per edge. Unit `tests-phase-languages.test.ts` (**8**): TypeScript import reaches `Function:total`
+and the `File` node, Python import reaches both declared functions, Python `test_` convention matches, Java and Go
+conventions match, substring conventions match in both directions, a file with no `File` node anchors on its first
+node and skips a self-import, an existing `TESTS` edge is not duplicated, and no `TESTS` edge joins two test files. `change-impact.test.ts` gains two `tests_for` cases
+(File-target and sibling-symbol edges, unrelated file ignored; **44** in the file). E2E
+`tests-for-is-answered-for-every-language.test.ts` (**1**) indexes a real TypeScript + Python fixture through the
+shipped pipeline and asks `tests_for` over HTTP for `sumUp` and `total`: both return `tested: true` naming
+`ledger.test.ts` and `test_ledger.py`. Full web suite stays **204 passed** — the Dead Code panel's `Include published
+API` switch already sends `includePublished` through to `find_dead_code`, whose report omits the published section
+when it is false (`dead-code-e2e.test.ts` 27, `dead-code-panel.test.tsx` 16 at 100 % four-dimension coverage).
+
+**5. Register and action.** Row **196** (`DONE`, story 6) added; §7 recounts **196 rows, 192 DONE / 4 PART / 0 NONE,
+175 O / 21 P / 0 C, strict unit 196 / 196, strict end-to-end 196 / 196**; story 6 is 137 rows (134 DONE, 3 PART);
+page **196 capabilities / 336,368 bytes**; `docs:numbers` 2,730. No default, floor or target moves: Martian all-173
+≥ 0.3858 / Core-158 ≥ 0.3735 (six single-pass folded draws mean 0.3884 / 0.3900, 3 of 6 clear both), AACR ≥ 0.3739
+(ours 0.4081, competitor on our LLM 0.2144), EMSE 0.9827 vs 0.8671. The next paid device is the one this record opens:
+one fresh folded draw at budget 7 whose reading prompt carries the PR title.
+
+**6. Cost.** $0 — committed matrices, committed golden corpus and CI documents; no model call. **Round total: $0.**

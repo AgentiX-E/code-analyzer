@@ -642,14 +642,27 @@ export async function testsFor(
     };
   }
 
+  const nodes = graphStore.getAllNodes();
+  const nodeById = new Map(nodes.map((node) => [node.id, node]));
   const targetIds = new Set(targets.map((t) => t.id));
+  // **A test file covers the file it imports**, and the tests phase writes an edge to every node the imported file
+  // holds. An edge that still points at the `File` node - or at one sibling symbol of an older index - answers
+  // the same question for every symbol in that file: this test file imports the file the symbol is declared in.
+  const targetFiles = new Set(
+    targets
+      .map((t) => t.filePath)
+      .filter((path): path is string => typeof path === 'string' && path.length > 0),
+  );
   const tests = new Map<string, { filePath: string; line: number }>();
   for (const edge of graphStore.getAllEdges()) {
     if (String(edge.type) !== EDGE_TESTS) continue;
-    if (!targetIds.has(edge.targetId)) continue;
+    const coversSymbol = targetIds.has(edge.targetId);
+    const target = nodeById.get(edge.targetId);
+    const coversFile = typeof target?.filePath === 'string' && targetFiles.has(target.filePath);
+    if (!coversSymbol && !coversFile) continue;
     // **The source is present because the store refuses an edge whose endpoints are absent** - `insertEdge` throws
     // for an unknown id - so the `if (!source) continue` that stood here guarded a state the storage layer forbids.
-    const source = graphStore.getAllNodes().find((n) => n.id === edge.sourceId)!;
+    const source = nodeById.get(edge.sourceId)!;
     const filePath = String(source.filePath ?? '');
     // **One entry per test file**, because that is the unit a reader acts on - opening the same file twice from a list
     // of two findings is a list that lied about its length.
