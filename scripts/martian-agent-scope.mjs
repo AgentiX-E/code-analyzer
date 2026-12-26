@@ -116,8 +116,9 @@ export const SCOPE_FAMILIES = Object.freeze([
     grid: Object.freeze(['drop-tests', 'drop-docs-config']),
     select: (rows, scope) => {
       const drop = {
-        'drop-tests': /(^|\/)(__tests__|tests?|spec)\/|\.(test|spec)\.[a-z]+$/i,
-        'drop-docs-config': /(^|\/)(docs?|README[^/]*)(\/|$)|\.(md|json|ya?ml|toml|lock)$/i,
+        'drop-tests': /^(?:(?:.*\/)?(?:__tests__|tests?|spec)\/.*|.*\.(?:test|spec)\.[a-z]+)$/i,
+        'drop-docs-config':
+          /^(?:(?:.*\/)?(?:docs?|README[^/]*)(?:\/.*)?|.*\.(?:md|json|ya?ml|toml|lock))$/i,
       }[scope];
       if (drop === undefined) throw new Error(`unknown path scope ${String(scope)}`);
       return rows.filter((row) => !drop.test(String(row?.path ?? '')));
