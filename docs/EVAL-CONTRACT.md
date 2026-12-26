@@ -35756,3 +35756,46 @@ row-188 note **5**, all four new cases green (16 cases: 4 + 3 + 5 + 4). The four
 **4. Cost.** $0 — four E2E files and the two CLI flags run locally against fixtures, a local registry and a fetch shim;
 no model call is made. The `72ada718` CI failure (unit tests on both Node legs, `CI Summary` failing on the red unit
 leg) is fixed by the harness lazy-load + this gate assertion.
+
+### 413 R-348 (2026-12-26): the two fresh corroborated draws re-cut at every budget close; the next paid draw is one fresh one-pass folded budget-7 repeat to refresh the floor margin
+
+**One line: re-cutting the §411 pair at budgets 2–12 from its committed matrices clears neither floor on either draw,
+so no re-cut challenger is dispatched; the one paid step queued by §411's Next is a fresh repeat of the single-pass
+folded budget-7 arm on current master, ceiling $4, read against the Martian floors without moving any default.**
+
+**1. $0 budget re-cut of the §411 matrices.** `readingAt({ matrix, categories, budget })` on D1
+`martian-pool-matrix-agent-two-pass-corroborated.json` and D2 `…-corroborated-repeat.json` at budgets 2, 3, 4, 5, 6, 7,
+8, 9, 10 and 12 (all-173 F1 / Core-158 F1; floors 0.3858 / 0.3735):
+
+|     budget | D1              | D2              |
+| ---------: | --------------- | --------------- |
+|          2 | 0.3185 / 0.3216 | 0.2667 / 0.2745 |
+|          3 | 0.3666 / 0.3716 | 0.3312 / 0.3345 |
+|          4 | 0.3658 / 0.3704 | 0.3434 / 0.3470 |
+|          5 | 0.3733 / 0.3721 | 0.3476 / 0.3452 |
+|          6 | 0.3787 / 0.3778 | 0.3424 / 0.3399 |
+| 7 (as run) | 0.3763 / 0.3753 | 0.3492 / 0.3471 |
+|          8 | 0.3829 / 0.3822 | 0.3472 / 0.3450 |
+|          9 | 0.3762 / 0.3753 | 0.3461 / 0.3439 |
+|         10 | 0.3765 / 0.3756 | 0.3526 / 0.3508 |
+|         12 | 0.3759 / 0.3750 | 0.3465 / 0.3445 |
+
+D1's best budget is 8 (all 0.3829, 2.9 thousandths under the all floor; Core clears by 0.0087) and D2's best is 10
+(0.3526 / 0.3508, both under) — **`two-pass-corroborated-first-budget-closed`**: the pair's gap is not a budget
+placement on these draws, matching §411's diagnosis that the fresh draws' pools are weaker than the §406 pair.
+
+**2. Pre-registered paid step (before dispatch).** One fresh dispatch of `martian-harness.yml` on current master with
+the §386 (R-336) single-pass folded arm's inputs unchanged: `competitor: off`, `max_pull_requests: 50`, `remarks: off`,
+`breadth: shared`, `lane_set: shipped`, `defect_shapes: on`, `context_projection: off`, `cache_prefix: off`,
+`scope: pull-request`, `agent: on`, `agent_fold: file`, `agent_passes: 1`, `agent_discovery: off`,
+`agent_corroborated_first: off`, `upstream: off`, `precap: on`, `emission: shipped`, `emission_budget: 7`,
+`max_pairs: 12000`, `max_usd: 4` (the previous identical draw cost $0.964787). Rule: the reading is priced against
+Martian all-173 ≥ 0.3858 / Core-158 ≥ 0.3735 and the five committed single-pass folded budget-7 draws (mean 0.3946 /
+0.3969, range 0.0615 / 0.0649, 3 of 5 clear both). If it clears both → **`single-pass-fold-floor-refreshed`** (the
+fold arm's clearance is 4 of 6 draws; it remains opt-in, no default moves); if it misses either → **`single-pass-fold-floor-thinned`**
+(the miss is recorded beside the mean and spread; it remains opt-in, no default moves). **Neither outcome moves the
+Martian floors, any `SHIPPED_AGENT_OPTIONS` value or any other target**, and no repeat of this arm is bought in this
+round.
+
+**3. Cost.** The $0 re-cut costs nothing; the paid draw is bounded by `max_usd: 4` (expected ≈ $1 from the identical
+R-336 run) and lives inside the standing approval to spend on pre-registered challengers.
