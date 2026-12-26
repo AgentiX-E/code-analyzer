@@ -144,7 +144,12 @@ export async function createServer(options: ServerOptions): Promise<ServerInstan
   const healthRegistry = options.healthCheck ?? HealthCheckRegistry.createDefault();
   const hitl = options.hitl ?? new HitlService();
   registerHealthRoutes(app, config, healthRegistry);
-  registerToolRoutes(app, config, () => options.registry);
+  registerToolRoutes(
+    app,
+    config,
+    () => options.registry,
+    () => options.graphStore,
+  );
   registerSSERoutes(app, config, () => options.registry);
 
   // Register webhook endpoint if configured

@@ -62,20 +62,20 @@
   point — a row without one is not accepted, whatever its unit coverage, because the last three defects here were joins
   between components that each passed their own tests.</p>
   <ul class="tiles">
-    <li><b>191</b><span>capabilities</span></li>
-    <li><b>187</b><span>done</span></li>
+    <li><b>193</b><span>capabilities</span></li>
+    <li><b>189</b><span>done</span></li>
     <li><b>4</b><span>partial</span></li>
     <li><b>0</b><span>not built</span></li>
-    <li><b>191</b><span>with an end-to-end case</span></li>
-    <li><b>170</b><span>ours only</span></li>
+    <li><b>193</b><span>with an end-to-end case</span></li>
+    <li><b>172</b><span>ours only</span></li>
     <li><b>0</b><span>competitor only</span></li>
   </ul>
 </header>
 <nav>
-  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">191</span></button>
+  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">193</span></button>
   <button data-filter="NONE" aria-pressed="false">Not built <span style="opacity:.6">0</span></button>
   <button data-filter="PART" aria-pressed="false">Partial <span style="opacity:.6">4</span></button>
-  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">187</span></button>
+  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">189</span></button>
   <button data-filter="C" aria-pressed="false">Competitor only <span style="opacity:.6">0</span></button>
   <button data-filter="no-e2e" aria-pressed="false">No end-to-end case <span style="opacity:.6">0</span></button>
   <input id="q" type="search" placeholder="filter by capability, file or surface" aria-label="filter">
@@ -373,9 +373,9 @@
     </table>
   </section>
   <section>
-    <h2>agent, I want one answer from whichever surface I ask<span class="count">11</span></h2>
+    <h2>agent, I want one answer from whichever surface I ask<span class="count">12</span></h2>
     <p class="mix">
-      <span class="mine">ours-only 8</span>
+      <span class="mine">ours-only 9</span>
       <span class="public">public 3</span>
       <span class="rival">competitor-only 0</span>
       <span class="ok">every row has an end-to-end case</span>
@@ -482,6 +482,15 @@
         <td class="proof"><code>a-workspace-compiles-straight-into-the-map (4 cases), a-architecture-map-is-answerable-from-the-agent-surface (4 cases)</code></td>
         <td><span class="state DONE">DONE</span></td>
         <td class="why">DONE (§314) — R-280. architecture explore --workspace owner/name=directory derives the topology from the real checkouts through CrossRepoIndexer (absolute paths), uses the same checkouts as evidence roots, pins all evidence when --commit is a 40-hex SHA and fails closed on a missing digest, a mixed --source, --topology+--workspace, a duplicate repository or a non-directory checkout; explore_architecture wraps the same parser, compiler, second-pass validator, view and renderer with no store, no filesystem read and no network, read-only under analysis (refused to scout), advertised and callable over the MCP protocol. Frozen reading on the three-service workspace (inventory→ledger fixture import plus an orders→ledger import injected in the E2E scratch copy): 3 repositories, 2 import relations, 10/10 evidence located and reopenable, tamper exit 2, byte-identical repeat; MCP summary and every level 0..4 view equal the CLI model. Coverage 100/100/100/100 on the tool, 98.88/99.31/100/98.79 on the workspace command, 100/100/100/100 on the shared parser. ¥0, no LLM, no network.</td>
+      </tr>
+      <tr data-state="DONE" data-who="O" data-e2e="true">
+        <td class="id">193</td>
+        <td class="cap">A reader can put a natural-language question to the indexed graph from the browser — the Ask console sends ask_codebase, draws the prose or the evidence blocks, citations, file ranking and grounding it returns, and the server hands a store-backed tool its own indexed graph when the request carries no store<span class="surface">Web (AskPanel), server (tools route default store), MCP (ask_codebase)</span></td>
+        <td><span class="tag O">ours only</span></td>
+        <td class="proof"><code>ask-panel (12), routes (2 default-store cases)</code></td>
+        <td class="proof"><code>the-ask-console-reaches-the-servers-own-graph (2)</code></td>
+        <td><span class="state DONE">DONE</span></td>
+        <td class="why">DONE (§418) — R-352. packages/web/src/components/AskPanel.tsx adds the Ask tab: three sample questions, a question box with an Evidence-only switch (sends generate: false) and a Search-every-repository switch (sends scope: 'workspace'), the prose or an abstain sentence a reader can act on (no-provider, no-blocks-retrieved), the scope and grounding badges, the citation list, the evidence blocks with label, origin and the relation that reached them, a ranking of the files behind the answer with score bars, and a five-entry question history that re-asks on click. The component's unit suite is 12 cases at 100 % statements, branches, functions and lines. The server's POST /api/v1/tools/call now falls back to the graph store the server was created with (registerToolRoutes(..., getDefaultStore)) when a request body carries none, so a browser client that cannot serialise an InMemoryGraphStore still runs store-backed tools; an explicit body store still wins. The end-to-end case indexes a real fixture checkout through the shipped pipeline, creates the server over that store and posts ask_codebase with generate: false over HTTP: the answer carries blocks from auth.py, a non-empty ranking and the retrieval-arm note.</td>
       </tr>
       </tbody>
     </table>
@@ -670,9 +679,9 @@
     </table>
   </section>
   <section>
-    <h2>researcher, I want every number to be reproducible and every difference to be real<span class="count">134</span></h2>
+    <h2>researcher, I want every number to be reproducible and every difference to be real<span class="count">135</span></h2>
     <p class="mix">
-      <span class="mine">ours-only 130</span>
+      <span class="mine">ours-only 131</span>
       <span class="public">public 4</span>
       <span class="rival">competitor-only 0</span>
       <span class="ok">every row has an end-to-end case</span>
@@ -1886,6 +1895,15 @@
         <td class="proof"><code>the-budget-and-order-frontier-is-read-from-the-committed-draws (4)</code></td>
         <td><span class="state DONE">DONE</span></td>
         <td class="why">DONE (§417) — R-351. Prices 27 cells (budgets 4–12 × shipped arrival, proposal-first, proposal-weighted) over the three committed budget-7 folded draws (R-336 / R-337 / R-348; 174 / 177 / 188 rows; the arrival slice at budget 7 reproduces the runs' emitted 160 / 165 / 174 exactly). Baseline all 0.3675 / Core 0.3702 (spread 0.0211 / 0.0345). Best cell budget 8 proposal-weighted reads 0.3838 / 0.3872 (+1.63 / +1.70 points), clears Core 0.3735, misses all-173 0.3858 by 0.0020 and gains less than the draw spread → frontier-closed; no paid pair dispatched, no default, floor or target moves.</td>
+      </tr>
+      <tr data-state="DONE" data-who="O" data-e2e="true">
+        <td class="id">192</td>
+        <td class="cap">A researcher can read whether any device that changes what is reviewed, rather than how a pull request's slots are spent, closes the Martian floor — seven families at twenty-two named parameters over the three committed budget-7 folded draws reach at best 0.3699 / 0.3728 (evidence gate unhedged, +0.24 / +0.26 points, 1.59 points short of all-173 0.3858 and inside the 2.11 / 3.45-point draw spread), so the review-scope grid closes at $0<span class="surface">Evaluation (scripts/martian-agent-scope.mjs, CI martian-agent-scope.yml), benchmarks (martian-agent-scope.json)</span></td>
+        <td><span class="tag O">ours only</span></td>
+        <td class="proof"><code>the-review-scope-grid-is-priced-before-a-device-or-a-pair-is-bought (57)</code></td>
+        <td class="proof"><code>the-review-scope-grid-is-read-from-the-committed-draws (4)</code></td>
+        <td><span class="state DONE">DONE</span></td>
+        <td class="why">DONE (§418) — R-352. Starts from the rows the three committed budget-7 folded draws actually emitted (160 / 165 / 174, reproducing the §416 baseline 0.3675 / 0.3702, spread 0.0211 / 0.0345) and applies each device at each parameter, reading only the row's own recorded fields and never its matches. All 22 cells miss both floors: the best, evidence gate unhedged, removes 12 hedged rows and one true positive (499 → 487 comments, 187 → 186 positives); a critical-only severity floor keeps 22 comments and 15 positives at 0.0552 / 0.0602; an 0.8 text threshold removes nothing and equals the baseline to the last digit. Every reducer loses positives at or above the arm's own precision, so no scope removal buys the floor → scope-closed; no paid pair dispatched, no default, floor or target moves.</td>
       </tr>
       </tbody>
     </table>

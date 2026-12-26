@@ -446,3 +446,71 @@ describe('sendSSEEvent', () => {
     expect(chunks.join('')).toContain('data: {"items":[1,2,3],"nested":{"a":1}}');
   });
 });
+
+// ---------------------------------------------------------------------------
+// Tool routes — the server's default store
+// ---------------------------------------------------------------------------
+
+interface ProbeReply {
+  success: boolean;
+  content: { text: string }[];
+}
+
+describe('registerToolRoutes default store', () => {
+  let app: FastifyInstance;
+  let registry: ToolRegistry;
+  const defaultStore = { name: 'server-default-store' };
+  const config = resolveConfig();
+
+  beforeEach(async () => {
+    app = Fastify({ logger: false });
+    registerErrorHandler(app);
+    registry = new ToolRegistry();
+    registry.register(
+      'store_probe',
+      'Report the store the tool was handed',
+      { type: 'object', properties: {}, required: [] },
+      async (_args, store) => ({
+        content: [{ type: 'text', text: JSON.stringify({ received: store ?? null }) }],
+      }),
+      'all',
+    );
+    registerToolRoutes(
+      app,
+      config,
+      () => registry,
+      () => defaultStore,
+    );
+    await app.ready();
+  });
+
+  afterEach(async () => {
+    await app.close();
+  });
+
+  it('hands the server default store to a tool call that carries none of its own', async () => {
+    const res = await app.inject({
+      method: 'POST',
+      url: '/api/v1/tools/call',
+      payload: { tool: 'store_probe', args: {} },
+    });
+    expect(res.statusCode).toBe(200);
+    const body = JSON.parse(res.body) as ProbeReply;
+    expect(body.success).toBe(true);
+    const payload = JSON.parse(body.content[0]!.text) as { received: unknown };
+    expect(payload.received).toEqual(defaultStore);
+  });
+
+  it('lets an explicit body store win over the server default', async () => {
+    const explicit = { name: 'caller-store' };
+    const res = await app.inject({
+      method: 'POST',
+      url: '/api/v1/tools/call',
+      payload: { tool: 'store_probe', args: {}, store: explicit },
+    });
+    expect(res.statusCode).toBe(200);
+    const body = JSON.parse(res.body) as ProbeReply;
+    const payload = JSON.parse(body.content[0]!.text) as { received: unknown };
+    expect(payload.received).toEqual(explicit);
+  });
+});

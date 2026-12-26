@@ -1,0 +1,52 @@
+name: Martian Agent Scope
+
+# **Whether any device that changes what is reviewed, rather than how a pull request's slots are spent, closes the
+# Martian floor - priced at $0 from the committed verdict table before a fresh pair could be bought.**
+#
+# §416 and §417 closed the budget and the evidence order. The set itself was the one direction left unpriced:
+# `benchmarks/martian-agent-scope.json` applies seven device families at twenty-two named parameters (evidence gates,
+# severity and score floors, path scopes, near-duplicate text suppression, a directory cap, pull-request abstention)
+# to the rows the three committed budget-7 folded draws actually emitted, measures every cell against that emitted
+# baseline, and holds the grid to the pre-registered rule (clear both floors on the mean and beat the draws' own
+# spread). This job holds the committed grid to its matrices and golden corpus, asserts its arithmetic and prints the
+# verdict. No LLM call, no secret, no dependency to install.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [master]
+    paths:
+      - 'scripts/martian-agent-scope.mjs'
+      - 'scripts/martian-agent-scope.d.mts'
+      - 'benchmarks/martian-agent-scope.json'
+      - 'scripts/martian-agent-order.mjs'
+      - 'benchmarks/martian-pool-matrix-agent-fold-b7.json'
+      - 'benchmarks/martian-pool-matrix-agent-fold-b7-r6.json'
+      - 'benchmarks/martian-pool-matrix-agent-fold-b7-r7.json'
+      - 'benchmarks/martian/golden_comments/**'
+      - 'scripts/martian-pooled-price.mjs'
+      - 'scripts/lib/judge-matrix.mjs'
+      - 'scripts/lib/corpus-profile.mjs'
+      - 'tests/unit/scripts/the-review-scope-grid-is-priced-before-a-device-or-a-pair-is-bought.test.ts'
+      - 'tests/e2e/the-review-scope-grid-is-read-from-the-committed-draws.test.ts'
+      - '.github/workflows/martian-agent-scope.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  agent-scope:
+    name: Price the review-scope grid
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      # The CLI is a dependency-free .mjs: no pnpm install, no build, no network, no secret.
+      - name: Hold the committed scope grid to the matrices and golden corpus
+        run: node scripts/martian-agent-scope.mjs --check benchmarks/martian-agent-scope.json
+
+      - name: Assert the grid's own arithmetic and verdict
+        run: node scripts/martian-agent-scope.mjs --assert benchmarks/martian-agent-scope.json

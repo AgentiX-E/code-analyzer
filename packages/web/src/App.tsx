@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 
 import ArchitecturePanel from './components/ArchitecturePanel';
+import AskPanel from './components/AskPanel';
 import CrossRepoDashboard from './components/CrossRepoDashboard';
 import Dashboard from './components/Dashboard';
 import GraphExplorer from './components/GraphExplorer';
@@ -17,6 +18,7 @@ type Tab =
   | 'architecture'
   | 'cross-repo'
   | 'pr-review'
+  | 'ask'
   | 'tools'
   | 'repo-groups'
   | 'hitl-review';
@@ -28,6 +30,7 @@ const TAB_LABELS: Record<Tab, string> = {
   architecture: 'Architecture',
   'cross-repo': 'Cross-Repo',
   'pr-review': 'PR Review',
+  ask: 'Ask',
   tools: 'Tools',
   'repo-groups': 'Repo Groups',
   'hitl-review': 'HITL Review',
@@ -59,6 +62,7 @@ const App: React.FC = () => {
         {activeTab === 'architecture' && <ArchitecturePanel />}
         {activeTab === 'cross-repo' && <CrossRepoDashboard />}
         {activeTab === 'pr-review' && <PRReviewPanel />}
+        {activeTab === 'ask' && <AskPanel />}
         {activeTab === 'tools' && <ToolWorkbench />}
         {activeTab === 'repo-groups' && <RepoGroupManager />}
         {activeTab === 'hitl-review' && <HitlReviewPanel />}

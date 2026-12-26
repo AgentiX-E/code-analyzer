@@ -1,0 +1,973 @@
+{
+  "version": "martian-agent-scope-v1",
+  "source": {
+    "corpus": "benchmarks/martian/golden_comments",
+    "pullRequests": 50,
+    "goldens": 173,
+    "coreGoldens": 158,
+    "draws": [
+      {
+        "key": "R-336",
+        "run": "51567938800",
+        "matrix": "benchmarks/martian-pool-matrix-agent-fold-b7.json",
+        "rows": 160
+      },
+      {
+        "key": "R-337",
+        "run": "51589771126",
+        "matrix": "benchmarks/martian-pool-matrix-agent-fold-b7-r6.json",
+        "rows": 165
+      },
+      {
+        "key": "R-348",
+        "run": "51872237905",
+        "matrix": "benchmarks/martian-pool-matrix-agent-fold-b7-r7.json",
+        "rows": 174
+      }
+    ]
+  },
+  "floors": {
+    "all": 0.3858,
+    "core": 0.3735
+  },
+  "baselineBudget": 7,
+  "rule": "Apply one named device to each pull request's emitted rows of the three committed budget-7 folded draws; a cell opens a fresh paid pair only if its mean over those draws clears both floors (all-173 >= 0.3858, Core-158 >= 0.3735) and its mean gain over the emitted baseline exceeds those draws' own spread (max - min) on both axes. A device reads only the row's recorded fields and never its matches.",
+  "devices": [
+    {
+      "key": "evidenceGate",
+      "rule": "keep only rows whose recorded evidence flag holds: grounded, unhedged, grounded-and-unhedged, or namesSymbol",
+      "grid": ["grounded", "unhedged", "grounded-unhedged", "names-symbol"]
+    },
+    {
+      "key": "severityFloor",
+      "rule": "keep only rows at or above severity rank k (low is 1, medium 2, high 3, critical 4)",
+      "grid": [2, 3, 4]
+    },
+    {
+      "key": "scoreFloor",
+      "rule": "keep only rows whose scorer value is at or above t",
+      "grid": [0.45, 0.5, 0.53, 0.55]
+    },
+    {
+      "key": "pathScope",
+      "rule": "drop rows whose path is a test file, or a documentation or configuration file, by the named path rule",
+      "grid": ["drop-tests", "drop-docs-config"]
+    },
+    {
+      "key": "textDedup",
+      "rule": "walk the rows in arrival order and drop a row whose word set overlaps a kept row at Jaccard >= t",
+      "grid": [0.5, 0.6, 0.7, 0.8]
+    },
+    {
+      "key": "directoryCap",
+      "rule": "keep at most n rows per directory of one pull request, chosen by score descending then arrival",
+      "grid": [1, 2]
+    },
+    {
+      "key": "pullRequestAbstain",
+      "rule": "publish nothing for a pull request whose highest scorer value is below t, and everything otherwise",
+      "grid": [0.45, 0.5, 0.53]
+    }
+  ],
+  "baseline": {
+    "reads": [
+      {
+        "key": "R-336",
+        "comments": 160,
+        "truePositives": 63,
+        "f1": 0.3784,
+        "coreTruePositives": 62,
+        "coreF1": 0.3899
+      },
+      {
+        "key": "R-337",
+        "comments": 165,
+        "truePositives": 62,
+        "f1": 0.3669,
+        "coreTruePositives": 59,
+        "coreF1": 0.3653
+      },
+      {
+        "key": "R-348",
+        "comments": 174,
+        "truePositives": 62,
+        "f1": 0.3573,
+        "coreTruePositives": 59,
+        "coreF1": 0.3554
+      }
+    ],
+    "meanAll": 0.3675,
+    "meanCore": 0.3702,
+    "spreadAll": 0.0211,
+    "spreadCore": 0.0345
+  },
+  "cells": [
+    {
+      "family": "evidenceGate",
+      "param": "grounded",
+      "comments": 460,
+      "truePositives": 174,
+      "meanAll": 0.3557,
+      "meanCore": 0.3579,
+      "deltaAll": -0.0118,
+      "deltaCore": -0.0123,
+      "clearsBothFloors": false,
+      "beatsSpread": false,
+      "opens": false,
+      "reads": [
+        {
+          "key": "R-336",
+          "comments": 145,
+          "truePositives": 58,
+          "f1": 0.3648,
+          "coreTruePositives": 57,
+          "coreF1": 0.3762
+        },
+        {
+          "key": "R-337",
+          "comments": 154,
+          "truePositives": 59,
+          "f1": 0.3609,
+          "coreTruePositives": 56,
+          "coreF1": 0.359
+        },
+        {
+          "key": "R-348",
+          "comments": 161,
+          "truePositives": 57,
+          "f1": 0.3413,
+          "coreTruePositives": 54,
+          "coreF1": 0.3386
+        }
+      ]
+    },
+    {
+      "family": "evidenceGate",
+      "param": "unhedged",
+      "comments": 487,
+      "truePositives": 186,
+      "meanAll": 0.3699,
+      "meanCore": 0.3728,
+      "deltaAll": 0.0024,
+      "deltaCore": 0.0026,
+      "clearsBothFloors": false,
+      "beatsSpread": false,
+      "opens": false,
+      "reads": [
+        {
+          "key": "R-336",
+          "comments": 155,
+          "truePositives": 62,
+          "f1": 0.378,
+          "coreTruePositives": 61,
+          "coreF1": 0.3898
+        },
+        {
+          "key": "R-337",
+          "comments": 160,
+          "truePositives": 62,
+          "f1": 0.3724,
+          "coreTruePositives": 59,
+          "coreF1": 0.3711
+        },
+        {
+          "key": "R-348",
+          "comments": 172,
+          "truePositives": 62,
+          "f1": 0.3594,
+          "coreTruePositives": 59,
+          "coreF1": 0.3576
+        }
+      ]
+    },
+    {
+      "family": "evidenceGate",
+      "param": "grounded-unhedged",
+      "comments": 448,
+      "truePositives": 173,
+      "meanAll": 0.358,
+      "meanCore": 0.3604,
+      "deltaAll": -0.0095,
+      "deltaCore": -0.0098,
+      "clearsBothFloors": false,
+      "beatsSpread": false,
+      "opens": false,
+      "reads": [
+        {
+          "key": "R-336",
+          "comments": 140,
+          "truePositives": 57,
+          "f1": 0.3642,
+          "coreTruePositives": 56,
+          "coreF1": 0.3758
+        },
+        {
+          "key": "R-337",
+          "comments": 149,
+          "truePositives": 59,
+          "f1": 0.3665,
+          "coreTruePositives": 56,
+          "coreF1": 0.3648
+        },
+        {
+          "key": "R-348",
+          "comments": 159,
+          "truePositives": 57,
+          "f1": 0.3434,
+          "coreTruePositives": 54,
+          "coreF1": 0.3407
+        }
+      ]
+    },
+    {
+      "family": "evidenceGate",
+      "param": "names-symbol",
+      "comments": 489,
+      "truePositives": 182,
+      "meanAll": 0.3613,
+      "meanCore": 0.3637,
+      "deltaAll": -0.0062,
+      "deltaCore": -0.0065,
+      "clearsBothFloors": false,
+      "beatsSpread": false,
+      "opens": false,
+      "reads": [
+        {
+          "key": "R-336",
+          "comments": 157,
+          "truePositives": 62,
+          "f1": 0.3758,
+          "coreTruePositives": 61,
+          "coreF1": 0.3873
+        },
+        {
+          "key": "R-337",
+          "comments": 164,
+          "truePositives": 61,
+          "f1": 0.362,
+          "coreTruePositives": 58,
+          "coreF1": 0.3602
+        },
+        {
+          "key": "R-348",
+          "comments": 168,
+          "truePositives": 59,
+          "f1": 0.346,
+          "coreTruePositives": 56,
+          "coreF1": 0.3436
+        }
+      ]
+    },
+    {
+      "family": "severityFloor",
+      "param": 2,
+      "comments": 465,
+      "truePositives": 180,
+      "meanAll": 0.3661,
+      "meanCore": 0.3751,
+      "deltaAll": -0.0014,
+      "deltaCore": 0.0049,
+      "clearsBothFloors": false,
+      "beatsSpread": false,
+      "opens": false,
+      "reads": [
+        {
+          "key": "R-336",
+          "comments": 151,
+          "truePositives": 63,
+          "f1": 0.3889,
+          "coreTruePositives": 62,
+          "coreF1": 0.4013
+        },
+        {
+          "key": "R-337",
+          "comments": 152,
+          "truePositives": 59,
+          "f1": 0.3631,
+          "coreTruePositives": 57,
+          "coreF1": 0.3677
+        },
+        {
+          "key": "R-348",
+          "comments": 162,
+          "truePositives": 58,
+          "f1": 0.3463,
+          "coreTruePositives": 57,
+          "coreF1": 0.3563
+        }
+      ]
+    },
+    {
+      "family": "severityFloor",
+      "param": 3,
+      "comments": 271,
+      "truePositives": 122,
+      "meanAll": 0.3087,
+      "meanCore": 0.3193,
+      "deltaAll": -0.0588,
+      "deltaCore": -0.0509,
+      "clearsBothFloors": false,
+      "beatsSpread": false,
+      "opens": false,
+      "reads": [
+        {
+          "key": "R-336",
+          "comments": 92,
+          "truePositives": 44,
+          "f1": 0.3321,
+          "coreTruePositives": 43,
+          "coreF1": 0.344
+        },
+        {
+          "key": "R-337",
+          "comments": 85,
+          "truePositives": 37,
+          "f1": 0.2868,
+          "coreTruePositives": 36,
+          "coreF1": 0.2963
+        },
+        {
+          "key": "R-348",
+          "comments": 94,
+          "truePositives": 41,
+          "f1": 0.3071,
+          "coreTruePositives": 40,
+          "coreF1": 0.3175
+        }
+      ]
+    },
+    {
+      "family": "severityFloor",
+      "param": 4,
+      "comments": 22,
+      "truePositives": 15,
+      "meanAll": 0.0552,
+      "meanCore": 0.0602,
+      "deltaAll": -0.3123,
+      "deltaCore": -0.31,
+      "clearsBothFloors": false,
+      "beatsSpread": false,
+      "opens": false,
+      "reads": [
+        {
+          "key": "R-336",
+          "comments": 6,
+          "truePositives": 5,
+          "f1": 0.0559,
+          "coreTruePositives": 5,
+          "coreF1": 0.061
+        },
+        {
+          "key": "R-337",
+          "comments": 5,
+          "truePositives": 3,
+          "f1": 0.0337,
+          "coreTruePositives": 3,
+          "coreF1": 0.0368
+        },
+        {
+          "key": "R-348",
+          "comments": 11,
+          "truePositives": 7,
+          "f1": 0.0761,
+          "coreTruePositives": 7,
+          "coreF1": 0.0828
+        }
+      ]
+    },
+    {
+      "family": "scoreFloor",
+      "param": 0.45,
+      "comments": 447,
+      "truePositives": 173,
+      "meanAll": 0.3584,
+      "meanCore": 0.3609,
+      "deltaAll": -0.0091,
+      "deltaCore": -0.0093,
+      "clearsBothFloors": false,
+      "beatsSpread": false,
+      "opens": false,
+      "reads": [
+        {
+          "key": "R-336",
+          "comments": 140,
+          "truePositives": 58,
+          "f1": 0.3706,
+          "coreTruePositives": 57,
+          "coreF1": 0.3826
+        },
+        {
+          "key": "R-337",
+          "comments": 150,
+          "truePositives": 59,
+          "f1": 0.3653,
+          "coreTruePositives": 56,
+          "coreF1": 0.3636
+        },
+        {
+          "key": "R-348",
+          "comments": 157,
+          "truePositives": 56,
+          "f1": 0.3394,
+          "coreTruePositives": 53,
+          "coreF1": 0.3365
+        }
+      ]
+    },
+    {
+      "family": "scoreFloor",
+      "param": 0.5,
+      "comments": 421,
+      "truePositives": 166,
+      "meanAll": 0.3535,
+      "meanCore": 0.3623,
+      "deltaAll": -0.014,
+      "deltaCore": -0.0079,
+      "clearsBothFloors": false,
+      "beatsSpread": false,
+      "opens": false,
+      "reads": [
+        {
+          "key": "R-336",
+          "comments": 134,
+          "truePositives": 57,
+          "f1": 0.3713,
+          "coreTruePositives": 56,
+          "coreF1": 0.3836
+        },
+        {
+          "key": "R-337",
+          "comments": 140,
+          "truePositives": 56,
+          "f1": 0.3578,
+          "coreTruePositives": 54,
+          "coreF1": 0.3624
+        },
+        {
+          "key": "R-348",
+          "comments": 147,
+          "truePositives": 53,
+          "f1": 0.3313,
+          "coreTruePositives": 52,
+          "coreF1": 0.341
+        }
+      ]
+    },
+    {
+      "family": "scoreFloor",
+      "param": 0.53,
+      "comments": 271,
+      "truePositives": 125,
+      "meanAll": 0.3165,
+      "meanCore": 0.3275,
+      "deltaAll": -0.051,
+      "deltaCore": -0.0427,
+      "clearsBothFloors": false,
+      "beatsSpread": false,
+      "opens": false,
+      "reads": [
+        {
+          "key": "R-336",
+          "comments": 92,
+          "truePositives": 44,
+          "f1": 0.3321,
+          "coreTruePositives": 43,
+          "coreF1": 0.344
+        },
+        {
+          "key": "R-337",
+          "comments": 87,
+          "truePositives": 41,
+          "f1": 0.3154,
+          "coreTruePositives": 40,
+          "coreF1": 0.3265
+        },
+        {
+          "key": "R-348",
+          "comments": 92,
+          "truePositives": 40,
+          "f1": 0.3019,
+          "coreTruePositives": 39,
+          "coreF1": 0.312
+        }
+      ]
+    },
+    {
+      "family": "scoreFloor",
+      "param": 0.55,
+      "comments": 84,
+      "truePositives": 48,
+      "meanAll": 0.1593,
+      "meanCore": 0.1686,
+      "deltaAll": -0.2082,
+      "deltaCore": -0.2016,
+      "clearsBothFloors": false,
+      "beatsSpread": false,
+      "opens": false,
+      "reads": [
+        {
+          "key": "R-336",
+          "comments": 31,
+          "truePositives": 17,
+          "f1": 0.1667,
+          "coreTruePositives": 17,
+          "coreF1": 0.1799
+        },
+        {
+          "key": "R-337",
+          "comments": 24,
+          "truePositives": 17,
+          "f1": 0.1726,
+          "coreTruePositives": 17,
+          "coreF1": 0.1868
+        },
+        {
+          "key": "R-348",
+          "comments": 29,
+          "truePositives": 14,
+          "f1": 0.1386,
+          "coreTruePositives": 13,
+          "coreF1": 0.139
+        }
+      ]
+    },
+    {
+      "family": "pathScope",
+      "param": "drop-tests",
+      "comments": 439,
+      "truePositives": 167,
+      "meanAll": 0.3488,
+      "meanCore": 0.3529,
+      "deltaAll": -0.0187,
+      "deltaCore": -0.0173,
+      "clearsBothFloors": false,
+      "beatsSpread": false,
+      "opens": false,
+      "reads": [
+        {
+          "key": "R-336",
+          "comments": 141,
+          "truePositives": 57,
+          "f1": 0.3631,
+          "coreTruePositives": 56,
+          "coreF1": 0.3746
+        },
+        {
+          "key": "R-337",
+          "comments": 149,
+          "truePositives": 55,
+          "f1": 0.3416,
+          "coreTruePositives": 52,
+          "coreF1": 0.3388
+        },
+        {
+          "key": "R-348",
+          "comments": 149,
+          "truePositives": 55,
+          "f1": 0.3416,
+          "coreTruePositives": 53,
+          "coreF1": 0.3453
+        }
+      ]
+    },
+    {
+      "family": "pathScope",
+      "param": "drop-docs-config",
+      "comments": 494,
+      "truePositives": 187,
+      "meanAll": 0.3693,
+      "meanCore": 0.3721,
+      "deltaAll": 0.0018,
+      "deltaCore": 0.0019,
+      "clearsBothFloors": false,
+      "beatsSpread": false,
+      "opens": false,
+      "reads": [
+        {
+          "key": "R-336",
+          "comments": 159,
+          "truePositives": 63,
+          "f1": 0.3795,
+          "coreTruePositives": 62,
+          "coreF1": 0.3912
+        },
+        {
+          "key": "R-337",
+          "comments": 163,
+          "truePositives": 62,
+          "f1": 0.369,
+          "coreTruePositives": 59,
+          "coreF1": 0.3676
+        },
+        {
+          "key": "R-348",
+          "comments": 172,
+          "truePositives": 62,
+          "f1": 0.3594,
+          "coreTruePositives": 59,
+          "coreF1": 0.3576
+        }
+      ]
+    },
+    {
+      "family": "textDedup",
+      "param": 0.5,
+      "comments": 493,
+      "truePositives": 187,
+      "meanAll": 0.3697,
+      "meanCore": 0.3725,
+      "deltaAll": 0.0022,
+      "deltaCore": 0.0023,
+      "clearsBothFloors": false,
+      "beatsSpread": false,
+      "opens": false,
+      "reads": [
+        {
+          "key": "R-336",
+          "comments": 159,
+          "truePositives": 63,
+          "f1": 0.3795,
+          "coreTruePositives": 62,
+          "coreF1": 0.3912
+        },
+        {
+          "key": "R-337",
+          "comments": 162,
+          "truePositives": 62,
+          "f1": 0.3701,
+          "coreTruePositives": 59,
+          "coreF1": 0.3688
+        },
+        {
+          "key": "R-348",
+          "comments": 172,
+          "truePositives": 62,
+          "f1": 0.3594,
+          "coreTruePositives": 59,
+          "coreF1": 0.3576
+        }
+      ]
+    },
+    {
+      "family": "textDedup",
+      "param": 0.6,
+      "comments": 496,
+      "truePositives": 187,
+      "meanAll": 0.3686,
+      "meanCore": 0.3714,
+      "deltaAll": 0.0011,
+      "deltaCore": 0.0012,
+      "clearsBothFloors": false,
+      "beatsSpread": false,
+      "opens": false,
+      "reads": [
+        {
+          "key": "R-336",
+          "comments": 159,
+          "truePositives": 63,
+          "f1": 0.3795,
+          "coreTruePositives": 62,
+          "coreF1": 0.3912
+        },
+        {
+          "key": "R-337",
+          "comments": 165,
+          "truePositives": 62,
+          "f1": 0.3669,
+          "coreTruePositives": 59,
+          "coreF1": 0.3653
+        },
+        {
+          "key": "R-348",
+          "comments": 172,
+          "truePositives": 62,
+          "f1": 0.3594,
+          "coreTruePositives": 59,
+          "coreF1": 0.3576
+        }
+      ]
+    },
+    {
+      "family": "textDedup",
+      "param": 0.7,
+      "comments": 497,
+      "truePositives": 187,
+      "meanAll": 0.3682,
+      "meanCore": 0.3709,
+      "deltaAll": 0.0007,
+      "deltaCore": 0.0007,
+      "clearsBothFloors": false,
+      "beatsSpread": false,
+      "opens": false,
+      "reads": [
+        {
+          "key": "R-336",
+          "comments": 160,
+          "truePositives": 63,
+          "f1": 0.3784,
+          "coreTruePositives": 62,
+          "coreF1": 0.3899
+        },
+        {
+          "key": "R-337",
+          "comments": 165,
+          "truePositives": 62,
+          "f1": 0.3669,
+          "coreTruePositives": 59,
+          "coreF1": 0.3653
+        },
+        {
+          "key": "R-348",
+          "comments": 172,
+          "truePositives": 62,
+          "f1": 0.3594,
+          "coreTruePositives": 59,
+          "coreF1": 0.3576
+        }
+      ]
+    },
+    {
+      "family": "textDedup",
+      "param": 0.8,
+      "comments": 499,
+      "truePositives": 187,
+      "meanAll": 0.3675,
+      "meanCore": 0.3702,
+      "deltaAll": 0,
+      "deltaCore": 0,
+      "clearsBothFloors": false,
+      "beatsSpread": false,
+      "opens": false,
+      "reads": [
+        {
+          "key": "R-336",
+          "comments": 160,
+          "truePositives": 63,
+          "f1": 0.3784,
+          "coreTruePositives": 62,
+          "coreF1": 0.3899
+        },
+        {
+          "key": "R-337",
+          "comments": 165,
+          "truePositives": 62,
+          "f1": 0.3669,
+          "coreTruePositives": 59,
+          "coreF1": 0.3653
+        },
+        {
+          "key": "R-348",
+          "comments": 174,
+          "truePositives": 62,
+          "f1": 0.3573,
+          "coreTruePositives": 59,
+          "coreF1": 0.3554
+        }
+      ]
+    },
+    {
+      "family": "directoryCap",
+      "param": 1,
+      "comments": 458,
+      "truePositives": 177,
+      "meanAll": 0.3625,
+      "meanCore": 0.3694,
+      "deltaAll": -0.005,
+      "deltaCore": -0.0008,
+      "clearsBothFloors": false,
+      "beatsSpread": false,
+      "opens": false,
+      "reads": [
+        {
+          "key": "R-336",
+          "comments": 146,
+          "truePositives": 59,
+          "f1": 0.3699,
+          "coreTruePositives": 59,
+          "coreF1": 0.3882
+        },
+        {
+          "key": "R-337",
+          "comments": 147,
+          "truePositives": 58,
+          "f1": 0.3625,
+          "coreTruePositives": 56,
+          "coreF1": 0.3672
+        },
+        {
+          "key": "R-348",
+          "comments": 165,
+          "truePositives": 60,
+          "f1": 0.355,
+          "coreTruePositives": 57,
+          "coreF1": 0.3529
+        }
+      ]
+    },
+    {
+      "family": "directoryCap",
+      "param": 2,
+      "comments": 495,
+      "truePositives": 187,
+      "meanAll": 0.369,
+      "meanCore": 0.3718,
+      "deltaAll": 0.0015,
+      "deltaCore": 0.0016,
+      "clearsBothFloors": false,
+      "beatsSpread": false,
+      "opens": false,
+      "reads": [
+        {
+          "key": "R-336",
+          "comments": 158,
+          "truePositives": 63,
+          "f1": 0.3807,
+          "coreTruePositives": 62,
+          "coreF1": 0.3924
+        },
+        {
+          "key": "R-337",
+          "comments": 163,
+          "truePositives": 62,
+          "f1": 0.369,
+          "coreTruePositives": 59,
+          "coreF1": 0.3676
+        },
+        {
+          "key": "R-348",
+          "comments": 174,
+          "truePositives": 62,
+          "f1": 0.3573,
+          "coreTruePositives": 59,
+          "coreF1": 0.3554
+        }
+      ]
+    },
+    {
+      "family": "pullRequestAbstain",
+      "param": 0.45,
+      "comments": 497,
+      "truePositives": 186,
+      "meanAll": 0.3663,
+      "meanCore": 0.3689,
+      "deltaAll": -0.0012,
+      "deltaCore": -0.0013,
+      "clearsBothFloors": false,
+      "beatsSpread": false,
+      "opens": false,
+      "reads": [
+        {
+          "key": "R-336",
+          "comments": 158,
+          "truePositives": 62,
+          "f1": 0.3746,
+          "coreTruePositives": 61,
+          "coreF1": 0.3861
+        },
+        {
+          "key": "R-337",
+          "comments": 165,
+          "truePositives": 62,
+          "f1": 0.3669,
+          "coreTruePositives": 59,
+          "coreF1": 0.3653
+        },
+        {
+          "key": "R-348",
+          "comments": 174,
+          "truePositives": 62,
+          "f1": 0.3573,
+          "coreTruePositives": 59,
+          "coreF1": 0.3554
+        }
+      ]
+    },
+    {
+      "family": "pullRequestAbstain",
+      "param": 0.5,
+      "comments": 496,
+      "truePositives": 186,
+      "meanAll": 0.3666,
+      "meanCore": 0.3693,
+      "deltaAll": -0.0009,
+      "deltaCore": -0.0009,
+      "clearsBothFloors": false,
+      "beatsSpread": false,
+      "opens": false,
+      "reads": [
+        {
+          "key": "R-336",
+          "comments": 158,
+          "truePositives": 62,
+          "f1": 0.3746,
+          "coreTruePositives": 61,
+          "coreF1": 0.3861
+        },
+        {
+          "key": "R-337",
+          "comments": 164,
+          "truePositives": 62,
+          "f1": 0.368,
+          "coreTruePositives": 59,
+          "coreF1": 0.3665
+        },
+        {
+          "key": "R-348",
+          "comments": 174,
+          "truePositives": 62,
+          "f1": 0.3573,
+          "coreTruePositives": 59,
+          "coreF1": 0.3554
+        }
+      ]
+    },
+    {
+      "family": "pullRequestAbstain",
+      "param": 0.53,
+      "comments": 457,
+      "truePositives": 166,
+      "meanAll": 0.3403,
+      "meanCore": 0.3439,
+      "deltaAll": -0.0272,
+      "deltaCore": -0.0263,
+      "clearsBothFloors": false,
+      "beatsSpread": false,
+      "opens": false,
+      "reads": [
+        {
+          "key": "R-336",
+          "comments": 148,
+          "truePositives": 55,
+          "f1": 0.3427,
+          "coreTruePositives": 54,
+          "coreF1": 0.3529
+        },
+        {
+          "key": "R-337",
+          "comments": 150,
+          "truePositives": 57,
+          "f1": 0.3529,
+          "coreTruePositives": 55,
+          "coreF1": 0.3571
+        },
+        {
+          "key": "R-348",
+          "comments": 159,
+          "truePositives": 54,
+          "f1": 0.3253,
+          "coreTruePositives": 51,
+          "coreF1": 0.3218
+        }
+      ]
+    }
+  ],
+  "best": {
+    "family": "evidenceGate",
+    "param": "unhedged",
+    "meanAll": 0.3699,
+    "meanCore": 0.3728,
+    "deltaAll": 0.0024,
+    "deltaCore": 0.0026
+  },
+  "verdict": "scope-closed: no one of 22 scope cells clears both floors on the committed budget-7 mean and beats the draw spread (best evidenceGate unhedged reads all 0.3699 / Core 0.3728, misses the floors, gain +0.24 / +0.26 points against a 2.11 / 3.45-point draw spread)"
+}

@@ -707,7 +707,9 @@ describe('every module a package compiles is reachable from an entry its manifes
       // **21 since R-297**, which added `api/hitl.ts` and `components/HitlReviewPanel.tsx`: the HITL Review tab.
       // **22 since R-351**, which added `components/ToolWorkbench.tsx`: the Tools tab running any MCP tool from the
       // browser with its JSON arguments, pretty reply and run history.
-      web: 22,
+      // **23 since R-352**, which added `components/AskPanel.tsx`: the Ask tab putting a natural-language question to
+      // `ask_codebase` and drawing the prose, citations, evidence blocks and file ranking it returns.
+      web: 23,
     });
   });
 

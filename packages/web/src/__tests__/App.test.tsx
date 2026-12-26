@@ -131,6 +131,16 @@ describe('App Integration', () => {
     expect(screen.getByLabelText('Topology JSON')).toBeInTheDocument();
   });
 
+  it('should render the Ask console tab on click', async () => {
+    const { default: App } = await import('../App');
+    render(<App />);
+
+    fireEvent.click(screen.getByText('Ask'));
+
+    expect(screen.getByText('Ask the codebase')).toBeInTheDocument();
+    expect(screen.getByLabelText('Question')).toBeInTheDocument();
+  });
+
   it('should render the Tools workbench tab on click', async () => {
     const { default: App } = await import('../App');
     render(<App />);

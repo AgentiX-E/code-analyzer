@@ -36040,3 +36040,102 @@ moves: `SHIPPED_AGENT_OPTIONS` unchanged (passes 1, fold off, discovery 0, corro
 0.3858 / Core-158 ≥ 0.3735, AACR ≥ 0.3739, EMSE 0.9827 vs 0.8671.
 
 **6. Cost.** $0 — committed matrices, the committed golden corpus and CI documents; no model call. **Round total: $0.**
+
+### 418 R-352 (2026-12-26): the review-scope grid is priced at $0 and closes — no device that changes what is reviewed clears the floor; the web adds an Ask console and the server hands store-backed tools its own graph
+
+**One line.** §416 and §417 closed how a pull request's slots are spent (evidence order, emission ceiling); the set
+itself was the one direction left unpriced. Seven device families at **22 named parameters** — evidence gates,
+severity and score floors, path scopes, near-duplicate text suppression, a directory cap, pull-request abstention —
+apply one removal to the rows the three committed budget-7 folded draws actually emitted (160 / 165 / 174; baseline
+**0.3675 / 0.3702**, spread **0.0211 / 0.0345**, identical to §416/§417). Every cell closes: the best, evidence gate
+`unhedged`, reads all-173 **0.3699** / Core-158 **0.3728** (+0.24 / +0.26 points), still **1.59 points** short of the
+all-173 floor and a ninth of the draw spread → **`scope-closed`**; no paid pair is dispatched and no default, floor or
+target moves. $0 — no model call. In parallel the product web gains an **Ask** tab over `ask_codebase`, and the
+server's tool route now falls back to its own graph store when a request carries none.
+
+**1. The rule and what it prices.** Every judged row is already in the tree, so a scope device is arithmetic: start
+from the rows the draws published (`emitted !== false`), apply one named device at one parameter per pull request, and
+score the result with the board's own maximum matching on all-173 and Core-158 (`scripts/martian-agent-scope.mjs`,
+`scopeCurve`). A device reads only the row's own recorded fields (`severityRank`, `score`, `evidence`, `path`, `text`,
+`arrival`) and **never its matches** (the unit suite asserts two row sets differing only in `matches` select
+identically). The pre-registered rule is the §416/§417 rule applied to the scope grid: a cell opens a fresh paid pair
+only when its mean over the three committed budget-7 draws clears **both** floors (all-173 ≥ 0.3858, Core-158 ≥
+0.3735) **and** its mean gain over the emitted baseline exceeds those draws' own spread on both axes.
+
+**2. Readings (committed record `benchmarks/martian-agent-scope.json`).** Means over the three draws, all-173 /
+Core-158; comments and true positives are the three-draw totals against the baseline's 499 / 187:
+
+| family             | parameter         | all-173 / Core-158  | delta (points)    | comments / TP |
+| ------------------ | ----------------- | ------------------- | ----------------- | ------------: |
+| evidenceGate       | grounded          | 0.3557 / 0.3579     | −1.18 / −1.23     |     460 / 174 |
+| evidenceGate       | **unhedged**      | **0.3699 / 0.3728** | **+0.24 / +0.26** |     487 / 186 |
+| evidenceGate       | grounded-unhedged | 0.3580 / 0.3604     | −0.95 / −0.98     |     448 / 173 |
+| evidenceGate       | names-symbol      | 0.3613 / 0.3637     | −0.62 / −0.65     |     489 / 182 |
+| severityFloor      | 2                 | 0.3661 / 0.3751     | −0.14 / +0.49     |     465 / 180 |
+| severityFloor      | 3                 | 0.3087 / 0.3193     | −5.88 / −5.09     |     271 / 122 |
+| severityFloor      | 4                 | 0.0552 / 0.0602     | −31.23 / −31.00   |       22 / 15 |
+| scoreFloor         | 0.45              | 0.3584 / 0.3609     | −0.91 / −0.93     |     447 / 173 |
+| scoreFloor         | 0.50              | 0.3535 / 0.3623     | −1.40 / −0.79     |     421 / 166 |
+| scoreFloor         | 0.53              | 0.3165 / 0.3275     | −5.10 / −4.27     |     271 / 125 |
+| scoreFloor         | 0.55              | 0.1593 / 0.1686     | −20.82 / −20.16   |       84 / 48 |
+| pathScope          | drop-tests        | 0.3488 / 0.3529     | −1.87 / −1.73     |     439 / 167 |
+| pathScope          | drop-docs-config  | 0.3693 / 0.3721     | +0.18 / +0.19     |     494 / 187 |
+| textDedup          | 0.5               | 0.3697 / 0.3725     | +0.22 / +0.23     |     493 / 187 |
+| textDedup          | 0.6               | 0.3686 / 0.3714     | +0.11 / +0.12     |     496 / 187 |
+| textDedup          | 0.7               | 0.3682 / 0.3709     | +0.07 / +0.07     |     497 / 187 |
+| textDedup          | 0.8               | 0.3675 / 0.3702     | +0.00 / +0.00     |     499 / 187 |
+| directoryCap       | 1                 | 0.3625 / 0.3694     | −0.50 / −0.08     |     458 / 177 |
+| directoryCap       | 2                 | 0.3690 / 0.3718     | +0.15 / +0.16     |     495 / 187 |
+| pullRequestAbstain | 0.45              | 0.3663 / 0.3689     | −0.12 / −0.13     |     497 / 186 |
+| pullRequestAbstain | 0.50              | 0.3666 / 0.3693     | −0.09 / −0.09     |     496 / 186 |
+| pullRequestAbstain | 0.53              | 0.3403 / 0.3439     | −2.72 / −2.63     |     457 / 166 |
+
+**No cell reaches either floor on the mean.** The two best cells gain less than a quarter of a point against a
+2.11 / 3.45-point draw spread; the only three positive cells (`unhedged`, `drop-docs-config`, `textDedup 0.5`) each
+remove three to twelve rows of the 499 with **zero or one** true positive lost — a ratio at the arm's own precision
+and nowhere near the recall climb the 0.3858 floor demands (it needs roughly seven more true positives at the same
+comment count). Every stronger gate trades positives faster than comments: a critical-only arm keeps 22 comments and
+15 positives (0.0552 / 0.0602), a 0.50 score floor loses 16 positives for 78 rows, and a 0.53 floor halves the
+positives (125 of 187). The 0.8 text threshold removes nothing and reproduces the baseline to the last digit.
+
+**3. Cases and CI.** `tests/unit/scripts/the-review-scope-grid-is-priced-before-a-device-or-a-pair-is-bought.test.ts`
+(57): byte-identical committed record, baseline anchors (three runs' comments / TP / F1 / Core F1 and the §416
+0.3675 / 0.3702 / 0.0211 / 0.0345 identity), 22-cell grid shape in family order, best-cell and verdict assertions,
+missing / empty / uncategorised draw refusals, an unemitted row ignored, a synthetic fixture that opens the grid on
+`evidenceGate unhedged`, per-device selection cases for all seven families (including unknown-parameter refusals and a
+no-device-reads-matches case), and 42 tampered-record refusals.
+`tests/e2e/the-review-scope-grid-is-read-from-the-committed-draws.test.ts` (4): CLI rebuilds the committed record byte
+for byte, asserts it closed, recomputes to the same bytes in a scratch directory, refuses a tamper with exit 1 on both
+`--assert` and `--check`, prints usage with exit 2 when asked for nothing.
+`.github/workflows/martian-agent-scope.yml` holds `--check` and `--assert` on push paths and dispatch.
+
+**4. Product web presentation layer — Ask console, and the server's own graph.** `packages/web/src/components/
+AskPanel.tsx` adds the tenth tab (`Ask` in `App.tsx`, exported from the package entry): three sample questions, a
+question box, an **Evidence only** switch (sends `generate: false`) and a **Search every repository** switch (sends
+`scope: 'workspace'`), and a result drawn from the tool's own fields — scope badge and reason, grounding badge
+(`no citations yet` / `every citation resolves` / N unknown ids), the prose or an abstain sentence a reader can act on
+(`no-provider`, `no-blocks-retrieved`), citations, evidence blocks with label, origin and reached-by relation, a
+top-six file ranking with score bars, notes, and a five-entry question history that re-asks on click. Its unit suite
+(`packages/web/src/__tests__/ask-panel.test.tsx`, 12) holds the component at **100 % statements, branches, functions
+and lines**; `App.test.tsx` gains the Ask-tab integration case. On the server, `POST /api/v1/tools/call` now falls
+back to the graph store the server was created with (`registerToolRoutes(..., getDefaultStore)`, wired to
+`options.graphStore` in `http-server.ts`) when the request body carries none, and an explicit body store still wins
+(two new cases in `packages/server/src/__tests__/routes.test.ts`, 30 in the file). The end-to-end case
+`tests/e2e/the-ask-console-reaches-the-servers-own-graph.test.ts` (2) indexes a real fixture checkout through the
+shipped pipeline, creates the server over that store and posts `ask_codebase` with `generate: false` over HTTP: the
+answer carries blocks from `auth.py`, a non-empty ranking and the retrieval-arm note; a server with no graph reports
+`no graph store is available`. A screenshot of the tab against a real server indexing
+`packages/intelligence/src/qa` is recorded in the docs repository (`assets/ask-console-r352/`). No evaluation code
+enters `packages/web` or `packages/server`.
+
+**5. Register and action.** Rows **192** (`DONE`, story 6) and **193** (`DONE`, story 3) added; §7 recounts **193
+rows, 189 DONE / 4 PART / 0 NONE, 172 O / 21 P / 0 C, strict unit 193 / 193, strict end-to-end 193 / 193**; story 3 is
+12 rows, story 6 is 135 rows (132 DONE, 3 PART); page **193 capabilities / 330,487 bytes**. The four remaining `PART`
+rows are #51, #54, #124 and #169. No default, floor or target moves: `SHIPPED_AGENT_OPTIONS` unchanged (passes 1, fold
+off, discovery 0, corroboratedFirst false); Martian all-173 ≥ 0.3858 / Core-158 ≥ 0.3735 (six single-pass folded
+draws mean 0.3884 / 0.3900, 3 of 6 clear both), AACR ≥ 0.3739 (ours 0.4081, competitor on our LLM 0.2144), EMSE
+0.9827 vs 0.8671. **Every post-hoc reduction of the committed folded draws has now closed** — the ceiling and order
+(§417), the scope (§418) — so the next Martian challenger must add evidence or true positives (a new reading surface
+or prompt content), not trim an existing set, and is priced at $0 from committed rows before any pair is bought.
+
+**6. Cost.** $0 — committed matrices, the committed golden corpus and CI documents; no model call. **Round total: $0.**

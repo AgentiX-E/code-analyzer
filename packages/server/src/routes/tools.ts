@@ -28,6 +28,7 @@ export function registerToolRoutes(
   app: FastifyInstance,
   config: ServerConfig,
   getRegistry: () => ToolRegistry,
+  getDefaultStore?: () => unknown,
 ): void {
   const prefix = config.apiPrefix;
 
@@ -72,7 +73,11 @@ export function registerToolRoutes(
     }
 
     try {
-      const result = await registry.execute(body.tool, body.args ?? {}, body.store);
+      // **A request without a store reaches the server's own default store**, so a browser client that
+      // cannot serialise an InMemoryGraphStore still runs the store-backed tools (the Ask console, the
+      // Tool Workbench) against the graph the server already indexed. An explicit `store` still wins.
+      const fallback = getDefaultStore === undefined ? undefined : getDefaultStore();
+      const result = await registry.execute(body.tool, body.args ?? {}, body.store ?? fallback);
       return reply.status(200).send({
         tool: body.tool,
         success: !result.isError,
