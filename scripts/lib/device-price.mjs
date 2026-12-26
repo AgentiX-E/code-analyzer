@@ -10,7 +10,14 @@
  * (reconciled by `byCategory.totals.agrees`) and top-level `f1` - never from a figure retyped from a report. The campaign
  * has measured `0.07` F1 of day-to-day drift on an unchanged configuration, so a cross-dispatch delta is labelled
  * `cross-dispatch` and carries a caveat that forbids reading it as the within-run McNemar the paired tool computes.
+ *
+ *     node scripts/lib/device-price.mjs --base <artifact.json> --device <artifact.json>
+ *         [--dispatch same|cross] [--device-key <key>] [--ignore <dispatch-entailed-key>]...
+ *
+ * Prints the verdict as JSON; a pair the tool refuses exits 1 with the reason on stderr and a missing argument exits 2.
  */
+import { readFileSync } from 'node:fs';
+
 import { pairArms } from './arm-pair.mjs';
 
 /** The configuration key a priced device differs in (the artifact records it as `laneSet`). */
@@ -160,4 +167,54 @@ function pullRequestsOf(artifact) {
     );
   }
   return rows.map((pull) => String(pull?.pr));
+}
+
+const isMain = process.argv[1] !== undefined && process.argv[1].endsWith('device-price.mjs');
+if (isMain) {
+  const args = process.argv.slice(2);
+  const valueOf = (flag) => {
+    const at = args.indexOf(flag);
+    return at < 0 ? undefined : args[at + 1];
+  };
+  const usage =
+    'usage: node scripts/lib/device-price.mjs --base <artifact.json> --device <artifact.json> ' +
+    '[--dispatch same|cross] [--device-key <key>] [--ignore <dispatch-entailed-key>]...';
+  const basePath = valueOf('--base');
+  const devicePath = valueOf('--device');
+  if (basePath === undefined || devicePath === undefined) {
+    console.error(usage);
+    process.exit(2);
+  }
+  const dispatch = valueOf('--dispatch') ?? 'cross';
+  if (dispatch !== 'same' && dispatch !== 'cross') {
+    console.error(`device-price: --dispatch must be same or cross, not "${dispatch}"`);
+    process.exit(2);
+  }
+  const ignoreKeys = [];
+  for (let at = 0; at < args.length; at += 1) {
+    if (args[at] !== '--ignore') continue;
+    const key = args[at + 1];
+    if (key === undefined || key.startsWith('--')) {
+      console.error('device-price: --ignore needs a configuration key');
+      process.exit(2);
+    }
+    ignoreKeys.push(key);
+    at += 1;
+  }
+  const deviceKey = valueOf('--device-key');
+  try {
+    const verdict = priceDevice({
+      base: JSON.parse(readFileSync(basePath, 'utf8')),
+      device: JSON.parse(readFileSync(devicePath, 'utf8')),
+      dispatch,
+      ignoreKeys,
+      ...(deviceKey === undefined ? {} : { deviceKey }),
+    });
+    process.stdout.write(
+      `${JSON.stringify({ base: basePath, device: devicePath, ...verdict }, null, 2)}\n`,
+    );
+  } catch (error) {
+    console.error(`device-price: ${error instanceof Error ? error.message : String(error)}`);
+    process.exit(1);
+  }
 }

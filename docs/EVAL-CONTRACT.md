@@ -35717,3 +35717,42 @@ discovery calls / 125 filed, 2 passes [349, 355]; D2: 677 drafts, 5 filtered, 10
 (Prettier-exempt, `--check` byte for byte, `--assert` green), CI `martian-two-pass-corroborated.yml`; 9 unit cases in
 `the-corroborated-first-pair-is-read-from-its-two-draws` and 6 E2E cases in
 `the-corroborated-first-pair-is-read-against-its-pre-registered-rule`; register row 189.
+
+### 412 R-348 (2026-12-26): the last four strict end-to-end rows close 185 → 189 / 189, and a fresh checkout writes its AACR skip markers without a build
+
+**One line: the four research-instrument rows that carried no end-to-end case (#41, #42, #44, #64) now each have a
+user-story case that runs the real instrument, the register counts 189 / 189 on both rules, and the AACR harness's two
+built imports moved below the skip guards so CI run `51844173362`'s skip-path failure on a checkout without `dist/`
+cannot recur. $0.**
+
+**1. Acceptance readings.** Strict end-to-end **185 → 189 of 189** (loose 188 → 189, so the two rules now agree on
+both axes: `(189 end-to-end, 189 unit; the stricter count is 189 and 189)`, differ by zero on end-to-end and zero on
+unit); strict unit stays **189 / 189**; `docs:register` → **189 capabilities, 322,330 bytes**; register test **33**,
+row-188 note **5**, all four new cases green (16 cases: 4 + 3 + 5 + 4). The four rows and what each case executes:
+
+| row | case                                                                    | what runs                                                                                                                                                                                                                                                                                                                                                             |
+| --: | ----------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|  41 | `a-two-arm-board-names-the-model-on-both-rows` (4)                      | `scripts/competitor-board.mjs` over a scratch workspace: both arms' recorded model printed on both cards, `NOT_RECORDED` never borrowed from the judge, an arm with no row drawn as `NOT_MEASURED` with its reason, a moved figure refused by `--check`, the committed board `--check` green (`2 boards`)                                                             |
+|  42 | `the-competitor-arm-resolves-its-two-commits-from-the-pull-request` (3) | `pullCommits` in a real Node process against a fetch shim standing in for the GitHub API: `base.sha`/`head.sha` with media type and token, non-PR URL makes no request, 404 or missing head → `null`, 503 retried then 502×4 reported with the URL after four attempts                                                                                                |
+|  44 | `an-install-is-verified-against-its-published-hash-before-it-runs` (5)  | `scripts/install-pinned.mjs` CLI against a local registry and a recording `npm` on `PATH`: verified tarball installed from the checked bytes and the temp file removed, mismatched hash refused before `npm` is invoked, optional 404 continues while required 404 fails, missing `--registry` URL exits 2                                                            |
+|  64 | `a-device-is-priced-on-the-rows-both-artifacts-declare` (4)             | `scripts/lib/device-price.mjs` CLI over the committed `martian-reviewer-bench.json` / `martian-wide-bench.json` pair: `laneSet` price (coverage 82/80/66, p 0.8555, bug TP 59→56, F1 0.2794→0.2783, `cross-dispatch` caveat), `--dispatch same` drops the caveat, a ten-key pair, a non-dispatch-entailed `--ignore` and a wrong `--device-key` refused, usage exit 2 |
+
+**2. Instrument changes.**
+
+- `scripts/install-pinned.mjs` accepts `--registry <url>` on the command line (the module already took it; the flag lets
+  the real CLI be exercised against a served registry without a network) and refuses a bare `--registry` with exit 2.
+- `scripts/lib/device-price.mjs` gains a command-line entry (`--base`, `--device`, `--dispatch same|cross`,
+  `--device-key`, repeated `--ignore`), printing the verdict as JSON; refusals exit 1, malformed arguments exit 2.
+- `.github/scripts/aacr-bench.mjs` no longer imports the emission policy at module scope or the arm's options before its
+  two skip guards: both built imports load via `loadEmissionPolicy()` / below `if (!KEY)`, so a fresh checkout with no
+  `dist/` writes `aacr-bench.skipped.json` on both no-measurement paths (the defect CI run `51844173362` found in
+  `a-skipped-aacr-run-leaves-its-marker-and-keeps-the-figure`). Guards: the skip-marker unit gains a case asserting
+  no module-scope `packages/` import and that both loads sit below the credential guard; the gate test asserts the
+  lazy `POLICY_STEPS` binding.
+
+**3. Action.** No default, floor or target moves: `SHIPPED_AGENT_OPTIONS` (`passes: 1`, `fold: 'off'`, `discovery: 0`,
+`corroboratedFirst: false`), Martian all ≥ 0.3858 / Core ≥ 0.3735, AACR 0.3739, EMSE 0.9827 vs 0.8671.
+
+**4. Cost.** $0 — four E2E files and the two CLI flags run locally against fixtures, a local registry and a fetch shim;
+no model call is made. The `72ada718` CI failure (unit tests on both Node legs, `CI Summary` failing on the red unit
+leg) is fixed by the harness lazy-load + this gate assertion.

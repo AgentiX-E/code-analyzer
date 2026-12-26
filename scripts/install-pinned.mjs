@@ -203,9 +203,29 @@ export async function installPinned({
 const isMain = process.argv[1] !== undefined && process.argv[1].endsWith('install-pinned.mjs');
 if (isMain) {
   const args = process.argv.slice(2);
-  const optional = args.includes('--optional');
-  const spec = args.find((arg) => !arg.startsWith('--'));
-  const outcome = await installPinned({ spec, optional });
+  const rest = [];
+  let registry;
+  let registryRequested = false;
+  for (let at = 0; at < args.length; at += 1) {
+    if (args[at] === '--registry') {
+      registryRequested = true;
+      registry = args[at + 1];
+      at += 1;
+      continue;
+    }
+    rest.push(args[at]);
+  }
+  if (registryRequested && (registry === undefined || registry.startsWith('--'))) {
+    console.error('install-pinned: --registry needs a URL');
+    process.exit(2);
+  }
+  const optional = rest.includes('--optional');
+  const spec = rest.find((arg) => !arg.startsWith('--'));
+  const outcome = await installPinned({
+    spec,
+    optional,
+    ...(registry === undefined ? {} : { registry }),
+  });
   if (outcome.ok === false) {
     console.error(`install-pinned: ${spec ?? '(no spec)'} failed - ${outcome.reason}`);
     process.exit(1);

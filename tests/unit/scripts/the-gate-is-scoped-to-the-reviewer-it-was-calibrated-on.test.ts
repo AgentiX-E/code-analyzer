@@ -61,7 +61,10 @@ describe('the emission rule, per reviewer', () => {
     // **And the policy is the shipped table at the budget the dispatch asked for** (§254.5). A harness that read the
     // frozen constant here is what published a twelve-cut under a configuration that said twenty, so the derivation is
     // asserted rather than assumed.
-    expect(SOURCE).toContain('const POLICY_STEPS = emissionStepsWithBudget(PR_BUDGET);');
+    // **The binding is filled by the lazy loader rather than at module scope** (R-348), because a fresh checkout with
+    // no `dist/` must still be able to write its two skip markers; the table is still the product's own.
+    expect(SOURCE).toContain('POLICY_STEPS = emissionStepsWithBudget(PR_BUDGET);');
+    expect(SOURCE).toContain('async function loadEmissionPolicy()');
     // **And the arm special case is gone**, because a rule both reviewers lost to is not a rule for either; the branch
     // that shipped everything the reader filed is what made that arm's emission unbounded.
     expect(rule).not.toContain('AGENT ?');

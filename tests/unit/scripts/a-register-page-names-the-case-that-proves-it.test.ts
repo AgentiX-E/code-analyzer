@@ -113,7 +113,12 @@ describe('the page', () => {
   });
 
   it('says a missing case is missing rather than leaving the cell blank', () => {
-    expect(html).toContain('no end-to-end case');
+    // **R-348 closed the last four gaps (41, 42, 44, 64), so the committed page has no missing cell left.** The
+    // renderer's placeholder is exercised on a row that is deliberately missing one, so a future row without a case
+    // is still shown as missing rather than blank.
+    expect(html).not.toContain('<span class="none">no end-to-end case</span>');
+    const gap = { ...(ROWS[0] ?? {}), id: '999', e2e: '—' };
+    expect(page([...ROWS, gap])).toContain('<span class="none">no end-to-end case</span>');
   });
 
   it('marks each row with its state and its provenance, so a filter is a click', () => {
