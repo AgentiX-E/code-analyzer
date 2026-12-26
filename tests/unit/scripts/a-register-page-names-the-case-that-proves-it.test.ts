@@ -15,6 +15,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 
+import type { RegisterRow } from '../../../scripts/capability-register.mjs';
 import {
   count,
   main,
@@ -117,7 +118,7 @@ describe('the page', () => {
     // renderer's placeholder is exercised on a row that is deliberately missing one, so a future row without a case
     // is still shown as missing rather than blank.
     expect(html).not.toContain('<span class="none">no end-to-end case</span>');
-    const gap = { ...(ROWS[0] ?? {}), id: '999', e2e: '—' };
+    const gap: RegisterRow = { ...ROWS[0]!, id: '999', e2e: '—' };
     expect(page([...ROWS, gap])).toContain('<span class="none">no end-to-end case</span>');
   });
 

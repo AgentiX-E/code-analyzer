@@ -85,7 +85,10 @@ function runCases(
     .split('\n')
     .filter((line) => line.length > 0)
     .map((line) => JSON.parse(line) as { url: string; headers: Record<string, string> });
-  return { results: JSON.parse(stdout) as Array<Record<string, unknown>>, requests };
+  return {
+    results: JSON.parse(stdout) as Array<{ ok: boolean; value?: unknown; error?: string }>,
+    requests,
+  };
 }
 
 describe('the competitor arm resolves its two commits from the pull request', () => {

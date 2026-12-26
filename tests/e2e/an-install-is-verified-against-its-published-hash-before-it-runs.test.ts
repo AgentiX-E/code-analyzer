@@ -98,7 +98,7 @@ async function install(args: string[]) {
   chmodSync(npm, 0o755);
   const env = {
     ...process.env,
-    PATH: `${bin}:${process.env.PATH ?? ''}`,
+    PATH: `${bin}:${process.env['PATH'] ?? ''}`,
     NPM_ARGV_LOG: argvLog,
     NPM_TARBALL_COPY: copy,
   };

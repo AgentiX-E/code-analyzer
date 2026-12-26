@@ -18,6 +18,19 @@ import { describe, expect, it } from 'vitest';
 const ROOT = resolve(import.meta.dirname, '..', '..');
 const GENERATOR = join(ROOT, 'scripts', 'competitor-board.mjs');
 
+/** One arm as the board record writes it; every field is read from the artifact, never inferred. */
+type BoardArm = {
+  arm?: string;
+  model?: string | null;
+  endpoint?: string;
+  tool?: string;
+  measured?: boolean;
+  reason?: string;
+  f1?: number;
+};
+
+type Board = { board: string; judge?: string; arms: BoardArm[] };
+
 function runBoard(
   cwd: string,
   args: string[] = [],
@@ -109,9 +122,7 @@ describe('the two-arm board names the model on both rows', () => {
     });
     const run = runBoard(dir);
     expect(run.status).toBe(0);
-    const board = JSON.parse(readFileSync(json, 'utf8')) as {
-      boards: Array<{ board: string; arms: Array<Record<string, unknown>> }>;
-    };
+    const board = JSON.parse(readFileSync(json, 'utf8')) as { boards: Board[] };
     const aacr = board.boards.find((b) => b.board === 'AACR-Bench');
     expect(aacr?.arms.map((arm) => arm.model)).toEqual(['deepseek-chat', 'deepseek-chat']);
     const competitor = aacr?.arms.find((arm) => arm.arm === 'competitor');
@@ -140,9 +151,7 @@ describe('the two-arm board names the model on both rows', () => {
       }),
     });
     expect(runBoard(dir).status).toBe(0);
-    const board = JSON.parse(readFileSync(json, 'utf8')) as {
-      boards: Array<{ board: string; judge: string; arms: Array<Record<string, unknown>> }>;
-    };
+    const board = JSON.parse(readFileSync(json, 'utf8')) as { boards: Board[] };
     const aacr = board.boards.find((b) => b.board === 'AACR-Bench');
     expect(aacr?.judge).toBe('deepseek-chat');
     expect(aacr?.arms.map((arm) => arm.model)).toEqual([null, null]);
@@ -183,9 +192,7 @@ describe('the two-arm board names the model on both rows', () => {
       }),
     });
     expect(runBoard(dir).status).toBe(0);
-    const board = JSON.parse(readFileSync(json, 'utf8')) as {
-      boards: Array<{ board: string; arms: Array<Record<string, unknown>> }>;
-    };
+    const board = JSON.parse(readFileSync(json, 'utf8')) as { boards: Board[] };
     const martian = board.boards.find((b) => b.board.startsWith('Martian'));
     expect(martian?.arms.map((arm) => arm.arm)).toEqual(['ours', 'competitor']);
     const competitor = martian?.arms.find((arm) => arm.arm === 'competitor');
@@ -197,10 +204,8 @@ describe('the two-arm board names the model on both rows', () => {
     expect(page).toContain('the competitor arm was not dispatched in this run');
 
     // **A figure somebody edited by hand is not the recomputation**, and `--check` says so instead of passing.
-    const tampered = JSON.parse(readFileSync(json, 'utf8')) as {
-      boards: Array<{ arms: Array<Record<string, unknown>> }>;
-    };
-    tampered.boards[0].arms[0].f1 = 0.99;
+    const tampered = JSON.parse(readFileSync(json, 'utf8')) as { boards: Board[] };
+    tampered.boards[0]!.arms[0]!.f1 = 0.99;
     writeFileSync(json, `${JSON.stringify(tampered, null, 2)}\n`);
     const check = runBoard(dir, ['--check']);
     expect(check.status).toBe(1);
