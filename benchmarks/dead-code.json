@@ -1,5 +1,5 @@
 {
-  "measuredAt": "2026-12-26T13:08:54.559Z",
+  "measuredAt": "2026-12-26T13:44:40.282Z",
   "languages": ["javascript", "python", "typescript"],
   "corpora": [
     {
@@ -1910,9 +1910,9 @@
       "repo": "preactjs/preact",
       "package": "src",
       "language": "javascript",
-      "indexedMs": 8234,
-      "nodes": 18839,
-      "edges": 89166,
+      "indexedMs": 7390,
+      "nodes": 18826,
+      "edges": 89154,
       "roots": 2586,
       "rootsByKind": {
         "entry": 9,

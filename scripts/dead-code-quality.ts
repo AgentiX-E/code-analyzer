@@ -24,10 +24,11 @@
 //   ... --out benchmarks/dead-code.json
 
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, relative, resolve, sep } from 'node:path';
 
 import { ambiguousNamesFromUniverse } from './lib/deadcode-ambiguity.mjs';
+import { assertCompetitorRan, competitorConfig } from './lib/deadcode-competitor.mjs';
 
 import { PipelineOrchestrator, createAllPhases } from '../packages/analyzer/src/index.js';
 import { getDefaultConfig } from '../packages/core/src/index.js';
@@ -279,6 +280,7 @@ async function measure(repo: RepoArgument, language: Lang): Promise<Record<strin
     competitorName = 'vulture';
     competitorVersion = version('vulture', ['--version'], process.cwd());
     const raw = run('vulture', [packageRoot, '--min-confidence', '60'], process.cwd());
+    assertCompetitorRan(competitorName, raw);
     competitor = parseVulture(raw)
       .map((finding) => ({
         ...finding,
@@ -309,7 +311,14 @@ async function measure(repo: RepoArgument, language: Lang): Promise<Record<strin
     competitorName = 'ts-prune';
     competitorVersion =
       version('npx', ['--yes', 'ts-prune@0.10.3', '--version'], process.cwd()) || '0.10.3';
-    const raw = run('npx', ['--yes', 'ts-prune@0.10.3', '-p', 'tsconfig.json'], repo.path);
+    const config = competitorConfig(repo.path, pkg, language);
+    let raw: string;
+    try {
+      raw = run('npx', ['--yes', 'ts-prune@0.10.3', '-p', config.configFile], repo.path);
+    } finally {
+      if (config.temporary !== undefined) rmSync(config.temporary, { force: true });
+    }
+    assertCompetitorRan(competitorName, raw);
     competitor = parseTsPrune(raw, repo.path).filter(
       (finding) => finding.file.startsWith(`${pkg}/`) || finding.file === pkg,
     );

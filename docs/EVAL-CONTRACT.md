@@ -36586,6 +36586,13 @@ expression's method took a shared container name that collided across files.
    language fails.
 8. `.github/workflows/dead-code-quality.yml`: a third measurement job (`javascript`, fetches `preactjs/preact` tag
    `10.25.4`) and a merge that requires **5 corpora / 3 languages**; the gate job now needs all three language jobs.
+9. **A measurement defect CI caught, fixed in the same section.** Preact ships only `jsconfig.json`, so the first run's
+   `ts-prune -p tsconfig.json` exited non-zero, `run` carried the exit marker as text, and the finding parser read it as
+   **0 findings** (CI's gate refused the row: `preactjs/preact: the competitor reported 0 findings`). Two helpers in
+   `scripts/lib/deadcode-competitor.mjs` (with `.d.mts`) close it: `competitorConfig` writes a temporary
+   `.code-analyzer-dead-code.tsconfig.json` covering the measured package's own sources when a checkout has no root
+   `tsconfig.json` (read once, removed immediately), and `assertCompetitorRan` throws when `run` recorded `<exit N>`.
+   Re-measured on the clean tag: the same **43** findings and the same row; five unit cases lock both behaviours.
 
 **2. The measurement** (`benchmarks/dead-code.json`, merged from the three language runs):
 
@@ -36605,7 +36612,10 @@ live by either surface). `dead-code-gate.js` prints
 Preact checkout was also explored as `express@4.21.2`, whose CommonJS `lib/application.js` writes `app.use = function`
 with no exported declarations and on which `ts-prune` reports 0 findings; it is therefore not a comparison corpus.
 
-**3. Cases.** `javascript-provider.test.ts` (+4, 96): a prototype assignment names the constructor in `enclosingClass`
+**3. Cases.** `a-javascript-corpus-without-a-tsconfig-is-still-measured.test.ts` (5): the temporary `allowJs` config
+includes the package's JS extensions and is returned for removal; an existing `tsconfig.json` is left in charge; a
+TypeScript checkout without one gets the TS extensions; a non-zero exit marker throws and a normal finding list does
+not. `javascript-provider.test.ts` (+4, 96): a prototype assignment names the constructor in `enclosingClass`
 and not in `containerName`; a non-prototype member assignment leaves `enclosingClass` absent; an assignment whose owner
 is not an identifier leaves it absent; a class-expression method has no `containerName`. `reachability.test.ts` (+2,
 56): a published function constructor keeps its public members and still reports a private prototype method; a
@@ -36614,8 +36624,8 @@ cross-file function constructor resolves only when unique, and two same-named ca
 directory with an exported `function BaseComponent`, `BaseComponent.prototype.setState`/`forceUpdate`/`_internal`, an
 entry re-export and an uncalled `orphan` keeps `setState`/`forceUpdate` alive and published, keeps `_internal` and
 `orphan` as findings, and records `enclosingClass` without rewriting the qualified name. `javascript-provider`,
-`reachability`, `dead-code-e2e` (27), the gate case (+1, 4) and the register page case (33) are green: 9 files / 238
-tests.
+`reachability`, `dead-code-e2e` (27), the gate case (+1, 4), the competitor-helper case (5) and the register page case
+(33) are green: 10 files / 243 tests.
 
 **4. What did not move.** Every floor and target is unchanged: Martian all-173 >= 0.3858 / Core-158 >= 0.3735, AACR >=
 0.3739 (ours 0.4081, competitor same-LLM 0.2144), competitor same-LLM Martian 0.2591, EMSE 0.9827 vs 0.8671. The four
