@@ -35799,3 +35799,63 @@ round.
 
 **3. Cost.** The $0 re-cut costs nothing; the paid draw is bounded by `max_usd: 4` (expected ≈ $1 from the identical
 R-336 run) and lives inside the standing approval to spend on pre-registered challengers.
+
+### 414 R-348 (2026-12-26): the fresh single-pass folded budget-7 repeat misses both Martian floors (0.3573 / 0.3554) — `single-pass-fold-floor-thinned`
+
+**One line.** Run `51872237905` on `a4d2038e` scored 50 of 50 pull requests with the §413 pre-registered inputs and
+read 174 comments / 62 true positives → all-173 F1 **0.3573** and Core-158 F1 **0.3554**, missing both floors
+(−0.0285 all, −0.0181 Core); under the §413 rule this is **`single-pass-fold-floor-thinned`** at **$0.854042**
+(ceiling $4). No default, floor or target moves.
+
+**1. Acceptance.** Run `51872237905` completed `success` (00:40:21 → 01:35:28 UTC), artifact `martian-harness`
+(`17884911307`). `martian-harness.json`: `prsScored` 50, `prsInGolden` 50, `prsWithoutDiff` 0, `totalFindings` 174;
+`configuration.agent: 'on'`, `agentFold: 'file'`, `agentPasses: 1`, `agentDiscovery: 0`, `agentCorroboratedFirst:
+'off'`, `emission: 'shipped'`, `emissionOrder: 'gate-before-budget'`, `emissionBudget: 7`, `preCapJudged: 'on'`,
+`scope: 'pull-request'`, `laneSet: 'shipped'`, `defectShapes: 'on'`, `contextProjection: 'off'`, `cachePrefix: 'off'`,
+`remarks: 'off'`, `breadth: 'shared'` — every input equals §413's pre-registration. `martian-pool-comparison.json`:
+`prsScored` 50, `judgedPairs` 813, `judgeCached` 813, `judgeUnanswered` 0, judge `deepseek-chat`
+(`step3_judge_comments`), `matchProtocol: maximum-matching`; one arm row (ours — `competitor: off`). Agent counters:
+1,827 model calls, 3,803 tool calls, 287 drafts filed, 3 filtered, 57 folded sites / 134 concerns / 77 comments
+removed, 49 checkouts, `checkoutFailures` 0, `noRepository` 0, `passes: 1` (`passDrafts: [287]`), accounts
+`{ commented: 188, unaccounted: 108, reviewed-clean: 288, skipped: 89 }`, drops `{ over-budget: 15, duplicate: 4,
+filtered: 3 }`; the pre-cap pool of 188 candidates emitted 174 at budget 7.
+
+**2. The reading, against the §413 rule.** `martian-field-agent-fold-b7-r7.json` (field row `agentix-e`: 174
+comments / 62 TP / P 0.3563 / R 0.3584 / F1 0.3573) and `readingAt({ matrix, categories, budget: 7 })` on
+`martian-pool-matrix-agent-fold-b7-r7.json`:
+
+| reading                  | comments |  TP | all-173 F1 | Core TP | Core-158 F1 | vs all `0.3858` | vs Core `0.3735` |
+| ------------------------ | -------: | --: | ---------: | ------: | ----------: | --------------- | ---------------- |
+| fresh draw `51872237905` |      174 |  62 | **0.3573** |      59 |  **0.3554** | misses −0.0285  | misses −0.0181   |
+
+| draws                                              |   n | mean all / Core     | sample sd       | range           | clear both |
+| -------------------------------------------------- | --: | ------------------- | --------------- | --------------- | ---------- |
+| five committed (R-328, R-329, R-336, R-340, R-341) |   5 | 0.3946 / 0.3969     | 0.0268 / 0.0265 | 0.0615 / 0.0649 | 3 / 5      |
+| **with this draw**                                 |   6 | **0.3884 / 0.3900** | 0.0284 / 0.0291 | 0.0678 / 0.0772 | 3 / 6      |
+
+The fresh draw is the lowest reading of the arm so far on both denominators; the six-draw mean moves −0.0062 all /
+−0.0069 Core and the clearing count is 3 of 6.
+
+**3. Its budget curve (secondary, recorded without changing the rule).** Re-cut at $0 at budgets 4–12 from the
+committed matrix (comments / TP / all / Core): b4 137 / 57 / 0.3677 / 0.3661; b5 154 / 62 / 0.3792 / 0.3782;
+b6 166 / 62 / 0.3658 / 0.3642; b7 174 / 62 / 0.3573 / 0.3554; b8 179 / 65 / 0.3693 / 0.3680; b9 183 / 66 / 0.3708 /
+0.3695; b10 187 / 66 / 0.3667 / 0.3652; b11 188 / 66 / 0.3657 / 0.3642; b12 188 / 66 / 0.3657 / 0.3642. No budget
+clears either floor on this draw; its best is budget 5 (0.3792 / 0.3782), still 0.0066 under the all-173 floor.
+
+**4. Decision and action.** §413's second outcome fired (**either floor missed** → `single-pass-fold-floor-thinned`):
+the miss is recorded beside the five-draw mean and spread, the single-pass folded budget-7 arm stays opt-in only
+(`SHIPPED_AGENT_OPTIONS` stays `passes: 1`, `fold: 'off'`, `discovery: 0`, `corroboratedFirst: false`), and no
+repeat of this arm is bought in this round. No default, floor or target moves: Martian all-173 ≥ 0.3858 / Core-158 ≥
+0.3735, AACR ≥ 0.3739 (ours 0.4081, competitor on our LLM 0.2144), the competitor's same-LLM Martian reading 0.2591,
+and EMSE 0.9827 vs 0.8671 are all unchanged.
+
+**5. Cost.** Generation spend **$0.854042** (1,827 calls; 12,393,186 prompt / 317,134 completion tokens; 65.61 % cache
+hit; cache-neutral $2.049258), 813 judge pairs all cached (no judge spend), inside the $4 ceiling — below the
+$0.964787 R-336 draw of the same arm. **Round total: $0.854042.**
+
+**6. Artifacts.** `benchmarks/martian-harness-agent-fold-b7-r7.json`,
+`benchmarks/martian-pool-comparison-agent-fold-b7-r7.json`,
+`benchmarks/martian-pool-matrix-agent-fold-b7-r7.json` and
+`benchmarks/martian-field-agent-fold-b7-r7.json` (the field derived by `scripts/martian-field.mjs --from <artifact>
+--precap on --run 51872237905 --artifact 17884911307`); the harness and the matrix are Prettier-formatted as the r6
+files are. §412, §413 and every earlier record stand.
