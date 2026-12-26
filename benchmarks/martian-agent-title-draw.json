@@ -1,0 +1,243 @@
+{
+  "version": "martian-agent-title-draw-v1",
+  "section": 421,
+  "key": "R-355",
+  "run": {
+    "id": "51927222391",
+    "artifact": "17905344568"
+  },
+  "budget": 7,
+  "floors": {
+    "all": 0.3858,
+    "core": 0.3735
+  },
+  "rule": "The draw is read at budget 7 over the Martian 50-PR / 173-golden corpus (core 158) with the §421 pre-registered inputs (R-336 unchanged except agent_title: on). Both floors cleared (all-173 F1 >= 0.3858 and Core-158 F1 >= 0.3735) -> title-floor-cleared; either floor missed -> title-floor-missed. Neither outcome moves a default, floor or target on its own.",
+  "source": {
+    "corpus": "benchmarks/martian/golden_comments",
+    "matrix": "benchmarks/martian-pool-matrix-agent-fold-b7-title.json",
+    "harness": "benchmarks/martian-harness-agent-fold-b7-title.json",
+    "field": "benchmarks/martian-field-agent-fold-b7-title.json",
+    "pullRequests": 50,
+    "goldens": 173,
+    "coreGoldens": 158
+  },
+  "configuration": {
+    "remarks": "off",
+    "breadth": "shared",
+    "laneSet": "shipped",
+    "defectShapes": "on",
+    "contextProjection": "off",
+    "cachePrefix": "off",
+    "emission": "shipped",
+    "emissionBudget": 7,
+    "preCapJudged": "on",
+    "scope": "pull-request",
+    "agent": "on",
+    "agentFold": "file",
+    "agentRounds": 4,
+    "agentDiscovery": 0,
+    "agentPasses": 1,
+    "agentCorroboratedFirst": "off",
+    "agentTitle": "on"
+  },
+  "checks": [
+    {
+      "name": "remarks",
+      "ok": true,
+      "expected": "off",
+      "actual": "off"
+    },
+    {
+      "name": "breadth",
+      "ok": true,
+      "expected": "shared",
+      "actual": "shared"
+    },
+    {
+      "name": "laneSet",
+      "ok": true,
+      "expected": "shipped",
+      "actual": "shipped"
+    },
+    {
+      "name": "defectShapes",
+      "ok": true,
+      "expected": "on",
+      "actual": "on"
+    },
+    {
+      "name": "contextProjection",
+      "ok": true,
+      "expected": "off",
+      "actual": "off"
+    },
+    {
+      "name": "cachePrefix",
+      "ok": true,
+      "expected": "off",
+      "actual": "off"
+    },
+    {
+      "name": "emission",
+      "ok": true,
+      "expected": "shipped",
+      "actual": "shipped"
+    },
+    {
+      "name": "emissionBudget",
+      "ok": true,
+      "expected": 7,
+      "actual": 7
+    },
+    {
+      "name": "preCapJudged",
+      "ok": true,
+      "expected": "on",
+      "actual": "on"
+    },
+    {
+      "name": "scope",
+      "ok": true,
+      "expected": "pull-request",
+      "actual": "pull-request"
+    },
+    {
+      "name": "agent",
+      "ok": true,
+      "expected": "on",
+      "actual": "on"
+    },
+    {
+      "name": "agentFold",
+      "ok": true,
+      "expected": "file",
+      "actual": "file"
+    },
+    {
+      "name": "agentRounds",
+      "ok": true,
+      "expected": 4,
+      "actual": 4
+    },
+    {
+      "name": "agentDiscovery",
+      "ok": true,
+      "expected": 0,
+      "actual": 0
+    },
+    {
+      "name": "agentPasses",
+      "ok": true,
+      "expected": 1,
+      "actual": 1
+    },
+    {
+      "name": "agentCorroboratedFirst",
+      "ok": true,
+      "expected": "off",
+      "actual": "off"
+    },
+    {
+      "name": "agentTitle",
+      "ok": true,
+      "expected": "on",
+      "actual": "on"
+    },
+    {
+      "name": "armOptions.title",
+      "ok": true,
+      "expected": true,
+      "actual": true
+    },
+    {
+      "name": "prsScored",
+      "ok": true,
+      "expected": 50,
+      "actual": 50
+    },
+    {
+      "name": "prsWithoutDiff",
+      "ok": true,
+      "expected": 0,
+      "actual": 0
+    },
+    {
+      "name": "totalFindings",
+      "ok": true,
+      "expected": 171,
+      "actual": 171
+    },
+    {
+      "name": "field.run",
+      "ok": true,
+      "expected": "51927222391/17905344568",
+      "actual": "51927222391/17905344568"
+    },
+    {
+      "name": "field.agentTitle",
+      "ok": true,
+      "expected": "on",
+      "actual": "on"
+    },
+    {
+      "name": "field.corpus",
+      "ok": true,
+      "expected": "50/173",
+      "actual": "50/173"
+    },
+    {
+      "name": "field.candidates",
+      "ok": true,
+      "expected": 171,
+      "actual": 171
+    },
+    {
+      "name": "field.truePositives",
+      "ok": true,
+      "expected": 71,
+      "actual": 71
+    },
+    {
+      "name": "field.f1",
+      "ok": true,
+      "expected": 0.4128,
+      "actual": 0.4128
+    }
+  ],
+  "reading": {
+    "comments": 171,
+    "truePositives": 71,
+    "goldens": 173,
+    "precision": 0.4152,
+    "recall": 0.4104,
+    "f1": 0.4128,
+    "coreTruePositives": 67,
+    "coreGoldens": 158,
+    "corePrecision": 0.3918,
+    "coreRecall": 0.4241,
+    "coreF1": 0.4073
+  },
+  "clears": {
+    "all": true,
+    "core": true,
+    "both": true
+  },
+  "fieldRow": {
+    "candidates": 171,
+    "tp": 71,
+    "fp": 100,
+    "fn": 102,
+    "precision": 0.4152,
+    "recall": 0.4104,
+    "f1": 0.4128
+  },
+  "counters": {
+    "modelCalls": 1826,
+    "toolCalls": 3802,
+    "draftsFiled": 290,
+    "foldedSites": 53,
+    "checkouts": 49
+  },
+  "verdict": "title-floor-cleared",
+  "next": "title-floor-cleared: the title prompt cleared both floors on its pre-registered fresh draw; it is a default-move candidate, but no default, floor or target moves before an independent repeat"
+}

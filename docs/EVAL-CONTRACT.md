@@ -36320,3 +36320,68 @@ by the command a user types.
 
 **4. Cost.** $0 for the knob and the pricing; the pre-registered draw is bounded at $4 (the R-348 draw of this arm cost
 $0.854042; judge pairs cached). **Round total so far: $0.**
+
+### 422 R-355 (2026-12-26): reading — the pre-registered fresh title draw clears both floors (0.4128 / 0.4073) -> `title-floor-cleared`
+
+**One line.** Run `51927222391` on `63eddeba` scored 50 of 50 pull requests with the §421 pre-registered inputs
+(R-336 unchanged except `agent_title: on`) and read 171 comments / 71 true positives -> all-173 F1 **0.4128** and
+Core-158 F1 **0.4073**, clearing both floors (+0.0270 all, +0.0338 Core). Under the §421 rule this is
+**`title-floor-cleared`** at **$1.184366** (ceiling $4): the title prompt is a default-move candidate, but no
+default, floor or target moves before an independent repeat.
+
+**1. Acceptance.** Run `51927222391` completed `success` (09:19:13 -> 10:17:05 UTC), artifact `martian-harness`
+(`17905344568`). `martian-harness.json`: `prsScored` 50, `prsInGolden` 50, `prsWithoutDiff` 0, `totalFindings` 171;
+`configuration.agent: 'on'`, `agentFold: 'file'`, `agentRounds: 4`, `agentDiscovery: 0`, `agentPasses: 1`,
+`agentCorroboratedFirst: 'off'`, `agentTitle: 'on'`, `emission: 'shipped'`, `emissionOrder: 'gate-before-budget'`,
+`emissionBudget: 7`, `preCapJudged: 'on'`, `scope: 'pull-request'`, `laneSet: 'shipped'`, `defectShapes: 'on'`,
+`contextProjection: 'off'`, `cachePrefix: 'off'`, `remarks: 'off'`, `breadth: 'shared'` - every input equals the §421
+pre-registration; `agentArm.options.title` true. `martian-pool-comparison.json`: `prsScored` 50, `judgedPairs` 808,
+`judgeCached` 808, `judgeUnanswered` 0, judge `deepseek-chat` (`step3_judge_comments`), `matchProtocol:
+maximum-matching`; one arm row (ours - `competitor: off`). Agent counters: 1,826 model calls, 3,802 tool calls, 290
+drafts filed, 2 filtered, 53 folded sites / 134 concerns / 81 comments removed, 49 checkouts, `checkoutFailures` 0,
+`noRepository` 0, `passes: 1` (`passDrafts: [290]`), accounts `{ commented: 186, reviewed-clean: 273, unaccounted: 106,
+skipped: 108 }`, drops `{ over-budget: 16, duplicate: 4, snippet-not-found: 1, filtered: 2 }`; the pre-cap pool of 186
+candidates emitted 171 at budget 7.
+
+**2. The reading, against the §421 rule.** `martian-field-agent-fold-b7-title.json` (field row `agentix-e`: 171
+comments / 71 TP / P 0.4152 / R 0.4104 / F1 0.4128) and `readingAt({ matrix, categories, budget: 7 })` on
+`martian-pool-matrix-agent-fold-b7-title.json`:
+
+| reading                  | comments |  TP | all-173 F1 | Core TP | Core-158 F1 | vs all `0.3858` | vs Core `0.3735` |
+| ------------------------ | -------: | --: | ---------: | ------: | ----------: | --------------- | ---------------- |
+| fresh draw `51927222391` |      171 |  71 | **0.4128** |      67 |  **0.4073** | clears +0.0270  | clears +0.0338   |
+
+| single-pass folded budget-7 draws |   n | mean all / Core     | clear both |
+| --------------------------------- | --: | ------------------- | ---------- |
+| three committed before this round |   3 | 0.3675 / 0.3702     | 0 / 3      |
+| **with this draw**                |   4 | **0.3789 / 0.3795** | **1 / 4**  |
+
+The three earlier draws read R-336 0.3784 / 0.3899, R-337 0.3669 / 0.3653 and R-348 0.3573 / 0.3554; none cleared
+both floors. This is the first committed single-pass folded budget-7 draw to clear both: +8 true positives over R-336
+at +11 comments (precision 0.3938 -> 0.4152, recall 0.3642 -> 0.4104).
+
+**3. Decision and action.** §421's first outcome fired (both floors cleared -> `title-floor-cleared`): the title
+prompt is a **default-move candidate**, and per the pre-registered rule **no default moves before an independent
+repeat** - `SHIPPED_AGENT_OPTIONS` keeps `title: false`, and no default, floor or target moves: Martian all-173 >=
+0.3858 / Core-158 >= 0.3735, AACR >= 0.3739 (ours 0.4081, competitor on our LLM 0.2144), the competitor's same-LLM
+Martian reading 0.2591, and EMSE 0.9827 vs 0.8671 are unchanged. The record's `next` names the repeat:
+`title-floor-cleared: the title prompt cleared both floors on its pre-registered fresh draw; it is a default-move
+candidate, but no default, floor or target moves before an independent repeat`.
+
+**4. Cases.** `the-title-draw-is-read-against-its-pre-registered-rule` (5): byte rebuild, pin, both outcomes of the
+rule, 14 tampered-record refusals, off-configuration and wrong-field-row refusals.
+`the-title-draw-rebuilds-from-its-committed-files` (7): CLI `--check` byte-idempotent, `--assert` green,
+scratch `--out`, flipped verdict refused by both, tampered harness refused, missing arguments. The draw is read by
+`scripts/martian-agent-title-draw.mjs` without a model call and checked in CI by `.github/workflows/
+martian-agent-title-draw.yml`.
+
+**5. Cost.** Generation spend **$1.184366** (1,826 calls; 12,710,404 prompt / 311,344 completion tokens; 48.65 % cache
+hit; cache-neutral $2.093367), 808 judge pairs all cached (no judge spend), inside the $4 ceiling. **Round total:
+$1.184366.**
+
+**6. Artifacts.** `benchmarks/martian-harness-agent-fold-b7-title.json`,
+`benchmarks/martian-pool-comparison-agent-fold-b7-title.json`,
+`benchmarks/martian-pool-matrix-agent-fold-b7-title.json`,
+`benchmarks/martian-field-agent-fold-b7-title.json` (derived by `scripts/martian-field.mjs --from <artifact> --precap
+on --run 51927222391 --artifact 17905344568`) and `benchmarks/martian-agent-title-draw.json`. §421 and every earlier
+record stand.

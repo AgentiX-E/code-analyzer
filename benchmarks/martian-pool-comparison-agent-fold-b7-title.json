@@ -1,0 +1,67 @@
+{
+  "comment": [
+    "Every tool in the field, scored by one judge on one corpus, beside ours.",
+    "",
+    "**The field's raw review comments come from their own `offline/results/benchmark_data.json`**, which ships",
+    "every tool's comments for all 50 PRs. **The judge is ours and is named**, and **ours is scored the same way**",
+    "- which is what makes this a comparison rather than two numbers placed side by side."
+  ],
+  "measuredAt": "2026-12-26",
+  "where": "github-actions",
+  "judge": {
+    "model": "deepseek-chat",
+    "endpoint": "https://api.deepseek.com/v1"
+  },
+  "route": {
+    "field": "the tool's own comments, shipped in the benchmark repo",
+    "ours": "our engine reading the diff"
+  },
+  "caveat": "Their comments were produced by each tool installed on a fork; ours by our engine reading the same diff.",
+  "prsScored": 50,
+  "toolsScored": 1,
+  "toolsScope": "arms",
+  "judgedPairs": 808,
+  "judgeUnanswered": 0,
+  "judgePrompt": "step3_judge_comments",
+  "judgeCached": 808,
+  "matchProtocol": "maximum-matching",
+  "preCap": {
+    "source": "precap.json",
+    "publishedPoint": "emitted subset"
+  },
+  "matrix": {
+    "path": "benchmarks/martian-pool-matrix.json",
+    "version": "judge-matrix-v1",
+    "pairs": 808,
+    "rankedArms": 0
+  },
+  "rows": [
+    {
+      "tool": "agentix-e",
+      "isOurs": true,
+      "precision": 0.4152,
+      "recall": 0.4104,
+      "f05": 0.4142,
+      "f1": 0.4128,
+      "f2": 0.4114,
+      "greedy": {
+        "tp": 71,
+        "precision": 0.4152,
+        "recall": 0.4104,
+        "f1": 0.4128
+      },
+      "tp": 71,
+      "fp": 100,
+      "fn": 102,
+      "judgeFailed": 0,
+      "tpGreedyMatched": 71,
+      "candidates": 171,
+      "ranks": {
+        "f05": 1,
+        "f1": 1,
+        "f2": 1
+      }
+    }
+  ],
+  "skipped": null
+}

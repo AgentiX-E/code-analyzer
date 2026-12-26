@@ -1,0 +1,44 @@
+name: Martian Agent Title Draw
+
+# **The §421 paid title draw read from its committed files, against the rule fixed before it ran.**
+#
+# §420 priced the title at $0 and opened; §421 built the knob behind an off default and pre-registered one fresh paid
+# single-pass folded budget-7 draw with the title shown. This job recomputes the committed record from the draw's
+# matrix, harness artifact and field record over the golden corpus, byte for byte, and asserts the pre-registered
+# rule against those numbers. No model call, no spend.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [master]
+    paths:
+      - 'scripts/martian-agent-title-draw.mjs'
+      - 'scripts/martian-agent-title-draw.d.mts'
+      - 'benchmarks/martian-agent-title-draw.json'
+      - 'benchmarks/martian-pool-matrix-agent-fold-b7-title.json'
+      - 'benchmarks/martian-harness-agent-fold-b7-title.json'
+      - 'benchmarks/martian-field-agent-fold-b7-title.json'
+      - 'benchmarks/martian/golden_comments/**'
+      - 'scripts/martian-agent-order.mjs'
+      - 'scripts/martian-agent-floor.mjs'
+      - 'scripts/martian-pooled-price.mjs'
+      - 'scripts/lib/**'
+      - 'tests/unit/scripts/the-title-draw-is-read-against-its-pre-registered-rule.test.ts'
+      - 'tests/e2e/the-title-draw-rebuilds-from-its-committed-files.test.ts'
+      - '.github/workflows/martian-agent-title-draw.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  title-draw:
+    name: Read the title draw
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out the tree
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Recompute the draw record byte for byte
+        run: node scripts/martian-agent-title-draw.mjs --check benchmarks/martian-agent-title-draw.json
+      - name: Assert the draw against its pre-registered rule
+        run: node scripts/martian-agent-title-draw.mjs --assert benchmarks/martian-agent-title-draw.json
