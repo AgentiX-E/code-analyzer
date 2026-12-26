@@ -389,6 +389,12 @@ export interface PrReviewOptions {
    */
   corroboratedFirst?: boolean;
   /**
+   * `--agent-title`: with `--agent`, show the pull request's title in the reading prompt (R-355, §421). Priced at $0
+   * in §420 (`title-open`) and pre-registered as one fresh paid folded budget-7 draw (§421); off by default, so the
+   * prompt stays the one every published figure was measured on. Absent or `--pr` without a title shows no block.
+   */
+  agentTitle?: boolean;
+  /**
    * The provider the agent calls. Absent builds `DeepSeekProvider` from `DEEPSEEK_API_KEY`.
    *
    * **A seam rather than an environment variable**, because the end-to-end test that proves this path works must not
@@ -765,6 +771,7 @@ async function reviewWithTheAgent(
     maxFindingsPerFile: options.maxFindingsPerFile ?? AGENT_FINDINGS_PER_FILE,
     ...(options.passes === undefined ? {} : { passes: options.passes }),
     ...(options.corroboratedFirst === true ? { corroboratedFirst: true } : {}),
+    ...(options.agentTitle === true ? { title: true } : {}),
     ...(temperature === undefined ? {} : { temperature }),
     tag: 'pr-review:agent',
   });
@@ -781,6 +788,7 @@ async function reviewWithTheAgent(
       fallback: new DirectoryRepository({ root: change.directory, changed: new Map() }),
     }),
     changedPaths: change.files,
+    ...(change.title === undefined ? {} : { title: change.title }),
   });
 
   const accounts: Record<string, number> = {};
@@ -1095,6 +1103,7 @@ export async function runPrReview(options: PrReviewOptions): Promise<PrReviewRun
       maxFiles: options.maxFiles,
       exclude: options.exclude ?? [],
       extensions,
+      title: options.agentTitle === true,
     });
   } catch (error) {
     return { ok: false, exitCode: EXIT_USAGE, error: (error as Error).message };

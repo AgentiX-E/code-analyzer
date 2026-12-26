@@ -175,6 +175,11 @@ export function engineOf(harness, constructorLine, scriptSource = null) {
     corroboratedFirst === 'on' || corroboratedFirst === 'off'
       ? { agentCorroboratedFirst: corroboratedFirst }
       : {};
+  // **Whether the reading prompt showed the pull request's title** (R-355, §421), recorded by the title-arm harness and
+  // absent on every earlier record. Optional on read, so every committed record rebuilds byte for byte; carried so a
+  // title-armed row says it in the field record and not only in the artifact.
+  const titleShown = harness?.configuration?.agentTitle;
+  const agentTitle = titleShown === 'on' || titleShown === 'off' ? { agentTitle: titleShown } : {};
   const ranking =
     typeof harness?.configuration?.ranking === 'string' && harness.configuration.ranking !== ''
       ? { ranking: harness.configuration.ranking }
@@ -196,6 +201,7 @@ export function engineOf(harness, constructorLine, scriptSource = null) {
       ...agentFold,
       ...agentPasses,
       ...agentCorroboratedFirst,
+      ...agentTitle,
       ...ranking,
     };
   if (typeof constructorLine === 'string') {
@@ -215,6 +221,7 @@ export function engineOf(harness, constructorLine, scriptSource = null) {
         ...view,
         ...reviewerArm,
         ...agentFold,
+        ...agentTitle,
         ...ranking,
       };
   }
@@ -409,7 +416,8 @@ function main() {
           engine.agentPasses > 4)) ||
       (engine.agentCorroboratedFirst !== undefined &&
         engine.agentCorroboratedFirst !== 'on' &&
-        engine.agentCorroboratedFirst !== 'off')
+        engine.agentCorroboratedFirst !== 'off') ||
+      (engine.agentTitle !== undefined && engine.agentTitle !== 'on' && engine.agentTitle !== 'off')
     )
       throw new Error(`the record does not name its engine: ${JSON.stringify(engine)}`);
     const before = JSON.stringify(record.rows);

@@ -62,20 +62,20 @@
   point — a row without one is not accepted, whatever its unit coverage, because the last three defects here were joins
   between components that each passed their own tests.</p>
   <ul class="tiles">
-    <li><b>196</b><span>capabilities</span></li>
-    <li><b>192</b><span>done</span></li>
+    <li><b>197</b><span>capabilities</span></li>
+    <li><b>193</b><span>done</span></li>
     <li><b>4</b><span>partial</span></li>
     <li><b>0</b><span>not built</span></li>
-    <li><b>196</b><span>with an end-to-end case</span></li>
-    <li><b>175</b><span>ours only</span></li>
+    <li><b>197</b><span>with an end-to-end case</span></li>
+    <li><b>176</b><span>ours only</span></li>
     <li><b>0</b><span>competitor only</span></li>
   </ul>
 </header>
 <nav>
-  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">196</span></button>
+  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">197</span></button>
   <button data-filter="NONE" aria-pressed="false">Not built <span style="opacity:.6">0</span></button>
   <button data-filter="PART" aria-pressed="false">Partial <span style="opacity:.6">4</span></button>
-  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">192</span></button>
+  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">193</span></button>
   <button data-filter="C" aria-pressed="false">Competitor only <span style="opacity:.6">0</span></button>
   <button data-filter="no-e2e" aria-pressed="false">No end-to-end case <span style="opacity:.6">0</span></button>
   <input id="q" type="search" placeholder="filter by capability, file or surface" aria-label="filter">
@@ -688,9 +688,9 @@
     </table>
   </section>
   <section>
-    <h2>researcher, I want every number to be reproducible and every difference to be real<span class="count">137</span></h2>
+    <h2>researcher, I want every number to be reproducible and every difference to be real<span class="count">138</span></h2>
     <p class="mix">
-      <span class="mine">ours-only 133</span>
+      <span class="mine">ours-only 134</span>
       <span class="public">public 4</span>
       <span class="rival">competitor-only 0</span>
       <span class="ok">every row has an end-to-end case</span>
@@ -1931,6 +1931,15 @@
         <td class="proof"><code>the-title-evidence-is-read-from-the-committed-draws (4)</code></td>
         <td><span class="state DONE">DONE</span></td>
         <td class="why">DONE (§420) — R-354. Reads the three committed budget-7 folded draws (R-336 160 comments / 63 TP / 0.3784, R-337 165 / 62 / 0.3669, R-348 174 / 62 / 0.3573; baseline 0.3675 / 0.3702, spread 0.0211 / 0.0345) against the 50-PR / 173-golden corpus with its PR titles and changed-line names. A missed golden is title-anchored when a note shares a ≥4-character title word (stopwords removed, whole-word case-insensitive) and title-only when none of those shared words appears in the pull request's changed-line names. Title-only misses read R-336 8 (core 7), R-337 8 (7) and R-348 9 (8); the conversion credits needed to clear all-173 0.3858 / Core-158 0.3735 are 2 / 0, 4 / 2 and 5 / 4, so title-only covers both floors on every draw → title-open: one fresh paid folded draw at budget 7 with the PR title shown in the reading prompt is the next challenger. No default, floor or target moves; --check is byte-idempotent and --assert restates every pin.</td>
+      </tr>
+      <tr data-state="DONE" data-who="O" data-e2e="true">
+        <td class="id">197</td>
+        <td class="cap">A reviewer can have the reading prompt show the pull request's title behind an off-by-default switch from the agent, the command and the harness, and a researcher can read it pre-registered before one fresh paid single-pass folded budget-7 draw is bought<span class="surface">Intelligence (review agent title, CLI --agent-title, harness agent_title), Evaluation (docs/EVAL-CONTRACT.md §421), CI (martian-harness.yml)</span></td>
+        <td><span class="tag O">ours only</span></td>
+        <td class="proof"><code>the-title-is-shown-only-when-asked (6), the-title-prompt-is-one-knob (6)</code></td>
+        <td class="proof"><code>the-pull-request-title-reaches-the-review-prompt (3)</code></td>
+        <td><span class="state DONE">DONE</span></td>
+        <td class="why">DONE (§421 pre-registration) — R-355. ReviewAgent option title (default false in BASELINE_AGENT_OPTIONS and SHIPPED_AGENT_OPTIONS) puts a normalised &lt;pull_request_title&gt; block above the changed-file list in every group prompt when review({ title }) supplies one; a missing or blank title adds nothing and the option-off prompt is byte for byte the measured one. CLI --agent-title reads the title through getPR only when asked, and the harness agent_title switch records configuration.agentTitle and carries agentTitle into the field record. §420 opened the title at $0 (title-only missed goldens 8/8/9 against credits 2/4/5) and §421 pre-registers the one fresh paid draw (R-336 inputs except agent_title: on) at a $4 ceiling. No default, floor or target moves.</td>
       </tr>
       </tbody>
     </table>

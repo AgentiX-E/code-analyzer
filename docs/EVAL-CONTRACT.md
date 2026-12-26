@@ -36285,3 +36285,38 @@ page **196 capabilities / 336,368 bytes**; `docs:numbers` 2,730. No default, flo
 one fresh folded draw at budget 7 whose reading prompt carries the PR title.
 
 **6. Cost.** $0 — committed matrices, committed golden corpus and CI documents; no model call. **Round total: $0.**
+
+### 421 R-355 (2026-12-26): pre-registration — the title is a recorded knob and one fresh paid single-pass folded budget-7 draw shows it (title-open from §420)
+
+**One line.** §420 priced the title at $0 and opened (`title-open`: title-only missed goldens 8 / 8 / 9 against
+credits 2 / 4 / 5 across R-336, R-337, R-348). This round makes the title a recorded device from the product option to
+the artifact field - `ReviewAgent` option `title`, CLI `--agent-title`, harness `agent_title` ->
+`MARTIAN_AGENT_TITLE`, recorded as `configuration.agentTitle` - off in both published arms, and **pre-registers before
+dispatch** one fresh paid single-pass folded budget-7 draw with it on, reading the same two Martian floors: clear both
+-> `title-floor-cleared`; miss either -> `title-floor-missed`.
+
+**1. The rule and the inputs.** Same corpus and judge (Martian 50 pull requests / 173 goldens, core 158;
+`deepseek-chat` judge, 813 pairs). The dispatch inputs are R-336 / R-337 / R-348's unchanged - `agent: on`,
+`agent_fold: file`, `agent_passes: 1`, `agent_discovery: off`, `agent_corroborated_first: off`, `emission: shipped`,
+`emission_budget: 7`, `precap: on`, `max_pairs: 12000`, `max_usd: 4`, `max_pull_requests: 50` - except **`agent_title:
+on`**. The decision table is fixed before the run: all-173 F1 >= 0.3858 **and** Core-158 F1 >= 0.3735 ->
+`title-floor-cleared` (the device becomes a default-move candidate, still subject to an independent repeat); either
+floor missed -> `title-floor-missed` (no default moves; the arm stays opt-in).
+
+**2. What is built.** `ReviewAgentOptions.title?: boolean`, default `false` in `BASELINE_AGENT_OPTIONS` and
+`SHIPPED_AGENT_OPTIONS`; `review({ title })` normalises the title to one line and every group prompt in every pass
+carries `<pull_request_title>...</pull_request_title>` above `<other_changed_files>` when the option is on; off is byte
+for byte the measured prompt. CLI `--agent-title` asks `resolveChangeSet` for the pull request's title through `getPR`
+only when set (one extra metadata read), and the harness records `configuration.agentTitle` and
+`agentArm.options.title` on the artifact; `scripts/martian-field.mjs` carries `agentTitle` into the field record.
+
+**3. Cases.** `the-title-is-shown-only-when-asked` (6): off ignores a title and matches the prompt byte for byte, every
+group carries the title above the files, whitespace normalised, blank or missing adds nothing, both passes carry it,
+both arms default false. `the-title-prompt-is-one-knob` (6): wiring from the option to the CLI flag, change set,
+harness env, workflow input and field record. `the-pull-request-title-reaches-the-review-prompt` (3):
+`review pr --pr --agent --agent-title` reads the title through the diff/metadata seam and shows it in the prompt while
+still posting the finding; the absent flag makes one request only and leaves the prompt untouched; the flag is accepted
+by the command a user types.
+
+**4. Cost.** $0 for the knob and the pricing; the pre-registered draw is bounded at $4 (the R-348 draw of this arm cost
+$0.854042; judge pairs cached). **Round total so far: $0.**

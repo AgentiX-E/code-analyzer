@@ -39,6 +39,11 @@ export interface ChangeRequest {
   pr?: number;
   /** Token for `github` mode. */
   token?: string;
+  /**
+   * **`--agent-title`: also read the pull request's title from the API** (R-355, §421). Absent skips the extra call,
+   * so a review that does not show the title pays nothing for it; present puts `title` on the resolved change.
+   */
+  title?: boolean;
   /** Base ref for `refs` mode. */
   targetBranch?: string;
   /** Head ref for `refs` mode. */
@@ -71,6 +76,8 @@ export interface ChangeSet {
    */
   directory: string;
   pullRequest?: number;
+  /** **The pull request's title**, read from the API only when the request asked for it (R-355, §421). */
+  title?: string;
   baseRef?: string;
   headRef?: string;
   /** Parsed diffs for the files that survived filtering. Empty in `tree` mode, where there is no diff. */
@@ -431,6 +438,10 @@ export async function resolveChangeSet(
     const [owner, name] = slug.split('/') as [string, string];
     const client = new GitHubApiClient({ token: request.token });
     const diffText = await client.getPRDiff(owner, name, request.pr);
+    // **The title is a second metadata read, paid only when the caller asked** - a review that does not show it in the
+    // prompt should not spend a request on it.
+    const title =
+      request.title === true ? (await client.getPR(owner, name, request.pr)).title : undefined;
     const diffs = parser.parseUnifiedDiff(diffText);
     const selection = select(
       diffs.map((diff) => diff.filePath),
@@ -444,6 +455,7 @@ export async function resolveChangeSet(
       repository: slug,
       directory: checkout,
       pullRequest: request.pr,
+      ...(title === undefined ? {} : { title }),
       diffs: diffs.filter((diff) => kept.has(diff.filePath)),
       files: selection.files,
       contents,

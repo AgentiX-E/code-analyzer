@@ -192,6 +192,15 @@ export interface ReviewAgentOptions {
    */
   corroboratedFirst?: boolean;
   /**
+   * **Whether the reading prompt carries the pull request's title (R-355, §421).** Default `false` - every published
+   * figure was measured without it. `true` puts a normalised `<pull_request_title>` block above the changed-file list
+   * whenever the caller supplies a `title` to `review`, so a claim that only echoes the title can be read against the
+   * change; a missing or blank title adds nothing. The title is the one prompt input §420 priced at $0: title-only
+   * missed goldens covered both floors' credits on all three committed budget-7 folded draws (`title-open`). No
+   * default moves until one fresh paid draw with it clears both floors.
+   */
+  title?: boolean;
+  /**
    * Sampling temperature of the reading loop (0-2). Defaults to `DEFAULT_REVIEW_TEMPERATURE` (0.1), the value every
    * published figure was measured at. A run that has to be reproducible pins this to 0; the precision filter stays at
    * 0 because it is a verifier, not a sampler. Out-of-range values are refused rather than clamped.
@@ -260,6 +269,11 @@ export const BASELINE_AGENT_OPTIONS: Readonly<AgentArmOptions> = Object.freeze({
   // puts both-pass comments first clears both floors on both committed draws at the same comment counts, and the fresh
   // pair §407 pre-registers is the only evidence that could move it; the default order stays the arm's arrival order.
   corroboratedFirst: false,
+  // **The pull request's title is not shown in any published arm** (R-355, §421): §420 priced the prompt input at $0
+  // (`title-open`: title-only missed goldens cover both floors' credits on all three committed budget-7 draws), and
+  // the one fresh paid draw with it is the evidence that could move the default; until then the prompt is byte for
+  // byte the arm every number was measured on.
+  title: false,
 });
 
 /**
@@ -330,17 +344,26 @@ internal code, or anything whose remedy you cannot state in one sentence.
 5. File the findings you can support, then call \`task_done\` naming every changed file you reviewed and every file you
    skipped, with the reason. A file in neither list is recorded as unaccounted for, which is a defect of this review.`;
 
-/** The user message for a group of files. */
+/**
+ * The user message for a group of files.
+ *
+ * **The title block is the only difference `title: true` makes** (R-355, §421): an empty `title` returns the prompt
+ * byte for byte as every published figure saw it, so an arm with the option off cannot differ from the measured one by
+ * a whitespace character.
+ */
 function groupPrompt(
   group: ReadonlyArray<{ path: string; diff: string }>,
   otherPaths: ReadonlyArray<string>,
+  title = '',
 ): string {
   const diffs = group
     .map((entry) => `<file path="${entry.path}">\n${entry.diff.slice(0, 24_000)}\n</file>`)
     .join('\n\n');
   const others =
     otherPaths.length === 0 ? '(none)' : otherPaths.map((path) => `- ${path}`).join('\n');
-  return `Other files changed by this pull request, not in this review group:
+  const heading =
+    title.length === 0 ? '' : `<pull_request_title>\n${title}\n</pull_request_title>\n\n`;
+  return `${heading}Other files changed by this pull request, not in this review group:
 <other_changed_files>
 ${others}
 </other_changed_files>
@@ -435,6 +458,7 @@ export class ReviewAgent {
       discovery,
       passes,
       corroboratedFirst: options.corroboratedFirst === true,
+      title: options.title === true,
       limits: options.limits ?? {},
       temperature,
       tag: options.tag ?? 'agent-review',
@@ -446,11 +470,20 @@ export class ReviewAgent {
     /** The paths this review covers. **The repository knows them too**; both are checked, because a disagreement
      * between the two is the defect that filed 199 files under the competitor's name in an earlier run. */
     changedPaths: ReadonlyArray<string>;
+    /**
+     * **The pull request's title**, shown above the changed files only when the `title` option is on (R-355, §421).
+     * Collapsed to one line and trimmed; a missing or blank title adds no block, so the prompt stays the one every
+     * published figure was measured on when the option is off.
+     */
+    title?: string;
   }): Promise<AgentReviewOutcome> {
     const repository = input.repository;
     const changed =
       input.changedPaths.length > 0 ? [...input.changedPaths] : [...repository.changedPaths()];
     const changedSet = new Set(changed);
+    // **Read once per review, not per group or per pass**: a title the model sees in one group and not another would
+    // be a review that read two different pull requests.
+    const title = this.options.title ? (input.title ?? '').replace(/\s+/gu, ' ').trim() : '';
 
     // **Independent passes, merged before the gates (R-343).** Each pass is the whole reading loop with its own
     // budget; the union is then put through the gates exactly as one pass's drafts are, so a claim two passes filed
@@ -469,7 +502,7 @@ export class ReviewAgent {
       discoveryCapped: number;
     }> = [];
     for (let pass = 1; pass <= this.options.passes; pass += 1) {
-      passResults.push(await this.readPass(pass, repository, changed));
+      passResults.push(await this.readPass(pass, repository, changed, title));
     }
     const drafts: DraftComment[] = passResults.flatMap((result) => result.drafts);
     const drops: DropRecord[] = [];
@@ -658,6 +691,7 @@ export class ReviewAgent {
     pass: number,
     repository: ReviewRepository,
     changed: ReadonlyArray<string>,
+    title: string,
   ): Promise<{
     budget: AgentBudget;
     drafts: DraftComment[];
@@ -689,7 +723,7 @@ export class ReviewAgent {
       budget.beginGroup(groups);
       const entries = group.map((path) => ({ path, diff: repository.diffOf(path) ?? '' }));
       const others = changed.filter((path) => !group.includes(path));
-      const transcript: string[] = [SYSTEM, '', groupPrompt(entries, others)];
+      const transcript: string[] = [SYSTEM, '', groupPrompt(entries, others, title)];
       let finished = false;
       // **A `while` rather than a `for`, so the round that is refused is refused by the budget** - which records the
       // reason. A `for (round = 1; round <= maxRounds; …)` stops one step earlier and leaves the ledger saying nothing

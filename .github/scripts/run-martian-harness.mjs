@@ -265,6 +265,25 @@ const AGENT_CORROBORATED_FIRST = (() => {
     `MARTIAN_AGENT_CORROBORATED_FIRST is ${JSON.stringify(raw)}, which is not an order: use 'off' or 'on'`,
   );
 })();
+/**
+ * **Whether the reading prompt carries the pull request's title** (`ReviewAgent`'s `title` option, R-355, §421).
+ *
+ * `off` is every published agent figure; `on` shows a normalised `<pull_request_title>` block above the changed-file
+ * list in every group prompt - the one prompt input §420 priced at $0 and opens (`title-open`: title-only missed
+ * goldens cover both floors' credits on all three committed budget-7 folded draws). Read only when the agent runs and
+ * recorded as `configuration.agentTitle` beside `configuration.agent`, because a row that saw the title cannot be read
+ * as the arm that did not. Any value other than `off`/`on` is refused rather than defaulted.
+ */
+const AGENT_TITLE = (() => {
+  const raw = String(process.env['MARTIAN_AGENT_TITLE'] ?? 'off')
+    .toLowerCase()
+    .trim();
+  if (raw === 'off') return false;
+  if (raw === 'on') return true;
+  throw new Error(
+    `MARTIAN_AGENT_TITLE is ${JSON.stringify(raw)}, which is not a switch: use 'off' or 'on'`,
+  );
+})();
 const EMISSION = String(process.env['MARTIAN_EMISSION'] ?? 'shipped').toLowerCase();
 if (EMISSION !== 'shipped' && EMISSION !== 'defects' && EMISSION !== 'corroborated')
   throw new Error(
@@ -421,6 +440,9 @@ async function main() {
       // **Whether a multi-pass review ordered corroborated comments first** (R-345, §406), present only when the
       // agent ran so an arrival-order row cannot be read as the corroborated-first arm.
       ...(AGENT ? { agentCorroboratedFirst: AGENT_CORROBORATED_FIRST ? 'on' : 'off' } : {}),
+      // **Whether the reading prompt showed the pull request's title** (R-355, §421), present only when the agent ran so
+      // a title-armed row cannot be read as the shipped prompt that never saw it.
+      ...(AGENT ? { agentTitle: AGENT_TITLE ? 'on' : 'off' } : {}),
       // **How much of the corpus's diff text this run actually showed**, filled in after the loop from the engine's own
       // report. A record that named the entry point without the number would say `pull-request` for a run whose prompts
       // held a quarter of each pull request - which is what the previous round's figure did, and why it read as a review.
@@ -790,12 +812,14 @@ async function main() {
           discovery: AGENT_DISCOVERY,
           passes: AGENT_PASSES,
           corroboratedFirst: AGENT_CORROBORATED_FIRST,
+          title: AGENT_TITLE,
           limits: { ...AGENT_LIMITS },
           tag: 'martian-agent',
         });
         const outcome = await agent.review({
           repository,
           changedPaths: sections.map((section) => section.path),
+          title: pr.prTitle,
         });
         agentCounters.pulls += 1;
         agentCounters.modelCalls += outcome.ledger.modelCalls;
@@ -1223,6 +1247,7 @@ async function main() {
             discovery: AGENT_DISCOVERY,
             passes: AGENT_PASSES,
             corroboratedFirst: AGENT_CORROBORATED_FIRST,
+            title: AGENT_TITLE,
             limits: { ...AGENT_LIMITS },
             tag: 'martian-agent',
           },

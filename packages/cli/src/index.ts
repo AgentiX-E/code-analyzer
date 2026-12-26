@@ -479,6 +479,8 @@ interface ScopeOptionBag {
   passes?: unknown;
   /** `--corroborated-first`: with `--agent` and more than one pass, corroborated comments come first. */
   corroboratedFirst?: unknown;
+  /** `--agent-title`: with `--agent`, show the pull request's title in the reading prompt. */
+  agentTitle?: unknown;
   /** `--max-findings-per-file <number>`. */
   maxFindingsPerFile?: unknown;
   /** `--emission <profile>`: the named emission policy (shipped, defects, focused, local, corroborated). */
@@ -509,6 +511,7 @@ function scopeOf(opts: ScopeOptionBag): {
     | 'ensemble'
     | 'passes'
     | 'corroboratedFirst'
+    | 'agentTitle'
     | 'maxFindingsPerFile'
     | 'emissionProfile'
     | 'emissionBudget'
@@ -579,6 +582,8 @@ function scopeOf(opts: ScopeOptionBag): {
       ...(passes.value === undefined ? {} : { passes: passes.value }),
       // **A boolean flag with no argument**: present is `true`, absent leaves the shipped arrival order in charge.
       corroboratedFirst: opts.corroboratedFirst === true ? true : undefined,
+      // **A boolean flag with no argument**: present shows the title in the reading prompt, absent leaves it off.
+      agentTitle: opts.agentTitle === true ? true : undefined,
       exclude: splitList(opts.exclude),
       languages: splitList(opts.languages),
       projectId: textOption(opts.projectId),
@@ -649,6 +654,10 @@ function prReviewOptionFlags(command: Command): Command {
     .option(
       '--corroborated-first',
       'With --agent and more than one pass: order comments both passes reached before the rest (default: off)',
+    )
+    .option(
+      '--agent-title',
+      'With --agent: show the pull request title in the reading prompt (default: off)',
     )
     .option(
       '--max-findings-per-file <number>',
