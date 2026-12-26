@@ -1,0 +1,395 @@
+{
+  "version": "martian-agent-order-v1",
+  "source": {
+    "corpus": "benchmarks/martian/golden_comments",
+    "pullRequests": 50,
+    "goldens": 173,
+    "coreGoldens": 158,
+    "draws": [
+      {
+        "key": "R-328",
+        "run": "51382718230",
+        "matrix": "benchmarks/martian-pool-matrix-agent-fold.json"
+      },
+      {
+        "key": "R-329",
+        "run": "51460296319",
+        "matrix": "benchmarks/martian-pool-matrix-agent-fold-r3.json"
+      },
+      {
+        "key": "R-336",
+        "run": "51567938800",
+        "matrix": "benchmarks/martian-pool-matrix-agent-fold-b7.json"
+      },
+      {
+        "key": "R-337",
+        "run": "51589771126",
+        "matrix": "benchmarks/martian-pool-matrix-agent-fold-b7-r6.json"
+      },
+      {
+        "key": "R-348",
+        "run": "51872237905",
+        "matrix": "benchmarks/martian-pool-matrix-agent-fold-b7-r7.json"
+      }
+    ]
+  },
+  "floors": {
+    "all": 0.3858,
+    "core": 0.3735
+  },
+  "budget": 7,
+  "rule": "Re-spend each pull request's own emitted count by a named evidence order over its pre-cap rows; an order opens a fresh paid pair only if its mean over the cap-binding budget-7 draws clears both floors (all-173 >= 0.3858, Core-158 >= 0.3735) and its mean gain over the shipped order exceeds those draws' own spread (max - min).",
+  "orders": [
+    {
+      "key": "proposal-first",
+      "rule": "proposesChange desc, severityRank desc, score desc, arrival asc"
+    },
+    {
+      "key": "proposal-weighted",
+      "rule": "severityRank + proposesChange - hedged desc, arrival asc"
+    }
+  ],
+  "draws": [
+    {
+      "key": "R-328",
+      "run": "51382718230",
+      "matrix": "benchmarks/martian-pool-matrix-agent-fold.json",
+      "budget": 12,
+      "pullRequests": 50,
+      "rows": 176,
+      "emitted": 175,
+      "overBudget": 1,
+      "prsOverBudget": 1,
+      "swaps": {
+        "shipped": 0,
+        "proposal-first": 1,
+        "proposal-weighted": 0
+      },
+      "orders": {
+        "shipped": {
+          "comments": 175,
+          "truePositives": 72,
+          "goldens": 173,
+          "precision": 0.4114,
+          "recall": 0.4162,
+          "f1": 0.4138,
+          "coreComments": 175,
+          "coreTruePositives": 70,
+          "coreGoldens": 158,
+          "corePrecision": 0.4,
+          "coreRecall": 0.443,
+          "coreF1": 0.4204
+        },
+        "proposal-first": {
+          "comments": 175,
+          "truePositives": 72,
+          "goldens": 173,
+          "precision": 0.4114,
+          "recall": 0.4162,
+          "f1": 0.4138,
+          "coreComments": 175,
+          "coreTruePositives": 70,
+          "coreGoldens": 158,
+          "corePrecision": 0.4,
+          "coreRecall": 0.443,
+          "coreF1": 0.4204
+        },
+        "proposal-weighted": {
+          "comments": 175,
+          "truePositives": 72,
+          "goldens": 173,
+          "precision": 0.4114,
+          "recall": 0.4162,
+          "f1": 0.4138,
+          "coreComments": 175,
+          "coreTruePositives": 70,
+          "coreGoldens": 158,
+          "corePrecision": 0.4,
+          "coreRecall": 0.443,
+          "coreF1": 0.4204
+        }
+      }
+    },
+    {
+      "key": "R-329",
+      "run": "51460296319",
+      "matrix": "benchmarks/martian-pool-matrix-agent-fold-r3.json",
+      "budget": 12,
+      "pullRequests": 50,
+      "rows": 191,
+      "emitted": 190,
+      "overBudget": 1,
+      "prsOverBudget": 1,
+      "swaps": {
+        "shipped": 0,
+        "proposal-first": 1,
+        "proposal-weighted": 1
+      },
+      "orders": {
+        "shipped": {
+          "comments": 190,
+          "truePositives": 68,
+          "goldens": 173,
+          "precision": 0.3579,
+          "recall": 0.3931,
+          "f1": 0.3747,
+          "coreComments": 190,
+          "coreTruePositives": 64,
+          "coreGoldens": 158,
+          "corePrecision": 0.3368,
+          "coreRecall": 0.4051,
+          "coreF1": 0.3678
+        },
+        "proposal-first": {
+          "comments": 190,
+          "truePositives": 68,
+          "goldens": 173,
+          "precision": 0.3579,
+          "recall": 0.3931,
+          "f1": 0.3747,
+          "coreComments": 190,
+          "coreTruePositives": 64,
+          "coreGoldens": 158,
+          "corePrecision": 0.3368,
+          "coreRecall": 0.4051,
+          "coreF1": 0.3678
+        },
+        "proposal-weighted": {
+          "comments": 190,
+          "truePositives": 68,
+          "goldens": 173,
+          "precision": 0.3579,
+          "recall": 0.3931,
+          "f1": 0.3747,
+          "coreComments": 190,
+          "coreTruePositives": 64,
+          "coreGoldens": 158,
+          "corePrecision": 0.3368,
+          "coreRecall": 0.4051,
+          "coreF1": 0.3678
+        }
+      }
+    },
+    {
+      "key": "R-336",
+      "run": "51567938800",
+      "matrix": "benchmarks/martian-pool-matrix-agent-fold-b7.json",
+      "budget": 7,
+      "pullRequests": 50,
+      "rows": 174,
+      "emitted": 160,
+      "overBudget": 14,
+      "prsOverBudget": 4,
+      "swaps": {
+        "shipped": 0,
+        "proposal-first": 4,
+        "proposal-weighted": 3
+      },
+      "orders": {
+        "shipped": {
+          "comments": 160,
+          "truePositives": 63,
+          "goldens": 173,
+          "precision": 0.3938,
+          "recall": 0.3642,
+          "f1": 0.3784,
+          "coreComments": 160,
+          "coreTruePositives": 62,
+          "coreGoldens": 158,
+          "corePrecision": 0.3875,
+          "coreRecall": 0.3924,
+          "coreF1": 0.3899
+        },
+        "proposal-first": {
+          "comments": 160,
+          "truePositives": 64,
+          "goldens": 173,
+          "precision": 0.4,
+          "recall": 0.3699,
+          "f1": 0.3844,
+          "coreComments": 160,
+          "coreTruePositives": 63,
+          "coreGoldens": 158,
+          "corePrecision": 0.3938,
+          "coreRecall": 0.3987,
+          "coreF1": 0.3962
+        },
+        "proposal-weighted": {
+          "comments": 160,
+          "truePositives": 65,
+          "goldens": 173,
+          "precision": 0.4063,
+          "recall": 0.3757,
+          "f1": 0.3904,
+          "coreComments": 160,
+          "coreTruePositives": 64,
+          "coreGoldens": 158,
+          "corePrecision": 0.4,
+          "coreRecall": 0.4051,
+          "coreF1": 0.4025
+        }
+      }
+    },
+    {
+      "key": "R-337",
+      "run": "51589771126",
+      "matrix": "benchmarks/martian-pool-matrix-agent-fold-b7-r6.json",
+      "budget": 7,
+      "pullRequests": 50,
+      "rows": 177,
+      "emitted": 165,
+      "overBudget": 12,
+      "prsOverBudget": 5,
+      "swaps": {
+        "shipped": 0,
+        "proposal-first": 5,
+        "proposal-weighted": 5
+      },
+      "orders": {
+        "shipped": {
+          "comments": 165,
+          "truePositives": 62,
+          "goldens": 173,
+          "precision": 0.3758,
+          "recall": 0.3584,
+          "f1": 0.3669,
+          "coreComments": 165,
+          "coreTruePositives": 59,
+          "coreGoldens": 158,
+          "corePrecision": 0.3576,
+          "coreRecall": 0.3734,
+          "coreF1": 0.3653
+        },
+        "proposal-first": {
+          "comments": 165,
+          "truePositives": 63,
+          "goldens": 173,
+          "precision": 0.3818,
+          "recall": 0.3642,
+          "f1": 0.3728,
+          "coreComments": 165,
+          "coreTruePositives": 60,
+          "coreGoldens": 158,
+          "corePrecision": 0.3636,
+          "coreRecall": 0.3797,
+          "coreF1": 0.3715
+        },
+        "proposal-weighted": {
+          "comments": 165,
+          "truePositives": 63,
+          "goldens": 173,
+          "precision": 0.3818,
+          "recall": 0.3642,
+          "f1": 0.3728,
+          "coreComments": 165,
+          "coreTruePositives": 60,
+          "coreGoldens": 158,
+          "corePrecision": 0.3636,
+          "coreRecall": 0.3797,
+          "coreF1": 0.3715
+        }
+      }
+    },
+    {
+      "key": "R-348",
+      "run": "51872237905",
+      "matrix": "benchmarks/martian-pool-matrix-agent-fold-b7-r7.json",
+      "budget": 7,
+      "pullRequests": 50,
+      "rows": 188,
+      "emitted": 174,
+      "overBudget": 14,
+      "prsOverBudget": 5,
+      "swaps": {
+        "shipped": 0,
+        "proposal-first": 8,
+        "proposal-weighted": 7
+      },
+      "orders": {
+        "shipped": {
+          "comments": 174,
+          "truePositives": 62,
+          "goldens": 173,
+          "precision": 0.3563,
+          "recall": 0.3584,
+          "f1": 0.3573,
+          "coreComments": 174,
+          "coreTruePositives": 59,
+          "coreGoldens": 158,
+          "corePrecision": 0.3391,
+          "coreRecall": 0.3734,
+          "coreF1": 0.3554
+        },
+        "proposal-first": {
+          "comments": 174,
+          "truePositives": 66,
+          "goldens": 173,
+          "precision": 0.3793,
+          "recall": 0.3815,
+          "f1": 0.3804,
+          "coreComments": 174,
+          "coreTruePositives": 63,
+          "coreGoldens": 158,
+          "corePrecision": 0.3621,
+          "coreRecall": 0.3987,
+          "coreF1": 0.3795
+        },
+        "proposal-weighted": {
+          "comments": 174,
+          "truePositives": 66,
+          "goldens": 173,
+          "precision": 0.3793,
+          "recall": 0.3815,
+          "f1": 0.3804,
+          "coreComments": 174,
+          "coreTruePositives": 63,
+          "coreGoldens": 158,
+          "corePrecision": 0.3621,
+          "coreRecall": 0.3987,
+          "coreF1": 0.3795
+        }
+      }
+    }
+  ],
+  "shipped": {
+    "meanAll": 0.3675,
+    "meanCore": 0.3702,
+    "spreadAll": 0.0211,
+    "spreadCore": 0.0345
+  },
+  "priced": [
+    {
+      "key": "proposal-first",
+      "rule": "proposesChange desc, severityRank desc, score desc, arrival asc",
+      "meanAll": 0.3792,
+      "meanCore": 0.3824,
+      "deltaAll": 0.0117,
+      "deltaCore": 0.0122,
+      "swaps": 17,
+      "neverLower": true,
+      "clearsBothFloors": false,
+      "beatsSpread": false,
+      "opens": false
+    },
+    {
+      "key": "proposal-weighted",
+      "rule": "severityRank + proposesChange - hedged desc, arrival asc",
+      "meanAll": 0.3812,
+      "meanCore": 0.3845,
+      "deltaAll": 0.0137,
+      "deltaCore": 0.0143,
+      "swaps": 15,
+      "neverLower": true,
+      "clearsBothFloors": false,
+      "beatsSpread": false,
+      "opens": false
+    }
+  ],
+  "best": {
+    "key": "proposal-weighted",
+    "meanAll": 0.3812,
+    "meanCore": 0.3845,
+    "deltaAll": 0.0137
+  },
+  "verdict": "evidence-order-closed: no evidence order clears both floors on the cap-binding mean and beats the draw spread (best proposal-weighted reads all 0.3812 / Core 0.3845, misses the floors, gain +1.37 / +1.43 points against a 2.11 / 3.45-point draw spread)"
+}

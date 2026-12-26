@@ -166,3 +166,19 @@ describe('the reading agent reading is declared on both denominators', () => {
     expect(f1).toBeCloseTo(0.3852, 4);
   });
 });
+
+describe('the harness sums the falsifier ledger into the artifact counters (R-350, §416)', () => {
+  it('records what the filter proposed, refused and wrote beside the count it removed', () => {
+    // **The product's ledger already carries the falsifier's `filterReport`** (`proposed`, `rejected`, `replyChars`);
+    // before R-350 the harness summed only `filtered` (the removed count), so an artifact could not tell a filter that
+    // refused unprovable claims from one that found nothing wrong. The three sums make that auditable from the file.
+    expect(HARNESS).toContain('filterProposed += outcome.ledger.filterReport.proposed');
+    expect(HARNESS).toContain('filterRejected += outcome.ledger.filterReport.rejected');
+    expect(HARNESS).toContain('filterReplyChars += outcome.ledger.filterReport.replyChars');
+    expect(HARNESS).toMatch(/filterProposed:\s*0,/u);
+    expect(HARNESS).toMatch(/filterRejected:\s*0,/u);
+    expect(HARNESS).toMatch(/filterReplyChars:\s*0,/u);
+    // The shipped filter stays on and its removal count keeps its own name.
+    expect(HARNESS).toContain('agentCounters.filtered += outcome.ledger.filtered');
+  });
+});

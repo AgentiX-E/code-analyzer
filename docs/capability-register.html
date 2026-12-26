@@ -62,20 +62,20 @@
   point — a row without one is not accepted, whatever its unit coverage, because the last three defects here were joins
   between components that each passed their own tests.</p>
   <ul class="tiles">
-    <li><b>189</b><span>capabilities</span></li>
-    <li><b>185</b><span>done</span></li>
+    <li><b>190</b><span>capabilities</span></li>
+    <li><b>186</b><span>done</span></li>
     <li><b>4</b><span>partial</span></li>
     <li><b>0</b><span>not built</span></li>
-    <li><b>189</b><span>with an end-to-end case</span></li>
-    <li><b>168</b><span>ours only</span></li>
+    <li><b>190</b><span>with an end-to-end case</span></li>
+    <li><b>169</b><span>ours only</span></li>
     <li><b>0</b><span>competitor only</span></li>
   </ul>
 </header>
 <nav>
-  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">189</span></button>
+  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">190</span></button>
   <button data-filter="NONE" aria-pressed="false">Not built <span style="opacity:.6">0</span></button>
   <button data-filter="PART" aria-pressed="false">Partial <span style="opacity:.6">4</span></button>
-  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">185</span></button>
+  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">186</span></button>
   <button data-filter="C" aria-pressed="false">Competitor only <span style="opacity:.6">0</span></button>
   <button data-filter="no-e2e" aria-pressed="false">No end-to-end case <span style="opacity:.6">0</span></button>
   <input id="q" type="search" placeholder="filter by capability, file or surface" aria-label="filter">
@@ -670,9 +670,9 @@
     </table>
   </section>
   <section>
-    <h2>researcher, I want every number to be reproducible and every difference to be real<span class="count">132</span></h2>
+    <h2>researcher, I want every number to be reproducible and every difference to be real<span class="count">133</span></h2>
     <p class="mix">
-      <span class="mine">ours-only 128</span>
+      <span class="mine">ours-only 129</span>
       <span class="public">public 4</span>
       <span class="rival">competitor-only 0</span>
       <span class="ok">every row has an end-to-end case</span>
@@ -1868,6 +1868,15 @@
         <td class="proof"><code>the-corroborated-first-pair-is-read-against-its-pre-registered-rule (6)</code></td>
         <td><span class="state DONE">DONE</span></td>
         <td class="why">DONE (§411) — R-347. Reads D1 51820149148 (215 comments / 73 TP → all 0.3763, Core 0.3753) and D2 51820177390 (205 / 66 → 0.3492, 0.3471); all fifteen acceptance checks pass on both, D1 clears only the Core floor and D2 misses both, and the pair mean 0.3628 / 0.3612 sits below the §406 price (0.3958 / 0.3846 and 0.3906 / 0.3902) → two-pass-corroborated-first-refused. Both draws pay a positive cap tax at budget 7 (+0.0022 / +0.0077) and the arrival re-cut is recorded as a no-op because a corroborated-first arm numbers arrival in its emitted order. The corroborated-first device closes as a default candidate; no default, floor or target moves.</td>
+      </tr>
+      <tr data-state="DONE" data-who="O" data-e2e="true">
+        <td class="id">190</td>
+        <td class="cap">A researcher can read whether re-spending a pull request's emission slots on the strongest evidence closes the budget-7 folded Martian gap — two named evidence orders gain +1.17 / +1.37 all-173 points over the shipped arrival order without lowering a draw, miss the 0.3858 floor and sit inside the 2.11-point draw spread, so both close at $0; and a harness artifact now sums the falsifier's filter ledger beside the count it removed<span class="surface">Evaluation (scripts/martian-agent-order.mjs, CI martian-agent-order.yml), harness (filterReport counters)</span></td>
+        <td><span class="tag O">ours only</span></td>
+        <td class="proof"><code>the-evidence-order-is-priced-before-the-ceiling-spends-it (10)</code></td>
+        <td class="proof"><code>the-evidence-order-is-read-from-the-committed-draws (4)</code></td>
+        <td><span class="state DONE">DONE</span></td>
+        <td class="why">DONE (§416) — R-350. Prices two evidence orders over the pre-cap rows of the five committed folded draws (three budget-7, two budget-12), re-spending each pull request's own emitted count: proposal-first (proposesChange, severityRank, score, arrival) and proposal-weighted (severityRank + proposesChange - hedged). On the cap-binding budget-7 draws (R-336, R-337, R-348; shipped mean 0.3675 / 0.3702, spread 0.0211 / 0.0345) the orders read 0.3792 / 0.3824 (+1.17 / +1.22 points) and 0.3812 / 0.3845 (+1.37 / +1.43 points), never lowering a draw and swapping 17 and 15 rows; both miss the all-173 floor 0.3858 and their gain sits inside the draw spread → evidence-order-closed, no paid pair dispatched, no default, floor or target moves. The harness also sums the product ledger's filterReport fields (proposed, rejected, replyChars) into the artifact counters beside filtered.</td>
       </tr>
       </tbody>
     </table>

@@ -35910,3 +35910,68 @@ naming a measured refusal or inconclusive arm rather than an unbuilt feature. No
 `SHIPPED_AGENT_OPTIONS` unchanged, Martian all-173 ≥ 0.3858 / Core-158 ≥ 0.3735, AACR ≥ 0.3739, EMSE 0.9827 vs 0.8671.
 
 **5. Cost.** $0 — four local corpora and CI runs on GitHub-hosted runners; no LLM call. **Round total: $0.**
+
+### 416 R-350 (2026-12-26): the evidence-ordered ceiling is priced at $0 on the committed folded draws and closes — both orders gain within the draw spread and miss the all-173 floor; the harness records the falsifier's ledger
+
+**One line.** The single-pass folded reading agent at emission budget 7 keeps at most seven comments per pull request
+and the ceiling drops the tail of the arrival order (14, 12 and 14 rows over 4, 5 and 5 pull requests on R-336, R-337
+and R-348). Re-spending each pull request's own emitted count under two named evidence orders over the committed
+pre-cap pools — `proposal-first` (`proposesChange` desc, `severityRank` desc, `score` desc, arrival asc) and
+`proposal-weighted` (`severityRank + proposesChange - hedged` desc, arrival asc) — gains +1.17 / +1.22 and +1.37 /
++1.43 all-173 / Core-158 points on the three budget-7 draws without lowering any draw, but both miss the all-173 floor
+0.3858 on the cap-binding mean and the gain sits inside the draws' own spread → **`evidence-order-closed`**; no paid
+pair is dispatched and no default, floor or target moves. $0 — no model call.
+
+**1. The rule and what it prices.** Every judged row of the five committed folded matrices is already in the tree, so
+which rows a ceiling of `k` would keep is arithmetic: keep the same `k = emitted.length` per pull request, order the
+pre-cap rows by a named evidence key, slice to `k`, and score the slice on all-173 and Core-158 with the board's own
+maximum matching (`scripts/martian-agent-order.mjs`, `orderCurve`). The cap only binds on the three budget-7 draws
+(R-336 `51567938800`, R-337 `51589771126`, R-348 `51872237905`); the two budget-12 draws (R-328 `51382718230`, R-329
+`51460296319`) drop one row each and are recorded beside them. **The pre-registered rule:** an order opens a fresh paid
+pair only when its mean over the cap-binding draws clears **both** floors (all-173 ≥ 0.3858, Core-158 ≥ 0.3735) **and**
+its mean gain over the shipped order exceeds those draws' own spread (max − min) — the §406 threshold: a mean gain
+inside the spread is not distinguishable from the sampling noise the spread measures.
+
+**2. Readings (committed record `benchmarks/martian-agent-order.json`).**
+
+| draw  | budget | emitted | shipped all / Core | proposal-first all / Core | proposal-weighted all / Core | swaps |
+| ----- | -----: | ------: | ------------------ | ------------------------- | ---------------------------- | ----: |
+| R-336 |      7 |     160 | 0.3784 / 0.3899    | 0.3844 / 0.3962           | 0.3904 / 0.4025              | 4 / 3 |
+| R-337 |      7 |     165 | 0.3669 / 0.3653    | 0.3728 / 0.3715           | 0.3728 / 0.3715              | 5 / 5 |
+| R-348 |      7 |     174 | 0.3573 / 0.3554    | 0.3804 / 0.3795           | 0.3804 / 0.3795              | 8 / 7 |
+| R-328 |     12 |     175 | 0.4138 / 0.4204    | 0.4138 / 0.4204           | 0.4138 / 0.4204              | 1 / 0 |
+| R-329 |     12 |     190 | 0.3747 / 0.3678    | 0.3747 / 0.3678           | 0.3747 / 0.3678              | 1 / 1 |
+
+**Means over the cap-binding draws (R-336, R-337, R-348):** shipped **all 0.3675 / Core 0.3702**, spread **0.0211 /
+0.0345**; `proposal-first` **all 0.3792 / Core 0.3824** (+0.0117 / +0.0122, 17 swaps, never lower); `proposal-weighted`
+**all 0.3812 / Core 0.3845** (+0.0137 / +0.0143, 15 swaps, never lower). Both improve every cap-binding draw or tie
+it, and both improve true positives at the same comment count (+1/+2/+4 and +2/+2/+4 for R-336/R-337/R-348: 63→64/65,
+62→63, 62→66), the Core mean clears 0.3735 while the all-173 mean misses 0.3858, and the +1.37-point best gain is
+smaller than the 2.11-point spread → neither order opens.
+
+**3. Cases and CI.** `tests/unit/scripts/the-evidence-order-is-priced-before-the-ceiling-spends-it.test.ts` (10): the
+committed draw anchors (all five shipped slices), denominator invariance (every order emits the draw's own count),
+the cap-binding mean/spread and verdict, both comparators (including the weighted tie), a synthetic two-pull-request
+re-order that swaps one slot and gains one golden, refusals (missing draw, empty draw, uncategorised golden), and five
+tampered-record refusals. `tests/e2e/the-evidence-order-is-read-from-the-committed-draws.test.ts` (4): the CLI
+rebuilds the committed record byte for byte, asserts it closed, recomputes to the same bytes in a scratch directory,
+refuses a tampered record with exit 1 on both `--assert` and `--check`, and prints usage with exit 2 when asked for
+nothing. `.github/workflows/martian-agent-order.yml` holds `--check` and `--assert` on push paths and dispatch.
+
+**4. Harness ledger alignment (product ↔ evaluation).** The harness summed `outcome.ledger.filtered` (the removed
+count) but not the product ledger's `filterReport`, so an artifact could not tell a falsifier that refused unprovable
+claims from one that found nothing wrong. `.github/scripts/run-martian-harness.mjs` now also sums
+`filterReport.proposed`, `filterReport.rejected` and `filterReport.replyChars` into `agentArm.counters`
+(`filterProposed`, `filterRejected`, `filterReplyChars`); asserted in
+`tests/unit/scripts/the-reading-agent-reaches-the-martian-harness.test.ts` (9). The shipped filter and its own
+`filtered` count are unchanged, and no harness default or arm moves.
+
+**5. Register and action.** Row 190 added (`DONE`); §7 recounts **190 rows, 186 DONE / 4 PART / 0 NONE, 169 O / 21 P /
+0 C, strict unit 190 / 190, strict end-to-end 190 / 190**; story 6 is 133 rows (130 DONE, 3 PART); page **190
+capabilities / 324,879 bytes**. The four remaining `PART` rows are #51, #54, #124 and #169, each a measured refusal
+or inconclusive arm. No default, floor or target moves: `SHIPPED_AGENT_OPTIONS` unchanged (`passes: 1`, `fold: 'off'`,
+`discovery: 0`, `corroboratedFirst: false`); Martian all-173 ≥ 0.3858 / Core-158 ≥ 0.3735, AACR ≥ 0.3739, EMSE 0.9827
+vs 0.8671.
+
+**6. Cost.** $0 — five committed matrices, the committed golden corpus and two CI documents; no model call. **Round
+total: $0.**

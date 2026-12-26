@@ -513,6 +513,12 @@ async function main() {
     readChars: 0,
     draftsFiled: 0,
     filtered: 0,
+    // **What the falsifier proposed, what it could not prove and how much it wrote (R-350).** `filtered` is the count
+    // it removed; these three are the ledger's answer to whether a low yield was a filter that refused good claims or a
+    // filter that found nothing wrong, so the product's precision filter is auditable from an artifact alone.
+    filterProposed: 0,
+    filterRejected: 0,
+    filterReplyChars: 0,
     groundingReads: 0,
     disambiguated: 0,
     callLookups: 0,
@@ -797,6 +803,9 @@ async function main() {
         agentCounters.readChars += outcome.ledger.readChars;
         agentCounters.draftsFiled += outcome.ledger.draftsFiled;
         agentCounters.filtered += outcome.ledger.filtered;
+        agentCounters.filterProposed += outcome.ledger.filterReport.proposed;
+        agentCounters.filterRejected += outcome.ledger.filterReport.rejected;
+        agentCounters.filterReplyChars += outcome.ledger.filterReport.replyChars;
         agentCounters.groundingReads += outcome.ledger.groundingReads;
         agentCounters.disambiguated += outcome.ledger.disambiguated;
         agentCounters.callLookups += outcome.ledger.callLookups;

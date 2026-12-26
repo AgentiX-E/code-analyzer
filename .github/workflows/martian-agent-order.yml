@@ -1,0 +1,52 @@
+name: Martian Agent Evidence Order
+
+# **Whether spending a pull request's comment slots on the strongest evidence closes the budget-7 folded gap, priced at
+# $0 from the verdict table before a fresh pair could buy it.**
+#
+# The single-pass folded reading agent at emission budget 7 emits at most seven comments per pull request, and the
+# three standing budget-7 draws read all-173 0.3784 / 0.3669 / 0.3573. `benchmarks/martian-agent-order.json`
+# re-spends each pull request's own emitted count under two named evidence orders over the committed pre-cap pools and
+# holds the result to the pre-registered rule: an order opens a fresh paid pair only when its cap-binding mean clears
+# both floors and its mean gain exceeds the draws' own spread. This job holds the committed curve to its matrices and
+# golden corpus, asserts its own arithmetic and prints the verdict. No LLM call, no secret, no dependency to install.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [master]
+    paths:
+      - 'scripts/martian-agent-order.mjs'
+      - 'scripts/martian-agent-order.d.mts'
+      - 'benchmarks/martian-agent-order.json'
+      - 'benchmarks/martian-pool-matrix-agent-fold.json'
+      - 'benchmarks/martian-pool-matrix-agent-fold-r3.json'
+      - 'benchmarks/martian-pool-matrix-agent-fold-b7.json'
+      - 'benchmarks/martian-pool-matrix-agent-fold-b7-r6.json'
+      - 'benchmarks/martian-pool-matrix-agent-fold-b7-r7.json'
+      - 'benchmarks/martian/golden_comments/**'
+      - 'scripts/martian-pooled-price.mjs'
+      - 'scripts/lib/judge-matrix.mjs'
+      - 'scripts/lib/corpus-profile.mjs'
+      - 'tests/unit/scripts/the-evidence-order-is-priced-before-the-ceiling-spends-it.test.ts'
+      - 'tests/e2e/the-evidence-order-is-read-from-the-committed-draws.test.ts'
+      - '.github/workflows/martian-agent-order.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  agent-order:
+    name: Price the reading agent's evidence-ordered ceiling
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      # The CLI is a dependency-free .mjs: no pnpm install, no build, no network, no secret.
+      - name: Hold the committed order curve to the matrices and golden corpus
+        run: node scripts/martian-agent-order.mjs --check benchmarks/martian-agent-order.json
+
+      - name: Assert the curve's own arithmetic and verdict
+        run: node scripts/martian-agent-order.mjs --assert benchmarks/martian-agent-order.json
