@@ -131,6 +131,16 @@ describe('App Integration', () => {
     expect(screen.getByLabelText('Topology JSON')).toBeInTheDocument();
   });
 
+  it('should render the Tools workbench tab on click', async () => {
+    const { default: App } = await import('../App');
+    render(<App />);
+
+    fireEvent.click(screen.getByText('Tools'));
+
+    expect(screen.getByText('Tool Workbench')).toBeInTheDocument();
+    expect(screen.getByLabelText('Search tools')).toBeInTheDocument();
+  });
+
   it('should toggle between tabs correctly', async () => {
     const { default: App } = await import('../App');
     render(<App />);

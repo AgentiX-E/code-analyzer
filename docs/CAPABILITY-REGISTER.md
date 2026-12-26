@@ -241,18 +241,19 @@ a register that only lists what exists cannot be used to decide what to build.**
 | 188 | **A researcher can decompose why a paid two-pass arm reads below its $0 price at $0 — the post-merge ceiling's tax on the merged union — and price a corroboration-first emission order on the committed draws; and a multi-pass review can spend its per-pull-request budget on the comments both passes reached first at the same comment count** | Intelligence (review agent `corroboratedFirst`, CLI `--corroborated-first`, harness `agent_corroborated_first`), Evaluation (`scripts/martian-two-pass-gap.mjs`, CI `martian-two-pass-gap.yml`) | O (no competitor or public harness decomposes its own two-pass price into a post-merge cap tax or spends a per-pull-request budget on corroborated claims first without adding a comment) | `the-two-pass-price-gap-is-a-post-merge-cap-tax` (8), `a-two-pass-review-spends-its-budget-on-corroborated-claims` (5), `the-corroborated-first-option-is-one-knob` (6) | `the-two-pass-gap-names-the-corroborated-first-challenger` (6), `a-two-pass-review-posts-corroborated-findings-first` (3) | DONE (§406) — R-345. The §402 price union re-capped with the committed post-merge keys reads 219 / 79 → 0.4031 / 0.4085 (drops 15 comments / 5 credits on 11 PRs); the fresh draws' pre-cap pools (D1 240 / 82, D2 242 / 80) are larger than the union and the budget-7 ceiling is the whole gap (D1 −34 comments / −11 credits on 9 PRs, −0.0224 / −0.0243; D2 −31 / −8 on 8 PRs, −0.0105 / −0.0110). Ordering `agreement` two or more first at the same budget reads D1 206 / 75 → 0.3958 / 0.3846 and D2 211 / 75 → 0.3906 / 0.3902; both clear both floors and the mean margin exceeds the as-run spread → `two-pass-corroborated-first-open`. The option is built default off (`corroboratedFirst`, `--corroborated-first`, `agent_corroborated_first`, `configuration.agentCorroboratedFirst`); a fresh pre-registered pair is §407 (dispatched `51798587753` / `51798595259`; §408 records it unread — the provider balance ended D1 at 34 of 50 PRs, D2 cancelled while queued; §409 re-dispatches the same pair on the funded account as `51820149148` / `51820177390`); no default, floor or target moves. |
 | 189 | **A researcher can read the paid corroborated-first pair from its two fresh draws — each draw's reading, the fifteen acceptance checks, the pair mean and the pre-registered refusal — without calling a model** | Evaluation (`scripts/martian-two-pass-corroborated.mjs`, CI `martian-two-pass-corroborated.yml`) | O (no competitor or public harness reads a dispatched corroborated-first pair through a pre-registered acceptance and decision table in a dependency-free record) | `the-corroborated-first-pair-is-read-from-its-two-draws` (9) | `the-corroborated-first-pair-is-read-against-its-pre-registered-rule` (6) | DONE (§411) — R-347. Reads D1 `51820149148` (215 comments / 73 TP → all 0.3763, Core 0.3753) and D2 `51820177390` (205 / 66 → 0.3492, 0.3471); all fifteen acceptance checks pass on both, D1 clears only the Core floor and D2 misses both, and the pair mean 0.3628 / 0.3612 sits below the §406 price (0.3958 / 0.3846 and 0.3906 / 0.3902) → `two-pass-corroborated-first-refused`. Both draws pay a positive cap tax at budget 7 (+0.0022 / +0.0077) and the arrival re-cut is recorded as a no-op because a corroborated-first arm numbers arrival in its emitted order. The corroborated-first device closes as a default candidate; no default, floor or target moves. |
 | 190 | **A researcher can read whether re-spending a pull request's emission slots on the strongest evidence closes the budget-7 folded Martian gap — two named evidence orders gain +1.17 / +1.37 all-173 points over the shipped arrival order without lowering a draw, miss the 0.3858 floor and sit inside the 2.11-point draw spread, so both close at $0; and a harness artifact now sums the falsifier's filter ledger beside the count it removed** | Evaluation (`scripts/martian-agent-order.mjs`, CI `martian-agent-order.yml`), harness (`filterReport` counters) | O (no competitor or public harness prices an evidence-ordered emission ceiling on committed draws before buying an arm) | `the-evidence-order-is-priced-before-the-ceiling-spends-it` (10) | `the-evidence-order-is-read-from-the-committed-draws` (4) | DONE (§416) — R-350. Prices two evidence orders over the pre-cap rows of the five committed folded draws (three budget-7, two budget-12), re-spending each pull request's own emitted count: `proposal-first` (proposesChange, severityRank, score, arrival) and `proposal-weighted` (severityRank + proposesChange - hedged). On the cap-binding budget-7 draws (R-336, R-337, R-348; shipped mean 0.3675 / 0.3702, spread 0.0211 / 0.0345) the orders read 0.3792 / 0.3824 (+1.17 / +1.22 points) and 0.3812 / 0.3845 (+1.37 / +1.43 points), never lowering a draw and swapping 17 and 15 rows; both miss the all-173 floor 0.3858 and their gain sits inside the draw spread → `evidence-order-closed`, no paid pair dispatched, no default, floor or target moves. The harness also sums the product ledger's `filterReport` fields (`proposed`, `rejected`, `replyChars`) into the artifact counters beside `filtered`. |
+| 191 | **A researcher can read whether any emission ceiling from four to twelve, spent in any named evidence order, clears the Martian floor — the whole budget-and-order grid over the three committed budget-7 folded draws reaches at best 0.3838 / 0.3872 at budget 8 proposal-weighted, 0.0020 short of all-173 0.3858 and with a +1.63-point gain inside the 2.11-point draw spread, so the frontier closes at $0** | Evaluation (`scripts/martian-agent-frontier.mjs`, CI `martian-agent-frontier.yml`), benchmarks (`martian-agent-frontier.json`, `martian-agent-order.json`) | O (no competitor or public harness sweeps emission ceiling and evidence order jointly over a committed judged verdict table before buying an arm) | `the-budget-and-order-frontier-is-priced-before-a-pair-is-bought` (30) | `the-budget-and-order-frontier-is-read-from-the-committed-draws` (4) | DONE (§417) — R-351. Prices 27 cells (budgets 4–12 × shipped arrival, proposal-first, proposal-weighted) over the three committed budget-7 folded draws (R-336 / R-337 / R-348; 174 / 177 / 188 rows; the arrival slice at budget 7 reproduces the runs' emitted 160 / 165 / 174 exactly). Baseline all 0.3675 / Core 0.3702 (spread 0.0211 / 0.0345). Best cell budget 8 proposal-weighted reads 0.3838 / 0.3872 (+1.63 / +1.70 points), clears Core 0.3735, misses all-173 0.3858 by 0.0020 and gains less than the draw spread → `frontier-closed`; no paid pair dispatched, no default, floor or target moves. |
 ---
 
 ## 7. Coverage, counted
 
 |                             | rows | share |
 | --------------------------- | ---: | ----: |
-| `DONE`                      |  186 |  98 % |
+| `DONE`                      |  187 |  98 % |
 | `PART`                      |    4 |   2 % |
 | `NONE`                      |    0 |   0 % |
-| **with an end-to-end case** |  190 | 100 % |
-| **with a unit case**        |  190 | 100 % |
-| **`O` ours-only**           |  169 |  89 % |
+| **with an end-to-end case** |  191 | 100 % |
+| **with a unit case**        |  191 | 100 % |
+| **`O` ours-only**           |  170 |  89 % |
 | **`P` public**              |   21 |  11 % |
 | **`C` competitor-only**     |    0 |   0 % |
 
@@ -266,8 +267,8 @@ stories are complete — #32 closes story 5 (§415) — and the four open `PART`
 | 3. As an agent, I want one answer from whichever surface I ask                             |   11 |   11 |    0 |   8 |   3 |   0 |  11 |   11 |
 | 4. As a platform owner, I want several repositories and several languages                  |   13 |   13 |    0 |  10 |   3 |   0 |  13 |   13 |
 | 5. As a security owner, I want to know what the code exposes                               |    4 |    4 |    0 |   0 |   4 |   0 |   4 |    4 |
-| 6. As a researcher, I want every number to be reproducible and every difference to be real |  133 |  130 |    3 | 129 |   4 |   0 | 133 |  133 |
-| **total**                                                                                  |  190 |  186 |    4 | 169 |  21 |   0 | 190 |  190 |
+| 6. As a researcher, I want every number to be reproducible and every difference to be real |  134 |  131 |    3 | 130 |   4 |   0 | 134 |  134 |
+| **total**                                                                                  |  191 |  187 |    4 | 170 |  21 |   0 | 191 |  191 |
 
 **The four open rows are named rather than counted**: #51
 (the reviewer lane, built and dispatched and **refused as a default** in §165 because it did not clear its own bar),
@@ -285,14 +286,14 @@ against 327** (1.2 %), precision equal to or above the reference tool on every c
 
 **Story 5 has no ours-only capability at all**, and that is a fact about the field rather than about
 this repository: static application-security testing is the one area where every serious competitor ships the same
-promise. It is recorded so the next round does not read 169 ours-only as "nothing is left".
+promise. It is recorded so the next round does not read 170 ours-only as "nothing is left".
 
-**Counted, not estimated**: one hundred and ninety rows, and **the two case rows are counted by the stricter of the two rules** - a
+**Counted, not estimated**: one hundred and ninety-one rows, and **the two case rows are counted by the stricter of the two rules** - a
 cell that names a file in backticks, which is the rule the test beside the renderer applies - while the page's tile counts
-every cell that is not `—` (190 end-to-end, 190 unit; the stricter count is 190 and 190). The two rules now differ by zero on end-to-end and zero on unit,
+every cell that is not `—` (191 end-to-end, 191 unit; the stricter count is 191 and 191). The two rules now differ by zero on end-to-end and zero on unit,
 they are both true, and **writing down which rule produces
 which is the point**: the previous block said `41` end-to-end and `21` unit cases while the stricter count was `44` and `27`,
-because the prose was typed by hand and drifted every round a row was added. **The interesting number is the last pair**: 169 capabilities no competitor in this register ships, against 0 that only
+because the prose was typed by hand and drifted every round a row was added. **The interesting number is the last pair**: 170 capabilities no competitor in this register ships, against 0 that only
 a competitor ships (down from 1 — R-191/§197 moved #32 from `C` to `P`: the last "competitor-only" row was dead-code
 precision, whose sole stated gap — ioredis recall 0 — was a false oracle positive, not a product gap; R-187/§193 had
 earlier moved #33 from `C` to `P` by pricing the cross-service HTTP-taint join).

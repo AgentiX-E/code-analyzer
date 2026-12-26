@@ -1,0 +1,51 @@
+name: Martian Agent Frontier
+
+# **Whether any ceiling from four to twelve, spent in any named evidence order, clears the Martian floor, priced at
+# $0 from the committed verdict table before a fresh pair could be bought.**
+#
+# §416 priced re-spending seven slots on an evidence order and closed. The ceiling was the second lever left unpriced:
+# `benchmarks/martian-agent-frontier.json` sweeps budgets four through twelve crossed with the shipped arrival order
+# and the two evidence orders over the three committed budget-7 folded draws, measures every cell against the
+# budget-7 shipped baseline, and holds the grid to the pre-registered rule (clear both floors on the mean and beat the
+# draws' own spread). This job holds the committed grid to its matrices and golden corpus, asserts its arithmetic and
+# prints the verdict. No LLM call, no secret, no dependency to install.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [master]
+    paths:
+      - 'scripts/martian-agent-frontier.mjs'
+      - 'scripts/martian-agent-frontier.d.mts'
+      - 'benchmarks/martian-agent-frontier.json'
+      - 'scripts/martian-agent-order.mjs'
+      - 'benchmarks/martian-pool-matrix-agent-fold-b7.json'
+      - 'benchmarks/martian-pool-matrix-agent-fold-b7-r6.json'
+      - 'benchmarks/martian-pool-matrix-agent-fold-b7-r7.json'
+      - 'benchmarks/martian/golden_comments/**'
+      - 'scripts/martian-pooled-price.mjs'
+      - 'scripts/lib/judge-matrix.mjs'
+      - 'scripts/lib/corpus-profile.mjs'
+      - 'tests/unit/scripts/the-budget-and-order-frontier-is-priced-before-a-pair-is-bought.test.ts'
+      - 'tests/e2e/the-budget-and-order-frontier-is-read-from-the-committed-draws.test.ts'
+      - '.github/workflows/martian-agent-frontier.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  agent-frontier:
+    name: Price the budget-and-order frontier
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      # The CLI is a dependency-free .mjs: no pnpm install, no build, no network, no secret.
+      - name: Hold the committed frontier to the matrices and golden corpus
+        run: node scripts/martian-agent-frontier.mjs --check benchmarks/martian-agent-frontier.json
+
+      - name: Assert the grid's own arithmetic and verdict
+        run: node scripts/martian-agent-frontier.mjs --assert benchmarks/martian-agent-frontier.json

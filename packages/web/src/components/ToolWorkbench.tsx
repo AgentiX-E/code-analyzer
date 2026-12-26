@@ -1,0 +1,257 @@
+import React, { useRef, useState } from 'react';
+
+import { callTool, type ToolCallResponse, type ToolInfo } from '../api/client';
+import { useToolList } from '../hooks';
+
+/* ------------------------------------------------------------------ */
+/*  Helpers                                                            */
+/* ------------------------------------------------------------------ */
+
+const MAX_HISTORY = 5;
+
+/** Pretty-print a tool reply when it is JSON, and return it verbatim when it is not. */
+export function prettyText(text: string): string {
+  try {
+    return JSON.stringify(JSON.parse(text), null, 2);
+  } catch {
+    return text;
+  }
+}
+
+/** Join every text or binary payload of a tool reply, or name the empty reply rather than showing nothing. */
+export function replyText(result: ToolCallResponse): string {
+  const parts = result.content
+    .map((item) => item.text ?? item.data ?? '')
+    .filter((part) => part.length > 0);
+  return parts.length > 0 ? parts.join('\n\n') : '(no content)';
+}
+
+interface RunEntry {
+  id: number;
+  tool: string;
+  ok: boolean;
+  summary: string;
+}
+
+/* ------------------------------------------------------------------ */
+/*  Component                                                          */
+/* ------------------------------------------------------------------ */
+
+const ToolWorkbench: React.FC = () => {
+  const { data: tools, loading, error, byCategory, refetch } = useToolList();
+  const [query, setQuery] = useState('');
+  const [selectedName, setSelectedName] = useState<string | null>(null);
+  const [argsText, setArgsText] = useState('{}');
+  const [running, setRunning] = useState(false);
+  const [result, setResult] = useState<ToolCallResponse | null>(null);
+  const [callError, setCallError] = useState<string | null>(null);
+  const [history, setHistory] = useState<RunEntry[]>([]);
+  const nextId = useRef(1);
+
+  const needle = query.trim().toLowerCase();
+  const matches = (name: string, description: string): boolean =>
+    needle === '' ||
+    name.toLowerCase().includes(needle) ||
+    description.toLowerCase().includes(needle);
+  const groups = Object.entries(byCategory)
+    .map(([category, list]) => ({
+      category,
+      tools: list.filter((tool) => matches(tool.name, tool.description)),
+    }))
+    .filter((group) => group.tools.length > 0);
+  const visible = tools.filter((tool) => matches(tool.name, tool.description));
+  const selected = visible.find((tool) => tool.name === selectedName) ?? visible[0] ?? null;
+
+  const selectTool = (name: string) => {
+    setSelectedName(name);
+    setArgsText('{}');
+    setResult(null);
+    setCallError(null);
+  };
+
+  const record = (entry: Omit<RunEntry, 'id'>) => {
+    const id = nextId.current;
+    nextId.current += 1;
+    setHistory((previous) => [{ id, ...entry }, ...previous].slice(0, MAX_HISTORY));
+  };
+
+  const run = async (tool: ToolInfo) => {
+    let args: Record<string, unknown>;
+    try {
+      const parsed: unknown = JSON.parse(argsText);
+      if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) {
+        setCallError('Arguments must be a JSON object');
+        setResult(null);
+        return;
+      }
+      args = parsed as Record<string, unknown>;
+    } catch (jsonError) {
+      setCallError(`Invalid JSON arguments: ${String(jsonError)}`);
+      setResult(null);
+      return;
+    }
+    setRunning(true);
+    setCallError(null);
+    try {
+      const response = await callTool(tool.name, args);
+      setResult(response);
+      const summary = response.success
+        ? `${String(response.content.length)} item(s)`
+        : 'tool reported a failure';
+      record({ tool: tool.name, ok: response.success, summary });
+    } catch (requestError) {
+      const message = requestError instanceof Error ? requestError.message : 'Tool call failed';
+      setCallError(message);
+      setResult(null);
+      record({ tool: tool.name, ok: false, summary: message });
+    } finally {
+      setRunning(false);
+    }
+  };
+
+  return (
+    <div className="tool-workbench">
+      <header className="tool-workbench__header">
+        <div>
+          <h2>Tool Workbench</h2>
+          <p>
+            Every MCP tool the server exposes, runnable from the browser with its own JSON arguments
+            and its reply in place.
+          </p>
+        </div>
+        <input
+          className="tool-workbench__search"
+          type="search"
+          aria-label="Search tools"
+          placeholder="Filter tools by name or description"
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+        />
+      </header>
+
+      {loading && <div className="tool-workbench__status">Loading tools…</div>}
+
+      {!loading && error !== null && (
+        <div className="tool-workbench__status tool-workbench__status--error" role="alert">
+          <span>{error}</span>
+          <button type="button" className="btn-secondary" onClick={refetch}>
+            Retry
+          </button>
+        </div>
+      )}
+
+      {!loading && error === null && tools.length === 0 && (
+        <div className="tool-workbench__status">No tools available</div>
+      )}
+
+      {!loading && error === null && tools.length > 0 && (
+        <div className="tool-workbench__grid">
+          <aside className="tool-workbench__catalog" aria-label="Tool catalog">
+            {groups.length === 0 ? (
+              <p className="tool-workbench__empty">No tools match “{query}”</p>
+            ) : (
+              groups.map((group) => (
+                <section key={group.category} className="tool-workbench__group">
+                  <h3>{group.category}</h3>
+                  {group.tools.map((tool) => (
+                    <button
+                      key={tool.name}
+                      type="button"
+                      className={`tool-workbench__tool${
+                        selected?.name === tool.name ? ' tool-workbench__tool--active' : ''
+                      }`}
+                      onClick={() => selectTool(tool.name)}
+                    >
+                      <span className="tool-workbench__tool-name">{tool.name}</span>
+                      <span className="tool-workbench__tool-desc">{tool.description}</span>
+                    </button>
+                  ))}
+                </section>
+              ))
+            )}
+          </aside>
+
+          <section className="tool-workbench__runner" aria-label="Tool runner">
+            {selected === null ? (
+              <p className="tool-workbench__empty">
+                No tool matches the filter. Clear the search to choose one.
+              </p>
+            ) : (
+              <>
+                <h3>{selected.name}</h3>
+                <p className="tool-workbench__desc">{selected.description}</p>
+                <p className="tool-workbench__meta">category: {selected.category}</p>
+
+                <label className="tool-workbench__label" htmlFor="tool-workbench-args">
+                  Arguments (JSON object)
+                </label>
+                <textarea
+                  id="tool-workbench-args"
+                  className="tool-workbench__args"
+                  aria-label="Tool arguments (JSON)"
+                  rows={6}
+                  spellCheck={false}
+                  value={argsText}
+                  onChange={(event) => setArgsText(event.target.value)}
+                />
+                <div className="tool-workbench__actions">
+                  <button
+                    type="button"
+                    className="btn-primary"
+                    disabled={running}
+                    onClick={() => {
+                      void run(selected);
+                    }}
+                  >
+                    {running ? 'Running…' : 'Run tool'}
+                  </button>
+                  <button type="button" className="btn-secondary" onClick={() => setArgsText('{}')}>
+                    Reset arguments
+                  </button>
+                </div>
+
+                {callError !== null && (
+                  <div className="tool-workbench__error" role="alert">
+                    {callError}
+                  </div>
+                )}
+
+                {result !== null && (
+                  <div className="tool-workbench__result">
+                    <div className="tool-workbench__result-head">
+                      <span
+                        className={`tool-workbench__badge${
+                          result.success
+                            ? ' tool-workbench__badge--ok'
+                            : ' tool-workbench__badge--fail'
+                        }`}
+                      >
+                        {result.success ? 'success' : 'failure'}
+                      </span>
+                      <code>{result.tool}</code>
+                    </div>
+                    <pre data-testid="tool-result">{prettyText(replyText(result))}</pre>
+                  </div>
+                )}
+
+                {history.length > 0 && (
+                  <ol className="tool-workbench__history" aria-label="Run history">
+                    {history.map((entry) => (
+                      <li key={entry.id} className={entry.ok ? 'is-ok' : 'is-fail'}>
+                        <span aria-hidden="true">{entry.ok ? '✓' : '✗'}</span>
+                        <code>{entry.tool}</code>
+                        <span>{entry.summary}</span>
+                      </li>
+                    ))}
+                  </ol>
+                )}
+              </>
+            )}
+          </section>
+        </div>
+      )}
+    </div>
+  );
+};
+
+export default ToolWorkbench;

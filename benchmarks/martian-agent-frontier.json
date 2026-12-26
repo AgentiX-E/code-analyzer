@@ -1,0 +1,1089 @@
+{
+  "version": "martian-agent-frontier-v1",
+  "source": {
+    "corpus": "benchmarks/martian/golden_comments",
+    "pullRequests": 50,
+    "goldens": 173,
+    "coreGoldens": 158,
+    "draws": [
+      {
+        "key": "R-336",
+        "run": "51567938800",
+        "matrix": "benchmarks/martian-pool-matrix-agent-fold-b7.json"
+      },
+      {
+        "key": "R-337",
+        "run": "51589771126",
+        "matrix": "benchmarks/martian-pool-matrix-agent-fold-b7-r6.json"
+      },
+      {
+        "key": "R-348",
+        "run": "51872237905",
+        "matrix": "benchmarks/martian-pool-matrix-agent-fold-b7-r7.json"
+      }
+    ]
+  },
+  "floors": {
+    "all": 0.3858,
+    "core": 0.3735
+  },
+  "baselineBudget": 7,
+  "budgets": [4, 5, 6, 7, 8, 9, 10, 11, 12],
+  "rule": "Keep each pull request's top `budget` rows of its pre-cap pool in the named order; a budget-and-order cell opens a fresh paid pair only if its mean over the three committed budget-7 draws clears both floors (all-173 >= 0.3858, Core-158 >= 0.3735) and its mean gain over the budget-7 shipped baseline exceeds those draws' own spread (max - min) on both axes.",
+  "orders": [
+    {
+      "key": "shipped",
+      "rule": "arrival asc"
+    },
+    {
+      "key": "proposal-first",
+      "rule": "proposesChange desc, severityRank desc, score desc, arrival asc"
+    },
+    {
+      "key": "proposal-weighted",
+      "rule": "severityRank + proposesChange - hedged desc, arrival asc"
+    }
+  ],
+  "baseline": {
+    "meanAll": 0.3675,
+    "meanCore": 0.3702,
+    "spreadAll": 0.0211,
+    "spreadCore": 0.0345
+  },
+  "draws": [
+    {
+      "key": "R-336",
+      "run": "51567938800",
+      "matrix": "benchmarks/martian-pool-matrix-agent-fold-b7.json",
+      "budget": 7,
+      "pullRequests": 50,
+      "rows": 174
+    },
+    {
+      "key": "R-337",
+      "run": "51589771126",
+      "matrix": "benchmarks/martian-pool-matrix-agent-fold-b7-r6.json",
+      "budget": 7,
+      "pullRequests": 50,
+      "rows": 177
+    },
+    {
+      "key": "R-348",
+      "run": "51872237905",
+      "matrix": "benchmarks/martian-pool-matrix-agent-fold-b7-r7.json",
+      "budget": 7,
+      "pullRequests": 50,
+      "rows": 188
+    }
+  ],
+  "cells": [
+    {
+      "budget": 4,
+      "order": "shipped",
+      "meanAll": 0.3614,
+      "meanCore": 0.3641,
+      "deltaAll": -0.0061,
+      "deltaCore": -0.0061,
+      "clearsBothFloors": false,
+      "beatsSpread": false,
+      "opens": false,
+      "reads": [
+        {
+          "key": "R-336",
+          "comments": 133,
+          "truePositives": 54,
+          "f1": 0.3529,
+          "coreTruePositives": 53,
+          "coreF1": 0.3643
+        },
+        {
+          "key": "R-337",
+          "comments": 135,
+          "truePositives": 56,
+          "f1": 0.3636,
+          "coreTruePositives": 53,
+          "coreF1": 0.3618
+        },
+        {
+          "key": "R-348",
+          "comments": 137,
+          "truePositives": 57,
+          "f1": 0.3677,
+          "coreTruePositives": 54,
+          "coreF1": 0.3661
+        }
+      ]
+    },
+    {
+      "budget": 4,
+      "order": "proposal-first",
+      "meanAll": 0.3658,
+      "meanCore": 0.3732,
+      "deltaAll": -0.0017,
+      "deltaCore": 0.003,
+      "clearsBothFloors": false,
+      "beatsSpread": false,
+      "opens": false,
+      "reads": [
+        {
+          "key": "R-336",
+          "comments": 133,
+          "truePositives": 56,
+          "f1": 0.366,
+          "coreTruePositives": 55,
+          "coreF1": 0.378
+        },
+        {
+          "key": "R-337",
+          "comments": 135,
+          "truePositives": 59,
+          "f1": 0.3831,
+          "coreTruePositives": 57,
+          "coreF1": 0.3891
+        },
+        {
+          "key": "R-348",
+          "comments": 137,
+          "truePositives": 54,
+          "f1": 0.3484,
+          "coreTruePositives": 52,
+          "coreF1": 0.3525
+        }
+      ]
+    },
+    {
+      "budget": 4,
+      "order": "proposal-weighted",
+      "meanAll": 0.368,
+      "meanCore": 0.3755,
+      "deltaAll": 0.0005,
+      "deltaCore": 0.0053,
+      "clearsBothFloors": false,
+      "beatsSpread": false,
+      "opens": false,
+      "reads": [
+        {
+          "key": "R-336",
+          "comments": 133,
+          "truePositives": 57,
+          "f1": 0.3725,
+          "coreTruePositives": 56,
+          "coreF1": 0.3849
+        },
+        {
+          "key": "R-337",
+          "comments": 135,
+          "truePositives": 58,
+          "f1": 0.3766,
+          "coreTruePositives": 56,
+          "coreF1": 0.3823
+        },
+        {
+          "key": "R-348",
+          "comments": 137,
+          "truePositives": 55,
+          "f1": 0.3548,
+          "coreTruePositives": 53,
+          "coreF1": 0.3593
+        }
+      ]
+    },
+    {
+      "budget": 5,
+      "order": "shipped",
+      "meanAll": 0.3673,
+      "meanCore": 0.3701,
+      "deltaAll": -0.0002,
+      "deltaCore": -0.0001,
+      "clearsBothFloors": false,
+      "beatsSpread": false,
+      "opens": false,
+      "reads": [
+        {
+          "key": "R-336",
+          "comments": 146,
+          "truePositives": 57,
+          "f1": 0.3574,
+          "coreTruePositives": 56,
+          "coreF1": 0.3684
+        },
+        {
+          "key": "R-337",
+          "comments": 150,
+          "truePositives": 59,
+          "f1": 0.3653,
+          "coreTruePositives": 56,
+          "coreF1": 0.3636
+        },
+        {
+          "key": "R-348",
+          "comments": 154,
+          "truePositives": 62,
+          "f1": 0.3792,
+          "coreTruePositives": 59,
+          "coreF1": 0.3782
+        }
+      ]
+    },
+    {
+      "budget": 5,
+      "order": "proposal-first",
+      "meanAll": 0.3675,
+      "meanCore": 0.3725,
+      "deltaAll": 0,
+      "deltaCore": 0.0023,
+      "clearsBothFloors": false,
+      "beatsSpread": false,
+      "opens": false,
+      "reads": [
+        {
+          "key": "R-336",
+          "comments": 146,
+          "truePositives": 60,
+          "f1": 0.3762,
+          "coreTruePositives": 59,
+          "coreF1": 0.3882
+        },
+        {
+          "key": "R-337",
+          "comments": 150,
+          "truePositives": 61,
+          "f1": 0.3777,
+          "coreTruePositives": 58,
+          "coreF1": 0.3766
+        },
+        {
+          "key": "R-348",
+          "comments": 154,
+          "truePositives": 57,
+          "f1": 0.3486,
+          "coreTruePositives": 55,
+          "coreF1": 0.3526
+        }
+      ]
+    },
+    {
+      "budget": 5,
+      "order": "proposal-weighted",
+      "meanAll": 0.3695,
+      "meanCore": 0.3745,
+      "deltaAll": 0.002,
+      "deltaCore": 0.0043,
+      "clearsBothFloors": false,
+      "beatsSpread": false,
+      "opens": false,
+      "reads": [
+        {
+          "key": "R-336",
+          "comments": 146,
+          "truePositives": 59,
+          "f1": 0.3699,
+          "coreTruePositives": 58,
+          "coreF1": 0.3816
+        },
+        {
+          "key": "R-337",
+          "comments": 150,
+          "truePositives": 60,
+          "f1": 0.3715,
+          "coreTruePositives": 57,
+          "coreF1": 0.3701
+        },
+        {
+          "key": "R-348",
+          "comments": 154,
+          "truePositives": 60,
+          "f1": 0.367,
+          "coreTruePositives": 58,
+          "coreF1": 0.3718
+        }
+      ]
+    },
+    {
+      "budget": 6,
+      "order": "shipped",
+      "meanAll": 0.3668,
+      "meanCore": 0.3694,
+      "deltaAll": -0.0007,
+      "deltaCore": -0.0008,
+      "clearsBothFloors": false,
+      "beatsSpread": false,
+      "opens": false,
+      "reads": [
+        {
+          "key": "R-336",
+          "comments": 154,
+          "truePositives": 60,
+          "f1": 0.367,
+          "coreTruePositives": 59,
+          "coreF1": 0.3782
+        },
+        {
+          "key": "R-337",
+          "comments": 159,
+          "truePositives": 61,
+          "f1": 0.3675,
+          "coreTruePositives": 58,
+          "coreF1": 0.3659
+        },
+        {
+          "key": "R-348",
+          "comments": 166,
+          "truePositives": 62,
+          "f1": 0.3658,
+          "coreTruePositives": 59,
+          "coreF1": 0.3642
+        }
+      ]
+    },
+    {
+      "budget": 6,
+      "order": "proposal-first",
+      "meanAll": 0.3668,
+      "meanCore": 0.3716,
+      "deltaAll": -0.0007,
+      "deltaCore": 0.0014,
+      "clearsBothFloors": false,
+      "beatsSpread": false,
+      "opens": false,
+      "reads": [
+        {
+          "key": "R-336",
+          "comments": 154,
+          "truePositives": 61,
+          "f1": 0.3731,
+          "coreTruePositives": 60,
+          "coreF1": 0.3846
+        },
+        {
+          "key": "R-337",
+          "comments": 159,
+          "truePositives": 61,
+          "f1": 0.3675,
+          "coreTruePositives": 58,
+          "coreF1": 0.3659
+        },
+        {
+          "key": "R-348",
+          "comments": 166,
+          "truePositives": 61,
+          "f1": 0.3599,
+          "coreTruePositives": 59,
+          "coreF1": 0.3642
+        }
+      ]
+    },
+    {
+      "budget": 6,
+      "order": "proposal-weighted",
+      "meanAll": 0.3708,
+      "meanCore": 0.3758,
+      "deltaAll": 0.0033,
+      "deltaCore": 0.0056,
+      "clearsBothFloors": false,
+      "beatsSpread": false,
+      "opens": false,
+      "reads": [
+        {
+          "key": "R-336",
+          "comments": 154,
+          "truePositives": 62,
+          "f1": 0.3792,
+          "coreTruePositives": 61,
+          "coreF1": 0.391
+        },
+        {
+          "key": "R-337",
+          "comments": 159,
+          "truePositives": 61,
+          "f1": 0.3675,
+          "coreTruePositives": 58,
+          "coreF1": 0.3659
+        },
+        {
+          "key": "R-348",
+          "comments": 166,
+          "truePositives": 62,
+          "f1": 0.3658,
+          "coreTruePositives": 60,
+          "coreF1": 0.3704
+        }
+      ]
+    },
+    {
+      "budget": 7,
+      "order": "shipped",
+      "meanAll": 0.3675,
+      "meanCore": 0.3702,
+      "deltaAll": 0,
+      "deltaCore": 0,
+      "clearsBothFloors": false,
+      "beatsSpread": false,
+      "opens": false,
+      "reads": [
+        {
+          "key": "R-336",
+          "comments": 160,
+          "truePositives": 63,
+          "f1": 0.3784,
+          "coreTruePositives": 62,
+          "coreF1": 0.3899
+        },
+        {
+          "key": "R-337",
+          "comments": 165,
+          "truePositives": 62,
+          "f1": 0.3669,
+          "coreTruePositives": 59,
+          "coreF1": 0.3653
+        },
+        {
+          "key": "R-348",
+          "comments": 174,
+          "truePositives": 62,
+          "f1": 0.3573,
+          "coreTruePositives": 59,
+          "coreF1": 0.3554
+        }
+      ]
+    },
+    {
+      "budget": 7,
+      "order": "proposal-first",
+      "meanAll": 0.3792,
+      "meanCore": 0.3824,
+      "deltaAll": 0.0117,
+      "deltaCore": 0.0122,
+      "clearsBothFloors": false,
+      "beatsSpread": false,
+      "opens": false,
+      "reads": [
+        {
+          "key": "R-336",
+          "comments": 160,
+          "truePositives": 64,
+          "f1": 0.3844,
+          "coreTruePositives": 63,
+          "coreF1": 0.3962
+        },
+        {
+          "key": "R-337",
+          "comments": 165,
+          "truePositives": 63,
+          "f1": 0.3728,
+          "coreTruePositives": 60,
+          "coreF1": 0.3715
+        },
+        {
+          "key": "R-348",
+          "comments": 174,
+          "truePositives": 66,
+          "f1": 0.3804,
+          "coreTruePositives": 63,
+          "coreF1": 0.3795
+        }
+      ]
+    },
+    {
+      "budget": 7,
+      "order": "proposal-weighted",
+      "meanAll": 0.3812,
+      "meanCore": 0.3845,
+      "deltaAll": 0.0137,
+      "deltaCore": 0.0143,
+      "clearsBothFloors": false,
+      "beatsSpread": false,
+      "opens": false,
+      "reads": [
+        {
+          "key": "R-336",
+          "comments": 160,
+          "truePositives": 65,
+          "f1": 0.3904,
+          "coreTruePositives": 64,
+          "coreF1": 0.4025
+        },
+        {
+          "key": "R-337",
+          "comments": 165,
+          "truePositives": 63,
+          "f1": 0.3728,
+          "coreTruePositives": 60,
+          "coreF1": 0.3715
+        },
+        {
+          "key": "R-348",
+          "comments": 174,
+          "truePositives": 66,
+          "f1": 0.3804,
+          "coreTruePositives": 63,
+          "coreF1": 0.3795
+        }
+      ]
+    },
+    {
+      "budget": 8,
+      "order": "shipped",
+      "meanAll": 0.3761,
+      "meanCore": 0.3792,
+      "deltaAll": 0.0086,
+      "deltaCore": 0.009,
+      "clearsBothFloors": false,
+      "beatsSpread": false,
+      "opens": false,
+      "reads": [
+        {
+          "key": "R-336",
+          "comments": 164,
+          "truePositives": 65,
+          "f1": 0.3858,
+          "coreTruePositives": 64,
+          "coreF1": 0.3975
+        },
+        {
+          "key": "R-337",
+          "comments": 170,
+          "truePositives": 64,
+          "f1": 0.3732,
+          "coreTruePositives": 61,
+          "coreF1": 0.372
+        },
+        {
+          "key": "R-348",
+          "comments": 179,
+          "truePositives": 65,
+          "f1": 0.3693,
+          "coreTruePositives": 62,
+          "coreF1": 0.368
+        }
+      ]
+    },
+    {
+      "budget": 8,
+      "order": "proposal-first",
+      "meanAll": 0.3819,
+      "meanCore": 0.3852,
+      "deltaAll": 0.0144,
+      "deltaCore": 0.015,
+      "clearsBothFloors": false,
+      "beatsSpread": false,
+      "opens": false,
+      "reads": [
+        {
+          "key": "R-336",
+          "comments": 164,
+          "truePositives": 65,
+          "f1": 0.3858,
+          "coreTruePositives": 64,
+          "coreF1": 0.3975
+        },
+        {
+          "key": "R-337",
+          "comments": 170,
+          "truePositives": 66,
+          "f1": 0.3848,
+          "coreTruePositives": 63,
+          "coreF1": 0.3841
+        },
+        {
+          "key": "R-348",
+          "comments": 179,
+          "truePositives": 66,
+          "f1": 0.375,
+          "coreTruePositives": 63,
+          "coreF1": 0.3739
+        }
+      ]
+    },
+    {
+      "budget": 8,
+      "order": "proposal-weighted",
+      "meanAll": 0.3838,
+      "meanCore": 0.3872,
+      "deltaAll": 0.0163,
+      "deltaCore": 0.017,
+      "clearsBothFloors": false,
+      "beatsSpread": false,
+      "opens": false,
+      "reads": [
+        {
+          "key": "R-336",
+          "comments": 164,
+          "truePositives": 66,
+          "f1": 0.3917,
+          "coreTruePositives": 65,
+          "coreF1": 0.4037
+        },
+        {
+          "key": "R-337",
+          "comments": 170,
+          "truePositives": 66,
+          "f1": 0.3848,
+          "coreTruePositives": 63,
+          "coreF1": 0.3841
+        },
+        {
+          "key": "R-348",
+          "comments": 179,
+          "truePositives": 66,
+          "f1": 0.375,
+          "coreTruePositives": 63,
+          "coreF1": 0.3739
+        }
+      ]
+    },
+    {
+      "budget": 9,
+      "order": "shipped",
+      "meanAll": 0.3782,
+      "meanCore": 0.3814,
+      "deltaAll": 0.0107,
+      "deltaCore": 0.0112,
+      "clearsBothFloors": false,
+      "beatsSpread": false,
+      "opens": false,
+      "reads": [
+        {
+          "key": "R-336",
+          "comments": 167,
+          "truePositives": 66,
+          "f1": 0.3882,
+          "coreTruePositives": 65,
+          "coreF1": 0.4
+        },
+        {
+          "key": "R-337",
+          "comments": 173,
+          "truePositives": 65,
+          "f1": 0.3757,
+          "coreTruePositives": 62,
+          "coreF1": 0.3746
+        },
+        {
+          "key": "R-348",
+          "comments": 183,
+          "truePositives": 66,
+          "f1": 0.3708,
+          "coreTruePositives": 63,
+          "coreF1": 0.3695
+        }
+      ]
+    },
+    {
+      "budget": 9,
+      "order": "proposal-first",
+      "meanAll": 0.3782,
+      "meanCore": 0.3813,
+      "deltaAll": 0.0107,
+      "deltaCore": 0.0111,
+      "clearsBothFloors": false,
+      "beatsSpread": false,
+      "opens": false,
+      "reads": [
+        {
+          "key": "R-336",
+          "comments": 167,
+          "truePositives": 65,
+          "f1": 0.3824,
+          "coreTruePositives": 64,
+          "coreF1": 0.3938
+        },
+        {
+          "key": "R-337",
+          "comments": 173,
+          "truePositives": 66,
+          "f1": 0.3815,
+          "coreTruePositives": 63,
+          "coreF1": 0.3807
+        },
+        {
+          "key": "R-348",
+          "comments": 183,
+          "truePositives": 66,
+          "f1": 0.3708,
+          "coreTruePositives": 63,
+          "coreF1": 0.3695
+        }
+      ]
+    },
+    {
+      "budget": 9,
+      "order": "proposal-weighted",
+      "meanAll": 0.3821,
+      "meanCore": 0.3855,
+      "deltaAll": 0.0146,
+      "deltaCore": 0.0153,
+      "clearsBothFloors": false,
+      "beatsSpread": false,
+      "opens": false,
+      "reads": [
+        {
+          "key": "R-336",
+          "comments": 167,
+          "truePositives": 67,
+          "f1": 0.3941,
+          "coreTruePositives": 66,
+          "coreF1": 0.4062
+        },
+        {
+          "key": "R-337",
+          "comments": 173,
+          "truePositives": 66,
+          "f1": 0.3815,
+          "coreTruePositives": 63,
+          "coreF1": 0.3807
+        },
+        {
+          "key": "R-348",
+          "comments": 183,
+          "truePositives": 66,
+          "f1": 0.3708,
+          "coreTruePositives": 63,
+          "coreF1": 0.3695
+        }
+      ]
+    },
+    {
+      "budget": 10,
+      "order": "shipped",
+      "meanAll": 0.3789,
+      "meanCore": 0.382,
+      "deltaAll": 0.0114,
+      "deltaCore": 0.0118,
+      "clearsBothFloors": false,
+      "beatsSpread": false,
+      "opens": false,
+      "reads": [
+        {
+          "key": "R-336",
+          "comments": 170,
+          "truePositives": 67,
+          "f1": 0.3907,
+          "coreTruePositives": 66,
+          "coreF1": 0.4024
+        },
+        {
+          "key": "R-337",
+          "comments": 175,
+          "truePositives": 66,
+          "f1": 0.3793,
+          "coreTruePositives": 63,
+          "coreF1": 0.3784
+        },
+        {
+          "key": "R-348",
+          "comments": 187,
+          "truePositives": 66,
+          "f1": 0.3667,
+          "coreTruePositives": 63,
+          "coreF1": 0.3652
+        }
+      ]
+    },
+    {
+      "budget": 10,
+      "order": "proposal-first",
+      "meanAll": 0.3769,
+      "meanCore": 0.38,
+      "deltaAll": 0.0094,
+      "deltaCore": 0.0098,
+      "clearsBothFloors": false,
+      "beatsSpread": false,
+      "opens": false,
+      "reads": [
+        {
+          "key": "R-336",
+          "comments": 170,
+          "truePositives": 66,
+          "f1": 0.3848,
+          "coreTruePositives": 65,
+          "coreF1": 0.3963
+        },
+        {
+          "key": "R-337",
+          "comments": 175,
+          "truePositives": 66,
+          "f1": 0.3793,
+          "coreTruePositives": 63,
+          "coreF1": 0.3784
+        },
+        {
+          "key": "R-348",
+          "comments": 187,
+          "truePositives": 66,
+          "f1": 0.3667,
+          "coreTruePositives": 63,
+          "coreF1": 0.3652
+        }
+      ]
+    },
+    {
+      "budget": 10,
+      "order": "proposal-weighted",
+      "meanAll": 0.3789,
+      "meanCore": 0.382,
+      "deltaAll": 0.0114,
+      "deltaCore": 0.0118,
+      "clearsBothFloors": false,
+      "beatsSpread": false,
+      "opens": false,
+      "reads": [
+        {
+          "key": "R-336",
+          "comments": 170,
+          "truePositives": 67,
+          "f1": 0.3907,
+          "coreTruePositives": 66,
+          "coreF1": 0.4024
+        },
+        {
+          "key": "R-337",
+          "comments": 175,
+          "truePositives": 66,
+          "f1": 0.3793,
+          "coreTruePositives": 63,
+          "coreF1": 0.3784
+        },
+        {
+          "key": "R-348",
+          "comments": 187,
+          "truePositives": 66,
+          "f1": 0.3667,
+          "coreTruePositives": 63,
+          "coreF1": 0.3652
+        }
+      ]
+    },
+    {
+      "budget": 11,
+      "order": "shipped",
+      "meanAll": 0.3774,
+      "meanCore": 0.3805,
+      "deltaAll": 0.0099,
+      "deltaCore": 0.0103,
+      "clearsBothFloors": false,
+      "beatsSpread": false,
+      "opens": false,
+      "reads": [
+        {
+          "key": "R-336",
+          "comments": 172,
+          "truePositives": 67,
+          "f1": 0.3884,
+          "coreTruePositives": 66,
+          "coreF1": 0.4
+        },
+        {
+          "key": "R-337",
+          "comments": 176,
+          "truePositives": 66,
+          "f1": 0.3782,
+          "coreTruePositives": 63,
+          "coreF1": 0.3772
+        },
+        {
+          "key": "R-348",
+          "comments": 188,
+          "truePositives": 66,
+          "f1": 0.3657,
+          "coreTruePositives": 63,
+          "coreF1": 0.3642
+        }
+      ]
+    },
+    {
+      "budget": 11,
+      "order": "proposal-first",
+      "meanAll": 0.3774,
+      "meanCore": 0.3805,
+      "deltaAll": 0.0099,
+      "deltaCore": 0.0103,
+      "clearsBothFloors": false,
+      "beatsSpread": false,
+      "opens": false,
+      "reads": [
+        {
+          "key": "R-336",
+          "comments": 172,
+          "truePositives": 67,
+          "f1": 0.3884,
+          "coreTruePositives": 66,
+          "coreF1": 0.4
+        },
+        {
+          "key": "R-337",
+          "comments": 176,
+          "truePositives": 66,
+          "f1": 0.3782,
+          "coreTruePositives": 63,
+          "coreF1": 0.3772
+        },
+        {
+          "key": "R-348",
+          "comments": 188,
+          "truePositives": 66,
+          "f1": 0.3657,
+          "coreTruePositives": 63,
+          "coreF1": 0.3642
+        }
+      ]
+    },
+    {
+      "budget": 11,
+      "order": "proposal-weighted",
+      "meanAll": 0.3774,
+      "meanCore": 0.3805,
+      "deltaAll": 0.0099,
+      "deltaCore": 0.0103,
+      "clearsBothFloors": false,
+      "beatsSpread": false,
+      "opens": false,
+      "reads": [
+        {
+          "key": "R-336",
+          "comments": 172,
+          "truePositives": 67,
+          "f1": 0.3884,
+          "coreTruePositives": 66,
+          "coreF1": 0.4
+        },
+        {
+          "key": "R-337",
+          "comments": 176,
+          "truePositives": 66,
+          "f1": 0.3782,
+          "coreTruePositives": 63,
+          "coreF1": 0.3772
+        },
+        {
+          "key": "R-348",
+          "comments": 188,
+          "truePositives": 66,
+          "f1": 0.3657,
+          "coreTruePositives": 63,
+          "coreF1": 0.3642
+        }
+      ]
+    },
+    {
+      "budget": 12,
+      "order": "shipped",
+      "meanAll": 0.3763,
+      "meanCore": 0.3793,
+      "deltaAll": 0.0088,
+      "deltaCore": 0.0091,
+      "clearsBothFloors": false,
+      "beatsSpread": false,
+      "opens": false,
+      "reads": [
+        {
+          "key": "R-336",
+          "comments": 174,
+          "truePositives": 67,
+          "f1": 0.3862,
+          "coreTruePositives": 66,
+          "coreF1": 0.3976
+        },
+        {
+          "key": "R-337",
+          "comments": 177,
+          "truePositives": 66,
+          "f1": 0.3771,
+          "coreTruePositives": 63,
+          "coreF1": 0.3761
+        },
+        {
+          "key": "R-348",
+          "comments": 188,
+          "truePositives": 66,
+          "f1": 0.3657,
+          "coreTruePositives": 63,
+          "coreF1": 0.3642
+        }
+      ]
+    },
+    {
+      "budget": 12,
+      "order": "proposal-first",
+      "meanAll": 0.3763,
+      "meanCore": 0.3793,
+      "deltaAll": 0.0088,
+      "deltaCore": 0.0091,
+      "clearsBothFloors": false,
+      "beatsSpread": false,
+      "opens": false,
+      "reads": [
+        {
+          "key": "R-336",
+          "comments": 174,
+          "truePositives": 67,
+          "f1": 0.3862,
+          "coreTruePositives": 66,
+          "coreF1": 0.3976
+        },
+        {
+          "key": "R-337",
+          "comments": 177,
+          "truePositives": 66,
+          "f1": 0.3771,
+          "coreTruePositives": 63,
+          "coreF1": 0.3761
+        },
+        {
+          "key": "R-348",
+          "comments": 188,
+          "truePositives": 66,
+          "f1": 0.3657,
+          "coreTruePositives": 63,
+          "coreF1": 0.3642
+        }
+      ]
+    },
+    {
+      "budget": 12,
+      "order": "proposal-weighted",
+      "meanAll": 0.3763,
+      "meanCore": 0.3793,
+      "deltaAll": 0.0088,
+      "deltaCore": 0.0091,
+      "clearsBothFloors": false,
+      "beatsSpread": false,
+      "opens": false,
+      "reads": [
+        {
+          "key": "R-336",
+          "comments": 174,
+          "truePositives": 67,
+          "f1": 0.3862,
+          "coreTruePositives": 66,
+          "coreF1": 0.3976
+        },
+        {
+          "key": "R-337",
+          "comments": 177,
+          "truePositives": 66,
+          "f1": 0.3771,
+          "coreTruePositives": 63,
+          "coreF1": 0.3761
+        },
+        {
+          "key": "R-348",
+          "comments": 188,
+          "truePositives": 66,
+          "f1": 0.3657,
+          "coreTruePositives": 63,
+          "coreF1": 0.3642
+        }
+      ]
+    }
+  ],
+  "best": {
+    "budget": 8,
+    "order": "proposal-weighted",
+    "meanAll": 0.3838,
+    "meanCore": 0.3872,
+    "deltaAll": 0.0163,
+    "deltaCore": 0.017
+  },
+  "verdict": "frontier-closed: no budget-and-order pair clears both floors on the committed budget-7 mean and beats the draw spread (best budget 8 proposal-weighted reads all 0.3838 / Core 0.3872, misses the floors, gain +1.63 / +1.70 points against a 2.11 / 3.45-point draw spread)"
+}

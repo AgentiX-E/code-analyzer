@@ -8,6 +8,7 @@ import HitlReviewPanel from './components/HitlReviewPanel';
 import PRReviewPanel from './components/PRReviewPanel';
 import RepoGroupManager from './components/RepoGroupManager';
 import SearchView from './components/SearchView';
+import ToolWorkbench from './components/ToolWorkbench';
 
 type Tab =
   | 'graph'
@@ -16,6 +17,7 @@ type Tab =
   | 'architecture'
   | 'cross-repo'
   | 'pr-review'
+  | 'tools'
   | 'repo-groups'
   | 'hitl-review';
 
@@ -26,6 +28,7 @@ const TAB_LABELS: Record<Tab, string> = {
   architecture: 'Architecture',
   'cross-repo': 'Cross-Repo',
   'pr-review': 'PR Review',
+  tools: 'Tools',
   'repo-groups': 'Repo Groups',
   'hitl-review': 'HITL Review',
 };
@@ -56,6 +59,7 @@ const App: React.FC = () => {
         {activeTab === 'architecture' && <ArchitecturePanel />}
         {activeTab === 'cross-repo' && <CrossRepoDashboard />}
         {activeTab === 'pr-review' && <PRReviewPanel />}
+        {activeTab === 'tools' && <ToolWorkbench />}
         {activeTab === 'repo-groups' && <RepoGroupManager />}
         {activeTab === 'hitl-review' && <HitlReviewPanel />}
       </main>

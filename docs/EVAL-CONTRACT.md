@@ -35975,3 +35975,68 @@ vs 0.8671.
 
 **6. Cost.** $0 — five committed matrices, the committed golden corpus and two CI documents; no model call. **Round
 total: $0.**
+
+### 417 R-351 (2026-12-26): the joint budget-and-order frontier is priced at $0 and closes — no ceiling from four to twelve in any evidence order clears the floor; the web adds a Tool Workbench over every MCP tool
+
+**One line.** §416 priced re-spending seven slots on a named evidence order and closed. The other lever — the emission
+ceiling itself — is swept here: 27 cells (budgets 4–12 × shipped arrival, proposal-first, proposal-weighted) over the
+three committed budget-7 folded draws (R-336 / R-337 / R-348; 174 / 177 / 188 rows; the arrival slice at budget 7
+reproduces the runs' emitted 160 / 165 / 174 exactly). The best cell (budget 8, proposal-weighted) reads all-173
+**0.3838** / Core-158 **0.3872** (+1.63 / +1.70 points over the 0.3675 / 0.3702 baseline), clears the Core floor,
+misses the all-173 floor by **0.0020** and gains less than the draws' own 2.11 / 3.45-point spread → **`frontier-closed`**;
+no paid pair is dispatched and no default, floor or target moves. $0 — no model call.
+
+**1. The rule and what it prices.** Every judged row is already in the tree, so a ceiling of `b` in order `o` is
+arithmetic: sort each pull request's pre-cap rows by `o`, keep the top `min(b, rows.length)`, score the slice with the
+board's own maximum matching on all-173 and Core-158 (`scripts/martian-agent-frontier.mjs`, `frontierCurve`). The
+pre-registered rule is the §416 rule applied to the grid: a cell opens a fresh paid pair only when its mean over the
+three committed budget-7 draws clears **both** floors (all-173 ≥ 0.3858, Core-158 ≥ 0.3735) **and** its mean gain
+over the budget-7 shipped baseline exceeds those draws' own spread (max − min) on both axes.
+
+**2. Readings (committed record `benchmarks/martian-agent-frontier.json`).** Means over the three draws, all-173 /
+Core-158:
+
+| budget | shipped (arrival)   | proposal-first  | proposal-weighted   |
+| -----: | ------------------- | --------------- | ------------------- |
+|      4 | 0.3614 / 0.3641     | 0.3658 / 0.3732 | 0.3680 / 0.3755     |
+|      5 | 0.3673 / 0.3701     | 0.3675 / 0.3725 | 0.3695 / 0.3745     |
+|      6 | 0.3668 / 0.3694     | 0.3668 / 0.3716 | 0.3708 / 0.3758     |
+|      7 | **0.3675 / 0.3702** | 0.3792 / 0.3824 | 0.3812 / 0.3845     |
+|      8 | 0.3761 / 0.3792     | 0.3819 / 0.3852 | **0.3838 / 0.3872** |
+|      9 | 0.3782 / 0.3814     | 0.3782 / 0.3813 | 0.3821 / 0.3855     |
+|     10 | 0.3789 / 0.3820     | 0.3769 / 0.3800 | 0.3789 / 0.3820     |
+|     11 | 0.3774 / 0.3805     | 0.3774 / 0.3805 | 0.3774 / 0.3805     |
+|     12 | 0.3763 / 0.3793     | 0.3763 / 0.3793 | 0.3763 / 0.3793     |
+
+The baseline row (budget 7 shipped) matches §416's 0.3675 / 0.3702 and spread 0.0211 / 0.0345; every other cell's delta
+is against it. No cell reaches the all-173 floor on the mean; the best cell clears Core and misses all-173 by 0.0020,
+and its +0.0163 / +0.0170 gain is smaller than the spread it would have to distinguish itself from. Below budget 7 the
+slice loses true positives at the same 50-pull-request denominator; above budget 8 the extra tail rows dilute
+precision more than they add matches; the evidence orders stop helping once budget exceeds the number of proposals in
+the pool (budgets 10–12 are identical across orders).
+
+**3. Cases and CI.** `tests/unit/scripts/the-budget-and-order-frontier-is-priced-before-a-pair-is-bought.test.ts`
+(30): byte-identical committed record, baseline anchors (three runs' comments / TP / F1 / Core F1), 27-cell shape and
+baseline-equals-(7, shipped) identity, best-cell and verdict assertions, missing / empty / uncategorised draw refusals,
+a synthetic fixture that opens the grid on budget 4 proposal-first, and 26 tampered-record refusals.
+`tests/e2e/the-budget-and-order-frontier-is-read-from-the-committed-draws.test.ts` (4): CLI rebuilds the committed
+record byte for byte, asserts it closed, recomputes to the same bytes in a scratch directory, refuses a tamper with
+exit 1 on both `--assert` and `--check`, prints usage with exit 2 when asked for nothing.
+`.github/workflows/martian-agent-frontier.yml` holds `--check` and `--assert` on push paths and dispatch.
+
+**4. Product web presentation layer — Tool Workbench tab.** `packages/web/src/components/ToolWorkbench.tsx` (new tab
+`Tools` in `App.tsx`, exported from the package entry) turns the server's MCP tool catalog into a browser workbench:
+category-grouped catalog with name/description filter, first-visible default selection, JSON argument editor with
+reset, async Run button (disabled while pending), success/failure badge with pretty-printed JSON reply, and a
+five-entry run history. `packages/web/src/__tests__/tool-workbench.test.tsx` (11) + a new App integration case cover
+loading / error+retry / empty / grouping / selection / filter / invalid JSON / non-object arguments / success /
+pending + failure reply / rejected Error and non-Error / history cap / helper branches; **100% statements, branches,
+functions and lines** on the component; all 174 web tests pass; no evaluation code enters `packages/web`.
+
+**5. Register and action.** Row 191 added (`DONE`); §7 recounts **191 rows, 187 DONE / 4 PART / 0 NONE, 170 O / 21 P
+/ 0 C, strict unit 191 / 191, strict end-to-end 191 / 191**; story 6 is 134 rows (131 DONE, 3 PART); page **191
+capabilities / 326,538 bytes**. The four remaining `PART` rows are #51, #54, #124 and #169. No default, floor or target
+moves: `SHIPPED_AGENT_OPTIONS` unchanged (passes 1, fold off, discovery 0, corroboratedFirst false); Martian all-173 ≥
+0.3858 / Core-158 ≥ 0.3735, AACR ≥ 0.3739, EMSE 0.9827 vs 0.8671.
+
+**6. Cost.** $0 — committed matrices, the committed golden corpus and CI documents; no model call. **Round total: $0.**
