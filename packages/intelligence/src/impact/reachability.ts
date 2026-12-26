@@ -282,6 +282,37 @@ function inPublishedTree(filePath: string, published: ReadonlySet<string>): bool
 }
 
 /**
+ * A Java source file in the standard Maven/Gradle layout (`src/main/java/…`).
+ *
+ * **Java has no entry module to publish from.** `__init__.py` and `index.ts` say where a package's names leave the
+ * repository; a jar publishes the public classes under its source root, and every build tool agrees on where that
+ * root is. Without this rule `publishedRoots` returned no package for `JodaOrg/joda-time@v2.13.0`, so its public API
+ * was not a surface at all and the report carried 93 findings on a published library — including `LimitChronology`
+ * and its public members. The test directory (`src/test/java`) does not match, so tests stay tests.
+ */
+const JAVA_PUBLISHED_SOURCE = /(^|\/)src\/main\/java\//;
+
+function inJavaPublishedTree(path: string): boolean {
+  return JAVA_PUBLISHED_SOURCE.test(path);
+}
+
+/** A member a consumer outside the repository can call, in the language's own notion of visibility. */
+function isPublishedMember(owner: GraphNode, member: GraphNode): boolean {
+  const language = String(member.language ?? '');
+  if (/^(java|kotlin|groovy)$/i.test(language)) {
+    // **A `public` modifier is the export bit**, which the Java provider now records from the `public` keyword itself
+    // (before §427 every Java node carried `exported=false` — see `provider.ts`'s `exportedNames` contract).
+    if (member.properties['exported'] === 'true') return true;
+    // **`protected` is reachable by any subclass**, which may live in another repository, so it is part of the API.
+    if (/\bprotected\b/.test(String(member.signature ?? ''))) return true;
+    // **An interface member is implicitly public** unless it says `private` (Java 9); an interface whose methods were
+    // not published would report its whole contract dead.
+    return owner.label === 'Interface' && !/\bprivate\b/.test(String(member.signature ?? ''));
+  }
+  return isPublicName(member.name);
+}
+
+/**
  * Whether the manifest of the language says this name is exported.
  *
  * **Python has no export keyword and the field is `false` on every Python node**, which is why the convention carries
@@ -336,7 +367,16 @@ function membersOf(graph: KnowledgeGraph): Members {
   // member for an object-literal or receiver name.
   const ownersByName = new Map<string, GraphNode[]>();
   for (const node of graph.nodes.values()) {
-    if (node.label !== 'Class' && node.label !== 'Function') continue;
+    // **Interfaces and enums own members too.** A `Java` interface's implicit methods and an enum's `values()` /
+    // `valueOf()` / instance methods are filed under their type; a candidate list that held only classes and
+    // function constructors left them parentless when the graph carried `enclosingClass` and no `HAS_METHOD` edge.
+    if (
+      node.label !== 'Class' &&
+      node.label !== 'Function' &&
+      node.label !== 'Interface' &&
+      node.label !== 'Enum'
+    )
+      continue;
     const known = ownersByName.get(node.name);
     if (known === undefined) ownersByName.set(node.name, [node]);
     else known.push(node);
@@ -369,7 +409,15 @@ function membersOf(graph: KnowledgeGraph): Members {
     if (String(edge.type) !== EDGE_HAS_METHOD) continue;
     const owner = graph.nodes.get(edge.sourceId);
     const member = graph.nodes.get(edge.targetId);
-    if (owner === undefined || member === undefined || owner.label !== 'Class') continue;
+    if (
+      owner === undefined ||
+      member === undefined ||
+      (owner.label !== 'Class' &&
+        owner.label !== 'Interface' &&
+        owner.label !== 'Enum' &&
+        owner.label !== 'Function')
+    )
+      continue;
     if (classOf.has(member.id)) continue;
     add(owner, member);
   }
@@ -538,7 +586,15 @@ export function computeReachability(
   // string.
   const considered: Subject[] = [];
   for (const node of graph.nodes.values()) {
-    if (!isCallable(node.label) && node.label !== 'Class' && node.label !== 'Interface') continue;
+    // **An enum is a type a consumer imports, so it is asked about like a class.** Excluding it meant a public
+    // `enum` was never a published root, and its members had no owner in this pass.
+    if (
+      !isCallable(node.label) &&
+      node.label !== 'Class' &&
+      node.label !== 'Interface' &&
+      node.label !== 'Enum'
+    )
+      continue;
     const filePath = node.filePath;
     if (filePath === null) continue;
     // **A heading in a README is not a symbol.** The markdown phase files code blocks and headings as nodes, and a
@@ -607,6 +663,8 @@ export function computeReachability(
   }
 
   const published = publishedRoots(graph, rootPath);
+  const isPublishedPath = (path: string): boolean =>
+    inPublishedTree(path, published) || inJavaPublishedTree(path);
   const entryNames = new Set([...ENTRY_NAMES, ...(options.entryNames ?? [])]);
   const entryFiles = [...ENTRY_FILES, ...(options.entryFiles ?? [])];
   const declared = new Set(options.entryPoints ?? []);
@@ -695,9 +753,12 @@ export function computeReachability(
     // `RefinementCtx` are what a consumer of `zod` writes in its own source, and reporting them as dead is reporting
     // the type system. They were 54 of the 80 findings on `colinhacks/zod@3.23.8`.
     if (
-      inPublishedTree(path, published) &&
+      isPublishedPath(path) &&
       declaresExport(node) &&
-      (node.label === 'Class' || node.label === 'Interface' || isCallable(node.label)) &&
+      (node.label === 'Class' ||
+        node.label === 'Interface' ||
+        node.label === 'Enum' ||
+        isCallable(node.label)) &&
       !members.classOf.has(node.id)
     ) {
       roots.push({
@@ -725,15 +786,15 @@ export function computeReachability(
   // every Flask application calls one of its methods, so a rule keyed on the class's visibility reports the most used
   // object in the framework as dead.
   for (const node of graph.nodes.values()) {
-    if (node.label !== 'Class' && !members.byClass.has(node.id)) continue;
+    if (!members.byClass.has(node.id)) continue;
     // **A class with no file is in no package**, so it publishes nothing. The check is here rather than inside
     // `inPublishedTree` because a caller can hand this pass a graph whose nodes were indexed before the structure
     // phase ran, and the answer for such a node is a decision, not a string coercion.
     if (node.filePath === null) continue;
-    if (!inPublishedTree(withoutRoot(rootPath, node.filePath), published)) continue;
+    if (!isPublishedPath(withoutRoot(rootPath, node.filePath))) continue;
     for (const memberId of members.byClass.get(node.id) ?? []) {
       const member = graph.nodes.get(memberId);
-      if (member === undefined || !isPublicName(member.name)) continue;
+      if (member === undefined || !isPublishedMember(node, member)) continue;
       roots.push({
         nodeId: memberId,
         kind: 'published',
@@ -775,7 +836,7 @@ export function computeReachability(
         ...finding,
         because:
           rootOf.get(node.id) === undefined
-            ? inPublishedTree(path, published)
+            ? isPublishedPath(path)
               ? 'reachable from a published name, so only code outside this repository can call it'
               : 'reachable from a published name'
             : `kept alive because ${String(rootOf.get(node.id)?.because)}`,

@@ -74,8 +74,39 @@ function javascriptRow(): unknown {
   };
 }
 
+function javaRow(overrides: Record<string, unknown> = {}): unknown {
+  return {
+    repo: 'JodaOrg/joda-time',
+    language: 'java',
+    callEdges: 46528,
+    considered: 187,
+    competitorTotal: 2,
+    competitor: 'pmd',
+    oursDead: 0,
+    decidable: { oracleDead: 0, ours: { recall: null } },
+    comparison: { competitorOnly: 2 },
+    rows: {
+      agree: [],
+      oursOnly: [],
+      competitorOnly: [
+        {
+          file: 'src/main/java/org/joda/time/chrono/LimitChronology.java',
+          name: 'convertField',
+          ourVerdict: 'live: the product considered this declaration and reaches it',
+        },
+        {
+          file: 'src/main/java/org/joda/time/chrono/ZonedChronology.java',
+          name: 'convertField',
+          ourVerdict: 'live: the product considered this declaration and reaches it',
+        },
+      ],
+    },
+    ...overrides,
+  };
+}
+
 function artifactWith(oracleSays: string): unknown {
-  return { rows: [pythonRow(oracleSays), typescriptRow(), javascriptRow()] };
+  return { rows: [pythonRow(oracleSays), typescriptRow(), javascriptRow(), javaRow()] };
 }
 
 describe('a hand-verified finding is never a decidable oracle error', () => {
@@ -96,10 +127,36 @@ describe('a hand-verified finding is never a decidable oracle error', () => {
 
   it('rejects a record with no JavaScript corpus at all', () => {
     const messages = gate.check({
-      rows: [pythonRow('ambiguous'), typescriptRow()],
+      rows: [pythonRow('ambiguous'), typescriptRow(), javaRow()],
     });
     expect(messages.some((message) => /no corpus was measured for javascript/.test(message))).toBe(
       true,
     );
+  });
+
+  it('rejects a record with no Java corpus at all', () => {
+    const messages = gate.check({
+      rows: [pythonRow('ambiguous'), typescriptRow(), javascriptRow()],
+    });
+    expect(messages.some((message) => /no corpus was measured for java/.test(message))).toBe(true);
+  });
+
+  it('holds PMD to the two findings it was observed to report, not to the default ten', () => {
+    // **A narrower rule asks a smaller question.** PMD's `UnusedPrivateMethod` found two violations on joda-time;
+    // requiring ten would fail a run that happened correctly, while requiring zero would pass a PMD that never
+    // installed. The per-corpus floor is the observed count.
+    expect(
+      gate.check({ rows: [pythonRow('dead'), typescriptRow(), javascriptRow(), javaRow()] }),
+    ).toEqual([]);
+    for (const competitorTotal of [0, 1]) {
+      const messages = gate.check({
+        rows: [pythonRow('dead'), typescriptRow(), javascriptRow(), javaRow({ competitorTotal })],
+      });
+      expect(
+        messages.some(
+          (message) => /JodaOrg\/joda-time/.test(message) && /did not run/.test(message),
+        ),
+      ).toBe(true);
+    }
   });
 });

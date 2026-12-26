@@ -389,9 +389,11 @@ const DECORATABLE_TAGS: ReadonlySet<string> = new Set([
  * no consumer looks exactly like a feature that works.
  *
  * **The rule is ordering, because that is what a decorator is**: the annotation sits on the lines immediately above the
- * definition it applies to, so a decorator attaches to the nearest following definition in its own file. A decorator
- * with no definition after it — a trailing one in a file that failed to parse — attaches to nothing and is skipped
- * rather than guessed at.
+ * definition it applies to, so a decorator attaches to the nearest definition that starts on or after its line. **On
+ * the same line** — Java writes `@Override public String name()` as often as it writes the annotation above — a strict
+ * `>` skipped the annotated method and attached the decorator to the next declaration, rooting an unrelated method at
+ * entry and leaving the annotated one without its `Override`. A decorator with no definition at or after it — a
+ * trailing one in a file that failed to parse — attaches to nothing and is skipped rather than guessed at.
  *
  * **The join is in the pipeline rather than in each provider** because a provider that had to pair its own captures
  * would have to hold the same rule eight times, and seven of them would eventually disagree.
@@ -410,7 +412,7 @@ export function attachDecorators(captures: UnifiedCapture[]): void {
 
   decorators = decorators.sort((left, right) => left.startLine - right.startLine);
   for (const decorator of decorators) {
-    const target = definitions.find((definition) => definition.startLine > decorator.startLine);
+    const target = definitions.find((definition) => definition.startLine >= decorator.startLine);
     if (target === undefined) continue;
     const name = decorator.name ?? decorator.text;
     if (name === undefined || name.length === 0) continue;

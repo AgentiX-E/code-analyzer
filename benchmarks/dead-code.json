@@ -1,11 +1,16 @@
 {
-  "measuredAt": "2026-12-26T13:44:40.282Z",
-  "languages": ["javascript", "python", "typescript"],
+  "measuredAt": "2026-12-26T15:33:06.823Z",
+  "languages": ["java", "javascript", "python", "typescript"],
   "corpora": [
     {
       "repo": "colinhacks/zod",
       "package": "src",
       "language": "typescript"
+    },
+    {
+      "repo": "JodaOrg/joda-time",
+      "package": "src/main/java",
+      "language": "java"
     },
     {
       "repo": "pallets/flask",
@@ -28,7 +33,7 @@
       "language": "typescript"
     }
   ],
-  "comment": "Story 10 measured against the reference dead-code tool of each language — vulture for Python, ts-prune for TypeScript and JavaScript — on the same checkouts, the same package and the same universe. Both sides are scored over the oracle's decidable universe and nothing else: private functions for Python, module-scope declarations for TypeScript and JavaScript, with a re-export from the package entry counting as publication. Claims outside that universe are neither right nor wrong and are reported as `outside`. The public half is reported as the disagreement it is, with the root that keeps each symbol alive.",
+  "comment": "Story 10 measured against the reference dead-code tool of each language — vulture for Python, ts-prune for TypeScript and JavaScript, PMD 7 (UnusedPrivateMethod) for Java — on the same checkouts, the same package and the same universe. Both sides are scored over the oracle's decidable universe and nothing else: private functions for Python, module-scope declarations for TypeScript and JavaScript, private methods for Java, with a re-export from the package entry counting as publication. Claims outside that universe are neither right nor wrong and are reported as `outside`. The public half is reported as the disagreement it is, with the root that keeps each symbol alive.",
   "rows": [
     {
       "repo": "colinhacks/zod",
@@ -183,6 +188,93 @@
           "wrong": 0,
           "outside": 14,
           "ambiguous": 0,
+          "missed": 0,
+          "precision": null,
+          "recall": null
+        }
+      }
+    },
+    {
+      "repo": "JodaOrg/joda-time",
+      "package": "src/main/java",
+      "language": "java",
+      "indexedMs": 36006,
+      "nodes": 43967,
+      "edges": 129898,
+      "roots": 10299,
+      "rootsByKind": {
+        "published": 3956,
+        "entry": 1789,
+        "test": 4554
+      },
+      "considered": 10518,
+      "callEdges": 46528,
+      "oursDead": 0,
+      "publishedRescued": 8,
+      "competitor": "pmd",
+      "competitorVersion": "7.7.0",
+      "competitorTotal": 2,
+      "comparison": {
+        "agree": 0,
+        "oursOnly": 0,
+        "competitorOnly": 2,
+        "agreement": null
+      },
+      "rows": {
+        "agree": [],
+        "oursOnly": [],
+        "competitorOnly": [
+          {
+            "file": "src/main/java/org/joda/time/chrono/LimitChronology.java",
+            "line": 272,
+            "name": "convertField",
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
+          },
+          {
+            "file": "src/main/java/org/joda/time/chrono/ZonedChronology.java",
+            "line": 231,
+            "name": "convertField",
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
+          }
+        ]
+      },
+      "decidable": {
+        "universe": 187,
+        "oracleDead": 0,
+        "ours": {
+          "correct": 0,
+          "wrong": 0,
+          "outside": 0,
+          "ambiguous": 0,
+          "missed": 0,
+          "precision": null,
+          "recall": null
+        },
+        "competitor": {
+          "correct": 0,
+          "wrong": 0,
+          "outside": 0,
+          "ambiguous": 2,
+          "missed": 0,
+          "precision": null,
+          "recall": null
+        }
+      },
+      "overall": {
+        "ours": {
+          "correct": 0,
+          "wrong": 0,
+          "outside": 0,
+          "ambiguous": 0,
+          "missed": 0,
+          "precision": null,
+          "recall": null
+        },
+        "competitor": {
+          "correct": 0,
+          "wrong": 0,
+          "outside": 0,
+          "ambiguous": 2,
           "missed": 0,
           "precision": null,
           "recall": null
@@ -2583,6 +2675,20 @@
       "competitorPrecision": null,
       "competitorRecall": null
     },
+    "JodaOrg/joda-time": {
+      "language": "java",
+      "package": "src/main/java",
+      "findings": 0,
+      "published": 8,
+      "oracleUniverse": 187,
+      "oracleDead": 0,
+      "precision": null,
+      "recall": null,
+      "competitor": "pmd",
+      "competitorFindings": 2,
+      "competitorPrecision": null,
+      "competitorRecall": null
+    },
     "pallets/flask": {
       "language": "python",
       "package": "src/flask",
@@ -2642,7 +2748,7 @@
   },
   "assertionLoad": {
     "ours": 4,
-    "competitor": 370,
-    "ratio": 0.010810810810810811
+    "competitor": 372,
+    "ratio": 0.010752688172043012
   }
 }

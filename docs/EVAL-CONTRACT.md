@@ -36649,3 +36649,116 @@ and records `languages: ["javascript", "python", "typescript"]`.
 
 **5. Cost.** $0 for the measurement locally and in CI (all three corpora are fetched from pinned tags and measured with
 the shipped tools); the new CI job fetches one 14-file source tree.
+
+### 427 R-358 (2026-12-26): dead code measured in a fourth language — Java on `JodaOrg/joda-time@v2.13.0`, zero findings against PMD 7.7.0's two, and the product defects the checkout exposed
+
+**One line.** The Story 10 measurement now covers **six checkouts in four languages**. On `JodaOrg/joda-time@v2.13.0`
+(`src/main/java`, 166 files, 200 private methods, the `javac` oracle's decidable universe 187) the product reports
+**0 findings** where **PMD 7.7.0's `UnusedPrivateMethod`** reports **2** (`LimitChronology.java:272` and
+`ZonedChronology.java:231`, both `convertField(DateTimeField, HashMap<Object, Object>)`); both are explained as live
+declarations in a published class (the product reaches their enclosing class from the published surface), and the
+oracle marks **0** dead. Getting there exposed **five product defects**: every Java node carried `exported=false` (an
+empty `exportedNames` set was read as "this file exports nothing"), `src/main/java` was not a published tree,
+same-package `extends` / `implements` / static mentions resolved to nothing, an enum's implicit `values()` /
+`valueOf()` were filed on the file instead of the enum, and a same-line annotation attached to the _next_ declaration.
+
+**1. What changed** (product and measurement):
+
+1. `packages/analyzer/src/languages/provider.ts` and `tree-sitter-base.ts`: `exportedNames` returns
+   `Set<string> | null`; a provider that cannot answer returns `null` and the parse phase falls back to the per-symbol
+   `isExported` predicate. The old empty set was read as "this file exports nothing" for every modifier-export
+   language — on Joda-Time it turned all 4 000+ Java nodes `exported=false`, including `public class`.
+2. `packages/analyzer/src/languages/java.ts`: a single-pass `exportedNames` collector over the grammar returns the
+   names of `public` classes / interfaces / enums / methods / constructors and public field declarators. The
+   TypeScript and JavaScript providers override `exportedNames` with the existing `exportStatementNames` helper.
+3. `packages/intelligence/src/impact/reachability.ts`: `JAVA_PUBLISHED_SOURCE = /(^|\/)src\/main\/java\//`,
+   `inJavaPublishedTree`, and `isPublishedPath = inPublishedTree || inJavaPublishedTree`; published roots include
+   `Enum`; `membersOf` admits `Interface` and `Enum` owners for `enclosingClass` and for `HAS_METHOD`; `considered`
+   includes `Enum`; `isPublishedMember(owner, member)` for `java` / `kotlin` / `groovy` is true when
+   `properties.exported === 'true'`, or the signature contains `protected`, or the owner is an `Interface` and the
+   signature is not `private`; other languages keep the `_`-prefix rule. `membersOf`'s `HAS_METHOD` owner check also
+   admits `Function`.
+4. `packages/analyzer/src/pipeline/phases/scope-resolution.ts`: `EXTENDS` and `IMPLEMENTS` fall back to
+   `classInPackageOf(...)` for `PACKAGE_SCOPED` languages after the same-file lookup; `mentionOf` resolves a static
+   access in the same package to the package's class (`StringConverter.INSTANCE`, `Helper.compute()`).
+5. `packages/analyzer/src/pipeline/phases/parse.ts`: `heldByType` includes `Enum`, so the enum's implicit methods are
+   `HAS_METHOD` of the enum rather than `DEFINES` of the file.
+6. `packages/analyzer/src/pipeline/phase-helpers.ts`: `attachDecorators` attaches with
+   `definition.startLine >= decorator.startLine`. The strict `>` skipped a method written on the annotation's own line
+   (Java's `@Override public String name()`) and rooted the _next_ declaration at entry — found while building the E2E
+   fixture, fixed, and Joda-Time re-measured: entry roots 1 578 → 1 789, published rescued 9 → 8.
+7. `scripts/deadcode-oracle-java.java` (new): javac's own Tree API, launched as a single source file
+   (`java scripts/deadcode-oracle-java.java --root <dir>`, `-proc:none --release 17`); counts every identifier, member
+   select and identifier-shaped word in string literals as a reference; the universe is private methods excluding
+   `<init>`, `lambda$`, `access$` and the reflection hooks `readObject`, `writeObject`, `readObjectNoData`,
+   `readResolve`, `writeReplace`, `readExternal`, `writeExternal`, `finalize`; emits
+   `{corpus, files, privateMethods, oracleDead, universe}` as JSON.
+8. `scripts/lib/deadcode-competitor.mjs` (+ `.d.mts`): `pmdFindingName` reads the identifier before the first `(` of
+   `such as '…'`; `parsePmdFindings` splits on tabs, strips the trailing colon from both the location and the rule,
+   keeps only `UnusedPrivateMethod`, and handles generic signatures with commas; `pmdVersion` strips ANSI SGR before
+   matching `PMD x.y.z`.
+9. `scripts/dead-code-quality.ts`: `--lang java` runs
+   `pmd check -d <packageRoot> -R category/java/bestpractices.xml/UnusedPrivateMethod -f text -r <tmp> --no-cache`
+   (PMD exits 4 when it reports violations, so `assertCompetitorRan` allows `[4]`), deletes the temporary report in
+   `finally`, and runs the javac oracle. Verdicts are keyed by `file::name::line` with a single-declaration-by-name
+   fallback, so a same-name overload cannot inherit another declaration's root explanation; competitor-only findings
+   without a verdict fall back to the `live: …` sentence only when the declaration exists in the graph.
+10. `scripts/dead-code-gate.js`: `FLOORS['JodaOrg/joda-time'] = { findings: 0, recall: null, confirmed: 0,
+competitorMinimum: 2 }`, `VERIFIED['JodaOrg/joda-time'] = []`, the language loop adds `java`, and a per-corpus
+    `competitorMinimum` replaces the default ten where the competitor's rule is narrower (PMD's single private-method
+    rule was observed to report two; zero still fails as an uninstalled tool).
+11. `.github/workflows/dead-code-quality.yml`: a fourth `java` job (`actions/setup-java` Temurin 21, PMD 7.7.0 from
+    the pinned `pmd_releases/7.7.0` release with a printed sha256, Joda-Time tag `v2.13.0`, artifact `dead-code-java`
+    at the same single-file layout), the gate needs all four language jobs, the merge records `javaMeasuredAt` and
+    requires **6 corpora / 4 languages**, and the path triggers include `scripts/deadcode-oracle-java.java` and
+    `scripts/lib/deadcode-competitor.mjs`.
+12. Tests: `exported-names.test.ts` (+2, 4): the Java collector agrees with `isExported` on public/private classes,
+    interfaces and enums, and an unmodelled language returns `null`. `reachability.test.ts` (+2, 58): the Java
+    published surface on `src/main/java` (public, protected, interface-implicit, enum) and a class outside it is not
+    published. `phase-capture-helpers.test.ts` (+3, 27): a same-line annotation attaches to its own declaration, one
+    above still attaches below it, two annotations join and a trailing one is dropped. New
+    `tests/unit/scripts/a-java-finding-is-read-from-pmd-text.test.ts` (6): PMD message shapes, the tab report with
+    trailing colons and a generic signature, the version banner with ANSI, and exit 4 accepted while exit 1 throws.
+    `a-hand-verified-finding-is-not-a-decidable-error.test.ts` (+2, 6): a record without a Java corpus is refused, the
+    two-finding PMD floor is accepted and 0 or 1 is refused. New E2E
+    `a-java-library-keeps-its-source-tree-as-the-surface.test.ts`: a real Maven fixture with a public `Api extends
+Base`, a package-private `Base` and `Helper`, a public `Mode` enum and an `Orphan`; asserts exported bits,
+    same-package `EXTENDS` / `CALLS` / `ACCESSES` edges, enum `HAS_METHOD` for `values`/`valueOf`, the same-line
+    `@Override`, the orphan as the only finding, and the published surface. The register page case now requires six
+    corpora and `JodaOrg/joda-time` in the workflow.
+
+**2. The measurement** (`benchmarks/dead-code.json`, merged from the four language runs):
+
+| repo                | language   | ours  | precision / recall | competitor | competitor findings | explained | oracle universe / dead | published rescued |
+| ------------------- | ---------- | ----- | ------------------ | ---------- | ------------------- | --------- | ---------------------- | ----------------- |
+| `pallets/flask`     | python     | 2     | 1 / 1              | vulture    | 64                  | 43/59     | 37 / 1                 | 76                |
+| `pallets/werkzeug`  | python     | 2     | 0.5 / 1            | vulture    | 207                 | 104/198   | 107 / 1                | 214               |
+| `colinhacks/zod`    | typescript | 0     | null / null        | ts-prune   | 14                  | 14/14     | 75 / 0                 | 47                |
+| `JodaOrg/joda-time` | java       | **0** | null / null        | pmd 7.7.0  | **2**               | **2/2**   | **187 / 0**            | **8**             |
+| `preactjs/preact`   | javascript | 0     | null / null        | ts-prune   | 43                  | 33/43     | 33 / 0                 | 22                |
+| `redis/ioredis`     | typescript | 0     | null / null        | ts-prune   | 42                  | 37/42     | 69 / 0                 | 1731              |
+
+On Joda-Time the oracle reads 166 files and **200** private methods, of which **187** are in its decidable universe
+(13 excluded: constructors, lambdas, accessors and reflection hooks); `oracleDead` is empty; `callEdges = 46 528`,
+`considered = 10 518`, `edges = 129 898`. PMD's 2 findings are both `convertField(DateTimeField, HashMap<Object,
+Object>)` in public classes, explained as `live: the product considered this declaration and reaches it from an entry,
+a test, a route or a published surface`. `dead-code-gate.js` prints `dead-code-gate: 6 corpora held to their floors`;
+the total assertion load is **4 claims against 372 (1.1 %)**. The Java half was also probed on
+`fastjson2` (6 PMD findings), `commons-collections@4.5.0-M3` (3) and `commons-io@2.18.0` (3) while choosing a corpus;
+Joda-Time was kept because its private-method universe is the largest and PMD runs cleanly on it.
+
+**3. Cases and verification.** Targeted suites: `exported-names` (4), `parse-tree-cache` (unchanged), `base-provider-
+defaults` (unchanged), `reachability` (58), `phase-capture-helpers` (27), `a-java-finding-is-read-from-pmd-text` (6),
+`a-hand-verified-finding-is-not-a-decidable-error` (6), `a-javascript-corpus-without-a-tsconfig-is-still-measured`
+(6), `a-register-page-names-the-case-that-proves-it` (33), `dead-code-e2e` (27) and the new Java E2E (1). The full
+typecheck and the affected test runs are recorded with the commit.
+
+**4. What did not move.** Every floor and target is unchanged: Martian all-173 >= 0.3858 / Core-158 >= 0.3735 (five
+committed single-pass folded budget-7 draws mean 0.3842 / 0.3848; the two title draws mean 0.4093 / 0.4067), AACR >=
+0.3739 (ours 0.4081, competitor same-LLM 0.2144), competitor same-LLM Martian 0.2591, EMSE 0.9827 vs 0.8671. The five
+existing corpora keep their measured rows (flask 2, werkzeug 2, zod 0, preact 0, ioredis 0); the merge adds the Java
+row and records `languages: ["java", "javascript", "python", "typescript"]`.
+
+**5. Cost.** $0 — no model call. The Java row is measured against pinned downloads (PMD 7.7.0 zip, Joda-Time tag
+`v2.13.0`) with the shipped `pmd` and `javac` tools on a runner; the new CI job downloads one 71 MB tool archive and
+one source tree.

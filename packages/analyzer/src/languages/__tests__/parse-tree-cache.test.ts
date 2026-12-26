@@ -67,7 +67,7 @@ describe('a file is parsed once, and every reader shares the tree', () => {
     const captures = provider.parse(TS_SOURCE, 'counter.ts');
     expect(captures.length).toBeGreaterThan(0);
     // The four readers the parse phase runs after the walk, each of which used to parse on its own.
-    expect(provider.exportedNames(TS_SOURCE).has('Counter')).toBe(true);
+    expect(provider.exportedNames(TS_SOURCE)?.has('Counter')).toBe(true);
     expect(provider.isExported(TS_SOURCE, 'Counter')).toBe(true);
     provider.extractImports(TS_SOURCE);
     provider.extractTaintSinks(TS_SOURCE);
@@ -102,7 +102,7 @@ describe('a file is parsed once, and every reader shares the tree', () => {
 
     provider.parse(TS_SOURCE, 'counter.ts');
     const renamed = TS_SOURCE.replace(/Counter/g, 'Tally');
-    expect(provider.exportedNames(renamed).has('Tally')).toBe(true);
+    expect(provider.exportedNames(renamed)?.has('Tally')).toBe(true);
 
     expect(spy).toHaveBeenCalledTimes(2);
     spy.mockRestore();

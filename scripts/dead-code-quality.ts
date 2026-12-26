@@ -25,10 +25,16 @@
 
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { dirname, relative, resolve, sep } from 'node:path';
+import { tmpdir } from 'node:os';
+import { dirname, join, relative, resolve, sep } from 'node:path';
 
 import { ambiguousNamesFromUniverse } from './lib/deadcode-ambiguity.mjs';
-import { assertCompetitorRan, competitorConfig } from './lib/deadcode-competitor.mjs';
+import {
+  assertCompetitorRan,
+  competitorConfig,
+  parsePmdFindings,
+  pmdVersion,
+} from './lib/deadcode-competitor.mjs';
 
 import { PipelineOrchestrator, createAllPhases } from '../packages/analyzer/src/index.js';
 import { getDefaultConfig } from '../packages/core/src/index.js';
@@ -43,7 +49,7 @@ interface RepoArgument {
   package: string;
 }
 
-type Lang = 'python' | 'typescript' | 'javascript';
+type Lang = 'python' | 'typescript' | 'javascript' | 'java';
 
 interface Finding {
   file: string;
@@ -239,7 +245,9 @@ async function measure(repo: RepoArgument, language: Lang): Promise<Record<strin
       ? /\.py$/
       : language === 'javascript'
         ? /\.(js|jsx|mjs|cjs)$/
-        : /\.[cm]?[jt]sx?$/;
+        : language === 'java'
+          ? /\.java$/
+          : /\.[cm]?[jt]sx?$/;
   const inUniverse = (filePath: string): boolean =>
     (filePath.startsWith(`${packageRoot}${sep}`) || filePath === packageRoot) &&
     ownLanguage.test(filePath);
@@ -251,22 +259,59 @@ async function measure(repo: RepoArgument, language: Lang): Promise<Record<strin
       line: symbol.startLine,
     }));
 
+  // **A verdict belongs to a declaration, not to a name.** `JodaOrg/joda-time` files two `convertField` overloads in
+  // `LimitChronology.java`: line 260 is an `@Override` root and line 272 is reached only by `assemble`'s calls. Keyed
+  // by `file::name` the second inherited the first one's `entry: a decorator registers it: @Override` and printed an
+  // explanation of a declaration PMD did not name. The verdict map is keyed to the declaration's line; a name whose
+  // declarations all share one verdict may still answer when a competitor prints another line (a vulture claim on the
+  // decorator's line), and a name with two different verdicts answers nothing.
   const verdicts = new Map<string, string>();
+  const verdictsByName = new Map<string, Set<string>>();
+  const declarationCounts = new Map<string, number>();
+  for (const node of graph.nodes.values()) {
+    if (node.filePath === null || node.name.length === 0) continue;
+    if (!inUniverse(node.filePath)) continue;
+    const id = `${repoPath(repo.path, node.filePath)}::${node.name}`;
+    declarationCounts.set(id, (declarationCounts.get(id) ?? 0) + 1);
+  }
+  const recordVerdict = (
+    file: string,
+    name: string,
+    line: number | null,
+    verdict: string,
+  ): void => {
+    const id = `${file}::${name}`;
+    verdicts.set(`${id}::${String(line ?? 0)}`, verdict);
+    const known = verdictsByName.get(id) ?? new Set<string>();
+    known.add(verdict);
+    verdictsByName.set(id, known);
+  };
   for (const symbol of [...report.published, ...report.dead]) {
     if (!inUniverse(symbol.filePath)) continue;
-    verdicts.set(
-      `${repoPath(repo.path, symbol.filePath)}::${symbol.name}`,
+    recordVerdict(
+      repoPath(repo.path, symbol.filePath),
+      symbol.name,
+      symbol.startLine,
       `dead: ${symbol.because}`,
     );
   }
   for (const root of report.roots) {
     const node = graph.nodes.get(root.nodeId);
     if (node === undefined || node.filePath === null || !inUniverse(node.filePath)) continue;
-    verdicts.set(
-      `${repoPath(repo.path, node.filePath)}::${node.name}`,
+    recordVerdict(
+      repoPath(repo.path, node.filePath),
+      node.name,
+      node.startLine,
       `${root.kind === 'published' ? 'published' : root.kind}: ${root.because}`,
     );
   }
+  const verdictFor = (id: string, line: number | null): string | undefined => {
+    const exact = verdicts.get(`${id}::${String(line ?? 0)}`);
+    if (exact !== undefined) return exact;
+    if ((declarationCounts.get(id) ?? 0) > 1) return undefined;
+    const byName = verdictsByName.get(id);
+    return byName !== undefined && byName.size === 1 ? [...byName][0] : undefined;
+  };
 
   let competitor: Finding[];
   let competitorName: string;
@@ -305,6 +350,59 @@ async function measure(repo: RepoArgument, language: Lang): Promise<Record<strin
     // **In the repository's coordinates, like everything else in this comparison.** The oracle files its symbols
     // relative to the package it was handed, so a key that is not prefixed lands in a different namespace and every
     // claim scores as wrong on both sides — which is exactly what the first run reported.
+    oracleDead = new Set(parsed.oracleDead.map((item) => `${pkg}/${item.file}::${item.name}`));
+    oracleUniverse = new Set(parsed.universe.map((item) => `${pkg}/${item.file}::${item.name}`));
+    oracleUniverseEntries = parsed.universe;
+  } else if (language === 'java') {
+    // **PMD is the Java reference rule set, and `UnusedPrivateMethod` is its question.** It reads source and checks
+    // the same thing the product's reachability pass does for a private method — is anything in this package calling
+    // it. **PMD exits 4 when it reports violations**, which is its finding list rather than a crash; the text report
+    // carries paths as they were handed to `-d` (absolute here), and `repoPath` files them in the checkout's
+    // coordinates.
+    competitorName = 'pmd';
+    const pmd = process.env['PMD_BIN'] ?? 'pmd';
+    competitorVersion = pmdVersion(run(pmd, ['--version'], repo.path));
+    const report = join(
+      tmpdir(),
+      `code-analyzer-pmd-${String(process.pid)}-${String(Date.now())}.txt`,
+    );
+    let pmdOutput: string;
+    try {
+      const raw = run(
+        pmd,
+        [
+          'check',
+          '-d',
+          packageRoot,
+          '-R',
+          'category/java/bestpractices.xml/UnusedPrivateMethod',
+          '-f',
+          'text',
+          '-r',
+          report,
+          '--no-cache',
+        ],
+        repo.path,
+      );
+      assertCompetitorRan(competitorName, raw, [4]);
+      pmdOutput = existsSync(report) ? readFileSync(report, 'utf8') : '';
+    } finally {
+      rmSync(report, { force: true });
+    }
+    competitor = parsePmdFindings(pmdOutput).map((finding) => ({
+      ...finding,
+      file: repoPath(repo.path, resolve(repo.path, finding.file)),
+    }));
+    const oracleRaw = run(
+      'java',
+      [resolve('scripts', 'deadcode-oracle-java.java'), '--root', packageRoot],
+      process.cwd(),
+    );
+    const parsed = JSON.parse(oracleRaw.slice(oracleRaw.indexOf('{'))) as {
+      privateMethods: number;
+      oracleDead: { file: string; line: number; name: string }[];
+      universe: { file: string; line: number; name: string }[];
+    };
     oracleDead = new Set(parsed.oracleDead.map((item) => `${pkg}/${item.file}::${item.name}`));
     oracleUniverse = new Set(parsed.universe.map((item) => `${pkg}/${item.file}::${item.name}`));
     oracleUniverseEntries = parsed.universe;
@@ -351,6 +449,12 @@ async function measure(repo: RepoArgument, language: Lang): Promise<Record<strin
   const key = (finding: Finding): string => `${finding.file}::${finding.name}`;
   const oursByKey = new Map(ours.map((finding) => [key(finding), finding]));
   const competitorByKey = new Map(competitor.map((finding) => [key(finding), finding]));
+  // **A declaration the product considered and kept alive is an explanation of a competitor's claim.** The report
+  // carries only what it says is dead; "the product reaches it" is the other half of the disagreement and used to
+  // fall through to the "neither surface places it" bucket, which is false for a claim on a live declaration — PMD's
+  // two `convertField(DateTimeField, HashMap)` claims on `JodaOrg/joda-time` are the shape, both overloads called by
+  // `assemble`. The set is every declaration the graph filed in the measured package.
+  const declaredInPackage = new Set<string>(declarationCounts.keys());
 
   const agree: Finding[] = [];
   const oursOnly: (Finding & {
@@ -386,7 +490,11 @@ async function measure(repo: RepoArgument, language: Lang): Promise<Record<strin
     if (oursByKey.has(id)) continue;
     competitorOnly.push({
       ...finding,
-      ourVerdict: verdicts.get(id) ?? ruleFor(finding, pkg),
+      ourVerdict:
+        verdictFor(id, finding.line) ??
+        (declaredInPackage.has(id)
+          ? 'live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface'
+          : ruleFor(finding, pkg)),
     });
   }
 
@@ -479,8 +587,13 @@ async function measure(repo: RepoArgument, language: Lang): Promise<Record<strin
 
 async function main(): Promise<void> {
   const language = arg('lang') as Lang;
-  if (language !== 'python' && language !== 'typescript' && language !== 'javascript')
-    throw new Error(`--lang must be python, typescript or javascript`);
+  if (
+    language !== 'python' &&
+    language !== 'typescript' &&
+    language !== 'javascript' &&
+    language !== 'java'
+  )
+    throw new Error(`--lang must be python, typescript, javascript or java`);
   // **Optional, because each repository may name its own package** with `path@package`.
   const pkg = args('package')[0] ?? '';
   const out = arg('out', 'benchmarks/dead-code.json');
@@ -570,11 +683,12 @@ async function main(): Promise<void> {
     })),
     comment:
       'Story 10 measured against the reference dead-code tool of each language — vulture for Python, ts-prune for ' +
-      'TypeScript and JavaScript — on the same checkouts, the same package and the same universe. Both sides are ' +
-      "scored over the oracle's decidable universe and nothing else: private functions for Python, module-scope " +
-      'declarations for TypeScript and JavaScript, with a re-export from the package entry counting as publication. ' +
-      'Claims outside that universe are neither right nor wrong and are reported as `outside`. The public half is ' +
-      'reported as the disagreement it is, with the root that keeps each symbol alive.',
+      'TypeScript and JavaScript, PMD 7 (UnusedPrivateMethod) for Java — on the same checkouts, the same package and ' +
+      "the same universe. Both sides are scored over the oracle's decidable universe and nothing else: private " +
+      'functions for Python, module-scope declarations for TypeScript and JavaScript, private methods for Java, with ' +
+      'a re-export from the package entry counting as publication. Claims outside that universe are neither right ' +
+      'nor wrong and are reported as `outside`. The public half is reported as the disagreement it is, with the root ' +
+      'that keeps each symbol alive.',
     rows,
     byRepo,
     assertionLoad,

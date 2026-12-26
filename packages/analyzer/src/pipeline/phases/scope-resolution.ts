@@ -1140,6 +1140,15 @@ export class ScopeResolutionPhase implements ExecutablePhase {
               if (target !== undefined) break;
             }
           }
+          // **And the package the mention is written in.** `StringConverter.INSTANCE` in `ConverterManager` names a
+          // class of the same Java package, which is never imported, so the two lookups above returned nothing and
+          // the static access produced no edge at all: on `JodaOrg/joda-time@v2.13.0` ten package-private converter
+          // classes and `ISOYearOfEraDateTimeField` were reported dead although the public converter manager uses
+          // every one of them. A class name is the one thing a package lookup can answer, and it answers it where
+          // the call arm's `packageScope` already does.
+          if (target === undefined && PACKAGE_SCOPED.has(parsedFile.language)) {
+            target = classInPackageOf(classIndex, parsedFile.filePath, resolved)?.declared;
+          }
           return target === undefined ? [] : [target];
         };
 
@@ -1884,6 +1893,15 @@ export class ScopeResolutionPhase implements ExecutablePhase {
                     target = sameFileNodes.get(baseClass);
                   }
                 }
+                // **Fourth: the package the file is written in.** Java does not import its own package, so
+                // `GregorianChronology extends BasicGJChronology` names no import and the three arms above found
+                // nothing — on `JodaOrg/joda-time@v2.13.0` the package-private base classes (`BasicChronology`,
+                // `BasicGJChronology`, ...) had no incoming `EXTENDS` edge from their public subclasses and were
+                // reported dead, with the methods only those bases reach. The directory is the package, and
+                // `classInPackageOf` is the same lookup the call arms already use under `packageScope`.
+                if (!target && PACKAGE_SCOPED.has(parsedFile.language)) {
+                  target = classInPackageOf(classIndex, parsedFile.filePath, baseClass)?.declared;
+                }
                 if (target) {
                   const sourceQname = `project:${ctx.projectId}:${symbol.qualifiedName}`;
                   const sourceNodeId = ctx.graph.qnameIndex.get(sourceQname);
@@ -1928,6 +1946,11 @@ export class ScopeResolutionPhase implements ExecutablePhase {
                   if (sameFileNodes) {
                     target = sameFileNodes.get(iface);
                   }
+                }
+                // **The same package step an `extends` takes**: a Java interface in the same directory is
+                // implemented without an import.
+                if (!target && PACKAGE_SCOPED.has(parsedFile.language)) {
+                  target = classInPackageOf(classIndex, parsedFile.filePath, iface)?.declared;
                 }
                 if (target) {
                   const sourceQname = `project:${ctx.projectId}:${symbol.qualifiedName}`;

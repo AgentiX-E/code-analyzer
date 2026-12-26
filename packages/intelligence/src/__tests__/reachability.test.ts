@@ -26,6 +26,7 @@ interface NodeSpec {
   decoratorNames?: string;
   exported?: boolean;
   language?: string;
+  signature?: string;
   /** Set on a method whose `super` call reaches a base member declared outside the checkout. */
   externalBaseOverride?: boolean;
 }
@@ -52,7 +53,7 @@ function makeNode(spec: NodeSpec): GraphNode {
       ...(spec.exported === undefined ? {} : { exported: String(spec.exported) }),
       ...(spec.externalBaseOverride === true ? { externalBaseOverride: 'true' } : {}),
     },
-    signature: null,
+    signature: spec.signature ?? null,
     docstring: null,
     complexity: null,
     isExported: spec.exported === true,
@@ -1253,5 +1254,118 @@ describe('input shapes the pipeline does not produce but a caller can', () => {
     // reason shown is the one a reader can act on rather than the one the graph happened to generate.
     const kinds = report.roots.filter((root) => root.nodeId === method.id).map((root) => root.kind);
     expect(kinds).toEqual(['declared', 'published']);
+  });
+});
+
+describe('the Java published surface', () => {
+  const JAVA = 'java';
+  const API = 'src/main/java/org/demo/Api.java';
+
+  it('publishes exported classes, interfaces, enums and the members a caller outside the repository can use', () => {
+    // **`src/main/java` is the Java counterpart of `__init__.py`**: there is no package entry module to re-export a
+    // name, so the source tree Maven publishes is the surface. The parser records `exported` from the `public`
+    // modifier; `protected` is reachable by any subclass and an interface member is implicitly public.
+    const cls = makeNode({
+      name: 'Api',
+      file: API,
+      label: 'Class',
+      language: JAVA,
+      exported: true,
+    });
+    const public_ = makeNode({
+      name: 'call',
+      file: API,
+      language: JAVA,
+      enclosingClass: 'Api',
+      exported: true,
+      signature: 'public void call()',
+    });
+    const protected_ = makeNode({
+      name: 'hook',
+      file: API,
+      language: JAVA,
+      enclosingClass: 'Api',
+      signature: 'protected void hook()',
+    });
+    const secret = makeNode({
+      name: 'secret',
+      file: API,
+      language: JAVA,
+      enclosingClass: 'Api',
+      exported: false,
+      signature: 'private void secret()',
+    });
+    const contract = makeNode({
+      name: 'Contract',
+      file: 'src/main/java/org/demo/Contract.java',
+      label: 'Interface',
+      language: JAVA,
+      exported: true,
+    });
+    const onEvent = makeNode({
+      name: 'onEvent',
+      file: 'src/main/java/org/demo/Contract.java',
+      language: JAVA,
+      enclosingClass: 'Contract',
+      signature: 'void onEvent(String name)',
+    });
+    const interfacePrivate = makeNode({
+      name: 'helper',
+      file: 'src/main/java/org/demo/Contract.java',
+      language: JAVA,
+      enclosingClass: 'Contract',
+      signature: 'private void helper()',
+    });
+    const mode = makeNode({
+      name: 'Mode',
+      file: 'src/main/java/org/demo/Mode.java',
+      label: 'Enum',
+      language: JAVA,
+      exported: true,
+    });
+    const flag = makeNode({
+      name: 'flag',
+      file: 'src/main/java/org/demo/Mode.java',
+      language: JAVA,
+      enclosingClass: 'Mode',
+      exported: true,
+      signature: 'public boolean flag()',
+    });
+    const report = computeReachability(
+      makeGraph(
+        [cls, public_, protected_, secret, contract, onEvent, interfacePrivate, mode, flag],
+        // A call edge somewhere, because without one the pass refuses to answer at all.
+        [{ from: public_.id, to: public_.id, type: 'CALLS' }],
+      ),
+    );
+    expect(report.published.map((symbol) => symbol.name).sort()).toEqual(
+      ['Api', 'Contract', 'Mode', 'call', 'flag', 'hook', 'onEvent'].sort(),
+    );
+    expect(report.dead.map((symbol) => symbol.name).sort()).toEqual(['helper', 'secret']);
+    expect(report.published.find((symbol) => symbol.name === 'flag')?.because).toContain(
+      'public member of the published class `Mode`',
+    );
+  });
+
+  it('does not publish a Java class outside the source tree Maven ships', () => {
+    const tool = makeNode({
+      name: 'Gen',
+      file: 'tools/Gen.java',
+      label: 'Class',
+      language: JAVA,
+      exported: true,
+    });
+    const run = makeNode({
+      name: 'run',
+      file: 'tools/Gen.java',
+      language: JAVA,
+      enclosingClass: 'Gen',
+      exported: true,
+      signature: 'public void run()',
+    });
+    const report = computeReachability(
+      makeGraph([tool, run], [{ from: run.id, to: run.id, type: 'CALLS' }]),
+    );
+    expect(report.published).toEqual([]);
   });
 });

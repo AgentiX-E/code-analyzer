@@ -4,6 +4,11 @@
 // parse used to look like a competitor that found nothing — CI's gate caught the row at `competitorTotal 0`. These two
 // helpers make a checkout without a `tsconfig.json` measurable with a temporary config of the package's own sources,
 // and refuse to record a finding count for a competitor that exited non-zero.
+//
+// **PMD's text report is the Java competitor's only output**, and it is read line by line rather than from a count:
+// `path:line:\tUnusedPrivateMethod:\tAvoid unused private methods such as 'name(args)'.` The name is what locates
+// the claim in the same coordinates the oracle and this product use, so it is parsed here where a unit test can pin
+// every shape the message takes (overloads, varargs, generics).
 
 import { existsSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -52,4 +57,62 @@ export function assertCompetitorRan(name, raw, allowedExitCodes = []) {
       `${name} did not complete (${crashed[0]}): ${raw.replace(/\s+/g, ' ').slice(0, 400)}`,
     );
   }
+}
+
+/**
+ * The name PMD reports for an unused private method, out of its own message.
+ *
+ * Shapes seen in PMD 7's `UnusedPrivateMethod` message: `such as 'add(int, int)'`, `such as 'convertField(DateTimeField,
+ * HashMap<Object, Object>)'` (a generic parameter), and a bare name when the rule has no signature. The contract is the
+ * identifier before the first `(` or the closing quote.
+ */
+export function pmdFindingName(message) {
+  const quoted = /such as '([^']+)'/.exec(message);
+  if (quoted === null) return undefined;
+  const signature = quoted[1];
+  const paren = signature.indexOf('(');
+  return (paren === -1 ? signature : signature.slice(0, paren)).trim();
+}
+
+/**
+ * Parse PMD's text report into `{ file, line, name }` findings.
+ *
+ * **Split on the tabs PMD writes, not on a pattern over the whole line.** The message itself can hold parentheses,
+ * commas and angle brackets (`HashMap<Object, Object>`), and a regex that parsed the signature would drop or mangle
+ * exactly the overloaded methods this measurement is about.
+ */
+export function parsePmdFindings(output) {
+  const findings = [];
+  for (const raw of output.split('\n')) {
+    const line = raw.trimEnd();
+    if (line.length === 0) continue;
+    const parts = line.split('\t');
+    if (parts.length < 3) continue;
+    // **Both `path:line:` and `Rule:` end in a colon** — PMD's text renderer prints the separator twice, once after
+    // the location and once after the rule name. Stripping it is the contract, not a guess: without it the rule read
+    // `UnusedPrivateMethod:` matched nothing and a run with two violations was recorded as zero findings.
+    const rule = parts[1].trim().replace(/:$/, '');
+    if (rule !== 'UnusedPrivateMethod') continue;
+    const location = /^(.*):(\d+)$/.exec(parts[0].trim().replace(/:$/, ''));
+    if (location === null) continue;
+    const name = pmdFindingName(parts.slice(2).join('\t'));
+    if (name === undefined || name.length === 0) continue;
+    findings.push({
+      file: location[1],
+      line: Number(location[2]),
+      name,
+    });
+  }
+  return findings;
+}
+
+/** SGR colour codes PMD emits when it decides its output is a terminal; stripped before reading the banner. */
+const ANSI_SGR = new RegExp(`${String.fromCharCode(27)}\\[[0-9;]*m`, 'g');
+
+/**
+ * PMD's version, out of its version banner (`PMD 7.7.0 (...)`) — the artwork around it is not a version.
+ */
+export function pmdVersion(banner) {
+  const match = /PMD\s+(\d+\.\d+\.\d+)/.exec(banner.replace(ANSI_SGR, ''));
+  return match === null ? '' : match[1];
 }

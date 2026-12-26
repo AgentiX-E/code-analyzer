@@ -21,6 +21,14 @@ const jsExtensions = ['.js', '.jsx', '.mjs', '.cjs'];
 const jsGlobs = ['**/*.js', '**/*.jsx', '**/*.mjs', '**/*.cjs'];
 
 export class JavaScriptProvider extends TreeSitterBaseProvider {
+  /**
+   * **This language's exports are `export_statement` nodes**, which is the one syntax `exportedNamesByCursor` reads.
+   * The base default answers `null` so that a modifier-export language is not told its file exports nothing; this
+   * provider is the one the collector was written for, so it keeps the single-pass speed.
+   */
+  override exportedNames(source: string): Set<string> | null {
+    return this.exportStatementNames(source);
+  }
   readonly language = 'javascript';
   readonly displayName = 'JavaScript';
   readonly extensions = jsExtensions;

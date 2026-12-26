@@ -48,10 +48,11 @@ export interface LanguageProvider {
    *
    * **The interface carried a predicate and the pipeline needed a set.** `isExported` recurses the whole tree per
    * name, so a file with 66 distinct exported names was walked 66 times - **10,036ms of a 20,908ms index on a real
-   * repository.** **Optional, because a provider that cannot answer is better than one that guesses**: the phase
-   * falls back to the predicate when this is absent.
+   * repository.** **A provider that cannot answer returns `null`**, and the phase falls back to the predicate: an
+   * empty set is the answer "this file exports nothing", which is wrong for every language whose exports are a
+   * modifier rather than an `export_statement`.
    */
-  exportedNames?(source: string): Set<string>;
+  exportedNames?(source: string): Set<string> | null;
 
   /**
    * The values this file's names can only ever hold, and the lines a constant condition closes.

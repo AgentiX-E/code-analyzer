@@ -34,6 +34,7 @@ describe('exportedNames agrees with the predicate it replaces', () => {
       // phase falls back for, which is a supported state rather than a test failure.
       if (!provider.exportedNames) continue;
       const collected = provider.exportedNames(source);
+      if (collected === null) throw new Error(`typescript collected no exports for ${file}`);
 
       // **The answer the old path produced**, by parsing the file and asking about every capture name it emitted.
       const captures = provider.parse(source, file);
@@ -60,6 +61,65 @@ describe('exportedNames agrees with the predicate it replaces', () => {
     // **A collection must not manufacture exports**, and the cheapest way to check is a file with none.
     if (!provider.exportedNames) return;
     const names = provider.exportedNames('const x = 1;\nfunction f() { return x; }\n');
-    expect(names.size).toBe(0);
+    expect(names?.size).toBe(0);
+  }, 600_000);
+
+  it('collects the same public names for Java that its per-symbol predicate confirms', async () => {
+    // **Java's export is a modifier, not an `export_statement`.** The base collector read only the latter and
+    // returned an empty set, which the phase took as `exported=false` on every Java node — so a published library had
+    // no published surface. This provider answers from the tree in one walk, and the differential checks it against
+    // the predicate declaration by declaration.
+    const provider = await getOrLoadProvider('java');
+    expect(provider).not.toBeNull();
+    if (!provider || !provider.exportedNames) return;
+
+    const source = [
+      'package demo;',
+      'public class Outer extends Base {',
+      '  public String name;',
+      '  public int first, second;',
+      '  private int hidden;',
+      '  protected void kept() {}',
+      '  @Override public String toString() { return name; }',
+      '  public static class Inner { public void run() {} }',
+      '  class PackagePrivate { public void oops() {} }',
+      '  private void secret() {}',
+      '}',
+      'interface Contract { void implicit(); }',
+      'public interface Api { void declared(); public void explicit(); }',
+      'public enum Mode { ON, OFF; public boolean on() { return true; } }',
+    ].join('\n');
+
+    const collected = provider.exportedNames(source);
+    expect(collected).not.toBeNull();
+    if (collected === null) return;
+    const captures = provider.parse(source, 'Outer.java');
+    const named = [
+      ...new Set(captures.map((c) => c.name).filter((n): n is string => typeof n === 'string')),
+    ];
+    for (const name of named) {
+      expect(collected.has(name), `${name} collected`).toBe(provider.isExported(source, name));
+    }
+    expect(collected.has('Outer')).toBe(true);
+    expect(collected.has('Inner')).toBe(true);
+    expect(collected.has('toString')).toBe(true);
+    expect(collected.has('first')).toBe(true);
+    expect(collected.has('second')).toBe(true);
+    expect(collected.has('name')).toBe(true);
+    expect(collected.has('hidden')).toBe(false);
+    expect(collected.has('secret')).toBe(false);
+    expect(collected.has('kept')).toBe(false);
+    expect(collected.has('Api')).toBe(true);
+    expect(collected.has('explicit')).toBe(true);
+    expect(collected.has('declared')).toBe(false);
+  }, 600_000);
+
+  it('hands the question back for a language whose exports are not export_statement nodes', async () => {
+    // **The failure this contract was changed for.** A provider that overrides `checkExported` for another syntax
+    // must not be told "this file exports nothing" by the base collector; `null` selects the predicate fallback.
+    const provider = await getOrLoadProvider('kotlin');
+    expect(provider).not.toBeNull();
+    if (!provider) return;
+    expect(provider.exportedNames?.('fun f() {}')).toBeNull();
   }, 600_000);
 });

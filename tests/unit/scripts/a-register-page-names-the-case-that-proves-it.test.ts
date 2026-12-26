@@ -298,12 +298,13 @@ describe('the page', () => {
     const corpusFile = join(ROOT, 'benchmarks', 'dead-code.json');
     expect(existsSync(corpusFile)).toBe(true);
     const corpus = JSON.parse(readFileSync(corpusFile, 'utf8'));
-    expect(corpus.rows.length).toBeGreaterThanOrEqual(5);
+    expect(corpus.rows.length).toBeGreaterThanOrEqual(6);
     const workflowFile = join(ROOT, '.github', 'workflows', 'dead-code-quality.yml');
     expect(existsSync(workflowFile)).toBe(true);
     const workflow = readFileSync(workflowFile, 'utf8');
     expect(workflow).toContain('Dead Code Accuracy');
     expect(workflow).toContain('preactjs/preact');
+    expect(workflow).toContain('JodaOrg/joda-time');
   });
 
   it('names in prose the count its own table holds', () => {

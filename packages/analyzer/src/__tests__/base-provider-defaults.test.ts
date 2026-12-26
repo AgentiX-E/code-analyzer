@@ -97,8 +97,11 @@ describe('tree-sitter base defaults', () => {
     expect(provider.extractSanitizers('system(cmd)')).toEqual([]);
   });
 
-  it('reports no exports for a language with no parser instead of parsing nothing', () => {
-    expect(new ParserlessKotlin().exportedNames('export default 1')).toEqual(new Set());
+  it('answers "cannot collect" for a language whose exports are not export_statement nodes', () => {
+    // **`null`, not an empty set.** The base collector reads `export_statement`, which is TypeScript's syntax; an
+    // empty set says "this file exports nothing", which the parse phase believed for every modifier-export language
+    // and recorded as `exported=false` on a public Java class. `null` hands the question back to the predicate.
+    expect(new ParserlessKotlin().exportedNames('export default 1')).toBeNull();
   });
 
   it('derives the base class from a subclass the way the claim check walks', () => {

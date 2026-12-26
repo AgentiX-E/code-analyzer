@@ -1441,6 +1441,46 @@ export class JavaProvider extends TreeSitterBaseProvider {
     }
   }
 
+  /**
+   * Every name a `public` declaration in this file carries, in one walk.
+   *
+   * **Java publishes with a modifier, not with an `export_statement`.** The parse phase asks for the set first, and
+   * the base collector reads `export_statement` - which is TypeScript's syntax - so before this method every Java
+   * declaration carried `exported=false`, including a public class and its public methods. Reachability reads that
+   * bit to decide what a published package offers, so a Java library had no API at all. This collects exactly what
+   * `checkExported` confirms, node type by node type, in one pass instead of one pass per name.
+   */
+  override exportedNames(source: string): Set<string> | null {
+    if (!this.parser || !this.languageGrammar) {
+      return null;
+    }
+    const tree = this.cachedTree(source);
+    if (!tree) return null;
+    const names = new Set<string>();
+    const visit = (node: TreeSitterSyntaxNode): void => {
+      const nodeType = node.type;
+      if (
+        (nodeType === 'class_declaration' ||
+          nodeType === 'interface_declaration' ||
+          nodeType === 'enum_declaration' ||
+          nodeType === 'method_declaration' ||
+          nodeType === 'constructor_declaration') &&
+        this.hasPublicModifier(node)
+      ) {
+        const nameNode = this.findChild(node, 'identifier');
+        if (nameNode !== null) names.add(nameNode.text);
+      } else if (nodeType === 'field_declaration' && this.hasPublicModifier(node)) {
+        for (const declarator of namedChildrenOf(node)) {
+          if (declarator.type !== 'variable_declarator') continue;
+          names.add(this.variableNameNode(declarator).text);
+        }
+      }
+      for (const child of childrenOf(node)) visit(child);
+    };
+    visit(tree.rootNode);
+    return names;
+  }
+
   protected override checkExported(node: TreeSitterSyntaxNode, symbolName: string): boolean {
     const nodeType = node.type;
 

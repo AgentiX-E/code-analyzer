@@ -9,6 +9,7 @@ import { CAPTURE_TAGS, createNoopPhaseLogger } from '@code-analyzer/shared';
 import { describe, it, expect } from 'vitest';
 
 import {
+  attachDecorators,
   captureTagToNodeLabel,
   captureTagToReferenceKind,
   groupCaptures,
@@ -342,5 +343,53 @@ describe('toPhaseFailure', () => {
     expect(seen[0]!.message).toBe('Phase execution failed');
     expect(seen[0]!.error).toBeInstanceOf(Error);
     expect(seen[0]!.context).toEqual({ phaseId: 'scan', filePath: '/root' });
+  });
+});
+
+// ---------------------------------------------------------------------------
+// attachDecorators
+// ---------------------------------------------------------------------------
+
+describe('attachDecorators', () => {
+  it('attaches an annotation written on the declaration line to that declaration, not the next one', () => {
+    // **Java writes `@Override public String name()` on one line as often as above it.** With a strict `>` the
+    // annotation skipped its own method and rooted the next declaration at entry — observed on a three-method class
+    // where `entry` carried `@Override` and `name` carried nothing.
+    const annotated = makeCapture(CAPTURE_TAGS.METHOD_DEF, {
+      startLine: 6,
+      properties: { filePath: 'Api.java' },
+    });
+    const next = makeCapture(CAPTURE_TAGS.METHOD_DEF, {
+      startLine: 11,
+      properties: { filePath: 'Api.java' },
+    });
+    const decorator = makeCapture(CAPTURE_TAGS.DECORATOR, { startLine: 6, name: 'Override' });
+    attachDecorators([annotated, next, decorator]);
+    expect(annotated.properties?.['decoratorNames']).toBe('Override');
+    expect(next.properties?.['decoratorNames']).toBeUndefined();
+  });
+
+  it('still attaches an annotation on the line above to the definition below it', () => {
+    const decorated = makeCapture(CAPTURE_TAGS.METHOD_DEF, {
+      startLine: 7,
+      properties: { filePath: 'Api.java' },
+    });
+    const decorator = makeCapture(CAPTURE_TAGS.DECORATOR, { startLine: 6, name: 'Override' });
+    attachDecorators([decorator, decorated]);
+    expect(decorated.properties?.['decoratorNames']).toBe('Override');
+  });
+
+  it('joins two annotations into one list, and drops a decorator with nothing after it', () => {
+    const method = makeCapture(CAPTURE_TAGS.METHOD_DEF, {
+      startLine: 4,
+      properties: { filePath: 'Api.java' },
+    });
+    attachDecorators([
+      makeCapture(CAPTURE_TAGS.DECORATOR, { startLine: 3, name: 'A' }),
+      makeCapture(CAPTURE_TAGS.DECORATOR, { startLine: 4, name: 'B' }),
+      method,
+      makeCapture(CAPTURE_TAGS.DECORATOR, { startLine: 9, name: 'Trailing' }),
+    ]);
+    expect(method.properties?.['decoratorNames']).toBe('A,B');
   });
 });

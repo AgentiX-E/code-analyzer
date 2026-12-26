@@ -13,6 +13,9 @@ benchmarks/retrieval-corpus/
 # conventions of the language it is written in - which is the point of it being written in that language - so it is
 # excluded here rather than reformatted into something neither formatter is right about.
 scripts/callgraph-oracle-java/
+# **The second Java oracle, for the same reason.** `scripts/deadcode-oracle-java.java` is launched in javac's
+# single-file source mode and is formatted by the language's conventions; Prettier has no parser for it.
+scripts/deadcode-oracle-java.java
 
 # **A generated artifact is not formatted by hand, and this one cannot be.** `benchmarks/lca-bug-localization.json` is
 # 2.3 MB of per-instance rows written by `scripts/lca-merge.ts`; `--write` would reflow it into a file nobody reviews,

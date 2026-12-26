@@ -276,9 +276,16 @@ export class ParsePhase implements ExecutablePhase {
                 // `HAS_METHOD` from a file says the file runs it — which is how two object-literal accessors became
                 // reachable and stopped being reported, for a reason no reader could have found.
                 const holder = ctx.graph.nodes.get(ownerId);
+                // **An enum holds methods the same way a class does.** `TimeZoneId` declares `implements
+                // InternalPrinter, InternalParser` and its implicit `values()` / `valueOf()` are members of it;
+                // filing them with `DEFINES` made them the file's rather than the enum's, so an enum that runs did
+                // not run them — `DateTimeFormatterBuilder.TimeZoneId.values` was a finding on
+                // `JodaOrg/joda-time@v2.13.0`. `Enum` is the label the providers give an enum declaration.
                 const heldByType =
                   holder !== undefined &&
-                  (holder.label === 'Class' || holder.label === 'Interface');
+                  (holder.label === 'Class' ||
+                    holder.label === 'Interface' ||
+                    holder.label === 'Enum');
                 builder.addEdge(
                   ctx.graph,
                   ownerId,

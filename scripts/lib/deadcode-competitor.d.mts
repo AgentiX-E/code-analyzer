@@ -21,3 +21,19 @@ export function assertCompetitorRan(
   raw: string,
   allowedExitCodes?: readonly number[],
 ): void;
+
+/** A finding parsed out of PMD's text report, in PMD's own path coordinates. */
+export interface PmdFinding {
+  readonly file: string;
+  readonly line: number;
+  readonly name: string;
+}
+
+/** The method name inside a PMD `UnusedPrivateMethod` message, before its signature. */
+export function pmdFindingName(message: string): string | undefined;
+
+/** Parse `pmd check -f text` output into findings for the `UnusedPrivateMethod` rule. */
+export function parsePmdFindings(output: string): PmdFinding[];
+
+/** The `x.y.z` version out of PMD's banner, or the empty string when the banner does not name one. */
+export function pmdVersion(banner: string): string;

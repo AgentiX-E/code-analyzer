@@ -72,6 +72,12 @@ const FLOORS = {
   // The floor stays `0` rather than being removed: a future oracle regression that reintroduces a decidable dead
   // symbol is still held to a zero floor, and the artifact's `recall: null` is checked against `oracleDead: 0` below.
   'redis/ioredis': { findings: 0, recall: 0, confirmed: 0 },
+  // **Java measured with PMD 7.7.0's `UnusedPrivateMethod` on `JodaOrg/joda-time@v2.13.0` (`src/main/java`, 166 files,
+  // 187 private methods in the oracle's universe, 8 published surfaces).** Zero findings is the measured figure: the
+  // oracle's decidable dead set is empty and the two PMD claims are overloads `assemble` calls. `competitorMinimum` is
+  // `2` rather than the default ten because this rule is narrower than vulture — it asks only about private methods,
+  // and a run that failed to install PMD prints zero, which the floor still refuses.
+  'JodaOrg/joda-time': { findings: 0, recall: null, confirmed: 0, competitorMinimum: 2 },
 };
 
 /**
@@ -90,6 +96,7 @@ const VERIFIED = {
   ],
   'colinhacks/zod': [],
   'redis/ioredis': [],
+  'JodaOrg/joda-time': [],
 };
 
 /** The competitor must have run at all: a crashed tool is not a tool that found nothing. */
@@ -108,7 +115,7 @@ function check(artifact) {
     return messages;
   }
   const languages = new Set(rows.map((row) => String(row.language)));
-  for (const language of ['python', 'typescript', 'javascript']) {
+  for (const language of ['python', 'typescript', 'javascript', 'java']) {
     if (!languages.has(language)) {
       messages.push(`no corpus was measured for ${language}: that language is unmeasured`);
     }
@@ -132,10 +139,11 @@ function check(artifact) {
     if (!Number.isFinite(row.considered) || row.considered <= 0) {
       messages.push(`${name}: nothing was considered`);
     }
-    if (
-      !Number.isFinite(row.competitorTotal) ||
-      row.competitorTotal < MINIMUM_COMPETITOR_FINDINGS
-    ) {
+    // **The floor on findings is per corpus when the competitor's rule is narrower than the language.** Ten is the
+    // default for tools that answer a library-sized question; PMD's single private-method rule found two on joda-time,
+    // and a corpus may pin a `competitorMinimum` that is its own observed count rather than everyone else's.
+    const competitorMinimum = floor.competitorMinimum ?? MINIMUM_COMPETITOR_FINDINGS;
+    if (!Number.isFinite(row.competitorTotal) || row.competitorTotal < competitorMinimum) {
       messages.push(
         `${name}: the competitor reported ${String(row.competitorTotal)} findings — it did not run, and a comparison against a run that did not happen is not a comparison`,
       );

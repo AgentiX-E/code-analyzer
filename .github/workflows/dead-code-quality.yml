@@ -8,14 +8,16 @@ name: Dead Code Accuracy
 # `pallets/flask@3.0.3` — nine tenths of a published library, which is a report about the question rather than about
 # the code.
 #
-# This job measures the question the way the field measures it, on five real checkouts in three languages, against the
+# This job measures the question the way the field measures it, on six real checkouts in four languages, against the
 # reference tool of each language, and against a third reader that shares nothing with either:
 #
-#   * **`vulture`** for Python and **`ts-prune`** for TypeScript and JavaScript — the tools the field actually uses,
-#     run on the same checkout, the same package and the same universe the product is asked about.
-#   * **`scripts/deadcode-oracle.py`** (CPython's `ast`) and **`scripts/deadcode-oracle-ts.mjs`** (the TypeScript parser,
-#     no checker) ask one mechanical question: is this symbol reachable by any route the language offers — a call, a
-#     mention, an import, a re-export from the package entry?
+#   * **`vulture`** for Python, **`ts-prune`** for TypeScript and JavaScript, and **PMD 7.7.0** (`UnusedPrivateMethod`)
+#     for Java — the tools the field actually uses, run on the same checkout, the same package and the same universe
+#     the product is asked about.
+#   * **`scripts/deadcode-oracle.py`** (CPython's `ast`), **`scripts/deadcode-oracle-ts.mjs`** (the TypeScript parser,
+#     no checker) and **`scripts/deadcode-oracle-java.java`** (`javac`'s own Tree API, single-file source launch) ask
+#     one mechanical question: is this symbol reachable by any route the language offers — a call, a mention, an import,
+#     a re-export from the package entry?
 #
 # **Why an oracle per language.** The Python question is "does anything name this private function"; the TypeScript
 # question is not the same one, because a TypeScript module exports its own helpers and `ts-prune` reports *re-export
@@ -45,8 +47,10 @@ on:
       # first time on somebody else's push.
       - 'packages/analyzer/src/languages/**'
       - 'scripts/dead-code-quality.ts'
+      - 'scripts/lib/deadcode-competitor.mjs'
       - 'scripts/deadcode-oracle.py'
       - 'scripts/deadcode-oracle-ts.mjs'
+      - 'scripts/deadcode-oracle-java.java'
       - 'scripts/dead-code-gate.js'
       - 'benchmarks/dead-code.json'
       - '.github/workflows/dead-code-quality.yml'
@@ -64,6 +68,8 @@ env:
   ZOD_TAG: 'v3.23.8'
   IOREDIS_TAG: 'v5.4.2'
   PREACT_TAG: '10.25.4'
+  JODA_TAG: 'v2.13.0'
+  PMD_VERSION: '7.7.0'
 
 jobs:
   python:
@@ -261,9 +267,90 @@ jobs:
           if-no-files-found: error
           retention-days: 90
 
+  java:
+    name: PMD's UnusedPrivateMethod and javac's tree API, on Joda-Time
+    runs-on: ubuntu-latest
+    # **Twenty minutes.** Joda-Time's `src/main/java` is 166 files; the cost is the 71 MB PMD distribution, dependency
+    # installation and one javac parse of the package.
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
+        with:
+          version: 9.15.0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version-file: .nvmrc
+          cache: 'pnpm'
+
+      # **A JDK, because both readers are Java programs.** PMD runs on it and `scripts/deadcode-oracle-java.java` is
+      # launched in the source-file mode the language has had since 11 — there is no jar in the repository because the
+      # file itself is the program.
+      - name: Setup JDK
+        uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build all packages
+        run: pnpm build
+
+      - name: Install PMD
+        run: |
+          set -euo pipefail
+          mkdir -p benchmarks/tools
+          cd benchmarks/tools
+          # **Pinned, because the number in the comparison is PMD 7.7.0's.** The archive unpacks to `pmd-bin-7.7.0/`
+          # and the binary the measurement calls is read from `PMD_BIN` rather than PATH.
+          curl -fsSL "https://github.com/pmd/pmd/releases/download/pmd_releases%2F${PMD_VERSION}/pmd-dist-${PMD_VERSION}-bin.zip" -o pmd.zip
+          sha256sum pmd.zip | tee -a "$GITHUB_STEP_SUMMARY"
+          unzip -q pmd.zip
+          "pmd-bin-${PMD_VERSION}/bin/pmd" --version | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Fetch the checkout
+        run: |
+          set -euo pipefail
+          mkdir -p benchmarks/corpora
+          cd benchmarks/corpora
+          curl -fsSL "https://codeload.github.com/JodaOrg/joda-time/tar.gz/refs/tags/${JODA_TAG}" -o joda-time.tgz
+          sha256sum joda-time.tgz | tee -a "$GITHUB_STEP_SUMMARY"
+          tar xzf joda-time.tgz
+          ls -d joda-time-*
+
+      - name: Ask both readers the same question
+        run: |
+          set -euo pipefail
+          joda_dir=$(ls -d benchmarks/corpora/joda-time-* | head -1)
+          PMD_BIN="$(pwd)/benchmarks/tools/pmd-bin-${PMD_VERSION}/bin/pmd" \
+            npx tsx scripts/dead-code-quality.ts \
+            --repo "JodaOrg/joda-time=$joda_dir@src/main/java" \
+            --lang java \
+            --out benchmarks/dead-code.json | tee -a "$GITHUB_STEP_SUMMARY"
+          mkdir -p artifact
+          cp benchmarks/dead-code.json artifact/dead-code.json
+
+      - name: Upload the Java half
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: dead-code-java
+          # The same single-file layout the other halves use — see the comment there.
+          path: artifact/dead-code.json
+          if-no-files-found: error
+          retention-days: 90
+
   gate:
     name: Every language held to its floor, and to the ceiling
-    needs: [python, typescript, javascript]
+    needs: [python, typescript, javascript, java]
     runs-on: ubuntu-latest
     # **Two minutes**: the gate reads a JSON file. It runs as its own job so that a red floor is one line in the checks
     # list rather than a step inside a job whose name is about measurement.
@@ -303,6 +390,12 @@ jobs:
           name: dead-code-javascript
           path: js-half
 
+      - name: Download the Java half
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: dead-code-java
+          path: java-half
+
       - name: Merge the halves into one record
         run: |
           set -euo pipefail
@@ -321,13 +414,18 @@ jobs:
           const python = read('py-half/dead-code.json');
           const typescript = read('ts-half/dead-code.json');
           const javascript = read('js-half/dead-code.json');
-          const rows = [...python.rows, ...typescript.rows, ...javascript.rows].sort((a, b) =>
-            String(a.repo).localeCompare(String(b.repo)),
-          );
+          const java = read('java-half/dead-code.json');
+          const rows = [
+            ...python.rows,
+            ...typescript.rows,
+            ...javascript.rows,
+            ...java.rows,
+          ].sort((a, b) => String(a.repo).localeCompare(String(b.repo)));
           const merged = {
             ...python,
             typescriptMeasuredAt: typescript.measuredAt,
             javascriptMeasuredAt: javascript.measuredAt,
+            javaMeasuredAt: java.measuredAt,
             languages: [...new Set(rows.map((row) => String(row.language)))].sort(),
             corpora: rows.map((row) => ({
               repo: String(row.repo),
@@ -338,10 +436,11 @@ jobs:
             byRepo: Object.fromEntries(
               Object.entries(python.byRepo ?? {})
                 .concat(Object.entries(typescript.byRepo ?? {}))
-                .concat(Object.entries(javascript.byRepo ?? {})),
+                .concat(Object.entries(javascript.byRepo ?? {}))
+                .concat(Object.entries(java.byRepo ?? {})),
             ),
           };
-          if (merged.corpora.length !== 5 || merged.languages.length !== 3) {
+          if (merged.corpora.length !== 6 || merged.languages.length !== 4) {
             console.error(`merged record has ${merged.corpora.length} corpora and ${merged.languages.length} languages`);
             process.exit(1);
           }

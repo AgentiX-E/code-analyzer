@@ -209,6 +209,14 @@ const FIRST_NAMED_CHILD_IS_NOT_A_USE: ReadonlySet<string> = new Set([
 
 export class TypeScriptProvider extends TreeSitterBaseProvider {
   /**
+   * **This language's exports are `export_statement` nodes**, which is the one syntax `exportedNamesByCursor` reads.
+   * The base default answers `null` so that a modifier-export language is not told its file exports nothing; this
+   * provider is the one the collector was written for, so it keeps the single-pass speed.
+   */
+  override exportedNames(source: string): Set<string> | null {
+    return this.exportStatementNames(source);
+  }
+  /**
    * The byte offsets already filed as a type reference during the current parse.
    *
    * **A name written once is one reference, and the anchors nest.** `type Obj = { w: Widget }` is anchored at the

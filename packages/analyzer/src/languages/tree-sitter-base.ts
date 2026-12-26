@@ -1332,35 +1332,48 @@ export abstract class TreeSitterBaseProvider implements LanguageProvider {
   }
 
   /**
-   * Every name this file exports, collected in **one** walk.
+   * Every name this file exports, collected in **one** walk, or **`null` when this language's export syntax is not
+   * the one the cursor collector reads**.
    *
    * **The fix for a quadratic phase that had been sitting in the shape of the API.** `checkExported` is a
    * *predicate* - give it a node and a name and it recurses the whole tree to answer - **and the `parse` phase had
    * 66 distinct names to ask about, so it recursed the tree 66 times.** **Measured at 10,036ms of a 20,908ms
    * index**, on a real repository.
    *
-   * **A set is what the phase actually needs**, and this returns one. **The default implementation reads the
-   * grammar rather than re-deriving it**: an `export_statement` is where exports live in most of these languages,
-   * so **the walk descends into every such node and collects the identifiers under it.** Providers with a different
-   * export syntax override this, **and providers that implement neither get an empty set, which is what the base
-   * `checkExported` already returns for them.**
+   * **The collector reads `export_statement`, which is TypeScript's and JavaScript's syntax and theirs only.**
+   * Returning an empty set for every other language was read by the parse phase as "this file exports nothing", so
+   * `exported` was `false` on **every** declaration of every provider that decides exports from a modifier instead -
+   * on `JodaOrg/joda-time@v2.13.0` the public class `LimitChronology` and its public members all carried
+   * `exported=false`, and reachability had no published surface for Java: 93 findings on a published library. A
+   * provider whose syntax is not `export_statement` returns `null`, and the phase falls back to that provider's own
+   * predicate (`isExported`), cached per name - correct, slower, and only where no single-pass collector exists.
+   *
+   * **The two providers whose syntax it is override this with `exportStatementNames`**, so this default is the
+   * honest answer for every other language rather than a misreading of their files.
    *
    * **It collects rather than verifies**, deliberately: **verifying each candidate with `checkExported` would be
    * `O(candidates x nodes)` and that is the cost being removed.** The equality of this set against the per-symbol
    * predicate is **a test rather than an assumption** - see `exported-names.test.ts`.
    */
-  exportedNames(source: string): Set<string> {
+  exportedNames(_source: string): Set<string> | null {
+    return null;
+  }
+
+  /**
+   * The names inside `export_statement` nodes, collected in one cursor pass - TypeScript and JavaScript's exports.
+   *
+   * **One pass, over the cursor, reading types and text and building nothing.** The walk this replaced descended the
+   * whole tree to find export statements and then descended each one again to collect the identifiers under it - two
+   * recursions over materialised nodes, measured at **15.4 % of a full index** on this repository's own TypeScript.
+   * See `syntax-cursor.ts` for why the cursor is the cheaper instrument. **The same cached tree the predicate uses**,
+   * so a file parsed once is not parsed again here.
+   */
+  protected exportStatementNames(source: string): Set<string> {
     if (!this.parser || !this.languageGrammar) {
       return new Set<string>();
     }
-    // **The same cached tree the predicate uses**, so a file parsed once is not parsed again here.
     const tree = this.cachedTree(source);
     if (!tree) return new Set<string>();
-
-    // **One pass, over the cursor, reading types and text and building nothing.** The walk this replaced descended
-    // the whole tree to find export statements and then descended each one again to collect the identifiers under it -
-    // two recursions over materialised nodes, measured at **15.4 % of a full index** on this repository's own
-    // TypeScript. See `syntax-cursor.ts` for why the cursor is the cheaper instrument.
     return exportedNamesByCursor(tree.rootNode);
   }
 
