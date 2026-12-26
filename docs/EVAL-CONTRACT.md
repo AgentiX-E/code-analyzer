@@ -36433,3 +36433,72 @@ baseline defaults, divergence, `--no-agent-title`, harness and workflow defaults
 
 **4. Cost.** $0 for the pre-registration; the repeat is bounded at **$4** (the §422 draw of this arm cost $1.184366;
 judge pairs cached). **Round total so far: $0.**
+
+### 424 R-356 (2026-12-26): reading — the pre-registered independent repeat clears both floors again (0.4058 / 0.4061) -> `title-repeat-cleared`, the §423 default move executes
+
+**One line.** Run `51937229397` on `26b32cc2` scored 50 of 50 pull requests with the §423 pre-registered inputs (the §421
+inputs unchanged, `agent_title: on`, fresh run id) and read 172 comments / 70 true positives -> all-173 F1 **0.4058**
+and Core-158 F1 **0.4061**, clearing both floors again (+0.0200 all, +0.0326 Core). Under the §423 rule this is
+**`title-repeat-cleared`** at **$0.972253** (ceiling $4): the default move written in §423.2 before the result is
+executed in its own commit; no floor or target moves.
+
+**1. Acceptance.** Run `51937229397` completed `success` (10:51:47 -> 11:42:16 UTC), artifact `martian-harness`
+(`17910077297`, 30,406,238 bytes), head `26b32cc2`. `martian-harness.json`: `prsScored` 50, `prsInGolden` 50,
+`prsWithoutDiff` 0, `totalFindings` 172; `configuration.agent: 'on'`, `agentFold: 'file'`, `agentRounds: 4`,
+`agentDiscovery: 0`, `agentPasses: 1`, `agentCorroboratedFirst: 'off'`, `agentTitle: 'on'`, `emission: 'shipped'`,
+`emissionOrder: 'gate-before-budget'`, `emissionBudget: 7`, `preCapJudged: 'on'`, `scope: 'pull-request'`,
+`laneSet: 'shipped'`, `defectShapes: 'on'`, `contextProjection: 'off'`, `cachePrefix: 'off'`, `remarks: 'off'`,
+`breadth: 'shared'` - every input equals the §423 pre-registration; `agentArm.options.title` true. The run id and
+artifact are a fresh dispatch, not the §421 run `51927222391`. `martian-pool-comparison.json`: `prsScored` 50,
+`judgedPairs` 791, `judgeCached` 791, `judgeUnanswered` 0, judge `deepseek-chat` (`step3_judge_comments`),
+`matchProtocol: maximum-matching`; one arm row (ours - `competitor: off`). Agent counters: 1,829 model calls, 3,803
+tool calls, 275 drafts filed, 4 filtered, 47 folded sites / 115 concerns / 68 comments removed, 49 checkouts,
+`checkoutFailures` 0, `noRepository` 0, `passes: 1`, accounts `{ commented: 182, reviewed-clean: 274, unaccounted: 112,
+skipped: 105 }`, drops `{ filtered: 4, duplicate: 7, over-budget: 12, snippet-not-found: 2 }`; the pre-cap pool of 182
+candidates emitted 172 at budget 7.
+
+**2. The reading, against the §423 rule.** `martian-field-agent-fold-b7-title-repeat.json` (field row `agentix-e`:
+172 comments / 70 TP / P 0.4070 / R 0.4046 / F1 0.4058) and `readingAt({ matrix, categories, budget: 7 })` on
+`martian-pool-matrix-agent-fold-b7-title-repeat.json`:
+
+| reading                  | comments |  TP | precision | recall | all-173 F1 | Core TP | Core-158 F1 | vs all `0.3858` | vs Core `0.3735` |
+| ------------------------ | -------: | --: | --------: | -----: | ---------: | ------: | ----------: | --------------- | ---------------- |
+| first draw `51927222391` |      171 |  71 |    0.4152 | 0.4104 |     0.4128 |      67 |      0.4073 | clears +0.0270  | clears +0.0338   |
+| **repeat `51937229397`** |      172 |  70 |    0.4070 | 0.4046 | **0.4058** |      67 |  **0.4061** | clears +0.0200  | clears +0.0326   |
+
+| committed single-pass folded budget-7 draws |               all-173 F1 |              Core-158 F1 | clears both |
+| ------------------------------------------- | -----------------------: | -----------------------: | ----------- |
+| R-336 / R-337 / R-348                       | 0.3784 / 0.3669 / 0.3573 | 0.3899 / 0.3653 / 0.3554 | 0 / 3       |
+| R-355 first title draw / **R-356 repeat**   |      0.4128 / **0.4058** |      0.4073 / **0.4061** | **2 / 2**   |
+
+The five committed draws mean 0.3842 / 0.3848 (clearing 2 / 5); the two title draws mean 0.4093 / 0.4067. The repeat
+differs from the first by +1 comment, -1 true positive, F1 -0.0070 and Core F1 -0.0012 (precision 0.4152 -> 0.4070,
+recall 0.4104 -> 0.4046) and clears both floors with margin +0.0200 / +0.0326.
+
+**3. Decision and action.** §423's first outcome fired (both floors cleared again -> `title-repeat-cleared`): the
+default move written in §423.2 is executed in its own commit - `SHIPPED_AGENT_OPTIONS.title = true`,
+`BASELINE_AGENT_OPTIONS.title` stays `false`, `AGENT_ARM_DIVERGENCE` becomes `['allowOffDiff', 'title']`, CLI `review
+pr --agent` reads the pull request title by default with `--no-agent-title` to turn it off, `MARTIAN_AGENT_TITLE` and the
+`martian-harness.yml` input `agent_title` default `on` (an explicit `off` still reproduces the pre-title prompt byte for
+byte). No floor or target moves: Martian all-173 >= 0.3858 / Core-158 >= 0.3735, AACR >= 0.3739 (ours 0.4081,
+competitor on our LLM 0.2144), the competitor's same-LLM Martian reading 0.2591, and EMSE 0.9827 vs 0.8671 are
+unchanged.
+
+**4. Cases.** `the-title-repeat-is-read-against-its-pre-registered-rule` (5): byte rebuild, pin (fresh run, pinned
+first draw, configuration, 27 checks), both outcomes of the rule including the default-move branch, 19 tampered-record
+refusals, and refusals of a non-independent run, an off-configuration harness, a wrong field row and a missed first
+draw. `the-title-repeat-rebuilds-from-its-committed-files` (7): CLI `--check` byte-idempotent, `--assert` green,
+scratch `--out`, flipped verdict refused by both, tampered harness refused, missing arguments. The repeat is read by
+`scripts/martian-agent-title-repeat.mjs` without a model call and checked in CI by
+`.github/workflows/martian-agent-title-repeat.yml`.
+
+**5. Cost.** Generation spend **$0.972253** (1,829 calls; 12,598,540 prompt / 318,166 completion tokens; 59.85 % cache
+hit; cache-neutral $2.080681), 791 judge pairs all cached (no judge spend), inside the $4 ceiling. **Round total:
+$0.972253.**
+
+**6. Artifacts.** `benchmarks/martian-harness-agent-fold-b7-title-repeat.json`,
+`benchmarks/martian-pool-comparison-agent-fold-b7-title-repeat.json`,
+`benchmarks/martian-pool-matrix-agent-fold-b7-title-repeat.json`,
+`benchmarks/martian-field-agent-fold-b7-title-repeat.json` (derived by `scripts/martian-field.mjs --from <artifact>
+--precap on --run 51937229397 --artifact 17910077297`) and `benchmarks/martian-agent-title-repeat.json`. §423 and every
+earlier record stand.

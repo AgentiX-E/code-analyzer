@@ -174,11 +174,8 @@ function fieldChecksOf({ field, reading, pin }) {
   };
 }
 
-/**
- * **The draw read against §421's pre-registered rule.** The reading is the committed matrix at budget 7 over the
- * golden corpus; the verdict is the one rule, applied to those two numbers and nothing else.
- */
-export function titleDrawOf({ matrix, harness, field, categories, pin = TITLE_DRAW_PINS }) {
+/** **The shared reading of one title run**: checks, matrix reading, clears, field row and counters. */
+export function readTitleRun({ matrix, harness, field, categories, pin = TITLE_DRAW_PINS }) {
   const reading = readingAt({ matrix, categories, budget: pin.budget });
   const armOptions = harness?.agentArm?.options ?? null;
   const checks = checksOf({
@@ -203,8 +200,34 @@ export function titleDrawOf({ matrix, harness, field, categories, pin = TITLE_DR
     );
   const clearedAll = reading.f1 >= FLOORS.all;
   const clearedCore = reading.coreF1 >= FLOORS.core;
-  const both = clearedAll && clearedCore;
   const counters = harness?.agentArm?.counters ?? {};
+  return {
+    reading,
+    checks: allChecks,
+    clears: { all: clearedAll, core: clearedCore, both: clearedAll && clearedCore },
+    fieldRow: fieldPart.row,
+    counters: {
+      modelCalls: counters.modelCalls ?? null,
+      toolCalls: counters.toolCalls ?? null,
+      draftsFiled: counters.draftsFiled ?? null,
+      foldedSites: counters.foldedSites ?? null,
+      checkouts: counters.checkouts ?? null,
+    },
+  };
+}
+
+/**
+ * **The draw read against §421's pre-registered rule.** The reading is the committed matrix at budget 7 over the
+ * golden corpus; the verdict is the one rule, applied to those two numbers and nothing else.
+ */
+export function titleDrawOf({ matrix, harness, field, categories, pin = TITLE_DRAW_PINS }) {
+  const { reading, checks, clears, fieldRow, counters } = readTitleRun({
+    matrix,
+    harness,
+    field,
+    categories,
+    pin,
+  });
   return {
     version: TITLE_DRAW_VERSION,
     section: pin.section,
@@ -227,7 +250,7 @@ export function titleDrawOf({ matrix, harness, field, categories, pin = TITLE_DR
       coreGoldens: pin.coreGoldens,
     },
     configuration: { ...EXPECTED_CONFIGURATION },
-    checks: allChecks,
+    checks,
     reading: {
       comments: reading.comments,
       truePositives: reading.truePositives,
@@ -241,17 +264,11 @@ export function titleDrawOf({ matrix, harness, field, categories, pin = TITLE_DR
       coreRecall: reading.coreRecall,
       coreF1: reading.coreF1,
     },
-    clears: { all: clearedAll, core: clearedCore, both },
-    fieldRow: fieldPart.row,
-    counters: {
-      modelCalls: counters.modelCalls ?? null,
-      toolCalls: counters.toolCalls ?? null,
-      draftsFiled: counters.draftsFiled ?? null,
-      foldedSites: counters.foldedSites ?? null,
-      checkouts: counters.checkouts ?? null,
-    },
-    verdict: both ? TITLE_DRAW_DECISIONS.cleared : TITLE_DRAW_DECISIONS.missed,
-    next: both
+    clears,
+    fieldRow,
+    counters,
+    verdict: clears.both ? TITLE_DRAW_DECISIONS.cleared : TITLE_DRAW_DECISIONS.missed,
+    next: clears.both
       ? 'title-floor-cleared: the title prompt cleared both floors on its pre-registered fresh draw; it is a ' +
         'default-move candidate, but no default, floor or target moves before an independent repeat'
       : 'title-floor-missed: the title prompt missed at least one floor on its pre-registered fresh draw; the arm ' +

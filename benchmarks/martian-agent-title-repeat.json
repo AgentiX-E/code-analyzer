@@ -1,0 +1,263 @@
+{
+  "version": "martian-agent-title-repeat-v1",
+  "section": 423,
+  "key": "R-356",
+  "run": {
+    "id": "51937229397",
+    "artifact": "17910077297"
+  },
+  "firstDraw": {
+    "run": {
+      "id": "51927222391",
+      "artifact": "17905344568"
+    },
+    "verdict": "title-floor-cleared",
+    "f1": 0.4128,
+    "coreF1": 0.4073
+  },
+  "budget": 7,
+  "floors": {
+    "all": 0.3858,
+    "core": 0.3735
+  },
+  "rule": "The independent repeat is read at budget 7 over the Martian 50-PR / 173-golden corpus (core 158) with the §421 inputs unchanged (agent_title: on) on a fresh run id. Both floors cleared again (all-173 F1 >= 0.3858 and Core-158 F1 >= 0.3735) -> title-repeat-cleared: the §423 default move is executed exactly as pre-registered; either floor missed -> title-repeat-missed: the default does not move and the title stays opt-in. No floor or target moves either way.",
+  "defaultMove": {
+    "moved": true,
+    "changes": [
+      "SHIPPED_AGENT_OPTIONS.title = true; BASELINE_AGENT_OPTIONS.title stays false; AGENT_ARM_DIVERGENCE becomes ['allowOffDiff', 'title']",
+      "CLI review pr --agent reads the pull request title by default (agentTitle absent = the shipped default true); --no-agent-title turns it off",
+      "MARTIAN_AGENT_TITLE default on and the martian-harness.yml input agent_title default on; an explicit off still reproduces the pre-title prompt byte for byte",
+      "the knob cases assert the shipped default true, the baseline false, the divergence list and the --no-agent-title path; every earlier measurement record stands unchanged",
+      "no floor or target moves"
+    ]
+  },
+  "source": {
+    "corpus": "benchmarks/martian/golden_comments",
+    "matrix": "benchmarks/martian-pool-matrix-agent-fold-b7-title-repeat.json",
+    "harness": "benchmarks/martian-harness-agent-fold-b7-title-repeat.json",
+    "field": "benchmarks/martian-field-agent-fold-b7-title-repeat.json",
+    "firstDraw": "benchmarks/martian-agent-title-draw.json",
+    "pullRequests": 50,
+    "goldens": 173,
+    "coreGoldens": 158
+  },
+  "configuration": {
+    "remarks": "off",
+    "breadth": "shared",
+    "laneSet": "shipped",
+    "defectShapes": "on",
+    "contextProjection": "off",
+    "cachePrefix": "off",
+    "emission": "shipped",
+    "emissionBudget": 7,
+    "preCapJudged": "on",
+    "scope": "pull-request",
+    "agent": "on",
+    "agentFold": "file",
+    "agentRounds": 4,
+    "agentDiscovery": 0,
+    "agentPasses": 1,
+    "agentCorroboratedFirst": "off",
+    "agentTitle": "on"
+  },
+  "checks": [
+    {
+      "name": "remarks",
+      "ok": true,
+      "expected": "off",
+      "actual": "off"
+    },
+    {
+      "name": "breadth",
+      "ok": true,
+      "expected": "shared",
+      "actual": "shared"
+    },
+    {
+      "name": "laneSet",
+      "ok": true,
+      "expected": "shipped",
+      "actual": "shipped"
+    },
+    {
+      "name": "defectShapes",
+      "ok": true,
+      "expected": "on",
+      "actual": "on"
+    },
+    {
+      "name": "contextProjection",
+      "ok": true,
+      "expected": "off",
+      "actual": "off"
+    },
+    {
+      "name": "cachePrefix",
+      "ok": true,
+      "expected": "off",
+      "actual": "off"
+    },
+    {
+      "name": "emission",
+      "ok": true,
+      "expected": "shipped",
+      "actual": "shipped"
+    },
+    {
+      "name": "emissionBudget",
+      "ok": true,
+      "expected": 7,
+      "actual": 7
+    },
+    {
+      "name": "preCapJudged",
+      "ok": true,
+      "expected": "on",
+      "actual": "on"
+    },
+    {
+      "name": "scope",
+      "ok": true,
+      "expected": "pull-request",
+      "actual": "pull-request"
+    },
+    {
+      "name": "agent",
+      "ok": true,
+      "expected": "on",
+      "actual": "on"
+    },
+    {
+      "name": "agentFold",
+      "ok": true,
+      "expected": "file",
+      "actual": "file"
+    },
+    {
+      "name": "agentRounds",
+      "ok": true,
+      "expected": 4,
+      "actual": 4
+    },
+    {
+      "name": "agentDiscovery",
+      "ok": true,
+      "expected": 0,
+      "actual": 0
+    },
+    {
+      "name": "agentPasses",
+      "ok": true,
+      "expected": 1,
+      "actual": 1
+    },
+    {
+      "name": "agentCorroboratedFirst",
+      "ok": true,
+      "expected": "off",
+      "actual": "off"
+    },
+    {
+      "name": "agentTitle",
+      "ok": true,
+      "expected": "on",
+      "actual": "on"
+    },
+    {
+      "name": "armOptions.title",
+      "ok": true,
+      "expected": true,
+      "actual": true
+    },
+    {
+      "name": "prsScored",
+      "ok": true,
+      "expected": 50,
+      "actual": 50
+    },
+    {
+      "name": "prsWithoutDiff",
+      "ok": true,
+      "expected": 0,
+      "actual": 0
+    },
+    {
+      "name": "totalFindings",
+      "ok": true,
+      "expected": 172,
+      "actual": 172
+    },
+    {
+      "name": "field.run",
+      "ok": true,
+      "expected": "51937229397/17910077297",
+      "actual": "51937229397/17910077297"
+    },
+    {
+      "name": "field.agentTitle",
+      "ok": true,
+      "expected": "on",
+      "actual": "on"
+    },
+    {
+      "name": "field.corpus",
+      "ok": true,
+      "expected": "50/173",
+      "actual": "50/173"
+    },
+    {
+      "name": "field.candidates",
+      "ok": true,
+      "expected": 172,
+      "actual": 172
+    },
+    {
+      "name": "field.truePositives",
+      "ok": true,
+      "expected": 70,
+      "actual": 70
+    },
+    {
+      "name": "field.f1",
+      "ok": true,
+      "expected": 0.4058,
+      "actual": 0.4058
+    }
+  ],
+  "reading": {
+    "comments": 172,
+    "truePositives": 70,
+    "goldens": 173,
+    "precision": 0.407,
+    "recall": 0.4046,
+    "f1": 0.4058,
+    "coreTruePositives": 67,
+    "coreGoldens": 158,
+    "corePrecision": 0.3895,
+    "coreRecall": 0.4241,
+    "coreF1": 0.4061
+  },
+  "clears": {
+    "all": true,
+    "core": true,
+    "both": true
+  },
+  "fieldRow": {
+    "candidates": 172,
+    "tp": 70,
+    "fp": 102,
+    "fn": 103,
+    "precision": 0.407,
+    "recall": 0.4046,
+    "f1": 0.4058
+  },
+  "counters": {
+    "modelCalls": 1829,
+    "toolCalls": 3803,
+    "draftsFiled": 275,
+    "foldedSites": 47,
+    "checkouts": 49
+  },
+  "verdict": "title-repeat-cleared",
+  "next": "title-repeat-cleared: the title prompt cleared both floors again on its pre-registered independent repeat; the §423 default move is executed (SHIPPED_AGENT_OPTIONS.title = true, CLI reads the title by default with --no-agent-title to turn it off, MARTIAN_AGENT_TITLE and agent_title default on); no floor or target moves"
+}

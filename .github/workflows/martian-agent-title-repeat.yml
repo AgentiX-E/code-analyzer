@@ -1,0 +1,47 @@
+name: Martian Agent Title Repeat
+
+# **The §423 independent repeat of the title draw read from its committed files, against the rule fixed before it ran.**
+#
+# §422 read the pre-registered fresh title draw at 0.4128 / 0.4073 -> `title-floor-cleared` and forbade any default
+# move before an independent repeat. §423 pre-registered the repeat - the §421 inputs unchanged on a fresh run id -
+# with the exact default move written down in advance. This job recomputes the committed record from the repeat's
+# matrix, harness artifact, field record and the first draw, byte for byte, and asserts the pre-registered rule
+# against those numbers. No model call, no spend.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [master]
+    paths:
+      - 'scripts/martian-agent-title-repeat.mjs'
+      - 'scripts/martian-agent-title-repeat.d.mts'
+      - 'scripts/martian-agent-title-draw.mjs'
+      - 'benchmarks/martian-agent-title-repeat.json'
+      - 'benchmarks/martian-agent-title-draw.json'
+      - 'benchmarks/martian-pool-matrix-agent-fold-b7-title-repeat.json'
+      - 'benchmarks/martian-harness-agent-fold-b7-title-repeat.json'
+      - 'benchmarks/martian-field-agent-fold-b7-title-repeat.json'
+      - 'benchmarks/martian/golden_comments/**'
+      - 'scripts/martian-agent-order.mjs'
+      - 'scripts/martian-agent-floor.mjs'
+      - 'scripts/martian-pooled-price.mjs'
+      - 'scripts/lib/**'
+      - 'tests/unit/scripts/the-title-repeat-is-read-against-its-pre-registered-rule.test.ts'
+      - 'tests/e2e/the-title-repeat-rebuilds-from-its-committed-files.test.ts'
+      - '.github/workflows/martian-agent-title-repeat.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  title-repeat:
+    name: Read the title repeat
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out the tree
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Recompute the repeat record byte for byte
+        run: node scripts/martian-agent-title-repeat.mjs --check benchmarks/martian-agent-title-repeat.json
+      - name: Assert the repeat against its pre-registered rule
+        run: node scripts/martian-agent-title-repeat.mjs --assert benchmarks/martian-agent-title-repeat.json
