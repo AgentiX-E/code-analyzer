@@ -438,6 +438,81 @@ describe('the published surface', () => {
     expect(report.published.map((symbol) => symbol.name)).toEqual(['Flask', 'test_client']);
   });
 
+  it('publishes the public members of an exported function constructor', () => {
+    // **Preact's `Component`**: `BaseComponent.prototype.setState = function ...` is how the package states a method
+    // on a constructor that is a `function`, not a `class`. Before this case the owner candidates were only `Class`
+    // nodes, so `setState` and `forceUpdate` were reported dead on `preactjs/preact@10.25.4`.
+    const ctor = makeNode({
+      name: 'Component',
+      file: 'src/index.js',
+      label: 'Function',
+      language: 'javascript',
+      exported: true,
+    });
+    const setState = makeNode({
+      name: 'setState',
+      file: 'src/index.js',
+      language: 'javascript',
+      enclosingClass: 'Component',
+    });
+    const privateMethod = makeNode({
+      name: '_render',
+      file: 'src/index.js',
+      language: 'javascript',
+      enclosingClass: 'Component',
+    });
+    const report = computeReachability(
+      makeGraph(
+        [ctor, setState, privateMethod],
+        [{ from: setState.id, to: setState.id, type: 'CALLS' }],
+      ),
+    );
+    expect(report.dead.map((symbol) => symbol.name)).toEqual(['_render']);
+    expect(report.published.map((symbol) => symbol.name).sort()).toEqual(['Component', 'setState']);
+    expect(report.published.find((symbol) => symbol.name === 'setState')?.because).toContain(
+      'public member of the published class `Component`',
+    );
+  });
+
+  it('resolves a function constructor across files only when it is the one candidate', () => {
+    const ctor = makeNode({
+      name: 'Component',
+      file: 'src/index.js',
+      label: 'Function',
+      language: 'javascript',
+      exported: true,
+    });
+    const member = makeNode({
+      name: 'setState',
+      file: 'src/component.js',
+      language: 'javascript',
+      enclosingClass: 'Component',
+    });
+    const unique = computeReachability(
+      makeGraph([ctor, member], [{ from: member.id, to: member.id, type: 'CALLS' }]),
+    );
+    expect(unique.published.map((symbol) => symbol.name).sort()).toEqual(['Component', 'setState']);
+
+    // Two function constructors of that name in two other files and no import to break the tie is a coin toss.
+    const other = makeNode({
+      name: 'Component',
+      file: 'src/legacy.js',
+      label: 'Function',
+      language: 'javascript',
+      exported: false,
+    });
+    const member2 = makeNode({
+      name: 'setState',
+      file: 'src/component.js',
+      language: 'javascript',
+      enclosingClass: 'Component',
+    });
+    const ambiguous = computeReachability(
+      makeGraph([ctor, other, member2], [{ from: member2.id, to: member2.id, type: 'CALLS' }]),
+    );
+    expect(ambiguous.dead.map((symbol) => symbol.name).sort()).toEqual(['Component', 'setState']);
+  });
+
   it('does not publish a symbol outside a package the repository ships', () => {
     const example = makeNode({
       name: 'create_app',

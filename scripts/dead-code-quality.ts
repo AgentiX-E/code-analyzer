@@ -42,7 +42,7 @@ interface RepoArgument {
   package: string;
 }
 
-type Lang = 'python' | 'typescript';
+type Lang = 'python' | 'typescript' | 'javascript';
 
 interface Finding {
   file: string;
@@ -183,10 +183,11 @@ function parseTsPrune(output: string, root: string): Finding[] {
  */
 function ruleFor(finding: Finding, pkg: string): string {
   const file = finding.file;
-  if (file === `${pkg}/index.ts` || file === `${pkg}/index.tsx` || file === 'index.ts') {
+  const base = file.slice(file.lastIndexOf('/') + 1);
+  if (/^index\.[cm]?[jt]sx?$/.test(base) && (file === base || file === `${pkg}/${base}`)) {
     return 'published: the package entry re-exports it, so it is the API';
   }
-  if (/\.d\.ts$/.test(file)) {
+  if (/\.d\.[cm]?ts$/.test(file)) {
     return 'declared: a stub describes code that lives elsewhere';
   }
   if (/(^|\/)(__tests__|tests?|specs?)\//.test(file) || /\.(test|spec)\.[cm]?[jt]sx?$/.test(file)) {
@@ -232,7 +233,12 @@ async function measure(repo: RepoArgument, language: Lang): Promise<Record<strin
   // **The same universe the competitor is given.** vulture reads `.py` and nothing else, so a JavaScript file shipped
   // inside a Python package — `werkzeug/debug/shared/debugger.js` is one — is a symbol set it cannot have an opinion
   // about. Counting those against it would be measuring the file filter rather than the detector.
-  const ownLanguage = language === 'python' ? /\.py$/ : /\.[cm]?[jt]sx?$/;
+  const ownLanguage =
+    language === 'python'
+      ? /\.py$/
+      : language === 'javascript'
+        ? /\.(js|jsx|mjs|cjs)$/
+        : /\.[cm]?[jt]sx?$/;
   const inUniverse = (filePath: string): boolean =>
     (filePath.startsWith(`${packageRoot}${sep}`) || filePath === packageRoot) &&
     ownLanguage.test(filePath);
@@ -463,8 +469,8 @@ async function measure(repo: RepoArgument, language: Lang): Promise<Record<strin
 
 async function main(): Promise<void> {
   const language = arg('lang') as Lang;
-  if (language !== 'python' && language !== 'typescript')
-    throw new Error(`--lang must be python or typescript`);
+  if (language !== 'python' && language !== 'typescript' && language !== 'javascript')
+    throw new Error(`--lang must be python, typescript or javascript`);
   // **Optional, because each repository may name its own package** with `path@package`.
   const pkg = args('package')[0] ?? '';
   const out = arg('out', 'benchmarks/dead-code.json');
@@ -554,11 +560,11 @@ async function main(): Promise<void> {
     })),
     comment:
       'Story 10 measured against the reference dead-code tool of each language — vulture for Python, ts-prune for ' +
-      'TypeScript — on the same checkouts, the same package and the same universe. Both sides are scored over the ' +
-      "oracle's decidable universe and nothing else: private functions for Python, module-scope declarations for " +
-      'TypeScript, with a re-export from the package entry counting as publication. Claims outside that universe are ' +
-      'neither right nor wrong and are reported as `outside`. The public half is reported as the disagreement it is, ' +
-      'with the root that keeps each symbol alive.',
+      'TypeScript and JavaScript — on the same checkouts, the same package and the same universe. Both sides are ' +
+      "scored over the oracle's decidable universe and nothing else: private functions for Python, module-scope " +
+      'declarations for TypeScript and JavaScript, with a re-export from the package entry counting as publication. ' +
+      'Claims outside that universe are neither right nor wrong and are reported as `outside`. The public half is ' +
+      'reported as the disagreement it is, with the root that keeps each symbol alive.',
     rows,
     byRepo,
     assertionLoad,

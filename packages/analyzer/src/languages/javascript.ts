@@ -112,6 +112,17 @@ export class JavaScriptProvider extends TreeSitterBaseProvider {
     return last.type === 'property_identifier' || last.type === 'identifier' ? last.text : null;
   }
 
+  /** The constructor whose prototype a member assignment extends — `BaseComponent` in `BaseComponent.prototype.m`. */
+  private prototypeOwnerOf(left: TreeSitterSyntaxNode): string | undefined {
+    if (left.type !== 'member_expression') return undefined;
+    const target = namedChildrenOf(left)[0];
+    if (target === undefined || target.type !== 'member_expression') return undefined;
+    const property = namedChildrenOf(target)[1];
+    if (property === undefined || property.text !== 'prototype') return undefined;
+    const owner = namedChildrenOf(target)[0];
+    return owner === undefined || owner.type !== 'identifier' ? undefined : owner.text;
+  }
+
   protected override walkAndCapture(node: TreeSitterSyntaxNode, captures: UnifiedCapture[]): void {
     const nodeType = node.type;
 
@@ -178,9 +189,13 @@ export class JavaScriptProvider extends TreeSitterBaseProvider {
     } else if (nodeType === 'method_definition') {
       const nameNode = this.findNamedChild(node, 'property_identifier');
       if (nameNode) {
+        // **Only a class declaration names a container here.** A class expression's simple name is local to one
+        // file, and recording it as a declared container gave two files' `ThrowErr.render` methods the same
+        // qualified name - Preact's tests declare that class expression twice and the dump phase refused the graph.
+        // A declaration's methods are filed under it by containment anyway; an expression's methods are not.
         const container = this.findContainerNode(node);
         let containerName: string | undefined;
-        if (container) {
+        if (container?.type === 'class_declaration') {
           const cn = this.findNamedChild(container, 'identifier');
           if (cn) containerName = cn.text;
         }
@@ -220,6 +235,13 @@ export class JavaScriptProvider extends TreeSitterBaseProvider {
       ) {
         const assigned = this.assignedName(left);
         if (assigned) {
+          // **`X.prototype.m = function () {…}` is a method of `X`, stated the same way TypeScript states it.**
+          // Preact's `BaseComponent.prototype.setState = function …` and `forceUpdate` are public methods of the
+          // exported `Component`, and before this the JavaScript provider named two module-scope functions nothing
+          // connected to the constructor - so the dead-code pass reported both as unreachable on a real library.
+          // Only a constructor has a `prototype`, so only that spelling names a container; `app.use = …` stays a
+          // plain member assignment because `app` is a variable.
+          const owner = this.prototypeOwnerOf(left);
           captures.push({
             tag: CAPTURE_TAGS.FUNCTION_DEF,
             text: left.text,
@@ -228,10 +250,14 @@ export class JavaScriptProvider extends TreeSitterBaseProvider {
             startByte: left.startIndex,
             endByte: left.endIndex,
             name: assigned,
+            // **The membership fact, not the naming one.** `containerName` renames a declaration's qualified name to
+            // `<owner>.<member>` and two test files' local `ThrowErr.prototype.render = function …` then share one
+            // name; `enclosingClass` is what the reachability pass reads, and a file-scoped qualified name is unique.
             properties: {
               filePath: this.filePath,
               assignedTo: left.text,
               async: String(right.text.trimStart().startsWith('async')),
+              ...(owner === undefined ? {} : { enclosingClass: owner }),
             },
           });
         }

@@ -328,20 +328,33 @@ function membersOf(graph: KnowledgeGraph): Members {
   // **The container the parsers record is `enclosingClass`, a simple name**, so it is resolved against the classes in
   // the member's own file first and against the unique class of that name second: a repository may declare two
   // classes called `Builder` in two files, and a method in one of them belongs to the one beside it.
-  const classesByName = new Map<string, GraphNode[]>();
+  //
+  // **A JavaScript constructor is often a `function`, not a `class`.** `X.prototype.m = function …` is the same
+  // declaration in both languages, and Preact's exported `Component` is a function whose `setState` and
+  // `forceUpdate` were reported dead because only `Class` nodes were candidates. The spelling that produces
+  // `enclosingClass` is a `prototype`, which only a constructor has, so admitting functions here cannot claim a
+  // member for an object-literal or receiver name.
+  const ownersByName = new Map<string, GraphNode[]>();
   for (const node of graph.nodes.values()) {
-    if (node.label !== 'Class') continue;
-    const known = classesByName.get(node.name);
-    if (known === undefined) classesByName.set(node.name, [node]);
+    if (node.label !== 'Class' && node.label !== 'Function') continue;
+    const known = ownersByName.get(node.name);
+    if (known === undefined) ownersByName.set(node.name, [node]);
     else known.push(node);
   }
 
   for (const node of graph.nodes.values()) {
     const container = node.properties['enclosingClass'];
     if (typeof container !== 'string') continue;
-    const candidates = classesByName.get(container) ?? [];
-    const sameFile = candidates.find((candidate) => candidate.filePath === node.filePath);
-    const owner = sameFile ?? (candidates.length === 1 ? candidates[0] : undefined);
+    const candidates = ownersByName.get(container) ?? [];
+    const sameFile = candidates.filter((candidate) => candidate.filePath === node.filePath);
+    // **A cross-file answer is only taken when there is exactly one candidate**, as before: two classes of the same
+    // name in two files and no import to break the tie is a coin toss, not a resolution. Within the member's own
+    // file a `Class` still wins a tie with a sibling `Function`, and a lone function constructor answers the
+    // `X.prototype.m = function …` form Preact and TypeScript both write.
+    const pool = sameFile.length > 0 ? sameFile : candidates.length === 1 ? candidates : [];
+    const owner =
+      pool.find((candidate) => candidate.label === 'Class') ??
+      (pool.length === 1 ? pool[0] : undefined);
     if (owner !== undefined) add(owner, node);
   }
 
@@ -712,7 +725,7 @@ export function computeReachability(
   // every Flask application calls one of its methods, so a rule keyed on the class's visibility reports the most used
   // object in the framework as dead.
   for (const node of graph.nodes.values()) {
-    if (node.label !== 'Class') continue;
+    if (node.label !== 'Class' && !members.byClass.has(node.id)) continue;
     // **A class with no file is in no package**, so it publishes nothing. The check is here rather than inside
     // `inPublishedTree` because a caller can hand this pass a graph whose nodes were indexed before the structure
     // phase ran, and the answer for such a node is a decision, not a string coercion.

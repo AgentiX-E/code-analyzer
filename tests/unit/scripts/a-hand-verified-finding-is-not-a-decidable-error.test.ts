@@ -59,8 +59,23 @@ function typescriptRow(): unknown {
   };
 }
 
+function javascriptRow(): unknown {
+  return {
+    repo: 'preactjs/preact',
+    language: 'javascript',
+    callEdges: 100,
+    considered: 50,
+    competitorTotal: 43,
+    competitor: 'ts-prune',
+    oursDead: 0,
+    decidable: { oracleDead: 0, ours: { recall: null } },
+    comparison: { competitorOnly: 0 },
+    rows: { agree: [], oursOnly: [], competitorOnly: [] },
+  };
+}
+
 function artifactWith(oracleSays: string): unknown {
-  return { rows: [pythonRow(oracleSays), typescriptRow()] };
+  return { rows: [pythonRow(oracleSays), typescriptRow(), javascriptRow()] };
 }
 
 describe('a hand-verified finding is never a decidable oracle error', () => {
@@ -75,6 +90,15 @@ describe('a hand-verified finding is never a decidable oracle error', () => {
   it('rejects a VERIFIED finding recorded as a decidable referenced error', () => {
     const messages = gate.check(artifactWith('referenced'));
     expect(messages.some((message) => /verified/.test(message) && /referenced/.test(message))).toBe(
+      true,
+    );
+  });
+
+  it('rejects a record with no JavaScript corpus at all', () => {
+    const messages = gate.check({
+      rows: [pythonRow('ambiguous'), typescriptRow()],
+    });
+    expect(messages.some((message) => /no corpus was measured for javascript/.test(message))).toBe(
       true,
     );
   });

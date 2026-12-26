@@ -55,7 +55,7 @@ const require = createRequire(import.meta.url);
 /** The repository's own TypeScript, so the reader parses the grammar the corpus was written in. */
 const ts = require('typescript');
 
-const SOURCE = /\.(ts|tsx|mts|cts)$/;
+const SOURCE = /\.(ts|tsx|mts|cts|js|jsx|mjs|cjs)$/;
 const NOT_SOURCE = /\.d\.ts$/;
 const SKIP = new Set(['node_modules', 'dist', 'build', 'coverage', '.git', 'deno', 'static']);
 
@@ -366,6 +366,10 @@ function findEntry(root, files, declarations) {
     'index.tsx',
     'index.mts',
     'index.cts',
+    'index.js',
+    'index.jsx',
+    'index.mjs',
+    'index.cjs',
     'mod.ts',
     'main.ts',
   ]) {
@@ -378,7 +382,7 @@ function findEntry(root, files, declarations) {
       const value = parsed?.[field];
       if (typeof value !== 'string') continue;
       const cleaned = value.replace(/^(\.\/)+/, '').replace(/\.[cm]?jsx?$/, '');
-      for (const extension of ['.ts', '.tsx', '.mts', '.cts']) {
+      for (const extension of ['.ts', '.tsx', '.mts', '.cts', '.js', '.jsx', '.mjs', '.cjs']) {
         if (relatives.has(`${cleaned}${extension}`)) return `${cleaned}${extension}`;
         if (relatives.has(`${cleaned}/index${extension}`)) return `${cleaned}/index${extension}`;
       }
@@ -402,8 +406,16 @@ function resolveSpecifier(root, fromModule, specifier) {
     `${rel}.tsx`,
     `${rel}.mts`,
     `${rel}.cts`,
+    `${rel}.js`,
+    `${rel}.jsx`,
+    `${rel}.mjs`,
+    `${rel}.cjs`,
     `${rel}/index.ts`,
     `${rel}/index.tsx`,
+    `${rel}/index.js`,
+    `${rel}/index.jsx`,
+    `${rel}/index.mjs`,
+    `${rel}/index.cjs`,
   ]) {
     try {
       if (statSync(join(root, candidate)).isFile()) return candidate;

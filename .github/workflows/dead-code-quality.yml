@@ -8,11 +8,11 @@ name: Dead Code Accuracy
 # `pallets/flask@3.0.3` — nine tenths of a published library, which is a report about the question rather than about
 # the code.
 #
-# This job measures the question the way the field measures it, on four real checkouts, against the reference tool of
-# each language, and against a third reader that shares nothing with either:
+# This job measures the question the way the field measures it, on five real checkouts in three languages, against the
+# reference tool of each language, and against a third reader that shares nothing with either:
 #
-#   * **`vulture`** for Python and **`ts-prune`** for TypeScript — the tools the field actually uses, run on the same
-#     checkout, the same package and the same universe the product is asked about.
+#   * **`vulture`** for Python and **`ts-prune`** for TypeScript and JavaScript — the tools the field actually uses,
+#     run on the same checkout, the same package and the same universe the product is asked about.
 #   * **`scripts/deadcode-oracle.py`** (CPython's `ast`) and **`scripts/deadcode-oracle-ts.mjs`** (the TypeScript parser,
 #     no checker) ask one mechanical question: is this symbol reachable by any route the language offers — a call, a
 #     mention, an import, a re-export from the package entry?
@@ -63,6 +63,7 @@ env:
   WERKZEUG_TAG: '3.0.3'
   ZOD_TAG: 'v3.23.8'
   IOREDIS_TAG: 'v5.4.2'
+  PREACT_TAG: '10.25.4'
 
 jobs:
   python:
@@ -202,9 +203,67 @@ jobs:
           if-no-files-found: error
           retention-days: 90
 
+  javascript:
+    name: ts-prune and the prototype members of a published constructor, on Preact
+    runs-on: ubuntu-latest
+    # **Ten minutes.** Preact's `src/` is 14 ESM files, so the cost is dependency installation and the two oracle walks.
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
+        with:
+          version: 9.15.0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version-file: .nvmrc
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build all packages
+        run: pnpm build
+
+      - name: Fetch the checkout
+        run: |
+          set -euo pipefail
+          mkdir -p benchmarks/corpora
+          cd benchmarks/corpora
+          curl -fsSL "https://codeload.github.com/preactjs/preact/tar.gz/refs/tags/${PREACT_TAG}" -o preact.tgz
+          sha256sum preact.tgz | tee -a "$GITHUB_STEP_SUMMARY"
+          tar xzf preact.tgz
+          ls -d preact-*
+
+      - name: Ask both readers the same question
+        run: |
+          set -euo pipefail
+          preact_dir=$(ls -d benchmarks/corpora/preact-* | head -1)
+          npx tsx scripts/dead-code-quality.ts \
+            --repo "preactjs/preact=$preact_dir@src" \
+            --lang javascript \
+            --out benchmarks/dead-code.json | tee -a "$GITHUB_STEP_SUMMARY"
+          mkdir -p artifact
+          cp benchmarks/dead-code.json artifact/dead-code.json
+
+      - name: Upload the JavaScript half
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: dead-code-javascript
+          # The same single-file layout the Python and TypeScript halves use — see the comment there.
+          path: artifact/dead-code.json
+          if-no-files-found: error
+          retention-days: 90
+
   gate:
-    name: Both halves held to their floors, and to the ceiling
-    needs: [python, typescript]
+    name: Every language held to its floor, and to the ceiling
+    needs: [python, typescript, javascript]
     runs-on: ubuntu-latest
     # **Two minutes**: the gate reads a JSON file. It runs as its own job so that a red floor is one line in the checks
     # list rather than a step inside a job whose name is about measurement.
@@ -233,12 +292,18 @@ jobs:
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: dead-code-typescript
-          # **The two halves are written by separate jobs**, so they are merged here rather than by a third run that
-          # would have to re-index both corpora. The TypeScript artifact lands under a name of its own so that this
-          # step cannot silently overwrite the Python one.
+          # **Each half is written by a separate job**, so they are merged here rather than by a third run that
+          # would have to re-index every corpus. Each artifact lands under a name of its own so that no step can
+          # silently overwrite another language.
           path: ts-half
 
-      - name: Merge the two halves into one record
+      - name: Download the JavaScript half
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: dead-code-javascript
+          path: js-half
+
+      - name: Merge the halves into one record
         run: |
           set -euo pipefail
           node - <<'NODE' | tee -a "$GITHUB_STEP_SUMMARY"
@@ -255,12 +320,14 @@ jobs:
           };
           const python = read('py-half/dead-code.json');
           const typescript = read('ts-half/dead-code.json');
-          const rows = [...python.rows, ...typescript.rows].sort((a, b) =>
+          const javascript = read('js-half/dead-code.json');
+          const rows = [...python.rows, ...typescript.rows, ...javascript.rows].sort((a, b) =>
             String(a.repo).localeCompare(String(b.repo)),
           );
           const merged = {
             ...python,
             typescriptMeasuredAt: typescript.measuredAt,
+            javascriptMeasuredAt: javascript.measuredAt,
             languages: [...new Set(rows.map((row) => String(row.language)))].sort(),
             corpora: rows.map((row) => ({
               repo: String(row.repo),
@@ -269,10 +336,12 @@ jobs:
             })),
             rows,
             byRepo: Object.fromEntries(
-              Object.entries(python.byRepo ?? {}).concat(Object.entries(typescript.byRepo ?? {})),
+              Object.entries(python.byRepo ?? {})
+                .concat(Object.entries(typescript.byRepo ?? {}))
+                .concat(Object.entries(javascript.byRepo ?? {})),
             ),
           };
-          if (merged.corpora.length !== 4 || merged.languages.length !== 2) {
+          if (merged.corpora.length !== 5 || merged.languages.length !== 3) {
             console.error(`merged record has ${merged.corpora.length} corpora and ${merged.languages.length} languages`);
             process.exit(1);
           }

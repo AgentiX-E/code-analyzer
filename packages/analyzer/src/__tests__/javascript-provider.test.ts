@@ -333,6 +333,16 @@ describe('JavaScriptProvider', () => {
       expect(methods[0]!.containerName).toBeUndefined();
     });
 
+    it('leaves containerName undefined for a method of a class expression', () => {
+      // **A class expression's name is local to the one file that declares it.** Two files in Preact's tests each
+      // declare `const ThrowErr = class { render() {} }`; naming that container produced the same qualified name
+      // twice and the dump phase refused the graph.
+      const captures = provider.parse('const ThrowErr = class { render() {} };', 'test.js');
+      const methods = captures.filter((c) => c.tag === CAPTURE_TAGS.METHOD_DEF);
+      expect(methods).toHaveLength(1);
+      expect(methods[0]!.containerName).toBeUndefined();
+    });
+
     it('records an empty baseClasses for `extends null`', () => {
       const captures = provider.parse('class C extends null {}', 'test.js');
       const classes = captures.filter((c) => c.tag === CAPTURE_TAGS.CLASS_DEF);
@@ -748,6 +758,34 @@ describe('a function assigned to a member', () => {
     );
     expect(defs.map((def) => def.name)).toEqual(['handle']);
     expect(defs[0]!.properties?.['assignedTo']).toBe('Router.prototype.handle');
+  });
+
+  it('names the constructor whose prototype the member extends', () => {
+    // **The membership fact a published constructor's members are kept alive by**: `BaseComponent.prototype.setState
+    // = function () {}` makes `setState` a public member of `BaseComponent`, so reachability has to see the owner.
+    // Only `enclosingClass` is written - `containerName` would rename the qualified name and collide across files.
+    const defs = functionDefs(
+      'BaseComponent.prototype.setState = function (state) {\n  this.state = state;\n};\n',
+    );
+    expect(defs).toHaveLength(1);
+    expect(defs[0]!.name).toBe('setState');
+    expect(defs[0]!.properties?.['enclosingClass']).toBe('BaseComponent');
+    expect(defs[0]!.containerName).toBeUndefined();
+  });
+
+  it('leaves enclosingClass off an assignment that is not a prototype member', () => {
+    const defs = functionDefs('app.use = function use(fn) {\n  return fn;\n};\n');
+    expect(defs).toHaveLength(1);
+    expect(defs[0]!.properties?.['enclosingClass']).toBeUndefined();
+  });
+
+  it('leaves enclosingClass off a prototype member whose owner is not an identifier', () => {
+    expect(functionDefs('getCtor().prototype.run = function () {};\n')).toHaveLength(1);
+    expect(
+      functionDefs('getCtor().prototype.run = function () {};\n')[0]!.properties?.[
+        'enclosingClass'
+      ],
+    ).toBeUndefined();
   });
 
   it('is a definition when the right side is an arrow function', () => {

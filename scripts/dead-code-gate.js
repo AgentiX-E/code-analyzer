@@ -50,6 +50,12 @@ const FLOORS = {
   // **Nothing.** `zod` publishes every name it declares through `src/index.ts`, so a finding here is a finding about
   // this product's resolution rather than about zod.
   'colinhacks/zod': { findings: 0, recall: null, confirmed: 0 },
+  // **JavaScript measured on Preact's ESM source (`src/`, 14 files, a decidable universe of 33 declarations).** Zero
+  // findings is the correct answer here: the oracle's universe holds no dead declaration and the exported
+  // `Component`'s `setState` / `forceUpdate` are public prototype members of an exported constructor. `ts-prune`
+  // reported 43 lines on the same checkout, all outside the universe (33 entry re-exports or `.d.ts` declarations,
+  // 10 not considered live by either surface).
+  'preactjs/preact': { findings: 0, recall: null, confirmed: 0 },
   // **Two became zero.** Both were `get` and `set`, the accessors of an object literal passed to
   // `Object.defineProperty` — a member of a value nobody can name, which is not a declaration.
   //
@@ -102,9 +108,9 @@ function check(artifact) {
     return messages;
   }
   const languages = new Set(rows.map((row) => String(row.language)));
-  for (const language of ['python', 'typescript']) {
+  for (const language of ['python', 'typescript', 'javascript']) {
     if (!languages.has(language)) {
-      messages.push(`no corpus was measured for ${language}: half the feature is unmeasured`);
+      messages.push(`no corpus was measured for ${language}: that language is unmeasured`);
     }
   }
 

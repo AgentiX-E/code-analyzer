@@ -36547,3 +36547,80 @@ vs 0.8671. Every committed measurement record and draw stands unchanged.
 
 **4. Cost.** $0 - no model call; the shipped default adds one GitHub metadata read per `review pr --agent`, and
 `--no-agent-title` (or a non-agent review) adds none.
+
+### 426 R-357 (2026-12-26): dead code measured in a third language — JavaScript on `preactjs/preact@10.25.4`, zero findings against 43 for `ts-prune`, and the two product defects the checkout exposed
+
+**One line.** The Story 10 measurement now covers **five checkouts in three languages**. On Preact's ESM source (`src/`, 14
+files, a decidable universe of 33 module-scope declarations) the product reports **0 findings** where `ts-prune@0.10.3` reports **43**, every one
+of them outside the decidable universe (33 explained as an entry re-export or a `.d.ts` declaration the oracle does not
+count, 10 recorded as not live under either surface); 22 public members of the exported `Component` constructor are kept
+alive because a prototype method of a published constructor is its public API. Getting there exposed **two real product
+defects**: a `X.prototype.m = function` member had no owning constructor the reachability pass could read, and a class
+expression's method took a shared container name that collided across files.
+
+**1. What changed** (product and measurement):
+
+1. `packages/analyzer/src/languages/javascript.ts`: an assignment to `X.prototype.m = function` or an arrow now records
+   `enclosingClass: X` on the function capture (through `prototypeOwnerOf`, which only accepts an identifier owner and
+   the literal `prototype` property). It deliberately does **not** write `containerName`: `containerName` rewrites the
+   qualified name to `<owner>.<member>`, and two files' local `ThrowErr.prototype.render` would share one name.
+2. `packages/analyzer/src/languages/javascript.ts`: a `method_definition` takes `containerName` only from a
+   `class_declaration`, never from a class expression. Preact's tests declare `const ThrowErr = class { render() {} }`
+   twice; recording the class expression's local name as a container gave both methods the same qualified name and the
+   dump phase rejected the graph (`node "project:dead-code:preactjs/preact:ThrowErr.render" already exists`).
+3. `packages/intelligence/src/impact/reachability.ts`: `membersOf` admits `Function` nodes beside `Class` nodes as
+   owner candidates for `enclosingClass`. A same-file tie still picks the `Class`; a lone same-file candidate answers
+   `X.prototype.m = function`; a cross-file answer is taken only when there is exactly one candidate.
+4. `packages/intelligence/src/impact/reachability.ts`: the published-member roots now also cover a published function
+   constructor that has members (`node.label !== 'Class' && !members.byClass.has(node.id)`), so `setState` and
+   `forceUpdate` on the exported `Component` function are published as `a public member of the published class
+\`Component\``while the private`_internal` stays a finding.
+5. `scripts/deadcode-oracle-ts.mjs`: source matching accepts `.js`, `.jsx`, `.mjs`, `.cjs` (and still excludes
+   `.d.ts`, `.d.mts`, `.d.cts`); entry lookup adds `index.js`, `index.jsx`, `index.mjs`, `index.cjs`; `package.json`
+   `source`/`module`/`main`/`types` lookup and specifier resolution try the JavaScript extensions.
+6. `scripts/dead-code-quality.ts`: `--lang javascript` runs the JavaScript oracle over `.js`/`.jsx`/`.mjs`/`.cjs` and
+   scores `ts-prune` on the same universe as TypeScript (module-scope declarations). `--lang` accepts python, typescript
+   or javascript and rejects anything else.
+7. `scripts/dead-code-gate.js`: `FLOORS['preactjs/preact'] = { findings: 0, recall: null, confirmed: 0 }`; the language
+   loop now requires a measured corpus for each of `python`, `typescript` and `javascript`, so a record missing any
+   language fails.
+8. `.github/workflows/dead-code-quality.yml`: a third measurement job (`javascript`, fetches `preactjs/preact` tag
+   `10.25.4`) and a merge that requires **5 corpora / 3 languages**; the gate job now needs all three language jobs.
+
+**2. The measurement** (`benchmarks/dead-code.json`, merged from the three language runs):
+
+| repo               | language   | ours  | precision / recall | competitor | competitor findings | explained | oracle universe / dead | published rescued |
+| ------------------ | ---------- | ----- | ------------------ | ---------- | ------------------- | --------- | ---------------------- | ----------------- |
+| `pallets/flask`    | python     | 2     | 1 / 1              | vulture    | 64                  | 43/59     | 37 / 1                 | 76                |
+| `pallets/werkzeug` | python     | 2     | 0.5 / 1            | vulture    | 207                 | 104/198   | 107 / 1                | 214               |
+| `colinhacks/zod`   | typescript | 0     | null / null        | ts-prune   | 14                  | 14/14     | 75 / 0                 | 47                |
+| `preactjs/preact`  | javascript | **0** | null / null        | ts-prune   | **43**              | **33/43** | **33 / 0**             | **22**            |
+| `redis/ioredis`    | typescript | 0     | null / null        | ts-prune   | 42                  | 37/42     | 69 / 0                 | 1731              |
+
+On Preact the oracle's decidable universe is **33** private module-scope declarations with **0** oracle-dead and **0**
+findings on both sides, `decidable.universe = 33`, `callEdges = 381`, `considered = 2857`; `ts-prune`'s 43 findings are
+all `outside` the universe (21 stubs in `.d.ts` declarations, 12 re-exports from the package entry, 10 not considered
+live by either surface). `dead-code-gate.js` prints
+`dead-code-gate: 5 corpora held to their floors`; the total assertion load is **4 claims against 370 (1.1 %)**. The
+Preact checkout was also explored as `express@4.21.2`, whose CommonJS `lib/application.js` writes `app.use = function`
+with no exported declarations and on which `ts-prune` reports 0 findings; it is therefore not a comparison corpus.
+
+**3. Cases.** `javascript-provider.test.ts` (+4, 96): a prototype assignment names the constructor in `enclosingClass`
+and not in `containerName`; a non-prototype member assignment leaves `enclosingClass` absent; an assignment whose owner
+is not an identifier leaves it absent; a class-expression method has no `containerName`. `reachability.test.ts` (+2,
+56): a published function constructor keeps its public members and still reports a private prototype method; a
+cross-file function constructor resolves only when unique, and two same-named candidates leave the member dead.
+`a-javascript-constructor-keeps-its-prototype-members.test.ts` (new E2E, 1 test): the shipped pipeline over a real
+directory with an exported `function BaseComponent`, `BaseComponent.prototype.setState`/`forceUpdate`/`_internal`, an
+entry re-export and an uncalled `orphan` keeps `setState`/`forceUpdate` alive and published, keeps `_internal` and
+`orphan` as findings, and records `enclosingClass` without rewriting the qualified name. `javascript-provider`,
+`reachability`, `dead-code-e2e` (27), the gate case (+1, 4) and the register page case (33) are green: 9 files / 238
+tests.
+
+**4. What did not move.** Every floor and target is unchanged: Martian all-173 >= 0.3858 / Core-158 >= 0.3735, AACR >=
+0.3739 (ours 0.4081, competitor same-LLM 0.2144), competitor same-LLM Martian 0.2591, EMSE 0.9827 vs 0.8671. The four
+existing corpora keep their measured rows (flask 2, werkzeug 2, zod 0, ioredis 0); the merge only adds the Preact row
+and records `languages: ["javascript", "python", "typescript"]`.
+
+**5. Cost.** $0 for the measurement locally and in CI (all three corpora are fetched from pinned tags and measured with
+the shipped tools); the new CI job fetches one 14-file source tree.
