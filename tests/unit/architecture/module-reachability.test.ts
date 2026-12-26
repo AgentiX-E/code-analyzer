@@ -705,7 +705,9 @@ describe('every module a package compiles is reachable from an entry its manifes
       // **19 since R-287**, which added `components/ArchitecturePanel.tsx`: the seventh dashboard tab that posts a
       // topology to the server route and embeds the compiled page in a sandboxed frame.
       // **21 since R-297**, which added `api/hitl.ts` and `components/HitlReviewPanel.tsx`: the HITL Review tab.
-      web: 21,
+      // **22 since R-351**, which added `components/ToolWorkbench.tsx`: the Tools tab running any MCP tool from the
+      // browser with its JSON arguments, pretty reply and run history.
+      web: 22,
     });
   });
 
