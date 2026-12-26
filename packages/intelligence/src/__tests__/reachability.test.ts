@@ -26,6 +26,8 @@ interface NodeSpec {
   decoratorNames?: string;
   exported?: boolean;
   language?: string;
+  /** Set on a method whose `super` call reaches a base member declared outside the checkout. */
+  externalBaseOverride?: boolean;
 }
 
 let nextId = 1;
@@ -48,6 +50,7 @@ function makeNode(spec: NodeSpec): GraphNode {
       ...(spec.enclosingClass === undefined ? {} : { enclosingClass: spec.enclosingClass }),
       ...(spec.decoratorNames === undefined ? {} : { decoratorNames: spec.decoratorNames }),
       ...(spec.exported === undefined ? {} : { exported: String(spec.exported) }),
+      ...(spec.externalBaseOverride === true ? { externalBaseOverride: 'true' } : {}),
     },
     signature: null,
     docstring: null,
@@ -567,6 +570,73 @@ describe('virtual dispatch, and the edges that are not in the graph', () => {
     expect(report.dead.map((symbol) => `${symbol.filePath}:${String(symbol.startLine)}`)).toEqual([
       'src/pkg/b.py:12',
     ]);
+  });
+
+  it('keeps a private override of an external base alive through a published class', () => {
+    // **`pallets/flask@3.0.3` / `src/flask/wrappers.py`**: `Request` is a published class extending werkzeug's
+    // `Request`, which the checkout does not contain, and it overrides `_load_form_data`. Werkzeug calls
+    // `self._load_form_data()` from its own request code, so the override runs — and the graph cannot see that base.
+    const init = makeFile('src/flask/__init__.py');
+    const wrappers = makeFile('src/flask/wrappers.py');
+    const cls = makeNode({
+      name: 'Request',
+      file: 'src/flask/wrappers.py',
+      label: 'Class',
+      exported: true,
+    });
+    const override = makeNode({
+      name: '_load_form_data',
+      file: 'src/flask/wrappers.py',
+      line: 114,
+      enclosingClass: 'Request',
+      externalBaseOverride: true,
+    });
+    const report = computeReachability(makeGraph([init, wrappers, cls, override], []));
+    expect(report.dead.map((symbol) => symbol.name)).toEqual([]);
+    // The reason names the surface: only code outside the repository can call it.
+    expect(report.published.find((symbol) => symbol.name === '_load_form_data')?.because).toContain(
+      'only code outside this repository can call it',
+    );
+  });
+
+  it('reports the external-base override dead when its class is neither published nor reached', () => {
+    const file = makeFile('src/pkg/helper.py');
+    const cls = makeNode({
+      name: 'Helper',
+      file: 'src/pkg/helper.py',
+      label: 'Class',
+      exported: true,
+    });
+    const override = makeNode({
+      name: '_load_form_data',
+      file: 'src/pkg/helper.py',
+      line: 20,
+      enclosingClass: 'Helper',
+      externalBaseOverride: true,
+    });
+    const report = computeReachability(makeGraph([file, cls, override], []));
+    // **The class is what makes an override reachable.** A class no checkout publishes and nothing instantiates
+    // never runs its override, so the fact that it overrides a base does not keep it alive on its own.
+    expect(report.dead.map((symbol) => symbol.name).sort()).toEqual(['Helper', '_load_form_data']);
+  });
+
+  it('does not publish a private member that overrides nothing', () => {
+    const init = makeFile('src/flask/__init__.py');
+    const wrappers = makeFile('src/flask/wrappers.py');
+    const cls = makeNode({
+      name: 'Request',
+      file: 'src/flask/wrappers.py',
+      label: 'Class',
+      exported: true,
+    });
+    const orphan = makeNode({
+      name: '_orphan',
+      file: 'src/flask/wrappers.py',
+      line: 90,
+      enclosingClass: 'Request',
+    });
+    const report = computeReachability(makeGraph([init, wrappers, cls, orphan], []));
+    expect(report.dead.map((symbol) => symbol.name)).toEqual(['_orphan']);
   });
 
   it('lists a method as its class declares it through HAS_METHOD', () => {

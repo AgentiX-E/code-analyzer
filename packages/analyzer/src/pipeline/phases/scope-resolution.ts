@@ -1535,7 +1535,33 @@ export class ScopeResolutionPhase implements ExecutablePhase {
                     target = member;
                     arm = sup ? 'super' : 'inherited';
                     inheritedFrom = ownerClass;
-                  } else if (!sup) {
+                  } else if (sup) {
+                    // **An override whose base is declared outside the checkout.**
+                    //
+                    // `super().m()` written inside `m` is the source's own proof that this class's `m` overrides a
+                    // base's. When the base is in the graph the edge above reaches it and the inheritance chain
+                    // joins the override to its slot; when it is not - flask's `Request` extends werkzeug's
+                    // `Request`, an imported package this checkout does not contain - the call resolves to nothing
+                    // and the dead-code pass reported `_load_form_data` dead although werkzeug calls
+                    // `self._load_form_data()` on every form access. The class's own method records the fact so the
+                    // reachability pass keeps it alive through the class rather than by guessing from a name.
+                    const override = callables.find(
+                      (symbol) =>
+                        symbol.startLine <= ref.sourceLine && symbol.endLine >= ref.sourceLine,
+                    );
+                    const bases = classIndex.files.get(parsedFile.filePath)?.bases.get(ownerClass);
+                    const external = (bases ?? []).some(
+                      (base) => classNamed(classIndex, base, origin) === undefined,
+                    );
+                    if (override !== undefined && override.name === ref.targetName && external) {
+                      const overrideId = declarationNodeOf(override);
+                      const overrideNode =
+                        overrideId === undefined ? undefined : ctx.graph?.nodes.get(overrideId);
+                      if (overrideNode !== undefined) {
+                        overrideNode.properties['externalBaseOverride'] = 'true';
+                      }
+                    }
+                  } else {
                     // **And a name the class does not declare may be a member of a class that *contains* it.** Java
                     // resolves a simple name in the nearest enclosing type before it looks further out, so
                     // `Builder.setDirectory`'s `toPath(directory, null)` names `DeferredFileOutputStream`'s private

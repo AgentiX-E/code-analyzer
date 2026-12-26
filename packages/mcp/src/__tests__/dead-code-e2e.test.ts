@@ -30,6 +30,8 @@ function node(spec: {
   line?: number | null;
   enclosingClass?: string;
   exported?: boolean;
+  /** Set on a method whose `super` call reaches a base member declared outside the checkout. */
+  externalBaseOverride?: boolean;
 }): GraphNode {
   const id = nextId++;
   const startLine = spec.line === undefined ? id : spec.line;
@@ -47,6 +49,7 @@ function node(spec: {
       filePath: spec.file,
       ...(spec.enclosingClass === undefined ? {} : { enclosingClass: spec.enclosingClass }),
       ...(spec.exported === undefined ? {} : { exported: String(spec.exported) }),
+      ...(spec.externalBaseOverride === true ? { externalBaseOverride: 'true' } : {}),
     },
     signature: null,
     docstring: null,
@@ -210,6 +213,60 @@ describe('the answer a user gets to "what can never run"', () => {
       entryPoints: ['_migrate_order'],
     });
     expect(text).toContain('0 symbols unreachable');
+  });
+
+  it('keeps an override of a method its base declares outside the checkout out of the findings', () => {
+    // **`pallets/flask@3.0.3`'s `Request._load_form_data`**: the class extends werkzeug's `Request`, which this
+    // checkout does not contain; werkzeug calls `self._load_form_data()` from its own form handling. The resolver
+    // marks the override because `super()._load_form_data()` sits inside it, and the published class keeps it alive.
+    // A private method beside it that overrides nothing stays a finding, so the rule is not "everything private in a
+    // published class survives".
+    const init = node({ name: '__init__.py', file: 'src/shop/__init__.py', label: 'File' });
+    const wrappers = node({ name: 'wrappers.py', file: 'src/shop/wrappers.py', label: 'File' });
+    const request = node({
+      name: 'Request',
+      file: 'src/shop/wrappers.py',
+      label: 'Class',
+      line: 18,
+      exported: true,
+    });
+    const override = node({
+      name: '_load_form_data',
+      file: 'src/shop/wrappers.py',
+      line: 114,
+      enclosingClass: 'Request',
+      externalBaseOverride: true,
+    });
+    const helper = node({
+      name: 'attach_enctype_error_multidict',
+      file: 'src/shop/wrappers.py',
+      line: 130,
+    });
+    const orphan = node({
+      name: '_orphan',
+      file: 'src/shop/wrappers.py',
+      line: 20,
+      enclosingClass: 'Request',
+    });
+    const text = formatDeadCodeReport(
+      graphOf(
+        storeOf(
+          [init, wrappers, request, override, helper, orphan],
+          [edge(override, helper, 'CALLS')],
+        ).store,
+        PROJECT,
+      ),
+      { projectId: PROJECT },
+    );
+    expect(text).toContain('1 symbol unreachable');
+    expect(text).toContain('`_orphan`');
+    // **The findings list names only the orphan.** The override sits in the published section, with the reason a
+    // reader can check: werkzeug's own code calls it.
+    const findings = text.slice(0, text.indexOf('### Not called here'));
+    expect(findings).not.toContain('`_load_form_data`');
+    const publishedSection = text.slice(text.indexOf('### Not called here'));
+    expect(publishedSection).toContain('`_load_form_data`');
+    expect(publishedSection).toContain('only code outside this repository can call it');
   });
 
   it('truncates to the asked-for count and says how many are left', () => {

@@ -573,6 +573,18 @@ export function computeReachability(
     }
   }
 
+  // **An override of a method its base declares outside this checkout.**
+  //
+  // `super().m()` written inside `m` is proof the class overrides a base member; when the base lives outside the
+  // checkout — flask's `Request` extending werkzeug's `Request` — the graph has no class node to join the override
+  // to, so the resolver marks the method and **the class is what keeps it alive**: an instance of the class runs the
+  // base library's code, which dispatches to the override. A class nothing reaches and nothing publishes keeps its
+  // override dead, so the link is from the class rather than a root on the method.
+  for (const [memberId, home] of members.classOf) {
+    if (graph.nodes.get(memberId)?.properties['externalBaseOverride'] !== 'true') continue;
+    link(home.classId, memberId);
+  }
+
   // **One name, one binding.** See `bindingSlots`: an overload set and a property's getter and setter are written as
   // several declarations and mean one callable, so a name that reaches one reaches the others.
   for (const group of bindingSlots(graph)) {
