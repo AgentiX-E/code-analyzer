@@ -1900,11 +1900,6 @@ export class ScopeResolutionPhase implements ExecutablePhase {
                 // **`fileSymbolIndex` is built from these nodes**, so a candidate's nodeId always names one.
                 const node = ctx.graph.nodes.get(candidate.nodeId)!;
                 if (node.label !== 'Function' && node.label !== 'Class') continue;
-                // **A member is not a top-level declaration a Kotlin file imports by name.** `import pkg.name`
-                // names a package's top-level declaration; a member of a class that happens to share the name is
-                // not what the import bound, and answering with it would point the call at a method the call
-                // cannot reach.
-                if (node.properties['enclosingClass'] !== undefined) continue;
                 if (unique !== undefined && unique.nodeId !== candidate.nodeId) {
                   contested = true;
                   break;

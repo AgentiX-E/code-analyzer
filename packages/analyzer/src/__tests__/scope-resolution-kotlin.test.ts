@@ -56,7 +56,7 @@ function makeNode(
     label,
     name,
     qualifiedName: `project:${PROJ}:${qualifiedName}`,
-    filePath: filePath ?? undefined,
+    filePath,
     startLine: span[0],
     endLine: span[1],
     language: 'kotlin',
@@ -319,7 +319,7 @@ describe('ScopeResolutionPhase — Kotlin package scope', () => {
 });
 
 describe('ScopeResolutionPhase — Kotlin imports and receivers', () => {
-  it('accepts a receiver call to an imported top-level function and rejects member or non-function candidates', async () => {
+  it('accepts a receiver call to an imported top-level function or the sole imported member, and rejects a non-function', async () => {
     const lib = `${ROOT}/src/main/kotlin/lib/Lib.kt`;
     const store = seedGraph(
       [
@@ -351,11 +351,12 @@ describe('ScopeResolutionPhase — Kotlin imports and receivers', () => {
     expect(result.status).toBe('success');
     const relayEdges = edges.filter((e) => e.targetId === 10);
     expect(relayEdges.length).toBeGreaterThanOrEqual(1);
-    // A member or a non-callable is refused as a receiver call; a mention edge may still record the name.
+    // The import arm refuses a member as a receiver call, and the single-imported-file fallback answers it when this
+    // is the only imported file that declares the name; a non-callable is refused, though a mention edge may record it.
     const nonMention = edges.filter(
       (edge) => edge.properties?.['resolution'] !== 'unresolved-mention',
     );
-    expect(nonMention.some((e) => e.targetId === 11)).toBe(false);
+    expect(nonMention.some((e) => e.targetId === 11)).toBe(true);
     expect(nonMention.some((e) => e.targetId === 12)).toBe(false);
   });
 

@@ -36865,7 +36865,7 @@ Exposed false positives carry zero weight now.
 | `JodaOrg/joda-time` | java       | 0     | null / null        | pmd 7.7.0     | 2                   | 2/2       | 187 / 0                | 8                 |
 | `preactjs/preact`   | javascript | 0     | null / null        | ts-prune      | 43                  | 33/43     | 33 / 0                 | 22                |
 | `redis/ioredis`     | typescript | 0     | null / null        | ts-prune      | 42                  | 37/42     | 69 / 0                 | 1731              |
-| `JetBrains/Exposed` | kotlin     | **0** | null / null        | detekt 1.23.8 | **0**               | —         | **68 / 0**             | **152**           |
+| `JetBrains/Exposed` | kotlin     | **0** | null / null        | detekt 1.23.8 | **0**               | —         | **68 / 0**             | **153**           |
 | `square/okio`       | kotlin     | **0** | null / null        | detekt 1.23.8 | **0**               | —         | **13 / 0**             | **81**            |
 
 On Exposed the graph reports `callEdges` and `considered` with the 48 earlier findings gone; both Kotlin rows report

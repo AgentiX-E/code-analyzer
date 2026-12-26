@@ -1,12 +1,7 @@
 {
-  "measuredAt": "2026-12-26T17:30:40.505Z",
+  "measuredAt": "2026-12-26T18:22:49.973Z",
   "languages": ["java", "javascript", "kotlin", "python", "typescript"],
   "corpora": [
-    {
-      "repo": "colinhacks/zod",
-      "package": "src",
-      "language": "typescript"
-    },
     {
       "repo": "JetBrains/Exposed",
       "package": "exposed-core/src/main/kotlin",
@@ -16,6 +11,11 @@
       "repo": "JodaOrg/joda-time",
       "package": "src/main/java",
       "language": "java"
+    },
+    {
+      "repo": "colinhacks/zod",
+      "package": "src",
+      "language": "typescript"
     },
     {
       "repo": "pallets/flask",
@@ -43,8 +43,170 @@
       "language": "kotlin"
     }
   ],
-  "comment": "Story 10 measured against the reference dead-code tool of each language — vulture for Python, ts-prune for TypeScript and JavaScript, PMD 7 (UnusedPrivateMethod) for Java, detekt 1.23.8 (UnusedPrivateMember) for Kotlin — on the same checkouts, the same package and the same universe. Both sides are scored over the oracle's decidable universe and nothing else: private functions for Python and Kotlin, module-scope declarations for TypeScript and JavaScript, private methods for Java, with a re-export from the package entry counting as publication. Claims outside that universe are neither right nor wrong and are reported as `outside`. The public half is reported as the disagreement it is, with the root that keeps each symbol alive.",
+  "comment": "Story 10 measured against the reference dead-code tool of each language \u2014 vulture for Python, ts-prune for TypeScript and JavaScript, PMD 7 (UnusedPrivateMethod) for Java, detekt 1.23.8 (UnusedPrivateMember) for Kotlin \u2014 on the same checkouts, the same package and the same universe. Both sides are scored over the oracle's decidable universe and nothing else: private functions for Python and Kotlin, module-scope declarations for TypeScript and JavaScript, private methods for Java, with a re-export from the package entry counting as publication. Claims outside that universe are neither right nor wrong and are reported as `outside`. The public half is reported as the disagreement it is, with the root that keeps each symbol alive.",
   "rows": [
+    {
+      "repo": "JetBrains/Exposed",
+      "package": "exposed-core/src/main/kotlin",
+      "language": "kotlin",
+      "indexedMs": 11377,
+      "nodes": 16049,
+      "edges": 124161,
+      "roots": 2917,
+      "rootsByKind": {
+        "published": 1803,
+        "entry": 527,
+        "test": 579,
+        "route": 8
+      },
+      "considered": 3719,
+      "callEdges": 12625,
+      "oursDead": 0,
+      "publishedRescued": 153,
+      "competitor": "detekt",
+      "competitorVersion": "1.23.8",
+      "competitorTotal": 0,
+      "comparison": {
+        "agree": 0,
+        "oursOnly": 0,
+        "competitorOnly": 0,
+        "agreement": null
+      },
+      "rows": {
+        "agree": [],
+        "oursOnly": [],
+        "competitorOnly": []
+      },
+      "decidable": {
+        "universe": 68,
+        "oracleDead": 0,
+        "ours": {
+          "correct": 0,
+          "wrong": 0,
+          "outside": 0,
+          "ambiguous": 0,
+          "missed": 0,
+          "precision": null,
+          "recall": null
+        },
+        "competitor": {
+          "correct": 0,
+          "wrong": 0,
+          "outside": 0,
+          "ambiguous": 0,
+          "missed": 0,
+          "precision": null,
+          "recall": null
+        }
+      },
+      "overall": {
+        "ours": {
+          "correct": 0,
+          "wrong": 0,
+          "outside": 0,
+          "ambiguous": 0,
+          "missed": 0,
+          "precision": null,
+          "recall": null
+        },
+        "competitor": {
+          "correct": 0,
+          "wrong": 0,
+          "outside": 0,
+          "ambiguous": 0,
+          "missed": 0,
+          "precision": null,
+          "recall": null
+        }
+      }
+    },
+    {
+      "repo": "JodaOrg/joda-time",
+      "package": "src/main/java",
+      "language": "java",
+      "indexedMs": 36006,
+      "nodes": 43967,
+      "edges": 129898,
+      "roots": 10299,
+      "rootsByKind": {
+        "published": 3956,
+        "entry": 1789,
+        "test": 4554
+      },
+      "considered": 10518,
+      "callEdges": 46528,
+      "oursDead": 0,
+      "publishedRescued": 8,
+      "competitor": "pmd",
+      "competitorVersion": "7.7.0",
+      "competitorTotal": 2,
+      "comparison": {
+        "agree": 0,
+        "oursOnly": 0,
+        "competitorOnly": 2,
+        "agreement": null
+      },
+      "rows": {
+        "agree": [],
+        "oursOnly": [],
+        "competitorOnly": [
+          {
+            "file": "src/main/java/org/joda/time/chrono/LimitChronology.java",
+            "line": 272,
+            "name": "convertField",
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
+          },
+          {
+            "file": "src/main/java/org/joda/time/chrono/ZonedChronology.java",
+            "line": 231,
+            "name": "convertField",
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
+          }
+        ]
+      },
+      "decidable": {
+        "universe": 187,
+        "oracleDead": 0,
+        "ours": {
+          "correct": 0,
+          "wrong": 0,
+          "outside": 0,
+          "ambiguous": 0,
+          "missed": 0,
+          "precision": null,
+          "recall": null
+        },
+        "competitor": {
+          "correct": 0,
+          "wrong": 0,
+          "outside": 0,
+          "ambiguous": 2,
+          "missed": 0,
+          "precision": null,
+          "recall": null
+        }
+      },
+      "overall": {
+        "ours": {
+          "correct": 0,
+          "wrong": 0,
+          "outside": 0,
+          "ambiguous": 0,
+          "missed": 0,
+          "precision": null,
+          "recall": null
+        },
+        "competitor": {
+          "correct": 0,
+          "wrong": 0,
+          "outside": 0,
+          "ambiguous": 2,
+          "missed": 0,
+          "precision": null,
+          "recall": null
+        }
+      }
+    },
     {
       "repo": "colinhacks/zod",
       "package": "src",
@@ -198,168 +360,6 @@
           "wrong": 0,
           "outside": 14,
           "ambiguous": 0,
-          "missed": 0,
-          "precision": null,
-          "recall": null
-        }
-      }
-    },
-    {
-      "repo": "JetBrains/Exposed",
-      "package": "exposed-core/src/main/kotlin",
-      "language": "kotlin",
-      "indexedMs": 12207,
-      "nodes": 16038,
-      "edges": 123381,
-      "roots": 2917,
-      "rootsByKind": {
-        "published": 1803,
-        "entry": 527,
-        "test": 579,
-        "route": 8
-      },
-      "considered": 3719,
-      "callEdges": 12535,
-      "oursDead": 0,
-      "publishedRescued": 152,
-      "competitor": "detekt",
-      "competitorVersion": "1.23.8",
-      "competitorTotal": 0,
-      "comparison": {
-        "agree": 0,
-        "oursOnly": 0,
-        "competitorOnly": 0,
-        "agreement": null
-      },
-      "rows": {
-        "agree": [],
-        "oursOnly": [],
-        "competitorOnly": []
-      },
-      "decidable": {
-        "universe": 68,
-        "oracleDead": 0,
-        "ours": {
-          "correct": 0,
-          "wrong": 0,
-          "outside": 0,
-          "ambiguous": 0,
-          "missed": 0,
-          "precision": null,
-          "recall": null
-        },
-        "competitor": {
-          "correct": 0,
-          "wrong": 0,
-          "outside": 0,
-          "ambiguous": 0,
-          "missed": 0,
-          "precision": null,
-          "recall": null
-        }
-      },
-      "overall": {
-        "ours": {
-          "correct": 0,
-          "wrong": 0,
-          "outside": 0,
-          "ambiguous": 0,
-          "missed": 0,
-          "precision": null,
-          "recall": null
-        },
-        "competitor": {
-          "correct": 0,
-          "wrong": 0,
-          "outside": 0,
-          "ambiguous": 0,
-          "missed": 0,
-          "precision": null,
-          "recall": null
-        }
-      }
-    },
-    {
-      "repo": "JodaOrg/joda-time",
-      "package": "src/main/java",
-      "language": "java",
-      "indexedMs": 36006,
-      "nodes": 43967,
-      "edges": 129898,
-      "roots": 10299,
-      "rootsByKind": {
-        "published": 3956,
-        "entry": 1789,
-        "test": 4554
-      },
-      "considered": 10518,
-      "callEdges": 46528,
-      "oursDead": 0,
-      "publishedRescued": 8,
-      "competitor": "pmd",
-      "competitorVersion": "7.7.0",
-      "competitorTotal": 2,
-      "comparison": {
-        "agree": 0,
-        "oursOnly": 0,
-        "competitorOnly": 2,
-        "agreement": null
-      },
-      "rows": {
-        "agree": [],
-        "oursOnly": [],
-        "competitorOnly": [
-          {
-            "file": "src/main/java/org/joda/time/chrono/LimitChronology.java",
-            "line": 272,
-            "name": "convertField",
-            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
-          },
-          {
-            "file": "src/main/java/org/joda/time/chrono/ZonedChronology.java",
-            "line": 231,
-            "name": "convertField",
-            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
-          }
-        ]
-      },
-      "decidable": {
-        "universe": 187,
-        "oracleDead": 0,
-        "ours": {
-          "correct": 0,
-          "wrong": 0,
-          "outside": 0,
-          "ambiguous": 0,
-          "missed": 0,
-          "precision": null,
-          "recall": null
-        },
-        "competitor": {
-          "correct": 0,
-          "wrong": 0,
-          "outside": 0,
-          "ambiguous": 2,
-          "missed": 0,
-          "precision": null,
-          "recall": null
-        }
-      },
-      "overall": {
-        "ours": {
-          "correct": 0,
-          "wrong": 0,
-          "outside": 0,
-          "ambiguous": 0,
-          "missed": 0,
-          "precision": null,
-          "recall": null
-        },
-        "competitor": {
-          "correct": 0,
-          "wrong": 0,
-          "outside": 0,
-          "ambiguous": 2,
           "missed": 0,
           "precision": null,
           "recall": null
@@ -2748,8 +2748,8 @@
       "repo": "square/okio",
       "package": "okio/src/commonMain/kotlin",
       "language": "kotlin",
-      "indexedMs": 10698,
-      "nodes": 13105,
+      "indexedMs": 10006,
+      "nodes": 13098,
       "edges": 29571,
       "roots": 2431,
       "rootsByKind": {
@@ -2757,7 +2757,7 @@
         "entry": 863
       },
       "considered": 2997,
-      "callEdges": 3207,
+      "callEdges": 3211,
       "oursDead": 0,
       "publishedRescued": 81,
       "competitor": "detekt",
@@ -2837,7 +2837,7 @@
       "language": "kotlin",
       "package": "exposed-core/src/main/kotlin",
       "findings": 0,
-      "published": 152,
+      "published": 153,
       "oracleUniverse": 68,
       "oracleDead": 0,
       "precision": null,
