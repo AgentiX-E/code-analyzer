@@ -1,5 +1,5 @@
 {
-  "measuredAt": "2026-11-01T13:05:36.876Z",
+  "measuredAt": "2026-12-26T02:44:55.981Z",
   "languages": ["python", "typescript"],
   "corpora": [
     {
@@ -23,26 +23,25 @@
       "language": "typescript"
     }
   ],
-  "comment": "Story 10 measured against the reference dead-code tool of each language — vulture for Python, ts-prune for TypeScript — on the same checkouts, the same package and the same universe. Both sides are scored over the oracle's decidable universe and nothing else: private functions for Python, module-scope declarations for TypeScript, with a re-export from the package entry counting as publication. Claims outside that universe are neither right nor wrong and are reported as `outside`. The public half is reported as the disagreement it is, with the root that keeps each symbol alive. Names defined more than once are recorded as `ambiguous` and removed from the decidable precision denominator, because a per-name oracle cannot arbitrate lexical binding between same-named definitions.",
+  "comment": "Story 10 measured against the reference dead-code tool of each language — vulture for Python, ts-prune for TypeScript — on the same checkouts, the same package and the same universe. Both sides are scored over the oracle's decidable universe and nothing else: private functions for Python, module-scope declarations for TypeScript, with a re-export from the package entry counting as publication. Claims outside that universe are neither right nor wrong and are reported as `outside`. The public half is reported as the disagreement it is, with the root that keeps each symbol alive.",
   "rows": [
     {
       "repo": "colinhacks/zod",
       "package": "src",
       "language": "typescript",
-      "indexedMs": 4503,
-      "nodes": 19192,
-      "edges": 26507,
-      "roots": 1008,
+      "indexedMs": 4900,
+      "nodes": 9192,
+      "edges": 18143,
+      "roots": 1024,
       "rootsByKind": {
-        "published": 792,
-        "test": 206,
-        "entry": 8,
-        "route": 2
+        "published": 808,
+        "test": 208,
+        "entry": 8
       },
-      "considered": 1064,
-      "callEdges": 917,
+      "considered": 1096,
+      "callEdges": 954,
       "oursDead": 0,
-      "publishedRescued": 154,
+      "publishedRescued": 47,
       "competitor": "ts-prune",
       "competitorVersion": "0.10.3",
       "competitorTotal": 14,
@@ -149,6 +148,7 @@
           "correct": 0,
           "wrong": 0,
           "outside": 0,
+          "ambiguous": 0,
           "missed": 0,
           "precision": null,
           "recall": null
@@ -157,6 +157,7 @@
           "correct": 0,
           "wrong": 0,
           "outside": 14,
+          "ambiguous": 0,
           "missed": 0,
           "precision": null,
           "recall": null
@@ -167,6 +168,7 @@
           "correct": 0,
           "wrong": 0,
           "outside": 0,
+          "ambiguous": 0,
           "missed": 0,
           "precision": null,
           "recall": null
@@ -175,6 +177,7 @@
           "correct": 0,
           "wrong": 0,
           "outside": 14,
+          "ambiguous": 0,
           "missed": 0,
           "precision": null,
           "recall": null
@@ -185,28 +188,28 @@
       "repo": "pallets/flask",
       "package": "src/flask",
       "language": "python",
-      "indexedMs": 2233,
-      "nodes": 10748,
-      "edges": 13391,
-      "roots": 1357,
+      "indexedMs": 2703,
+      "nodes": 5976,
+      "edges": 9513,
+      "roots": 1521,
       "rootsByKind": {
         "entry": 632,
         "test": 406,
         "published": 314,
-        "route": 5
+        "route": 169
       },
       "considered": 1564,
-      "callEdges": 452,
-      "oursDead": 3,
-      "publishedRescued": 89,
+      "callEdges": 453,
+      "oursDead": 2,
+      "publishedRescued": 76,
       "competitor": "vulture",
       "competitorVersion": "vulture 2.16",
       "competitorTotal": 64,
       "comparison": {
         "agree": 1,
-        "oursOnly": 2,
+        "oursOnly": 1,
         "competitorOnly": 59,
-        "agreement": 0.3333333333333333
+        "agreement": 0.5
       },
       "rows": {
         "agree": [
@@ -222,12 +225,6 @@
             "name": "_make_timedelta",
             "line": 72,
             "oracleSays": "ambiguous"
-          },
-          {
-            "file": "src/flask/wrappers.py",
-            "name": "_load_form_data",
-            "line": 114,
-            "oracleSays": "referenced"
           }
         ],
         "competitorOnly": [
@@ -592,17 +589,18 @@
         "oracleDead": 1,
         "ours": {
           "correct": 1,
-          "wrong": 1,
+          "wrong": 0,
           "outside": 0,
+          "ambiguous": 1,
           "missed": 0,
-          "precision": 0.5,
-          "recall": 1,
-          "ambiguous": 1
+          "precision": 1,
+          "recall": 1
         },
         "competitor": {
           "correct": 1,
           "wrong": 0,
           "outside": 59,
+          "ambiguous": 0,
           "missed": 0,
           "precision": 1,
           "recall": 1
@@ -611,42 +609,41 @@
       "overall": {
         "ours": {
           "correct": 1,
-          "wrong": 1,
+          "wrong": 0,
           "outside": 0,
+          "ambiguous": 1,
           "missed": 0,
-          "precision": 0.5,
-          "recall": 1,
-          "ambiguous": 1
+          "precision": 1,
+          "recall": 1
         },
         "competitor": {
           "correct": 1,
           "wrong": 0,
           "outside": 59,
+          "ambiguous": 0,
           "missed": 0,
           "precision": 1,
           "recall": 1
         }
-      },
-      "ambiguousNames": ["_check_setup_finished", "_make_timedelta"]
+      }
     },
     {
       "repo": "pallets/werkzeug",
       "package": "src/werkzeug",
       "language": "python",
-      "indexedMs": 4477,
-      "nodes": 22778,
-      "edges": 30247,
-      "roots": 2347,
+      "indexedMs": 5661,
+      "nodes": 12656,
+      "edges": 20069,
+      "roots": 2346,
       "rootsByKind": {
         "entry": 715,
         "published": 1074,
-        "test": 557,
-        "route": 1
+        "test": 557
       },
       "considered": 2326,
-      "callEdges": 1921,
+      "callEdges": 1922,
       "oursDead": 2,
-      "publishedRescued": 225,
+      "publishedRescued": 214,
       "competitor": "vulture",
       "competitorVersion": "vulture 2.16",
       "competitorTotal": 207,
@@ -1868,6 +1865,7 @@
           "correct": 1,
           "wrong": 1,
           "outside": 0,
+          "ambiguous": 0,
           "missed": 0,
           "precision": 0.5,
           "recall": 1
@@ -1876,6 +1874,7 @@
           "correct": 1,
           "wrong": 1,
           "outside": 198,
+          "ambiguous": 0,
           "missed": 0,
           "precision": 0.5,
           "recall": 1
@@ -1886,6 +1885,7 @@
           "correct": 1,
           "wrong": 1,
           "outside": 0,
+          "ambiguous": 0,
           "missed": 0,
           "precision": 0.5,
           "recall": 1
@@ -1894,6 +1894,7 @@
           "correct": 1,
           "wrong": 1,
           "outside": 198,
+          "ambiguous": 0,
           "missed": 0,
           "precision": 0.5,
           "recall": 1
@@ -1904,20 +1905,20 @@
       "repo": "redis/ioredis",
       "package": "lib",
       "language": "typescript",
-      "indexedMs": 91025,
-      "nodes": 99003,
-      "edges": 453024,
-      "roots": 320,
+      "indexedMs": 87796,
+      "nodes": 49683,
+      "edges": 406825,
+      "roots": 323,
       "rootsByKind": {
         "entry": 30,
-        "published": 285,
+        "published": 288,
         "test": 1,
         "route": 4
       },
-      "considered": 2290,
-      "callEdges": 367,
+      "considered": 2293,
+      "callEdges": 391,
       "oursDead": 0,
-      "publishedRescued": 1763,
+      "publishedRescued": 1731,
       "competitor": "ts-prune",
       "competitorVersion": "0.10.3",
       "competitorTotal": 42,
@@ -2192,6 +2193,7 @@
           "correct": 0,
           "wrong": 0,
           "outside": 0,
+          "ambiguous": 0,
           "missed": 0,
           "precision": null,
           "recall": null
@@ -2200,6 +2202,7 @@
           "correct": 0,
           "wrong": 5,
           "outside": 37,
+          "ambiguous": 0,
           "missed": 0,
           "precision": 0,
           "recall": null
@@ -2210,6 +2213,7 @@
           "correct": 0,
           "wrong": 0,
           "outside": 0,
+          "ambiguous": 0,
           "missed": 0,
           "precision": null,
           "recall": null
@@ -2218,6 +2222,7 @@
           "correct": 0,
           "wrong": 5,
           "outside": 37,
+          "ambiguous": 0,
           "missed": 0,
           "precision": 0,
           "recall": null
@@ -2229,11 +2234,11 @@
     "pallets/flask": {
       "language": "python",
       "package": "src/flask",
-      "findings": 3,
-      "published": 89,
+      "findings": 2,
+      "published": 76,
       "oracleUniverse": 37,
       "oracleDead": 1,
-      "precision": 0.5,
+      "precision": 1,
       "recall": 1,
       "competitor": "vulture",
       "competitorFindings": 64,
@@ -2244,7 +2249,7 @@
       "language": "python",
       "package": "src/werkzeug",
       "findings": 2,
-      "published": 225,
+      "published": 214,
       "oracleUniverse": 107,
       "oracleDead": 1,
       "precision": 0.5,
@@ -2258,7 +2263,7 @@
       "language": "typescript",
       "package": "src",
       "findings": 0,
-      "published": 154,
+      "published": 47,
       "oracleUniverse": 75,
       "oracleDead": 0,
       "precision": null,
@@ -2272,7 +2277,7 @@
       "language": "typescript",
       "package": "lib",
       "findings": 0,
-      "published": 1763,
+      "published": 1731,
       "oracleUniverse": 69,
       "oracleDead": 0,
       "precision": null,
@@ -2284,9 +2289,9 @@
     }
   },
   "assertionLoad": {
-    "ours": 5,
+    "ours": 4,
     "competitor": 271,
-    "ratio": 0.01845018450184502
+    "ratio": 0.014760147601476014
   },
-  "typescriptMeasuredAt": "2026-11-01T13:07:27.185Z"
+  "typescriptMeasuredAt": "2026-12-26T02:46:30.676Z"
 }

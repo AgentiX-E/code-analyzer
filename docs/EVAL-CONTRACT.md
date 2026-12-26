@@ -35859,3 +35859,54 @@ $0.964787 R-336 draw of the same arm. **Round total: $0.854042.**
 `benchmarks/martian-field-agent-fold-b7-r7.json` (the field derived by `scripts/martian-field.mjs --from <artifact>
 --precap on --run 51872237905 --artifact 17884911307`); the harness and the matrix are Prettier-formatted as the r6
 files are. §412, §413 and every earlier record stand.
+
+### 415 R-349 (2026-12-26): the dead-code report keeps an override of a method its base declares outside the checkout alive — flask precision 1.0, findings 2, row 32 `DONE`
+
+**One line.** `pallets/flask@3.0.3`'s `Request._load_form_data` overrides werkzeug's `Request._load_form_data` and is
+called by werkzeug's own `self._load_form_data()`; the checkout contains no werkzeug, so `super()._load_form_data()`
+resolved to nothing and the dead-code report named the override dead. The resolver now marks that fact on the method
+(`externalBaseOverride`) and reachability links the class to it, so a published or reached class keeps its external
+base overrides alive while an unreached class's override stays a finding. Flask precision **0.5 → 1.0** and findings
+**3 → 2**; **row 32 moves `PART` → `DONE`** (185 DONE / 4 PART / 168 O / 21 P / 0 C). $0 — no model call.
+
+**1. The rule and why it is sound.** `super().m()` written inside `m` is the source's own proof that the class's `m`
+overrides a base's. `baseMemberOf` already walks the inheritance chain when the base is in the graph; when every
+UNRESOLVED base of the enclosing class is outside the checkout, no class node exists to join the override to the
+hierarchy's virtual slot (`virtualSlots` unions only in-graph `EXTENDS`/`IMPLEMENTS`). Scope resolution therefore
+records `externalBaseOverride: 'true'` on the method node — only when the inner callable's name is the call's target
+name and at least one declared base does not resolve in the graph (`classNamed === undefined`) — and reachability
+adds one link `class → member`. The link starts at the class rather than at a root, so a class nothing publishes and
+nothing instantiates keeps its override dead: the conservative reading is about one live class, not every class. In
+`pallets/flask@3.0.3` the rule moves `_load_form_data` and seven members of `FlaskClient` (which also override
+werkzeug's `Client`) from "published only" to reachable from the executed surface, and the dead set loses exactly
+`_load_form_data`.
+
+**2. Readings before and after (CI merged record, run `51885554534`).**
+
+| corpus             | lang       | ours dead | ours P / R      | reference tool | tool findings | tool P / R | gate ceiling |
+| ------------------ | ---------- | --------: | --------------- | -------------- | ------------: | ---------- | -----------: |
+| `pallets/flask`    | python     | 3 → **2** | 0.5 → **1** / 1 | vulture        |            64 | 1 / 1      |            3 |
+| `pallets/werkzeug` | python     |         2 | 0.5 / 1         | vulture        |           207 | 0.5 / 1    |            2 |
+| `colinhacks/zod`   | typescript |         0 | null            | ts-prune       |            14 | null       |            0 |
+| `redis/ioredis`    | typescript |         0 | null            | ts-prune       |            42 | 0 / null   |            0 |
+
+Ours holds the reference tool's precision on every corpus and is higher on ioredis (`null` decidable claims against a
+0-precision tool), with equal recall where the universe has a positive; assertion load **4 claims against 327 (1.2 %)**.
+The merged artifact also refreshes the stale published counts (`zod` 154 → 47, `ioredis` 1763 → 1731, flask 89 → 76,
+werkzeug 225 → 214) that the committed record carried from an earlier run.
+
+**3. Cases and CI.** `packages/analyzer/src/__tests__/scope-resolution-external-base-override.test.ts` (2): the
+property is written when the base is outside the graph and absent when an in-graph base declares the member.
+`reachability.test.ts` (+3): a published class keeps its external-base override alive with the reason "only code
+outside this repository can call it"; an unreached class's override is dead; a private method that overrides nothing
+is still a finding. `dead-code-e2e.test.ts` (+1, 27): the tool's text names `_orphan` and lists `_load_form_data` in
+the published section, not in the findings. `pnpm typecheck:tests` 0 errors; analyzer + intelligence suites 408 files
+/ 11,935 tests green; `Dead Code Accuracy` `51885554534` success (python, typescript and gate), merged record copied
+to `benchmarks/dead-code.json` and re-gated locally (`4 corpora held to their floors`).
+
+**4. Register and action.** Row 32 is `DONE` (§415); §7 recounts 185 DONE / 4 PART / 189 unit / 189 e2e; page
+regenerated at 189 capabilities / 322,959 bytes. The four remaining `PART` rows are #51, #54, #124 and #169, each
+naming a measured refusal or inconclusive arm rather than an unbuilt feature. No default, floor or target moves:
+`SHIPPED_AGENT_OPTIONS` unchanged, Martian all-173 ≥ 0.3858 / Core-158 ≥ 0.3735, AACR ≥ 0.3739, EMSE 0.9827 vs 0.8671.
+
+**5. Cost.** $0 — four local corpora and CI runs on GitHub-hosted runners; no LLM call. **Round total: $0.**

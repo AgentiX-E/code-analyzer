@@ -63,8 +63,8 @@
   between components that each passed their own tests.</p>
   <ul class="tiles">
     <li><b>189</b><span>capabilities</span></li>
-    <li><b>184</b><span>done</span></li>
-    <li><b>5</b><span>partial</span></li>
+    <li><b>185</b><span>done</span></li>
+    <li><b>4</b><span>partial</span></li>
     <li><b>0</b><span>not built</span></li>
     <li><b>189</b><span>with an end-to-end case</span></li>
     <li><b>168</b><span>ours only</span></li>
@@ -74,8 +74,8 @@
 <nav>
   <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">189</span></button>
   <button data-filter="NONE" aria-pressed="false">Not built <span style="opacity:.6">0</span></button>
-  <button data-filter="PART" aria-pressed="false">Partial <span style="opacity:.6">5</span></button>
-  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">184</span></button>
+  <button data-filter="PART" aria-pressed="false">Partial <span style="opacity:.6">4</span></button>
+  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">185</span></button>
   <button data-filter="C" aria-pressed="false">Competitor only <span style="opacity:.6">0</span></button>
   <button data-filter="no-e2e" aria-pressed="false">No end-to-end case <span style="opacity:.6">0</span></button>
   <input id="q" type="search" placeholder="filter by capability, file or surface" aria-label="filter">
@@ -639,14 +639,14 @@
         <td><span class="state DONE">DONE</span></td>
         <td class="why">DONE (§205) — R-199. TPR and FPR reported on two independently labelled, tag-pinned trees: released v1.2 (f40c618, FPR 0 in all 11 categories) and v1.2beta (2734ae4, TPR 1 in all 11, overall FPR 0.0574). The answer files label both trees identically (0 diffs) and all 2 740 testcode files differ, so the cross-check isolates code. A shared registry names each tree to scorer and gate; the gate refuses a foreign answer-file SHA. The beta precision gap is 76 safe-labelled crypto cases whose beta code hardcodes DESEDE/ECB — a true weak cipher, held at its measured ceiling rather than suppressed. Both artefacts regenerated and gated on the Runner; 5+4 unit and 4 beta E2E cases.</td>
       </tr>
-      <tr data-state="PART" data-who="P" data-e2e="true">
+      <tr data-state="DONE" data-who="P" data-e2e="true">
         <td class="id">32</td>
         <td class="cap">Dead code and unreachable functions<span class="surface">MCP</span></td>
         <td><span class="tag P">public</span></td>
         <td class="proof"><code>finds-a-callee-of-dead-code-dead</code></td>
         <td class="proof"><code>dead-code-e2e</code></td>
-        <td><span class="state PART">PART</span></td>
-        <td class="why">PART — engine, E2E and competitor corpus all exist; the oracle is ambiguity-corrected (§189) and now alias-aware (§197). The last stated gap — ioredis recall 0 — was a false oracle positive: genDebugFunction has 11 call sites under the Debug alias; the product was right and the instrument was wrong. ioredis recall is now null (no decidable dead symbol), the same as zod</td>
+        <td><span class="state DONE">DONE</span></td>
+        <td class="why">DONE (§415) — R-349. The oracle is ambiguity-corrected (§189) and alias-aware (§197), and the last precision gap was a product defect: Request._load_form_data in pallets/flask@3.0.3 overrides werkzeug's method and is called by werkzeug's own self._load_form_data(), but the checkout contains no werkzeug, so super() resolved to nothing and the report called it dead. The resolver now marks a method whose super() call reaches a base member outside the checkout (externalBaseOverride), and reachability links the class to that override so a published or reached class keeps it alive while an unreached class's override stays a finding. Flask precision 0.5 → 1.0, findings 3 → 2 (both hand-verified), recall 1; werkzeug 0.5/1 unchanged; zod and ioredis 0 findings; 4 claims against 327 (1.2 %) with precision equal to or above vulture and ts-prune on every corpus. Cases: scope-resolution-external-base-override (2), reachability +3, dead-code-e2e +1 (27). CI dead-code-quality merged record committed.</td>
       </tr>
       <tr data-state="DONE" data-who="P" data-e2e="true">
         <td class="id">33</td>
