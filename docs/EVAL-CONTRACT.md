@@ -36726,6 +36726,12 @@ Base`, a package-private `Base` and `Helper`, a public `Mode` enum and an `Orpha
     same-package `EXTENDS` / `CALLS` / `ACCESSES` edges, enum `HAS_METHOD` for `values`/`valueOf`, the same-line
     `@Override`, the orphan as the only finding, and the published surface. The register page case now requires six
     corpora and `JodaOrg/joda-time` in the workflow.
+13. CI follow-up: the per-file coverage gate held `packages/analyzer/src/languages/java.ts` at 94.64% branch
+    coverage (< 95%). `exportedNames` dropped two unreachable branches (the redundant tree-null guard after the
+    parser guard — `cachedTree` answers `null` only with no parser, the assertion `isExported` already makes — and the
+    nullable identifier check, mirroring `checkExported`'s `!`), and the parser-less guard is covered by
+    `java-provider.test.ts` (`RegexJavaProvider.exportedNames` returns `null`); every branch of the collector is now
+    covered (192 targeted cases green).
 
 **2. The measurement** (`benchmarks/dead-code.json`, merged from the four language runs):
 

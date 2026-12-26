@@ -1454,8 +1454,9 @@ export class JavaProvider extends TreeSitterBaseProvider {
     if (!this.parser || !this.languageGrammar) {
       return null;
     }
-    const tree = this.cachedTree(source);
-    if (!tree) return null;
+    // **No second guard on the tree**: `cachedTree` answers `null` only when there is no parser, which the guard above
+    // already returned for — the same assertion `isExported` makes on the identical path.
+    const tree = this.cachedTree(source)!;
     const names = new Set<string>();
     const visit = (node: TreeSitterSyntaxNode): void => {
       const nodeType = node.type;
@@ -1467,8 +1468,7 @@ export class JavaProvider extends TreeSitterBaseProvider {
           nodeType === 'constructor_declaration') &&
         this.hasPublicModifier(node)
       ) {
-        const nameNode = this.findChild(node, 'identifier');
-        if (nameNode !== null) names.add(nameNode.text);
+        names.add(this.findChild(node, 'identifier')!.text);
       } else if (nodeType === 'field_declaration' && this.hasPublicModifier(node)) {
         for (const declarator of namedChildrenOf(node)) {
           if (declarator.type !== 'variable_declarator') continue;

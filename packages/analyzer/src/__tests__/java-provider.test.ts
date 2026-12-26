@@ -513,6 +513,13 @@ describe('JavaProvider', () => {
   describe('regex fallback (no parser)', () => {
     const fallback = new RegexJavaProvider();
 
+    it('hands the export question to the predicate when there is no parser', () => {
+      // **The guard `exportedNames` keeps ahead of its tree walk.** Without a parser there is no tree to read, and
+      // `null` is the contract's answer for "ask `isExported` instead of trusting an empty set" — an empty set here
+      // would mark every Java declaration in the file `exported=false`.
+      expect(fallback.exportedNames('public class Foo { }')).toBeNull();
+    });
+
     it('should parse classes, interfaces, enums, and imports', () => {
       const source =
         'public class Foo { }\ninterface Bar { }\nenum Baz { A }\nimport java.util.List;\n';
