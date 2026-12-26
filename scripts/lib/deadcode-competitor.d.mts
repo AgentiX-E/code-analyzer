@@ -15,5 +15,9 @@ export function competitorConfig(
   language: 'python' | 'typescript' | 'javascript',
 ): CompetitorConfig;
 
-/** Throws when `run` recorded a non-zero exit for the competitor instead of a finding list. */
-export function assertCompetitorRan(name: string, raw: string): void;
+/** Throws when `run` recorded an exit code outside `allowedExitCodes` (vulture's 3 means findings). */
+export function assertCompetitorRan(
+  name: string,
+  raw: string,
+  allowedExitCodes?: readonly number[],
+): void;

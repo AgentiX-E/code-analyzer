@@ -280,7 +280,8 @@ async function measure(repo: RepoArgument, language: Lang): Promise<Record<strin
     competitorName = 'vulture';
     competitorVersion = version('vulture', ['--version'], process.cwd());
     const raw = run('vulture', [packageRoot, '--min-confidence', '60'], process.cwd());
-    assertCompetitorRan(competitorName, raw);
+    // **`vulture` exits 3 when it finds unused code**; that is its finding list, not a crash.
+    assertCompetitorRan(competitorName, raw, [3]);
     competitor = parseVulture(raw)
       .map((finding) => ({
         ...finding,

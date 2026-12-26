@@ -79,4 +79,13 @@ describe('a competitor that exited non-zero is not a competitor that found nothi
       assertCompetitorRan('ts-prune', 'src/index.js:1 - render\nsrc/index.js:2 - hydrate\n'),
     ).not.toThrow();
   });
+
+  it("accepts vulture's exit 3 for unused code when it is the allowed finding exit", () => {
+    expect(() =>
+      assertCompetitorRan('vulture', "a.py:1: unused function 'f' (60% confidence)\n<exit 3>", [3]),
+    ).not.toThrow();
+    expect(() => assertCompetitorRan('vulture', 'Traceback\n<exit 1>', [3])).toThrow(
+      /did not complete \(<exit 1>\)/,
+    );
+  });
 });

@@ -41,10 +41,13 @@ export function competitorConfig(repoPath, pkg, language) {
 
 /**
  * Refuse to treat a competitor that exited non-zero as a competitor that found nothing.
+ *
+ * **`vulture` exits 3 when it finds unused code** — its findings on stdout are the normal result, not a crash. Only an
+ * exit code outside `allowedExitCodes` means the tool did not complete.
  */
-export function assertCompetitorRan(name, raw) {
-  const crashed = /<exit \d+>/.exec(raw);
-  if (crashed !== null) {
+export function assertCompetitorRan(name, raw, allowedExitCodes = []) {
+  const crashed = /<exit (\d+)>/.exec(raw);
+  if (crashed !== null && !allowedExitCodes.includes(Number(crashed[1]))) {
     throw new Error(
       `${name} did not complete (${crashed[0]}): ${raw.replace(/\s+/g, ' ').slice(0, 400)}`,
     );
