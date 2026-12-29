@@ -433,12 +433,40 @@ async function startFixtureServer(): Promise<{
   });
 
   const registry = new ToolRegistry();
+  // **The landing screen calls the store on mount**, so the fixture server answers `list_projects` the way the real
+  // one does; a registry that only holds `index_status` turns the default tab into a 404 in the console.
+  registry.register(
+    'list_projects',
+    'Fixture project list for the landing screen',
+    {},
+    async () => ({
+      content: [
+        {
+          type: 'text',
+          text: JSON.stringify({ items: [], total: 0, returned: 0, hasMore: false }),
+        },
+      ],
+    }),
+    'all',
+    'read',
+  );
   registry.register(
     'index_status',
     'Fixture index status for the dashboard shell',
     {},
     async () => ({
-      content: [{ type: 'text', text: JSON.stringify({ nodes: 0, edges: 0, files: 0 }) }],
+      content: [
+        {
+          type: 'text',
+          text: JSON.stringify({
+            projectId: 'fixture',
+            status: 'ready',
+            nodeCount: 0,
+            edgeCount: 0,
+            fileCount: 0,
+          }),
+        },
+      ],
     }),
     'all',
     'read',

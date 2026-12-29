@@ -3,8 +3,30 @@
 // Integrates with HealthCheckRegistry for comprehensive health monitoring.
 
 import type { ServerConfig } from '../server-config.js';
-import type { HealthCheckRegistry } from '@code-analyzer/core';
+import type { HealthCheckRegistry, HealthReport } from '@code-analyzer/core';
 import type { FastifyInstance } from 'fastify';
+
+/**
+ * The registry's health report, plus the two fields that say whose report it is.
+ *
+ * **A health payload that cannot name the service is a payload a client has to complete by guessing.** The registry
+ * measures the process (heap, disk, store, workers) and has no opinion about the service's own name or environment;
+ * those live in the server config, so the route adds them rather than leaving every client to fall back to a literal.
+ * The spread keeps the registry's `status`, `uptime`, `timestamp`, `version` and `checks` array untouched.
+ */
+function healthPayload(
+  health: HealthReport,
+  config: ServerConfig,
+): HealthReport & {
+  name: string;
+  environment: string;
+} {
+  return {
+    ...health,
+    name: config.metadata.name,
+    environment: config.metadata.environment,
+  };
+}
 
 /**
  * Register health check routes.
@@ -26,13 +48,13 @@ export function registerHealthRoutes(
   // Health alias at root-level for simplicity
   app.get('/health', { config: { skipAuth: true } }, async (_req, reply) => {
     const health = await healthRegistry.runAll();
-    return reply.status(200).send(health);
+    return reply.status(200).send(healthPayload(health, config));
   });
 
   // Full health check via registry
   app.get(`${config.apiPrefix}/health`, async (_req, reply) => {
     const health = await healthRegistry.runAll();
-    return reply.status(200).send(health);
+    return reply.status(200).send(healthPayload(health, config));
   });
 
   // Readiness — server is accepting requests and all critical checks pass
@@ -40,7 +62,7 @@ export function registerHealthRoutes(
     const ready = await healthRegistry.readiness();
     const health = await healthRegistry.runAll();
     const statusCode = ready ? 200 : 503;
-    return reply.status(statusCode).send(health);
+    return reply.status(statusCode).send(healthPayload(health, config));
   });
 
   // Root endpoint returns basic info

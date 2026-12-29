@@ -332,6 +332,29 @@ describe('listProjects', () => {
     expect(data.items.every((p: { status: string }) => p.status === 'ready')).toBe(true);
   });
 
+  it('counts each project’s files as distinct paths, ready for the landing total to sum', async () => {
+    const store = new InMemoryGraphStore();
+    store.insertNode(makeNode({ name: 'a', qualifiedName: 'pkg.a', filePath: '/src/a.ts' }));
+    store.insertNode(
+      makeNode({
+        name: 'b',
+        qualifiedName: 'pkg.b',
+        filePath: '/src/a.ts',
+        label: 'Class',
+      }),
+    );
+    store.insertNode(makeNode({ name: 'c', qualifiedName: 'pkg.c', filePath: '/src/b.ts' }));
+    store.insertNode(makeNode({ name: 'd', qualifiedName: 'pkg.d', filePath: null }));
+    store.insertNode(makeNode({ name: 'e', qualifiedName: 'pkg.e', filePath: '' }));
+    const result = await listProjects({}, store);
+    const data = JSON.parse(toolText(result));
+    const own = (
+      data.items as Array<{ projectId: string; nodeCount: number; fileCount: number }>
+    ).find((item) => item.projectId === 'p1');
+    expect(own?.nodeCount).toBe(5);
+    expect(own?.fileCount).toBe(2);
+  });
+
   it('paginates with offset and limit', async () => {
     const store = seedStore(3);
     const result = await listProjects({ limit: 1, offset: 0 }, store);
@@ -427,13 +450,37 @@ describe('deleteProject', () => {
 // ---------------------------------------------------------------------------
 
 describe('indexStatus', () => {
+  interface IndexStatusReport {
+    status: string;
+    nodeCount: number;
+    fileCount: number;
+    labelDistribution?: unknown;
+  }
+
+  // Typed once so the file-count assertions read the report without repeating the untyped JSON walk.
+  const parseIndexStatus = (result: Parameters<typeof toolText>[0]): IndexStatusReport =>
+    JSON.parse(toolText(result)) as IndexStatusReport;
+
   it('reports ready status via ToolContext when nodes exist', async () => {
     const ctx = new ToolContextImpl(seedStore(2));
     const result = await indexStatus({ projectId: 'p1' }, ctx);
-    const data = JSON.parse(toolText(result));
+    const data = parseIndexStatus(result);
     expect(data.status).toBe('ready');
     expect(data.nodeCount).toBe(2);
     expect(data.labelDistribution).toBeDefined();
+    // Both seeded nodes declare the same file, so the report names one file — and the web's Files tile reads it.
+    expect(data.fileCount).toBe(1);
+  });
+
+  it('counts distinct files across the project it was asked about', async () => {
+    const store = new InMemoryGraphStore();
+    store.insertNode(makeNode({ name: 'a', qualifiedName: 'pkg.a', filePath: '/src/a.ts' }));
+    store.insertNode(makeNode({ name: 'b', qualifiedName: 'pkg.b', filePath: '/src/a.ts' }));
+    store.insertNode(makeNode({ name: 'c', qualifiedName: 'pkg.c', filePath: '/src/b.ts' }));
+    const result = await indexStatus({ projectId: 'p1' }, new ToolContextImpl(store));
+    const data = parseIndexStatus(result);
+    expect(data.nodeCount).toBe(3);
+    expect(data.fileCount).toBe(2);
   });
 
   it('reports empty status via ToolContext when no nodes exist', async () => {
@@ -447,9 +494,20 @@ describe('indexStatus', () => {
   it('reports status from a raw store fallback', async () => {
     const store = seedStore(3);
     const result = await indexStatus({ projectId: 'p1' }, store);
-    const data = JSON.parse(toolText(result));
+    const data = parseIndexStatus(result);
     expect(data.status).toBe('ready');
     expect(data.nodeCount).toBe(3);
+    // The direct-store fallback reports the same file count as the context path, from the same nodes.
+    expect(data.fileCount).toBe(1);
+  });
+
+  it('reports no file when the store has no file paths', async () => {
+    const store = new InMemoryGraphStore();
+    store.insertNode(makeNode({ name: 'a', qualifiedName: 'pkg.a', filePath: null }));
+    const result = await indexStatus({ projectId: 'p1' }, store);
+    const data = parseIndexStatus(result);
+    expect(data.nodeCount).toBe(1);
+    expect(data.fileCount).toBe(0);
   });
 
   it('reports empty status from a raw store fallback', async () => {

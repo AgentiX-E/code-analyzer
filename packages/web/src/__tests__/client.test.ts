@@ -8,6 +8,17 @@ import * as clientApi from '../api/client';
 const mockFetch = vi.fn();
 global.fetch = mockFetch as unknown as typeof fetch;
 
+interface ToolCallBody {
+  tool: string;
+  args: Record<string, unknown>;
+}
+
+/** The JSON body of the nth fetch call, typed once so each test reads fields without repeating the walk. */
+function requestBody(callIndex = 0): ToolCallBody {
+  const init = mockFetch.mock.calls[callIndex]?.[1] as RequestInit | undefined;
+  return JSON.parse(init?.body as string) as ToolCallBody;
+}
+
 // ---------------------------------------------------------------------------
 // Health endpoints
 // ---------------------------------------------------------------------------
@@ -43,6 +54,37 @@ describe('getHealth', () => {
     expect(result.status).toBe('ok');
     expect(result.uptime).toBe(123456);
     expect(result.checks.memory.heapUsedMB).toBe(50);
+  });
+
+  it('normalizes the registry payload /api/v1/health actually sends', async () => {
+    mockFetch.mockResolvedValueOnce({
+      ok: true,
+      json: () =>
+        Promise.resolve({
+          status: 'healthy',
+          uptime: 12000,
+          timestamp: '2026-12-29T00:00:00Z',
+          version: '0.1.0',
+          name: 'code-analyzer',
+          environment: 'production',
+          checks: [
+            {
+              name: 'memory-usage',
+              status: 'pass',
+              details: { heapUsed: 1048576, heapTotal: 4194304, rss: 2097152 },
+            },
+          ],
+        }),
+    });
+
+    const result = await client.getHealth();
+    expect(result.status).toBe('ok');
+    expect(result.checks.memory).toEqual({
+      status: 'ok',
+      heapUsedMB: 1,
+      heapTotalMB: 4,
+      rssMB: 2,
+    });
   });
 
   it('should throw ApiError on non-ok response', async () => {
@@ -244,7 +286,7 @@ describe('callTool', () => {
     expect(mockFetch.mock.calls[0]![0]).toBe('/api/v1/tools/call');
 
     // Verify request body
-    const body = JSON.parse(mockFetch.mock.calls[0]![1]!.body as string);
+    const body = requestBody();
     expect(body.tool).toBe('search_code');
     expect(body.args.query).toBe('test');
   });
@@ -256,7 +298,7 @@ describe('callTool', () => {
     });
 
     await client.callTool('list');
-    const body = JSON.parse(mockFetch.mock.calls[0]![1]!.body as string);
+    const body = requestBody();
     expect(body.args).toEqual({});
   });
 
@@ -291,7 +333,39 @@ describe('getIndexStatus', () => {
     client = await import('../api/client.js');
   });
 
-  it('should parse structured index status', async () => {
+  it('reads the count names index_status actually sends', async () => {
+    // The server's index_status names its counts `nodeCount` / `edgeCount` / `fileCount`; a named project is one call.
+    mockFetch.mockResolvedValueOnce({
+      ok: true,
+      json: () =>
+        Promise.resolve({
+          tool: 'index_status',
+          success: true,
+          content: [
+            {
+              type: 'text',
+              text: JSON.stringify({
+                projectId: 'p1',
+                status: 'ready',
+                nodeCount: 100,
+                edgeCount: 200,
+                fileCount: 50,
+              }),
+            },
+          ],
+        }),
+    });
+
+    const result = await client.getIndexStatus('p1');
+    expect(result.nodes).toBe(100);
+    expect(result.edges).toBe(200);
+    expect(result.files).toBe(50);
+    const body = requestBody();
+    expect(body.tool).toBe('index_status');
+    expect(body.args.projectId).toBe('p1');
+  });
+
+  it('still reads the older nodes/edges/files names', async () => {
     mockFetch.mockResolvedValueOnce({
       ok: true,
       json: () =>
@@ -302,10 +376,52 @@ describe('getIndexStatus', () => {
         }),
     });
 
-    const result = await client.getIndexStatus();
+    const result = await client.getIndexStatus('p1');
     expect(result.nodes).toBe(100);
     expect(result.edges).toBe(200);
     expect(result.files).toBe(50);
+  });
+
+  it('sums the project list when no projectId is named', async () => {
+    // **index_status refuses a call without a projectId**, so the whole-graph reading is list_projects summed.
+    mockFetch.mockResolvedValueOnce({
+      ok: true,
+      json: () =>
+        Promise.resolve({
+          tool: 'list_projects',
+          success: true,
+          content: [
+            {
+              type: 'text',
+              text: JSON.stringify({
+                items: [
+                  {
+                    projectId: 'alpha',
+                    nodeCount: 40,
+                    edgeCount: 90,
+                    fileCount: 6,
+                    status: 'ready',
+                  },
+                  { projectId: 'beta', nodeCount: 2, edgeCount: 9, fileCount: 1, status: 'ready' },
+                ],
+                total: 2,
+                returned: 2,
+                hasMore: false,
+              }),
+            },
+          ],
+        }),
+    });
+
+    const result = await client.getIndexStatus();
+    expect(result).toEqual({
+      nodes: 42,
+      edges: 99,
+      files: 7,
+      projects: ['alpha', 'beta'],
+    });
+    const body = requestBody();
+    expect(body.tool).toBe('list_projects');
   });
 
   it('should handle missing fields with zeros', async () => {
@@ -319,7 +435,7 @@ describe('getIndexStatus', () => {
         }),
     });
 
-    const result = await client.getIndexStatus();
+    const result = await client.getIndexStatus('p1');
     expect(result.nodes).toBe(0);
     expect(result.edges).toBe(0);
     expect(result.files).toBe(0);
@@ -330,7 +446,7 @@ describe('getIndexStatus', () => {
       ok: true,
       json: () =>
         Promise.resolve({
-          tool: 'index_status',
+          tool: 'list_projects',
           success: true,
           content: [{ type: 'text', text: 'Not JSON' }],
         }),
@@ -340,6 +456,7 @@ describe('getIndexStatus', () => {
     expect(result.nodes).toBe(0);
     expect(result.edges).toBe(0);
     expect(result.files).toBe(0);
+    expect(result.projects).toEqual([]);
   });
 
   it('should handle empty content array', async () => {
@@ -347,7 +464,7 @@ describe('getIndexStatus', () => {
       ok: true,
       json: () =>
         Promise.resolve({
-          tool: 'index_status',
+          tool: 'list_projects',
           success: true,
           content: [],
         }),
@@ -359,6 +476,26 @@ describe('getIndexStatus', () => {
     expect(result.files).toBe(0);
   });
 
+  it('returns the raw text as a project when index_status answers with prose', async () => {
+    mockFetch.mockResolvedValueOnce({
+      ok: true,
+      json: () =>
+        Promise.resolve({
+          tool: 'index_status',
+          success: false,
+          content: [{ type: 'text', text: 'Missing required parameter: "projectId"' }],
+        }),
+    });
+
+    const result = await client.getIndexStatus('p1');
+    expect(result).toEqual({
+      nodes: 0,
+      edges: 0,
+      files: 0,
+      projects: ['Missing required parameter: "projectId"'],
+    });
+  });
+
   it('should pass projectId when provided', async () => {
     mockFetch.mockResolvedValueOnce({
       ok: true,
@@ -366,13 +503,135 @@ describe('getIndexStatus', () => {
         Promise.resolve({
           tool: 'index_status',
           success: true,
-          content: [{ type: 'text', text: JSON.stringify({ nodes: 1, edges: 0, files: 1 }) }],
+          content: [
+            { type: 'text', text: JSON.stringify({ nodeCount: 1, edgeCount: 0, fileCount: 1 }) },
+          ],
         }),
     });
 
     await client.getIndexStatus('my-project');
-    const body = JSON.parse(mockFetch.mock.calls[0]![1]!.body as string);
+    const body = requestBody();
     expect(body.args.projectId).toBe('my-project');
+  });
+});
+
+describe('normalizeProjects', () => {
+  it('reads the server items envelope, naming projectId as id', () => {
+    const projects = clientApi.normalizeProjects({
+      items: [
+        {
+          projectId: 'tasks',
+          nodeCount: 5,
+          edgeCount: 7,
+          fileCount: 2,
+          status: 'ready',
+        },
+      ],
+      total: 1,
+      returned: 1,
+      hasMore: false,
+    });
+    expect(projects).toEqual([
+      {
+        id: 'tasks',
+        name: 'tasks',
+        path: '',
+        status: 'ready',
+        nodeCount: 5,
+        edgeCount: 7,
+        fileCount: 2,
+      },
+    ]);
+  });
+
+  it('reads a bare legacy array', () => {
+    const projects = clientApi.normalizeProjects([
+      { id: '1', name: 'test', path: '/test', status: 'indexed', timestamp: '2025-01-01' },
+    ]);
+    expect(projects).toEqual([
+      { id: '1', name: 'test', path: '/test', status: 'indexed', timestamp: '2025-01-01' },
+    ]);
+  });
+
+  it('skips entries with no identity and payloads of another shape', () => {
+    expect(clientApi.normalizeProjects({ items: [{ nodeCount: 1 }, null, 'x'] })).toEqual([]);
+    expect(clientApi.normalizeProjects({ nodes: 1 })).toEqual([]);
+    expect(clientApi.normalizeProjects(null)).toEqual([]);
+  });
+});
+
+describe('normalizeHealth', () => {
+  it('reads the registry payload: healthy, an array of checks, bytes in MB', () => {
+    const health = clientApi.normalizeHealth({
+      status: 'healthy',
+      uptime: 65000,
+      timestamp: '2026-12-29T00:00:00Z',
+      version: '0.1.0',
+      name: 'code-analyzer',
+      environment: 'production',
+      checks: [
+        { name: 'disk-space', status: 'pass' },
+        {
+          name: 'memory-usage',
+          status: 'pass',
+          details: {
+            heapUsed: 64 * 1024 * 1024,
+            heapTotal: 512 * 1024 * 1024,
+            rss: 128 * 1024 * 1024,
+          },
+        },
+      ],
+    });
+    expect(health.status).toBe('ok');
+    expect(health.name).toBe('code-analyzer');
+    expect(health.environment).toBe('production');
+    expect(health.checks.server).toEqual({ status: 'ok', uptime: 65000 });
+    expect(health.checks.memory).toEqual({
+      status: 'ok',
+      heapUsedMB: 64,
+      heapTotalMB: 512,
+      rssMB: 128,
+    });
+  });
+
+  it('maps degraded and unhealthy, and a failed memory check is a warning', () => {
+    const health = clientApi.normalizeHealth({
+      status: 'degraded',
+      checks: [{ name: 'memory-usage', status: 'fail', details: { heapUsed: 10, heapTotal: 20 } }],
+    });
+    expect(health.status).toBe('degraded');
+    expect(health.checks.memory.status).toBe('warn');
+    expect(health.checks.memory.rssMB).toBe(0);
+    expect(clientApi.normalizeHealth({ status: 'unhealthy' }).status).toBe('unhealthy');
+    expect(clientApi.normalizeHealth({ status: 'healthy' }).status).toBe('ok');
+  });
+
+  it('passes the legacy object shape through and fills a missing payload with stated defaults', () => {
+    const legacy = clientApi.normalizeHealth({
+      status: 'ok',
+      uptime: 1000,
+      timestamp: 't',
+      version: '1',
+      name: 'n',
+      environment: 'e',
+      checks: {
+        server: { status: 'ok', uptime: 1000 },
+        memory: { status: 'warn', heapUsedMB: 1, heapTotalMB: 2, rssMB: 3 },
+      },
+    });
+    expect(legacy.checks.memory).toEqual({
+      status: 'warn',
+      heapUsedMB: 1,
+      heapTotalMB: 2,
+      rssMB: 3,
+    });
+    const empty = clientApi.normalizeHealth(null);
+    expect(empty).toMatchObject({
+      status: 'unhealthy',
+      name: 'code-analyzer',
+      environment: 'server',
+      checks: { memory: { status: 'warn', heapUsedMB: 0, heapTotalMB: 0, rssMB: 0 } },
+    });
   });
 });
 
@@ -410,7 +669,7 @@ describe('searchCode', () => {
     expect(result.results[0]!.name).toBe('foo');
     expect(result.total).toBe(1);
 
-    const body = JSON.parse(mockFetch.mock.calls[0]![1]!.body as string);
+    const body = requestBody();
     expect(body.args.query).toBe('foo');
     expect(body.args['limit']).toBe(10);
   });
@@ -490,7 +749,7 @@ describe('searchGraph', () => {
     });
 
     await client.searchGraph('*', { limit: 20 });
-    const body = JSON.parse(mockFetch.mock.calls[0]![1]!.body as string);
+    const body = requestBody();
     expect(body.args['limit']).toBe(20);
     expect(body.args['projectId']).toBeUndefined();
   });
@@ -507,7 +766,7 @@ describe('searchGraph', () => {
     });
 
     await client.searchGraph('*', { projectId: 'p1' });
-    const body = JSON.parse(mockFetch.mock.calls[0]![1]!.body as string);
+    const body = requestBody();
     expect(body.args['projectId']).toBe('p1');
   });
 });
@@ -589,7 +848,7 @@ describe('analyzeRepository', () => {
     expect(result.status).toBe('completed');
     expect(result.nodes).toBe(50);
 
-    const body = JSON.parse(mockFetch.mock.calls[0]![1]!.body as string);
+    const body = requestBody();
     expect(body.args.path).toBe('/path/to/repo');
     expect(body.args['projectName']).toBe('my-repo');
   });
@@ -621,7 +880,7 @@ describe('analyzeRepository', () => {
     });
 
     await client.analyzeRepository('/path');
-    const body = JSON.parse(mockFetch.mock.calls[0]![1]!.body as string);
+    const body = requestBody();
     expect(body.args['projectName']).toBeUndefined();
   });
 });

@@ -37004,3 +37004,96 @@ chain (`$.$.helper(`) and a double dot (`1..b(` reads `b`) — and `regex-calls.
 including a 20,000-pair timing case that fails the old pattern. The Groovy measurement re-ran on the repair and is
 unchanged: ours 2 = CodeNarc 2 = oracle 2, precision 1 / recall 1, outside 0 / 0, published rescued 125. Full
 coverage green over 1,356 files / 25,944 passed tests (48 skipped); `regex-calls.ts` 100 / 100 / 100 / 100.
+
+### 430 R-361 (2026-12-29): the Overview landing screen reads the server's own numbers, and the four wire mismatches it exposed
+
+**One line.** The product now opens on a **first screen** instead of a graph table: twelve tabs with **Overview** as the
+default, a hero that states the promise and the server's state (`/api/v1/health`), six live tiles (graph nodes, call
+edges, files, MCP tools, tool categories, uptime), **six capability lanes** written from the register's user stories
+with one click to the tab that does the work, and a seven-stage path an answer travels. Building it against the real
+server exposed **four contract mismatches that no unit test could see**, and they are fixed on both sides: the health
+payload now names the service and stamps `config.metadata.version` (not the registry's `0.0.0`), the memory check
+reports `rss`, `index_status` and `list_projects` report `fileCount` as distinct non-empty file paths, and the web
+client reads the real envelope/array shapes with legacy fallbacks. Web tests are **12 files / 234 tests** (+30), the
+new end-to-end case indexes a real Python checkout through the shipped pipeline and reads the same routes over HTTP,
+and the screenshots in `assets/web-overview-r361/` are of the built SPA behind the real server and auth proxy.
+
+**1. What changed** (product):
+
+1. `packages/web/src/components/OverviewPanel.tsx` (new): the landing. Calls `useApiHealth(15_000)`, `useGraphStats()`
+   and `useToolList()`; renders the status pill (`Checking the server` / `Server online` / `Server degraded` /
+   `Server unreachable`), the service name/version/environment line, six quick actions, six tiles and six capability
+   lanes with related-tab chips, plus the seven-stage answer path. A reading that has not arrived shows `—` with its
+   reason, never `0`.
+2. `packages/web/src/overview.ts` (new): `CAPABILITY_LANES` (six lanes, four promises each, target tab, related tabs),
+   `PIPELINE_STAGES` (seven), `QUICK_ACTIONS` (six), `serverState()` and the pure formatters `formatUptime` /
+   `formatCount` (locale-independent thousands separators, negative values, `-0.4 → 0`). `packages/web/src/tabs.ts`
+   (new): one `TAB_LABELS` map and `TAB_ORDER`, so the App navigation and every Overview link read one list.
+3. `packages/web/src/App.tsx`: default `DEFAULT_TAB = 'overview'`; navigation maps `TAB_ORDER`; the other eleven panels
+   are unchanged. `packages/web/src/styles.css`: the header wraps instead of hiding tabs; ~440 lines of Overview styles
+   (radial hero, pill with pulse for online, auto-fit lanes and stages, hover lift, `focus-visible`, reduced motion,
+   breakpoints at 900 and 560 px).
+4. `packages/core/src/operations/health-check.ts`: `memory-usage` details add `rss` from `process.memoryUsage.rss()`, so
+   a monitor sees resident memory as well as the V8 heap.
+5. `packages/server/src/http-server.ts`: the default registry is constructed as
+   `new HealthCheckRegistry({ version: config.metadata.version })`; `createDefault()` reported `0.0.0` beside the
+   service's own `metadata.version`.
+6. `packages/server/src/routes/health.ts`: `healthPayload()` adds `name` and `environment` from `ServerConfig.metadata`
+   to `/health`, `/api/v1/health` and `/api/v1/health/ready`; the registry report itself is untouched.
+7. `packages/mcp/src/tools/tool-context.ts`: `GraphStats.fileCount` counts distinct `filePath` values among the
+   project's nodes; `packages/mcp/src/tools/indexing-lifecycle.ts`: `countDistinctFiles()` is shared by `index_status`
+   (both the context and raw-store paths) and `list_projects` (per project). `list_projects` also reads edges once
+   instead of per project.
+8. `packages/web/src/api/client.ts`: `normalizeHealth()` accepts both the real registry array (`healthy` → `ok`, bytes →
+   rounded MB, missing `rss` falls back to `heapUsed`) and the legacy `{checks:{server,memory}}` object; `getHealth()`
+   and `getApiHealth()` return the normalized shape. `normalizeProjects()` reads the `{items:[...]}` envelope
+   (`projectId` → `id`) and legacy bare arrays. `getIndexStatus(projectId?)` calls `index_status` only when a project is
+   named; without one it sums `list_projects` counts and returns the project ids, because the tool rejects an empty
+   call (`Missing required parameter: "projectId"`).
+9. `packages/web/src/index.ts`: exports `OverviewPanel`, the tab map/order and the landing helpers/types.
+
+**2. The measurement.** Direct route readings on a real fixture checkout (the E2E below), comparing what the landing
+asks for with what the server answers:
+
+| tile / reading                        | route or tool                    | wire field                                             | value over the fixture                                                                                                     |
+| ------------------------------------- | -------------------------------- | ------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------- |
+| status pill / uptime / identity       | `GET /api/v1/health`             | `status`, `uptime`, `name`, `environment`, `version`   | `healthy` (or `degraded`), `name=code-analyzer`, `environment=production`, `version=config.metadata.version` (not `0.0.0`) |
+| memory check                          | same `checks[]`                  | `details.heapUsed`, `details.heapTotal`, `details.rss` | bytes, numbers, `rss > 0`                                                                                                  |
+| Graph nodes                           | `list_projects` → items summed   | `nodeCount`                                            | nodes in the store for the indexed project                                                                                 |
+| Call edges                            | `list_projects` → items summed   | `edgeCount`                                            | edges in the store for the project                                                                                         |
+| Files                                 | `list_projects` / `index_status` | `fileCount`                                            | distinct non-empty `filePath` values (`≥ 2` on the fixture)                                                                |
+| MCP tools / categories                | `GET /api/v1/tools/list`         | `tools.length`, distinct `category`                    | `60` / `3` (current registry)                                                                                              |
+| whole-store request without a project | `index_status {}`                | `success: false`, prose names `projectId`              | the refusal the client now avoids by summing `list_projects`                                                               |
+
+Web suite: **12 files / 234 tests passed** (was 11 / 204): new `overview-panel.test.tsx` (18) covers the six lanes,
+the closure property (every non-Overview tab is reachable from the first screen and has a label), quick actions,
+pipeline stages, live numbers, the four server states, `—` with reasons under loading/error, and the pure helpers;
+`client.test.ts` gains registry-health and project-envelope/legacy/index-refusal cases; `hooks.test.ts` reads the
+server's `nodeCount/edgeCount/fileCount` names; `App.test.tsx` and `components.test.tsx` start on Overview and route
+from a lane. Web coverage (v8, `packages/web/vitest.config.ts`): `overview.ts` and `tabs.ts` 100 / 100 / 100 / 100,
+`OverviewPanel.tsx` 96.39 statements / 91.54 branches / 100 functions / 98.57 lines, `client.ts` 99.27 / 93.96 / 100 /
+100 (the repo-wide web threshold is not a CI gate; these are the measured numbers).
+
+**3. Cases and verification.** Targeted suites: `health-check.test.ts`, `tool-context.test.ts` (24),
+`indexing-lifecycle.test.ts` (42), `routes.test.ts`, `server-e2e.test.ts` (26) — 171 tests across five files green;
+`pnpm --filter @code-analyzer/web test` 12 / 234 green; new E2E
+`tests/e2e/the-first-screen-reads-the-servers-own-numbers.test.ts` (1) indexes `orders.py` and `shipping.py` through
+`analyze_repository` into an `InMemoryGraphStore`, starts `createServer` over it and asserts the health payload,
+`list_projects` items, `index_status {projectId}` and the no-project refusal over HTTP. `scripts/hitl-browser-gate.ts`'s
+fixture registry gains `list_projects` because the default landing now calls it on mount (the HITL real-browser E2E
+returns to green). `tests/unit/architecture/module-reachability.test.ts` records the web package at **28** modules (25 +
+`tabs.ts`, `overview.ts`, `components/OverviewPanel.tsx`). Full `pnpm test:coverage`: **1,357 files passed / 6 skipped
+(1,363)**, **25,950 tests passed / 48 skipped (25,998)**, lines 99.8 % · branches 98.3 % · functions 99.8 % · statements
+99.5 %; `coverage:per-file` green (539 checked / 16 skipped / 1 recorded floor; `health-check.ts` 100 / 100,
+`indexing-lifecycle.ts` 100 / 98.86, `tool-context.ts` 100 / 98.23, `routes/health.ts` 100 / 100, `http-server.ts`
+100 / 100 statements / branches). Typecheck 18/18, `typecheck:tests:ratchet` 0 errors, `lint:ratchet` clean, Prettier
+clean, `docs:numbers` 2,756 figure lines / 25 documents, `dead-code-gate` 9 corpora held, `gate:wiring` / `gate:actions`
+/ `gate:permissions` / `docs:status` / `docs:code-sync` green; register **198 rows** (194 DONE / 4 PART / 0 NONE, 177 O
+/ 21 P / 0 C; 198 strict unit / 198 strict E2E), page 198 capabilities / 346,815 bytes.
+
+**4. What did not move.** No model call and no benchmark re-read: AACR F1 0.4081 (P 0.4930 / R 0.3481) against the
+0.3739 floor and competitor same-LLM 0.2144; Martian title-repeat reading all-173 P 0.4070 / R 0.4046 / F1 0.4058 and
+Core-158 P 0.3895 / R 0.4241 / F1 0.4061 against floors 0.3858 / 0.3735 and competitor same-LLM 0.2591; EMSE 0.9827 vs
+0.8671. No default, feature flag or floor moved.
+
+**5. Cost.** $0 — no LLM call; screenshots and the E2E ran locally against the built SPA and fixture checkouts.

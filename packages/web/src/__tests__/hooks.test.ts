@@ -5,6 +5,17 @@ import { renderHook, waitFor, act } from '@testing-library/react';
 const mockFetch = vi.fn();
 global.fetch = mockFetch as unknown as typeof fetch;
 
+interface RequestBody {
+  tool?: string;
+  args: Record<string, unknown>;
+}
+
+/** The JSON body of the nth fetch call, typed once so each test reads fields without repeating the walk. */
+function requestBody(callIndex = 0): RequestBody {
+  const init = mockFetch.mock.calls[callIndex]?.[1] as RequestInit | undefined;
+  return JSON.parse(init?.body as string) as RequestBody;
+}
+
 beforeEach(() => {
   vi.clearAllMocks();
   vi.useRealTimers();
@@ -315,7 +326,7 @@ describe('useSearch', () => {
       { timeout: 5000 },
     );
 
-    const body = JSON.parse(mockFetch.mock.calls[0]![1]!.body as string);
+    const body = requestBody();
     expect(body.args.query).toBe('x');
     expect(body.args['limit']).toBe(10);
     expect(body.args['projectId']).toBe('p1');
@@ -327,14 +338,35 @@ describe('useSearch', () => {
 // ---------------------------------------------------------------------------
 
 describe('useGraphStats', () => {
-  it('should fetch graph stats', async () => {
+  it('should fetch graph stats by summing the project list', async () => {
+    // **No project named means the whole store**, and `index_status` refuses a call without a `projectId`; so the
+    // totals are the server's own per-project counts, summed. The payload here is the shape `list_projects` sends.
     mockFetch.mockResolvedValueOnce({
       ok: true,
       json: () =>
         Promise.resolve({
-          tool: 'index_status',
+          tool: 'list_projects',
           success: true,
-          content: [{ type: 'text', text: JSON.stringify({ nodes: 42, edges: 99, files: 7 }) }],
+          content: [
+            {
+              type: 'text',
+              text: JSON.stringify({
+                items: [
+                  {
+                    projectId: 'alpha',
+                    nodeCount: 40,
+                    edgeCount: 90,
+                    fileCount: 6,
+                    status: 'ready',
+                  },
+                  { projectId: 'beta', nodeCount: 2, edgeCount: 9, fileCount: 1, status: 'ready' },
+                ],
+                total: 2,
+                returned: 2,
+                hasMore: false,
+              }),
+            },
+          ],
         }),
     });
 
@@ -349,17 +381,31 @@ describe('useGraphStats', () => {
     expect(result.current.data!.nodes).toBe(42);
     expect(result.current.data!.edges).toBe(99);
     expect(result.current.data!.files).toBe(7);
+    expect(result.current.data!.projects).toEqual(['alpha', 'beta']);
     expect(result.current.error).toBeNull();
+    const body = requestBody();
+    expect(body.tool).toBe('list_projects');
   });
 
-  it('should pass projectId', async () => {
+  it('should pass projectId and read nodeCount/edgeCount/fileCount', async () => {
     mockFetch.mockResolvedValueOnce({
       ok: true,
       json: () =>
         Promise.resolve({
           tool: 'index_status',
           success: true,
-          content: [{ type: 'text', text: JSON.stringify({ nodes: 1, edges: 0, files: 1 }) }],
+          content: [
+            {
+              type: 'text',
+              text: JSON.stringify({
+                projectId: 'my-proj',
+                status: 'ready',
+                nodeCount: 1,
+                edgeCount: 0,
+                fileCount: 1,
+              }),
+            },
+          ],
         }),
     });
 
@@ -370,18 +416,30 @@ describe('useGraphStats', () => {
       expect(mockFetch).toHaveBeenCalled();
     });
 
-    const body = JSON.parse(mockFetch.mock.calls[0]![1]!.body as string);
+    const body = requestBody();
     expect(body.args.projectId).toBe('my-proj');
   });
 
-  it('should work without projectId', async () => {
+  it('should work without projectId and read the server count names', async () => {
     mockFetch.mockResolvedValueOnce({
       ok: true,
       json: () =>
         Promise.resolve({
-          tool: 'index_status',
+          tool: 'list_projects',
           success: true,
-          content: [{ type: 'text', text: JSON.stringify({ nodes: 5, edges: 10, files: 2 }) }],
+          content: [
+            {
+              type: 'text',
+              text: JSON.stringify({
+                items: [
+                  { projectId: 'only', nodeCount: 5, edgeCount: 10, fileCount: 2, status: 'ready' },
+                ],
+                total: 1,
+                returned: 1,
+                hasMore: false,
+              }),
+            },
+          ],
         }),
     });
 
@@ -393,6 +451,7 @@ describe('useGraphStats', () => {
     });
 
     expect(result.current.data!.nodes).toBe(5);
+    expect(result.current.data!.projects).toEqual(['only']);
   });
 
   it('should set error on failure', async () => {
@@ -516,7 +575,7 @@ describe('useAnalyze', () => {
       await result.current.analyze('/path', 'my-name');
     });
 
-    const body = JSON.parse(mockFetch.mock.calls[0]![1]!.body as string);
+    const body = requestBody();
     expect(body.args.path).toBe('/path');
     expect(body.args['projectName']).toBe('my-name');
   });

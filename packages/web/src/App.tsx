@@ -7,49 +7,28 @@ import Dashboard from './components/Dashboard';
 import DeadCodePanel from './components/DeadCodePanel';
 import GraphExplorer from './components/GraphExplorer';
 import HitlReviewPanel from './components/HitlReviewPanel';
+import OverviewPanel from './components/OverviewPanel';
 import PRReviewPanel from './components/PRReviewPanel';
 import RepoGroupManager from './components/RepoGroupManager';
 import SearchView from './components/SearchView';
 import ToolWorkbench from './components/ToolWorkbench';
+import { TAB_LABELS, TAB_ORDER, type Tab } from './tabs';
 
-type Tab =
-  | 'graph'
-  | 'search'
-  | 'dashboard'
-  | 'architecture'
-  | 'cross-repo'
-  | 'pr-review'
-  | 'ask'
-  | 'dead-code'
-  | 'tools'
-  | 'repo-groups'
-  | 'hitl-review';
-
-const TAB_LABELS: Record<Tab, string> = {
-  graph: 'Graph',
-  search: 'Search',
-  dashboard: 'Dashboard',
-  architecture: 'Architecture',
-  'cross-repo': 'Cross-Repo',
-  'pr-review': 'PR Review',
-  ask: 'Ask',
-  'dead-code': 'Dead Code',
-  tools: 'Tools',
-  'repo-groups': 'Repo Groups',
-  'hitl-review': 'HITL Review',
-};
+/** The shell opens on the Overview: the first screen is the map, not one of the rooms. */
+const DEFAULT_TAB: Tab = 'overview';
 
 const App: React.FC = () => {
-  const [activeTab, setActiveTab] = useState<Tab>('graph');
+  const [activeTab, setActiveTab] = useState<Tab>(DEFAULT_TAB);
 
   return (
     <div className="app">
       <header className="app-header">
         <h1>Code Analyzer</h1>
         <nav className="tab-nav">
-          {(Object.keys(TAB_LABELS) as Tab[]).map((tab) => (
+          {TAB_ORDER.map((tab) => (
             <button
               key={tab}
+              type="button"
               className={activeTab === tab ? 'active' : ''}
               onClick={() => setActiveTab(tab)}
             >
@@ -59,6 +38,7 @@ const App: React.FC = () => {
         </nav>
       </header>
       <main className="app-main">
+        {activeTab === 'overview' && <OverviewPanel onNavigate={setActiveTab} />}
         {activeTab === 'graph' && <GraphExplorer />}
         {activeTab === 'search' && <SearchView />}
         {activeTab === 'dashboard' && <Dashboard />}
@@ -75,4 +55,5 @@ const App: React.FC = () => {
   );
 };
 
+export { TAB_LABELS, TAB_ORDER, type Tab };
 export default App;

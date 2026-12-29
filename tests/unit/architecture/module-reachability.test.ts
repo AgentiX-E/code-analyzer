@@ -709,7 +709,11 @@ describe('every module a package compiles is reachable from an entry its manifes
       // browser with its JSON arguments, pretty reply and run history.
       // **23 since R-352**, which added `components/AskPanel.tsx`: the Ask tab putting a natural-language question to
       // `ask_codebase` and drawing the prose, citations, evidence blocks and file ranking it returns.
-      web: 25,
+      // **28 since R-361 / §430**, which added the Overview landing: `tabs.ts` (the tab list and its labels, so App
+      // and the landing read one order), `overview.ts` (the six capability lanes, pipeline stages, quick actions and
+      // the pure formatters) and `components/OverviewPanel.tsx` (the first screen itself). Three modules because the
+      // content is data and helpers the panel and the suite both read rather than literals inside JSX.
+      web: 28,
     });
   });
 

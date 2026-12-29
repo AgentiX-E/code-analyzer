@@ -211,6 +211,8 @@ export interface ToolContext {
 export interface GraphStats {
   nodeCount: number;
   edgeCount: number;
+  /** Distinct file paths the project's nodes were declared in. */
+  fileCount: number;
   labelDistribution: Array<{ label: string; count: number }>;
   relationshipDistribution: Array<{ type: string; count: number }>;
   projectId: string;
@@ -567,10 +569,13 @@ export class ToolContextImpl implements ToolContext {
     const nodes = this.store.getAllNodes().filter((n) => n.projectId === projectId);
     const edges = this.store.getAllEdges().filter((e) => e.projectId === projectId);
 
-    // Count node labels
+    // Count node labels, and the files they were declared in: **a file is a distinct path, not a node**, because
+    // one file commonly holds several symbols and a count of nodes labelled `File` (if any) is not a count of files.
     const labelCounts = new Map<string, number>();
+    const files = new Set<string>();
     for (const node of nodes) {
       labelCounts.set(node.label, (labelCounts.get(node.label) ?? 0) + 1);
+      if (typeof node.filePath === 'string' && node.filePath.length > 0) files.add(node.filePath);
     }
 
     // Count relationship types
@@ -582,6 +587,7 @@ export class ToolContextImpl implements ToolContext {
     return {
       nodeCount: nodes.length,
       edgeCount: edges.length,
+      fileCount: files.size,
       labelDistribution: Array.from(labelCounts.entries())
         .map(([label, count]) => ({ label, count }))
         .sort((a, b) => b.count - a.count),

@@ -62,12 +62,13 @@ describe('App', () => {
     expect(screen.getByText('Dashboard')).toBeInTheDocument();
   });
 
-  it('should default to Graph tab', async () => {
+  it('should default to the Overview tab', async () => {
     const { default: App } = await import('../App');
     render(<App />);
 
-    // GraphExplorer should be visible (has legend)
-    expect(screen.getByText('Legend')).toBeInTheDocument();
+    // The first screen is the Overview; the graph is a tab, not the landing page.
+    expect(screen.getByRole('heading', { name: 'One graph, every answer.' })).toBeInTheDocument();
+    expect(screen.queryByText('Legend')).not.toBeInTheDocument();
   });
 
   it('should switch to Search tab on click', async () => {

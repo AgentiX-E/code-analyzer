@@ -89,12 +89,118 @@ export interface ServiceInfo {
   health: string;
 }
 
+/** One entry of the registry's `checks` array, as the server runs it. */
+export interface HealthCheckResult {
+  name: string;
+  status: 'pass' | 'warn' | 'fail';
+  message?: string;
+  details?: Record<string, unknown>;
+}
+
+const BYTES_PER_MB = 1024 * 1024;
+
+/** A plain object, which is the shape every payload field here is read from. */
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function numberOr(value: unknown, fallback: number): number {
+  return typeof value === 'number' && Number.isFinite(value) ? value : fallback;
+}
+
+function stringOr(value: unknown, fallback: string): string {
+  return typeof value === 'string' && value.length > 0 ? value : fallback;
+}
+
+/** `healthy` is the registry's word, `ok` the legacy one; the page speaks one vocabulary. */
+function healthStatus(value: unknown): HealthResponse['status'] {
+  if (value === 'ok' || value === 'healthy') return 'ok';
+  if (value === 'degraded') return 'degraded';
+  return 'unhealthy';
+}
+
+/**
+ * The server's health report, in the shape the panels read.
+ *
+ * **The server sends the registry's report**: `{ status, uptime, timestamp, version, name, environment, checks }`
+ * where `checks` is an array of `{ name, status, message, details }` and `status` is `healthy` / `degraded` /
+ * `unhealthy`. The panels were written against an older shape — `checks` an object with `server` and `memory`
+ * whose heap numbers are in MB — and read `checks.memory.rssMB` directly, which is a TypeError when `checks` is an
+ * array. This function is the one place that turns either payload into the typed shape: the registry's array is
+ * read by check name (`memory-usage` details are bytes) and converted to MB, the legacy object shape is passed
+ * through, and a payload missing a field reports a stated default rather than `undefined` in the middle of a tile.
+ */
+export function normalizeHealth(payload: unknown): HealthResponse {
+  const record = isRecord(payload) ? payload : {};
+  const uptime = numberOr(record['uptime'], 0);
+  const timestamp = stringOr(record['timestamp'], '');
+  const version = stringOr(record['version'], '');
+  const name = stringOr(record['name'], 'code-analyzer');
+  const environment = stringOr(record['environment'], 'server');
+  const status = healthStatus(record['status']);
+  const checks = record['checks'];
+
+  if (isRecord(checks) && isRecord(checks['memory'])) {
+    const memory = checks['memory'];
+    const heapUsedMB = memory['heapUsedMB'];
+    const heapTotalMB = memory['heapTotalMB'];
+    const rssMB = memory['rssMB'];
+    if (
+      typeof heapUsedMB === 'number' &&
+      typeof heapTotalMB === 'number' &&
+      typeof rssMB === 'number'
+    ) {
+      return {
+        status,
+        timestamp,
+        uptime,
+        version,
+        name,
+        environment,
+        checks: {
+          server: { status: 'ok', uptime },
+          memory: {
+            status: memory['status'] === 'warn' ? 'warn' : 'ok',
+            heapUsedMB,
+            heapTotalMB,
+            rssMB,
+          },
+        },
+      };
+    }
+  }
+
+  const results: Record<string, unknown>[] = Array.isArray(checks) ? checks.filter(isRecord) : [];
+  const memoryCheck = results.find((check) => check['name'] === 'memory-usage');
+  const details = isRecord(memoryCheck?.['details']) ? memoryCheck['details'] : {};
+  const heapUsed = numberOr(details['heapUsed'], 0);
+  const heapTotal = numberOr(details['heapTotal'], 0);
+  const rss = numberOr(details['rss'], heapUsed);
+  return {
+    status,
+    timestamp,
+    uptime,
+    version,
+    name,
+    environment,
+    checks: {
+      server: { status: 'ok', uptime },
+      memory: {
+        status: memoryCheck?.['status'] === 'pass' ? 'ok' : 'warn',
+        heapUsedMB: Math.round(heapUsed / BYTES_PER_MB),
+        heapTotalMB: Math.round(heapTotal / BYTES_PER_MB),
+        rssMB: Math.round(rss / BYTES_PER_MB),
+      },
+    },
+  };
+}
+
 export async function getHealth(): Promise<HealthResponse> {
-  return request<HealthResponse>('/health');
+  return normalizeHealth(await request<unknown>('/health'));
 }
 
 export async function getApiHealth(): Promise<HealthResponse> {
-  return request<HealthResponse>('/health');
+  return getHealth();
 }
 
 export async function getServiceInfo(): Promise<ServiceInfo> {
@@ -174,23 +280,50 @@ function parseToolJSON<T>(content: ToolCallResultItem[]): T | null {
   }
 }
 
-export async function getIndexStatus(projectId?: string): Promise<GraphStats> {
-  const res = await callTool('index_status', projectId ? { projectId } : {});
-  const data = parseToolJSON<{
-    nodes?: number;
-    edges?: number;
-    files?: number;
-    projects?: string[];
-    projectCount?: number;
-  }>(res.content);
+interface IndexStatusPayload {
+  nodes?: number;
+  edges?: number;
+  files?: number;
+  nodeCount?: number;
+  edgeCount?: number;
+  fileCount?: number;
+  projects?: string[];
+}
 
+/**
+ * Index statistics, from the payload the server actually sends.
+ *
+ * **`index_status` requires a `projectId`** — the server answers a call without one with "Missing required
+ * parameter" — so the whole-graph reading is the sum over `list_projects`, and a named project is one
+ * `index_status` call. The server names its counts `nodeCount` / `edgeCount` / `fileCount`; an older artifact (and
+ * a few fixtures) used `nodes` / `edges` / `files`, and both are read so neither reads as zero.
+ */
+export async function getIndexStatus(projectId?: string): Promise<GraphStats> {
+  if (projectId === undefined) {
+    const projects = await listProjects();
+    let nodes = 0;
+    let edges = 0;
+    let files = 0;
+    const ids: string[] = [];
+    for (const project of projects) {
+      nodes += project.nodeCount ?? 0;
+      edges += project.edgeCount ?? 0;
+      files += project.fileCount ?? 0;
+      ids.push(project.id);
+    }
+    return { nodes, edges, files, projects: ids };
+  }
+
+  const res = await callTool('index_status', { projectId });
+  const data = parseToolJSON<IndexStatusPayload>(res.content);
   if (data) {
-    return {
-      nodes: data.nodes ?? 0,
-      edges: data.edges ?? 0,
-      files: data.files ?? 0,
-      projects: data.projects,
+    const stats: GraphStats = {
+      nodes: data.nodeCount ?? data.nodes ?? 0,
+      edges: data.edgeCount ?? data.edges ?? 0,
+      files: data.fileCount ?? data.files ?? 0,
     };
+    if (data.projects !== undefined) stats.projects = data.projects;
+    return stats;
   }
 
   // Fallback: try to parse from raw text
@@ -259,14 +392,52 @@ export async function searchGraph(
   return data ?? { nodes: [], edges: [] };
 }
 
-export async function listProjects(): Promise<
-  Array<{ id: string; name: string; path: string; status: string; timestamp?: string }>
-> {
+/** One indexed project, carrying the counts `list_projects` reports beside its identity. */
+export interface ProjectInfo {
+  id: string;
+  name: string;
+  path: string;
+  status: string;
+  timestamp?: string;
+  nodeCount?: number;
+  edgeCount?: number;
+  fileCount?: number;
+}
+
+/**
+ * The result of `list_projects`, whether it arrived as the server's `{ items: [...] }` envelope or as a bare
+ * array. The server item names its key `projectId`; the rows a panel renders name it `id`. A malformed entry is
+ * skipped rather than rendered as a project with an empty identity.
+ */
+export function normalizeProjects(payload: unknown): ProjectInfo[] {
+  const entries: unknown[] = Array.isArray(payload)
+    ? payload
+    : isRecord(payload) && Array.isArray(payload['items'])
+      ? payload['items']
+      : [];
+  const projects: ProjectInfo[] = [];
+  for (const entry of entries) {
+    if (!isRecord(entry)) continue;
+    const id = stringOr(entry['projectId'], stringOr(entry['id'], ''));
+    if (id === '') continue;
+    const project: ProjectInfo = {
+      id,
+      name: stringOr(entry['name'], id),
+      path: stringOr(entry['path'], ''),
+      status: stringOr(entry['status'], 'unknown'),
+    };
+    if (typeof entry['timestamp'] === 'string') project.timestamp = entry['timestamp'];
+    if (typeof entry['nodeCount'] === 'number') project.nodeCount = entry['nodeCount'];
+    if (typeof entry['edgeCount'] === 'number') project.edgeCount = entry['edgeCount'];
+    if (typeof entry['fileCount'] === 'number') project.fileCount = entry['fileCount'];
+    projects.push(project);
+  }
+  return projects;
+}
+
+export async function listProjects(): Promise<ProjectInfo[]> {
   const res = await callTool('list_projects');
-  const data = parseToolJSON<
-    Array<{ id: string; name: string; path: string; status: string; timestamp?: string }>
-  >(res.content);
-  return data ?? [];
+  return normalizeProjects(parseToolJSON<unknown>(res.content));
 }
 
 export interface AnalyzeResult {

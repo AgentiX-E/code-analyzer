@@ -386,6 +386,11 @@ describe('HealthCheckRegistry', () => {
       const result = await registry.runOne('memory-usage');
       expect(result.status).toBe('pass');
       expect(result.details).toBeDefined();
+      // **RSS beside the heap**: the heap is what V8 allocates for objects, RSS what the process holds from the OS;
+      // the dashboard reports both and a payload without `rss` left it printing the heap under a "Memory (RSS)" label.
+      expect(typeof result.details?.['rss']).toBe('number');
+      expect(result.details?.['rss']).toBeGreaterThan(0);
+      expect(result.details?.['heapUsed']).toBeGreaterThan(0);
     });
 
     it('should fail memory-usage when threshold is exceeded', async () => {

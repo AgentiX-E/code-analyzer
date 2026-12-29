@@ -56,6 +56,21 @@ function sanitizeProjectId(projectId: string): string {
   return projectId.replace(/[/\\:*?"<>|]/gu, '_');
 }
 
+/**
+ * Distinct file paths among a set of nodes, so a status or project report counts files.
+ *
+ * **Nodes are not files and labels are not files.** A class and the two methods it declares on one path are
+ * four nodes and one file; a node with no path is a synthetic symbol and no file at all. Counting either way
+ * would make the landing tiles disagree with the tree the user indexed.
+ */
+function countDistinctFiles(nodes: readonly { filePath: string | null }[]): number {
+  const files = new Set<string>();
+  for (const node of nodes) {
+    if (typeof node.filePath === 'string' && node.filePath.length > 0) files.add(node.filePath);
+  }
+  return files.size;
+}
+
 // ---------------------------------------------------------------------------
 // analyze_repository
 // ---------------------------------------------------------------------------
@@ -437,15 +452,16 @@ export async function listProjects(
       projectIds.add(node.projectId);
     }
 
+    const allEdges = graphStore.getAllEdges();
     const projects = Array.from(projectIds)
       .slice(offset, offset + limit)
       .map((id) => {
-        const nodeCount = allNodes.filter((n) => n.projectId === id).length;
-        const edgeCount = graphStore.getAllEdges().filter((e) => e.projectId === id).length;
+        const own = allNodes.filter((n) => n.projectId === id);
         return {
           projectId: id,
-          nodeCount,
-          edgeCount,
+          nodeCount: own.length,
+          edgeCount: allEdges.filter((e) => e.projectId === id).length,
+          fileCount: countDistinctFiles(own),
           status: 'ready',
         };
       });
@@ -601,6 +617,7 @@ export async function indexStatus(
                 status: stats.nodeCount > 0 ? 'ready' : 'empty',
                 nodeCount: stats.nodeCount,
                 edgeCount: stats.edgeCount,
+                fileCount: stats.fileCount,
                 labelDistribution: stats.labelDistribution,
                 relationshipDistribution: stats.relationshipDistribution,
                 valid: integrity.valid,
@@ -620,6 +637,9 @@ export async function indexStatus(
     const graphStore = getStore(store);
     if (graphStore) {
       const integrity = graphStore.validateIntegrity(projectId);
+      const files = countDistinctFiles(
+        graphStore.getAllNodes().filter((node) => node.projectId === projectId),
+      );
       return {
         content: [
           {
@@ -630,6 +650,7 @@ export async function indexStatus(
                 status: integrity.nodeCount > 0 ? 'ready' : 'empty',
                 nodeCount: integrity.nodeCount,
                 edgeCount: integrity.edgeCount,
+                fileCount: files,
                 valid: integrity.valid,
                 issues: integrity.issues.length > 0 ? integrity.issues : undefined,
                 indexedAt: integrity.checkedAt,

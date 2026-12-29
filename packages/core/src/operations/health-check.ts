@@ -71,10 +71,15 @@ function createMemoryCheck(thresholdPercent: number): HealthCheck {
     name: 'memory-usage',
     check: async (): Promise<HealthCheckResult> => {
       const stats = v8.getHeapStatistics();
+      const resident = process.memoryUsage.rss();
       const usedPercent = (stats.used_heap_size / stats.heap_size_limit) * 100;
+      // **RSS is reported beside the heap, because they answer different questions**: the heap is what V8 has
+      // allocated for objects, RSS is what the process holds from the operating system. A monitor that shows only
+      // heap used reads a service at 300 MB RSS as small while the native addons and buffers are what grow.
       const heapStats = {
         heapUsed: stats.used_heap_size,
         heapTotal: stats.heap_size_limit,
+        rss: resident,
         usedPercent: Math.round(usedPercent * 100) / 100,
         thresholdPercent,
       };

@@ -141,7 +141,10 @@ export async function createServer(options: ServerOptions): Promise<ServerInstan
   }
 
   // --- Routes ---
-  const healthRegistry = options.healthCheck ?? HealthCheckRegistry.createDefault();
+  // **The registry reports the service's own version**, not the registry's default: `createDefault()` stamps
+  // `0.0.0`, so a health payload beside a `/` endpoint that names `metadata.version` disagreed with itself.
+  const healthRegistry =
+    options.healthCheck ?? new HealthCheckRegistry({ version: config.metadata.version });
   const hitl = options.hitl ?? new HitlService();
   registerHealthRoutes(app, config, healthRegistry);
   registerToolRoutes(

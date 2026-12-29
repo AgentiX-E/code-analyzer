@@ -13,6 +13,13 @@ import { createHmac } from 'node:crypto';
 // Helpers
 // ---------------------------------------------------------------------------
 
+/** The listening port of a started server, read through one typed view of the untyped Fastify handle. */
+function serverPort(instance: ServerInstance): number {
+  const app = instance.app as { server: { address(): { port: number } | string | null } };
+  const addr = app.server.address();
+  return typeof addr === 'object' && addr ? addr.port : instance.config.port;
+}
+
 function createTestRegistry(): ToolRegistry {
   const registry = new ToolRegistry();
   registry.register(
@@ -108,6 +115,28 @@ describe('Server E2E — Full Lifecycle', () => {
     expect(body['version']).toBe('1.0.0');
     expect(Array.isArray(body['checks'])).toBe(true);
     expect((body['checks'] as unknown[]).length).toBeGreaterThanOrEqual(4);
+  });
+
+  it('should stamp the configured version on the health report', async () => {
+    const registry = createTestRegistry();
+    // **Without an injected health registry the server builds its own**, and that one reports the service's
+    // version (`metadata.version`), not the registry's `0.0.0` default; the health body also names the service.
+    const instance = await createServer({ registry, config: makeSilentConfig() });
+    server = instance;
+    await instance.start();
+    const res = await fetch(`http://127.0.0.1:${serverPort(instance)}/api/v1/health`);
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as {
+      version: string;
+      name: string;
+      environment: string;
+      checks: Array<{ name: string; details?: Record<string, unknown> }>;
+    };
+    expect(body.version).toBe(instance.config.metadata.version);
+    expect(body.name).toBe(instance.config.metadata.name);
+    expect(body.environment).toBe(instance.config.metadata.environment);
+    const memory = body.checks.find((check) => check.name === 'memory-usage');
+    expect(typeof memory?.details?.['rss']).toBe('number');
   });
 
   it('should pass readiness probe when healthy', async () => {

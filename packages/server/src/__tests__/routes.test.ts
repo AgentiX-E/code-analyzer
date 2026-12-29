@@ -52,9 +52,17 @@ describe('registerHealthRoutes', () => {
   it('GET /api/v1/health should return full health', async () => {
     const res = await app.inject({ method: 'GET', url: '/api/v1/health' });
     expect(res.statusCode).toBe(200);
-    const body = JSON.parse(res.body);
+    const body = JSON.parse(res.body) as {
+      version: unknown;
+      checks: unknown;
+      name: string;
+      environment: string;
+    };
     expect(body.version).toBeDefined();
     expect(Array.isArray(body.checks)).toBe(true);
+    // The payload names the service it belongs to, so a client does not have to default those two fields itself.
+    expect(body.name).toBe('code-analyzer');
+    expect(body.environment).toBe('production');
   });
 
   it('GET /api/v1/health/live should return alive status', async () => {

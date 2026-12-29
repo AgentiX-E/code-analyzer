@@ -13,3 +13,17 @@ export { default as RepoGroupManager } from './components/RepoGroupManager';
 export { default as AskPanel } from './components/AskPanel';
 export { default as DeadCodePanel } from './components/DeadCodePanel';
 export { default as ToolWorkbench } from './components/ToolWorkbench';
+export { default as OverviewPanel } from './components/OverviewPanel';
+export { TAB_LABELS, TAB_ORDER, type Tab } from './tabs';
+export {
+  CAPABILITY_LANES,
+  PIPELINE_STAGES,
+  QUICK_ACTIONS,
+  formatCount,
+  formatUptime,
+  serverState,
+  type CapabilityLane,
+  type PipelineStage,
+  type QuickAction,
+  type ServerState,
+} from './overview';

@@ -4,6 +4,8 @@ import { describe, it, expect } from 'vitest';
 import { InMemoryGraphStore } from '@code-analyzer/infra';
 import { ToolContextImpl } from '../tools/tool-context.js';
 
+import type { GraphNode } from '@code-analyzer/shared';
+
 describe('ToolContextImpl', () => {
   // -------------------------------------------------------------------------
   // Static helpers
@@ -70,8 +72,47 @@ describe('ToolContextImpl', () => {
       expect(stats.projectId).toBe('empty-project');
       expect(stats.nodeCount).toBe(0);
       expect(stats.edgeCount).toBe(0);
+      expect(stats.fileCount).toBe(0);
       expect(stats.labelDistribution).toEqual([]);
       expect(stats.relationshipDistribution).toEqual([]);
+    });
+
+    it('counts files by path: distinct files, not nodes and not labels', () => {
+      const store = new InMemoryGraphStore();
+      const make = (
+        id: number,
+        filePath: string | null,
+        label: GraphNode['label'] = 'Function',
+      ): GraphNode => ({
+        id,
+        projectId: 'p1',
+        label,
+        name: `n${id}`,
+        qualifiedName: `q${id}`,
+        filePath,
+        startLine: 1,
+        endLine: 2,
+        language: 'typescript',
+        properties: {},
+        signature: null,
+        docstring: null,
+        complexity: 1,
+        isExported: false,
+        fingerprint: null,
+        createdAt: '2024-01-01T00:00:00Z',
+        updatedAt: '2024-01-01T00:00:00Z',
+      });
+      store.insertNode(make(1, '/src/a.ts'));
+      store.insertNode(make(2, '/src/a.ts', 'Class'));
+      store.insertNode(make(3, '/src/b.ts'));
+      // A node with no path, or an empty one, is not a file; a node in another project is not this project's file.
+      store.insertNode(make(4, null));
+      store.insertNode(make(5, ''));
+      store.insertNode({ ...make(6, '/src/c.ts'), projectId: 'p2' });
+
+      const stats = new ToolContextImpl(store).getGraphStats('p1');
+      expect(stats.nodeCount).toBe(5);
+      expect(stats.fileCount).toBe(2);
     });
   });
 

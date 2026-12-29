@@ -59,18 +59,42 @@ describe('App Integration', () => {
     const { default: App } = await import('../App');
     render(<App />);
 
-    const graphTab = screen.getByText('Graph');
-    expect(graphTab.className).toContain('active');
+    const overviewTab = screen.getByText('Overview');
+    expect(overviewTab.className).toContain('active');
 
     fireEvent.click(screen.getByText('Search'));
     expect(screen.getByText('Search').className).toContain('active');
-    expect(screen.getByText('Graph').className).not.toContain('active');
+    expect(screen.getByText('Overview').className).not.toContain('active');
   });
 
-  it('should render Graph content by default', async () => {
+  it('should render the Overview first screen by default', async () => {
     const { default: App } = await import('../App');
     render(<App />);
 
+    expect(screen.getByRole('heading', { name: 'One graph, every answer.' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: 'Six things you can ask it to do' }),
+    ).toBeInTheDocument();
+    // The graph is one click away and was not the first screen.
+    expect(screen.queryByText('Legend')).not.toBeInTheDocument();
+  });
+
+  it('opens a tab from the Overview lane button', async () => {
+    const { default: App } = await import('../App');
+    const { container } = render(<App />);
+
+    fireEvent.click(screen.getByText(/Open PR Review/u));
+
+    // The nav marks the lane's tab active — the panel heading shares the name, so the active class is read on the nav.
+    expect(container.querySelector('.tab-nav button.active')?.textContent).toBe('PR Review');
+    expect(screen.getByText('Overview').className).not.toContain('active');
+  });
+
+  it('renders Graph content when the Graph tab is clicked', async () => {
+    const { default: App } = await import('../App');
+    render(<App />);
+
+    fireEvent.click(screen.getByText('Graph'));
     // GraphExplorer always shows Legend
     expect(screen.getByText('Legend')).toBeInTheDocument();
   });
@@ -165,15 +189,19 @@ describe('App Integration', () => {
     const { default: App } = await import('../App');
     render(<App />);
 
-    // Start at Graph
-    expect(screen.getByText('Legend')).toBeInTheDocument();
+    // Start at the Overview
+    expect(screen.getByRole('heading', { name: 'One graph, every answer.' })).toBeInTheDocument();
 
     // Go to Search
     fireEvent.click(screen.getByText('Search'));
     expect(screen.getByPlaceholderText('Search symbols, files, or types...')).toBeInTheDocument();
 
-    // Go back to Graph
+    // Go to Graph
     fireEvent.click(screen.getByText('Graph'));
     expect(screen.getByText('Legend')).toBeInTheDocument();
+
+    // And back to the Overview
+    fireEvent.click(screen.getByText('Overview'));
+    expect(screen.getByRole('heading', { name: 'One graph, every answer.' })).toBeInTheDocument();
   });
 });
