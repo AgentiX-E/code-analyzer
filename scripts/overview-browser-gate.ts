@@ -1,0 +1,639 @@
+// @code-analyzer — the landing-screen browser gate: the Overview first screen in a real Chromium
+//
+// **A first screen is a claim about what a reader sees, and a claim about a layout is answered by a browser.**
+// This gate builds the web bundle, starts the real HTTP server over a fixture registry, serves the bundle through
+// the same-origin auth proxy, launches Chromium over the DevTools protocol and measures the Overview at desktop
+// and phone widths: the live numbers the server reports, the six lanes, the seven stages, the six quick actions,
+// every tab visible inside the viewport, the hero in two columns on desktop and stacked on a phone, and a real
+// pointer click to every one of the twelve tabs ending back on Overview. Console errors and requests beyond the
+// origin are counted across the whole session.
+//
+// **A missing browser is SKIPPED, never PASS.** If no Chromium/Chrome executable is found the record says
+// `skipped` with a reason and exits 0; a caller must not read that as a pass.
+//
+// Usage:
+//   tsx scripts/overview-browser-gate.ts --json
+//   tsx scripts/overview-browser-gate.ts --screenshots <dir>
+
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+import { ToolRegistry } from '../packages/mcp/src/index.js';
+import { createServer } from '../packages/server/src/http-server.js';
+import { createAuthProxy } from '../packages/server/src/proxy/auth-proxy.js';
+
+import {
+  buildWebBundle,
+  captureScreenshot,
+  closeChrome,
+  discoverChromiumExecutable,
+  evaluate,
+  launchChrome,
+  pointerClick,
+  sleep,
+  waitUntil,
+} from './lib/browser-gate-driver.js';
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+const ROOT = resolve(HERE, '..');
+const WEB_DIR = join(ROOT, 'packages', 'web');
+const WEB_DIST = join(WEB_DIR, 'dist');
+
+export interface OverviewBrowserGateRecord {
+  readonly schema: 1;
+  readonly gate: 'OVERVIEW-LANDING';
+  readonly status: 'pass' | 'fail' | 'skipped';
+  readonly skipReason: string | null;
+  readonly browser: { readonly name: string; readonly version: string } | null;
+  readonly checks: Record<string, boolean>;
+  readonly consoleErrors: number;
+  readonly externalRequests: number;
+  readonly screenshots: string[];
+  readonly diagnostics?: Record<string, unknown>;
+}
+
+interface Box {
+  readonly left: number;
+  readonly top: number;
+  readonly right: number;
+  readonly bottom: number;
+  readonly width: number;
+  readonly height: number;
+}
+
+interface TabReading {
+  readonly text: string;
+  readonly active: boolean;
+  readonly rect: Box;
+}
+
+interface TileReading {
+  readonly label: string;
+  readonly value: string;
+  readonly hint: string;
+}
+
+interface LandingReading {
+  readonly heading: string;
+  readonly eyebrow: string;
+  readonly lede: string;
+  readonly status: string;
+  readonly meta: string;
+  readonly tabs: readonly TabReading[];
+  readonly quickCount: number;
+  readonly tiles: readonly TileReading[];
+  readonly lanes: readonly {
+    readonly title: string;
+    readonly ask: string;
+    readonly capabilities: number;
+    readonly hasOpen: boolean;
+  }[];
+  readonly stageCount: number;
+  readonly scrollWidth: number;
+  readonly innerWidth: number;
+  readonly copy: Box;
+  readonly tileGrid: Box;
+  readonly tileRects: readonly Box[];
+}
+
+interface PhoneReading {
+  readonly scrollWidth: number;
+  readonly innerWidth: number;
+  readonly tabs: readonly TabReading[];
+  readonly tiles: readonly Box[];
+  readonly laneRects: readonly Box[];
+  readonly copy: Box;
+  readonly tileGrid: Box;
+}
+
+/** The twelve tabs in navigation order, each with the landmark its panel renders. */
+const TAB_LANDMARKS: readonly { readonly label: string; readonly selector: string }[] = [
+  { label: 'Overview', selector: '.overview' },
+  { label: 'Graph', selector: '.graph-explorer' },
+  { label: 'Search', selector: 'input[placeholder="Search symbols, files, or types..."]' },
+  { label: 'Dashboard', selector: '.dashboard' },
+  { label: 'Architecture', selector: '.architecture-panel' },
+  { label: 'Cross-Repo', selector: '.cross-repo-dashboard' },
+  { label: 'PR Review', selector: '.pr-review-panel' },
+  { label: 'Ask', selector: '.ask-panel' },
+  { label: 'Dead Code', selector: '.dead-code-panel' },
+  { label: 'Tools', selector: '.tool-workbench' },
+  { label: 'Repo Groups', selector: '.repo-group-manager' },
+  { label: 'HITL Review', selector: '.hitl-review-panel' },
+];
+
+const RECORD_BOX = `(element) => {
+  const box = element.getBoundingClientRect();
+  return { left: box.left, top: box.top, right: box.right, bottom: box.bottom, width: box.width, height: box.height };
+}`;
+
+function fixtureResult(payload: unknown): {
+  content: Array<{ type: 'text'; text: string }>;
+} {
+  return { content: [{ type: 'text', text: JSON.stringify(payload) }] };
+}
+
+const LANDING_PROJECT = {
+  projectId: 'landing',
+  nodeCount: 12,
+  edgeCount: 19,
+  fileCount: 3,
+  status: 'ready',
+};
+
+const CROSS_REPO_GRAPH = {
+  nodes: [
+    {
+      id: 'repo-a',
+      label: 'repo-a',
+      type: 'repo',
+      stats: { totalNodes: 6, exportedSymbols: 2, crossRepoEdgesOut: 1, crossRepoEdgesIn: 0 },
+    },
+    {
+      id: 'repo-b',
+      label: 'repo-b',
+      type: 'repo',
+      stats: { totalNodes: 6, exportedSymbols: 2, crossRepoEdgesOut: 0, crossRepoEdgesIn: 1 },
+    },
+  ],
+  edges: [{ source: 'repo-a', target: 'repo-b', type: 'CROSS_REPO_CALLS', count: 1, weight: 1 }],
+  metadata: {
+    groupId: 'landing-group',
+    totalEdges: 1,
+    byType: { CROSS_REPO_CALLS: 1 },
+    orphanCount: 0,
+    generatedAt: '2026-12-29T00:00:00Z',
+  },
+};
+
+async function startFixtureServer(): Promise<{
+  origin: string;
+  close: () => Promise<void>;
+}> {
+  const registry = new ToolRegistry();
+  registry.register(
+    'list_projects',
+    'Fixture project list for the landing screen',
+    {},
+    async () => fixtureResult({ items: [LANDING_PROJECT], total: 1, returned: 1, hasMore: false }),
+    'all',
+    'read',
+  );
+  registry.register(
+    'index_status',
+    'Fixture index status for the dashboard shell',
+    {},
+    async () =>
+      fixtureResult({
+        projectId: 'landing',
+        status: 'ready',
+        nodeCount: LANDING_PROJECT.nodeCount,
+        edgeCount: LANDING_PROJECT.edgeCount,
+        fileCount: LANDING_PROJECT.fileCount,
+        valid: true,
+        indexedAt: '2026-12-29T00:00:00Z',
+      }),
+    'all',
+    'read',
+  );
+  registry.register(
+    'search_graph',
+    'Fixture empty graph search for the Graph tab',
+    {},
+    async () => fixtureResult({ nodes: [], edges: [] }),
+    'all',
+    'read',
+  );
+  // **CrossRepoDashboard still calls three legacy tool names** (`cross_repo_stats`, `cross_repo_graph`,
+  // `version_compatibility`) that are not in the MCP catalog; the fixture answers them so this gate isolates the
+  // landing and navigation claim. The panel now unwraps the tool reply; R-363 migrates those calls to real tools.
+  registry.register(
+    'cross_repo_stats',
+    'Fixture cross-repo statistics for the Cross-Repo tab',
+    {},
+    async () =>
+      fixtureResult({
+        totalRepos: 2,
+        totalSymbols: 12,
+        crossRepoEdges: 1,
+        contractsCount: 0,
+        conflictsCount: 0,
+      }),
+    'analysis',
+    'read',
+  );
+  registry.register(
+    'cross_repo_graph',
+    'Fixture cross-repo dependency graph for the Cross-Repo tab',
+    {},
+    async () => fixtureResult(CROSS_REPO_GRAPH),
+    'analysis',
+    'read',
+  );
+  registry.register(
+    'version_compatibility',
+    'Fixture version compatibility report for the Cross-Repo tab',
+    {},
+    async () =>
+      fixtureResult({
+        groupId: 'landing-group',
+        repoVersions: [],
+        incompatiblePairs: [],
+        recommendations: [],
+      }),
+    'scout',
+    'read',
+  );
+
+  const api = await createServer({
+    registry,
+    config: {
+      port: 0,
+      host: '127.0.0.1',
+      logging: { enabled: false, level: 'silent', includeBody: false, pretty: false },
+    },
+  });
+  await api.start();
+  const address = (
+    api.app as { server: { address(): { port: number } | string | null } }
+  ).server.address();
+  const apiPort = typeof address === 'object' && address !== null ? address.port : 0;
+  const apiOrigin = `http://127.0.0.1:${String(apiPort)}`;
+  const proxy = createAuthProxy({
+    apiOrigin,
+    webRoot: WEB_DIST,
+    apiKey: 'landing-gate-key',
+  });
+  const origin = await proxy.listen();
+  return {
+    origin,
+    close: async () => {
+      await proxy.close();
+      await api.stop();
+    },
+  };
+}
+
+export interface OverviewBrowserGateOptions {
+  readonly executable?: string | null;
+  readonly screenshotDir?: string;
+  readonly skipBuild?: boolean;
+}
+
+/** Measure the Overview's static geometry and live content in the page. */
+const MEASURE_LANDING = `(() => {
+  const rectOf = ${RECORD_BOX};
+  const tabs = [...document.querySelectorAll('.tab-nav button')].map((button) => ({
+    text: (button.textContent ?? '').trim(),
+    active: button.classList.contains('active'),
+    rect: rectOf(button),
+  }));
+  const tiles = [...document.querySelectorAll('.overview-tile')].map((element) => ({
+    label: (element.querySelector('.overview-tile__label')?.textContent ?? '').trim(),
+    value: (element.querySelector('.overview-tile__value')?.textContent ?? '').trim(),
+    hint: (element.querySelector('.overview-tile__hint')?.textContent ?? '').trim(),
+  }));
+  const lanes = [...document.querySelectorAll('.overview-lane')].map((element) => ({
+    title: (element.querySelector('.overview-lane__title')?.textContent ?? '').trim(),
+    ask: (element.querySelector('.overview-lane__ask')?.textContent ?? '').trim(),
+    capabilities: element.querySelectorAll('.overview-lane__capabilities li').length,
+    hasOpen: Boolean(element.querySelector('.overview-lane__open')),
+  }));
+  return {
+    heading: (document.querySelector('#overview-title')?.textContent ?? '').trim(),
+    eyebrow: (document.querySelector('.overview-hero__eyebrow')?.textContent ?? '').trim(),
+    lede: (document.querySelector('.overview-hero__lede')?.textContent ?? '').trim(),
+    status: (document.querySelector('.overview-pill')?.textContent ?? '').trim(),
+    meta: (document.querySelector('.overview-hero__meta')?.textContent ?? '').trim(),
+    tabs,
+    quickCount: document.querySelectorAll('.overview-quick__button').length,
+    tiles,
+    lanes,
+    stageCount: document.querySelectorAll('.overview-flow__stage').length,
+    scrollWidth: document.documentElement.scrollWidth,
+    innerWidth: window.innerWidth,
+    copy: rectOf(document.querySelector('.overview-hero__copy')),
+    tileGrid: rectOf(document.querySelector('.overview-tiles')),
+    tileRects: [...document.querySelectorAll('.overview-tile')].map(rectOf),
+  };
+})()`;
+
+/** Measure the phone-width layout after the breakpoints have reflowed. */
+const MEASURE_PHONE = `(() => {
+  const rectOf = ${RECORD_BOX};
+  return {
+    scrollWidth: document.documentElement.scrollWidth,
+    innerWidth: window.innerWidth,
+    tabs: [...document.querySelectorAll('.tab-nav button')].map((button) => ({
+      text: (button.textContent ?? '').trim(),
+      active: button.classList.contains('active'),
+      rect: rectOf(button),
+    })),
+    tiles: [...document.querySelectorAll('.overview-tile')].map(rectOf),
+    laneRects: [...document.querySelectorAll('.overview-lane')].map(rectOf),
+    copy: rectOf(document.querySelector('.overview-hero__copy')),
+    tileGrid: rectOf(document.querySelector('.overview-tiles')),
+  };
+})()`;
+
+function boxWithin(box: Box, width: number): boolean {
+  return box.width > 0 && box.height > 0 && box.left >= -1 && box.right <= width + 1;
+}
+
+function distinctRows(tabs: readonly TabReading[]): number {
+  const tops = new Set(tabs.map((tab) => Math.round(tab.rect.top / 8)));
+  return tops.size;
+}
+
+export async function runOverviewBrowserGate(
+  options: OverviewBrowserGateOptions = {},
+): Promise<OverviewBrowserGateRecord> {
+  const executable =
+    options.executable === undefined ? discoverChromiumExecutable() : options.executable;
+  if (executable === null) {
+    return {
+      schema: 1,
+      gate: 'OVERVIEW-LANDING',
+      status: 'skipped',
+      skipReason: 'no Chromium/Chrome executable found (set CHROMIUM_EXECUTABLE or install Chrome)',
+      browser: null,
+      checks: {},
+      consoleErrors: 0,
+      externalRequests: 0,
+      screenshots: [],
+    };
+  }
+  if (options.skipBuild !== true) {
+    buildWebBundle(WEB_DIR);
+  }
+
+  const screenshots: string[] = [];
+  const fixture = await startFixtureServer();
+  const chrome = await launchChrome(executable, 'overview-browser-gate-');
+  const checks: Record<string, boolean> = {};
+  let consoleErrors = 0;
+  const requests: string[] = [];
+  const consoleErrorTexts: string[] = [];
+  try {
+    const target = (await chrome.cdp.send('Target.createTarget', { url: 'about:blank' })) as {
+      targetId: string;
+    };
+    const attached = (await chrome.cdp.send('Target.attachToTarget', {
+      targetId: target.targetId,
+      flatten: true,
+    })) as { sessionId: string };
+    const sessionId = attached.sessionId;
+    await chrome.cdp.send('Page.enable', {}, sessionId);
+    await chrome.cdp.send('Runtime.enable', {}, sessionId);
+    await chrome.cdp.send('Log.enable', {}, sessionId);
+    await chrome.cdp.send('Network.enable', {}, sessionId);
+
+    chrome.cdp.on('Runtime.exceptionThrown', (params, eventSession) => {
+      if (eventSession === sessionId) {
+        consoleErrors += 1;
+        consoleErrorTexts.push(`exception:${JSON.stringify(params['exceptionDetails'])}`);
+      }
+    });
+    chrome.cdp.on('Runtime.consoleAPICalled', (params, eventSession) => {
+      if (eventSession === sessionId && params['type'] === 'error') {
+        consoleErrors += 1;
+        consoleErrorTexts.push(`console:${JSON.stringify(params['args'])}`);
+      }
+    });
+    chrome.cdp.on('Log.entryAdded', (params, eventSession) => {
+      const entry = params['entry'] as
+        { level?: unknown; text?: unknown; url?: unknown } | undefined;
+      if (eventSession === sessionId && entry?.level === 'error') {
+        consoleErrors += 1;
+        consoleErrorTexts.push(`log:${String(entry.text)}:${String(entry.url)}`);
+      }
+    });
+    chrome.cdp.on('Network.requestWillBeSent', (params, eventSession) => {
+      const request = params['request'] as { url?: unknown } | undefined;
+      if (eventSession === sessionId && typeof request?.url === 'string') {
+        requests.push(request.url);
+      }
+    });
+
+    await chrome.cdp.send(
+      'Emulation.setDeviceMetricsOverride',
+      { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false },
+      sessionId,
+    );
+    await chrome.cdp.send('Page.navigate', { url: `${fixture.origin}/` }, sessionId);
+    await waitUntil(
+      chrome.cdp,
+      sessionId,
+      "document.readyState === 'complete' && document.querySelector('.overview') && [...document.querySelectorAll('.overview-tile__value')].length === 6 && [...document.querySelectorAll('.overview-tile__value')].every((element) => element.textContent !== '—')",
+      'landing with live numbers',
+    );
+
+    const landing = await evaluate<LandingReading>(chrome.cdp, sessionId, MEASURE_LANDING);
+    const labels = landing.tabs.map((tab) => tab.text);
+    const expectedLabels = TAB_LANDMARKS.map((tab) => tab.label);
+    checks['twelve-tabs-in-order'] =
+      labels.length === 12 && labels.every((label, index) => label === expectedLabels[index]);
+    checks['overview-active'] =
+      landing.tabs.length === 12 &&
+      landing.tabs.filter((tab) => tab.active).length === 1 &&
+      landing.tabs[0]?.active === true;
+    checks['hero-copy'] =
+      landing.heading === 'One graph, every answer.' &&
+      landing.eyebrow === 'code-analyzer' &&
+      landing.lede.length > 40;
+    checks['status-pill-online'] =
+      landing.status === 'Server online' && landing.meta === 'code-analyzer 0.1.0 · production';
+    const tile = (label: string): TileReading | undefined =>
+      landing.tiles.find((entry) => entry.label === label);
+    checks['six-live-tiles'] =
+      landing.tiles.length === 6 &&
+      tile('Graph nodes')?.value === '12' &&
+      tile('Call edges')?.value === '19' &&
+      tile('Files')?.value === '3' &&
+      tile('MCP tools')?.value === '6' &&
+      tile('Tool categories')?.value === '3' &&
+      /^[0-9]/.test(tile('Uptime')?.value ?? '') &&
+      tile('Graph nodes')?.hint === 'in the graph store' &&
+      tile('MCP tools')?.hint === 'behind one registry' &&
+      tile('Uptime')?.hint === 'since the process started';
+    checks['six-quick-actions'] = landing.quickCount === 6;
+    checks['six-lanes'] =
+      landing.lanes.length === 6 &&
+      landing.lanes.every(
+        (lane) => lane.title.length > 0 && lane.ask.length > 0 && lane.capabilities > 0,
+      ) &&
+      landing.lanes.every((lane) => lane.hasOpen);
+    checks['seven-stages'] = landing.stageCount === 7;
+    checks['desktop-all-tabs-visible'] =
+      landing.tabs.length === 12 &&
+      landing.tabs.every((tab) => boxWithin(tab.rect, landing.innerWidth));
+    if (landing.innerWidth <= 900) {
+      checks['phone-hero-stacks'] = landing.tileGrid.top >= landing.copy.bottom - 1;
+    } else {
+      checks['desktop-hero-columns'] = landing.tileGrid.left >= landing.copy.right - 1;
+    }
+    checks['no-horizontal-overflow-desktop'] = landing.scrollWidth <= landing.innerWidth + 1;
+    if (options.screenshotDir !== undefined) {
+      const file = join(options.screenshotDir, 'landing-desktop.png');
+      await captureScreenshot(chrome.cdp, sessionId, file);
+      screenshots.push(file);
+    }
+
+    // **One real pointer click to every tab and a landmark check for each panel**, then back to Overview.
+    const visited: string[] = [];
+    for (let index = 0; index < TAB_LANDMARKS.length; index += 1) {
+      const entry = TAB_LANDMARKS[index]!;
+      const nth = `.tab-nav button:nth-of-type(${String(index + 1)})`;
+      await pointerClick(chrome.cdp, sessionId, nth);
+      await waitUntil(
+        chrome.cdp,
+        sessionId,
+        `document.querySelector(${JSON.stringify(nth)})?.classList.contains('active') === true && Boolean(document.querySelector(${JSON.stringify(entry.selector)}))`,
+        `${entry.label} panel`,
+      );
+      visited.push(entry.label);
+    }
+    await pointerClick(chrome.cdp, sessionId, '.tab-nav button:nth-of-type(1)');
+    await waitUntil(
+      chrome.cdp,
+      sessionId,
+      "document.querySelector('.tab-nav button:nth-of-type(1)')?.classList.contains('active') === true && Boolean(document.querySelector('.overview'))",
+      'Overview after the tour',
+    );
+    checks['click-through-every-tab'] =
+      visited.length === 12 && visited.every((label, index) => label === expectedLabels[index]);
+    checks['tour-returns-to-overview'] = true;
+
+    // Phone width: the header wraps, the hero stacks in one column, the tiles stack, nothing overflows.
+    await chrome.cdp.send(
+      'Emulation.setDeviceMetricsOverride',
+      { width: 390, height: 844, deviceScaleFactor: 1, mobile: true },
+      sessionId,
+    );
+    await chrome.cdp.send(
+      'Emulation.setTouchEmulationEnabled',
+      { enabled: true, maxTouchPoints: 1 },
+      sessionId,
+    );
+    await waitUntil(
+      chrome.cdp,
+      sessionId,
+      "window.innerWidth <= 400 && document.querySelectorAll('.overview-tile').length === 6",
+      'phone viewport',
+    );
+    await sleep(200);
+    const phone = await evaluate<PhoneReading>(chrome.cdp, sessionId, MEASURE_PHONE);
+    checks['phone-viewport-width'] = phone.innerWidth <= 400;
+    checks['no-horizontal-overflow-phone'] = phone.scrollWidth <= phone.innerWidth + 1;
+    checks['phone-all-tabs-visible'] =
+      phone.tabs.length === 12 &&
+      phone.tabs.every((tab) => boxWithin(tab.rect, phone.innerWidth) && tab.rect.top >= -1);
+    checks['phone-header-wraps'] = distinctRows(phone.tabs) >= 2;
+    checks['phone-hero-stacks'] =
+      phone.tileGrid.top >= phone.copy.bottom - 1 && phone.tileGrid.left <= phone.copy.left + 1;
+    checks['phone-tiles-stack'] =
+      phone.tiles.length === 6 &&
+      phone.tiles.every(
+        (rect, index) =>
+          boxWithin(rect, phone.innerWidth) &&
+          (index === 0 || rect.top >= (phone.tiles[index - 1]?.bottom ?? 0) - 1),
+      );
+    checks['phone-lanes-stack'] =
+      phone.laneRects.length === 6 &&
+      phone.laneRects.every(
+        (rect, index) =>
+          boxWithin(rect, phone.innerWidth) &&
+          (index === 0 || rect.top >= (phone.laneRects[index - 1]?.bottom ?? 0) - 1),
+      );
+    if (options.screenshotDir !== undefined) {
+      const file = join(options.screenshotDir, 'landing-phone.png');
+      await captureScreenshot(chrome.cdp, sessionId, file);
+      screenshots.push(file);
+    }
+
+    const externalUrls = [
+      ...new Set(
+        requests.filter(
+          (url) =>
+            !url.startsWith(fixture.origin) &&
+            url !== 'about:blank' &&
+            !url.startsWith('data:') &&
+            !url.startsWith('blob:'),
+        ),
+      ),
+    ];
+    const externalRequests = externalUrls.length;
+    checks['no-console-errors'] = consoleErrors === 0;
+    checks['no-external-requests'] = externalRequests === 0;
+    if (consoleErrors > 0) debug(`console errors: ${consoleErrorTexts.join(' | ')}`);
+    const failed = Object.entries(checks).filter(([, ok]) => !ok);
+    return {
+      schema: 1,
+      gate: 'OVERVIEW-LANDING',
+      status: failed.length === 0 ? 'pass' : 'fail',
+      skipReason: null,
+      browser: chrome.browser,
+      checks,
+      consoleErrors,
+      externalRequests,
+      screenshots,
+      diagnostics: {
+        landing,
+        phone,
+        visited,
+        consoleErrorTexts,
+        externalUrls,
+        userAgent: await evaluate<string>(chrome.cdp, sessionId, 'navigator.userAgent'),
+      },
+    };
+  } finally {
+    debug('closing chrome');
+    await closeChrome(chrome);
+    debug('closing fixture server');
+    await fixture.close();
+    debug('closed');
+  }
+}
+
+function debug(message: string): void {
+  if (process.env['OVERVIEW_GATE_DEBUG'] === '1') {
+    process.stderr.write(`[overview-gate] ${message}\n`);
+  }
+}
+
+async function main(): Promise<void> {
+  const args = process.argv.slice(2);
+  const json = args.includes('--json');
+  const skipBuild = args.includes('--skip-build');
+  const screenshotIndex = args.indexOf('--screenshots');
+  const screenshotDir = screenshotIndex >= 0 ? args[screenshotIndex + 1] : undefined;
+  const record = await runOverviewBrowserGate({
+    ...(screenshotDir === undefined ? {} : { screenshotDir }),
+    skipBuild,
+  });
+  if (record.status === 'fail') {
+    const failedChecks = Object.entries(record.checks)
+      .filter(([, ok]) => !ok)
+      .map(([name]) => name);
+    process.stderr.write(
+      `failed checks: ${failedChecks.join(', ')} diagnostics=${JSON.stringify(record.diagnostics ?? {})}\n`,
+    );
+  }
+  if (json) {
+    process.stdout.write(`${JSON.stringify(record)}\n`);
+  } else {
+    process.stdout.write(
+      `status=${record.status} checks=${String(Object.keys(record.checks).length)} ` +
+        `consoleErrors=${String(record.consoleErrors)}\n`,
+    );
+  }
+  process.exit(record.status === 'fail' ? 1 : 0);
+}
+
+const invokedPath = process.argv[1];
+if (invokedPath !== undefined && resolve(invokedPath) === fileURLToPath(import.meta.url)) {
+  main().catch((error: unknown) => {
+    process.stderr.write(`${error instanceof Error ? error.message : String(error)}\n`);
+    process.exitCode = 1;
+  });
+}

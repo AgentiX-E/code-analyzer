@@ -77,49 +77,71 @@ interface RuleTemplate {
 // Helpers
 // ---------------------------------------------------------------------------
 
-function fetchCrossRepoStats(): Promise<CrossRepoStats> {
-  return fetch('/api/v1/tools/call', {
+interface ToolReply {
+  content?: Array<{ text?: string }>;
+}
+
+/**
+ * Call a tool and read the JSON its text payload carries.
+ *
+ * **The server wraps every tool answer in `{tool, success, content: [{type, text}]}`**, and the panel used to read
+ * the wrapper as if it were the payload: `graph.nodes` was undefined and the tab crashed on the first render. One
+ * helper unwraps the text for every call in this panel, and a non-2xx reply is no data rather than a throw.
+ */
+async function callToolJson<T>(tool: string): Promise<T | null> {
+  const response = await fetch('/api/v1/tools/call', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ tool: 'cross_repo_stats', args: {} }),
-  })
-    .then((r) => r.json())
-    .then((data) => ({
-      totalRepos: data.totalRepos ?? 0,
-      totalSymbols: data.totalSymbols ?? 0,
-      crossRepoEdges: data.crossRepoEdges ?? 0,
-      contractsCount: data.contractsCount ?? 0,
-      conflictsCount: data.conflictsCount ?? 0,
-    }))
-    .catch(() => ({
+    body: JSON.stringify({ tool, args: {} }),
+  });
+  if (!response.ok) return null;
+  const reply = (await response.json()) as ToolReply;
+  for (const item of reply.content ?? []) {
+    if (typeof item.text !== 'string') continue;
+    try {
+      return JSON.parse(item.text) as T;
+    } catch {
+      // Not JSON: keep looking at the next content item.
+    }
+  }
+  return null;
+}
+
+async function fetchCrossRepoStats(): Promise<CrossRepoStats> {
+  try {
+    const data = await callToolJson<Partial<CrossRepoStats>>('cross_repo_stats');
+    return {
+      totalRepos: data?.totalRepos ?? 0,
+      totalSymbols: data?.totalSymbols ?? 0,
+      crossRepoEdges: data?.crossRepoEdges ?? 0,
+      contractsCount: data?.contractsCount ?? 0,
+      conflictsCount: data?.conflictsCount ?? 0,
+    };
+  } catch {
+    return {
       totalRepos: 0,
       totalSymbols: 0,
       crossRepoEdges: 0,
       contractsCount: 0,
       conflictsCount: 0,
-    }));
+    };
+  }
 }
 
-function fetchGraphData(): Promise<JsonGraphData | null> {
-  return fetch('/api/v1/tools/call', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ tool: 'cross_repo_graph', args: {} }),
-  })
-    .then((r) => r.json())
-    .then((data) => data as JsonGraphData)
-    .catch(() => null);
+async function fetchGraphData(): Promise<JsonGraphData | null> {
+  try {
+    return await callToolJson<JsonGraphData>('cross_repo_graph');
+  } catch {
+    return null;
+  }
 }
 
-function fetchVersionCompatibility(): Promise<VersionCompatibilityData | null> {
-  return fetch('/api/v1/tools/call', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ tool: 'version_compatibility', args: {} }),
-  })
-    .then((r) => r.json())
-    .then((data) => data as VersionCompatibilityData)
-    .catch(() => null);
+async function fetchVersionCompatibility(): Promise<VersionCompatibilityData | null> {
+  try {
+    return await callToolJson<VersionCompatibilityData>('version_compatibility');
+  } catch {
+    return null;
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -131,7 +153,7 @@ interface DepGraphProps {
 }
 
 const DepGraphMini: React.FC<DepGraphProps> = ({ graph }) => {
-  if (!graph || graph.nodes.length === 0) {
+  if (!graph || !Array.isArray(graph.nodes) || graph.nodes.length === 0) {
     return (
       <div className="text-muted" style={{ textAlign: 'center', padding: '2rem' }}>
         No dependency graph data available. Index repos to visualize cross-repo dependencies.

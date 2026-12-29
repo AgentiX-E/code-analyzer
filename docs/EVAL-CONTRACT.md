@@ -37097,3 +37097,57 @@ Core-158 P 0.3895 / R 0.4241 / F1 0.4061 against floors 0.3858 / 0.3735 and comp
 0.8671. No default, feature flag or floor moved.
 
 **5. Cost.** $0 — no LLM call; screenshots and the E2E ran locally against the built SPA and fixture checkouts.
+
+### 431 R-362 (2026-12-29): the landing screen holds up in a real browser, and the Dashboard trend it fixed
+
+**1. What changed.** `scripts/lib/browser-gate-driver.ts` is the shared Chromium driver extracted from the HITL gate
+(`discoverChromiumExecutable`, DevTools launch, `CdpConnection`, `evaluate`, `pointerClick`, `pressKey`,
+`tabToTestId`, `waitUntil`, `captureScreenshot`, `buildWebBundle`, `closeChrome`); `scripts/hitl-browser-gate.ts`
+now imports it and its behaviour is unchanged. `scripts/overview-browser-gate.ts` starts the real HTTP server over a
+fixture registry (six tools in three profiles: `list_projects` → 12 nodes / 19 edges / 3 files, `index_status`,
+`search_graph`, and the three Cross-Repo fixture tools), serves the built SPA through the real auth proxy, launches
+Chromium over the DevTools protocol and measures the Overview at **1280×900** and **390×844**: twelve tabs in order
+with Overview active, hero copy, the online pill with `code-analyzer 0.1.0 · production`, the six live tiles with
+their exact values and hints, six quick actions, six lanes, seven stages, desktop two-column hero vs phone stacked
+hero/tiles/lanes and wrapped header, that no tab leaves the viewport, and a real pointer click through **all twelve
+tabs** (each panel's landmark present) ending back on Overview. Console errors and requests beyond the origin
+(`data:`/`blob:` URLs excluded) are counted across the whole session. Exit record is `pass` / `fail` /
+`skipped` (no browser), with per-check booleans and screenshots. `package.json` adds `overview:browser-gate`; the CI
+coverage job runs it beside the architecture and HITL browser gates.
+
+**2. The defects the gate and the panel work found.**
+
+| finding                                                                                                                                                                                                          | where                                                | repair                                                                                                                                                                                                            |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The Cross-Repo tab read the tool-call wrapper as the payload: `graph.nodes` was `undefined` and `DepGraphMini` threw on the first render when the tab was clicked                                                | `packages/web/src/components/CrossRepoDashboard.tsx` | one `callToolJson<T>()` helper unwraps `content[].text` JSON, treats a non-2xx reply as no data and skips non-JSON items; `DepGraphMini` guards `Array.isArray(graph.nodes)`                                      |
+| The Cross-Repo tab still calls three legacy tool names (`cross_repo_stats`, `cross_repo_graph`, `version_compatibility`) that are **not in the MCP catalog**                                                     | same file                                            | recorded as an open product gap for R-363; the panel now degrades to zeros and the empty-graph sentence instead of crashing, and the gate fixture answers those names so the landing/navigation claim is isolated |
+| The Dashboard trend arrow appeared for one commit and then fell back to neutral: `setLastUpdated` in the same effect re-rendered the panel and the render-time comparison read the ref the effect had just moved | `packages/web/src/components/Dashboard.tsx`          | the trend is computed once in the effect and stored in state; a changed reading shows ▲/▼, an unchanged reading ◆, and it survives the `Updated` re-render                                                        |
+
+**3. The measurement.** `pnpm overview:browser-gate` — Chromium 156.0.7559.132, **22 checks, 22 pass**, console errors
+**0**, external requests **0**, over the built bundle and fixture registry: tiles `12 / 19 / 3 / 6 / 3 / 0s`;
+desktop nav one row of twelve, hero two columns; phone `innerWidth 390`, `scrollWidth 390`, tabs on three rows, tiles
+and lanes one column; visited order `Overview, Graph, Search, Dashboard, Architecture, Cross-Repo, PR Review, Ask,
+Dead Code, Tools, Repo Groups, HITL Review` and back to `Overview`. Screenshots: `landing-desktop.png` (1280×900) and
+`landing-phone.png` (390×844).
+
+**4. Cases and verification.** Web suite `pnpm --filter @code-analyzer/web test`: **14 files / 243 tests** (was 12 /
+234): new `dashboard.test.tsx` (7: refresh calls both refetches, prompt path reaches `analyze` and cancel does not,
+running analysis disables the button, search count increments, GB uptime formats, ▲/▼/◆ trends, zero/N/A fallback)
+raises `Dashboard.tsx` to **100 / 100 / 100 / 100**; new `cross-repo-dashboard.test.tsx` (2: wrapped tool replies
+draw stats and graph, non-JSON/refused replies draw the empty state). New E2E
+`tests/e2e/the-landing-screen-holds-up-in-a-real-browser.test.ts` (1) drives the gate with screenshots and asserts
+every check and the visited order; the HITL real-browser E2E stays green on the shared driver. Full
+`pnpm test:coverage`: **1,358 files passed / 6 skipped (1,364)**, **25,951 tests passed / 48 skipped (25,999)**, lines
+99.8 % · branches 98.3 % · functions 99.8 % · statements 99.5 %; `coverage:per-file` green (539 checked / 16 skipped /
+1 recorded floor). Typecheck 18/18, `typecheck:tests:ratchet` 0 errors, `lint:ratchet` clean, Prettier clean,
+`docs:numbers` 2,756 figure lines / 25 documents, `dead-code-gate` 9 corpora held, `gate:wiring` / `gate:actions`
+(488 refs / 30 repos / 112 workflows) / `gate:permissions` (112 workflows) / `docs:status` / `docs:code-sync` green;
+register row 198's end-to-end cell now names both cases (198 rows / 194 DONE / 4 PART / 0 NONE, 177 O / 21 P / 0 C,
+strict unit 198 / strict E2E 198), page **198 capabilities / 347,282 bytes**.
+
+**5. What did not move.** No model call and no benchmark re-read: AACR F1 0.4081 (P 0.4930 / R 0.3481) against the
+0.3739 floor and competitor same-LLM 0.2144; Martian title-repeat all-173 P 0.4070 / R 0.4046 / F1 0.4058 and
+Core-158 P 0.3895 / R 0.4241 / F1 0.4061 against floors 0.3858 / 0.3735 and competitor same-LLM 0.2591; EMSE 0.9827
+vs 0.8671. No default, feature flag or target moved.
+
+**6. Cost.** $0 — no LLM call; the gate and screenshots run locally against the built SPA and fixture server.

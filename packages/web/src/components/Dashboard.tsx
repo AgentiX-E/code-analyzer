@@ -64,6 +64,13 @@ const Dashboard: React.FC = () => {
 
   // Track last successful data update
   const prevStatsRef = useRef<IndexStats | null>(null);
+  // **The trends are state, not a render-time comparison against a ref the effect has already moved.** Reading
+  // `prevStatsRef.current` during render made the arrow appear for one commit and then fall back to neutral on the
+  // re-render `setLastUpdated` triggered in the same effect: the comparison was always reading the new reading.
+  const [trends, setTrends] = useState<{
+    nodes: NonNullable<MetricCardData['trend']>;
+    edges: NonNullable<MetricCardData['trend']>;
+  }>({ nodes: 'neutral', edges: 'neutral' });
 
   // Determine loading state
   const loaded = !healthLoading && !statsLoading;
@@ -85,25 +92,19 @@ const Dashboard: React.FC = () => {
     ? { nodes: stats.nodes, edges: stats.edges, files: stats.files }
     : { nodes: 0, edges: 0, files: 0 };
 
-  // Compute trends by comparing current stats with previous
-  const nodeTrend: MetricCardData['trend'] = prevStatsRef.current
-    ? index.nodes > prevStatsRef.current.nodes
-      ? 'up'
-      : index.nodes < prevStatsRef.current.nodes
-        ? 'down'
-        : 'neutral'
-    : 'neutral';
-  const edgeTrend: MetricCardData['trend'] = prevStatsRef.current
-    ? index.edges > prevStatsRef.current.edges
-      ? 'up'
-      : index.edges < prevStatsRef.current.edges
-        ? 'down'
-        : 'neutral'
-    : 'neutral';
+  const nodeTrend = trends.nodes;
+  const edgeTrend = trends.edges;
 
   // Update previous stats when new data arrives
   useEffect(() => {
     if (stats) {
+      const previous = prevStatsRef.current;
+      const direction = (current: number, before: number): 'up' | 'down' | 'neutral' =>
+        current > before ? 'up' : current < before ? 'down' : 'neutral';
+      setTrends({
+        nodes: previous === null ? 'neutral' : direction(stats.nodes, previous.nodes),
+        edges: previous === null ? 'neutral' : direction(stats.edges, previous.edges),
+      });
       prevStatsRef.current = { nodes: stats.nodes, edges: stats.edges, files: stats.files };
       setLastUpdated(Date.now());
     }
