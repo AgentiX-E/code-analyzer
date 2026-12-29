@@ -9,7 +9,8 @@ import { registerToolRoutes } from '../routes/tools.js';
 import { registerSSERoutes, sendSSEEvent } from '../routes/sse.js';
 import { registerErrorHandler } from '../middleware/error-handler.js';
 import { resolveConfig } from '../server-config.js';
-import { ToolRegistry } from '@code-analyzer/mcp';
+import { ToolRegistry, ToolContextImpl } from '@code-analyzer/mcp';
+import { InMemoryGraphStore } from '@code-analyzer/infra';
 import { HealthCheckRegistry } from '@code-analyzer/core';
 
 // ---------------------------------------------------------------------------
@@ -520,5 +521,81 @@ describe('registerToolRoutes default store', () => {
     const body = JSON.parse(res.body) as ProbeReply;
     const payload = JSON.parse(body.content[0]!.text) as { received: unknown };
     expect(payload.received).toEqual(explicit);
+  });
+});
+
+describe('registerToolRoutes default store as a context', () => {
+  const config = resolveConfig();
+
+  it('wraps the server graph store in one ToolContext shared across calls', async () => {
+    const app = Fastify({ logger: false });
+    registerErrorHandler(app);
+    const registry = new ToolRegistry();
+    const store = new InMemoryGraphStore();
+    store.insertNode({
+      projectId: 'route-probe',
+      label: 'Function',
+      name: 'probe',
+      qualifiedName: 'route-probe.probe',
+      filePath: '/route-probe/probe.ts',
+      startLine: 1,
+      endLine: 2,
+      language: 'typescript',
+      properties: { name: 'probe' },
+      complexity: 1,
+      isExported: true,
+    });
+    const handed: unknown[] = [];
+    registry.register(
+      'context_probe',
+      'Report whether the store arrived as a ToolContext',
+      { type: 'object', properties: {}, required: [] },
+      async (_args, storeArg) => {
+        handed.push(storeArg);
+        const isContext = ToolContextImpl.isToolContext(storeArg);
+        return {
+          content: [
+            {
+              type: 'text',
+              text: JSON.stringify({
+                isContext,
+                nodeCount: isContext ? storeArg.store.getAllNodes().length : 0,
+              }),
+            },
+          ],
+        };
+      },
+      'all',
+    );
+    registerToolRoutes(
+      app,
+      config,
+      () => registry,
+      () => store,
+    );
+    await app.ready();
+    try {
+      const first = await app.inject({
+        method: 'POST',
+        url: '/api/v1/tools/call',
+        payload: { tool: 'context_probe', args: {} },
+      });
+      const second = await app.inject({
+        method: 'POST',
+        url: '/api/v1/tools/call',
+        payload: { tool: 'context_probe', args: {} },
+      });
+      expect(first.statusCode).toBe(200);
+      expect(second.statusCode).toBe(200);
+      const payload = JSON.parse((JSON.parse(first.body) as ProbeReply).content[0]!.text) as {
+        isContext: boolean;
+        nodeCount: number;
+      };
+      expect(payload).toEqual({ isContext: true, nodeCount: 1 });
+      expect(handed[0]).toBe(handed[1]);
+      expect(handed[0]).toBeInstanceOf(ToolContextImpl);
+    } finally {
+      await app.close();
+    }
   });
 });

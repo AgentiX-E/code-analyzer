@@ -323,6 +323,20 @@ describe('crossRepoSearch', () => {
     expect(data.items).toEqual([]);
   });
 
+  it('answers a bare InMemoryGraphStore the same way as a context', async () => {
+    // Direct callers (registry.execute without a context) hand the store itself. Wrapping it keeps the ranking
+    // engine instead of falling back to an empty containment search.
+    const store = new InMemoryGraphStore();
+    createMultiRepoGraph(store);
+    const result = await registry.execute('cross_repo_search', { query: 'alpha' }, store);
+
+    const data = JSON.parse(result.content[0]!.text!) as {
+      items: Array<{ repo: string; relevance: number }>;
+    };
+    expect(data.items.length).toBeGreaterThan(0);
+    expect(data.items[0]!.relevance).toBe(1);
+  });
+
   it('should filter by specific repos', async () => {
     const result = await registry.execute(
       'cross_repo_search',

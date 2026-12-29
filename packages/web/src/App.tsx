@@ -43,12 +43,12 @@ const App: React.FC = () => {
         {activeTab === 'search' && <SearchView />}
         {activeTab === 'dashboard' && <Dashboard />}
         {activeTab === 'architecture' && <ArchitecturePanel />}
-        {activeTab === 'cross-repo' && <CrossRepoDashboard />}
+        {activeTab === 'cross-repo' && <CrossRepoDashboard onNavigate={setActiveTab} />}
         {activeTab === 'pr-review' && <PRReviewPanel />}
         {activeTab === 'ask' && <AskPanel />}
         {activeTab === 'dead-code' && <DeadCodePanel />}
         {activeTab === 'tools' && <ToolWorkbench />}
-        {activeTab === 'repo-groups' && <RepoGroupManager />}
+        {activeTab === 'repo-groups' && <RepoGroupManager onNavigate={setActiveTab} />}
         {activeTab === 'hitl-review' && <HitlReviewPanel />}
       </main>
     </div>

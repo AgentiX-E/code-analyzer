@@ -713,7 +713,10 @@ describe('every module a package compiles is reachable from an entry its manifes
       // and the landing read one order), `overview.ts` (the six capability lanes, pipeline stages, quick actions and
       // the pure formatters) and `components/OverviewPanel.tsx` (the first screen itself). Three modules because the
       // content is data and helpers the panel and the suite both read rather than literals inside JSX.
-      web: 28,
+      // **31 since R-363 / §432**, which added `api/tool-call.ts` (shared call-json and error-sentence helpers),
+      // `api/pr-review.ts` (the graph-backed review wrapper) and `api/cross-repo.ts` (the real cross-repo tools the
+      // Cross-Repo and Repo Groups tabs read).
+      web: 31,
     });
   });
 

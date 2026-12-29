@@ -141,31 +141,6 @@ const LANDING_PROJECT = {
   status: 'ready',
 };
 
-const CROSS_REPO_GRAPH = {
-  nodes: [
-    {
-      id: 'repo-a',
-      label: 'repo-a',
-      type: 'repo',
-      stats: { totalNodes: 6, exportedSymbols: 2, crossRepoEdgesOut: 1, crossRepoEdgesIn: 0 },
-    },
-    {
-      id: 'repo-b',
-      label: 'repo-b',
-      type: 'repo',
-      stats: { totalNodes: 6, exportedSymbols: 2, crossRepoEdgesOut: 0, crossRepoEdgesIn: 1 },
-    },
-  ],
-  edges: [{ source: 'repo-a', target: 'repo-b', type: 'CROSS_REPO_CALLS', count: 1, weight: 1 }],
-  metadata: {
-    groupId: 'landing-group',
-    totalEdges: 1,
-    byType: { CROSS_REPO_CALLS: 1 },
-    orphanCount: 0,
-    generatedAt: '2026-12-29T00:00:00Z',
-  },
-};
-
 async function startFixtureServer(): Promise<{
   origin: string;
   close: () => Promise<void>;
@@ -204,44 +179,122 @@ async function startFixtureServer(): Promise<{
     'all',
     'read',
   );
-  // **CrossRepoDashboard still calls three legacy tool names** (`cross_repo_stats`, `cross_repo_graph`,
-  // `version_compatibility`) that are not in the MCP catalog; the fixture answers them so this gate isolates the
-  // landing and navigation claim. The panel now unwraps the tool reply; R-363 migrates those calls to real tools.
+  // **The Cross-Repo and Repo Groups panels speak only to tools the product ships.** These three fixture tools answer
+  // the names the panels now call (`manage_repo_group`, `discover_related_repos`, `sync_contracts`, `list_standards`)
+  // with the same payload shapes the real tools return, so this gate isolates the landing and navigation claim.
   registry.register(
-    'cross_repo_stats',
-    'Fixture cross-repo statistics for the Cross-Repo tab',
+    'manage_repo_group',
+    'Fixture repo groups for the Cross-Repo and Repo Groups tabs',
     {},
-    async () =>
+    async (args) => {
+      if (args['action'] === 'list') {
+        return fixtureResult({
+          groups: [
+            {
+              groupId: 'landing-group',
+              name: 'Landing Group',
+              description: 'Fixture group on the landing screen',
+              repos: ['repo-a', 'repo-b'],
+              repoCount: 2,
+            },
+          ],
+        });
+      }
+      return fixtureResult({ groupId: 'landing-group' });
+    },
+    'analysis',
+    'read',
+  );
+  registry.register(
+    'discover_related_repos',
+    'Fixture related repositories for the Cross-Repo tab',
+    {},
+    async (args) =>
       fixtureResult({
-        totalRepos: 2,
-        totalSymbols: 12,
-        crossRepoEdges: 1,
-        contractsCount: 0,
-        conflictsCount: 0,
+        projectId: typeof args['projectId'] === 'string' ? args['projectId'] : 'landing',
+        relatedRepos: [
+          {
+            repo: 'repo-b',
+            relationType: 'strong',
+            sharedSymbols: ['routeA', 'routeB'],
+            relevance: 0.75,
+          },
+        ],
       }),
     'analysis',
     'read',
   );
   registry.register(
-    'cross_repo_graph',
-    'Fixture cross-repo dependency graph for the Cross-Repo tab',
+    'sync_contracts',
+    'Fixture contract sync for the Cross-Repo tab',
     {},
-    async () => fixtureResult(CROSS_REPO_GRAPH),
+    async (args) =>
+      fixtureResult({
+        groupId: typeof args['groupId'] === 'string' ? args['groupId'] : 'landing-group',
+        direction: 'bidirectional',
+        synced: 1,
+        conflicts: 0,
+        syncDetails: [{ contract: 'GET /api/health', status: 'synced' }],
+        status: 'synced',
+      }),
     'analysis',
     'read',
   );
   registry.register(
-    'version_compatibility',
-    'Fixture version compatibility report for the Cross-Repo tab',
+    'list_standards',
+    'Fixture standards for the Cross-Repo tab',
     {},
-    async () =>
+    async (args) =>
       fixtureResult({
-        groupId: 'landing-group',
-        repoVersions: [],
-        incompatiblePairs: [],
-        recommendations: [],
+        projectId: typeof args['projectId'] === 'string' ? args['projectId'] : 'landing',
+        standards: [
+          { standardId: 'security-baseline', name: 'Security Baseline', category: 'security' },
+          { standardId: 'code-style', name: 'Code Style Guide', category: 'style' },
+          { standardId: 'architecture', name: 'Architecture Standards', category: 'architecture' },
+          { standardId: 'performance', name: 'Performance Standards', category: 'performance' },
+          { standardId: 'testing', name: 'Testing Standards', category: 'testing' },
+          { standardId: 'landing-rules', name: 'Landing Rules', category: 'custom' },
+        ],
+        total: 6,
+        builtInCount: 5,
+        customCount: 1,
       }),
     'scout',
+    'read',
+  );
+  registry.register(
+    'review_pr',
+    'Fixture graph review for the PR Review tab',
+    {},
+    async (args) =>
+      fixtureResult({
+        projectId: typeof args['projectId'] === 'string' ? args['projectId'] : 'landing',
+        prNumber: 'N/A',
+        baseRef: 'main',
+        headRef: 'HEAD',
+        summary: {
+          overallScore: 62,
+          riskLevel: 'high',
+          totalFindings: 1,
+          criticalFindings: 0,
+          highFindings: 1,
+          mediumFindings: 0,
+          lowFindings: 0,
+          mergeRecommendation: 'approve',
+        },
+        findings: [
+          {
+            type: 'risk',
+            title: 'High complexity: landing',
+            description: 'The fixture entry point is large.',
+            filePath: '/landing/src/landing.ts',
+            severity: 'high',
+          },
+        ],
+        recommendations: ['Keep the entry point small'],
+        reviewMethod: 'Graph-backed heuristics analysis',
+      }),
+    'analysis',
     'read',
   );
 
@@ -450,7 +503,7 @@ export async function runOverviewBrowserGate(
       tile('Graph nodes')?.value === '12' &&
       tile('Call edges')?.value === '19' &&
       tile('Files')?.value === '3' &&
-      tile('MCP tools')?.value === '6' &&
+      tile('MCP tools')?.value === '8' &&
       tile('Tool categories')?.value === '3' &&
       /^[0-9]/.test(tile('Uptime')?.value ?? '') &&
       tile('Graph nodes')?.hint === 'in the graph store' &&
@@ -480,7 +533,12 @@ export async function runOverviewBrowserGate(
     }
 
     // **One real pointer click to every tab and a landmark check for each panel**, then back to Overview.
+    // The two cross-repository panels must show the fixture's own group and contract, not zeros: this is the
+    // browser-side proof that both panels now call tools the catalog answers.
     const visited: string[] = [];
+    let crossRepoDocumented = false;
+    let repoGroupsDocumented = false;
+    let prReviewDocumented = false;
     for (let index = 0; index < TAB_LANDMARKS.length; index += 1) {
       const entry = TAB_LANDMARKS[index]!;
       const nth = `.tab-nav button:nth-of-type(${String(index + 1)})`;
@@ -491,6 +549,48 @@ export async function runOverviewBrowserGate(
         `document.querySelector(${JSON.stringify(nth)})?.classList.contains('active') === true && Boolean(document.querySelector(${JSON.stringify(entry.selector)}))`,
         `${entry.label} panel`,
       );
+      if (entry.label === 'Cross-Repo') {
+        await waitUntil(
+          chrome.cdp,
+          sessionId,
+          "(() => { const text = document.querySelector('.cross-repo-dashboard')?.textContent ?? ''; return text.includes('Landing Group') && text.includes('GET /api/health'); })()",
+          'Cross-Repo panel showing the fixture group and contract',
+        );
+        crossRepoDocumented = true;
+        if (options.screenshotDir !== undefined) {
+          const file = join(options.screenshotDir, 'cross-repo.png');
+          await captureScreenshot(chrome.cdp, sessionId, file);
+          screenshots.push(file);
+        }
+      }
+      if (entry.label === 'Repo Groups') {
+        await waitUntil(
+          chrome.cdp,
+          sessionId,
+          "(document.querySelector('.repo-group-manager')?.textContent ?? '').includes('Landing Group')",
+          'Repo Groups panel showing the fixture group',
+        );
+        repoGroupsDocumented = true;
+        if (options.screenshotDir !== undefined) {
+          const file = join(options.screenshotDir, 'repo-groups.png');
+          await captureScreenshot(chrome.cdp, sessionId, file);
+          screenshots.push(file);
+        }
+      }
+      if (entry.label === 'PR Review') {
+        await waitUntil(
+          chrome.cdp,
+          sessionId,
+          "(document.querySelector('.pr-review-panel')?.textContent ?? '').includes('High complexity: landing')",
+          'PR Review panel showing the fixture finding',
+        );
+        prReviewDocumented = true;
+        if (options.screenshotDir !== undefined) {
+          const file = join(options.screenshotDir, 'pr-review.png');
+          await captureScreenshot(chrome.cdp, sessionId, file);
+          screenshots.push(file);
+        }
+      }
       visited.push(entry.label);
     }
     await pointerClick(chrome.cdp, sessionId, '.tab-nav button:nth-of-type(1)');
@@ -503,6 +603,9 @@ export async function runOverviewBrowserGate(
     checks['click-through-every-tab'] =
       visited.length === 12 && visited.every((label, index) => label === expectedLabels[index]);
     checks['tour-returns-to-overview'] = true;
+    checks['cross-repo-panel-live'] = crossRepoDocumented;
+    checks['repo-groups-panel-live'] = repoGroupsDocumented;
+    checks['pr-review-panel-live'] = prReviewDocumented;
 
     // Phone width: the header wraps, the hero stacks in one column, the tiles stack, nothing overflows.
     await chrome.cdp.send(

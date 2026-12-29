@@ -1,5 +1,5 @@
 // The user story: a reader opens the product and lands on the Overview first screen. In a real browser the hero
-// reads the server's own health, version, environment and live counts (12 nodes, 19 call edges, 3 files, 6 MCP
+// reads the server's own health, version, environment and live counts (12 nodes, 19 call edges, 3 files, 8 MCP
 // tools in 3 categories), six quick actions, six capability lanes and seven answer stages fit the viewport at
 // desktop and phone widths, every one of the twelve tabs survives a real pointer click and returns to the
 // Overview, and the whole session raises zero console errors and zero external requests.
@@ -71,6 +71,9 @@ describe('the landing screen in a real browser', () => {
         'no-horizontal-overflow-desktop',
         'click-through-every-tab',
         'tour-returns-to-overview',
+        'cross-repo-panel-live',
+        'repo-groups-panel-live',
+        'pr-review-panel-live',
         'phone-viewport-width',
         'no-horizontal-overflow-phone',
         'phone-all-tabs-visible',
@@ -102,8 +105,11 @@ describe('the landing screen in a real browser', () => {
       expect(record.externalRequests).toBe(0);
 
       expect(readdirSync(screenshotDir).sort()).toEqual([
+        'cross-repo.png',
         'landing-desktop.png',
         'landing-phone.png',
+        'pr-review.png',
+        'repo-groups.png',
       ]);
       for (const file of readdirSync(screenshotDir)) {
         expect(statSync(join(screenshotDir, file)).size).toBeGreaterThan(10_000);

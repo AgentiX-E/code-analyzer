@@ -1,6 +1,7 @@
 // @code-analyzer/mcp — Cross-Repository Tools
 // Real implementations backed by graph store and cross-repo engine
 
+import { InMemoryGraphStore } from '@code-analyzer/infra';
 import { EDGE_CALLS } from '@code-analyzer/shared';
 
 import { buildSearchResponse, buildTraceResponse, buildImpactResponse } from './smart-response.js';
@@ -8,6 +9,22 @@ import { ToolContextImpl } from './tool-context.js';
 
 import type { ToolResult } from './registry.js';
 import type { GitDiff, RepoGroup } from '@code-analyzer/shared';
+
+/**
+ * The tool context a cross-repo call should read, whether the caller holds one or handed us the raw graph store.
+ *
+ * **The HTTP tool route hands every tool the server's `InMemoryGraphStore`, and every path in this file used to
+ * require a `ToolContext`** — so over HTTP `cross_repo_search` answered zero items, `sync_contracts` found no
+ * shared route and the measured engine behind `cross_repo_trace`/`cross_repo_impact` never ran, while MCP clients
+ * (which do pass a context) saw the full answer. The same graph was in hand; only its wrapper was missing. Wrapping
+ * the store in a context here gives the browser the answer the agent gets, and keeps a caller that already built a
+ * context on that context's own engines.
+ */
+function asToolContext(store: unknown): ToolContextImpl | null {
+  if (ToolContextImpl.isToolContext(store)) return store as ToolContextImpl;
+  if (store instanceof InMemoryGraphStore) return new ToolContextImpl(store);
+  return null;
+}
 
 // ---------------------------------------------------------------------------
 // Singleton RepoGroupManager for session-scoped group persistence
@@ -93,8 +110,8 @@ export async function crossRepoSearch(
   const items: Array<Record<string, unknown>> = [];
   const repoBreakdown: Record<string, number> = {};
 
-  if (store && ToolContextImpl.isToolContext(store)) {
-    const ctx = store as ToolContextImpl;
+  const ctx = asToolContext(store);
+  if (ctx !== null) {
     try {
       // **The scope is resolved before the ranking, not after it.**
       //
@@ -140,9 +157,9 @@ export async function crossRepoSearch(
 
   // Build enriched response if graph store is available
   let enriched = null;
-  if (store && ToolContextImpl.isToolContext(store)) {
-    const ctx = store as ToolContextImpl;
-    const gstore = ctx.store;
+  const enrichCtx = asToolContext(store);
+  if (enrichCtx !== null) {
+    const gstore = enrichCtx.store;
     const rawItems = items.map((item) => ({
       nodeId: 0,
       name: item['symbol'] as string,
@@ -231,8 +248,8 @@ async function measuredContext(
   repo: string;
   symbol: string;
 } | null> {
-  if (!store || !ToolContextImpl.isToolContext(store)) return null;
-  const ctx = store as ToolContextImpl;
+  const ctx = asToolContext(store);
+  if (ctx === null) return null;
 
   const group = await groupFor(ctx, groupId);
   if (!group) return null;
@@ -376,8 +393,8 @@ export async function crossRepoTrace(
   const crossRepoEdges: Array<Record<string, unknown>> = [];
   const reposVisited = new Set<string>();
 
-  if (store && ToolContextImpl.isToolContext(store)) {
-    const ctx = store as ToolContextImpl;
+  const ctx = asToolContext(store);
+  if (ctx !== null) {
     try {
       const gstore = ctx.store;
 
@@ -448,9 +465,9 @@ export async function crossRepoTrace(
 
   // Build enriched trace response if graph store is available
   let enrichedTrace = null;
-  if (store && ToolContextImpl.isToolContext(store)) {
-    const ctx = store as ToolContextImpl;
-    const gstore = ctx.store;
+  const enrichCtx = asToolContext(store);
+  if (enrichCtx !== null) {
+    const gstore = enrichCtx.store;
     enrichedTrace = buildTraceResponse(
       {
         path: path.map((p) => ({
@@ -598,8 +615,8 @@ export async function crossRepoImpact(
   const impactedRepos: Array<Record<string, unknown>> = [];
   let riskLevel = 'low';
 
-  if (store && ToolContextImpl.isToolContext(store)) {
-    const ctx = store as ToolContextImpl;
+  const ctx = asToolContext(store);
+  if (ctx !== null) {
     try {
       const gstore = ctx.store;
       const node = gstore.getNodeByQualifiedName(symbolName);
@@ -643,9 +660,9 @@ export async function crossRepoImpact(
 
   // Build enriched impact response if graph store is available
   let enrichedImpact = null;
-  if (store && ToolContextImpl.isToolContext(store)) {
-    const ctx = store as ToolContextImpl;
-    const gstore = ctx.store;
+  const enrichCtx = asToolContext(store);
+  if (enrichCtx !== null) {
+    const gstore = enrichCtx.store;
     const impactResult = {
       changedFiles: [],
       changedSymbols: [],
@@ -959,8 +976,8 @@ export async function syncContracts(
   const manager = await getGroupManager();
   const group = manager.getGroup(groupId);
 
-  if (group && store && ToolContextImpl.isToolContext(store)) {
-    const ctx = store as ToolContextImpl;
+  const ctx = group ? asToolContext(store) : null;
+  if (group && ctx !== null) {
     const gstore = ctx.store;
 
     // Discover contracts from graph: Routes with HANDLES_ROUTE edges
@@ -1053,8 +1070,8 @@ export async function discoverRelatedRepos(
     relevance: number;
   }> = [];
 
-  if (store && ToolContextImpl.isToolContext(store)) {
-    const ctx = store as ToolContextImpl;
+  const ctx = asToolContext(store);
+  if (ctx !== null) {
     try {
       const gstore = ctx.store;
       const allNodes = gstore.getAllNodes();
@@ -1195,7 +1212,8 @@ export async function crossRepoReviewPR(
   const sourceRepoId = params.sourceRepoId;
   const prNumber = params.prNumber;
 
-  if (!store || !ToolContextImpl.isToolContext(store)) {
+  const ctx = asToolContext(store);
+  if (ctx === null) {
     return {
       content: [
         {
@@ -1212,8 +1230,6 @@ export async function crossRepoReviewPR(
       ],
     };
   }
-
-  const ctx = store as ToolContextImpl;
 
   // Convert plain repo name to owner/name format if needed.
   // Invariant: parseRepoRef() cannot throw for a string — its only fallible

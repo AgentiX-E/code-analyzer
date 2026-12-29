@@ -1,6 +1,9 @@
 // @code-analyzer/server — Tools Routes
 // MCP tool listing and invocation via REST API.
 
+import { InMemoryGraphStore } from '@code-analyzer/infra';
+import { ToolContextImpl } from '@code-analyzer/mcp';
+
 import type { ServerConfig } from '../server-config.js';
 import type { ToolRegistry } from '@code-analyzer/mcp';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
@@ -17,6 +20,28 @@ interface ToolListItem {
   name: string;
   description: string;
   category: string;
+}
+
+/**
+ * **The route hands tools a context, not a bare store.**
+ *
+ * The server's default store is an `InMemoryGraphStore`. Several tools (`review_pr`, `cross_repo_search`,
+ * `find_dead_code` scans, `ask_codebase`, the reports) test the store argument with
+ * `ToolContextImpl.isToolContext` before taking their graph-backed branch. Handed a bare store those tools
+ * silently took their degraded branch, so a browser asking over HTTP saw zeros while an MCP client with a
+ * context saw the full graph answer. One context per store instance keeps the search and review engines (and
+ * their indexes) warm across requests and makes both callers see the same answer. A caller-supplied value
+ * that is not an `InMemoryGraphStore` passes through untouched.
+ */
+const contexts = new WeakMap<InMemoryGraphStore, ToolContextImpl>();
+
+function contextFor(value: unknown): unknown {
+  if (!(value instanceof InMemoryGraphStore)) return value;
+  const existing = contexts.get(value);
+  if (existing !== undefined) return existing;
+  const context = new ToolContextImpl(value);
+  contexts.set(value, context);
+  return context;
 }
 
 /**
@@ -76,8 +101,13 @@ export function registerToolRoutes(
       // **A request without a store reaches the server's own default store**, so a browser client that
       // cannot serialise an InMemoryGraphStore still runs the store-backed tools (the Ask console, the
       // Tool Workbench) against the graph the server already indexed. An explicit `store` still wins.
+      // A real store is handed to the tool as a context, so the tool takes its graph-backed branch.
       const fallback = getDefaultStore === undefined ? undefined : getDefaultStore();
-      const result = await registry.execute(body.tool, body.args ?? {}, body.store ?? fallback);
+      const result = await registry.execute(
+        body.tool,
+        body.args ?? {},
+        contextFor(body.store ?? fallback),
+      );
       return reply.status(200).send({
         tool: body.tool,
         success: !result.isError,

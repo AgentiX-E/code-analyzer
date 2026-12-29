@@ -37117,11 +37117,11 @@ coverage job runs it beside the architecture and HITL browser gates.
 
 **2. The defects the gate and the panel work found.**
 
-| finding                                                                                                                                                                                                          | where                                                | repair                                                                                                                                                                                                            |
-| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| The Cross-Repo tab read the tool-call wrapper as the payload: `graph.nodes` was `undefined` and `DepGraphMini` threw on the first render when the tab was clicked                                                | `packages/web/src/components/CrossRepoDashboard.tsx` | one `callToolJson<T>()` helper unwraps `content[].text` JSON, treats a non-2xx reply as no data and skips non-JSON items; `DepGraphMini` guards `Array.isArray(graph.nodes)`                                      |
-| The Cross-Repo tab still calls three legacy tool names (`cross_repo_stats`, `cross_repo_graph`, `version_compatibility`) that are **not in the MCP catalog**                                                     | same file                                            | recorded as an open product gap for R-363; the panel now degrades to zeros and the empty-graph sentence instead of crashing, and the gate fixture answers those names so the landing/navigation claim is isolated |
-| The Dashboard trend arrow appeared for one commit and then fell back to neutral: `setLastUpdated` in the same effect re-rendered the panel and the render-time comparison read the ref the effect had just moved | `packages/web/src/components/Dashboard.tsx`          | the trend is computed once in the effect and stored in state; a changed reading shows ▲/▼, an unchanged reading ◆, and it survives the `Updated` re-render                                                        |
+| finding                                                                                                                                                                                                          | where                                                | repair                                                                                                                                                                                                                                                |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The Cross-Repo tab read the tool-call wrapper as the payload: `graph.nodes` was `undefined` and `DepGraphMini` threw on the first render when the tab was clicked                                                | `packages/web/src/components/CrossRepoDashboard.tsx` | one `callToolJson<T>()` helper unwraps `content[].text` JSON, treats a non-2xx reply as no data and skips non-JSON items; `DepGraphMini` guards `Array.isArray(graph.nodes)`                                                                          |
+| The Cross-Repo tab still calls three legacy tool names (`cross_repo_stats`, `cross_repo_graph`, `version_compatibility`) that are **not in the MCP catalog**                                                     | same file                                            | **closed in §432 (R-363)**: the panel now reads `manage_repo_group`, `sync_contracts`, `discover_related_repos`, `cross_repo_search` and `list_standards` through `packages/web/src/api/cross-repo.ts`, and the gate fixture answers those real names |
+| The Dashboard trend arrow appeared for one commit and then fell back to neutral: `setLastUpdated` in the same effect re-rendered the panel and the render-time comparison read the ref the effect had just moved | `packages/web/src/components/Dashboard.tsx`          | the trend is computed once in the effect and stored in state; a changed reading shows ▲/▼, an unchanged reading ◆, and it survives the `Updated` re-render                                                                                            |
 
 **3. The measurement.** `pnpm overview:browser-gate` — Chromium 156.0.7559.132, **22 checks, 22 pass**, console errors
 **0**, external requests **0**, over the built bundle and fixture registry: tiles `12 / 19 / 3 / 6 / 3 / 0s`;
@@ -37151,3 +37151,75 @@ Core-158 P 0.3895 / R 0.4241 / F1 0.4061 against floors 0.3858 / 0.3735 and comp
 vs 0.8671. No default, feature flag or target moved.
 
 **6. Cost.** $0 — no LLM call; the gate and screenshots run locally against the built SPA and fixture server.
+
+### 432 R-363 (2026-12-29): the cross-repository panels speak only real tools, PR Review reads the graph, and the HTTP tool route hands every tool a context
+
+**1. What changed.** `packages/web/src/api/tool-call.ts` holds the shared `callToolJson<T>()` (a refused call or a
+non-JSON reply is `null`, never a throw) and `describeError` (an `Error`'s own message, not `"ApiError: ..."`).
+`packages/web/src/api/cross-repo.ts` names the real tools the Cross-Repo and Repo Groups tabs read —
+`manage_repo_group` (list/create/add_repo/remove_repo/delete), `sync_contracts`, `discover_related_repos`,
+`cross_repo_search` and `list_standards` — and normalizes every payload to the fields the panel draws;
+`listRepoGroups` throws on a refused list rather than showing "no groups". `CrossRepoDashboard.tsx` is rewritten over
+those calls: stat cards (indexed repos excluding `cross-repo:` syntheses, symbols, groups, contracts), the related
+graph with DOT export, contract rows, group summaries, edge breakdown, a cross-repository search and project
+standards, each with a stated empty state and an error with Retry. `RepoGroupManager.tsx` drops the client-side
+`DEMO_GROUPS` fixture and speaks only to `manage_repo_group`; `parseRepoRef` accepts `owner/repo` or a GitHub URL.
+`packages/web/src/api/pr-review.ts` wraps `review_pr` into a `PrReviewReport` with stated defaults, and
+`PRReviewPanel.tsx` becomes self-loading: `list_projects` (drop `cross-repo:`), pick the first project or the one the
+reader selects, and draw the summary counts, merge recommendation, findings with severity filter chips and
+expandable detail, recommendations and review method, plus loading, empty, answered-`null` retry and refused-list
+states. `App.tsx` hands both cross-repo panels `onNavigate` so the `+ Create Group` / `Manage Groups` and
+`Open Cross-Repo Dashboard` buttons move between the two tabs.
+
+**2. The defects the migration found.**
+
+| finding                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | where                                                                                         | repair                                                                                                                                                                                                                                                                                                                                                                           |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The Cross-Repo dashboard called three tool names no tool in the catalog answers (`cross_repo_stats`, `cross_repo_graph`, `version_compatibility`) and `RepoGroupManager` was a front-end demo fixture, so the tab could only ever draw zeros or invented groups                                                                                                                                                                                                              | `packages/web/src/components/CrossRepoDashboard.tsx`, `RepoGroupManager.tsx`                  | both tabs now read only `list_projects`, `manage_repo_group`, `sync_contracts`, `discover_related_repos`, `cross_repo_search` and `list_standards` through `api/cross-repo.ts`                                                                                                                                                                                                   |
+| `/api/v1/tools/call` forwarded its fallback `InMemoryGraphStore` bare to every tool; the cross-repository tools (and `review_pr`, `ask_codebase`, reports) test `ToolContextImpl.isToolContext(store)`, so the browser silently took degraded branches while an MCP client with a context saw the graph answer — cross-repo search returned 0, contract sync found no shared routes, related discovery only listed groups, `review_pr` returned the empty integrity fallback | `packages/server/src/routes/tools.ts`, `packages/mcp/src/tools/cross-repo.ts`, `pr-review.ts` | `contextFor` wraps an `InMemoryGraphStore` once per instance in a `WeakMap`-cached `ToolContextImpl` (engines and indexes stay warm across requests); `cross-repo.ts` keeps `asToolContext` for direct `registry.execute` callers. A non-store body value passes through untouched                                                                                               |
+| The PR Review tab was props-only and `App` supplied no data, so the tab was a permanent "No PR selected" empty state while the server already shipped the graph-backed `review_pr` tool                                                                                                                                                                                                                                                                                      | `packages/web/src/components/PRReviewPanel.tsx`                                               | the panel loads indexed projects and calls `review_pr`; API module normalizes the reply and returns `null` for a reply that is not a review (including `{ error }`), which the panel reports as "The review did not answer." with a retry                                                                                                                                        |
+| `String(error)` on an `ApiError` produced `"ApiError: store offline"` in error banners                                                                                                                                                                                                                                                                                                                                                                                       | `CrossRepoDashboard.tsx`, `RepoGroupManager.tsx`, `PRReviewPanel.tsx`                         | shared `describeError` returns `error.message`; panels use it in every catch                                                                                                                                                                                                                                                                                                     |
+| The landing browser gate fixture still answered the three legacy tool names and could not prove the panels drew server data                                                                                                                                                                                                                                                                                                                                                  | `scripts/overview-browser-gate.ts`                                                            | fixture now registers eight real tools in three profiles (`list_projects`, `index_status`, `search_graph`, `manage_repo_group`, `discover_related_repos`, `sync_contracts`, `list_standards`, `review_pr`); the gate waits for the fixture group and contract in the Cross-Repo tab, the group in Repo Groups and the finding in PR Review, and captures three extra screenshots |
+
+**3. The measurement.** Web suite `pnpm --filter @code-analyzer/web test`: **18 files / 308 tests** (was 14 / 243):
+`cross-repo-dashboard` 14, `repo-group-manager` 22, `cross-repo-api` 16, `pr-review-panel` 8, `pr-review-api` 7,
+`tool-call` helpers covered through the wrappers. Web v8 coverage: **All files 98.98 statements / 95.53 branches /
+100 functions / 99.69 lines**; `CrossRepoDashboard.tsx` 100 / 100 / 100 / 100, `RepoGroupManager.tsx` 100 / 97.82 /
+100 / 100, `PRReviewPanel.tsx` 100 / 100 / 100 / 100, `api/pr-review.ts` 100 / 100 / 100 / 100, `api/tool-call.ts`
+100 / 100 / 100 / 100, `api/cross-repo.ts` 100 / 100 / 100 / 100. Focused backend suites: `packages/mcp`
+`cross-repo-tools.test.ts` **86 passed** (one new case hands `registry.execute` a bare `InMemoryGraphStore` and reads
+the engine-ranked answer); `packages/server` `routes.test.ts` **31 passed** (one new case asserts the default graph
+store arrives as a shared `ToolContextImpl` across two calls). New E2E
+`tests/e2e/the-cross-repo-panel-answers-from-the-servers-own-graph.test.ts` (**4**) drives `POST /api/v1/tools/call`
+over the real registry and graph store with no store in the body: group create/list/add/remove/delete; related
+discovery (`moderate` with four shared symbols and relevance 0.8, plus `group_member`), route-contract sync (two
+directional entries for the shared `GET /api/orders`), federated search returning both projects, five built-in plus
+one custom standard; and a no-store server that degrades to zeros while the group manager still answers. New E2E
+`tests/e2e/the-http-tool-route-hands-tools-a-context.test.ts` (**1**) proves `review_pr` over HTTP answers
+`Graph-backed heuristics analysis` with the high-complexity finding instead of `Basic integrity check`. Full
+`pnpm test:coverage`: **1,360 files passed / 6 skipped (1,366)**, **25,958 tests passed / 48 skipped (26,006)**,
+lines 99.8 % · branches 98.3 % · functions 99.8 % · statements 99.5 %; `coverage:per-file` green (539 checked / 16
+skipped / 1 recorded floor). `module-reachability` records 31 web modules (was 28: `api/tool-call.ts`,
+`api/pr-review.ts`, `api/cross-repo.ts`).
+
+**4. The real browser.** `pnpm overview:browser-gate` — Chromium 156.0.8078.79, **25 checks, 25 pass**, console
+errors **0**, external requests **0**, over the built SPA and eight-tool fixture: tiles `12 / 19 / 3 / 8 / 3 / 0s`;
+the three new checks `cross-repo-panel-live`, `repo-groups-panel-live` and `pr-review-panel-live` wait for the
+fixture's own group, contract and finding to appear; five screenshots are written (`landing-desktop.png`,
+`cross-repo.png`, `pr-review.png`, `repo-groups.png`, `landing-phone.png`). All 22 original checks keep passing,
+including the pointer tour of twelve tabs and the phone layout at 390×844.
+
+**5. Cases and gates.** `pnpm build` 11/11 plus `@code-analyzer/web` build; `pnpm typecheck` 18/18;
+`typecheck:tests:ratchet` 0 errors; `lint:ratchet` clean (21 improved); Prettier clean; `docs:numbers` 2,763 figure
+lines / 25 documents; `dead-code-gate` 9 corpora held (assertion load 6 / 374 = 1.6 %); `gate:wiring`, `gate:actions`
+(488 refs / 30 repos / 112 workflows), `gate:permissions` (112 workflows), `docs:status`, `docs:code-sync` green;
+register contract test 33 passed. Register **202 rows / 198 DONE / 4 PART / 0 NONE, 179 O / 23 P / 0 C, strict unit
+202 / strict E2E 202** (four new `DONE (§432)` rows: 199 PR Review tab, 200 HTTP route context, 201 Cross-Repo
+dashboard, 202 Repo Groups manager), page **202 capabilities / 353,343 bytes**.
+
+**6. What did not move.** No model call and no benchmark re-read: AACR F1 0.4081 (P 0.4930 / R 0.3481) against the
+0.3739 floor and competitor same-LLM 0.2144; Martian title-repeat all-173 P 0.4070 / R 0.4046 / F1 0.4058 and
+Core-158 P 0.3895 / R 0.4241 / F1 0.4061 against floors 0.3858 / 0.3735 and competitor same-LLM 0.2591; EMSE 0.9827
+vs 0.8671. No default, feature flag or target moved.
+
+**7. Cost.** $0 — no LLM call; the browser gate runs locally against the built SPA and fixture server.

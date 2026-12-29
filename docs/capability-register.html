@@ -62,30 +62,30 @@
   point — a row without one is not accepted, whatever its unit coverage, because the last three defects here were joins
   between components that each passed their own tests.</p>
   <ul class="tiles">
-    <li><b>198</b><span>capabilities</span></li>
-    <li><b>194</b><span>done</span></li>
+    <li><b>202</b><span>capabilities</span></li>
+    <li><b>198</b><span>done</span></li>
     <li><b>4</b><span>partial</span></li>
     <li><b>0</b><span>not built</span></li>
-    <li><b>198</b><span>with an end-to-end case</span></li>
-    <li><b>177</b><span>ours only</span></li>
+    <li><b>202</b><span>with an end-to-end case</span></li>
+    <li><b>179</b><span>ours only</span></li>
     <li><b>0</b><span>competitor only</span></li>
   </ul>
 </header>
 <nav>
-  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">198</span></button>
+  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">202</span></button>
   <button data-filter="NONE" aria-pressed="false">Not built <span style="opacity:.6">0</span></button>
   <button data-filter="PART" aria-pressed="false">Partial <span style="opacity:.6">4</span></button>
-  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">194</span></button>
+  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">198</span></button>
   <button data-filter="C" aria-pressed="false">Competitor only <span style="opacity:.6">0</span></button>
   <button data-filter="no-e2e" aria-pressed="false">No end-to-end case <span style="opacity:.6">0</span></button>
   <input id="q" type="search" placeholder="filter by capability, file or surface" aria-label="filter">
 </nav>
 <main>
   <section>
-    <h2>developer opening a pull request, I want a review I can act on<span class="count">23</span></h2>
+    <h2>developer opening a pull request, I want a review I can act on<span class="count">24</span></h2>
     <p class="mix">
       <span class="mine">ours-only 17</span>
-      <span class="public">public 6</span>
+      <span class="public">public 7</span>
       <span class="rival">competitor-only 0</span>
       <span class="ok">every row has an end-to-end case</span>
       <span>1 partial</span>
@@ -300,6 +300,15 @@
         <td><span class="state DONE">DONE</span></td>
         <td class="why">DONE (§379) — R-330. LLMReviewEngine.complement (default false) runs one call per file that already carries a finding after the lanes merge, with a numbered list of the posted comments in the prompt, asking for another concrete problem within 3 lines of one of them; rails keep added lines only, drop restatements at 50 % content-word share, cap at 3 per file, and file findings under source: 'complement' with kept / notAddedLine / notAtSite / duplicate / capped / notAPatch / files counters in the artifact. aacr-complement-price.mjs reads the 233-row record (775 commented files, 221 commented pull requests) against §366/§372's 129 credits at the 434 at-line absent goldens: 29.72 % conversion and 0.1665 credits per call, $0; at R-327's $0.000338 per call a 50-pull-request pass costs about $0.06–0.15 extra. The registered remarks: pair-complement arm (aacr-ablation-compare complement, §379) asks the pull-request arm F1 for +0.0281 without lowering the file arm. The 2026-12-24 pair dispatch 51483064521 read pull-request arm F1 0.3120 against 0.3135 (−0.0015) and file arm 0.3233 against 0.3382 (−0.0149) with recall flat; 224 calls kept 17 candidates (2 not an added line, 3 not at site), and the comparison job's claim-check download guard is fixed to exclude pair-complement. Falsified (§380): the pass stays off by default.</td>
       </tr>
+      <tr data-state="DONE" data-who="P" data-e2e="true">
+        <td class="id">199</td>
+        <td class="cap">A reviewer opens the PR Review tab and gets the graph-backed review of an indexed project — the findings review_pr returns for high-complexity symbols and high-degree exported targets, the summary counts, merge recommendation and review method, filterable by severity for the first project or one the reader picks<span class="surface">Web (PRReviewPanel), MCP (review_pr), server (tools route context)</span></td>
+        <td><span class="tag P">public</span></td>
+        <td class="proof"><code>pr-review-panel (8), pr-review-api (7), routes (3 default-store cases)</code></td>
+        <td class="proof"><code>the-http-tool-route-hands-tools-a-context</code></td>
+        <td><span class="state DONE">DONE</span></td>
+        <td class="why">DONE (§432) — R-363. packages/web/src/components/PRReviewPanel.tsx lists indexed projects through list_projects (dropping cross-repo: syntheses), asks review_pr about the first project or the one chosen in the picker, and draws the tool's summary (score, risk level, recommendation, four severity counts), findings with severity filter chips and an expandable detail, recommendations and review method. A refused list, an unanswered review and a project-less server each get a stated state with a route back (Try Again, Refresh). packages/web/src/api/pr-review.ts normalizes the reply into a PrReviewReport, with defaults for every missing field and null for a reply that is not a review.</td>
+      </tr>
       </tbody>
     </table>
   </section>
@@ -373,9 +382,9 @@
     </table>
   </section>
   <section>
-    <h2>agent, I want one answer from whichever surface I ask<span class="count">13</span></h2>
+    <h2>agent, I want one answer from whichever surface I ask<span class="count">14</span></h2>
     <p class="mix">
-      <span class="mine">ours-only 10</span>
+      <span class="mine">ours-only 11</span>
       <span class="public">public 3</span>
       <span class="rival">competitor-only 0</span>
       <span class="ok">every row has an end-to-end case</span>
@@ -501,14 +510,23 @@
         <td><span class="state DONE">DONE</span></td>
         <td class="why">DONE (§430) — R-361. packages/web/src/components/OverviewPanel.tsx becomes the default tab: live tiles from /api/v1/health, list_projects and tools/list that read — with a reason instead of 0 until answered, six capability lanes with one click to their tab, seven pipeline stages, and a status pill. The work exposed four wire mismatches and fixed them: the server's health report now names the service and stamps metadata.version, the memory check reports rss, index_status reports fileCount on both paths, list_projects reports each project's fileCount, and the client reads the real shapes. Web suite 12 files / 234 tests; the E2E indexes a real checkout through the shipped pipeline and reads the same routes over HTTP. R-362 (§431): scripts/overview-browser-gate.ts measures the Overview in real Chromium at 1280×900 and 390×844, pointer-clicks every one of the twelve tabs and returns to Overview, and requires no horizontal overflow, no console errors and no external requests; the Cross-Repo tab unwraps the tool reply it reads so the tour completes cleanly; Dashboard tests bring the file to 100 % statements/branches/functions/lines.</td>
       </tr>
+      <tr data-state="DONE" data-who="O" data-e2e="true">
+        <td class="id">200</td>
+        <td class="cap">Every tool called over HTTP receives the same graph-backed ToolContext an MCP client gets — the tool route wraps the server's own InMemoryGraphStore once per instance, engines and indexes stay warm across requests, and review_pr, cross_repo_search, sync_contracts, discover_related_repos, ask_codebase and the report tools take their graph branch instead of an empty fallback<span class="surface">Server (routes/tools.ts), MCP</span></td>
+        <td><span class="tag O">ours only</span></td>
+        <td class="proof"><code>routes (3 default-store cases), cross-repo-tools (86, raw-store case)</code></td>
+        <td class="proof"><code>the-cross-repo-panel-answers-from-the-servers-own-graph (4), the-http-tool-route-hands-tools-a-context</code></td>
+        <td><span class="state DONE">DONE</span></td>
+        <td class="why">DONE (§432) — R-363. registerToolRoutes used to pass body.store ?? fallback straight through, so a browser request handed a bare InMemoryGraphStore to every tool while ToolContextImpl.isToolContext(store) answered false and the graph-backed branches were skipped. contextFor now wraps an InMemoryGraphStore in one ToolContextImpl cached in a WeakMap, while any other caller-supplied value passes through untouched; review_pr over HTTP returns Graph-backed heuristics analysis with the high-complexity finding instead of the empty Basic integrity check fallback. The cross-repo tools keep their own asToolContext for direct registry.execute callers.</td>
+      </tr>
       </tbody>
     </table>
   </section>
   <section>
-    <h2>platform owner, I want several repositories and several languages<span class="count">13</span></h2>
+    <h2>platform owner, I want several repositories and several languages<span class="count">15</span></h2>
     <p class="mix">
-      <span class="mine">ours-only 10</span>
-      <span class="public">public 3</span>
+      <span class="mine">ours-only 11</span>
+      <span class="public">public 4</span>
       <span class="rival">competitor-only 0</span>
       <span class="ok">every row has an end-to-end case</span>
       <span>0 partial</span>
@@ -632,6 +650,24 @@
         <td class="proof"><code>a-architecture-topology-is-corroborated-by-the-checkout — the delivered CLI scans the three-service workspace independently, prints corroborated 3/4 and a two-entry conflict queue naming package.json:4, exits 2 while the queue is non-empty and exits 0 once reconciled; pnpm arch:explorer recomputes the differential reading in CI</code></td>
         <td><span class="state DONE">DONE</span></td>
         <td class="why">DONE (§313) — R-279. scanArchitectureSources derives cross-repository edges from package manifests, module imports, HTTP endpoint literals and JSON Schema $ref without reading the topology; compareArchitectureOracle returns corroborated agreements plus a sorted topology-only / source-only / kind-mismatch queue; renderArchitectureDifferentialHtml emits a self-contained reconciliation SPA; CLI adds architecture reconcile --topology --source [--json] [--html]. Frozen reading on the real workspace: 11 files scanned, 4/4 facts, corroborated 3 (75.0 %), queue 2, deterministic scan. Coverage 100/99.22/100/100 on the differential module. ¥0, no LLM, no network. Textual markers (not type-resolved) remain a stated limit; human-commit DriftF1 and G5 browser gate still open.</td>
+      </tr>
+      <tr data-state="DONE" data-who="O" data-e2e="true">
+        <td class="id">201</td>
+        <td class="cap">A reader opens the Cross-Repo tab and reads the server's real cross-repository answer — related repositories with shared symbols, synced route contracts for every group, the related-repository graph with DOT export, built-in and custom project standards, and a symbol search across repositories, every call naming a tool the catalog registers<span class="surface">Web (CrossRepoDashboard), MCP (manage_repo_group, sync_contracts, discover_related_repos, cross_repo_search, list_standards)</span></td>
+        <td><span class="tag O">ours only</span></td>
+        <td class="proof"><code>cross-repo-dashboard (14), cross-repo-api (16)</code></td>
+        <td class="proof"><code>the-cross-repo-panel-answers-from-the-servers-own-graph, the-landing-screen-holds-up-in-a-real-browser</code></td>
+        <td><span class="state DONE">DONE</span></td>
+        <td class="why">DONE (§432) — R-363. The panel used to call three tool names no tool in the product answers (cross_repo_stats, cross_repo_graph, version_compatibility); it now reads list_projects, manage_repo_group, sync_contracts, discover_related_repos, list_standards and cross_repo_search, all through packages/web/src/api/cross-repo.ts. Stat cards (indexed repos, symbols, groups, contracts), the related-repository graph, contract rows, group summaries, edge-type breakdown, standards and search each have a stated empty and error state; the real-browser gate asserts the fixture group and contract appear in the tab and the Repo Groups panel shows the same group.</td>
+      </tr>
+      <tr data-state="DONE" data-who="P" data-e2e="true">
+        <td class="id">202</td>
+        <td class="cap">A platform owner creates, fills and deletes repository groups from the browser against the server's own group manager — create with a name and description, delete, add a repository as owner/repo or a GitHub URL, remove one, and the Cross-Repo tab reads the same groups<span class="surface">Web (RepoGroupManager), MCP (manage_repo_group)</span></td>
+        <td><span class="tag P">public</span></td>
+        <td class="proof"><code>repo-group-manager (22)</code></td>
+        <td class="proof"><code>the-cross-repo-panel-answers-from-the-servers-own-graph, the-landing-screen-holds-up-in-a-real-browser</code></td>
+        <td><span class="state DONE">DONE</span></td>
+        <td class="why">DONE (§432) — R-363. packages/web/src/components/RepoGroupManager.tsx dropped the client-side DEMO_GROUPS fixture and speaks only to manage_repo_group (list, create, delete, add_repo, remove_repo); a refused call surfaces as an alert and leaves the group list empty rather than falling back to demo data. parseRepoRef accepts owner/repo and GitHub URLs and rejects anything else with a stated sentence.</td>
       </tr>
       </tbody>
     </table>

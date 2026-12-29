@@ -1,136 +1,167 @@
-import React, { useState, useCallback } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
+
+import {
+  addRepoToGroup,
+  createRepoGroup,
+  describeError,
+  deleteRepoGroup,
+  listRepoGroups,
+  removeRepoFromGroup,
+  type RepoGroupSummary,
+} from '../api/cross-repo';
+
+import type { Tab } from '../tabs';
 
 // ---------------------------------------------------------------------------
-// Types
+// Helpers
 // ---------------------------------------------------------------------------
 
-interface RepoInfo {
-  owner: string;
-  name: string;
-  fullName: string;
-  role: 'primary' | 'dependency' | 'consumer';
-  localPath?: string;
-  indexed?: boolean;
-  nodeCount?: number;
-  edgeCount?: number;
+/**
+ * Read the repository a reader typed: `owner/repo`, or a GitHub URL that contains `github.com/owner/repo`.
+ *
+ * The two shapes the placeholder offers are the two shapes accepted; anything else is `null` so the panel can ask
+ * for one of them instead of sending a string the group tool would store as a repository with no owner.
+ */
+export function parseRepoRef(input: string): string | null {
+  const trimmed = input.trim();
+  if (trimmed === '') return null;
+  const url = /github\.com\/([^/\s]+)\/([^/\s#?]+)/u.exec(trimmed);
+  if (url !== null) {
+    const name = url[2]!.replace(/\.git$/u, '');
+    return `${url[1]!}/${name}`;
+  }
+  const pair = /^([\w.-]+)\/([\w.-]+)$/u.exec(trimmed);
+  return pair === null ? null : `${pair[1]!}/${pair[2]!}`;
 }
-
-interface RepoGroup {
-  id: string;
-  name: string;
-  description: string;
-  repos: RepoInfo[];
-  createdAt: string;
-  updatedAt: string;
-}
-
-// ---------------------------------------------------------------------------
-// Demo Data
-// ---------------------------------------------------------------------------
-
-const DEMO_GROUPS: RepoGroup[] = [
-  {
-    id: 'group-1',
-    name: 'Microservices Platform',
-    description: 'Core microservices that power the platform backend',
-    repos: [
-      { owner: 'org', name: 'api-gateway', fullName: 'org/api-gateway', role: 'primary' },
-      { owner: 'org', name: 'user-service', fullName: 'org/user-service', role: 'dependency' },
-      { owner: 'org', name: 'shared-lib', fullName: 'org/shared-lib', role: 'dependency' },
-    ],
-    createdAt: '2026-07-01T00:00:00Z',
-    updatedAt: '2026-07-20T00:00:00Z',
-  },
-];
 
 // ---------------------------------------------------------------------------
 // RepoGroupManager Component
 // ---------------------------------------------------------------------------
 
-const RepoGroupManager: React.FC = () => {
-  const [groups, setGroups] = useState<RepoGroup[]>(DEMO_GROUPS);
-  const [selectedGroup, setSelectedGroup] = useState<string | null>(null);
+export interface RepoGroupManagerProps {
+  onNavigate?: (tab: Tab) => void;
+}
+
+const RepoGroupManager: React.FC<RepoGroupManagerProps> = ({ onNavigate }) => {
+  const [groups, setGroups] = useState<RepoGroupSummary[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [message, setMessage] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [selectedGroupId, setSelectedGroupId] = useState<string | null>(null);
   const [showCreate, setShowCreate] = useState(false);
   const [newGroupName, setNewGroupName] = useState('');
   const [newGroupDesc, setNewGroupDesc] = useState('');
   const [newRepoUrl, setNewRepoUrl] = useState('');
-  const [newRepoRole, setNewRepoRole] = useState<'primary' | 'dependency' | 'consumer'>(
-    'dependency',
-  );
 
-  const currentGroup = groups.find((g) => g.id === selectedGroup) ?? null;
+  /** Read the server's own groups (the same manager the Cross-Repo tab and every cross-repo tool read). */
+  const load = useCallback(async (): Promise<void> => {
+    try {
+      const loaded = await listRepoGroups();
+      setGroups(loaded);
+      setSelectedGroupId((current) =>
+        current !== null && loaded.some((group) => group.groupId === current)
+          ? current
+          : (loaded[0]?.groupId ?? null),
+      );
+      setError(null);
+    } catch (err) {
+      setError(describeError(err));
+    } finally {
+      setLoading(false);
+    }
+  }, []);
 
-  const handleCreateGroup = useCallback(() => {
-    if (!newGroupName.trim()) return;
-    const group: RepoGroup = {
-      id: `group-${Date.now()}`,
-      name: newGroupName.trim(),
-      description: newGroupDesc.trim(),
-      repos: [],
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-    };
-    setGroups([...groups, group]);
-    setNewGroupName('');
-    setNewGroupDesc('');
-    setShowCreate(false);
-    setSelectedGroup(group.id);
-  }, [newGroupName, newGroupDesc, groups]);
+  useEffect(() => {
+    void load();
+  }, [load]);
 
-  const handleAddRepo = useCallback(() => {
-    if (!newRepoUrl.trim() || !selectedGroup) return;
-    // Parse owner/repo from URL or input
-    const match =
-      newRepoUrl.match(/github\.com\/([^/]+)\/([^/\s.#?]+)/) ??
-      newRepoUrl.match(/^([^/]+)\/([^/\s]+)$/);
-    if (!match) return;
-
-    const owner = match[1]!;
-    const name = match[2]!;
-
-    const repo: RepoInfo = {
-      owner,
-      name,
-      fullName: `${owner}/${name}`,
-      role: newRepoRole,
-    };
-
-    setGroups(
-      groups.map((g) => {
-        if (g.id !== selectedGroup) return g;
-        return { ...g, repos: [...g.repos, repo], updatedAt: new Date().toISOString() };
-      }),
-    );
-    setNewRepoUrl('');
-  }, [newRepoUrl, newRepoRole, selectedGroup, groups]);
+  const handleCreateGroup = useCallback(async (): Promise<void> => {
+    const name = newGroupName.trim();
+    setBusy(true);
+    setMessage(null);
+    const result = await createRepoGroup(name, newGroupDesc.trim());
+    if (!result.ok) {
+      setMessage(result.error);
+    } else {
+      await load();
+      if (result.groupId !== undefined) setSelectedGroupId(result.groupId);
+      setShowCreate(false);
+      setNewGroupName('');
+      setNewGroupDesc('');
+    }
+    setBusy(false);
+  }, [newGroupName, newGroupDesc, load]);
 
   const handleDeleteGroup = useCallback(
-    (id: string) => {
-      setGroups(groups.filter((g) => g.id !== id));
-      if (selectedGroup === id) setSelectedGroup(null);
+    async (groupId: string): Promise<void> => {
+      setBusy(true);
+      setMessage(null);
+      const result = await deleteRepoGroup(groupId);
+      if (!result.ok) {
+        setMessage(result.error);
+      } else {
+        await load();
+      }
+      setBusy(false);
     },
-    [groups, selectedGroup],
+    [load],
+  );
+
+  const handleAddRepo = useCallback(
+    async (groupId: string): Promise<void> => {
+      const repo = parseRepoRef(newRepoUrl);
+      if (repo === null) {
+        setMessage('Enter a repository as owner/repo or a GitHub URL.');
+        return;
+      }
+      setBusy(true);
+      setMessage(null);
+      const result = await addRepoToGroup(groupId, repo);
+      if (!result.ok) {
+        setMessage(result.error);
+      } else {
+        setNewRepoUrl('');
+        await load();
+      }
+      setBusy(false);
+    },
+    [newRepoUrl, load],
   );
 
   const handleRemoveRepo = useCallback(
-    (fullName: string) => {
-      if (!selectedGroup) return;
-      setGroups(
-        groups.map((g) => {
-          if (g.id !== selectedGroup) return g;
-          return {
-            ...g,
-            repos: g.repos.filter((r) => r.fullName !== fullName),
-            updatedAt: new Date().toISOString(),
-          };
-        }),
-      );
+    async (groupId: string, fullName: string): Promise<void> => {
+      setBusy(true);
+      setMessage(null);
+      const result = await removeRepoFromGroup(groupId, fullName);
+      if (!result.ok) {
+        setMessage(result.error);
+      } else {
+        await load();
+      }
+      setBusy(false);
     },
-    [selectedGroup, groups],
+    [load],
   );
+
+  if (loading) {
+    return (
+      <div className="repo-group-manager">
+        <div className="loading">Loading repo groups...</div>
+      </div>
+    );
+  }
+
+  const currentGroup = groups.find((group) => group.groupId === selectedGroupId) ?? null;
 
   return (
     <div className="repo-group-manager">
+      {error !== null && <div className="error-banner">{error}</div>}
+      {message !== null && (
+        <div className="error-banner" role="alert">
+          {message}
+        </div>
+      )}
       <div className="manager-layout">
         {/* Group List Sidebar */}
         <div className="group-sidebar">
@@ -158,7 +189,11 @@ const RepoGroupManager: React.FC = () => {
                 className="input-field"
               />
               <div className="form-actions">
-                <button className="btn-primary btn-small" onClick={handleCreateGroup}>
+                <button
+                  className="btn-primary btn-small"
+                  onClick={() => void handleCreateGroup()}
+                  disabled={busy || newGroupName.trim() === ''}
+                >
                   Create
                 </button>
                 <button className="btn-secondary btn-small" onClick={() => setShowCreate(false)}>
@@ -168,35 +203,39 @@ const RepoGroupManager: React.FC = () => {
             </div>
           )}
 
-          <div className="group-list">
-            {groups.map((group) => (
-              <div
-                key={group.id}
-                className={`group-item ${selectedGroup === group.id ? 'active' : ''}`}
-                onClick={() => setSelectedGroup(group.id)}
-              >
-                <div className="group-name">{group.name}</div>
-                <div className="group-meta">
-                  {group.repos.length} repos
-                  <button
-                    className="btn-danger-icon"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      handleDeleteGroup(group.id);
-                    }}
-                    title="Delete group"
-                  >
-                    ×
-                  </button>
+          {groups.length === 0 ? (
+            <p className="text-muted">No repo groups yet. Create one to relate repositories.</p>
+          ) : (
+            <div className="group-list">
+              {groups.map((group) => (
+                <div
+                  key={group.groupId}
+                  className={`group-item ${selectedGroupId === group.groupId ? 'active' : ''}`}
+                  onClick={() => setSelectedGroupId(group.groupId)}
+                >
+                  <div className="group-name">{group.name}</div>
+                  <div className="group-meta">
+                    {group.repos.length} repos
+                    <button
+                      className="btn-danger-icon"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        void handleDeleteGroup(group.groupId);
+                      }}
+                      title="Delete group"
+                    >
+                      ×
+                    </button>
+                  </div>
                 </div>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          )}
         </div>
 
         {/* Group Detail */}
         <div className="group-detail">
-          {currentGroup ? (
+          {currentGroup !== null ? (
             <>
               <div className="detail-header">
                 <div>
@@ -204,9 +243,6 @@ const RepoGroupManager: React.FC = () => {
                   <p className="text-muted">{currentGroup.description}</p>
                 </div>
                 <div className="detail-meta">
-                  <span className="meta-item">
-                    Created: {new Date(currentGroup.createdAt).toLocaleDateString()}
-                  </span>
                   <span className="meta-item">{currentGroup.repos.length} repositories</span>
                 </div>
               </div>
@@ -220,16 +256,11 @@ const RepoGroupManager: React.FC = () => {
                   onChange={(e) => setNewRepoUrl(e.target.value)}
                   className="input-field"
                 />
-                <select
-                  value={newRepoRole}
-                  onChange={(e) => setNewRepoRole(e.target.value as typeof newRepoRole)}
-                  className="input-select"
+                <button
+                  className="btn-primary btn-small"
+                  onClick={() => void handleAddRepo(currentGroup.groupId)}
+                  disabled={busy || newRepoUrl.trim() === ''}
                 >
-                  <option value="primary">Primary</option>
-                  <option value="dependency">Dependency</option>
-                  <option value="consumer">Consumer</option>
-                </select>
-                <button className="btn-primary btn-small" onClick={handleAddRepo}>
                   Add Repo
                 </button>
               </div>
@@ -241,19 +272,13 @@ const RepoGroupManager: React.FC = () => {
                   <p className="text-muted">No repos added yet. Add one above.</p>
                 ) : (
                   currentGroup.repos.map((repo) => (
-                    <div key={repo.fullName} className="repo-item">
+                    <div key={repo} className="repo-item">
                       <div className="repo-info">
-                        <span className="repo-name">{repo.fullName}</span>
-                        <span className={`role-badge role-${repo.role}`}>{repo.role}</span>
-                        {repo.indexed && <span className="status-badge indexed">indexed</span>}
-                      </div>
-                      <div className="repo-stats">
-                        {repo.nodeCount !== undefined && <span>{repo.nodeCount} nodes</span>}
-                        {repo.edgeCount !== undefined && <span>{repo.edgeCount} edges</span>}
+                        <span className="repo-name">{repo}</span>
                       </div>
                       <button
                         className="btn-danger-icon"
-                        onClick={() => handleRemoveRepo(repo.fullName)}
+                        onClick={() => void handleRemoveRepo(currentGroup.groupId, repo)}
                         title="Remove repo"
                       >
                         ×
@@ -265,9 +290,9 @@ const RepoGroupManager: React.FC = () => {
 
               {/* Actions */}
               <div className="detail-actions">
-                <button className="btn-primary">Index All Repos</button>
-                <button className="btn-secondary">Sync from GitHub</button>
-                <button className="btn-secondary">Export Config</button>
+                <button className="btn-secondary" onClick={() => onNavigate?.('cross-repo')}>
+                  Open Cross-Repo Dashboard
+                </button>
               </div>
             </>
           ) : (
