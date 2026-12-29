@@ -312,6 +312,20 @@ function inKotlinPublishedTree(path: string): boolean {
 }
 
 /**
+ * A Groovy source file in the standard Maven/Gradle layout (`src/main/groovy/…`).
+ *
+ * **Groovy publishes from a source root like Java does, and has no entry module to name its public API.** Apache
+ * Groovy's `subprojects/groovy-ginq/src/main/groovy` is a published library source set; without this rule the
+ * published surface was empty and every class and method of the module was reported dead. The test source root
+ * (`src/test/groovy`) does not match, so tests stay tests.
+ */
+const GROOVY_PUBLISHED_SOURCE = /(^|\/)src\/main\/groovy\//;
+
+function inGroovyPublishedTree(path: string): boolean {
+  return GROOVY_PUBLISHED_SOURCE.test(path);
+}
+
+/**
  * A Kotlin Multiplatform source set that is not the whole module (`src/commonMain/kotlin/…`, not `src/main/kotlin/…`).
  *
  * **A shared source set is not a closed world.** `commonMain` compiles into every target, so an `internal` declaration
@@ -484,6 +498,23 @@ function membersOf(graph: KnowledgeGraph): Members {
 /** A name the interpreter invokes: `__init__`, `__call__`, `__enter__`. */
 function isDunder(name: string): boolean {
   return name.length > 4 && name.startsWith('__') && name.endsWith('__');
+}
+
+/**
+ * The methods the Groovy runtime invokes by name: `methodMissing`, `propertyMissing` and their static `$`-prefixed
+ * forms. **They exist to be called when no call site exists** — `Null.groovy` in Apache Groovy's `groovy-ginq`
+ * defines them to swallow `null` dereferences — so a reachability pass that asks for a caller reports the language's
+ * own extension points dead. The name is the whole identity; the other methods a Groovy object inherits are not.
+ */
+const GROOVY_RUNTIME_HOOKS = new Set([
+  'methodMissing',
+  'propertyMissing',
+  '$static_methodMissing',
+  '$static_propertyMissing',
+]);
+
+function isGroovyRuntimeHook(node: GraphNode): boolean {
+  return /^groovy$/i.test(String(node.language ?? '')) && GROOVY_RUNTIME_HOOKS.has(node.name);
 }
 
 /**
@@ -732,7 +763,10 @@ export function computeReachability(
 
   const published = publishedRoots(graph, rootPath);
   const isPublishedPath = (path: string): boolean =>
-    inPublishedTree(path, published) || inJavaPublishedTree(path) || inKotlinPublishedTree(path);
+    inPublishedTree(path, published) ||
+    inJavaPublishedTree(path) ||
+    inKotlinPublishedTree(path) ||
+    inGroovyPublishedTree(path);
   const entryNames = new Set([...ENTRY_NAMES, ...(options.entryNames ?? [])]);
   const entryFiles = [...ENTRY_FILES, ...(options.entryFiles ?? [])];
   const declared = new Set(options.entryPoints ?? []);
@@ -780,6 +814,15 @@ export function computeReachability(
         nodeId: node.id,
         kind: 'entry',
         because: 'the interpreter invokes it by syntax',
+      });
+      entrySeeds.push(node.id);
+      continue;
+    }
+    if (isGroovyRuntimeHook(node)) {
+      roots.push({
+        nodeId: node.id,
+        kind: 'entry',
+        because: 'the Groovy runtime invokes it by name',
       });
       entrySeeds.push(node.id);
       continue;

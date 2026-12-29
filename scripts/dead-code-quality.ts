@@ -31,8 +31,10 @@ import { dirname, join, relative, resolve, sep } from 'node:path';
 import { ambiguousNamesFromUniverse } from './lib/deadcode-ambiguity.mjs';
 import {
   assertCompetitorRan,
+  codeNarcVersion,
   competitorConfig,
   detektVersion,
+  parseCodeNarcFindings,
   parseDetektFindings,
   parsePmdFindings,
   pmdVersion,
@@ -51,7 +53,7 @@ interface RepoArgument {
   package: string;
 }
 
-type Lang = 'python' | 'typescript' | 'javascript' | 'java' | 'kotlin';
+type Lang = 'python' | 'typescript' | 'javascript' | 'java' | 'kotlin' | 'groovy';
 
 interface Finding {
   file: string;
@@ -251,7 +253,9 @@ async function measure(repo: RepoArgument, language: Lang): Promise<Record<strin
           ? /\.java$/
           : language === 'kotlin'
             ? /\.kt$/
-            : /\.[cm]?[jt]sx?$/;
+            : language === 'groovy'
+              ? /\.groovy$/
+              : /\.[cm]?[jt]sx?$/;
   const inUniverse = (filePath: string): boolean =>
     (filePath.startsWith(`${packageRoot}${sep}`) || filePath === packageRoot) &&
     ownLanguage.test(filePath);
@@ -491,6 +495,88 @@ async function measure(repo: RepoArgument, language: Lang): Promise<Record<strin
     oracleDead = new Set(parsed.oracleDead.map((item) => `${pkg}/${item.file}::${item.name}`));
     oracleUniverse = new Set(parsed.universe.map((item) => `${pkg}/${item.file}::${item.name}`));
     oracleUniverseEntries = parsed.universe;
+  } else if (language === 'groovy') {
+    // **CodeNarc 3.6.0 is Groovy's reference rule set, and `UnusedPrivateMethod` is its question.** The ruleset is a
+    // temporary one containing exactly that rule, so the measurement is the rule and not whichever style rules a
+    // corpus configures. Apache Groovy's `groovy-ginq` module (`subprojects/groovy-ginq/src/main/groovy`, 9 files, 70
+    // private methods in the oracle's universe) is the corpus; CodeNarc reports two methods that no call site in
+    // their file reaches, `GinqAstWalker.groovy`'s `putMetaDataMethodCall` and `isVisitingSelect`.
+    competitorName = 'codenarc';
+    const classpath = process.env['CODENARC_CLASSPATH'] ?? '';
+    if (classpath.length === 0) {
+      throw new Error(
+        'CODENARC_CLASSPATH must name CodeNarc and the Groovy runtime jars for the Groovy competitor',
+      );
+    }
+    const stamp = `${String(process.pid)}-${String(Date.now())}`;
+    const report = join(tmpdir(), `code-analyzer-codenarc-${stamp}.txt`);
+    const ruleset = join(tmpdir(), `code-analyzer-codenarc-${stamp}.xml`);
+    writeFileSync(
+      ruleset,
+      [
+        '<ruleset xmlns="http://codenarc.org/ruleset/1.0">',
+        "  <rule class='org.codenarc.rule.unused.UnusedPrivateMethodRule'/>",
+        '</ruleset>',
+        '',
+      ].join('\n'),
+    );
+    let codeNarcOutput: string;
+    try {
+      const raw = run(
+        'java',
+        [
+          '-cp',
+          classpath,
+          'org.codenarc.CodeNarc',
+          `-basedir=${packageRoot}`,
+          `-rulesetfiles=file:${ruleset}`,
+          `-report=text:${report}`,
+          '-maxPriority1Violations=1000',
+          '-maxPriority2Violations=1000',
+          '-maxPriority3Violations=1000',
+        ],
+        repo.path,
+      );
+      assertCompetitorRan(competitorName, raw, [0]);
+      codeNarcOutput = existsSync(report) ? readFileSync(report, 'utf8') : raw;
+    } finally {
+      rmSync(report, { force: true });
+      rmSync(ruleset, { force: true });
+    }
+    competitorVersion = codeNarcVersion(codeNarcOutput);
+    competitor = parseCodeNarcFindings(codeNarcOutput).map((finding) => ({
+      ...finding,
+      file: repoPath(repo.path, resolve(packageRoot, finding.file)),
+    }));
+    // **The oracle is the official Groovy compiler's AST**, at the CONVERSION phase so no dependency resolution is
+    // needed; `GROOVY_ORACLE_CLASSPATH` is the Groovy runtime jars the workflow pins. Its universe is private methods
+    // and its question is whether the name — or, for a Groovy accessor, the property name the language reads it as —
+    // occurs in any call, pointer, variable, property or attribute expression in the file.
+    const oracleClasspath = process.env['GROOVY_ORACLE_CLASSPATH'] ?? '';
+    if (oracleClasspath.length === 0) {
+      throw new Error(
+        'GROOVY_ORACLE_CLASSPATH must name the Groovy runtime jars for the Groovy oracle',
+      );
+    }
+    const oracleRaw = run(
+      'java',
+      [
+        '-cp',
+        oracleClasspath,
+        resolve('scripts', 'deadcode-oracle-groovy.java'),
+        '--root',
+        packageRoot,
+      ],
+      process.cwd(),
+    );
+    const parsed = JSON.parse(oracleRaw.slice(oracleRaw.indexOf('{'))) as {
+      privateMethods: number;
+      oracleDead: { file: string; line: number; name: string }[];
+      universe: { file: string; line: number; name: string }[];
+    };
+    oracleDead = new Set(parsed.oracleDead.map((item) => `${pkg}/${item.file}::${item.name}`));
+    oracleUniverse = new Set(parsed.universe.map((item) => `${pkg}/${item.file}::${item.name}`));
+    oracleUniverseEntries = parsed.universe;
   } else {
     competitorName = 'ts-prune';
     competitorVersion =
@@ -677,9 +763,10 @@ async function main(): Promise<void> {
     language !== 'typescript' &&
     language !== 'javascript' &&
     language !== 'java' &&
-    language !== 'kotlin'
+    language !== 'kotlin' &&
+    language !== 'groovy'
   )
-    throw new Error(`--lang must be python, typescript, javascript, java or kotlin`);
+    throw new Error(`--lang must be python, typescript, javascript, java, kotlin or groovy`);
   // **Optional, because each repository may name its own package** with `path@package`.
   const pkg = args('package')[0] ?? '';
   const out = arg('out', 'benchmarks/dead-code.json');
@@ -770,7 +857,7 @@ async function main(): Promise<void> {
     comment:
       'Story 10 measured against the reference dead-code tool of each language — vulture for Python, ts-prune for ' +
       'TypeScript and JavaScript, PMD 7 (UnusedPrivateMethod) for Java, detekt 1.23.8 (UnusedPrivateMember) for ' +
-      'Kotlin — on the same checkouts, the same package and ' +
+      'Kotlin, CodeNarc 3.6.0 (UnusedPrivateMethod) for Groovy — on the same checkouts, the same package and ' +
       "the same universe. Both sides are scored over the oracle's decidable universe and nothing else: private " +
       'functions for Python and Kotlin, module-scope declarations for TypeScript and JavaScript, private methods for ' +
       'Java, with ' +

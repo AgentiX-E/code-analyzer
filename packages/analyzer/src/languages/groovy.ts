@@ -5,6 +5,7 @@
 import { CAPTURE_TAGS } from '@code-analyzer/shared';
 
 import { lineOf } from './line-index.js';
+import { blankNonCode, captureRegexCallSites } from './regex-calls.js';
 import { childrenOf, namedChildrenOf } from './syntax-children.js';
 import { TreeSitterBaseProvider } from './tree-sitter-base.js';
 
@@ -34,6 +35,113 @@ function exportedUnlessRestricted(source: string, symbolName: string): boolean {
   if (declaration === undefined) return false;
   return !/\b(?:private|protected)\b/u.test(declaration);
 }
+
+/**
+ * The words a Groovy method declaration cannot use as its name: the language's control flow and its type-position
+ * keywords. **A declaration pattern that does not exclude them reads `else if (…)` as a method called `if`.**
+ */
+const GROOVY_DECLARATION_STOPWARDS = new Set([
+  'if',
+  'else',
+  'for',
+  'while',
+  'do',
+  'switch',
+  'case',
+  'default',
+  'break',
+  'continue',
+  'return',
+  'throw',
+  'throws',
+  'try',
+  'catch',
+  'finally',
+  'new',
+  'assert',
+  'super',
+  'this',
+  'class',
+  'interface',
+  'trait',
+  'enum',
+  'import',
+  'package',
+  'extends',
+  'implements',
+  'in',
+  'instanceof',
+  'as',
+  'static',
+  'public',
+  'private',
+  'protected',
+  'final',
+  'abstract',
+  'native',
+  'synchronized',
+  'strictfp',
+  'transient',
+  'volatile',
+]);
+
+/** One written return type: `def`, `void`, a name with optional generics and array brackets. */
+const GROOVY_TYPE_SOURCE = '(?:def|void|[A-Za-z_$][\\w$]*(?:[ \\t]*<[^\\n<>]{0,256}>)?(?:\\[\\])*)';
+
+/** One annotation prefix (`@Override `, `@CompileStatic(x) `) written before a declaration. */
+const GROOVY_ANNOTATION_SOURCE = '(?:@[A-Za-z_$][\\w$]*(?:[ \\t]*\\([^\\n)]{0,256}\\))?[ \\t]+)*';
+
+/** One modifier among the words a declaration may lead with. */
+const GROOVY_MODIFIER_SOURCE =
+  '(?:(?:public|protected|private|static|final|abstract|synchronized|native|strictfp|default|transient|volatile)[ \\t]+){1,8}';
+
+/**
+ * The property a Groovy accessor reads or writes: `getFoo` and `setFoo` → `foo`, `isFoo` → `foo`; `undefined` for a
+ * name that is not an accessor. Standard decapitalisation keeps an initial two-capital acronym (`getURL` → `URL`).
+ */
+function groovyPropertyOfAccessor(name: string): string | undefined {
+  const match = /^(?:get|set|is)([A-Z][A-Za-z0-9_$]*)$/.exec(name);
+  if (match === null) return undefined;
+  const tail = match[1]!;
+  return /^[A-Z]{2}/.test(tail) ? tail : `${tail[0]!.toLowerCase()}${tail.slice(1)}`;
+}
+
+/**
+ * The words that open a parenthesis in Groovy without being a callee: control flow, and the operators that spell a
+ * type expression. They neither name a call nor declare a function.
+ */
+const GROOVY_CALL_SKIP = new Set([
+  'if',
+  'else',
+  'for',
+  'while',
+  'do',
+  'switch',
+  'case',
+  'catch',
+  'try',
+  'finally',
+  'return',
+  'throw',
+  'new',
+  'assert',
+  'super',
+  'this',
+  'in',
+  'instanceof',
+  'as',
+  'synchronized',
+  'class',
+  'interface',
+  'trait',
+  'enum',
+  'import',
+  'package',
+  'extends',
+  'implements',
+  'break',
+  'continue',
+]);
 
 export class GroovyProvider extends TreeSitterBaseProvider {
   readonly language = 'groovy';
@@ -144,6 +252,70 @@ export class GroovyProvider extends TreeSitterBaseProvider {
 
   // ---- AST Walking ----
 
+  /** The source of the parse in progress, for the post-walk pass that reads property accesses. */
+  private parseSource = '';
+
+  public override parse(source: string, filePath: string): UnifiedCapture[] {
+    this.parseSource = source;
+    try {
+      return super.parse(source, filePath);
+    } finally {
+      this.parseSource = '';
+    }
+  }
+
+  /**
+   * **Groovy reads a property as its accessor.** `visitingWindowFunction` in an expression is a call to
+   * `isVisitingWindowFunction()`, and `dataSourceAliasList` is a call to `getDataSourceAliasList()` — no parenthesis is
+   * written, so no `method_invocation` node and no `name(` token exists for the walk or the text reader to record.
+   * A private accessor reached only this way looked dead: `groovy-ginq`'s walker reported live accessors dead for
+   * exactly this reason and `CodeNarc` reports none of them.
+   *
+   * The rule is stated once, after the walk, for both readers: for each declared `getX` / `isX` / `setX`, find one
+   * occurrence of the property name outside comments and string literals and record it as a call to the accessor.
+   * One occurrence makes the accessor reachable, and one synthetic call is the smallest fact that says so.
+   */
+  protected override decorateCaptures(captures: UnifiedCapture[]): UnifiedCapture[] {
+    const decorated = super.decorateCaptures(captures);
+    const code = blankNonCode(this.parseSource, true);
+    const accessors = new Set<string>();
+    for (const capture of decorated) {
+      if (
+        (capture.tag !== CAPTURE_TAGS.FUNCTION_DEF && capture.tag !== CAPTURE_TAGS.METHOD_DEF) ||
+        capture.name === undefined
+      ) {
+        continue;
+      }
+      const name = capture.name;
+      const property = groovyPropertyOfAccessor(name);
+      if (property === undefined) continue;
+      const pattern = new RegExp(`\\b${property.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'u');
+      const found = pattern.exec(code);
+      if (found === null || accessors.has(name)) continue;
+      accessors.add(name);
+      decorated.push({
+        tag: CAPTURE_TAGS.METHOD_CALL,
+        text: name,
+        startLine: this.lineOfByte(found.index),
+        endLine: this.lineOfByte(found.index),
+        startByte: found.index,
+        endByte: found.index + property.length,
+        name,
+        properties: { filePath: this.filePath, callType: 'method' },
+      });
+    }
+    return decorated.sort((a, b) => a.startLine - b.startLine || a.startByte - b.startByte);
+  }
+
+  /** The line a byte offset falls on in the source being parsed. */
+  private lineOfByte(offset: number): number {
+    let line = 1;
+    for (let index = 0; index < offset && index < this.parseSource.length; index++) {
+      if (this.parseSource[index] === '\n') line++;
+    }
+    return line;
+  }
+
   protected override walkAndCapture(node: TreeSitterSyntaxNode, captures: UnifiedCapture[]): void {
     const nt = node.type;
 
@@ -250,7 +422,7 @@ export class GroovyProvider extends TreeSitterBaseProvider {
           const idNode = this.findIdent(child);
           captures.push(
             this.makeCapture(child, CAPTURE_TAGS.VARIABLE_DEF, idNode.text, idNode.text, {
-              ...(declaredType === undefined ? {} : { declaredType }),
+              declaredType,
             }),
           );
         }
@@ -605,19 +777,58 @@ export class GroovyProvider extends TreeSitterBaseProvider {
         properties: { filePath },
       });
     }
-    const funcRx = /(?:def\s+|(?:void|int|String|boolean|def|Object)\s+)(\w+)\s*\(/g;
-    while ((m = funcRx.exec(source)) !== null) {
-      captures.push({
-        tag: CAPTURE_TAGS.FUNCTION_DEF,
-        text: m[1]!,
-        startLine: ln(m.index),
-        endLine: ln(m.index + m[0].length),
-        startByte: m.index,
-        endByte: m.index + m[0].length,
-        name: m[1]!,
-        properties: { filePath },
-      });
+    // **A method declaration is a name with any return type, not six of them.** The first pattern knew
+    // `def|void|int|String|boolean|Object`, so `private MethodCallExpression putMetaDataMethodCall(` was not a
+    // declaration at all and Apache Groovy's `groovy-ginq` module lost a dead private method from its universe. Both
+    // patterns read the modifier list and the annotation prefixes Groovy allows in front of a declaration, and stop at
+    // the keywords that can open a parenthesis without declaring anything.
+    const declaredAt = new Set<number>();
+    const declarationPatterns = [
+      // With at least one modifier; the return type may be omitted (`private foo()` is a legal Groovy method).
+      new RegExp(
+        `^[ \\t]*${GROOVY_ANNOTATION_SOURCE}${GROOVY_MODIFIER_SOURCE}(?:(${GROOVY_TYPE_SOURCE})[ \\t]+)?([A-Za-z_$][\\w$]*)[ \\t]*\\(`,
+        'gm',
+      ),
+      // Without modifiers; the return type is required, which is what tells a declaration from a call at line start.
+      new RegExp(
+        `^[ \\t]*${GROOVY_ANNOTATION_SOURCE}(${GROOVY_TYPE_SOURCE})[ \\t]+([A-Za-z_$][\\w$]*)[ \\t]*\\(`,
+        'gm',
+      ),
+    ];
+    for (const pattern of declarationPatterns) {
+      while ((m = pattern.exec(source)) !== null) {
+        const name = m[2]!;
+        if (GROOVY_DECLARATION_STOPWARDS.has(name)) continue;
+        const writtenType = m[1];
+        if (writtenType !== undefined && GROOVY_DECLARATION_STOPWARDS.has(writtenType)) continue;
+        const nameOffset = m.index + m[0].lastIndexOf(name);
+        if (declaredAt.has(nameOffset)) continue;
+        declaredAt.add(nameOffset);
+        captures.push({
+          tag: CAPTURE_TAGS.FUNCTION_DEF,
+          text: name,
+          startLine: ln(m.index),
+          endLine: ln(m.index + m[0].length),
+          startByte: m.index,
+          endByte: m.index + m[0].length,
+          name,
+          properties: { filePath, signature: m[0].trim() },
+        });
+      }
     }
+
+    // **A file the grammar cannot read still calls its own methods.** Eight of nine files in `groovy-ginq` fall back
+    // to this reader, and the first version emitted classes, methods and imports and no call site at all, so every
+    // private helper whose name was not exported read as dead. The call scanner is the shared text reader; the
+    // declaration offsets are removed so a declaration cannot be its own caller, and `${…}` islands inside GStrings
+    // stay code because that is where Groovy writes `"${format(x)}"`.
+    captures.push(
+      ...captureRegexCallSites(source, {
+        filePath,
+        skip: GROOVY_CALL_SKIP,
+        interpolatedStrings: true,
+      }).filter((call) => !declaredAt.has(call.startByte)),
+    );
     const impRx = /import\s+(?:static\s+)?(\w+(?:\.\w+)*)/g;
     while ((m = impRx.exec(source)) !== null) {
       captures.push({

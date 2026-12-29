@@ -147,3 +147,41 @@ export function detektVersion(banner) {
   const match = /\b(\d+\.\d+\.\d+)\b/.exec(banner.replace(ANSI_SGR, ''));
   return match === null ? '' : match[1];
 }
+
+/**
+ * Parse CodeNarc's text report (`-report=text`) into `{ file, line, name }` findings for `UnusedPrivateMethod`.
+ *
+ * **CodeNarc groups by file and then indents one `Violation:` line per claim**, and its path is relative to the
+ * `-basedir` it was handed. The message is `The method NAME is not used within FILE.groovy`; the name is read out of
+ * the message because the `Src=[…]` preview is truncated at the first line and a multi-line signature carries only
+ * part of itself there. `File:` lines reset the current file for every claim that follows them.
+ */
+export function parseCodeNarcFindings(output) {
+  const findings = [];
+  let file = null;
+  for (const raw of output.split('\n')) {
+    const line = raw.trimEnd();
+    const fileMatch = /^File:\s+(.+)$/.exec(line);
+    if (fileMatch !== null) {
+      file = fileMatch[1].trim();
+      continue;
+    }
+    const match =
+      /^\s*Violation:\s+Rule=(\w+)\s+P=\d+\s+Line=(\d+)\s+Msg=\[The method (\w+) is not used\b/.exec(
+        line,
+      );
+    if (match === null || file === null || match[1] !== 'UnusedPrivateMethod') continue;
+    findings.push({ file, line: Number(match[2]), name: match[3] });
+  }
+  return findings;
+}
+
+/**
+ * CodeNarc's version out of its report footer (`[CodeNarc (https://codenarc.org) v3.6.0]`), with SGR codes stripped.
+ */
+export function codeNarcVersion(banner) {
+  const match = /CodeNarc\s+\(https:\/\/codenarc\.org\)\s+v(\d+\.\d+\.\d+)/.exec(
+    banner.replace(ANSI_SGR, ''),
+  );
+  return match === null ? '' : match[1];
+}

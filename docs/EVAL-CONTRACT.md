@@ -36886,3 +36886,110 @@ existing corpora keep their measured rows; the merge adds the two Kotlin rows an
 
 **5. Cost.** $0 — no model call. The Kotlin rows are measured against pinned downloads (detekt 1.23.8 jar, Kotlin
 2.0.21 compiler/stdlib, coroutines 1.8.1, Exposed `0.50.1`, okio `parent-3.19.0`) locally and in CI.
+
+### 429 R-360 (2026-12-29): dead code measured in a sixth language — Groovy on `apache/groovy@GROOVY_4_0_26`'s `groovy-ginq` module, two findings agreeing with CodeNarc 3.6.0 and the compiler AST, and the parser defect the checkout exposed
+
+**One line.** The Story 10 measurement now covers **nine checkouts in six languages**. On `apache/groovy@GROOVY_4_0_26`
+(`subprojects/groovy-ginq/src/main/groovy`, 9 files, 70 private methods in the Groovy compiler AST oracle's universe, 67
+decidable after ambiguous names are removed) the product reports **2 findings**, **CodeNarc 3.6.0's
+`UnusedPrivateMethod`** reports **2**, and the compiler oracle marks **2** dead — the same two: `GinqAstWalker.groovy`'s
+`putMetaDataMethodCall` (line 1129) and `isVisitingSelect` (line 1495). Precision 1 / recall 1 for both sides, with 2
+agreeing, 0 ours-only and 0 theirs-only; **6 claims against 374 (1.6 %)** across the nine corpora. Getting there exposed
+a **parser defect**: `tree-sitter-groovy` 0.1.2 fails on 8 of the 9 files (safe navigation `?.`, `as` casts, lambdas,
+GStrings), so the regex fallback was the reader — and it recorded **no call site at all** and knew only six return types,
+which hid `private MethodCallExpression putMetaDataMethodCall` from the universe entirely. The fallback now reads
+declarations with any return type, modifier and annotation (minus keyword stop-words), shares the text call scanner
+with `${…}` islands inside GStrings kept as code, and synthesises the accessor call a Groovy property reference is;
+reachability learns `src/main/groovy` as a published tree and the four Groovy runtime hooks as entry roots.
+
+**1. What changed** (product and measurement):
+
+1. `packages/analyzer/src/languages/regex-calls.ts`: `blankNonCode` is exported and takes `interpolatedStrings`; a
+   double-quoted GString keeps its `${…}` expressions as code (only the `${` and the matching `}` are blanked, with
+   `closingBrace` skipping nested quotes and braces) while the string around them is blanked; triple-quoted strings are
+   handled, and escapes are blanked before the scan so an escaped quote cannot end a literal.
+2. `packages/analyzer/src/languages/groovy.ts`: the parser-less reader's declaration block is two anchored patterns (one
+   with a modifier list, one requiring a return type) over `GROOVY_ANNOTATION_SOURCE`, `GROOVY_MODIFIER_SOURCE` and
+   `GROOVY_TYPE_SOURCE` (`def`, `void`, any identifier, optional generics and array brackets), rejecting
+   `GROOVY_DECLARATION_STOPWARDS`; the declaration offsets are recorded in `declaredAt` so a declaration is not its own
+   caller; the shared `captureRegexCallSites` runs with `interpolatedStrings: true` and `GROOVY_CALL_SKIP`; `parse`
+   records `parseSource` and `decorateCaptures` maps each `getX` / `isX` / `setX` declaration to a synthetic
+   `METHOD_CALL` when its property name (`groovyPropertyOfAccessor`, with acronym-preserving decapitalisation) occurs once
+   in the comment- and string-blanked source, for both the AST and the fallback path (`FUNCTION_DEF` or `METHOD_DEF`).
+3. `packages/intelligence/src/impact/reachability.ts`: `GROOVY_PUBLISHED_SOURCE` (`/(^|\/)src\/main\/groovy\//`)
+   makes a Groovy library's source root its published surface; `GROOVY_RUNTIME_HOOKS` (`methodMissing`,
+   `propertyMissing`, `$static_methodMissing`, `$static_propertyMissing`) are entry roots because the runtime invokes
+   them by name when no call site exists.
+4. `scripts/deadcode-oracle-groovy.java` (new): the official Groovy compiler's AST at the `CONVERSION` phase
+   (`CompilationUnit.addSource`), walking top-level and nested classes and their initialisers; every `MethodCall`,
+   `StaticMethodCall`, `MethodPointer`, `Variable`, `Property`, `Attribute` and `Field` expression counts as a reference,
+   a property name counts for its accessor, and the universe is non-constructor, non-synthetic, non-hook `private`
+   methods in the file; emits `{privateMethods, oracleDead, universe}` JSON.
+5. `scripts/lib/deadcode-competitor.mjs` (+ `.d.mts`): `parseCodeNarcFindings` reads the text report's `File:` headers and
+   `Violation: Rule=UnusedPrivateMethod P=… Line=… Msg=[The method NAME is not used …]` lines; `codeNarcVersion` strips
+   ANSI and reads the `CodeNarc (https://codenarc.org) vX.Y.Z` footer.
+6. `scripts/dead-code-quality.ts`: `--lang groovy` runs `org.codenarc.CodeNarc` from `CODENARC_CLASSPATH` against a
+   temporary ruleset containing exactly `org.codenarc.rule.unused.UnusedPrivateMethodRule` (removed in `finally`, with
+   the report), accepts only exit 0, and runs the compiler oracle from the required `GROOVY_ORACLE_CLASSPATH`; the
+   artifact comment now names CodeNarc 3.6.0 (UnusedPrivateMethod) for Groovy.
+7. `scripts/dead-code-gate.js`: `FLOORS['apache/groovy']` holds `findings: 2, recall: 1, confirmed: 0,
+competitorMinimum: 2`, `VERIFIED['apache/groovy']` is `[]`, and the language loop adds `groovy`.
+8. `.github/workflows/dead-code-quality.yml`: a sixth `groovy` job (Temurin 21, CodeNarc 3.6.0-groovy-4.0, Groovy 4.0.24
+   runtime/xml/json/templates, slf4j-api 1.7.35 and GMetrics 2.1.0 from Maven Central with printed sha256; the
+   `apache/groovy` `GROOVY_4_0_26` tarball from codeload; artifact `dead-code-groovy`), the gate needs all six language
+   jobs, the merge records `groovyMeasuredAt`, requires **9 corpora / 6 languages**, and the trigger paths add
+   `scripts/deadcode-oracle-groovy.java`.
+9. Tests: `groovy-provider.test.ts` (+5, 69): a private method with an arbitrary return type is a declaration, `else if`
+   and a line-start call are not, a call inside a closure / anonymous class / GString is captured, a property reference
+   synthesises the accessor call without calling an unread sibling accessor, and a declaration is not its own call.
+   `reachability.test.ts` (+2, 64): `src/main/groovy` is a published tree keeping a public class and method alive while a
+   private helper stays a finding, and the runtime hooks are roots. New
+   `tests/unit/scripts/a-groovy-finding-is-read-from-codenarc-text.test.ts` (4): `parseCodeNarcFindings` line shape and
+   `File:` grouping, clean reports and other rules ignored, `codeNarcVersion` over ANSI, and `assertCompetitorRan`
+   refusing a crash. `a-hand-verified-finding-is-not-a-decidable-error.test.ts` (+1, 8): the `groovyRow` fixture and a
+   record that names no Groovy corpus. New E2E
+   `tests/e2e/a-groovy-library-keeps-property-accessors-and-runtime-hooks-live.test.ts`: a `groovy-ginq`-shaped checkout
+   with a nine-method walker and `runtime/Null.groovy`; asserts the four property accessors are reached (as `CALLS` or
+   `ACCESSES`), the closure and GString calls resolve, the module's dead list is exactly `isVisitingSelect` and
+   `putMetaDataMethodCall`, both `$static_*Missing` hooks are live, and the published surface names `GinqAstWalker` and
+   `walk`. Coverage cases: `regex-calls.test.ts` (+7, 30) for `${…}` islands (kept when a language interpolates,
+   blanked when it does not), nested braces, quoted and escaped braces, unterminated interpolation failing closed and
+   triple-quoted strings; `python-provider.test.ts` (+2, 83) for a field whose two annotations disagree and a class
+   whose base is a subscripted generic or a keyword argument, keeping the per-file gate green after the shared
+   scanner changed; and the unreachable `declaredType === undefined` arm in `groovy.ts` was removed.
+
+**2. The measurement** (`benchmarks/dead-code.json`, merged from the six language runs):
+
+| repo                | language   | ours  | precision / recall | competitor     | competitor findings | explained | oracle universe / dead | published rescued |
+| ------------------- | ---------- | ----- | ------------------ | -------------- | ------------------- | --------- | ---------------------- | ----------------- |
+| `pallets/flask`     | python     | 2     | 1 / 1              | vulture        | 64                  | 43/59     | 37 / 1                 | 76                |
+| `pallets/werkzeug`  | python     | 2     | 0.5 / 1            | vulture        | 207                 | 104/198   | 107 / 1                | 214               |
+| `colinhacks/zod`    | typescript | 0     | null / null        | ts-prune       | 14                  | 14/14     | 75 / 0                 | 47                |
+| `JodaOrg/joda-time` | java       | 0     | null / null        | pmd 7.7.0      | 2                   | 2/2       | 187 / 0                | 8                 |
+| `preactjs/preact`   | javascript | 0     | null / null        | ts-prune       | 43                  | 33/43     | 33 / 0                 | 22                |
+| `redis/ioredis`     | typescript | 0     | null / null        | ts-prune       | 42                  | 37/42     | 69 / 0                 | 1731              |
+| `JetBrains/Exposed` | kotlin     | 0     | null / null        | detekt 1.23.8  | 0                   | —         | 68 / 0                 | 153               |
+| `square/okio`       | kotlin     | 0     | null / null        | detekt 1.23.8  | 0                   | —         | 13 / 0                 | 81                |
+| `apache/groovy`     | groovy     | **2** | **1 / 1**          | codenarc 3.6.0 | **2**               | 0/0       | **67 / 2**             | **125**           |
+
+The Groovy row indexes 179,987 nodes and 364,776 edges in 393,221 ms, with 39,910 roots (20,631 published, 7,390 entry,
+11,887 test, 2 route), 54,655 considered declarations and 44,420 call edges; both sides' claims sit inside the oracle's
+universe (outside 0 / 0) and both score precision 1 / recall 1. `dead-code-gate.js` prints `dead-code-gate: 9 corpora
+held to their floors`; the total assertion load is **6 claims against 374 (1.6 %)**.
+
+**3. Cases and verification.** Targeted suites: `groovy-provider` (69), `reachability` (64), new
+`a-groovy-finding-is-read-from-codenarc-text` (4), `a-hand-verified-finding-is-not-a-decidable-error` (8), plus
+`regex-calls` (30) and `python-provider` (83) — and the new E2E (1), all green; full typecheck,
+`typecheck:tests:ratchet` and `lint:ratchet` clean; Prettier clean; `pnpm test:coverage` green over **1,356 files
+passed / 6 skipped (1,362)**, **25,938 tests passed / 48 skipped (25,986)**, lines 99.8 % · branches 98.3 % ·
+functions 99.8 % · statements 99.5 %; `coverage:per-file` green (539 checked / 16 skipped / 1 recorded floor;
+`groovy.ts` 97.81 / 95.43, `regex-calls.ts` 100 / 100, `python.ts` 99.06 / 96.61, `reachability.ts` 99.35 / 96.22
+statements / branches).
+
+**4. What did not move.** Every floor and target is unchanged: Martian all-173 >= 0.3858 / Core-158 >= 0.3735, AACR >=
+0.3739 (ours 0.4081, competitor same-LLM 0.2144), competitor same-LLM Martian 0.2591, EMSE 0.9827 vs 0.8671. The eight
+existing corpora keep their measured rows; the merge adds the Groovy row and records `languages: ["groovy", "java",
+"javascript", "kotlin", "python", "typescript"]`.
+
+**5. Cost.** $0 — no model call. The Groovy row is measured against pinned downloads (CodeNarc 3.6.0-groovy-4.0, Groovy
+4.0.24 runtime/xml/json/templates, slf4j-api 1.7.35, GMetrics 2.1.0, `apache/groovy` `GROOVY_4_0_26`) locally and in CI.

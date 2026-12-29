@@ -1505,3 +1505,65 @@ describe('Kotlin multiplatform and local declarations', () => {
     expect(report.published.map((symbol) => symbol.name)).toContain('commit');
   });
 });
+
+/**
+ * The Groovy rules `apache/groovy@GROOVY_4_0_26`'s `groovy-ginq` module needed: a Groovy library publishes from
+ * `src/main/groovy` (as Java publishes from `src/main/java`), and the runtime's `methodMissing` / `propertyMissing`
+ * hooks are entry points, not dead helpers.
+ */
+describe('Groovy modules: the published source tree and the runtime hooks', () => {
+  const GROOVY = 'groovy';
+  const WALKER =
+    'subprojects/groovy-ginq/src/main/groovy/org/apache/groovy/ginq/provider/collection/GinqAstWalker.groovy';
+  const NULL =
+    'subprojects/groovy-ginq/src/main/groovy/org/apache/groovy/ginq/provider/collection/runtime/Null.groovy';
+
+  it('publishes a class under src/main/groovy and leaves its private helper dead', () => {
+    const cls = makeNode({
+      name: 'GinqAstWalker',
+      file: WALKER,
+      label: 'Class',
+      language: GROOVY,
+      exported: true,
+    });
+    const open = makeNode({
+      name: 'walk',
+      file: WALKER,
+      language: GROOVY,
+      enclosingClass: 'GinqAstWalker',
+      exported: true,
+    });
+    const secret = makeNode({
+      name: 'putMetaDataMethodCall',
+      file: WALKER,
+      language: GROOVY,
+      enclosingClass: 'GinqAstWalker',
+      exported: false,
+    });
+    const report = computeReachability(
+      makeGraph([cls, open, secret], [{ from: cls.id, to: cls.id, type: 'CALLS' }]),
+    );
+    expect(report.published.map((symbol) => symbol.name)).toContain('GinqAstWalker');
+    expect(report.published.map((symbol) => symbol.name)).toContain('walk');
+    expect(report.dead.map((symbol) => symbol.name)).toEqual(['putMetaDataMethodCall']);
+  });
+
+  it('roots the Groovy runtime hooks by name', () => {
+    const hook = makeNode({ name: '$static_methodMissing', file: NULL, language: GROOVY });
+    const helper = makeNode({
+      name: 'getMetaDataMapName',
+      file: NULL,
+      language: GROOVY,
+      exported: false,
+    });
+    const report = computeReachability(
+      makeGraph([hook, helper], [{ from: helper.id, to: helper.id, type: 'CALLS' }]),
+    );
+    expect(report.dead.map((symbol) => symbol.name)).toEqual(['getMetaDataMapName']);
+    expect(
+      report.roots.some(
+        (root) => root.nodeId === hook.id && root.because.includes('Groovy runtime'),
+      ),
+    ).toBe(true);
+  });
+});

@@ -24,6 +24,14 @@ export interface RegexCallOptions {
    * which could not tell `return helper(x)` from `String helper(x)` because both put a word there.
    */
   readonly skip: ReadonlySet<string>;
+  /**
+   * Whether a double-quoted string carries code in `${…}` — the GString spelling Groovy uses.
+   *
+   * **A call inside an interpolation is a call.** `"value ${format(x)}"` invokes `format`, and blanking the whole
+   * literal without walking back into the `${…}` removes every such call from a text-based reader. The islands keep
+   * their bytes; the string around them is blanked as before.
+   */
+  readonly interpolatedStrings?: boolean;
 }
 
 /** `name(`, `a.b(`, `a.b.c(` — a callee is a dotted name and the parenthesis that follows it. */
@@ -48,7 +56,7 @@ export function captureRegexCallSites(
   // **A call inside a string is not a call.** These three providers read text, and the text holds doc comments, log
   // messages and test fixtures that say `helper(x)` without calling anything — so the scan runs over a copy whose
   // strings and comments are blanked, at the same length and with newlines kept, and every offset stays the file's.
-  const code = blankNonCode(sanitized);
+  const code = blankNonCode(sanitized, options.interpolatedStrings === true);
   CALLEE.lastIndex = 0;
   let match: RegExpExecArray | null;
 
@@ -102,7 +110,7 @@ export function captureRegexCallSites(
  * captures point at the same bytes as a tree-based provider's would, and the four literal forms these three languages
  * write are the four handled here: `/* … *\/`, `// …`, `--[[ … ]]`, `-- …`, and the three string quotings around them.
  */
-function blankNonCode(source: string): string {
+export function blankNonCode(source: string, interpolatedStrings = false): string {
   const out = source.split('');
   const blank = (from: number, to: number): void => {
     for (let index = from; index < to && index < out.length; index++) {
@@ -143,6 +151,54 @@ function blankNonCode(source: string): string {
       continue;
     }
     if (character === '"' || character === "'") {
+      const triple = source.startsWith(character.repeat(3), index);
+      const quote = triple ? character.repeat(3) : character;
+      const interpolates = interpolatedStrings && character === '"';
+      let cursor = index + quote.length;
+      blank(index, cursor);
+      while (cursor < source.length) {
+        if (source[cursor] === '\\') {
+          blank(cursor, Math.min(cursor + 2, source.length));
+          cursor += 2;
+          continue;
+        }
+        if (source.startsWith(quote, cursor)) {
+          blank(cursor, Math.min(cursor + quote.length, source.length));
+          cursor += quote.length;
+          break;
+        }
+        if (interpolates && source[cursor] === '$' && source[cursor + 1] === '{') {
+          const close = closingBrace(source, cursor + 1);
+          if (close < 0) {
+            blank(cursor, source.length);
+            cursor = source.length;
+            break;
+          }
+          // **The outer `${` and `}` are string syntax; the expression between them is code.** Blanks only the two
+          // delimiters so the offsets stay the file's and the scanner reads the island as code.
+          blank(cursor, cursor + 2);
+          blank(close, close + 1);
+          cursor = close + 1;
+          continue;
+        }
+        blank(cursor, cursor + 1);
+        cursor++;
+      }
+      index = cursor;
+      continue;
+    }
+    index++;
+  }
+
+  return out.join('');
+}
+
+/** The index of the `}` matching the `{` at `open`, skipping quoted runs, or `-1` when it never closes. */
+function closingBrace(source: string, open: number): number {
+  let depth = 0;
+  for (let index = open; index < source.length; index++) {
+    const character = source[index]!;
+    if (character === '"' || character === "'") {
       let cursor = index + 1;
       while (cursor < source.length) {
         if (source[cursor] === '\\') {
@@ -152,15 +208,16 @@ function blankNonCode(source: string): string {
         if (source[cursor] === character) break;
         cursor++;
       }
-      const stop = Math.min(cursor + 1, source.length);
-      blank(index, stop);
-      index = stop;
+      index = cursor;
       continue;
     }
-    index++;
+    if (character === '{') depth++;
+    else if (character === '}') {
+      depth--;
+      if (depth === 0) return index;
+    }
   }
-
-  return out.join('');
+  return -1;
 }
 
 /**

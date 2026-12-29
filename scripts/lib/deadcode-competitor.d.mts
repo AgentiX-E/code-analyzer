@@ -50,3 +50,15 @@ export function parseDetektFindings(output: string): DetektFinding[];
 
 /** The `x.y.z` version out of detekt's `--version` output, or the empty string when absent. */
 export function detektVersion(banner: string): string;
+
+export interface CodeNarcFinding {
+  file: string;
+  line: number;
+  name: string;
+}
+
+/** Parse CodeNarc's text report into `UnusedPrivateMethod` findings. */
+export function parseCodeNarcFindings(output: string): CodeNarcFinding[];
+
+/** CodeNarc's version out of its banner/report footer. */
+export function codeNarcVersion(banner: string): string;

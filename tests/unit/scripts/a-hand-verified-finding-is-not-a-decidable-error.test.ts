@@ -121,9 +121,32 @@ function kotlinRow(overrides: Record<string, unknown> = {}): unknown {
   };
 }
 
+function groovyRow(overrides: Record<string, unknown> = {}): unknown {
+  return {
+    repo: 'apache/groovy',
+    language: 'groovy',
+    callEdges: 100,
+    considered: 50,
+    competitorTotal: 2,
+    competitor: 'codenarc',
+    oursDead: 2,
+    decidable: { oracleDead: 2, ours: { recall: 1 } },
+    comparison: { competitorOnly: 0 },
+    rows: { agree: [], oursOnly: [], competitorOnly: [] },
+    ...overrides,
+  };
+}
+
 function artifactWith(oracleSays: string): unknown {
   return {
-    rows: [pythonRow(oracleSays), typescriptRow(), javascriptRow(), javaRow(), kotlinRow()],
+    rows: [
+      pythonRow(oracleSays),
+      typescriptRow(),
+      javascriptRow(),
+      javaRow(),
+      kotlinRow(),
+      groovyRow(),
+    ],
   };
 }
 
@@ -145,7 +168,7 @@ describe('a hand-verified finding is never a decidable oracle error', () => {
 
   it('rejects a record with no JavaScript corpus at all', () => {
     const messages = gate.check({
-      rows: [pythonRow('ambiguous'), typescriptRow(), javaRow()],
+      rows: [pythonRow('ambiguous'), typescriptRow(), javaRow(), groovyRow()],
     });
     expect(messages.some((message) => /no corpus was measured for javascript/.test(message))).toBe(
       true,
@@ -154,16 +177,25 @@ describe('a hand-verified finding is never a decidable oracle error', () => {
 
   it('rejects a record with no Java corpus at all', () => {
     const messages = gate.check({
-      rows: [pythonRow('ambiguous'), typescriptRow(), javascriptRow(), kotlinRow()],
+      rows: [pythonRow('ambiguous'), typescriptRow(), javascriptRow(), kotlinRow(), groovyRow()],
     });
     expect(messages.some((message) => /no corpus was measured for java/.test(message))).toBe(true);
   });
 
   it('rejects a record with no Kotlin corpus at all', () => {
     const messages = gate.check({
-      rows: [pythonRow('ambiguous'), typescriptRow(), javascriptRow(), javaRow()],
+      rows: [pythonRow('ambiguous'), typescriptRow(), javascriptRow(), javaRow(), groovyRow()],
     });
     expect(messages.some((message) => /no corpus was measured for kotlin/.test(message))).toBe(
+      true,
+    );
+  });
+
+  it('rejects a record with no Groovy corpus at all', () => {
+    const messages = gate.check({
+      rows: [pythonRow('ambiguous'), typescriptRow(), javascriptRow(), javaRow(), kotlinRow()],
+    });
+    expect(messages.some((message) => /no corpus was measured for groovy/.test(message))).toBe(
       true,
     );
   });
@@ -174,7 +206,14 @@ describe('a hand-verified finding is never a decidable oracle error', () => {
     // installed. The per-corpus floor is the observed count.
     expect(
       gate.check({
-        rows: [pythonRow('dead'), typescriptRow(), javascriptRow(), javaRow(), kotlinRow()],
+        rows: [
+          pythonRow('dead'),
+          typescriptRow(),
+          javascriptRow(),
+          javaRow(),
+          kotlinRow(),
+          groovyRow(),
+        ],
       }),
     ).toEqual([]);
     for (const competitorTotal of [0, 1]) {
@@ -185,6 +224,7 @@ describe('a hand-verified finding is never a decidable oracle error', () => {
           javascriptRow(),
           javaRow({ competitorTotal }),
           kotlinRow(),
+          groovyRow(),
         ],
       });
       expect(

@@ -1,7 +1,17 @@
 {
-  "measuredAt": "2026-12-26T18:22:49.973Z",
-  "languages": ["java", "javascript", "kotlin", "python", "typescript"],
+  "measuredAt": "2026-12-29T11:55:09.780Z",
+  "languages": ["groovy", "java", "javascript", "kotlin", "python", "typescript"],
   "corpora": [
+    {
+      "repo": "apache/groovy",
+      "package": "subprojects/groovy-ginq/src/main/groovy",
+      "language": "groovy"
+    },
+    {
+      "repo": "colinhacks/zod",
+      "package": "src",
+      "language": "typescript"
+    },
     {
       "repo": "JetBrains/Exposed",
       "package": "exposed-core/src/main/kotlin",
@@ -11,11 +21,6 @@
       "repo": "JodaOrg/joda-time",
       "package": "src/main/java",
       "language": "java"
-    },
-    {
-      "repo": "colinhacks/zod",
-      "package": "src",
-      "language": "typescript"
     },
     {
       "repo": "pallets/flask",
@@ -43,167 +48,91 @@
       "language": "kotlin"
     }
   ],
-  "comment": "Story 10 measured against the reference dead-code tool of each language \u2014 vulture for Python, ts-prune for TypeScript and JavaScript, PMD 7 (UnusedPrivateMethod) for Java, detekt 1.23.8 (UnusedPrivateMember) for Kotlin \u2014 on the same checkouts, the same package and the same universe. Both sides are scored over the oracle's decidable universe and nothing else: private functions for Python and Kotlin, module-scope declarations for TypeScript and JavaScript, private methods for Java, with a re-export from the package entry counting as publication. Claims outside that universe are neither right nor wrong and are reported as `outside`. The public half is reported as the disagreement it is, with the root that keeps each symbol alive.",
+  "comment": "Story 10 measured against the reference dead-code tool of each language — vulture for Python, ts-prune for TypeScript and JavaScript, PMD 7 (UnusedPrivateMethod) for Java, detekt 1.23.8 (UnusedPrivateMember) for Kotlin, CodeNarc 3.6.0 (UnusedPrivateMethod) for Groovy — on the same checkouts, the same package and the same universe. Both sides are scored over the oracle's decidable universe and nothing else: private functions for Python and Kotlin, module-scope declarations for TypeScript and JavaScript, private methods for Java, with a re-export from the package entry counting as publication. Claims outside that universe are neither right nor wrong and are reported as `outside`. The public half is reported as the disagreement it is, with the root that keeps each symbol alive.",
   "rows": [
     {
-      "repo": "JetBrains/Exposed",
-      "package": "exposed-core/src/main/kotlin",
-      "language": "kotlin",
-      "indexedMs": 11377,
-      "nodes": 16049,
-      "edges": 124161,
-      "roots": 2917,
+      "repo": "apache/groovy",
+      "package": "subprojects/groovy-ginq/src/main/groovy",
+      "language": "groovy",
+      "indexedMs": 393221,
+      "nodes": 179987,
+      "edges": 364776,
+      "roots": 39910,
       "rootsByKind": {
-        "published": 1803,
-        "entry": 527,
-        "test": 579,
-        "route": 8
+        "entry": 7390,
+        "published": 20631,
+        "test": 11887,
+        "route": 2
       },
-      "considered": 3719,
-      "callEdges": 12625,
-      "oursDead": 0,
-      "publishedRescued": 153,
-      "competitor": "detekt",
-      "competitorVersion": "1.23.8",
-      "competitorTotal": 0,
+      "considered": 54655,
+      "callEdges": 44420,
+      "oursDead": 2,
+      "publishedRescued": 125,
+      "competitor": "codenarc",
+      "competitorVersion": "3.6.0",
+      "competitorTotal": 2,
       "comparison": {
-        "agree": 0,
+        "agree": 2,
         "oursOnly": 0,
         "competitorOnly": 0,
-        "agreement": null
+        "agreement": 1
       },
       "rows": {
-        "agree": [],
+        "agree": [
+          {
+            "file": "subprojects/groovy-ginq/src/main/groovy/org/apache/groovy/ginq/provider/collection/GinqAstWalker.groovy",
+            "name": "putMetaDataMethodCall",
+            "line": 1129
+          },
+          {
+            "file": "subprojects/groovy-ginq/src/main/groovy/org/apache/groovy/ginq/provider/collection/GinqAstWalker.groovy",
+            "name": "isVisitingSelect",
+            "line": 1495
+          }
+        ],
         "oursOnly": [],
         "competitorOnly": []
       },
       "decidable": {
-        "universe": 68,
-        "oracleDead": 0,
+        "universe": 67,
+        "oracleDead": 2,
         "ours": {
-          "correct": 0,
+          "correct": 2,
           "wrong": 0,
           "outside": 0,
           "ambiguous": 0,
           "missed": 0,
-          "precision": null,
-          "recall": null
+          "precision": 1,
+          "recall": 1
         },
         "competitor": {
-          "correct": 0,
+          "correct": 2,
           "wrong": 0,
           "outside": 0,
           "ambiguous": 0,
           "missed": 0,
-          "precision": null,
-          "recall": null
+          "precision": 1,
+          "recall": 1
         }
       },
       "overall": {
         "ours": {
-          "correct": 0,
+          "correct": 2,
           "wrong": 0,
           "outside": 0,
           "ambiguous": 0,
           "missed": 0,
-          "precision": null,
-          "recall": null
+          "precision": 1,
+          "recall": 1
         },
         "competitor": {
-          "correct": 0,
+          "correct": 2,
           "wrong": 0,
           "outside": 0,
           "ambiguous": 0,
           "missed": 0,
-          "precision": null,
-          "recall": null
-        }
-      }
-    },
-    {
-      "repo": "JodaOrg/joda-time",
-      "package": "src/main/java",
-      "language": "java",
-      "indexedMs": 36006,
-      "nodes": 43967,
-      "edges": 129898,
-      "roots": 10299,
-      "rootsByKind": {
-        "published": 3956,
-        "entry": 1789,
-        "test": 4554
-      },
-      "considered": 10518,
-      "callEdges": 46528,
-      "oursDead": 0,
-      "publishedRescued": 8,
-      "competitor": "pmd",
-      "competitorVersion": "7.7.0",
-      "competitorTotal": 2,
-      "comparison": {
-        "agree": 0,
-        "oursOnly": 0,
-        "competitorOnly": 2,
-        "agreement": null
-      },
-      "rows": {
-        "agree": [],
-        "oursOnly": [],
-        "competitorOnly": [
-          {
-            "file": "src/main/java/org/joda/time/chrono/LimitChronology.java",
-            "line": 272,
-            "name": "convertField",
-            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
-          },
-          {
-            "file": "src/main/java/org/joda/time/chrono/ZonedChronology.java",
-            "line": 231,
-            "name": "convertField",
-            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
-          }
-        ]
-      },
-      "decidable": {
-        "universe": 187,
-        "oracleDead": 0,
-        "ours": {
-          "correct": 0,
-          "wrong": 0,
-          "outside": 0,
-          "ambiguous": 0,
-          "missed": 0,
-          "precision": null,
-          "recall": null
-        },
-        "competitor": {
-          "correct": 0,
-          "wrong": 0,
-          "outside": 0,
-          "ambiguous": 2,
-          "missed": 0,
-          "precision": null,
-          "recall": null
-        }
-      },
-      "overall": {
-        "ours": {
-          "correct": 0,
-          "wrong": 0,
-          "outside": 0,
-          "ambiguous": 0,
-          "missed": 0,
-          "precision": null,
-          "recall": null
-        },
-        "competitor": {
-          "correct": 0,
-          "wrong": 0,
-          "outside": 0,
-          "ambiguous": 2,
-          "missed": 0,
-          "precision": null,
-          "recall": null
+          "precision": 1,
+          "recall": 1
         }
       }
     },
@@ -360,6 +289,168 @@
           "wrong": 0,
           "outside": 14,
           "ambiguous": 0,
+          "missed": 0,
+          "precision": null,
+          "recall": null
+        }
+      }
+    },
+    {
+      "repo": "JetBrains/Exposed",
+      "package": "exposed-core/src/main/kotlin",
+      "language": "kotlin",
+      "indexedMs": 11377,
+      "nodes": 16049,
+      "edges": 124161,
+      "roots": 2917,
+      "rootsByKind": {
+        "published": 1803,
+        "entry": 527,
+        "test": 579,
+        "route": 8
+      },
+      "considered": 3719,
+      "callEdges": 12625,
+      "oursDead": 0,
+      "publishedRescued": 153,
+      "competitor": "detekt",
+      "competitorVersion": "1.23.8",
+      "competitorTotal": 0,
+      "comparison": {
+        "agree": 0,
+        "oursOnly": 0,
+        "competitorOnly": 0,
+        "agreement": null
+      },
+      "rows": {
+        "agree": [],
+        "oursOnly": [],
+        "competitorOnly": []
+      },
+      "decidable": {
+        "universe": 68,
+        "oracleDead": 0,
+        "ours": {
+          "correct": 0,
+          "wrong": 0,
+          "outside": 0,
+          "ambiguous": 0,
+          "missed": 0,
+          "precision": null,
+          "recall": null
+        },
+        "competitor": {
+          "correct": 0,
+          "wrong": 0,
+          "outside": 0,
+          "ambiguous": 0,
+          "missed": 0,
+          "precision": null,
+          "recall": null
+        }
+      },
+      "overall": {
+        "ours": {
+          "correct": 0,
+          "wrong": 0,
+          "outside": 0,
+          "ambiguous": 0,
+          "missed": 0,
+          "precision": null,
+          "recall": null
+        },
+        "competitor": {
+          "correct": 0,
+          "wrong": 0,
+          "outside": 0,
+          "ambiguous": 0,
+          "missed": 0,
+          "precision": null,
+          "recall": null
+        }
+      }
+    },
+    {
+      "repo": "JodaOrg/joda-time",
+      "package": "src/main/java",
+      "language": "java",
+      "indexedMs": 36006,
+      "nodes": 43967,
+      "edges": 129898,
+      "roots": 10299,
+      "rootsByKind": {
+        "published": 3956,
+        "entry": 1789,
+        "test": 4554
+      },
+      "considered": 10518,
+      "callEdges": 46528,
+      "oursDead": 0,
+      "publishedRescued": 8,
+      "competitor": "pmd",
+      "competitorVersion": "7.7.0",
+      "competitorTotal": 2,
+      "comparison": {
+        "agree": 0,
+        "oursOnly": 0,
+        "competitorOnly": 2,
+        "agreement": null
+      },
+      "rows": {
+        "agree": [],
+        "oursOnly": [],
+        "competitorOnly": [
+          {
+            "file": "src/main/java/org/joda/time/chrono/LimitChronology.java",
+            "line": 272,
+            "name": "convertField",
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
+          },
+          {
+            "file": "src/main/java/org/joda/time/chrono/ZonedChronology.java",
+            "line": 231,
+            "name": "convertField",
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
+          }
+        ]
+      },
+      "decidable": {
+        "universe": 187,
+        "oracleDead": 0,
+        "ours": {
+          "correct": 0,
+          "wrong": 0,
+          "outside": 0,
+          "ambiguous": 0,
+          "missed": 0,
+          "precision": null,
+          "recall": null
+        },
+        "competitor": {
+          "correct": 0,
+          "wrong": 0,
+          "outside": 0,
+          "ambiguous": 2,
+          "missed": 0,
+          "precision": null,
+          "recall": null
+        }
+      },
+      "overall": {
+        "ours": {
+          "correct": 0,
+          "wrong": 0,
+          "outside": 0,
+          "ambiguous": 0,
+          "missed": 0,
+          "precision": null,
+          "recall": null
+        },
+        "competitor": {
+          "correct": 0,
+          "wrong": 0,
+          "outside": 0,
+          "ambiguous": 2,
           "missed": 0,
           "precision": null,
           "recall": null
@@ -2819,6 +2910,20 @@
     }
   ],
   "byRepo": {
+    "apache/groovy": {
+      "language": "groovy",
+      "package": "subprojects/groovy-ginq/src/main/groovy",
+      "findings": 2,
+      "published": 125,
+      "oracleUniverse": 67,
+      "oracleDead": 2,
+      "precision": 1,
+      "recall": 1,
+      "competitor": "codenarc",
+      "competitorFindings": 2,
+      "competitorPrecision": 1,
+      "competitorRecall": 1
+    },
     "colinhacks/zod": {
       "language": "typescript",
       "package": "src",
@@ -2933,8 +3038,8 @@
     }
   },
   "assertionLoad": {
-    "ours": 4,
-    "competitor": 372,
-    "ratio": 0.010752688172043012
+    "ours": 6,
+    "competitor": 374,
+    "ratio": 0.016042780748663103
   }
 }

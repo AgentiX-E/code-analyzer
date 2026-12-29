@@ -246,6 +246,30 @@ describe('PythonProvider', () => {
       expect(classOf(captures, 'Holder')).toBeUndefined();
     });
 
+    it('drops a field whose two annotations disagree, rather than keeping either', () => {
+      const captures = provider.parse(
+        ['class Holder:', '    index: Index', '    index: Other', '    stable: Stable', ''].join(
+          '\n',
+        ),
+        '/p/a.py',
+      );
+      // **A name two annotations disagree about has no type**, so the class keeps neither `index` nor a guess, while
+      // the field annotated once is untouched.
+      expect(classOf(captures, 'Holder')).toBe(JSON.stringify({ stable: 'Stable' }));
+    });
+
+    it('reads a class whose base is a subscripted generic or a keyword argument', () => {
+      const captures = provider.parse(
+        'class Holder(Base[T], metaclass=Meta):\n    pass\n',
+        '/p/a.py',
+      );
+      const holder = captures.find(
+        (capture) => capture.tag === CAPTURE_TAGS.CLASS_DEF && capture.name === 'Holder',
+      );
+      expect(holder?.properties?.['baseClasses']).toBe('Base');
+      expect(holder?.properties?.['baseClasses']).not.toContain('metaclass');
+    });
+
     it('names the class a method is declared in, which is what a `self.` call needs', () => {
       const captures = provider.parse(
         'class Holder:\n    def run(self):\n        pass\n\ndef free():\n    pass\n',

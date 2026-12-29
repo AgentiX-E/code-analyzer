@@ -92,6 +92,14 @@ const FLOORS = {
   // module-internal helpers consumed by `jvmMain`/`nonJvmMain`/`appleMain` (`commonInternalGet`,
   // `commonEqualsConstantTime`, `decodeHexIgnoreWhitespace`, `reverseBytes`) are no longer reported dead.
   'square/okio': { findings: 0, recall: null, confirmed: 0, competitorMinimum: 0 },
+  // **Groovy measured with CodeNarc 3.6.0 `UnusedPrivateMethod` on `apache/groovy@GROOVY_4_0_26`'s
+  // `groovy-ginq` module (`subprojects/groovy-ginq/src/main/groovy`, 9 files, 70 private methods in the oracle's
+  // universe).** The compiler oracle and CodeNarc both say two methods are dead: `GinqAstWalker.groovy`'s
+  // `putMetaDataMethodCall` (line 1129) and `isVisitingSelect` (line 1495); the product reports the same two
+  // after R-360. The other six methods that looked dead before the round are live: four are Groovy property
+  // accessors reached as properties (`metaDataMapName`, `supplyAsyncLambdaParamName`, `visitingWindowFunction`,
+  // `rowNumberUsed`) and two are the runtime's `$static_methodMissing` / `$static_propertyMissing` hooks.
+  'apache/groovy': { findings: 2, recall: 1, confirmed: 0, competitorMinimum: 2 },
 };
 
 /**
@@ -113,6 +121,7 @@ const VERIFIED = {
   'JodaOrg/joda-time': [],
   'JetBrains/Exposed': [],
   'square/okio': [],
+  'apache/groovy': [],
 };
 
 /** The competitor must have run at all: a crashed tool is not a tool that found nothing. */
@@ -131,7 +140,7 @@ function check(artifact) {
     return messages;
   }
   const languages = new Set(rows.map((row) => String(row.language)));
-  for (const language of ['python', 'typescript', 'javascript', 'java', 'kotlin']) {
+  for (const language of ['python', 'typescript', 'javascript', 'java', 'kotlin', 'groovy']) {
     if (!languages.has(language)) {
       messages.push(`no corpus was measured for ${language}: that language is unmeasured`);
     }

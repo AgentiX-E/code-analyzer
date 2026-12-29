@@ -131,3 +131,42 @@ describe('a source that stops in the middle of a comment or a string', () => {
     expect(names('final a = "unclosed; run();')).toEqual([]);
   });
 });
+
+/**
+ * **A GString's `${…}` is code.** Groovy writes calls inside interpolations, and a reader that blanks the whole
+ * double-quoted literal removes them; the island is left readable while the surrounding string is blanked, the
+ * matching brace is found through nested braces and quoted text, and a literal that never closes fails closed.
+ */
+describe('a GString interpolation', () => {
+  const GROOVY: RegexCallOptions = { ...DART, filePath: 'a.groovy', interpolatedStrings: true };
+
+  it('keeps a call inside ${…} when the language interpolates', () => {
+    expect(names('def s = "value ${format(x)}"', GROOVY)).toEqual(['function.call:format']);
+  });
+
+  it('still blanks the same call when the language does not interpolate', () => {
+    expect(names('final s = "value ${format(x)}"')).toEqual([]);
+  });
+
+  it('finds the closing brace through nested braces and a nested call', () => {
+    expect(names('"${items.collect { format(it) }}"', GROOVY)).toEqual(['function.call:format']);
+  });
+
+  it('skips a quoted brace while matching the interpolation', () => {
+    expect(names(`"\${pair('}')} run()"`, GROOVY)).toEqual(['function.call:pair']);
+  });
+
+  it('skips an escaped quote inside a quoted run of the interpolation', () => {
+    expect(names(`"\${pair("a\\"b")}"`, GROOVY)).toEqual(['function.call:pair']);
+  });
+
+  it('fails closed when the interpolation never closes', () => {
+    expect(names('"value ${format(x) run()', GROOVY)).toEqual([]);
+    expect(names('"value ${ \'unterminated ', GROOVY)).toEqual([]);
+  });
+
+  it('blanks a triple-quoted string and still reads the call after it', () => {
+    expect(names('final a = """helper(1)"""; run()')).toEqual(['function.call:run']);
+    expect(names("final a = '''helper(1)'''; run()")).toEqual(['function.call:run']);
+  });
+});

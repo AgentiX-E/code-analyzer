@@ -435,3 +435,77 @@ describe('GroovyProvider', () => {
     });
   });
 });
+
+/**
+ * The regex reader is what eight of nine files in Apache Groovy's `groovy-ginq` module reach, because
+ * tree-sitter-groovy 0.1.2 fails on safe navigation (`current?.value`), casts and lambdas. What it used to emit was
+ * classes, six return-type words and imports — no calls, no arbitrary return types, no property accessors.
+ */
+describe('GroovyProvider — the regex reader on real module shapes', () => {
+  const regex = new RegexGroovyProvider();
+  const callsOf = (captures: { tag: string; name?: string }[]): (string | undefined)[] =>
+    captures
+      .filter(
+        (capture) =>
+          capture.tag === CAPTURE_TAGS.FUNCTION_CALL || capture.tag === CAPTURE_TAGS.METHOD_CALL,
+      )
+      .map((capture) => capture.name);
+
+  it('reads a private method whose return type is an arbitrary type', () => {
+    const source =
+      'class A {\n  private static MethodCallExpression putMetaDataMethodCall(String key, Expression value) { null }\n}';
+    const captures = regex.parse(source, 'A.groovy');
+    expect(
+      captures.some(
+        (capture) =>
+          capture.tag === CAPTURE_TAGS.FUNCTION_DEF && capture.name === 'putMetaDataMethodCall',
+      ),
+    ).toBe(true);
+  });
+
+  it('does not read else-if or a call at line start as a declaration', () => {
+    const captures = regex.parse(
+      'if (x) { helper(x) }\nelse if (other(x)) {}\nhelper(y)\n',
+      'A.groovy',
+    );
+    expect(captures.filter((capture) => capture.tag === CAPTURE_TAGS.FUNCTION_DEF)).toEqual([]);
+    expect(callsOf(captures)).toEqual(expect.arrayContaining(['helper', 'other']));
+  });
+
+  it('captures calls inside closures, anonymous classes and GString interpolations', () => {
+    const source = [
+      'class A {',
+      '  void run() {',
+      '    items.each { isAggregateFunction(it) }',
+      '    new Visitor() { void visit() { isExternalVariable(e) } }',
+      '    println("value ${constantLiteral(e)}")',
+      '  }',
+      '}',
+    ].join('\n');
+    const names = callsOf(regex.parse(source, 'A.groovy'));
+    expect(names).toContain('isAggregateFunction');
+    expect(names).toContain('isExternalVariable');
+    expect(names).toContain('constantLiteral');
+  });
+
+  it('treats a property reference as a call to its accessor and not to an unused sibling', () => {
+    const source = [
+      'class A {',
+      '  private boolean isVisitingWindowFunction() { false }',
+      '  private boolean isVisitingSelect() { false }',
+      '  void run() { if (visitingWindowFunction) { visit() } }',
+      '}',
+    ].join('\n');
+    const calls = regex
+      .parse(source, 'A.groovy')
+      .filter((capture) => capture.tag === CAPTURE_TAGS.METHOD_CALL)
+      .map((capture) => capture.name);
+    expect(calls).toContain('isVisitingWindowFunction');
+    expect(calls).not.toContain('isVisitingSelect');
+  });
+
+  it('does not count a declaration as a call to itself', () => {
+    const names = callsOf(regex.parse('class A {\n  private void helper() {}\n}', 'A.groovy'));
+    expect(names).not.toContain('helper');
+  });
+});
