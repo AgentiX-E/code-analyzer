@@ -288,7 +288,7 @@ describe('callTool', () => {
     // Verify request body
     const body = requestBody();
     expect(body.tool).toBe('search_code');
-    expect(body.args.query).toBe('test');
+    expect(body.args['query']).toBe('test');
   });
 
   it('should call a tool without args', async () => {
@@ -362,7 +362,7 @@ describe('getIndexStatus', () => {
     expect(result.files).toBe(50);
     const body = requestBody();
     expect(body.tool).toBe('index_status');
-    expect(body.args.projectId).toBe('p1');
+    expect(body.args['projectId']).toBe('p1');
   });
 
   it('still reads the older nodes/edges/files names', async () => {
@@ -511,7 +511,7 @@ describe('getIndexStatus', () => {
 
     await client.getIndexStatus('my-project');
     const body = requestBody();
-    expect(body.args.projectId).toBe('my-project');
+    expect(body.args['projectId']).toBe('my-project');
   });
 });
 
@@ -670,7 +670,7 @@ describe('searchCode', () => {
     expect(result.total).toBe(1);
 
     const body = requestBody();
-    expect(body.args.query).toBe('foo');
+    expect(body.args['query']).toBe('foo');
     expect(body.args['limit']).toBe(10);
   });
 
@@ -849,7 +849,7 @@ describe('analyzeRepository', () => {
     expect(result.nodes).toBe(50);
 
     const body = requestBody();
-    expect(body.args.path).toBe('/path/to/repo');
+    expect(body.args['path']).toBe('/path/to/repo');
     expect(body.args['projectName']).toBe('my-repo');
   });
 

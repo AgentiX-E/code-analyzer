@@ -327,7 +327,7 @@ describe('useSearch', () => {
     );
 
     const body = requestBody();
-    expect(body.args.query).toBe('x');
+    expect(body.args['query']).toBe('x');
     expect(body.args['limit']).toBe(10);
     expect(body.args['projectId']).toBe('p1');
   });
@@ -417,7 +417,7 @@ describe('useGraphStats', () => {
     });
 
     const body = requestBody();
-    expect(body.args.projectId).toBe('my-proj');
+    expect(body.args['projectId']).toBe('my-proj');
   });
 
   it('should work without projectId and read the server count names', async () => {
@@ -576,7 +576,7 @@ describe('useAnalyze', () => {
     });
 
     const body = requestBody();
-    expect(body.args.path).toBe('/path');
+    expect(body.args['path']).toBe('/path');
     expect(body.args['projectName']).toBe('my-name');
   });
 });
