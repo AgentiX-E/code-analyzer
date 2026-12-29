@@ -366,6 +366,33 @@ describe('GroovyProvider', () => {
   describe('regex fallback (no parser)', () => {
     const regex = new RegexGroovyProvider();
 
+    it('does not read class or method declarations out of comments or strings', () => {
+      const source = [
+        '//Override class file version to Java 8 as a default',
+        '/* class Phantom {} */',
+        'def label = "class TextOnly"',
+        'class Real {',
+        '  void run() { }',
+        '}',
+      ].join('\n');
+      const captures = regex.parse(source, 'a.groovy');
+      const classes = captures
+        .filter((capture) => capture.tag === CAPTURE_TAGS.CLASS_DEF)
+        .map((capture) => capture.name);
+      const functions = captures
+        .filter((capture) => capture.tag === CAPTURE_TAGS.FUNCTION_DEF)
+        .map((capture) => capture.name);
+      expect(classes).toEqual(['Real']);
+      expect(functions).toEqual(['run']);
+    });
+
+    it('ignores an import written inside a comment', () => {
+      const imports = regex.fallbackExtractImports(
+        '// import com.example.CommentOnly\nimport real.pkg.Thing\n',
+      );
+      expect(imports.map((parsed) => parsed.source)).toEqual(['real.pkg.Thing']);
+    });
+
     it('should parse classes, traits, enums, functions and imports', () => {
       const code = 'class A {}\ntrait T {}\nenum E {X}\ndef foo() {}\nimport a.b.C';
       const captures = regex.parse(code, 'f.groovy');

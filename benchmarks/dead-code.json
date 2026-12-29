@@ -1,5 +1,5 @@
 {
-  "measuredAt": "2026-12-29T11:55:09.780Z",
+  "measuredAt": "2026-12-29T18:44:44.543Z",
   "languages": ["groovy", "java", "javascript", "kotlin", "python", "typescript"],
   "corpora": [
     {
@@ -43,12 +43,17 @@
       "language": "typescript"
     },
     {
+      "repo": "spockframework/spock",
+      "package": "spock-core/src/main/groovy",
+      "language": "groovy"
+    },
+    {
       "repo": "square/okio",
       "package": "okio/src/commonMain/kotlin",
       "language": "kotlin"
     }
   ],
-  "comment": "Story 10 measured against the reference dead-code tool of each language — vulture for Python, ts-prune for TypeScript and JavaScript, PMD 7 (UnusedPrivateMethod) for Java, detekt 1.23.8 (UnusedPrivateMember) for Kotlin, CodeNarc 3.6.0 (UnusedPrivateMethod) for Groovy — on the same checkouts, the same package and the same universe. Both sides are scored over the oracle's decidable universe and nothing else: private functions for Python and Kotlin, module-scope declarations for TypeScript and JavaScript, private methods for Java, with a re-export from the package entry counting as publication. Claims outside that universe are neither right nor wrong and are reported as `outside`. The public half is reported as the disagreement it is, with the root that keeps each symbol alive.",
+  "comment": "Story 10 measured against the reference dead-code tool of each language \u2014 vulture for Python, ts-prune for TypeScript and JavaScript, PMD 7 (UnusedPrivateMethod) for Java, detekt 1.23.8 (UnusedPrivateMember) for Kotlin, CodeNarc 3.6.0 (UnusedPrivateMethod) for Groovy \u2014 on the same checkouts, the same package and the same universe. Both sides are scored over the oracle's decidable universe and nothing else: private functions for Python and Kotlin, module-scope declarations for TypeScript and JavaScript, private methods for Java, with a re-export from the package entry counting as publication. Claims outside that universe are neither right nor wrong and are reported as `outside`. The public half is reported as the disagreement it is, with the root that keeps each symbol alive.",
   "rows": [
     {
       "repo": "apache/groovy",
@@ -2836,6 +2841,81 @@
       }
     },
     {
+      "repo": "spockframework/spock",
+      "package": "spock-core/src/main/groovy",
+      "language": "groovy",
+      "indexedMs": 20302,
+      "nodes": 20065,
+      "edges": 43718,
+      "roots": 5771,
+      "rootsByKind": {
+        "published": 3868,
+        "entry": 1875,
+        "test": 26,
+        "route": 2
+      },
+      "considered": 7168,
+      "callEdges": 5868,
+      "oursDead": 0,
+      "publishedRescued": 188,
+      "competitor": "codenarc",
+      "competitorVersion": "3.6.0",
+      "competitorTotal": 0,
+      "comparison": {
+        "agree": 0,
+        "oursOnly": 0,
+        "competitorOnly": 0,
+        "agreement": null
+      },
+      "rows": {
+        "agree": [],
+        "oursOnly": [],
+        "competitorOnly": []
+      },
+      "decidable": {
+        "universe": 23,
+        "oracleDead": 0,
+        "ours": {
+          "correct": 0,
+          "wrong": 0,
+          "outside": 0,
+          "ambiguous": 0,
+          "missed": 0,
+          "precision": null,
+          "recall": null
+        },
+        "competitor": {
+          "correct": 0,
+          "wrong": 0,
+          "outside": 0,
+          "ambiguous": 0,
+          "missed": 0,
+          "precision": null,
+          "recall": null
+        }
+      },
+      "overall": {
+        "ours": {
+          "correct": 0,
+          "wrong": 0,
+          "outside": 0,
+          "ambiguous": 0,
+          "missed": 0,
+          "precision": null,
+          "recall": null
+        },
+        "competitor": {
+          "correct": 0,
+          "wrong": 0,
+          "outside": 0,
+          "ambiguous": 0,
+          "missed": 0,
+          "precision": null,
+          "recall": null
+        }
+      }
+    },
+    {
       "repo": "square/okio",
       "package": "okio/src/commonMain/kotlin",
       "language": "kotlin",
@@ -3035,11 +3115,26 @@
       "competitorFindings": 0,
       "competitorPrecision": null,
       "competitorRecall": null
+    },
+    "spockframework/spock": {
+      "language": "groovy",
+      "package": "spock-core/src/main/groovy",
+      "findings": 0,
+      "published": 188,
+      "oracleUniverse": 23,
+      "oracleDead": 0,
+      "precision": null,
+      "recall": null,
+      "competitor": "codenarc",
+      "competitorFindings": 0,
+      "competitorPrecision": null,
+      "competitorRecall": null
     }
   },
   "assertionLoad": {
     "ours": 6,
     "competitor": 374,
     "ratio": 0.016042780748663103
-  }
+  },
+  "spockMeasuredAt": "2026-12-29T18:44:44.543Z"
 }

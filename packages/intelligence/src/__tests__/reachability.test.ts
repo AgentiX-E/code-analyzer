@@ -33,6 +33,7 @@ interface NodeSpec {
   expect?: boolean;
   local?: boolean;
   override?: boolean;
+  isClosure?: boolean;
 }
 
 let nextId = 1;
@@ -58,6 +59,7 @@ function makeNode(spec: NodeSpec): GraphNode {
       ...(spec.externalBaseOverride === true ? { externalBaseOverride: 'true' } : {}),
       ...(spec.visibility === undefined ? {} : { visibility: spec.visibility }),
       ...(spec.expect === true ? { expect: 'true' } : {}),
+      ...(spec.isClosure === true ? { isClosure: 'true' } : {}),
       ...(spec.local === true ? { local: 'true' } : {}),
       ...(spec.override === true ? { override: 'true' } : {}),
     },
@@ -1565,5 +1567,31 @@ describe('Groovy modules: the published source tree and the runtime hooks', () =
         (root) => root.nodeId === hook.id && root.because.includes('Groovy runtime'),
       ),
     ).toBe(true);
+  });
+});
+
+describe('a closure literal is not a dead named declaration', () => {
+  it('keeps a Groovy closure out of the dead list while a private helper still reads dead', () => {
+    // spock-core's GroovyUtil.groovy reported its `input.findAll { ... }` closure and an `if` block as
+    // the module's only two dead functions. The closure name is invented from its line and has no call
+    // site by construction, so the dead-code question cannot be asked about it.
+    const call = makeNode({ name: 'main', file: 'GroovyUtil.groovy', language: 'groovy' });
+    const closure = makeNode({
+      name: 'closure_43',
+      file: 'GroovyUtil.groovy',
+      language: 'groovy',
+      isClosure: true,
+    });
+    const secret = makeNode({
+      name: 'helper',
+      file: 'GroovyUtil.groovy',
+      language: 'groovy',
+      enclosingClass: 'GroovyUtil',
+      exported: false,
+    });
+    const report = computeReachability(
+      makeGraph([call, closure, secret], [{ from: call.id, to: closure.id, type: 'CALLS' }]),
+    );
+    expect(report.dead.map((symbol) => symbol.name)).toEqual(['helper']);
   });
 });

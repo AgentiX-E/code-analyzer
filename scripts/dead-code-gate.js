@@ -100,6 +100,13 @@ const FLOORS = {
   // accessors reached as properties (`metaDataMapName`, `supplyAsyncLambdaParamName`, `visitingWindowFunction`,
   // `rowNumberUsed`) and two are the runtime's `$static_methodMissing` / `$static_propertyMissing` hooks.
   'apache/groovy': { findings: 2, recall: 1, confirmed: 0, competitorMinimum: 2 },
+  // **The second Groovy corpus, spockframework/spock@spock-2.5 (`spock-core/src/main/groovy`, 8 files, 23 private
+  // methods in the oracle's universe).** CodeNarc 3.6.0 reports zero and the oracle reports zero; the product
+  // reports zero after R-365 fixed three defects the checkout exposed: a JavaResolver crash on a field named `_`
+  // (underscore_pattern, not identifier), two synthetic closure literals reported as dead functions, and a Groovy
+  // text reader that read `//Override class file version` as a `class` declaration named `file`.
+  // `competitorMinimum: 0` is the observed count; `assertCompetitorRan` still refuses a CodeNarc run that crashed.
+  'spockframework/spock': { findings: 0, recall: null, confirmed: 0, competitorMinimum: 0 },
 };
 
 /**
@@ -122,6 +129,7 @@ const VERIFIED = {
   'JetBrains/Exposed': [],
   'square/okio': [],
   'apache/groovy': [],
+  'spockframework/spock': [],
 };
 
 /** The competitor must have run at all: a crashed tool is not a tool that found nothing. */

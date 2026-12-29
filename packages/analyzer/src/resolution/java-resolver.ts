@@ -719,7 +719,18 @@ export class JavaResolver extends TypeResolverBase {
 
         for (const decl of namedChildrenOf(child)) {
           if (decl.type === 'variable_declarator') {
-            const fname = this.findChild(decl, 'identifier')!.text;
+            // A field may be named `_`, which tree-sitter-java parses as an
+            // `underscore_pattern` rather than an `identifier` — spock-core's
+            // Specification declares `public static final Object _`. The
+            // language provider already reads both name kinds; the resolver
+            // scanned only for `identifier`, so it either crashed on a
+            // non-identifier initializer or filed the initializer's name as
+            // the field. Read the declarator's name child, which is the first
+            // named child in both spellings.
+            const nameNode = namedChildrenOf(decl).find(
+              (c) => c.type === 'identifier' || c.type === 'underscore_pattern',
+            )!;
+            const fname = nameNode.text;
             members.set(fname, {
               name: fname,
               type: fieldType,

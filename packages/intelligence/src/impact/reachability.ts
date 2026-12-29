@@ -690,6 +690,12 @@ export function computeReachability(
     // are code the enclosing body runs; asking the dead-code question about them reported three of
     // `JetBrains/Exposed@0.50.1`'s findings about the language itself.
     if (node.properties['local'] === 'true') continue;
+    // **A closure literal is an expression, not a declaration.** The Groovy walker names one
+    // `closure_<line>` so its body's calls have an owner, and that invented name has no call site by
+    // construction — spock-core's `GroovyUtil.groovy` reported its `input.findAll { ... }` closure and
+    // an `if` block as the module's only two dead functions. Anonymous closures are neither called by
+    // name nor removable on their own; the dead-code question is asked about named declarations.
+    if (node.properties['isClosure'] === 'true') continue;
     // **A heading in a README is not a symbol.** The markdown phase files code blocks and headings as nodes, and a
     // report that carries `src/flask/sansio/README.md: Sansio` as dead code is a report a reader stops trusting.
     if (!isCodeFile(filePath)) continue;

@@ -37296,3 +37296,62 @@ Core-158 P 0.3895 / R 0.4241 / F1 0.4061 against floors 0.3858 / 0.3735 and comp
 vs 0.8671. No default, feature flag or target moved.
 
 **7. Cost.** $0 — no LLM call; the browser gate runs locally against the built SPA and fixture server.
+
+### 434 R-365 (2026-12-30): the second Groovy corpus exposes three defects and joins the measurement at ten corpora / six languages
+
+**1. What changed.** Story 10's dead-code measurement adds **`spockframework/spock@spock-2.5`** as the second Groovy
+corpus: `spock-core/src/main/groovy` (8 files, 23 private methods in the official Groovy compiler AST oracle's
+universe), checkout sha256 `ca067c7064c42a726856eda63df86e6ac321ac616990e4f2f3fb9732994b823c`. The workflow's `groovy`
+job fetches both checkouts and asks CodeNarc 3.6.0 and the compiler oracle about both; the merge now requires **10
+corpora / 6 languages**; the gate holds `spockframework/spock` at 0 findings with `competitorMinimum: 0`. `apache/groovy`
+was re-measured on the repaired reader and reads **2 findings = CodeNarc 2 = oracle 2, precision 1 / recall 1, outside
+0 / 0, 125 published rescued** — unchanged.
+
+**2. Three product defects the checkout exposed.**
+
+| #   | symptom                                                                                                                                | root cause                                                                                                                                                                                                                                                                                                                                                             | repair                                                                                                                                                                                                                              |
+| --- | -------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `typeResolution` failed on `spock-core/src/main/java/spock/lang/Specification.java`: `Cannot read properties of null (reading 'text')` | `JavaResolver.extractClassMembers` read a field name with `findChild(decl, 'identifier')`; tree-sitter-java parses the Java identifier `_` as `underscore_pattern`, so `public static final Object _ = Wildcard.INSTANCE;` crashed on the qualified initializer — and with a bare identifier initializer it filed the **initializer's** name (`INSTANCE`) as the field | read the first `identifier` or `underscore_pattern` named child of the `variable_declarator` (the declarator's `name` child in both spellings)                                                                                      |
+| 2   | `GroovyUtil.groovy` reported `closure_29` and `closure_43` dead                                                                        | the Groovy walker names a closure literal `closure_<line>` with `isClosure: 'true'` so its body's calls have an owner; that invented name has no call site by construction, and reachability asked the dead-code question about it                                                                                                                                     | `computeReachability` skips nodes carrying `isClosure: 'true'`: a closure literal is an expression, not a removable named declaration                                                                                               |
+| 3   | `SourceToAstNodeAndSourceTranspiler.groovy` reported a function named `file` at line 137                                               | the parser-less Groovy reader ran its `class` / `trait` / `enum` / method / import regular expressions over raw source; the comment `//Override class file version to Java 8 as a default…` matched `class file` and became a class symbol                                                                                                                             | the declaration and import scans read a same-length `blankNonCode(source, true)` copy (and `fallbackExtractImports` does the same), so offsets and line numbers stay the file's and comments/strings can no longer declare anything |
+
+**3. The measurement.** `spockframework/spock` row: `indexedMs 20364`, `nodes 21165`, `edges 44809`, `roots 5836`
+(`published 3880`, `entry 1904`, `test 50`, `route 2`), `considered 8285`, `callEdges 5811`, `oursDead 0`,
+`publishedRescued 188`; oracle universe **23** private methods, **0 oracle-dead**; `competitor codenarc 3.6.0` **0**
+findings; `comparison.agree 0 / oursOnly 0 / competitorOnly 0`; both sides precision `null` / recall `null`
+(nothing to score), outside 0 / 0. The record is **10 corpora / 6 languages**: `apache/groovy` 2 = 2 = 2; `pallets/flask`
+2; `pallets/werkzeug` 2; `colinhacks/zod` 0; `redis/ioredis` 0; `preactjs/preact` 0; `JodaOrg/joda-time` 0;
+`JetBrains/Exposed` 0; `square/okio` 0; `spockframework/spock` 0. Assertion load stays **6 claims against 374
+(1.6 %)**; gate prints `dead-code-gate: 10 corpora held to their floors`.
+
+| repo                   | language |  ours | precision / recall | competitor     | competitor findings | explained | oracle universe / dead | published rescued |
+| ---------------------- | -------- | ----: | ------------------ | -------------- | ------------------: | --------- | ---------------------- | ----------------: |
+| `spockframework/spock` | groovy   | **0** | null / null        | codenarc 3.6.0 |               **0** | —         | **23 / 0**             |           **188** |
+
+**4. Cases.** `java-resolver.test.ts` +1 (86): a field named `_` with a qualified initializer is extracted as member `_`
+of type `Object`. `reachability.test.ts` +1 (65): a closure literal carrying `isClosure: 'true'` is not in the dead
+list while a private helper still is. `groovy-provider.test.ts` +2 (71): a comment containing `//Override class file
+version` and a string containing `class TextOnly` declare nothing while the real class and method still do; a
+commented-out `import` is ignored. New E2E
+`tests/e2e/a-spock-shaped-checkout-keeps-underscore-fields-and-closures-live.test.ts` (1): a Spock-shaped checkout
+with `Specification.java`, `GroovyUtil.groovy` and `SourceToAstNodeAndSourceTranspiler.groovy` indexes with no phase
+errors, the `_` field is a graph node, `dead` is empty and the transpiler file declares only its real class.
+
+**5. Gates.** `pnpm test:coverage` (Node 22.23.4) **1,361 files passed / 6 skipped (1,367)**, **25,955 tests passed
+/ 56 skipped (26,011)**, lines 53,011/53,135 99.76 % · branches 37,835/38,501 98.27 % · functions 8,669/8,684
+99.82 % · statements 59,659/59,960 99.49 %; `coverage:per-file` green over 539 checked / 16 skipped / 1 recorded
+floor (`java-resolver.ts` 100/100/100/100, `groovy.ts` 97.82/95.43, `reachability.ts` 99.36/96.25). `pnpm build`
+11/11; `pnpm typecheck` 18/18; `typecheck:tests:ratchet` 0 errors; `lint:ratchet` 361 files / 5,214 findings / 22
+improved, no new findings; Prettier clean; `docs:numbers` 2,772 figure lines / 25 documents; `dead-code-gate` **10
+corpora held** (assertion load 6 / 374 = 1.6 %); `gate:wiring`, `gate:actions` (488 refs / 30 repos / 112 workflows),
+`gate:permissions` (112 workflows), `gate:corpus`, `gate:targets`, `docs:status`, `docs:code-sync` green; register
+**203 rows / 199 DONE / 4 PART / 0 NONE, 180 O / 23 P / 0 C** unchanged (row 32 carries the R-365 paragraph); page
+**203 capabilities / 355,804 bytes**.
+
+**6. What did not move.** No model call and no benchmark re-read: AACR F1 0.4081 (P 0.4930 / R 0.3481) against
+0.3739 floor and competitor same-LLM 0.2144; Martian title-repeat all-173 P 0.4070 / R 0.4046 / F1 0.4058 and
+Core-158 P 0.3895 / R 0.4241 / F1 0.4061 against floors 0.3858 / 0.3735 and competitor same-LLM 0.2591; EMSE 0.9827
+vs 0.8671. No default, feature flag or target moved.
+
+**7. Cost.** $0 — no LLM call; the second checkout is fetched at a pinned tag and measured with the pinned CodeNarc
+and Groovy jars.

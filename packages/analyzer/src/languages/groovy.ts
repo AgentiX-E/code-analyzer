@@ -737,9 +737,15 @@ export class GroovyProvider extends TreeSitterBaseProvider {
   public override fallbackParse(source: string, filePath: string): UnifiedCapture[] {
     const captures: UnifiedCapture[] = [];
     const ln = (off: number) => lineOf(source, off);
+    // **Comments and strings are not source the reader may declare from.** `//Override class file
+    // version to Java 8` in spock-core's `SourceToAstNodeAndSourceTranspiler.groovy` was read as a
+    // `class` declaration named `file` and landed in the dead-code report as a function. The
+    // declaration and import scans read a same-length blanked copy, so every offset, line and byte
+    // still belongs to the original file.
+    const code = blankNonCode(source, true);
     let m: RegExpExecArray | null;
     const classRx = /(?:abstract\s+)?class\s+(\w+)/g;
-    while ((m = classRx.exec(source)) !== null) {
+    while ((m = classRx.exec(code)) !== null) {
       captures.push({
         tag: CAPTURE_TAGS.CLASS_DEF,
         text: `class ${m[1]!}`,
@@ -752,7 +758,7 @@ export class GroovyProvider extends TreeSitterBaseProvider {
       });
     }
     const traitRx = /trait\s+(\w+)/g;
-    while ((m = traitRx.exec(source)) !== null) {
+    while ((m = traitRx.exec(code)) !== null) {
       captures.push({
         tag: CAPTURE_TAGS.TRAIT_DEF,
         text: `trait ${m[1]!}`,
@@ -765,7 +771,7 @@ export class GroovyProvider extends TreeSitterBaseProvider {
       });
     }
     const enumRx = /enum\s+(\w+)/g;
-    while ((m = enumRx.exec(source)) !== null) {
+    while ((m = enumRx.exec(code)) !== null) {
       captures.push({
         tag: CAPTURE_TAGS.ENUM_DEF,
         text: `enum ${m[1]!}`,
@@ -796,7 +802,7 @@ export class GroovyProvider extends TreeSitterBaseProvider {
       ),
     ];
     for (const pattern of declarationPatterns) {
-      while ((m = pattern.exec(source)) !== null) {
+      while ((m = pattern.exec(code)) !== null) {
         const name = m[2]!;
         if (GROOVY_DECLARATION_STOPWARDS.has(name)) continue;
         const writtenType = m[1];
@@ -830,7 +836,7 @@ export class GroovyProvider extends TreeSitterBaseProvider {
       }).filter((call) => !declaredAt.has(call.startByte)),
     );
     const impRx = /import\s+(?:static\s+)?(\w+(?:\.\w+)*)/g;
-    while ((m = impRx.exec(source)) !== null) {
+    while ((m = impRx.exec(code)) !== null) {
       captures.push({
         tag: CAPTURE_TAGS.IMPORT,
         text: m[1]!,
@@ -847,10 +853,11 @@ export class GroovyProvider extends TreeSitterBaseProvider {
 
   public override fallbackExtractImports(source: string): ParsedImport[] {
     const imports: ParsedImport[] = [];
+    const code = blankNonCode(source, true);
     const ln = (off: number) => lineOf(source, off);
     let m: RegExpExecArray | null;
     const impRx = /import\s+(?:static\s+)?(\w+(?:\.\w+)*)/g;
-    while ((m = impRx.exec(source)) !== null) {
+    while ((m = impRx.exec(code)) !== null) {
       imports.push({
         source: m[1]!,
         names: [m[1]!.split('.').pop()!],

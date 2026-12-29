@@ -536,6 +536,18 @@ describe('JavaResolver.extractTypes — classes', () => {
     expect(members.get('ratio')!.visibility).toBe('public');
   });
 
+  it('extracts a field whose name is the Java underscore identifier', () => {
+    const resolver = makeResolver();
+    const types = resolver.extractTypes(
+      'public class Wildcard {\n  public static final Object _ = Wildcard.INSTANCE;\n}',
+      '/test.java',
+    );
+    const field = types[0]!.members.get('_');
+    expect(field).toBeDefined();
+    expect(field!.type).toBe('Object');
+    expect(field!.isStatic).toBe(true);
+  });
+
   it('extracts a constructor with void return and parameter types', () => {
     const resolver = makeResolver();
     const types = resolver.extractTypes(

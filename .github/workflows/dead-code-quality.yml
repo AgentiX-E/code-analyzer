@@ -84,6 +84,7 @@ env:
   KOTLIN_VERSION: '2.0.21'
   COROUTINES_VERSION: '1.8.1'
   GROOVY_TAG: 'GROOVY_4_0_26'
+  SPOCK_TAG: 'spock-2.5'
   CODENARC_VERSION: '3.6.0-groovy-4.0'
   GROOVY_VERSION: '4.0.24'
 
@@ -454,7 +455,7 @@ jobs:
           retention-days: 90
 
   groovy:
-    name: CodeNarc's UnusedPrivateMethod and the Groovy compiler's AST, on Apache Groovy's ginq module
+    name: CodeNarc's UnusedPrivateMethod and the Groovy compiler's AST, on Apache Groovy's ginq module and Spock
     runs-on: ubuntu-latest
     # **Thirty minutes.** The checkout is the whole Apache Groovy repository — 3 000+ files, which the pipeline
     # indexes in full — and the downloads are the Groovy runtime and the CodeNarc jar. The measured package is
@@ -507,15 +508,17 @@ jobs:
           curl -fsSL "https://repo1.maven.org/maven2/org/gmetrics/GMetrics-Groovy4/2.1.0/GMetrics-Groovy4-2.1.0.jar" -o gmetrics.jar
           sha256sum *.jar | tee -a "$GITHUB_STEP_SUMMARY"
 
-      - name: Fetch the checkout
+      - name: Fetch the checkouts
         run: |
           set -euo pipefail
           mkdir -p benchmarks/corpora
           cd benchmarks/corpora
           curl -fsSL "https://codeload.github.com/apache/groovy/tar.gz/refs/tags/${GROOVY_TAG}" -o groovy.tgz
-          sha256sum groovy.tgz | tee -a "$GITHUB_STEP_SUMMARY"
+          curl -fsSL "https://codeload.github.com/spockframework/spock/tar.gz/refs/tags/${SPOCK_TAG}" -o spock.tgz
+          sha256sum groovy.tgz spock.tgz | tee -a "$GITHUB_STEP_SUMMARY"
           tar xzf groovy.tgz
-          ls -d groovy-*
+          tar xzf spock.tgz
+          ls -d groovy-* spock-*
 
       - name: Ask both readers the same question
         env:
@@ -524,8 +527,10 @@ jobs:
         run: |
           set -euo pipefail
           groovy_dir=$(ls -d benchmarks/corpora/groovy-* | head -1)
+          spock_dir=$(ls -d benchmarks/corpora/spock-* | head -1)
           npx tsx scripts/dead-code-quality.ts \
             --repo "apache/groovy=$groovy_dir@subprojects/groovy-ginq/src/main/groovy" \
+            --repo "spockframework/spock=$spock_dir@spock-core/src/main/groovy" \
             --lang groovy \
             --out benchmarks/dead-code.json | tee -a "$GITHUB_STEP_SUMMARY"
           mkdir -p artifact
@@ -653,7 +658,7 @@ jobs:
                 .concat(Object.entries(groovy.byRepo ?? {})),
             ),
           };
-          if (merged.corpora.length !== 9 || merged.languages.length !== 6) {
+          if (merged.corpora.length !== 10 || merged.languages.length !== 6) {
             console.error(`merged record has ${merged.corpora.length} corpora and ${merged.languages.length} languages`);
             process.exit(1);
           }
