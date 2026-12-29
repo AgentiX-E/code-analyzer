@@ -36993,3 +36993,14 @@ existing corpora keep their measured rows; the merge adds the Groovy row and rec
 
 **5. Cost.** $0 — no model call. The Groovy row is measured against pinned downloads (CodeNarc 3.6.0-groovy-4.0, Groovy
 4.0.24 runtime/xml/json/templates, slf4j-api 1.7.35, GMetrics 2.1.0, `apache/groovy` `GROOVY_4_0_26`) locally and in CI.
+
+**Security follow-up (2026-12-29).** GitHub CodeQL flagged `js/polynomial-redos` (alert 1750) on the callee pattern
+`captureRegexCallSites` ran over the blanked source: `([A-Za-z_$][\w$]*(?:\s*\.\s*[A-Za-z_$][\w$]*)*)\s*\(`, where
+`$` is both a word character and a chain repetition. On 20,000 `$.` pairs followed by a space the pattern took 1.77 s
+and on 40,000 pairs 7.0 s (quadratic); the per-`(` backward walk (`calleeEndingAt` plus `calleeNameStart`) that
+replaced it takes 2.5 ms and 2.6 ms on the same inputs. The walk keeps every shape the pattern read — a spaced dot
+(`a . b(`), a line break inside the name, a run beginning with a digit (`1helper(` reads as `helper`), a `$`-leading
+chain (`$.$.helper(`) and a double dot (`1..b(` reads `b`) — and `regex-calls.test.ts` gains 6 cases (36 in all),
+including a 20,000-pair timing case that fails the old pattern. The Groovy measurement re-ran on the repair and is
+unchanged: ours 2 = CodeNarc 2 = oracle 2, precision 1 / recall 1, outside 0 / 0, published rescued 125. Full
+coverage green over 1,356 files / 25,944 passed tests (48 skipped); `regex-calls.ts` 100 / 100 / 100 / 100.

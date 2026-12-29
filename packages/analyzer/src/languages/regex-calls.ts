@@ -34,8 +34,54 @@ export interface RegexCallOptions {
   readonly interpolatedStrings?: boolean;
 }
 
-/** `name(`, `a.b(`, `a.b.c(` — a callee is a dotted name and the parenthesis that follows it. */
-const CALLEE = /([A-Za-z_$][\w$]*(?:\s*\.\s*[A-Za-z_$][\w$]*)*)\s*\(/g;
+/** What a name may be made of, and what it may begin with. */
+const CALLEE_SPACE = /\s/;
+const CALLEE_WORD = /[\w$]/;
+const CALLEE_START = /[A-Za-z_$]/;
+
+/**
+ * The start of the name ending at `edge`, or `-1` when no character in the word run is a valid first character.
+ *
+ * **The first valid character, not the run's first.** A run such as `1helper` is one word to a reader that splits on
+ * non-word characters, but a name may not begin with a digit, so the name in it starts at the `h`.
+ */
+function calleeNameStart(source: string, edge: number): number {
+  let at = edge;
+  while (at >= 0 && CALLEE_WORD.test(source[at]!)) at--;
+  for (let first = at + 1; first <= edge; first++) {
+    if (CALLEE_START.test(source[first]!)) return first;
+  }
+  return -1;
+}
+
+/**
+ * The dotted name whose opening parenthesis is at `open`, read leftwards in one pass.
+ *
+ * **A pattern over this text is polynomial**, because a `$` is both a word character and a repetition in a dotted
+ * chain: CodeQL's `js/polynomial-redos` flags the pattern over 20,000 `$.` pairs (1.8 s on this machine and growing
+ * quadratically), and this walk costs one backward step per character. The text between the names is kept, as the
+ * pattern kept it: `a . b(` and `a\n . b(` read as `a . b` and `a\n . b`.
+ */
+function calleeEndingAt(
+  source: string,
+  open: number,
+): { readonly start: number; readonly text: string } | null {
+  let end = open - 1;
+  while (end >= 0 && CALLEE_SPACE.test(source[end]!)) end--;
+  let start = calleeNameStart(source, end);
+  if (start < 0) return null;
+  for (;;) {
+    let dot = start - 1;
+    while (dot >= 0 && CALLEE_SPACE.test(source[dot]!)) dot--;
+    if (dot < 0 || source[dot] !== '.') break;
+    let previousEnd = dot - 1;
+    while (previousEnd >= 0 && CALLEE_SPACE.test(source[previousEnd]!)) previousEnd--;
+    const previous = calleeNameStart(source, previousEnd);
+    if (previous < 0) break;
+    start = previous;
+  }
+  return { start, text: source.slice(start, end + 1) };
+}
 
 /** How far back the declaration pattern is offered, which is one type name and the space after it. */
 const LOOKBEHIND = 48;
@@ -57,18 +103,18 @@ export function captureRegexCallSites(
   // messages and test fixtures that say `helper(x)` without calling anything — so the scan runs over a copy whose
   // strings and comments are blanked, at the same length and with newlines kept, and every offset stays the file's.
   const code = blankNonCode(sanitized, options.interpolatedStrings === true);
-  CALLEE.lastIndex = 0;
-  let match: RegExpExecArray | null;
 
-  while ((match = CALLEE.exec(code)) !== null) {
-    const callee = match[1]!;
+  for (let open = code.indexOf('('); open >= 0; open = code.indexOf('(', open + 1)) {
+    const call = calleeEndingAt(code, open);
+    if (call === null) continue;
+    const callee = call.text;
+    const start = call.start;
     const bare = callee.split('.').pop()!.trim();
-    const open = match.index + match[0].length - 1;
 
     // **A keyword is not a call and a declaration is not a use.** `if (x)` in Dart opens a parenthesis where a callee
     // would go, and `String topLevel(` opens one too; both would otherwise be filed as calls to `if` and `topLevel`.
     if (options.skip.has(bare)) continue;
-    const before = code.slice(Math.max(0, match.index - LOOKBEHIND), match.index);
+    const before = code.slice(Math.max(0, start - LOOKBEHIND), start);
     // **A word in front of the callee means the callee is being declared**, unless the language says that word is a
     // keyword: `String topLevel(` declares and `fn topLevel(` declares, while `return helper(` and `= helper(` call.
     const precedingWord = /([A-Za-z_$][\w$]*)\s*$/.exec(before)?.[1];
@@ -80,13 +126,13 @@ export function captureRegexCallSites(
     if (args === null) continue;
 
     const isMethod = callee.includes('.');
-    const line = lineNumber(sanitized, match.index);
+    const line = lineNumber(sanitized, start);
     captures.push({
       tag: isMethod ? CAPTURE_TAGS.METHOD_CALL : CAPTURE_TAGS.FUNCTION_CALL,
       text: callee,
       startLine: line,
       endLine: lineNumber(sanitized, open),
-      startByte: match.index,
+      startByte: start,
       endByte: open + 1,
       name: bare,
       properties: {

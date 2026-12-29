@@ -54,6 +54,40 @@ describe('a call site in a source that is only text', () => {
   });
 });
 
+describe('the name in front of a parenthesis', () => {
+  it('reads a dotted callee whose dot and parenthesis are spaced', () => {
+    const [capture] = captureRegexCallSites('a . b (1);', DART);
+    expect(capture!.tag).toBe('method.call');
+    expect(capture!.name).toBe('b');
+    expect(capture!.text).toBe('a . b');
+  });
+
+  it('reads across a line break inside the dotted name', () => {
+    const [capture] = captureRegexCallSites('a\n . b(1);', DART);
+    expect(capture!.text).toBe('a\n . b');
+  });
+
+  it('starts at the first valid name inside a run that begins with a digit', () => {
+    const [capture] = captureRegexCallSites('1helper(1);', DART);
+    expect(capture!.text).toBe('helper');
+  });
+
+  it('reads a chain whose names begin with a dollar sign', () => {
+    expect(names('$.$.helper(1);')).toEqual(['method.call:helper']);
+  });
+
+  it('stops the chain at a double dot rather than folding the number before it in', () => {
+    expect(names('1..b(2);')).toEqual(['function.call:b']);
+  });
+
+  it('reads a long dollar-dot run in one pass instead of backtracking over it', () => {
+    const started = performance.now();
+    expect(names('$.'.repeat(20_000) + ' ')).toEqual([]);
+    expect(names('$.'.repeat(20_000) + 'helper(1)')).toEqual(['method.call:helper']);
+    expect(performance.now() - started).toBeLessThan(1_000);
+  });
+});
+
 describe('what is not a call', () => {
   it('skips a keyword that opens a parenthesis', () => {
     expect(names('if (x) { y(); }')).toEqual(['function.call:y']);
