@@ -62,20 +62,20 @@
   point — a row without one is not accepted, whatever its unit coverage, because the last three defects here were joins
   between components that each passed their own tests.</p>
   <ul class="tiles">
-    <li><b>202</b><span>capabilities</span></li>
-    <li><b>198</b><span>done</span></li>
+    <li><b>203</b><span>capabilities</span></li>
+    <li><b>199</b><span>done</span></li>
     <li><b>4</b><span>partial</span></li>
     <li><b>0</b><span>not built</span></li>
-    <li><b>202</b><span>with an end-to-end case</span></li>
-    <li><b>179</b><span>ours only</span></li>
+    <li><b>203</b><span>with an end-to-end case</span></li>
+    <li><b>180</b><span>ours only</span></li>
     <li><b>0</b><span>competitor only</span></li>
   </ul>
 </header>
 <nav>
-  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">202</span></button>
+  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">203</span></button>
   <button data-filter="NONE" aria-pressed="false">Not built <span style="opacity:.6">0</span></button>
   <button data-filter="PART" aria-pressed="false">Partial <span style="opacity:.6">4</span></button>
-  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">198</span></button>
+  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">199</span></button>
   <button data-filter="C" aria-pressed="false">Competitor only <span style="opacity:.6">0</span></button>
   <button data-filter="no-e2e" aria-pressed="false">No end-to-end case <span style="opacity:.6">0</span></button>
   <input id="q" type="search" placeholder="filter by capability, file or surface" aria-label="filter">
@@ -523,9 +523,9 @@
     </table>
   </section>
   <section>
-    <h2>platform owner, I want several repositories and several languages<span class="count">15</span></h2>
+    <h2>platform owner, I want several repositories and several languages<span class="count">16</span></h2>
     <p class="mix">
-      <span class="mine">ours-only 11</span>
+      <span class="mine">ours-only 12</span>
       <span class="public">public 4</span>
       <span class="rival">competitor-only 0</span>
       <span class="ok">every row has an end-to-end case</span>
@@ -668,6 +668,15 @@
         <td class="proof"><code>the-cross-repo-panel-answers-from-the-servers-own-graph, the-landing-screen-holds-up-in-a-real-browser</code></td>
         <td><span class="state DONE">DONE</span></td>
         <td class="why">DONE (§432) — R-363. packages/web/src/components/RepoGroupManager.tsx dropped the client-side DEMO_GROUPS fixture and speaks only to manage_repo_group (list, create, delete, add_repo, remove_repo); a refused call surfaces as an alert and leaves the group list empty rather than falling back to demo data. parseRepoRef accepts owner/repo and GitHub URLs and rejects anything else with a stated sentence.</td>
+      </tr>
+      <tr data-state="DONE" data-who="O" data-e2e="true">
+        <td class="id">203</td>
+        <td class="cap">A reader drives the three cross-repository panels and the PR review in a real browser — a typed cross-repo search shows its ranked hit, the Repo Groups create form writes a new group through the manager and the list re-reads it, and the PR severity chips narrow the findings to High and restore them to All<span class="surface">Web (CrossRepoDashboard, RepoGroupManager, PRReviewPanel), scripts (overview-browser-gate.ts)</span></td>
+        <td><span class="tag O">ours only</span></td>
+        <td class="proof"><code>cross-repo-dashboard (14), repo-group-manager (23), pr-review-panel (8)</code></td>
+        <td class="proof"><code>the-landing-screen-holds-up-in-a-real-browser (28 checks, 5 screenshots)</code></td>
+        <td><span class="state DONE">DONE</span></td>
+        <td class="why">DONE (§433) — R-364. The gate's fixture registry now holds an in-memory group store and a cross_repo_search tool (9 tools / 3 profiles); the pointer tour types order and presses Search expecting shop.createOrder, clicks + New, fills Gate Group and presses Create expecting the re-read list to show it, and filters High then All on the PR Review tabs. packages/web reaches 100 % statements, branches, functions and lines (330 tests in 18 files); dead branches the earlier round could not reach were removed — unreachable guards behind disabled buttons, the never-assigned abort ref in useSearch, and the impossible non-Error catch fallbacks — instead of being mocked.</td>
       </tr>
       </tbody>
     </table>

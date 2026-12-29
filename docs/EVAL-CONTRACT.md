@@ -37223,3 +37223,76 @@ Core-158 P 0.3895 / R 0.4241 / F1 0.4061 against floors 0.3858 / 0.3735 and comp
 vs 0.8671. No default, feature flag or target moved.
 
 **7. Cost.** $0 — no LLM call; the browser gate runs locally against the built SPA and fixture server.
+
+### 433 R-364 (2026-12-30): the web package reaches 100 % on every dimension with its dead branches removed, and the browser gate drives the three new panels
+
+**1. What changed.** `packages/web` (`src`, `src/api`, `src/components`, `src/hooks`) now reads **100 %
+statements / 100 % branches / 100 % functions / 100 % lines** on the v8 report, up from 98.98 / 95.53 / 100 /
+99.69. Twenty-two new cases cover the branches that were reachable (late hook replies after unmount, the default
+`useSearch` debounce and its pending-timer cancellation, a non-text content item, a legacy memory block with a
+non-numeric field, an unknown metric trend, a cleared search selection, a repo-group create reply with no group id,
+the cross-repo / repo-groups / HITL panels opening from `App`), and the branches that could not be reached from a
+rendered surface were **removed** rather than mocked so a branch count could pass. The PR Review, Cross-Repo and
+Repo Groups panels are now driven in the real browser as well as drawn.
+
+**2. The dead branches removed.** Each was guarded by a disabled button, an impossible state or an unassigned ref;
+a branch that only a mock of the internals could reach is a lie about coverage, so the guard moved into the render
+state (a disabled button or a null `onClick`) or the value arrives as an argument that the rendered condition
+proves.
+
+| branch                                                                                                                                               | where                                             | why it could not be reached                                                                                                                                                     | what replaced it                                                                                                                                                  |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `if (!activeFile \|\| !selectedRange)` and `if (draftBody.trim().length === 0)` in `addDraft`                                                        | `packages/web/src/components/HitlReviewPanel.tsx` | the Add button renders `disabled={draftTarget === null}` where `draftTarget` already needs a file, a range and a body, and a disabled button fires no click                     | the disabled state and the `draftTarget === null ? undefined : handler` render branch are both real renders; the handler receives `file` and `range` as arguments |
+| `if (!task \|\| task.status !== 'open' \|\| submitting)` and `if (verdict === 'request-changes' && localAnnotations.length === 0)` in `submitAnswer` | `HitlReviewPanel.tsx`                             | Approve is `disabled={isClosed \|\| submitting}` and Send feedback is `disabled={!canSendFeedback}` (needs a draft), and the footer renders only inside the task block          | the task arrives as an argument; both buttons' disabled state is the guard                                                                                        |
+| `if (!review \|\| activeIndex < 0) return` and `if (nextFile)` in `goToFile`                                                                         | `HitlReviewPanel.tsx`                             | Previous/Next are disabled at the ends of the list and the toolbar renders only while a review with an active file exists                                                       | the review document and the current path arrive as arguments and the clamped index indexes a list proved non-empty                                                |
+| `if (!activeFile) return` in `toggleReviewed`                                                                                                        | `HitlReviewPanel.tsx`                             | the checkbox renders only while an active file exists                                                                                                                           | the path is passed as an argument                                                                                                                                 |
+| `previous ? { ... } : previous` (on `on_answer`) and `if (!previous) return previous` (on `RUN_FINISHED`)                                            | `HitlReviewPanel.tsx`                             | the `EventSource` is created only while a task snapshot is loaded (`if (!selectedTaskId \|\| !task) return`), so the functional update never sees `null`                        | the previous snapshot is cast at that one point                                                                                                                   |
+| `if (timerRef.current) clearTimeout(timerRef.current)` inside the `useSearch` cleanup                                                                | `packages/web/src/hooks/useSearch.ts`             | the cleanup is registered only on the branch that just set the timer; the early-return branch registers no cleanup                                                              | the timer is captured in a local `const` and cleared from it                                                                                                      |
+| `abortRef` and the `err instanceof DOMException && err.name === 'AbortError'` branch in `useSearch`                                                  | `useSearch.ts`                                    | the ref was never assigned and `searchCode` takes no signal, so an abort could not happen                                                                                       | the unarmed ref and its branch are deleted                                                                                                                        |
+| `err instanceof Error ? err.message : '...'` fallbacks in all five hook catches                                                                      | `packages/web/src/hooks/*.ts`                     | the client layer (`packages/web/src/api/client.ts`) only throws `ApiError`, `NetworkError` or `SyntaxError`                                                                     | the hooks read `(err as Error).message` with a comment naming the client contract                                                                                 |
+| `row.oldLine ?? index` (unified testid) and `cell.oldLine ?? ''` / `cell.newLine ?? ''` (split line number)                                          | `HitlReviewPanel.tsx`                             | a unified row with `newLine === null` is a `del` row whose `oldLine` is a number; in the split table side 0 is `ctx`/`del` and side 1 is `ctx`/`add`, all with their own number | the line numbers are rendered with `String(...)` and the unified testid is `diff-old-line-${String(row.oldLine)}`                                                 |
+
+**3. The measurement.** `packages/web` vitest: **18 files / 330 tests** (was 18 / 308, +22): `hooks` 25 (+6),
+`hitl-review-panel` 28 (+7), `client` 46 (+4), `components` 37 (+2), `components-enhanced` 34 (+1),
+`repo-group-manager` 23 (+1), `App` 13 (+1); the rest unchanged. Web v8 coverage: **All files 100 statements / 100
+branches / 100 functions / 100 lines** (was 98.98 / 95.53 / 100 / 99.69); `App.tsx`, `client.ts`, `client`
+helpers, `HitlReviewPanel.tsx`, `MetricCards.tsx`, `SearchView.tsx`, `RepoGroupManager.tsx` and all five hooks
+each read 100 / 100 / 100 / 100. The new cases cover real behaviour, not just line counts: late replies after
+unmount do not set state; a query changed twice within the debounce fetches once; unmount cancels a pending
+search; a tool with no category groups under `other`; a legacy memory block with a non-numeric heap field falls to
+the stated defaults; an index payload skips image and empty-text items and keeps `projects`; a list_projects item
+with no counts counts as zero; the search detail clears on a second click and drops when a filter hides the
+selection; a create reply without a group id still re-reads the list; `App` opens the crossed tabs.
+
+**4. The real browser.** `pnpm overview:browser-gate` — Chromium, **28 checks, 28 pass** (was 25; added
+`cross-repo-search-live`, `repo-groups-create-live`, `pr-review-filter-live`), console errors 0, external
+requests 0, 5 screenshots. The fixture registry now holds **9 tools in 3 profiles** (`cross_repo_search` added;
+`manage_repo_group` keeps an in-memory group store; `review_pr` returns two findings, one high and one medium);
+tiles read `12 / 19 / 3 / 9 / 3 / 0s`. The pointer tour drives each new panel: types `order` into the
+Cross-Repo search and presses Search, waiting for `shop.createOrder` and `1 results in 1 repositories`; clicks
+`+ New`, fills `Gate Group` and `Created by the browser gate`, presses Create and waits for the re-read list to
+show `Gate Group` (screenshot shows it selected with 0 repositories); clicks the High filter chip (expects the
+medium finding gone), then All (expects it back). Every original check — 12-tab pointer tour returning to
+Overview, phone layout at 390×844, no console errors, no external requests — keeps passing.
+
+**5. Cases and gates.** Build **11/11** (`packages/web` rebuilt: `dist/assets/index-D7GcSRPB.js` 320.48 kB / gzip
+95.37 kB, CSS 50.04 kB / gzip 8.66 kB, built in 167 ms). `pnpm typecheck` **18/18**; `typecheck:tests:ratchet` **0
+errors (baseline 0)**; `lint:ratchet` **361 files with findings · 5,214 findings · 22 improved — no new lint
+findings** (the web file that carried a baseline finding now reads zero); Prettier clean on the whole repo;
+`docs:numbers` **2,766 figure lines across 25 documents**; `dead-code-gate` **9 corpora held to their floors**
+(assertion load 6 claims against 374, 1.6 %); `gate:wiring` / `gate:actions` (488 references, 30 repositories, 112
+workflows) / `gate:permissions` (112 workflows) / `docs:status` / `docs:code-sync` (60 register calls, 19 phases,
+36 node types, 43 relationship types) all pass; register contract test **33 passed**; full `pnpm test:coverage`
+**1,360 files passed / 6 skipped (1,366)**, **25,958 tests passed / 48 skipped (26,006)**, lines 53,010/53,130
+99.8 % · branches 37,844/38,497 98.3 % · functions 8,668/8,683 99.8 % · statements 59,660/59,954 99.5 % (the root
+config excludes `packages/web/**`, which runs its own 18 files / 330 tests at 100 %); `coverage:per-file` every
+countable file meets its threshold. Register **203 rows / 199 DONE / 4 PART / 0 NONE, 180 O / 23 P / 0 C, strict
+unit 203 / strict E2E 203** (new row 203 — the three panels driven in a real browser); page **203 capabilities /
+354,940 bytes**.
+
+**6. What did not move.** No model call and no benchmark re-read: AACR F1 0.4081 (P 0.4930 / R 0.3481) against the
+0.3739 floor and competitor same-LLM 0.2144; Martian title-repeat all-173 P 0.4070 / R 0.4046 / F1 0.4058 and
+Core-158 P 0.3895 / R 0.4241 / F1 0.4061 against floors 0.3858 / 0.3735 and competitor same-LLM 0.2591; EMSE 0.9827
+vs 0.8671. No default, feature flag or target moved.
+
+**7. Cost.** $0 — no LLM call; the browser gate runs locally against the built SPA and fixture server.

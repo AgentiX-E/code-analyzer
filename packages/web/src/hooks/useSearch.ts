@@ -25,16 +25,12 @@ export function useSearch(
   const [error, setError] = useState<string | null>(null);
   const [hasSearched, setHasSearched] = useState(false);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const abortRef = useRef<AbortController | null>(null);
 
   const debounceMs = options?.debounceMs ?? 300;
 
   useEffect(() => {
     // Clear any pending debounce
     if (timerRef.current) clearTimeout(timerRef.current);
-
-    // Abort any in-flight request
-    if (abortRef.current) abortRef.current.abort();
 
     // Don't search empty queries
     if (!query.trim()) {
@@ -46,7 +42,7 @@ export function useSearch(
 
     setLoading(true);
 
-    timerRef.current = setTimeout(async () => {
+    const timer = setTimeout(async () => {
       try {
         const data = await searchCode(query, {
           limit: options?.limit ?? 50,
@@ -57,17 +53,18 @@ export function useSearch(
         setError(null);
         setHasSearched(true);
       } catch (err) {
-        if (err instanceof DOMException && err.name === 'AbortError') return;
-        setError(err instanceof Error ? err.message : 'Search failed');
+        // The client layer only throws Error subclasses (ApiError, NetworkError, SyntaxError).
+        setError((err as Error).message);
         setResults([]);
         setTotal(0);
       } finally {
         setLoading(false);
       }
     }, debounceMs);
+    timerRef.current = timer;
 
     return () => {
-      if (timerRef.current) clearTimeout(timerRef.current);
+      clearTimeout(timer);
     };
   }, [query, options?.limit, options?.projectId, debounceMs]);
 

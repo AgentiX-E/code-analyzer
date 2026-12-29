@@ -4,11 +4,12 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import React from 'react';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 
+import MetricCards, { type MetricCardData } from '../components/MetricCards';
+import { ToastProvider, useToast } from '../components/Toast';
+
 // ---------------------------------------------------------------------------
 // MetricCards Tests
 // ---------------------------------------------------------------------------
-
-import MetricCards, { type MetricCardData } from '../components/MetricCards';
 
 describe('MetricCards', () => {
   const sampleMetrics: MetricCardData[] = [
@@ -145,13 +146,24 @@ describe('MetricCards', () => {
     const grid = container.querySelector('.metric-cards') as HTMLElement;
     expect(grid.style.gridTemplateColumns).toBe('repeat(2, 1fr)');
   });
+
+  it('falls back to the neutral colour and icon for an unknown trend', () => {
+    const unknownTrend = {
+      id: 'x',
+      label: 'Unknown',
+      value: '1',
+      trend: 'sideways',
+    } as unknown as MetricCardData;
+    render(<MetricCards metrics={[unknownTrend]} />);
+    const trend = document.querySelector<HTMLElement>('.metric-card__trend');
+    expect(trend?.textContent).toBe('\u25C6');
+    expect(trend?.style.color).toContain('var(--text-muted');
+  });
 });
 
 // ---------------------------------------------------------------------------
 // Toast Tests
 // ---------------------------------------------------------------------------
-
-import { ToastProvider, useToast } from '../components/Toast';
 
 // Helper component to trigger toasts in tests
 const ToastTrigger: React.FC = () => {

@@ -25,7 +25,8 @@ export function useGraphStats(projectId?: string): UseGraphStatsResult {
       setData(stats);
       setError(null);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to fetch stats');
+      // The client layer only throws Error subclasses (ApiError, NetworkError, SyntaxError).
+      setError((err as Error).message);
     } finally {
       setLoading(false);
     }

@@ -1,8 +1,10 @@
 // The user story: a reader opens the product and lands on the Overview first screen. In a real browser the hero
-// reads the server's own health, version, environment and live counts (12 nodes, 19 call edges, 3 files, 8 MCP
+// reads the server's own health, version, environment and live counts (12 nodes, 19 call edges, 3 files, 9 MCP
 // tools in 3 categories), six quick actions, six capability lanes and seven answer stages fit the viewport at
 // desktop and phone widths, every one of the twelve tabs survives a real pointer click and returns to the
-// Overview, and the whole session raises zero console errors and zero external requests.
+// Overview, and the three panels wired in section 432 are driven with real pointer events (a typed cross-repo
+// search, a created repo group, a severity filter on the PR review) as well as the whole session raising zero
+// console errors and zero external requests.
 //
 // This drives the shipped browser gate against a real Chromium, the real server over a fixture registry and the
 // real same-origin auth proxy. A machine without Chromium reports skipped, never pass.
@@ -74,6 +76,9 @@ describe('the landing screen in a real browser', () => {
         'cross-repo-panel-live',
         'repo-groups-panel-live',
         'pr-review-panel-live',
+        'cross-repo-search-live',
+        'repo-groups-create-live',
+        'pr-review-filter-live',
         'phone-viewport-width',
         'no-horizontal-overflow-phone',
         'phone-all-tabs-visible',

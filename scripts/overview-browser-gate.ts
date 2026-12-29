@@ -179,28 +179,93 @@ async function startFixtureServer(): Promise<{
     'all',
     'read',
   );
-  // **The Cross-Repo and Repo Groups panels speak only to tools the product ships.** These three fixture tools answer
-  // the names the panels now call (`manage_repo_group`, `discover_related_repos`, `sync_contracts`, `list_standards`)
-  // with the same payload shapes the real tools return, so this gate isolates the landing and navigation claim.
+  // **The Cross-Repo and Repo Groups panels speak only to tools the product ships.** These fixture tools answer
+  // the names the panels now call (`manage_repo_group`, `discover_related_repos`, `sync_contracts`, `list_standards`,
+  // `cross_repo_search`) with the same payload shapes the real tools return, so this gate isolates the landing and
+  // navigation claim. The group store is in memory for the lifetime of the gate so the create form can be driven
+  // with real pointer events and the new group must then appear in the list the panel re-reads.
+  const fixtureGroups: Array<{
+    groupId: string;
+    name: string;
+    description: string;
+    repos: string[];
+  }> = [
+    {
+      groupId: 'landing-group',
+      name: 'Landing Group',
+      description: 'Fixture group on the landing screen',
+      repos: ['repo-a', 'repo-b'],
+    },
+  ];
+  let groupSequence = 0;
   registry.register(
     'manage_repo_group',
     'Fixture repo groups for the Cross-Repo and Repo Groups tabs',
     {},
     async (args) => {
-      if (args['action'] === 'list') {
+      const action = args['action'];
+      if (action === 'list') {
         return fixtureResult({
-          groups: [
-            {
-              groupId: 'landing-group',
-              name: 'Landing Group',
-              description: 'Fixture group on the landing screen',
-              repos: ['repo-a', 'repo-b'],
-              repoCount: 2,
-            },
-          ],
+          groups: fixtureGroups.map((group) => ({
+            ...group,
+            repoCount: group.repos.length,
+          })),
         });
       }
-      return fixtureResult({ groupId: 'landing-group' });
+      if (action === 'create') {
+        groupSequence += 1;
+        const groupId = `gate-group-${String(groupSequence)}`;
+        const name = typeof args['name'] === 'string' ? args['name'] : groupId;
+        const description = typeof args['description'] === 'string' ? args['description'] : '';
+        fixtureGroups.push({ groupId, name, description, repos: [] });
+        return fixtureResult({ action, groupId, name, repos: [], created: true });
+      }
+      const groupId = typeof args['groupId'] === 'string' ? args['groupId'] : 'landing-group';
+      const group = fixtureGroups.find((entry) => entry.groupId === groupId);
+      const repos = Array.isArray(args['repos'])
+        ? args['repos'].filter((entry): entry is string => typeof entry === 'string')
+        : [];
+      if (action === 'add_repo' && group !== undefined) {
+        for (const repo of repos) {
+          if (!group.repos.includes(repo)) group.repos.push(repo);
+        }
+        return fixtureResult({ action, groupId, totalRepos: group.repos.length });
+      }
+      if (action === 'remove_repo' && group !== undefined) {
+        group.repos = group.repos.filter((repo) => !repos.includes(repo));
+        return fixtureResult({ action, groupId, totalRepos: group.repos.length });
+      }
+      if (action === 'delete') {
+        const index = fixtureGroups.findIndex((entry) => entry.groupId === groupId);
+        if (index >= 0) fixtureGroups.splice(index, 1);
+        return fixtureResult({ action, groupId, deleted: true });
+      }
+      return fixtureResult({ groupId });
+    },
+    'analysis',
+    'read',
+  );
+  registry.register(
+    'cross_repo_search',
+    'Fixture cross-repo symbol search for the Cross-Repo tab',
+    {},
+    async (args) => {
+      const query = typeof args['query'] === 'string' ? args['query'] : '';
+      return fixtureResult({
+        query,
+        totalResults: 1,
+        items: [
+          {
+            repo: 'repo-a',
+            symbol: 'createOrder',
+            qualifiedName: 'shop.createOrder',
+            filePath: '/shop/src/orders.ts',
+            startLine: 12,
+            relevance: 0.95,
+          },
+        ],
+        reposSearched: ['repo-a', 'repo-b'],
+      });
     },
     'analysis',
     'read',
@@ -275,10 +340,10 @@ async function startFixtureServer(): Promise<{
         summary: {
           overallScore: 62,
           riskLevel: 'high',
-          totalFindings: 1,
+          totalFindings: 2,
           criticalFindings: 0,
           highFindings: 1,
-          mediumFindings: 0,
+          mediumFindings: 1,
           lowFindings: 0,
           mergeRecommendation: 'approve',
         },
@@ -289,6 +354,13 @@ async function startFixtureServer(): Promise<{
             description: 'The fixture entry point is large.',
             filePath: '/landing/src/landing.ts',
             severity: 'high',
+          },
+          {
+            type: 'risk',
+            title: 'Medium complexity: landing router',
+            description: 'The fixture router carries more branches than the budget.',
+            filePath: '/landing/src/router.ts',
+            severity: 'medium',
           },
         ],
         recommendations: ['Keep the entry point small'],
@@ -503,7 +575,7 @@ export async function runOverviewBrowserGate(
       tile('Graph nodes')?.value === '12' &&
       tile('Call edges')?.value === '19' &&
       tile('Files')?.value === '3' &&
-      tile('MCP tools')?.value === '8' &&
+      tile('MCP tools')?.value === '9' &&
       tile('Tool categories')?.value === '3' &&
       /^[0-9]/.test(tile('Uptime')?.value ?? '') &&
       tile('Graph nodes')?.hint === 'in the graph store' &&
@@ -533,12 +605,17 @@ export async function runOverviewBrowserGate(
     }
 
     // **One real pointer click to every tab and a landmark check for each panel**, then back to Overview.
-    // The two cross-repository panels must show the fixture's own group and contract, not zeros: this is the
-    // browser-side proof that both panels now call tools the catalog answers.
+    // The three panels wired in section 432 are driven, not merely drawn: the Cross-Repo search is typed and
+    // submitted, the Repo Groups create form is filled and submitted against the fixture's in-memory store, and
+    // the PR Review severity chips filter the fixture's two findings. Each interaction must show its result in
+    // the DOM before the check that records it is set.
     const visited: string[] = [];
     let crossRepoDocumented = false;
+    let crossRepoSearchLive = false;
     let repoGroupsDocumented = false;
+    let repoGroupCreated = false;
     let prReviewDocumented = false;
+    let prReviewFilterLive = false;
     for (let index = 0; index < TAB_LANDMARKS.length; index += 1) {
       const entry = TAB_LANDMARKS[index]!;
       const nth = `.tab-nav button:nth-of-type(${String(index + 1)})`;
@@ -557,6 +634,28 @@ export async function runOverviewBrowserGate(
           'Cross-Repo panel showing the fixture group and contract',
         );
         crossRepoDocumented = true;
+        const typed = await evaluate<boolean>(
+          chrome.cdp,
+          sessionId,
+          `(() => {
+            const input = document.querySelector('input[aria-label="Cross-repo search query"]');
+            const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
+            if (!input || !setter) return false;
+            setter.call(input, 'order');
+            input.dispatchEvent(new Event('input', { bubbles: true }));
+            return true;
+          })()`,
+        );
+        if (typed) {
+          await pointerClick(chrome.cdp, sessionId, '.cross-repo-search button[type="submit"]');
+          await waitUntil(
+            chrome.cdp,
+            sessionId,
+            "(document.querySelector('.cross-repo-dashboard .search-results')?.textContent ?? '').includes('shop.createOrder')",
+            'Cross-Repo search result for the typed query',
+          );
+          crossRepoSearchLive = true;
+        }
         if (options.screenshotDir !== undefined) {
           const file = join(options.screenshotDir, 'cross-repo.png');
           await captureScreenshot(chrome.cdp, sessionId, file);
@@ -571,6 +670,50 @@ export async function runOverviewBrowserGate(
           'Repo Groups panel showing the fixture group',
         );
         repoGroupsDocumented = true;
+        await pointerClick(
+          chrome.cdp,
+          sessionId,
+          '.repo-group-manager .sidebar-header button.btn-primary',
+        );
+        await waitUntil(
+          chrome.cdp,
+          sessionId,
+          "Boolean(document.querySelector('.repo-group-manager .create-form'))",
+          'Repo Groups create form',
+        );
+        const filled = await evaluate<boolean>(
+          chrome.cdp,
+          sessionId,
+          `(() => {
+            const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
+            const name = document.querySelector(
+              '.repo-group-manager .create-form input:nth-of-type(1)',
+            );
+            const description = document.querySelector(
+              '.repo-group-manager .create-form input:nth-of-type(2)',
+            );
+            if (!setter || !name || !description) return false;
+            setter.call(name, 'Gate Group');
+            name.dispatchEvent(new Event('input', { bubbles: true }));
+            setter.call(description, 'Created by the browser gate');
+            description.dispatchEvent(new Event('input', { bubbles: true }));
+            return true;
+          })()`,
+        );
+        if (filled) {
+          await pointerClick(
+            chrome.cdp,
+            sessionId,
+            '.repo-group-manager .create-form button.btn-primary',
+          );
+          await waitUntil(
+            chrome.cdp,
+            sessionId,
+            "(document.querySelector('.repo-group-manager')?.textContent ?? '').includes('Gate Group')",
+            'Repo Groups list showing the created group',
+          );
+          repoGroupCreated = true;
+        }
         if (options.screenshotDir !== undefined) {
           const file = join(options.screenshotDir, 'repo-groups.png');
           await captureScreenshot(chrome.cdp, sessionId, file);
@@ -584,7 +727,36 @@ export async function runOverviewBrowserGate(
           "(document.querySelector('.pr-review-panel')?.textContent ?? '').includes('High complexity: landing')",
           'PR Review panel showing the fixture finding',
         );
+        await waitUntil(
+          chrome.cdp,
+          sessionId,
+          "(document.querySelector('.pr-review-panel')?.textContent ?? '').includes('Medium complexity: landing router')",
+          'PR Review panel showing both fixture findings',
+        );
         prReviewDocumented = true;
+        await pointerClick(
+          chrome.cdp,
+          sessionId,
+          '.pr-review-panel .filter-bar button:nth-of-type(3)',
+        );
+        await waitUntil(
+          chrome.cdp,
+          sessionId,
+          "(() => { const text = document.querySelector('.pr-review-panel')?.textContent ?? ''; return text.includes('High complexity: landing') && !text.includes('Medium complexity: landing router'); })()",
+          'PR Review panel filtered to High findings',
+        );
+        await pointerClick(
+          chrome.cdp,
+          sessionId,
+          '.pr-review-panel .filter-bar button:nth-of-type(1)',
+        );
+        await waitUntil(
+          chrome.cdp,
+          sessionId,
+          "(document.querySelector('.pr-review-panel')?.textContent ?? '').includes('Medium complexity: landing router')",
+          'PR Review panel back to all findings',
+        );
+        prReviewFilterLive = true;
         if (options.screenshotDir !== undefined) {
           const file = join(options.screenshotDir, 'pr-review.png');
           await captureScreenshot(chrome.cdp, sessionId, file);
@@ -606,6 +778,9 @@ export async function runOverviewBrowserGate(
     checks['cross-repo-panel-live'] = crossRepoDocumented;
     checks['repo-groups-panel-live'] = repoGroupsDocumented;
     checks['pr-review-panel-live'] = prReviewDocumented;
+    checks['cross-repo-search-live'] = crossRepoSearchLive;
+    checks['repo-groups-create-live'] = repoGroupCreated;
+    checks['pr-review-filter-live'] = prReviewFilterLive;
 
     // Phone width: the header wraps, the hero stacks in one column, the tiles stack, nothing overflows.
     await chrome.cdp.send(

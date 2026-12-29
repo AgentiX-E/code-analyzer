@@ -175,6 +175,26 @@ describe('the Repo Groups manager', () => {
     expect(container.querySelectorAll('.group-item').length).toBe(3);
   });
 
+  it('closes the create form even when the tool reply names no group id', async () => {
+    installBackend(platformGroup(), (call) =>
+      call.action === 'create' ? reply({ created: true }) : null,
+    );
+    const { container } = render(<RepoGroupManager />);
+    await screen.findByText('platform', { selector: '.group-name' });
+
+    fireEvent.click(screen.getByText('+ New'));
+    fireEvent.change(screen.getByPlaceholderText('Group name'), {
+      target: { value: 'Nameless Reply' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Create' }));
+
+    await waitFor(() => {
+      expect(screen.queryByPlaceholderText('Group name')).not.toBeInTheDocument();
+    });
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(container.querySelector('.detail-header h3')?.textContent).toBe('platform');
+  });
+
   it('closes the create form on Cancel without calling the server', async () => {
     installBackend(platformGroup());
     const { container } = render(<RepoGroupManager />);

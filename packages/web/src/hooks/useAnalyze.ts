@@ -27,8 +27,8 @@ export function useAnalyze(): UseAnalyzeResult {
       setData(result);
       return result;
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Analysis failed';
-      setError(msg);
+      // The client layer only throws Error subclasses (ApiError, NetworkError, SyntaxError).
+      setError((err as Error).message);
       return null;
     } finally {
       setLoading(false);

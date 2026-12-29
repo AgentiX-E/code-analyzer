@@ -38,6 +38,13 @@ export interface LocalAnnotation {
   author: string;
 }
 
+/** Selected new-file line, and the anchor a shift-click extends from. */
+export interface SelectionRange {
+  anchor: number;
+  startLine: number;
+  endLine: number;
+}
+
 /** Parse a unified diff into renderable rows with old and new line numbers. */
 export function parseDiffRows(diff: string): DiffRow[] {
   const rows: DiffRow[] = [];
@@ -177,11 +184,7 @@ const HitlReviewPanel: React.FC<HitlReviewPanelProps> = ({
   const [localAnnotations, setLocalAnnotations] = useState<LocalAnnotation[]>([]);
   const [viewMode, setViewMode] = useState<'unified' | 'split'>('unified');
   const [activeFilePath, setActiveFilePath] = useState<string | null>(null);
-  const [selectedRange, setSelectedRange] = useState<{
-    anchor: number;
-    startLine: number;
-    endLine: number;
-  } | null>(null);
+  const [selectedRange, setSelectedRange] = useState<SelectionRange | null>(null);
   const [draftBody, setDraftBody] = useState('');
   const [draftSuggestion, setDraftSuggestion] = useState('');
   const [reviewedFiles, setReviewedFiles] = useState<Set<string>>(new Set());
@@ -293,9 +296,12 @@ const HitlReviewPanel: React.FC<HitlReviewPanelProps> = ({
           );
         }
         if (data.name === 'on_answer') {
-          setTask((previous) =>
-            previous ? { ...previous, status: 'answered', answer: null } : previous,
-          );
+          // The stream only exists while a task snapshot is loaded, so the previous value is always a task.
+          setTask((previous) => ({
+            ...(previous as HitlTask),
+            status: 'answered',
+            answer: null,
+          }));
           setStreamStatus('closed');
         }
       } catch {
@@ -307,14 +313,14 @@ const HitlReviewPanel: React.FC<HitlReviewPanelProps> = ({
       try {
         const data = JSON.parse(String(event.data)) as { result?: string };
         setTask((previous) => {
-          if (!previous) return previous;
+          // The stream only exists while a task snapshot is loaded, so the previous value is always a task.
           const nextStatus: HitlTaskStatus =
             data.result === 'expired'
               ? 'expired'
               : data.result === 'cancelled'
                 ? 'cancelled'
                 : 'answered';
-          return { ...previous, status: nextStatus };
+          return { ...(previous as HitlTask), status: nextStatus };
         });
         setStreamStatus('closed');
       } catch {
@@ -368,79 +374,76 @@ const HitlReviewPanel: React.FC<HitlReviewPanelProps> = ({
     });
   }, []);
 
+  // Both file buttons are disabled at the ends of the list and only render while a review with an active file
+  // exists, so the review document and the current path arrive as arguments rather than as re-checked state.
   const goToFile = useCallback(
-    (offset: number) => {
-      if (!review || activeIndex < 0) return;
-      const nextIndex = Math.min(review.files.length - 1, Math.max(0, activeIndex + offset));
-      const nextFile = review.files[nextIndex];
-      if (nextFile) {
-        selectFile(nextFile.path);
-        if (offset > 0) {
-          setReviewedFiles((previous) => new Set(previous).add(activeFile?.path ?? ''));
-        }
+    (reviewDoc: HitlReview, currentPath: string, offset: number) => {
+      const nextIndex = Math.min(reviewDoc.files.length - 1, Math.max(0, activeIndex + offset));
+      const nextFile = reviewDoc.files[nextIndex]!;
+      selectFile(nextFile.path);
+      if (offset > 0) {
+        setReviewedFiles((previous) => new Set(previous).add(currentPath));
       }
     },
-    [activeFile?.path, activeIndex, review, selectFile],
+    [activeIndex, selectFile],
   );
 
-  const toggleReviewed = useCallback(() => {
-    if (!activeFile) return;
+  const toggleReviewed = useCallback((path: string) => {
     setReviewedFiles((previous) => {
       const next = new Set(previous);
-      if (next.has(activeFile.path)) next.delete(activeFile.path);
-      else next.add(activeFile.path);
+      if (next.has(path)) next.delete(path);
+      else next.add(path);
       return next;
     });
-  }, [activeFile]);
+  }, []);
 
-  const addDraft = useCallback(() => {
-    if (!activeFile || !selectedRange) {
-      setError('Select a line or range in the diff first.');
-      return;
-    }
-    if (draftBody.trim().length === 0) {
-      setError('Annotation body is required.');
-      return;
-    }
-    const quote = deriveQuote(activeFile, selectedRange.startLine, selectedRange.endLine);
-    if (quote.length === 0) {
-      setError('The selected lines contain no quotable text.');
-      return;
-    }
-    localCounter.current += 1;
-    const draft: LocalAnnotation = {
-      id: `local-${localCounter.current}`,
-      path: activeFile.path,
-      startLine: selectedRange.startLine,
-      endLine: selectedRange.endLine,
-      quote,
-      body: draftBody.trim(),
-      suggestion: draftSuggestion.trim().length > 0 ? draftSuggestion.trim() : null,
-      source: 'you',
-      author: reviewer,
-    };
-    setLocalAnnotations((previous) => [...previous, draft]);
-    setError(null);
-    setDraftBody('');
-    setDraftSuggestion('');
-  }, [activeFile, draftBody, draftSuggestion, reviewer, selectedRange]);
+  // The Add button renders only when a file, a selected range and a body all exist, so the draft is built from
+  // explicit arguments and the only refusal left is a range whose quoted lines carry no text.
+  const addDraft = useCallback(
+    (file: HitlReviewSnapshotFile, range: SelectionRange) => {
+      const quote = deriveQuote(file, range.startLine, range.endLine);
+      if (quote.length === 0) {
+        setError('The selected lines contain no quotable text.');
+        return;
+      }
+      localCounter.current += 1;
+      const suggestion = draftSuggestion.trim();
+      const draft: LocalAnnotation = {
+        id: `local-${localCounter.current}`,
+        path: file.path,
+        startLine: range.startLine,
+        endLine: range.endLine,
+        quote,
+        body: draftBody.trim(),
+        suggestion: suggestion.length > 0 ? suggestion : null,
+        source: 'you',
+        author: reviewer,
+      };
+      setLocalAnnotations((previous) => [...previous, draft]);
+      setError(null);
+      setDraftBody('');
+      setDraftSuggestion('');
+    },
+    [draftBody, draftSuggestion, reviewer],
+  );
 
   const removeDraft = useCallback((id: string) => {
     setLocalAnnotations((previous) => previous.filter((item) => item.id !== id));
   }, []);
 
+  // Submit buttons are disabled while the task is closed or a submit is in flight, and Send feedback stays
+  // disabled until a draft exists, so the task is passed in from the rendered header and the guards live in the
+  // disabled state where the reader can see them.
   const submitAnswer = useCallback(
-    async (verdict: 'request-changes' | 'approve') => {
-      if (!task || task.status !== 'open' || submitting) return;
-      if (verdict === 'request-changes' && localAnnotations.length === 0) return;
+    async (currentTask: HitlTask, verdict: 'request-changes' | 'approve') => {
       answerCounter.current += 1;
-      const answerId = `web-${task.id}-${answerCounter.current}`;
+      const answerId = `web-${currentTask.id}-${answerCounter.current}`;
       setSubmitting(true);
       setError(null);
       try {
-        const response = await submitHitlAnswer(apiBase, task.id, {
+        const response = await submitHitlAnswer(apiBase, currentTask.id, {
           answerId,
-          revision: task.revision,
+          revision: currentTask.revision,
           verdict,
           by: reviewer,
           ...(verdict === 'request-changes'
@@ -468,7 +471,7 @@ const HitlReviewPanel: React.FC<HitlReviewPanelProps> = ({
             suggestion: annotation.suggestion,
             source: 'human',
             author: reviewer,
-            createdAt: task.createdAt + 1,
+            createdAt: currentTask.createdAt + 1,
             status: 'open',
           }));
           setAnnotations((previous) => [...previous, ...accepted]);
@@ -486,11 +489,14 @@ const HitlReviewPanel: React.FC<HitlReviewPanelProps> = ({
         setSubmitting(false);
       }
     },
-    [apiBase, localAnnotations, reviewer, submitting, task],
+    [apiBase, localAnnotations, reviewer],
   );
 
   const isClosed = task !== null && task.status !== 'open';
-  const canAdd = Boolean(activeFile && selectedRange && draftBody.trim().length > 0);
+  const draftTarget =
+    activeFile !== null && selectedRange !== null && draftBody.trim().length > 0
+      ? { file: activeFile, range: selectedRange }
+      : null;
   const canSendFeedback = !isClosed && !submitting && localAnnotations.length > 0;
 
   return (
@@ -594,14 +600,14 @@ const HitlReviewPanel: React.FC<HitlReviewPanelProps> = ({
                     <button
                       className="btn-secondary"
                       disabled={activeIndex <= 0}
-                      onClick={() => goToFile(-1)}
+                      onClick={() => goToFile(review, activeFile.path, -1)}
                     >
                       Previous file
                     </button>
                     <button
                       className="btn-secondary"
                       disabled={activeIndex >= review.files.length - 1}
-                      onClick={() => goToFile(1)}
+                      onClick={() => goToFile(review, activeFile.path, 1)}
                     >
                       Next file
                     </button>
@@ -609,7 +615,7 @@ const HitlReviewPanel: React.FC<HitlReviewPanelProps> = ({
                       <input
                         type="checkbox"
                         checked={reviewedFiles.has(activeFile.path)}
-                        onChange={toggleReviewed}
+                        onChange={() => toggleReviewed(activeFile.path)}
                       />
                       Mark reviewed
                     </label>
@@ -685,7 +691,7 @@ const HitlReviewPanel: React.FC<HitlReviewPanelProps> = ({
                               aria-pressed={selected}
                               data-testid={
                                 row.newLine === null
-                                  ? `diff-old-line-${row.oldLine ?? index}`
+                                  ? `diff-old-line-${String(row.oldLine)}`
                                   : `diff-line-${row.newLine}`
                               }
                               onClick={(event) =>
@@ -740,7 +746,7 @@ const HitlReviewPanel: React.FC<HitlReviewPanelProps> = ({
                                   }
                                 >
                                   <span className="diff-line-number">
-                                    {side === 0 ? (cell.oldLine ?? '') : (cell.newLine ?? '')}
+                                    {side === 0 ? String(cell.oldLine) : String(cell.newLine)}
                                   </span>
                                   <span className="diff-line-text">{cell.text}</span>
                                 </button>
@@ -791,7 +797,15 @@ const HitlReviewPanel: React.FC<HitlReviewPanelProps> = ({
                           rows={2}
                         />
                       </label>
-                      <button className="btn-secondary" disabled={!canAdd} onClick={addDraft}>
+                      <button
+                        className="btn-secondary"
+                        disabled={draftTarget === null}
+                        onClick={
+                          draftTarget === null
+                            ? undefined
+                            : () => addDraft(draftTarget.file, draftTarget.range)
+                        }
+                      >
                         Add annotation
                       </button>
                     </div>
@@ -864,14 +878,14 @@ const HitlReviewPanel: React.FC<HitlReviewPanelProps> = ({
                   <button
                     className="btn-primary hitl-send-feedback"
                     disabled={!canSendFeedback}
-                    onClick={() => void submitAnswer('request-changes')}
+                    onClick={() => void submitAnswer(task, 'request-changes')}
                   >
                     {submitting ? 'Sending…' : 'Send feedback'}
                   </button>
                   <button
                     className="btn-secondary hitl-approve"
                     disabled={isClosed || submitting}
-                    onClick={() => void submitAnswer('approve')}
+                    onClick={() => void submitAnswer(task, 'approve')}
                   >
                     Approve
                   </button>

@@ -1,5 +1,5 @@
 // @code-analyzer/web — HITL review panel tests
-import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react';
+import { act, render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 
 import HitlReviewPanel, {
@@ -642,6 +642,107 @@ describe('HitlReviewPanel annotations', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: 'Approve' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('plain failure');
+  });
+});
+
+describe('HitlReviewPanel late replies and sparse documents', () => {
+  it('ignores a task list that resolves after the panel unmounts', async () => {
+    let resolveList: (value: unknown) => void = () => {};
+    mockFetch.mockReturnValueOnce(
+      new Promise((resolve) => {
+        resolveList = resolve;
+      }),
+    );
+    const { unmount } = render(<HitlReviewPanel />);
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+    unmount();
+    await act(async () => {
+      resolveList(jsonResponse({ tasks: [makeTask()] }));
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('ignores a task list failure that arrives after the panel unmounts', async () => {
+    let rejectList: (reason: unknown) => void = () => {};
+    mockFetch.mockReturnValueOnce(
+      new Promise((_resolve, reject) => {
+        rejectList = reject;
+      }),
+    );
+    const { unmount } = render(<HitlReviewPanel />);
+    unmount();
+    await act(async () => {
+      rejectList(new Error('late list failure'));
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('ignores task detail that arrives after the panel unmounts', async () => {
+    const detailResolvers: Array<(value: unknown) => void> = [];
+    mockFetch.mockImplementation((input: unknown) => {
+      const url = String(input);
+      if (url.endsWith('/hitl/tasks')) {
+        return Promise.resolve(jsonResponse({ tasks: [makeTask()] }));
+      }
+      return new Promise((resolve) => {
+        detailResolvers.push(resolve);
+      });
+    });
+    const { unmount } = render(<HitlReviewPanel />);
+    await waitFor(() => expect(detailResolvers.length).toBe(2));
+    unmount();
+    await act(async () => {
+      for (const resolve of detailResolvers) {
+        resolve(jsonResponse({ task: makeTask(), review: makeReview() }));
+      }
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    expect(detailResolvers.length).toBe(2);
+  });
+
+  it('shows the task without a diff when the review document lists no files', async () => {
+    installApi({ review: makeReview({ files: [], annotations: [] }) });
+    render(<HitlReviewPanel apiBase="/api/v1" />);
+    expect(await screen.findByRole('heading', { name: 'Review revision 1' })).toBeInTheDocument();
+    expect(screen.queryByTestId('unified-diff')).not.toBeInTheDocument();
+    expect(screen.queryByRole('group', { name: 'Diff view mode' })).not.toBeInTheDocument();
+  });
+
+  it('renders a multi-line annotation with its line range', async () => {
+    const ranged: HitlReviewAnnotation = {
+      ...REFUND_ANNOTATION,
+      id: 'ann_ranged',
+      startLine: 1,
+      endLine: 3,
+      status: 'open',
+    };
+    await renderLoaded({ review: makeReview({ annotations: [ranged] }) });
+    expect(screen.getByText('src/refund.ts:1-3')).toBeInTheDocument();
+  });
+
+  it('adds a draft with no suggestion', async () => {
+    await renderLoaded();
+    fireEvent.click(screen.getByTestId('diff-line-2'));
+    fireEvent.change(screen.getByLabelText('Annotation body'), {
+      target: { value: 'No suggestion here' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Add annotation' }));
+    expect(screen.getByText('No suggestion here')).toBeInTheDocument();
+    expect(document.querySelectorAll('.hitl-suggestion')).toHaveLength(1);
+  });
+
+  it('does not select a deleted line in the unified diff', async () => {
+    await renderLoaded();
+    fireEvent.click(screen.getByTestId('diff-old-line-2'));
+    expect(
+      screen.getByText('Click a line in the new file; shift-click another to select a range.'),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Selected src\/refund\.ts/)).not.toBeInTheDocument();
   });
 });
 

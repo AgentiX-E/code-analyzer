@@ -27,7 +27,8 @@ export function useToolList(): UseToolListResult {
       setData(res.tools);
       setError(null);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to fetch tools');
+      // The client layer only throws Error subclasses (ApiError, NetworkError, SyntaxError).
+      setError((err as Error).message);
     } finally {
       setLoading(false);
     }

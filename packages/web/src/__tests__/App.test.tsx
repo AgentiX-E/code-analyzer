@@ -185,6 +185,37 @@ describe('App Integration', () => {
     expect(screen.getByLabelText('Search tools')).toBeInTheDocument();
   });
 
+  it('renders the Cross-Repo, Repo Groups and HITL Review panels on click', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => Promise.reject(new Error('offline'))),
+    );
+    try {
+      const { default: App } = await import('../App');
+      const { container } = render(<App />);
+      const navButtons = [...container.querySelectorAll<HTMLButtonElement>('.tab-nav button')];
+      const open = (label: string): void => {
+        const button = navButtons.find((candidate) => candidate.textContent === label);
+        expect(button).toBeDefined();
+        fireEvent.click(button!);
+      };
+      open('Cross-Repo');
+      await waitFor(() => {
+        expect(container.querySelector('.cross-repo-dashboard')).not.toBeNull();
+      });
+      open('Repo Groups');
+      await waitFor(() => {
+        expect(container.querySelector('.repo-group-manager')).not.toBeNull();
+      });
+      open('HITL Review');
+      await waitFor(() => {
+        expect(container.querySelector('.hitl-review-panel')).not.toBeNull();
+      });
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('should toggle between tabs correctly', async () => {
     const { default: App } = await import('../App');
     render(<App />);

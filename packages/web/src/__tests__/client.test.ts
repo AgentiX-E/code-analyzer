@@ -496,6 +496,73 @@ describe('getIndexStatus', () => {
     });
   });
 
+  it('skips non-text and empty content items before reading the index payload', async () => {
+    mockFetch.mockResolvedValueOnce({
+      ok: true,
+      json: () =>
+        Promise.resolve({
+          tool: 'index_status',
+          success: true,
+          content: [
+            { type: 'image', data: 'base64' },
+            { type: 'text', text: '' },
+            {
+              type: 'text',
+              text: JSON.stringify({
+                nodeCount: 7,
+                edgeCount: 8,
+                fileCount: 9,
+                projects: ['p1'],
+              }),
+            },
+          ],
+        }),
+    });
+
+    const result = await client.getIndexStatus('p1');
+    expect(result).toEqual({ nodes: 7, edges: 8, files: 9, projects: ['p1'] });
+  });
+
+  it('returns zeros with no project when a named project answers with no text', async () => {
+    mockFetch.mockResolvedValueOnce({
+      ok: true,
+      json: () =>
+        Promise.resolve({
+          tool: 'index_status',
+          success: true,
+          content: [{ type: 'image', data: 'base64' }],
+        }),
+    });
+
+    const result = await client.getIndexStatus('p1');
+    expect(result).toEqual({ nodes: 0, edges: 0, files: 0, projects: [] });
+  });
+
+  it('treats a project entry with no counts as zero', async () => {
+    mockFetch.mockResolvedValueOnce({
+      ok: true,
+      json: () =>
+        Promise.resolve({
+          tool: 'list_projects',
+          success: true,
+          content: [
+            {
+              type: 'text',
+              text: JSON.stringify({
+                items: [{ projectId: 'bare' }],
+                total: 1,
+                returned: 1,
+                hasMore: false,
+              }),
+            },
+          ],
+        }),
+    });
+
+    const result = await client.getIndexStatus();
+    expect(result).toEqual({ nodes: 0, edges: 0, files: 0, projects: ['bare'] });
+  });
+
   it('should pass projectId when provided', async () => {
     mockFetch.mockResolvedValueOnce({
       ok: true,
@@ -604,6 +671,19 @@ describe('normalizeHealth', () => {
     expect(health.checks.memory.rssMB).toBe(0);
     expect(clientApi.normalizeHealth({ status: 'unhealthy' }).status).toBe('unhealthy');
     expect(clientApi.normalizeHealth({ status: 'healthy' }).status).toBe('ok');
+  });
+
+  it('falls back to the defaults when a legacy memory block carries a non-numeric field', () => {
+    const health = clientApi.normalizeHealth({
+      status: 'ok',
+      checks: { memory: { heapUsedMB: 'oops', heapTotalMB: 2, rssMB: 3 } },
+    });
+    expect(health.checks.memory).toEqual({
+      status: 'warn',
+      heapUsedMB: 0,
+      heapTotalMB: 0,
+      rssMB: 0,
+    });
   });
 
   it('passes the legacy object shape through and fills a missing payload with stated defaults', () => {

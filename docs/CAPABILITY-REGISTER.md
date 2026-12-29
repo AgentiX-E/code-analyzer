@@ -97,6 +97,7 @@ a register that only lists what exists cannot be used to decide what to build.**
 | 136 | **A traced topology is corroborated by an independent scan of the checkouts and every disagreement enters a classified conflict queue with file:line markers** | CLI, intelligence, CI | O (LikeC4 emits from a scan and validates, but no competitor reconciles a traced multi-repository topology against an independent checkout scanner with a classified queue) | `architecture-differential` (15 cases), `architecture-reconcile-command` (4 cases) | `a-architecture-topology-is-corroborated-by-the-checkout` — the delivered CLI scans the three-service workspace independently, prints corroborated 3/4 and a two-entry conflict queue naming `package.json:4`, exits 2 while the queue is non-empty and exits 0 once reconciled; `pnpm arch:explorer` recomputes the differential reading in CI | DONE (§313) — R-279. `scanArchitectureSources` derives cross-repository edges from package manifests, module imports, HTTP endpoint literals and JSON Schema `$ref` without reading the topology; `compareArchitectureOracle` returns corroborated agreements plus a sorted `topology-only` / `source-only` / `kind-mismatch` queue; `renderArchitectureDifferentialHtml` emits a self-contained reconciliation SPA; CLI adds `architecture reconcile --topology --source [--json] [--html]`. Frozen reading on the real workspace: 11 files scanned, 4/4 facts, corroborated 3 (75.0 %), queue 2, deterministic scan. Coverage 100/99.22/100/100 on the differential module. ¥0, no LLM, no network. Textual markers (not type-resolved) remain a stated limit; human-commit DriftF1 and G5 browser gate still open. |
 | 201 | **A reader opens the Cross-Repo tab and reads the server's real cross-repository answer — related repositories with shared symbols, synced route contracts for every group, the related-repository graph with DOT export, built-in and custom project standards, and a symbol search across repositories, every call naming a tool the catalog registers** | Web (`CrossRepoDashboard`), MCP (`manage_repo_group`, `sync_contracts`, `discover_related_repos`, `cross_repo_search`, `list_standards`) | O (no competitor web surface reads related repositories, shared route contracts, project standards and cross-repository search from one graph-backed tab) | `cross-repo-dashboard` (14), `cross-repo-api` (16) | `the-cross-repo-panel-answers-from-the-servers-own-graph`, `the-landing-screen-holds-up-in-a-real-browser` | DONE (§432) — R-363. The panel used to call three tool names no tool in the product answers (`cross_repo_stats`, `cross_repo_graph`, `version_compatibility`); it now reads `list_projects`, `manage_repo_group`, `sync_contracts`, `discover_related_repos`, `list_standards` and `cross_repo_search`, all through `packages/web/src/api/cross-repo.ts`. Stat cards (indexed repos, symbols, groups, contracts), the related-repository graph, contract rows, group summaries, edge-type breakdown, standards and search each have a stated empty and error state; the real-browser gate asserts the fixture group and contract appear in the tab and the Repo Groups panel shows the same group. |
 | 202 | **A platform owner creates, fills and deletes repository groups from the browser against the server's own group manager — create with a name and description, delete, add a repository as `owner/repo` or a GitHub URL, remove one, and the Cross-Repo tab reads the same groups** | Web (`RepoGroupManager`), MCP (`manage_repo_group`) | P (grouping repositories is a shared shape across multi-repository review products) | `repo-group-manager` (22) | `the-cross-repo-panel-answers-from-the-servers-own-graph`, `the-landing-screen-holds-up-in-a-real-browser` | DONE (§432) — R-363. `packages/web/src/components/RepoGroupManager.tsx` dropped the client-side `DEMO_GROUPS` fixture and speaks only to `manage_repo_group` (list, create, delete, add_repo, remove_repo); a refused call surfaces as an alert and leaves the group list empty rather than falling back to demo data. `parseRepoRef` accepts `owner/repo` and GitHub URLs and rejects anything else with a stated sentence. |
+| 203 | **A reader drives the three cross-repository panels and the PR review in a real browser — a typed cross-repo search shows its ranked hit, the Repo Groups create form writes a new group through the manager and the list re-reads it, and the PR severity chips narrow the findings to High and restore them to All** | Web (`CrossRepoDashboard`, `RepoGroupManager`, `PRReviewPanel`), scripts (`overview-browser-gate.ts`) | O (no competitor web surface proves a create, a search and a review filter in one real-browser pass over its own tools) | `cross-repo-dashboard` (14), `repo-group-manager` (23), `pr-review-panel` (8) | `the-landing-screen-holds-up-in-a-real-browser` (28 checks, 5 screenshots) | DONE (§433) — R-364. The gate's fixture registry now holds an in-memory group store and a `cross_repo_search` tool (9 tools / 3 profiles); the pointer tour types `order` and presses Search expecting `shop.createOrder`, clicks `+ New`, fills `Gate Group` and presses Create expecting the re-read list to show it, and filters High then All on the PR Review tabs. `packages/web` reaches 100 % statements, branches, functions and lines (330 tests in 18 files); dead branches the earlier round could not reach were removed — unreachable guards behind disabled buttons, the never-assigned abort ref in `useSearch`, and the impossible non-Error catch fallbacks — instead of being mocked. |
 
 ## 5. As a security owner, I want to know what the code exposes
 
@@ -260,12 +261,12 @@ a register that only lists what exists cannot be used to decide what to build.**
 
 |                             | rows | share |
 | --------------------------- | ---: | ----: |
-| `DONE`                      |  198 |  98 % |
+| `DONE`                      |  199 |  98 % |
 | `PART`                      |    4 |   2 % |
 | `NONE`                      |    0 |   0 % |
-| **with an end-to-end case** |  202 | 100 % |
-| **with a unit case**        |  202 | 100 % |
-| **`O` ours-only**           |  179 |  89 % |
+| **with an end-to-end case** |  203 | 100 % |
+| **with a unit case**        |  203 | 100 % |
+| **`O` ours-only**           |  180 |  89 % |
 | **`P` public**              |   23 |  11 % |
 | **`C` competitor-only**     |    0 |   0 % |
 
@@ -277,10 +278,10 @@ stories are complete — #32 closes story 5 (§415) — and the four open `PART`
 | 1. As a developer opening a pull request, I want a review I can act on                     |   24 |   23 |    1 |  17 |   7 |   0 |  24 |   24 |
 | 2. As a maintainer, I want the review to be right about my language                        |    6 |    6 |    0 |   5 |   1 |   0 |   6 |    6 |
 | 3. As an agent, I want one answer from whichever surface I ask                             |   14 |   14 |    0 |  11 |   3 |   0 |  14 |   14 |
-| 4. As a platform owner, I want several repositories and several languages                  |   15 |   15 |    0 |  11 |   4 |   0 |  15 |   15 |
+| 4. As a platform owner, I want several repositories and several languages                  |   16 |   16 |    0 |  12 |   4 |   0 |  16 |   16 |
 | 5. As a security owner, I want to know what the code exposes                               |    5 |    5 |    0 |   1 |   4 |   0 |   5 |    5 |
 | 6. As a researcher, I want every number to be reproducible and every difference to be real |  138 |  135 |    3 | 134 |   4 |   0 | 138 |  138 |
-| **total**                                                                                  |  202 |  198 |    4 | 179 |  23 |   0 | 202 |  202 |
+| **total**                                                                                  |  203 |  199 |    4 | 180 |  23 |   0 | 203 |  203 |
 
 **The four open rows are named rather than counted**: #51
 (the reviewer lane, built and dispatched and **refused as a default** in §165 because it did not clear its own bar),
@@ -298,14 +299,14 @@ against 327** (1.2 %), precision equal to or above the reference tool on every c
 
 **Story 5 has one ours-only capability — the browser Dead Code panel (row 195, §419)** — and the rest of the story is
 a fact about the field rather than about this repository: static application-security testing is the one area where every
-serious competitor ships the same promise. It is recorded so the next round does not read 179 ours-only as "nothing is left".
+serious competitor ships the same promise. It is recorded so the next round does not read 180 ours-only as "nothing is left".
 
-**Counted, not estimated**: two hundred and two rows, and **the two case rows are counted by the stricter of the two rules** - a
+**Counted, not estimated**: two hundred and three rows, and **the two case rows are counted by the stricter of the two rules** - a
 cell that names a file in backticks, which is the rule the test beside the renderer applies - while the page's tile counts
-every cell that is not `—` (202 end-to-end, 202 unit; the stricter count is 202 and 202). The two rules now differ by zero on end-to-end and zero on unit,
+every cell that is not `—` (203 end-to-end, 203 unit; the stricter count is 203 and 203). The two rules now differ by zero on end-to-end and zero on unit,
 they are both true, and **writing down which rule produces
 which is the point**: the previous block said `41` end-to-end and `21` unit cases while the stricter count was `44` and `27`,
-because the prose was typed by hand and drifted every round a row was added. **The interesting number is the last pair**: 179 capabilities no competitor in this register ships, against 0 that only
+because the prose was typed by hand and drifted every round a row was added. **The interesting number is the last pair**: 180 capabilities no competitor in this register ships, against 0 that only
 a competitor ships (down from 1 — R-191/§197 moved #32 from `C` to `P`: the last "competitor-only" row was dead-code
 precision, whose sole stated gap — ioredis recall 0 — was a false oracle positive, not a product gap; R-187/§193 had
 earlier moved #33 from `C` to `P` by pricing the cross-service HTTP-taint join).

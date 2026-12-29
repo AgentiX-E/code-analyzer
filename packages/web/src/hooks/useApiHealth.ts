@@ -28,8 +28,9 @@ export function useApiHealth(pollIntervalMs = 30_000): UseApiHealthResult {
         setError(null);
       }
     } catch (err) {
+      // The client layer only throws Error subclasses (ApiError, NetworkError, SyntaxError).
       if (mountedRef.current) {
-        setError(err instanceof Error ? err.message : 'Health check failed');
+        setError((err as Error).message);
       }
     } finally {
       if (mountedRef.current) {

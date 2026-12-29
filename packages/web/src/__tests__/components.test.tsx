@@ -488,6 +488,59 @@ describe('SearchView', () => {
       expect(screen.getByText(/filtered from 2/)).toBeInTheDocument();
     });
   });
+
+  it('clears the detail panel when the selected result is clicked again', async () => {
+    vi.mocked(useSearch).mockReturnValue({
+      results: [{ name: 'alpha', type: 'function', file: 'a.ts', line: 4, score: 0.9 }],
+      total: 1,
+      loading: false,
+      error: null,
+      hasSearched: true,
+    });
+
+    const { default: SearchView } = await import('../components/SearchView');
+    render(<SearchView />);
+
+    fireEvent.change(screen.getByPlaceholderText('Search symbols, files, or types...'), {
+      target: { value: 'alpha' },
+    });
+    await screen.findByText('alpha');
+    const item = document.querySelector('.result-item') as HTMLElement;
+    fireEvent.click(item);
+    expect(document.querySelector('.detail-panel h3')?.textContent).toBe('alpha');
+    fireEvent.click(item);
+    expect(document.querySelector('.detail-empty')).not.toBeNull();
+    expect(document.querySelector('.detail-panel h3')).toBeNull();
+  });
+
+  it('drops the selection when a type filter hides the selected result', async () => {
+    vi.mocked(useSearch).mockReturnValue({
+      results: [
+        { name: 'fnOne', type: 'function', file: 'f.ts', line: 1 },
+        { name: 'ClsOne', type: 'class', file: 'c.ts', line: 2 },
+      ],
+      total: 2,
+      loading: false,
+      error: null,
+      hasSearched: true,
+    });
+
+    const { default: SearchView } = await import('../components/SearchView');
+    render(<SearchView />);
+
+    fireEvent.change(screen.getByPlaceholderText('Search symbols, files, or types...'), {
+      target: { value: 'one' },
+    });
+    await screen.findByText('ClsOne');
+    const items = document.querySelectorAll('.result-item');
+    fireEvent.click(items[1]!);
+    expect(document.querySelector('.detail-panel h3')?.textContent).toBe('ClsOne');
+
+    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'function' } });
+    expect(document.querySelectorAll('.result-item')).toHaveLength(1);
+    expect(document.querySelector('.detail-panel h3')).toBeNull();
+    expect(document.querySelector('.detail-empty')).not.toBeNull();
+  });
 });
 
 // ---------------------------------------------------------------------------

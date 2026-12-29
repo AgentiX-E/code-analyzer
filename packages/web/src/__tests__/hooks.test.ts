@@ -580,3 +580,109 @@ describe('useAnalyze', () => {
     expect(body.args['projectName']).toBe('my-name');
   });
 });
+
+// ---------------------------------------------------------------------------
+// Edge branches: late replies after unmount, default debounce, missing fields
+// ---------------------------------------------------------------------------
+
+describe('hook edge branches', () => {
+  it('ignores a health response that resolves after unmount', async () => {
+    let resolveFetch: (value: unknown) => void = () => {};
+    mockFetch.mockReturnValueOnce(
+      new Promise((resolve) => {
+        resolveFetch = resolve;
+      }),
+    );
+    const { useApiHealth } = await import('../hooks/useApiHealth.js');
+    const { unmount } = renderHook(() => useApiHealth(60000));
+    unmount();
+    await act(async () => {
+      resolveFetch({ ok: true, json: () => Promise.resolve({ status: 'ok' }) });
+      await Promise.resolve();
+    });
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('ignores a health rejection that arrives after unmount', async () => {
+    let rejectFetch: (reason: unknown) => void = () => {};
+    mockFetch.mockReturnValueOnce(
+      new Promise((_resolve, reject) => {
+        rejectFetch = reject;
+      }),
+    );
+    const { useApiHealth } = await import('../hooks/useApiHealth.js');
+    const { unmount } = renderHook(() => useApiHealth(60000));
+    unmount();
+    await act(async () => {
+      rejectFetch(new Error('late failure'));
+      await Promise.resolve();
+    });
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('groups a tool without a category under other', async () => {
+    mockFetch.mockResolvedValueOnce({
+      ok: true,
+      json: () =>
+        Promise.resolve({
+          total: 1,
+          tools: [{ name: 'bare', description: 'No category field' }],
+        }),
+    });
+
+    const { useToolList } = await import('../hooks/useToolList.js');
+    const { result } = renderHook(() => useToolList());
+
+    await waitFor(() => {
+      expect(result.current.loading).toBe(false);
+    });
+    expect(result.current.byCategory['other']).toHaveLength(1);
+    expect(result.current.byCategory['other']?.[0]?.name).toBe('bare');
+  });
+
+  it('falls back to the default debounce when no options are passed', async () => {
+    const { useSearch } = await import('../hooks/useSearch.js');
+    const { result } = renderHook(() => useSearch(''));
+    expect(result.current.loading).toBe(false);
+    expect(result.current.hasSearched).toBe(false);
+  });
+
+  it('replaces a pending debounce when the query changes quickly', async () => {
+    mockFetch.mockResolvedValue({
+      ok: true,
+      json: () =>
+        Promise.resolve({
+          tool: 'search_code',
+          success: true,
+          content: [{ type: 'text', text: JSON.stringify({ results: [], total: 0, query: 'ab' }) }],
+        }),
+    });
+
+    const { useSearch } = await import('../hooks/useSearch.js');
+    const { rerender } = renderHook(({ q }: { q: string }) => useSearch(q, { debounceMs: 20 }), {
+      initialProps: { q: '' },
+    });
+    rerender({ q: 'a' });
+    rerender({ q: 'ab' });
+
+    await waitFor(
+      () => {
+        expect(mockFetch).toHaveBeenCalledTimes(1);
+      },
+      { timeout: 3000 },
+    );
+    expect(requestBody(0).args['query']).toBe('ab');
+  });
+
+  it('cancels a pending search when the panel unmounts', async () => {
+    const { useSearch } = await import('../hooks/useSearch.js');
+    const { rerender, unmount } = renderHook(
+      ({ q }: { q: string }) => useSearch(q, { debounceMs: 30 }),
+      { initialProps: { q: '' } },
+    );
+    rerender({ q: 'pending' });
+    unmount();
+    await new Promise((resolve) => setTimeout(resolve, 90));
+    expect(mockFetch).not.toHaveBeenCalled();
+  });
+});
