@@ -1,11 +1,11 @@
 // **The second Swift corpus is held to its own floor, not folded into the first.**
 //
-// `krzyzanowskim/CryptoSwift@1.8.4` joined the measurement in R-367 at 6 findings against SwiftLint 0.65.1's 29, and the
-// gate's rules apply to it exactly as they do to `apple/swift-log`: the ceiling is the measured figure (a tool that
-// reports more did not find more), SwiftLint must have run at all (`competitorMinimum: 29`), the one decidable dead
-// private function must still be found (recall floor 1), and the competitor's 23 extra claims must be explained by a
-// rule rather than dismissed. The committed record is checked here too, so a hand edit to `benchmarks/dead-code.json`
-// cannot leave a corpus the gate never sees.
+// `krzyzanowskim/CryptoSwift@1.8.4` joined the measurement in R-367 and was tightened to 19 findings in R-368 against
+// SwiftLint 0.65.1's 29, and the gate's rules apply to it exactly as they do to `apple/swift-log`: the ceiling is the
+// measured figure (a tool that reports more did not find more), SwiftLint must have run at all
+// (`competitorMinimum: 29`), the one decidable dead private function must still be found (recall floor 1), and the
+// competitor's 16 extra claims must be explained by a rule rather than dismissed. The committed record is checked here
+// too, so a hand edit to `benchmarks/dead-code.json` cannot leave a corpus the gate never sees.
 
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -23,13 +23,13 @@ function cryptoSwiftRow(overrides: Record<string, unknown> = {}): Record<string,
   return {
     repo: REPO,
     language: 'swift',
-    callEdges: 2177,
-    considered: 1065,
+    callEdges: 2414,
+    considered: 1095,
     competitor: 'swiftlint',
     competitorTotal: 29,
-    oursDead: 6,
+    oursDead: 19,
     decidable: { oracleDead: 1, ours: { recall: 1 } },
-    comparison: { competitorOnly: 1 },
+    comparison: { competitorOnly: 16 },
     rows: {
       agree: [
         { file: 'Sources/CryptoSwift/BatchedCollection.swift', name: 'BatchedCollectionType' },
@@ -39,8 +39,18 @@ function cryptoSwiftRow(overrides: Record<string, unknown> = {}): Record<string,
       ],
       oursOnly: [
         {
-          file: 'Sources/CryptoSwift/UInt16+Extension.swift',
-          name: 'init',
+          file: 'Sources/CryptoSwift/CS_BigInt/BigUInt.swift',
+          name: 'extract',
+          oracleSays: 'not-in-universe',
+        },
+        {
+          file: 'Sources/CryptoSwift/CS_BigInt/Subtraction.swift',
+          name: 'subtractWordReportingOverflow',
+          oracleSays: 'not-in-universe',
+        },
+        {
+          file: 'Sources/CryptoSwift/CS_BigInt/Subtraction.swift',
+          name: 'subtractWord',
           oracleSays: 'not-in-universe',
         },
         {
@@ -49,13 +59,14 @@ function cryptoSwiftRow(overrides: Record<string, unknown> = {}): Record<string,
           oracleSays: 'not-in-universe',
         },
       ],
-      competitorOnly: [
-        {
-          file: 'Sources/CryptoSwift/BlockEncryptor.swift',
-          name: 'lastBlockRemainder',
-          ourVerdict: 'live: the product considered this declaration and reaches it',
-        },
-      ],
+      competitorOnly: Array.from({ length: 16 }, (_, index) => ({
+        file: `Sources/CryptoSwift/F${String(index)}.swift`,
+        name: `claim${String(index)}`,
+        ourVerdict:
+          index < 14
+            ? 'live: the product considered this declaration and reaches it'
+            : 'not considered live by either surface',
+      })),
     },
     ...overrides,
   };
@@ -70,16 +81,18 @@ function cryptoSwiftMessages(overrides: Record<string, unknown> = {}): string[] 
 describe('the second Swift corpus is held to its own floor', () => {
   it('accepts the recorded figure and holds a fourth corpus to the same rules', () => {
     expect(gate.FLOORS[REPO]).toMatchObject({
-      findings: 6,
+      findings: 19,
       recall: 1,
       competitorMinimum: 29,
     });
     expect(cryptoSwiftMessages()).toEqual([]);
   });
 
-  it('rejects a seventh finding above the measured ceiling', () => {
+  it('rejects a twentieth finding above the measured ceiling', () => {
     expect(
-      cryptoSwiftMessages({ oursDead: 7 }).some((message) => /7 findings, ceiling 6/.test(message)),
+      cryptoSwiftMessages({ oursDead: 20 }).some((message) =>
+        /20 findings, ceiling 19/.test(message),
+      ),
     ).toBe(true);
   });
 

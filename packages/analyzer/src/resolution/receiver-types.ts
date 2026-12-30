@@ -1471,7 +1471,15 @@ function enclosingClassOf(lookup: ReceiverLookup, own: FileTypes | undefined): s
     // object's.
     if (own.rebindsThis.has(nameKeyOf(owner))) return undefined;
     const container = own.classOfFunction.get(nameKeyOf(owner));
-    if (container === undefined) continue;
+    // **A property accessor or initializer has no callable of its own, so the owner written for it is the type.**
+    // `public var handler: any LogHandler { set { self._storage = self._storage.copy() } }` in `apple/swift-log`
+    // is a setter body whose `self` belongs to `Logger`; with no callable in the owner chain `self._storage.copy()`
+    // resolved to nothing and the copy-on-write `Storage.copy` read dead.
+    if (container === undefined) {
+      const named = nameKeyOf(owner);
+      if (own.classes.has(named)) return named;
+      continue;
+    }
     if (own.classes.has(container)) return container;
     if (!own.callables.has(container)) {
       fallback ??= container;

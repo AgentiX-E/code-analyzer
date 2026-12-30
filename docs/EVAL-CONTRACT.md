@@ -37568,3 +37568,85 @@ vs 0.8671. No default, feature flag or target moved.
 
 **7. Cost.** $0 — no LLM call; the two Swift checkouts are pinned tarballs measured with the pinned Swift 6.0.3
 toolchain, SwiftLint 0.65.1 and the `swift-syntax` 600.0.1 oracle already built from source.
+
+### 437 R-368 (2026-12-30): Swift dead code stops keeping a type's members alive by ownership — CryptoSwift 6 → 19 findings, swift-log 0 → 2
+
+**1. What changed.** Swift's reachability rule is tightened to match what the language actually runs. Before R-368 a
+Swift member was kept alive by the `HAS_METHOD` edge from its declaring type (except `private`/`fileprivate` members),
+which is how the product missed 19 of SwiftLint's 29 claims on `krzyzanowskim/CryptoSwift@1.8.4`. Now **the owner edge
+does not carry liveness for a Swift type-body member**: a member runs only when a call site reaches it, or when the
+language or an external protocol invokes it when its owner runs. The implicit hooks are `deinit` and `subscript`;
+external-protocol witnesses (`Collection`, `Sequence`, `IteratorProtocol`, `Comparable`, `Equatable`, `Hashable`,
+`TextOutputStream`, `TextOutputStreamable`, the `ExpressibleBy*Literal` initializers, `OptionSet`, `RawRepresentable`,
+`CaseIterable`, `CustomStringConvertible`, `CustomDebugStringConvertible`, `Strideable`, `AdditiveArithmetic`) are
+read from the `baseClasses` a declaration and its extensions write, with private/fileprivate witnesses still excluded.
+The rule is **Swift only**; the other six measured languages keep the owner edge and their committed numbers are
+untouched.
+
+Five Swift defects the new rule exposed are fixed: a `protocol_function_declaration` is captured as a `Method` member
+of the protocol (`enclosingClass` is the protocol); a `typealias_declaration` is captured as a `TypeAlias` with the
+type it names in `aliasOf`; a protocol inheriting another protocol (`BlockModeWorker: CipherModeWorker`) now yields
+an `EXTENDS` edge because the base-class pass admits `Interface` symbols for Swift; a property accessor or
+initializer has no callable around it, so `ownersOf` falls back to the enclosing Swift type names and
+`enclosingClassOf` falls back to the owner name when it is a class in the file's own facts; a Swift mention with no
+receiver type resolves to a member the same file declares (guarded by the file's ambiguity set, so `Dup` declared
+twice still answers nothing); **operator syntax** (`additive`/`multiplicative`/`bitwise`/`comparison`/`equality`/
+`assignment`/`prefix` expressions' anonymous tokens and `infix_expression`'s `custom_operator`) is captured as a
+`METHOD_CALL` on the identifier left operand (`ghash.^`, `value.+=`), skipping plain `=` and prefix `&`.
+
+**2. The measurement.**
+
+| repo                        | language |   ours | precision / recall | competitor       | competitor findings | explained | oracle universe / dead | published rescued |
+| --------------------------- | -------- | -----: | ------------------ | ---------------- | ------------------: | --------- | ---------------------- | ----------------: |
+| `apple/swift-log`           | swift    |  **2** | null / null        | swiftlint 0.65.1 |               **5** | 2/2       | **6 / 0**              |            **22** |
+| `krzyzanowskim/CryptoSwift` | swift    | **19** | 1 / 1              | swiftlint 0.65.1 |              **29** | 14/16     | **54 / 1**             |           **345** |
+
+`apple/swift-log` row: `indexedMs 24110`, `nodes 2329`, `edges 3251`, `roots 134` (`published 79`, `test 55`),
+`considered 263`, `callEdges 370`, `oursDead 2`, `publishedRescued 22`; `comparison.agree 2 / oursOnly 0 /
+competitorOnly 2` (`withReaderLockVoid` `Locks.swift:280` and `withWriterLockVoid` `Locks.swift:286` agree with
+SwiftLint; the two remaining competitor-only claims `bootstrapInternal` `Logging.swift:692` and `withLockVoid`
+`Locks.swift:142` are live because the package's own tests call them), `agreement 1`; decidable and overall both read
+ours `correct 0 / wrong 0 / outside 2 / ambiguous 0 / missed 0` and competitor `correct 0 / wrong 0 / outside 4`.
+`krzyzanowskim/CryptoSwift` row: `indexedMs 53975`, `nodes 5214`, `edges 11063`, `roots 720` (`published 507`,
+`test 213`), `considered 1095`, `callEdges 2414`, `oursDead 19`, `publishedRescued 345`;
+`comparison.agree 11 / oursOnly 4 / competitorOnly 16`, `agreement 0.7333`; decidable and overall both read ours
+`correct 1 / wrong 0 / outside 14 / ambiguous 0 / missed 0` (precision 1, recall 1) and competitor `correct 1 /
+wrong 0 / outside 26` (precision 1, recall 1). Its four ours-only findings are outside the private-function universe
+(`BigUInt.swift:288 extract`, `Subtraction.swift:17 subtractWordReportingOverflow`, `Subtraction.swift:47
+subtractWord`, `UInt16+Extension.swift:24 init`); of SwiftLint's 16 extra unique rows, 9 are live declarations the
+product reaches, 5 are reachable from a published name and 2 are not considered live by either surface (14/16
+explained, over the gate's 50 % floor). Assertion load is **27 claims against 408 (6.6 %)**, under the 10 % ceiling;
+`dead-code-gate` prints `dead-code-gate: 12 corpora held to their floors`. Gate floors move to
+`'apple/swift-log': { findings: 2, ... }` and `'krzyzanowskim/CryptoSwift': { findings: 19, recall: 1,
+competitorMinimum: 29 }`.
+
+**3. Cases.** `swift-provider.test.ts` **93** (+6): a protocol function requirement captured as a member of its
+protocol; `typealias` with named type (generic alias unaliased and closure alias left without `aliasOf`); synthetic
+nameless protocol requirement and typealias; operator syntax captured on the identifier left operand (`^`, `!=`, `<=`,
+`&>>`, `+=`, `&`, unary `-`, corrected `!`/`!=` in parentheses) and a parenthesized left operand with no receiver
+plus custom `&+` while `=` and inout `&` are skipped; a synthetic operator expression without a token.
+`scope-resolution-swift.test.ts` **16** (+2): protocol inheritance emits `EXTENDS`; an untyped mention falls back to a
+same-file member (`copy`) while an ambiguous name (`write` declared twice) and an absent name are refused.
+`reachability.test.ts` **72** (+2): an internal Swift method stays alive only when a call names it (uncalled internal
+and private both dead); extension-owned external-protocol witness (`Collection.index`) stays alive while its private
+sibling is dead; `deinit`/`subscript` stay alive through their type; an exported Swift member is published and an
+uncallable property member is skipped; a comma-separated conformance list with an unknown protocol and empty entry is
+read. `a-second-swift-corpus-is-held-to-its-floor.test.ts` **6** (numbers updated to 19 findings, `callEdges 2414`,
+`considered 1095`, 16 competitor rows with 14 explained).
+
+**4. Gates.** `pnpm test:coverage` **1,365 files passed / 6 skipped (1,371)**, **26,035 tests passed / 48 skipped
+(26,083)**, lines 53,630/53,754 99.8 % · branches 38,614/39,304 98.2 % · functions 8,737/8,754 99.8 % · statements
+60,420/60,734 99.5 %; `coverage:per-file` green over **539 checked / 16 skipped / 1 recorded floor** (`swift.ts` 100
+lines / 96.59 branches, `scope-resolution.ts` 99.45 lines / 96.09 branches, `receiver-types.ts` 97.81 lines / 95.23
+branches, `reachability.ts` 100 lines / 96.47 branches). `pnpm build` 11/11; `pnpm typecheck` 18/18;
+`typecheck:tests:ratchet` **0 errors**; Prettier clean; `dead-code-gate` **12 corpora held** (assertion load 27 / 408 =
+6.6 %); `gate:wiring`, `gate:actions`, `gate:permissions`, `gate:corpus`, `gate:targets`, `docs:numbers`,
+`docs:code-sync`, `docs:status` green.
+
+**5. What did not move.** No model call and no benchmark re-read: AACR F1 0.4081 (P 0.4930 / R 0.3481) against the
+0.3739 floor and competitor same-LLM 0.2144; Martian title-repeat all-173 P 0.4070 / R 0.4046 / F1 0.4058 and
+Core-158 P 0.3895 / R 0.4241 / F1 0.4061 against floors 0.3858 / 0.3735 and competitor same-LLM 0.2591; EMSE 0.9827
+vs 0.8671. No default, feature flag or target moved.
+
+**6. Cost.** $0 — no LLM call; the two Swift checkouts are pinned and measured with the pinned Swift 6.0.3 toolchain,
+SwiftLint 0.65.1 and the `swift-syntax` 600.0.1 oracle already built from source.

@@ -564,17 +564,115 @@ function isGroovyRuntimeHook(node: GraphNode): boolean {
 }
 
 /**
- * Whether a node is a Swift member a call can reach but its owner cannot run: `private` or `fileprivate`.
+ * Whether a Swift member is `private` or `fileprivate` — a call can reach it but its owner cannot run it.
  *
- * **The visibility is the member's own.** An internal method of a published type is reachable from the module
- * and the owner edge keeps it alive; a private one is written for the type's own call sites, so the owner edge
- * reaching it hid every dead private method in the package. `Blowfish.reset` is the measured case.
+ * **The visibility is the member's own.** An internal method of a type is written for the module; a private one
+ * is written for the type's own call sites, so an owner edge reaching it hid every dead private method in the
+ * package. `Blowfish.reset` is the measured case.
  */
-function isSwiftPrivateMember(graph: KnowledgeGraph, nodeId: number): boolean {
-  const member = graph.nodes.get(nodeId);
-  if (member === undefined || !/^swift$/i.test(String(member.language ?? ''))) return false;
+function isSwiftPrivateMember(member: GraphNode): boolean {
   const visibility = String(member.properties['visibility'] ?? '');
   return visibility === 'private' || visibility === 'fileprivate';
+}
+
+/**
+ * Swift members the language itself invokes when their owner runs.
+ *
+ * `deinit` is called when the instance is destroyed and `subscript` by index syntax; neither has a call site the
+ * graph can see. A method that is not one of these runs only because some call site names it — the `HAS_METHOD`
+ * edge from a type to its own body is not a call, and reading it as one kept every internal helper of a used type
+ * alive (`UInt128.swift`'s operators on `krzyzanowskim/CryptoSwift@1.8.4` read live while no expression called them).
+ */
+function isSwiftImplicitlyRunMember(member: GraphNode): boolean {
+  return member.name === 'deinit' || member.name === 'subscript';
+}
+
+/**
+ * A Swift member kept alive by the `HAS_METHOD` edge into it.
+ *
+ * **A Swift member of a type that conforms to a protocol outside this checkout is called by code the graph does not
+ * contain.** `struct SecureBytes: Collection` runs `index(after:)` and `formIndex(after:)` when a generic algorithm
+ * walks it, and `extension BatchedCollectionIndex: Comparable` runs its `==` and `<` when values are compared; no
+ * local call site names them, and SwiftLint agrees they are not dead. A type that declares only in-module
+ * conformances has no such caller, so the rule reads the conformance list the declaration wrote.
+ */
+const SWIFT_EXTERNAL_PROTOCOL_WITNESSES: Readonly<Record<string, ReadonlySet<string>>> = {
+  Collection: new Set([
+    'startIndex',
+    'endIndex',
+    'index',
+    'formIndex',
+    'subscript',
+    'makeIterator',
+    'count',
+    'withContiguousStorageIfAvailable',
+  ]),
+  Sequence: new Set(['makeIterator', 'underestimatedCount', 'withContiguousStorageIfAvailable']),
+  IteratorProtocol: new Set(['next']),
+  Comparable: new Set(['==', '!=', '<', '<=', '>', '>=']),
+  Equatable: new Set(['==', '!=']),
+  Hashable: new Set(['==', 'hash']),
+  TextOutputStream: new Set(['write']),
+  TextOutputStreamable: new Set(['write']),
+  ExpressibleByArrayLiteral: new Set(['init']),
+  ExpressibleByIntegerLiteral: new Set(['init']),
+  ExpressibleByStringLiteral: new Set(['init']),
+  ExpressibleByBooleanLiteral: new Set(['init']),
+  ExpressibleByDictionaryLiteral: new Set(['init']),
+  ExpressibleByNilLiteral: new Set(['init']),
+  OptionSet: new Set(['init', 'rawValue']),
+  RawRepresentable: new Set(['init', 'rawValue']),
+  CaseIterable: new Set(['allCases']),
+  CustomStringConvertible: new Set(['description']),
+  CustomDebugStringConvertible: new Set(['debugDescription']),
+  Strideable: new Set(['distance', 'advanced']),
+  AdditiveArithmetic: new Set(['+', '-', 'zero']),
+};
+
+/** Protocol names each Swift type in the checkout declares, including those an `extension` writes. */
+function swiftConformances(graph: KnowledgeGraph): Map<string, Set<string>> {
+  const byType = new Map<string, Set<string>>();
+  for (const node of graph.nodes.values()) {
+    if (!/^swift$/i.test(String(node.language))) continue;
+    const declared = node.properties['baseClasses'] as string | undefined;
+    if (typeof declared !== 'string' || declared.length === 0) continue;
+    const known = byType.get(node.name) ?? new Set<string>();
+    for (const name of declared.split(',')) {
+      const trimmed = name.trim();
+      if (trimmed.length > 0) known.add(trimmed);
+    }
+    byType.set(node.name, known);
+  }
+  return byType;
+}
+
+/** A Swift member the language or an external protocol invokes when its owner runs. */
+function isSwiftImplicitlyRun(
+  owner: GraphNode,
+  member: GraphNode,
+  conformances: ReadonlyMap<string, Set<string>>,
+): boolean {
+  if (isSwiftImplicitlyRunMember(member)) return true;
+  const declared = conformances.get(owner.name);
+  if (declared === undefined) return false;
+  for (const protocol of declared) {
+    const witnesses = SWIFT_EXTERNAL_PROTOCOL_WITNESSES[protocol];
+    if (witnesses !== undefined && witnesses.has(member.name)) return true;
+  }
+  return false;
+}
+
+/**
+ * A Swift type-body member is not run by the type being reached: see {@link isSwiftImplicitlyRunMember}.
+ *
+ * Every other member runs because a call site reaches it, so its `HAS_METHOD` edge does not carry liveness — the
+ * owner edge from a published type kept every internal member alive and made the report miss 19 of SwiftLint's 29
+ * claims on `krzyzanowskim/CryptoSwift@1.8.4`.
+ */
+function isSwiftImplementationMember(graph: KnowledgeGraph, nodeId: number): boolean {
+  const member = graph.nodes.get(nodeId);
+  if (member === undefined || !/^swift$/i.test(String(member.language))) return false;
+  return !isSwiftImplicitlyRunMember(member);
 }
 
 /**
@@ -717,7 +815,7 @@ export function computeReachability(
     // Swift compiler oracle and SwiftLint both name it dead - the one decidable dead function in that package.
     // The exception is Swift alone: the other languages' committed corpora were measured with the owner edge
     // reaching every member, and a rule that moved them belongs to its own measurement.
-    if (type === EDGE_HAS_METHOD && isSwiftPrivateMember(graph, edge.targetId)) continue;
+    if (type === EDGE_HAS_METHOD && isSwiftImplementationMember(graph, edge.targetId)) continue;
     link(edge.sourceId, edge.targetId);
     if (BIDIRECTIONAL_EDGES.has(type)) link(edge.targetId, edge.sourceId);
   }
@@ -805,7 +903,7 @@ export function computeReachability(
   // `report.published`), a classification change that belongs to its own measurement rather than to this one.
   for (const [memberId, home] of members.classOf) {
     const member = graph.nodes.get(memberId);
-    if (String(member?.language ?? '').toLowerCase() !== 'swift') continue;
+    if (String(member?.language).toLowerCase() !== 'swift') continue;
     link(memberId, home.classId);
   }
 
@@ -815,13 +913,15 @@ export function computeReachability(
   // the published-member rule, but an internal member the extension adds is reached by the type's own body only
   // through this edge - and a `private`/`fileprivate` member still is not reached at all. Swift only: the graph
   // already carries this adjacency for the other languages.
+  const conformances = swiftConformances(graph);
   for (const [classId, memberIds] of members.byClass) {
     const owner = graph.nodes.get(classId);
-    if (String(owner?.language ?? '').toLowerCase() !== 'swift') continue;
+    if (owner === undefined || String(owner.language).toLowerCase() !== 'swift') continue;
     for (const memberId of memberIds) {
       const member = graph.nodes.get(memberId);
       if (member === undefined || !isCallable(member.label)) continue;
-      if (isSwiftPrivateMember(graph, memberId)) continue;
+      if (isSwiftPrivateMember(member)) continue;
+      if (!isSwiftImplicitlyRun(owner, member, conformances)) continue;
       link(classId, memberId);
     }
   }

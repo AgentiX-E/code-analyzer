@@ -30,6 +30,8 @@ interface NodeSpec {
   /** Set on a method whose `super` call reaches a base member declared outside the checkout. */
   externalBaseOverride?: boolean;
   visibility?: 'public' | 'internal' | 'private' | 'protected';
+  /** The parser stores the comma-joined base list under `baseClasses`, typed as an array on the shared record. */
+  baseClasses?: string;
   expect?: boolean;
   local?: boolean;
   override?: boolean;
@@ -59,6 +61,9 @@ function makeNode(spec: NodeSpec): GraphNode {
       ...(spec.exported === undefined ? {} : { exported: String(spec.exported) }),
       ...(spec.externalBaseOverride === true ? { externalBaseOverride: 'true' } : {}),
       ...(spec.visibility === undefined ? {} : { visibility: spec.visibility }),
+      ...(spec.baseClasses === undefined
+        ? {}
+        : { baseClasses: spec.baseClasses as unknown as string[] }),
       ...(spec.expect === true ? { expect: 'true' } : {}),
       ...(spec.isClosure === true ? { isClosure: 'true' } : {}),
       ...(spec.isExtension === true ? { isExtension: 'true' } : {}),
@@ -1601,7 +1606,7 @@ describe('a closure literal is not a dead named declaration', () => {
 describe('Swift reachability — private members, extensions and ownership', () => {
   const SWIFT = 'swift';
 
-  it('keeps an internal Swift method through its type and leaves a private one dead', () => {
+  it('keeps an internal Swift method only when a call names it and leaves the uncalled ones dead', () => {
     const cls = makeNode({
       name: 'AES',
       file: 'Sources/CryptoSwift/AES.swift',
@@ -1625,16 +1630,40 @@ describe('Swift reachability — private members, extensions and ownership', () 
       enclosingClass: 'AES',
       visibility: 'private',
     });
+    const unused = makeNode({
+      name: 'decrypt',
+      file: 'Sources/CryptoSwift/AES.swift',
+      label: 'Method',
+      language: SWIFT,
+      enclosingClass: 'AES',
+      visibility: 'internal',
+    });
+    const stored = makeNode({
+      name: 'stored',
+      file: 'Sources/CryptoSwift/AES.swift',
+      label: 'Variable',
+      language: SWIFT,
+      enclosingClass: 'AES',
+    });
+    const main = makeNode({
+      name: 'main',
+      file: 'Sources/CryptoSwift/main.swift',
+      language: SWIFT,
+    });
     const report = computeReachability(
       makeGraph(
-        [cls, internal, secret],
+        [cls, internal, secret, unused, stored, main],
         [
           { from: cls.id, to: internal.id, type: 'HAS_METHOD' },
           { from: cls.id, to: secret.id, type: 'HAS_METHOD' },
+          { from: cls.id, to: unused.id, type: 'HAS_METHOD' },
+          { from: cls.id, to: stored.id, type: 'HAS_METHOD' },
+          { from: main.id, to: internal.id, type: 'CALLS' },
         ],
       ),
+      { entryPoints: ['main'] },
     );
-    expect(report.dead.map((symbol) => symbol.name)).toEqual(['reset']);
+    expect(report.dead.map((symbol) => symbol.name)).toEqual(['reset', 'decrypt']);
   });
 
   it('lets the real Swift type own the members an extension adds', () => {
@@ -1651,9 +1680,10 @@ describe('Swift reachability — private members, extensions and ownership', () 
       label: 'Class',
       language: SWIFT,
       isExtension: true,
+      baseClasses: 'Collection',
     });
-    const helper = makeNode({
-      name: 'shiftedLeft',
+    const witness = makeNode({
+      name: 'index',
       file: 'Sources/CryptoSwift/BigUInt+Math.swift',
       label: 'Method',
       language: SWIFT,
@@ -1667,16 +1697,126 @@ describe('Swift reachability — private members, extensions and ownership', () 
       enclosingClass: 'BigUInt',
       visibility: 'private',
     });
+    const main = makeNode({
+      name: 'main',
+      file: 'Sources/CryptoSwift/main.swift',
+      language: SWIFT,
+    });
+    const other = makeNode({
+      name: 'other',
+      file: 'Sources/CryptoSwift/main.swift',
+      language: SWIFT,
+    });
     const report = computeReachability(
       makeGraph(
-        [type, extension, helper, secret],
+        [type, extension, witness, secret, main, other],
         [
-          { from: extension.id, to: helper.id, type: 'HAS_METHOD' },
+          { from: extension.id, to: witness.id, type: 'HAS_METHOD' },
           { from: extension.id, to: secret.id, type: 'HAS_METHOD' },
+          { from: main.id, to: other.id, type: 'CALLS' },
+        ],
+      ),
+      { entryPoints: ['main'] },
+    );
+    expect(report.dead.map((symbol) => symbol.name)).toEqual(['resetState']);
+  });
+
+  it('keeps a Swift external protocol witness alive and leaves an uncalled sibling dead', () => {
+    const bytes = makeNode({
+      name: 'SecureBytes',
+      file: 'Sources/CryptoSwift/SecureBytes.swift',
+      label: 'Struct',
+      language: SWIFT,
+      exported: true,
+      baseClasses: 'Collection, Mystery,, Equatable ',
+    });
+    const witness = makeNode({
+      name: 'index',
+      file: 'Sources/CryptoSwift/SecureBytes.swift',
+      label: 'Method',
+      language: SWIFT,
+      enclosingClass: 'SecureBytes',
+    });
+    const unused = makeNode({
+      name: 'unused',
+      file: 'Sources/CryptoSwift/SecureBytes.swift',
+      label: 'Method',
+      language: SWIFT,
+      enclosingClass: 'SecureBytes',
+    });
+    const published = makeNode({
+      name: 'api',
+      file: 'Sources/CryptoSwift/SecureBytes.swift',
+      label: 'Method',
+      language: SWIFT,
+      enclosingClass: 'SecureBytes',
+      exported: true,
+    });
+    const main = makeNode({
+      name: 'main',
+      file: 'Sources/CryptoSwift/main.swift',
+      language: SWIFT,
+    });
+    const other = makeNode({
+      name: 'other',
+      file: 'Sources/CryptoSwift/main.swift',
+      language: SWIFT,
+    });
+    const report = computeReachability(
+      makeGraph(
+        [bytes, witness, unused, published, main, other],
+        [
+          { from: bytes.id, to: witness.id, type: 'HAS_METHOD' },
+          { from: bytes.id, to: unused.id, type: 'HAS_METHOD' },
+          { from: bytes.id, to: published.id, type: 'HAS_METHOD' },
+          { from: main.id, to: other.id, type: 'CALLS' },
+        ],
+      ),
+      { entryPoints: ['main'] },
+    );
+    expect(report.dead.map((symbol) => symbol.name)).toEqual(['unused']);
+  });
+
+  it('keeps a Swift deinit and subscript alive through their type while an uncalled method stays dead', () => {
+    const cls = makeNode({
+      name: 'AES',
+      file: 'Sources/CryptoSwift/AES.swift',
+      label: 'Class',
+      language: SWIFT,
+      exported: true,
+    });
+    const deinit = makeNode({
+      name: 'deinit',
+      file: 'Sources/CryptoSwift/AES.swift',
+      label: 'Method',
+      language: SWIFT,
+      enclosingClass: 'AES',
+    });
+    const subscript = makeNode({
+      name: 'subscript',
+      file: 'Sources/CryptoSwift/AES.swift',
+      label: 'Method',
+      language: SWIFT,
+      enclosingClass: 'AES',
+    });
+    const unused = makeNode({
+      name: 'unused',
+      file: 'Sources/CryptoSwift/AES.swift',
+      label: 'Method',
+      language: SWIFT,
+      enclosingClass: 'AES',
+    });
+    const report = computeReachability(
+      makeGraph(
+        [cls, deinit, subscript, unused],
+        [
+          { from: cls.id, to: deinit.id, type: 'HAS_METHOD' },
+          { from: cls.id, to: subscript.id, type: 'HAS_METHOD' },
+          { from: cls.id, to: unused.id, type: 'HAS_METHOD' },
         ],
       ),
     );
-    expect(report.dead.map((symbol) => symbol.name)).toEqual(['resetState']);
+    expect(report.dead.map((symbol) => symbol.name)).toEqual(['unused']);
   });
 
   it('keeps the owner of a reached Swift member alive', () => {
@@ -1738,15 +1878,22 @@ describe('Swift reachability — private members, extensions and ownership', () 
       language: SWIFT,
       enclosingClass: 'Homeless',
     });
+    const main = makeNode({
+      name: 'main',
+      file: 'Sources/M/main.swift',
+      language: SWIFT,
+    });
     homeless.filePath = null;
     const report = computeReachability(
       makeGraph(
-        [proto, requirement, homeless, calc],
+        [proto, requirement, homeless, calc, main],
         [
           { from: proto.id, to: requirement.id, type: 'HAS_METHOD' },
           { from: homeless.id, to: calc.id, type: 'HAS_METHOD' },
+          { from: main.id, to: requirement.id, type: 'CALLS' },
         ],
       ),
+      { entryPoints: ['main'] },
     );
     expect(report.dead.some((symbol) => symbol.name === 'run')).toBe(false);
     expect(

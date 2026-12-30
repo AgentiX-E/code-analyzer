@@ -1014,3 +1014,127 @@ describe('SwiftProvider — remaining CryptoSwift branches', () => {
     expect(exposed.extractCalleeTextForTest(call)).toBe('a');
   });
 });
+
+describe('SwiftProvider — protocol requirements, typealiases and operator syntax', () => {
+  const provider = new SwiftProvider();
+
+  it('captures a protocol function requirement as a member of the protocol', () => {
+    const captures = provider.parse(
+      ['protocol Worker {', '  func encrypt(data: [UInt8]) -> [UInt8]', '}'].join('\n'),
+      'Worker.swift',
+    );
+    const requirement = captures.find(
+      (c) => c.tag === CAPTURE_TAGS.METHOD_DEF && c.name === 'encrypt',
+    );
+    expect(requirement).toBeDefined();
+    expect(requirement?.properties?.['enclosingClass']).toBe('Worker');
+    expect(requirement?.properties?.['filePath']).toBe('Worker.swift');
+    expect(requirement?.startLine).toBe(2);
+  });
+
+  it('captures a typealias with the type it names and leaves a closure alias unaliased', () => {
+    const captures = provider.parse(
+      [
+        'private typealias FactoryBox = ReplaceOnceBox<LogHandler>',
+        'typealias Plain = Int',
+        'typealias Callback = (Int) -> Void',
+      ].join('\n'),
+      'Logger.swift',
+    );
+    const alias = (name: string) =>
+      captures.find((c) => c.tag === CAPTURE_TAGS.TYPE_DEF && c.name === name);
+    expect(alias('FactoryBox')?.properties?.['aliasOf']).toBe('ReplaceOnceBox');
+    expect(alias('Plain')?.properties?.['aliasOf']).toBe('Int');
+    expect(alias('Callback')).toBeDefined();
+    expect(alias('Callback')?.properties?.['aliasOf']).toBeUndefined();
+  });
+
+  it('skips a synthetic protocol requirement or typealias that names nothing', () => {
+    const exposed = new TestableSwiftProvider();
+    expect(
+      exposed.walkAndCaptureForTest(makeNode('protocol_function_declaration', [], 'func')),
+    ).toEqual([]);
+    expect(
+      exposed.walkAndCaptureForTest(makeNode('typealias_declaration', [], 'typealias')),
+    ).toEqual([]);
+    expect(
+      exposed
+        .walkAndCaptureForTest(
+          makeNode('typealias_declaration', [makeNode('type_identifier', [], 'Empty')], 'Empty'),
+        )
+        .map((capture) => capture.name),
+    ).toEqual(['Empty']);
+  });
+
+  it('captures operator syntax as a call on the identifier left operand', () => {
+    const code = [
+      'func f(ghash: UInt128, other: UInt128) {',
+      '  _ = ghash ^ other',
+      '  _ = ghash == other',
+      '  _ = ghash != other',
+      '  _ = ghash <= other',
+      '  _ = ghash &>> other',
+      '  var value = ghash',
+      '  value += other',
+      '  _ = value & other',
+      '  _ = -value',
+      '  _ = foo(&value)',
+      '  let ok = !(ghash != other)',
+      '}',
+    ].join('\n');
+    const captures = provider.parse(code, 'Ops.swift');
+    const ops = captures.filter(
+      (c) => c.tag === CAPTURE_TAGS.METHOD_CALL && c.properties?.['operatorSyntax'] === 'true',
+    );
+    const at = (line: number) =>
+      ops.filter((c) => c.startLine === line).map((c) => ({ name: c.name, text: c.text }));
+    expect(at(2)).toEqual([{ name: '^', text: 'ghash.^' }]);
+    expect(at(4)).toEqual([{ name: '!=', text: 'ghash.!=' }]);
+    expect(at(5)).toEqual([{ name: '<=', text: 'ghash.<=' }]);
+    expect(at(6)).toEqual([{ name: '&>>', text: 'ghash.&>>' }]);
+    expect(at(8)).toEqual([{ name: '+=', text: 'value.+=' }]);
+    expect(at(9)).toEqual([{ name: '&', text: 'value.&' }]);
+    expect(at(10)).toEqual([{ name: '-', text: 'value.-' }]);
+    expect(at(12)).toEqual([{ name: '!=', text: 'ghash.!=' }]);
+    expect(
+      ops.every(
+        (c) => c.properties?.['receiver'] === 'ghash' || c.properties?.['receiver'] === 'value',
+      ),
+    ).toBe(true);
+  });
+
+  it('omits a receiver that is not a plain identifier and skips non-operator tokens', () => {
+    const code = [
+      'func f(a: Int, b: Int, c: Int, x: inout Int) {',
+      '  _ = (a + b) + c',
+      '  _ = a &+ b',
+      '  _ = f(a: 1, b: 2, c: 3, x: &x)',
+      '  var y = a',
+      '  y = b',
+      '}',
+    ].join('\n');
+    const captures = provider.parse(code, 'Ops.swift');
+    const ops = captures.filter(
+      (c) => c.tag === CAPTURE_TAGS.METHOD_CALL && c.properties?.['operatorSyntax'] === 'true',
+    );
+    const paren = ops.find((c) => c.text === '+');
+    expect(paren).toBeDefined();
+    expect(paren?.properties?.['receiver']).toBeUndefined();
+    expect(ops.some((c) => c.name === '&+')).toBe(true);
+    expect(ops.some((c) => c.name === '=')).toBe(false);
+  });
+
+  it('skips a synthetic operator expression that carries no operator token', () => {
+    const exposed = new TestableSwiftProvider();
+    expect(
+      exposed.walkAndCaptureForTest(
+        makeNode('infix_expression', [makeNode('simple_identifier', [], 'a')], 'a'),
+      ),
+    ).toEqual([]);
+    expect(
+      exposed.walkAndCaptureForTest(
+        makeNode('prefix_expression', [makeNode('simple_identifier', [], 'a')], 'a'),
+      ),
+    ).toEqual([]);
+  });
+});

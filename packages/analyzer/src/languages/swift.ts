@@ -13,6 +13,21 @@ import type { UnifiedCapture } from '@code-analyzer/shared';
 const SWIFT_EXTENSIONS = ['.swift'];
 const SWIFT_GLOBS = ['**/*.swift'];
 
+/** Expression nodes whose anonymous operator token invokes a Swift operator declaration. */
+const SWIFT_OPERATOR_EXPRESSIONS = new Set([
+  'additive_expression',
+  'multiplicative_expression',
+  'bitwise_operation',
+  'comparison_expression',
+  'equality_expression',
+  'assignment',
+  'prefix_expression',
+]);
+
+/** Operator tokens that can be declared as functions, in the order Swift writes them. */
+const SWIFT_OPERATOR_TOKEN =
+  /^(?:===|!==|<<=|>>=|==|!=|<=|>=|<<|>>|\+=|-=|\*=|\/=|%=|&=|\|=|\^=|\+|-|\*|\/|%|&|\||\^|<|>|~|!)$/;
+
 export class SwiftProvider extends TreeSitterBaseProvider {
   readonly language = 'swift';
   readonly displayName = 'Swift';
@@ -449,6 +464,104 @@ export class SwiftProvider extends TreeSitterBaseProvider {
             });
           }
         }
+      }
+    }
+
+    // **An operator declaration is invoked by syntax, not by name.** `a == b`, `a ^ b`, `a & b`, `a >> b` and
+    // `a += b` call `static func ==`, `^`, `&`, `>>` and `+=` in Swift, and a walk that reads only `call_expression`
+    // never sees the call: every operator declared beside its uses in `UInt128.swift` read dead while GCM's
+    // `ghash ^ self.eky0` ran it. The operator token is an anonymous child of the expression node, so the capture is
+    // written as a method call on the left operand the source wrote (`ghash.^`), which the resolver reads through
+    // the same receiver-type arm as any other member call.
+    else if (SWIFT_OPERATOR_EXPRESSIONS.has(nodeType) || nodeType === 'infix_expression') {
+      const all = namedChildrenOf(node);
+      const named = new Set(all);
+      const tokens: string[] = [];
+      // **A custom operator is a named `custom_operator` child; a built-in one is an anonymous token.** `a != b`
+      // on a type that declares `static func !=` is parsed as `infix_expression` with a `custom_operator`, while
+      // `a != b` on `Int` is `equality_expression` with the token inline - both spell a call to the same function.
+      const custom = all.find((child) => child.type === 'custom_operator');
+      if (custom !== undefined) tokens.push(custom.text.trim());
+      for (const child of childrenOf(node)) {
+        if (named.has(child) || child.childCount !== 0) continue;
+        const token = child.text.trim();
+        if (SWIFT_OPERATOR_TOKEN.test(token)) tokens.push(token);
+      }
+      if (tokens.length > 0) {
+        const operands = all.filter((child) => child.type !== 'custom_operator');
+        const left = operands[0]?.text ?? '';
+        const receiver = /^[A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*$/.test(left) ? left : undefined;
+        for (const token of tokens) {
+          // **A plain `=` is assignment syntax and a prefix `&` is an inout argument**, not overloadable operators.
+          if (token === '=' || (nodeType === 'prefix_expression' && token === '&')) continue;
+          captures.push({
+            tag: CAPTURE_TAGS.METHOD_CALL,
+            text: receiver === undefined ? token : `${receiver}.${token}`,
+            startLine: node.startPosition.row + 1,
+            endLine: node.endPosition.row + 1,
+            startByte: node.startIndex,
+            endByte: node.endIndex,
+            name: token,
+            properties: {
+              filePath: this.filePath,
+              callType: 'method',
+              operatorSyntax: 'true',
+              ...(receiver === undefined ? {} : { receiver }),
+            },
+          });
+        }
+      }
+    }
+
+    // **A protocol requirement is a declaration of the contract, and the call target of every witness through it.**
+    // `CipherModeWorker` requires `mutating func encrypt(block:)` and `BlockModeWorker` requires `blockSize`; the
+    // provider captured the protocol and none of its requirements, so a call on a protocol-typed value resolved to
+    // nothing and each witness (`ECBModeWorker.encrypt`, `CBCModeWorker.decrypt`, ...) was kept alive only because
+    // the type that declares it happened to be reached. The requirement is a `Method` member of the protocol: the
+    // resolver finds it in the protocol's class index, and reachability joins it to every witness through the
+    // existing `EXTENDS`/`IMPLEMENTS` slot rule.
+    else if (nodeType === 'protocol_function_declaration') {
+      const nameNode = this.findNamedChild(node, 'simple_identifier');
+      if (nameNode !== null && nameNode.text.length > 0) {
+        captures.push({
+          tag: CAPTURE_TAGS.METHOD_DEF,
+          text: sourceText,
+          startLine: nameNode.startPosition.row + 1,
+          endLine: node.endPosition.row + 1,
+          startByte: nameNode.startIndex,
+          endByte: nameNode.endIndex,
+          name: nameNode.text,
+          properties: { filePath: this.filePath, ...this.swiftOwnerFacts(node) },
+        });
+      }
+    }
+
+    // **A typealias is a name for a type, and a receiver typed by the alias has the aliased type's members.**
+    // `private typealias FactoryBox = ReplaceOnceBox<...>` types `LoggingSystem._factory`, so `self._factory.replace`
+    // named a type the class map does not hold and the whole lock path of `apple/swift-log@1.6.3` read dead. The
+    // resolver already follows aliases a file declares; Swift emitted none.
+    else if (nodeType === 'typealias_declaration') {
+      const nameNode = this.findNamedChild(node, 'type_identifier');
+      if (nameNode !== null && nameNode.text.length > 0) {
+        let target: string | undefined;
+        for (const child of namedChildrenOf(node)) {
+          if (child === nameNode) continue;
+          target = this.swiftTypeNameOfNode(child);
+          if (target !== undefined) break;
+        }
+        captures.push({
+          tag: CAPTURE_TAGS.TYPE_DEF,
+          text: sourceText,
+          startLine: nameNode.startPosition.row + 1,
+          endLine: node.endPosition.row + 1,
+          startByte: nameNode.startIndex,
+          endByte: nameNode.endIndex,
+          name: nameNode.text,
+          properties: {
+            filePath: this.filePath,
+            ...(target === undefined ? {} : { aliasOf: target }),
+          },
+        });
       }
     }
 
@@ -934,10 +1047,12 @@ export class SwiftProvider extends TreeSitterBaseProvider {
       ) {
         return undefined;
       }
-      if (parent.type === 'class_declaration') {
-        const keyword = this.swiftTypeKeyword(parent);
-        if (keyword === 'extension') {
-          return this.swiftExtensionTargetName(parent)?.text;
+      if (parent.type === 'class_declaration' || parent.type === 'protocol_declaration') {
+        if (parent.type === 'class_declaration') {
+          const keyword = this.swiftTypeKeyword(parent);
+          if (keyword === 'extension') {
+            return this.swiftExtensionTargetName(parent)?.text;
+          }
         }
         const direct = this.findNamedChild(parent, 'type_identifier');
         if (direct !== null) return direct.text;

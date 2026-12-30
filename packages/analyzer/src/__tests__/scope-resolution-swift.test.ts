@@ -940,4 +940,122 @@ describe('ScopeResolutionPhase — Swift extension methods, type paths and const
       ),
     ).toBe(true);
   });
+
+  it('records a Swift protocol inheriting another protocol as an EXTENDS edge', async () => {
+    const store = seedGraph(
+      [
+        makeNode(
+          160,
+          'Interface',
+          'CipherModeWorker',
+          'Logging.CipherModeWorker',
+          DECL,
+          {},
+          [1, 30],
+        ),
+        makeNode(
+          161,
+          'Interface',
+          'BlockModeWorker',
+          'Logging.BlockModeWorker',
+          DECL,
+          { baseClasses: 'CipherModeWorker' },
+          [1, 30],
+        ),
+      ],
+      { [`project:${PROJ}:Logging.BlockModeWorker`]: 161 },
+      { [DECL]: 1 },
+    );
+    const decl = makeParsed(
+      DECL,
+      [
+        makeSymbol('Interface', 'CipherModeWorker', 'Logging.CipherModeWorker'),
+        makeSymbol('Interface', 'BlockModeWorker', 'Logging.BlockModeWorker', {
+          baseClasses: 'CipherModeWorker',
+        }),
+      ],
+      [],
+    );
+    const { edges } = await run(store, [decl]);
+    expect(
+      edges.some(
+        (edge) => edge.sourceId === 161 && edge.targetId === 160 && edge.type === 'EXTENDS',
+      ),
+    ).toBe(true);
+  });
+
+  it('falls back to a same-file member for an untyped mention and refuses an ambiguous name', async () => {
+    const LOCAL = `${MODULE}/Mention.swift`;
+    const store = seedGraph(
+      [
+        makeNode(170, 'Struct', 'Storage', 'Logging.Storage', LOCAL, {}, [1, 20]),
+        makeNode(
+          171,
+          'Method',
+          'copy',
+          'Logging.Storage.copy',
+          LOCAL,
+          { enclosingClass: 'Storage' },
+          [5, 15],
+        ),
+        makeNode(172, 'Class', 'First', 'Logging.First', LOCAL, {}, [25, 40]),
+        makeNode(
+          173,
+          'Method',
+          'write',
+          'Logging.First.write',
+          LOCAL,
+          { enclosingClass: 'First' },
+          [30, 38],
+        ),
+        makeNode(174, 'Class', 'Second', 'Logging.Second', LOCAL, {}, [42, 58]),
+        makeNode(
+          175,
+          'Method',
+          'write',
+          'Logging.Second.write',
+          LOCAL,
+          { enclosingClass: 'Second' },
+          [48, 56],
+        ),
+        makeNode(176, 'Function', 'use', 'Logging.use', LOCAL, {}, [60, 90]),
+      ],
+      { [`project:${PROJ}:Logging.use`]: 176 },
+      { [LOCAL]: 1 },
+    );
+    const local = makeParsed(
+      LOCAL,
+      [
+        makeSymbol('Struct', 'Storage', 'Logging.Storage', {}, [1, 20]),
+        makeSymbol(
+          'Method',
+          'copy',
+          'Logging.Storage.copy',
+          { enclosingClass: 'Storage' },
+          [5, 15],
+        ),
+        makeSymbol('Class', 'First', 'Logging.First', {}, [25, 40]),
+        makeSymbol('Method', 'write', 'Logging.First.write', { enclosingClass: 'First' }, [30, 38]),
+        makeSymbol('Class', 'Second', 'Logging.Second', {}, [42, 58]),
+        makeSymbol(
+          'Method',
+          'write',
+          'Logging.Second.write',
+          { enclosingClass: 'Second' },
+          [48, 56],
+        ),
+        makeSymbol('Function', 'use', 'Logging.use', {}, [60, 90]),
+      ],
+      [
+        makeRef(LOCAL, 'copy', 70, { argumentCount: 0, receiver: '$0' }),
+        makeRef(LOCAL, 'write', 71, { argumentCount: 0, receiver: '$0' }),
+        makeRef(LOCAL, 'missing', 72, { argumentCount: 0, receiver: '$0' }),
+      ],
+    );
+    const { edges } = await run(store, [local]);
+    const mentions = edges.filter((edge) => edge.sourceId === 176 && edge.type === 'ACCESSES');
+    expect(mentions.some((edge) => edge.targetId === 171)).toBe(true);
+    expect(mentions.some((edge) => edge.targetId === 173 || edge.targetId === 175)).toBe(false);
+    expect(mentions.some((edge) => edge.properties?.['sourceLine'] === 72)).toBe(false);
+  });
 });

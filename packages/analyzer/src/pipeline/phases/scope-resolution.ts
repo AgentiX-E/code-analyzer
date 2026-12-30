@@ -1590,7 +1590,16 @@ export class ScopeResolutionPhase implements ExecutablePhase {
             const locals = localTargetsOf(name, sourceLine);
             if (locals.length > 0) return locals;
             const moduleSymbol = swiftModuleSymbolOf(name, parsedFile.filePath);
-            return moduleSymbol === undefined ? [] : [moduleSymbol];
+            if (moduleSymbol !== undefined) return [moduleSymbol];
+            // **A name written in one file that no receiver typed still names a declaration in that file.** A
+            // closure body's `$0.replaceUnderlying(…)` and a local `stream.write(…)` written before the local's
+            // type is stated name members the file declares; the module lookup answers top-level declarations only,
+            // so the mention found nothing and both methods read dead on `apple/swift-log@1.6.3`. The same-file
+            // index keeps the first of two declarations under one name, so an ambiguous name answers nothing here
+            // as it does everywhere else.
+            if (ambiguousNames.get(parsedFile.filePath)?.has(name) === true) return [];
+            const sameFile = fileSymbolIndex.get(parsedFile.filePath)?.get(name);
+            return sameFile === undefined ? [] : [sameFile];
           }
           // **A mention written as `self._get_file_stream` names `_get_file_stream`.** The Python provider files an
           // attribute use with its full dotted text — `stream_factory=self._get_file_stream` arrived here as
@@ -1696,13 +1705,22 @@ export class ScopeResolutionPhase implements ExecutablePhase {
          * `callables` is sorted narrowest first, so the order this produces is the order a scope is read in: a local
          * of the method before a field of its class, and a lambda's binding before either if one ever files it.
          */
-        const ownersOf = (line: number): string[] =>
-          callables
+        const ownersOf = (line: number): string[] => {
+          const owners = callables
             .filter((symbol) => symbol.startLine <= line && symbol.endLine >= line)
             .map(
               (symbol) =>
                 `${ownerKeyOf(containerOf(symbol), symbol.name)}\u0000${String(symbol.startLine)}`,
             );
+          // **A Swift property accessor or initializer is code the type runs with no callable around it.** A setter's
+          // body (`public var handler: any LogHandler { set { self._storage.copy() } }`) has no enclosing function,
+          // so the owner chain was empty and `self` resolved to nothing. The enclosing type is the scope that keeps
+          // `self` there, innermost first.
+          if (owners.length === 0 && parsedFile.language === 'swift') {
+            return swiftEnclosingTypeNamesAt(parsedFile.filePath, line);
+          }
+          return owners;
+        };
 
         /**
          * The types a call's arguments hold, or `undefined` when it passes no name or a name whose type nobody states.
@@ -2798,7 +2816,14 @@ export class ScopeResolutionPhase implements ExecutablePhase {
           if (
             symbol.kind === 'Class' ||
             (parsedFile.language === 'swift' &&
-              (symbol.kind === 'Struct' || symbol.kind === 'Enum'))
+              (symbol.kind === 'Struct' ||
+                symbol.kind === 'Enum' ||
+                // **A Swift protocol inherited from another protocol is a conformance edge too.** `BlockModeWorker:
+                // CipherModeWorker` names `baseClasses` in the graph, but the edge pass admitted only Class, Struct
+                // and Enum, so the contracts a protocol refines had no `EXTENDS` link: the requirement node a call
+                // resolved to and the witness that implements it stood in two unrelated hierarchies and every
+                // `encrypt`/`decrypt` of a mode worker read dead.
+                symbol.kind === 'Interface'))
           ) {
             const baseClasses = symbol.properties['baseClasses'] as string | undefined;
             if (baseClasses) {
