@@ -552,10 +552,11 @@ jobs:
 
   swift:
     name: SwiftLint's UnusedDeclaration and the Swift compiler's parser, on swift-log
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-24.04
     # **Forty-five minutes.** The Swift 6.0.3 toolchain is a 750 MB download, the `swift-syntax` oracle is built from
     # source, and the package is compiled once so SwiftLint's SourceKit index can read a compiler log. The measured
-    # package is `Sources/Logging`: 4 files and 6 private and fileprivate functions in the oracle's universe.
+    # package is `Sources/Logging`: 4 files and 6 private and fileprivate functions in the oracle's universe. The
+    # runner is 24.04 because SwiftLint's SourceKit-enabled dynamic binary needs GLIBC 2.38.
     timeout-minutes: 45
 
     steps:
@@ -582,11 +583,11 @@ jobs:
       - name: Install the Swift toolchain
         run: |
           set -euo pipefail
-          curl -fsSL "https://download.swift.org/swift-6.0.3-release/ubuntu2204/swift-6.0.3-RELEASE/swift-6.0.3-RELEASE-ubuntu22.04.tar.gz" -o swift.tar.gz
+          curl -fsSL "https://download.swift.org/swift-6.0.3-release/ubuntu2404/swift-6.0.3-RELEASE/swift-6.0.3-RELEASE-ubuntu24.04.tar.gz" -o swift.tar.gz
           sha256sum swift.tar.gz | tee -a "$GITHUB_STEP_SUMMARY"
           tar xzf swift.tar.gz
           rm swift.tar.gz
-          echo "$GITHUB_WORKSPACE/swift-6.0.3-RELEASE-ubuntu22.04/usr/bin" >> "$GITHUB_PATH"
+          echo "$GITHUB_WORKSPACE/swift-6.0.3-RELEASE-ubuntu24.04/usr/bin" >> "$GITHUB_PATH"
 
       - name: Install SwiftLint
         run: |
@@ -594,13 +595,15 @@ jobs:
           mkdir -p benchmarks/tools/swiftlint
           curl -fsSL "https://github.com/realm/SwiftLint/releases/download/${SWIFTLINT_VERSION}/swiftlint_linux_amd64.zip" -o swiftlint.zip
           unzip -q swiftlint.zip -d benchmarks/tools/swiftlint
+          # **The dynamic binary is the one with SourceKit**, which `swiftlint analyze` needs. It requires GLIBC 2.38
+          # and GLIBCXX 3.4.32, so the job runs on ubuntu-24.04; the archive's static build disables SourceKit.
           chmod +x benchmarks/tools/swiftlint/swiftlint
           benchmarks/tools/swiftlint/swiftlint version
 
       - name: Build the Swift oracle
         run: |
           set -euo pipefail
-          export PATH="$GITHUB_WORKSPACE/swift-6.0.3-RELEASE-ubuntu22.04/usr/bin:$PATH"
+          export PATH="$GITHUB_WORKSPACE/swift-6.0.3-RELEASE-ubuntu24.04/usr/bin:$PATH"
           # **The compiler's own parser, built from the pinned `swift-syntax` edition.** The source is the package
           # under `scripts/deadcode-oracle-swift`; the binary is what `SWIFT_ORACLE_BIN` points the measurement at.
           swift build -c release --package-path scripts/deadcode-oracle-swift
@@ -618,7 +621,7 @@ jobs:
       - name: Compile swift-log for the index SwiftLint reads
         run: |
           set -euo pipefail
-          export PATH="$GITHUB_WORKSPACE/swift-6.0.3-RELEASE-ubuntu22.04/usr/bin:$PATH"
+          export PATH="$GITHUB_WORKSPACE/swift-6.0.3-RELEASE-ubuntu24.04/usr/bin:$PATH"
           swift_log_dir=$(ls -d benchmarks/corpora/swift-log-* | head -1)
           cd "$swift_log_dir"
           # **The compiler log is what `swiftlint analyze` indexes.** It is written outside the corpus directory, so
@@ -634,10 +637,10 @@ jobs:
           SWIFT_ORACLE_BIN: ${{ github.workspace }}/scripts/deadcode-oracle-swift/.build/release/deadcode-oracle-swift
           # **SourceKit is loaded from the toolchain's own lib directory.** Without it `swiftlint analyze` reports
           # `Loading libsourcekitdInProc.so failed` and exits, which the measurement refuses rather than scoring zero.
-          LINUX_SOURCEKIT_LIB_PATH: ${{ github.workspace }}/swift-6.0.3-RELEASE-ubuntu22.04/usr/lib
+          LINUX_SOURCEKIT_LIB_PATH: ${{ github.workspace }}/swift-6.0.3-RELEASE-ubuntu24.04/usr/lib
         run: |
           set -euo pipefail
-          export PATH="$GITHUB_WORKSPACE/swift-6.0.3-RELEASE-ubuntu22.04/usr/bin:$PATH"
+          export PATH="$GITHUB_WORKSPACE/swift-6.0.3-RELEASE-ubuntu24.04/usr/bin:$PATH"
           swift_log_dir=$(ls -d benchmarks/corpora/swift-log-* | head -1)
           npx tsx scripts/dead-code-quality.ts \
             --repo "apple/swift-log=$swift_log_dir@Sources/Logging" \
