@@ -37365,7 +37365,7 @@ and Groovy jars.
 `scripts/deadcode-oracle-swift/`, a SwiftPM executable pinned to `swift-syntax` 600.0.1 whose `SwiftParser` walks
 every `.swift` file under the package, takes **private / fileprivate functions that are neither `override` nor an
 operator** as the decidable universe, and counts every identifier token spelling a name (minus the declaration's own
-name token) as a reference. The workflow gains a `swift` job on `ubuntu-22.04` (45-minute ceiling: Swift 6.0.3
+name token) as a reference. The workflow gains a `swift` job on `ubuntu-24.04` (45-minute ceiling: Swift 6.0.3
 toolchain, SwiftLint 0.65.1, the oracle built in release, the package compiled once so `swiftlint analyze` reads a
 real compiler log, `LINUX_SOURCEKIT_LIB_PATH` pointing at the toolchain's own `lib`); the merge now requires **11
 corpora / 7 languages**; the gate holds `apple/swift-log` at 0 findings with `competitorMinimum: 5` and requires a
