@@ -287,6 +287,8 @@ describe('the type of the object a call is written on', () => {
       via: 'thisField',
     });
     expect(receiverTypeOf(at(['Holder.run']), 'this.store.missing')).toBeUndefined();
+    // A hop whose callee is not an identifier is not a member name a declaration can answer for.
+    expect(receiverTypeOf(at(['Holder.run']), 'this.store.bad-name()')).toBeUndefined();
     expect(receiverTypeOf(at(['Holder.run']), 'this.index.inner')).toBeUndefined();
   });
 
@@ -1732,6 +1734,8 @@ describe('the element of a collection, which is the type argument it writes', ()
     expect(elementTypeName('Array<Leaf>')).toBe('Leaf');
     // Two type arguments are a pair, and a container that holds nothing a call can be written on holds no element.
     expect(elementTypeName('Map<String, Leaf>')).toBeUndefined();
+    // A single-argument container spelling with a second top-level argument is a malformed pair, not an element.
+    expect(elementTypeName('List<String, Leaf>')).toBeUndefined();
     expect(elementTypeName('List<String>')).toBeUndefined();
     expect(elementTypeName('List')).toBeUndefined();
   });

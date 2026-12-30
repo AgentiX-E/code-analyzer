@@ -210,7 +210,7 @@ function declarationScope(
 
 /** Whether a declaration is a type, which is the difference between a member scope and a local one. */
 function isTypeLabel(kind: NodeLabel): boolean {
-  return kind === 'Class' || kind === 'Interface' || kind === 'Enum';
+  return kind === 'Class' || kind === 'Struct' || kind === 'Interface' || kind === 'Enum';
 }
 
 /**
@@ -276,6 +276,7 @@ const CONTAINER_KINDS: ReadonlySet<NodeLabel> = new Set<NodeLabel>([
   'Method',
   'Constructor',
   'Class',
+  'Struct',
   'Interface',
   'Enum',
 ]);
@@ -285,10 +286,12 @@ const RESOLVABLE_KINDS: ReadonlySet<NodeLabel> = new Set<NodeLabel>([
   'Function',
   'Method',
   'Class',
+  'Struct',
   'Constructor',
   'Interface',
   'Enum',
   'TypeAlias',
+  'Trait',
 ]);
 
 /**
@@ -606,11 +609,13 @@ export class ScopeResolutionPhase implements ExecutablePhase {
         if (
           node.label === 'Function' ||
           node.label === 'Class' ||
+          node.label === 'Struct' ||
           node.label === 'Method' ||
           node.label === 'Interface' ||
           node.label === 'Enum' ||
           node.label === 'TypeAlias' ||
-          node.label === 'Constructor'
+          node.label === 'Constructor' ||
+          node.label === 'Trait'
         ) {
           // Store by qualified name (precise)
           qnameIndex.set(node.qualifiedName, { nodeId: node.id, label: node.label });
@@ -901,6 +906,107 @@ export class ScopeResolutionPhase implements ExecutablePhase {
           ),
         );
       }
+
+      /**
+       * **A Swift module is a target directory, not a folder of files.** `Sources/<Target>/…` is one module, and a
+       * file in `Sources/CryptoSwift/BlockMode/` names a type declared in `Sources/CryptoSwift/` with no import at
+       * all. `classInPackageOf` asks for the same directory, which is right for Java's flat packages and wrong
+       * for Swift's nested target folders, so this index answers the module question: every type the target
+       * declares, refused when two declarations share the name.
+       */
+      const swiftModuleOf = (file: string): string | undefined => {
+        const normalized = file.replace(/\\/g, '/');
+        for (const root of ['/Sources/', '/Tests/']) {
+          const at = normalized.indexOf(root);
+          if (at < 0) continue;
+          const rest = normalized.slice(at + root.length);
+          const target = rest.split('/')[0] ?? '';
+          if (target.length === 0) return undefined;
+          return normalized.slice(0, at + root.length + target.length);
+        }
+        return undefined;
+      };
+      const swiftTypeIndex = new Map<string, Map<string, Resolved | 'ambiguous'>>();
+      const swiftTypeOf = (name: string, file: string): Resolved | undefined => {
+        const module = swiftModuleOf(file);
+        if (module === undefined) return undefined;
+        let index = swiftTypeIndex.get(module);
+        if (index === undefined) {
+          index = new Map();
+          for (const node of ctx.graph!.nodes.values()) {
+            const nodeFile = node.properties?.['filePath'];
+            if (typeof nodeFile !== 'string' || !nodeFile.endsWith('.swift')) continue;
+            if (swiftModuleOf(nodeFile) !== module) continue;
+            // **An extension and a nested type are not module-level type declarations.** `extension Lock` is the
+            // same type its file already declares under that name, and a nested `Outer.Inner` is named through its
+            // outer type; admitting either into the target namespace either shadows the declaration or makes every
+            // lookup of the name ambiguous.
+            if (node.properties?.['isExtension'] === 'true') continue;
+            if (node.properties?.['enclosingClass'] !== undefined) continue;
+            if (
+              node.label !== 'Class' &&
+              node.label !== 'Interface' &&
+              node.label !== 'Enum' &&
+              node.label !== 'Struct'
+            )
+              continue;
+            const existing = index.get(node.name);
+            if (existing === undefined)
+              index.set(node.name, { nodeId: node.id, label: node.label });
+            else if (existing !== 'ambiguous' && existing.nodeId !== node.id)
+              index.set(node.name, 'ambiguous');
+          }
+          swiftTypeIndex.set(module, index);
+        }
+        const found = index.get(name);
+        return found === undefined || found === 'ambiguous' ? undefined : found;
+      };
+      /**
+       * A Swift top-level declaration in the target module a file is written in.
+       *
+       * **Swift has no imports inside a module.** Every file under `Sources/<Target>/` shares one namespace, so
+       * `Lock.swift`'s `internal final class Lock` and `Logging.swift`'s `private let lock: Lock` name the same
+       * declaration with no import between them. The type map above answers a type position; a call or a mention
+       * needs the top-level functions and values too, and the lookup refuses a name two declarations hold — the
+       * same ambiguity rule every other scope in this resolver applies.
+       */
+      const swiftModuleIndex = new Map<string, Map<string, Resolved | 'ambiguous'>>();
+      const swiftModuleSymbolOf = (name: string, file: string): Resolved | undefined => {
+        const module = swiftModuleOf(file);
+        if (module === undefined) return undefined;
+        let index = swiftModuleIndex.get(module);
+        if (index === undefined) {
+          index = new Map();
+          for (const node of ctx.graph!.nodes.values()) {
+            const nodeFile = node.properties?.['filePath'];
+            if (typeof nodeFile !== 'string' || !nodeFile.endsWith('.swift')) continue;
+            if (swiftModuleOf(nodeFile) !== module) continue;
+            if (node.properties?.['enclosingClass'] !== undefined) continue;
+            if (node.properties?.['isExtension'] === 'true') continue;
+            if (node.properties?.['local'] === 'true') continue;
+            if (
+              node.label !== 'Function' &&
+              node.label !== 'Class' &&
+              node.label !== 'Struct' &&
+              node.label !== 'Enum' &&
+              node.label !== 'Interface' &&
+              node.label !== 'TypeAlias' &&
+              node.label !== 'Variable'
+            ) {
+              continue;
+            }
+            const existing = index.get(node.name);
+            if (existing === undefined) {
+              index.set(node.name, { nodeId: node.id, label: node.label });
+            } else if (existing !== 'ambiguous' && existing.nodeId !== node.id) {
+              index.set(node.name, 'ambiguous');
+            }
+          }
+          swiftModuleIndex.set(module, index);
+        }
+        const found = index.get(name);
+        return found === undefined || found === 'ambiguous' ? undefined : found;
+      };
 
       /**
        * A Kotlin top-level declaration in the package directory a file is written in.
@@ -1282,6 +1388,11 @@ export class ScopeResolutionPhase implements ExecutablePhase {
               target = kotlinTopLevelSymbolOf(resolved, parsedFile.filePath);
             }
           }
+          // **Swift's module is the target directory, and a mention crosses files with no import.** A type
+          // annotation, a static member access and a plain name all resolve through the same target namespace.
+          if (target === undefined && parsedFile.language === 'swift') {
+            target = swiftModuleSymbolOf(resolved, parsedFile.filePath);
+          }
           return target === undefined ? [] : [target];
         };
 
@@ -1306,7 +1417,11 @@ export class ScopeResolutionPhase implements ExecutablePhase {
           }
           const enclosingClass = parsedFile.symbols.find(
             (symbol) =>
-              symbol.kind === 'Class' &&
+              (symbol.kind === 'Class' ||
+                symbol.kind === 'Struct' ||
+                symbol.kind === 'Interface' ||
+                symbol.kind === 'Enum' ||
+                symbol.kind === 'Trait') &&
               symbol.startLine <= ref.sourceLine &&
               symbol.endLine >= ref.sourceLine,
           );
@@ -1876,6 +1991,14 @@ export class ScopeResolutionPhase implements ExecutablePhase {
               }
             }
 
+            // **A Swift call names a declaration of the same target with no import.** The type map answers a
+            // type position; a bare call `ReadWriteLock()` or `StdioOutputStream(file:flushMode:)` names a type
+            // declared in a sibling folder of the module, and the same-file arm cannot see across files.
+            if (!target && parsedFile.language === 'swift' && ref.receiver === undefined) {
+              target = swiftModuleSymbolOf(ref.targetName, parsedFile.filePath);
+              if (target !== undefined) arm = 'package';
+            }
+
             // **The global-name arm is gone, and its measurement is why.** It resolved an own-scope call to a name
             // declared once in the whole graph, in another file, and it existed because nothing else could reach a
             // method inherited from a base class - which is what the `inherited` arm above now does with evidence
@@ -2195,7 +2318,11 @@ export class ScopeResolutionPhase implements ExecutablePhase {
 
         // Process class inheritance (EXTENDS edges)
         for (const symbol of parsedFile.symbols) {
-          if (symbol.kind === 'Class') {
+          if (
+            symbol.kind === 'Class' ||
+            (parsedFile.language === 'swift' &&
+              (symbol.kind === 'Struct' || symbol.kind === 'Enum'))
+          ) {
             const baseClasses = symbol.properties['baseClasses'] as string | undefined;
             if (baseClasses) {
               for (const baseClass of baseClasses
@@ -2228,6 +2355,13 @@ export class ScopeResolutionPhase implements ExecutablePhase {
                 // `classInPackageOf` is the same lookup the call arms already use under `packageScope`.
                 if (!target && PACKAGE_SCOPED.has(parsedFile.language)) {
                   target = classInPackageOf(classIndex, parsedFile.filePath, baseClass)?.declared;
+                }
+                // **A Swift protocol or superclass in the same target needs no import.** `struct CBC: BlockMode`
+                // names a protocol declared in a sibling folder of the target, and without this edge the
+                // conformance relation is absent from the graph: the protocol's requirements and every conforming
+                // member read dead.
+                if (!target && parsedFile.language === 'swift') {
+                  target = swiftTypeOf(baseClass, parsedFile.filePath);
                 }
                 if (target) {
                   const sourceQname = `project:${ctx.projectId}:${symbol.qualifiedName}`;

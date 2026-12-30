@@ -37355,3 +37355,106 @@ vs 0.8671. No default, feature flag or target moved.
 
 **7. Cost.** $0 — no LLM call; the second checkout is fetched at a pinned tag and measured with the pinned CodeNarc
 and Groovy jars.
+
+### 435 R-366 (2026-12-30): dead code measured in a seventh language — Swift on `apple/swift-log@1.6.3`
+
+**1. What changed.** Story 10's dead-code measurement adds **Swift** as the seventh language: the pinned checkout
+`apple/swift-log@1.6.3` (`Sources/Logging`, 4 files, 2,285 lines; tarball sha256
+`5eaed6614cfaad882b8a0b5cb5d2177b533056b469ba431ad3f375193d370b70`), measured against **SwiftLint 0.65.1**
+(`unused_declaration`, `include_public_and_open: false`) and against a third reader that shares nothing with either —
+`scripts/deadcode-oracle-swift/`, a SwiftPM executable pinned to `swift-syntax` 600.0.1 whose `SwiftParser` walks
+every `.swift` file under the package, takes **private / fileprivate functions that are neither `override` nor an
+operator** as the decidable universe, and counts every identifier token spelling a name (minus the declaration's own
+name token) as a reference. The workflow gains a `swift` job on `ubuntu-22.04` (45-minute ceiling: Swift 6.0.3
+toolchain, SwiftLint 0.65.1, the oracle built in release, the package compiled once so `swiftlint analyze` reads a
+real compiler log, `LINUX_SOURCEKIT_LIB_PATH` pointing at the toolchain's own `lib`); the merge now requires **11
+corpora / 7 languages**; the gate holds `apple/swift-log` at 0 findings with `competitorMinimum: 5` and requires a
+corpus for `swift`. `benchmarks/dead-code.json` carries the merged record; `scripts/deadcode-oracle-swift/.build/`
+is ignored.
+
+**2. Seven product defects the checkout exposed.**
+
+| #   | symptom on `swift-log` / `CryptoSwift`                                                                                                                       | root cause                                                                                                                                                                                              | repair                                                                                                                                                                                                                                                                                   |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | methods of a type were `Function` nodes and a type did not hold them                                                                                         | `function_declaration` was always tagged `FUNCTION_DEF` in the Swift provider, and `parse.ts` only let `Class`/`Interface`/`Enum` holders take `HAS_METHOD`; a `struct`'s methods had no owner          | a function inside a type is tagged `METHOD_DEF` while a top-level function stays `FUNCTION_DEF`; `parse.ts` admits `Struct` as a type holder; the reachability owner labels include `Struct`                                                                                             |
+| 2   | `private let lock = ReadWriteLock()` stated no type, so `lock.withReaderLock()` resolved nowhere                                                             | the property walker read only an explicit `type_annotation`; Swift's common `= Type()` initialiser spelling was ignored                                                                                 | `swiftPropertyTypeName` falls back to `childForFieldName('value')` when it is a `call_expression` whose callee is an uppercase identifier; the type is recorded in `fieldTypes` / `localTypes` for `receiver-types`                                                                      |
+| 3   | a sibling file's top-level function or value called by bare name was unresolved: Swift has no import inside a module                                         | scope resolution had no Swift module namespace — only a per-file index and qname lookup                                                                                                                 | `swiftModuleOf` (`Sources/<Target>/`, `Tests/<Target>/`) + `swiftModuleSymbolOf` index top-level functions, types, typealiases and variables per target; a bare call/mention in swift walks it and refuses a name two declarations hold; members, extensions and locals are excluded     |
+| 4   | `struct X: Proto` / `class C: Base` named in another file resolved to nothing, so conformance and inheritance edges were missing                             | the inheritance arm had package-scoped lookup for JVM languages only                                                                                                                                    | `swiftTypeOf(name, file)` indexes module-level `Class`/`Struct`/`Enum`/`Interface` nodes per target (refusing duplicates, skipping extensions and nested `enclosingClass` nodes); the inheritance arm uses it for Swift                                                                  |
+| 5   | a public member reached from a test kept its own node alive while the internal `struct` declaring it was reported dead; `stdout` / `FlushMode` were findings | `HAS_METHOD` only runs type → member; nothing linked a reached member back to its owner; Swift's publication rule was the generic one                                                                   | `computeReachability` links a **Swift** member to its owning class (`members.classOf`), admits `Struct` owners, skips `isExtension` nodes, treats `Sources/<Target>/` as published, and reads Swift publication as `exported === 'true'` or a protocol requirement that is not `private` |
+| 6   | `public extension Logger { func … }` left its methods `exported=false`                                                                                       | the extension's access modifier is written on the extension, not on each member                                                                                                                         | `checkExported` answers true when a member has no visibility modifier of its own and sits inside a `public` / `open` (or `@inlinable public`) extension; an explicit `private`/`internal` member still wins                                                                              |
+| 7   | CryptoSwift files with `#if` blocks parsed with broken brace pairing, and `ERROR` subtrees produced captures                                                 | tree-sitter-swift parses `#if/#elseif/#else/#endif` as directives that break block structure, and the walker descended into error nodes; line numbers were read from the node start instead of the name | `sanitizeSource` blanks conditional-compilation directives with equal-length spaces; `walkAndCapture` returns at `ERROR`; declaration `startLine` is the name token's row; `isActor` / `filePath` are recorded on captures                                                               |
+
+On `apple/swift-log` the product reports **0 findings** while SwiftLint reports **5**; all 5 (two overloads of
+`Logging.swift`'s `internal static bootstrapInternal`, and `Locks.swift`'s `withLockVoid`, `withReaderLockVoid`,
+`withWriterLockVoid`) are internal helpers called by the package's own tests or public API, so they sit outside the
+decidable universe (private/fileprivate functions) and 4/4 distinct names are explained. The comparison keys
+findings by `file::name`, so the two `bootstrapInternal` overloads collapse into one `competitorOnly` row:
+`competitorTotal 5`, `competitorOnly 4`.
+
+**3. The measurement.** `apple/swift-log` row: `indexedMs 19332`, `nodes 2221`, `edges 3011`, `roots 99` (`published
+44`, `test 55`), `considered 213`, `callEdges 317`, `oursDead 0`, `publishedRescued 29`; oracle universe **6**, **0
+oracle-dead**; `competitor swiftlint 0.65.1` **5** findings; `comparison.agree 0 / oursOnly 0 / competitorOnly 4`;
+decidable and overall both read ours `correct 0 / wrong 0 / outside 0` (precision / recall null) and competitor
+`correct 0 / wrong 0 / outside 4` (precision / recall null). Assertion load across eleven corpora is **6 claims
+against 379 (1.6 %)**; gate prints `dead-code-gate: 11 corpora held to their floors`.
+
+| repo              | language |  ours | precision / recall | competitor       | competitor findings | explained | oracle universe / dead | published rescued |
+| ----------------- | -------- | ----: | ------------------ | ---------------- | ------------------: | --------- | ---------------------- | ----------------: |
+| `apple/swift-log` | swift    | **0** | null / null        | swiftlint 0.65.1 |               **5** | 4/4       | **6 / 0**              |            **29** |
+
+**A second checkout was measured and deliberately kept out of the gate.** `CryptoSwift/CryptoSwift@1.8.4`
+(`Sources/CryptoSwift`, 113 files, 58 private/fileprivate functions in the oracle's universe, 1 oracle-dead:
+`Blowfish.swift:349 reset`) is the diagnostic evidence for the repairs above: the product fell from **244** findings
+before the fixes to **44** with **232 published declarations rescued** (`nodes 4542`, `edges 7232`, `roots 522`
+`published 309 / test 213`, `considered 854`, `callEdges 1047`), SwiftLint reports **29**, `agree 7 / oursOnly 26 /
+competitorOnly 20` (agreement 0.212). Over the 54-entry decidable universe the oracle marks one dead declaration,
+which SwiftLint finds (precision 1 / recall 1, 26 outside) while the product misses it (precision 0 / recall 0,
+`wrong 2 / outside 31 / missed 1`). It is not in the gate because a 44-finding public surface needs triage case by
+case — protocols' associated types and operator overloads that the product does not model as dead candidates are
+what most of the 29 SwiftLint rows name — and a gate that admits it must first decide each row; that work is the
+next Swift iteration, not a reason to lower a floor today.
+
+**4. Cases.** `swift-provider.test.ts` **76** tests (was 69, +7): a generic annotation `Box<Int>` records `box` as
+`Box`; `Foo.bar()` and `make()` record no field type; conflicting duplicate fields/locals drop the key while
+same-type duplicates keep it; top-level functions and methods expose `localTypes`; parameters without a name or type
+are skipped; `open` / `@inlinable public` extensions export their members; synthetic nodes exercise
+`argumentCountOf` and the `undefined` property-scope arm. New
+`packages/analyzer/src/__tests__/scope-resolution-swift.test.ts` (7): sibling-file type/function/variable resolution
+with no import; ambiguity refusal and out-of-target files answering nothing; `Tests/<Target>/` as its own module; a
+type mention in `USES_TYPE`; a struct's method resolved by a bare call; two module-index cases covering every
+top-level label, duplicate and out-of-target names, extension/nested/member/local filters, and inheritance through
+the type map with duplicates refused, extensions and nested types skipped, and cross-target / non-Swift files
+ignored. New `tests/unit/scripts/a-swift-finding-is-read-from-swiftlint-json.test.ts` (6): the rule filter, the
+column-to-name extraction for identifiers and operators, bracket scanning around a report array, `assertCompetitorRan`
+accepting exit 2 and refusing a crash, and the version banner. `a-hand-verified-finding-is-not-a-decidable-error.test.ts`
+**9** (+1): a record with no Swift corpus is rejected; the fixture includes the Swift row (4 competitor-only rows,
+`competitorTotal 5`, `callEdges 317`, `considered 213`). New E2E
+`tests/e2e/a-swift-package-resolves-its-module-and-keeps-reached-types-live.test.ts` (1): a `Sources/Demo` package
+with a public `Logger` holding a private `ReadWriteLock`, a sibling `Lock.swift` struct, an orphan type and a test
+file — the pipeline finishes with no phase errors, `Logger.log` calls `withReaderLock` across files, `fieldTypes` holds
+`{"lock":"ReadWriteLock"}`, `Logger` and `ReadWriteLock` are live while `Orphan` and its private method and uncalled
+`run()` are findings, and `logger`/`log` are published roots. `parse.test.ts` **6** (+1): a provider without the taint
+interface contributes no taint and reports a per-file non-Error message as its string; `receiver-types.test.ts` **152**
+(+2 branches): a malformed `List<String, Leaf>` states no element, and a hop whose callee is not an identifier
+answers nothing. `language-support-matrix.test.ts` **601**: the Swift fixture gains
+`public func echo(widget: Widget) -> Widget` and `docs/language-support.md`'s Swift column reads ✅ for Method
+Definitions, Declared Type Facts, Declared Return Types and Type-Position References.
+
+**5. Gates.** `pnpm test:coverage` (Node 22.23.4) **1,364 files passed / 6 skipped (1,370)**, **25,995 tests passed /
+48 skipped (26,043)**, lines 53,251/53,375 99.8 % · branches 38,145/38,813 98.3 % · functions 8,695/8,710 99.8 % ·
+statements 59,950/60,251 99.5 %; `coverage:per-file` green over **539 checked / 16 skipped / 1 recorded floor**
+(`swift.ts` 96.86 / 99.05 branches / lines, `scope-resolution.ts` 96.63, `reachability.ts` 95.45, `parse.ts` 100,
+`receiver-types.ts` 95.35). Two files the ratchet exposed on this branch were closed with real cases, not floors:
+`parse.ts` branch 90.90 % → **100 %** and `receiver-types.ts` 94.79 % → **95.35 %**. `pnpm build` 11/11;
+`pnpm typecheck` 18/18; `typecheck:tests:ratchet` **0 errors**; Prettier clean; `dead-code-gate` **11 corpora held**
+(assertion load 6 / 379 = 1.6 %); `gate:wiring`, `gate:actions` (493 refs / 30 repos / 112 workflows),
+`gate:permissions` (112 workflows, 30 job-level writes), `gate:corpus` (2 pinned / 4 live / 2 superseded / 2 remote,
+370 artifacts), `gate:targets` green.
+
+**6. What did not move.** No model call and no benchmark re-read: AACR F1 0.4081 (P 0.4930 / R 0.3481) against the
+0.3739 floor and competitor same-LLM 0.2144; Martian title-repeat all-173 P 0.4070 / R 0.4046 / F1 0.4058 and
+Core-158 P 0.3895 / R 0.4241 / F1 0.4061 against floors 0.3858 / 0.3735 and competitor same-LLM 0.2591; EMSE 0.9827
+vs 0.8671. No default, feature flag or target moved.
+
+**7. Cost.** $0 — no LLM call; the Swift checkout is fetched at a pinned tag and measured with the pinned Swift 6.0.3
+toolchain, SwiftLint 0.65.1 and a `swift-syntax` oracle built from source.

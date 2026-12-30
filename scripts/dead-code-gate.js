@@ -107,6 +107,13 @@ const FLOORS = {
   // text reader that read `//Override class file version` as a `class` declaration named `file`.
   // `competitorMinimum: 0` is the observed count; `assertCompetitorRan` still refuses a CodeNarc run that crashed.
   'spockframework/spock': { findings: 0, recall: null, confirmed: 0, competitorMinimum: 0 },
+  // **Swift measured with SwiftLint 0.65.1's `unused_declaration` on `apple/swift-log@1.6.3` (`Sources/Logging`, 4
+  // files, 6 private and fileprivate functions in the oracle's universe).** The compiler-parser oracle and the
+  // product both report zero dead private declarations. SwiftLint reports five internal helpers — `bootstrapInternal`
+  // twice, `withLockVoid`, `withReaderLockVoid`, `withWriterLockVoid` — which are outside the private/fileprivate
+  // universe and every one of which the package's own tests call, so the product's executed surface (tests are
+  // roots) keeps them alive while SwiftLint, which lints `Sources/` alone, does not see those calls.
+  'apple/swift-log': { findings: 0, recall: null, confirmed: 0, competitorMinimum: 5 },
 };
 
 /**
@@ -130,6 +137,7 @@ const VERIFIED = {
   'square/okio': [],
   'apache/groovy': [],
   'spockframework/spock': [],
+  'apple/swift-log': [],
 };
 
 /** The competitor must have run at all: a crashed tool is not a tool that found nothing. */
@@ -148,7 +156,15 @@ function check(artifact) {
     return messages;
   }
   const languages = new Set(rows.map((row) => String(row.language)));
-  for (const language of ['python', 'typescript', 'javascript', 'java', 'kotlin', 'groovy']) {
+  for (const language of [
+    'python',
+    'typescript',
+    'javascript',
+    'java',
+    'kotlin',
+    'groovy',
+    'swift',
+  ]) {
     if (!languages.has(language)) {
       messages.push(`no corpus was measured for ${language}: that language is unmeasured`);
     }

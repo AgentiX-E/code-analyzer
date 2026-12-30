@@ -284,6 +284,7 @@ export class ParsePhase implements ExecutablePhase {
                 const heldByType =
                   holder !== undefined &&
                   (holder.label === 'Class' ||
+                    holder.label === 'Struct' ||
                     holder.label === 'Interface' ||
                     holder.label === 'Enum');
                 builder.addEdge(

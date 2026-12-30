@@ -1,11 +1,16 @@
 {
-  "measuredAt": "2026-12-29T18:44:44.543Z",
-  "languages": ["groovy", "java", "javascript", "kotlin", "python", "typescript"],
+  "measuredAt": "2026-12-30T00:03:21.453Z",
+  "languages": ["groovy", "java", "javascript", "kotlin", "python", "swift", "typescript"],
   "corpora": [
     {
       "repo": "apache/groovy",
       "package": "subprojects/groovy-ginq/src/main/groovy",
       "language": "groovy"
+    },
+    {
+      "repo": "apple/swift-log",
+      "package": "Sources/Logging",
+      "language": "swift"
     },
     {
       "repo": "colinhacks/zod",
@@ -53,7 +58,7 @@
       "language": "kotlin"
     }
   ],
-  "comment": "Story 10 measured against the reference dead-code tool of each language \u2014 vulture for Python, ts-prune for TypeScript and JavaScript, PMD 7 (UnusedPrivateMethod) for Java, detekt 1.23.8 (UnusedPrivateMember) for Kotlin, CodeNarc 3.6.0 (UnusedPrivateMethod) for Groovy \u2014 on the same checkouts, the same package and the same universe. Both sides are scored over the oracle's decidable universe and nothing else: private functions for Python and Kotlin, module-scope declarations for TypeScript and JavaScript, private methods for Java, with a re-export from the package entry counting as publication. Claims outside that universe are neither right nor wrong and are reported as `outside`. The public half is reported as the disagreement it is, with the root that keeps each symbol alive.",
+  "comment": "Story 10 measured against the reference dead-code tool of each language — vulture for Python, ts-prune for TypeScript and JavaScript, PMD 7 (UnusedPrivateMethod) for Java, detekt 1.23.8 (UnusedPrivateMember) for Kotlin, CodeNarc 3.6.0 (UnusedPrivateMethod) for Groovy, SwiftLint 0.65.1 (UnusedDeclaration) for Swift — on the same checkouts, the same package and the same universe. Both sides are scored over the oracle's decidable universe and nothing else: private functions for Python, Kotlin and Swift, module-scope declarations for TypeScript and JavaScript, private methods for Java, with a re-export from the package entry counting as publication. Claims outside that universe are neither right nor wrong and are reported as `outside`. The public half is reported as the disagreement it is, with the root that keeps each symbol alive.",
   "rows": [
     {
       "repo": "apache/groovy",
@@ -138,6 +143,104 @@
           "missed": 0,
           "precision": 1,
           "recall": 1
+        }
+      }
+    },
+    {
+      "repo": "apple/swift-log",
+      "package": "Sources/Logging",
+      "language": "swift",
+      "indexedMs": 19332,
+      "nodes": 2221,
+      "edges": 3011,
+      "roots": 99,
+      "rootsByKind": {
+        "published": 44,
+        "test": 55
+      },
+      "considered": 213,
+      "callEdges": 317,
+      "oursDead": 0,
+      "publishedRescued": 29,
+      "competitor": "swiftlint",
+      "competitorVersion": "0.65.1",
+      "competitorTotal": 5,
+      "comparison": {
+        "agree": 0,
+        "oursOnly": 0,
+        "competitorOnly": 4,
+        "agreement": null
+      },
+      "rows": {
+        "agree": [],
+        "oursOnly": [],
+        "competitorOnly": [
+          {
+            "file": "Sources/Logging/Logging.swift",
+            "line": 692,
+            "name": "bootstrapInternal",
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
+          },
+          {
+            "file": "Sources/Logging/Locks.swift",
+            "line": 142,
+            "name": "withLockVoid",
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
+          },
+          {
+            "file": "Sources/Logging/Locks.swift",
+            "line": 280,
+            "name": "withReaderLockVoid",
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
+          },
+          {
+            "file": "Sources/Logging/Locks.swift",
+            "line": 286,
+            "name": "withWriterLockVoid",
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
+          }
+        ]
+      },
+      "decidable": {
+        "universe": 6,
+        "oracleDead": 0,
+        "ours": {
+          "correct": 0,
+          "wrong": 0,
+          "outside": 0,
+          "ambiguous": 0,
+          "missed": 0,
+          "precision": null,
+          "recall": null
+        },
+        "competitor": {
+          "correct": 0,
+          "wrong": 0,
+          "outside": 4,
+          "ambiguous": 0,
+          "missed": 0,
+          "precision": null,
+          "recall": null
+        }
+      },
+      "overall": {
+        "ours": {
+          "correct": 0,
+          "wrong": 0,
+          "outside": 0,
+          "ambiguous": 0,
+          "missed": 0,
+          "precision": null,
+          "recall": null
+        },
+        "competitor": {
+          "correct": 0,
+          "wrong": 0,
+          "outside": 4,
+          "ambiguous": 0,
+          "missed": 0,
+          "precision": null,
+          "recall": null
         }
       }
     },
@@ -3004,6 +3107,20 @@
       "competitorPrecision": 1,
       "competitorRecall": 1
     },
+    "apple/swift-log": {
+      "language": "swift",
+      "package": "Sources/Logging",
+      "findings": 0,
+      "published": 29,
+      "oracleUniverse": 6,
+      "oracleDead": 0,
+      "precision": null,
+      "recall": null,
+      "competitor": "swiftlint",
+      "competitorFindings": 5,
+      "competitorPrecision": null,
+      "competitorRecall": null
+    },
     "colinhacks/zod": {
       "language": "typescript",
       "package": "src",
@@ -3102,20 +3219,6 @@
       "competitorPrecision": 0,
       "competitorRecall": null
     },
-    "square/okio": {
-      "language": "kotlin",
-      "package": "okio/src/commonMain/kotlin",
-      "findings": 0,
-      "published": 81,
-      "oracleUniverse": 13,
-      "oracleDead": 0,
-      "precision": null,
-      "recall": null,
-      "competitor": "detekt",
-      "competitorFindings": 0,
-      "competitorPrecision": null,
-      "competitorRecall": null
-    },
     "spockframework/spock": {
       "language": "groovy",
       "package": "spock-core/src/main/groovy",
@@ -3129,12 +3232,25 @@
       "competitorFindings": 0,
       "competitorPrecision": null,
       "competitorRecall": null
+    },
+    "square/okio": {
+      "language": "kotlin",
+      "package": "okio/src/commonMain/kotlin",
+      "findings": 0,
+      "published": 81,
+      "oracleUniverse": 13,
+      "oracleDead": 0,
+      "precision": null,
+      "recall": null,
+      "competitor": "detekt",
+      "competitorFindings": 0,
+      "competitorPrecision": null,
+      "competitorRecall": null
     }
   },
   "assertionLoad": {
     "ours": 6,
-    "competitor": 374,
-    "ratio": 0.016042780748663103
-  },
-  "spockMeasuredAt": "2026-12-29T18:44:44.543Z"
+    "competitor": 379,
+    "ratio": 0.0158311345646438
+  }
 }

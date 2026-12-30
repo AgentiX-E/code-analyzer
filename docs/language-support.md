@@ -28,7 +28,7 @@ claim about a grammar.
 | Feature                      | TypeScript | JavaScript | Python | Go  | Java | Kotlin | C#  | Rust | PHP | Ruby | C/C++ | Swift | Dart | Lua | Scala | Zig | Elixir | ArkTS | Groovy | Bash |  R  | Svelte |
 | ---------------------------- | :--------: | :--------: | :----: | :-: | :--: | :----: | :-: | :--: | :-: | :--: | :---: | :---: | :--: | :-: | :---: | :-: | :----: | :---: | :----: | :--: | :-: | :----: |
 | **Function Definitions**     |     ✅     |     ✅     |   ✅   | ✅  |  ✅  |   ✅   | ✅  |  ✅  | ✅  |  ✅  |  ✅   |  ✅   |  ✅  | ✅  |  ✅   | ✅  |   ✅   |  ✅   |   ✅   |  ✅  | ✅  |   ✅   |
-| **Method Definitions**       |     ✅     |     ✅     |   ✅   | ✅  |  ✅  |   ✅   | ✅  |  —   | ✅  |  ✅  |   —   |   —   |  —   | N/A |   —   |  —  |  N/A   |  ✅   |   ✅   | N/A  | N/A |   —    |
+| **Method Definitions**       |     ✅     |     ✅     |   ✅   | ✅  |  ✅  |   ✅   | ✅  |  —   | ✅  |  ✅  |   —   |  ✅   |  —   | N/A |   —   |  —  |  N/A   |  ✅   |   ✅   | N/A  | N/A |   —    |
 | **Class Definitions**        |     ✅     |     ✅     |   ✅   | N/A |  ✅  |   ✅   | ✅  | N/A  | ✅  |  ✅  |  ✅   |  ✅   |  ✅  | N/A |  ✅   | N/A |  N/A   |  ✅   |   ✅   | N/A  | ✅  |   —    |
 | **Interface Definitions**    |     ✅     |    N/A     |  N/A   | ✅  |  ✅  |   ✅   | ✅  |  ✅  | ✅  | N/A  |  N/A  |  ✅   | N/A  | N/A |  N/A  | N/A |  N/A   |  ✅   |   ✅   | N/A  | N/A |  N/A   |
 | **Enum Definitions**         |     ✅     |    N/A     |   ✅   | N/A |  ✅  |   ✅   | ✅  |  ✅  | ✅  | N/A  |  ✅   |  ✅   |  ✅  | N/A |   —   | ✅  |  N/A   |  ✅   |   ✅   | N/A  | N/A |  N/A   |
@@ -42,14 +42,14 @@ claim about a grammar.
 | **Constructor Detection**    |     ✅     |     ✅     |   ✅   | N/A |  ✅  |  N/A   | ✅  | N/A  | ✅  |  ✅  |  ✅   |   —   |  —   | N/A |   —   | N/A |  N/A   |  ✅   |   ✅   | N/A  | N/A |   —    |
 | **Docstrings/JSDoc**         |     ✅     |     ✅     |   ✅   | ✅  |  ✅  |   ✅   | ✅  |  ✅  | ✅  |  ✅  |  ✅   |  ✅   |  ✅  | ✅  |  ✅   | ✅  |   ✅   |  ✅   |   ✅   |  ✅  | ✅  |   —    |
 | **Function Calls**           |     ✅     |     ✅     |   ✅   | ✅  |  ✅  |   ✅   | ✅  |  ✅  | ✅  |  ✅  |  ✅   |  ✅   |  ✅  | ✅  |  ✅   | ✅  |   ✅   |  ✅   |   ✅   |  ✅  | ✅  |   —    |
-| **Declared Type Facts**      |     ✅     |     —      |   ✅   |  —  |  ✅  |   ✅   |  —  |  —   |  —  |  —   |   —   |   —   |  —   |  —  |   —   |  —  |   —    |  ✅   |   ✅   | N/A  | N/A |   —    |
-| **Declared Return Types**    |     ✅     |     —      |   ✅   |  —  |  ✅  |   ✅   |  —  |  —   |  —  |  —   |   —   |   —   |  —   |  —  |   —   |  —  |   —    |  ✅   |   ✅   | N/A  | N/A |   —    |
+| **Declared Type Facts**      |     ✅     |     —      |   ✅   |  —  |  ✅  |   ✅   |  —  |  —   |  —  |  —   |   —   |  ✅   |  —   |  —  |   —   |  —  |   —    |  ✅   |   ✅   | N/A  | N/A |   —    |
+| **Declared Return Types**    |     ✅     |     —      |   ✅   |  —  |  ✅  |   ✅   |  —  |  —   |  —  |  —   |   —   |  ✅   |  —   |  —  |   —   |  —  |   —    |  ✅   |   ✅   | N/A  | N/A |   —    |
 | **Parameter Arity**          |     ✅     |     —      |   ✅   |  —  |  ✅  |   ✅   |  —  |  —   |  —  |  —   |   —   |   —   |  —   |  —  |   —   |  —  |   —    |  ✅   |   ✅   | N/A  | N/A |   —    |
 | **Package-Qualified Names**  |     —      |     —      |   —    |  —  |  ✅  |   —    |  —  |  —   |  —  |  —   |   —   |   —   |  —   |  —  |   —   |  —  |   —    |   —   |   ✅   |  —   |  —  |   —    |
 | **Abstract Classes**         |     ✅     |    N/A     |   —    |  —  |  ✅  |   —    |  —  |  —   |  —  |  —   |   —   |   —   |  —   |  —  |   —   |  —  |   —    |  ✅   |   ✅   | N/A  | N/A |  N/A   |
 | **Class Expressions**        |     ✅     |     —      |   —    |  —  |  —   |   —    |  —  |  —   |  —  |  —   |   —   |   —   |  —   |  —  |   —   |  —  |   —    |  ✅   |   —    | N/A  | N/A |  N/A   |
 | **Type Aliases**             |     ✅     |    N/A     |   —    |  —  |  —   |   —    |  —  |  —   |  —  |  —   |   —   |   —   |  —   |  —  |   —   |  —  |   —    |  ✅   |   —    | N/A  | N/A |   —    |
-| **Type-Position References** |     ✅     |     —      |   ✅   |  —  |  ✅  |   ✅   |  —  |  —   |  —  |  —   |   —   |   —   |  —   |  —  |   —   |  —  |   —    |  ✅   |   ✅   | N/A  | N/A |   —    |
+| **Type-Position References** |     ✅     |     —      |   ✅   |  —  |  ✅  |   ✅   |  —  |  —   |  —  |  —   |   —   |  ✅   |  —   |  —  |   —   |  —  |   —    |  ✅   |   ✅   | N/A  | N/A |   —    |
 | **Member Alias Bindings**    |     ✅     |     ✅     |   —    |  —  |  —   |   —    |  —  |  —   |  —  |  —   |   —   |   —   |  —   |  —  |   —   |  —  |   —    |  ✅   |   —    |  —   |  —  |   —    |
 | **Lexical `this`**           |     ✅     |     ✅     |  N/A   |  —  |  ✅  |   —    |  —  |  —   |  —  |  —   |   —   |   —   |  —   |  —  |   —   |  —  |   —    |  ✅   |   ✅   |  —   |  —  |   —    |
 | **Deferred Calls (`::`)**    |     —      |     —      |   —    |  —  |  ✅  |   —    |  —  |  —   |  —  |  —   |   —   |   —   |  —   |  —  |   —   |  —  |   —    |   —   |   ✅   |  —   |  —  |  N/A   |
@@ -420,10 +420,10 @@ corpora: `colinhacks/zod` **1 finding → 0** (its ceiling is 0), `redis/ioredis
 `_Orphan`, named by nothing — stay in it. Reverting the three providers makes it fail on `expected 0 to be greater than
 0`; that is what keeps it from being a test of the fixtures.
 
-**What is still not covered** is stated rather than implied: no other provider emits type references, so a class named
-only in a type position is still reported dead in C#, Rust, Go, Swift, Scala and the rest. The corpora that hold the
-dead-code gate are Python and TypeScript, which is why the gate is green; the JVM and Python providers closing it is a
-claim about those four languages and this table's other thirteen columns say `—` for exactly that reason.
+**What is still not covered** is stated rather than implied: the providers that emit type references are the JVM ones,
+Python and Swift (R-366), so a class named only in a type position is still reported dead in C#, Rust, Go, Scala and the
+rest. The corpora that hold the dead-code gate include Python, TypeScript, the JVM languages, JavaScript and Swift,
+which is why the gate is green; this table's other columns say `—` for exactly that reason.
 
 ## Kotlin: the calls and the signatures one walk forgot
 

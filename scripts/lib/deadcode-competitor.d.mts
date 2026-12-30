@@ -62,3 +62,19 @@ export function parseCodeNarcFindings(output: string): CodeNarcFinding[];
 
 /** CodeNarc's version out of its banner/report footer. */
 export function codeNarcVersion(banner: string): string;
+
+/** A SwiftLint finding location, before the declaration name is read from the source line. */
+export interface SwiftLintLocation {
+  readonly file: string;
+  readonly line: number;
+  readonly character: number;
+}
+
+/** Parse SwiftLint's `analyze --reporter json` output into locations for `unused_declaration`. */
+export function parseSwiftLintFindings(output: string): SwiftLintLocation[];
+
+/** The identifier or operator declared at the column SwiftLint points at. */
+export function swiftLintDeclarationName(sourceLine: string, character: number): string | undefined;
+
+/** SwiftLint's version out of its `version` output, or the empty string when absent. */
+export function swiftLintVersion(banner: string): string;

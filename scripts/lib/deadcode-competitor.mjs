@@ -185,3 +185,82 @@ export function codeNarcVersion(banner) {
   );
   return match === null ? '' : match[1];
 }
+
+/**
+ * The JSON array in SwiftLint's `--reporter json` output, when warnings printed around it are also present.
+ *
+ * **SwiftLint exits 2 when it reports findings**, and the runner hands back stdout and stderr concatenated on that
+ * path: the report is stdout, but a warning on stderr can follow it. A bracket count that respects JSON strings
+ * finds the end of the array without trusting the last `]` in the stream.
+ */
+function swiftLintJsonArray(output) {
+  const start = output.indexOf('[');
+  if (start < 0) return undefined;
+  let depth = 0;
+  let inString = false;
+  let escaped = false;
+  for (let index = start; index < output.length; index += 1) {
+    const character = output[index];
+    if (inString) {
+      if (escaped) escaped = false;
+      else if (character === '\\') escaped = true;
+      else if (character === '"') inString = false;
+      continue;
+    }
+    if (character === '"') inString = true;
+    else if (character === '[') depth += 1;
+    else if (character === ']') {
+      depth -= 1;
+      if (depth === 0) return output.slice(start, index + 1);
+    }
+  }
+  return undefined;
+}
+
+/**
+ * Parse SwiftLint's `analyze --reporter json` output into locations for the `unused_declaration` rule.
+ *
+ * **A location is not yet a name.** SwiftLint reports `{file, line, character, rule_id, reason}` and no symbol: the
+ * `character` is the column of the declaration's name token, so the caller reads the name from the source line it
+ * points at with {@link swiftLintDeclarationName}. Every other rule is ignored — the config enables only this one,
+ * and an unrelated rule that appeared anyway is not this question's answer.
+ */
+export function parseSwiftLintFindings(output) {
+  const slice = swiftLintJsonArray(output);
+  if (slice === undefined) return [];
+  let parsed;
+  try {
+    parsed = JSON.parse(slice);
+  } catch {
+    return [];
+  }
+  if (!Array.isArray(parsed)) return [];
+  const findings = [];
+  for (const item of parsed) {
+    if (item === null || typeof item !== 'object') continue;
+    if (item.rule_id !== 'unused_declaration') continue;
+    if (typeof item.file !== 'string' || typeof item.line !== 'number') continue;
+    if (typeof item.character !== 'number') continue;
+    findings.push({ file: item.file, line: item.line, character: item.character });
+  }
+  return findings;
+}
+
+/**
+ * The declaration's name at the column SwiftLint points at: the identifier or operator token that starts there.
+ *
+ * Shapes seen in the rule's output: `static func == (lhs: …)`, `internal func withLockVoid(…)`, `private var lastBlockRemainder = 0`
+ * — the `character` is the name's first byte, so the declaration keyword before it is skipped and the token from that
+ * column is the name.
+ */
+export function swiftLintDeclarationName(sourceLine, character) {
+  const rest = sourceLine.slice(Math.max(0, character - 1));
+  const match = /^([A-Za-z_][A-Za-z0-9_]*|==|!=|<=|>=|&&|\|\||[+\-*/%<>=!~&|^.]+)/.exec(rest);
+  return match === null ? undefined : match[1];
+}
+
+/** SwiftLint's version out of `swiftlint version` (`0.65.1`), with any SGR colour codes stripped. */
+export function swiftLintVersion(banner) {
+  const match = /\b(\d+\.\d+\.\d+)\b/.exec(banner.replace(ANSI_SGR, ''));
+  return match === null ? '' : match[1];
+}

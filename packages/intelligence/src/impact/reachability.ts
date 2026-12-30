@@ -326,6 +326,19 @@ function inGroovyPublishedTree(path: string): boolean {
 }
 
 /**
+ * A Swift source file in a Swift Package Manager target (`Sources/<Target>/…`).
+ *
+ * **Swift libraries publish from their target, not from an entry module.** SPM puts a target's sources under
+ * `Sources/<Target>`, and `CryptoSwift`'s 113 files there are its API; without this rule the published surface was
+ * empty and its public classes and methods were reported dead. The test target (`Tests/<Target>/…`) does not match.
+ */
+const SWIFT_PUBLISHED_SOURCE = /(^|\/)Sources\/[^/]+\//;
+
+function inSwiftPublishedTree(path: string): boolean {
+  return SWIFT_PUBLISHED_SOURCE.test(path);
+}
+
+/**
  * A Kotlin Multiplatform source set that is not the whole module (`src/commonMain/kotlin/…`, not `src/main/kotlin/…`).
  *
  * **A shared source set is not a closed world.** `commonMain` compiles into every target, so an `internal` declaration
@@ -379,6 +392,13 @@ function isPublishedMember(owner: GraphNode, member: GraphNode): boolean {
       member.properties['visibility'] !== 'internal' &&
       !/\bprivate\b/.test(String(member.signature ?? ''))
     );
+  }
+  if (/^swift$/i.test(language)) {
+    // **Swift has the keyword, and it lives on the declaration.** A `public` or `open` member is the API; an
+    // internal helper of a published type is not, so the name is not a substitute for the modifier.
+    if (member.properties['exported'] === 'true') return true;
+    // **A protocol requirement is public by construction** unless the requirement says otherwise.
+    return owner.label === 'Interface' && member.properties['visibility'] !== 'private';
   }
   return isPublicName(member.name);
 }
@@ -443,6 +463,7 @@ function membersOf(graph: KnowledgeGraph): Members {
     // function constructors left them parentless when the graph carried `enclosingClass` and no `HAS_METHOD` edge.
     if (
       node.label !== 'Class' &&
+      node.label !== 'Struct' &&
       node.label !== 'Function' &&
       node.label !== 'Interface' &&
       node.label !== 'Enum'
@@ -463,7 +484,15 @@ function membersOf(graph: KnowledgeGraph): Members {
     // file a `Class` still wins a tie with a sibling `Function`, and a lone function constructor answers the
     // `X.prototype.m = function …` form Preact and TypeScript both write.
     const pool = sameFile.length > 0 ? sameFile : candidates.length === 1 ? candidates : [];
+    // **A real type declaration owns its members before an `extension` that spells the same name.**
+    // `extension Lock { func withLock() }` is a separate node named `Lock`; when both sit in one file the first
+    // `Class` in node order used to win, so a member's owner could be the extension node — which has no published
+    // surface — instead of the type that declares it.
     const owner =
+      pool.find(
+        (candidate) =>
+          candidate.label === 'Class' && candidate.properties['isExtension'] !== 'true',
+      ) ??
       pool.find((candidate) => candidate.label === 'Class') ??
       (pool.length === 1 ? pool[0] : undefined);
     if (owner !== undefined) add(owner, node);
@@ -484,6 +513,7 @@ function membersOf(graph: KnowledgeGraph): Members {
       owner === undefined ||
       member === undefined ||
       (owner.label !== 'Class' &&
+        owner.label !== 'Struct' &&
         owner.label !== 'Interface' &&
         owner.label !== 'Enum' &&
         owner.label !== 'Function')
@@ -599,7 +629,7 @@ function isCodeFile(filePath: string): boolean {
 
 function isTestFile(filePath: string): boolean {
   return (
-    /(^|\/)(__tests__|tests?)\//.test(filePath) || /\.(test|spec)\.[cm]?[jt]sx?$/.test(filePath)
+    /(^|\/)(__tests__|[Tt]ests?)\//.test(filePath) || /\.(test|spec)\.[cm]?[jt]sx?$/.test(filePath)
   );
 }
 
@@ -679,6 +709,7 @@ export function computeReachability(
     if (
       !isCallable(node.label) &&
       node.label !== 'Class' &&
+      node.label !== 'Struct' &&
       node.label !== 'Interface' &&
       node.label !== 'Enum'
     )
@@ -699,6 +730,11 @@ export function computeReachability(
     // **A heading in a README is not a symbol.** The markdown phase files code blocks and headings as nodes, and a
     // report that carries `src/flask/sansio/README.md: Sansio` as dead code is a report a reader stops trusting.
     if (!isCodeFile(filePath)) continue;
+    // **A Swift `extension` is not a declaration of a new type.** It adds members to a type declared elsewhere and
+    // has no name a caller could name it by; asking whether anything "calls" `extension AES` reports every
+    // extension in a Swift package dead. Its members still reach the real type through `enclosingClass`, which is
+    // the owner `membersOf` resolves them to.
+    if (node.properties['isExtension'] === 'true') continue;
     considered.push({ node, filePath, path: withoutRoot(rootPath, filePath) });
   }
 
@@ -720,6 +756,20 @@ export function computeReachability(
   }
 
   const members = membersOf(graph);
+
+  // **A Swift member a caller reaches keeps the type that declares it alive.** Naming `StdioOutputStream.stdout` or
+  // calling `lock.withReaderLock()` is a use of the declaration *and* of the type it belongs to - a program cannot
+  // run one without the other - and the graph's own edges run the other way (a type runs its members through
+  // `HAS_METHOD`). Without this link a member reached from a public method was live while its internal struct was
+  // reported dead, which is the shape `swift-log`'s `StdioOutputStream` and `FlushMode` had. **Swift only**: the
+  // other six languages' reports are calibrated against committed corpora that this measurement did not re-read, and
+  // a reverse link moves published types into the entry-reachable set there (`Api` in the Java surface fixture leaves
+  // `report.published`), a classification change that belongs to its own measurement rather than to this one.
+  for (const [memberId, home] of members.classOf) {
+    const member = graph.nodes.get(memberId);
+    if (String(member?.language ?? '').toLowerCase() !== 'swift') continue;
+    link(memberId, home.classId);
+  }
 
   // **Virtual dispatch, derived from the hierarchy the graph already has.**
   //
@@ -772,7 +822,8 @@ export function computeReachability(
     inPublishedTree(path, published) ||
     inJavaPublishedTree(path) ||
     inKotlinPublishedTree(path) ||
-    inGroovyPublishedTree(path);
+    inGroovyPublishedTree(path) ||
+    inSwiftPublishedTree(path);
   const entryNames = new Set([...ENTRY_NAMES, ...(options.entryNames ?? [])]);
   const entryFiles = [...ENTRY_FILES, ...(options.entryFiles ?? [])];
   const declared = new Set(options.entryPoints ?? []);
@@ -873,6 +924,7 @@ export function computeReachability(
       isPublishedPath(path) &&
       declaresExport(node) &&
       (node.label === 'Class' ||
+        node.label === 'Struct' ||
         node.label === 'Interface' ||
         node.label === 'Enum' ||
         isCallable(node.label)) &&
@@ -893,6 +945,7 @@ export function computeReachability(
       isPublishedPath(path) &&
       (node.properties['expect'] === 'true' || isKotlinModuleVisible(path, node)) &&
       (node.label === 'Class' ||
+        node.label === 'Struct' ||
         node.label === 'Interface' ||
         node.label === 'Enum' ||
         isCallable(node.label)) &&

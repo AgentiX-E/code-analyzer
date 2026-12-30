@@ -37,7 +37,10 @@ import {
   parseCodeNarcFindings,
   parseDetektFindings,
   parsePmdFindings,
+  parseSwiftLintFindings,
   pmdVersion,
+  swiftLintDeclarationName,
+  swiftLintVersion,
 } from './lib/deadcode-competitor.mjs';
 
 import { PipelineOrchestrator, createAllPhases } from '../packages/analyzer/src/index.js';
@@ -53,7 +56,7 @@ interface RepoArgument {
   package: string;
 }
 
-type Lang = 'python' | 'typescript' | 'javascript' | 'java' | 'kotlin' | 'groovy';
+type Lang = 'python' | 'typescript' | 'javascript' | 'java' | 'kotlin' | 'groovy' | 'swift';
 
 interface Finding {
   file: string;
@@ -255,7 +258,9 @@ async function measure(repo: RepoArgument, language: Lang): Promise<Record<strin
             ? /\.kt$/
             : language === 'groovy'
               ? /\.groovy$/
-              : /\.[cm]?[jt]sx?$/;
+              : language === 'swift'
+                ? /\.swift$/
+                : /\.[cm]?[jt]sx?$/;
   const inUniverse = (filePath: string): boolean =>
     (filePath.startsWith(`${packageRoot}${sep}`) || filePath === packageRoot) &&
     ownLanguage.test(filePath);
@@ -577,6 +582,62 @@ async function measure(repo: RepoArgument, language: Lang): Promise<Record<strin
     oracleDead = new Set(parsed.oracleDead.map((item) => `${pkg}/${item.file}::${item.name}`));
     oracleUniverse = new Set(parsed.universe.map((item) => `${pkg}/${item.file}::${item.name}`));
     oracleUniverseEntries = parsed.universe;
+  } else if (language === 'swift') {
+    // **SwiftLint 0.65.1's `unused_declaration` is the Swift reference tool**, and its question is `unused
+    // private and fileprivate functions` on the same checkout and package. `analyze` reads a compiler log,
+    // because the rule works from SourceKit's index; `include_public_and_open: false` is the reading that keeps
+    // the API out of the dead list. **SwiftLint exits 2 when it reports findings** — that is its finding list,
+    // not a crash. Each finding is a location at the declaration's name, so the name is read at that column.
+    competitorName = 'swiftlint';
+    const swiftlint = process.env['SWIFTLINT_BIN'] ?? 'swiftlint';
+    competitorVersion = swiftLintVersion(run(swiftlint, ['version'], repo.path));
+    const buildLog = process.env['SWIFT_BUILD_LOG'] ?? join(repo.path, 'build.log');
+    const config = join(
+      tmpdir(),
+      `code-analyzer-swiftlint-${String(process.pid)}-${String(Date.now())}.yml`,
+    );
+    writeFileSync(
+      config,
+      'analyzer_rules:\n  - unused_declaration\nunused_declaration:\n  include_public_and_open: false\n',
+    );
+    let swiftlintOutput: string;
+    try {
+      const raw = run(
+        swiftlint,
+        ['analyze', '--compiler-log-path', buildLog, '--config', config, '--reporter', 'json'],
+        repo.path,
+      );
+      assertCompetitorRan(competitorName, raw, [2]);
+      swiftlintOutput = raw;
+    } finally {
+      rmSync(config, { force: true });
+    }
+    competitor = parseSwiftLintFindings(swiftlintOutput)
+      .map((location): Finding | undefined => {
+        const absolute = resolve(repo.path, location.file);
+        if (!absolute.startsWith(`${packageRoot}${sep}`) && absolute !== packageRoot) {
+          return undefined;
+        }
+        const sourceLine = readFileSync(absolute, 'utf8').split(/\r?\n/)[location.line - 1] ?? '';
+        const name = swiftLintDeclarationName(sourceLine, location.character);
+        if (name === undefined) return undefined;
+        return { file: repoPath(repo.path, absolute), line: location.line, name };
+      })
+      .filter((finding): finding is Finding => finding !== undefined);
+    // **The Swift oracle is the compiler's own parser.** `swift-syntax` is built once beside the script and answers
+    // the private-declaration question for the package; `SWIFT_ORACLE_BIN` points at that build in CI.
+    const oracleBinary =
+      process.env['SWIFT_ORACLE_BIN'] ??
+      resolve('scripts', 'deadcode-oracle-swift', '.build', 'release', 'deadcode-oracle-swift');
+    const oracleRaw = run(oracleBinary, ['--root', packageRoot], process.cwd());
+    const parsed = JSON.parse(oracleRaw.slice(oracleRaw.indexOf('{'))) as {
+      privateFunctions: number;
+      oracleDead: { file: string; line: number; name: string }[];
+      universe: { file: string; line: number; name: string }[];
+    };
+    oracleDead = new Set(parsed.oracleDead.map((item) => `${pkg}/${item.file}::${item.name}`));
+    oracleUniverse = new Set(parsed.universe.map((item) => `${pkg}/${item.file}::${item.name}`));
+    oracleUniverseEntries = parsed.universe;
   } else {
     competitorName = 'ts-prune';
     competitorVersion =
@@ -764,9 +825,10 @@ async function main(): Promise<void> {
     language !== 'javascript' &&
     language !== 'java' &&
     language !== 'kotlin' &&
-    language !== 'groovy'
+    language !== 'groovy' &&
+    language !== 'swift'
   )
-    throw new Error(`--lang must be python, typescript, javascript, java, kotlin or groovy`);
+    throw new Error(`--lang must be python, typescript, javascript, java, kotlin, groovy or swift`);
   // **Optional, because each repository may name its own package** with `path@package`.
   const pkg = args('package')[0] ?? '';
   const out = arg('out', 'benchmarks/dead-code.json');
@@ -857,10 +919,10 @@ async function main(): Promise<void> {
     comment:
       'Story 10 measured against the reference dead-code tool of each language — vulture for Python, ts-prune for ' +
       'TypeScript and JavaScript, PMD 7 (UnusedPrivateMethod) for Java, detekt 1.23.8 (UnusedPrivateMember) for ' +
-      'Kotlin, CodeNarc 3.6.0 (UnusedPrivateMethod) for Groovy — on the same checkouts, the same package and ' +
-      "the same universe. Both sides are scored over the oracle's decidable universe and nothing else: private " +
-      'functions for Python and Kotlin, module-scope declarations for TypeScript and JavaScript, private methods for ' +
-      'Java, with ' +
+      'Kotlin, CodeNarc 3.6.0 (UnusedPrivateMethod) for Groovy, SwiftLint 0.65.1 (UnusedDeclaration) for Swift — ' +
+      "on the same checkouts, the same package and the same universe. Both sides are scored over the oracle's " +
+      'decidable universe and nothing else: private functions for Python, Kotlin and Swift, module-scope ' +
+      'declarations for TypeScript and JavaScript, private methods for Java, with ' +
       'a re-export from the package entry counting as publication. Claims outside that universe are neither right ' +
       'nor wrong and are reported as `outside`. The public half is reported as the disagreement it is, with the root ' +
       'that keeps each symbol alive.',

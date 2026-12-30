@@ -121,6 +121,47 @@ function kotlinRow(overrides: Record<string, unknown> = {}): unknown {
   };
 }
 
+function swiftRow(overrides: Record<string, unknown> = {}): unknown {
+  return {
+    repo: 'apple/swift-log',
+    language: 'swift',
+    callEdges: 317,
+    considered: 213,
+    competitorTotal: 5,
+    competitor: 'swiftlint',
+    oursDead: 0,
+    decidable: { oracleDead: 0, ours: { recall: null } },
+    comparison: { competitorOnly: 4 },
+    rows: {
+      agree: [],
+      oursOnly: [],
+      competitorOnly: [
+        {
+          file: 'Sources/Logging/Logging.swift',
+          name: 'bootstrapInternal',
+          ourVerdict: 'live: the product considered this declaration and reaches it',
+        },
+        {
+          file: 'Sources/Logging/Locks.swift',
+          name: 'withLockVoid',
+          ourVerdict: 'live: the product considered this declaration and reaches it',
+        },
+        {
+          file: 'Sources/Logging/Locks.swift',
+          name: 'withReaderLockVoid',
+          ourVerdict: 'live: the product considered this declaration and reaches it',
+        },
+        {
+          file: 'Sources/Logging/Locks.swift',
+          name: 'withWriterLockVoid',
+          ourVerdict: 'live: the product considered this declaration and reaches it',
+        },
+      ],
+    },
+    ...overrides,
+  };
+}
+
 function groovyRow(overrides: Record<string, unknown> = {}): unknown {
   return {
     repo: 'apache/groovy',
@@ -146,6 +187,7 @@ function artifactWith(oracleSays: string): unknown {
       javaRow(),
       kotlinRow(),
       groovyRow(),
+      swiftRow(),
     ],
   };
 }
@@ -191,6 +233,20 @@ describe('a hand-verified finding is never a decidable oracle error', () => {
     );
   });
 
+  it('rejects a record with no Swift corpus at all', () => {
+    const messages = gate.check({
+      rows: [
+        pythonRow('ambiguous'),
+        typescriptRow(),
+        javascriptRow(),
+        javaRow(),
+        kotlinRow(),
+        groovyRow(),
+      ],
+    });
+    expect(messages.some((message) => /no corpus was measured for swift/.test(message))).toBe(true);
+  });
+
   it('rejects a record with no Groovy corpus at all', () => {
     const messages = gate.check({
       rows: [pythonRow('ambiguous'), typescriptRow(), javascriptRow(), javaRow(), kotlinRow()],
@@ -213,6 +269,7 @@ describe('a hand-verified finding is never a decidable oracle error', () => {
           javaRow(),
           kotlinRow(),
           groovyRow(),
+          swiftRow(),
         ],
       }),
     ).toEqual([]);
@@ -225,6 +282,7 @@ describe('a hand-verified finding is never a decidable oracle error', () => {
           javaRow({ competitorTotal }),
           kotlinRow(),
           groovyRow(),
+          swiftRow(),
         ],
       });
       expect(

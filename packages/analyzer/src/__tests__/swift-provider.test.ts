@@ -66,6 +66,10 @@ class TestableSwiftProvider extends SwiftProvider {
   public checkExportedForTest(node: TreeSitterSyntaxNode, symbolName: string): boolean {
     return this.checkExported(node, symbolName);
   }
+
+  public argumentCountForTest(node: TreeSitterSyntaxNode): number | undefined {
+    return this.argumentCountOf(node);
+  }
 }
 
 // Simulates a runtime where the tree-sitter grammar is unavailable, forcing
@@ -555,5 +559,271 @@ describe('SwiftProvider defensive branches (synthetic nodes)', () => {
       const node = makeNode('import_declaration', [makeNode('string', [], '"unused"')]);
       expect(provider.walkForImportsForTest(node)).toEqual([]);
     });
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Swift facts the dead-code measurement depends on
+// ---------------------------------------------------------------------------
+
+describe('SwiftProvider — declaration facts', () => {
+  const provider = new SwiftProvider();
+
+  it('reads struct, enum, extension and actor keywords past their modifiers', () => {
+    const code = [
+      'public struct CBC: BlockMode {',
+      '  internal let options: BlockModeOption',
+      '  private let lock = ReadWriteLock()',
+      '}',
+      'internal enum FlushMode { case always }',
+      'extension Lock { internal func withLockVoid() {} }',
+      'actor Counter { func increment() {} }',
+    ].join('\n');
+    const captures = provider.parse(code, 'Sources/Logging/Facts.swift');
+    const struct = captures.find((c) => c.tag === CAPTURE_TAGS.STRUCT_DEF && c.name === 'CBC');
+    expect(struct).toBeDefined();
+    expect(struct?.properties?.['baseClasses']).toBe('BlockMode');
+    expect(struct?.properties?.['visibility']).toBe('public');
+    expect(JSON.parse(String(struct?.properties?.['fieldTypes']))).toEqual({
+      options: 'BlockModeOption',
+      lock: 'ReadWriteLock',
+    });
+    const enumCapture = captures.find(
+      (c) => c.tag === CAPTURE_TAGS.ENUM_DEF && c.name === 'FlushMode',
+    );
+    expect(enumCapture?.properties?.['visibility']).toBe('internal');
+    const extension = captures.find((c) => c.tag === CAPTURE_TAGS.CLASS_DEF && c.name === 'Lock');
+    expect(extension?.properties?.['isExtension']).toBe('true');
+    const member = captures.find(
+      (c) => c.tag === CAPTURE_TAGS.METHOD_DEF && c.name === 'withLockVoid',
+    );
+    expect(member?.properties?.['enclosingClass']).toBe('Lock');
+    expect(member?.properties?.['visibility']).toBe('internal');
+    const actor = captures.find((c) => c.tag === CAPTURE_TAGS.CLASS_DEF && c.name === 'Counter');
+    expect(actor?.properties?.['isActor']).toBe('true');
+    const actorMethod = captures.find(
+      (c) => c.tag === CAPTURE_TAGS.METHOD_DEF && c.name === 'increment',
+    );
+    expect(actorMethod?.properties?.['enclosingClass']).toBe('Counter');
+  });
+
+  it('files a member of a type as a Method and a top-level function as a Function', () => {
+    const code = [
+      'public func free() {}',
+      'public struct S {',
+      '  func member() {}',
+      '  func outer() {',
+      '    func nested() {}',
+      '  }',
+      '}',
+    ].join('\n');
+    const captures = provider.parse(code, 't.swift');
+    expect(captures.find((c) => c.name === 'free')?.tag).toBe(CAPTURE_TAGS.FUNCTION_DEF);
+    expect(captures.find((c) => c.name === 'member')?.tag).toBe(CAPTURE_TAGS.METHOD_DEF);
+    expect(captures.find((c) => c.name === 'nested')?.tag).toBe(CAPTURE_TAGS.FUNCTION_DEF);
+    expect(captures.find((c) => c.name === 'nested')?.properties?.['local']).toBe('true');
+  });
+
+  it('places a declaration on the line its name is written on, not on its attribute', () => {
+    const code = ['@inlinable', 'func rotateLeft(_ value: UInt8) -> UInt8 { value }'].join('\n');
+    const captures = provider.parse(code, 't.swift');
+    const rotate = captures.find((c) => c.name === 'rotateLeft');
+    expect(rotate?.startLine).toBe(2);
+  });
+
+  it('collects typed parameters and locals so the resolver knows what a receiver is', () => {
+    const code = [
+      'class Runner {',
+      '  private let lock = ReadWriteLock()',
+      '  @inlinable',
+      '  func run(handler: Handler?, count n: Int) -> Result {',
+      '    let helper = Helper()',
+      '    self.lock.withReaderLock { helper.work() }',
+      '    return Result()',
+      '  }',
+      '}',
+    ].join('\n');
+    const captures = provider.parse(code, 'Sources/Logging/Runner.swift');
+    const method = captures.find((c) => c.tag === CAPTURE_TAGS.METHOD_DEF && c.name === 'run');
+    expect(method?.startLine).toBe(4);
+    expect(method?.properties?.['returnType']).toBe('Result');
+    expect(JSON.parse(String(method?.properties?.['localTypes']))).toEqual({ helper: 'Helper' });
+    const handler = captures.find(
+      (c) => c.tag === CAPTURE_TAGS.VARIABLE_DEF && c.name === 'handler',
+    );
+    expect(handler?.properties?.['parameterType']).toBe('Handler');
+    expect(handler?.properties?.['parameterOwner']).toBe('Runner.run');
+    const count = captures.find((c) => c.tag === CAPTURE_TAGS.VARIABLE_DEF && c.name === 'n');
+    expect(count?.properties?.['parameterType']).toBe('Int');
+    const owner = captures.find((c) => c.tag === CAPTURE_TAGS.CLASS_DEF && c.name === 'Runner');
+    expect(JSON.parse(String(owner?.properties?.['fieldTypes']))).toEqual({
+      lock: 'ReadWriteLock',
+    });
+  });
+
+  it('emits a TYPE_REFERENCE for the member a user type names', () => {
+    const code = 'struct Stream { let mode: Logger.MetadataProvider? }';
+    const captures = provider.parse(code, 't.swift');
+    const reference = captures.find(
+      (c) => c.tag === CAPTURE_TAGS.TYPE_REFERENCE && c.name === 'MetadataProvider',
+    );
+    expect(reference).toBeDefined();
+  });
+
+  it('masks conditional-compilation directives so the enclosing type keeps its members', () => {
+    const code = [
+      'public enum LoggingSystem {',
+      '  internal static func bootstrapInternal() {}',
+      '  #if DEBUG',
+      '  internal static func warnOnce() {}',
+      '  #endif',
+      '}',
+    ].join('\n');
+    const captures = provider.parse(code, 't.swift');
+    const warnOnce = captures.find(
+      (c) => c.tag === CAPTURE_TAGS.METHOD_DEF && c.name === 'warnOnce',
+    );
+    expect(warnOnce?.properties?.['enclosingClass']).toBe('LoggingSystem');
+  });
+
+  it('keeps parsing declarations after an unrecoverable error span', () => {
+    const code = ['struct A {', '  func ok() {}', '}', 'func broken( {{{'].join('\n');
+    const captures = provider.parse(code, 't.swift');
+    expect(captures.some((c) => c.name === 'ok')).toBe(true);
+  });
+
+  it('treats a member of a public extension as exported unless it writes its own modifier', () => {
+    expect(provider.isExported('public extension Box { func value() -> Int { 1 } }', 'value')).toBe(
+      true,
+    );
+    expect(
+      provider.isExported('public extension Box { internal func hidden() -> Int { 1 } }', 'hidden'),
+    ).toBe(false);
+    expect(provider.isExported('extension Box { func plain() {} }', 'plain')).toBe(false);
+  });
+});
+
+describe('SwiftProvider — ERROR spans are holes', () => {
+  it('walks no declaration out of an ERROR node', () => {
+    class Exposed extends SwiftProvider {
+      public walkFor(node: TreeSitterSyntaxNode): UnifiedCapture[] {
+        const captures: UnifiedCapture[] = [];
+        this.walkAndCapture(node, captures);
+        return captures;
+      }
+    }
+    const hidden = makeNode('simple_identifier', [], 'ShouldNotAppear');
+    const error: TreeSitterSyntaxNode = {
+      ...makeNode('ERROR', [hidden]),
+      startPosition: { row: 0, column: 0 },
+      endPosition: { row: 1, column: 0 },
+    };
+    const captures = new Exposed().walkFor(error);
+    expect(captures).toEqual([]);
+  });
+});
+
+describe('SwiftProvider — remaining declaration arms', () => {
+  const provider = new SwiftProvider();
+
+  it('keeps the base type of a generic annotation and reads type arguments as their own nodes', () => {
+    const captures = provider.parse('struct Boxed { let box: Box<Int> }', 't.swift');
+    const boxed = captures.find((c) => c.name === 'Boxed');
+    expect(boxed?.properties?.['fieldTypes']).toBe('{"box":"Box"}');
+  });
+
+  it('records no field type for a qualified or lowercase constructor initializer', () => {
+    const qualified = provider.parse('struct Q { let x = Foo.bar() }', 't.swift');
+    expect(qualified.find((c) => c.name === 'Q')?.properties?.['fieldTypes']).toBeUndefined();
+    const lower = provider.parse('struct L { let x = make() }', 't.swift');
+    expect(lower.find((c) => c.name === 'L')?.properties?.['fieldTypes']).toBeUndefined();
+  });
+
+  it('drops a field and a local whose type is declared twice with different types', () => {
+    const field = provider.parse('struct D { let a: Alpha; let a: Beta }', 't.swift');
+    expect(field.find((c) => c.name === 'D')?.properties?.['fieldTypes']).toBeUndefined();
+    const local = provider.parse(
+      'func dup() { let v: Alpha = Alpha(); let v: Beta = Beta() }',
+      't.swift',
+    );
+    expect(local.find((c) => c.name === 'dup')?.properties?.['localTypes']).toBeUndefined();
+  });
+
+  it('keeps a repeated declaration of the same type and files locals in free functions and methods', () => {
+    const sameField = provider.parse('struct S { let a: Alpha; let a: Alpha }', 't.swift');
+    expect(sameField.find((c) => c.name === 'S')?.properties?.['fieldTypes']).toBe('{"a":"Alpha"}');
+    const sameLocal = provider.parse(
+      'func dup() { let v: Alpha = Alpha(); let v: Alpha = Alpha() }',
+      't.swift',
+    );
+    expect(sameLocal.find((c) => c.name === 'dup')?.properties?.['localTypes']).toBe(
+      '{"v":"Alpha"}',
+    );
+    const top = provider.parse('func free() { let x: Int = 1 }', 't.swift');
+    expect(top.find((c) => c.name === 'free')?.properties?.['localTypes']).toBe('{"x":"Int"}');
+    const method = provider.parse('struct M { func run() { let y: Int = 1 } }', 't.swift');
+    expect(method.find((c) => c.name === 'run')?.properties?.['localTypes']).toBe('{"y":"Int"}');
+  });
+
+  it('skips an unnamed parameter and a parameter the grammar gave no type', () => {
+    const unnamed = provider.parse('func g(_: Int) {}', 't.swift');
+    expect(unnamed.filter((c) => c.tag === CAPTURE_TAGS.VARIABLE_DEF)).toEqual([]);
+    const untyped = provider.parse('func h(x) {}', 't.swift');
+    expect(untyped.filter((c) => c.tag === CAPTURE_TAGS.VARIABLE_DEF)).toEqual([]);
+  });
+
+  it('reads open and attribute-bearing public extensions', () => {
+    expect(provider.isExported('open extension Box { func v() {} }', 'v')).toBe(true);
+    expect(provider.isExported('@inlinable public extension Box { func v() {} }', 'v')).toBe(true);
+    expect(provider.isExported('@inlinable extension Box { func v() {} }', 'v')).toBe(false);
+  });
+
+  it('answers the synthetic AST arms: no call suffix, a nameless extension and a untyped inheritance', () => {
+    const exposed = new TestableSwiftProvider();
+    expect(exposed.argumentCountForTest(makeNode('call_expression', []))).toBeUndefined();
+    const suffixOnly = makeNode('call_expression', [makeNode('call_suffix', [])]);
+    expect(exposed.argumentCountForTest(suffixOnly)).toBeUndefined();
+    const typed = makeNode('call_expression', [
+      makeNode('call_suffix', [
+        makeNode('value_arguments', [
+          makeNode('value_argument', [], 'a'),
+          makeNode('value_argument', [], 'b'),
+        ]),
+      ]),
+    ]);
+    expect(exposed.argumentCountForTest(typed)).toBe(2);
+
+    const namelessExtension = makeNode('class_declaration', [
+      makeNode('extension', [], 'extension'),
+    ]);
+    const prop = makeNode('property_declaration', [], 'x');
+    prop.parent = namelessExtension;
+    const scope = (
+      exposed as unknown as {
+        swiftPropertyScope: (node: TreeSitterSyntaxNode) => unknown;
+      }
+    ).swiftPropertyScope;
+    expect(scope.call(exposed, prop)).toBeUndefined();
+
+    const privates = exposed as unknown as {
+      swiftInheritedNames: (node: TreeSitterSyntaxNode) => string | undefined;
+      swiftEnclosingTypeName: (node: TreeSitterSyntaxNode) => string | undefined;
+    };
+    expect(
+      privates.swiftInheritedNames(
+        makeNode('struct_declaration', [makeNode('inheritance_specifier', [])]),
+      ),
+    ).toBeUndefined();
+    const userType = makeNode('user_type', [makeNode('type_identifier', [], 'Widget')]);
+    const parent = makeNode('class_declaration', [makeNode('class', [], 'class'), userType]);
+    const inner = makeNode('property_declaration', [], 'x');
+    inner.parent = parent;
+    expect(privates.swiftEnclosingTypeName(inner)).toBe('Widget');
+    const bareParent = makeNode('class_declaration', [
+      makeNode('class', [], 'class'),
+      makeNode('user_type', []),
+    ]);
+    inner.parent = bareParent;
+    expect(privates.swiftEnclosingTypeName(inner)).toBeUndefined();
   });
 });

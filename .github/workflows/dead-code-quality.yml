@@ -8,13 +8,14 @@ name: Dead Code Accuracy
 # `pallets/flask@3.0.3` — nine tenths of a published library, which is a report about the question rather than about
 # the code.
 #
-# This job measures the question the way the field measures it, on nine real checkouts in six languages, against the
-# reference tool of each language, and against a third reader that shares nothing with either:
+# This job measures the question the way the field measures it, on eleven real checkouts in seven languages, against
+# the reference tool of each language, and against a third reader that shares nothing with either:
 #
 #   * **`vulture`** for Python, **`ts-prune`** for TypeScript and JavaScript, **PMD 7.7.0** (`UnusedPrivateMethod`)
 #     for Java, **detekt 1.23.8** (`UnusedPrivateMember`) for Kotlin and **CodeNarc 3.6.0** (`UnusedPrivateMethod`)
-#     for Groovy — the tools the field actually uses, run on the same checkout, the same package and the same
-#     universe the product is asked about.
+#     for Groovy and **SwiftLint 0.65.1** (`UnusedDeclaration`, `include_public_and_open: false`) for Swift — the tools
+#     the field actually uses, run on the same checkout, the same package and the same universe the product is asked
+#     about.
 #   * **`scripts/deadcode-oracle.py`** (CPython's `ast`), **`scripts/deadcode-oracle-ts.mjs`** (the TypeScript parser,
 #     no checker), **`scripts/deadcode-oracle-java.java`** (`javac`'s own Tree API, single-file source launch),
 #     **`scripts/deadcode-oracle-kotlin.java`** (the official Kotlin compiler's PSI, run against the embeddable
@@ -57,6 +58,7 @@ on:
       - 'scripts/deadcode-oracle-java.java'
       - 'scripts/deadcode-oracle-kotlin.java'
       - 'scripts/deadcode-oracle-groovy.java'
+      - 'scripts/deadcode-oracle-swift/**'
       - 'scripts/dead-code-gate.js'
       - 'benchmarks/dead-code.json'
       - '.github/workflows/dead-code-quality.yml'
@@ -87,6 +89,8 @@ env:
   SPOCK_TAG: 'spock-2.5'
   CODENARC_VERSION: '3.6.0-groovy-4.0'
   GROOVY_VERSION: '4.0.24'
+  SWIFT_LOG_TAG: '1.6.3'
+  SWIFTLINT_VERSION: '0.65.1'
 
 jobs:
   python:
@@ -546,9 +550,115 @@ jobs:
           if-no-files-found: error
           retention-days: 90
 
+  swift:
+    name: SwiftLint's UnusedDeclaration and the Swift compiler's parser, on swift-log
+    runs-on: ubuntu-22.04
+    # **Forty-five minutes.** The Swift 6.0.3 toolchain is a 750 MB download, the `swift-syntax` oracle is built from
+    # source, and the package is compiled once so SwiftLint's SourceKit index can read a compiler log. The measured
+    # package is `Sources/Logging`: 4 files and 6 private and fileprivate functions in the oracle's universe.
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
+        with:
+          version: 9.15.0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version-file: .nvmrc
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build all packages
+        run: pnpm build
+
+      - name: Install the Swift toolchain
+        run: |
+          set -euo pipefail
+          curl -fsSL "https://download.swift.org/swift-6.0.3-release/ubuntu2204/swift-6.0.3-RELEASE/swift-6.0.3-RELEASE-ubuntu22.04.tar.gz" -o swift.tar.gz
+          sha256sum swift.tar.gz | tee -a "$GITHUB_STEP_SUMMARY"
+          tar xzf swift.tar.gz
+          rm swift.tar.gz
+          echo "$GITHUB_WORKSPACE/swift-6.0.3-RELEASE-ubuntu22.04/usr/bin" >> "$GITHUB_PATH"
+
+      - name: Install SwiftLint
+        run: |
+          set -euo pipefail
+          mkdir -p benchmarks/tools/swiftlint
+          curl -fsSL "https://github.com/realm/SwiftLint/releases/download/${SWIFTLINT_VERSION}/swiftlint_linux_amd64.zip" -o swiftlint.zip
+          unzip -q swiftlint.zip -d benchmarks/tools/swiftlint
+          chmod +x benchmarks/tools/swiftlint/swiftlint
+          benchmarks/tools/swiftlint/swiftlint version
+
+      - name: Build the Swift oracle
+        run: |
+          set -euo pipefail
+          export PATH="$GITHUB_WORKSPACE/swift-6.0.3-RELEASE-ubuntu22.04/usr/bin:$PATH"
+          # **The compiler's own parser, built from the pinned `swift-syntax` edition.** The source is the package
+          # under `scripts/deadcode-oracle-swift`; the binary is what `SWIFT_ORACLE_BIN` points the measurement at.
+          swift build -c release --package-path scripts/deadcode-oracle-swift
+
+      - name: Fetch swift-log
+        run: |
+          set -euo pipefail
+          mkdir -p benchmarks/corpora
+          cd benchmarks/corpora
+          curl -fsSL "https://codeload.github.com/apple/swift-log/tar.gz/refs/tags/${SWIFT_LOG_TAG}" -o swift-log.tgz
+          sha256sum swift-log.tgz | tee -a "$GITHUB_STEP_SUMMARY"
+          tar xzf swift-log.tgz
+          ls -d swift-log-*
+
+      - name: Compile swift-log for the index SwiftLint reads
+        run: |
+          set -euo pipefail
+          export PATH="$GITHUB_WORKSPACE/swift-6.0.3-RELEASE-ubuntu22.04/usr/bin:$PATH"
+          swift_log_dir=$(ls -d benchmarks/corpora/swift-log-* | head -1)
+          cd "$swift_log_dir"
+          # **The compiler log is what `swiftlint analyze` indexes.** It is written outside the corpus directory, so
+          # the package the Swift oracle walks cannot see it and `ls -d benchmarks/corpora/swift-log-*` names only
+          # the checkout.
+          swift build -v > "$GITHUB_WORKSPACE/benchmarks/swift-log-build.log" 2>&1
+          tail -5 "$GITHUB_WORKSPACE/benchmarks/swift-log-build.log"
+
+      - name: Ask both readers the same question
+        env:
+          SWIFT_BUILD_LOG: ${{ github.workspace }}/benchmarks/swift-log-build.log
+          SWIFTLINT_BIN: ${{ github.workspace }}/benchmarks/tools/swiftlint/swiftlint
+          SWIFT_ORACLE_BIN: ${{ github.workspace }}/scripts/deadcode-oracle-swift/.build/release/deadcode-oracle-swift
+          # **SourceKit is loaded from the toolchain's own lib directory.** Without it `swiftlint analyze` reports
+          # `Loading libsourcekitdInProc.so failed` and exits, which the measurement refuses rather than scoring zero.
+          LINUX_SOURCEKIT_LIB_PATH: ${{ github.workspace }}/swift-6.0.3-RELEASE-ubuntu22.04/usr/lib
+        run: |
+          set -euo pipefail
+          export PATH="$GITHUB_WORKSPACE/swift-6.0.3-RELEASE-ubuntu22.04/usr/bin:$PATH"
+          swift_log_dir=$(ls -d benchmarks/corpora/swift-log-* | head -1)
+          npx tsx scripts/dead-code-quality.ts \
+            --repo "apple/swift-log=$swift_log_dir@Sources/Logging" \
+            --lang swift \
+            --out benchmarks/dead-code.json | tee -a "$GITHUB_STEP_SUMMARY"
+          mkdir -p artifact
+          cp benchmarks/dead-code.json artifact/dead-code.json
+
+      - name: Upload the Swift half
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: dead-code-swift
+          # The same single-file layout the other halves use — see the comment there.
+          path: artifact/dead-code.json
+          if-no-files-found: error
+          retention-days: 90
+
   gate:
     name: Every language held to its floor, and to the ceiling
-    needs: [python, typescript, javascript, java, kotlin, groovy]
+    needs: [python, typescript, javascript, java, kotlin, groovy, swift]
     runs-on: ubuntu-latest
     # **Two minutes**: the gate reads a JSON file. It runs as its own job so that a red floor is one line in the checks
     # list rather than a step inside a job whose name is about measurement.
@@ -606,6 +716,12 @@ jobs:
           name: dead-code-groovy
           path: groovy-half
 
+      - name: Download the Swift half
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: dead-code-swift
+          path: swift-half
+
       - name: Merge the halves into one record
         run: |
           set -euo pipefail
@@ -627,6 +743,7 @@ jobs:
           const java = read('java-half/dead-code.json');
           const kotlin = read('kotlin-half/dead-code.json');
           const groovy = read('groovy-half/dead-code.json');
+          const swift = read('swift-half/dead-code.json');
           const rows = [
             ...python.rows,
             ...typescript.rows,
@@ -634,6 +751,7 @@ jobs:
             ...java.rows,
             ...kotlin.rows,
             ...groovy.rows,
+            ...swift.rows,
           ].sort((a, b) => String(a.repo).localeCompare(String(b.repo)));
           const merged = {
             ...python,
@@ -642,6 +760,7 @@ jobs:
             javaMeasuredAt: java.measuredAt,
             kotlinMeasuredAt: kotlin.measuredAt,
             groovyMeasuredAt: groovy.measuredAt,
+            swiftMeasuredAt: swift.measuredAt,
             languages: [...new Set(rows.map((row) => String(row.language)))].sort(),
             corpora: rows.map((row) => ({
               repo: String(row.repo),
@@ -655,10 +774,11 @@ jobs:
                 .concat(Object.entries(javascript.byRepo ?? {}))
                 .concat(Object.entries(java.byRepo ?? {}))
                 .concat(Object.entries(kotlin.byRepo ?? {}))
-                .concat(Object.entries(groovy.byRepo ?? {})),
+                .concat(Object.entries(groovy.byRepo ?? {}))
+                .concat(Object.entries(swift.byRepo ?? {})),
             ),
           };
-          if (merged.corpora.length !== 10 || merged.languages.length !== 6) {
+          if (merged.corpora.length !== 11 || merged.languages.length !== 7) {
             console.error(`merged record has ${merged.corpora.length} corpora and ${merged.languages.length} languages`);
             process.exit(1);
           }

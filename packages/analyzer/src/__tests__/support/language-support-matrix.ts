@@ -580,6 +580,10 @@ public func topLevel(name: String) -> String {
     return helper(name)
 }
 
+public func echo(widget: Widget) -> Widget {
+    return widget
+}
+
 public func identity<T>(value: T) -> T {
     return value
 }

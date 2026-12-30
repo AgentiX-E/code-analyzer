@@ -1,6 +1,11 @@
-import { describe, it, expect } from 'vitest';
-import { ParsePhase } from '../pipeline/phases/parse.js';
 import { InMemoryGraphStore } from '@code-analyzer/infra';
+import { CAPTURE_TAGS } from '@code-analyzer/shared';
+import { describe, it, expect } from 'vitest';
+
+import { providerCache } from '../pipeline/phase-helpers.js';
+import { ParsePhase } from '../pipeline/phases/parse.js';
+
+import type { LanguageProvider } from '../languages/provider.js';
 import type {
   PipelineContext,
   CodeAnalyzerConfig,
@@ -95,11 +100,67 @@ describe('ParsePhase — defensive branches', () => {
     const ctx = makeCtx([]);
     ctx.phaseData.set('scan', {
       get discoveredFiles(): DiscoveredFile[] {
+        // eslint-disable-next-line @typescript-eslint/only-throw-error -- deliberately a non-Error, to cover the String(error) branch
         throw 'boom';
       },
     });
     const result = await new ParsePhase().execute(ctx);
     expect(result.status).toBe('failed');
     expect(result.error).toBe('boom');
+  });
+
+  it('contributes no taint for a provider without the taint interface and reports a string failure per file', async () => {
+    const language = 'fake-provider' as unknown as SupportedLanguage;
+    const fake: LanguageProvider = {
+      language: 'fake-provider',
+      displayName: 'Fake',
+      extensions: ['.fake'],
+      globs: [],
+      importSemantics: 'named',
+      parse(_source, filePath) {
+        // eslint-disable-next-line @typescript-eslint/only-throw-error -- deliberately a non-Error, to cover the per-file String(error) branch
+        if (filePath.endsWith('broken.fake')) throw 'bad input';
+        return [
+          {
+            tag: CAPTURE_TAGS.FUNCTION_DEF,
+            text: 'noBody',
+            name: 'noBody',
+            startLine: 5,
+            endLine: 5,
+            startByte: 0,
+            endByte: 0,
+            properties: {},
+          },
+        ];
+      },
+      extractImports: () => [],
+      isExported: () => false,
+    };
+    providerCache.set(language, fake);
+    try {
+      const store = new InMemoryGraphStore();
+      store.fileIndex.set('/proj/blank.fake', 1);
+      const ctx = makeCtx(
+        [
+          // Five empty lines: the declaration at line 5 has no text to keep as a body.
+          makeFile('/proj/blank.fake', language, '\n\n\n\n'),
+          makeFile('/proj/broken.fake', language, 'bad'),
+        ],
+        store as unknown as PipelineContext['graph'],
+      );
+      const result = await new ParsePhase().execute(ctx);
+      expect(result.status).toBe('success');
+      expect(result.output).toMatchObject({ filesParsed: 1, filesFailed: 1 });
+      const parse = ctx.phaseData.get('parse') as {
+        taintExtractedCount: number;
+        failurePaths: Array<{ filePath: string; message: string }>;
+      };
+      expect(parse.taintExtractedCount).toBe(0);
+      expect(parse.failurePaths).toEqual([{ filePath: '/proj/broken.fake', message: 'bad input' }]);
+      const node = Array.from(store.nodes.values()).find((n) => n.name === 'noBody');
+      expect(node?.properties['body']).toBeUndefined();
+    } finally {
+      providerCache.delete(language);
+    }
   });
 });

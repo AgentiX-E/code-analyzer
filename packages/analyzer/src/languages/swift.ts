@@ -20,6 +20,81 @@ export class SwiftProvider extends TreeSitterBaseProvider {
   readonly globs = SWIFT_GLOBS;
   readonly importSemantics = 'named' as const;
 
+  /**
+   * `Class` → the declared type of each stored property, and `Class.method\u0000line` → the declared type of each
+   * local, both attached by {@link decorateCaptures}: a class capture is pushed before its body is walked, so its
+   * fields are only known once the walk is through it.
+   */
+  private readonly classFieldTypes = new Map<string, Map<string, string>>();
+  private readonly localTypes = new Map<string, Map<string, string>>();
+
+  /**
+   * Read through the grammar's `ERROR` spans rather than handing the file to the regex reader.
+   *
+   * **tree-sitter-swift mis-reads conditional compilation inside a body.** A `#if … #elseif … #else … #endif`
+   * block in a function leaves the closing brace of the enclosing declaration as a top-level `ERROR`, and the base
+   * class read any `ERROR` as "this file cannot be parsed" — so `swift-log`'s `Locks.swift`, which is ordinary Swift
+   * with `#if canImport(WASILibc)`, went to the regular-expression reader: every call under it was lost, no
+   * `visibility`, no `enclosingClass`, and the whole lock hierarchy read dead. The parser's tree is right everywhere
+   * outside the span (the recovered declarations are complete), which is the case the ArkTS and Kotlin providers
+   * already read through.
+   */
+  protected override readsThroughErrors(): boolean {
+    return true;
+  }
+
+  /**
+   * The keyword a `class_declaration` node was written with.
+   *
+   * tree-sitter-swift lumps `class`, `struct`, `enum`, `extension` and `actor` into one node type, and the previous
+   * reader asked `sourceText.startsWith('struct ')` — which answered `class` for every declaration that wrote a
+   * modifier first (`public struct CBC: BlockMode`, `@usableFromInline struct BatchedCollection`) and therefore
+   * dropped the struct's kind and its conformance facts. The keyword is a direct anonymous child of the node.
+   */
+  private swiftTypeKeyword(node: TreeSitterSyntaxNode): string | undefined {
+    for (const child of childrenOf(node)) {
+      if (child.childCount !== 0) continue;
+      if (
+        child.type === 'struct' ||
+        child.type === 'enum' ||
+        child.type === 'extension' ||
+        child.type === 'actor' ||
+        child.type === 'class'
+      ) {
+        return child.type;
+      }
+    }
+    return undefined;
+  }
+
+  /** The type an `extension` names: `extension Array where …` writes it as a `user_type`. */
+  private swiftExtensionTargetName(node: TreeSitterSyntaxNode): TreeSitterSyntaxNode | null {
+    const userType = this.findNamedChild(node, 'user_type');
+    if (userType !== null) {
+      const named = this.findNamedChild(userType, 'type_identifier');
+      if (named !== null) return named;
+    }
+    return this.findNamedChild(node, 'type_identifier');
+  }
+
+  /**
+   * **Conditional-compilation directives are not statements, and the grammar reads them as ones.**
+   *
+   * `#if canImport(WASILibc) … #else … #endif` inside a class body made tree-sitter-swift close the body early:
+   * `public enum LoggingSystem` ended at the first `#if DEBUG`, so its static methods became file-level declarations
+   * with no `enclosingClass`, and every call on the type resolved to nothing. Masking the directive lines (same
+   * length, so every line number is preserved) lets the grammar read the declarations of every branch as ordinary
+   * Swift; static analysis wants all branches indexed, and both the product and the syntactic oracle then see the
+   * same declarations.
+   */
+  protected override sanitizeSource(source: string): string {
+    const sanitized = super.sanitizeSource(source);
+    return sanitized.replace(
+      /^[ \t]*#(?:if|elseif|else|endif|error|warning|sourceLocation)\b[^\n]*/gm,
+      (line) => ' '.repeat(line.length),
+    );
+  }
+
   protected override loadGrammar(): TreeSitterLanguage | null {
     // tree-sitter-swift is a direct dependency of the analyzer, so this
     // require never throws in the bundled runtime.
@@ -67,6 +142,19 @@ export class SwiftProvider extends TreeSitterBaseProvider {
       }
     }
 
+    // **`public extension Foo { func bar() }` makes every member public that writes no access modifier of its
+    // own.** The keyword is on the extension, not on the function, so a reader that asks the function alone
+    // reports the library's own API as internal — and then as dead. An explicit `private`/`internal` member inside
+    // the extension keeps its modifier, and a nested type's own members are not lifted by the outer extension.
+    if (
+      (nodeType === 'function_declaration' || nodeType === 'property_declaration') &&
+      this.swiftVisibilityOf(node) === undefined &&
+      this.swiftInPublicExtension(node)
+    ) {
+      const nameNode = this.findNamedChild(node, 'simple_identifier');
+      if (nameNode && nameNode.text === symbolName) return true;
+    }
+
     for (const child of childrenOf(node)) {
       if (this.checkExported(child, symbolName)) return true;
     }
@@ -78,81 +166,43 @@ export class SwiftProvider extends TreeSitterBaseProvider {
     const nodeType = node.type;
     const sourceText = node.text;
 
-    // tree-sitter-swift lumps class, struct, enum, extension into class_declaration
+    // **An `ERROR` span is a hole in the tree, not structure.** The provider reads through errors (conditional
+    // compilation leaves one at the closing brace of the declaration that held it), and the span itself has nothing
+    // to read — entering it would file declarations the parser guessed at inside the hole.
+    if (nodeType === 'ERROR') return;
+
+    // tree-sitter-swift lumps class, struct, enum, extension and actor into class_declaration;
+    // the keyword child says which one, and it is the only answer that survives a modifier.
     if (nodeType === 'class_declaration') {
-      if (sourceText.startsWith('struct ')) {
-        const nameNode = this.findNamedChild(node, 'type_identifier');
-        if (nameNode) {
-          captures.push({
-            tag: CAPTURE_TAGS.STRUCT_DEF,
-            text: sourceText,
-            startLine: node.startPosition.row + 1,
-            endLine: node.endPosition.row + 1,
-            startByte: nameNode.startIndex,
-            endByte: nameNode.endIndex,
-            name: nameNode.text,
-            properties: { filePath: this.filePath },
-          });
-        }
-      } else if (sourceText.startsWith('enum ')) {
-        const nameNode = this.findNamedChild(node, 'type_identifier');
-        if (nameNode) {
-          captures.push({
-            tag: CAPTURE_TAGS.ENUM_DEF,
-            text: sourceText,
-            startLine: node.startPosition.row + 1,
-            endLine: node.endPosition.row + 1,
-            startByte: nameNode.startIndex,
-            endByte: nameNode.endIndex,
-            name: nameNode.text,
-            properties: { filePath: this.filePath },
-          });
-        }
-      } else if (sourceText.startsWith('extension ')) {
-        const userType = this.findNamedChild(node, 'user_type');
-        const nameNode = userType ? this.findNamedChild(userType, 'type_identifier') : null;
-        if (nameNode) {
-          captures.push({
-            tag: CAPTURE_TAGS.CLASS_DEF,
-            text: sourceText,
-            startLine: node.startPosition.row + 1,
-            endLine: node.endPosition.row + 1,
-            startByte: nameNode.startIndex,
-            endByte: nameNode.endIndex,
-            name: nameNode.text,
-            properties: { isExtension: 'true', filePath: this.filePath },
-          });
-        }
-      } else if (sourceText.startsWith('actor ')) {
-        // Actor (Swift 5.5+ concurrency) — tree-sitter-swift lumps actor into class_declaration
-        const nameNode = this.findNamedChild(node, 'type_identifier');
-        if (nameNode) {
-          captures.push({
-            tag: CAPTURE_TAGS.CLASS_DEF,
-            text: sourceText,
-            startLine: node.startPosition.row + 1,
-            endLine: node.endPosition.row + 1,
-            startByte: nameNode.startIndex,
-            endByte: nameNode.endIndex,
-            name: nameNode.text,
-            properties: { isActor: 'true', filePath: this.filePath },
-          });
-        }
-      } else {
-        // Regular class
-        const nameNode = this.findNamedChild(node, 'type_identifier');
-        if (nameNode) {
-          captures.push({
-            tag: CAPTURE_TAGS.CLASS_DEF,
-            text: sourceText,
-            startLine: node.startPosition.row + 1,
-            endLine: node.endPosition.row + 1,
-            startByte: nameNode.startIndex,
-            endByte: nameNode.endIndex,
-            name: nameNode.text,
-            properties: { filePath: this.filePath },
-          });
-        }
+      const keyword = this.swiftTypeKeyword(node);
+      const nameNode =
+        keyword === 'extension'
+          ? this.swiftExtensionTargetName(node)
+          : this.findNamedChild(node, 'type_identifier');
+      if (nameNode) {
+        const tag =
+          keyword === 'struct'
+            ? CAPTURE_TAGS.STRUCT_DEF
+            : keyword === 'enum'
+              ? CAPTURE_TAGS.ENUM_DEF
+              : CAPTURE_TAGS.CLASS_DEF;
+        captures.push({
+          tag,
+          text: sourceText,
+          // **The line the name is written on**, not the attribute line: a finding a reader opens has to land
+          // on the declaration, and `@inlinable func f()` starts at `@inlinable`.
+          startLine: nameNode.startPosition.row + 1,
+          endLine: node.endPosition.row + 1,
+          startByte: nameNode.startIndex,
+          endByte: nameNode.endIndex,
+          name: nameNode.text,
+          properties: {
+            ...(keyword === 'extension' ? { isExtension: 'true' } : {}),
+            ...(keyword === 'actor' ? { isActor: 'true' } : {}),
+            filePath: this.filePath,
+            ...this.swiftTypeFacts(node),
+          },
+        });
       }
     }
 
@@ -166,10 +216,23 @@ export class SwiftProvider extends TreeSitterBaseProvider {
         // "rethrows" contains "throws" as a substring, so a single
         // `includes('throws')` check already covers both keywords.
         const hasThrows = node.text.includes('throws');
+        const returnType = this.swiftReturnType(node);
+        const ownerFacts = this.swiftOwnerFacts(node);
+        const enclosing =
+          typeof ownerFacts['enclosingClass'] === 'string'
+            ? ownerFacts['enclosingClass']
+            : undefined;
+        const ownerKey =
+          enclosing === undefined || enclosing.length === 0
+            ? nameNode.text
+            : `${enclosing}.${nameNode.text}`;
         captures.push({
-          tag: CAPTURE_TAGS.FUNCTION_DEF,
+          // **A member of a type is a `Method`**, the same label every other provider gives one: a live type runs
+          // its methods through `HAS_METHOD`, and a top-level function stays a `Function` that a file merely
+          // defines. Before this, Swift filed both as `Function`, so a live type did not reach its own methods.
+          tag: enclosing === undefined ? CAPTURE_TAGS.FUNCTION_DEF : CAPTURE_TAGS.METHOD_DEF,
           text: sourceText,
-          startLine: node.startPosition.row + 1,
+          startLine: nameNode.startPosition.row + 1,
           endLine: node.endPosition.row + 1,
           startByte: nameNode.startIndex,
           endByte: nameNode.endIndex,
@@ -178,8 +241,32 @@ export class SwiftProvider extends TreeSitterBaseProvider {
             filePath: this.filePath,
             isAsync: String(hasAsync),
             hasThrows: String(hasThrows),
+            ...(this.swiftIsLocalDeclaration(node) ? { local: 'true' } : {}),
+            ...(returnType === undefined ? {} : { returnType }),
+            ...ownerFacts,
           },
         });
+        // **A parameter's declared type is what a receiver written as that parameter holds.** `func withLock(body:)`
+        // hands its callers the `Lock` the call runs on, and without the parameter's type `lock.lock()` inside is a
+        // call on an untyped name. The owner key is the same `Class.method` the resolver builds from a call site.
+        for (const [parameterIndex, parameter] of this.swiftParameters(node).entries()) {
+          if (parameter.type === undefined) continue;
+          captures.push({
+            tag: CAPTURE_TAGS.VARIABLE_DEF,
+            text: parameter.name,
+            startLine: node.startPosition.row + 1,
+            endLine: node.endPosition.row + 1,
+            startByte: node.startIndex,
+            endByte: node.endIndex,
+            name: parameter.name,
+            properties: {
+              filePath: this.filePath,
+              parameterIndex: String(parameterIndex),
+              parameterOwner: ownerKey,
+              parameterType: parameter.type,
+            },
+          });
+        }
       }
     }
 
@@ -217,12 +304,12 @@ export class SwiftProvider extends TreeSitterBaseProvider {
         captures.push({
           tag: CAPTURE_TAGS.INTERFACE_DEF,
           text: sourceText,
-          startLine: node.startPosition.row + 1,
+          startLine: nameNode.startPosition.row + 1,
           endLine: node.endPosition.row + 1,
           startByte: nameNode.startIndex,
           endByte: nameNode.endIndex,
           name: nameNode.text,
-          properties: { filePath: this.filePath },
+          properties: { filePath: this.filePath, ...this.swiftTypeFacts(node) },
         });
       }
     }
@@ -248,11 +335,50 @@ export class SwiftProvider extends TreeSitterBaseProvider {
         captures.push({
           tag: isLet ? CAPTURE_TAGS.CONSTANT_DEF : CAPTURE_TAGS.VARIABLE_DEF,
           text: sourceText,
-          startLine: node.startPosition.row + 1,
+          startLine: nameNode.startPosition.row + 1,
           endLine: node.endPosition.row + 1,
           startByte: nameNode.startIndex,
           endByte: nameNode.endIndex,
           name: nameNode.text,
+          properties: { filePath: this.filePath, ...this.swiftOwnerFacts(node) },
+        });
+        // **A stored property's type is what `self.field.method()` runs on.** Recorded against the type that owns
+        // it — or against the function that declares the local — so the resolver's `receiverTypeOf` can walk into
+        // the field's class; the property's own capture is pushed before its type is read, which is why the map is
+        // attached in `decorateCaptures` rather than here.
+        const declaredType = this.swiftPropertyTypeName(node);
+        if (declaredType !== undefined) {
+          const scope = this.swiftPropertyScope(node);
+          if (scope?.kind === 'field')
+            this.recordFieldType(scope.owner, nameNode.text, declaredType);
+          else if (scope?.kind === 'local')
+            this.recordLocalType(scope.key, nameNode.text, declaredType);
+        }
+      }
+    }
+
+    // **A type position is a dependency, and Swift's reader emitted none of them.**
+    //
+    // `let asn: ASN1.Node`, `let flushMode: FlushMode`, `-> Logger.MetadataProvider?`: each names a type that the
+    // module's own code depends on, and the only edges a declaration had were the ones a call happened to produce.
+    // A type stated in an annotation was therefore dead unless somebody called one of its members, which is the
+    // declaration and the use of the type system being read as unused code. The last identifier of a `user_type` is
+    // the member a path names (`ASN1.Node` names `Node`), and the type arguments are walked as their own nodes.
+    else if (nodeType === 'user_type') {
+      let member: TreeSitterSyntaxNode | undefined;
+      for (const child of namedChildrenOf(node)) {
+        if (child.type === 'type_arguments') break;
+        if (child.type === 'type_identifier') member = child;
+      }
+      if (member !== undefined && member.text.length > 0) {
+        captures.push({
+          tag: CAPTURE_TAGS.TYPE_REFERENCE,
+          text: node.text,
+          startLine: node.startPosition.row + 1,
+          endLine: node.endPosition.row + 1,
+          startByte: node.startIndex,
+          endByte: node.endIndex,
+          name: member.text,
           properties: { filePath: this.filePath },
         });
       }
@@ -535,6 +661,313 @@ export class SwiftProvider extends TreeSitterBaseProvider {
     return new RegExp(
       `(?:public|open)\\s+func\\s+${s}\\b|(?:public|open)\\s+class\\s+${s}\\b|(?:public|open)\\s+struct\\s+${s}\\b|(?:public|open)\\s+var\\s+${s}\\b|(?:public|open)\\s+let\\s+${s}\\b`,
     ).test(source);
+  }
+
+  // ---- Type and visibility facts ----
+
+  /** The access modifier a Swift declaration writes: public, open, private, fileprivate or internal. */
+  private swiftVisibilityOf(node: TreeSitterSyntaxNode): string | undefined {
+    const modifiers = this.findNamedChild(node, 'modifiers');
+    if (modifiers === null) return undefined;
+    for (const child of namedChildrenOf(modifiers)) {
+      if (child.type !== 'visibility_modifier') continue;
+      const text = child.text.trim();
+      if (text.length > 0) return text;
+    }
+    return undefined;
+  }
+
+  /** Whether the nearest enclosing declaration is an `extension` marked `public` or `open`. */
+  private swiftInPublicExtension(node: TreeSitterSyntaxNode): boolean {
+    let parent = node.parent;
+    while (parent !== null) {
+      if (parent.type === 'class_declaration') {
+        if (this.swiftTypeKeyword(parent) !== 'extension') return false;
+        const modifiers = this.findNamedChild(parent, 'modifiers');
+        if (modifiers === null) return false;
+        return this.swiftModifierIsPublic(modifiers);
+      }
+      parent = parent.parent;
+    }
+    return false;
+  }
+
+  /** Whether a `modifiers` node writes `public` or `open`. */
+  private swiftModifierIsPublic(modifiers: TreeSitterSyntaxNode): boolean {
+    for (const child of namedChildrenOf(modifiers)) {
+      if (child.type !== 'visibility_modifier') continue;
+      if (child.text.trim() === 'public' || child.text.trim() === 'open') return true;
+    }
+    return false;
+  }
+
+  /** The types a declaration conforms to or inherits from: `class CBC: BlockMode` names BlockMode. */
+  private swiftInheritedNames(node: TreeSitterSyntaxNode): string | undefined {
+    const names: string[] = [];
+    for (const child of namedChildrenOf(node)) {
+      if (child.type !== 'inheritance_specifier') continue;
+      const userType = this.findNamedChild(child, 'user_type');
+      const nameNode = userType === null ? null : this.findNamedChild(userType, 'type_identifier');
+      if (nameNode !== null && nameNode.text.length > 0) names.push(nameNode.text);
+    }
+    return names.length === 0 ? undefined : names.join(',');
+  }
+
+  /** The type a declaration is written inside, or undefined for a top-level declaration. */
+  private swiftEnclosingTypeName(node: TreeSitterSyntaxNode): string | undefined {
+    let parent = node.parent;
+    while (parent !== null) {
+      // **A declaration nested in a function is local, not a member.** Stopping at the function boundary keeps a
+      // `let value: Foo = …` inside a body from being filed as the enclosing class's `value` field, and a nested
+      // `func helper()` from being filed as a member of the class around the function.
+      if (
+        parent.type === 'function_declaration' ||
+        parent.type === 'init_declaration' ||
+        parent.type === 'deinit_declaration'
+      ) {
+        return undefined;
+      }
+      if (parent.type === 'class_declaration') {
+        const keyword = this.swiftTypeKeyword(parent);
+        if (keyword === 'extension') {
+          return this.swiftExtensionTargetName(parent)?.text;
+        }
+        const direct = this.findNamedChild(parent, 'type_identifier');
+        if (direct !== null) return direct.text;
+        const userType = this.findNamedChild(parent, 'user_type');
+        if (userType !== null) {
+          const named = this.findNamedChild(userType, 'type_identifier');
+          return named?.text;
+        }
+        return undefined;
+      }
+      parent = parent.parent;
+    }
+    return undefined;
+  }
+
+  /** Whether a declaration lives inside a function body or another function. */
+  private swiftIsLocalDeclaration(node: TreeSitterSyntaxNode): boolean {
+    let parent = node.parent;
+    while (parent !== null) {
+      if (parent.type === 'class_declaration') return false;
+      if (
+        parent.type === 'function_declaration' ||
+        parent.type === 'init_declaration' ||
+        parent.type === 'deinit_declaration'
+      ) {
+        return true;
+      }
+      parent = parent.parent;
+    }
+    return false;
+  }
+
+  /** What a Swift type declaration says about its inherited names and its visibility. */
+  private swiftTypeFacts(node: TreeSitterSyntaxNode): Record<string, string> {
+    return this.swiftFacts(node);
+  }
+
+  /** What a member declaration says about its enclosing type and its visibility. */
+  private swiftOwnerFacts(node: TreeSitterSyntaxNode): Record<string, string> {
+    const enclosingType = this.swiftEnclosingTypeName(node);
+    return {
+      ...(enclosingType === undefined ? {} : { enclosingClass: enclosingType }),
+      ...this.swiftFacts(node),
+    };
+  }
+
+  private swiftFacts(node: TreeSitterSyntaxNode): Record<string, string> {
+    const inherited = this.swiftInheritedNames(node);
+    const visibility = this.swiftVisibilityOf(node);
+    return {
+      ...(inherited === undefined ? {} : { baseClasses: inherited }),
+      ...(visibility === undefined ? {} : { visibility }),
+    };
+  }
+
+  // ---- Declared types of properties, locals and parameters ----
+
+  /**
+   * The simple type name a Swift type node writes, or undefined when it names no single class.
+   *
+   * **Only `user_type` and the optional wrappers around it name one.** `[UInt8]` is an array and `(A) -> B` is a
+   * function: a receiver declared with either has no class whose members the walk could look up, so both refuse
+   * rather than hand the resolver the first capitalised name inside them. A qualified name keeps its last segment:
+   * `Logger.MetadataProvider?` holds a `MetadataProvider`.
+   */
+  private swiftTypeNameOfNode(node: TreeSitterSyntaxNode): string | undefined {
+    if (node.type === 'user_type') {
+      let member: TreeSitterSyntaxNode | undefined;
+      for (const child of namedChildrenOf(node)) {
+        if (child.type === 'type_arguments') break;
+        if (child.type === 'type_identifier') member = child;
+      }
+      return member?.text;
+    }
+    if (node.type !== 'optional_type' && node.type !== 'implicitly_unwrapped_optional') {
+      return undefined;
+    }
+    for (const child of namedChildrenOf(node)) {
+      const inner = this.swiftTypeNameOfNode(child);
+      if (inner !== undefined) return inner;
+    }
+    return undefined;
+  }
+
+  /** The declared type a `type_annotation` names, through a straight call or an initializer construction. */
+  private swiftPropertyTypeName(node: TreeSitterSyntaxNode): string | undefined {
+    const annotation = this.findNamedChild(node, 'type_annotation');
+    if (annotation !== null) {
+      for (const child of namedChildrenOf(annotation)) {
+        const named = this.swiftTypeNameOfNode(child);
+        if (named !== undefined) return named;
+      }
+      return undefined;
+    }
+    // `private let lock = ReadWriteLock()` states its type through the construction; a call to a lowercase global
+    // function returns something the source did not write down, so the initialiser names a type only when its
+    // callee starts with a capital — Swift's own spelling convention for types.
+    const value = node.childForFieldName('value');
+    if (value === null || value.type !== 'call_expression') return undefined;
+    const callee = namedChildrenOf(value)[0];
+    const text = callee?.type === 'simple_identifier' ? callee.text : undefined;
+    if (text !== undefined && /^[A-Z][A-Za-z0-9_]*$/.test(text)) return text;
+    return undefined;
+  }
+
+  /**
+   * Where a `property_declaration` writes its name: on the enclosing type as a stored property, or inside the
+   * function whose body declares it as a local. The walk stops at whichever declaration it meets first, because a
+   * function nested in a type is the boundary between a field and a local.
+   */
+  private swiftPropertyScope(
+    node: TreeSitterSyntaxNode,
+  ): { kind: 'field'; owner: string } | { kind: 'local'; key: string } | undefined {
+    let parent = node.parent;
+    while (parent !== null) {
+      if (parent.type === 'class_declaration') {
+        const owner =
+          this.swiftTypeKeyword(parent) === 'extension'
+            ? this.swiftExtensionTargetName(parent)?.text
+            : this.findNamedChild(parent, 'type_identifier')?.text;
+        return owner === undefined ? undefined : { kind: 'field', owner };
+      }
+      if (parent.type === 'function_declaration' || parent.type === 'init_declaration') {
+        const nameNode = this.findNamedChild(parent, 'simple_identifier');
+        if (nameNode === null) return undefined;
+        const container = this.swiftEnclosingTypeName(parent);
+        const ownerKey =
+          container === undefined || container.length === 0
+            ? nameNode.text
+            : `${container}.${nameNode.text}`;
+        // **The function's name line**, the same line its capture carries as `startLine` after attributes are
+        // skipped — a local filed under the attribute line would never match the method's decoration.
+        return { kind: 'local', key: `${ownerKey}\u0000${nameNode.startPosition.row + 1}` };
+      }
+      parent = parent.parent;
+    }
+    return undefined;
+  }
+
+  /** File a stored property's type under its type. */
+  private recordFieldType(owner: string, field: string, type: string): void {
+    let fields = this.classFieldTypes.get(owner);
+    if (fields === undefined) {
+      fields = new Map();
+      this.classFieldTypes.set(owner, fields);
+    }
+    const known = fields.get(field);
+    if (known !== undefined && known !== type) fields.delete(field);
+    else fields.set(field, type);
+  }
+
+  /** File a local's declared type under the function that declares it. */
+  private recordLocalType(key: string, name: string, type: string): void {
+    let locals = this.localTypes.get(key);
+    if (locals === undefined) {
+      locals = new Map();
+      this.localTypes.set(key, locals);
+    }
+    const known = locals.get(name);
+    if (known !== undefined && known !== type) locals.delete(name);
+    else locals.set(name, type);
+  }
+
+  /** The parameters a `function_declaration` writes, with their argument labels stripped. */
+  private swiftParameters(
+    node: TreeSitterSyntaxNode,
+  ): { name: string; type: string | undefined }[] {
+    const parameters: { name: string; type: string | undefined }[] = [];
+    for (const child of namedChildrenOf(node)) {
+      if (child.type !== 'parameter') continue;
+      const identifiers = namedChildrenOf(child).filter((c) => c.type === 'simple_identifier');
+      // `func f(_ x: Int)` writes two identifiers (the label and the name); `func f(x: Int)` writes one. The
+      // internal name a call does not write is the last of them, and `_` alone declares nothing usable.
+      const name = identifiers[identifiers.length - 1]?.text;
+      if (name === undefined || name === '_') continue;
+      let type: string | undefined;
+      for (const part of namedChildrenOf(child)) {
+        if (part.type === 'simple_identifier') continue;
+        type = this.swiftTypeNameOfNode(part);
+        if (type !== undefined) break;
+      }
+      parameters.push({ name, type });
+    }
+    return parameters;
+  }
+
+  /** The type a `function_declaration` writes after its parameter list, when it writes one. */
+  private swiftReturnType(node: TreeSitterSyntaxNode): string | undefined {
+    for (const child of namedChildrenOf(node)) {
+      if (child.type === 'simple_identifier' || child.type === 'parameter') continue;
+      const named = this.swiftTypeNameOfNode(child);
+      if (named !== undefined) return named;
+    }
+    return undefined;
+  }
+
+  /**
+   * Attach the facts collected while walking: a type's field types and a function's locals and return type.
+   *
+   * Both are properties on the declaration the resolver already builds its class index from, so no extra symbol
+   * node and no extra edge: `receiverTypeOf` reads `fieldTypes` off the class and `localTypes` off the method.
+   */
+  protected override decorateCaptures(captures: UnifiedCapture[]): UnifiedCapture[] {
+    for (const capture of captures) {
+      const name = capture.name;
+      if (name === undefined) continue;
+      if (
+        capture.tag === CAPTURE_TAGS.CLASS_DEF ||
+        capture.tag === CAPTURE_TAGS.STRUCT_DEF ||
+        capture.tag === CAPTURE_TAGS.ENUM_DEF ||
+        capture.tag === CAPTURE_TAGS.INTERFACE_DEF
+      ) {
+        const fields = this.classFieldTypes.get(name);
+        if (fields !== undefined && fields.size > 0) {
+          capture.properties = {
+            ...capture.properties,
+            fieldTypes: JSON.stringify(Object.fromEntries(fields)),
+          };
+        }
+        continue;
+      }
+      if (capture.tag === CAPTURE_TAGS.FUNCTION_DEF || capture.tag === CAPTURE_TAGS.METHOD_DEF) {
+        const container = capture.properties?.['enclosingClass'];
+        const ownerKey =
+          typeof container === 'string' && container.length > 0 ? `${container}.${name}` : name;
+        const locals = this.localTypes.get(`${ownerKey}\u0000${capture.startLine}`);
+        if (locals !== undefined && locals.size > 0) {
+          capture.properties = {
+            ...capture.properties,
+            localTypes: JSON.stringify(Object.fromEntries(locals)),
+          };
+        }
+      }
+    }
+    this.classFieldTypes.clear();
+    this.localTypes.clear();
+    return super.decorateCaptures(captures);
   }
 
   // ---- Utility helpers ----
