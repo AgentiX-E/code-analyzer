@@ -981,7 +981,7 @@ export class ScopeResolutionPhase implements ExecutablePhase {
        * `ASN1.Node`, `CS.BigUInt` and `DER.Error` are paths into a module type; `DecodingError` and `Error` are
        * looked up in the enclosing type's members first (`recipe`: an `extension ASN1` body sees `IDENTIFIERS`).
        * The module-level type map above refuses a nested type by design, so every mention of one answered nothing:
-       * `BatchedCollectionIndex` and `ASN1.Node` were reported dead on `CryptoSwift/CryptoSwift@1.8.4` while the
+       * `BatchedCollectionIndex` and `ASN1.Node` were reported dead on `krzyzanowskim/CryptoSwift@1.8.4` while the
        * module's own code named them in type positions and in `case` patterns.
        */
       const swiftTypeTreeOf = (
@@ -1097,7 +1097,7 @@ export class ScopeResolutionPhase implements ExecutablePhase {
        * **A construction names the type, and its body is the initializer.** `CS.BigUInt(text, radix:)`,
        * `UInt32(bytes:)`, `UInt16(bytes:fromIndex:)` and `Self((high, low))` are calls whose callee is a type; the
        * initializers are `Constructor` declarations of their own, and without an arm for them no call edge reached a
-       * body and a `private init` used by the module read dead on `CryptoSwift/CryptoSwift@1.8.4`.
+       * body and a `private init` used by the module read dead on `krzyzanowskim/CryptoSwift@1.8.4`.
        */
       const swiftConstructorsOf = (typeName: string, file: string): Resolved[] => {
         const module = swiftModuleOf(file);
@@ -1166,7 +1166,7 @@ export class ScopeResolutionPhase implements ExecutablePhase {
        *
        * **Overloads are one name and several declarations.** `rotateLeft(_:by:)` has a width per integer type and
        * `reversed(_:)` two; `swiftModuleSymbolOf` refuses a name two declarations hold, so every call site resolved
-       * to nothing and a reader that repeats the name was reported dead on `CryptoSwift/CryptoSwift@1.8.4` although
+       * to nothing and a reader that repeats the name was reported dead on `krzyzanowskim/CryptoSwift@1.8.4` although
        * MD5, AES, SHA3 and Checksum call it. A call that writes no receiver names one of the overloads and the graph
        * can state all of them, the same way Kotlin's package overloads are joined. A type or a variable under the
        * same name is a different name and the answer is empty.
@@ -2237,7 +2237,7 @@ export class ScopeResolutionPhase implements ExecutablePhase {
             // the element of a `batched` result and `value.bytes()` on any `FixedWidthInteger`: the declarations
             // are `extension Collection` and `extension FixedWidthInteger`, the receiver's type is never written
             // down, so the receiver-type arm had nothing to read and every helper only called this way read dead
-            // on `CryptoSwift/CryptoSwift@1.8.4`. A unique name among the module's extensions of external types
+            // on `krzyzanowskim/CryptoSwift@1.8.4`. A unique name among the module's extensions of external types
             // is the declaration such a call can reach.
             if (!target && parsedFile.language === 'swift' && ref.receiver !== undefined) {
               const extension = swiftExtensionMethodOf(ref.targetName, parsedFile.filePath);
@@ -2284,7 +2284,7 @@ export class ScopeResolutionPhase implements ExecutablePhase {
             // module arm below answers a type node and the same-file arm asks for a member name, so nothing reached
             // an initializer that is not public and not named at a call site: `UInt16`/`UInt32`/`UInt64`'s byte
             // initializers and `Division.swift`'s `private init` called as `Self(…)` were reported dead on
-            // `CryptoSwift/CryptoSwift@1.8.4`. `Self` is the enclosing type, and every initializer in the module is
+            // `krzyzanowskim/CryptoSwift@1.8.4`. `Self` is the enclosing type, and every initializer in the module is
             // joined as one construction target, the same way the module's overloads are joined.
             // **A bare construction in the same file resolves to its type first.** `UInt16(bytes:)` inside
             // `UInt16+Extension.swift` is answered by the same-file arm with the type node (or its extension), so the
@@ -2646,7 +2646,7 @@ export class ScopeResolutionPhase implements ExecutablePhase {
                 // **A Swift call through a type is a use of that type.** `DecodingError.invalidType(value:)`,
                 // `Error.unsupported` and `ASN1.Scanner(data:)` name an enum case or a static member; the call
                 // target is not a function declaration, so the name-based mention answered nothing and every
-                // nested error enum a live `throw` names was reported dead on `CryptoSwift/CryptoSwift@1.8.4`.
+                // nested error enum a live `throw` names was reported dead on `krzyzanowskim/CryptoSwift@1.8.4`.
                 // The receiver is the declaration the site depends on, and it resolves only when it is a type the
                 // module declares in scope.
                 if (parsedFile.language === 'swift' && ref.receiver !== undefined) {

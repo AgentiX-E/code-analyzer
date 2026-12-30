@@ -74,7 +74,7 @@ export class SwiftProvider extends TreeSitterBaseProvider {
    * `BigUInt` inside the namespace `CS`, and taking the first `type_identifier` filed every member of
    * `extension CS.BigUInt` and `extension CS.BigInt` under one owner called `CS` - so a call on a
    * `CS.BigInt` value looked for `shiftedLeft` on `BigInt`, found nothing, and the whole family was
-   * reported dead on `CryptoSwift/CryptoSwift@1.8.4`. The target is the last identifier before the type
+   * reported dead on `krzyzanowskim/CryptoSwift@1.8.4`. The target is the last identifier before the type
    * arguments, exactly as `swiftTypeNameOfNode` reads a type position.
    */
   private swiftExtensionTargetName(node: TreeSitterSyntaxNode): TreeSitterSyntaxNode | null {
@@ -155,7 +155,7 @@ export class SwiftProvider extends TreeSitterBaseProvider {
           this.findNamedChild(node, 'simple_identifier');
         if (nameNode && nameNode.text === symbolName) return true;
         // **An initializer's name is the keyword, which is not an identifier.** `public init(data:)` is the API of
-        // the type by its own modifier; without this every initializer on `CryptoSwift/CryptoSwift@1.8.4` was
+        // the type by its own modifier; without this every initializer on `krzyzanowskim/CryptoSwift@1.8.4` was
         // internal, so its body was attributed to an unreachable `extension` node and a `fileprivate` helper only its
         // public initializers call read dead.
         if (nodeType === 'init_declaration' && symbolName === 'init') return true;
@@ -315,7 +315,7 @@ export class SwiftProvider extends TreeSitterBaseProvider {
     }
 
     // **An initializer is a callable, and its body belongs to it.** `public init(_ text: CS.BigUInt, radix:)` in
-    // `CryptoSwift/CryptoSwift@1.8.4` calls a `fileprivate` static helper that no other declaration names; before
+    // `krzyzanowskim/CryptoSwift@1.8.4` calls a `fileprivate` static helper that no other declaration names; before
     // initializers were filed, the call had no caller to leave from, was attributed to an unreachable `extension`
     // node, and the helper read dead while three call sites named it. A `deinit` is captured for the same reason.
     else if (nodeType === 'init_declaration') {
@@ -583,7 +583,7 @@ export class SwiftProvider extends TreeSitterBaseProvider {
    * `.foo`, so the raw callee text is `left + self.foo`: the resolver reads the receiver as `left + self`, refuses
    * it as not own-scope, and the call reaches no declaration. The same shape appears with `-` and `*`.
    * `AES.swift` and `ASN1Encoder.swift` write it in computed properties, so every helper called after a `+` in a
-   * method body read dead on `CryptoSwift/CryptoSwift@1.8.4`. The callee is rebuilt from the navigation chain with
+   * method body read dead on `krzyzanowskim/CryptoSwift@1.8.4`. The callee is rebuilt from the navigation chain with
    * the right-hand side of any binary expression kept as its receiver, and without the chain's operator prefix the
    * receiver is once again the expression the source wrote.
    */
@@ -1147,7 +1147,7 @@ export class SwiftProvider extends TreeSitterBaseProvider {
    *
    * **An operator declaration has no identifier**, and the provider skipped every one of them: `public static
    * func &<<(left:right:)` and `public static func +=(a:b:)` were never nodes, so a call written in their bodies
-   * was never an edge and the internal helpers only they call read dead on `CryptoSwift/CryptoSwift@1.8.4` -
+   * was never an edge and the internal helpers only they call read dead on `krzyzanowskim/CryptoSwift@1.8.4` -
    * `shiftedLeft`, `shiftLeft` and their right-hand twins live nowhere else. The name is the source between `func`
    * and the first `(` with any generic clause dropped, because the grammar splits some operators into a
    * `custom_operator` token plus an `ERROR` (`&<<` arrives as `&<` and a stray `<`).

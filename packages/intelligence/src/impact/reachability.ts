@@ -713,7 +713,7 @@ export function computeReachability(
     // **A Swift private member is not run by its type being used.** The owner edge is how a live class reaches
     // its members, which is right for the methods an instance answers - but a `private` or `fileprivate` method
     // is implementation, invoked only by a call site. Reading the owner edge as liveness made
-    // `Blowfish.swift`'s uncalled `private func reset()` live on `CryptoSwift/CryptoSwift@1.8.4` while the
+    // `Blowfish.swift`'s uncalled `private func reset()` live on `krzyzanowskim/CryptoSwift@1.8.4` while the
     // Swift compiler oracle and SwiftLint both name it dead - the one decidable dead function in that package.
     // The exception is Swift alone: the other languages' committed corpora were measured with the owner edge
     // reaching every member, and a rule that moved them belongs to its own measurement.

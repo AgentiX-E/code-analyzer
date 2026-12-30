@@ -1,6 +1,6 @@
 // **The second Swift corpus is held to its own floor, not folded into the first.**
 //
-// `CryptoSwift/CryptoSwift@1.8.4` joined the measurement in R-367 at 6 findings against SwiftLint 0.65.1's 29, and the
+// `krzyzanowskim/CryptoSwift@1.8.4` joined the measurement in R-367 at 6 findings against SwiftLint 0.65.1's 29, and the
 // gate's rules apply to it exactly as they do to `apple/swift-log`: the ceiling is the measured figure (a tool that
 // reports more did not find more), SwiftLint must have run at all (`competitorMinimum: 29`), the one decidable dead
 // private function must still be found (recall floor 1), and the competitor's 23 extra claims must be explained by a
@@ -17,7 +17,7 @@ const gate = require('../../../scripts/dead-code-gate.js') as {
   FLOORS: Record<string, { findings: number; recall: number | null; competitorMinimum?: number }>;
 };
 
-const REPO = 'CryptoSwift/CryptoSwift';
+const REPO = 'krzyzanowskim/CryptoSwift';
 
 function cryptoSwiftRow(overrides: Record<string, unknown> = {}): Record<string, unknown> {
   return {

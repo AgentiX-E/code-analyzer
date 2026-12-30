@@ -104,10 +104,10 @@ describe('a Swift finding is read from SwiftLint JSON at its column', () => {
     // **A shared log indexes the wrong module.** Each checkout's keyed variable wins over the unkeyed one, and a
     // repository whose own key is absent must not borrow another repository's log.
     const env = {
-      SWIFT_BUILD_LOG_CRYPTOSWIFT_CRYPTOSWIFT: '/logs/cryptoswift.log',
+      SWIFT_BUILD_LOG_KRZYZANOWSKIM_CRYPTOSWIFT: '/logs/cryptoswift.log',
       SWIFT_BUILD_LOG: '/logs/single.log',
     };
-    expect(swiftBuildLog('CryptoSwift/CryptoSwift', env, '/repo/build.log')).toBe(
+    expect(swiftBuildLog('krzyzanowskim/CryptoSwift', env, '/repo/build.log')).toBe(
       '/logs/cryptoswift.log',
     );
     expect(swiftBuildLog('apple/swift-log', env, '/repo/build.log')).toBe('/logs/single.log');

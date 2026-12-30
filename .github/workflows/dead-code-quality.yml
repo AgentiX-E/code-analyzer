@@ -618,7 +618,7 @@ jobs:
           curl -fsSL "https://codeload.github.com/apple/swift-log/tar.gz/refs/tags/${SWIFT_LOG_TAG}" -o swift-log.tgz
           sha256sum swift-log.tgz | tee -a "$GITHUB_STEP_SUMMARY"
           tar xzf swift-log.tgz
-          curl -fsSL "https://codeload.github.com/CryptoSwift/CryptoSwift/tar.gz/refs/tags/${CRYPTOSWIFT_TAG}" -o cryptoswift.tgz
+          curl -fsSL "https://codeload.github.com/krzyzanowskim/CryptoSwift/tar.gz/refs/tags/${CRYPTOSWIFT_TAG}" -o cryptoswift.tgz
           sha256sum cryptoswift.tgz | tee -a "$GITHUB_STEP_SUMMARY"
           tar xzf cryptoswift.tgz
           ls -d swift-log-* CryptoSwift-*
@@ -642,7 +642,7 @@ jobs:
           # **One compiler log per Swift corpus.** `dead-code-quality.ts` selects the log named for the repository
           # (`SWIFT_BUILD_LOG_<OWNER>_<NAME>`) so one measurement can compare both checkouts.
           SWIFT_BUILD_LOG_APPLE_SWIFT_LOG: ${{ github.workspace }}/benchmarks/swift-log-build.log
-          SWIFT_BUILD_LOG_CRYPTOSWIFT_CRYPTOSWIFT: ${{ github.workspace }}/benchmarks/cryptoswift-build.log
+          SWIFT_BUILD_LOG_KRZYZANOWSKIM_CRYPTOSWIFT: ${{ github.workspace }}/benchmarks/cryptoswift-build.log
           SWIFTLINT_BIN: ${{ github.workspace }}/benchmarks/tools/swiftlint/swiftlint
           SWIFT_ORACLE_BIN: ${{ github.workspace }}/scripts/deadcode-oracle-swift/.build/release/deadcode-oracle-swift
           # **SourceKit is loaded from the toolchain's own lib directory.** Without it `swiftlint analyze` reports
@@ -655,7 +655,7 @@ jobs:
           crypto_swift_dir=$(ls -d benchmarks/corpora/CryptoSwift-* | head -1)
           npx tsx scripts/dead-code-quality.ts \
             --repo "apple/swift-log=$swift_log_dir@Sources/Logging" \
-            --repo "CryptoSwift/CryptoSwift=$crypto_swift_dir@Sources/CryptoSwift" \
+            --repo "krzyzanowskim/CryptoSwift=$crypto_swift_dir@Sources/CryptoSwift" \
             --lang swift \
             --out benchmarks/dead-code.json | tee -a "$GITHUB_STEP_SUMMARY"
           mkdir -p artifact

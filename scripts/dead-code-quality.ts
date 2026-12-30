@@ -593,7 +593,7 @@ async function measure(repo: RepoArgument, language: Lang): Promise<Record<strin
     const swiftlint = process.env['SWIFTLINT_BIN'] ?? 'swiftlint';
     competitorVersion = swiftLintVersion(run(swiftlint, ['version'], repo.path));
     // **Two Swift checkouts each have their own compiler log, so the log is selected per repository.** A
-    // single `SWIFT_BUILD_LOG` cannot answer both `apple/swift-log` and `CryptoSwift/CryptoSwift`; the keyed
+    // single `SWIFT_BUILD_LOG` cannot answer both `apple/swift-log` and `krzyzanowskim/CryptoSwift`; the keyed
     // variable (`SWIFT_BUILD_LOG_APPLE_SWIFT_LOG`) selects one per repo while the unkeyed name still answers
     // a one-repo run.
     const buildLog = swiftBuildLog(repo.name, process.env, join(repo.path, 'build.log'));

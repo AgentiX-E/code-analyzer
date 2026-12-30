@@ -18,7 +18,7 @@
       "language": "typescript"
     },
     {
-      "repo": "CryptoSwift/CryptoSwift",
+      "repo": "krzyzanowskim/CryptoSwift",
       "package": "Sources/CryptoSwift",
       "language": "swift"
     },
@@ -409,7 +409,7 @@
       }
     },
     {
-      "repo": "CryptoSwift/CryptoSwift",
+      "repo": "krzyzanowskim/CryptoSwift",
       "package": "Sources/CryptoSwift",
       "language": "swift",
       "indexedMs": 46363,
@@ -3492,7 +3492,7 @@
       "competitorPrecision": null,
       "competitorRecall": null
     },
-    "CryptoSwift/CryptoSwift": {
+    "krzyzanowskim/CryptoSwift": {
       "language": "swift",
       "package": "Sources/CryptoSwift",
       "findings": 6,

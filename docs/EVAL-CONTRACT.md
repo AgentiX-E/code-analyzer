@@ -37402,7 +37402,7 @@ against 379 (1.6 %)**; gate prints `dead-code-gate: 11 corpora held to their flo
 | ----------------- | -------- | ----: | ------------------ | ---------------- | ------------------: | --------- | ---------------------- | ----------------: |
 | `apple/swift-log` | swift    | **0** | null / null        | swiftlint 0.65.1 |               **5** | 4/4       | **6 / 0**              |            **29** |
 
-**A second checkout was measured and deliberately kept out of the gate.** `CryptoSwift/CryptoSwift@1.8.4`
+**A second checkout was measured and deliberately kept out of the gate.** `krzyzanowskim/CryptoSwift@1.8.4`
 (`Sources/CryptoSwift`, 113 files, 58 private/fileprivate functions in the oracle's universe, 1 oracle-dead:
 `Blowfish.swift:349 reset`) is the diagnostic evidence for the repairs above: the product fell from **244** findings
 before the fixes to **44** with **232 published declarations rescued** (`nodes 4542`, `edges 7232`, `roots 522`
@@ -37461,7 +37461,7 @@ toolchain, SwiftLint 0.65.1 and a `swift-syntax` oracle built from source.
 
 ### 436 R-367 (2026-12-30): dead code admits a second Swift corpus — CryptoSwift at 12 corpora / 7 languages
 
-**1. What changed.** Story 10's dead-code measurement takes in **`CryptoSwift/CryptoSwift@1.8.4`** as the second Swift
+**1. What changed.** Story 10's dead-code measurement takes in **`krzyzanowskim/CryptoSwift@1.8.4`** as the second Swift
 corpus and the twelfth corpus: pinned checkout `Sources/CryptoSwift` (113 files, 13,276 lines, tarball sha256
 `69b23102ff453990d03aff4d3fabd172d0667b2b3ed95730021d60a0f8d50d14`), measured on the same checkout, the same package
 and the same universe as **SwiftLint 0.65.1** (`unused_declaration`, `include_public_and_open: false`) and the
@@ -37471,9 +37471,9 @@ comparison key), SwiftLint's 23 extra claims carry 15 rules (13 live through a r
 published name) and 8 are not considered live by either surface. Over the 54-entry decidable universe the oracle marks
 one dead function (`Blowfish.swift:349 reset`) and both readers find it — precision 1 / recall 1 on each side, ours
 `outside 4`, SwiftLint `outside 26` — while **115 published declarations** are rescued. The gate gains
-`'CryptoSwift/CryptoSwift': { findings: 6, recall: 1, confirmed: 0, competitorMinimum: 29 }`; the workflow downloads
+`'krzyzanowskim/CryptoSwift': { findings: 6, recall: 1, confirmed: 0, competitorMinimum: 29 }`; the workflow downloads
 and compiles both Swift checkouts, selects one compiler log per repository
-(`SWIFT_BUILD_LOG_APPLE_SWIFT_LOG` / `SWIFT_BUILD_LOG_CRYPTOSWIFT_CRYPTOSWIFT`, through the new
+(`SWIFT_BUILD_LOG_APPLE_SWIFT_LOG` / `SWIFT_BUILD_LOG_KRZYZANOWSKIM_CRYPTOSWIFT`, through the new
 `swiftBuildLog(repoName, env, fallback)` helper), and the merge requires **12 corpora / 7 languages**. Assertion load
 across the record is **12 claims against 408 (2.9 %)**;
 
@@ -37500,16 +37500,16 @@ captured and the matrix check finds the evidence.
 
 **3. The measurement.**
 
-| repo                      | language |  ours | precision / recall | competitor       | competitor findings | explained | oracle universe / dead | published rescued |
-| ------------------------- | -------- | ----: | ------------------ | ---------------- | ------------------: | --------- | ---------------------- | ----------------: |
-| `apple/swift-log`         | swift    | **0** | null / null        | swiftlint 0.65.1 |               **5** | 4/4       | **6 / 0**              |             **0** |
-| `CryptoSwift/CryptoSwift` | swift    | **6** | 1 / 1              | swiftlint 0.65.1 |              **29** | 15/23     | **54 / 1**             |           **115** |
+| repo                        | language |  ours | precision / recall | competitor       | competitor findings | explained | oracle universe / dead | published rescued |
+| --------------------------- | -------- | ----: | ------------------ | ---------------- | ------------------: | --------- | ---------------------- | ----------------: |
+| `apple/swift-log`           | swift    | **0** | null / null        | swiftlint 0.65.1 |               **5** | 4/4       | **6 / 0**              |             **0** |
+| `krzyzanowskim/CryptoSwift` | swift    | **6** | 1 / 1              | swiftlint 0.65.1 |              **29** | 15/23     | **54 / 1**             |           **115** |
 
 `apple/swift-log` row: `indexedMs 22171`, `nodes 2311`, `edges 3191`, `roots 132` (`published 77`, `test 55`),
 `considered 261`, `callEdges 353`, `oursDead 0`, `publishedRescued 0`; `comparison.agree 0 / oursOnly 0 /
 competitorOnly 4` (the two `bootstrapInternal` overloads collapse under `file::name`), `agreement null`; decidable and
 overall both read ours `correct 0 / wrong 0 / outside 0` (precision / recall null) and competitor `correct 0 / wrong 0
-/ outside 4` (precision / recall null). `CryptoSwift/CryptoSwift` row: `indexedMs 46363`, `nodes 5153`,
+/ outside 4` (precision / recall null). `krzyzanowskim/CryptoSwift` row: `indexedMs 46363`, `nodes 5153`,
 `edges 10609`, `roots 690` (`published 477`, `test 213`), `considered 1065`, `callEdges 2177`, `oursDead 6`,
 `publishedRescued 115`; `comparison.agree 4 / oursOnly 1 / competitorOnly 23`, `agreement 0.8`; decidable and overall
 both read ours `correct 1 / wrong 0 / outside 4 / ambiguous 0 / missed 0` (precision 1, recall 1) and competitor
