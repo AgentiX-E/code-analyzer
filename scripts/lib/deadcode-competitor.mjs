@@ -264,3 +264,17 @@ export function swiftLintVersion(banner) {
   const match = /\b(\d+\.\d+\.\d+)\b/.exec(banner.replace(ANSI_SGR, ''));
   return match === null ? '' : match[1];
 }
+
+/**
+ * The compiler log SwiftLint reads for one Swift checkout.
+ *
+ * **One log per corpus.** `swiftlint analyze --compiler-log-path` indexes the module compiled in the log it is handed,
+ * so a measurement of two checkouts cannot share a single `SWIFT_BUILD_LOG`: run against the wrong log every
+ * declaration in the other package looks unused. The keyed variable `SWIFT_BUILD_LOG_<OWNER>_<NAME>` (every
+ * non-alphanumeric folded to `_`) selects the log for its own repository, the unkeyed name still answers a one-repo
+ * run, and a checkout with neither falls back to the log beside it.
+ */
+export function swiftBuildLog(repoName, env = process.env, fallback = 'build.log') {
+  const key = `SWIFT_BUILD_LOG_${repoName.replace(/[^A-Za-z0-9]/g, '_').toUpperCase()}`;
+  return env[key] ?? env.SWIFT_BUILD_LOG ?? fallback;
+}

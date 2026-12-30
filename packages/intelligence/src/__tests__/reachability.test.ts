@@ -34,6 +34,7 @@ interface NodeSpec {
   local?: boolean;
   override?: boolean;
   isClosure?: boolean;
+  isExtension?: boolean;
 }
 
 let nextId = 1;
@@ -60,6 +61,7 @@ function makeNode(spec: NodeSpec): GraphNode {
       ...(spec.visibility === undefined ? {} : { visibility: spec.visibility }),
       ...(spec.expect === true ? { expect: 'true' } : {}),
       ...(spec.isClosure === true ? { isClosure: 'true' } : {}),
+      ...(spec.isExtension === true ? { isExtension: 'true' } : {}),
       ...(spec.local === true ? { local: 'true' } : {}),
       ...(spec.override === true ? { override: 'true' } : {}),
     },
@@ -1593,5 +1595,210 @@ describe('a closure literal is not a dead named declaration', () => {
       makeGraph([call, closure, secret], [{ from: call.id, to: closure.id, type: 'CALLS' }]),
     );
     expect(report.dead.map((symbol) => symbol.name)).toEqual(['helper']);
+  });
+});
+
+describe('Swift reachability — private members, extensions and ownership', () => {
+  const SWIFT = 'swift';
+
+  it('keeps an internal Swift method through its type and leaves a private one dead', () => {
+    const cls = makeNode({
+      name: 'AES',
+      file: 'Sources/CryptoSwift/AES.swift',
+      label: 'Class',
+      language: SWIFT,
+      exported: true,
+    });
+    const internal = makeNode({
+      name: 'encrypt',
+      file: 'Sources/CryptoSwift/AES.swift',
+      label: 'Method',
+      language: SWIFT,
+      enclosingClass: 'AES',
+      visibility: 'internal',
+    });
+    const secret = makeNode({
+      name: 'reset',
+      file: 'Sources/CryptoSwift/AES.swift',
+      label: 'Method',
+      language: SWIFT,
+      enclosingClass: 'AES',
+      visibility: 'private',
+    });
+    const report = computeReachability(
+      makeGraph(
+        [cls, internal, secret],
+        [
+          { from: cls.id, to: internal.id, type: 'HAS_METHOD' },
+          { from: cls.id, to: secret.id, type: 'HAS_METHOD' },
+        ],
+      ),
+    );
+    expect(report.dead.map((symbol) => symbol.name)).toEqual(['reset']);
+  });
+
+  it('lets the real Swift type own the members an extension adds', () => {
+    const type = makeNode({
+      name: 'BigUInt',
+      file: 'Sources/CryptoSwift/BigUInt.swift',
+      label: 'Struct',
+      language: SWIFT,
+      exported: true,
+    });
+    const extension = makeNode({
+      name: 'BigUInt',
+      file: 'Sources/CryptoSwift/BigUInt+Math.swift',
+      label: 'Class',
+      language: SWIFT,
+      isExtension: true,
+    });
+    const helper = makeNode({
+      name: 'shiftedLeft',
+      file: 'Sources/CryptoSwift/BigUInt+Math.swift',
+      label: 'Method',
+      language: SWIFT,
+      enclosingClass: 'BigUInt',
+    });
+    const secret = makeNode({
+      name: 'resetState',
+      file: 'Sources/CryptoSwift/BigUInt+Math.swift',
+      label: 'Method',
+      language: SWIFT,
+      enclosingClass: 'BigUInt',
+      visibility: 'private',
+    });
+    const report = computeReachability(
+      makeGraph(
+        [type, extension, helper, secret],
+        [
+          { from: extension.id, to: helper.id, type: 'HAS_METHOD' },
+          { from: extension.id, to: secret.id, type: 'HAS_METHOD' },
+        ],
+      ),
+    );
+    expect(report.dead.map((symbol) => symbol.name)).toEqual(['resetState']);
+  });
+
+  it('keeps the owner of a reached Swift member alive', () => {
+    const owner = makeNode({
+      name: 'Worker',
+      file: 'Sources/CryptoSwift/Worker.swift',
+      label: 'Class',
+      language: SWIFT,
+      exported: false,
+    });
+    const entry = makeNode({
+      name: 'main',
+      file: 'Sources/CryptoSwift/main.swift',
+      language: SWIFT,
+    });
+    const run = makeNode({
+      name: 'run',
+      file: 'Sources/CryptoSwift/Worker.swift',
+      label: 'Method',
+      language: SWIFT,
+      enclosingClass: 'Worker',
+    });
+    const report = computeReachability(
+      makeGraph(
+        [owner, entry, run],
+        [
+          { from: owner.id, to: run.id, type: 'HAS_METHOD' },
+          { from: entry.id, to: run.id, type: 'CALLS' },
+        ],
+      ),
+    );
+    expect(report.dead).toEqual([]);
+  });
+
+  it('publishes a Swift protocol requirement and skips a class the parser left with no file', () => {
+    const proto = makeNode({
+      name: 'Proto',
+      file: 'Sources/M/Proto.swift',
+      label: 'Interface',
+      language: SWIFT,
+    });
+    const requirement = makeNode({
+      name: 'run',
+      file: 'Sources/M/Proto.swift',
+      label: 'Method',
+      language: SWIFT,
+      enclosingClass: 'Proto',
+    });
+    const homeless = makeNode({
+      name: 'Homeless',
+      file: 'Sources/M/Homeless.swift',
+      label: 'Class',
+      language: SWIFT,
+    });
+    const calc = makeNode({
+      name: 'calc',
+      file: 'Sources/M/Homeless.swift',
+      label: 'Method',
+      language: SWIFT,
+      enclosingClass: 'Homeless',
+    });
+    homeless.filePath = null;
+    const report = computeReachability(
+      makeGraph(
+        [proto, requirement, homeless, calc],
+        [
+          { from: proto.id, to: requirement.id, type: 'HAS_METHOD' },
+          { from: homeless.id, to: calc.id, type: 'HAS_METHOD' },
+        ],
+      ),
+    );
+    expect(report.dead.some((symbol) => symbol.name === 'run')).toBe(false);
+    expect(
+      report.roots.some((root) => root.nodeId === requirement.id && root.kind === 'published'),
+    ).toBe(true);
+  });
+});
+
+describe('the Kotlin multiplatform and Java visibility properties', () => {
+  it('publishes an internal member of a common source set and a Java member marked protected', () => {
+    const commonFile = 'okio/src/commonMain/kotlin/okio/ByteString.kt';
+    const kotlinType = makeNode({
+      name: 'ByteString',
+      file: commonFile,
+      label: 'Class',
+      language: 'kotlin',
+      exported: true,
+    });
+    const kotlinMember = makeNode({
+      name: 'internalGet',
+      file: commonFile,
+      language: 'kotlin',
+      enclosingClass: 'ByteString',
+      visibility: 'internal',
+    });
+    const javaFile = 'src/main/java/org/demo/Api.java';
+    const javaType = makeNode({
+      name: 'Api',
+      file: javaFile,
+      label: 'Class',
+      language: 'java',
+      exported: true,
+    });
+    const javaMember = makeNode({
+      name: 'hook',
+      file: javaFile,
+      language: 'java',
+      enclosingClass: 'Api',
+      visibility: 'protected',
+    });
+    const report = computeReachability(
+      makeGraph(
+        [kotlinType, kotlinMember, javaType, javaMember],
+        [{ from: kotlinType.id, to: kotlinType.id, type: 'CALLS' }],
+      ),
+    );
+    expect(report.published.map((symbol) => symbol.name).sort()).toEqual([
+      'Api',
+      'ByteString',
+      'hook',
+      'internalGet',
+    ]);
+    expect(report.dead).toEqual([]);
   });
 });

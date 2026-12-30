@@ -367,6 +367,15 @@ export interface ReferenceSite {
    * empty entry marks the position rather than guessing a type for it.
    */
   argumentNames?: readonly string[];
+  /**
+   * The argument labels the call writes, in order, empty string where a position has no label.
+   *
+   * **A label is what decides an overload in a language that names its parameters at the call site.** Swift's
+   * `UInt16(truncatingIfNeeded: x)` and `UInt16(bytes: x)` pass one argument each; only the label says which
+   * initializer runs, and a scientific dead-code pass needs the declaration to tell a live body from an unused one.
+   * Absent when the grammar writes no argument list at all (a trailing closure) or the provider does not record labels.
+   */
+  argumentLabels?: readonly string[];
 }
 
 /** A hierarchical scope tree for a parsed file */

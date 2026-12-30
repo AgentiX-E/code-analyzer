@@ -67,11 +67,24 @@ export class SwiftProvider extends TreeSitterBaseProvider {
     return undefined;
   }
 
-  /** The type an `extension` names: `extension Array where …` writes it as a `user_type`. */
+  /**
+   * The type an `extension` names: `extension Array where …` writes it as a `user_type`.
+   *
+   * **A qualified target is the last segment, not the first.** `extension CS.BigUInt` names the struct
+   * `BigUInt` inside the namespace `CS`, and taking the first `type_identifier` filed every member of
+   * `extension CS.BigUInt` and `extension CS.BigInt` under one owner called `CS` - so a call on a
+   * `CS.BigInt` value looked for `shiftedLeft` on `BigInt`, found nothing, and the whole family was
+   * reported dead on `CryptoSwift/CryptoSwift@1.8.4`. The target is the last identifier before the type
+   * arguments, exactly as `swiftTypeNameOfNode` reads a type position.
+   */
   private swiftExtensionTargetName(node: TreeSitterSyntaxNode): TreeSitterSyntaxNode | null {
     const userType = this.findNamedChild(node, 'user_type');
     if (userType !== null) {
-      const named = this.findNamedChild(userType, 'type_identifier');
+      let named: TreeSitterSyntaxNode | null = null;
+      for (const child of namedChildrenOf(userType)) {
+        if (child.type === 'type_arguments') break;
+        if (child.type === 'type_identifier') named = child;
+      }
       if (named !== null) return named;
     }
     return this.findNamedChild(node, 'type_identifier');
@@ -110,7 +123,9 @@ export class SwiftProvider extends TreeSitterBaseProvider {
       nodeType === 'struct_declaration' ||
       nodeType === 'enum_declaration' ||
       nodeType === 'protocol_declaration' ||
-      nodeType === 'function_declaration'
+      nodeType === 'function_declaration' ||
+      nodeType === 'init_declaration' ||
+      nodeType === 'subscript_declaration'
     ) {
       // Check for public/open access modifier
       let hasPublicModifier = false;
@@ -139,6 +154,16 @@ export class SwiftProvider extends TreeSitterBaseProvider {
           this.findNamedChild(node, 'identifier') ??
           this.findNamedChild(node, 'simple_identifier');
         if (nameNode && nameNode.text === symbolName) return true;
+        // **An initializer's name is the keyword, which is not an identifier.** `public init(data:)` is the API of
+        // the type by its own modifier; without this every initializer on `CryptoSwift/CryptoSwift@1.8.4` was
+        // internal, so its body was attributed to an unreachable `extension` node and a `fileprivate` helper only its
+        // public initializers call read dead.
+        if (nodeType === 'init_declaration' && symbolName === 'init') return true;
+        if (nodeType === 'subscript_declaration' && symbolName === 'subscript') return true;
+        // **An operator has no identifier to compare.** `public static func +(a:b:)` is part of the library's
+        // API by its modifier, and requiring an identifier made every public operator internal - so after
+        // operator declarations were filed, the whole `CS.BigUInt` arithmetic family read dead.
+        if (nameNode === null && this.swiftOperatorName(node) === symbolName) return true;
       }
     }
 
@@ -147,12 +172,24 @@ export class SwiftProvider extends TreeSitterBaseProvider {
     // reports the library's own API as internal — and then as dead. An explicit `private`/`internal` member inside
     // the extension keeps its modifier, and a nested type's own members are not lifted by the outer extension.
     if (
-      (nodeType === 'function_declaration' || nodeType === 'property_declaration') &&
+      (nodeType === 'function_declaration' ||
+        nodeType === 'property_declaration' ||
+        nodeType === 'init_declaration' ||
+        nodeType === 'subscript_declaration') &&
       this.swiftVisibilityOf(node) === undefined &&
       this.swiftInPublicExtension(node)
     ) {
       const nameNode = this.findNamedChild(node, 'simple_identifier');
       if (nameNode && nameNode.text === symbolName) return true;
+      if (
+        nameNode === null &&
+        nodeType === 'function_declaration' &&
+        this.swiftOperatorName(node) === symbolName
+      ) {
+        return true;
+      }
+      if (nodeType === 'init_declaration' && symbolName === 'init') return true;
+      if (nodeType === 'subscript_declaration' && symbolName === 'subscript') return true;
     }
 
     for (const child of childrenOf(node)) {
@@ -186,6 +223,13 @@ export class SwiftProvider extends TreeSitterBaseProvider {
             : keyword === 'enum'
               ? CAPTURE_TAGS.ENUM_DEF
               : CAPTURE_TAGS.CLASS_DEF;
+        // **A type declared inside another type is a member of it, not a peer.** `enum Decoder { enum DecodingError }`
+        // and `extension CS { struct BigUInt }` both declare a type whose name lives under an outer type; without the
+        // outer name the reader cannot tell a nested `Error` from the twenty peers of that name, and resolves
+        // `DecodingError` against the module namespace instead of the scope it is written in. An `extension` is not
+        // nested: it augments its target from the file's top level.
+        const enclosingType =
+          keyword === 'extension' ? undefined : this.swiftEnclosingTypeName(node);
         captures.push({
           tag,
           text: sourceText,
@@ -199,6 +243,7 @@ export class SwiftProvider extends TreeSitterBaseProvider {
           properties: {
             ...(keyword === 'extension' ? { isExtension: 'true' } : {}),
             ...(keyword === 'actor' ? { isActor: 'true' } : {}),
+            ...(enclosingType === undefined ? {} : { enclosingClass: enclosingType }),
             filePath: this.filePath,
             ...this.swiftTypeFacts(node),
           },
@@ -208,9 +253,8 @@ export class SwiftProvider extends TreeSitterBaseProvider {
 
     // Function declarations — handle async/throws modifiers
     else if (nodeType === 'function_declaration') {
-      let nameNode = this.findNamedChild(node, 'simple_identifier');
-      if (!nameNode) nameNode = this.findNamedChild(node, 'identifier');
-      if (nameNode) {
+      const nameNode = this.swiftFunctionName(node);
+      if (nameNode !== null) {
         // Detect async, throws, and modifier keywords
         const hasAsync = node.text.includes('async');
         // "rethrows" contains "throws" as a substring, so a single
@@ -232,10 +276,10 @@ export class SwiftProvider extends TreeSitterBaseProvider {
           // defines. Before this, Swift filed both as `Function`, so a live type did not reach its own methods.
           tag: enclosing === undefined ? CAPTURE_TAGS.FUNCTION_DEF : CAPTURE_TAGS.METHOD_DEF,
           text: sourceText,
-          startLine: nameNode.startPosition.row + 1,
+          startLine: nameNode.startLine,
           endLine: node.endPosition.row + 1,
-          startByte: nameNode.startIndex,
-          endByte: nameNode.endIndex,
+          startByte: nameNode.startByte,
+          endByte: nameNode.endByte,
           name: nameNode.text,
           properties: {
             filePath: this.filePath,
@@ -265,6 +309,117 @@ export class SwiftProvider extends TreeSitterBaseProvider {
               parameterOwner: ownerKey,
               parameterType: parameter.type,
             },
+          });
+        }
+      }
+    }
+
+    // **An initializer is a callable, and its body belongs to it.** `public init(_ text: CS.BigUInt, radix:)` in
+    // `CryptoSwift/CryptoSwift@1.8.4` calls a `fileprivate` static helper that no other declaration names; before
+    // initializers were filed, the call had no caller to leave from, was attributed to an unreachable `extension`
+    // node, and the helper read dead while three call sites named it. A `deinit` is captured for the same reason.
+    else if (nodeType === 'init_declaration') {
+      const initToken = childrenOf(node).find((child) => child.type === 'init');
+      const startLine = (initToken?.startPosition.row ?? node.startPosition.row) + 1;
+      const ownerFacts = this.swiftOwnerFacts(node);
+      const parameters = this.swiftParameters(node);
+      captures.push({
+        tag: CAPTURE_TAGS.CONSTRUCTOR_DEF,
+        text: sourceText,
+        startLine,
+        endLine: node.endPosition.row + 1,
+        startByte: initToken?.startIndex ?? node.startIndex,
+        endByte: initToken?.endIndex ?? node.endIndex,
+        name: 'init',
+        properties: {
+          filePath: this.filePath,
+          isAsync: String(node.text.includes('async')),
+          hasThrows: String(node.text.includes('throws')),
+          // **The labels and defaults a construction matches by.** Swift selects an initializer by its argument
+          // labels, and `UInt16(truncatingIfNeeded:)` calls a standard-library initializer while the module's own
+          // `init(bytes:)` is a different one; without labels a construction joined every `init` of the type.
+          parameterLabels: JSON.stringify(
+            parameters.map((parameter) => `${parameter.label}${parameter.hasDefault ? '?' : ''}`),
+          ),
+          ...ownerFacts,
+        },
+      });
+      // A parameter's declared type is what a receiver written as that parameter holds, the same fact a method's
+      // parameters carry for `receiverTypeOf`.
+      const enclosing =
+        typeof ownerFacts['enclosingClass'] === 'string' ? ownerFacts['enclosingClass'] : undefined;
+      const ownerKey =
+        enclosing === undefined || enclosing.length === 0 ? 'init' : `${enclosing}.init`;
+      for (const [parameterIndex, parameter] of parameters.entries()) {
+        if (parameter.type === undefined) continue;
+        captures.push({
+          tag: CAPTURE_TAGS.VARIABLE_DEF,
+          text: parameter.name,
+          startLine,
+          endLine: node.endPosition.row + 1,
+          startByte: node.startIndex,
+          endByte: node.endIndex,
+          name: parameter.name,
+          properties: {
+            filePath: this.filePath,
+            parameterIndex: String(parameterIndex),
+            parameterOwner: ownerKey,
+            parameterType: parameter.type,
+          },
+        });
+      }
+    } else if (nodeType === 'subscript_declaration') {
+      const ownerFacts = this.swiftOwnerFacts(node);
+      captures.push({
+        tag: CAPTURE_TAGS.METHOD_DEF,
+        text: sourceText,
+        startLine: node.startPosition.row + 1,
+        endLine: node.endPosition.row + 1,
+        startByte: node.startIndex,
+        endByte: node.endIndex,
+        name: 'subscript',
+        properties: { filePath: this.filePath, ...ownerFacts },
+      });
+    } else if (nodeType === 'deinit_declaration') {
+      const deinitToken = childrenOf(node).find((child) => child.type === 'deinit');
+      captures.push({
+        tag: CAPTURE_TAGS.METHOD_DEF,
+        text: sourceText,
+        startLine: (deinitToken?.startPosition.row ?? node.startPosition.row) + 1,
+        endLine: node.endPosition.row + 1,
+        startByte: deinitToken?.startIndex ?? node.startIndex,
+        endByte: deinitToken?.endIndex ?? node.endIndex,
+        name: 'deinit',
+        properties: {
+          filePath: this.filePath,
+          ...this.swiftOwnerFacts(node),
+        },
+      });
+    }
+
+    // **A member access is a use of the declaration that selects it.** `IDENTIFIERS.SEQUENCE.rawValue`,
+    // `DecodingError.invalidType` and `DER.Error.invalidDERFormat` are navigation expressions rather than calls, and
+    // Swift emitted no reference for one: the types they select from were reported dead while live code named them.
+    // A call's callee is skipped here because the call capture already records it.
+    else if (nodeType === 'navigation_expression') {
+      const isCallee =
+        node.parent?.type === 'call_expression' && namedChildrenOf(node.parent)[0] === node;
+      if (!isCallee) {
+        const suffix = namedChildrenOf(node).find((child) => child.type === 'navigation_suffix');
+        const member =
+          suffix === undefined
+            ? undefined
+            : namedChildrenOf(suffix).find((child) => child.type === 'simple_identifier');
+        if (member !== undefined && member.text.length > 0) {
+          captures.push({
+            tag: CAPTURE_TAGS.VARIABLE_ACCESS,
+            text: node.text,
+            startLine: member.startPosition.row + 1,
+            endLine: node.endPosition.row + 1,
+            startByte: node.startIndex,
+            endByte: node.endIndex,
+            name: member.text,
+            properties: { filePath: this.filePath },
           });
         }
       }
@@ -366,9 +521,13 @@ export class SwiftProvider extends TreeSitterBaseProvider {
     // the member a path names (`ASN1.Node` names `Node`), and the type arguments are walked as their own nodes.
     else if (nodeType === 'user_type') {
       let member: TreeSitterSyntaxNode | undefined;
+      const segments: string[] = [];
       for (const child of namedChildrenOf(node)) {
         if (child.type === 'type_arguments') break;
-        if (child.type === 'type_identifier') member = child;
+        if (child.type === 'type_identifier') {
+          member = child;
+          segments.push(child.text);
+        }
       }
       if (member !== undefined && member.text.length > 0) {
         captures.push({
@@ -378,7 +537,11 @@ export class SwiftProvider extends TreeSitterBaseProvider {
           endLine: node.endPosition.row + 1,
           startByte: node.startIndex,
           endByte: node.endIndex,
-          name: member.text,
+          // **A qualified type keeps the path it was written with.** `Swift.Error` and `ASN1.Node` both end in a
+          // segment the module may declare, and recording only `Error` resolved the standard library's protocol
+          // to the local enum of the same name. The resolver reads the qualifier to tell a namespace it declares
+          // from one it does not.
+          name: segments.length > 1 ? segments.join('.') : member.text,
           properties: { filePath: this.filePath },
         });
       }
@@ -415,14 +578,34 @@ export class SwiftProvider extends TreeSitterBaseProvider {
   }
 
   /**
-   * The name a Swift call names: the **last** segment of the callee.
-   *
-   * `self.draw()` calls `draw` and `builder().build()` calls `build`; the receiver is carried by the tag rather than
-   * by the name, so a dotted name here resolves to nothing — the same split Kotlin needed for `p.refresh`.
+   * **A binary expression before a member call is not part of the callee.** The Swift grammar parses
+   * `left + self.foo()` as one `navigation_expression` whose target is an `additive_expression` and whose suffix is
+   * `.foo`, so the raw callee text is `left + self.foo`: the resolver reads the receiver as `left + self`, refuses
+   * it as not own-scope, and the call reaches no declaration. The same shape appears with `-` and `*`.
+   * `AES.swift` and `ASN1Encoder.swift` write it in computed properties, so every helper called after a `+` in a
+   * method body read dead on `CryptoSwift/CryptoSwift@1.8.4`. The callee is rebuilt from the navigation chain with
+   * the right-hand side of any binary expression kept as its receiver, and without the chain's operator prefix the
+   * receiver is once again the expression the source wrote.
    */
+  protected override extractCalleeText(node: TreeSitterSyntaxNode): string | undefined {
+    const callee = namedChildrenOf(node)[0];
+    return callee === undefined ? undefined : this.swiftCalleeText(callee);
+  }
+
+  private swiftCalleeText(node: TreeSitterSyntaxNode): string {
+    if (node.type === 'navigation_expression') {
+      const target = node.childForFieldName('target');
+      const suffix = node.childForFieldName('suffix');
+      if (target && suffix) return `${this.swiftCalleeText(target)}${suffix.text}`;
+    }
+    const rhs = node.childForFieldName('rhs');
+    if (rhs) return this.swiftCalleeText(rhs);
+    return node.text;
+  }
+
   protected override extractCallName(node: TreeSitterSyntaxNode): string | undefined {
-    // A `call_expression` always writes its callee as the first named child.
-    const text = namedChildrenOf(node)[0]!.text;
+    const text = this.extractCalleeText(node) ?? namedChildrenOf(node)[0]?.text;
+    if (text === undefined) return undefined;
     const dot = text.lastIndexOf('.');
     return dot < 0 ? text : text.slice(dot + 1);
   }
@@ -436,6 +619,30 @@ export class SwiftProvider extends TreeSitterBaseProvider {
   protected override isMethodCall(node: TreeSitterSyntaxNode): boolean {
     const callee = namedChildrenOf(node)[0];
     return callee?.type === 'navigation_expression' || callee?.type === 'call_expression';
+  }
+
+  /**
+   * The argument labels a Swift call writes, beside its count.
+   *
+   * **Swift selects an overload by label as much as by arity.** `UInt16(truncatingIfNeeded: x)` and
+   * `UInt16(bytes: x)` both pass one argument, and only the label says the first is the standard library's
+   * initializer and the second the module's own `init(bytes:)`. A call that writes no label for a parameter passes
+   * an empty string in its place, and a trailing closure with no argument list records no labels at all.
+   */
+  protected override emitCallCapture(node: TreeSitterSyntaxNode, captures: UnifiedCapture[]): void {
+    const before = captures.length;
+    super.emitCallCapture(node, captures);
+    if (captures.length === before) return;
+    const suffix = namedChildrenOf(node).find((child) => child.type === 'call_suffix');
+    if (suffix === undefined) return;
+    const list = namedChildrenOf(suffix).find((child) => child.type === 'value_arguments');
+    if (list === undefined) return;
+    const labels = namedChildrenOf(list).map((argument) =>
+      (argument.childForFieldName('name')?.text ?? '').replace(/:\s*$/, ''),
+    );
+    const capture = captures[captures.length - 1];
+    if (capture === undefined) return;
+    capture.properties = { ...capture.properties, argumentLabels: JSON.stringify(labels) };
   }
 
   /**
@@ -894,27 +1101,110 @@ export class SwiftProvider extends TreeSitterBaseProvider {
     else locals.set(name, type);
   }
 
-  /** The parameters a `function_declaration` writes, with their argument labels stripped. */
+  /** The parameters a `function_declaration` writes, with their argument labels and defaults. */
   private swiftParameters(
     node: TreeSitterSyntaxNode,
-  ): { name: string; type: string | undefined }[] {
-    const parameters: { name: string; type: string | undefined }[] = [];
-    for (const child of namedChildrenOf(node)) {
-      if (child.type !== 'parameter') continue;
-      const identifiers = namedChildrenOf(child).filter((c) => c.type === 'simple_identifier');
-      // `func f(_ x: Int)` writes two identifiers (the label and the name); `func f(x: Int)` writes one. The
-      // internal name a call does not write is the last of them, and `_` alone declares nothing usable.
-      const name = identifiers[identifiers.length - 1]?.text;
-      if (name === undefined || name === '_') continue;
-      let type: string | undefined;
-      for (const part of namedChildrenOf(child)) {
-        if (part.type === 'simple_identifier') continue;
-        type = this.swiftTypeNameOfNode(part);
-        if (type !== undefined) break;
+  ): { name: string; type: string | undefined; label: string; hasDefault: boolean }[] {
+    const parameters: {
+      name: string;
+      type: string | undefined;
+      label: string;
+      hasDefault: boolean;
+    }[] = [];
+    let current:
+      { name: string; type: string | undefined; label: string; hasDefault: boolean } | undefined;
+    for (const child of childrenOf(node)) {
+      if (child.type === 'parameter') {
+        const identifiers = namedChildrenOf(child).filter((c) => c.type === 'simple_identifier');
+        // `func f(_ x: Int)` writes two identifiers (the label and the name); `func f(x: Int)` writes one. The
+        // internal name a call does not write is the last of them, and `_` alone declares nothing usable.
+        const name = identifiers[identifiers.length - 1]?.text;
+        if (name === undefined || name === '_') {
+          current = undefined;
+          continue;
+        }
+        let type: string | undefined;
+        for (const part of namedChildrenOf(child)) {
+          if (part.type === 'simple_identifier') continue;
+          type = this.swiftTypeNameOfNode(part);
+          if (type !== undefined) break;
+        }
+        const external = child.childForFieldName('external_name')?.text ?? name;
+        current = { name, type, label: external === '_' ? '' : external, hasDefault: false };
+        parameters.push(current);
+        continue;
       }
-      parameters.push({ name, type });
+      // **A default value is a sibling of the parameter it belongs to.** The grammar writes `radix: Int = 10` as
+      // the `parameter` node followed by `=` and the value, so a walk that only read the parameter nodes saw no
+      // `=`. A call may omit a trailing defaulted argument, and this is what tells the construction arm so.
+      if (child.type === '=' && current !== undefined) current.hasDefault = true;
     }
     return parameters;
+  }
+
+  /**
+   * A Swift function declaration's name and the position it is written at.
+   *
+   * **An operator declaration has no identifier**, and the provider skipped every one of them: `public static
+   * func &<<(left:right:)` and `public static func +=(a:b:)` were never nodes, so a call written in their bodies
+   * was never an edge and the internal helpers only they call read dead on `CryptoSwift/CryptoSwift@1.8.4` -
+   * `shiftedLeft`, `shiftLeft` and their right-hand twins live nowhere else. The name is the source between `func`
+   * and the first `(` with any generic clause dropped, because the grammar splits some operators into a
+   * `custom_operator` token plus an `ERROR` (`&<<` arrives as `&<` and a stray `<`).
+   */
+  private swiftFunctionName(node: TreeSitterSyntaxNode): {
+    text: string;
+    startLine: number;
+    startByte: number;
+    endByte: number;
+  } | null {
+    const identifier =
+      this.findNamedChild(node, 'simple_identifier') ?? this.findNamedChild(node, 'identifier');
+    if (identifier !== null) {
+      return {
+        text: identifier.text,
+        startLine: identifier.startPosition.row + 1,
+        startByte: identifier.startIndex,
+        endByte: identifier.endIndex,
+      };
+    }
+    const operatorName = this.swiftOperatorName(node);
+    if (operatorName === undefined) return null;
+    const funcToken = childrenOf(node).find((child) => child.type === 'func');
+    if (funcToken === undefined) return null;
+    const relative = node.text.indexOf(operatorName, funcToken.endIndex - node.startIndex);
+    const startByte = node.startIndex + (relative < 0 ? 0 : relative);
+    const before = node.text.slice(0, relative < 0 ? 0 : relative);
+    return {
+      text: operatorName,
+      startLine: node.startPosition.row + 1 + (before.match(/\n/g) ?? []).length,
+      startByte,
+      endByte: startByte + operatorName.length,
+    };
+  }
+
+  /**
+   * The operator a `function_declaration` declares, or `undefined` for a named function.
+   *
+   * `func == <T>(…)`, `func +(a:b:)` and `func &<<(left:right:)` write no identifier: the name is the source
+   * between `func` and the first `(` with the generic clause removed. The grammar tokenizes the first two as
+   * anonymous tokens and splits `&<<` into a `custom_operator` plus an `ERROR`, so the source text is the one
+   * reading that survives all three.
+   */
+  private swiftOperatorName(node: TreeSitterSyntaxNode): string | undefined {
+    const funcToken = childrenOf(node).find((child) => child.type === 'func');
+    if (funcToken === undefined) return undefined;
+    const afterFunc = node.text.slice(funcToken.endIndex - node.startIndex);
+    const paren = afterFunc.indexOf('(');
+    if (paren < 0) return undefined;
+    const head = afterFunc.slice(0, paren).trim();
+    // **An operator may contain `<` and `>`.** Treating the first `<` as the start of a generic clause turned
+    // `func &<<(lhs:rhs:)` into `&` and `func <=(…)` into an empty name; a generic clause is written after a named
+    // function (`name<T>`) or after whitespace following an operator (`+ <T>`), never by the operator's own `<`.
+    const name = /^[A-Za-z_$]/.test(head)
+      ? head.replace(/<[\s\S]*$/, '').trim()
+      : head.replace(/\s+<[\s\S]*$/, '').trim();
+    return name.length === 0 ? undefined : name;
   }
 
   /** The type a `function_declaration` writes after its parameter list, when it writes one. */

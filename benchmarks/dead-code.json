@@ -1,5 +1,5 @@
 {
-  "measuredAt": "2026-12-30T00:03:21.453Z",
+  "measuredAt": "2026-12-30T03:56:39.917Z",
   "languages": ["groovy", "java", "javascript", "kotlin", "python", "swift", "typescript"],
   "corpora": [
     {
@@ -16,6 +16,11 @@
       "repo": "colinhacks/zod",
       "package": "src",
       "language": "typescript"
+    },
+    {
+      "repo": "CryptoSwift/CryptoSwift",
+      "package": "Sources/CryptoSwift",
+      "language": "swift"
     },
     {
       "repo": "JetBrains/Exposed",
@@ -150,18 +155,18 @@
       "repo": "apple/swift-log",
       "package": "Sources/Logging",
       "language": "swift",
-      "indexedMs": 19332,
-      "nodes": 2221,
-      "edges": 3011,
-      "roots": 99,
+      "indexedMs": 22171,
+      "nodes": 2311,
+      "edges": 3191,
+      "roots": 132,
       "rootsByKind": {
-        "published": 44,
+        "published": 77,
         "test": 55
       },
-      "considered": 213,
-      "callEdges": 317,
+      "considered": 261,
+      "callEdges": 353,
       "oursDead": 0,
-      "publishedRescued": 29,
+      "publishedRescued": 0,
       "competitor": "swiftlint",
       "competitorVersion": "0.65.1",
       "competitorTotal": 5,
@@ -400,6 +405,246 @@
           "missed": 0,
           "precision": null,
           "recall": null
+        }
+      }
+    },
+    {
+      "repo": "CryptoSwift/CryptoSwift",
+      "package": "Sources/CryptoSwift",
+      "language": "swift",
+      "indexedMs": 46363,
+      "nodes": 5153,
+      "edges": 10609,
+      "roots": 690,
+      "rootsByKind": {
+        "published": 477,
+        "test": 213
+      },
+      "considered": 1065,
+      "callEdges": 2177,
+      "oursDead": 6,
+      "publishedRescued": 115,
+      "competitor": "swiftlint",
+      "competitorVersion": "0.65.1",
+      "competitorTotal": 29,
+      "comparison": {
+        "agree": 4,
+        "oursOnly": 1,
+        "competitorOnly": 23,
+        "agreement": 0.8
+      },
+      "rows": {
+        "agree": [
+          {
+            "file": "Sources/CryptoSwift/BatchedCollection.swift",
+            "name": "BatchedCollectionType",
+            "line": 33
+          },
+          {
+            "file": "Sources/CryptoSwift/Blowfish.swift",
+            "name": "reset",
+            "line": 349
+          },
+          {
+            "file": "Sources/CryptoSwift/Foundation/Utils+Foundation.swift",
+            "name": "perf",
+            "line": 18
+          },
+          {
+            "file": "Sources/CryptoSwift/PKCS/PKCS7Padding.swift",
+            "name": "Error",
+            "line": 21
+          }
+        ],
+        "oursOnly": [
+          {
+            "file": "Sources/CryptoSwift/UInt16+Extension.swift",
+            "name": "init",
+            "line": 24,
+            "oracleSays": "not-in-universe"
+          }
+        ],
+        "competitorOnly": [
+          {
+            "file": "Sources/CryptoSwift/BlockEncryptor.swift",
+            "line": 28,
+            "name": "lastBlockRemainder",
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
+          },
+          {
+            "file": "Sources/CryptoSwift/Collection+Extension.swift",
+            "line": 18,
+            "name": "toUInt32Array",
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
+          },
+          {
+            "file": "Sources/CryptoSwift/BatchedCollection.swift",
+            "line": 34,
+            "name": "Base",
+            "ourVerdict": "not considered live by either surface"
+          },
+          {
+            "file": "Sources/CryptoSwift/DigestType.swift",
+            "line": 17,
+            "name": "calculate",
+            "ourVerdict": "not considered live by either surface"
+          },
+          {
+            "file": "Sources/CryptoSwift/CS_BigInt/Addition.swift",
+            "line": 32,
+            "name": "addingWord",
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
+          },
+          {
+            "file": "Sources/CryptoSwift/CS_BigInt/Addition.swift",
+            "line": 77,
+            "name": "increment",
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
+          },
+          {
+            "file": "Sources/CryptoSwift/CS_BigInt/Subtraction.swift",
+            "line": 36,
+            "name": "subtractingWordReportingOverflow",
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
+          },
+          {
+            "file": "Sources/CryptoSwift/CS_BigInt/Subtraction.swift",
+            "line": 57,
+            "name": "subtractingWord",
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
+          },
+          {
+            "file": "Sources/CryptoSwift/CS_BigInt/BigUInt.swift",
+            "line": 108,
+            "name": "capacity",
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
+          },
+          {
+            "file": "Sources/CryptoSwift/CS_BigInt/BigUInt.swift",
+            "line": 378,
+            "name": "low",
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
+          },
+          {
+            "file": "Sources/CryptoSwift/CS_BigInt/BigUInt.swift",
+            "line": 386,
+            "name": "high",
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
+          },
+          {
+            "file": "Sources/CryptoSwift/UInt8+Extension.swift",
+            "line": 42,
+            "name": "with",
+            "ourVerdict": "dead: reachable from a published name, so only code outside this repository can call it"
+          },
+          {
+            "file": "Sources/CryptoSwift/PEM/DER.swift",
+            "line": 43,
+            "name": "publicKeyDER",
+            "ourVerdict": "not considered live by either surface"
+          },
+          {
+            "file": "Sources/CryptoSwift/PEM/DER.swift",
+            "line": 46,
+            "name": "privateKeyDER",
+            "ourVerdict": "not considered live by either surface"
+          },
+          {
+            "file": "Sources/CryptoSwift/PEM/DER.swift",
+            "line": 51,
+            "name": "externalRepresentation",
+            "ourVerdict": "not considered live by either surface"
+          },
+          {
+            "file": "Sources/CryptoSwift/PEM/DER.swift",
+            "line": 55,
+            "name": "publicKeyExternalRepresentation",
+            "ourVerdict": "not considered live by either surface"
+          },
+          {
+            "file": "Sources/CryptoSwift/NoPadding.swift",
+            "line": 16,
+            "name": "NoPadding",
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
+          },
+          {
+            "file": "Sources/CryptoSwift/Bit.swift",
+            "line": 23,
+            "name": "inverted",
+            "ourVerdict": "dead: reachable from a published name, so only code outside this repository can call it"
+          },
+          {
+            "file": "Sources/CryptoSwift/Utils.swift",
+            "line": 22,
+            "name": "rotateLeft",
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
+          },
+          {
+            "file": "Sources/CryptoSwift/Utils.swift",
+            "line": 37,
+            "name": "rotateRight",
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
+          },
+          {
+            "file": "Sources/CryptoSwift/BlockMode/ECB.swift",
+            "line": 32,
+            "name": "Element",
+            "ourVerdict": "not considered live by either surface"
+          },
+          {
+            "file": "Sources/CryptoSwift/ASN1/ASN1.swift",
+            "line": 32,
+            "name": "==",
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
+          },
+          {
+            "file": "Sources/CryptoSwift/BlockCipher.swift",
+            "line": 17,
+            "name": "blockSize",
+            "ourVerdict": "not considered live by either surface"
+          }
+        ]
+      },
+      "decidable": {
+        "universe": 54,
+        "oracleDead": 1,
+        "ours": {
+          "correct": 1,
+          "wrong": 0,
+          "outside": 4,
+          "ambiguous": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1
+        },
+        "competitor": {
+          "correct": 1,
+          "wrong": 0,
+          "outside": 26,
+          "ambiguous": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1
+        }
+      },
+      "overall": {
+        "ours": {
+          "correct": 1,
+          "wrong": 0,
+          "outside": 4,
+          "ambiguous": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1
+        },
+        "competitor": {
+          "correct": 1,
+          "wrong": 0,
+          "outside": 26,
+          "ambiguous": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1
         }
       }
     },
@@ -3111,7 +3356,7 @@
       "language": "swift",
       "package": "Sources/Logging",
       "findings": 0,
-      "published": 29,
+      "published": 0,
       "oracleUniverse": 6,
       "oracleDead": 0,
       "precision": null,
@@ -3246,11 +3491,25 @@
       "competitorFindings": 0,
       "competitorPrecision": null,
       "competitorRecall": null
+    },
+    "CryptoSwift/CryptoSwift": {
+      "language": "swift",
+      "package": "Sources/CryptoSwift",
+      "findings": 6,
+      "published": 115,
+      "oracleUniverse": 54,
+      "oracleDead": 1,
+      "precision": 1,
+      "recall": 1,
+      "competitor": "swiftlint",
+      "competitorFindings": 29,
+      "competitorPrecision": 1,
+      "competitorRecall": 1
     }
   },
   "assertionLoad": {
-    "ours": 6,
-    "competitor": 379,
-    "ratio": 0.0158311345646438
+    "ours": 12,
+    "competitor": 408,
+    "ratio": 0.029411764705882353
   }
 }

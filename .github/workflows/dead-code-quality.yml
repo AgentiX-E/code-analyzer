@@ -8,7 +8,7 @@ name: Dead Code Accuracy
 # `pallets/flask@3.0.3` — nine tenths of a published library, which is a report about the question rather than about
 # the code.
 #
-# This job measures the question the way the field measures it, on eleven real checkouts in seven languages, against
+# This job measures the question the way the field measures it, on twelve real checkouts in seven languages, against
 # the reference tool of each language, and against a third reader that shares nothing with either:
 #
 #   * **`vulture`** for Python, **`ts-prune`** for TypeScript and JavaScript, **PMD 7.7.0** (`UnusedPrivateMethod`)
@@ -90,6 +90,7 @@ env:
   CODENARC_VERSION: '3.6.0-groovy-4.0'
   GROOVY_VERSION: '4.0.24'
   SWIFT_LOG_TAG: '1.6.3'
+  CRYPTOSWIFT_TAG: '1.8.4'
   SWIFTLINT_VERSION: '0.65.1'
 
 jobs:
@@ -551,13 +552,14 @@ jobs:
           retention-days: 90
 
   swift:
-    name: SwiftLint's UnusedDeclaration and the Swift compiler's parser, on swift-log
+    name: SwiftLint's UnusedDeclaration and the Swift compiler's parser, on swift-log and CryptoSwift
     runs-on: ubuntu-24.04
-    # **Forty-five minutes.** The Swift 6.0.3 toolchain is a 750 MB download, the `swift-syntax` oracle is built from
-    # source, and the package is compiled once so SwiftLint's SourceKit index can read a compiler log. The measured
-    # package is `Sources/Logging`: 4 files and 6 private and fileprivate functions in the oracle's universe. The
-    # runner is 24.04 because SwiftLint's SourceKit-enabled dynamic binary needs GLIBC 2.38.
-    timeout-minutes: 45
+    # **Sixty minutes.** The Swift 6.0.3 toolchain is a 750 MB download, the `swift-syntax` oracle is built from
+    # source, and both packages are compiled so SwiftLint's SourceKit index can read a compiler log per corpus. The
+    # measured packages are `Sources/Logging` (4 files, 6 private/fileprivate functions) and `Sources/CryptoSwift`
+    # (113 files, 54 private/fileprivate functions). The runner is 24.04 because SwiftLint's SourceKit-enabled dynamic
+    # binary needs GLIBC 2.38.
+    timeout-minutes: 60
 
     steps:
       - name: Checkout
@@ -608,7 +610,7 @@ jobs:
           # under `scripts/deadcode-oracle-swift`; the binary is what `SWIFT_ORACLE_BIN` points the measurement at.
           swift build -c release --package-path scripts/deadcode-oracle-swift
 
-      - name: Fetch swift-log
+      - name: Fetch the Swift corpora
         run: |
           set -euo pipefail
           mkdir -p benchmarks/corpora
@@ -616,23 +618,31 @@ jobs:
           curl -fsSL "https://codeload.github.com/apple/swift-log/tar.gz/refs/tags/${SWIFT_LOG_TAG}" -o swift-log.tgz
           sha256sum swift-log.tgz | tee -a "$GITHUB_STEP_SUMMARY"
           tar xzf swift-log.tgz
-          ls -d swift-log-*
+          curl -fsSL "https://codeload.github.com/CryptoSwift/CryptoSwift/tar.gz/refs/tags/${CRYPTOSWIFT_TAG}" -o cryptoswift.tgz
+          sha256sum cryptoswift.tgz | tee -a "$GITHUB_STEP_SUMMARY"
+          tar xzf cryptoswift.tgz
+          ls -d swift-log-* CryptoSwift-*
 
-      - name: Compile swift-log for the index SwiftLint reads
+      - name: Compile the Swift corpora for the index SwiftLint reads
         run: |
           set -euo pipefail
           export PATH="$GITHUB_WORKSPACE/swift-6.0.3-RELEASE-ubuntu24.04/usr/bin:$PATH"
           swift_log_dir=$(ls -d benchmarks/corpora/swift-log-* | head -1)
-          cd "$swift_log_dir"
-          # **The compiler log is what `swiftlint analyze` indexes.** It is written outside the corpus directory, so
-          # the package the Swift oracle walks cannot see it and `ls -d benchmarks/corpora/swift-log-*` names only
-          # the checkout.
-          swift build -v > "$GITHUB_WORKSPACE/benchmarks/swift-log-build.log" 2>&1
+          # **Each compiler log is what `swiftlint analyze` indexes for its own corpus.** The logs are written outside
+          # the corpus directories, so the packages the Swift oracle walks cannot see them and `ls -d` names only
+          # the checkouts.
+          (cd "$swift_log_dir" && swift build -v) > "$GITHUB_WORKSPACE/benchmarks/swift-log-build.log" 2>&1
           tail -5 "$GITHUB_WORKSPACE/benchmarks/swift-log-build.log"
+          crypto_swift_dir=$(ls -d benchmarks/corpora/CryptoSwift-* | head -1)
+          (cd "$crypto_swift_dir" && swift build -v) > "$GITHUB_WORKSPACE/benchmarks/cryptoswift-build.log" 2>&1
+          tail -5 "$GITHUB_WORKSPACE/benchmarks/cryptoswift-build.log"
 
       - name: Ask both readers the same question
         env:
-          SWIFT_BUILD_LOG: ${{ github.workspace }}/benchmarks/swift-log-build.log
+          # **One compiler log per Swift corpus.** `dead-code-quality.ts` selects the log named for the repository
+          # (`SWIFT_BUILD_LOG_<OWNER>_<NAME>`) so one measurement can compare both checkouts.
+          SWIFT_BUILD_LOG_APPLE_SWIFT_LOG: ${{ github.workspace }}/benchmarks/swift-log-build.log
+          SWIFT_BUILD_LOG_CRYPTOSWIFT_CRYPTOSWIFT: ${{ github.workspace }}/benchmarks/cryptoswift-build.log
           SWIFTLINT_BIN: ${{ github.workspace }}/benchmarks/tools/swiftlint/swiftlint
           SWIFT_ORACLE_BIN: ${{ github.workspace }}/scripts/deadcode-oracle-swift/.build/release/deadcode-oracle-swift
           # **SourceKit is loaded from the toolchain's own lib directory.** Without it `swiftlint analyze` reports
@@ -642,8 +652,10 @@ jobs:
           set -euo pipefail
           export PATH="$GITHUB_WORKSPACE/swift-6.0.3-RELEASE-ubuntu24.04/usr/bin:$PATH"
           swift_log_dir=$(ls -d benchmarks/corpora/swift-log-* | head -1)
+          crypto_swift_dir=$(ls -d benchmarks/corpora/CryptoSwift-* | head -1)
           npx tsx scripts/dead-code-quality.ts \
             --repo "apple/swift-log=$swift_log_dir@Sources/Logging" \
+            --repo "CryptoSwift/CryptoSwift=$crypto_swift_dir@Sources/CryptoSwift" \
             --lang swift \
             --out benchmarks/dead-code.json | tee -a "$GITHUB_STEP_SUMMARY"
           mkdir -p artifact
@@ -781,7 +793,7 @@ jobs:
                 .concat(Object.entries(swift.byRepo ?? {})),
             ),
           };
-          if (merged.corpora.length !== 11 || merged.languages.length !== 7) {
+          if (merged.corpora.length !== 12 || merged.languages.length !== 7) {
             console.error(`merged record has ${merged.corpora.length} corpora and ${merged.languages.length} languages`);
             process.exit(1);
           }

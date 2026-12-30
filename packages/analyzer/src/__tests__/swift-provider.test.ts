@@ -70,6 +70,14 @@ class TestableSwiftProvider extends SwiftProvider {
   public argumentCountForTest(node: TreeSitterSyntaxNode): number | undefined {
     return this.argumentCountOf(node);
   }
+
+  public extractCalleeTextForTest(node: TreeSitterSyntaxNode): string | undefined {
+    return this.extractCalleeText(node);
+  }
+
+  public extractCallNameForTest(node: TreeSitterSyntaxNode): string | undefined {
+    return this.extractCallName(node);
+  }
 }
 
 // Simulates a runtime where the tree-sitter grammar is unavailable, forcing
@@ -661,11 +669,11 @@ describe('SwiftProvider — declaration facts', () => {
     });
   });
 
-  it('emits a TYPE_REFERENCE for the member a user type names', () => {
+  it('emits a TYPE_REFERENCE for the path a user type names', () => {
     const code = 'struct Stream { let mode: Logger.MetadataProvider? }';
     const captures = provider.parse(code, 't.swift');
     const reference = captures.find(
-      (c) => c.tag === CAPTURE_TAGS.TYPE_REFERENCE && c.name === 'MetadataProvider',
+      (c) => c.tag === CAPTURE_TAGS.TYPE_REFERENCE && c.name === 'Logger.MetadataProvider',
     );
     expect(reference).toBeDefined();
   });
@@ -825,5 +833,184 @@ describe('SwiftProvider — remaining declaration arms', () => {
     ]);
     inner.parent = bareParent;
     expect(privates.swiftEnclosingTypeName(inner)).toBeUndefined();
+    const tokenOnly = makeNode('class_declaration', [makeNode('class', [], 'class')]);
+    inner.parent = tokenOnly;
+    expect(privates.swiftEnclosingTypeName(inner)).toBeUndefined();
+  });
+});
+
+describe('SwiftProvider — CryptoSwift declaration facts', () => {
+  const provider = new SwiftProvider();
+
+  it('names a qualified extension target by its last segment and files nested types under their owner', () => {
+    const code = [
+      'extension CS.BigUInt { func shiftedLeft() {} }',
+      'struct Outer { struct Inner {} }',
+    ].join('\n');
+    const captures = provider.parse(code, 'Sources/CryptoSwift/CS_BigInt.swift');
+    const extension = captures.find(
+      (c) => c.tag === CAPTURE_TAGS.CLASS_DEF && c.properties?.['isExtension'] === 'true',
+    );
+    expect(extension?.name).toBe('BigUInt');
+    const member = captures.find(
+      (c) => c.tag === CAPTURE_TAGS.METHOD_DEF && c.name === 'shiftedLeft',
+    );
+    expect(member?.properties?.['enclosingClass']).toBe('BigUInt');
+    const nested = captures.find((c) => c.tag === CAPTURE_TAGS.STRUCT_DEF && c.name === 'Inner');
+    expect(nested?.properties?.['enclosingClass']).toBe('Outer');
+  });
+
+  it('captures initializers with labels and defaults, deinitializers and subscripts as members', () => {
+    const code = [
+      'struct Box {',
+      '  init(bytes: [UInt8], fromIndex index: Int = 0) { cleanup() }',
+      '  deinit { cleanup() }',
+      '  subscript(index: Int) -> Int { get { 0 } set { } }',
+      '}',
+    ].join('\n');
+    const captures = provider.parse(code, 'Sources/M/Box.swift');
+    const init = captures.find((c) => c.tag === CAPTURE_TAGS.CONSTRUCTOR_DEF);
+    expect(init?.name).toBe('init');
+    expect(init?.startLine).toBe(2);
+    expect(init?.properties?.['enclosingClass']).toBe('Box');
+    expect(init?.properties?.['parameterLabels']).toBe('["bytes","fromIndex?"]');
+    const parameter = captures.find(
+      (c) => c.tag === CAPTURE_TAGS.VARIABLE_DEF && c.name === 'index',
+    );
+    expect(parameter?.properties?.['parameterOwner']).toBe('Box.init');
+    expect(parameter?.properties?.['parameterIndex']).toBe('1');
+    expect(parameter?.properties?.['parameterType']).toBe('Int');
+    const deinit = captures.find((c) => c.tag === CAPTURE_TAGS.METHOD_DEF && c.name === 'deinit');
+    expect(deinit?.properties?.['enclosingClass']).toBe('Box');
+    const subscript = captures.find(
+      (c) => c.tag === CAPTURE_TAGS.METHOD_DEF && c.name === 'subscript',
+    );
+    expect(subscript?.properties?.['enclosingClass']).toBe('Box');
+  });
+
+  it('captures a navigation expression as an access of its leading path', () => {
+    const code =
+      'enum IDENTIFIERS { static let SEQUENCE = 1 }\nfunc f() { _ = IDENTIFIERS.SEQUENCE.rawValue }';
+    const captures = provider.parse(code, 't.swift');
+    const accesses = captures.filter((c) => c.tag === CAPTURE_TAGS.VARIABLE_ACCESS);
+    expect(accesses.some((c) => c.name === 'SEQUENCE' && c.text === 'IDENTIFIERS.SEQUENCE')).toBe(
+      true,
+    );
+    expect(accesses.some((c) => c.name === 'rawValue')).toBe(true);
+  });
+
+  it('keeps angle brackets that belong to an operator name', () => {
+    const captures = provider.parse(
+      'struct Ops { public static func &<<(lhs: Int, rhs: Int) -> Int { lhs } }',
+      't.swift',
+    );
+    const operator = captures.find((c) => c.tag === CAPTURE_TAGS.METHOD_DEF && c.name === '&<<');
+    expect(operator).toBeDefined();
+    expect(operator?.properties?.['visibility']).toBe('public');
+    expect(
+      provider.isExported('public static func &<<(lhs: Int, rhs: Int) -> Int { lhs }', '&<<'),
+    ).toBe(true);
+  });
+
+  it('strips a generic clause from a named function but not from an operator', () => {
+    const captures = provider.parse(
+      ['func foo<T>(x: T) {}', 'func <=(lhs: Int, rhs: Int) -> Bool { true }'].join('\n'),
+      't.swift',
+    );
+    expect(captures.some((c) => c.name === 'foo')).toBe(true);
+    expect(captures.some((c) => c.name === '<=')).toBe(true);
+  });
+
+  it('rebuilds a callee written after a binary expression with the receiver on the right', () => {
+    const code = [
+      'func f() {',
+      '  _ = IDENTIFIERS.INTERGER.bytes + self.asn1LengthPrefixed(1)',
+      '  _ = a * self.d.e()',
+      '}',
+    ].join('\n');
+    const captures = provider.parse(code, 't.swift');
+    const calls = captures.filter((c) => c.tag === CAPTURE_TAGS.METHOD_CALL);
+    expect(calls.find((c) => c.name === 'asn1LengthPrefixed')?.text).toBe(
+      'self.asn1LengthPrefixed',
+    );
+    expect(calls.find((c) => c.name === 'e')?.text).toBe('self.d.e');
+  });
+
+  it('records the argument labels of a call, including unlabeled positions', () => {
+    const code = [
+      'func f() {',
+      '  _ = UInt16(bytes: 1, fromIndex: 2)',
+      '  _ = UInt16(3)',
+      '  _ = Foo(a: 1, 2)',
+      '}',
+    ].join('\n');
+    const captures = provider.parse(code, 't.swift');
+    const uint = captures
+      .filter((c) => c.tag === CAPTURE_TAGS.FUNCTION_CALL && c.name === 'UInt16')
+      .map((c) => c.properties?.['argumentLabels']);
+    expect(uint).toEqual(['["bytes","fromIndex"]', '[""]']);
+    const foo = captures.find((c) => c.tag === CAPTURE_TAGS.FUNCTION_CALL && c.name === 'Foo');
+    expect(foo?.properties?.['argumentLabels']).toBe('["a",""]');
+  });
+
+  it('treats a public initializer and subscript in an extension as exported', () => {
+    expect(provider.isExported('public init(bytes: [UInt8]) {}', 'init')).toBe(true);
+    expect(
+      provider.isExported('public extension Box { subscript(i: Int) -> Int { 0 } }', 'subscript'),
+    ).toBe(true);
+    expect(provider.isExported('public extension Box { init(x: Int) {} }', 'init')).toBe(true);
+  });
+});
+
+describe('SwiftProvider — remaining CryptoSwift branches', () => {
+  const provider = new SwiftProvider();
+
+  it('exports a public subscript and an operator in a public extension', () => {
+    expect(
+      provider.isExported('struct Box { public subscript(i: Int) -> Int { 0 } }', 'subscript'),
+    ).toBe(true);
+    expect(
+      provider.isExported(
+        'public extension Ops { static func &<<(lhs: Int, rhs: Int) -> Int { lhs } }',
+        '&<<',
+      ),
+    ).toBe(true);
+    expect(provider.isExported('private extension Box { func hidden() {} }', 'hidden')).toBe(false);
+    expect(provider.isExported('class Box { func plain() {} }', 'plain')).toBe(false);
+  });
+
+  it('files no local type from an initializer body and answers a generic annotation', () => {
+    const captures = provider.parse(
+      ['struct Init { init() { let x = 1 } }', 'struct G { let a: Box<Int> }'].join('\n'),
+      't.swift',
+    );
+    const init = captures.find((c) => c.tag === CAPTURE_TAGS.CONSTRUCTOR_DEF);
+    expect(init?.properties?.['enclosingClass']).toBe('Init');
+    const g = captures.find((c) => c.name === 'G');
+    expect(g?.properties?.['fieldTypes']).toBe('{"a":"Box"}');
+    const optional = provider.parse('struct P { let tuple: (Int, String)? }', 't.swift');
+    expect(optional.find((c) => c.name === 'P')?.properties?.['fieldTypes']).toBeUndefined();
+    const array = provider.parse('struct A { let arr: [Int] }', 't.swift');
+    expect(array.find((c) => c.name === 'A')?.properties?.['fieldTypes']).toBeUndefined();
+  });
+
+  it('answers the synthetic Swift AST arms: absent nav suffix, absent keyword tokens and absent callees', () => {
+    const exposed = new TestableSwiftProvider();
+    expect(exposed.walkAndCaptureForTest(makeNode('navigation_expression', [], 'a'))).toEqual([]);
+    const init = exposed.walkAndCaptureForTest(makeNode('init_declaration', [], 'init() {}'));
+    expect(init.some((c) => c.tag === CAPTURE_TAGS.CONSTRUCTOR_DEF && c.name === 'init')).toBe(
+      true,
+    );
+    const deinit = exposed.walkAndCaptureForTest(makeNode('deinit_declaration', [], 'deinit {}'));
+    expect(deinit.some((c) => c.tag === CAPTURE_TAGS.METHOD_DEF && c.name === 'deinit')).toBe(true);
+    expect(
+      exposed.walkAndCaptureForTest(
+        makeNode('function_declaration', [makeNode('func', [], 'func')], 'func +'),
+      ),
+    ).toEqual([]);
+    expect(exposed.extractCallNameForTest(makeNode('call_expression', []))).toBeUndefined();
+    const nav = makeNode('navigation_expression', [makeNode('simple_identifier', [], 'a')], 'a');
+    const call = makeNode('call_expression', [nav], 'a');
+    expect(exposed.extractCalleeTextForTest(call)).toBe('a');
   });
 });

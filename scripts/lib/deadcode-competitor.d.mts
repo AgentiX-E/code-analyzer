@@ -78,3 +78,10 @@ export function swiftLintDeclarationName(sourceLine: string, character: number):
 
 /** SwiftLint's version out of its `version` output, or the empty string when absent. */
 export function swiftLintVersion(banner: string): string;
+
+/** The compiler log SwiftLint reads for `repoName`, from the keyed env var, the unkeyed one, or `fallback`. */
+export function swiftBuildLog(
+  repoName: string,
+  env?: Record<string, string | undefined>,
+  fallback?: string,
+): string;

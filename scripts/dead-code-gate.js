@@ -114,6 +114,13 @@ const FLOORS = {
   // universe and every one of which the package's own tests call, so the product's executed surface (tests are
   // roots) keeps them alive while SwiftLint, which lints `Sources/` alone, does not see those calls.
   'apple/swift-log': { findings: 0, recall: null, confirmed: 0, competitorMinimum: 5 },
+  // **The second Swift corpus, `CryptoSwift/CryptoSwift@1.8.4` (`Sources/CryptoSwift`, 113 files, 54 private
+  // functions in the oracle's universe).** After R-367 the product reports **6 findings** (4 shared with SwiftLint's
+  // 29 and one extra `UInt16` initializer outside the private-function universe; the oracle's one decidable dead
+  // function `Blowfish.reset` is found), **115 published declarations rescued**, and SwiftLint's 23 extra findings are
+  // public/internal declarations kept alive by the module's own call sites. Assertion load is 6/29 for this corpus
+  // and 12/408 across the record (2.9 %), under the 10 % ceiling.
+  'CryptoSwift/CryptoSwift': { findings: 6, recall: 1, confirmed: 0, competitorMinimum: 29 },
 };
 
 /**
@@ -138,6 +145,7 @@ const VERIFIED = {
   'apache/groovy': [],
   'spockframework/spock': [],
   'apple/swift-log': [],
+  'CryptoSwift/CryptoSwift': [],
 };
 
 /** The competitor must have run at all: a crashed tool is not a tool that found nothing. */

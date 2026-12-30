@@ -332,7 +332,7 @@ describe('ScopeResolutionPhase — Swift module indexes', () => {
   const OTHER = `${ROOT}/Sources/Other/Other.swift`;
   const DECL2 = `${MODULE}/Second.swift`;
 
-  it('resolves each module-level label and refuses duplicate and out-of-target names', async () => {
+  it('resolves module-level labels as one overload set and refuses members and out-of-target names', async () => {
     const store = seedGraph(
       [
         makeNode(10, 'Class', 'TClass', 'Logging.TClass', DECL),
@@ -407,7 +407,11 @@ describe('ScopeResolutionPhase — Swift module indexes', () => {
     const { edges } = await run(store, [use, decl]);
     const targets = new Set(edges.map((edge) => edge.targetId));
     for (const id of [10, 11, 12, 13, 14, 15]) expect(targets.has(id)).toBe(true);
-    for (const id of [16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27]) {
+    // **Two top-level functions of one name are one overload set in Swift**, because a module cannot declare the
+    // same signature twice; every call states all of them. What stays refused is a member, a property, a local, an
+    // extension node and a declaration in another module or language.
+    for (const id of [17, 18, 19, 20, 21]) expect(targets.has(id)).toBe(true);
+    for (const id of [16, 22, 23, 24, 25, 26, 27]) {
       expect(targets.has(id)).toBe(false);
     }
   });
@@ -476,5 +480,464 @@ describe('ScopeResolutionPhase — Swift module indexes', () => {
       expect(from(43)).not.toContain(id);
     }
     expect(edges.some((edge) => edge.sourceId === 44 && edge.type === 'EXTENDS')).toBe(false);
+  });
+});
+
+describe('ScopeResolutionPhase — Swift construction, type paths and property initializers', () => {
+  it('selects initializers by argument labels and trailing defaults', async () => {
+    const store = seedGraph(
+      [
+        makeNode(10, 'Class', 'UInt16', 'Logging.UInt16', DECL, { isExtension: 'true' }),
+        makeNode(11, 'Constructor', 'init', 'Logging.UInt16.initBytes', DECL, {
+          enclosingClass: 'UInt16',
+          parameterLabels: '["bytes"]',
+        }),
+        makeNode(12, 'Constructor', 'init', 'Logging.UInt16.initBytesFromIndex', DECL, {
+          enclosingClass: 'UInt16',
+          parameterLabels: '["bytes","fromIndex?"]',
+        }),
+        makeNode(30, 'Function', 'caller', 'Logging.caller', USE),
+      ],
+      {
+        [`project:${PROJ}:Logging.caller`]: 30,
+        [`project:${PROJ}:Logging.UInt16.initBytes`]: 11,
+        [`project:${PROJ}:Logging.UInt16.initBytesFromIndex`]: 12,
+      },
+      { [USE]: 1, [DECL]: 2 },
+    );
+    const use = makeParsed(
+      USE,
+      [makeSymbol('Function', 'caller', 'Logging.caller', {}, [1, 50])],
+      [
+        makeRef(USE, 'UInt16', 5, { argumentCount: 1, argumentLabels: ['bytes'] }),
+        makeRef(USE, 'UInt16', 6, {
+          argumentCount: 2,
+          argumentLabels: ['bytes', 'fromIndex'],
+        }),
+        makeRef(USE, 'UInt16', 7, {
+          argumentCount: 1,
+          argumentLabels: ['truncatingIfNeeded'],
+        }),
+      ],
+    );
+    const decl = makeParsed(DECL, [], []);
+    const { edges } = await run(store, [use, decl]);
+    const calls = edges.filter((edge) => edge.type === 'CALLS' && edge.sourceId === 30);
+    const at = (line: number) =>
+      calls.filter((edge) => edge.properties?.['sourceLine'] === line).map((edge) => edge.targetId);
+    expect(at(5).sort()).toEqual([11, 12]);
+    expect(at(6)).toEqual([12]);
+    // A label no local initializer declares reaches no initializer; the same-file arm below is what a call
+    // written beside the extension resolves through.
+    expect(at(7)).toEqual([]);
+  });
+
+  it('resolves Self construction to the private initializer of the enclosing type', async () => {
+    const store = seedGraph(
+      [
+        makeNode(40, 'Struct', 'V', 'Logging.V', DECL, {}, [1, 100]),
+        makeNode(
+          41,
+          'Constructor',
+          'init',
+          'Logging.V.init',
+          DECL,
+          {
+            enclosingClass: 'V',
+            parameterLabels: '[""]',
+          },
+          [20, 30],
+        ),
+        makeNode(42, 'Method', 'run', 'Logging.V.run', DECL, { enclosingClass: 'V' }, [10, 50]),
+      ],
+      {
+        [`project:${PROJ}:Logging.V`]: 40,
+        [`project:${PROJ}:Logging.V.init`]: 41,
+        [`project:${PROJ}:Logging.V.run`]: 42,
+      },
+      { [DECL]: 1 },
+    );
+    const decl = makeParsed(
+      DECL,
+      [
+        makeSymbol('Struct', 'V', 'Logging.V', {}, [1, 100]),
+        makeSymbol('Constructor', 'init', 'Logging.V.init', { enclosingClass: 'V' }, [20, 30]),
+        makeSymbol('Method', 'run', 'Logging.V.run', { enclosingClass: 'V' }, [10, 50]),
+      ],
+      [
+        makeRef(DECL, 'Self', 12, {
+          argumentCount: 1,
+          argumentLabels: [''],
+        }),
+      ],
+    );
+    const { edges } = await run(store, [decl]);
+    const edge = edges.find((candidate) => candidate.targetId === 41);
+    expect(edge?.sourceId).toBe(42);
+    expect(edge?.properties?.['resolution']).toBe('construction');
+  });
+
+  it('resolves qualified and lexical Swift type names and refuses a foreign qualified path', async () => {
+    const store = seedGraph(
+      [
+        makeNode(50, 'Struct', 'Outer', 'Logging.Outer', DECL, {}, [1, 100]),
+        makeNode(
+          51,
+          'Struct',
+          'Inner',
+          'Logging.Outer.Inner',
+          DECL,
+          { enclosingClass: 'Outer' },
+          [5, 10],
+        ),
+        makeNode(52, 'Enum', 'Error', 'Logging.Error', DECL, {}, [20, 25]),
+        makeNode(53, 'Variable', 'shared', 'Logging.shared', DECL, {}, [1, 2]),
+        makeNode(54, 'Enum', 'IDENTIFIERS', 'Logging.IDENTIFIERS', DECL, {}, [1, 5]),
+        makeNode(60, 'Function', 'caller', 'Logging.caller', USE, {}, [1, 100]),
+      ],
+      {
+        [`project:${PROJ}:Logging.caller`]: 60,
+        [`project:${PROJ}:Logging.Outer.Inner`]: 51,
+      },
+      { [USE]: 1, [DECL]: 2 },
+    );
+    const use = makeParsed(
+      USE,
+      [makeSymbol('Function', 'caller', 'Logging.caller', {}, [1, 100])],
+      [
+        makeRef(USE, 'Outer.Inner', 5, { referenceKind: 'type' }),
+        makeRef(USE, 'Swift.Error', 6, { referenceKind: 'type' }),
+        makeRef(USE, 'shared', 7, { referenceKind: 'access' }),
+        makeRef(USE, 'SEQUENCE', 8, {
+          referenceKind: 'access',
+          receiver: 'IDENTIFIERS',
+        }),
+      ],
+    );
+    const decl = makeParsed(
+      DECL,
+      [
+        makeSymbol('Struct', 'Outer', 'Logging.Outer', {}, [1, 100]),
+        makeSymbol('Struct', 'Inner', 'Logging.Outer.Inner', { enclosingClass: 'Outer' }, [5, 10]),
+        makeSymbol('Enum', 'Error', 'Logging.Error', {}, [20, 25]),
+        makeSymbol('Variable', 'shared', 'Logging.shared', {}, [1, 2]),
+        makeSymbol('Enum', 'IDENTIFIERS', 'Logging.IDENTIFIERS', {}, [1, 5]),
+      ],
+      [],
+    );
+    const { edges } = await run(store, [use, decl]);
+    expect(edges.some((edge) => edge.targetId === 51 && edge.type === 'USES_TYPE')).toBe(true);
+    expect(edges.some((edge) => edge.targetId === 52)).toBe(false);
+    expect(edges.some((edge) => edge.targetId === 53 && edge.type === 'ACCESSES')).toBe(true);
+    expect(edges.some((edge) => edge.targetId === 54 && edge.type === 'ACCESSES')).toBe(true);
+  });
+
+  it('resolves a self member call written in a property initializer through the enclosing type', async () => {
+    const store = seedGraph(
+      [
+        makeNode(70, 'Class', 'AES', 'Logging.AES', DECL, {}, [1, 100]),
+        makeNode(
+          71,
+          'Method',
+          'expandKey',
+          'Logging.AES.expandKey',
+          DECL,
+          {
+            enclosingClass: 'AES',
+          },
+          [30, 50],
+        ),
+      ],
+      {
+        [`project:${PROJ}:Logging.AES`]: 70,
+        [`project:${PROJ}:Logging.AES.expandKey`]: 71,
+      },
+      { [DECL]: 1 },
+    );
+    const decl = makeParsed(
+      DECL,
+      [
+        makeSymbol('Class', 'AES', 'Logging.AES', {}, [1, 100]),
+        makeSymbol(
+          'Method',
+          'expandKey',
+          'Logging.AES.expandKey',
+          { enclosingClass: 'AES' },
+          [30, 50],
+        ),
+      ],
+      [makeRef(DECL, 'expandKey', 5, { receiver: 'self', argumentCount: 0 })],
+    );
+    const { edges } = await run(store, [decl]);
+    const edge = edges.find(
+      (candidate) => candidate.targetId === 71 && candidate.type === 'ACCESSES',
+    );
+    expect(edge?.sourceId).toBe(70);
+    expect(edge?.properties?.['resolution']).toBe('module-level-call');
+  });
+});
+
+describe('ScopeResolutionPhase — Swift extension methods, type paths and constructors', () => {
+  const OTHER = `${ROOT}/Sources/Other/Other.swift`;
+  const EXT = `${MODULE}/Collection+Ext.swift`;
+  const EXT2 = `${MODULE}/Integer+Ext.swift`;
+
+  it('resolves a unique extension method of an external type and refuses ambiguous or local ones', async () => {
+    const store = seedGraph(
+      [
+        makeNode(
+          80,
+          'Class',
+          'Collection',
+          'Logging.Collection',
+          EXT,
+          { isExtension: 'true' },
+          [1, 100],
+        ),
+        makeNode(
+          81,
+          'Method',
+          'batched',
+          'Logging.Collection.batched',
+          EXT,
+          { enclosingClass: 'Collection' },
+          [5, 10],
+        ),
+        makeNode(
+          82,
+          'Class',
+          'FixedWidthInteger',
+          'Logging.FixedWidthInteger',
+          EXT2,
+          { isExtension: 'true' },
+          [1, 100],
+        ),
+        makeNode(
+          83,
+          'Method',
+          'toUInt64Array',
+          'Logging.FixedWidthInteger.toUInt64Array',
+          EXT2,
+          { enclosingClass: 'FixedWidthInteger' },
+          [5, 10],
+        ),
+        makeNode(84, 'Method', 'sharedName', 'Logging.Collection.sharedName', EXT, {
+          enclosingClass: 'Collection',
+        }),
+        makeNode(85, 'Method', 'sharedName', 'Logging.FixedWidthInteger.sharedName', EXT2, {
+          enclosingClass: 'FixedWidthInteger',
+        }),
+        makeNode(86, 'Method', 'noOwner', 'Logging.noOwner', EXT),
+        makeNode(87, 'Method', 'externalNotExtension', 'Logging.externalNotExtension', EXT, {
+          enclosingClass: 'Unknown',
+        }),
+        makeNode(88, 'Class', 'LocalExt', 'Logging.LocalExt', DECL),
+        makeNode(89, 'Method', 'memberOnly', 'Logging.LocalExt.memberOnly', EXT, {
+          enclosingClass: 'LocalExt',
+        }),
+        makeNode(90, 'Class', 'PyExt', 'Logging.PyExt', `${MODULE}/PyStuff.py`, {
+          isExtension: 'true',
+        }),
+        makeNode(91, 'Method', 'batched', 'Logging.PyExt.batched', `${MODULE}/PyStuff.py`),
+        makeNode(92, 'Method', 'batched', 'Other.Other.batched', OTHER, {
+          enclosingClass: 'Other',
+        }),
+        makeNode(93, 'Method', 'batched', 'Logging.batchedNoOwner', EXT, { enclosingClass: 42 }),
+        makeNode(100, 'Function', 'caller', 'Logging.caller', USE, {}, [1, 100]),
+      ],
+      { [`project:${PROJ}:Logging.caller`]: 100 },
+      { [USE]: 1, [EXT]: 2, [EXT2]: 3, [DECL]: 4, [OTHER]: 5 },
+    );
+    const use = makeParsed(
+      USE,
+      [makeSymbol('Function', 'caller', 'Logging.caller', {}, [1, 100])],
+      [
+        makeRef(USE, 'batched', 10, { receiver: 'value', argumentCount: 1 }),
+        makeRef(USE, 'toUInt64Array', 11, { receiver: 'value', argumentCount: 0 }),
+        makeRef(USE, 'sharedName', 12, { receiver: 'value', argumentCount: 0 }),
+        makeRef(USE, 'noOwner', 13, { receiver: 'value', argumentCount: 0 }),
+        makeRef(USE, 'externalNotExtension', 14, { receiver: 'value', argumentCount: 0 }),
+        makeRef(USE, 'memberOnly', 15, { receiver: 'value', argumentCount: 0 }),
+      ],
+    );
+    const ext = makeParsed(EXT, [], []);
+    const ext2 = makeParsed(EXT2, [], []);
+    const decl = makeParsed(DECL, [makeSymbol('Class', 'LocalExt', 'Logging.LocalExt')], []);
+    const { edges } = await run(store, [use, ext, ext2, decl]);
+    const calls = edges.filter((edge) => edge.sourceId === 100 && edge.type === 'CALLS');
+    const targetAt = (line: number) =>
+      calls.filter((edge) => edge.properties?.['sourceLine'] === line).map((edge) => edge.targetId);
+    expect(targetAt(10)).toEqual([81]);
+    expect(targetAt(11)).toEqual([83]);
+    expect(
+      targetAt(10)[0] !== undefined &&
+        calls.some(
+          (e) =>
+            e.properties?.['sourceLine'] === 10 && e.properties?.['resolution'] === 'extension',
+        ),
+    ).toBe(true);
+    for (const line of [12, 13, 14, 15]) expect(targetAt(line)).toEqual([]);
+  });
+
+  it('walks Swift type-path edges, refuses duplicates and malformed initializer labels', async () => {
+    const PATHS = `${MODULE}/Paths.swift`;
+    const CALLS = `${MODULE}/Calls.swift`;
+    const store = seedGraph(
+      [
+        makeNode(120, 'Class', 'Outer', 'Logging.Outer', PATHS, {}, [1, 100]),
+        makeNode(
+          121,
+          'Struct',
+          'Inner',
+          'Logging.Outer.Inner',
+          PATHS,
+          { enclosingClass: 'Outer' },
+          [1, 80],
+        ),
+        makeNode(
+          122,
+          'Class',
+          'Deep',
+          'Logging.Outer.Inner.Deep',
+          PATHS,
+          { enclosingClass: 'Inner' },
+          [5, 10],
+        ),
+        makeNode(123, 'Class', 'Dup', 'Logging.DupA', PATHS),
+        makeNode(124, 'Struct', 'Dup', 'Logging.DupB', PATHS),
+        makeNode(130, 'Struct', 'TypeX', 'Logging.TypeX', PATHS, {}, [1, 100]),
+        makeNode(131, 'Constructor', 'init', 'Logging.TypeX.initA', PATHS, {
+          enclosingClass: 'TypeX',
+          parameterLabels: '["a"]',
+        }),
+        makeNode(132, 'Constructor', 'init', 'Logging.TypeX.initMalformed', PATHS, {
+          enclosingClass: 'TypeX',
+          parameterLabels: 'not-json',
+        }),
+        makeNode(133, 'Constructor', 'init', 'Logging.TypeX.initObject', PATHS, {
+          enclosingClass: 'TypeX',
+          parameterLabels: '{"a":1}',
+        }),
+        makeNode(134, 'Constructor', 'init', 'Logging.TypeX.initTrailing', PATHS, {
+          enclosingClass: 'TypeX',
+          parameterLabels: '["a","b"]',
+        }),
+        makeNode(135, 'Constructor', 'init', 'Logging.TypeX.initNumber', PATHS, {
+          enclosingClass: 'TypeX',
+          parameterLabels: '["a",2]',
+        }),
+        makeNode(136, 'Constructor', 'init', 'Other.TypeX.initOtherModule', OTHER, {
+          enclosingClass: 'TypeX',
+          parameterLabels: '["a"]',
+        }),
+        makeNode(137, 'Constructor', 'init', 'Logging.TypeX.initPy', `${MODULE}/Py.py`, {
+          enclosingClass: 'TypeX',
+          parameterLabels: '["a"]',
+        }),
+        makeNode(138, 'Constructor', 'init', 'Logging.Other.init', PATHS, {
+          enclosingClass: 'Other',
+          parameterLabels: '["a"]',
+        }),
+        makeNode(140, 'Function', 'caller', 'Logging.caller', CALLS, {}, [1, 200]),
+        makeNode(141, 'Function', 'scan', 'Logging.scan', PATHS, {}, [10, 60]),
+      ],
+      {
+        [`project:${PROJ}:Logging.caller`]: 140,
+        [`project:${PROJ}:Logging.scan`]: 141,
+      },
+      { [PATHS]: 1, [CALLS]: 2, [OTHER]: 3 },
+    );
+    const paths = makeParsed(
+      PATHS,
+      [
+        makeSymbol('Class', 'Outer', 'Logging.Outer', {}, [1, 100]),
+        makeSymbol('Struct', 'Inner', 'Logging.Outer.Inner', { enclosingClass: 'Outer' }, [1, 80]),
+        makeSymbol(
+          'Class',
+          'Deep',
+          'Logging.Outer.Inner.Deep',
+          { enclosingClass: 'Inner' },
+          [5, 10],
+        ),
+        makeSymbol('Class', 'Dup', 'Logging.DupA'),
+        makeSymbol('Struct', 'Dup', 'Logging.DupB'),
+        makeSymbol('Struct', 'TypeX', 'Logging.TypeX', {}, [1, 100]),
+        makeSymbol('Function', 'scan', 'Logging.scan', {}, [10, 60]),
+      ],
+      [
+        makeRef(PATHS, 'Deep', 20, { referenceKind: 'type' }),
+        makeRef(PATHS, 'Outer.Absent', 21, { referenceKind: 'type' }),
+        makeRef(PATHS, 'Absent.Inner', 22, { referenceKind: 'type' }),
+        makeRef(PATHS, 'Dup', 23, { referenceKind: 'type' }),
+        makeRef(PATHS, '.', 24, { referenceKind: 'type' }),
+      ],
+    );
+    const calls = makeParsed(
+      CALLS,
+      [makeSymbol('Function', 'caller', 'Logging.caller', {}, [1, 200])],
+      [
+        makeRef(CALLS, 'TypeX', 30, { argumentCount: 1, argumentLabels: ['a'] }),
+        makeRef(CALLS, 'TypeX', 31, { argumentCount: 1 }),
+        makeRef(CALLS, 'TypeX', 33, { receiver: 'self', argumentCount: 1, argumentLabels: ['a'] }),
+        makeRef(CALLS, 'nopeMethod', 40, { receiver: 'TypeX', argumentCount: 0 }),
+        makeRef(CALLS, 'alsoMissing', 41, { receiver: 'NoSuchType', argumentCount: 0 }),
+        makeRef(CALLS, 'AbsentFn', 42, { argumentCount: 0 }),
+        makeRef(CALLS, 'ghost', 50, { referenceKind: 'access', receiver: 'NoSuchType' }),
+        makeRef(CALLS, 'ghost2', 51, { referenceKind: 'access', receiver: 'Outer' }),
+      ],
+    );
+    const { edges } = await run(store, [paths, calls]);
+    expect(edges.some((edge) => edge.targetId === 122 && edge.type === 'USES_TYPE')).toBe(true);
+    expect(edges.some((edge) => edge.targetId === 123 || edge.targetId === 124)).toBe(false);
+    const construction = edges.filter(
+      (edge) =>
+        edge.sourceId === 140 && edge.type === 'CALLS' && edge.properties?.['sourceLine'] === 30,
+    );
+    expect(construction.map((edge) => edge.targetId).sort()).toEqual([131, 132, 133]);
+    const allAt31 = edges.filter(
+      (edge) =>
+        edge.sourceId === 140 && edge.type === 'CALLS' && edge.properties?.['sourceLine'] === 31,
+    );
+    expect(allAt31.map((edge) => edge.targetId).sort()).toEqual([131, 132, 133, 134, 135]);
+    const withReceiver = edges.filter(
+      (edge) =>
+        edge.sourceId === 140 && edge.type === 'CALLS' && edge.properties?.['sourceLine'] === 33,
+    );
+    expect(withReceiver.some((edge) => edge.properties?.['receiver'] === 'self')).toBe(true);
+    expect(
+      edges.some(
+        (edge) =>
+          edge.sourceId === 140 &&
+          edge.targetId === 130 &&
+          edge.type === 'ACCESSES' &&
+          edge.properties?.['resolution'] === 'unresolved-mention',
+      ),
+    ).toBe(true);
+  });
+
+  it('resolves a mention of a local declaration through the enclosing callable', async () => {
+    const LOCAL = `${MODULE}/Local.swift`;
+    const store = seedGraph(
+      [
+        makeNode(150, 'Function', 'outer', 'Logging.outer', LOCAL, {}, [1, 50]),
+        makeNode(151, 'Function', 'inner', 'Logging.inner', LOCAL, {}, [5, 8]),
+      ],
+      { [`project:${PROJ}:Logging.outer`]: 150, [`project:${PROJ}:Logging.inner`]: 151 },
+      { [LOCAL]: 1 },
+    );
+    const local = makeParsed(
+      LOCAL,
+      [
+        makeSymbol('Function', 'outer', 'Logging.outer', {}, [1, 50]),
+        makeSymbol('Function', 'inner', 'Logging.inner', {}, [5, 8]),
+      ],
+      [makeRef(LOCAL, 'inner', 10, { referenceKind: 'access' })],
+    );
+    const { edges } = await run(store, [local]);
+    expect(
+      edges.some(
+        (edge) => edge.sourceId === 150 && edge.targetId === 151 && edge.type === 'ACCESSES',
+      ),
+    ).toBe(true);
   });
 });

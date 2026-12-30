@@ -628,7 +628,12 @@ export class ScopeResolutionPhase implements ExecutablePhase {
           }
 
           // Store in per-file index for cross-file resolution
-          if (node.properties?.filePath) {
+          // **An `extension` is not a declaration of a name.** `class BatchedCollectionIndex` and
+          // `extension BatchedCollectionIndex: Comparable` both produce a node named `BatchedCollectionIndex`; filing
+          // the extension beside the type marked the name ambiguous and refused every mention of it, so a struct the
+          // module's own `typealias` names read dead while nothing was wrong with it. The extension adds members to
+          // the declaration; it is not a second answer to the name.
+          if (node.properties?.filePath && node.properties?.['isExtension'] !== 'true') {
             const filePath = String(node.properties.filePath);
             let fileMap = fileSymbolIndex.get(filePath);
             if (!fileMap) {
@@ -961,6 +966,154 @@ export class ScopeResolutionPhase implements ExecutablePhase {
         const found = index.get(name);
         return found === undefined || found === 'ambiguous' ? undefined : found;
       };
+      /** Module → enclosing type name (empty for top level) → member type name → declaration. */
+      const swiftTypeTrees = new Map<string, Map<string, Map<string, Resolved | 'ambiguous'>>>();
+      /** File → the spans of its type declarations, for the lexical scope a Swift name is written in. */
+      const swiftTypeSpans = new Map<
+        string,
+        { name: string; startLine: number; endLine: number }[]
+      >();
+
+      /**
+       * The type a Swift name denotes through the nesting the module declares.
+       *
+       * **A nested type is named through its outer type and resolved in the scope it is written in.**
+       * `ASN1.Node`, `CS.BigUInt` and `DER.Error` are paths into a module type; `DecodingError` and `Error` are
+       * looked up in the enclosing type's members first (`recipe`: an `extension ASN1` body sees `IDENTIFIERS`).
+       * The module-level type map above refuses a nested type by design, so every mention of one answered nothing:
+       * `BatchedCollectionIndex` and `ASN1.Node` were reported dead on `CryptoSwift/CryptoSwift@1.8.4` while the
+       * module's own code named them in type positions and in `case` patterns.
+       */
+      const swiftTypeTreeOf = (
+        module: string,
+      ): Map<string, Map<string, Resolved | 'ambiguous'>> => {
+        const known = swiftTypeTrees.get(module);
+        if (known !== undefined) return known;
+        const tree = new Map<string, Map<string, Resolved | 'ambiguous'>>();
+        for (const node of ctx.graph!.nodes.values()) {
+          if (
+            node.label !== 'Class' &&
+            node.label !== 'Struct' &&
+            node.label !== 'Enum' &&
+            node.label !== 'Interface'
+          )
+            continue;
+          const nodeFile = node.properties?.['filePath'];
+          if (typeof nodeFile !== 'string' || !nodeFile.endsWith('.swift')) continue;
+          if (swiftModuleOf(nodeFile) !== module) continue;
+          if (node.properties?.['isExtension'] === 'true') continue;
+          const enclosing = node.properties?.['enclosingClass'];
+          const parent = typeof enclosing === 'string' && enclosing.length > 0 ? enclosing : '';
+          let bucket = tree.get(parent);
+          if (bucket === undefined) {
+            bucket = new Map();
+            tree.set(parent, bucket);
+          }
+          const existing = bucket.get(node.name);
+          if (existing === undefined) bucket.set(node.name, { nodeId: node.id, label: node.label });
+          else if (existing !== 'ambiguous' && existing.nodeId !== node.id)
+            bucket.set(node.name, 'ambiguous');
+        }
+        swiftTypeTrees.set(module, tree);
+        return tree;
+      };
+      /** The type scopes a Swift line sits inside, innermost first. Extensions name the type they augment. */
+      const swiftTypeSpansOf = (
+        file: string,
+      ): { name: string; startLine: number; endLine: number }[] => {
+        const known = swiftTypeSpans.get(file);
+        if (known !== undefined) return known;
+        const spans: { name: string; startLine: number; endLine: number }[] = [];
+        for (const node of ctx.graph!.nodes.values()) {
+          if (
+            node.label !== 'Class' &&
+            node.label !== 'Struct' &&
+            node.label !== 'Enum' &&
+            node.label !== 'Interface'
+          )
+            continue;
+          if (node.properties?.['filePath'] !== file) continue;
+          if (typeof node.startLine !== 'number' || typeof node.endLine !== 'number') continue;
+          spans.push({ name: node.name, startLine: node.startLine, endLine: node.endLine });
+        }
+        swiftTypeSpans.set(file, spans);
+        return spans;
+      };
+      const swiftTypeOfPath = (
+        path: string,
+        file: string,
+        sourceLine?: number,
+      ): Resolved | undefined => {
+        const module = swiftModuleOf(file);
+        if (module === undefined) return undefined;
+        const tree = swiftTypeTreeOf(module);
+        const lookup = (parent: string, name: string): Resolved | undefined => {
+          const found = tree.get(parent)?.get(name);
+          return found === undefined || found === 'ambiguous' ? undefined : found;
+        };
+        const parts = path.split('.').filter((part) => part.length > 0);
+        if (parts.length === 0) return undefined;
+        if (parts.length > 1) {
+          let current = lookup('', parts[0] as string);
+          if (current === undefined) return undefined;
+          for (let index = 1; index < parts.length; index++) {
+            const node = ctx.graph!.nodes.get(current.nodeId);
+            if (node === undefined) return undefined;
+            current = lookup(node.name, parts[index] as string);
+            if (current === undefined) return undefined;
+          }
+          return current;
+        }
+        if (sourceLine !== undefined) {
+          const enclosing = swiftTypeSpansOf(file)
+            .filter((span) => span.startLine <= sourceLine && span.endLine >= sourceLine)
+            .sort(
+              (left, right) =>
+                right.startLine - left.startLine ||
+                left.endLine - left.startLine - (right.endLine - right.startLine),
+            );
+          for (const span of enclosing) {
+            const found = lookup(span.name, parts[0] as string);
+            if (found !== undefined) return found;
+          }
+        }
+        return lookup('', parts[0] as string);
+      };
+
+      /** The Swift type scopes a line sits inside, innermost first, as the extension target names they spell. */
+      const swiftEnclosingTypeNamesAt = (file: string, sourceLine: number): string[] => {
+        return swiftTypeSpansOf(file)
+          .filter((span) => span.startLine <= sourceLine && span.endLine >= sourceLine)
+          .sort(
+            (left, right) =>
+              right.startLine - left.startLine ||
+              left.endLine - left.startLine - (right.endLine - right.startLine),
+          )
+          .map((span) => span.name);
+      };
+      /**
+       * The initializers a Swift type declares in the module.
+       *
+       * **A construction names the type, and its body is the initializer.** `CS.BigUInt(text, radix:)`,
+       * `UInt32(bytes:)`, `UInt16(bytes:fromIndex:)` and `Self((high, low))` are calls whose callee is a type; the
+       * initializers are `Constructor` declarations of their own, and without an arm for them no call edge reached a
+       * body and a `private init` used by the module read dead on `CryptoSwift/CryptoSwift@1.8.4`.
+       */
+      const swiftConstructorsOf = (typeName: string, file: string): Resolved[] => {
+        const module = swiftModuleOf(file);
+        if (module === undefined) return [];
+        const constructors: Resolved[] = [];
+        for (const node of ctx.graph!.nodes.values()) {
+          if (node.label !== 'Constructor') continue;
+          if (node.properties?.['enclosingClass'] !== typeName) continue;
+          const nodeFile = node.properties?.['filePath'];
+          if (typeof nodeFile !== 'string' || !nodeFile.endsWith('.swift')) continue;
+          if (swiftModuleOf(nodeFile) !== module) continue;
+          constructors.push({ nodeId: node.id, label: node.label });
+        }
+        return constructors;
+      };
+
       /**
        * A Swift top-level declaration in the target module a file is written in.
        *
@@ -1006,6 +1159,85 @@ export class ScopeResolutionPhase implements ExecutablePhase {
         }
         const found = index.get(name);
         return found === undefined || found === 'ambiguous' ? undefined : found;
+      };
+
+      /**
+       * Every top-level function a Swift target declares under one name.
+       *
+       * **Overloads are one name and several declarations.** `rotateLeft(_:by:)` has a width per integer type and
+       * `reversed(_:)` two; `swiftModuleSymbolOf` refuses a name two declarations hold, so every call site resolved
+       * to nothing and a reader that repeats the name was reported dead on `CryptoSwift/CryptoSwift@1.8.4` although
+       * MD5, AES, SHA3 and Checksum call it. A call that writes no receiver names one of the overloads and the graph
+       * can state all of them, the same way Kotlin's package overloads are joined. A type or a variable under the
+       * same name is a different name and the answer is empty.
+       */
+      const swiftModuleFunctionsOf = (name: string, file: string): Resolved[] => {
+        const module = swiftModuleOf(file);
+        if (module === undefined) return [];
+        const functions: Resolved[] = [];
+        for (const node of ctx.graph!.nodes.values()) {
+          if (node.name !== name) continue;
+          const nodeFile = node.properties?.['filePath'];
+          if (typeof nodeFile !== 'string' || !nodeFile.endsWith('.swift')) continue;
+          if (swiftModuleOf(nodeFile) !== module) continue;
+          if (node.properties?.['enclosingClass'] !== undefined) continue;
+          if (node.properties?.['isExtension'] === 'true') continue;
+          if (node.properties?.['local'] === 'true') continue;
+          if (node.label === 'Function') {
+            functions.push({ nodeId: node.id, label: node.label });
+            continue;
+          }
+          if (
+            node.label === 'Class' ||
+            node.label === 'Struct' ||
+            node.label === 'Enum' ||
+            node.label === 'Interface' ||
+            node.label === 'TypeAlias' ||
+            node.label === 'Variable'
+          ) {
+            return [];
+          }
+        }
+        return functions;
+      };
+
+      /**
+       * The extension method a Swift member call names when the receiver's type is not known.
+       *
+       * **`accumulated.batched(by:)` and `chunk.toUInt64Array()` are calls on values no annotation types**: a local
+       * inferred from another call, or `self` in a field's initializer. The declarations live in an
+       * `extension Collection` or `extension FixedWidthInteger` - an extension of a type this module does not
+       * declare - which every value the standard library makes conform to the protocol can call. A name exactly one
+       * such method carries is the declaration the call reaches; a name several carry is refused.
+       */
+      const swiftExtensionMethodOf = (name: string, file: string): Resolved | undefined => {
+        const module = swiftModuleOf(file);
+        if (module === undefined) return undefined;
+        const externalTargets = new Set<string>();
+        for (const node of ctx.graph!.nodes.values()) {
+          const nodeFile = node.properties?.['filePath'];
+          if (typeof nodeFile !== 'string' || !nodeFile.endsWith('.swift')) continue;
+          if (swiftModuleOf(nodeFile) !== module) continue;
+          if (node.label === 'Class' && node.properties?.['isExtension'] === 'true') {
+            externalTargets.add(node.name);
+          }
+        }
+        const candidates: Resolved[] = [];
+        for (const node of ctx.graph!.nodes.values()) {
+          if (node.label !== 'Method' || node.name !== name) continue;
+          const nodeFile = node.properties?.['filePath'];
+          if (typeof nodeFile !== 'string' || !nodeFile.endsWith('.swift')) continue;
+          if (swiftModuleOf(nodeFile) !== module) continue;
+          const owner = node.properties?.['enclosingClass'];
+          if (typeof owner !== 'string') continue;
+          // **An extension of a type this module declares is not this arm's question.** `extension CS.BigUInt`
+          // names a type the module has, whose members are found by receiver type; only an extension of a type
+          // the module does not declare stands for a protocol a value of unknown type may conform to.
+          if (!externalTargets.has(owner)) continue;
+          if (swiftTypeOf(owner, file) !== undefined) continue;
+          candidates.push({ nodeId: node.id, label: node.label });
+        }
+        return candidates.length === 1 ? candidates[0] : undefined;
       };
 
       /**
@@ -1255,6 +1487,13 @@ export class ScopeResolutionPhase implements ExecutablePhase {
             if (classIndex.classes.has(container)) return container;
             if (!keepsItsThis(parsedFile.language, symbol)) return undefined;
           }
+          // **A property initializer is written inside the type even when no method encloses it.** Swift's
+          // `internal lazy var expandedKey = self.expandKey(...)` is a declaration at class scope, so `callables`
+          // holds nothing at that line and the own-scope arm could not find the type the `self` stands for. The
+          // lexically enclosing type declarations answer it for every line of the body.
+          if (parsedFile.language === 'swift') {
+            return swiftEnclosingTypeNamesAt(parsedFile.filePath, line)[0];
+          }
           return undefined;
         };
 
@@ -1339,6 +1578,20 @@ export class ScopeResolutionPhase implements ExecutablePhase {
          * wrong.
          */
         const mentionOf = (name: string, sourceLine: number): Resolved[] => {
+          // **A Swift type name resolves through the module's nesting and the scope it is written in.** A nested type
+          // such as `CS.BigUInt` or `DER.Error` is a path into an outer type; a simple name such as `IDENTIFIERS` or
+          // `DecodingError` is looked up in the enclosing type's members first and then at module level. A qualified
+          // path the module does not declare names something outside it (`Swift.Error`), and is refused rather than
+          // answering a local `Error` of the same last segment.
+          if (parsedFile.language === 'swift') {
+            const swiftType = swiftTypeOfPath(name, parsedFile.filePath, sourceLine);
+            if (swiftType !== undefined) return [swiftType];
+            if (name.includes('.')) return [];
+            const locals = localTargetsOf(name, sourceLine);
+            if (locals.length > 0) return locals;
+            const moduleSymbol = swiftModuleSymbolOf(name, parsedFile.filePath);
+            return moduleSymbol === undefined ? [] : [moduleSymbol];
+          }
           // **A mention written as `self._get_file_stream` names `_get_file_stream`.** The Python provider files an
           // attribute use with its full dotted text — `stream_factory=self._get_file_stream` arrived here as
           // `self._get_file_stream` — and an index keyed by declaration name can only answer for the last segment.
@@ -1388,11 +1641,6 @@ export class ScopeResolutionPhase implements ExecutablePhase {
               target = kotlinTopLevelSymbolOf(resolved, parsedFile.filePath);
             }
           }
-          // **Swift's module is the target directory, and a mention crosses files with no import.** A type
-          // annotation, a static member access and a plain name all resolve through the same target namespace.
-          if (target === undefined && parsedFile.language === 'swift') {
-            target = swiftModuleSymbolOf(resolved, parsedFile.filePath);
-          }
           return target === undefined ? [] : [target];
         };
 
@@ -1415,16 +1663,27 @@ export class ScopeResolutionPhase implements ExecutablePhase {
           if (owner !== undefined) {
             return declarationNodeOf(owner);
           }
-          const enclosingClass = parsedFile.symbols.find(
-            (symbol) =>
-              (symbol.kind === 'Class' ||
-                symbol.kind === 'Struct' ||
-                symbol.kind === 'Interface' ||
-                symbol.kind === 'Enum' ||
-                symbol.kind === 'Trait') &&
-              symbol.startLine <= ref.sourceLine &&
-              symbol.endLine >= ref.sourceLine,
-          );
+          // **The innermost enclosing type, not the first one the file lists.** A call written in a nested
+          // enum's computed property belongs to that enum: `ASN1.Node`'s `description` calls `ASN1.printNode`,
+          // and attributing the call to the outer `ASN1` put the edge on a node nothing reaches while the
+          // nested type that ran it stayed dead. The type that starts latest among those containing the line is
+          // the closest owner.
+          let enclosingClass: (typeof parsedFile.symbols)[number] | undefined;
+          for (const symbol of parsedFile.symbols) {
+            if (
+              symbol.kind !== 'Class' &&
+              symbol.kind !== 'Struct' &&
+              symbol.kind !== 'Interface' &&
+              symbol.kind !== 'Enum' &&
+              symbol.kind !== 'Trait'
+            ) {
+              continue;
+            }
+            if (symbol.startLine > ref.sourceLine || symbol.endLine < ref.sourceLine) continue;
+            if (enclosingClass === undefined || symbol.startLine >= enclosingClass.startLine) {
+              enclosingClass = symbol;
+            }
+          }
           return enclosingClass === undefined
             ? graph.fileIndex.get(parsedFile.filePath)
             : graph.qnameIndex.get(`project:${ctx.projectId}:${enclosingClass.qualifiedName}`);
@@ -1470,6 +1729,7 @@ export class ScopeResolutionPhase implements ExecutablePhase {
           if (ref.referenceKind === 'call') {
             const argumentTypes = argumentTypesOf(ref);
             let target: { nodeId: number; label: NodeLabel } | undefined;
+            let extraCallTargets: { nodeId: number; label: NodeLabel }[] = [];
             let arm:
               | 'import'
               | 'sameFile'
@@ -1478,9 +1738,11 @@ export class ScopeResolutionPhase implements ExecutablePhase {
               | 'enclosing'
               | 'super'
               | 'receiverType'
+              | 'extension'
               | 'namespace'
               | 'package'
-              | 'globalUnique' = 'import';
+              | 'globalUnique'
+              | 'construction' = 'import';
 
             // **A bare `super(...)` is a call to the base class constructor, not to a name.**
             //
@@ -1742,10 +2004,18 @@ export class ScopeResolutionPhase implements ExecutablePhase {
               !isOwnScopeCall(ref.receiver, parsedFile.language) &&
               !shadowsLocally(ref.receiver, ref.sourceLine)
             ) {
+              // **A Swift type named through its namespace is the type at the end of the path.**
+              // `CS.BigUInt.charsPerWord(forRadix:)` writes the namespace `CS` and the type `BigUInt`; a lookup
+              // keyed by the whole path found no class and no member, and the fileprivate static helper read dead
+              // while three call sites name it. A qualifier in front of a type is a namespace, not a package.
+              const staticReceiver =
+                parsedFile.language === 'swift'
+                  ? ref.receiver.slice(ref.receiver.lastIndexOf('.') + 1)
+                  : ref.receiver;
               const member =
                 classMemberOf(
                   classIndex,
-                  ref.receiver,
+                  staticReceiver,
                   ref.targetName,
                   origin,
                   ref.argumentCount,
@@ -1757,7 +2027,7 @@ export class ScopeResolutionPhase implements ExecutablePhase {
                 // `BackgroundInitializer.getTaskCount`, and the static arm answered nothing for it.
                 baseMemberOf(
                   classIndex,
-                  ref.receiver,
+                  staticReceiver,
                   ref.targetName,
                   origin,
                   ref.argumentCount,
@@ -1766,7 +2036,7 @@ export class ScopeResolutionPhase implements ExecutablePhase {
               if (member !== undefined) {
                 target = member;
                 arm = 'static';
-                receiverClass = ref.receiver;
+                receiverClass = staticReceiver;
               }
             }
 
@@ -1961,6 +2231,22 @@ export class ScopeResolutionPhase implements ExecutablePhase {
               }
             }
 
+            // **A Swift call on a receiver of unknown type names a module extension of an external type.**
+            //
+            // `accumulated.batched(by:)` runs on a field whose initializer is a call, `chunk.toUInt64Array()` on
+            // the element of a `batched` result and `value.bytes()` on any `FixedWidthInteger`: the declarations
+            // are `extension Collection` and `extension FixedWidthInteger`, the receiver's type is never written
+            // down, so the receiver-type arm had nothing to read and every helper only called this way read dead
+            // on `CryptoSwift/CryptoSwift@1.8.4`. A unique name among the module's extensions of external types
+            // is the declaration such a call can reach.
+            if (!target && parsedFile.language === 'swift' && ref.receiver !== undefined) {
+              const extension = swiftExtensionMethodOf(ref.targetName, parsedFile.filePath);
+              if (extension !== undefined) {
+                target = extension;
+                arm = 'extension';
+              }
+            }
+
             // **Then the package the call is written in, which is the language's own last step.**
             //
             // A Java simple type name is resolved in the enclosing type, then a single-type import, then the package
@@ -1991,11 +2277,103 @@ export class ScopeResolutionPhase implements ExecutablePhase {
               }
             }
 
+            // **A Swift construction names a type, and the type's initializers are the bodies that run.**
+            //
+            // `CS.BigUInt(text, radix:)`, `UInt32(bytes:)`, `UInt16(bytes:fromIndex:)` and `Self((high, low))` are
+            // calls written on a type rather than on a function; the initializers are declarations of their own. The
+            // module arm below answers a type node and the same-file arm asks for a member name, so nothing reached
+            // an initializer that is not public and not named at a call site: `UInt16`/`UInt32`/`UInt64`'s byte
+            // initializers and `Division.swift`'s `private init` called as `Self(…)` were reported dead on
+            // `CryptoSwift/CryptoSwift@1.8.4`. `Self` is the enclosing type, and every initializer in the module is
+            // joined as one construction target, the same way the module's overloads are joined.
+            // **A bare construction in the same file resolves to its type first.** `UInt16(bytes:)` inside
+            // `UInt16+Extension.swift` is answered by the same-file arm with the type node (or its extension), so the
+            // construction arm below would never run for it; the same-file answer is the type, not the initializer.
+            // Treating a type answer as the starting point of the construction keeps those calls running the `init`
+            // declarations without losing the type node when no initializer is written.
+            const swiftTypeAnswer =
+              target !== undefined &&
+              (() => {
+                const node = ctx.graph.nodes.get(target.nodeId);
+                return (
+                  node?.label === 'Class' ||
+                  node?.label === 'Struct' ||
+                  node?.label === 'Enum' ||
+                  node?.label === 'Interface'
+                );
+              })();
+            if (
+              (!target || swiftTypeAnswer) &&
+              parsedFile.language === 'swift' &&
+              (ref.targetName === 'Self' || /^[A-Z]/.test(ref.targetName))
+            ) {
+              let typeName: string | undefined;
+              if (ref.targetName === 'Self') {
+                typeName = swiftEnclosingTypeNamesAt(parsedFile.filePath, ref.sourceLine)[0];
+              }
+              if (typeName === undefined) {
+                const fullPath =
+                  ref.receiver === undefined ? ref.targetName : `${ref.receiver}.${ref.targetName}`;
+                const declaredType = swiftTypeOfPath(fullPath, parsedFile.filePath, ref.sourceLine);
+                if (declaredType !== undefined) {
+                  typeName = ctx.graph.nodes.get(declaredType.nodeId)?.name;
+                }
+              }
+              if (typeName === undefined) typeName = ref.targetName;
+              const constructors = swiftConstructorsOf(typeName, parsedFile.filePath).filter(
+                (constructor) => {
+                  // **The call's labels must fit the initializer's signature.** Swift selects by label as well as
+                  // arity: `UInt16(truncatingIfNeeded:)` and `UInt16(bytes:)` both pass one argument, and a rule
+                  // that joined every `init` of the type kept an unused `init(bytes:)` alive from a standard-library
+                  // call. A trailing defaulted parameter may be omitted; any other parameter may not.
+                  if (ref.argumentLabels === undefined) return true;
+                  const raw = ctx.graph!.nodes.get(constructor.nodeId)?.properties?.[
+                    'parameterLabels'
+                  ];
+                  if (typeof raw !== 'string') return true;
+                  let labels: unknown;
+                  try {
+                    labels = JSON.parse(raw);
+                  } catch {
+                    return true;
+                  }
+                  if (!Array.isArray(labels)) return true;
+                  const declaredLabels = labels as unknown[];
+                  for (let index = 0; index < ref.argumentLabels.length; index++) {
+                    const declared = declaredLabels[index];
+                    if (typeof declared !== 'string') return false;
+                    const optional = declared.endsWith('?');
+                    const label = optional ? declared.slice(0, -1) : declared;
+                    if (label !== ref.argumentLabels[index]) return false;
+                  }
+                  for (
+                    let index = ref.argumentLabels.length;
+                    index < declaredLabels.length;
+                    index++
+                  ) {
+                    const declared = declaredLabels[index];
+                    if (typeof declared !== 'string' || !declared.endsWith('?')) return false;
+                  }
+                  return true;
+                },
+              );
+              if (constructors.length > 0) {
+                target = constructors[0];
+                extraCallTargets = constructors.slice(1);
+                arm = 'construction';
+              }
+            }
+
             // **A Swift call names a declaration of the same target with no import.** The type map answers a
             // type position; a bare call `ReadWriteLock()` or `StdioOutputStream(file:flushMode:)` names a type
-            // declared in a sibling folder of the module, and the same-file arm cannot see across files.
+            // declared in a sibling folder of the module, and the same-file arm cannot see across files. A name
+            // several top-level functions hold is an overload set rather than an unanswered name: the call names
+            // one of them and the edges state all of them.
             if (!target && parsedFile.language === 'swift' && ref.receiver === undefined) {
               target = swiftModuleSymbolOf(ref.targetName, parsedFile.filePath);
+              if (target === undefined) {
+                target = swiftModuleFunctionsOf(ref.targetName, parsedFile.filePath)[0];
+              }
               if (target !== undefined) arm = 'package';
             }
 
@@ -2080,6 +2458,30 @@ export class ScopeResolutionPhase implements ExecutablePhase {
                     };
                     callsByArm[arm] = (callsByArm[arm] ?? 0) + 1;
                     referencesResolved++;
+                    // **The other initializers a construction can run are one name, several declarations.** A Swift
+                    // type declares several `init`s and a call site names the type, not one signature; every one is
+                    // joined as a target of the same construction.
+                    for (const extra of extraCallTargets) {
+                      if (extra.nodeId === target.nodeId) continue;
+                      try {
+                        const extraEdge = builder.addEdge(
+                          ctx.graph,
+                          sourceNode,
+                          extra.nodeId,
+                          EDGE_CALLS,
+                          ctx.projectId,
+                        );
+                        extraEdge.properties = {
+                          ...extraEdge.properties,
+                          resolution: arm,
+                          sourceLine: ref.sourceLine,
+                          ...(ref.receiver === undefined ? {} : { receiver: ref.receiver }),
+                        };
+                        referencesResolved++;
+                      } catch {
+                        // Edge may already exist
+                      }
+                    }
                     // **In Kotlin `Class(args)` invokes a companion's `operator fun invoke` when the class has no
                     // constructor of that arity.** `ModOp(this, other)` in `SQLExpressionBuilder.kt` names the
                     // companion operator of `ModOp` (whose constructor takes three arguments), and the call
@@ -2156,6 +2558,39 @@ export class ScopeResolutionPhase implements ExecutablePhase {
                         }
                       }
                     }
+                    // **Every overload of a Swift top-level function is reachable from a call to one of them.**
+                    // `rotateLeft(_:by:)` has a width per integer type and `reversed(_:)` two; the call names the
+                    // overload set and the graph states every edge rather than dropping the call as ambiguous.
+                    if (
+                      parsedFile.language === 'swift' &&
+                      target.label === 'Function' &&
+                      ctx.graph?.nodes.get(target.nodeId)?.properties['enclosingClass'] ===
+                        undefined
+                    ) {
+                      for (const overload of swiftModuleFunctionsOf(
+                        ref.targetName,
+                        parsedFile.filePath,
+                      )) {
+                        if (overload.nodeId === target.nodeId) continue;
+                        try {
+                          const overloadEdge = builder.addEdge(
+                            ctx.graph,
+                            sourceNode,
+                            overload.nodeId,
+                            EDGE_CALLS,
+                            ctx.projectId,
+                          );
+                          overloadEdge.properties = {
+                            ...overloadEdge.properties,
+                            resolution: 'overload',
+                            sourceLine: ref.sourceLine,
+                          };
+                          referencesResolved++;
+                        } catch {
+                          // Edge may already exist
+                        }
+                      }
+                    }
                   } catch {
                     // Edge may already exist
                   }
@@ -2207,7 +2642,27 @@ export class ScopeResolutionPhase implements ExecutablePhase {
             if (!target) {
               const sourceNode = mentionSourceOf(ref);
               if (sourceNode !== undefined) {
-                for (const mentioned of mentionOf(ref.targetName, ref.sourceLine)) {
+                const mentionedTargets = mentionOf(ref.targetName, ref.sourceLine);
+                // **A Swift call through a type is a use of that type.** `DecodingError.invalidType(value:)`,
+                // `Error.unsupported` and `ASN1.Scanner(data:)` name an enum case or a static member; the call
+                // target is not a function declaration, so the name-based mention answered nothing and every
+                // nested error enum a live `throw` names was reported dead on `CryptoSwift/CryptoSwift@1.8.4`.
+                // The receiver is the declaration the site depends on, and it resolves only when it is a type the
+                // module declares in scope.
+                if (parsedFile.language === 'swift' && ref.receiver !== undefined) {
+                  const receiverType = swiftTypeOfPath(
+                    ref.receiver,
+                    parsedFile.filePath,
+                    ref.sourceLine,
+                  );
+                  if (
+                    receiverType !== undefined &&
+                    !mentionedTargets.some((target) => target.nodeId === receiverType.nodeId)
+                  ) {
+                    mentionedTargets.push(receiverType);
+                  }
+                }
+                for (const mentioned of mentionedTargets) {
                   if (mentioned.nodeId === sourceNode) continue;
                   builder.addEdge(
                     ctx.graph,
@@ -2236,7 +2691,29 @@ export class ScopeResolutionPhase implements ExecutablePhase {
             // recording one would inflate the call graph with sites the oracle would score as wrong. What it says is
             // exactly what the source says — this code depends on that symbol — and reachability is the reader that
             // asks for no more than that.
-            let targets = mentionOf(ref.targetName, ref.sourceLine);
+            // **A Swift member access is a use of the type it selects from.** `IDENTIFIERS.SEQUENCE.rawValue`,
+            // `ScannerError.outOfBounds` and `DER.Error.invalidDERFormat` are navigation expressions, not calls, and
+            // the Swift provider emitted no access reference for one before. The receiver names the type declaration
+            // the site depends on (and not a same-named symbol elsewhere in the file, which a name-based mention
+            // would have answered), so only the receiver type is resolved here.
+            let targets =
+              parsedFile.language === 'swift'
+                ? ref.receiver === undefined
+                  ? mentionOf(ref.targetName, ref.sourceLine)
+                  : []
+                : mentionOf(ref.targetName, ref.sourceLine);
+            if (
+              targets.length === 0 &&
+              parsedFile.language === 'swift' &&
+              ref.receiver !== undefined
+            ) {
+              const receiverType = swiftTypeOfPath(
+                ref.receiver,
+                parsedFile.filePath,
+                ref.sourceLine,
+              );
+              if (receiverType !== undefined) targets = [receiverType];
+            }
             // **A nested object selected through its outer class is a member, not a package name.**
             // `ForUpdateOption.NoForUpdateOption` names an internal object declared inside `ForUpdateOption` in
             // `org.jetbrains.exposed.sql.vendors`; `Query.kt` imports the outer class only, so neither the import

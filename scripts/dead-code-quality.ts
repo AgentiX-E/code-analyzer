@@ -39,6 +39,7 @@ import {
   parsePmdFindings,
   parseSwiftLintFindings,
   pmdVersion,
+  swiftBuildLog,
   swiftLintDeclarationName,
   swiftLintVersion,
 } from './lib/deadcode-competitor.mjs';
@@ -591,7 +592,11 @@ async function measure(repo: RepoArgument, language: Lang): Promise<Record<strin
     competitorName = 'swiftlint';
     const swiftlint = process.env['SWIFTLINT_BIN'] ?? 'swiftlint';
     competitorVersion = swiftLintVersion(run(swiftlint, ['version'], repo.path));
-    const buildLog = process.env['SWIFT_BUILD_LOG'] ?? join(repo.path, 'build.log');
+    // **Two Swift checkouts each have their own compiler log, so the log is selected per repository.** A
+    // single `SWIFT_BUILD_LOG` cannot answer both `apple/swift-log` and `CryptoSwift/CryptoSwift`; the keyed
+    // variable (`SWIFT_BUILD_LOG_APPLE_SWIFT_LOG`) selects one per repo while the unkeyed name still answers
+    // a one-repo run.
+    const buildLog = swiftBuildLog(repo.name, process.env, join(repo.path, 'build.log'));
     const config = join(
       tmpdir(),
       `code-analyzer-swiftlint-${String(process.pid)}-${String(Date.now())}.yml`,

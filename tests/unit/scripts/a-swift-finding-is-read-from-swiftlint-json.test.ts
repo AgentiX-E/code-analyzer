@@ -11,6 +11,7 @@ import { describe, expect, it } from 'vitest';
 import {
   assertCompetitorRan,
   parseSwiftLintFindings,
+  swiftBuildLog,
   swiftLintDeclarationName,
   swiftLintVersion,
 } from '../../../scripts/lib/deadcode-competitor.mjs';
@@ -97,5 +98,22 @@ describe('a Swift finding is read from SwiftLint JSON at its column', () => {
     expect(() =>
       assertCompetitorRan('swiftlint', 'Loading libsourcekitdInProc.so failed\n<exit 1>', [2]),
     ).toThrow(/swiftlint did not complete \(<exit 1>\)/);
+  });
+
+  it('selects one compiler log per Swift repository and falls back when none is keyed', () => {
+    // **A shared log indexes the wrong module.** Each checkout's keyed variable wins over the unkeyed one, and a
+    // repository whose own key is absent must not borrow another repository's log.
+    const env = {
+      SWIFT_BUILD_LOG_CRYPTOSWIFT_CRYPTOSWIFT: '/logs/cryptoswift.log',
+      SWIFT_BUILD_LOG: '/logs/single.log',
+    };
+    expect(swiftBuildLog('CryptoSwift/CryptoSwift', env, '/repo/build.log')).toBe(
+      '/logs/cryptoswift.log',
+    );
+    expect(swiftBuildLog('apple/swift-log', env, '/repo/build.log')).toBe('/logs/single.log');
+    expect(swiftBuildLog('apple/swift-log', {}, '/repo/build.log')).toBe('/repo/build.log');
+    expect(swiftBuildLog('my-org/my.repo', { SWIFT_BUILD_LOG_MY_ORG_MY_REPO: '/logs/x.log' })).toBe(
+      '/logs/x.log',
+    );
   });
 });

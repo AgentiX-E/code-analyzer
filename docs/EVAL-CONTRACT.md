@@ -37458,3 +37458,113 @@ vs 0.8671. No default, feature flag or target moved.
 
 **7. Cost.** $0 — no LLM call; the Swift checkout is fetched at a pinned tag and measured with the pinned Swift 6.0.3
 toolchain, SwiftLint 0.65.1 and a `swift-syntax` oracle built from source.
+
+### 436 R-367 (2026-12-30): dead code admits a second Swift corpus — CryptoSwift at 12 corpora / 7 languages
+
+**1. What changed.** Story 10's dead-code measurement takes in **`CryptoSwift/CryptoSwift@1.8.4`** as the second Swift
+corpus and the twelfth corpus: pinned checkout `Sources/CryptoSwift` (113 files, 13,276 lines, tarball sha256
+`69b23102ff453990d03aff4d3fabd172d0667b2b3ed95730021d60a0f8d50d14`), measured on the same checkout, the same package
+and the same universe as **SwiftLint 0.65.1** (`unused_declaration`, `include_public_and_open: false`) and the
+`swift-syntax` 600.0.1 oracle (`scripts/deadcode-oracle-swift/`). The product reports **6 findings** against
+SwiftLint's **29**: 4 agree, 1 `file::name` row is ours alone (the two unused `UInt16` initializers collapse under the
+comparison key), SwiftLint's 23 extra claims carry 15 rules (13 live through a reached route, 2 reachable from a
+published name) and 8 are not considered live by either surface. Over the 54-entry decidable universe the oracle marks
+one dead function (`Blowfish.swift:349 reset`) and both readers find it — precision 1 / recall 1 on each side, ours
+`outside 4`, SwiftLint `outside 26` — while **115 published declarations** are rescued. The gate gains
+`'CryptoSwift/CryptoSwift': { findings: 6, recall: 1, confirmed: 0, competitorMinimum: 29 }`; the workflow downloads
+and compiles both Swift checkouts, selects one compiler log per repository
+(`SWIFT_BUILD_LOG_APPLE_SWIFT_LOG` / `SWIFT_BUILD_LOG_CRYPTOSWIFT_CRYPTOSWIFT`, through the new
+`swiftBuildLog(repoName, env, fallback)` helper), and the merge requires **12 corpora / 7 languages**. Assertion load
+across the record is **12 claims against 408 (2.9 %)**;
+
+`apple/swift-log` was re-measured on the repaired graph: 0 findings, `nodes 2311`, `edges 3191`, `roots 132`
+(`published 77 / test 55`), `considered 261`, `callEdges 353`, `publishedRescued 0` — its published declarations are
+now reached by edges rather than only by the publication rule — still 5 SwiftLint findings with 4/4 explained.
+`docs/language-support.md`'s Swift column changes Constructor Detection to ✅, because `init_declaration` is now
+captured and the matrix check finds the evidence.
+
+**2. Ten product defects the checkout exposed.**
+
+| #   | symptom on CryptoSwift                                                                                                                                                                  | root cause                                                                                                                                                                    | repair                                                                                                                                                                                                                                                                                                            |
+| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | a `private` helper called only from an initializer read dead; `init` overloads had no bodies; `deinit` and `subscript` did not exist as members                                         | `init_declaration`, `deinit_declaration` and `subscript_declaration` were not captured; calls carried no argument labels                                                      | `init` is a `Constructor` with `parameterLabels` JSON (`["bytes","fromIndex?"]`, `?` = defaulted) and parameters owned by `Type.init`; `deinit`/`subscript` are `Method` members; `ReferenceSite.argumentLabels` and `groupCaptures` carry call labels; a `public extension` exports its `init` and `subscript`   |
+| 2   | `UInt16(bytes:)` / `CS.BigUInt(text, radix:)` / `Self((high, low))` never reached an initializer; the same-file arm had already answered the type or extension                          | the construction arm ran only when `!target`, so a same-file **type answer** swallowed the construction; there was no label matching or `Self` handling                       | a Swift type answer (`Class`/`Struct`/`Enum`/`Interface`) starts the construction arm; `Self` resolves to the enclosing type; `argumentLabels` select initializers and a trailing default may be omitted; every matching initializer is joined as a construction target and extra targets get `CALLS`             |
+| 3   | `Logger.MetadataProvider`, `CS.BigUInt`, `DER.Error` and `IDENTIFIERS.SEQUENCE` resolved to nothing or to a bare last segment                                                           | a `user_type` reference recorded only its final identifier; there was no nested-type tree, only flat module names                                                             | a type reference records its full path; `swiftTypeTreeOf` builds the module's nested type map from real (non-extension) type nodes; `swiftTypeSpansOf` + `swiftTypeOfPath` resolve lexical and qualified paths and refuse a foreign `Swift.Error`                                                                 |
+| 4   | members added by `extension CS.BigUInt` had the wrong owner or no owner; private Swift members could be reached through `HAS_METHOD`; a reached member did not keep the real type alive | extension targets were not reduced to the target's simple name; `membersOf` accepted extension nodes; Swift private members were not filtered; no member→owner link           | `swiftExtensionTargetName` takes the last `type_identifier`; `membersOf` prefers the real non-extension type; `isSwiftPrivateMember` keeps `private`/`fileprivate` members out of `HAS_METHOD`; reachability links a reached Swift member back to its owner and `swiftExtensionMethodOf` resolves extension calls |
+| 5   | `IDENTIFIERS.SEQUENCE.rawValue` and bare Swift mentions resolved nowhere                                                                                                                | the non-callee `navigation_expression` was not captured, and the access arm had no Swift receiver-type or module fallback                                                     | a non-callee navigation member is captured as an access; the access arm resolves its receiver through `swiftTypeOfPath`; `mentionOf`'s Swift branch resolves a type path, then a local, then a module-level symbol (`swiftModuleSymbolOf`)                                                                        |
+| 6   | an unresolved call left its receiver's type dead                                                                                                                                        | a call that every arm refused produced no edge at all when the callee had a receiver                                                                                          | the unresolved tail adds `ACCESSES` from the receiver's resolved type (and any mention targets) with `resolution: 'unresolved-mention'`                                                                                                                                                                           |
+| 7   | `bytes + self.asn1LengthPrefixed(...)` and `a.b.c + self.d.e()` lost the call; the receiver became `bytes + self`                                                                       | tree-sitter-swift parses `lhs + self.foo()` as a `navigation_expression` whose target is an `additive_expression`; the base extractor read the whole expression as the callee | `swiftCalleeText` rebuilds a navigation chain from its target and suffix and takes the right-hand side of a binary expression; `extractCallName` uses the rebuilt text                                                                                                                                            |
+| 8   | `public static func &<<(lhs:rhs:)` was named `&`, and `<=` was truncated                                                                                                                | the generic-clause stripper cut at the first `<` in every declaration name, including an operator's own character                                                             | only an identifier-leading name strips `<...>`; an operator name strips a `<...>` that follows whitespace, so `&<<`, `<=`, `+`, `+=` and `==` survive while `foo<T>` still loses its clause                                                                                                                       |
+| 9   | `internal lazy var expandedKey = self.expandKey(...)` left `expandKey` / `expandKeyInv` / `calculateSBox` dead                                                                          | a property initializer sits in no callable, so `enclosingClassOf` returned undefined and the `self` own-scope arm never fired                                                 | `enclosingClassOf` falls back to `swiftEnclosingTypeNamesAt(file, line)[0]` — the innermost enclosing Swift type span — for Swift                                                                                                                                                                                 |
+| 10  | two top-level functions with the same name in one target were refused as ambiguous; a bare mention of a module symbol resolved nothing                                                  | module lookup treated duplicate function names as an ambiguity instead of an overload set; `mentionOf`'s module fallback was absent                                           | `swiftModuleFunctionsOf` joins top-level functions into one overload set (types still refuse collisions); `mentionOf` falls back to locals then `swiftModuleSymbolOf`                                                                                                                                             |
+
+**3. The measurement.**
+
+| repo                      | language |  ours | precision / recall | competitor       | competitor findings | explained | oracle universe / dead | published rescued |
+| ------------------------- | -------- | ----: | ------------------ | ---------------- | ------------------: | --------- | ---------------------- | ----------------: |
+| `apple/swift-log`         | swift    | **0** | null / null        | swiftlint 0.65.1 |               **5** | 4/4       | **6 / 0**              |             **0** |
+| `CryptoSwift/CryptoSwift` | swift    | **6** | 1 / 1              | swiftlint 0.65.1 |              **29** | 15/23     | **54 / 1**             |           **115** |
+
+`apple/swift-log` row: `indexedMs 22171`, `nodes 2311`, `edges 3191`, `roots 132` (`published 77`, `test 55`),
+`considered 261`, `callEdges 353`, `oursDead 0`, `publishedRescued 0`; `comparison.agree 0 / oursOnly 0 /
+competitorOnly 4` (the two `bootstrapInternal` overloads collapse under `file::name`), `agreement null`; decidable and
+overall both read ours `correct 0 / wrong 0 / outside 0` (precision / recall null) and competitor `correct 0 / wrong 0
+/ outside 4` (precision / recall null). `CryptoSwift/CryptoSwift` row: `indexedMs 46363`, `nodes 5153`,
+`edges 10609`, `roots 690` (`published 477`, `test 213`), `considered 1065`, `callEdges 2177`, `oursDead 6`,
+`publishedRescued 115`; `comparison.agree 4 / oursOnly 1 / competitorOnly 23`, `agreement 0.8`; decidable and overall
+both read ours `correct 1 / wrong 0 / outside 4 / ambiguous 0 / missed 0` (precision 1, recall 1) and competitor
+`correct 1 / wrong 0 / outside 26` (precision 1, recall 1). Its six findings are `BatchedCollectionType`
+(`BatchedCollection.swift:33`), `reset` (`Blowfish.swift:349`), `perf` (`Foundation/Utils+Foundation.swift:18`),
+`Error` (`PKCS/PKCS7Padding.swift:21`) — all four also SwiftLint findings — and the two unused `UInt16` initializers
+(`UInt16+Extension.swift:19` and `:24`, outside the private-function universe, collapsing to one `oursOnly` row).
+Of SwiftLint's 23 extra claims, 13 are live declarations the product reaches, 2 are reachable from a published name,
+and 8 are not considered live by either surface (15/23 explained, over the gate's 50 % floor). Assertion load is
+**12 claims against 408 (2.9 %)**; `dead-code-gate` prints `dead-code-gate: 12 corpora held to their floors`.
+
+**4. Cases.** `swift-provider.test.ts` **87** (+11): a qualified extension target (`CS.BigUInt` → `BigUInt`) and a
+nested type (`Outer`/`Inner`); `init` parameter labels and defaults (`["bytes","fromIndex?"]`), parameters owned by
+`Box.init`, and `deinit`/`subscript` as members; the access capture for `IDENTIFIERS.SEQUENCE.rawValue`; operator `&<<`
+named in full and exported, plus `foo<T>`'s clause stripped and `<=` kept; a call after a binary expression
+(`self.asn1LengthPrefixed`, `self.d.e`) reconstructed; argument labels `["bytes","fromIndex"]`, `[""]`, `["a",""]`;
+`public extension` exporting `init` and `subscript`; the type reference path `Logger.MetadataProvider`; a public
+subscript and an operator in a public extension exported while a private extension exports nothing; an initializer
+body filing no local type and a generic annotation (`Box<Int>`) recording no field type; the synthetic AST arms
+(a navigation expression without a suffix, init/deinit without keyword tokens, a nameless extension and an untyped
+inheritance).
+`scope-resolution-swift.test.ts` **14** (+7): initializers selected by argument labels with a trailing default;
+`Self(...)` constructing to the enclosing type's private initializer; qualified and lexical type paths with a foreign
+`Swift.Error` refused and `shared`/`IDENTIFIERS.SEQUENCE` mentions resolved; a `self` member call in a property
+initializer resolved through the enclosing type; module-level functions joined as one overload set; a unique
+extension method of an external type resolved while an ambiguous, ownerless, local-type or non-extension candidate is
+refused; type-path walking with duplicate and malformed initializer labels refused and a receiver-typed unresolved
+call and access recording their receiver type; a mention of a local declaration resolved through the enclosing
+callable.
+`reachability.test.ts` **70** (+5): an internal Swift method kept alive through its type while a private one stays
+dead; extension members owned by the real type across files (helper live, private `resetState` dead); a reached
+member keeping its owner alive; a Swift protocol requirement published and a class the parser left with no file
+skipped; a Kotlin multiplatform internal member and a Java `protected` member published by property. New
+`tests/unit/scripts/a-second-swift-corpus-is-held-to-its-floor.test.ts` (6): CryptoSwift's recorded floor and row; a
+seventh finding refused; SwiftLint below 29 refused; a missed oracle-dead function refused; mostly unexplained
+competitor rows refused; the committed record accepted at 12 corpora / 7 languages.
+`a-swift-finding-is-read-from-swiftlint-json.test.ts` **7** (+1): `swiftBuildLog` selects the keyed log, falls back
+to `SWIFT_BUILD_LOG`, then the file beside the checkout, and folds non-alphanumerics. Matrix
+`language-support-matrix.test.ts` **601**: unchanged count; the Swift Constructor Detection cell is now ✅.
+
+**5. Gates.** `pnpm test:coverage` (Node 22.23.4) **1,365 files passed / 6 skipped (1,371)**, **26,025 tests
+passed / 48 skipped (26,073)**, lines 53,567/53,690 99.8 % · branches 38,536/39,226 98.2 % · functions
+8,731/8,748 99.8 % · statements 60,341/60,653 99.5 %; `coverage:per-file` green over **539 checked / 16 skipped /
+1 recorded floor** (`swift.ts` 100 lines / 96.44 branches, `scope-resolution.ts` 99.56 lines / 98.03 statements /
+96.15 branches, `reachability.ts` 100 / 95.34 branches, `parse.ts` 100, `receiver-types.ts` 95.35). `pnpm build`
+11/11; `pnpm typecheck` 18/18; `typecheck:tests:ratchet` **0 errors**; `lint:ratchet` 360 files / 5,209 findings /
+23 improved, no new findings; Prettier clean; `dead-code-gate` **12 corpora held** (assertion load 12 / 408 =
+2.9 %); `gate:wiring`, `gate:actions` (493 refs / 30 repos / 112 workflows), `gate:permissions` (112 workflows,
+30 job-level writes), `gate:corpus`, `gate:targets`, `docs:numbers` (2,788 figure lines / 25 documents),
+`docs:code-sync`, `docs:status` green; `coverage:exclusions` 6 entries, 0 v8 ignore directives.
+
+**6. What did not move.** No model call and no benchmark re-read: AACR F1 0.4081 (P 0.4930 / R 0.3481) against the
+0.3739 floor and competitor same-LLM 0.2144; Martian title-repeat all-173 P 0.4070 / R 0.4046 / F1 0.4058 and
+Core-158 P 0.3895 / R 0.4241 / F1 0.4061 against floors 0.3858 / 0.3735 and competitor same-LLM 0.2591; EMSE 0.9827
+vs 0.8671. No default, feature flag or target moved.
+
+**7. Cost.** $0 — no LLM call; the two Swift checkouts are pinned tarballs measured with the pinned Swift 6.0.3
+toolchain, SwiftLint 0.65.1 and the `swift-syntax` 600.0.1 oracle already built from source.

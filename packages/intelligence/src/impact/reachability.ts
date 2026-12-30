@@ -479,22 +479,38 @@ function membersOf(graph: KnowledgeGraph): Members {
     if (typeof container !== 'string') continue;
     const candidates = ownersByName.get(container) ?? [];
     const sameFile = candidates.filter((candidate) => candidate.filePath === node.filePath);
+    // **A real type declaration is the owner of the members an `extension` adds.** `extension CS.BigUInt` is a
+    // separate `Class` node named `BigUInt` in another file, and reading it as the owner gave every member of the
+    // extension a container with no published surface: the struct's own `HAS_METHOD` edges reach nothing the
+    // extension declared, and the reverse link made an extension node the type's proxy. The type that holds the name
+    // wins wherever it is declared; an extension remains the container only when the module declares no such type
+    // (an extension of `String` or `Collection`).
+    const isExtension = (candidate: GraphNode): boolean =>
+      candidate.properties['isExtension'] === 'true';
+    const sameFileReal = sameFile.filter((candidate) => !isExtension(candidate));
+    const allReal = candidates.filter((candidate) => !isExtension(candidate));
+    let owner: GraphNode | undefined;
+    if (sameFileReal.length > 0) {
+      owner =
+        sameFileReal.find((candidate) => candidate.label === 'Class') ??
+        (sameFileReal.length === 1 ? sameFileReal[0] : undefined);
+    }
+    if (owner === undefined && allReal.length === 1) owner = allReal[0];
     // **A cross-file answer is only taken when there is exactly one candidate**, as before: two classes of the same
     // name in two files and no import to break the tie is a coin toss, not a resolution. Within the member's own
     // file a `Class` still wins a tie with a sibling `Function`, and a lone function constructor answers the
     // `X.prototype.m = function …` form Preact and TypeScript both write.
-    const pool = sameFile.length > 0 ? sameFile : candidates.length === 1 ? candidates : [];
-    // **A real type declaration owns its members before an `extension` that spells the same name.**
-    // `extension Lock { func withLock() }` is a separate node named `Lock`; when both sit in one file the first
-    // `Class` in node order used to win, so a member's owner could be the extension node — which has no published
-    // surface — instead of the type that declares it.
-    const owner =
-      pool.find(
-        (candidate) =>
-          candidate.label === 'Class' && candidate.properties['isExtension'] !== 'true',
-      ) ??
-      pool.find((candidate) => candidate.label === 'Class') ??
-      (pool.length === 1 ? pool[0] : undefined);
+    if (owner === undefined) {
+      const pool = sameFile.length > 0 ? sameFile : candidates.length === 1 ? candidates : [];
+      // **A real type declaration owns its members before an `extension` that spells the same name.**
+      // `extension Lock { func withLock() }` is a separate node named `Lock`; when both sit in one file the first
+      // `Class` in node order used to win, so a member's owner could be the extension node — which has no published
+      // surface — instead of the type that declares it.
+      owner =
+        pool.find((candidate) => candidate.label === 'Class' && !isExtension(candidate)) ??
+        pool.find((candidate) => candidate.label === 'Class') ??
+        (pool.length === 1 ? pool[0] : undefined);
+    }
     if (owner !== undefined) add(owner, node);
   }
 
@@ -545,6 +561,20 @@ const GROOVY_RUNTIME_HOOKS = new Set([
 
 function isGroovyRuntimeHook(node: GraphNode): boolean {
   return /^groovy$/i.test(String(node.language ?? '')) && GROOVY_RUNTIME_HOOKS.has(node.name);
+}
+
+/**
+ * Whether a node is a Swift member a call can reach but its owner cannot run: `private` or `fileprivate`.
+ *
+ * **The visibility is the member's own.** An internal method of a published type is reachable from the module
+ * and the owner edge keeps it alive; a private one is written for the type's own call sites, so the owner edge
+ * reaching it hid every dead private method in the package. `Blowfish.reset` is the measured case.
+ */
+function isSwiftPrivateMember(graph: KnowledgeGraph, nodeId: number): boolean {
+  const member = graph.nodes.get(nodeId);
+  if (member === undefined || !/^swift$/i.test(String(member.language ?? ''))) return false;
+  const visibility = String(member.properties['visibility'] ?? '');
+  return visibility === 'private' || visibility === 'fileprivate';
 }
 
 /**
@@ -680,6 +710,14 @@ export function computeReachability(
     const type = String(edge.type);
     if (type === EDGE_CALLS) callEdges++;
     if (!REACHING_EDGES.has(type)) continue;
+    // **A Swift private member is not run by its type being used.** The owner edge is how a live class reaches
+    // its members, which is right for the methods an instance answers - but a `private` or `fileprivate` method
+    // is implementation, invoked only by a call site. Reading the owner edge as liveness made
+    // `Blowfish.swift`'s uncalled `private func reset()` live on `CryptoSwift/CryptoSwift@1.8.4` while the
+    // Swift compiler oracle and SwiftLint both name it dead - the one decidable dead function in that package.
+    // The exception is Swift alone: the other languages' committed corpora were measured with the owner edge
+    // reaching every member, and a rule that moved them belongs to its own measurement.
+    if (type === EDGE_HAS_METHOD && isSwiftPrivateMember(graph, edge.targetId)) continue;
     link(edge.sourceId, edge.targetId);
     if (BIDIRECTIONAL_EDGES.has(type)) link(edge.targetId, edge.sourceId);
   }
@@ -769,6 +807,23 @@ export function computeReachability(
     const member = graph.nodes.get(memberId);
     if (String(member?.language ?? '').toLowerCase() !== 'swift') continue;
     link(memberId, home.classId);
+  }
+
+  // **A Swift type runs the members its extensions add.** Swift spreads a type's methods over many files, each an
+  // `extension` node of its own, and the graph's `HAS_METHOD` edges run from that extension node rather than from
+  // the type it augments. With the type itself as the member's owner, the public surface reaches a public member by
+  // the published-member rule, but an internal member the extension adds is reached by the type's own body only
+  // through this edge - and a `private`/`fileprivate` member still is not reached at all. Swift only: the graph
+  // already carries this adjacency for the other languages.
+  for (const [classId, memberIds] of members.byClass) {
+    const owner = graph.nodes.get(classId);
+    if (String(owner?.language ?? '').toLowerCase() !== 'swift') continue;
+    for (const memberId of memberIds) {
+      const member = graph.nodes.get(memberId);
+      if (member === undefined || !isCallable(member.label)) continue;
+      if (isSwiftPrivateMember(graph, memberId)) continue;
+      link(classId, memberId);
+    }
   }
 
   // **Virtual dispatch, derived from the hierarchy the graph already has.**

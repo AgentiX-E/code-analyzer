@@ -538,6 +538,21 @@ export function argumentNamesOf(capture: UnifiedCapture): readonly string[] | un
     : undefined;
 }
 
+/** The argument labels a call capture wrote — an empty entry is a position with no label, not a missing one. */
+export function argumentLabelsOf(capture: UnifiedCapture): readonly string[] | undefined {
+  const written = capture.properties?.['argumentLabels'];
+  if (typeof written !== 'string') return undefined;
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(written);
+  } catch {
+    return undefined;
+  }
+  if (!Array.isArray(parsed)) return undefined;
+  const labels = parsed.filter((entry): entry is string => typeof entry === 'string');
+  return labels.length === parsed.length ? labels : undefined;
+}
+
 export function captureTagToReferenceKind(tag: string): ReferenceSite['referenceKind'] {
   switch (tag) {
     case CAPTURE_TAGS.FUNCTION_CALL:
@@ -721,6 +736,7 @@ export function groupCaptures(captures: UnifiedCapture[], filePath: string): Cap
       const receiver = receiverOf(tag, capture.text, targetName);
       const argumentCount = argumentCountOf(capture);
       const argumentNames = argumentNamesOf(capture);
+      const argumentLabels = argumentLabelsOf(capture);
 
       references.push({
         sourceFile: filePath,
@@ -731,6 +747,7 @@ export function groupCaptures(captures: UnifiedCapture[], filePath: string): Cap
         ...(receiver === undefined ? {} : { receiver }),
         ...(argumentCount === undefined ? {} : { argumentCount }),
         ...(argumentNames === undefined ? {} : { argumentNames }),
+        ...(argumentLabels === undefined ? {} : { argumentLabels }),
       });
     }
   }
