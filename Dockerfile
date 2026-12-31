@@ -72,6 +72,9 @@ COPY pnpm-workspace.yaml pnpm-lock.yaml .pnpmfile.cjs ./
 # 150.171.109.73:443`. **A gate that passes or fails on a vendor feed is not measuring this repository**, so the file is
 # copied before the install rather than the build being retried.
 COPY .npmrc* ./
+# `pnpm.patchedDependencies` names patches/nan@2.30.0.patch, and a frozen install hashes that file
+# before it resolves the graph: the patch directory travels with the lockfile.
+COPY patches ./patches
 COPY package.json tsconfig.base.json turbo.json ./
 
 # Copy ALL package manifests in a single layer (consolidated)
@@ -134,6 +137,7 @@ WORKDIR /app
 
 # Copy workspace root
 COPY --from=builder /app/pnpm-workspace.yaml /app/pnpm-lock.yaml /app/.pnpmfile.cjs /app/.npmrc ./
+COPY --from=builder /app/patches /app/patches
 COPY --from=builder /app/package.json /app/turbo.json ./
 
 # Copy built packages — consolidated into fewer layers using glob-like patterns
@@ -206,6 +210,7 @@ RUN groupadd -g 1001 cli && \
 WORKDIR /app
 
 COPY --from=builder /app/pnpm-workspace.yaml /app/pnpm-lock.yaml /app/.pnpmfile.cjs /app/.npmrc ./
+COPY --from=builder /app/patches /app/patches
 COPY --from=builder /app/package.json /app/turbo.json ./
 
 # CLI only needs core + shared + infra + analyzer + intelligence + CLI
@@ -248,6 +253,9 @@ COPY pnpm-workspace.yaml pnpm-lock.yaml .pnpmfile.cjs ./
 # 150.171.109.73:443`. **A gate that passes or fails on a vendor feed is not measuring this repository**, so the file is
 # copied before the install rather than the build being retried.
 COPY .npmrc* ./
+# `pnpm.patchedDependencies` names patches/nan@2.30.0.patch, and a frozen install hashes that file
+# before it resolves the graph: the patch directory travels with the lockfile.
+COPY patches ./patches
 COPY package.json tsconfig.base.json turbo.json ./
 COPY packages/ /app/packages/
 
