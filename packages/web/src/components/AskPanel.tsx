@@ -1,7 +1,8 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 
 import { callTool } from '../api/client';
 import { toolErrorText, toolReplyText } from '../api/tool-reply';
+import { SAMPLE_QUESTIONS } from '../sample-questions';
 
 /* ------------------------------------------------------------------ */
 /*  Types                                                              */
@@ -55,12 +56,8 @@ interface AskEntry {
 const MAX_HISTORY = 5;
 const MAX_RANKED = 6;
 
-/** Questions a first-time reader can try without knowing the repository. */
-export const SAMPLE_QUESTIONS: readonly string[] = [
-  'How is the session token parsed and where is it used?',
-  'Which modules call the embedding provider, and through which abstraction?',
-  'How does a cross-repository question get narrowed to one repository?',
-];
+// The sample questions live beside the shell's catalogue so the palette and the panel read one list.
+export { SAMPLE_QUESTIONS } from '../sample-questions';
 
 /** Join every text payload of a tool reply, or name the empty reply rather than showing nothing. */
 export const askReplyText = toolReplyText;
@@ -104,7 +101,14 @@ export function abstainNote(reason: string): string {
 /*  Component                                                          */
 /* ------------------------------------------------------------------ */
 
-const AskPanel: React.FC = () => {
+export interface AskPanelProps {
+  /** A question the shell handed to the panel (from the command palette); written into the composer once. */
+  initialQuestion?: string | null;
+  /** Called once the initial question has been written, so the shell can clear it. */
+  onInitialQuestionUsed?: () => void;
+}
+
+const AskPanel: React.FC<AskPanelProps> = ({ initialQuestion, onInitialQuestionUsed }) => {
   const [question, setQuestion] = useState('');
   const [evidenceOnly, setEvidenceOnly] = useState(false);
   const [workspace, setWorkspace] = useState(false);
@@ -113,6 +117,12 @@ const AskPanel: React.FC = () => {
   const [answer, setAnswer] = useState<AskAnswer | null>(null);
   const [history, setHistory] = useState<AskEntry[]>([]);
   const nextId = useRef(1);
+
+  useEffect(() => {
+    if (initialQuestion === null || initialQuestion === undefined) return;
+    setQuestion(initialQuestion);
+    onInitialQuestionUsed?.();
+  }, [initialQuestion, onInitialQuestionUsed]);
 
   const record = (entry: Omit<AskEntry, 'id'>) => {
     const id = nextId.current;

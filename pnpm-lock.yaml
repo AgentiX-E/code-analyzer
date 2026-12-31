@@ -167,8 +167,8 @@ importers:
         specifier: ^0.24.0
         version: 0.24.1(tree-sitter@0.25.0)
       tree-sitter-c-sharp:
-        specifier: ^0.21.0
-        version: 0.21.3(tree-sitter@0.25.0)
+        specifier: ^0.25.1
+        version: 0.25.1(tree-sitter@0.25.0)
       tree-sitter-cpp:
         specifier: ^0.23.0
         version: 0.23.4(tree-sitter@0.25.0)
@@ -3159,6 +3159,14 @@ packages:
       tree_sitter: '*'
     peerDependenciesMeta:
       tree_sitter:
+        optional: true
+
+  tree-sitter-c-sharp@0.25.1:
+    resolution: {integrity: sha512-o3hDIDjf82UfjCSK7stxXpOfmFL0up7TQ7cGrbEXrTr3s0OxWfaaPi396mpnKA6J9C8eZUSapczC4O6ZZTc3FQ==}
+    peerDependencies:
+      tree-sitter: ^0.25.0
+    peerDependenciesMeta:
+      tree-sitter:
         optional: true
 
   tree-sitter-c@0.23.6:
@@ -6304,6 +6312,13 @@ snapshots:
     dependencies:
       node-addon-api: 8.9.0
       node-gyp-build: 4.8.4
+      tree-sitter: 0.25.0
+
+  tree-sitter-c-sharp@0.25.1(tree-sitter@0.25.0):
+    dependencies:
+      node-addon-api: 8.9.0
+      node-gyp-build: 4.8.4
+    optionalDependencies:
       tree-sitter: 0.25.0
 
   tree-sitter-c@0.23.6(tree-sitter@0.25.0):

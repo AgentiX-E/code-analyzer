@@ -883,6 +883,125 @@ export async function runOverviewBrowserGate(
     checks['dead-code-record-live'] = deadCodeDocumented;
     checks['dead-code-language-filter-live'] = deadCodeFilterLive;
 
+    // **The command palette**: Ctrl+K opens the shell's catalogue over the Overview (thirteen tabs, six quick
+    // actions, three sample questions), a typed word narrows it, Enter opens the matching tab, and a sample
+    // question lands in the Ask panel with the question already written.
+    let paletteOpens = false;
+    let paletteFilters = false;
+    let paletteOpensTab = false;
+    let paletteAsksQuestion = false;
+    await evaluate<boolean>(
+      chrome.cdp,
+      sessionId,
+      "(() => { window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true, bubbles: true })); return true; })()",
+    );
+    await waitUntil(
+      chrome.cdp,
+      sessionId,
+      "Boolean(document.querySelector('.command-palette'))",
+      'command palette open',
+    );
+    paletteOpens = await evaluate<boolean>(
+      chrome.cdp,
+      sessionId,
+      "document.querySelectorAll('.command-palette__item').length === 22 && document.activeElement?.getAttribute('aria-label') === 'Search commands'",
+    );
+    if (options.screenshotDir !== undefined) {
+      const file = join(options.screenshotDir, 'command-palette.png');
+      await captureScreenshot(chrome.cdp, sessionId, file);
+      screenshots.push(file);
+    }
+    const paletteTyped = await evaluate<boolean>(
+      chrome.cdp,
+      sessionId,
+      `(() => {
+        const input = document.querySelector('.command-palette__input');
+        const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
+        if (!input || !setter) return false;
+        setter.call(input, 'dead');
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        return true;
+      })()`,
+    );
+    if (paletteTyped) {
+      await waitUntil(
+        chrome.cdp,
+        sessionId,
+        "[...document.querySelectorAll('.command-palette__item')].length === 2 && [...document.querySelectorAll('.command-palette__label')][0]?.textContent === 'Dead Code'",
+        'palette narrowed to the dead-code tab and action',
+      );
+      paletteFilters = true;
+      await evaluate<boolean>(
+        chrome.cdp,
+        sessionId,
+        "(() => { const input = document.querySelector('.command-palette__input'); if (!input) return false; input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); return true; })()",
+      );
+      await waitUntil(
+        chrome.cdp,
+        sessionId,
+        "document.querySelector('.tab-nav button.active')?.textContent === 'Dead Code' && !document.querySelector('.command-palette') && Boolean(document.querySelector('.dead-code-panel'))",
+        'palette opened the Dead Code tab',
+      );
+      paletteOpensTab = true;
+    }
+    await pointerClick(chrome.cdp, sessionId, '.tab-nav button:nth-of-type(1)');
+    await waitUntil(
+      chrome.cdp,
+      sessionId,
+      "Boolean(document.querySelector('.overview'))",
+      'Overview after the palette opened a tab',
+    );
+    await pointerClick(chrome.cdp, sessionId, '.command-palette__open');
+    await waitUntil(
+      chrome.cdp,
+      sessionId,
+      "Boolean(document.querySelector('.command-palette')) && document.activeElement?.getAttribute('aria-label') === 'Search commands'",
+      'command palette opened from the header button',
+    );
+    const questionTyped = await evaluate<boolean>(
+      chrome.cdp,
+      sessionId,
+      `(() => {
+        const input = document.querySelector('.command-palette__input');
+        const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
+        if (!input || !setter) return false;
+        setter.call(input, 'session token');
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        return true;
+      })()`,
+    );
+    if (questionTyped) {
+      await waitUntil(
+        chrome.cdp,
+        sessionId,
+        "document.querySelectorAll('.command-palette__item').length === 1",
+        'palette narrowed to the sample question',
+      );
+      await evaluate<boolean>(
+        chrome.cdp,
+        sessionId,
+        "(() => { const input = document.querySelector('.command-palette__input'); if (!input) return false; input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); return true; })()",
+      );
+      await waitUntil(
+        chrome.cdp,
+        sessionId,
+        "document.querySelector('.tab-nav button.active')?.textContent === 'Ask' && !document.querySelector('.command-palette') && document.querySelector('textarea[aria-label=\"Question\"]')?.value === 'How is the session token parsed and where is it used?'",
+        'palette landed in Ask with the sample question written',
+      );
+      paletteAsksQuestion = true;
+    }
+    await pointerClick(chrome.cdp, sessionId, '.tab-nav button:nth-of-type(1)');
+    await waitUntil(
+      chrome.cdp,
+      sessionId,
+      "Boolean(document.querySelector('.overview'))",
+      'Overview before the phone measurement',
+    );
+    checks['command-palette-opens'] = paletteOpens;
+    checks['command-palette-filters'] = paletteFilters;
+    checks['command-palette-opens-tab'] = paletteOpensTab;
+    checks['command-palette-asks-question'] = paletteAsksQuestion;
+
     // Phone width: the header wraps, the hero stacks in one column, the tiles stack, nothing overflows.
     await chrome.cdp.send(
       'Emulation.setDeviceMetricsOverride',

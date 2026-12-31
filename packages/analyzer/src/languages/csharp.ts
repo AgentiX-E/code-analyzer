@@ -4,6 +4,7 @@ import { CAPTURE_TAGS } from '@code-analyzer/shared';
 
 import { collectCLikeTaint } from './base-c-like.js';
 import { XML_DOC_MARKERS } from './doc-comment-markers.js';
+import { loadGrammarModule } from './grammar-module.js';
 import { lineOf } from './line-index.js';
 import { childrenOf, namedChildrenOf } from './syntax-children.js';
 import { TreeSitterBaseProvider } from './tree-sitter-base.js';
@@ -43,10 +44,9 @@ export class CSharpProvider extends TreeSitterBaseProvider {
   }
 
   protected override loadGrammar(): TreeSitterLanguage | null {
-    // tree-sitter-c-sharp is a direct dependency of the analyzer, so this
-    // require never throws in the bundled runtime.
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
-    return require('tree-sitter-c-sharp') as TreeSitterLanguage;
+    // tree-sitter-c-sharp is a direct dependency of the analyzer and its package entry is ESM-only
+    // (top-level await), so the shared loader opens the prebuilt addon synchronously.
+    return loadGrammarModule('tree-sitter-c-sharp');
   }
 
   /** Every identifier under `node`, in document order, without descending again where the walk will arrive. */

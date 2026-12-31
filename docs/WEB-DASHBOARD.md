@@ -18,6 +18,13 @@ The dashboard opens at `http://localhost:5173` with the dev server proxying API 
 
 ## Views
 
+### Command palette
+
+Ctrl/⌘+K opens a searchable catalogue of every tab, the six Overview quick actions and the three sample questions —
+22 entries, all derived from `tabs.ts`, `overview.ts` and `sample-questions.ts` rather than typed twice. Arrow keys
+move with wrapping, Enter opens the active row, Escape or a click on the backdrop closes it. A question row opens
+the Ask tab with the question already written in the composer.
+
 ### 1. Graph Explorer
 
 Interactive force-directed visualization of the knowledge graph.

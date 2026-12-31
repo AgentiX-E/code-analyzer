@@ -235,4 +235,76 @@ describe('App Integration', () => {
     fireEvent.click(screen.getByText('Overview'));
     expect(screen.getByRole('heading', { name: 'One graph, every answer.' })).toBeInTheDocument();
   });
+
+  it('opens the command palette with Ctrl+K or ⌘K, closes it on a second press, and leaves other keys alone', async () => {
+    const { default: App } = await import('../App');
+    render(<App />);
+    expect(screen.queryByRole('dialog', { name: 'Command palette' })).toBeNull();
+
+    fireEvent.keyDown(window, { key: 'x', ctrlKey: true });
+    expect(screen.queryByRole('dialog', { name: 'Command palette' })).toBeNull();
+
+    fireEvent.keyDown(window, { key: 'k', ctrlKey: true });
+    expect(screen.getByRole('dialog', { name: 'Command palette' })).toBeInTheDocument();
+
+    fireEvent.keyDown(window, { key: 'K', metaKey: true });
+    expect(screen.queryByRole('dialog', { name: 'Command palette' })).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Open the command palette' }));
+    expect(screen.getByRole('dialog', { name: 'Command palette' })).toBeInTheDocument();
+  });
+
+  it('runs a question from the palette and lands in Ask with the question already written', async () => {
+    const { default: App } = await import('../App');
+    const { container } = render(<App />);
+    fireEvent.keyDown(window, { key: 'k', ctrlKey: true });
+    const input = screen.getByLabelText('Search commands');
+    fireEvent.change(input, { target: { value: 'session token' } });
+    fireEvent.keyDown(input, { key: 'Enter' });
+    expect(screen.queryByRole('dialog', { name: 'Command palette' })).toBeNull();
+    expect(container.querySelector('.tab-nav button.active')?.textContent).toBe('Ask');
+    expect(screen.getByLabelText('Question')).toHaveValue(
+      'How is the session token parsed and where is it used?',
+    );
+  });
+
+  it('runs a tab from the palette and closes it', async () => {
+    const { default: App } = await import('../App');
+    const { container } = render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: 'Open the command palette' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Graph\s*Open the tab$/u }));
+    expect(container.querySelector('.tab-nav button.active')?.textContent).toBe('Graph');
+    expect(screen.queryByRole('dialog', { name: 'Command palette' })).toBeNull();
+  });
+
+  it('closes the palette on a backdrop click and removes its key listener when the shell unmounts', async () => {
+    const { default: App } = await import('../App');
+    const { container, unmount } = render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: 'Open the command palette' }));
+    expect(screen.getByRole('dialog', { name: 'Command palette' })).toBeInTheDocument();
+    const backdrop = container.querySelector('.command-palette__backdrop');
+    expect(backdrop).not.toBeNull();
+    fireEvent.click(backdrop!);
+    expect(screen.queryByRole('dialog', { name: 'Command palette' })).toBeNull();
+    unmount();
+    fireEvent.keyDown(window, { key: 'k', ctrlKey: true });
+    expect(screen.queryByRole('dialog', { name: 'Command palette' })).toBeNull();
+  });
+
+  it('opens the Telemetry panel from the shell', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => Promise.reject(new Error('offline'))),
+    );
+    try {
+      const { default: App } = await import('../App');
+      const { container } = render(<App />);
+      fireEvent.click(screen.getByText('Telemetry'));
+      await waitFor(() => {
+        expect(container.querySelector('.telemetry-panel')).not.toBeNull();
+      });
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
 });

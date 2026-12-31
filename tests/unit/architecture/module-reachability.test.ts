@@ -364,7 +364,11 @@ describe('every module a package compiles is reachable from an entry its manifes
       // arithmetic over a `PipelineResult` and an `InMemoryGraphStore`, and it lived in the MCP tool that needed it
       // first - which meant the CLI could only index a checkout by depending on the server package, and its image
       // carried a graph server and a transport to answer one question about one directory.
-      analyzer: 94,
+      // **95 since R-376**, which added `languages/grammar-module.ts`: the synchronous loader for a grammar package
+      // whose entry is an ES module with top-level await (its prebuilt addon opened with `process.dlopen` and the
+      // package's own node-types table), so `tree-sitter-c-sharp` moves to 0.25.1 without making the parse path
+      // asynchronous.
+      analyzer: 95,
       // **16 since §211 / R-205**, which added `commands/formal-annotate.ts`: the `formal annotate` CLI surface that
       // renders the R-203 delivery as GitHub Checks/PR annotations, the second runnable surface over the same bundle.
       // It is exported from the CLI entry because a command anyone can invoke is a product surface, not a test-only
@@ -748,7 +752,10 @@ describe('every module a package compiles is reachable from an entry its manifes
       // content of the panel rather than helpers inside its JSX.
       // **34 since R-375**, which added `api/benchmarks.ts`: the published dead-code record client and its shape
       // guard, shared by the Dead Code panel's record section and asserted directly in the web suite.
-      web: 34,
+      // **37 since R-376**, which added `commands.ts` (the palette catalogue — every tab, the six quick actions and
+      // the sample questions — and its filter and selection helpers), `sample-questions.ts` (one list read by the
+      // Ask panel's samples and the palette) and `components/CommandPalette.tsx` (the Ctrl/⌘+K dialog itself).
+      web: 37,
     });
   });
 

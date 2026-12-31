@@ -38189,3 +38189,50 @@ grammar ABI change to verify in a dedicated round); #104 `release-drafter` 7 →
 (`a8c0645c9a394340fc4c35b945a4c5d227fd82da`, Node 24 runtime, the removed `disable-autolabeler` input dropped).
 
 **6. Cost.** $0 — no LLM call; every test is local and deterministic (HTTP inject, in-memory registry, browser gate).
+
+### 444 R-376 (2026-12-31): the C# grammar moves to 0.25.1 behind a synchronous ESM loader; the shell gains a command palette over every tab, action and sample question
+
+**1. What was built.** _C# grammar (`packages/analyzer/package.json`, `src/languages/grammar-module.ts`,
+`src/languages/csharp.ts`)._ `tree-sitter-c-sharp` 0.21.3 → 0.25.1. The new package entry is an ES module with
+top-level await, so `require('tree-sitter-c-sharp')` throws `ERR_REQUIRE_ASYNC_MODULE` and the constructor-time
+`loadGrammar()` could no longer return it. `grammar-module.ts` keeps `require` for CommonJS grammars and, only for
+that error, opens the package's prebuilt addon synchronously with `process.dlopen` and attaches the package's own
+`src/node-types.json` as `nodeTypeInfo` — the pairing the ESM entry itself performs, and the one tree-sitter's
+`setLanguage` reads. Missing prebuild, unreadable addon, missing or non-JSON node types each answer null so the
+provider falls back to regex parsing as before. 10 new tests in
+`a-grammar-whose-package-is-esm-loads-its-prebuild.test.ts` cover the CommonJS path, the ESM path, an uninstalled
+package and every refusal; the four C# suites (90 tests) pass unchanged.
+
+_Command palette (`packages/web/src/commands.ts`, `sample-questions.ts`, `components/CommandPalette.tsx`, `App.tsx`,
+`AskPanel.tsx`, `styles.css`)._ The shell's catalogue is derived, never hand-written: the 13 tabs from `TAB_ORDER`,
+the six quick actions from `QUICK_ACTIONS` and the three sample questions from one `sample-questions.ts` list the
+Ask panel also reads (22 items). `filterCommands` matches every whitespace-separated token across label, hint and
+kind; `moveSelection` wraps at both ends. Ctrl+K / ⌘K opens or closes the dialog; ArrowUp/ArrowDown move, Enter runs
+the active row, Escape and a backdrop click close it. A question row opens the Ask tab and hands its text to the
+panel through `initialQuestion`, which the panel writes into the composer once and reports back so the shell clears
+it. 11 palette tests plus 3 App-level tests (keyboard open/close, tab through the palette, question prefill).
+
+**2. The measurement.** No prompt, default, flag, floor or ranking moved; no LLM call (¥0). Boards unchanged: AACR
+P 0.4930 / R 0.3481 / F1 0.4081 vs floor 0.3739 and same-LLM competitor 0.2144; Martian all-173 P 0.4070 / R 0.4046 /
+F1 0.4058 (Core-158 P 0.3895 / R 0.4241 / F1 0.4061) vs 0.2591; EMSE 0.9827 vs 0.8671.
+
+**3. Cases.** 26 new tests: the command catalogue and palette (`command-palette`, 11), the shell's keyboard door,
+tab and question runs, backdrop close and listener cleanup in `App.test.tsx` (5, plus a Telemetry tab render), and
+the analyzer's grammar loader (`a-grammar-whose-package-is-esm-loads-its-prebuild`, 10). Browser gate: 36/36 checks, four new
+(`command-palette-opens`, `command-palette-filters`, `command-palette-opens-tab`,
+`command-palette-asks-question`), ten screenshots (new `command-palette.png`), 0 console errors, 0 external
+requests; the landing E2E asserts all four checks and the tenth screenshot.
+
+**4. CI.** Triggered on this round's push: CI, Coverage Gate, CodeQL, Dead Code Accuracy (the analyzer dependency
+change), OpenSSF Scorecard; the remaining workflows follow the push's path filters.
+
+**5. Deviations and open items.** The four PART rows keep their status, each with the evidence already paid for:
+#51 the other-side lane costs +3 pool ceiling against the 13 the swap must repay and lowers F1 (0.2879 → 0.2894);
+#54 the two-name device rewrote 1 of 26 plan entries and moved no credit (F1 0.2909 → 0.2909); #124 the context
+projection saved 11,798 tokens and landed at F1 0.3005 between the 0.2965 rejection and the 0.3103 acceptance
+lines, so its default stays off until a larger registered corpus; #169 the per-file fold cleared the floors once
+(0.4138 / 0.4204) and its pre-registered repeat did not (0.3747 / 0.3678), so it stays opt-in. No row is closed on
+evidence that does not exist and no device is promoted on the strength of an arm that refused it. The
+`tree-sitter-c-sharp` move is verified locally (C# suites, loader tests, full coverage run) and in CI.
+
+**6. Cost.** ¥0 — no LLM call; every test is local and deterministic.

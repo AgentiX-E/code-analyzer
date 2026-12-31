@@ -81,6 +81,12 @@ describe('the landing screen in a real browser', () => {
         'pr-review-filter-live',
         'telemetry-panel-live',
         'telemetry-filter-live',
+        'dead-code-record-live',
+        'dead-code-language-filter-live',
+        'command-palette-opens',
+        'command-palette-filters',
+        'command-palette-opens-tab',
+        'command-palette-asks-question',
         'phone-viewport-width',
         'no-horizontal-overflow-phone',
         'phone-all-tabs-visible',
@@ -113,6 +119,7 @@ describe('the landing screen in a real browser', () => {
       expect(record.externalRequests).toBe(0);
 
       expect(readdirSync(screenshotDir).sort()).toEqual([
+        'command-palette.png',
         'cross-repo.png',
         'dead-code-filtered.png',
         'dead-code.png',
