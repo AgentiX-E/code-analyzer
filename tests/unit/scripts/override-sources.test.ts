@@ -27,7 +27,10 @@ describe('dependency overrides', () => {
     const section = workspace.match(/^overrides:\n((?:\s+\S.*\n)+)/m);
     const entries = (section?.[1] ?? '').split('\n').filter((l) => l.trim() !== '');
 
-    expect(entries).toHaveLength(7);
+    // **9 since 2026-12-31**: `js-yaml@<4.3.3: '>=4.3.3'` clears GHSA-2xrw-5p2q-h55j and
+    // `semver@>=6.0.0 <6.3.2: '>=6.3.2 <7'` clears the moderate ReDoS advisory, both added beside the
+    // matching `pnpm.overrides` entries so the lockfile and the frozen-lockfile check agree.
+    expect(entries).toHaveLength(9);
   });
 
   it('are recorded in the lockfile, which is what makes them load-bearing', () => {
