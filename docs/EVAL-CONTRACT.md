@@ -37986,6 +37986,16 @@ statements 99.5 % (61 570/61 889), branches 98.2 % (39 351/40 073), functions 99
 counts: core 61, cli 23, intelligence 248. Register **204 rows / 200 DONE / 4 PART / 0 NONE, 181 O / 23 P / 0 C,
 strict unit 204 / strict E2E 204** (new row 204).
 
+Two follow-up commits measured on the same suite. `c3ff5b8` (remote `c3ff5b8d`) neutralises `<host_context` tags
+with an explicit slice instead of a single-occurrence `replace`, same rendered output, clearing CodeQL
+`js/incomplete-sanitization`; the suite then reports **1 391 files passed, 6 skipped; 26 241 tests passed, 48
+skipped**, statements 99.5 % (61 569/61 889), branches 98.2 % (39 349/40 073), functions 99.8 % (8 961/8 978),
+lines 99.8 % (54 659/54 788). `cd743cc` refreshes five dependencies whose Dependabot PRs had been failing on stale
+branches — turbo 2.11.17, vite 8.4.6, @graphql-tools/schema 11.0.11, better-sqlite3 13.2.0,
+@modelcontextprotocol/sdk 1.32.3 — and keeps the same totals, with the web build passing on vite 8.4.6 and all 18
+typecheck tasks passing. tree-sitter-c-sharp 0.21.3 → 0.25.1 and release-drafter 7 → 8 are not taken: both are
+major-version moves outside this round's platform scope.
+
 **4. What did not move.** No prompt, default, feature flag, benchmark floor or target changed. A refusal recorded is a
 fallback already taken; with telemetry off every call site takes the same branch it took before, and the E2E proves
 the public tool list answer is byte-identical across the switch.
