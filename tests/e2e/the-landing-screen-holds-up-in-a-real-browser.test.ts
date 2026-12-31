@@ -21,7 +21,10 @@
 // filter writes `#/overview?filter=<text>` and clearing drops it back to `#/overview`, typing in the Tool
 // Workbench's catalog filter writes `filter` beside the picked `tool` and clearing keeps the picked tool, and a
 // fresh document at `#/overview?filter=kotlin` or `#/tools?filter=search` opens the same narrowed map or catalog —
-// the linked catalog filter runs no tool by itself.
+// the linked catalog filter runs no tool by itself. A node in the graph is a door: clicking one writes
+// `#/graph?project=<id>&node=<id>`, keeps the node on the canvas, lights up its neighbours in an inspector, and
+// hands its symbol to Ask as a pre-filled question without running a model call; a fresh document at that link
+// opens the same inspected node.
 //
 // This drives the shipped browser gate against a real Chromium, the real server over a fixture registry and the
 // real same-origin auth proxy. A machine without Chromium reports skipped, never pass.
@@ -141,6 +144,9 @@ describe('the landing screen in a real browser', () => {
         'deep-link-repo-group',
         'deep-link-overview-filter',
         'deep-link-tool-filter',
+        'graph-node-in-url',
+        'graph-node-ask-door',
+        'deep-link-graph-node',
         'phone-viewport-width',
         'no-horizontal-overflow-phone',
         'phone-all-tabs-visible',
@@ -180,6 +186,8 @@ describe('the landing screen in a real browser', () => {
         'dead-code-filtered.png',
         'dead-code.png',
         'deep-link.png',
+        'graph-node-ask-door.png',
+        'graph-node-linked.png',
         'graph-project.png',
         'landing-desktop.png',
         'landing-phone.png',

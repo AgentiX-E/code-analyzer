@@ -228,11 +228,23 @@ interface GraphExplorerProps {
   initialProject?: string | null;
   /** Reports a scope change back to the shell, which owns the address bar. */
   onProjectChange?: (project: string | null) => void;
+  /** The node the address bar names, or null for none. */
+  initialNode?: string | null;
+  /** Reports the inspected node — or null when the reader clears it — back to the shell. */
+  onNodeSelect?: (nodeId: string | null) => void;
+  /** Opens a question about an inspected node in Ask, without running a model call. */
+  onAskNode?: (label: string) => void;
+  /** Opens an inspected node's symbol in Search, without running a tool by itself. */
+  onSearchNode?: (label: string) => void;
 }
 
 const GraphExplorer: React.FC<GraphExplorerProps> = ({
   initialProject = null,
   onProjectChange,
+  initialNode = null,
+  onNodeSelect,
+  onAskNode,
+  onSearchNode,
 }) => {
   const svgRef = useRef<SVGSVGElement>(null);
   const wrapperRef = useRef<HTMLDivElement>(null);
@@ -286,11 +298,16 @@ const GraphExplorer: React.FC<GraphExplorerProps> = ({
   const [graph, setGraph] = useState<{ nodes: GraphNode[]; edges: GraphEdge[] }>(converted);
   const [dimensions, setDimensions] = useState({ width: 800, height: 500 });
   const [tooltip, setTooltip] = useState<TooltipInfo | null>(null);
-  const [selectedNode, setSelectedNode] = useState<string | null>(null);
+  // **The inspected node is a view, not a click side effect**: a link names it and every change reports back.
+  const [selectedNode, setSelectedNode] = useState<string | null>(initialNode);
+  const [unknownDismissed, setUnknownDismissed] = useState(false);
+  useEffect(() => {
+    setSelectedNode(initialNode);
+    setUnknownDismissed(false);
+  }, [initialNode]);
   const [zoom, setZoom] = useState({ x: 0, y: 0, scale: 1 });
   const [isPanning, setIsPanning] = useState(false);
   const [panStart, setPanStart] = useState({ x: 0, y: 0 });
-  const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
 
   // Run force simulation when graph or dimensions change. **Nodes start on a ring** rather than at random
   // points: the same graph draws the same picture on every load, and a small scoped graph spreads out instead of
@@ -345,18 +362,23 @@ const GraphExplorer: React.FC<GraphExplorerProps> = ({
 
   const handleNodeLeave = useCallback(() => setTooltip(null), []);
 
-  const handleNodeClick = useCallback((nodeId: string) => {
-    setSelectedNode((prev) => (prev === nodeId ? null : nodeId));
-    setCollapsed((prev) => {
-      const next = new Set(prev);
-      if (next.has(nodeId)) {
-        next.delete(nodeId);
-      } else {
-        next.add(nodeId);
-      }
-      return next;
-    });
-  }, []);
+  // **Selecting a node inspects it instead of hiding it**: the node stays on the canvas, its neighbours light up,
+  // and the shell writes the pick into the address bar so the inspection is shareable.
+  const handleNodeClick = useCallback(
+    (nodeId: string) => {
+      const next = selectedNode === nodeId ? null : nodeId;
+      setSelectedNode(next);
+      if (next === null) setUnknownDismissed(true);
+      onNodeSelect?.(next);
+    },
+    [selectedNode, onNodeSelect],
+  );
+
+  const clearSelection = useCallback(() => {
+    setSelectedNode(null);
+    setUnknownDismissed(true);
+    onNodeSelect?.(null);
+  }, [onNodeSelect]);
 
   // Pan & zoom handlers
   const handleMouseDown = useCallback(
@@ -402,9 +424,8 @@ const GraphExplorer: React.FC<GraphExplorerProps> = ({
 
   const resetView = useCallback(() => {
     setZoom({ x: 0, y: 0, scale: 1 });
-    setSelectedNode(null);
-    setCollapsed(new Set());
-  }, []);
+    clearSelection();
+  }, [clearSelection]);
 
   // **Widening back to the whole graph** clears the scope locally and tells the shell to drop the parameter.
   const clearProject = useCallback(() => {
@@ -418,11 +439,23 @@ const GraphExplorer: React.FC<GraphExplorerProps> = ({
   // Error state
   const displayError = statsError ?? apiError;
 
-  // Filter visible nodes
-  const visibleNodes = graph.nodes.filter((n) => !collapsed.has(n.id));
-  const visibleEdges = graph.edges.filter(
-    (e) => !collapsed.has(e.source) && !collapsed.has(e.target),
+  // The inspected node and its 1-hop neighbours form the spotlight; every node stays on the canvas.
+  const selected = graph.nodes.find((n) => n.id === selectedNode) ?? null;
+  const neighbours = new Set<string>();
+  const relatedEdges = graph.edges.filter(
+    (e) => selected !== null && (e.source === selected.id || e.target === selected.id),
   );
+  for (const edge of relatedEdges) {
+    neighbours.add(edge.source === selected?.id ? edge.target : edge.source);
+  }
+  const neighbourNodes = graph.nodes.filter((n) => neighbours.has(n.id));
+
+  // A link to a node the graph does not hold is reported, never silently swapped for another node.
+  const linkedNodeUnknown =
+    initialNode !== null &&
+    !unknownDismissed &&
+    graph.nodes.length > 0 &&
+    !graph.nodes.some((n) => n.id === initialNode);
 
   const nodeRadius = 14;
 
@@ -486,11 +519,12 @@ const GraphExplorer: React.FC<GraphExplorerProps> = ({
           >
             <g transform={`translate(${zoom.x},${zoom.y}) scale(${zoom.scale})`}>
               {/* Edges */}
-              {visibleEdges.map((edge, i) => {
+              {graph.edges.map((edge, i) => {
                 const s = graph.nodes.find((n) => n.id === edge.source);
                 const t = graph.nodes.find((n) => n.id === edge.target);
                 if (!s || !t) return null;
-                const isSelected = selectedNode === edge.source || selectedNode === edge.target;
+                const isSelected =
+                  selected !== null && (edge.source === selected.id || edge.target === selected.id);
                 return (
                   <g key={`edge-${i}`} className={`graph-edge ${edge.type}`}>
                     <line
@@ -499,38 +533,95 @@ const GraphExplorer: React.FC<GraphExplorerProps> = ({
                       x2={t.x}
                       y2={t.y}
                       stroke={EDGE_COLORS[edge.type]}
-                      strokeOpacity={isSelected ? 0.9 : 0.35}
-                      strokeWidth={isSelected ? 1.6 : 1}
+                      strokeOpacity={selected === null ? 0.35 : isSelected ? 0.95 : 0.12}
+                      strokeWidth={isSelected ? 1.8 : 1}
                     />
                   </g>
                 );
               })}
 
               {/* Nodes */}
-              {visibleNodes.map((node) => (
-                <g
-                  key={node.id}
-                  className={`graph-node ${node.type}`}
-                  onClick={() => handleNodeClick(node.id)}
-                  onMouseEnter={(e) => handleNodeHover(node, e)}
-                  onMouseLeave={handleNodeLeave}
-                >
-                  <circle
-                    cx={node.x}
-                    cy={node.y}
-                    r={selectedNode === node.id ? nodeRadius + 3 : nodeRadius}
-                    fill={NODE_COLORS[node.type]}
-                    stroke={selectedNode === node.id ? '#fff' : 'transparent'}
-                    strokeWidth={2}
-                    opacity={selectedNode ? (selectedNode === node.id ? 1 : 0.5) : 1}
-                  />
-                  <text x={node.x} y={node.y + nodeRadius + 10}>
-                    {node.label}
-                  </text>
-                </g>
-              ))}
+              {graph.nodes.map((node) => {
+                const isSelected = selected?.id === node.id;
+                const isNeighbour = neighbours.has(node.id);
+                return (
+                  <g
+                    key={node.id}
+                    data-node-id={node.id}
+                    className={`graph-node ${node.type}`}
+                    onClick={() => handleNodeClick(node.id)}
+                    onMouseEnter={(e) => handleNodeHover(node, e)}
+                    onMouseLeave={handleNodeLeave}
+                  >
+                    <circle
+                      cx={node.x}
+                      cy={node.y}
+                      r={isSelected ? nodeRadius + 3 : nodeRadius}
+                      fill={NODE_COLORS[node.type]}
+                      stroke={
+                        isSelected ? '#fff' : isNeighbour ? NODE_COLORS[node.type] : 'transparent'
+                      }
+                      strokeWidth={2}
+                      opacity={selected === null ? 1 : isSelected ? 1 : isNeighbour ? 0.9 : 0.25}
+                    />
+                    <text x={node.x} y={node.y + nodeRadius + 10}>
+                      {node.label}
+                    </text>
+                  </g>
+                );
+              })}
             </g>
           </svg>
+        )}
+
+        {/* The inspector: a shareable card that turns a node into a question or a search */}
+        {(selected !== null || linkedNodeUnknown) && (
+          <div className="graph-selection" role="region" aria-label="Selected node">
+            {selected === null ? (
+              <>
+                <p className="graph-selection__unknown">
+                  No node named <code>{initialNode}</code> in this graph.
+                </p>
+                <button type="button" className="graph-selection__clear" onClick={clearSelection}>
+                  Clear selection
+                </button>
+              </>
+            ) : (
+              <>
+                <div className="graph-selection__head">
+                  <span className="graph-selection__eyebrow">Selected node</span>
+                  <button type="button" className="graph-selection__clear" onClick={clearSelection}>
+                    Clear selection
+                  </button>
+                </div>
+                <h4 className="graph-selection__name">{selected.label}</h4>
+                <div className="graph-selection__meta">
+                  <span className="graph-selection__type">{selected.type}</span>
+                  <span>
+                    <span className="graph-selection__connections">{relatedEdges.length}</span>{' '}
+                    {relatedEdges.length === 1 ? 'connection' : 'connections'}
+                  </span>
+                </div>
+                {neighbourNodes.length > 0 && (
+                  <div className="graph-selection__neighbours">
+                    {neighbourNodes.map((n) => (
+                      <button key={n.id} type="button" onClick={() => handleNodeClick(n.id)}>
+                        {n.label}
+                      </button>
+                    ))}
+                  </div>
+                )}
+                <div className="graph-selection__doors">
+                  <button type="button" onClick={() => onAskNode?.(selected.label)}>
+                    Ask about {selected.label}
+                  </button>
+                  <button type="button" onClick={() => onSearchNode?.(selected.label)}>
+                    Find {selected.label} in Search
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
         )}
 
         {/* Tooltip */}
@@ -591,7 +682,7 @@ const GraphExplorer: React.FC<GraphExplorerProps> = ({
           Interaction
         </p>
         <div style={{ fontSize: '0.7rem', color: 'var(--text-secondary)', lineHeight: 1.8 }}>
-          <div>Click node — collapse</div>
+          <div>Click node — inspect</div>
           <div>Hover node — details</div>
           <div>Scroll — zoom</div>
           <div>Drag — pan</div>

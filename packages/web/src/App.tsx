@@ -206,12 +206,29 @@ const App: React.FC = () => {
     [navigate],
   );
 
-  // **The graph's scope is view state too**: widening back to the whole graph rewrites the address bar in place.
+  // **The graph's scope and inspected node are view state too**: each keeps the other key, so widening or
+  // narrowing the inspection never silently drops what the reader was looking at.
   const setGraphProject = useCallback(
     (projectId: string | null): void => {
-      applyParams('graph', { project: projectId });
+      applyParams('graph', { project: projectId, node: route.params['node'] ?? null });
     },
-    [applyParams],
+    [applyParams, route],
+  );
+
+  const setGraphNode = useCallback(
+    (nodeId: string | null): void => {
+      applyParams('graph', { project: route.params['project'] ?? null, node: nodeId });
+    },
+    [applyParams, route],
+  );
+
+  // **A node is a door into the other rooms**: Ask gets a question, Search gets the symbol, and neither link
+  // submits a model call or a tool call by itself — the reader presses Ask or Search.
+  const openAskFromGraph = useCallback(
+    (label: string): void => {
+      navigate('ask', { question: `Explain ${label}` });
+    },
+    [navigate],
   );
 
   // **The workspace is view state too**: the cross-repository question and the selected repository group each
@@ -283,6 +300,10 @@ const App: React.FC = () => {
           <GraphExplorer
             initialProject={route.params['project'] ?? null}
             onProjectChange={setGraphProject}
+            initialNode={route.params['node'] ?? null}
+            onNodeSelect={setGraphNode}
+            onAskNode={openAskFromGraph}
+            onSearchNode={openCitation}
           />
         )}
         {activeTab === 'search' && (

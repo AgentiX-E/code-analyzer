@@ -38832,3 +38832,62 @@ the bare tab. W8 (¥25 diagnostic draw, conditional on W3 failure counts that no
 the canvas's zoom / pan / selected node and the tool workbench's argument text and run history stay local view state.
 
 **6. Cost.** ¥0 — no LLM call, no model call; the gate's fixture registry answers `/api/v1/tools/list` in memory.
+
+### 455 R-387 (2027-01-01): a node in the graph is a door — the inspected node in the address bar, a live inspector, and a hand-off to Ask and Search
+
+**1. What was built.** The route table learns one key on an existing tab: `TAB_PARAMS['graph'] = ['project', 'node']`
+(`packages/web/src/routing.ts`), so `#/graph?project=landing&node=landing-order-service` and `#/graph?node=App`
+parse to their declared keys, a blank value or a foreign key is dropped, values decode, `buildParams` keeps the two
+keys in declared order and `formatRoute` writes them back — the round trip is exact. `App.tsx` rewrites the scope and
+the node with `setGraphProject` and `setGraphNode`, each keeping the other key and writing with `replaceState` in
+place. **`openAskFromGraph` and `openCitation` are doors, not runners**: the first navigates to
+`#/ask?q=Explain+<label>` and the second to `#/search?q=<label>`; neither submits a model or tool call.
+
+`GraphExplorer.tsx` takes `initialNode`, `onNodeSelect`, `onAskNode` and `onSearchNode`. It fixes a real interaction
+defect from the earlier canvas: clicking a node used to toggle a `collapsed` set, hiding the very node the reader
+had just picked. Selection now inspects instead of hiding — every node stays on the canvas, the selected node gains a
+white ring, its 1-hop neighbours and connecting edges brighten and the rest dim. A `.graph-selection` inspector
+(`styles.css`) reports the label, type, connection count and clickable neighbour chips, plus `Ask about <label>` and
+`Find <label> in Search` buttons and `Clear selection`. A link to a node the graph does not hold stays unselected
+with a named notice (`No node named … in this graph.`) rather than guessing another node; `Clear selection` drops
+`node` from the hash in place.
+
+**2. Why the omission was revisited.** R-386 left the canvas's selection as local view state on the grounds that it
+was "a drawing's view state, not a place". That was wrong in two ways: the old click-to-collapse behaviour hid the
+selected node, and a reader who had found a symbol in a scoped graph could not share or continue from that symbol.
+The canvas is one of the product's primary visual surfaces, so making an inspected node a place with a one-click
+hand-off to Ask and Search closes the loop between visual exploration and cross-repository question answering that
+the user stories ask for.
+
+**3. Cases.** 5 new tests (web suite **24 files / 454 tests**, 100 % statements, branches, functions and lines):
+`routing` 11 (`graph` `node` parse / blank / foreign-key / decode / build / format / round-trip folded into the
+existing cases), `components` 45 from 42 (a link prefills the inspector and keeps the node on the canvas with its
+neighbours and doors; a click, neighbour pick, clear and second link each report once; an unknown link stays
+unselected; `Reset View` clears the linked selection), `App` 41 from 39
+(`/#/graph?project=landing&node=1` opens the scoped inspector, clicking a node writes `#/graph?project=landing&node=2`
+and clearing keeps `project` with `replaceState` and no `pushState`; the Ask and Search doors prefill their boxes
+without calling `fetch`). The landing browser gate (`scripts/overview-browser-gate.ts`) is now **76/76** checks with
+three new ones — `graph-node-in-url` (clicking the fixture's `OrderService` writes
+`#/graph?project=landing&node=landing-order-service`, opens the inspector with 2 connections and both neighbours,
+and keeps the node drawn), `graph-node-ask-door` (the `Ask about` button writes `#/ask?q=Explain+OrderService`,
+prefills the composer and draws no answer) and `deep-link-graph-node`
+(`/?deep=14#/graph?project=landing&node=landing-order-service` opens the same scoped view and inspected node,
+title `Graph · Code Analyzer`) — and two new screenshots `graph-node-linked.png` and `graph-node-ask-door.png`
+(23 screenshots), zero console errors, zero external requests. The E2E
+`the-landing-screen-holds-up-in-a-real-browser` asserts all three and the twenty-three screenshots. The register
+gains **row 212** (story 4, `O`, `DONE (§455)`) and rows 198 / 203 / 207 / 209 carry the R-387 sentence and the
+current counts; §7 is recounted from the table (212 rows / 208 DONE / 4 PART / 189 O / 23 P / 0 C / 212 E2E /
+212 unit); `docs/capability-register.html` is regenerated (212 capabilities).
+
+**4. CI.** Triggered on this round's push: CI, Coverage Gate, CodeQL, OpenSSF Scorecard, Docker Build & Publish,
+Security Audit, Benchmark Regression, Performance Benchmarks, Evaluation, Documentation CI, Release Drafter (VS Code
+Extension CI is path-filtered out).
+
+**5. Deviations and open items.** The linked Ask and Search doors only fill the destination box; the reader presses
+Ask or Search to spend a model or tool call, the same rule as citations and linked tool rows. The canvas's zoom, pan
+and the tool workbench's argument text and five-entry run history stay local (a camera and a draft, not a place);
+the repository rows still show no language column because `list_projects` reports none. W8 (¥25 diagnostic draw,
+conditional on W3 failure counts that no committed artifact yet carries) and W9 (host pilot, ≥ 40 distinct tasks per
+scope family, 4–6 weeks) stay open; the four `PART` rows stay `PART` with §444.5.
+
+**6. Cost.** ¥0 — no LLM call, no model call; the gate's fixture registry answers `/api/v1/tools/call` in memory.

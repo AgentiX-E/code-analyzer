@@ -45,12 +45,13 @@ The address bar names the open view — the tab and the parameters that narrow i
 | `#/tools?tool=cross_repo_search`                           | the Tool Workbench with that tool selected in its runner                             |
 | `#/tools?filter=search`                                    | the Tool Workbench with the catalog filter written (no tool run)                     |
 | `#/graph?project=landing`                                  | the Graph scoped to that indexed repository (`Whole graph` widens back)              |
+| `#/graph?project=landing&node=landing-order-service`       | the Graph with that node inspected (the node stays drawn; no tool call is run)       |
 | `#/cross-repo?q=order`                                     | Cross-Repo with that question in the search box (the reader still presses Search)    |
 | `#/repo-groups?group=landing-group`                        | Repo Groups with that repository group selected                                      |
 
 `routing.ts` holds the pure half. A route is `{tab, params}`: one tab from the thirteen and the parameters that tab
 owns. **`TAB_PARAMS` is the one table both directions read** — `ask: q, scope, evidence`, `search: q, type`,
-`graph: project`, `dead-code: lang`, `hitl-review: task`, `tools: tool, filter`, `overview: filter`, `cross-repo: q`,
+`graph: project, node`, `dead-code: lang`, `hitl-review: task`, `tools: tool, filter`, `overview: filter`, `cross-repo: q`,
 `repo-groups: group`, `telemetry: name, attr, value`, `pr-review: severity`, every other tab none — so
 a tab cannot read a key the hash never writes or write a key it never reads. `parseRoute` reads a hash, keeps only the
 tab's own keys and drops a blank value;
@@ -68,7 +69,8 @@ may also carry a question (Ask) or a query (Search): typing text that matches no
 `DeadCodePanel` (`onLanguageChange`), `TelemetryPanel` (`onFiltersChange`, the whole name/key/value row as one value),
 `PRReviewPanel` (`onSeverityChange`, an unknown value normalising to `all`), `HitlReviewPanel` (`onTaskSelect`),
 `ToolWorkbench` (`onToolSelect`, `onFilterChange`), `OverviewPanel` (`onFilterChange`), `GraphExplorer`
-(`onProjectChange`), `CrossRepoDashboard` (`onQueryChange`) and `RepoGroupManager` (`onGroupSelect`) take their initial
+(`onProjectChange`, `onNodeSelect`, `onAskNode`, `onSearchNode`), `CrossRepoDashboard` (`onQueryChange`) and
+`RepoGroupManager` (`onGroupSelect`) take their initial
 state as a prop and report a change to the shell; the shell rebuilds the tab's own parameters with
 `buildParams` and writes the hash with `replaceState`, so the address bar stays shareable and a linked view reopens
 with the same filter, while a typed keystroke adds no history entry and Back still walks between tabs. Picking the
@@ -88,7 +90,11 @@ door**: clicking it navigates to the Graph with `project`
 carried in the hash (`#/graph?project=landing`), and the scoped panel's `Whole graph` button reports `null` so the
 shell drops the parameter in place (`#/graph`). A citation in an Ask answer is a door: its button reports the
 cited symbol name to the shell, which navigates to Search with that name already in the box
-(`#/search?q=parseSession`).
+(`#/search?q=parseSession`). **A node in the Graph is a door too**: selecting one writes `node` beside `project`
+(`#/graph?project=landing&node=landing-order-service`), keeps the node drawn and lights up its neighbours in an
+inspector; `Ask about …` navigates to `#/ask?q=Explain+<label>` and `Find … in Search` to `#/search?q=<label>`, and
+neither submits a model or tool call until the reader presses Ask or Search. `Clear selection` drops `node` in place
+and keeps `project`; a link to a node the graph does not hold stays unselected with a named notice.
 
 ### Overview first screen
 
@@ -115,13 +121,17 @@ Interactive force-directed visualization of the knowledge graph.
 **Features:**
 
 - **Pan & Zoom**: Drag to pan, scroll to zoom
-- **Node Collapse**: Click nodes to collapse/expand their connections
+- **Node Inspection**: Click a node to inspect it — the node stays drawn, its 1-hop neighbours and connecting edges
+  brighten and the rest dim, and an inspector card shows its type, connection count, clickable neighbours, and door
+  buttons to Ask and Search
 - **Hover Tooltips**: Hover over nodes to see symbol details (name, file, type)
 - **Legend**: Color-coded node types (Class, Function, Interface, etc.)
 - **Fallback Data**: Demo graph displayed when the server is unavailable
 - **Repository scope**: opened with `#/graph?project=<id>`, the toolbar names the scope (`Scoped to <id>`) beside a
   `Whole graph` button that widens back; `index_status` and `search_graph` are asked for that project only, and the
   scope follows a new link
+- **Selection link**: `#/graph?project=<id>&node=<id>` opens the same inspected node, or names the unknown node
+  without guessing another; scope and selection each keep the other key in place
 
 **Implementation**: Custom SVG force-directed layout with repulsion, attraction, centering, and damping. Nodes start
 on a ring rather than at random points, so the same graph draws the same picture and a small scoped graph spreads out,

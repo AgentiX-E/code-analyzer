@@ -84,6 +84,14 @@ describe('parseRoute', () => {
       tab: 'graph',
       params: { project: 'landing' },
     });
+    expect(parseRoute('#/graph?project=landing&node=OrderService&q=order&tool=review_pr')).toEqual({
+      tab: 'graph',
+      params: { project: 'landing', node: 'OrderService' },
+    });
+    expect(parseRoute('#/graph?node=OrderService&filter=kotlin')).toEqual({
+      tab: 'graph',
+      params: { node: 'OrderService' },
+    });
     expect(parseRoute('#/cross-repo?q=order&lang=java&group=g1')).toEqual({
       tab: 'cross-repo',
       params: { q: 'order' },
@@ -139,6 +147,12 @@ describe('parseRoute', () => {
     expect(parseRoute('#/tools?q=review')).toEqual(at('tools'));
     expect(parseRoute('#/graph?project=')).toEqual(at('graph'));
     expect(parseRoute('#/graph?project=%20%20')).toEqual(at('graph'));
+    expect(parseRoute('#/graph?node=')).toEqual(at('graph'));
+    expect(parseRoute('#/graph?node=%20%20')).toEqual(at('graph'));
+    expect(parseRoute('#/graph?project=landing&node=%09')).toEqual({
+      tab: 'graph',
+      params: { project: 'landing' },
+    });
     expect(parseRoute('#/graph?tool=review_pr')).toEqual(at('graph'));
     expect(parseRoute('#/cross-repo?q=')).toEqual(at('cross-repo'));
     expect(parseRoute('#/cross-repo?q=%20%20')).toEqual(at('cross-repo'));
@@ -194,6 +208,10 @@ describe('parseRoute', () => {
       tab: 'graph',
       params: { project: 'org/repo' },
     });
+    expect(parseRoute('#/graph?project=landing&node=org%2FOrderService')).toEqual({
+      tab: 'graph',
+      params: { project: 'landing', node: 'org/OrderService' },
+    });
     expect(parseRoute('#/cross-repo?q=create+order')).toEqual({
       tab: 'cross-repo',
       params: { q: 'create order' },
@@ -241,7 +259,13 @@ describe('buildParams', () => {
     expect(buildParams('graph', { project: 'landing', q: 'order' })).toEqual({
       project: 'landing',
     });
+    expect(buildParams('graph', { node: 'OrderService', project: 'landing', q: 'order' })).toEqual({
+      project: 'landing',
+      node: 'OrderService',
+    });
+    expect(buildParams('graph', { node: 'OrderService' })).toEqual({ node: 'OrderService' });
     expect(buildParams('graph', { project: '   ' })).toEqual({});
+    expect(buildParams('graph', { node: '   ' })).toEqual({});
     expect(buildParams('cross-repo', { q: 'order', group: 'g1', lang: 'java' })).toEqual({
       q: 'order',
     });
@@ -315,7 +339,14 @@ describe('formatRoute', () => {
     expect(formatRoute({ tab: 'graph', params: { project: 'landing', q: 'dropped' } })).toBe(
       '#/graph?project=landing',
     );
+    expect(
+      formatRoute({ tab: 'graph', params: { node: 'OrderService', project: 'landing', q: 'x' } }),
+    ).toBe('#/graph?project=landing&node=OrderService');
+    expect(formatRoute({ tab: 'graph', params: { node: 'OrderService' } })).toBe(
+      '#/graph?node=OrderService',
+    );
     expect(formatRoute({ tab: 'graph', params: { project: '   ' } })).toBe('#/graph');
+    expect(formatRoute({ tab: 'graph', params: { node: '   ' } })).toBe('#/graph');
     expect(formatRoute({ tab: 'cross-repo', params: { q: 'order', group: 'g1' } })).toBe(
       '#/cross-repo?q=order',
     );
@@ -353,6 +384,8 @@ describe('formatRoute', () => {
       { tab: 'dead-code', params: { lang: 'java' } },
       { tab: 'graph', params: { project: 'landing' } },
       { tab: 'graph', params: { project: 'org/repo' } },
+      { tab: 'graph', params: { node: 'a+b=c&d?e' } },
+      { tab: 'graph', params: { project: 'org/repo', node: 'a+b=c&d?e' } },
       {
         tab: 'telemetry',
         params: { name: 'mcp.tool', attr: 'deployment.environment', value: 'a+b' },

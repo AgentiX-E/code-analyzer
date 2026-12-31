@@ -860,6 +860,8 @@ export async function runOverviewBrowserGate(
     checks['overview-project-opens-graph'] = overviewProjectOpensGraph;
 
     let graphScopeResetsToWhole = false;
+    let graphNodeInUrl = false;
+    let graphNodeAskDoor = false;
     try {
       await pointerClick(chrome.cdp, sessionId, '.graph-scope__reset');
       await waitUntil(
@@ -880,6 +882,82 @@ export async function runOverviewBrowserGate(
       graphScopeResetsToWhole = false;
     }
     checks['graph-scope-resets-to-whole'] = graphScopeResetsToWhole;
+
+    // **A node in the graph is a door**: clicking a real scoped node writes `node` beside `project`, keeps the
+    // node on the canvas, lights up its neighbours in an inspector, and hands the symbol to Ask without running
+    // a model call — the same "a link describes a view, it never runs a tool" rule as the other doors.
+    graphNodeInUrl = false;
+    try {
+      await waitUntil(
+        chrome.cdp,
+        sessionId,
+        "document.querySelector('.tab-nav button.active')?.textContent === 'Overview' && Boolean(document.querySelector('.overview-project'))",
+        'Overview repository row ready after the graph check',
+      );
+      await pointerClick(chrome.cdp, sessionId, '.overview-project');
+      await waitUntil(
+        chrome.cdp,
+        sessionId,
+        "location.hash === '#/graph?project=landing' && Boolean(document.querySelector('.graph-node[data-node-id=\"landing-order-service\"] circle'))",
+        'scoped graph with the fixture node ready',
+      );
+      // Let the force layout settle after the scoped graph replaces the demo graph before a real pointer click.
+      await sleep(250);
+      await pointerClick(
+        chrome.cdp,
+        sessionId,
+        '.graph-node[data-node-id="landing-order-service"] circle',
+      );
+      await waitUntil(
+        chrome.cdp,
+        sessionId,
+        "location.hash === '#/graph?project=landing&node=landing-order-service' && document.querySelector('.graph-selection__name')?.textContent === 'OrderService' && document.querySelector('.graph-selection__type')?.textContent === 'class' && document.querySelector('.graph-selection__connections')?.textContent === '2' && (document.querySelector('.graph-selection__neighbours')?.textContent ?? '').includes('createOrder') && (document.querySelector('.graph-selection__neighbours')?.textContent ?? '').includes('OrderRepository') && Boolean(document.querySelector('.graph-node[data-node-id=\"landing-order-service\"]'))",
+        'selected node wrote its key in place and stayed visible with its neighbours',
+      );
+      // Move the pointer off the node so the screenshot shows the inspector cleanly without the hover tooltip.
+      await chrome.cdp.send(
+        'Input.dispatchMouseEvent',
+        { type: 'mouseMoved', x: 40, y: 200 },
+        sessionId,
+      );
+      if (options.screenshotDir !== undefined) {
+        const file = join(options.screenshotDir, 'graph-node-linked.png');
+        await captureScreenshot(chrome.cdp, sessionId, file);
+        screenshots.push(file);
+      }
+      graphNodeInUrl = true;
+    } catch (error) {
+      graphNodeInUrl = false;
+      console.error('graph-node-in-url:', error);
+    }
+    checks['graph-node-in-url'] = graphNodeInUrl;
+
+    graphNodeAskDoor = false;
+    try {
+      await pointerClick(chrome.cdp, sessionId, '.graph-selection__doors button:first-child');
+      await waitUntil(
+        chrome.cdp,
+        sessionId,
+        "location.hash === '#/ask?q=Explain+OrderService' && document.querySelectorAll('.tab-nav button.active').length === 1 && document.querySelector('.tab-nav button.active')?.textContent === 'Ask' && document.querySelector('textarea[aria-label=\"Question\"]')?.value === 'Explain OrderService' && document.querySelector('.ask-panel__answer') === null",
+        'the node door prefilled Ask without running a model call',
+      );
+      if (options.screenshotDir !== undefined) {
+        const file = join(options.screenshotDir, 'graph-node-ask-door.png');
+        await captureScreenshot(chrome.cdp, sessionId, file);
+        screenshots.push(file);
+      }
+      graphNodeAskDoor = true;
+      await pointerClick(chrome.cdp, sessionId, '.tab-nav button:nth-of-type(1)');
+      await waitUntil(
+        chrome.cdp,
+        sessionId,
+        "document.querySelector('.tab-nav button.active')?.textContent === 'Overview' && Boolean(document.querySelector('.overview'))",
+        'Overview after the graph node door',
+      );
+    } catch {
+      graphNodeAskDoor = false;
+    }
+    checks['graph-node-ask-door'] = graphNodeAskDoor;
 
     // **One real pointer click to every tab and a landmark check for each panel**, then back to Overview.
     // The three panels wired in section 432 are driven, not merely drawn: the Cross-Repo search is typed and
@@ -1642,6 +1720,7 @@ export async function runOverviewBrowserGate(
     let deepLinkRepoGroup = false;
     let deepLinkOverviewFilter = false;
     let deepLinkToolFilter = false;
+    let deepLinkGraphNode = false;
     await chrome.cdp.send(
       'Page.navigate',
       { url: `${fixture.origin}/?deep=1#/dead-code` },
@@ -1945,6 +2024,22 @@ export async function runOverviewBrowserGate(
       sessionId,
       "location.hash === '#/tools?filter=search' && document.title === 'Tools · Code Analyzer'",
     );
+    await chrome.cdp.send(
+      'Page.navigate',
+      { url: `${fixture.origin}/?deep=14#/graph?project=landing&node=landing-order-service` },
+      sessionId,
+    );
+    await waitUntil(
+      chrome.cdp,
+      sessionId,
+      "document.querySelector('.tab-nav button.active')?.textContent === 'Graph' && document.querySelector('.graph-scope__project')?.textContent === 'landing' && document.querySelector('.graph-selection__name')?.textContent === 'OrderService' && document.querySelector('.graph-selection__connections')?.textContent === '2'",
+      'deep link opened the scoped graph with the linked node inspected',
+    );
+    deepLinkGraphNode = await evaluate<boolean>(
+      chrome.cdp,
+      sessionId,
+      "location.hash === '#/graph?project=landing&node=landing-order-service' && document.title === 'Graph · Code Analyzer'",
+    );
     await chrome.cdp.send('Page.navigate', { url: `${fixture.origin}/` }, sessionId);
     await waitUntil(
       chrome.cdp,
@@ -1968,6 +2063,9 @@ export async function runOverviewBrowserGate(
     checks['deep-link-repo-group'] = deepLinkRepoGroup;
     checks['deep-link-overview-filter'] = deepLinkOverviewFilter;
     checks['deep-link-tool-filter'] = deepLinkToolFilter;
+    checks['graph-node-in-url'] = graphNodeInUrl;
+    checks['graph-node-ask-door'] = graphNodeAskDoor;
+    checks['deep-link-graph-node'] = deepLinkGraphNode;
 
     // Phone width: the header wraps, the hero stacks in one column, the tiles stack, nothing overflows.
     await chrome.cdp.send(

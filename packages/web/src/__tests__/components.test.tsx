@@ -371,6 +371,135 @@ describe('GraphExplorer', () => {
       });
     }
   });
+
+  it('reads the node a link names, keeps it on the canvas and offers an inspector with doors', async () => {
+    vi.mocked(useGraphStats).mockReturnValue({
+      data: { nodes: 3, edges: 2, files: 3 },
+      loading: false,
+      error: null,
+      refetch: vi.fn(),
+    });
+    mockFetch.mockResolvedValue({
+      ok: true,
+      json: () =>
+        Promise.resolve({
+          tool: 'search_graph',
+          success: true,
+          content: [
+            {
+              type: 'text',
+              text: JSON.stringify({
+                nodes: [
+                  { id: 'a', label: 'OrderService', type: 'class' },
+                  { id: 'b', label: 'createOrder', type: 'function' },
+                  { id: 'c', label: 'validateOrder', type: 'function' },
+                ],
+                edges: [
+                  { source: 'a', target: 'b', type: 'call' },
+                  { source: 'b', target: 'c', type: 'call' },
+                ],
+              }),
+            },
+          ],
+        }),
+    });
+
+    const onAskNode = vi.fn();
+    const onSearchNode = vi.fn();
+    const { default: GraphExplorer } = await import('../components/GraphExplorer');
+    const { container } = render(
+      <GraphExplorer
+        initialProject="landing"
+        initialNode="a"
+        onAskNode={onAskNode}
+        onSearchNode={onSearchNode}
+      />,
+    );
+
+    await waitFor(() => {
+      expect(container.querySelector('.graph-selection__name')?.textContent).toBe('OrderService');
+    });
+    expect(container.querySelector('.graph-selection__type')?.textContent).toBe('class');
+    expect(container.querySelector('.graph-selection__connections')?.textContent).toBe('1');
+    expect(container.querySelector('.graph-selection__neighbours')?.textContent).toContain(
+      'createOrder',
+    );
+    // **Selecting a node no longer collapses it off the canvas**: the picture keeps the node it inspects.
+    expect(container.querySelector('svg')?.textContent).toContain('OrderService');
+    fireEvent.click(screen.getByRole('button', { name: 'Ask about OrderService' }));
+    expect(onAskNode).toHaveBeenCalledWith('OrderService');
+    fireEvent.click(screen.getByRole('button', { name: 'Find OrderService in Search' }));
+    expect(onSearchNode).toHaveBeenCalledWith('OrderService');
+  });
+
+  it('reports every selection change, follows a new link and leaves an unknown link unselected', async () => {
+    vi.mocked(useGraphStats).mockReturnValue({
+      data: { nodes: 2, edges: 1, files: 2 },
+      loading: false,
+      error: null,
+      refetch: vi.fn(),
+    });
+    mockFetch.mockResolvedValue({
+      ok: true,
+      json: () =>
+        Promise.resolve({
+          tool: 'search_graph',
+          success: true,
+          content: [
+            {
+              type: 'text',
+              text: JSON.stringify({
+                nodes: [
+                  { id: 'a', label: 'OrderService', type: 'class' },
+                  { id: 'b', label: 'createOrder', type: 'function' },
+                ],
+                edges: [{ source: 'a', target: 'b', type: 'call' }],
+              }),
+            },
+          ],
+        }),
+    });
+
+    const onNodeSelect = vi.fn();
+    const { default: GraphExplorer } = await import('../components/GraphExplorer');
+    const { container, rerender } = render(
+      <GraphExplorer initialNode="a" onNodeSelect={onNodeSelect} />,
+    );
+
+    await waitFor(() => {
+      expect(container.querySelector('.graph-selection__name')?.textContent).toBe('OrderService');
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'createOrder' }));
+    expect(onNodeSelect).toHaveBeenLastCalledWith('b');
+    await waitFor(() => {
+      expect(container.querySelector('.graph-selection__name')?.textContent).toBe('createOrder');
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Clear selection' }));
+    expect(onNodeSelect).toHaveBeenLastCalledWith(null);
+    expect(container.querySelector('.graph-selection')).toBeNull();
+
+    rerender(<GraphExplorer initialNode="missing" onNodeSelect={onNodeSelect} />);
+    expect(container.querySelector('.graph-selection__unknown')?.textContent).toContain('missing');
+    expect(container.querySelector('.graph-selection__name')).toBeNull();
+    expect(container.querySelector('svg')?.textContent).toContain('OrderService');
+  });
+
+  it('clears the linked selection when the reader presses Reset View', async () => {
+    vi.mocked(useGraphStats).mockReturnValue({
+      data: { nodes: 0, edges: 0, files: 0 },
+      loading: false,
+      error: null,
+      refetch: vi.fn(),
+    });
+    const onNodeSelect = vi.fn();
+    const { default: GraphExplorer } = await import('../components/GraphExplorer');
+    const { container } = render(<GraphExplorer initialNode="1" onNodeSelect={onNodeSelect} />);
+
+    expect(container.querySelector('.graph-selection__name')?.textContent).toBe('App');
+    fireEvent.click(screen.getByRole('button', { name: 'Reset View' }));
+    expect(onNodeSelect).toHaveBeenCalledWith(null);
+    expect(container.querySelector('.graph-selection')).toBeNull();
+  });
 });
 
 // ---------------------------------------------------------------------------

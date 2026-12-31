@@ -769,6 +769,136 @@ body {
   font-size: 0.75rem;
 }
 
+/* ===== Graph selection inspector ===== */
+.graph-selection {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  width: 280px;
+  max-height: calc(100% - 90px);
+  overflow-y: auto;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 14px 16px;
+  box-shadow: var(--shadow-lg);
+  z-index: 900;
+}
+
+.graph-selection__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.graph-selection__eyebrow {
+  font-size: 0.65rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.graph-selection__clear {
+  background: transparent;
+  border: none;
+  color: var(--text-muted);
+  font-size: 0.65rem;
+  cursor: pointer;
+  padding: 2px 4px;
+}
+
+.graph-selection__clear:hover {
+  color: var(--accent);
+}
+
+.graph-selection__name {
+  margin: 0 0 6px;
+  font-size: 1rem;
+  font-family: var(--font-mono);
+  color: var(--accent);
+  overflow-wrap: anywhere;
+}
+
+.graph-selection__meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.7rem;
+  color: var(--text-secondary);
+  margin-bottom: 10px;
+}
+
+.graph-selection__type {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1px 6px;
+  font-family: var(--font-mono);
+}
+
+.graph-selection__neighbours {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.graph-selection__neighbours button {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  padding: 3px 7px;
+  cursor: pointer;
+}
+
+.graph-selection__neighbours button:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.graph-selection__doors {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.graph-selection__doors button {
+  background: var(--bg-card);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius);
+  color: var(--accent);
+  font-size: 0.72rem;
+  padding: 6px 10px;
+  cursor: pointer;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.graph-selection__doors button:hover {
+  background: var(--accent);
+  color: var(--bg-card);
+}
+
+.graph-selection__unknown {
+  font-size: 0.74rem;
+  color: var(--text-secondary);
+  margin: 0 0 10px;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 768px) {
+  .graph-selection {
+    right: 8px;
+    bottom: 8px;
+    left: 8px;
+    width: auto;
+  }
+}
+
 /* ===== Tooltip ===== */
 .graph-tooltip {
   position: absolute;

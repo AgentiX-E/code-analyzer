@@ -1070,4 +1070,69 @@ describe('App Integration', () => {
       });
     }
   });
+
+  it('reads a linked graph node, keeps the scope when the selection changes and writes in place', async () => {
+    vi.mocked(useGraphStats).mockReturnValue({
+      data: { nodes: 0, edges: 0, files: 0 },
+      loading: false,
+      error: null,
+      refetch: vi.fn(),
+    });
+    window.history.replaceState(null, '', '/#/graph?project=landing&node=1');
+    const replace = vi.spyOn(window.history, 'replaceState');
+    const push = vi.spyOn(window.history, 'pushState');
+    try {
+      const { default: App } = await import('../App');
+      const { container } = render(<App />);
+      expect(container.querySelector('.tab-nav button.active')?.textContent).toBe('Graph');
+      expect(container.querySelector('.graph-scope__project')?.textContent).toBe('landing');
+      expect(container.querySelector('.graph-selection__name')?.textContent).toBe('App');
+      expect(document.title).toBe('Graph · Code Analyzer');
+
+      const secondNode = container.querySelectorAll('.graph-node')[1]!;
+      fireEvent.click(secondNode);
+      expect(window.location.hash).toBe('#/graph?project=landing&node=2');
+      expect(container.querySelector('.graph-selection__name')?.textContent).toBe('Router');
+
+      fireEvent.click(screen.getByRole('button', { name: 'Clear selection' }));
+      expect(window.location.hash).toBe('#/graph?project=landing');
+      expect(container.querySelector('.graph-selection')).toBeNull();
+      expect(replace).toHaveBeenCalledTimes(2);
+      expect(push).not.toHaveBeenCalled();
+    } finally {
+      replace.mockRestore();
+      push.mockRestore();
+    }
+  });
+
+  it('turns a selected graph node into an Ask question or a Search query without running either', async () => {
+    vi.mocked(useGraphStats).mockReturnValue({
+      data: { nodes: 0, edges: 0, files: 0 },
+      loading: false,
+      error: null,
+      refetch: vi.fn(),
+    });
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+    try {
+      window.history.replaceState(null, '', '/#/graph?node=1');
+      const { default: App } = await import('../App');
+      const first = render(<App />);
+      fireEvent.click(screen.getByRole('button', { name: 'Ask about App' }));
+      expect(window.location.hash).toBe('#/ask?q=Explain+App');
+      expect(screen.getByLabelText('Question')).toHaveValue('Explain App');
+      expect(fetchMock).not.toHaveBeenCalled();
+      first.unmount();
+
+      window.history.replaceState(null, '', '/#/graph?node=1');
+      const second = render(<App />);
+      fireEvent.click(screen.getByRole('button', { name: 'Find App in Search' }));
+      expect(window.location.hash).toBe('#/search?q=App');
+      expect(document.querySelector<HTMLInputElement>('.search-input')?.value).toBe('App');
+      expect(fetchMock).not.toHaveBeenCalled();
+      second.unmount();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
 });
