@@ -146,10 +146,14 @@ export type {
 
 // Host context & feedback ports
 export {
+  DEFAULT_HOST_CONTEXT_BUDGET_CHARS,
+  DEFAULT_HOST_CONTEXT_TIMEOUT_MS,
   EMPTY_CONTEXT,
   NOOP_CONTEXT_PROVIDER,
   NOOP_EXPERIENCE,
   NOOP_FEEDBACK_SINK,
+  renderHostContextBlock,
+  resolveHostContext,
 } from './context/index.js';
 export type {
   ContextProvider,
@@ -159,6 +163,11 @@ export type {
   FeedbackEvent,
   FeedbackKind,
   FeedbackSink,
+  HostContextBlock,
+  HostContextOutcome,
+  HostContextReceipt,
+  ResolvedHostContext,
+  ResolveHostContextOptions,
 } from './context/index.js';
 
 // Lifecycle

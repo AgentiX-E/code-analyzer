@@ -1,8 +1,11 @@
 // @code-analyzer/intelligence — LLM Review Prompt Templates
 // Structured prompts for each review lane with few-shot examples.
 
+import { renderHostContextBlock } from '@code-analyzer/core';
+
 import { defectChecklist } from './language-rules.js';
 
+import type { HostContextBlock } from '@code-analyzer/core';
 import type { ReviewCategory, Severity } from '@code-analyzer/shared';
 
 // **The checklist is a separate module because it is content, not plumbing.** Eleven languages of rules read as one
@@ -305,6 +308,14 @@ export interface PromptContext {
    * stays constructible with `false`.
    */
   defectShapes?: boolean;
+  /**
+   * **The host's bounded, untrusted context block, when a provider answered.**
+   *
+   * Rendered once by `sharedPrefix` inside a labelled `<host_context source="…" trust="untrusted">` wrapper, so every
+   * prompt that composes through this module - the five lanes, the fused call, the remark pass and the complement pass
+   * - carries the same block in the same place. Absent or blank leaves every shipped prompt byte-identical.
+   */
+  hostContext?: HostContextBlock;
 }
 
 // ---------------------------------------------------------------------------
@@ -850,7 +861,7 @@ Diff content:
 \`\`\`
 ${ctx.diffContent}
 \`\`\`
-
+${renderHostContextBlock(ctx.hostContext)}
 `;
 }
 

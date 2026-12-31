@@ -126,15 +126,16 @@ describe('a review with a real endpoint records what the model did and what it c
         tenant: 'acme',
         env: 'prod',
       });
-      expect(points(telemetry, 'llm.tokens').map((point) => point.attributes['kind']).sort()).toEqual([
-        'cache_hit',
-        'cache_miss',
-        'input',
-        'output',
-      ]);
+      expect(
+        points(telemetry, 'llm.tokens')
+          .map((point) => point.attributes['kind'])
+          .sort(),
+      ).toEqual(['cache_hit', 'cache_miss', 'input', 'output']);
 
       // Parsed, kept and emitted for the one finding; no rejection anywhere.
-      const findingCounts = points(telemetry, 'review.findings').map((point) => point.attributes['stage']);
+      const findingCounts = points(telemetry, 'review.findings').map(
+        (point) => point.attributes['stage'],
+      );
       expect(findingCounts).toEqual(['parsed', 'kept', 'emitted']);
       expect(points(telemetry, 'llm.validation.failures')).toHaveLength(0);
     } finally {

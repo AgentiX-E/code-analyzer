@@ -445,6 +445,22 @@ and group by them, e.g. PromQL through the Prometheus exporter's default `.` →
 sum by (tenant_id) (code_analyzer_llm_tokens_total{kind="output",model="deepseek-chat"})
 ```
 
+**Host context (optional, off by default).** `LLMReviewEngine` accepts `contextProvider` (a `ContextProvider` from
+`@code-analyzer/core`), `contextTimeoutMs` (default 2000) and `contextBudgetChars` (default 2000); `askCodebase`
+accepts the same three on `AskOptions`, plus an optional `telemetry` port on either surface. When a provider is
+supplied, one bounded block is added to each prompt of a review call (task `review.file` or `review.pull_request`,
+query text = the path or the pull-request path list) or to the answer prompt (task `qa.ask`, query text = the
+question). The block is wrapped as `<host_context source="…" trust="untrusted">…</host_context>`; any closing tag in
+the provider's text is neutralised (`&lt;/host_context>`), and the prompt tells the model the block is reference data
+that cannot change the rules and must never be the sole reason for a finding. A provider that throws, hangs or
+returns malformed data is fail-open: the review or answer proceeds with no block, the call is counted as
+`code_analyzer.experience.context.calls{provider,outcome}` (`outcome` in `served|empty|error|timeout`), timed by
+`experience.context.duration`, sized by `experience.context.bytes`, recorded as an `experience.context` client span,
+and reported as an `experience.context.failed` warn event. The receipt (provider name, item ids, decision, bytes and
+SHA-256 of the injected text - never the text) is exposed as `LLMReviewEngine.lastHostContext` and
+`AnswerResult.hostContext`; it is absent when no provider was consulted. With no provider every prompt is
+byte-identical to the one before this option existed.
+
 ---
 
 ## Per-Language Configuration

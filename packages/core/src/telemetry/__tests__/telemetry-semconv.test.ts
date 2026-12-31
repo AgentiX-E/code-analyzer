@@ -12,6 +12,9 @@ describe('telemetry semantic convention names', () => {
       pipelinePhase: 'pipeline.phase',
       llmComplete: 'llm.complete',
       llmCompleteWithTools: 'llm.complete_with_tools',
+      reviewPass: 'review.pass',
+      reviewLane: 'review.lane',
+      experienceContext: 'experience.context',
     });
     expect(Object.isFrozen(SPAN_NAMES)).toBe(true);
   });
@@ -36,6 +39,9 @@ describe('telemetry semantic convention names', () => {
       reviewDropped: 'review.dropped',
       llmValidationFailures: 'llm.validation.failures',
       llmValidationRepairs: 'llm.validation.repairs',
+      experienceContextCalls: 'experience.context.calls',
+      experienceContextDuration: 'experience.context.duration',
+      experienceContextBytes: 'experience.context.bytes',
     });
     for (const name of Object.values(METRIC_NAMES)) {
       expect(name.startsWith('code_analyzer.')).toBe(false);
@@ -53,6 +59,7 @@ describe('telemetry semantic convention names', () => {
       llmBudgetExhausted: 'llm.budget_exhausted',
       llmValidationFailed: 'llm.validation.failed',
       llmValidationRepaired: 'llm.validation.repaired',
+      experienceContextFailed: 'experience.context.failed',
     });
     expect(Object.isFrozen(EVENT_NAMES)).toBe(true);
   });

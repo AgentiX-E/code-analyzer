@@ -10,6 +10,9 @@ export const SPAN_NAMES = Object.freeze({
   pipelinePhase: 'pipeline.phase',
   llmComplete: 'llm.complete',
   llmCompleteWithTools: 'llm.complete_with_tools',
+  reviewPass: 'review.pass',
+  reviewLane: 'review.lane',
+  experienceContext: 'experience.context',
 });
 
 /** Metric names, relative to the `code_analyzer.` namespace. */
@@ -32,6 +35,9 @@ export const METRIC_NAMES = Object.freeze({
   reviewDropped: 'review.dropped',
   llmValidationFailures: 'llm.validation.failures',
   llmValidationRepairs: 'llm.validation.repairs',
+  experienceContextCalls: 'experience.context.calls',
+  experienceContextDuration: 'experience.context.duration',
+  experienceContextBytes: 'experience.context.bytes',
 });
 
 /** Event (structured log) names. */
@@ -44,4 +50,5 @@ export const EVENT_NAMES = Object.freeze({
   llmBudgetExhausted: 'llm.budget_exhausted',
   llmValidationFailed: 'llm.validation.failed',
   llmValidationRepaired: 'llm.validation.repaired',
+  experienceContextFailed: 'experience.context.failed',
 });

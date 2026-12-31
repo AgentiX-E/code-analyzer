@@ -18,3 +18,16 @@ export {
   NOOP_EXPERIENCE,
   NOOP_FEEDBACK_SINK,
 } from './noop.js';
+export {
+  DEFAULT_HOST_CONTEXT_BUDGET_CHARS,
+  DEFAULT_HOST_CONTEXT_TIMEOUT_MS,
+  renderHostContextBlock,
+  resolveHostContext,
+} from './host-context.js';
+export type {
+  HostContextBlock,
+  HostContextOutcome,
+  HostContextReceipt,
+  ResolvedHostContext,
+  ResolveHostContextOptions,
+} from './host-context.js';

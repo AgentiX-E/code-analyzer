@@ -19,6 +19,8 @@
 // `no-provider` rather than throwing: the retrieval arm is a legitimate answer, and a caller that wanted prose can see
 // why it did not get any.
 
+import { resolveHostContext } from '@code-analyzer/core';
+
 import { hasGroundedClaim, verifyCitations } from './citations.js';
 import { assembleContext, contextChars, filesOf, rankCandidates } from './context.js';
 import { answerPrompt } from './prompt.js';
@@ -38,6 +40,7 @@ import type {
 } from './types.js';
 import type { LLMProvider } from '../review/llm/provider.js';
 import type { PoolEntry } from '../search/file-ranking.js';
+import type { HostContextBlock, HostContextReceipt } from '@code-analyzer/core';
 import type { InMemoryGraphStore } from '@code-analyzer/infra';
 import type { GraphNode } from '@code-analyzer/shared';
 
@@ -305,8 +308,10 @@ export async function askCodebase(input: AskInput): Promise<AnswerResult> {
    * copied from `base` rather than re-derived, because re-deriving them per branch is how two branches end up counting
    * different things.
    */
+  let hostContextReceipt: HostContextReceipt | undefined;
   const finish = (result: Omit<AnswerResult, 'stats'>): AnswerResult => ({
     ...result,
+    ...(hostContextReceipt === undefined ? {} : { hostContext: hostContextReceipt }),
     stats: { ...counters, latencyMs: Date.now() - started },
   });
 
@@ -348,10 +353,24 @@ export async function askCodebase(input: AskInput): Promise<AnswerResult> {
     });
   }
 
+  let hostContext: HostContextBlock | undefined;
+  if (options.contextProvider !== undefined) {
+    const resolved = await resolveHostContext(options.contextProvider, {
+      task: 'qa.ask',
+      text: input.question,
+      scope: {},
+      budgetChars: options.contextBudgetChars,
+      timeoutMs: options.contextTimeoutMs,
+      telemetry: options.telemetry,
+    });
+    hostContext = resolved.block;
+    hostContextReceipt = resolved.receipt;
+  }
+
   let answer: string;
   try {
     const completion = await input.provider.complete(
-      answerPrompt(input.question, blocks, input.history),
+      answerPrompt(input.question, blocks, input.history, hostContext),
       {
         maxTokens: options.maxAnswerTokens ?? 700,
         temperature: 0,

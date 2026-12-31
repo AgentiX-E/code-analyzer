@@ -1,7 +1,13 @@
 // @code-analyzer/intelligence — LLM Review Engine
 // Orchestrates LLM-powered code review across multiple lanes.
 
-import { METRIC_NAMES } from '@code-analyzer/core';
+import {
+  DEFAULT_HOST_CONTEXT_BUDGET_CHARS,
+  DEFAULT_HOST_CONTEXT_TIMEOUT_MS,
+  METRIC_NAMES,
+  SPAN_NAMES,
+  resolveHostContext,
+} from '@code-analyzer/core';
 
 import {
   FUSED_REVIEW_PROMPT,
@@ -56,7 +62,13 @@ import { selectIndexedContext } from '../index/symbols.js';
 
 import type { LLMProvider, CompletionOptions } from './provider.js';
 import type { FileSymbolIndex } from '../index/symbols.js';
-import type { Telemetry } from '@code-analyzer/core';
+import type {
+  ContextProvider,
+  HostContextBlock,
+  HostContextReceipt,
+  Telemetry,
+  TelemetrySpan,
+} from '@code-analyzer/core';
 import type { ReviewComment, ReviewCategory, Severity, GitDiff } from '@code-analyzer/shared';
 
 // ---------------------------------------------------------------------------
@@ -417,6 +429,17 @@ export interface LLMReviewOptions {
    * a legitimately empty one therefore stop being the same figure; with no telemetry every recording call is skipped.
    */
   telemetry?: Telemetry | undefined;
+  /**
+   * **The optional host context provider.** Absent means no context request is made and every shipped prompt stays
+   * byte-identical. When present, one bounded, untrusted `<host_context>` block is added to each prompt of a review
+   * call, and the receipt lands on `lastHostContext`. **A provider that throws, hangs or answers badly is fail-open**:
+   * the review proceeds with no block, the failure is counted and the public result is unchanged.
+   */
+  contextProvider?: ContextProvider | undefined;
+  /** Wall-clock ceiling for one host context request, in milliseconds. Defaults to 2000. */
+  contextTimeoutMs?: number;
+  /** Character budget for the injected host context block. Defaults to 2000. */
+  contextBudgetChars?: number;
 }
 
 /** Result of an LLM review for a single diff. */
@@ -586,8 +609,9 @@ const sameConstructLines = 30;
  * Every option resolved to its default. Telemetry is kept outside `Required` because "no port" is a meaningful
  * value rather than a missing one, and `Required<...>` would turn it into a port that must exist.
  */
-type ResolvedReviewOptions = Required<Omit<LLMReviewOptions, 'telemetry'>> & {
+type ResolvedReviewOptions = Required<Omit<LLMReviewOptions, 'telemetry' | 'contextProvider'>> & {
   telemetry: Telemetry | undefined;
+  contextProvider: ContextProvider | undefined;
 };
 
 const DEFAULT_OPTIONS: ResolvedReviewOptions = {
@@ -666,6 +690,10 @@ const DEFAULT_OPTIONS: ResolvedReviewOptions = {
   reach: () => null,
   // **No telemetry by default**: a run that was not asked to record one allocates nothing and sends nothing.
   telemetry: undefined,
+  // **No host context by default**: a run that was not given a provider makes no request and carries no block.
+  contextProvider: undefined,
+  contextTimeoutMs: DEFAULT_HOST_CONTEXT_TIMEOUT_MS,
+  contextBudgetChars: DEFAULT_HOST_CONTEXT_BUDGET_CHARS,
 };
 
 /**
@@ -882,21 +910,104 @@ export class LLMReviewEngine {
     this.options.telemetry?.counter(METRIC_NAMES.reviewDropped, count, { reason });
   }
 
+  /** The telemetry port when it is enabled, so a recording branch returns before it allocates. */
+  private activeTelemetry(): Telemetry | undefined {
+    const telemetry = this.options.telemetry;
+    return telemetry?.enabled === true ? telemetry : undefined;
+  }
+
+  /**
+   * **One host context request for a review call**, fail-open and accounted for by `resolveHostContext`.
+   *
+   * The engine names the task and the query text and keeps the receipt; the timeout, clipping, hashing, telemetry and
+   * delimiter defence are the core resolver's, so the review and ask surfaces cannot disagree about any of them. With
+   * no provider the receipt is `null` rather than an empty outcome, so "not asked" and "asked and empty" stay
+   * distinguishable in an artifact.
+   */
+  private async loadHostContext(
+    task: 'review.file' | 'review.pull_request',
+    text: string,
+  ): Promise<HostContextBlock | undefined> {
+    const provider = this.options.contextProvider;
+    if (provider === undefined) {
+      this.lastHostContext = null;
+      return undefined;
+    }
+    const resolved = await resolveHostContext(provider, {
+      task,
+      text,
+      scope: {},
+      budgetChars: this.options.contextBudgetChars,
+      timeoutMs: this.options.contextTimeoutMs,
+      telemetry: this.options.telemetry,
+    });
+    this.lastHostContext = resolved.receipt;
+    return resolved.block;
+  }
+
+  /**
+   * **The `review.pass` span around one public review call.** Attributes are set after the pass so the emitted count
+   * and the budget characters are the ones the call actually produced; an exception marks the span and is rethrown.
+   */
+  private async runPassSpan(
+    scope: 'file' | 'pull-request',
+    core: () => Promise<LLMReviewResult[]>,
+  ): Promise<LLMReviewResult[]> {
+    const span: TelemetrySpan | undefined = this.activeTelemetry()?.startSpan(
+      SPAN_NAMES.reviewPass,
+      {
+        kind: 'internal',
+        attributes: {
+          'code_analyzer.review.scope': scope,
+          'code_analyzer.review.lane.count': this.options.lanes.length,
+        },
+      },
+    );
+    try {
+      const results = await core();
+      if (span !== undefined) {
+        const emitted = results.reduce(
+          (count, result) => count + (result.success ? result.findings.length : 0),
+          0,
+        );
+        span.setAttributes({
+          'code_analyzer.review.emitted': emitted,
+          'code_analyzer.review.budget.chars': this.lastBudget?.chars ?? 0,
+          'code_analyzer.review.host_context.outcome': this.lastHostContext?.outcome ?? 'off',
+        });
+        span.setStatus('ok');
+      }
+      return results;
+    } catch (error) {
+      span?.recordError(error);
+      span?.setStatus('error');
+      throw error;
+    } finally {
+      span?.end();
+    }
+  }
+
   /**
    * Review a single git diff using LLM-powered analysis.
    * Runs the specified review lanes and returns aggregated results.
    */
   async reviewDiff(diff: GitDiff, fileContext?: string): Promise<LLMReviewResult[]> {
+    return this.runPassSpan('file', () => this.reviewDiffCore(diff, fileContext));
+  }
+
+  private async reviewDiffCore(diff: GitDiff, fileContext?: string): Promise<LLMReviewResult[]> {
     this.resetSpend();
     this.lastProjection = null;
     const diffContent = this.buildDiffContent(diff);
     const shownDiff = this.projectPromptDiff(this.truncateDiff(diffContent));
+    const hostContext = await this.loadHostContext('review.file', diff.filePath);
 
     const ctx: PromptContext = {
       diffContent: shownDiff.text,
       filePath: diff.filePath,
       changeType: diff.changeType,
       fileContext,
+      ...(hostContext === undefined ? {} : { hostContext }),
       languageChecklist: this.options.languageChecklist,
       promptOrder: this.options.promptOrder,
       quoteGrounding: this.options.quoteGrounding,
@@ -942,14 +1053,14 @@ export class LLMReviewEngine {
     // twice. **It is pushed even when it filed nothing**, because it was paid for: a pass that spoke and a pass that
     // was never asked are the same zero in a figure, and the lane table is where the difference is visible.
     if (this.options.remarks) {
-      results.push(await this.reviewRemarks(diff, fileContext));
+      results.push(await this.reviewRemarksWith(diff, fileContext, hostContext));
     }
     const merged = this.deduplicateAcrossLanes(results);
     // **The at-line complement pass, after the merge because it reads what the review already said.** It is one call
     // per file that carries a finding, its candidates are distinct from every existing comment at their site by
     // construction, so it is appended rather than merged again.
     const withComplement = this.options.complement
-      ? [...merged, await this.reviewComplement(diff, fileContext, merged)]
+      ? [...merged, await this.reviewComplementWith(diff, fileContext, merged, hostContext)]
       : merged;
     // **The free gate before the paid one**, and the order is not cosmetic: a claim a quoted line refutes is one the
     // adjudicator would have been paid to look at. **Neither device is on by default**, so this branch is empty on every
@@ -976,6 +1087,15 @@ export class LLMReviewEngine {
    * them is a reason to keep the switch.
    */
   async reviewRemarks(diff: GitDiff, fileContext?: string): Promise<LLMReviewResult> {
+    const hostContext = await this.loadHostContext('review.file', diff.filePath);
+    return this.reviewRemarksWith(diff, fileContext, hostContext);
+  }
+
+  private async reviewRemarksWith(
+    diff: GitDiff,
+    fileContext: string | undefined,
+    hostContext: HostContextBlock | undefined,
+  ): Promise<LLMReviewResult> {
     const startTime = Date.now();
     // **No patch text means no added lines, and a rail that cannot name the lines this pull request added cannot
     // approve a remark on any of them.** `buildDiffContent` is the header plus the hunk coordinates and carries no line
@@ -1000,6 +1120,7 @@ export class LLMReviewEngine {
       filePath: diff.filePath,
       changeType: diff.changeType,
       fileContext,
+      ...(hostContext === undefined ? {} : { hostContext }),
       languageChecklist: this.options.languageChecklist,
       promptOrder: this.options.promptOrder,
       quoteGrounding: this.options.quoteGrounding,
@@ -1074,6 +1195,16 @@ export class LLMReviewEngine {
     fileContext: string | undefined,
     priorResults: readonly LLMReviewResult[],
   ): Promise<LLMReviewResult> {
+    const hostContext = await this.loadHostContext('review.file', diff.filePath);
+    return this.reviewComplementWith(diff, fileContext, priorResults, hostContext);
+  }
+
+  private async reviewComplementWith(
+    diff: GitDiff,
+    fileContext: string | undefined,
+    priorResults: readonly LLMReviewResult[],
+    hostContext: HostContextBlock | undefined,
+  ): Promise<LLMReviewResult> {
     const startTime = Date.now();
     const prior = priorResults
       .filter((result) => result.success)
@@ -1104,6 +1235,7 @@ export class LLMReviewEngine {
       filePath: diff.filePath,
       changeType: diff.changeType,
       fileContext,
+      ...(hostContext === undefined ? {} : { hostContext }),
       languageChecklist: this.options.languageChecklist,
       promptOrder: this.options.promptOrder,
       quoteGrounding: this.options.quoteGrounding,
@@ -1827,6 +1959,13 @@ export class LLMReviewEngine {
     sections: ReadonlyArray<DiffSection>,
     options?: PullRequestReviewOptions,
   ): Promise<LLMReviewResult[]> {
+    return this.runPassSpan('pull-request', () => this.reviewPullRequestCore(sections, options));
+  }
+
+  private async reviewPullRequestCore(
+    sections: ReadonlyArray<DiffSection>,
+    options?: PullRequestReviewOptions,
+  ): Promise<LLMReviewResult[]> {
     this.resetSpend();
     this.lastProjection = null;
     const paths = sections.map((section) => section.path);
@@ -1861,6 +2000,7 @@ export class LLMReviewEngine {
     // prompt promises each lane `PER_LANE_SLOTS` slots and the cap has to hold what that many lanes can write;
     // otherwise the model would answer the contract and this line would silently discard the difference, which is the
     // shape of defect that reads as a model that did not try.
+    const hostContext = await this.loadHostContext('review.pull_request', paths.join(' '));
     const breadth = this.options.breadthContract === true;
     const budget = breadth
       ? PER_LANE_SLOTS * this.options.lanes.length
@@ -1908,6 +2048,7 @@ export class LLMReviewEngine {
       // and a field that vanished in one of three call sites would be a device measured on the wrong one.
       improvementContract: this.options.improvementContract,
       ...(codeContext.length > 0 ? { fileContext: codeContext } : {}),
+      ...(hostContext === undefined ? {} : { hostContext }),
     };
 
     // **And here the number is the 48 000-character budget's**, after `showPullRequestDiff`'s allocation and the clip that
@@ -2038,6 +2179,10 @@ export class LLMReviewEngine {
       }));
 
     if (lanes.length === 0) return [];
+    const laneSpan = this.activeTelemetry()?.startSpan(SPAN_NAMES.reviewLane, {
+      kind: 'internal',
+      attributes: { 'code_analyzer.review.lane': 'fused', 'code_analyzer.review.fused': true },
+    });
 
     try {
       const prompt = FUSED_REVIEW_PROMPT(ctx);
@@ -2074,7 +2219,7 @@ export class LLMReviewEngine {
         }
       }
 
-      return lanes.map((lane) => {
+      const results = lanes.map((lane) => {
         const own = byLane.get(lane) ?? [];
         // **`laneOf` may have filed a finding under a lane other than the one it labelled**, so the stamp is applied
         // where the destination is known rather than copied from the answer.
@@ -2091,7 +2236,25 @@ export class LLMReviewEngine {
           durationMs: Date.now() - startTime,
         };
       });
+      if (laneSpan !== undefined) {
+        const parsedTotal = results.reduce(
+          (count, result) => count + (this.parsedByLane.get(result.lane) ?? 0),
+          0,
+        );
+        const keptTotal = results.reduce((count, result) => count + result.findings.length, 0);
+        laneSpan.setAttributes({
+          'code_analyzer.review.parsed': parsedTotal,
+          'code_analyzer.review.kept': keptTotal,
+          'code_analyzer.review.outcome': 'ok',
+        });
+        laneSpan.setStatus('ok');
+        laneSpan.end();
+      }
+      return results;
     } catch (error) {
+      laneSpan?.recordError(error);
+      laneSpan?.setStatus('error');
+      laneSpan?.end();
       return failed(error instanceof Error ? error.message : String(error));
     }
   }
@@ -2131,10 +2294,16 @@ export class LLMReviewEngine {
 
   private async executeLane(ctx: PromptContext, lane: ReviewLane): Promise<LLMReviewResult> {
     const startTime = Date.now();
+    const laneSpan = this.activeTelemetry()?.startSpan(SPAN_NAMES.reviewLane, {
+      kind: 'internal',
+      attributes: { 'code_analyzer.review.lane': lane },
+    });
 
     try {
       const promptFn = LANE_PROMPTS[lane];
       if (!promptFn) {
+        laneSpan?.setStatus('error', 'unknown review lane');
+        laneSpan?.end();
         return {
           filePath: ctx.filePath,
           lane,
@@ -2189,6 +2358,15 @@ export class LLMReviewEngine {
       }
       this.spend.costUsd += result.costUsd ?? 0;
 
+      if (laneSpan !== undefined) {
+        laneSpan.setAttributes({
+          'code_analyzer.review.parsed': parsedFindings.length,
+          'code_analyzer.review.kept': findings.length,
+          'code_analyzer.review.outcome': 'ok',
+        });
+        laneSpan.setStatus('ok');
+        laneSpan.end();
+      }
       return {
         filePath: ctx.filePath,
         lane,
@@ -2200,6 +2378,9 @@ export class LLMReviewEngine {
       };
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : String(err);
+      laneSpan?.recordError(err);
+      laneSpan?.setStatus('error', message);
+      laneSpan?.end();
       return {
         filePath: ctx.filePath,
         lane,
@@ -2279,6 +2460,12 @@ export class LLMReviewEngine {
    * offline over verdicts the pool paid for, because every candidate is present rather than only the survivors.
    */
   lastRanked: ReadonlyArray<RankedFinding> | null = null;
+
+  /**
+   * **The receipt of the host context block the last public review call injected**, or `null` when no provider was
+   * consulted. Holds counts, ids, the provider name and a hash - never the text.
+   */
+  lastHostContext: HostContextReceipt | null = null;
 
   private lastDropped = {
     invalidLine: 0,

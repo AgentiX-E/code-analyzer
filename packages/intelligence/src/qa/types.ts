@@ -11,6 +11,7 @@
 // prose, which is a result rather than a failure.
 
 import type { PoolEntry } from '../search/file-ranking.js';
+import type { ContextProvider, HostContextReceipt, Telemetry } from '@code-analyzer/core';
 import type { NodeLabel, RelationshipType } from '@code-analyzer/shared';
 
 /**
@@ -177,6 +178,12 @@ export interface AnswerResult {
    * two happened without parsing prose.
    */
   scope: ScopeReport | null;
+  /**
+   * **The receipt of the host context request, when a provider was consulted.** Absent when the caller supplied no
+   * provider, so "not asked" and "asked and empty" stay distinguishable. Holds counts, ids, the provider name and a
+   * hash of the injected text - never the text itself.
+   */
+  hostContext?: HostContextReceipt;
   /** Counts, so a page can report what the graph contributed without re-deriving it. */
   stats: {
     retrieved: number;
@@ -271,6 +278,18 @@ export interface AskOptions extends ContextOptions {
     /** How much each arm counts, keyed by name. **Absent means 1 for every arm.** */
     readonly weights?: Readonly<Record<string, number>>;
   };
+  /**
+   * **The optional host context provider.** When present, one bounded, untrusted `<host_context>` block is added to
+   * the answer prompt and its receipt is returned on `AnswerResult.hostContext`. Fail-open: a provider that throws,
+   * hangs or answers badly leaves the answer path unchanged and records the error through `telemetry`.
+   */
+  contextProvider?: ContextProvider;
+  /** Wall-clock ceiling for one host context request, in milliseconds. Defaults to 2000. */
+  contextTimeoutMs?: number;
+  /** Character budget for the injected host context block. Defaults to 2000. */
+  contextBudgetChars?: number;
+  /** The telemetry port; absent or disabled records nothing. */
+  telemetry?: Telemetry | undefined;
 }
 
 /** A decision about which repository a question is about. */
