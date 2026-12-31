@@ -391,8 +391,8 @@ importers:
         version: 6.2.0(graphql@17.1.0)(pino@10.4.0)
     devDependencies:
       '@graphql-tools/schema':
-        specifier: ^11.0.10
-        version: 11.0.10(graphql@17.1.0)
+        specifier: ^11.0.11
+        version: 11.0.11(graphql@17.1.0)
       typescript:
         specifier: ^6.0.3
         version: 6.0.3
@@ -978,20 +978,14 @@ packages:
     peerDependencies:
       graphql: ^16.0.0 || ^17.0.0
 
-  '@graphql-tools/merge@10.0.10':
-    resolution: {integrity: sha512-xtdL8VCbZGbnn2WsYFitkWi1xrnbVpCysovjaUCnZhR3j8pCiQ1KCMdDn8z9lOk+dzCJZpPlAvHr2kICvJ661Q==}
+  '@graphql-tools/merge@10.0.12':
+    resolution: {integrity: sha512-YRA38xLT4cALQxV53V+INzkZQDSGU+HGJTdZAtUOAjD/ZwiVrlR8t3F05f6a+LXHHHbp8yO338bsWkqGQlwgUg==}
     engines: {node: '>=22.18.0'}
     peerDependencies:
       graphql: ^16.0.0 || ^17.0.0
 
-  '@graphql-tools/schema@11.0.10':
-    resolution: {integrity: sha512-6jzkaird7rhFR9KDjUXFtGOuAGfOfcFdINCSp5X5AnodImEnC3CYj0+YauYBGmo6jW93lCuIxCKy8jDqzH/drg==}
-    engines: {node: '>=22.18.0'}
-    peerDependencies:
-      graphql: ^16.0.0 || ^17.0.0
-
-  '@graphql-tools/utils@13.2.3':
-    resolution: {integrity: sha512-QVM62avswur/KjQufsP2XMHw0JxIP60HK0vYOt9XMNzmhyO+QCwuutolivh5LE847blodInrfpIiwkVE4/tigw==}
+  '@graphql-tools/schema@11.0.11':
+    resolution: {integrity: sha512-UU+FdxyVWBYfvH01l6oQU3UjUhIqCtwbZEPVO1UThXpz/A9rSFpnORcmuLNEmWhS8diHW40uxlX76CALnHk5ug==}
     engines: {node: '>=22.18.0'}
     peerDependencies:
       graphql: ^16.0.0 || ^17.0.0
@@ -1001,11 +995,6 @@ packages:
     engines: {node: '>=22.18.0'}
     peerDependencies:
       graphql: ^16.0.0 || ^17.0.0
-
-  '@graphql-typed-document-node/core@3.2.0':
-    resolution: {integrity: sha512-mB9oAsNCm9aM3/SOv4YtBMqZbYj10R7dkq8byBqxGY/ncFwhf2oQzMV+LCRlWoDSEBJ3COiR1yeDvMtsoOsuFQ==}
-    peerDependencies:
-      graphql: ^0.8.0 || ^0.9.0 || ^0.10.0 || ^0.11.0 || ^0.12.0 || ^0.13.0 || ^14.0.0 || ^15.0.0 || ^16.0.0 || ^17.0.0
 
   '@graphql-typed-document-node/core@3.3.0':
     resolution: {integrity: sha512-crK4T0JUWj6LdSnXeSRgjXk3oJ36YfeTkJSDDjCv/K7n6gW9Nb+hzfzMaaJLuR3rQNduQQY8LywKILaK0UmWVQ==}
@@ -1479,7 +1468,6 @@ packages:
     resolution: {integrity: sha512-mPsUhunKKDih5O96Y6enDQyHc1SqBPlY1E/SfMWDM3EdJ95Z9CArPeCVwCCqbP45ljvivdEk8Fxn+SIb1rDAJQ==}
     cpu: [x64]
     os: [linux]
-    libc: [glibc]
 
   '@unrs/resolver-binding-linux-x64-musl@1.12.2':
     resolution: {integrity: sha512-azrt6+5ydLd8Vt210AAFis/lZevSfPw93EJRIJG+xPu4WCJ8K0kppCTpMyLPcKT7H15M4Jnt2tMp5bOvCkRC6A==}
@@ -4003,23 +3991,16 @@ snapshots:
       graphql: 17.1.0
       tslib: 2.9.1
 
-  '@graphql-tools/merge@10.0.10(graphql@17.1.0)':
+  '@graphql-tools/merge@10.0.12(graphql@17.1.0)':
     dependencies:
-      '@graphql-tools/utils': 13.2.3(graphql@17.1.0)
+      '@graphql-tools/utils': 13.2.4(graphql@17.1.0)
       graphql: 17.1.0
       tslib: 2.9.1
 
-  '@graphql-tools/schema@11.0.10(graphql@17.1.0)':
+  '@graphql-tools/schema@11.0.11(graphql@17.1.0)':
     dependencies:
-      '@graphql-tools/merge': 10.0.10(graphql@17.1.0)
-      '@graphql-tools/utils': 13.2.3(graphql@17.1.0)
-      graphql: 17.1.0
-      tslib: 2.9.1
-
-  '@graphql-tools/utils@13.2.3(graphql@17.1.0)':
-    dependencies:
-      '@graphql-typed-document-node/core': 3.2.0(graphql@17.1.0)
-      '@whatwg-node/promise-helpers': 2.0.2
+      '@graphql-tools/merge': 10.0.12(graphql@17.1.0)
+      '@graphql-tools/utils': 13.2.4(graphql@17.1.0)
       graphql: 17.1.0
       tslib: 2.9.1
 
@@ -4029,10 +4010,6 @@ snapshots:
       '@whatwg-node/promise-helpers': 2.0.2
       graphql: 17.1.0
       tslib: 2.9.1
-
-  '@graphql-typed-document-node/core@3.2.0(graphql@17.1.0)':
-    dependencies:
-      graphql: 17.1.0
 
   '@graphql-typed-document-node/core@3.3.0(graphql@17.1.0)':
     dependencies:
@@ -5409,7 +5386,7 @@ snapshots:
       '@envelop/instrumentation': 2.0.1
       '@graphql-hive/logger': 1.2.0(pino@10.4.0)
       '@graphql-tools/executor': 4.2.1(graphql@17.1.0)
-      '@graphql-tools/schema': 11.0.10(graphql@17.1.0)
+      '@graphql-tools/schema': 11.0.11(graphql@17.1.0)
       '@graphql-tools/utils': 13.2.4(graphql@17.1.0)
       '@graphql-yoga/subscription': 6.0.0
       '@whatwg-node/fetch': 0.12.1
