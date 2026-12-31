@@ -152,6 +152,7 @@ function makeServerConfig(): ServerConfig {
       attributes: {},
       metricDimensions: [],
       prometheus: { enabled: false },
+      snapshot: { enabled: false },
     },
   };
 }

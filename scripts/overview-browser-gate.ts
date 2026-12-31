@@ -5,7 +5,7 @@
 // the same-origin auth proxy, launches Chromium over the DevTools protocol and measures the Overview at desktop
 // and phone widths: the live numbers the server reports, the six lanes, the seven stages, the six quick actions,
 // every tab visible inside the viewport, the hero in two columns on desktop and stacked on a phone, and a real
-// pointer click to every one of the twelve tabs ending back on Overview. Console errors and requests beyond the
+// pointer click to every one of the thirteen tabs ending back on Overview. Console errors and requests beyond the
 // origin are counted across the whole session.
 //
 // **A missing browser is SKIPPED, never PASS.** If no Chromium/Chrome executable is found the record says
@@ -106,7 +106,7 @@ interface PhoneReading {
   readonly tileGrid: Box;
 }
 
-/** The twelve tabs in navigation order, each with the landmark its panel renders. */
+/** The thirteen tabs in navigation order, each with the landmark its panel renders. */
 const TAB_LANDMARKS: readonly { readonly label: string; readonly selector: string }[] = [
   { label: 'Overview', selector: '.overview' },
   { label: 'Graph', selector: '.graph-explorer' },
@@ -120,6 +120,7 @@ const TAB_LANDMARKS: readonly { readonly label: string; readonly selector: strin
   { label: 'Tools', selector: '.tool-workbench' },
   { label: 'Repo Groups', selector: '.repo-group-manager' },
   { label: 'HITL Review', selector: '.hitl-review-panel' },
+  { label: 'Telemetry', selector: '.telemetry-panel' },
 ];
 
 const RECORD_BOX = `(element) => {
@@ -376,6 +377,12 @@ async function startFixtureServer(): Promise<{
       port: 0,
       host: '127.0.0.1',
       logging: { enabled: false, level: 'silent', includeBody: false, pretty: false },
+      // **The Telemetry tab reads the server's own recorder**: the gate turns the bounded snapshot on and stamps one
+      // host dimension, so the tour proves the panel draws real recorded traffic rather than an empty state.
+      telemetry: {
+        snapshot: { enabled: true },
+        attributes: { 'deployment.environment': 'fixture' },
+      },
     },
   });
   await api.start();
@@ -556,10 +563,10 @@ export async function runOverviewBrowserGate(
     const landing = await evaluate<LandingReading>(chrome.cdp, sessionId, MEASURE_LANDING);
     const labels = landing.tabs.map((tab) => tab.text);
     const expectedLabels = TAB_LANDMARKS.map((tab) => tab.label);
-    checks['twelve-tabs-in-order'] =
-      labels.length === 12 && labels.every((label, index) => label === expectedLabels[index]);
+    checks['thirteen-tabs-in-order'] =
+      labels.length === 13 && labels.every((label, index) => label === expectedLabels[index]);
     checks['overview-active'] =
-      landing.tabs.length === 12 &&
+      landing.tabs.length === 13 &&
       landing.tabs.filter((tab) => tab.active).length === 1 &&
       landing.tabs[0]?.active === true;
     checks['hero-copy'] =
@@ -590,7 +597,7 @@ export async function runOverviewBrowserGate(
       landing.lanes.every((lane) => lane.hasOpen);
     checks['seven-stages'] = landing.stageCount === 7;
     checks['desktop-all-tabs-visible'] =
-      landing.tabs.length === 12 &&
+      landing.tabs.length === 13 &&
       landing.tabs.every((tab) => boxWithin(tab.rect, landing.innerWidth));
     if (landing.innerWidth <= 900) {
       checks['phone-hero-stacks'] = landing.tileGrid.top >= landing.copy.bottom - 1;
@@ -616,6 +623,8 @@ export async function runOverviewBrowserGate(
     let repoGroupCreated = false;
     let prReviewDocumented = false;
     let prReviewFilterLive = false;
+    let telemetryDocumented = false;
+    let telemetryFilterLive = false;
     for (let index = 0; index < TAB_LANDMARKS.length; index += 1) {
       const entry = TAB_LANDMARKS[index]!;
       const nth = `.tab-nav button:nth-of-type(${String(index + 1)})`;
@@ -763,6 +772,48 @@ export async function runOverviewBrowserGate(
           screenshots.push(file);
         }
       }
+      if (entry.label === 'Telemetry') {
+        // The panel reads `GET /api/v1/telemetry/snapshot` on mount and draws the server's recorded runs.
+        await waitUntil(
+          chrome.cdp,
+          sessionId,
+          "(() => { const text = document.querySelector('.telemetry-panel')?.textContent ?? ''; return text.includes('Host dimensions') && text.includes('code_analyzer.mcp.tool.calls'); })()",
+          'Telemetry panel showing the recorded span metrics',
+        );
+        telemetryDocumented = true;
+        // The populated panel first, then the same panel narrowed by the name filter.
+        if (options.screenshotDir !== undefined) {
+          const file = join(options.screenshotDir, 'telemetry.png');
+          await captureScreenshot(chrome.cdp, sessionId, file);
+          screenshots.push(file);
+        }
+        const typed = await evaluate<boolean>(
+          chrome.cdp,
+          sessionId,
+          `(() => {
+            const input = document.querySelector('input[aria-label="Filter by name"]');
+            const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
+            if (!input || !setter) return false;
+            setter.call(input, 'nothing-matches-this');
+            input.dispatchEvent(new Event('input', { bubbles: true }));
+            return true;
+          })()`,
+        );
+        if (typed) {
+          await waitUntil(
+            chrome.cdp,
+            sessionId,
+            "(document.querySelector('.telemetry-panel')?.textContent ?? '').includes('No span matches the filters.')",
+            'Telemetry panel filtered to no spans',
+          );
+          telemetryFilterLive = true;
+        }
+        if (options.screenshotDir !== undefined) {
+          const file = join(options.screenshotDir, 'telemetry-filtered.png');
+          await captureScreenshot(chrome.cdp, sessionId, file);
+          screenshots.push(file);
+        }
+      }
       visited.push(entry.label);
     }
     await pointerClick(chrome.cdp, sessionId, '.tab-nav button:nth-of-type(1)');
@@ -773,7 +824,7 @@ export async function runOverviewBrowserGate(
       'Overview after the tour',
     );
     checks['click-through-every-tab'] =
-      visited.length === 12 && visited.every((label, index) => label === expectedLabels[index]);
+      visited.length === 13 && visited.every((label, index) => label === expectedLabels[index]);
     checks['tour-returns-to-overview'] = true;
     checks['cross-repo-panel-live'] = crossRepoDocumented;
     checks['repo-groups-panel-live'] = repoGroupsDocumented;
@@ -781,6 +832,8 @@ export async function runOverviewBrowserGate(
     checks['cross-repo-search-live'] = crossRepoSearchLive;
     checks['repo-groups-create-live'] = repoGroupCreated;
     checks['pr-review-filter-live'] = prReviewFilterLive;
+    checks['telemetry-panel-live'] = telemetryDocumented;
+    checks['telemetry-filter-live'] = telemetryFilterLive;
 
     // Phone width: the header wraps, the hero stacks in one column, the tiles stack, nothing overflows.
     await chrome.cdp.send(
@@ -804,7 +857,7 @@ export async function runOverviewBrowserGate(
     checks['phone-viewport-width'] = phone.innerWidth <= 400;
     checks['no-horizontal-overflow-phone'] = phone.scrollWidth <= phone.innerWidth + 1;
     checks['phone-all-tabs-visible'] =
-      phone.tabs.length === 12 &&
+      phone.tabs.length === 13 &&
       phone.tabs.every((tab) => boxWithin(tab.rect, phone.innerWidth) && tab.rect.top >= -1);
     checks['phone-header-wraps'] = distinctRows(phone.tabs) >= 2;
     checks['phone-hero-stacks'] =

@@ -127,6 +127,7 @@ export type {
   OtelTelemetryOptions,
   OtelTracerLike,
   PrometheusTelemetrySinkOptions,
+  RecordedEvictions,
   RecordedEvent,
   RecordedSpan,
   RecordedSpanEvent,
@@ -152,16 +153,23 @@ export type {
 
 // Host context & feedback ports
 export {
+  CONFORMANCE_PROBE_PREFIX,
+  DEFAULT_CONFORMANCE_TIMEOUT_MS,
   DEFAULT_HOST_CONTEXT_BUDGET_CHARS,
   DEFAULT_HOST_CONTEXT_TIMEOUT_MS,
   EMPTY_CONTEXT,
   NOOP_CONTEXT_PROVIDER,
   NOOP_EXPERIENCE,
   NOOP_FEEDBACK_SINK,
+  checkContextProvider,
+  checkFeedbackSink,
   renderHostContextBlock,
   resolveHostContext,
 } from './context/index.js';
 export type {
+  ConformanceCheck,
+  ConformanceOptions,
+  ConformanceReport,
   ContextProvider,
   ContextRequest,
   ContextResult,

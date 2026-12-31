@@ -20,6 +20,7 @@ import type {
   TelemetryDiagnostics,
   TelemetryEventLevel,
   TelemetryMode,
+  TelemetrySink,
   TelemetrySpan,
   TelemetrySpanOptions,
   ValidationRecord,
@@ -46,6 +47,19 @@ export interface RecordingTelemetryOptions {
   maxPoints?: number;
   /** Default 10 000. */
   maxEvents?: number;
+  /**
+   * Optional fan-out: every recorded span, point and event is also handed to this sink, so a deployment can keep a
+   * bounded snapshot and still expose a Prometheus scrape from the same port. A sink callback that throws is
+   * counted in `sinkErrors` and never surfaces as a product error.
+   */
+  sink?: TelemetrySink;
+}
+
+/** How many entries a ring buffer has evicted since the recorder was created, by family. */
+export interface RecordedEvictions {
+  readonly spans: number;
+  readonly points: number;
+  readonly events: number;
 }
 
 /** A snapshot of what a `RecordingTelemetry` holds, copied so callers cannot mutate the buffers. */
@@ -54,11 +68,16 @@ export interface TelemetrySnapshot {
   readonly points: readonly MetricPoint[];
   readonly events: readonly RecordedEvent[];
   readonly diagnostics: TelemetryDiagnostics;
+  readonly evicted: RecordedEvictions;
 }
 
-function pushBounded<T>(buffer: T[], item: T, max: number): void {
+function pushBounded<T>(buffer: T[], item: T, max: number): boolean {
   buffer.push(item);
-  while (buffer.length > max) buffer.shift();
+  if (buffer.length > max) {
+    buffer.shift();
+    return true;
+  }
+  return false;
 }
 
 /**
@@ -70,6 +89,7 @@ export class RecordingTelemetry implements Telemetry {
   readonly points: MetricPoint[] = [];
   readonly events: RecordedEvent[] = [];
   private readonly state: DiagnosticsState = createDiagnostics();
+  private readonly ringEvictions = { spans: 0, points: 0, events: 0 };
   private readonly core: CoreTelemetry;
 
   constructor(options: RecordingTelemetryOptions = {}) {
@@ -86,11 +106,32 @@ export class RecordingTelemetry implements Telemetry {
     const maxPoints = options.maxPoints ?? RECORDED_RING_DEFAULTS.maxPoints;
     const maxEvents = options.maxEvents ?? RECORDED_RING_DEFAULTS.maxEvents;
 
+    const sink =
+      options.sink !== null && typeof options.sink === 'object' ? options.sink : undefined;
+    // **A thunk, not a stored method**: `sink.metric` read off the object and called detached would lose `this`
+    // for a class-based sink such as the Prometheus bridge, and that is a call that throws for the wrong reason.
+    const forward = (send: () => void): void => {
+      try {
+        send();
+      } catch {
+        this.state.sinkErrors += 1;
+      }
+    };
+
     const backend: TelemetryBackend = {
       startSpan: (init: SpanInit) =>
-        new LiveSpan(init, (span) => pushBounded(this.spans, span, maxSpans)),
-      metric: (point: MetricPoint) => pushBounded(this.points, point, maxPoints),
-      event: (event: RecordedEvent) => pushBounded(this.events, event, maxEvents),
+        new LiveSpan(init, (span) => {
+          if (pushBounded(this.spans, span, maxSpans)) this.ringEvictions.spans += 1;
+          forward(() => sink?.span?.(span));
+        }),
+      metric: (point: MetricPoint) => {
+        if (pushBounded(this.points, point, maxPoints)) this.ringEvictions.points += 1;
+        forward(() => sink?.metric?.(point));
+      },
+      event: (event: RecordedEvent) => {
+        if (pushBounded(this.events, event, maxEvents)) this.ringEvictions.events += 1;
+        forward(() => sink?.event?.(event));
+      },
     };
 
     this.core = new CoreTelemetry({
@@ -159,10 +200,11 @@ export class RecordingTelemetry implements Telemetry {
       points: [...this.points],
       events: [...this.events],
       diagnostics: this.diagnostics(),
+      evicted: { ...this.ringEvictions },
     };
   }
 
-  /** Empty the buffers; diagnostics keep counting. */
+  /** Empty the buffers; diagnostics and eviction counts keep counting. */
   reset(): void {
     this.spans.length = 0;
     this.points.length = 0;

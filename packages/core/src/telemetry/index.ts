@@ -24,6 +24,7 @@ export { NOOP_SPAN, NOOP_TELEMETRY, NoopTelemetry } from './noop.js';
 export {
   RECORDED_RING_DEFAULTS,
   RecordingTelemetry,
+  type RecordedEvictions,
   type RecordingTelemetryOptions,
   type TelemetrySnapshot,
 } from './recording.js';

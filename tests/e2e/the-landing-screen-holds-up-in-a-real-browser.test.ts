@@ -1,7 +1,7 @@
 // The user story: a reader opens the product and lands on the Overview first screen. In a real browser the hero
 // reads the server's own health, version, environment and live counts (12 nodes, 19 call edges, 3 files, 9 MCP
 // tools in 3 categories), six quick actions, six capability lanes and seven answer stages fit the viewport at
-// desktop and phone widths, every one of the twelve tabs survives a real pointer click and returns to the
+// desktop and phone widths, every one of the thirteen tabs survives a real pointer click and returns to the
 // Overview, and the three panels wired in section 432 are driven with real pointer events (a typed cross-repo
 // search, a created repo group, a severity filter on the PR review) as well as the whole session raising zero
 // console errors and zero external requests.
@@ -34,7 +34,7 @@ const TSX = join(ROOT, 'node_modules', '.bin', 'tsx');
 const SCRIPT = join(ROOT, 'scripts', 'overview-browser-gate.ts');
 
 describe('the landing screen in a real browser', () => {
-  it('measures the Overview at two widths and clicks through all twelve tabs', (context) => {
+  it('measures the Overview at two widths and clicks through all thirteen tabs', (context) => {
     const screenshotDir = mkdtempSync(join(tmpdir(), 'landing-e2e-shots-'));
     try {
       const result = spawnSync(TSX, [SCRIPT, '--json', '--screenshots', screenshotDir], {
@@ -60,7 +60,7 @@ describe('the landing screen in a real browser', () => {
       expect(record.browser?.name).toBeTruthy();
       expect(Object.values(record.checks).every(Boolean)).toBe(true);
       for (const check of [
-        'twelve-tabs-in-order',
+        'thirteen-tabs-in-order',
         'overview-active',
         'hero-copy',
         'status-pill-online',
@@ -79,6 +79,8 @@ describe('the landing screen in a real browser', () => {
         'cross-repo-search-live',
         'repo-groups-create-live',
         'pr-review-filter-live',
+        'telemetry-panel-live',
+        'telemetry-filter-live',
         'phone-viewport-width',
         'no-horizontal-overflow-phone',
         'phone-all-tabs-visible',
@@ -105,6 +107,7 @@ describe('the landing screen in a real browser', () => {
         'Tools',
         'Repo Groups',
         'HITL Review',
+        'Telemetry',
       ]);
       expect(record.consoleErrors).toBe(0);
       expect(record.externalRequests).toBe(0);
@@ -115,6 +118,8 @@ describe('the landing screen in a real browser', () => {
         'landing-phone.png',
         'pr-review.png',
         'repo-groups.png',
+        'telemetry-filtered.png',
+        'telemetry.png',
       ]);
       for (const file of readdirSync(screenshotDir)) {
         expect(statSync(join(screenshotDir, file)).size).toBeGreaterThan(10_000);

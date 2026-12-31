@@ -256,18 +256,19 @@ a register that only lists what exists cannot be used to decide what to build.**
 | 197 | **A reviewer can have the reading prompt show the pull request's title behind an off-by-default switch from the agent, the command and the harness, and a researcher can read it pre-registered before one fresh paid single-pass folded budget-7 draw and its independent repeat are bought** | Intelligence (review agent `title`, CLI `--agent-title`, harness `agent_title`), Evaluation (`docs/EVAL-CONTRACT.md` §421–§424), CI (`martian-harness.yml`, `martian-agent-title-draw.yml`, `martian-agent-title-repeat.yml`) | O (no competitor or public harness prices a prompt-side title input from committed draws and gates the default on a fresh paid arm) | `the-title-is-shown-only-when-asked` (6), `the-title-prompt-is-one-knob` (6), `the-title-repeat-is-read-against-its-pre-registered-rule` (5) | `the-pull-request-title-reaches-the-review-prompt` (3), `the-title-repeat-rebuilds-from-its-committed-files` (7) | DONE (§421 pre-registration; §422 reading; §423–§424 independent repeat; §425 default move) — R-355/R-356. `ReviewAgent` option `title` (default false in `BASELINE_AGENT_OPTIONS` and `SHIPPED_AGENT_OPTIONS`) puts a normalised `<pull_request_title>` block above the changed-file list in every group prompt when `review({ title })` supplies one; a missing or blank title adds nothing and the option-off prompt is byte for byte the measured one. CLI `--agent-title` reads the title through `getPR` only when asked, and the harness `agent_title` switch records `configuration.agentTitle` and carries `agentTitle` into the field record. §420 opened the title at $0 (title-only missed goldens 8/8/9 against credits 2/4/5) and §421 pre-registers the one fresh paid draw (R-336 inputs except `agent_title: on`) at a $4 ceiling. The §421 fresh draw (run `51927222391`, artifact `17905344568`) read 171 comments / 71 true positives → all-173 F1 **0.4128** and Core-158 F1 **0.4073** against floors 0.3858 / 0.3735 → `title-floor-cleared` at $1.184366, the first single-pass folded budget-7 draw to clear both floors; the title prompt is a default-move candidate pending an independent repeat. The §423 independent repeat (run `51937229397`, artifact `17910077297`) read 172 comments / 70 true positives → all-173 F1 **0.4058** and Core-158 F1 **0.4061** against floors 0.3858 / 0.3735 → `title-repeat-cleared` at $0.972253; both floors clear again, so the pre-registered default move executed exactly as written (§425): `SHIPPED_AGENT_OPTIONS.title = true` (baseline keeps `false`, divergence `['allowOffDiff', 'title']`), `review pr --agent` reads the title by default with `--no-agent-title` to turn it off, `MARTIAN_AGENT_TITLE` and the workflow `agent_title` default `on`, and explicit `off` still reproduces the pre-title prompt byte for byte; no floor or target moves. |
 
 | 204 | **An operator can turn telemetry on and get the same answers: every refused model answer is counted under one feature/validator/reason vocabulary, `GET /metrics` exposes the recorded tool calls and per-language file outcomes as Prometheus text only when switched on, a tool call joins an incoming `traceparent`, health carries the port's error count, and the CLI honours `CODE_ANALYZER_TELEMETRY`** | core telemetry, server, MCP, CLI, intelligence | O (OpenTelemetry GenAI guidance covers LLM calls, but no competitor in this register ships a vendor-neutral port with a default-off Prometheus bridge and a bounded refusal taxonomy) | `a-refused-answer-is-counted-in-one-vocabulary`, `telemetry-wiring-keeps-metrics-off-until-asked`, `telemetry-tool-call-spans`, `prometheus-sink`, `telemetry-from-env`, `files-processed-carry-language-and-outcome`, `prometheus-sink` (9) | `a-deployment-turns-telemetry-on-without-changing-its-answers` | DONE (§441) — R-373. Remaining W3 parse sites (`adjudicator`, `falsifier`, `merge`, `synthesize`, `crosscheck`, `rerank`, `query-expansion`, `review-agent`) record through one classifier (`invalid-json`/`shape`/`empty`); `pipeline.files.processed` counts every parsed/failed/unsupported file by language; the MCP server and the HTTP tool route record `mcp.tool` spans and counters; `/metrics` is a 404 unless `telemetry.prometheus.enabled`; `createServer` accepts a host port. No prompt, default, floor or ranking moved; ¥0. |
+| 205 | **A reviewer and an operator can read back what the engine actually recorded: `GET {apiPrefix}/telemetry/snapshot` returns the bounded recorder's spans, metric points, events, evictions and sink-error count, the web Telemetry tab draws it with host-dimension chips, trace-grouped runs, aggregated metric rows and name/attribute filters, and a host can check its own `ContextProvider` / `FeedbackSink` against the port contract from outside this repository** | core telemetry + context, server, web | O (no competitor in this register ships a vendor-neutral telemetry port with a snapshot read-back, a host-port conformance suite and a dashboard tab over the engine's own record) | `conformance.test.ts`, `recording-fanout.test.ts`, `telemetry-snapshot-reads-the-recorder.test.ts`, `telemetry-api.test.ts`, `telemetry-panel.test.tsx` | `the-telemetry-panel-reads-the-servers-own-record`, `the-landing-screen-holds-up-in-a-real-browser` | DONE (§442) — R-374. `telemetry.snapshot.enabled` (off by default) makes the server's port a `RecordingTelemetry` that also fans out to the Prometheus sink, so `/metrics` and the snapshot describe one stream; the route is always registered and answers 200 with `recording: false` when no recorder answers; `?limit=` defaults to 500 and clamps to 1..2000 while `totals` and `evicted` stay full-buffer; the recorder counts sink fan-out failures and ring evictions (kept across `reset()`); `checkContextProvider` (6 rules) and `checkFeedbackSink` (4 rules) let a host assert the port contract against real microglia; the dashboard gains its 13th tab and the browser gate asserts 13 tabs in order plus the live panel and filter. No default, floor, prompt or ranking moved; ¥0. |
 ---
 
 ## 7. Coverage, counted
 
 |                             | rows | share |
 | --------------------------- | ---: | ----: |
-| `DONE`                      |  200 |  98 % |
+| `DONE`                      |  201 |  98 % |
 | `PART`                      |    4 |   2 % |
 | `NONE`                      |    0 |   0 % |
-| **with an end-to-end case** |  204 | 100 % |
-| **with a unit case**        |  204 | 100 % |
-| **`O` ours-only**           |  181 |  89 % |
+| **with an end-to-end case** |  205 | 100 % |
+| **with a unit case**        |  205 | 100 % |
+| **`O` ours-only**           |  182 |  89 % |
 | **`P` public**              |   23 |  11 % |
 | **`C` competitor-only**     |    0 |   0 % |
 
@@ -281,8 +282,8 @@ stories are complete — #32 closes story 5 (§415) — and the four open `PART`
 | 3. As an agent, I want one answer from whichever surface I ask                             |   14 |   14 |    0 |  11 |   3 |   0 |  14 |   14 |
 | 4. As a platform owner, I want several repositories and several languages                  |   16 |   16 |    0 |  12 |   4 |   0 |  16 |   16 |
 | 5. As a security owner, I want to know what the code exposes                               |    5 |    5 |    0 |   1 |   4 |   0 |   5 |    5 |
-| 6. As a researcher, I want every number to be reproducible and every difference to be real |  139 |  136 |    3 | 135 |   4 |   0 | 139 |  139 |
-| **total**                                                                                  |  204 |  200 |    4 | 181 |  23 |   0 | 204 |  204 |
+| 6. As a researcher, I want every number to be reproducible and every difference to be real |  140 |  137 |    3 | 136 |   4 |   0 | 140 |  140 |
+| **total**                                                                                  |  205 |  201 |    4 | 182 |  23 |   0 | 205 |  205 |
 
 **The four open rows are named rather than counted**: #51
 (the reviewer lane, built and dispatched and **refused as a default** in §165 because it did not clear its own bar),
@@ -300,14 +301,14 @@ against 327** (1.2 %), precision equal to or above the reference tool on every c
 
 **Story 5 has one ours-only capability — the browser Dead Code panel (row 195, §419)** — and the rest of the story is
 a fact about the field rather than about this repository: static application-security testing is the one area where every
-serious competitor ships the same promise. It is recorded so the next round does not read 180 ours-only as "nothing is left".
+serious competitor ships the same promise. It is recorded so the next round does not read 182 ours-only as "nothing is left".
 
-**Counted, not estimated**: two hundred and four rows, and **the two case rows are counted by the stricter of the two rules** - a
+**Counted, not estimated**: two hundred and five rows, and **the two case rows are counted by the stricter of the two rules** - a
 cell that names a file in backticks, which is the rule the test beside the renderer applies - while the page's tile counts
-every cell that is not `—` (204 end-to-end, 204 unit; the stricter count is 204 and 204). The two rules now differ by zero on end-to-end and zero on unit,
+every cell that is not `—` (205 end-to-end, 205 unit; the stricter count is 205 and 205). The two rules now differ by zero on end-to-end and zero on unit,
 they are both true, and **writing down which rule produces
 which is the point**: the previous block said `41` end-to-end and `21` unit cases while the stricter count was `44` and `27`,
-because the prose was typed by hand and drifted every round a row was added. **The interesting number is the last pair**: 181 capabilities no competitor in this register ships, against 0 that only
+because the prose was typed by hand and drifted every round a row was added. **The interesting number is the last pair**: 182 capabilities no competitor in this register ships, against 0 that only
 a competitor ships (down from 1 — R-191/§197 moved #32 from `C` to `P`: the last "competitor-only" row was dead-code
 precision, whose sole stated gap — ioredis recall 0 — was a false oracle positive, not a product gap; R-187/§193 had
 earlier moved #33 from `C` to `P` by pricing the cross-service HTTP-taint join).

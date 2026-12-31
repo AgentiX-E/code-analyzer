@@ -38011,3 +38011,122 @@ adjudicator's reader (`verdict.ts`) is counted at its caller. A host-supplied te
 server's `/metrics` route renders only the server's own sink when a host port overrides it.
 
 **6. Cost.** $0 — no LLM call; every test is local and deterministic (HTTP inject and in-memory MCP transport).
+
+### 442 R-374 (2026-12-31): W5 port conformance + microglia adapter reference; W7 telemetry snapshot route + web Telemetry tab
+
+**1. What was built.** Two work packages of the R-369 design, each self-contained and with no
+product default changed: W5 (host-port conformance and the microglia reference adapter) and W7 (a
+snapshot read-back route and the dashboard's Telemetry tab).
+
+_W5 — host-port conformance (`packages/core/src/context/conformance.ts`, exported from
+`@code-analyzer/core`)._ `checkContextProvider(provider, { timeoutMs })` runs six probe rules —
+`named` (1..64 chars of `A-Z a-z 0-9 . _ : -`), `answers-within-timeout` (a timeout-race call returning
+a string `text` and an array `ids`), `respects-budget` (64-character and 0-character budgets),
+`ids-are-non-empty-strings`, `ids-cite-text` and `provider-matches-name` — and
+`checkFeedbackSink(sink, { timeoutMs })` runs four: `named`, `accepts-minimal-event`,
+`accepts-every-kind` (all six `FeedbackKind`s, one failing detail naming the kind) and
+`idempotent-redelivery`. Both return `{ port, name, checks: { name, passed, detail }[], passed }` and
+never throw on a misbehaving adapter. Every probe carries the `conformance:` prefix on its task,
+task id and idempotency keys (`CONFORMANCE_PROBE_PREFIX = 'conformance'`,
+`DEFAULT_CONFORMANCE_TIMEOUT_MS = 2000`), so a host can filter them out or run the suite on a
+throwaway store. `docs/integration/MICROGLIA.md` is the host-side reference: the adapter
+(`createMicrogliaAdapter` — `ContextProvider` over `mg.recall` with the code-analyzer-to-microglia
+scope mapping `repository→domain`, `language→field`, `lens→intent`; `FeedbackSink` over
+`openTask`/`begin`/`complete` and all six feedback kinds with idempotency-key dedupe), the host-rule
+table (taskId identity, `complete` before feedback, sequential attempts, activation thresholds
+8/17/2, asymmetric scope matching, recall after a failure, scheduler-only `distill`/`curate`,
+erasure via `forget`), the per-kind payload conventions, and the pre-registered pilot template
+(feedback source, closed `reasonCode` list, ≥ 40 distinct tasks stop rule, primary endpoint with
+exact McNemar / paired bootstrap, guardrails, promotion rule, ¥0). **No microglia import or
+dependency exists in this repository** — `gate:telemetry-deps` checks it (12 manifests, 1,520 source
+files) — and the adapter was exercised against real `@agentix-e/microglia@1.0.0` (commit
+`edf3438513a302a6574a01239b015a33e7a60d8b`) in a host workspace: both conformance reports passed
+(6/6 context, 4/4 feedback; store after the sink probes 8 events / 1 run), and a loop of three
+`clarification` events on three distinct tasks distilled to one active `lexicon` rule, recalled as
+a 431-character pack with one id at budget 1200 and as `''` with no id at budget 80; the context
+checks passed again on the populated store.
+
+_W7 — snapshot read-back (`packages/core/src/telemetry/recording.ts`,
+`packages/server/src/routes/telemetry.ts`, `packages/server/src/http-server.ts`,
+`packages/server/src/server-config.ts`)._ `RecordingTelemetry` accepts an optional
+`RecordingTelemetryOptions.sink` fan-out (a thunk call, so a class-based sink keeps `this`; a
+throwing sink increments `state.sinkErrors`) and counts ring evictions per family in
+`TelemetrySnapshot.evicted` (`{ spans, points, events }`, kept across `reset()`). `ServerConfig.telemetry`
+gains `snapshot: { enabled }` (default `false`); switching it on implies `mode: 'all'` when neither
+`mode` nor `enabled` asked for anything else, and makes the server's port a `RecordingTelemetry`
+that also feeds the Prometheus sink, so `GET /metrics` and the snapshot describe the same traffic.
+`GET {apiPrefix}/telemetry/snapshot` is always registered and answers 200 with
+`{ enabled, recording, attributes, diagnostics, limit, totals, evicted, spans, points, events }`;
+`?limit=` defaults to 500 and clamps to 1..2000 (`Math.floor`), `totals` reports the full buffers,
+and a port with no recorder answers `recording: false` with empty arrays. `ServerOptions.telemetry`
+is still honoured: a host `RecordingTelemetry` is read by the same route.
+
+_W7 — web Telemetry tab (`packages/web/src/components/TelemetryPanel.tsx`,
+`packages/web/src/api/telemetry.ts`, `tabs.ts`, `App.tsx`, `overview.ts`, `styles.css`)._ The
+dashboard gains its 13th tab, `Telemetry`: host-dimension chips, five counters (spans, metric
+points, events, evicted from the ring, sink errors), runs grouped by trace id with trace chips
+(active state, `error` marker), span status badges (an absent status renders `unset`), event and
+metric sections, and name / attribute-key / attribute-value filters with explicit empty states. A
+non-recording server is explained as a switch (`telemetry.snapshot.enabled`) or an env setting
+(`CODE_ANALYZER_TELEMETRY=all`) rather than a failed request. The client validates the response
+shape and throws `TelemetryApiError(status, message)` on a non-OK or malformed answer. The panel
+makes no external call: the request is same-origin to the snapshot route.
+
+**2. The measurement.** No model call and no benchmark re-read: AACR F1 0.4081 (P 0.4930 / R 0.3481)
+against floor 0.3739 and same-LLM competitor 0.2144; Martian all-173 P 0.4070 / R 0.4046 / F1 0.4058,
+Core-158 P 0.3895 / R 0.4241 / F1 0.4061 against floors 0.3858 / 0.3735 and same-LLM competitor
+0.2591; EMSE 0.9827 vs 0.8671. No default, floor, feature flag, prompt or target moved.
+
+**3. Cases.** `packages/core/src/context/__tests__/conformance.test.ts` **17** (in-memory provider
+and sink positives, `NOOP_EXPERIENCE` positives, every negative control per rule: unsafe name,
+non-string name, non-Error rejection, timeout, malformed result, over-budget and zero-budget
+violations, empty/typed ids, ids without text, mismatched provider, sink name, one kind failing,
+duplicate key rejection, all-rejected idempotency, timeout);
+`packages/core/src/telemetry/__tests__/recording-fanout.test.ts` **5** (fan-out equivalence with
+the buffer, throwing sink counted and buffer kept, partial/non-object sink, eviction counts kept
+across `reset()`, real `PrometheusTelemetrySink` fan-out);
+`packages/server/src/__tests__/telemetry-snapshot-reads-the-recorder.test.ts` **8** (nine
+`parseSnapshotLimit` cases, off → 200 `recording: false`, snapshot on with attributes and totals,
+`?limit=1` clamps the response but not `totals`, snapshot + Prometheus on one recorder, host
+`RecordingTelemetry`, `createTelemetry` without a recorder, a minimal port without
+`diagnostics`); web `telemetry-api.test.ts` **6** (limit, default 500, `VITE_API_BASE`, empty env
+fallback, non-OK `TelemetryApiError`, four malformed bodies); web `telemetry-panel.test.tsx`
+**18** (eight pure helpers including duration scales, bar width, metric aggregation, trace
+grouping; mount with chips, counters, `unset` badge, metric rows and events; trace selection and
+refresh; filters including empty states; empty recording; telemetry off vs on-but-not-recording;
+pending/error states); E2E `the-telemetry-panel-reads-the-servers-own-record.test.ts` **1** (a real
+server with the shipped registry: a `POST /api/v1/tools/call` carrying a `traceparent` appears in
+the snapshot as an `mcp.tool` span with the caller's trace and parent ids, the tool attributes and
+an `ok` status plus one `code_analyzer.mcp.tool.calls` point at value 1; a silent server answers
+the same tool list byte-identically and its snapshot is `{enabled:false, recording:false}`); the
+landing-screen E2E and the browser gate (`scripts/overview-browser-gate.ts`) assert 13 tabs in
+order (`thirteen-tabs-in-order`) and two new live checks (`telemetry-panel-live`,
+`telemetry-filter-live`) with `telemetry.png` and `telemetry-filtered.png` screenshots. 55 new
+tests; `docs/CONFIGURATION.md` gains the snapshot route and recorder section,
+`docs/integration/MICROGLIA.md` is new, `benchmarks/verify-claims.json` re-scanned to 136
+documents.
+
+**4. Gates.** `pnpm test:coverage` **1,395 files passed / 6 skipped (1,401)**, **26,270 tests passed
+/ 56 skipped (26,326)**, lines 54,767/54,898 99.8 % · branches 39,474/40,189 98.2 % · functions
+8,987/9,004 99.8 % · statements 61,686/62,011 99.5 %; `coverage:per-file` 557 files checked, 19
+skipped, 1 recorded floor, all ≥ 95 % (new: `context/conformance.ts`, `routes/telemetry.ts`,
+`recording.ts` 100/100/100/100; web package suite 20 files / 354 tests, `api/telemetry.ts`,
+`components/TelemetryPanel.tsx`, `overview.ts`, `tabs.ts` 100/100/100/100); `pnpm build` 11/11;
+`npx turbo typecheck --force` 18/18; `typecheck:tests:ratchet` 0; `lint:ratchet` 357 files / 5,203
+findings / 26 improved / no new; Prettier clean; `gate:wiring`, `gate:telemetry-deps` 12 manifests
+1,520 files, `gate:actions`, `gate:permissions`, `gate:corpus`, `gate:targets`, `docs:numbers`
+2,814 figure lines, `docs:status`, `docs:code-sync`, `docs:cli-gate`, `coverage:exclusions` (6
+entries, 0 `v8 ignore`) green; `dead-code-gate` holds 12 corpora; browser gate status `pass`
+30/30 checks, 7 screenshots. Module counts move to core 62, server 33, web 33. Register **205 rows
+/ 201 DONE / 4 PART / 0 NONE, 182 O / 23 P / 0 C, strict unit 205 / strict E2E 205** (new row
+205; page regenerated at 365,145 bytes).
+
+**5. What did not move.** No prompt, default, feature flag, benchmark floor or target changed.
+With `telemetry.snapshot.enabled` off and no host `RecordingTelemetry`, the server's port is the
+same `createTelemetry` it was, and the snapshot route only reads. The web tab is read-only and
+makes no external request (browser gate `no-external-requests`). `FeedbackSink` is still never
+called by the engine.
+
+**6. Cost.** $0 — no LLM call; every test is local and deterministic (loopback sockets, injected
+HTTP, in-memory transport), and the microglia verification ran in a host workspace with the
+deterministic rule interpreter.

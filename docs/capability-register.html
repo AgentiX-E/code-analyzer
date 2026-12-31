@@ -62,20 +62,20 @@
   point — a row without one is not accepted, whatever its unit coverage, because the last three defects here were joins
   between components that each passed their own tests.</p>
   <ul class="tiles">
-    <li><b>204</b><span>capabilities</span></li>
-    <li><b>200</b><span>done</span></li>
+    <li><b>205</b><span>capabilities</span></li>
+    <li><b>201</b><span>done</span></li>
     <li><b>4</b><span>partial</span></li>
     <li><b>0</b><span>not built</span></li>
-    <li><b>204</b><span>with an end-to-end case</span></li>
-    <li><b>181</b><span>ours only</span></li>
+    <li><b>205</b><span>with an end-to-end case</span></li>
+    <li><b>182</b><span>ours only</span></li>
     <li><b>0</b><span>competitor only</span></li>
   </ul>
 </header>
 <nav>
-  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">204</span></button>
+  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">205</span></button>
   <button data-filter="NONE" aria-pressed="false">Not built <span style="opacity:.6">0</span></button>
   <button data-filter="PART" aria-pressed="false">Partial <span style="opacity:.6">4</span></button>
-  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">200</span></button>
+  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">201</span></button>
   <button data-filter="C" aria-pressed="false">Competitor only <span style="opacity:.6">0</span></button>
   <button data-filter="no-e2e" aria-pressed="false">No end-to-end case <span style="opacity:.6">0</span></button>
   <input id="q" type="search" placeholder="filter by capability, file or surface" aria-label="filter">
@@ -742,9 +742,9 @@
     </table>
   </section>
   <section>
-    <h2>researcher, I want every number to be reproducible and every difference to be real<span class="count">139</span></h2>
+    <h2>researcher, I want every number to be reproducible and every difference to be real<span class="count">140</span></h2>
     <p class="mix">
-      <span class="mine">ours-only 135</span>
+      <span class="mine">ours-only 136</span>
       <span class="public">public 4</span>
       <span class="rival">competitor-only 0</span>
       <span class="ok">every row has an end-to-end case</span>
@@ -2003,6 +2003,15 @@
         <td class="proof"><code>a-deployment-turns-telemetry-on-without-changing-its-answers</code></td>
         <td><span class="state DONE">DONE</span></td>
         <td class="why">DONE (§441) — R-373. Remaining W3 parse sites (adjudicator, falsifier, merge, synthesize, crosscheck, rerank, query-expansion, review-agent) record through one classifier (invalid-json/shape/empty); pipeline.files.processed counts every parsed/failed/unsupported file by language; the MCP server and the HTTP tool route record mcp.tool spans and counters; /metrics is a 404 unless telemetry.prometheus.enabled; createServer accepts a host port. No prompt, default, floor or ranking moved; ¥0.</td>
+      </tr>
+      <tr data-state="DONE" data-who="O" data-e2e="true">
+        <td class="id">205</td>
+        <td class="cap">A reviewer and an operator can read back what the engine actually recorded: GET {apiPrefix}/telemetry/snapshot returns the bounded recorder's spans, metric points, events, evictions and sink-error count, the web Telemetry tab draws it with host-dimension chips, trace-grouped runs, aggregated metric rows and name/attribute filters, and a host can check its own ContextProvider / FeedbackSink against the port contract from outside this repository<span class="surface">core telemetry + context, server, web</span></td>
+        <td><span class="tag O">ours only</span></td>
+        <td class="proof"><code>conformance.test.ts, recording-fanout.test.ts, telemetry-snapshot-reads-the-recorder.test.ts, telemetry-api.test.ts, telemetry-panel.test.tsx</code></td>
+        <td class="proof"><code>the-telemetry-panel-reads-the-servers-own-record, the-landing-screen-holds-up-in-a-real-browser</code></td>
+        <td><span class="state DONE">DONE</span></td>
+        <td class="why">DONE (§442) — R-374. telemetry.snapshot.enabled (off by default) makes the server's port a RecordingTelemetry that also fans out to the Prometheus sink, so /metrics and the snapshot describe one stream; the route is always registered and answers 200 with recording: false when no recorder answers; ?limit= defaults to 500 and clamps to 1..2000 while totals and evicted stay full-buffer; the recorder counts sink fan-out failures and ring evictions (kept across reset()); checkContextProvider (6 rules) and checkFeedbackSink (4 rules) let a host assert the port contract against real microglia; the dashboard gains its 13th tab and the browser gate asserts 13 tabs in order plus the live panel and filter. No default, floor, prompt or ranking moved; ¥0.</td>
       </tr>
       </tbody>
     </table>

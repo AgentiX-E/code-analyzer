@@ -72,6 +72,7 @@ export function createTestContext(store?: InMemoryGraphStore): GraphQLContext {
         attributes: {},
         metricDimensions: [],
         prometheus: { enabled: false },
+        snapshot: { enabled: false },
       },
     },
     startTime: Date.now(),

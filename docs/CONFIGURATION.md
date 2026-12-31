@@ -451,17 +451,38 @@ object in the reply is `invalid-json`, an object that parsed but was refused is 
 behaviour is unchanged.
 
 **Server wiring (optional, off by default).** `ServerConfig.telemetry` accepts `enabled`, `mode`, `attributes`,
-`metricDimensions` and `prometheus.enabled` (default `false`). The environment contract fills whatever the
-programmatic config leaves unset. `GET /metrics` (roots path `/metrics`, Prometheus text 0.0.4) is registered only
-when `prometheus.enabled` is true; turning it on also records metrics so the route has something to expose.
-`POST {apiPrefix}/tools/call` starts an `mcp.tool` server span and joins the caller's trace when the request
-carries a `traceparent` header, recording `mcp.tool.calls` / `mcp.tool.duration` with `{tool, outcome}`. The MCP
-server (`CodeAnalyzerMCPServer`) records the same span and metrics when constructed with `telemetry`. The health
+`metricDimensions`, `prometheus.enabled` and `snapshot.enabled` (both default `false`). The environment contract
+fills whatever the programmatic config leaves unset. `GET /metrics` (roots path `/metrics`, Prometheus text 0.0.4)
+is registered only when `prometheus.enabled` is true; turning it on also records metrics so the route has something
+to expose. `POST {apiPrefix}/tools/call` starts an `mcp.tool` server span and joins the caller's trace when the
+request carries a `traceparent` header, recording `mcp.tool.calls` / `mcp.tool.duration` with `{tool, outcome}`. The
+MCP server (`CodeAnalyzerMCPServer`) records the same span and metrics when constructed with `telemetry`. The health
 payload (`GET /health`, `GET {apiPrefix}/health`, `GET {apiPrefix}/health/ready`) carries `telemetryErrorCount`,
 read from the port's diagnostics (0 when telemetry is off). A host can supply its own port through
 `createServer({ telemetry })`; the Prometheus route, when enabled, still renders from the server's own sink. The
 CLI reads `CODE_ANALYZER_TELEMETRY` (and the attribute/dimension variables) and is the no-op port when the mode is
 unset or `off`.
+
+**Snapshot route and the web Telemetry tab (optional, off by default).** `telemetry.snapshot.enabled` keeps a
+bounded in-memory copy of what the port recorded and exposes it at `GET {apiPrefix}/telemetry/snapshot`. A
+snapshot needs every family, so switching it on implies `mode: all` when neither `mode` nor `enabled` asked for
+anything else (an explicit mode still wins); the scrape route implies `metrics` only. When the snapshot is on the
+server's port **is** a `RecordingTelemetry` that also fans out to the Prometheus sink (`new
+RecordingTelemetry({ ..., sink })`), so `/metrics` and the snapshot describe the same traffic — and a host that
+builds its own `RecordingTelemetry` gets the same fan-out by passing `sink`. The route is always registered:
+
+- Response: `{ enabled, recording, attributes, diagnostics, limit, totals: { spans, points, events }, evicted:
+{ spans, points, events }, spans, points, events }`.
+- `?limit=` caps each family in the response: default **500**, clamped to **1..2000**; `totals` still reports the
+  full buffer, and `evicted` counts what the ring buffers have dropped since the recorder started (`reset()` clears
+  the buffers and keeps the eviction counts).
+- Without a recorder (telemetry off, or a host port that keeps no ring) the route answers **200** with
+  `recording: false` and empty arrays, so a client can say why there is nothing to show instead of treating it as a
+  failed request. `diagnostics` is `null` only when the port exposes none.
+- The web dashboard's **Telemetry** tab reads this route (read-only, no external calls): host-dimension chips,
+  span/point/event/eviction/sink-error counts, runs grouped by trace id, aggregated metric rows, and name,
+  attribute-key and attribute-value filters. Each run row shows the span's status (`unset` when the port recorded
+  none) and its attributes.
 
 **Query contract.** Because every metric point carries the allowed host dimensions, any OTLP backend can filter
 and group by them, e.g. PromQL through the Prometheus exporter's default `.` → `_` translation:

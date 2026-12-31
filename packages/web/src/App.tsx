@@ -11,6 +11,7 @@ import OverviewPanel from './components/OverviewPanel';
 import PRReviewPanel from './components/PRReviewPanel';
 import RepoGroupManager from './components/RepoGroupManager';
 import SearchView from './components/SearchView';
+import TelemetryPanel from './components/TelemetryPanel';
 import ToolWorkbench from './components/ToolWorkbench';
 import { TAB_LABELS, TAB_ORDER, type Tab } from './tabs';
 
@@ -50,6 +51,7 @@ const App: React.FC = () => {
         {activeTab === 'tools' && <ToolWorkbench />}
         {activeTab === 'repo-groups' && <RepoGroupManager onNavigate={setActiveTab} />}
         {activeTab === 'hitl-review' && <HitlReviewPanel />}
+        {activeTab === 'telemetry' && <TelemetryPanel />}
       </main>
     </div>
   );

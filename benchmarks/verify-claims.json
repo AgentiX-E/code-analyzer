@@ -1,6 +1,6 @@
 {
   "schema": "verify-claims/v1",
-  "documentsScanned": 135,
+  "documentsScanned": 136,
   "documents": [
     ".github/ISSUE_TEMPLATE/bug_report.md",
     ".github/ISSUE_TEMPLATE/feature_request.md",
@@ -103,6 +103,7 @@
     "docs/guide/troubleshooting.md",
     "docs/guide/web-dashboard.md",
     "docs/index.md",
+    "docs/integration/MICROGLIA.md",
     "docs/integration/README.md",
     "docs/integration/aider.md",
     "docs/integration/claude-code.md",

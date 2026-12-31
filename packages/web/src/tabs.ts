@@ -18,6 +18,7 @@ export const TAB_LABELS = {
   tools: 'Tools',
   'repo-groups': 'Repo Groups',
   'hitl-review': 'HITL Review',
+  telemetry: 'Telemetry',
 } as const;
 
 export type Tab = keyof typeof TAB_LABELS;
@@ -36,4 +37,5 @@ export const TAB_ORDER: readonly Tab[] = [
   'tools',
   'repo-groups',
   'hitl-review',
+  'telemetry',
 ];

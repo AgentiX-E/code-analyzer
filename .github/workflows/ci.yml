@@ -391,7 +391,7 @@ jobs:
 
       # **The Overview first screen is measured in a real browser on every push** (R-362, §431). The gate builds
       # the web bundle, starts the real server with a fixture registry, measures the landing at desktop and phone
-      # widths, clicks every one of the twelve tabs with pointer events and returns to Overview, and fails on any
+      # widths, clicks every one of the thirteen tabs with pointer events and returns to Overview, and fails on any
       # console error or external request. When no Chromium/Chrome executable exists it reports SKIPPED. ¥0.
       - name: Enforce that the landing screen holds up in a real browser
         run: npm run overview:browser-gate

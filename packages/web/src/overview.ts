@@ -107,7 +107,7 @@ export const CAPABILITY_LANES: readonly CapabilityLane[] = [
     ],
     tab: 'tools',
     action: 'Open the Tool Workbench',
-    related: ['dashboard'],
+    related: ['dashboard', 'telemetry'],
   },
 ];
 

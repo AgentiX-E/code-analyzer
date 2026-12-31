@@ -395,7 +395,10 @@ describe('every module a package compiles is reachable from an entry its manifes
       // reason: the seam must be testable without a host store, and the engine imports the port only.
       // **61 since R-373**, which added `telemetry/prometheus.ts`: the optional Prometheus exposition sink behind
       // the server's opt-in `/metrics` route, a module so the exposition contract is testable without a server.
-      core: 61,
+      // **62 since R-374**, which added `context/conformance.ts`: the probe suite a host runs against its own
+      // `ContextProvider` / `FeedbackSink` outside this repository. A module because the contract a host adapter
+      // is held to has to be checkable from the host's side, with no test-only import into core internals.
+      core: 62,
       // **31 since iteration 177**, which added `cache/incremental-index-coordinator.ts`: the decision layer that makes
       // the three existing incremental engines reachable from the indexing lifecycle (capability #30). It is a module
       // rather than a branch inside the MCP tool because the decision is pure and must be testable without a pipeline —
@@ -683,7 +686,10 @@ describe('every module a package compiles is reachable from an entry its manifes
       // **31 since R-298**, which added `hitl/policy.ts`: RBAC permission checks and principal-bound identities.
       // **32 since R-305**, which added `proxy/auth-proxy.ts`: the same-origin key-injecting proxy that
       // serves the built review bundle and its authenticated SSE stream.
-      server: 32,
+      // **33 since R-374**, which added `routes/telemetry.ts`: `GET {prefix}/telemetry/snapshot`, the read-back the
+      // web Telemetry tab draws. A module so the response shape, the `?limit=` clamp and the `recording: false`
+      // payload are testable without booting a server.
+      server: 33,
       // **11 since iteration 121**, which added `utils/type-text.ts`: the depth-counted removal of type arguments and
       // the simple name that follows it. It is a module rather than a private function because **five readers across
       // three packages carried the same one-line `replace` that leaves `Map>` for `Map<String, List<Integer>>`**, and a
@@ -733,7 +739,11 @@ describe('every module a package compiles is reachable from an entry its manifes
       // **31 since R-363 / §432**, which added `api/tool-call.ts` (shared call-json and error-sentence helpers),
       // `api/pr-review.ts` (the graph-backed review wrapper) and `api/cross-repo.ts` (the real cross-repo tools the
       // Cross-Repo and Repo Groups tabs read).
-      web: 31,
+      // **33 since R-374**, which added `api/telemetry.ts` (the snapshot client and its shape guard) and
+      // `components/TelemetryPanel.tsx` (the Telemetry tab: host-dimension chips, trace-grouped runs, aggregated
+      // metric rows, name/attribute filters). Two modules because the pure formatters the suite asserts on are the
+      // content of the panel rather than helpers inside its JSX.
+      web: 33,
     });
   });
 

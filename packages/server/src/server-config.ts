@@ -44,6 +44,10 @@ export interface ServerConfig {
  * defers to `enabled` (all families) and then to `CODE_ANALYZER_TELEMETRY`. The Prometheus scrape route is a
  * separate switch: it is registered only when `prometheus.enabled` is true, and turning it on with telemetry off
  * records metrics so the route has something to expose.
+ *
+ * `snapshot.enabled` keeps a bounded in-memory copy of what the port recorded (`GET {prefix}/telemetry/snapshot`),
+ * which is what the web Telemetry tab draws. It is off by default and independent of the scrape route; when it is
+ * on, the recorder also feeds the Prometheus sink so a scrape and a snapshot describe the same traffic.
  */
 export interface TelemetryServerConfig {
   /** Convenience switch: `true` means all families when `mode` is unset. */
@@ -57,6 +61,11 @@ export interface TelemetryServerConfig {
   /** Optional Prometheus text bridge. */
   prometheus: {
     /** Expose `GET /metrics`. Default false. */
+    enabled: boolean;
+  };
+  /** Bounded in-memory recorder behind `GET {prefix}/telemetry/snapshot`. */
+  snapshot: {
+    /** Keep a bounded ring of recent spans, points and events. Default false. */
     enabled: boolean;
   };
 }
@@ -195,6 +204,9 @@ export const DEFAULT_CONFIG: ServerConfig = {
     prometheus: {
       enabled: false,
     },
+    snapshot: {
+      enabled: false,
+    },
   },
 };
 
@@ -246,6 +258,7 @@ export function resolveConfig(overrides?: DeepPartial<ServerConfig>): ServerConf
         attributes: { ...DEFAULT_CONFIG.telemetry.attributes },
         metricDimensions: [...DEFAULT_CONFIG.telemetry.metricDimensions],
         prometheus: { ...DEFAULT_CONFIG.telemetry.prometheus },
+        snapshot: { ...DEFAULT_CONFIG.telemetry.snapshot },
       },
     };
   }
@@ -288,6 +301,10 @@ export function resolveConfig(overrides?: DeepPartial<ServerConfig>): ServerConf
       prometheus: {
         enabled:
           overrides.telemetry?.prometheus?.enabled ?? DEFAULT_CONFIG.telemetry.prometheus.enabled,
+      },
+      snapshot: {
+        enabled:
+          overrides.telemetry?.snapshot?.enabled ?? DEFAULT_CONFIG.telemetry.snapshot.enabled,
       },
     },
   };

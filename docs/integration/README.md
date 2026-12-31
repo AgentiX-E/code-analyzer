@@ -43,6 +43,14 @@ code-analyzer agent configure --target claude-code
    - 🏗️ **Architecture**: Codebase structure visualization
    - 🔗 **Cross-Repo**: Multi-repository analysis
 
+## Host experience store (microglia seam)
+
+Review and ask accept an optional host `ContextProvider` and the host can record observations through a
+`FeedbackSink`; both are vendor-neutral ports in `@code-analyzer/core` and neither is called unless a host supplies
+one. [MICROGLIA.md](./MICROGLIA.md) is the host-side reference adapter for `@agentix-e/microglia`, the port
+conformance checks (`checkContextProvider` / `checkFeedbackSink`) and the pre-registered pilot template. No
+`microglia` dependency exists in this repository; the adapter lives in the host workspace.
+
 ## Verification
 
 After setup, ask your agent:

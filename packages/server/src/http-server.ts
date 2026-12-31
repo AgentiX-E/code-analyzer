@@ -8,6 +8,7 @@ import {
   GracefulShutdown,
   HealthCheckRegistry,
   PrometheusTelemetrySink,
+  RecordingTelemetry,
   telemetryConfigFromEnv,
 } from '@code-analyzer/core';
 import Fastify from 'fastify';
@@ -24,6 +25,7 @@ import { registerGraphRoutes } from './routes/graph.js';
 import { registerHealthRoutes } from './routes/health.js';
 import { registerHitlRoutes } from './routes/hitl.js';
 import { registerSSERoutes } from './routes/sse.js';
+import { registerTelemetryRoutes } from './routes/telemetry.js';
 import { registerToolRoutes } from './routes/tools.js';
 import { registerWebhookRoutes } from './routes/webhook.js';
 import { resolveConfig } from './server-config.js';
@@ -172,24 +174,33 @@ export async function createServer(options: ServerOptions): Promise<ServerInstan
       : config.telemetry.enabled
         ? 'all'
         : 'off';
+  // A snapshot needs every family (a span alone is not a run), so it implies `all` when nothing else asked; the
+  // scrape route implies `metrics` only. An explicit mode or `enabled` still wins over both.
   const mode: TelemetryMode =
     requestedMode !== 'off'
       ? requestedMode
-      : config.telemetry.prometheus.enabled
-        ? 'metrics'
-        : (envTelemetry.mode ?? 'off');
+      : config.telemetry.snapshot.enabled
+        ? 'all'
+        : config.telemetry.prometheus.enabled
+          ? 'metrics'
+          : (envTelemetry.mode ?? 'off');
   const prometheusSink = new PrometheusTelemetrySink();
+  const portOptions = {
+    mode,
+    attributes: { ...(envTelemetry.attributes ?? {}), ...config.telemetry.attributes },
+    metricDimensions:
+      config.telemetry.metricDimensions.length > 0
+        ? config.telemetry.metricDimensions
+        : (envTelemetry.metricDimensions ?? []),
+    sink: prometheusSink,
+  };
+  // **The recorder is the port, not a second port**: with the snapshot switch on it fans out to the Prometheus
+  // sink, so `/metrics` and the snapshot describe the same traffic instead of two partial views.
   const telemetry =
     options.telemetry ??
-    createTelemetry({
-      mode,
-      attributes: { ...(envTelemetry.attributes ?? {}), ...config.telemetry.attributes },
-      metricDimensions:
-        config.telemetry.metricDimensions.length > 0
-          ? config.telemetry.metricDimensions
-          : (envTelemetry.metricDimensions ?? []),
-      sink: prometheusSink,
-    });
+    (config.telemetry.snapshot.enabled
+      ? new RecordingTelemetry(portOptions)
+      : createTelemetry(portOptions));
 
   registerHealthRoutes(
     app,
@@ -213,6 +224,7 @@ export async function createServer(options: ServerOptions): Promise<ServerInstan
     () => options.graphStore,
     () => telemetry,
   );
+  registerTelemetryRoutes(app, config, () => telemetry);
   registerSSERoutes(app, config, () => options.registry);
 
   // Register webhook endpoint if configured

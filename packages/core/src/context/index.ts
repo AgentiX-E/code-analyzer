@@ -31,3 +31,10 @@ export type {
   ResolvedHostContext,
   ResolveHostContextOptions,
 } from './host-context.js';
+export {
+  CONFORMANCE_PROBE_PREFIX,
+  DEFAULT_CONFORMANCE_TIMEOUT_MS,
+  checkContextProvider,
+  checkFeedbackSink,
+} from './conformance.js';
+export type { ConformanceCheck, ConformanceOptions, ConformanceReport } from './conformance.js';
