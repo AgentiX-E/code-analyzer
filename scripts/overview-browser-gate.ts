@@ -383,6 +383,9 @@ async function startFixtureServer(): Promise<{
         snapshot: { enabled: true },
         attributes: { 'deployment.environment': 'fixture' },
       },
+      // **The Dead Code tab's record section reads the committed published record**: pointing the server at the
+      // repository's own `benchmarks/dead-code.json` proves the panel draws real rows rather than an empty state.
+      benchmarks: { deadCodePath: join(ROOT, 'benchmarks', 'dead-code.json') },
     },
   });
   await api.start();
@@ -625,6 +628,8 @@ export async function runOverviewBrowserGate(
     let prReviewFilterLive = false;
     let telemetryDocumented = false;
     let telemetryFilterLive = false;
+    let deadCodeDocumented = false;
+    let deadCodeFilterLive = false;
     for (let index = 0; index < TAB_LANDMARKS.length; index += 1) {
       const entry = TAB_LANDMARKS[index]!;
       const nth = `.tab-nav button:nth-of-type(${String(index + 1)})`;
@@ -772,6 +777,47 @@ export async function runOverviewBrowserGate(
           screenshots.push(file);
         }
       }
+      if (entry.label === 'Dead Code') {
+        // The panel reads `GET /api/v1/benchmarks/dead-code` on mount and draws the published record.
+        await waitUntil(
+          chrome.cdp,
+          sessionId,
+          "(() => { const text = document.querySelector('.dead-code-panel')?.textContent ?? ''; return text.includes('Published dead-code record') && text.includes('pallets/flask') && text.includes('vulture'); })()",
+          'Dead Code panel showing the published record',
+        );
+        deadCodeDocumented = true;
+        if (options.screenshotDir !== undefined) {
+          const file = join(options.screenshotDir, 'dead-code.png');
+          await captureScreenshot(chrome.cdp, sessionId, file);
+          screenshots.push(file);
+        }
+        const clicked = await evaluate<boolean>(
+          chrome.cdp,
+          sessionId,
+          `(() => {
+            const button = [...document.querySelectorAll('.dead-code-panel__language')].find(
+              (candidate) => (candidate.textContent ?? '').trim() === 'java',
+            );
+            if (!button) return false;
+            button.click();
+            return true;
+          })()`,
+        );
+        if (clicked) {
+          await waitUntil(
+            chrome.cdp,
+            sessionId,
+            "(() => { const text = document.querySelector('.dead-code-panel')?.textContent ?? ''; return text.includes('JodaOrg/joda-time') && !text.includes('pallets/flask'); })()",
+            'Dead Code panel filtered to Java',
+          );
+          deadCodeFilterLive = true;
+        }
+        if (options.screenshotDir !== undefined) {
+          const file = join(options.screenshotDir, 'dead-code-filtered.png');
+          await captureScreenshot(chrome.cdp, sessionId, file);
+          screenshots.push(file);
+        }
+      }
       if (entry.label === 'Telemetry') {
         // The panel reads `GET /api/v1/telemetry/snapshot` on mount and draws the server's recorded runs.
         await waitUntil(
@@ -834,6 +880,8 @@ export async function runOverviewBrowserGate(
     checks['pr-review-filter-live'] = prReviewFilterLive;
     checks['telemetry-panel-live'] = telemetryDocumented;
     checks['telemetry-filter-live'] = telemetryFilterLive;
+    checks['dead-code-record-live'] = deadCodeDocumented;
+    checks['dead-code-language-filter-live'] = deadCodeFilterLive;
 
     // Phone width: the header wraps, the hero stacks in one column, the tiles stack, nothing overflows.
     await chrome.cdp.send(

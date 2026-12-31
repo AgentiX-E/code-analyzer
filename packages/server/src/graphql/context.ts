@@ -74,6 +74,7 @@ export function createTestContext(store?: InMemoryGraphStore): GraphQLContext {
         prometheus: { enabled: false },
         snapshot: { enabled: false },
       },
+      benchmarks: { deadCodePath: '' },
     },
     startTime: Date.now(),
   };

@@ -38130,3 +38130,62 @@ called by the engine.
 **6. Cost.** $0 — no LLM call; every test is local and deterministic (loopback sockets, injected
 HTTP, in-memory transport), and the microglia verification ran in a host workspace with the
 deterministic rule interpreter.
+
+### 443 R-375 (2026-12-31): two more Java corpora (14 corpora / 7 languages); the published dead-code record is served read-only and drawn in the Dead Code tab
+
+**1. What was built.** One measurement expansion, one product defect fix, one measurement defect fix, and the last
+existing-queue presentation item: the Dead Code tab now reads the published per-corpus record the server is pointed
+at.
+
+_Java corpora (`google/gson@gson-parent-2.15.0` `gson/src/main/java` 86 files; `apache/commons-lang@rel/commons-lang-3.17.0`
+`src/main/java` 249 files)._ Both join the Dead Code Accuracy workflow's Java job (now three checkouts, 166 + 86 + 249
+files) and the gate holds each at **0 findings** against **PMD 7.7.0** (`UnusedPrivateMethod`) and the `javac` tree
+oracle (`competitorMinimum: 0`, 0 oracle-dead in universes of 140 and 227 private methods). The checkouts exposed a
+product defect: the per-file name index filed a class and its own constructor as two declarations of one name and
+refused every mention of the type, so six private rule classes of commons-lang (selected through
+`TwoDigitMonthField.INSTANCE`) and Gson's anonymously extended `BoundField` and `LinkedTreeMapIterator` were reported
+dead. `packages/analyzer/src/pipeline/phases/scope-resolution.ts` now lets a constructor yield the simple name to its
+type (and the type take the name back when the constructor is parsed first) — the rule the local scope map already
+states. Measurement defect fixed in the same round: the workflow's merge step spread the Python half and kept its
+`assertionLoad` (4 claims against 271) instead of summing the merged rows; the merge now recomputes it, so the record
+reads **27 claims against 408 (6.6 %)** beside its rows. Record: **14 corpora, 7 languages**; `dead-code-gate: 14
+corpora held to their floors`.
+
+_Published record route (`packages/server/src/routes/benchmarks.ts`, `server-config.ts`, `http-server.ts`)._
+`ServerConfig.benchmarks.deadCodePath` (empty by default; `CODE_ANALYZER_DEAD_CODE_RECORD` in `start.ts`) points at a
+published record; `GET {apiPrefix}/benchmarks/dead-code` is always registered and answers 200 with
+`{ available, reason, measuredAt, languages, assertionLoad, rows }` where `reason` is `served`, `not-configured`,
+`unreadable` or `malformed`. Rows are normalised (`repo, language, package, findings, published, oracleUniverse,
+oracleDead, precision, recall, competitor, competitorFindings, competitorPrecision, competitorRecall`; missing counts
+`0`, missing rates `null`). Only `GET` exists, so a `POST` is a 404. **The product contains no evaluation logic:** the
+route reads and normalises a configured JSON document and nothing else, and no scan consults it.
+
+_Dead Code tab (`packages/web/src/api/benchmarks.ts`, `components/DeadCodePanel.tsx`, `styles.css`)._ Below the live
+scan the panel draws the record: corpus and language counts, measured date, assertion load, language filter chips
+(`aria-pressed`) and one row per corpus with our findings, the reference tool's count, the published declarations
+kept alive and precision/recall for both sides. A record that is not served says which of the three reasons it is,
+in the reader's words; the section is labelled as read-only and independent of the scan.
+
+**2. The measurement.** No prompt, default, flag, floor or ranking moved; the boards are unchanged (AACR F1 0.4081 vs
+floor 0.3739 and same-LLM competitor 0.2144; Martian all-173 F1 0.4058 vs 0.2591, Core-158 F1 0.4061; EMSE 0.9827 vs
+0.8671). Cost ¥0 — no LLM call.
+
+**3. Cases.** 25 new tests: server `a-published-dead-code-record-is-served-read-only` (7), web `benchmarks-api` (5),
+web `dead-code-record` (7), E2E `the-dead-code-scorecard-is-read-from-the-configured-record` (2), the Java pipeline
+E2E `a-java-type-and-its-constructor-are-one-name` (1) and three new unit cases in
+`scope-resolution-call-graph.test.ts` (3). Browser gate: 32/32 checks (`dead-code-record-live`,
+`dead-code-language-filter-live`, nine screenshots including `dead-code.png` and `dead-code-filtered.png`), 0 console
+errors, 0 external requests.
+
+**4. CI.** Dead Code Accuracy run `52913412810` on `f28c1b7b` measured 14 corpora / 7 languages (all eight jobs
+green); the merged record became the committed `benchmarks/dead-code.json` in this round with `assertionLoad`
+recomputed to 27/408.
+
+**5. Deviations and open items.** The route serves a file the operator points at; it does not discover records or
+run a measurement. The stored record's non-finding counters (`considered`, `callEdges`, `publishedRescued` on three
+corpora) moved slightly on the fresh run with no change to findings, precision or recall. `tree-sitter-c-sharp`
+#109 stays reserved (the sandbox cannot install new packages; the runtime is already 0.25.0, so the bump is a
+grammar ABI change to verify in a dedicated round); #104 `release-drafter` 7 → 8 moves to v8.1.0
+(`a8c0645c9a394340fc4c35b945a4c5d227fd82da`, Node 24 runtime, the removed `disable-autolabeler` input dropped).
+
+**6. Cost.** $0 — no LLM call; every test is local and deterministic (HTTP inject, in-memory registry, browser gate).

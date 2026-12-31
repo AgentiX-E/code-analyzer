@@ -484,6 +484,23 @@ builds its own `RecordingTelemetry` gets the same fan-out by passing `sink`. The
   attribute-key and attribute-value filters. Each run row shows the span's status (`unset` when the port recorded
   none) and its attributes.
 
+**Published dead-code record (optional, off by default).** `ServerConfig.benchmarks.deadCodePath` (empty by
+default; `CODE_ANALYZER_DEAD_CODE_RECORD` on the server entry point) names a published dead-code record on disk, in
+the layout of this repository's `benchmarks/dead-code.json`. `GET {apiPrefix}/benchmarks/dead-code` is always
+registered and answers **200** with a normalised, read-only view; it never runs a measurement and no scan reads it.
+
+- Response: `{ available, reason, measuredAt, languages, assertionLoad, rows }`; `reason` is `served`,
+  `not-configured` (no path), `unreadable` (the file could not be read) or `malformed` (not JSON, no `rows` array,
+  or no row naming a repository). Only `served` carries rows.
+- Each row: `{ repo, language, package, findings, published, oracleUniverse, oracleDead, precision, recall,
+competitor, competitorFindings, competitorPrecision, competitorRecall }`; missing numbers default to `0` and
+  missing rates to `null` (rendered as `—`). `languages` is the sorted set of non-empty languages.
+- Only `GET` is registered, so the record cannot be edited through the API. The product contains no evaluation
+  logic: the route reads and normalises a configured JSON document and nothing else.
+- The web **Dead Code** tab draws this record below the live scan: corpus and language counts, measured date,
+  assertion load, language filter chips, and one row per corpus with our findings, the reference tool's, the
+  published declarations kept alive, and precision/recall for both sides.
+
 **Query contract.** Because every metric point carries the allowed host dimensions, any OTLP backend can filter
 and group by them, e.g. PromQL through the Prometheus exporter's default `.` → `_` translation:
 

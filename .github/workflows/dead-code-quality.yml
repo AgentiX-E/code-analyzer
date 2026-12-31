@@ -779,8 +779,22 @@ jobs:
             ...groovy.rows,
             ...swift.rows,
           ].sort((a, b) => String(a.repo).localeCompare(String(b.repo)));
+          // **The assertion load is a property of the whole record, not of the half that merged last.**
+          // Spreading the Python half copied its 4 claims against 271, which described two of the fourteen corpora;
+          // the merged figure is the sum over every row, so the record a panel or a gate reads cannot disagree with
+          // its own rows.
+          const claims = rows.reduce((sum, row) => sum + Number(row.oursDead ?? 0), 0);
+          const competitorClaims = rows.reduce(
+            (sum, row) => sum + Number(row.competitorTotal ?? 0),
+            0,
+          );
           const merged = {
             ...python,
+            assertionLoad: {
+              ours: claims,
+              competitor: competitorClaims,
+              ratio: competitorClaims === 0 ? null : claims / competitorClaims,
+            },
             typescriptMeasuredAt: typescript.measuredAt,
             javascriptMeasuredAt: javascript.measuredAt,
             javaMeasuredAt: java.measuredAt,

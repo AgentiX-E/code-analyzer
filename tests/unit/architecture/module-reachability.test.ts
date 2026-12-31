@@ -689,7 +689,10 @@ describe('every module a package compiles is reachable from an entry its manifes
       // **33 since R-374**, which added `routes/telemetry.ts`: `GET {prefix}/telemetry/snapshot`, the read-back the
       // web Telemetry tab draws. A module so the response shape, the `?limit=` clamp and the `recording: false`
       // payload are testable without booting a server.
-      server: 33,
+      // **34 since R-375**, which added `routes/benchmarks.ts`: `GET {prefix}/benchmarks/dead-code`, the read-only
+      // normalised view of the published dead-code record the Dead Code panel draws beside the live scan. A module
+      // so the four unavailable states and the row normalisation are testable without a server.
+      server: 34,
       // **11 since iteration 121**, which added `utils/type-text.ts`: the depth-counted removal of type arguments and
       // the simple name that follows it. It is a module rather than a private function because **five readers across
       // three packages carried the same one-line `replace` that leaves `Map>` for `Map<String, List<Integer>>`**, and a
@@ -743,7 +746,9 @@ describe('every module a package compiles is reachable from an entry its manifes
       // `components/TelemetryPanel.tsx` (the Telemetry tab: host-dimension chips, trace-grouped runs, aggregated
       // metric rows, name/attribute filters). Two modules because the pure formatters the suite asserts on are the
       // content of the panel rather than helpers inside its JSX.
-      web: 33,
+      // **34 since R-375**, which added `api/benchmarks.ts`: the published dead-code record client and its shape
+      // guard, shared by the Dead Code panel's record section and asserted directly in the web suite.
+      web: 34,
     });
   });
 

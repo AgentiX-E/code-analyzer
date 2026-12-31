@@ -1,5 +1,11 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 
+import {
+  getDeadCodeScorecard,
+  type DeadCodeRecordReason,
+  type DeadCodeScorecard,
+  type DeadCodeScorecardRow,
+} from '../api/benchmarks';
 import { callTool } from '../api/client';
 import { toolErrorText, toolReplyText } from '../api/tool-reply';
 
@@ -141,6 +147,37 @@ export function parseDeadCodeReport(text: string): DeadCodeReport {
 }
 
 /* ------------------------------------------------------------------ */
+/*  Published record — pure helpers                                    */
+/* ------------------------------------------------------------------ */
+
+/** A rate in 0..1 as a percentage with one decimal; a null rate (no positive to measure against) is a dash. */
+export function formatRate(value: number | null): string {
+  return value === null ? '—' : `${(value * 100).toFixed(1)}%`;
+}
+
+/** The rows a language filter keeps; `'all'` keeps every corpus in record order. */
+export function filterScorecardRows(
+  rows: readonly DeadCodeScorecardRow[],
+  language: string,
+): DeadCodeScorecardRow[] {
+  return language === 'all' ? [...rows] : rows.filter((row) => row.language === language);
+}
+
+/** The assertion load as one sentence, or null when the record carries none. */
+export function formatAssertionLoad(scorecard: DeadCodeScorecard): string | null {
+  if (scorecard.assertionLoad === null) return null;
+  const { ours, competitor, ratio } = scorecard.assertionLoad;
+  return `${String(ours)} claims against ${String(competitor)} (${(ratio * 100).toFixed(1)} %)`;
+}
+
+/** Why the record carries no rows, in the reader's words. */
+export function unavailableRecordText(reason: DeadCodeRecordReason): string {
+  if (reason === 'not-configured') return 'No dead-code record is configured for this server.';
+  if (reason === 'unreadable') return 'The configured dead-code record could not be read.';
+  return 'The configured dead-code record is not a dead-code record.';
+}
+
+/* ------------------------------------------------------------------ */
 /*  Component                                                          */
 /* ------------------------------------------------------------------ */
 
@@ -151,6 +188,28 @@ const DeadCodePanel: React.FC = () => {
   const [running, setRunning] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [report, setReport] = useState<DeadCodeReport | null>(null);
+  const [scorecard, setScorecard] = useState<DeadCodeScorecard | null>(null);
+  const [scorecardError, setScorecardError] = useState<string | null>(null);
+  const [language, setLanguage] = useState('all');
+
+  useEffect(() => {
+    let live = true;
+    getDeadCodeScorecard().then(
+      (next) => {
+        if (live) setScorecard(next);
+      },
+      (recordError: unknown) => {
+        if (live) {
+          setScorecardError(
+            recordError instanceof Error ? recordError.message : 'The record could not be read',
+          );
+        }
+      },
+    );
+    return () => {
+      live = false;
+    };
+  }, []);
 
   const scan = async () => {
     setRunning(true);
@@ -324,6 +383,104 @@ const DeadCodePanel: React.FC = () => {
           )}
         </section>
       )}
+
+      <section className="dead-code-panel__scorecard" aria-label="Published dead-code record">
+        <h3>Published dead-code record</h3>
+        <p className="dead-code-panel__scorecard-note">
+          Read from the record this server is configured with — the live scan neither reads it nor
+          changes with it.
+        </p>
+        {scorecardError !== null && (
+          <div className="dead-code-panel__error" role="alert">
+            {scorecardError}
+          </div>
+        )}
+        {scorecard === null && scorecardError === null && (
+          <p className="dead-code-panel__scorecard-state" aria-live="polite">
+            Reading the record…
+          </p>
+        )}
+        {scorecard !== null && !scorecard.available && (
+          <p className="dead-code-panel__scorecard-state" aria-live="polite">
+            {unavailableRecordText(scorecard.reason)}
+          </p>
+        )}
+        {scorecard !== null && scorecard.available && (
+          <>
+            <div className="dead-code-panel__badges">
+              <span className="dead-code-panel__badge">
+                {String(scorecard.rows.length)} corpora
+              </span>
+              <span className="dead-code-panel__badge">
+                {String(scorecard.languages.length)} languages
+              </span>
+              {scorecard.measuredAt !== null && (
+                <span className="dead-code-panel__asked">
+                  measured {scorecard.measuredAt.slice(0, 10)}
+                </span>
+              )}
+              {formatAssertionLoad(scorecard) !== null && (
+                <span className="dead-code-panel__asked">{formatAssertionLoad(scorecard)}</span>
+              )}
+            </div>
+            <div
+              className="dead-code-panel__languages"
+              role="group"
+              aria-label="Filter the record by language"
+            >
+              {['all', ...scorecard.languages].map((name) => (
+                <button
+                  key={name}
+                  type="button"
+                  aria-pressed={language === name}
+                  className={
+                    language === name
+                      ? 'dead-code-panel__language dead-code-panel__language--active'
+                      : 'dead-code-panel__language'
+                  }
+                  onClick={() => setLanguage(name)}
+                >
+                  {name === 'all' ? 'All languages' : name}
+                </button>
+              ))}
+            </div>
+            <table className="dead-code-panel__scorecard-table">
+              <thead>
+                <tr>
+                  <th>Repository</th>
+                  <th>Language</th>
+                  <th>Ours</th>
+                  <th>Reference</th>
+                  <th>Published API kept alive</th>
+                  <th>Precision (ours / ref)</th>
+                  <th>Recall (ours / ref)</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filterScorecardRows(scorecard.rows, language).map((row) => (
+                  <tr key={row.repo}>
+                    <td>{row.repo}</td>
+                    <td>{row.language}</td>
+                    <td>{String(row.findings)}</td>
+                    <td>
+                      {row.competitor.length > 0
+                        ? `${row.competitor} (${String(row.competitorFindings)})`
+                        : '—'}
+                    </td>
+                    <td>{String(row.published)}</td>
+                    <td>
+                      {formatRate(row.precision)} / {formatRate(row.competitorPrecision)}
+                    </td>
+                    <td>
+                      {formatRate(row.recall)} / {formatRate(row.competitorRecall)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </>
+        )}
+      </section>
     </div>
   );
 };

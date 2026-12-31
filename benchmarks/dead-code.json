@@ -1,7 +1,12 @@
 {
-  "measuredAt": "2026-12-30T07:49:26.754Z",
+  "measuredAt": "2026-12-31T06:12:36.409Z",
   "languages": ["groovy", "java", "javascript", "kotlin", "python", "swift", "typescript"],
   "corpora": [
+    {
+      "repo": "apache/commons-lang",
+      "package": "src/main/java",
+      "language": "java"
+    },
     {
       "repo": "apache/groovy",
       "package": "subprojects/groovy-ginq/src/main/groovy",
@@ -16,6 +21,11 @@
       "repo": "colinhacks/zod",
       "package": "src",
       "language": "typescript"
+    },
+    {
+      "repo": "google/gson",
+      "package": "gson/src/main/java",
+      "language": "java"
     },
     {
       "repo": "JetBrains/Exposed",
@@ -63,24 +73,98 @@
       "language": "kotlin"
     }
   ],
-  "comment": "Story 10 measured against the reference dead-code tool of each language — vulture for Python, ts-prune for TypeScript and JavaScript, PMD 7 (UnusedPrivateMethod) for Java, detekt 1.23.8 (UnusedPrivateMember) for Kotlin, CodeNarc 3.6.0 (UnusedPrivateMethod) for Groovy, SwiftLint 0.65.1 (UnusedDeclaration) for Swift — on the same checkouts, the same package and the same universe. Both sides are scored over the oracle's decidable universe and nothing else: private functions for Python, Kotlin and Swift, module-scope declarations for TypeScript and JavaScript, private methods for Java, with a re-export from the package entry counting as publication. Claims outside that universe are neither right nor wrong and are reported as `outside`. The public half is reported as the disagreement it is, with the root that keeps each symbol alive.",
+  "comment": "Story 10 measured against the reference dead-code tool of each language \u2014 vulture for Python, ts-prune for TypeScript and JavaScript, PMD 7 (UnusedPrivateMethod) for Java, detekt 1.23.8 (UnusedPrivateMember) for Kotlin, CodeNarc 3.6.0 (UnusedPrivateMethod) for Groovy, SwiftLint 0.65.1 (UnusedDeclaration) for Swift \u2014 on the same checkouts, the same package and the same universe. Both sides are scored over the oracle's decidable universe and nothing else: private functions for Python, Kotlin and Swift, module-scope declarations for TypeScript and JavaScript, private methods for Java, with a re-export from the package entry counting as publication. Claims outside that universe are neither right nor wrong and are reported as `outside`. The public half is reported as the disagreement it is, with the root that keeps each symbol alive.",
   "rows": [
+    {
+      "repo": "apache/commons-lang",
+      "package": "src/main/java",
+      "language": "java",
+      "indexedMs": 31145,
+      "nodes": 38770,
+      "edges": 106103,
+      "roots": 10020,
+      "rootsByKind": {
+        "published": 4039,
+        "entry": 1728,
+        "test": 4253
+      },
+      "considered": 10778,
+      "callEdges": 33030,
+      "oursDead": 0,
+      "publishedRescued": 86,
+      "competitor": "pmd",
+      "competitorVersion": "7.7.0",
+      "competitorTotal": 0,
+      "comparison": {
+        "agree": 0,
+        "oursOnly": 0,
+        "competitorOnly": 0,
+        "agreement": null
+      },
+      "rows": {
+        "agree": [],
+        "oursOnly": [],
+        "competitorOnly": []
+      },
+      "decidable": {
+        "universe": 227,
+        "oracleDead": 0,
+        "ours": {
+          "correct": 0,
+          "wrong": 0,
+          "outside": 0,
+          "ambiguous": 0,
+          "missed": 0,
+          "precision": null,
+          "recall": null
+        },
+        "competitor": {
+          "correct": 0,
+          "wrong": 0,
+          "outside": 0,
+          "ambiguous": 0,
+          "missed": 0,
+          "precision": null,
+          "recall": null
+        }
+      },
+      "overall": {
+        "ours": {
+          "correct": 0,
+          "wrong": 0,
+          "outside": 0,
+          "ambiguous": 0,
+          "missed": 0,
+          "precision": null,
+          "recall": null
+        },
+        "competitor": {
+          "correct": 0,
+          "wrong": 0,
+          "outside": 0,
+          "ambiguous": 0,
+          "missed": 0,
+          "precision": null,
+          "recall": null
+        }
+      }
+    },
     {
       "repo": "apache/groovy",
       "package": "subprojects/groovy-ginq/src/main/groovy",
       "language": "groovy",
-      "indexedMs": 393221,
-      "nodes": 179987,
-      "edges": 364776,
-      "roots": 39910,
+      "indexedMs": 397007,
+      "nodes": 169887,
+      "edges": 358049,
+      "roots": 38795,
       "rootsByKind": {
-        "entry": 7390,
-        "published": 20631,
-        "test": 11887,
+        "entry": 7220,
+        "published": 20471,
+        "test": 11102,
         "route": 2
       },
-      "considered": 54655,
-      "callEdges": 44420,
+      "considered": 43924,
+      "callEdges": 44649,
       "oursDead": 2,
       "publishedRescued": 125,
       "competitor": "codenarc",
@@ -155,7 +239,7 @@
       "repo": "apple/swift-log",
       "package": "Sources/Logging",
       "language": "swift",
-      "indexedMs": 28343,
+      "indexedMs": 23725,
       "nodes": 2329,
       "edges": 3251,
       "roots": 134,
@@ -252,19 +336,19 @@
       "repo": "colinhacks/zod",
       "package": "src",
       "language": "typescript",
-      "indexedMs": 4900,
+      "indexedMs": 7172,
       "nodes": 9192,
-      "edges": 18143,
-      "roots": 1024,
+      "edges": 19684,
+      "roots": 1042,
       "rootsByKind": {
-        "published": 808,
-        "test": 208,
+        "published": 810,
+        "test": 224,
         "entry": 8
       },
-      "considered": 1096,
+      "considered": 1114,
       "callEdges": 954,
       "oursDead": 0,
-      "publishedRescued": 47,
+      "publishedRescued": 46,
       "competitor": "ts-prune",
       "competitorVersion": "0.10.3",
       "competitorTotal": 14,
@@ -282,85 +366,85 @@
             "file": "src/__tests__/crazySchema.ts",
             "line": 33,
             "name": "asyncCrazySchema",
-            "ourVerdict": "test: the runner collects this file, so nothing calls it"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "src/__tests__/language-server.source.ts",
             "line": 3,
             "name": "filePath",
-            "ourVerdict": "test: the runner collects this file, so nothing calls it"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "src/__tests__/language-server.source.ts",
             "line": 7,
             "name": "Test",
-            "ourVerdict": "test: the runner collects this file, so nothing calls it"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "src/__tests__/language-server.source.ts",
             "line": 13,
             "name": "instanceOfTest",
-            "ourVerdict": "test: the runner collects this file, so nothing calls it"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "src/__tests__/language-server.source.ts",
             "line": 19,
             "name": "TestMerge",
-            "ourVerdict": "test: the runner collects this file, so nothing calls it"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "src/__tests__/language-server.source.ts",
             "line": 27,
             "name": "instanceOfTestMerge",
-            "ourVerdict": "test: the runner collects this file, so nothing calls it"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "src/__tests__/language-server.source.ts",
             "line": 34,
             "name": "TestUnion",
-            "ourVerdict": "test: the runner collects this file, so nothing calls it"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "src/__tests__/language-server.source.ts",
             "line": 43,
             "name": "instanceOfTestUnion",
-            "ourVerdict": "test: the runner collects this file, so nothing calls it"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "src/__tests__/language-server.source.ts",
             "line": 50,
             "name": "TestPartial",
-            "ourVerdict": "test: the runner collects this file, so nothing calls it"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "src/__tests__/language-server.source.ts",
             "line": 54,
             "name": "instanceOfTestPartial",
-            "ourVerdict": "test: the runner collects this file, so nothing calls it"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "src/__tests__/language-server.source.ts",
             "line": 60,
             "name": "TestPick",
-            "ourVerdict": "test: the runner collects this file, so nothing calls it"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "src/__tests__/language-server.source.ts",
             "line": 64,
             "name": "instanceOfTestPick",
-            "ourVerdict": "test: the runner collects this file, so nothing calls it"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "src/__tests__/language-server.source.ts",
             "line": 70,
             "name": "TestOmit",
-            "ourVerdict": "test: the runner collects this file, so nothing calls it"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "src/__tests__/language-server.source.ts",
             "line": 74,
             "name": "instanceOfTestOmit",
-            "ourVerdict": "test: the runner collects this file, so nothing calls it"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           }
         ]
       },
@@ -408,12 +492,86 @@
       }
     },
     {
+      "repo": "google/gson",
+      "package": "gson/src/main/java",
+      "language": "java",
+      "indexedMs": 11342,
+      "nodes": 18023,
+      "edges": 40252,
+      "roots": 3753,
+      "rootsByKind": {
+        "entry": 1254,
+        "published": 927,
+        "test": 1572
+      },
+      "considered": 4316,
+      "callEdges": 7393,
+      "oursDead": 0,
+      "publishedRescued": 7,
+      "competitor": "pmd",
+      "competitorVersion": "7.7.0",
+      "competitorTotal": 0,
+      "comparison": {
+        "agree": 0,
+        "oursOnly": 0,
+        "competitorOnly": 0,
+        "agreement": null
+      },
+      "rows": {
+        "agree": [],
+        "oursOnly": [],
+        "competitorOnly": []
+      },
+      "decidable": {
+        "universe": 140,
+        "oracleDead": 0,
+        "ours": {
+          "correct": 0,
+          "wrong": 0,
+          "outside": 0,
+          "ambiguous": 0,
+          "missed": 0,
+          "precision": null,
+          "recall": null
+        },
+        "competitor": {
+          "correct": 0,
+          "wrong": 0,
+          "outside": 0,
+          "ambiguous": 0,
+          "missed": 0,
+          "precision": null,
+          "recall": null
+        }
+      },
+      "overall": {
+        "ours": {
+          "correct": 0,
+          "wrong": 0,
+          "outside": 0,
+          "ambiguous": 0,
+          "missed": 0,
+          "precision": null,
+          "recall": null
+        },
+        "competitor": {
+          "correct": 0,
+          "wrong": 0,
+          "outside": 0,
+          "ambiguous": 0,
+          "missed": 0,
+          "precision": null,
+          "recall": null
+        }
+      }
+    },
+    {
       "repo": "JetBrains/Exposed",
       "package": "exposed-core/src/main/kotlin",
       "language": "kotlin",
-      "indexedMs": 11377,
+      "indexedMs": 13773,
       "nodes": 16049,
-      "edges": 124161,
+      "edges": 124102,
       "roots": 2917,
       "rootsByKind": {
         "published": 1803,
@@ -486,9 +644,9 @@
       "repo": "JodaOrg/joda-time",
       "package": "src/main/java",
       "language": "java",
-      "indexedMs": 36006,
+      "indexedMs": 29121,
       "nodes": 43967,
-      "edges": 129898,
+      "edges": 132573,
       "roots": 10299,
       "rootsByKind": {
         "published": 3956,
@@ -498,7 +656,7 @@
       "considered": 10518,
       "callEdges": 46528,
       "oursDead": 0,
-      "publishedRescued": 8,
+      "publishedRescued": 3,
       "competitor": "pmd",
       "competitorVersion": "7.7.0",
       "competitorTotal": 2,
@@ -573,7 +731,7 @@
       "repo": "krzyzanowskim/CryptoSwift",
       "package": "Sources/CryptoSwift",
       "language": "swift",
-      "indexedMs": 63618,
+      "indexedMs": 57839,
       "nodes": 5214,
       "edges": 11063,
       "roots": 720,
@@ -686,36 +844,6 @@
             "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
-            "file": "Sources/CryptoSwift/BatchedCollection.swift",
-            "line": 34,
-            "name": "Base",
-            "ourVerdict": "not considered live by either surface"
-          },
-          {
-            "file": "Sources/CryptoSwift/DigestType.swift",
-            "line": 17,
-            "name": "calculate",
-            "ourVerdict": "published: it is a public member of the published class `DigestType`"
-          },
-          {
-            "file": "Sources/CryptoSwift/CS_BigInt/BigUInt.swift",
-            "line": 108,
-            "name": "capacity",
-            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
-          },
-          {
-            "file": "Sources/CryptoSwift/CS_BigInt/BigUInt.swift",
-            "line": 378,
-            "name": "low",
-            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
-          },
-          {
-            "file": "Sources/CryptoSwift/CS_BigInt/BigUInt.swift",
-            "line": 386,
-            "name": "high",
-            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
-          },
-          {
             "file": "Sources/CryptoSwift/PEM/DER.swift",
             "line": 43,
             "name": "publicKeyDER",
@@ -740,9 +868,27 @@
             "ourVerdict": "published: it is a public member of the published class `DEREncodable`"
           },
           {
+            "file": "Sources/CryptoSwift/BlockCipher.swift",
+            "line": 17,
+            "name": "blockSize",
+            "ourVerdict": "not considered live by either surface"
+          },
+          {
+            "file": "Sources/CryptoSwift/BatchedCollection.swift",
+            "line": 34,
+            "name": "Base",
+            "ourVerdict": "not considered live by either surface"
+          },
+          {
             "file": "Sources/CryptoSwift/NoPadding.swift",
             "line": 16,
             "name": "NoPadding",
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
+          },
+          {
+            "file": "Sources/CryptoSwift/ASN1/ASN1.swift",
+            "line": 32,
+            "name": "==",
             "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
@@ -758,22 +904,34 @@
             "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
+            "file": "Sources/CryptoSwift/DigestType.swift",
+            "line": 17,
+            "name": "calculate",
+            "ourVerdict": "published: it is a public member of the published class `DigestType`"
+          },
+          {
             "file": "Sources/CryptoSwift/BlockMode/ECB.swift",
             "line": 32,
             "name": "Element",
             "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
-            "file": "Sources/CryptoSwift/ASN1/ASN1.swift",
-            "line": 32,
-            "name": "==",
+            "file": "Sources/CryptoSwift/CS_BigInt/BigUInt.swift",
+            "line": 108,
+            "name": "capacity",
             "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
-            "file": "Sources/CryptoSwift/BlockCipher.swift",
-            "line": 17,
-            "name": "blockSize",
-            "ourVerdict": "not considered live by either surface"
+            "file": "Sources/CryptoSwift/CS_BigInt/BigUInt.swift",
+            "line": 378,
+            "name": "low",
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
+          },
+          {
+            "file": "Sources/CryptoSwift/CS_BigInt/BigUInt.swift",
+            "line": 386,
+            "name": "high",
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           }
         ]
       },
@@ -824,9 +982,9 @@
       "repo": "pallets/flask",
       "package": "src/flask",
       "language": "python",
-      "indexedMs": 2703,
+      "indexedMs": 2065,
       "nodes": 5976,
-      "edges": 9513,
+      "edges": 9986,
       "roots": 1521,
       "rootsByKind": {
         "entry": 632,
@@ -922,7 +1080,7 @@
             "file": "src/flask/config.py",
             "line": 35,
             "name": "owner",
-            "ourVerdict": "not considered live by either surface"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "src/flask/config.py",
@@ -952,7 +1110,7 @@
             "file": "src/flask/ctx.py",
             "line": 439,
             "name": "exc_type",
-            "ourVerdict": "not considered live by either surface"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "src/flask/ctx.py",
@@ -976,181 +1134,181 @@
             "file": "src/flask/sansio/app.py",
             "line": 569,
             "name": "register_blueprint",
-            "ourVerdict": "published: it is a public member of the published class `App`"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "src/flask/sansio/app.py",
             "line": 663,
             "name": "template_filter",
-            "ourVerdict": "published: it is a public member of the published class `App`"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "src/flask/sansio/app.py",
             "line": 697,
             "name": "template_test",
-            "ourVerdict": "published: it is a public member of the published class `App`"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "src/flask/sansio/app.py",
             "line": 740,
             "name": "template_global",
-            "ourVerdict": "published: it is a public member of the published class `App`"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "src/flask/sansio/app.py",
             "line": 778,
             "name": "teardown_appcontext",
-            "ourVerdict": "published: it is a public member of the published class `App`"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "src/flask/sansio/app.py",
             "line": 812,
             "name": "shell_context_processor",
-            "ourVerdict": "published: it is a public member of the published class `App`"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "src/flask/sansio/blueprints.py",
             "line": 255,
             "name": "register_blueprint",
-            "ourVerdict": "published: it is a public member of the published class `Blueprint`"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "src/flask/sansio/blueprints.py",
             "line": 443,
             "name": "app_template_filter",
-            "ourVerdict": "published: it is a public member of the published class `Blueprint`"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "src/flask/sansio/blueprints.py",
             "line": 477,
             "name": "app_template_test",
-            "ourVerdict": "published: it is a public member of the published class `Blueprint`"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "src/flask/sansio/blueprints.py",
             "line": 515,
             "name": "app_template_global",
-            "ourVerdict": "published: it is a public member of the published class `Blueprint`"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "src/flask/sansio/blueprints.py",
             "line": 553,
             "name": "before_app_request",
-            "ourVerdict": "published: it is a public member of the published class `Blueprint`"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "src/flask/sansio/blueprints.py",
             "line": 563,
             "name": "after_app_request",
-            "ourVerdict": "published: it is a public member of the published class `Blueprint`"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "src/flask/sansio/blueprints.py",
             "line": 573,
             "name": "teardown_app_request",
-            "ourVerdict": "published: it is a public member of the published class `Blueprint`"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "src/flask/sansio/blueprints.py",
             "line": 583,
             "name": "app_context_processor",
-            "ourVerdict": "published: it is a public member of the published class `Blueprint`"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "src/flask/sansio/blueprints.py",
             "line": 595,
             "name": "app_errorhandler",
-            "ourVerdict": "published: it is a public member of the published class `Blueprint`"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "src/flask/sansio/blueprints.py",
             "line": 612,
             "name": "app_url_value_preprocessor",
-            "ourVerdict": "published: it is a public member of the published class `Blueprint`"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "src/flask/sansio/blueprints.py",
             "line": 624,
             "name": "app_url_defaults",
-            "ourVerdict": "published: it is a public member of the published class `Blueprint`"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "src/flask/sansio/scaffold.py",
             "line": 303,
             "name": "post",
-            "ourVerdict": "published: it is a public member of the published class `Scaffold`"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "src/flask/sansio/scaffold.py",
             "line": 311,
             "name": "put",
-            "ourVerdict": "published: it is a public member of the published class `Scaffold`"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "src/flask/sansio/scaffold.py",
             "line": 319,
             "name": "delete",
-            "ourVerdict": "published: it is a public member of the published class `Scaffold`"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "src/flask/sansio/scaffold.py",
             "line": 327,
             "name": "patch",
-            "ourVerdict": "published: it is a public member of the published class `Scaffold`"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "src/flask/sansio/scaffold.py",
             "line": 459,
             "name": "before_request",
-            "ourVerdict": "published: it is a public member of the published class `Scaffold`"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "src/flask/sansio/scaffold.py",
             "line": 486,
             "name": "after_request",
-            "ourVerdict": "published: it is a public member of the published class `Scaffold`"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "src/flask/sansio/scaffold.py",
             "line": 507,
             "name": "teardown_request",
-            "ourVerdict": "published: it is a public member of the published class `Scaffold`"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "src/flask/sansio/scaffold.py",
             "line": 541,
             "name": "context_processor",
-            "ourVerdict": "published: it is a public member of the published class `Scaffold`"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "src/flask/sansio/scaffold.py",
             "line": 558,
             "name": "url_value_preprocessor",
-            "ourVerdict": "published: it is a public member of the published class `Scaffold`"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "src/flask/sessions.py",
             "line": 39,
             "name": "new",
-            "ourVerdict": "not considered live by either surface"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "src/flask/sessions.py",
             "line": 108,
             "name": "clear",
-            "ourVerdict": "not considered live by either surface"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "src/flask/sessions.py",
             "line": 108,
             "name": "popitem",
-            "ourVerdict": "not considered live by either surface"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "src/flask/sessions.py",
             "line": 160,
             "name": "pickle_based",
-            "ourVerdict": "not considered live by either surface"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "src/flask/testing.py",
@@ -1162,7 +1320,7 @@
             "file": "src/flask/testing.py",
             "line": 135,
             "name": "session_transaction",
-            "ourVerdict": "published: it is a public member of the published class `FlaskClient`"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "src/flask/testing.py",
@@ -1174,19 +1332,19 @@
             "file": "src/flask/testing.py",
             "line": 257,
             "name": "exc_type",
-            "ourVerdict": "not considered live by either surface"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "src/flask/typing.py",
             "line": 52,
             "name": "BeforeFirstRequestCallable",
-            "ourVerdict": "not considered live by either surface"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "src/flask/views.py",
             "line": 85,
             "name": "as_view",
-            "ourVerdict": "published: it is a public member of the published class `View`"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "src/flask/views.py",
@@ -1198,25 +1356,25 @@
             "file": "src/flask/wrappers.py",
             "line": 159,
             "name": "json_module",
-            "ourVerdict": "not considered live by either surface"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "src/flask/wrappers.py",
             "line": 55,
             "name": "max_content_length",
-            "ourVerdict": "published: it is a public member of the published class `Request`"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "src/flask/wrappers.py",
             "line": 157,
             "name": "default_mimetype",
-            "ourVerdict": "not considered live by either surface"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "src/flask/wrappers.py",
             "line": 161,
             "name": "autocorrect_location_header",
-            "ourVerdict": "not considered live by either surface"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           }
         ]
       },
@@ -1267,9 +1425,9 @@
       "repo": "pallets/werkzeug",
       "package": "src/werkzeug",
       "language": "python",
-      "indexedMs": 5661,
+      "indexedMs": 4095,
       "nodes": 12656,
-      "edges": 20069,
+      "edges": 22465,
       "roots": 2346,
       "rootsByKind": {
         "entry": 715,
@@ -1314,13 +1472,13 @@
             "file": "src/werkzeug/_reloader.py",
             "line": 364,
             "name": "exc_tb",
-            "ourVerdict": "not considered live by either surface"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "src/werkzeug/_reloader.py",
             "line": 364,
             "name": "exc_val",
-            "ourVerdict": "not considered live by either surface"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "src/werkzeug/_reloader.py",
@@ -1332,247 +1490,247 @@
             "file": "src/werkzeug/datastructures/accept.py",
             "line": 174,
             "name": "best",
-            "ourVerdict": "published: it is a public member of the published class `Accept`"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "src/werkzeug/datastructures/accept.py",
             "line": 236,
             "name": "accept_html",
-            "ourVerdict": "published: it is a public member of the published class `MIMEAccept`"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "src/werkzeug/datastructures/accept.py",
             "line": 248,
             "name": "accept_json",
-            "ourVerdict": "published: it is a public member of the published class `MIMEAccept`"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "src/werkzeug/datastructures/cache_control.py",
             "line": 58,
             "name": "no_cache",
-            "ourVerdict": "not considered live by either surface"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "src/werkzeug/datastructures/cache_control.py",
             "line": 59,
             "name": "no_store",
-            "ourVerdict": "not considered live by either surface"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "src/werkzeug/datastructures/cache_control.py",
             "line": 61,
             "name": "no_transform",
-            "ourVerdict": "not considered live by either surface"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "src/werkzeug/datastructures/cache_control.py",
             "line": 118,
             "name": "cache_property",
-            "ourVerdict": "not considered live by either surface"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "src/werkzeug/datastructures/cache_control.py",
             "line": 139,
             "name": "max_stale",
-            "ourVerdict": "not considered live by either surface"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "src/werkzeug/datastructures/cache_control.py",
             "line": 140,
             "name": "min_fresh",
-            "ourVerdict": "not considered live by either surface"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "src/werkzeug/datastructures/cache_control.py",
             "line": 141,
             "name": "only_if_cached",
-            "ourVerdict": "not considered live by either surface"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "src/werkzeug/datastructures/cache_control.py",
             "line": 166,
             "name": "public",
-            "ourVerdict": "not considered live by either surface"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "src/werkzeug/datastructures/cache_control.py",
             "line": 167,
             "name": "private",
-            "ourVerdict": "not considered live by either surface"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "src/werkzeug/datastructures/cache_control.py",
             "line": 168,
             "name": "must_revalidate",
-            "ourVerdict": "not considered live by either surface"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "src/werkzeug/datastructures/cache_control.py",
             "line": 169,
             "name": "proxy_revalidate",
-            "ourVerdict": "not considered live by either surface"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "src/werkzeug/datastructures/cache_control.py",
             "line": 170,
             "name": "s_maxage",
-            "ourVerdict": "not considered live by either surface"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "src/werkzeug/datastructures/cache_control.py",
             "line": 171,
             "name": "immutable",
-            "ourVerdict": "not considered live by either surface"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "src/werkzeug/datastructures/csp.py",
             "line": 36,
             "name": "base_uri",
-            "ourVerdict": "not considered live by either surface"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "src/werkzeug/datastructures/csp.py",
             "line": 37,
             "name": "child_src",
-            "ourVerdict": "not considered live by either surface"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "src/werkzeug/datastructures/csp.py",
             "line": 38,
             "name": "connect_src",
-            "ourVerdict": "not considered live by either surface"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "src/werkzeug/datastructures/csp.py",
             "line": 39,
             "name": "default_src",
-            "ourVerdict": "not considered live by either surface"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "src/werkzeug/datastructures/csp.py",
             "line": 40,
             "name": "font_src",
-            "ourVerdict": "not considered live by either surface"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "src/werkzeug/datastructures/csp.py",
             "line": 41,
             "name": "form_action",
-            "ourVerdict": "not considered live by either surface"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "src/werkzeug/datastructures/csp.py",
             "line": 42,
             "name": "frame_ancestors",
-            "ourVerdict": "not considered live by either surface"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "src/werkzeug/datastructures/csp.py",
             "line": 43,
             "name": "frame_src",
-            "ourVerdict": "not considered live by either surface"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "src/werkzeug/datastructures/csp.py",
             "line": 44,
             "name": "img_src",
-            "ourVerdict": "not considered live by either surface"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "src/werkzeug/datastructures/csp.py",
             "line": 45,
             "name": "manifest_src",
-            "ourVerdict": "not considered live by either surface"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "src/werkzeug/datastructures/csp.py",
             "line": 46,
             "name": "media_src",
-            "ourVerdict": "not considered live by either surface"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "src/werkzeug/datastructures/csp.py",
             "line": 47,
             "name": "navigate_to",
-            "ourVerdict": "not considered live by either surface"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "src/werkzeug/datastructures/csp.py",
             "line": 48,
             "name": "object_src",
-            "ourVerdict": "not considered live by either surface"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "src/werkzeug/datastructures/csp.py",
             "line": 49,
             "name": "prefetch_src",
-            "ourVerdict": "not considered live by either surface"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "src/werkzeug/datastructures/csp.py",
             "line": 50,
             "name": "plugin_types",
-            "ourVerdict": "not considered live by either surface"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "src/werkzeug/datastructures/csp.py",
             "line": 51,
             "name": "report_to",
-            "ourVerdict": "not considered live by either surface"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "src/werkzeug/datastructures/csp.py",
             "line": 52,
             "name": "report_uri",
-            "ourVerdict": "not considered live by either surface"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "src/werkzeug/datastructures/csp.py",
             "line": 53,
             "name": "sandbox",
-            "ourVerdict": "not considered live by either surface"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "src/werkzeug/datastructures/csp.py",
             "line": 54,
             "name": "script_src",
-            "ourVerdict": "not considered live by either surface"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "src/werkzeug/datastructures/csp.py",
             "line": 55,
             "name": "script_src_attr",
-            "ourVerdict": "not considered live by either surface"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "src/werkzeug/datastructures/csp.py",
             "line": 56,
             "name": "script_src_elem",
-            "ourVerdict": "not considered live by either surface"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "src/werkzeug/datastructures/csp.py",
             "line": 57,
             "name": "style_src",
-            "ourVerdict": "not considered live by either surface"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "src/werkzeug/datastructures/csp.py",
             "line": 58,
             "name": "style_src_attr",
-            "ourVerdict": "not considered live by either surface"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "src/werkzeug/datastructures/csp.py",
             "line": 59,
             "name": "style_src_elem",
-            "ourVerdict": "not considered live by either surface"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "src/werkzeug/datastructures/csp.py",
             "line": 60,
             "name": "worker_src",
-            "ourVerdict": "not considered live by either surface"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "src/werkzeug/datastructures/etag.py",
@@ -1608,13 +1766,13 @@
             "file": "src/werkzeug/datastructures/mixins.py",
             "line": 61,
             "name": "reverse",
-            "ourVerdict": "published: it is a public member of the published class `ImmutableListMixin`"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "src/werkzeug/datastructures/mixins.py",
             "line": 75,
             "name": "fromkeys",
-            "ourVerdict": "published: it is a public member of the published class `ImmutableDictMixin`"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "src/werkzeug/datastructures/mixins.py",
@@ -1680,7 +1838,7 @@
             "file": "src/werkzeug/datastructures/structures.py",
             "line": 684,
             "name": "fromkeys",
-            "ourVerdict": "published: it is a public member of the published class `CombinedMultiDict`"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "src/werkzeug/datastructures/structures.py",
@@ -1692,7 +1850,7 @@
             "file": "src/werkzeug/debug/console.py",
             "line": 34,
             "name": "mode",
-            "ourVerdict": "not considered live by either surface"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "src/werkzeug/debug/console.py",
@@ -1860,19 +2018,19 @@
             "file": "src/werkzeug/http.py",
             "line": 128,
             "name": "REQUIRE_CORP",
-            "ourVerdict": "not considered live by either surface"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "src/werkzeug/http.py",
             "line": 135,
             "name": "SAME_ORIGIN_ALLOW_POPUPS",
-            "ourVerdict": "not considered live by either surface"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "src/werkzeug/http.py",
             "line": 136,
             "name": "SAME_ORIGIN",
-            "ourVerdict": "not considered live by either surface"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "src/werkzeug/http.py",
@@ -1884,7 +2042,7 @@
             "file": "src/werkzeug/http.py",
             "line": 770,
             "name": "make_inclusive",
-            "ourVerdict": "not considered live by either surface"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "src/werkzeug/http.py",
@@ -1974,13 +2132,13 @@
             "file": "src/werkzeug/routing/rules.py",
             "line": 21,
             "name": "number_static_weights",
-            "ourVerdict": "not considered live by either surface"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "src/werkzeug/routing/rules.py",
             "line": 23,
             "name": "number_argument_weights",
-            "ourVerdict": "not considered live by either surface"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "src/werkzeug/routing/rules.py",
@@ -2004,7 +2162,7 @@
             "file": "src/werkzeug/routing/rules.py",
             "line": 575,
             "name": "variable_name",
-            "ourVerdict": "not considered live by either surface"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "src/werkzeug/routing/rules.py",
@@ -2034,151 +2192,151 @@
             "file": "src/werkzeug/sansio/request.py",
             "line": 181,
             "name": "access_route",
-            "ourVerdict": "published: it is a public member of the published class `Request`"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "src/werkzeug/sansio/request.py",
             "line": 194,
             "name": "full_path",
-            "ourVerdict": "published: it is a public member of the published class `Request`"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "src/werkzeug/sansio/request.py",
             "line": 226,
             "name": "host_url",
-            "ourVerdict": "published: it is a public member of the published class `Request`"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "src/werkzeug/sansio/request.py",
             "line": 240,
             "name": "cookies",
-            "ourVerdict": "published: it is a public member of the published class `Request`"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "src/werkzeug/sansio/request.py",
             "line": 272,
             "name": "content_encoding",
-            "ourVerdict": "not considered live by either surface"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "src/werkzeug/sansio/request.py",
             "line": 284,
             "name": "content_md5",
-            "ourVerdict": "not considered live by either surface"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "src/werkzeug/sansio/request.py",
             "line": 296,
             "name": "referrer",
-            "ourVerdict": "not considered live by either surface"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "src/werkzeug/sansio/request.py",
             "line": 317,
             "name": "max_forwards",
-            "ourVerdict": "not considered live by either surface"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "src/werkzeug/sansio/request.py",
             "line": 353,
             "name": "pragma",
-            "ourVerdict": "published: it is a public member of the published class `Request`"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "src/werkzeug/sansio/request.py",
             "line": 365,
             "name": "accept_mimetypes",
-            "ourVerdict": "published: it is a public member of the published class `Request`"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "src/werkzeug/sansio/request.py",
             "line": 372,
             "name": "accept_charsets",
-            "ourVerdict": "published: it is a public member of the published class `Request`"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "src/werkzeug/sansio/request.py",
             "line": 379,
             "name": "accept_encodings",
-            "ourVerdict": "published: it is a public member of the published class `Request`"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "src/werkzeug/sansio/request.py",
             "line": 387,
             "name": "accept_languages",
-            "ourVerdict": "published: it is a public member of the published class `Request`"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "src/werkzeug/sansio/request.py",
             "line": 424,
             "name": "if_modified_since",
-            "ourVerdict": "published: it is a public member of the published class `Request`"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "src/werkzeug/sansio/request.py",
             "line": 433,
             "name": "if_unmodified_since",
-            "ourVerdict": "published: it is a public member of the published class `Request`"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "src/werkzeug/sansio/request.py",
             "line": 465,
             "name": "user_agent",
-            "ourVerdict": "published: it is a public member of the published class `Request`"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "src/werkzeug/sansio/request.py",
             "line": 480,
             "name": "authorization",
-            "ourVerdict": "published: it is a public member of the published class `Request`"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "src/werkzeug/sansio/request.py",
             "line": 493,
             "name": "origin",
-            "ourVerdict": "not considered live by either surface"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "src/werkzeug/sansio/request.py",
             "line": 503,
             "name": "access_control_request_headers",
-            "ourVerdict": "not considered live by either surface"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "src/werkzeug/sansio/request.py",
             "line": 515,
             "name": "access_control_request_method",
-            "ourVerdict": "not considered live by either surface"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "src/werkzeug/sansio/response.py",
             "line": 361,
             "name": "content_encoding",
-            "ourVerdict": "not considered live by either surface"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "src/werkzeug/sansio/response.py",
             "line": 370,
             "name": "content_md5",
-            "ourVerdict": "not considered live by either surface"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "src/werkzeug/sansio/response.py",
             "line": 453,
             "name": "vary",
-            "ourVerdict": "not considered live by either surface"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "src/werkzeug/sansio/response.py",
             "line": 460,
             "name": "content_language",
-            "ourVerdict": "not considered live by either surface"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "src/werkzeug/sansio/response.py",
             "line": 467,
             "name": "allow",
-            "ourVerdict": "not considered live by either surface"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "src/werkzeug/sansio/response.py",
@@ -2190,43 +2348,43 @@
             "file": "src/werkzeug/sansio/response.py",
             "line": 704,
             "name": "access_control_allow_headers",
-            "ourVerdict": "not considered live by either surface"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "src/werkzeug/sansio/response.py",
             "line": 711,
             "name": "access_control_allow_methods",
-            "ourVerdict": "not considered live by either surface"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "src/werkzeug/sansio/response.py",
             "line": 718,
             "name": "access_control_allow_origin",
-            "ourVerdict": "not considered live by either surface"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "src/werkzeug/sansio/response.py",
             "line": 723,
             "name": "access_control_expose_headers",
-            "ourVerdict": "not considered live by either surface"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "src/werkzeug/sansio/response.py",
             "line": 730,
             "name": "access_control_max_age",
-            "ourVerdict": "not considered live by either surface"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "src/werkzeug/sansio/response.py",
             "line": 737,
             "name": "cross_origin_opener_policy",
-            "ourVerdict": "not considered live by either surface"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "src/werkzeug/sansio/response.py",
             "line": 746,
             "name": "cross_origin_embedder_policy",
-            "ourVerdict": "not considered live by either surface"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "src/werkzeug/security.py",
@@ -2274,13 +2432,13 @@
             "file": "src/werkzeug/serving.py",
             "line": 699,
             "name": "request_queue_size",
-            "ourVerdict": "not considered live by either surface"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "src/werkzeug/serving.py",
             "line": 867,
             "name": "daemon_threads",
-            "ourVerdict": "not considered live by either surface"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "src/werkzeug/serving.py",
@@ -2352,19 +2510,19 @@
             "file": "src/werkzeug/test.py",
             "line": 1405,
             "name": "http_only",
-            "ourVerdict": "not considered live by either surface"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "src/werkzeug/test.py",
             "line": 1408,
             "name": "same_site",
-            "ourVerdict": "not considered live by either surface"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "src/werkzeug/user_agent.py",
             "line": 29,
             "name": "language",
-            "ourVerdict": "not considered live by either surface"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "src/werkzeug/utils.py",
@@ -2400,61 +2558,61 @@
             "file": "src/werkzeug/wrappers/request.py",
             "line": 132,
             "name": "from_values",
-            "ourVerdict": "published: it is a public member of the published class `Request`"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "src/werkzeug/wrappers/request.py",
             "line": 312,
             "name": "exc_value",
-            "ourVerdict": "not considered live by either surface"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "src/werkzeug/wrappers/request.py",
             "line": 504,
             "name": "url_root",
-            "ourVerdict": "published: it is a public member of the published class `Request`"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "src/werkzeug/wrappers/request.py",
             "line": 511,
             "name": "remote_user",
-            "ourVerdict": "not considered live by either surface"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "src/werkzeug/wrappers/request.py",
             "line": 517,
             "name": "is_multithread",
-            "ourVerdict": "not considered live by either surface"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "src/werkzeug/wrappers/request.py",
             "line": 522,
             "name": "is_multiprocess",
-            "ourVerdict": "not considered live by either surface"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "src/werkzeug/wrappers/request.py",
             "line": 527,
             "name": "is_run_once",
-            "ourVerdict": "not considered live by either surface"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "src/werkzeug/wrappers/response.py",
             "line": 197,
             "name": "force_type",
-            "ourVerdict": "published: it is a public member of the published class `Response`"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "src/werkzeug/wrappers/response.py",
             "line": 242,
             "name": "from_app",
-            "ourVerdict": "published: it is a public member of the published class `Response`"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "src/werkzeug/wrappers/response.py",
             "line": 410,
             "name": "exc_value",
-            "ourVerdict": "not considered live by either surface"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "src/werkzeug/wrappers/response.py",
@@ -2466,7 +2624,7 @@
             "file": "src/werkzeug/wrappers/response.py",
             "line": 795,
             "name": "mode",
-            "ourVerdict": "not considered live by either surface"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "src/werkzeug/wrappers/response.py",
@@ -2541,7 +2699,7 @@
       "repo": "preactjs/preact",
       "package": "src",
       "language": "javascript",
-      "indexedMs": 7390,
+      "indexedMs": 9661,
       "nodes": 18826,
       "edges": 89154,
       "roots": 2586,
@@ -2571,7 +2729,7 @@
             "file": "src/create-context.js",
             "line": 3,
             "name": "i",
-            "ourVerdict": "not considered live by either surface"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "src/index.js",
@@ -2874,13 +3032,13 @@
       "repo": "redis/ioredis",
       "package": "lib",
       "language": "typescript",
-      "indexedMs": 87796,
+      "indexedMs": 119156,
       "nodes": 49683,
-      "edges": 406825,
-      "roots": 323,
+      "edges": 409882,
+      "roots": 2055,
       "rootsByKind": {
         "entry": 30,
-        "published": 288,
+        "published": 2020,
         "test": 1,
         "route": 4
       },
@@ -2911,19 +3069,19 @@
             "file": "lib/autoPipelining.ts",
             "line": 6,
             "name": "kExec",
-            "ourVerdict": "not considered live by either surface"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "lib/autoPipelining.ts",
             "line": 7,
             "name": "kCallbacks",
-            "ourVerdict": "not considered live by either surface"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "lib/autoPipelining.ts",
             "line": 8,
             "name": "notAllowedAutoPipelineCommands",
-            "ourVerdict": "not considered live by either surface"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "lib/index.ts",
@@ -3097,7 +3255,7 @@
             "file": "lib/index.ts",
             "line": 71,
             "name": "ReplyError",
-            "ourVerdict": "published: the package entry re-exports it, so it is the API"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "lib/cluster/DelayQueue.ts",
@@ -3133,19 +3291,19 @@
             "file": "lib/utils/debug.ts",
             "line": 106,
             "name": "MAX_ARGUMENT_LENGTH",
-            "ourVerdict": "not considered live by either surface"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "lib/utils/debug.ts",
             "line": 106,
             "name": "getStringValue",
-            "ourVerdict": "published: it is exported from a published package"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "lib/utils/debug.ts",
             "line": 106,
             "name": "genRedactedString",
-            "ourVerdict": "published: it is exported from a published package"
+            "ourVerdict": "live: the product considered this declaration and reaches it from an entry, a test, a route or a published surface"
           },
           {
             "file": "lib/utils/RedisCommander.ts",
@@ -3202,9 +3360,9 @@
       "repo": "spockframework/spock",
       "package": "spock-core/src/main/groovy",
       "language": "groovy",
-      "indexedMs": 20302,
+      "indexedMs": 43044,
       "nodes": 20065,
-      "edges": 43718,
+      "edges": 44122,
       "roots": 5771,
       "rootsByKind": {
         "published": 3868,
@@ -3277,15 +3435,15 @@
       "repo": "square/okio",
       "package": "okio/src/commonMain/kotlin",
       "language": "kotlin",
-      "indexedMs": 10006,
+      "indexedMs": 11653,
       "nodes": 13098,
-      "edges": 29571,
+      "edges": 29606,
       "roots": 2431,
       "rootsByKind": {
         "published": 1568,
         "entry": 863
       },
-      "considered": 2997,
+      "considered": 3003,
       "callEdges": 3211,
       "oursDead": 0,
       "publishedRescued": 81,
@@ -3348,90 +3506,6 @@
     }
   ],
   "byRepo": {
-    "apache/groovy": {
-      "language": "groovy",
-      "package": "subprojects/groovy-ginq/src/main/groovy",
-      "findings": 2,
-      "published": 125,
-      "oracleUniverse": 67,
-      "oracleDead": 2,
-      "precision": 1,
-      "recall": 1,
-      "competitor": "codenarc",
-      "competitorFindings": 2,
-      "competitorPrecision": 1,
-      "competitorRecall": 1
-    },
-    "apple/swift-log": {
-      "language": "swift",
-      "package": "Sources/Logging",
-      "findings": 2,
-      "published": 22,
-      "oracleUniverse": 6,
-      "oracleDead": 0,
-      "precision": null,
-      "recall": null,
-      "competitor": "swiftlint",
-      "competitorFindings": 5,
-      "competitorPrecision": null,
-      "competitorRecall": null
-    },
-    "colinhacks/zod": {
-      "language": "typescript",
-      "package": "src",
-      "findings": 0,
-      "published": 47,
-      "oracleUniverse": 75,
-      "oracleDead": 0,
-      "precision": null,
-      "recall": null,
-      "competitor": "ts-prune",
-      "competitorFindings": 14,
-      "competitorPrecision": null,
-      "competitorRecall": null
-    },
-    "JetBrains/Exposed": {
-      "language": "kotlin",
-      "package": "exposed-core/src/main/kotlin",
-      "findings": 0,
-      "published": 153,
-      "oracleUniverse": 68,
-      "oracleDead": 0,
-      "precision": null,
-      "recall": null,
-      "competitor": "detekt",
-      "competitorFindings": 0,
-      "competitorPrecision": null,
-      "competitorRecall": null
-    },
-    "JodaOrg/joda-time": {
-      "language": "java",
-      "package": "src/main/java",
-      "findings": 0,
-      "published": 8,
-      "oracleUniverse": 187,
-      "oracleDead": 0,
-      "precision": null,
-      "recall": null,
-      "competitor": "pmd",
-      "competitorFindings": 2,
-      "competitorPrecision": null,
-      "competitorRecall": null
-    },
-    "krzyzanowskim/CryptoSwift": {
-      "language": "swift",
-      "package": "Sources/CryptoSwift",
-      "findings": 19,
-      "published": 345,
-      "oracleUniverse": 54,
-      "oracleDead": 1,
-      "precision": 1,
-      "recall": 1,
-      "competitor": "swiftlint",
-      "competitorFindings": 29,
-      "competitorPrecision": 1,
-      "competitorRecall": 1
-    },
     "pallets/flask": {
       "language": "python",
       "package": "src/flask",
@@ -3460,17 +3534,17 @@
       "competitorPrecision": 0.5,
       "competitorRecall": 1
     },
-    "preactjs/preact": {
-      "language": "javascript",
+    "colinhacks/zod": {
+      "language": "typescript",
       "package": "src",
       "findings": 0,
-      "published": 22,
-      "oracleUniverse": 33,
+      "published": 46,
+      "oracleUniverse": 75,
       "oracleDead": 0,
       "precision": null,
       "recall": null,
       "competitor": "ts-prune",
-      "competitorFindings": 43,
+      "competitorFindings": 14,
       "competitorPrecision": null,
       "competitorRecall": null
     },
@@ -3488,16 +3562,72 @@
       "competitorPrecision": 0,
       "competitorRecall": null
     },
-    "spockframework/spock": {
-      "language": "groovy",
-      "package": "spock-core/src/main/groovy",
+    "preactjs/preact": {
+      "language": "javascript",
+      "package": "src",
       "findings": 0,
-      "published": 188,
-      "oracleUniverse": 23,
+      "published": 22,
+      "oracleUniverse": 33,
       "oracleDead": 0,
       "precision": null,
       "recall": null,
-      "competitor": "codenarc",
+      "competitor": "ts-prune",
+      "competitorFindings": 43,
+      "competitorPrecision": null,
+      "competitorRecall": null
+    },
+    "apache/commons-lang": {
+      "language": "java",
+      "package": "src/main/java",
+      "findings": 0,
+      "published": 86,
+      "oracleUniverse": 227,
+      "oracleDead": 0,
+      "precision": null,
+      "recall": null,
+      "competitor": "pmd",
+      "competitorFindings": 0,
+      "competitorPrecision": null,
+      "competitorRecall": null
+    },
+    "google/gson": {
+      "language": "java",
+      "package": "gson/src/main/java",
+      "findings": 0,
+      "published": 7,
+      "oracleUniverse": 140,
+      "oracleDead": 0,
+      "precision": null,
+      "recall": null,
+      "competitor": "pmd",
+      "competitorFindings": 0,
+      "competitorPrecision": null,
+      "competitorRecall": null
+    },
+    "JodaOrg/joda-time": {
+      "language": "java",
+      "package": "src/main/java",
+      "findings": 0,
+      "published": 3,
+      "oracleUniverse": 187,
+      "oracleDead": 0,
+      "precision": null,
+      "recall": null,
+      "competitor": "pmd",
+      "competitorFindings": 2,
+      "competitorPrecision": null,
+      "competitorRecall": null
+    },
+    "JetBrains/Exposed": {
+      "language": "kotlin",
+      "package": "exposed-core/src/main/kotlin",
+      "findings": 0,
+      "published": 153,
+      "oracleUniverse": 68,
+      "oracleDead": 0,
+      "precision": null,
+      "recall": null,
+      "competitor": "detekt",
       "competitorFindings": 0,
       "competitorPrecision": null,
       "competitorRecall": null
@@ -3515,11 +3645,73 @@
       "competitorFindings": 0,
       "competitorPrecision": null,
       "competitorRecall": null
+    },
+    "apache/groovy": {
+      "language": "groovy",
+      "package": "subprojects/groovy-ginq/src/main/groovy",
+      "findings": 2,
+      "published": 125,
+      "oracleUniverse": 67,
+      "oracleDead": 2,
+      "precision": 1,
+      "recall": 1,
+      "competitor": "codenarc",
+      "competitorFindings": 2,
+      "competitorPrecision": 1,
+      "competitorRecall": 1
+    },
+    "spockframework/spock": {
+      "language": "groovy",
+      "package": "spock-core/src/main/groovy",
+      "findings": 0,
+      "published": 188,
+      "oracleUniverse": 23,
+      "oracleDead": 0,
+      "precision": null,
+      "recall": null,
+      "competitor": "codenarc",
+      "competitorFindings": 0,
+      "competitorPrecision": null,
+      "competitorRecall": null
+    },
+    "apple/swift-log": {
+      "language": "swift",
+      "package": "Sources/Logging",
+      "findings": 2,
+      "published": 22,
+      "oracleUniverse": 6,
+      "oracleDead": 0,
+      "precision": null,
+      "recall": null,
+      "competitor": "swiftlint",
+      "competitorFindings": 5,
+      "competitorPrecision": null,
+      "competitorRecall": null
+    },
+    "krzyzanowskim/CryptoSwift": {
+      "language": "swift",
+      "package": "Sources/CryptoSwift",
+      "findings": 19,
+      "published": 345,
+      "oracleUniverse": 54,
+      "oracleDead": 1,
+      "precision": 1,
+      "recall": 1,
+      "competitor": "swiftlint",
+      "competitorFindings": 29,
+      "competitorPrecision": 1,
+      "competitorRecall": 1
     }
   },
   "assertionLoad": {
     "ours": 27,
     "competitor": 408,
     "ratio": 0.0661764705882353
-  }
+  },
+  "typescriptMeasuredAt": "2026-12-31T06:14:42.830Z",
+  "javascriptMeasuredAt": "2026-12-31T06:11:31.469Z",
+  "javaMeasuredAt": "2026-12-31T06:14:29.415Z",
+  "kotlinMeasuredAt": "2026-12-31T06:09:57.930Z",
+  "groovyMeasuredAt": "2026-12-31T06:19:58.386Z",
+  "swiftMeasuredAt": "2026-12-31T06:16:53.619Z"
 }

@@ -22,6 +22,17 @@ const { execFileSync } = require('node:child_process');
 const fs = require('node:fs');
 const path = require('node:path');
 
+/**
+ * **A per-package run can still reach the default heap limit.** `intelligence` is the largest type-aware program in
+ * the workspace: on Node 22 with the default old space its lint aborts at 2 GB (`Reached heap limit Allocation
+ * failed — JavaScript heap out of memory`, exit 134), which the gate reports as `eslint produced no output`. Four
+ * gigabytes finish the same run with findings, so the child gets that headroom; an inherited `--max-old-space-size`
+ * is replaced rather than stacked, because `NODE_OPTIONS` accepts only the flag that counts.
+ */
+const ESLINT_NODE_OPTIONS = `${String(process.env.NODE_OPTIONS ?? '')
+  .replace(/--max-old-space-size=\d+/g, '')
+  .trim()} --max-old-space-size=4096`.trim();
+
 const ROOT = path.resolve(__dirname, '..');
 const BASELINE = path.join(__dirname, 'lint-baseline.json');
 
@@ -89,6 +100,7 @@ function collect() {
       out = execFileSync('npx', ['eslint', target, '--format', 'json'], {
         cwd: ROOT,
         encoding: 'utf8',
+        env: { ...process.env, NODE_OPTIONS: ESLINT_NODE_OPTIONS },
         maxBuffer: 256 * 1024 * 1024,
         stdio: ['ignore', 'pipe', 'pipe'],
       });

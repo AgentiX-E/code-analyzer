@@ -13,6 +13,12 @@ const { callToolMock } = vi.hoisted(() => ({ callToolMock: vi.fn() }));
 
 vi.mock('../api/client', () => ({ callTool: callToolMock }));
 
+// The published-record section reads the server's record on mount; these cases are about the live scan, so the
+// record answers the unconfigured state and the section stays quiet.
+vi.mock('../api/benchmarks', () => ({
+  getDeadCodeScorecard: vi.fn(() => new Promise(() => {})),
+}));
+
 const reply = (text: string, success = true): ToolCallResponse => ({
   tool: 'find_dead_code',
   success,

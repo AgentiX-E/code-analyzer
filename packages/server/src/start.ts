@@ -78,6 +78,7 @@ async function main(): Promise<void> {
     config: {
       host,
       port,
+      benchmarks: { deadCodePath: process.env['CODE_ANALYZER_DEAD_CODE_RECORD'] ?? '' },
     },
     registry,
   };

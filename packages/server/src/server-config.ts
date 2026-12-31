@@ -35,6 +35,20 @@ export interface ServerConfig {
   maxConnections: number;
   /** Telemetry port settings; off by default. */
   telemetry: TelemetryServerConfig;
+  /** Published records this server may serve read-only to the web dashboard; empty by default. */
+  benchmarks: BenchmarksServerConfig;
+}
+
+/**
+ * Published record settings for the HTTP server.
+ *
+ * **A record is pointed at, never measured here.** `deadCodePath` names a published dead-code record on disk; when
+ * set, `GET {prefix}/benchmarks/dead-code` serves a normalised view of it for the Dead Code panel. It is read-only
+ * and never consulted by any scan, so the product's answers cannot depend on it.
+ */
+export interface BenchmarksServerConfig {
+  /** Path to the published dead-code record; empty means the route answers `available: false`. */
+  deadCodePath: string;
 }
 
 /**
@@ -208,6 +222,9 @@ export const DEFAULT_CONFIG: ServerConfig = {
       enabled: false,
     },
   },
+  benchmarks: {
+    deadCodePath: '',
+  },
 };
 
 /**
@@ -260,6 +277,7 @@ export function resolveConfig(overrides?: DeepPartial<ServerConfig>): ServerConf
         prometheus: { ...DEFAULT_CONFIG.telemetry.prometheus },
         snapshot: { ...DEFAULT_CONFIG.telemetry.snapshot },
       },
+      benchmarks: { ...DEFAULT_CONFIG.benchmarks },
     };
   }
 
@@ -306,6 +324,9 @@ export function resolveConfig(overrides?: DeepPartial<ServerConfig>): ServerConf
         enabled:
           overrides.telemetry?.snapshot?.enabled ?? DEFAULT_CONFIG.telemetry.snapshot.enabled,
       },
+    },
+    benchmarks: {
+      deadCodePath: overrides.benchmarks?.deadCodePath ?? DEFAULT_CONFIG.benchmarks.deadCodePath,
     },
   };
 }

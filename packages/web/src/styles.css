@@ -3023,6 +3023,70 @@ body {
   font-size: 0.85rem;
 }
 
+/* ===== Dead code — published record ===== */
+.dead-code-panel__scorecard {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+
+.dead-code-panel__scorecard h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.dead-code-panel__scorecard-note,
+.dead-code-panel__scorecard-state {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  max-width: 78ch;
+}
+
+.dead-code-panel__languages {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.dead-code-panel__language {
+  padding: 4px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--bg-secondary);
+  color: var(--text-muted);
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+
+.dead-code-panel__language--active {
+  background: var(--accent-muted);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.dead-code-panel__scorecard-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.82rem;
+}
+
+.dead-code-panel__scorecard-table th,
+.dead-code-panel__scorecard-table td {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  vertical-align: top;
+}
+
+.dead-code-panel__scorecard-table th {
+  color: var(--text-muted);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
 /* ===== Overview (the first screen) ===== */
 .overview {
   display: flex;

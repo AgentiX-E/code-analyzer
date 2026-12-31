@@ -154,6 +154,7 @@ function makeServerConfig(): ServerConfig {
       prometheus: { enabled: false },
       snapshot: { enabled: false },
     },
+    benchmarks: { deadCodePath: '' },
   };
 }
 

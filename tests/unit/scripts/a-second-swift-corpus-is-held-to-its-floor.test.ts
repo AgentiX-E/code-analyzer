@@ -126,11 +126,11 @@ describe('the second Swift corpus is held to its own floor', () => {
     );
   });
 
-  it('finds the committed record passing with twelve corpora and seven languages', () => {
+  it('finds the committed record passing with fourteen corpora and seven languages', () => {
     const artifact = JSON.parse(
       readFileSync(new URL('../../../benchmarks/dead-code.json', import.meta.url), 'utf8'),
     ) as { rows: { repo: string }[]; languages: string[] };
-    expect(artifact.rows).toHaveLength(12);
+    expect(artifact.rows).toHaveLength(14);
     expect(artifact.languages).toHaveLength(7);
     expect(artifact.rows.some((row) => row.repo === REPO)).toBe(true);
     expect(gate.check(artifact)).toEqual([]);

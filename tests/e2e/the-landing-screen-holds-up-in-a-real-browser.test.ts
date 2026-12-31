@@ -114,6 +114,8 @@ describe('the landing screen in a real browser', () => {
 
       expect(readdirSync(screenshotDir).sort()).toEqual([
         'cross-repo.png',
+        'dead-code-filtered.png',
+        'dead-code.png',
         'landing-desktop.png',
         'landing-phone.png',
         'pr-review.png',

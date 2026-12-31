@@ -21,6 +21,7 @@ import { registerLogging } from './middleware/logging.js';
 import { registerMtls } from './middleware/mtls.js';
 import { registerRateLimit } from './middleware/rate-limit.js';
 import { registerArchitectureRoutes } from './routes/architecture.js';
+import { registerBenchmarkRoutes } from './routes/benchmarks.js';
 import { registerGraphRoutes } from './routes/graph.js';
 import { registerHealthRoutes } from './routes/health.js';
 import { registerHitlRoutes } from './routes/hitl.js';
@@ -225,6 +226,7 @@ export async function createServer(options: ServerOptions): Promise<ServerInstan
     () => telemetry,
   );
   registerTelemetryRoutes(app, config, () => telemetry);
+  registerBenchmarkRoutes(app, config);
   registerSSERoutes(app, config, () => options.registry);
 
   // Register webhook endpoint if configured
