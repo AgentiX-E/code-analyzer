@@ -7,7 +7,9 @@
 // a code search) and the address bar carries each view — tab, question, query, type filter, dead-code language,
 // telemetry filter row and PR review severity — as well as the whole session raising zero console errors and zero
 // external requests. The Ask console is driven too: a typed question and both switches are written to the address
-// bar, the answer draws its citation, and a citation opens Search with the cited symbol typed.
+// bar, the answer draws its citation, and a citation opens Search with the cited symbol typed. The Tool Workbench
+// lists every registered tool and the picked tool is a link: clicking a catalog row writes `#/tools?tool=<name>`,
+// and a fresh document at that hash opens the same runner and marks the same row current.
 //
 // This drives the shipped browser gate against a real Chromium, the real server over a fixture registry and the
 // real same-origin auth proxy. A machine without Chromium reports skipped, never pass.
@@ -110,6 +112,9 @@ describe('the landing screen in a real browser', () => {
         'ask-params-in-url',
         'ask-citation-opens-search',
         'deep-link-ask-options',
+        'tool-catalog-live',
+        'tool-selection-in-url',
+        'deep-link-tool',
         'phone-viewport-width',
         'no-horizontal-overflow-phone',
         'phone-all-tabs-visible',
@@ -156,6 +161,7 @@ describe('the landing screen in a real browser', () => {
         'search.png',
         'telemetry-filtered.png',
         'telemetry.png',
+        'tools.png',
       ]);
       for (const file of readdirSync(screenshotDir)) {
         expect(statSync(join(screenshotDir, file)).size).toBeGreaterThan(10_000);

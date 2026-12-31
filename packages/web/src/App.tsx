@@ -147,6 +147,15 @@ const App: React.FC = () => {
     [applyParams],
   );
 
+  // **The tool the workbench runs is view state too**: picking a tool row rewrites the address bar in place, so a
+  // reader can hand someone the exact tool and its runner.
+  const setTool = useCallback(
+    (name: string): void => {
+      applyParams('tools', { tool: name });
+    },
+    [applyParams],
+  );
+
   // **The question and its two switches are view state too**: a typed question, `Search every repository` and
   // `Evidence only` each rewrite the address bar in place, so a reader can share the question they asked.
   const setAskParams = useCallback(
@@ -244,7 +253,9 @@ const App: React.FC = () => {
             onLanguageChange={setDeadCodeLanguage}
           />
         )}
-        {activeTab === 'tools' && <ToolWorkbench />}
+        {activeTab === 'tools' && (
+          <ToolWorkbench initialTool={route.params['tool'] ?? null} onToolSelect={setTool} />
+        )}
         {activeTab === 'repo-groups' && <RepoGroupManager onNavigate={navigate} />}
         {activeTab === 'hitl-review' && (
           <HitlReviewPanel

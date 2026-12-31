@@ -41,10 +41,11 @@ The address bar names the open view — the tab and the parameters that narrow i
 | `#/telemetry?name=mcp.tool&attr=tool&value=inspect_file`   | Telemetry with the filter row already filled                                         |
 | `#/pr-review?severity=high`                                | PR Review with the High chip pressed and its findings                                |
 | `#/hitl-review?task=hitl-queued`                           | HITL Review with that review task selected                                           |
+| `#/tools?tool=cross_repo_search`                           | the Tool Workbench with that tool selected in its runner                             |
 
 `routing.ts` holds the pure half. A route is `{tab, params}`: one tab from the thirteen and the parameters that tab
 owns. **`TAB_PARAMS` is the one table both directions read** — `ask: q, scope, evidence`, `search: q, type`,
-`dead-code: lang`, `hitl-review: task`, `telemetry: name, attr, value`, `pr-review: severity`, every other tab none — so
+`dead-code: lang`, `hitl-review: task`, `tools: tool`, `telemetry: name, attr, value`, `pr-review: severity`, every other tab none — so
 a tab cannot read a key the hash never writes or write a key it never reads. `parseRoute` reads a hash, keeps only the
 tab's own keys and drops a blank value;
 `buildParams` turns a shell change into the same shape in declared key order; `formatRoute` writes `#/<tab>` plus
@@ -59,13 +60,14 @@ may also carry a question (Ask) or a query (Search): typing text that matches no
 **Filter changes and task picks refine the open view in place.** `SearchView` (`onParamsChange`),
 `AskPanel` (`onParamsChange`: the question and its two switches, `scope=workspace` and `evidence=1`),
 `DeadCodePanel` (`onLanguageChange`), `TelemetryPanel` (`onFiltersChange`, the whole name/key/value row as one value),
-`PRReviewPanel` (`onSeverityChange`, an unknown value normalising to `all`) and `HitlReviewPanel` (`onTaskSelect`)
-take their initial state as a prop and report a change to the shell; the shell rebuilds the tab's own parameters with
+`PRReviewPanel` (`onSeverityChange`, an unknown value normalising to `all`), `HitlReviewPanel` (`onTaskSelect`) and
+`ToolWorkbench` (`onToolSelect`) take their initial state as a prop and report a change to the shell; the shell rebuilds the tab's own parameters with
 `buildParams` and writes the hash with `replaceState`, so the address bar stays shareable and a linked view reopens
 with the same filter, while a typed keystroke adds no history entry and Back still walks between tabs. Picking the
-filter the link already names rewrites nothing. The PR Review severity and the selected HITL task are the view's
-state, so they survive a project reload; a link's unknown severity opens unfiltered, and a bare HITL tab selects the
-first task in the list while keeping its bare hash. A citation in an Ask answer is a door: its button reports the
+filter the link already names rewrites nothing. The PR Review severity, the selected HITL task and the selected tool are the view's
+state, so they survive a project reload; a link's unknown severity opens unfiltered, a bare HITL tab selects the
+first task in the list while keeping its bare hash, and a bare Tools tab selects the first visible tool while keeping
+its bare hash. A citation in an Ask answer is a door: its button reports the
 cited symbol name to the shell, which navigates to Search with that name already in the box
 (`#/search?q=parseSession`).
 

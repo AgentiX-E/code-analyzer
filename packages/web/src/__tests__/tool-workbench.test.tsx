@@ -82,6 +82,44 @@ describe('ToolWorkbench', () => {
     );
   });
 
+  it('opens the tool a link names and falls back to the first tool for a bare tab', () => {
+    const { rerender } = render(<ToolWorkbench initialTool="verify_fsm" />);
+    expect(screen.getByRole('heading', { name: 'verify_fsm' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^verify_fsm/ })).toHaveClass(
+      'tool-workbench__tool--active',
+    );
+    expect(screen.getByRole('button', { name: /^search_code/ })).not.toHaveClass(
+      'tool-workbench__tool--active',
+    );
+    rerender(<ToolWorkbench initialTool={null} />);
+    expect(screen.getByRole('heading', { name: 'search_code' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^search_code/ })).toHaveClass(
+      'tool-workbench__tool--active',
+    );
+  });
+
+  it('reports the picked tool once and follows a new link, clearing the previous arguments and reply', async () => {
+    const onToolSelect = vi.fn();
+    const { rerender } = render(<ToolWorkbench onToolSelect={onToolSelect} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Run tool' }));
+    await waitFor(() => expect(screen.getByTestId('tool-result')).toBeInTheDocument());
+    fireEvent.change(screen.getByLabelText('Tool arguments (JSON)'), {
+      target: { value: '{"query":"x"}' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /trace_call_path/ }));
+    expect(onToolSelect).toHaveBeenCalledTimes(1);
+    expect(onToolSelect).toHaveBeenCalledWith('trace_call_path');
+
+    fireEvent.change(screen.getByLabelText('Tool arguments (JSON)'), {
+      target: { value: '{"n":1}' },
+    });
+    rerender(<ToolWorkbench initialTool="verify_fsm" onToolSelect={onToolSelect} />);
+    expect(screen.getByRole('heading', { name: 'verify_fsm' })).toBeInTheDocument();
+    expect(screen.getByLabelText('Tool arguments (JSON)')).toHaveValue('{}');
+    expect(screen.queryByTestId('tool-result')).not.toBeInTheDocument();
+    expect(onToolSelect).toHaveBeenCalledTimes(1);
+  });
+
   it('switches tools and clears the previous arguments and reply', async () => {
     render(<ToolWorkbench />);
     fireEvent.click(screen.getByRole('button', { name: 'Run tool' }));

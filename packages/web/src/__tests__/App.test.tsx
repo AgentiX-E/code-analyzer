@@ -38,7 +38,7 @@ vi.mock('../hooks', () => ({
   })),
 }));
 
-import { useApiHealth, useGraphStats } from '../hooks';
+import { useApiHealth, useGraphStats, useToolList } from '../hooks';
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -783,6 +783,50 @@ describe('App Integration', () => {
       expect(container.querySelector('.search-input')).toHaveValue('parseSession');
     } finally {
       vi.unstubAllGlobals();
+    }
+  });
+
+  it('reads the selected tool from a link and writes a picked tool back in place', async () => {
+    const tools = [
+      { name: 'search_code', description: 'Search code', category: 'search' },
+      { name: 'trace_call_path', description: 'Trace calls', category: 'graph' },
+      { name: 'verify_fsm', description: 'Verify a machine', category: 'formal' },
+    ];
+    vi.mocked(useToolList).mockReturnValue({
+      data: tools,
+      loading: false,
+      error: null,
+      byCategory: { search: [tools[0]!], graph: [tools[1]!], formal: [tools[2]!] },
+      refetch: vi.fn(),
+    });
+    try {
+      window.history.replaceState(null, '', '/#/tools?tool=trace_call_path');
+      const replace = vi.spyOn(window.history, 'replaceState');
+      const push = vi.spyOn(window.history, 'pushState');
+      try {
+        const { default: App } = await import('../App');
+        render(<App />);
+        expect(screen.getByRole('heading', { name: 'trace_call_path' })).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: /^trace_call_path/ })).toHaveClass(
+          'tool-workbench__tool--active',
+        );
+        fireEvent.click(screen.getByRole('button', { name: /^verify_fsm/ }));
+        expect(window.location.hash).toBe('#/tools?tool=verify_fsm');
+        expect(screen.getByRole('heading', { name: 'verify_fsm' })).toBeInTheDocument();
+        expect(replace).toHaveBeenCalled();
+        expect(push).not.toHaveBeenCalled();
+      } finally {
+        replace.mockRestore();
+        push.mockRestore();
+      }
+    } finally {
+      vi.mocked(useToolList).mockReturnValue({
+        data: [],
+        loading: false,
+        error: null,
+        byCategory: {},
+        refetch: vi.fn(),
+      });
     }
   });
 });

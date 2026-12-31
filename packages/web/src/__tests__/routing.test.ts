@@ -66,6 +66,10 @@ describe('parseRoute', () => {
       tab: 'hitl-review',
       params: { task: 'task-2' },
     });
+    expect(parseRoute('#/tools?tool=review_pr&q=order&lang=java&severity=high')).toEqual({
+      tab: 'tools',
+      params: { tool: 'review_pr' },
+    });
     expect(parseRoute('#/graph?q=order&lang=java&severity=high')).toEqual(at('graph'));
   });
 
@@ -100,6 +104,9 @@ describe('parseRoute', () => {
     expect(parseRoute('#/pr-review?severity=%20%20')).toEqual(at('pr-review'));
     expect(parseRoute('#/hitl-review?task=')).toEqual(at('hitl-review'));
     expect(parseRoute('#/hitl-review?task=%20')).toEqual(at('hitl-review'));
+    expect(parseRoute('#/tools?tool=')).toEqual(at('tools'));
+    expect(parseRoute('#/tools?tool=%20%20')).toEqual(at('tools'));
+    expect(parseRoute('#/tools?q=review')).toEqual(at('tools'));
   });
 
   it('decodes the question, query, filters and language a shared link carries', () => {
@@ -132,6 +139,10 @@ describe('parseRoute', () => {
       tab: 'hitl-review',
       params: { task: 'review/queued' },
     });
+    expect(parseRoute('#/tools?tool=review%2Fpr')).toEqual({
+      tab: 'tools',
+      params: { tool: 'review/pr' },
+    });
   });
 });
 
@@ -156,6 +167,10 @@ describe('buildParams', () => {
     expect(buildParams('hitl-review', { task: 'hitl-queued', q: 'x' })).toEqual({
       task: 'hitl-queued',
     });
+    expect(buildParams('tools', { tool: 'review_pr', q: 'x', lang: 'java' })).toEqual({
+      tool: 'review_pr',
+    });
+    expect(buildParams('tools', { tool: '   ' })).toEqual({});
     expect(buildParams('graph', { q: 'order', lang: 'java' })).toEqual({});
   });
 
@@ -206,6 +221,11 @@ describe('formatRoute', () => {
     expect(formatRoute({ tab: 'hitl-review', params: { task: 'hitl-queued' } })).toBe(
       '#/hitl-review?task=hitl-queued',
     );
+    expect(formatRoute({ tab: 'tools', params: { q: 'dropped' } })).toBe('#/tools');
+    expect(formatRoute({ tab: 'tools', params: { tool: '   ' } })).toBe('#/tools');
+    expect(formatRoute({ tab: 'tools', params: { tool: 'review_pr' } })).toBe(
+      '#/tools?tool=review_pr',
+    );
   });
 
   it('encodes every value so the URLSearchParams round trip survives', () => {
@@ -239,6 +259,7 @@ describe('formatRoute', () => {
       },
       { tab: 'pr-review', params: { severity: 'critical' } },
       { tab: 'hitl-review', params: { task: 'review/queued?x=1' } },
+      { tab: 'tools', params: { tool: 'review/pr?x=1' } },
     ];
     for (const route of routes) {
       expect(parseRoute(formatRoute(route))).toEqual(route);
@@ -253,5 +274,6 @@ describe('routeTitle', () => {
     expect(routeTitle('ask')).toBe('Ask · Code Analyzer');
     expect(routeTitle('telemetry')).toBe('Telemetry · Code Analyzer');
     expect(routeTitle('pr-review')).toBe('PR Review · Code Analyzer');
+    expect(routeTitle('tools')).toBe('Tools · Code Analyzer');
   });
 });

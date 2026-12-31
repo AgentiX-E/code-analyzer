@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 
 import { callTool, type ToolCallResponse, type ToolInfo } from '../api/client';
 import { useToolList } from '../hooks';
@@ -37,16 +37,30 @@ interface RunEntry {
 /*  Component                                                          */
 /* ------------------------------------------------------------------ */
 
-const ToolWorkbench: React.FC = () => {
+export interface ToolWorkbenchProps {
+  /** The tool the shell's link names, or null for a bare tab (which selects the first visible tool). */
+  initialTool?: string | null;
+  /** Called when the reader picks a tool row, so the shell can write the selected tool into the address bar. */
+  onToolSelect?: (name: string) => void;
+}
+
+const ToolWorkbench: React.FC<ToolWorkbenchProps> = ({ initialTool, onToolSelect }) => {
   const { data: tools, loading, error, byCategory, refetch } = useToolList();
   const [query, setQuery] = useState('');
-  const [selectedName, setSelectedName] = useState<string | null>(null);
+  const [selectedName, setSelectedName] = useState<string | null>(initialTool ?? null);
   const [argsText, setArgsText] = useState('{}');
   const [running, setRunning] = useState(false);
   const [result, setResult] = useState<ToolCallResponse | null>(null);
   const [callError, setCallError] = useState<string | null>(null);
   const [history, setHistory] = useState<RunEntry[]>([]);
   const nextId = useRef(1);
+
+  useEffect(() => {
+    setSelectedName(initialTool ?? null);
+    setArgsText('{}');
+    setResult(null);
+    setCallError(null);
+  }, [initialTool]);
 
   const needle = query.trim().toLowerCase();
   const matches = (name: string, description: string): boolean =>
@@ -67,6 +81,7 @@ const ToolWorkbench: React.FC = () => {
     setArgsText('{}');
     setResult(null);
     setCallError(null);
+    onToolSelect?.(name);
   };
 
   const record = (entry: Omit<RunEntry, 'id'>) => {

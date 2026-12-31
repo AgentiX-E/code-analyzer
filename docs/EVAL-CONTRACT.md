@@ -38519,3 +38519,63 @@ W3 failure counts that no committed artifact yet carries) and W9 (host pilot, �
 reports `runner_id 0` / zero steps on GitHub while its local verifiers pass.
 
 **6. Cost.** ¥0 — no LLM call; the gate's `ask_codebase` fixture answers locally and deterministically.
+
+### 450 R-382 (2026-12-31): the selected tool is a link — `tool` in the route table, the workbench reporting a pick, and a picked row opening the same runner
+
+**1. What was built.** _Routing (`packages/web/src/routing.ts`)._ `TAB_PARAMS['tools'] = ['tool']`: the selected tool joins
+the declared table, so `parseRoute` reads exactly that key on Tools and drops a blank value or a foreign key,
+`buildParams` keeps the non-blank candidate (a tool row is one tool), `formatRoute` writes `#/tools?tool=<name>`, and the
+round trip stays exact. `routing.ts`'s module comment and `parseRoute` doc name `tool` beside the other tabs' keys.
+
+_Panel (`packages/web/src/components/ToolWorkbench.tsx`)._ `ToolWorkbenchProps` gains `initialTool?: string | null`
+and `onToolSelect?: (name: string) => void`. The selection starts at `initialTool ?? null`, and an effect follows a new
+link — it sets the selection, clears the argument box back to `{}` and drops the previous reply and error, exactly what
+picking a row does. `selectTool(name)` still resets the argument box and the reply and now reports the name through
+`onToolSelect?.(name)`. A panel mounted without a shell still renders and runs (`?.`); a bare Tools tab selects the
+first visible tool and writes no hash; a link naming a tool the catalog does not list leaves the runner empty rather
+than silently selecting another tool.
+
+_Shell (`packages/web/src/App.tsx`)._ `setTool` calls `applyParams('tools', { tool: name })` — a `replaceState` write,
+not a history entry — so picking a row rewrites the address bar in place while Back still walks between tabs. The panel
+is rendered with `initialTool={route.params['tool'] ?? null}` and `onToolSelect={setTool}`.
+
+**2. Why the selected tool earns a link.** The Tool Workbench is the browser's door to every registered MCP tool: the
+catalog, the JSON argument editor and the reply in place are a reader's whole interaction with one tool. Before R-382 a
+reader could link the Tools tab and nothing more — the selected tool, the one thing that names what the page is about,
+stayed in a component's state. `#/tools?tool=cross_repo_search` makes the view shareable and reload-safe under the same
+contract as Search's query, Dead Code's language, Telemetry's filter row, PR Review's severity, HITL Review's task and
+Ask's question and switches. **A link never runs a tool by itself**: opening `#/tools?tool=<name>` selects the tool and
+its runner and stops there, so a shared link spends no tool call the reader did not ask for.
+
+**3. Cases.** 3 new tests (web suite **24 files / 423 tests**, 100 % statements, branches, functions and lines):
+`tool-workbench` 13 from 11 (a link names `verify_fsm` and marks its catalog row active while `search_code` is not,
+`null` falls back to the first tool; clicking a row reports the name exactly once, and a new `initialTool` prop follows
+the link, clears the typed arguments and drops the previous reply without reporting again), `App` 33 from 32 (a fresh
+document at `#/tools?tool=trace_call_path` opens that tool's runner and marks its row current; clicking `verify_fsm`
+writes `#/tools?tool=verify_fsm` with `replaceState` and no `pushState`); `routing` keeps 11 tests with the `tool`
+key's parse / blank / decode / build / format / round-trip assertions folded into the existing cases. The landing
+browser gate (`scripts/overview-browser-gate.ts`) is now **59/59** checks with three new ones — `tool-catalog-live`
+(the Tools tab lists all eleven registered tools), `tool-selection-in-url` (clicking `cross_repo_search` writes
+`#/tools?tool=cross_repo_search` with that runner open and that row active) and `deep-link-tool` (a fresh document at
+`/?deep=8#/tools?tool=review_pr` opens the linked tool and titles the tab `Tools · Code Analyzer`) — a fifteenth
+screenshot `tools.png`, zero console errors, zero external requests; the E2E
+`the-landing-screen-holds-up-in-a-real-browser` asserts all three and the fifteen screenshots. The register gains row
+207 for the Tool Workbench surface (`tool-workbench` 13, `routing` 11, `App` 33; `O`; `DONE (§450)`) and rows 198 / 203
+/ 206 carry the R-382 sentence and the current counts; §7 is recounted from the table (207 rows / 203 DONE / 4 PART /
+184 O / 23 P / 0 C / 207 E2E / 207 unit).
+
+**4. CI.** Triggered on this round's push: CI, Coverage Gate, CodeQL, OpenSSF Scorecard, Docker Build & Publish,
+Security Audit, Benchmark Regression, Performance Benchmarks, Evaluation, Documentation CI, Release Drafter (VS Code
+Extension CI is path-filtered out).
+
+**5. Deviations and open items.** A link naming a tool the catalog does not list opens the Tools tab with the runner
+empty rather than replacing the selection, because guessing another tool would make the address bar lie; the catalog
+filter box, the JSON argument text and the five-entry run history stay local (a filter is a transient narrowing of the
+catalog, arguments are what the reader is about to run, and the history is one session, not a shared view); a link
+never runs a tool; opening a second tool through a link clears the previous reply. W8 (¥25 diagnostic draw, conditional
+on W3 failure counts that no committed artifact yet carries) and W9 (host pilot, ≥ 40 distinct tasks per scope family,
+4–6 weeks) stay open; the four `PART` rows stay `PART` with §444.5; the docs repository's Documentation CI still
+reports `runner_id 0` / zero steps on GitHub while its local verifiers pass.
+
+**6. Cost.** ¥0 — no LLM call, no tool call; the gate's fixture registry answers `tools/list` and never runs a tool
+from the link path.

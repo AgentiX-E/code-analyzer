@@ -703,6 +703,8 @@ export async function runOverviewBrowserGate(
     let deadCodeDocumented = false;
     let deadCodeFilterLive = false;
     let deadCodeLanguageInUrl = false;
+    let toolsDocumented = false;
+    let toolSelectionInUrl = false;
     for (let index = 0; index < TAB_LANDMARKS.length; index += 1) {
       const entry = TAB_LANDMARKS[index]!;
       const nth = `.tab-nav button:nth-of-type(${String(index + 1)})`;
@@ -993,6 +995,58 @@ export async function runOverviewBrowserGate(
           screenshots.push(file);
         }
       }
+      if (entry.label === 'Tools') {
+        // **The tool the workbench runs is a link too**: the catalog lists every tool the server registers, a
+        // click on one row writes `#/tools?tool=<name>` and opens its runner, and a bare Tools tab selects the
+        // first tool without writing a hash.
+        await waitUntil(
+          chrome.cdp,
+          sessionId,
+          "document.querySelectorAll('.tool-workbench__tool').length === 11",
+          'Tools workbench catalog with all eleven tools',
+        );
+        toolsDocumented = true;
+        const selector = await evaluate<string | null>(
+          chrome.cdp,
+          sessionId,
+          `(() => {
+            const buttons = [...document.querySelectorAll('.tool-workbench__tool')];
+            const button = buttons.find(
+              (candidate) =>
+                candidate.querySelector('.tool-workbench__tool-name')?.textContent ===
+                'cross_repo_search',
+            );
+            if (!button) return null;
+            const group = button.closest('section.tool-workbench__group');
+            if (!group) return null;
+            const groupIndex =
+              [...document.querySelectorAll('.tool-workbench__group')].indexOf(group) + 1;
+            const buttonIndex = [...group.querySelectorAll('.tool-workbench__tool')].indexOf(button) + 1;
+            return (
+              '.tool-workbench__group:nth-of-type(' +
+              String(groupIndex) +
+              ') .tool-workbench__tool:nth-of-type(' +
+              String(buttonIndex) +
+              ')'
+            );
+          })()`,
+        );
+        if (selector !== null) {
+          await pointerClick(chrome.cdp, sessionId, selector);
+          await waitUntil(
+            chrome.cdp,
+            sessionId,
+            "location.hash === '#/tools?tool=cross_repo_search' && document.querySelector('.tool-workbench__runner h3')?.textContent === 'cross_repo_search' && document.querySelector('.tool-workbench__tool--active .tool-workbench__tool-name')?.textContent === 'cross_repo_search'",
+            'the picked tool in the address bar with its runner open',
+          );
+          toolSelectionInUrl = true;
+        }
+        if (options.screenshotDir !== undefined) {
+          const file = join(options.screenshotDir, 'tools.png');
+          await captureScreenshot(chrome.cdp, sessionId, file);
+          screenshots.push(file);
+        }
+      }
       if (entry.label === 'Telemetry') {
         // The panel reads `GET /api/v1/telemetry/snapshot` on mount and draws the server's recorded runs.
         await waitUntil(
@@ -1065,6 +1119,8 @@ export async function runOverviewBrowserGate(
     checks['dead-code-record-live'] = deadCodeDocumented;
     checks['dead-code-language-filter-live'] = deadCodeFilterLive;
     checks['dead-code-language-in-url'] = deadCodeLanguageInUrl;
+    checks['tool-catalog-live'] = toolsDocumented;
+    checks['tool-selection-in-url'] = toolSelectionInUrl;
     checks['ask-console-live'] = askDocumented;
     checks['ask-question-in-url'] = askQuestionInUrl;
     checks['ask-answer-live'] = askAnswerLive;
@@ -1303,6 +1359,7 @@ export async function runOverviewBrowserGate(
     let deepLinkTelemetryName = false;
     let deepLinkPrReviewSeverity = false;
     let deepLinkAskOptions = false;
+    let deepLinkTool = false;
     await chrome.cdp.send(
       'Page.navigate',
       { url: `${fixture.origin}/?deep=1#/dead-code` },
@@ -1462,6 +1519,24 @@ export async function runOverviewBrowserGate(
       sessionId,
       "location.hash === '#/ask?q=How+is+the+session+token+parsed%3F&scope=workspace&evidence=1' && document.title === 'Ask · Code Analyzer'",
     );
+    // **The Tools view is a link too**: a fresh document at `#/tools?tool=review_pr` opens the workbench with that
+    // tool's runner selected and its catalog row current.
+    await chrome.cdp.send(
+      'Page.navigate',
+      { url: `${fixture.origin}/?deep=8#/tools?tool=review_pr` },
+      sessionId,
+    );
+    await waitUntil(
+      chrome.cdp,
+      sessionId,
+      "document.querySelector('.tab-nav button.active')?.textContent === 'Tools' && document.querySelector('.tool-workbench__runner h3')?.textContent === 'review_pr' && document.querySelector('.tool-workbench__tool--active .tool-workbench__tool-name')?.textContent === 'review_pr'",
+      'deep link opened Tools with the linked tool selected',
+    );
+    deepLinkTool = await evaluate<boolean>(
+      chrome.cdp,
+      sessionId,
+      "location.hash === '#/tools?tool=review_pr' && document.title === 'Tools · Code Analyzer'",
+    );
     await chrome.cdp.send('Page.navigate', { url: `${fixture.origin}/` }, sessionId);
     await waitUntil(
       chrome.cdp,
@@ -1479,6 +1554,7 @@ export async function runOverviewBrowserGate(
     checks['deep-link-telemetry-name'] = deepLinkTelemetryName;
     checks['deep-link-pr-review-severity'] = deepLinkPrReviewSeverity;
     checks['deep-link-ask-options'] = deepLinkAskOptions;
+    checks['deep-link-tool'] = deepLinkTool;
 
     // Phone width: the header wraps, the hero stacks in one column, the tiles stack, nothing overflows.
     await chrome.cdp.send(
