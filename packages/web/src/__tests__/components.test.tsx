@@ -543,6 +543,76 @@ describe('SearchView', () => {
     expect(document.querySelector('.detail-panel h3')).toBeNull();
     expect(document.querySelector('.detail-empty')).not.toBeNull();
   });
+
+  it('starts from the query and the type filter an address bar carries', async () => {
+    vi.mocked(useSearch).mockReturnValue({
+      results: [{ name: 'createOrder', type: 'function', file: 'orders.ts', line: 12 }],
+      total: 1,
+      loading: false,
+      error: null,
+      hasSearched: true,
+    });
+
+    const { default: SearchView } = await import('../components/SearchView');
+    render(<SearchView initialQuery="order" initialType="function" />);
+
+    expect(screen.getByPlaceholderText('Search symbols, files, or types...')).toHaveValue('order');
+    expect(screen.getByRole('combobox')).toHaveValue('function');
+    await waitFor(() => {
+      expect(screen.getByText('createOrder')).toBeInTheDocument();
+    });
+  });
+
+  it('reports typing and a filter pick to the shell and follows new props on rerender', async () => {
+    vi.mocked(useSearch).mockReturnValue({
+      results: [{ name: 'createOrder', type: 'function', file: 'orders.ts', line: 12 }],
+      total: 1,
+      loading: false,
+      error: null,
+      hasSearched: true,
+    });
+    const onParamsChange = vi.fn();
+
+    const { default: SearchView } = await import('../components/SearchView');
+    const { rerender } = render(
+      <SearchView initialQuery="order" initialType="not-a-type" onParamsChange={onParamsChange} />,
+    );
+    // An unknown value in a shared link shows every type rather than an empty select.
+    expect(screen.getByRole('combobox')).toHaveValue('all');
+
+    fireEvent.change(screen.getByPlaceholderText('Search symbols, files, or types...'), {
+      target: { value: 'refund' },
+    });
+    expect(onParamsChange).toHaveBeenLastCalledWith('refund', 'all');
+
+    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'class' } });
+    expect(onParamsChange).toHaveBeenLastCalledWith('refund', 'class');
+
+    rerender(
+      <SearchView initialQuery="invoice" initialType="class" onParamsChange={onParamsChange} />,
+    );
+    expect(screen.getByPlaceholderText('Search symbols, files, or types...')).toHaveValue(
+      'invoice',
+    );
+    expect(screen.getByRole('combobox')).toHaveValue('class');
+
+    rerender(<SearchView initialQuery="" initialType={null} onParamsChange={onParamsChange} />);
+    expect(screen.getByPlaceholderText('Search symbols, files, or types...')).toHaveValue('');
+    expect(screen.getByRole('combobox')).toHaveValue('all');
+  });
+
+  it('reads a shared type parameter into a known filter or every type', async () => {
+    const { toTypeFilter } = await import('../components/SearchView');
+    expect(toTypeFilter(null)).toBe('all');
+    expect(toTypeFilter(undefined)).toBe('all');
+    expect(toTypeFilter('')).toBe('all');
+    expect(toTypeFilter('FUNCTION')).toBe('function');
+    expect(toTypeFilter('class')).toBe('class');
+    expect(toTypeFilter('module')).toBe('module');
+    expect(toTypeFilter('interface')).toBe('interface');
+    expect(toTypeFilter('variable')).toBe('variable');
+    expect(toTypeFilter('lambda')).toBe('all');
+  });
 });
 
 // ---------------------------------------------------------------------------

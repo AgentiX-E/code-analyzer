@@ -2,13 +2,15 @@
 //
 // The palette lists three families and nothing hand-written: the thirteen tabs from the navigation table, the six
 // quick actions the Overview already offers, and the sample questions the Ask panel suggests. Every item names the
-// tab it opens; a question item also carries the text it hands to the Ask panel.
+// tab it opens; a question item also carries the text it hands to the Ask panel. A query that matches no command
+// is still a query: `searchCommand` turns whatever the reader typed into one more row that opens Search with that
+// text, so the keyboard door never ends in a dead end.
 
 import { QUICK_ACTIONS } from './overview';
 import { SAMPLE_QUESTIONS } from './sample-questions';
 import { TAB_LABELS, TAB_ORDER, type Tab } from './tabs';
 
-export type CommandKind = 'tab' | 'action' | 'question';
+export type CommandKind = 'tab' | 'action' | 'question' | 'search';
 
 export interface CommandItem {
   readonly id: string;
@@ -18,6 +20,8 @@ export interface CommandItem {
   readonly tab: Tab;
   /** Set on a question item: the Ask panel receives this text when the item runs. */
   readonly question?: string;
+  /** Set on the code-search row: Search opens with this text typed into its box. */
+  readonly query?: string;
 }
 
 export const COMMAND_ITEMS: readonly CommandItem[] = [
@@ -72,4 +76,33 @@ export function filterCommands(
 export function moveSelection(index: number, delta: number, count: number): number {
   if (count === 0) return 0;
   return (index + delta + count) % count;
+}
+
+/**
+ * The code-search row for a query: the trimmed text when it is non-blank, null otherwise. The row is appended
+ * after the catalogue's matches, so Enter still runs the first matching command and the search row is one arrow
+ * down or one click away.
+ */
+export function searchCommand(query: string): CommandItem | null {
+  const trimmed = query.trim();
+  if (trimmed === '') return null;
+  return {
+    id: 'search:codebase',
+    label: `Search the codebase for “${trimmed}”`,
+    hint: 'Search · open Search with this text typed in',
+    kind: 'search',
+    tab: 'search',
+    query: trimmed,
+  };
+}
+
+/**
+ * Every row the palette shows for a query: the catalogue's matches, then the code-search row when there is one.
+ * A blank query matches the whole catalogue and a non-blank one always carries the search row, so the list is
+ * never empty.
+ */
+export function paletteRows(query: string): readonly CommandItem[] {
+  const extra = searchCommand(query);
+  if (extra === null) return COMMAND_ITEMS;
+  return [...filterCommands(COMMAND_ITEMS, query), extra];
 }

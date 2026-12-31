@@ -186,6 +186,36 @@ describe('the Dead Code panel’s published record', () => {
     });
   });
 
+  it('starts from the language a shared link names and reports a pick to the shell', async () => {
+    getDeadCodeScorecardMock.mockResolvedValueOnce(SERVED);
+    const onLanguageChange = vi.fn();
+    const { rerender } = render(
+      <DeadCodePanel initialLanguage="java" onLanguageChange={onLanguageChange} />,
+    );
+
+    expect(await screen.findByText('JodaOrg/joda-time')).toBeInTheDocument();
+    expect(screen.queryByText('pallets/flask')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'java' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: 'python' })).toHaveAttribute('aria-pressed', 'false');
+
+    fireEvent.click(screen.getByRole('button', { name: 'python' }));
+    expect(onLanguageChange).toHaveBeenCalledWith('python');
+    expect(screen.getByText('pallets/flask')).toBeInTheDocument();
+    expect(screen.queryByText('JodaOrg/joda-time')).not.toBeInTheDocument();
+
+    // A link that names no language shows every corpus again.
+    rerender(<DeadCodePanel initialLanguage={null} onLanguageChange={onLanguageChange} />);
+    expect(screen.getByText('JodaOrg/joda-time')).toBeInTheDocument();
+    expect(screen.getByText('pallets/flask')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'All languages' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'All languages' }));
+    expect(onLanguageChange).toHaveBeenLastCalledWith('all');
+  });
+
   it('formats rates, filters rows and names the visual reasons', () => {
     expect(formatRate(null)).toBe('—');
     expect(formatRate(1)).toBe('100.0%');

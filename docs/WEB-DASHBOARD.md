@@ -27,20 +27,33 @@ the Ask tab with the question already written in the composer.
 
 ### Routes and history
 
-The address bar names the open view. A hash carries the tab, and on Ask the question to write into the composer:
+The address bar names the open view — the tab and the parameters that narrow it. Each tab reads only its own keys:
 
 | Address                                      | Opens                                                   |
 | -------------------------------------------- | ------------------------------------------------------- |
 | `/` or `#/overview`                          | the Overview (an empty or unknown hash is the Overview) |
 | `#/dead-code`                                | the Dead Code tab (`#dead-code` parses the same)        |
+| `#/dead-code?lang=java`                      | the Dead Code record already narrowed to Java           |
 | `#/ask?q=How+is+the+session+token+parsed%3F` | the Ask tab with that question in the composer          |
+| `#/search?q=createOrder&type=function`       | Search with the box and the type filter already set     |
+| `#/search?q=order`                           | Search with the query typed and every type              |
 
-`routing.ts` holds the pure half — `parseRoute` reads a hash, `formatRoute` writes one (the question travels only on
-Ask and a blank one is dropped, so `parseRoute(formatRoute(route))` is the route), and `routeTitle` names the browser
-tab (`Dead Code · Code Analyzer`). `App.tsx` reads its first tab and question from the hash on mount, listens to
-`hashchange` and `popstate` for Back, Forward and a hand-edited URL, and writes one history entry per navigation —
-the same door for the navigation buttons, the Overview lanes and the command palette. A navigation whose hash is
-already current pushes no second entry, and the open tab carries `aria-current="page"`.
+`routing.ts` holds the pure half — the route is `{tab, question, query, type, language}`; `parseRoute` reads a hash
+(Ask reads `q` as the question, Search reads `q` and `type`, Dead Code reads `lang`; a blank value is no value and a
+key belonging to another tab is dropped), `formatRoute` writes a hash (only the keys the tab honours, a blank one
+omitted, so `parseRoute(formatRoute(route))` is the route), and `routeTitle` names the browser tab
+(`Dead Code · Code Analyzer`). `App.tsx` reads its first view from the hash on mount, listens to `hashchange` and
+`popstate` for Back, Forward and a hand-edited URL, and writes one history entry per navigation — the same door for
+the navigation buttons, the Overview lanes and the command palette. A navigation whose hash is already current
+pushes no second entry, and the open tab carries `aria-current="page"`. A navigation from the palette may also carry
+a question (Ask) or a query (Search): typing text that matches no command leaves one row, `Search the codebase for
+“…”`, so the keyboard door never ends in a dead end.
+
+**Filter changes refine the open view in place.** `SearchView` and `DeadCodePanel` take their initial filter as a
+prop and report a change to the shell (`onParamsChange`, `onLanguageChange`); the shell merges the change into the
+hash with `replaceState`, so the address bar stays shareable and a linked view reopens with the same filter, while a
+typed keystroke adds no history entry and Back still walks between tabs. Picking the filter the link already names
+rewrites nothing.
 
 ### 1. Graph Explorer
 

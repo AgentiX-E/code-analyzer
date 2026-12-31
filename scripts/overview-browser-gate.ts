@@ -180,6 +180,33 @@ async function startFixtureServer(): Promise<{
     'all',
     'read',
   );
+  // **The Search tab and the palette's code-search row speak to one tool**: `search_code` answers any query with
+  // the same single fixture symbol, so the typed query, the type filter and a linked search can all be measured
+  // against the row the panel draws rather than against an empty state.
+  registry.register(
+    'search_code',
+    'Fixture symbol search for the Search tab and the palette',
+    {},
+    async (args) => {
+      const query = typeof args['query'] === 'string' ? args['query'] : '';
+      return fixtureResult({
+        query,
+        total: 1,
+        results: [
+          {
+            name: 'createOrder',
+            type: 'function',
+            file: 'src/orders.ts',
+            line: 12,
+            score: 0.93,
+            snippet: 'export function createOrder(input: OrderInput) {}',
+          },
+        ],
+      });
+    },
+    'all',
+    'read',
+  );
   // **The Cross-Repo and Repo Groups panels speak only to tools the product ships.** These fixture tools answer
   // the names the panels now call (`manage_repo_group`, `discover_related_repos`, `sync_contracts`, `list_standards`,
   // `cross_repo_search`) with the same payload shapes the real tools return, so this gate isolates the landing and
@@ -585,7 +612,7 @@ export async function runOverviewBrowserGate(
       tile('Graph nodes')?.value === '12' &&
       tile('Call edges')?.value === '19' &&
       tile('Files')?.value === '3' &&
-      tile('MCP tools')?.value === '9' &&
+      tile('MCP tools')?.value === '10' &&
       tile('Tool categories')?.value === '3' &&
       /^[0-9]/.test(tile('Uptime')?.value ?? '') &&
       tile('Graph nodes')?.hint === 'in the graph store' &&
@@ -630,6 +657,7 @@ export async function runOverviewBrowserGate(
     let telemetryFilterLive = false;
     let deadCodeDocumented = false;
     let deadCodeFilterLive = false;
+    let deadCodeLanguageInUrl = false;
     for (let index = 0; index < TAB_LANDMARKS.length; index += 1) {
       const entry = TAB_LANDMARKS[index]!;
       const nth = `.tab-nav button:nth-of-type(${String(index + 1)})`;
@@ -811,6 +839,11 @@ export async function runOverviewBrowserGate(
             'Dead Code panel filtered to Java',
           );
           deadCodeFilterLive = true;
+          deadCodeLanguageInUrl = await evaluate<boolean>(
+            chrome.cdp,
+            sessionId,
+            "location.hash === '#/dead-code?lang=java'",
+          );
         }
         if (options.screenshotDir !== undefined) {
           const file = join(options.screenshotDir, 'dead-code-filtered.png');
@@ -882,6 +915,7 @@ export async function runOverviewBrowserGate(
     checks['telemetry-filter-live'] = telemetryFilterLive;
     checks['dead-code-record-live'] = deadCodeDocumented;
     checks['dead-code-language-filter-live'] = deadCodeFilterLive;
+    checks['dead-code-language-in-url'] = deadCodeLanguageInUrl;
 
     // **The command palette**: Ctrl+K opens the shell's catalogue over the Overview (thirteen tabs, six quick
     // actions, three sample questions), a typed word narrows it, Enter opens the matching tab, and a sample
@@ -927,7 +961,7 @@ export async function runOverviewBrowserGate(
       await waitUntil(
         chrome.cdp,
         sessionId,
-        "[...document.querySelectorAll('.command-palette__item')].length === 2 && [...document.querySelectorAll('.command-palette__label')][0]?.textContent === 'Dead Code'",
+        "[...document.querySelectorAll('.command-palette__item')].length === 3 && [...document.querySelectorAll('.command-palette__label')][0]?.textContent === 'Dead Code' && [...document.querySelectorAll('.command-palette__label')][2]?.textContent === 'Search the codebase for “dead”'",
         'palette narrowed to the dead-code tab and action',
       );
       paletteFilters = true;
@@ -974,7 +1008,7 @@ export async function runOverviewBrowserGate(
       await waitUntil(
         chrome.cdp,
         sessionId,
-        "document.querySelectorAll('.command-palette__item').length === 1",
+        "document.querySelectorAll('.command-palette__item').length === 2",
         'palette narrowed to the sample question',
       );
       await evaluate<boolean>(
@@ -990,6 +1024,104 @@ export async function runOverviewBrowserGate(
       );
       paletteAsksQuestion = true;
     }
+    // **An unmatched palette query is still a query**: the single row is the code-search row, Enter lands in
+    // Search with the text typed in and the same text in the address bar, and the fixture's symbol answers.
+    let paletteSearchesCode = false;
+    let searchTypeInUrl = false;
+    await pointerClick(chrome.cdp, sessionId, '.tab-nav button:nth-of-type(1)');
+    await waitUntil(
+      chrome.cdp,
+      sessionId,
+      "Boolean(document.querySelector('.overview'))",
+      'Overview before the palette code search',
+    );
+    await pointerClick(chrome.cdp, sessionId, '.command-palette__open');
+    await waitUntil(
+      chrome.cdp,
+      sessionId,
+      "Boolean(document.querySelector('.command-palette')) && document.activeElement?.getAttribute('aria-label') === 'Search commands'",
+      'command palette reopened for the code search',
+    );
+    const codeSearchTyped = await evaluate<boolean>(
+      chrome.cdp,
+      sessionId,
+      `(() => {
+        const input = document.querySelector('.command-palette__input');
+        const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
+        if (!input || !setter) return false;
+        setter.call(input, 'createOrder');
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        return true;
+      })()`,
+    );
+    if (codeSearchTyped) {
+      await waitUntil(
+        chrome.cdp,
+        sessionId,
+        "document.querySelectorAll('.command-palette__item').length === 1 && document.querySelector('.command-palette__label')?.textContent === 'Search the codebase for “createOrder”'",
+        'palette offered the typed query as one code-search row',
+      );
+      await evaluate<boolean>(
+        chrome.cdp,
+        sessionId,
+        "(() => { const input = document.querySelector('.command-palette__input'); if (!input) return false; input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); return true; })()",
+      );
+      await waitUntil(
+        chrome.cdp,
+        sessionId,
+        "document.querySelector('.tab-nav button.active')?.textContent === 'Search' && !document.querySelector('.command-palette') && document.querySelector('.search-input')?.value === 'createOrder' && (document.querySelector('.results-list')?.textContent ?? '').includes('createOrder')",
+        'palette landed in Search with the query typed and the fixture symbol answered',
+      );
+      paletteSearchesCode = await evaluate<boolean>(
+        chrome.cdp,
+        sessionId,
+        "location.hash === '#/search?q=createOrder' && document.title === 'Search · Code Analyzer'",
+      );
+      if (options.screenshotDir !== undefined) {
+        const file = join(options.screenshotDir, 'search.png');
+        await captureScreenshot(chrome.cdp, sessionId, file);
+        screenshots.push(file);
+      }
+      const narrowed = await evaluate<boolean>(
+        chrome.cdp,
+        sessionId,
+        `(() => {
+          const select = document.querySelector('.filter-select');
+          const setter = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value')?.set;
+          if (!select || !setter) return false;
+          setter.call(select, 'class');
+          select.dispatchEvent(new Event('change', { bubbles: true }));
+          return true;
+        })()`,
+      );
+      if (narrowed) {
+        await waitUntil(
+          chrome.cdp,
+          sessionId,
+          "location.hash === '#/search?q=createOrder&type=class' && document.querySelectorAll('.result-item').length === 0",
+          'Search type filter narrowed to classes and wrote the address bar',
+        );
+        await evaluate<boolean>(
+          chrome.cdp,
+          sessionId,
+          `(() => {
+            const select = document.querySelector('.filter-select');
+            const setter = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value')?.set;
+            if (!select || !setter) return false;
+            setter.call(select, 'function');
+            select.dispatchEvent(new Event('change', { bubbles: true }));
+            return true;
+          })()`,
+        );
+        await waitUntil(
+          chrome.cdp,
+          sessionId,
+          "location.hash === '#/search?q=createOrder&type=function' && (document.querySelector('.results-list')?.textContent ?? '').includes('createOrder')",
+          'Search type filter narrowed to functions and wrote the address bar',
+        );
+        searchTypeInUrl = true;
+      }
+    }
     await pointerClick(chrome.cdp, sessionId, '.tab-nav button:nth-of-type(1)');
     await waitUntil(
       chrome.cdp,
@@ -1001,6 +1133,8 @@ export async function runOverviewBrowserGate(
     checks['command-palette-filters'] = paletteFilters;
     checks['command-palette-opens-tab'] = paletteOpensTab;
     checks['command-palette-asks-question'] = paletteAsksQuestion;
+    checks['palette-searches-code'] = paletteSearchesCode;
+    checks['search-type-in-url'] = searchTypeInUrl;
 
     // **The address bar is a view.** A fresh document loaded at `/?deep=1#/dead-code` opens the Dead Code tab by
     // itself and titles the browser tab; a clicked tab writes its hash; two pushed entries and Back walk to the
@@ -1010,6 +1144,8 @@ export async function runOverviewBrowserGate(
     let hashSyncsOnTabClick = false;
     let historyBackRestoresTab = false;
     let deepLinkPrefillsQuestion = false;
+    let deepLinkSearchFilters = false;
+    let deepLinkDeadCodeLanguage = false;
     await chrome.cdp.send(
       'Page.navigate',
       { url: `${fixture.origin}/?deep=1#/dead-code` },
@@ -1079,6 +1215,41 @@ export async function runOverviewBrowserGate(
       await captureScreenshot(chrome.cdp, sessionId, file);
       screenshots.push(file);
     }
+    // **A filtered view is a link too**: a fresh document at `#/search?q=…&type=…` opens Search with the box and
+    // the select already set and the fixture symbol already drawn; a fresh document at `#/dead-code?lang=java`
+    // opens the published record already narrowed to Java.
+    await chrome.cdp.send(
+      'Page.navigate',
+      { url: `${fixture.origin}/?deep=3#/search?q=createOrder&type=function` },
+      sessionId,
+    );
+    await waitUntil(
+      chrome.cdp,
+      sessionId,
+      "document.querySelector('.tab-nav button.active')?.textContent === 'Search' && document.querySelector('.search-input')?.value === 'createOrder' && document.querySelector('.filter-select')?.value === 'function' && (document.querySelector('.results-list')?.textContent ?? '').includes('createOrder')",
+      'deep link opened Search with the query, the type filter and the fixture symbol',
+    );
+    deepLinkSearchFilters = await evaluate<boolean>(
+      chrome.cdp,
+      sessionId,
+      "location.hash === '#/search?q=createOrder&type=function' && document.title === 'Search · Code Analyzer'",
+    );
+    await chrome.cdp.send(
+      'Page.navigate',
+      { url: `${fixture.origin}/?deep=4#/dead-code?lang=java` },
+      sessionId,
+    );
+    await waitUntil(
+      chrome.cdp,
+      sessionId,
+      "document.querySelector('.tab-nav button.active')?.textContent === 'Dead Code' && (() => { const text = document.querySelector('.dead-code-panel')?.textContent ?? ''; const pressed = [...document.querySelectorAll('.dead-code-panel__language')].find((button) => (button.textContent ?? '').trim() === 'java')?.getAttribute('aria-pressed'); return text.includes('JodaOrg/joda-time') && !text.includes('pallets/flask') && pressed === 'true'; })()",
+      'deep link opened the Dead Code record already narrowed to Java',
+    );
+    deepLinkDeadCodeLanguage = await evaluate<boolean>(
+      chrome.cdp,
+      sessionId,
+      "location.hash === '#/dead-code?lang=java'",
+    );
     await chrome.cdp.send('Page.navigate', { url: `${fixture.origin}/` }, sessionId);
     await waitUntil(
       chrome.cdp,
@@ -1091,6 +1262,8 @@ export async function runOverviewBrowserGate(
     checks['hash-syncs-on-tab-click'] = hashSyncsOnTabClick;
     checks['history-back-restores-tab'] = historyBackRestoresTab;
     checks['deep-link-prefills-question'] = deepLinkPrefillsQuestion;
+    checks['deep-link-search-filters'] = deepLinkSearchFilters;
+    checks['deep-link-dead-code-language'] = deepLinkDeadCodeLanguage;
 
     // Phone width: the header wraps, the hero stacks in one column, the tiles stack, nothing overflows.
     await chrome.cdp.send(

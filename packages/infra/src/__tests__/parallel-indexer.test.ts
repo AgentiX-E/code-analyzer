@@ -99,7 +99,9 @@ describe('ParallelIndexer', () => {
       expect(result.filesDiscovered).toBeGreaterThanOrEqual(8);
       expect(result.filesParsed).toBeGreaterThanOrEqual(6);
       expect(result.nodesCreated).toBeGreaterThan(0);
-      expect(result.durationMs).toBeGreaterThan(0);
+      // Finite and non-negative: a fast tmpfs run can complete inside one clock tick and read 0 ms.
+      expect(Number.isFinite(result.durationMs)).toBe(true);
+      expect(result.durationMs).toBeGreaterThanOrEqual(0);
       expect(result.incremental).toBe(false);
     } finally {
       rmSync(rootPath, { recursive: true, force: true });

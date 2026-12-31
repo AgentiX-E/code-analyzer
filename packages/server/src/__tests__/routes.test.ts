@@ -46,7 +46,9 @@ describe('registerHealthRoutes', () => {
     expect(res.statusCode).toBe(200);
     const body = JSON.parse(res.body);
     expect(body.status).toMatch(/^(healthy|degraded|unhealthy)$/);
-    expect(body.uptime).toBeGreaterThan(0);
+    // Finite and non-negative: a registry created and read inside the same clock tick reports 0.
+    expect(Number.isFinite(body.uptime)).toBe(true);
+    expect(body.uptime).toBeGreaterThanOrEqual(0);
     expect(Array.isArray(body.checks)).toBe(true);
   });
 

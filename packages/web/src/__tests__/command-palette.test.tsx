@@ -2,7 +2,13 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
-import { COMMAND_ITEMS, filterCommands, moveSelection } from '../commands';
+import {
+  COMMAND_ITEMS,
+  filterCommands,
+  moveSelection,
+  paletteRows,
+  searchCommand,
+} from '../commands';
 import CommandPalette from '../components/CommandPalette';
 
 const labelsOf = (items: readonly { label: string }[]): string[] => items.map((item) => item.label);
@@ -43,6 +49,33 @@ describe('the command catalogue', () => {
     expect(moveSelection(0, -1, 3)).toBe(2);
     expect(moveSelection(4, 1, 0)).toBe(0);
   });
+
+  it('turns a non-blank query into one code-search row and none for a blank one', () => {
+    expect(searchCommand('')).toBeNull();
+    expect(searchCommand('   ')).toBeNull();
+    const row = searchCommand('  createOrder  ');
+    expect(row).toEqual({
+      id: 'search:codebase',
+      label: 'Search the codebase for “createOrder”',
+      hint: 'Search · open Search with this text typed in',
+      kind: 'search',
+      tab: 'search',
+      query: 'createOrder',
+    });
+  });
+
+  it('appends the code-search row after the catalogue matches and omits it for a blank query', () => {
+    expect(paletteRows('   ')).toHaveLength(22);
+    const rows = paletteRows('dead');
+    expect(labelsOf(rows)).toEqual([
+      'Dead Code',
+      'Find dead code',
+      'Search the codebase for “dead”',
+    ]);
+    expect(rows[2]?.kind).toBe('search');
+    const unmatched = paletteRows('createOrder');
+    expect(labelsOf(unmatched)).toEqual(['Search the codebase for “createOrder”']);
+  });
 });
 
 describe('the command palette', () => {
@@ -76,11 +109,26 @@ describe('the command palette', () => {
     fireEvent.keyDown(input, { key: 'ArrowDown' });
     fireEvent.change(input, { target: { value: 'dead' } });
     const rows = screen.getAllByRole('button');
-    expect(rows).toHaveLength(2);
+    expect(rows).toHaveLength(3);
     expect(rows[0]?.getAttribute('aria-current')).toBe('true');
     expect(within(rows[0]!).getByText('Dead Code')).toBeInTheDocument();
+    expect(rows[2]?.textContent).toContain('Search the codebase for “dead”');
     fireEvent.keyDown(input, { key: 'Enter' });
     expect(onRun).toHaveBeenCalledWith(COMMAND_ITEMS.find((item) => item.id === 'tab:dead-code'));
+  });
+
+  it('offers the typed query itself as a search row and runs it with Enter', () => {
+    const onRun = vi.fn();
+    render(<CommandPalette onClose={vi.fn()} onRun={onRun} />);
+    const input = screen.getByLabelText('Search commands');
+    fireEvent.change(input, { target: { value: 'createOrder' } });
+    const rows = screen.getAllByRole('button');
+    expect(rows).toHaveLength(1);
+    expect(within(rows[0]!).getByText('Search the codebase for “createOrder”')).toBeInTheDocument();
+    fireEvent.keyDown(input, { key: 'Enter' });
+    expect(onRun).toHaveBeenCalledWith(
+      expect.objectContaining({ kind: 'search', tab: 'search', query: 'createOrder' }),
+    );
   });
 
   it('runs a row on hover then click, and keeps the dialog open when it is clicked', () => {
@@ -107,16 +155,23 @@ describe('the command palette', () => {
     expect(onClose).toHaveBeenCalledTimes(2);
   });
 
-  it('says so when nothing matches, and Enter has nothing to run', () => {
+  it('never ends in an empty list: an unmatched query keeps its one code-search row', () => {
     const onRun = vi.fn();
     render(<CommandPalette onClose={vi.fn()} onRun={onRun} />);
     const input = screen.getByLabelText('Search commands');
     fireEvent.change(input, { target: { value: 'no-such-command' } });
-    expect(screen.getByText(/No command matches/u)).toBeInTheDocument();
-    expect(screen.queryAllByRole('button')).toHaveLength(0);
+    const rows = screen.getAllByRole('button');
+    expect(rows).toHaveLength(1);
+    expect(
+      within(rows[0]!).getByText('Search the codebase for “no-such-command”'),
+    ).toBeInTheDocument();
     fireEvent.keyDown(input, { key: 'ArrowDown' });
-    fireEvent.keyDown(input, { key: 'Enter' });
+    expect(screen.getAllByRole('button')[0]).toHaveAttribute('aria-current', 'true');
     fireEvent.keyDown(input, { key: 'Tab' });
     expect(onRun).not.toHaveBeenCalled();
+    fireEvent.keyDown(input, { key: 'Enter' });
+    expect(onRun).toHaveBeenCalledWith(
+      expect.objectContaining({ kind: 'search', query: 'no-such-command' }),
+    );
   });
 });

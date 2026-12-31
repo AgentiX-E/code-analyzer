@@ -6,7 +6,33 @@ import { useSearch, type UseSearchResult } from '../hooks';
 /*  Types                                                              */
 /* ------------------------------------------------------------------ */
 
-type TypeFilter = 'all' | 'function' | 'class' | 'module' | 'interface' | 'variable';
+export type TypeFilter = 'all' | 'function' | 'class' | 'module' | 'interface' | 'variable';
+
+const TYPE_FILTER_OPTIONS: readonly { readonly value: TypeFilter; readonly label: string }[] = [
+  { value: 'all', label: 'All Types' },
+  { value: 'function', label: 'Functions' },
+  { value: 'class', label: 'Classes' },
+  { value: 'module', label: 'Modules' },
+  { value: 'interface', label: 'Interfaces' },
+  { value: 'variable', label: 'Variables' },
+];
+
+/** Read the `type` a shared link carries into a filter the select can show; anything unknown is every type. */
+export function toTypeFilter(value: string | null | undefined): TypeFilter {
+  if (value === null || value === undefined) return 'all';
+  const lower = value.toLowerCase();
+  const match = TYPE_FILTER_OPTIONS.find((option) => option.value === lower);
+  return match === undefined ? 'all' : match.value;
+}
+
+export interface SearchViewProps {
+  /** The query a deep link or the palette wrote into the address bar; empty when there is none. */
+  initialQuery?: string;
+  /** The type filter the address bar carries; an unknown value shows every type. */
+  initialType?: string | null;
+  /** Called after the box or the filter changes so the shell can rewrite the address bar in place. */
+  onParamsChange?: (query: string, type: TypeFilter) => void;
+}
 
 /* ------------------------------------------------------------------ */
 /*  Debounce hook                                                      */
@@ -25,10 +51,24 @@ function useDebounce<T>(value: T, delay: number): T {
 /*  Component                                                          */
 /* ------------------------------------------------------------------ */
 
-const SearchView: React.FC = () => {
-  const [query, setQuery] = useState('');
-  const [typeFilter, setTypeFilter] = useState<TypeFilter>('all');
+const SearchView: React.FC<SearchViewProps> = ({
+  initialQuery = '',
+  initialType = null,
+  onParamsChange,
+}) => {
+  const [query, setQuery] = useState(initialQuery);
+  const [typeFilter, setTypeFilter] = useState<TypeFilter>(() => toTypeFilter(initialType));
   const debouncedQuery = useDebounce(query, 250);
+
+  // **The address bar is the source of truth for a linked view.** Typing and picking a filter write the route
+  // through the shell; Back, Forward or a second deep link land here as new props and overwrite the box and the
+  // filter, so the panel always draws the link that is open.
+  useEffect(() => {
+    setQuery(initialQuery);
+  }, [initialQuery]);
+  useEffect(() => {
+    setTypeFilter(toTypeFilter(initialType));
+  }, [initialType]);
 
   // Use the real API hook when query is non-empty, otherwise show nothing
   const effectiveQuery = debouncedQuery.trim();
@@ -61,15 +101,6 @@ const SearchView: React.FC = () => {
     setSelectedIdx((prev) => (prev === idx ? null : idx));
   }, []);
 
-  const typeFilters: { value: TypeFilter; label: string }[] = [
-    { value: 'all', label: 'All Types' },
-    { value: 'function', label: 'Functions' },
-    { value: 'class', label: 'Classes' },
-    { value: 'module', label: 'Modules' },
-    { value: 'interface', label: 'Interfaces' },
-    { value: 'variable', label: 'Variables' },
-  ];
-
   return (
     <div className="search-view">
       <div className="search-bar">
@@ -80,7 +111,11 @@ const SearchView: React.FC = () => {
             type="text"
             placeholder="Search symbols, files, or types..."
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(e) => {
+              const next = e.target.value;
+              setQuery(next);
+              onParamsChange?.(next, typeFilter);
+            }}
             autoFocus
           />
           {loading && <span className="search-spinner">⏳</span>}
@@ -88,9 +123,13 @@ const SearchView: React.FC = () => {
         <select
           className="filter-select"
           value={typeFilter}
-          onChange={(e) => setTypeFilter(e.target.value as TypeFilter)}
+          onChange={(e) => {
+            const next = e.target.value as TypeFilter;
+            setTypeFilter(next);
+            onParamsChange?.(query, next);
+          }}
         >
-          {typeFilters.map((f) => (
+          {TYPE_FILTER_OPTIONS.map((f) => (
             <option key={f.value} value={f.value}>
               {f.label}
             </option>

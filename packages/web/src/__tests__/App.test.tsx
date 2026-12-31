@@ -385,4 +385,122 @@ describe('App Integration', () => {
       vi.unstubAllGlobals();
     }
   });
+
+  it('opens Search with the query and type filter a deep link names', async () => {
+    window.history.replaceState(null, '', '/#/search?q=order&type=function');
+    const { default: App } = await import('../App');
+    const { container } = render(<App />);
+    expect(container.querySelector('.tab-nav button.active')?.textContent).toBe('Search');
+    expect(screen.getByPlaceholderText('Search symbols, files, or types...')).toHaveValue('order');
+    expect(screen.getByRole('combobox')).toHaveValue('function');
+    expect(document.title).toBe('Search · Code Analyzer');
+  });
+
+  it('writes a search query and type filter into the address bar in place without pushing history', async () => {
+    window.history.replaceState(null, '', '/#/search');
+    const replace = vi.spyOn(window.history, 'replaceState');
+    const push = vi.spyOn(window.history, 'pushState');
+    try {
+      const { default: App } = await import('../App');
+      render(<App />);
+      const input = screen.getByPlaceholderText('Search symbols, files, or types...');
+      fireEvent.change(input, { target: { value: 'order' } });
+      expect(window.location.hash).toBe('#/search?q=order');
+      fireEvent.change(screen.getByRole('combobox'), { target: { value: 'class' } });
+      expect(window.location.hash).toBe('#/search?q=order&type=class');
+      fireEvent.change(input, { target: { value: '   ' } });
+      expect(window.location.hash).toBe('#/search?type=class');
+      fireEvent.change(screen.getByRole('combobox'), { target: { value: 'all' } });
+      expect(window.location.hash).toBe('#/search');
+      expect(push).not.toHaveBeenCalled();
+      expect(replace).toHaveBeenCalled();
+    } finally {
+      replace.mockRestore();
+      push.mockRestore();
+    }
+  });
+
+  it('runs an unmatched palette query as a code search and lands in Search with the text written', async () => {
+    const { default: App } = await import('../App');
+    const { container } = render(<App />);
+    fireEvent.keyDown(window, { key: 'k', ctrlKey: true });
+    const input = screen.getByLabelText('Search commands');
+    fireEvent.change(input, { target: { value: 'createOrder' } });
+    fireEvent.keyDown(input, { key: 'Enter' });
+    expect(screen.queryByRole('dialog', { name: 'Command palette' })).toBeNull();
+    expect(container.querySelector('.tab-nav button.active')?.textContent).toBe('Search');
+    expect(screen.getByPlaceholderText('Search symbols, files, or types...')).toHaveValue(
+      'createOrder',
+    );
+    expect(window.location.hash).toBe('#/search?q=createOrder');
+  });
+
+  it('writes a dead-code language pick into the address bar and reads one from a link', async () => {
+    const record = {
+      available: true,
+      reason: 'served',
+      measuredAt: null,
+      languages: ['java', 'python'],
+      assertionLoad: null,
+      rows: [
+        {
+          repo: 'JodaOrg/joda-time',
+          language: 'java',
+          package: 'src/main/java',
+          findings: 0,
+          published: 40,
+          oracleUniverse: 187,
+          oracleDead: 0,
+          precision: null,
+          recall: null,
+          competitor: 'pmd',
+          competitorFindings: 2,
+          competitorPrecision: 1,
+          competitorRecall: null,
+        },
+        {
+          repo: 'pallets/flask',
+          language: 'python',
+          package: 'src/flask',
+          findings: 2,
+          published: 5,
+          oracleUniverse: 100,
+          oracleDead: 2,
+          precision: 1,
+          recall: 1,
+          competitor: 'vulture',
+          competitorFindings: 12,
+          competitorPrecision: 0.5,
+          competitorRecall: 1,
+        },
+      ],
+    };
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => ({ ok: true, json: async () => record })),
+    );
+    try {
+      window.history.replaceState(null, '', '/#/dead-code?lang=java');
+      const replace = vi.spyOn(window.history, 'replaceState');
+      try {
+        const { default: App } = await import('../App');
+        render(<App />);
+        expect(await screen.findByText('JodaOrg/joda-time')).toBeInTheDocument();
+        expect(screen.queryByText('pallets/flask')).not.toBeInTheDocument();
+        // Picking the language the link already names rewrites nothing.
+        fireEvent.click(screen.getByRole('button', { name: 'java' }));
+        expect(replace).not.toHaveBeenCalled();
+        fireEvent.click(screen.getByRole('button', { name: 'python' }));
+        expect(window.location.hash).toBe('#/dead-code?lang=python');
+        expect(screen.getByText('pallets/flask')).toBeInTheDocument();
+        fireEvent.click(screen.getByRole('button', { name: 'All languages' }));
+        expect(window.location.hash).toBe('#/dead-code');
+        expect(screen.getByText('JodaOrg/joda-time')).toBeInTheDocument();
+      } finally {
+        replace.mockRestore();
+      }
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
 });

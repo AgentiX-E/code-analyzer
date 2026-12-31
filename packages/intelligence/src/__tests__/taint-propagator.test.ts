@@ -447,8 +447,11 @@ describe('TaintPropagator', () => {
       const propagator = new TaintPropagator({ maxIterations: 10 });
       const result = propagator.analyze(cfg, facts);
 
-      // Should terminate without infinite loop
-      expect(result.durationMs).toBeGreaterThan(0);
+      // Should terminate without infinite loop. The reading is a finite, non-negative duration — not `> 0`:
+      // on a clock with millisecond resolution a sub-millisecond propagation reads exactly 0, which says
+      // nothing about whether the iteration cap held.
+      expect(Number.isFinite(result.durationMs)).toBe(true);
+      expect(result.durationMs).toBeGreaterThanOrEqual(0);
     });
   });
 

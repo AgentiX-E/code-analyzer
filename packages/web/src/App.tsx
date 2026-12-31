@@ -21,6 +21,15 @@ import { TAB_LABELS, TAB_ORDER, type Tab } from './tabs';
 /** The view the address bar names; an empty or unknown hash is the Overview, the map, not one of the rooms. */
 const readRoute = (): Route => parseRoute(window.location.hash);
 
+/** What a navigation can carry beside the tab: Ask takes a question, Search takes a query. */
+interface NavigateOptions {
+  readonly question?: string | null;
+  readonly query?: string | null;
+}
+
+/** A blank field is no field, matching what `parseRoute` reads back from a hash. */
+const orNull = (value: string): string | null => (value.trim() === '' ? null : value);
+
 const App: React.FC = () => {
   const [route, setRoute] = useState<Route>(readRoute);
   const [paletteOpen, setPaletteOpen] = useState(false);
@@ -62,19 +71,53 @@ const App: React.FC = () => {
     };
   }, []);
 
-  // **Every door writes the same route**: a nav button, an Overview lane, the command palette. The question travels
-  // only on Ask, and a route the address bar already names adds no history entry.
-  const navigate = useCallback((tab: Tab, question: string | null = null): void => {
-    const next: Route = { tab, question: tab === 'ask' ? question : null };
+  // **Every door writes the same route**: a nav button, an Overview lane, the command palette. A tab carries only
+  // its own parameter, and a route the address bar already names adds no history entry.
+  const navigate = useCallback((tab: Tab, options: NavigateOptions = {}): void => {
+    const next: Route = {
+      tab,
+      question: tab === 'ask' ? (options.question ?? null) : null,
+      query: tab === 'search' ? (options.query ?? null) : null,
+      type: null,
+      language: null,
+    };
     setRoute(next);
     setPendingQuestion(next.question);
     const hash = formatRoute(next);
     if (window.location.hash !== hash) window.history.pushState(null, '', hash);
   }, []);
 
+  // **A filter change refines the open view in place.** The hash is read back, merged with the change and written
+  // with `replaceState`, so typing in Search or picking a language in Dead Code keeps the address bar shareable
+  // without filling Back with one entry per keystroke.
+  const updateView = useCallback((patch: Partial<Omit<Route, 'tab'>>): void => {
+    const next: Route = { ...readRoute(), ...patch };
+    setRoute(next);
+    const hash = formatRoute(next);
+    if (window.location.hash !== hash) window.history.replaceState(null, '', hash);
+  }, []);
+
+  const setSearchParams = useCallback(
+    (query: string, type: string): void => {
+      updateView({ query: orNull(query), type: type === 'all' ? null : type });
+    },
+    [updateView],
+  );
+
+  const setDeadCodeLanguage = useCallback(
+    (language: string): void => {
+      updateView({ language: language === 'all' ? null : language });
+    },
+    [updateView],
+  );
+
   const runCommand = (item: CommandItem): void => {
     setPaletteOpen(false);
-    navigate(item.tab, item.question ?? null);
+    if (item.kind === 'search') {
+      navigate('search', { query: item.query });
+      return;
+    }
+    navigate(item.tab, { question: item.question });
   };
 
   const clearPendingQuestion = useCallback(() => {
@@ -111,7 +154,13 @@ const App: React.FC = () => {
       <main className="app-main">
         {activeTab === 'overview' && <OverviewPanel onNavigate={navigate} />}
         {activeTab === 'graph' && <GraphExplorer />}
-        {activeTab === 'search' && <SearchView />}
+        {activeTab === 'search' && (
+          <SearchView
+            initialQuery={route.query ?? ''}
+            initialType={route.type}
+            onParamsChange={setSearchParams}
+          />
+        )}
         {activeTab === 'dashboard' && <Dashboard />}
         {activeTab === 'architecture' && <ArchitecturePanel />}
         {activeTab === 'cross-repo' && <CrossRepoDashboard onNavigate={navigate} />}
@@ -122,7 +171,9 @@ const App: React.FC = () => {
             onInitialQuestionUsed={clearPendingQuestion}
           />
         )}
-        {activeTab === 'dead-code' && <DeadCodePanel />}
+        {activeTab === 'dead-code' && (
+          <DeadCodePanel initialLanguage={route.language} onLanguageChange={setDeadCodeLanguage} />
+        )}
         {activeTab === 'tools' && <ToolWorkbench />}
         {activeTab === 'repo-groups' && <RepoGroupManager onNavigate={navigate} />}
         {activeTab === 'hitl-review' && <HitlReviewPanel />}

@@ -38281,3 +38281,59 @@ open; the four PART rows stay PART with §444.5; the docs repository's Documenta
 zero steps on GitHub while its local verifiers pass.
 
 **6. Cost.** ¥0 — no LLM call; every test is local and deterministic.
+
+### 446 R-378 (2026-12-31): the filters are links — Search query/type and the Dead Code language travel in the address bar, and an unmatched palette query runs as a code search
+
+**1. What was built.** _Routing (`packages/web/src/routing.ts`)._ `Route` gains `query` and `type` (Search) and
+`language` (Dead Code) beside `question` (Ask), all normalised to `null`. `parseRoute(hash)` now parses the query
+string once and gives every tab only its own keys: Ask reads `q` as the question, Search reads `q` and `type`, Dead
+Code reads `lang`; a blank value is `null` and a key belonging to another tab is dropped. `formatRoute(route)` writes
+`#/<tab>` plus only the keys the tab honours and only when non-blank, so the round trip is the route for every
+combination. `routeTitle` is unchanged.
+
+_Panels and shell (`SearchView.tsx`, `DeadCodePanel.tsx`, `App.tsx`)._ `SearchView` takes `initialQuery`,
+`initialType` and `onParamsChange(query, type)`; an unknown `type` in a link falls back to `all` through the exported
+`toTypeFilter`. `DeadCodePanel` takes `initialLanguage` and `onLanguageChange(language)`. Each panel reports a change
+to the shell, and the shell merges it into the hash read back from the address bar and writes it with `replaceState`
+— so the address bar stays shareable, a linked view reopens already narrowed, no keystroke adds a history entry,
+and a pick that names the filter the link already carries rewrites nothing. `navigate(tab, options)` now carries a
+question (Ask) or a query (Search) and resets every other filter.
+
+_Command palette (`commands.ts`, `CommandPalette.tsx`)._** **`searchCommand(query)` turns a non-blank query into a
+`search:codebase` row (`Search the codebase for “…”`) carrying the trimmed text, and `paletteRows(query)` appends it
+after the catalogue's matches; the list is therefore never empty and the palette's empty state is gone. Enter on
+that row opens Search with the query typed into the box and written in the address bar.
+
+**2. The measurement.** No prompt, default, flag, floor or ranking moved; no LLM call (¥0). Boards unchanged: AACR
+P 0.4930 / R 0.3481 / F1 0.4081 vs floor 0.3739 and same-LLM competitor 0.2144; Martian all-173 P 0.4070 / R 0.4046 /
+F1 0.4058 (Core-158 P 0.3895 / R 0.4241 / F1 0.4061) vs 0.2591; EMSE 0.9827 vs 0.8671.
+
+**3. Cases.** 12 new tests (web suite 24 files / 407 tests, 100 % statements, branches, functions and lines):
+`routing` 9 (each tab's own keys, foreign and blank keys dropped, decoding, formatting, round trips with reserved
+characters), `command-palette` 14 (the `searchCommand` row, `paletteRows` ordering, the unmatched query kept as one
+search row and run with Enter), `components` 40 (`SearchView` starts from linked query/type, reports typing and a
+filter pick, follows new props, `toTypeFilter` on every value), `dead-code-record` 8 (linked language, a pick
+reported to the shell, a link with no language showing every corpus), `App` 27 (a deep-linked search view, typing
+and filter picks rewritten in place with no pushState, an unmatched palette query landing in Search, a dead-code
+language pick written to and read from the address bar). Browser gate: 46/46 checks with five new ones —
+`dead-code-language-in-url`, `palette-searches-code`, `search-type-in-url`, `deep-link-search-filters`,
+`deep-link-dead-code-language` — twelve screenshots (new `search.png`), 0 console errors, 0 external requests; the
+landing E2E asserts all five checks and the twelve screenshots. The fixture's `search_code` tool answers the new
+palette row and the Search panel, which moves the fixture's tool count from 9 to 10 in `six-live-tiles`.
+
+**4. CI.** Triggered on this round's push: CI, Coverage Gate, CodeQL, OpenSSF Scorecard, Release Drafter; the
+remaining workflows follow the push's path filters.
+
+**5. Deviations and open items.** Five pre-existing wall-clock assertions were made deterministic after the local
+coverage run failed on a coarse clock (`performance.now()` reading whole milliseconds): the profiler's impossible
+target case now benchmarks a one-millisecond busy wait and asserts a finite reading; the taint iteration-cap case,
+the `/health` uptime case and two parallel-indexer duration cases assert a finite non-negative reading instead of
+`> 0` — none changes a product line. Filter changes use
+`replaceState` rather than `pushState`: Back walks views (tabs), not keystrokes, and a shared link still opens the
+same filtered view. The Dead Code record is still fetched by the
+panel from `GET {prefix}/benchmarks/dead-code` and no scan reads it. W8 (¥25 diagnostic draw, conditional on W3
+failure counts) and W9 (host pilot, ≥ 40 distinct tasks per scope family) stay open; the four PART rows stay PART
+with §444.5; the docs repository's Documentation CI still reports `runner_id 0` / zero steps on GitHub while its
+local verifiers pass.
+
+**6. Cost.** ¥0 — no LLM call; every test is local and deterministic.

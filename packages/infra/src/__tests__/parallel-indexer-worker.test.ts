@@ -524,7 +524,9 @@ def world():
 
       const result = await indexer.indexDirectory(rootPath);
       expect(result.filesDiscovered).toBeGreaterThanOrEqual(15);
-      expect(result.durationMs).toBeGreaterThan(0);
+      // Finite and non-negative: a fast run can complete inside one clock tick and read 0 ms.
+      expect(Number.isFinite(result.durationMs)).toBe(true);
+      expect(result.durationMs).toBeGreaterThanOrEqual(0);
     } finally {
       rmSync(rootPath, { recursive: true, force: true });
     }

@@ -181,7 +181,17 @@ export function unavailableRecordText(reason: DeadCodeRecordReason): string {
 /*  Component                                                          */
 /* ------------------------------------------------------------------ */
 
-const DeadCodePanel: React.FC = () => {
+export interface DeadCodePanelProps {
+  /** The language filter a shared link carries; `null` or absent means every language. */
+  initialLanguage?: string | null;
+  /** Called when the reader picks a language, so the shell can rewrite the address bar in place. */
+  onLanguageChange?: (language: string) => void;
+}
+
+const DeadCodePanel: React.FC<DeadCodePanelProps> = ({
+  initialLanguage = null,
+  onLanguageChange,
+}) => {
   const [projectId, setProjectId] = useState('');
   const [includePublished, setIncludePublished] = useState(true);
   const [includeTests, setIncludeTests] = useState(false);
@@ -190,7 +200,13 @@ const DeadCodePanel: React.FC = () => {
   const [report, setReport] = useState<DeadCodeReport | null>(null);
   const [scorecard, setScorecard] = useState<DeadCodeScorecard | null>(null);
   const [scorecardError, setScorecardError] = useState<string | null>(null);
-  const [language, setLanguage] = useState('all');
+  const [language, setLanguage] = useState<string>(initialLanguage ?? 'all');
+
+  // **The address bar is the source of truth for a linked view.** A deep link or Back/Forward arrives as a new
+  // prop; the panel redraws the filter the link names rather than keeping the one the reader left behind.
+  useEffect(() => {
+    setLanguage(initialLanguage ?? 'all');
+  }, [initialLanguage]);
 
   useEffect(() => {
     let live = true;
@@ -438,7 +454,10 @@ const DeadCodePanel: React.FC = () => {
                       ? 'dead-code-panel__language dead-code-panel__language--active'
                       : 'dead-code-panel__language'
                   }
-                  onClick={() => setLanguage(name)}
+                  onClick={() => {
+                    setLanguage(name);
+                    onLanguageChange?.(name);
+                  }}
                 >
                   {name === 'all' ? 'All languages' : name}
                 </button>

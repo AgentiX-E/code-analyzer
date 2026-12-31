@@ -93,9 +93,16 @@ describe('PerformanceProfiler', () => {
     it('should fail targets when minOpsPerSec is impossibly high', () => {
       const profiler = createProfiler({ warmupRuns: 0, measuredRuns: 5, minOpsPerSec: 1e9 });
       const result = profiler.benchmark('fail-target', () => {
-        /* noop */
+        // **A measured operation, not a noop**: on a clock whose resolution is one millisecond, a noop can
+        // measure as zero elapsed → an infinite ops/sec, which would meet any finite target. A one-millisecond
+        // busy wait makes the reading finite and the assertion about the target check rather than the clock.
+        const until = performance.now() + 1;
+        while (performance.now() < until) {
+          /* busy wait */
+        }
       });
       expect(result.targetsMet).toBe(false);
+      expect(Number.isFinite(result.opsPerSec)).toBe(true);
     });
 
     it('should include samples array', () => {
