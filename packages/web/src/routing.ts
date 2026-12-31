@@ -1,7 +1,7 @@
 // @code-analyzer/web — the address bar as a view: the tab, and every filter that narrows what the tab shows
 //
 // **A view is a place, so the address bar carries it.** The shell reads its first tab — and the parameters that
-// narrow a view: the question written into the Ask composer, the query and type filter of Search, the language
+// narrow a view: the question and the two switches of Ask, the query and type filter of Search, the language
 // filter of the Dead Code record, the task selected on the HITL Review surface, the name/attribute/value row of
 // Telemetry, the severity chips of PR Review — from `window.location.hash`, writes every navigation back as a
 // history entry, and a reload or a shared link opens the same view narrowed the same way. The route is a hash, so
@@ -32,7 +32,7 @@ export const TAB_PARAMS: Readonly<Record<Tab, readonly string[]>> = {
   architecture: [],
   'cross-repo': [],
   'pr-review': ['severity'],
-  ask: ['q'],
+  ask: ['q', 'scope', 'evidence'],
   'dead-code': ['lang'],
   tools: [],
   'repo-groups': [],
@@ -81,8 +81,9 @@ export function buildParams(
 
 /**
  * Read a hash into a route. Anything that is not one of the thirteen tabs — an empty hash, an unknown name, a path
- * with extra segments — is the Overview. A tab reads only the keys `TAB_PARAMS` gives it: `q` on Ask is the
- * question, `q` and `type` on Search are the query and the type filter, `lang` on Dead Code is the language,
+ * with extra segments — is the Overview. A tab reads only the keys `TAB_PARAMS` gives it: `q`, `scope` and
+ * `evidence` on Ask are the question and its two switches, `q` and `type` on Search are the query and the type
+ * filter, `lang` on Dead Code is the language,
  * `task` on HITL Review is the selected review task, `name`/`attr`/`value` on Telemetry are the filter row,
  * `severity` on PR Review is the severity chip; a blank value is no value and a key belonging to another tab is
  * dropped. `#/ask?q=…` and `#ask?q=…` parse the same.

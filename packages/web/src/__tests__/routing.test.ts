@@ -38,6 +38,12 @@ describe('parseRoute', () => {
       tab: 'ask',
       params: { q: 'hello' },
     });
+    expect(
+      parseRoute('#/ask?q=hello&scope=workspace&evidence=1&type=function&lang=java&name=x'),
+    ).toEqual({
+      tab: 'ask',
+      params: { q: 'hello', scope: 'workspace', evidence: '1' },
+    });
     expect(parseRoute('#/search?q=order&type=function&lang=java&name=x')).toEqual({
       tab: 'search',
       params: { q: 'order', type: 'function' },
@@ -68,7 +74,16 @@ describe('parseRoute', () => {
     expect(parseRoute('#ask')).toEqual(at('ask'));
     expect(parseRoute('#/ask?q=')).toEqual(at('ask'));
     expect(parseRoute('#/ask?q=%20%20')).toEqual(at('ask'));
+    expect(parseRoute('#/ask?scope=%20&evidence=%09')).toEqual(at('ask'));
     expect(parseRoute('#/ask?x=1')).toEqual(at('ask'));
+    expect(parseRoute('#/ask?scope=workspace')).toEqual({
+      tab: 'ask',
+      params: { scope: 'workspace' },
+    });
+    expect(parseRoute('#/ask?evidence=1&q=%20')).toEqual({
+      tab: 'ask',
+      params: { evidence: '1' },
+    });
     expect(parseRoute('#/search?q=&type=%20')).toEqual(at('search'));
     expect(parseRoute('#/search?q=%20&type=class')).toEqual({
       tab: 'search',
@@ -91,6 +106,10 @@ describe('parseRoute', () => {
     expect(parseRoute('#/ask?q=How+is+the+session+token+parsed%3F')).toEqual({
       tab: 'ask',
       params: { q: 'How is the session token parsed?' },
+    });
+    expect(parseRoute('#/ask?q=How+is+it&scope=workspace&evidence=1')).toEqual({
+      tab: 'ask',
+      params: { q: 'How is it', scope: 'workspace', evidence: '1' },
     });
     expect(parseRoute('#/ask?x=1&q=a%2Bb')).toEqual({ tab: 'ask', params: { q: 'a+b' } });
     expect(parseRoute('#/search?q=create+order&type=function')).toEqual({
@@ -128,6 +147,12 @@ describe('buildParams', () => {
       value: '7',
     });
     expect(buildParams('pr-review', { severity: 'high', q: 'x' })).toEqual({ severity: 'high' });
+    expect(
+      buildParams('ask', { evidence: '1', q: 'order', scope: 'workspace', lang: 'java' }),
+    ).toEqual({ q: 'order', scope: 'workspace', evidence: '1' });
+    expect(buildParams('ask', { evidence: null, q: 'order', scope: undefined })).toEqual({
+      q: 'order',
+    });
     expect(buildParams('hitl-review', { task: 'hitl-queued', q: 'x' })).toEqual({
       task: 'hitl-queued',
     });
@@ -153,6 +178,11 @@ describe('formatRoute', () => {
     expect(formatRoute(at('ask'))).toBe('#/ask');
     expect(formatRoute({ tab: 'ask', params: { q: '' } })).toBe('#/ask');
     expect(formatRoute({ tab: 'ask', params: { q: '   ' } })).toBe('#/ask');
+    expect(
+      formatRoute({ tab: 'ask', params: { evidence: '1', scope: 'workspace', q: 'order' } }),
+    ).toBe('#/ask?q=order&scope=workspace&evidence=1');
+    expect(formatRoute({ tab: 'ask', params: { scope: '   ' } })).toBe('#/ask');
+    expect(formatRoute({ tab: 'ask', params: { lang: 'java', type: 'function' } })).toBe('#/ask');
     expect(formatRoute(at('search'))).toBe('#/search');
     expect(formatRoute({ tab: 'search', params: { q: '   ', type: '' } })).toBe('#/search');
     expect(formatRoute({ tab: 'search', params: { q: 'order' } })).toBe('#/search?q=order');
@@ -197,6 +227,8 @@ describe('formatRoute', () => {
     }
     const routes: Route[] = [
       { tab: 'ask', params: { q: 'a+b=c&d?e' } },
+      { tab: 'ask', params: { q: 'a+b=c&d?e', scope: 'workspace', evidence: '1' } },
+      { tab: 'ask', params: { scope: 'workspace' } },
       { tab: 'search', params: { q: 'a+b=c&d?e', type: 'function' } },
       { tab: 'search', params: { q: 'only a query' } },
       { tab: 'search', params: { type: 'interface' } },

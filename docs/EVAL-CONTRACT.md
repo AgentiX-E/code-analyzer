@@ -38452,3 +38452,70 @@ the four `PART` rows stay `PART` with §444.5; the docs repository's Documentati
 steps on GitHub while its local verifiers pass.
 
 **6. Cost.** ¥0 — no LLM call; every test, gate and screenshot is local and deterministic.
+
+### 449 R-381 (2026-12-31): the Ask answer is a link and a citation is a door — `q`, `scope` and `evidence` in the route table, the question and switches written back, and a citation opening Search
+
+**1. What was built.** _Routing (`packages/web/src/routing.ts`)._ `TAB_PARAMS['ask'] = ['q', 'scope', 'evidence']`: the
+question and the two Ask switches join the declared table, so `parseRoute` reads exactly those three keys on Ask and
+drops a blank value or a foreign key, `buildParams` keeps the non-blank candidates in declared key order
+(`q`, `scope`, `evidence`), `formatRoute` writes `#/ask?q=…&scope=workspace&evidence=1`, and the round trip stays exact.
+The link is still a place, not an encoded form: nothing runs by opening a link.
+
+_Panel (`packages/web/src/components/AskPanel.tsx`)._ `initialWorkspace` and `initialEvidenceOnly` are the two boolean
+props the shell derives from the link (`toAskWorkspace('workspace')`, `toAskEvidenceOnly('1')` — every other value,
+including a blank, is off); both follow a new link through their own effects. `onParamsChange?: (params: AskViewParams)`
+reports `{ question, workspace, evidenceOnly }` whenever the box, either switch, a sample chip or a history row changes,
+and `onOpenCitation?: (name: string) => void` reports a citation name. Each citation now draws its name as a button
+(`aria-label="Search for <name>"`) rather than a span; a panel mounted without a shell still renders and the button is a
+no-op.
+
+_Shell (`packages/web/src/App.tsx`)._ `setAskParams` calls `applyParams('ask', { q, scope, evidence })` — a
+`replaceState` write, not a history entry — mapping `workspace` to `scope: 'workspace'` and `evidenceOnly` to
+`evidence: '1'`, so a typed question and a switched toggle rewrite the same hash the palette already writes. The panel
+is rendered with `initialWorkspace={toAskWorkspace(route.params['scope'])}`,
+`initialEvidenceOnly={toAskEvidenceOnly(route.params['evidence'])}`, `onParamsChange={setAskParams}` and
+`onOpenCitation={openCitation}`; `openCitation` calls `navigate('search', { query: name })`, the same route the
+palette's code-search row writes.
+
+**2. Why the question and the citation earn links.** Ask was the last view whose own state stayed local: Search wrote
+every keystroke to the address bar, Telemetry wrote its filter row, PR Review its severity, HITL its task, while Ask
+wrote `q` only when the palette sent one — a reader who typed a question and ticked `Search every repository` or
+`Evidence only` could send the tab but not the view. The two switches are filters over the same request the panel
+sends (`scope: 'workspace'`, `generate: false`), so they take the same contract as every other filter. A citation is a
+span from the answer to the code; opening it on Search is the one hop between "the answer says parseSession" and the
+symbol it names, and it reuses the Search route already measured, so no new mechanism is added. **A link never runs a
+question by itself**: opening `#/ask?q=…` writes the question into the composer and stops there, so a shared link does
+not spend an LLM call the reader did not ask for.
+
+**3. Cases.** 5 new tests (web suite **24 files / 420 tests**, 100 % statements, branches, functions and lines):
+`ask-panel` 15 from 12 (the two helpers' exact values; the switches from a link and reporting each change — box,
+either switch, a sample chip — then following a second link's props; a citation name reporting the symbol exactly
+once and a second citation reporting its own), `App` 32 from 30 (a fresh document at
+`#/ask?q=How+is+the+token+parsed%3F&scope=workspace&evidence=1` opens with both switches checked, typing rewrites
+`#/ask?q=…&scope=workspace&evidence=1`, unticking rewrites in place with `replaceState` and no `pushState`; a typed
+question sent to a fixture `ask_codebase` lands on `#/search?q=parseSession` with Search active and the box filled);
+`routing` keeps 11 tests with the third key's parse / blank / decode / build / format / round-trip assertions folded into
+the existing cases. The landing browser gate (`scripts/overview-browser-gate.ts`) is now **56/56** checks with six new
+ones — `ask-console-live`, `ask-question-in-url`, `ask-answer-live`, `ask-params-in-url` (the typed question,
+`scope=workspace` and `evidence=1` in the hash with both switches checked), `ask-citation-opens-search` (clicking the
+citation lands on `#/search?q=parseSession`) and `deep-link-ask-options` (a fresh document at
+`/?deep=7#/ask?q=…&scope=workspace&evidence=1`) — a fixture `ask_codebase` tool (the registry now holds 11 tools), a
+fourteenth screenshot `ask.png`, zero console errors, zero external requests; the E2E
+`the-landing-screen-holds-up-in-a-real-browser` asserts all six checks and the fourteen screenshots. Register rows 193
+(Ask console), 198 (web shell) and 203 (landing gate) carry the R-381 sentence and the current counts; §7 is recounted
+from the table unchanged at 206 rows.
+
+**4. CI.** Triggered on this round's push: CI, Coverage Gate, CodeQL, OpenSSF Scorecard, Docker Build & Publish,
+Security Audit, Benchmark Regression, Performance Benchmarks, Evaluation, Documentation CI, Release Drafter (VS Code
+Extension CI is path-filtered out).
+
+**5. Deviations and open items.** A value other than `workspace` or `1` is read as off rather than as a new state, so a
+hand-edited `#/ask?scope=all` opens with the switch off and is not rewritten until the reader changes it; the evidence
+blocks below the answer stay plain text while the citations above them are doors, because the block's `id` is the
+retrieval's own key rather than a symbol the Search route can address; the answer prose, the ranked file bars and the
+question history remain local (the history is one session, not a linkable list). W8 (¥25 diagnostic draw, conditional on
+W3 failure counts that no committed artifact yet carries) and W9 (host pilot, ≥ 40 distinct tasks per scope family,
+4–6 weeks) stay open; the four `PART` rows stay `PART` with §444.5; the docs repository's Documentation CI still
+reports `runner_id 0` / zero steps on GitHub while its local verifiers pass.
+
+**6. Cost.** ¥0 — no LLM call; the gate's `ask_codebase` fixture answers locally and deterministically.

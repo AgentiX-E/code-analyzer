@@ -1,12 +1,13 @@
 // The user story: a reader opens the product and lands on the Overview first screen. In a real browser the hero
-// reads the server's own health, version, environment and live counts (12 nodes, 19 call edges, 3 files, 10 MCP
+// reads the server's own health, version, environment and live counts (12 nodes, 19 call edges, 3 files, 11 MCP
 // tools in 3 categories), six quick actions, six capability lanes and seven answer stages fit the viewport at
 // desktop and phone widths, every one of the thirteen tabs survives a real pointer click and returns to the
 // Overview, and the three panels wired in section 432 are driven with real pointer events (a typed cross-repo
 // search, a created repo group, a severity filter on the PR review, a typed telemetry name, a palette query run as
 // a code search) and the address bar carries each view — tab, question, query, type filter, dead-code language,
 // telemetry filter row and PR review severity — as well as the whole session raising zero console errors and zero
-// external requests.
+// external requests. The Ask console is driven too: a typed question and both switches are written to the address
+// bar, the answer draws its citation, and a citation opens Search with the cited symbol typed.
 //
 // This drives the shipped browser gate against a real Chromium, the real server over a fixture registry and the
 // real same-origin auth proxy. A machine without Chromium reports skipped, never pass.
@@ -103,6 +104,12 @@ describe('the landing screen in a real browser', () => {
         'telemetry-name-in-url',
         'deep-link-telemetry-name',
         'deep-link-pr-review-severity',
+        'ask-console-live',
+        'ask-question-in-url',
+        'ask-answer-live',
+        'ask-params-in-url',
+        'ask-citation-opens-search',
+        'deep-link-ask-options',
         'phone-viewport-width',
         'no-horizontal-overflow-phone',
         'phone-all-tabs-visible',
@@ -135,6 +142,7 @@ describe('the landing screen in a real browser', () => {
       expect(record.externalRequests).toBe(0);
 
       expect(readdirSync(screenshotDir).sort()).toEqual([
+        'ask.png',
         'command-palette.png',
         'cross-repo.png',
         'dead-code-filtered.png',

@@ -703,4 +703,86 @@ describe('App Integration', () => {
       vi.unstubAllGlobals();
     }
   });
+
+  it('reads the Ask switches from a link and writes a typed question and switch changes in place', async () => {
+    window.history.replaceState(
+      null,
+      '',
+      '/#/ask?q=How+is+the+token+parsed%3F&scope=workspace&evidence=1',
+    );
+    const replace = vi.spyOn(window.history, 'replaceState');
+    const push = vi.spyOn(window.history, 'pushState');
+    try {
+      const { default: App } = await import('../App');
+      render(<App />);
+      expect(screen.getByLabelText('Question')).toHaveValue('How is the token parsed?');
+      expect(screen.getByLabelText('Search every repository')).toBeChecked();
+      expect(screen.getByLabelText('Evidence only')).toBeChecked();
+
+      fireEvent.change(screen.getByLabelText('Question'), {
+        target: { value: 'Which module owns the token?' },
+      });
+      expect(window.location.hash).toBe(
+        '#/ask?q=Which+module+owns+the+token%3F&scope=workspace&evidence=1',
+      );
+      fireEvent.click(screen.getByLabelText('Evidence only'));
+      expect(window.location.hash).toBe('#/ask?q=Which+module+owns+the+token%3F&scope=workspace');
+      fireEvent.click(screen.getByLabelText('Search every repository'));
+      expect(window.location.hash).toBe('#/ask?q=Which+module+owns+the+token%3F');
+      expect(replace).toHaveBeenCalled();
+      expect(push).not.toHaveBeenCalled();
+    } finally {
+      replace.mockRestore();
+      push.mockRestore();
+    }
+  });
+
+  it('opens a cited symbol in Search from the Ask answer', async () => {
+    const answer = {
+      question: 'how is the token parsed?',
+      answer: 'The token is parsed in parseSession.',
+      abstained: null,
+      citations: [{ id: 1, filePath: 'src/auth/session.ts', startLine: 42, name: 'parseSession' }],
+      files: ['src/auth/session.ts'],
+      scope: null,
+      grounding: { unknownIds: [], uncited: [], allCitationsResolve: true },
+      context: [],
+      notes: [],
+      rankedPool: [],
+    };
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: unknown) => {
+        if (String(url) === '/api/v1/tools/call') {
+          return {
+            ok: true,
+            json: async () => ({
+              tool: 'ask_codebase',
+              success: true,
+              content: [{ type: 'text', text: JSON.stringify(answer) }],
+            }),
+          };
+        }
+        return { ok: false, status: 404, json: async () => ({}) };
+      }),
+    );
+    try {
+      window.history.replaceState(null, '', '/#/ask');
+      const { default: App } = await import('../App');
+      const { container } = render(<App />);
+      fireEvent.change(screen.getByLabelText('Question'), {
+        target: { value: 'how is the token parsed?' },
+      });
+      const askButton = container.querySelector('.ask-panel .btn-primary');
+      expect(askButton).not.toBeNull();
+      fireEvent.click(askButton!);
+      const citation = await screen.findByRole('button', { name: 'Search for parseSession' });
+      fireEvent.click(citation);
+      expect(window.location.hash).toBe('#/search?q=parseSession');
+      expect(container.querySelector('.tab-nav button.active')?.textContent).toBe('Search');
+      expect(container.querySelector('.search-input')).toHaveValue('parseSession');
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
 });

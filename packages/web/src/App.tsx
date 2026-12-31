@@ -2,7 +2,11 @@ import React, { useCallback, useEffect, useState } from 'react';
 
 import { type CommandItem } from './commands';
 import ArchitecturePanel from './components/ArchitecturePanel';
-import AskPanel from './components/AskPanel';
+import AskPanel, {
+  toAskEvidenceOnly,
+  toAskWorkspace,
+  type AskViewParams,
+} from './components/AskPanel';
 import CommandPalette from './components/CommandPalette';
 import CrossRepoDashboard from './components/CrossRepoDashboard';
 import Dashboard from './components/Dashboard';
@@ -143,6 +147,28 @@ const App: React.FC = () => {
     [applyParams],
   );
 
+  // **The question and its two switches are view state too**: a typed question, `Search every repository` and
+  // `Evidence only` each rewrite the address bar in place, so a reader can share the question they asked.
+  const setAskParams = useCallback(
+    (params: AskViewParams): void => {
+      applyParams('ask', {
+        q: params.question,
+        scope: params.workspace ? 'workspace' : null,
+        evidence: params.evidenceOnly ? '1' : null,
+      });
+    },
+    [applyParams],
+  );
+
+  // **A citation is a span from the answer to the code**: opening one lands on Search with that symbol typed,
+  // the same route the palette's code-search row writes.
+  const openCitation = useCallback(
+    (name: string): void => {
+      navigate('search', { query: name });
+    },
+    [navigate],
+  );
+
   const runCommand = (item: CommandItem): void => {
     setPaletteOpen(false);
     if (item.kind === 'search') {
@@ -205,7 +231,11 @@ const App: React.FC = () => {
         {activeTab === 'ask' && (
           <AskPanel
             initialQuestion={pendingQuestion}
+            initialWorkspace={toAskWorkspace(route.params['scope'])}
+            initialEvidenceOnly={toAskEvidenceOnly(route.params['evidence'])}
             onInitialQuestionUsed={clearPendingQuestion}
+            onParamsChange={setAskParams}
+            onOpenCitation={openCitation}
           />
         )}
         {activeTab === 'dead-code' && (

@@ -12,6 +12,8 @@ import AskPanel, {
   askReplyText,
   parseAskAnswer,
   SAMPLE_QUESTIONS,
+  toAskEvidenceOnly,
+  toAskWorkspace,
 } from '../components/AskPanel';
 
 import type { ToolCallResponse } from '../api/client';
@@ -151,6 +153,19 @@ describe('AskPanel helpers', () => {
     expect(abstainSummary('no-blocks-retrieved')).toBe('abstained: nothing matched');
     expect(abstainSummary('some-new-token')).toBe('abstained: some-new-token');
   });
+
+  it('reads the two switches from a link: only scope=workspace and evidence=1 turn them on', () => {
+    expect(toAskWorkspace('workspace')).toBe(true);
+    expect(toAskWorkspace('WORKSPACE')).toBe(false);
+    expect(toAskWorkspace('')).toBe(false);
+    expect(toAskWorkspace(null)).toBe(false);
+    expect(toAskWorkspace(undefined)).toBe(false);
+    expect(toAskEvidenceOnly('1')).toBe(true);
+    expect(toAskEvidenceOnly('true')).toBe(false);
+    expect(toAskEvidenceOnly('')).toBe(false);
+    expect(toAskEvidenceOnly(null)).toBe(false);
+    expect(toAskEvidenceOnly(undefined)).toBe(false);
+  });
 });
 
 describe('AskPanel', () => {
@@ -234,6 +249,9 @@ describe('AskPanel', () => {
     expect(history).toHaveTextContent('✓');
     expect(history).toHaveTextContent('how is the token parsed?');
     expect(history).toHaveTextContent('2 citation(s) over 2 file(s)');
+    // A citation is a door; a panel mounted without a shell keeps working when it has nowhere to go.
+    fireEvent.click(screen.getByRole('button', { name: 'Search for parseSession' }));
+    expect(answerOf('Answer')).toBeInTheDocument();
   });
 
   it('flags a citation that does not resolve and names how many ids are unknown', async () => {
@@ -353,5 +371,75 @@ describe('AskPanel', () => {
       expect(screen.getByRole('alert')).toHaveTextContent('The question failed');
     });
     expect(screen.getByLabelText('Question history').children).toHaveLength(4);
+  });
+
+  it('takes its two switches from a link and reports the question or a switch as it changes', () => {
+    const onParamsChange = vi.fn();
+    const { rerender } = render(
+      <AskPanel initialWorkspace initialEvidenceOnly onParamsChange={onParamsChange} />,
+    );
+    expect(screen.getByLabelText('Search every repository')).toBeChecked();
+    expect(screen.getByLabelText('Evidence only')).toBeChecked();
+
+    fireEvent.change(screen.getByLabelText('Question'), {
+      target: { value: 'where is the token?' },
+    });
+    expect(onParamsChange).toHaveBeenLastCalledWith({
+      question: 'where is the token?',
+      workspace: true,
+      evidenceOnly: true,
+    });
+
+    fireEvent.click(screen.getByLabelText('Search every repository'));
+    expect(onParamsChange).toHaveBeenLastCalledWith({
+      question: 'where is the token?',
+      workspace: false,
+      evidenceOnly: true,
+    });
+
+    fireEvent.click(screen.getByLabelText('Evidence only'));
+    expect(onParamsChange).toHaveBeenLastCalledWith({
+      question: 'where is the token?',
+      workspace: false,
+      evidenceOnly: false,
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: SAMPLE_QUESTIONS[0]! }));
+    expect(onParamsChange).toHaveBeenLastCalledWith({
+      question: SAMPLE_QUESTIONS[0],
+      workspace: false,
+      evidenceOnly: false,
+    });
+
+    rerender(<AskPanel initialWorkspace={false} initialEvidenceOnly={false} />);
+    expect(screen.getByLabelText('Search every repository')).not.toBeChecked();
+    expect(screen.getByLabelText('Evidence only')).not.toBeChecked();
+    // A second link arrives with both switches on: the panel follows the new link.
+    rerender(
+      <AskPanel initialWorkspace initialEvidenceOnly={false} onParamsChange={onParamsChange} />,
+    );
+    expect(screen.getByLabelText('Search every repository')).toBeChecked();
+    expect(screen.getByLabelText('Evidence only')).not.toBeChecked();
+    rerender(
+      <AskPanel initialWorkspace={false} initialEvidenceOnly onParamsChange={onParamsChange} />,
+    );
+    expect(screen.getByLabelText('Evidence only')).toBeChecked();
+  });
+
+  it('turns each citation name into a door to Search and reports the symbol', async () => {
+    const onOpenCitation = vi.fn();
+    render(<AskPanel onOpenCitation={onOpenCitation} />);
+    fireEvent.change(screen.getByLabelText('Question'), {
+      target: { value: 'how is the token parsed?' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Ask' }));
+    await waitFor(() => {
+      expect(answerOf('Answer')).toBeInTheDocument();
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Search for parseSession' }));
+    expect(onOpenCitation).toHaveBeenCalledTimes(1);
+    expect(onOpenCitation).toHaveBeenCalledWith('parseSession');
+    fireEvent.click(screen.getByRole('button', { name: 'Search for requireSession' }));
+    expect(onOpenCitation).toHaveBeenLastCalledWith('requireSession');
   });
 });

@@ -2776,7 +2776,22 @@ body {
 }
 
 .ask-panel__cite-name {
-  color: var(--text-secondary);
+  background: none;
+  border: 0;
+  border-radius: var(--radius-sm);
+  color: var(--accent);
+  cursor: pointer;
+  font: inherit;
+  padding: 0 2px;
+  text-decoration: underline;
+  text-decoration-style: dotted;
+  text-underline-offset: 2px;
+}
+
+.ask-panel__cite-name:hover,
+.ask-panel__cite-name:focus-visible {
+  background: var(--accent-muted);
+  text-decoration-style: solid;
 }
 
 .ask-panel__block-label {

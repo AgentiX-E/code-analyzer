@@ -79,6 +79,23 @@ export function parseAskAnswer(text: string): AskAnswer {
 /** Turn a failed tool reply into the sentence the tool wrote. */
 export const askErrorText = toolErrorText;
 
+/** The question and its two switches as the address bar carries them. */
+export interface AskViewParams {
+  question: string;
+  workspace: boolean;
+  evidenceOnly: boolean;
+}
+
+/** Read the `scope` a link carries: only the exact value `workspace` turns the switch on. */
+export function toAskWorkspace(value: string | null | undefined): boolean {
+  return value === 'workspace';
+}
+
+/** Read the `evidence` a link carries: only the exact value `1` turns the switch on. */
+export function toAskEvidenceOnly(value: string | null | undefined): boolean {
+  return value === '1';
+}
+
 const percentOf = (score: number, max: number): number =>
   max > 0 ? Math.round((score / max) * 100) : 0;
 
@@ -104,14 +121,29 @@ export function abstainNote(reason: string): string {
 export interface AskPanelProps {
   /** A question the shell handed to the panel (from the command palette); written into the composer once. */
   initialQuestion?: string | null;
+  /** The `scope=workspace` switch a link carries: search every indexed repository. */
+  initialWorkspace?: boolean;
+  /** The `evidence=1` switch a link carries: retrieve evidence without asking for prose. */
+  initialEvidenceOnly?: boolean;
   /** Called once the initial question has been written, so the shell can clear it. */
   onInitialQuestionUsed?: () => void;
+  /** Reports the question or either switch as it changes, so the shell can write the view as a link. */
+  onParamsChange?: (params: AskViewParams) => void;
+  /** Opens a cited symbol on the Search surface. */
+  onOpenCitation?: (name: string) => void;
 }
 
-const AskPanel: React.FC<AskPanelProps> = ({ initialQuestion, onInitialQuestionUsed }) => {
+const AskPanel: React.FC<AskPanelProps> = ({
+  initialQuestion,
+  initialWorkspace = false,
+  initialEvidenceOnly = false,
+  onInitialQuestionUsed,
+  onParamsChange,
+  onOpenCitation,
+}) => {
   const [question, setQuestion] = useState('');
-  const [evidenceOnly, setEvidenceOnly] = useState(false);
-  const [workspace, setWorkspace] = useState(false);
+  const [evidenceOnly, setEvidenceOnly] = useState(initialEvidenceOnly);
+  const [workspace, setWorkspace] = useState(initialWorkspace);
   const [running, setRunning] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [answer, setAnswer] = useState<AskAnswer | null>(null);
@@ -123,6 +155,25 @@ const AskPanel: React.FC<AskPanelProps> = ({ initialQuestion, onInitialQuestionU
     setQuestion(initialQuestion);
     onInitialQuestionUsed?.();
   }, [initialQuestion, onInitialQuestionUsed]);
+
+  // **A link is the view, the same way it is on Search.** A second link lands here as new props and the two
+  // switches follow it, so the panel always draws what the address bar says.
+  useEffect(() => {
+    setWorkspace(initialWorkspace);
+  }, [initialWorkspace]);
+  useEffect(() => {
+    setEvidenceOnly(initialEvidenceOnly);
+  }, [initialEvidenceOnly]);
+
+  /** Write the question or one switch to the address bar through the shell. */
+  const report = (next: Partial<AskViewParams>): void => {
+    onParamsChange?.({ question, workspace, evidenceOnly, ...next });
+  };
+
+  const pickQuestion = (next: string): void => {
+    setQuestion(next);
+    report({ question: next });
+  };
 
   const record = (entry: Omit<AskEntry, 'id'>) => {
     const id = nextId.current;
@@ -184,7 +235,7 @@ const AskPanel: React.FC<AskPanelProps> = ({ initialQuestion, onInitialQuestionU
             key={sample}
             type="button"
             className="ask-panel__sample"
-            onClick={() => setQuestion(sample)}
+            onClick={() => pickQuestion(sample)}
           >
             {sample}
           </button>
@@ -198,14 +249,22 @@ const AskPanel: React.FC<AskPanelProps> = ({ initialQuestion, onInitialQuestionU
           rows={3}
           placeholder="Ask how something works, where it is used, or which repository owns it"
           value={question}
-          onChange={(event) => setQuestion(event.target.value)}
+          onChange={(event) => {
+            const next = event.target.value;
+            setQuestion(next);
+            report({ question: next });
+          }}
         />
         <div className="ask-panel__controls">
           <label className="ask-panel__toggle">
             <input
               type="checkbox"
               checked={evidenceOnly}
-              onChange={(event) => setEvidenceOnly(event.target.checked)}
+              onChange={(event) => {
+                const next = event.target.checked;
+                setEvidenceOnly(next);
+                report({ evidenceOnly: next });
+              }}
             />
             Evidence only
           </label>
@@ -213,7 +272,11 @@ const AskPanel: React.FC<AskPanelProps> = ({ initialQuestion, onInitialQuestionU
             <input
               type="checkbox"
               checked={workspace}
-              onChange={(event) => setWorkspace(event.target.checked)}
+              onChange={(event) => {
+                const next = event.target.checked;
+                setWorkspace(next);
+                report({ workspace: next });
+              }}
             />
             Search every repository
           </label>
@@ -287,7 +350,15 @@ const AskPanel: React.FC<AskPanelProps> = ({ initialQuestion, onInitialQuestionU
                     <span className="ask-panel__cite-id">[{citation.id}]</span>
                     <code>{citation.filePath}</code>
                     {citation.startLine !== null && <span>:{citation.startLine}</span>}
-                    <span className="ask-panel__cite-name">{citation.name}</span>
+                    <button
+                      type="button"
+                      className="ask-panel__cite-name"
+                      aria-label={`Search for ${citation.name}`}
+                      title={`Search for ${citation.name}`}
+                      onClick={() => onOpenCitation?.(citation.name)}
+                    >
+                      {citation.name}
+                    </button>
                   </li>
                 ))}
               </ol>
@@ -355,7 +426,7 @@ const AskPanel: React.FC<AskPanelProps> = ({ initialQuestion, onInitialQuestionU
               <button
                 type="button"
                 className="ask-panel__history-question"
-                onClick={() => setQuestion(entry.question)}
+                onClick={() => pickQuestion(entry.question)}
               >
                 {entry.question}
               </button>

@@ -29,22 +29,24 @@ the Ask tab with the question already written in the composer.
 
 The address bar names the open view — the tab and the parameters that narrow it. Each tab reads only its own keys:
 
-| Address                                                  | Opens                                                   |
-| -------------------------------------------------------- | ------------------------------------------------------- |
-| `/` or `#/overview`                                      | the Overview (an empty or unknown hash is the Overview) |
-| `#/dead-code`                                            | the Dead Code tab (`#dead-code` parses the same)        |
-| `#/dead-code?lang=java`                                  | the Dead Code record already narrowed to Java           |
-| `#/ask?q=How+is+the+session+token+parsed%3F`             | the Ask tab with that question in the composer          |
-| `#/search?q=createOrder&type=function`                   | Search with the box and the type filter already set     |
-| `#/search?q=order`                                       | Search with the query typed and every type              |
-| `#/telemetry?name=mcp.tool&attr=tool&value=inspect_file` | Telemetry with the filter row already filled            |
-| `#/pr-review?severity=high`                              | PR Review with the High chip pressed and its findings   |
-| `#/hitl-review?task=hitl-queued`                         | HITL Review with that review task selected              |
+| Address                                                    | Opens                                                                                |
+| ---------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| `/` or `#/overview`                                        | the Overview (an empty or unknown hash is the Overview)                              |
+| `#/dead-code`                                              | the Dead Code tab (`#dead-code` parses the same)                                     |
+| `#/dead-code?lang=java`                                    | the Dead Code record already narrowed to Java                                        |
+| `#/ask?q=How+is+the+session+token+parsed%3F`               | the Ask tab with that question in the composer                                       |
+| `#/ask?q=where+is+the+token%3F&scope=workspace&evidence=1` | Ask with the question written and both switches already on (a citation opens Search) |
+| `#/search?q=createOrder&type=function`                     | Search with the box and the type filter already set                                  |
+| `#/search?q=order`                                         | Search with the query typed and every type                                           |
+| `#/telemetry?name=mcp.tool&attr=tool&value=inspect_file`   | Telemetry with the filter row already filled                                         |
+| `#/pr-review?severity=high`                                | PR Review with the High chip pressed and its findings                                |
+| `#/hitl-review?task=hitl-queued`                           | HITL Review with that review task selected                                           |
 
 `routing.ts` holds the pure half. A route is `{tab, params}`: one tab from the thirteen and the parameters that tab
-owns. **`TAB_PARAMS` is the one table both directions read** — `ask: q`, `search: q, type`, `dead-code: lang`,
-`hitl-review: task`, `telemetry: name, attr, value`, `pr-review: severity`, every other tab none — so a tab cannot read
-a key the hash never writes or write a key it never reads. `parseRoute` reads a hash, keeps only the tab's own keys and drops a blank value;
+owns. **`TAB_PARAMS` is the one table both directions read** — `ask: q, scope, evidence`, `search: q, type`,
+`dead-code: lang`, `hitl-review: task`, `telemetry: name, attr, value`, `pr-review: severity`, every other tab none — so
+a tab cannot read a key the hash never writes or write a key it never reads. `parseRoute` reads a hash, keeps only the
+tab's own keys and drops a blank value;
 `buildParams` turns a shell change into the same shape in declared key order; `formatRoute` writes `#/<tab>` plus
 those keys, dropping anything blank, so `parseRoute(formatRoute(route))` is the route; and `routeTitle` names the
 browser tab (`Dead Code · Code Analyzer`). `App.tsx` reads its first view from the hash on mount, listens to
@@ -54,15 +56,18 @@ already current pushes no second entry, and the open tab carries `aria-current="
 may also carry a question (Ask) or a query (Search): typing text that matches no command leaves one row,
 `Search the codebase for “…”`, so the keyboard door never ends in a dead end.
 
-**Filter changes and task picks refine the open view in place.** `SearchView` (`onParamsChange`), `DeadCodePanel`
-(`onLanguageChange`), `TelemetryPanel` (`onFiltersChange`, the whole name/key/value row as one value),
+**Filter changes and task picks refine the open view in place.** `SearchView` (`onParamsChange`),
+`AskPanel` (`onParamsChange`: the question and its two switches, `scope=workspace` and `evidence=1`),
+`DeadCodePanel` (`onLanguageChange`), `TelemetryPanel` (`onFiltersChange`, the whole name/key/value row as one value),
 `PRReviewPanel` (`onSeverityChange`, an unknown value normalising to `all`) and `HitlReviewPanel` (`onTaskSelect`)
 take their initial state as a prop and report a change to the shell; the shell rebuilds the tab's own parameters with
 `buildParams` and writes the hash with `replaceState`, so the address bar stays shareable and a linked view reopens
 with the same filter, while a typed keystroke adds no history entry and Back still walks between tabs. Picking the
 filter the link already names rewrites nothing. The PR Review severity and the selected HITL task are the view's
 state, so they survive a project reload; a link's unknown severity opens unfiltered, and a bare HITL tab selects the
-first task in the list while keeping its bare hash.
+first task in the list while keeping its bare hash. A citation in an Ask answer is a door: its button reports the
+cited symbol name to the shell, which navigates to Search with that name already in the box
+(`#/search?q=parseSession`).
 
 ### 1. Graph Explorer
 

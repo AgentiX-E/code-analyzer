@@ -207,6 +207,44 @@ async function startFixtureServer(): Promise<{
     'all',
     'read',
   );
+  // **The Ask console speaks to `ask_codebase`, and the gate answers it like the real server**: a prose answer
+  // with one citation (`parseSession`), one evidence block and one ranked file, so the answer region, the two
+  // switches written to the address bar, and a citation opening Search can all be measured against the DOM.
+  registry.register(
+    'ask_codebase',
+    'Fixture graph-backed answer for the Ask console',
+    {},
+    async (args) => {
+      const question = typeof args['question'] === 'string' ? args['question'] : '';
+      return fixtureResult({
+        question,
+        answer: 'The session token is parsed in `parseSession` before every protected route.',
+        abstained: null,
+        citations: [
+          { id: 1, filePath: 'src/auth/session.ts', startLine: 42, name: 'parseSession' },
+        ],
+        files: ['src/auth/session.ts'],
+        scope: { projectId: 'landing', because: 'the question names the session token' },
+        grounding: { unknownIds: [], uncited: [], allCitationsResolve: true },
+        context: [
+          {
+            id: 1,
+            name: 'parseSession',
+            qualifiedName: 'auth.parseSession',
+            label: 'function',
+            filePath: 'src/auth/session.ts',
+            startLine: 42,
+            origin: 'lexical',
+            reachedBy: null,
+          },
+        ],
+        notes: [],
+        rankedPool: [{ filePath: 'src/auth/session.ts', score: 0.91 }],
+      });
+    },
+    'all',
+    'read',
+  );
   // **The Cross-Repo and Repo Groups panels speak only to tools the product ships.** These fixture tools answer
   // the names the panels now call (`manage_repo_group`, `discover_related_repos`, `sync_contracts`, `list_standards`,
   // `cross_repo_search`) with the same payload shapes the real tools return, so this gate isolates the landing and
@@ -612,7 +650,7 @@ export async function runOverviewBrowserGate(
       tile('Graph nodes')?.value === '12' &&
       tile('Call edges')?.value === '19' &&
       tile('Files')?.value === '3' &&
-      tile('MCP tools')?.value === '10' &&
+      tile('MCP tools')?.value === '11' &&
       tile('Tool categories')?.value === '3' &&
       /^[0-9]/.test(tile('Uptime')?.value ?? '') &&
       tile('Graph nodes')?.hint === 'in the graph store' &&
@@ -657,6 +695,11 @@ export async function runOverviewBrowserGate(
     let telemetryDocumented = false;
     let telemetryFilterLive = false;
     let telemetryNameInUrl = false;
+    let askDocumented = false;
+    let askQuestionInUrl = false;
+    let askAnswerLive = false;
+    let askParamsInUrl = false;
+    let askCitationOpensSearch = false;
     let deadCodeDocumented = false;
     let deadCodeFilterLive = false;
     let deadCodeLanguageInUrl = false;
@@ -823,6 +866,87 @@ export async function runOverviewBrowserGate(
           screenshots.push(file);
         }
       }
+      if (entry.label === 'Ask') {
+        // **A question and its two switches are a link, and a citation is a door.** The console sends
+        // `ask_codebase` to the fixture; the typed question and both switches are written to the address bar,
+        // and clicking the citation lands on Search with the cited symbol already in the box.
+        await waitUntil(
+          chrome.cdp,
+          sessionId,
+          'Boolean(document.querySelector(\'.ask-panel textarea[aria-label="Question"]\'))',
+          'Ask console panel',
+        );
+        askDocumented = true;
+        const typed = await evaluate<boolean>(
+          chrome.cdp,
+          sessionId,
+          `(() => {
+            const box = document.querySelector('.ask-panel textarea[aria-label="Question"]');
+            const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')?.set;
+            if (!box || !setter) return false;
+            setter.call(box, 'How is the session token parsed?');
+            box.dispatchEvent(new Event('input', { bubbles: true }));
+            return true;
+          })()`,
+        );
+        if (typed) {
+          await waitUntil(
+            chrome.cdp,
+            sessionId,
+            "location.hash === '#/ask?q=How+is+the+session+token+parsed%3F'",
+            'the typed Ask question is in the address bar',
+          );
+          askQuestionInUrl = true;
+          await pointerClick(chrome.cdp, sessionId, '.ask-panel .btn-primary');
+          await waitUntil(
+            chrome.cdp,
+            sessionId,
+            "(() => { const region = document.querySelector('.ask-panel__answer'); const text = region?.textContent ?? ''; return text.includes('parsed in') && Boolean(document.querySelector('.ask-panel__cite-name')); })()",
+            'Ask answer drawn with its citation',
+          );
+          askAnswerLive = true;
+          await pointerClick(
+            chrome.cdp,
+            sessionId,
+            '.ask-panel__controls .ask-panel__toggle:nth-of-type(2)',
+          );
+          await waitUntil(
+            chrome.cdp,
+            sessionId,
+            "location.hash === '#/ask?q=How+is+the+session+token+parsed%3F&scope=workspace'",
+            'the Ask workspace switch is in the address bar',
+          );
+          await pointerClick(
+            chrome.cdp,
+            sessionId,
+            '.ask-panel__controls .ask-panel__toggle:nth-of-type(1)',
+          );
+          await waitUntil(
+            chrome.cdp,
+            sessionId,
+            "location.hash === '#/ask?q=How+is+the+session+token+parsed%3F&scope=workspace&evidence=1' && document.querySelectorAll('.ask-panel__toggle input')[0]?.checked === true && document.querySelectorAll('.ask-panel__toggle input')[1]?.checked === true",
+            'the Ask evidence switch is in the address bar',
+          );
+          askParamsInUrl = true;
+          if (options.screenshotDir !== undefined) {
+            const file = join(options.screenshotDir, 'ask.png');
+            await captureScreenshot(chrome.cdp, sessionId, file);
+            screenshots.push(file);
+          }
+          await pointerClick(chrome.cdp, sessionId, '.ask-panel__cite-name');
+          await waitUntil(
+            chrome.cdp,
+            sessionId,
+            "document.querySelector('.tab-nav button.active')?.textContent === 'Search' && location.hash === '#/search?q=parseSession' && document.querySelector('.search-input')?.value === 'parseSession'",
+            'a citation opened Search with the cited symbol typed',
+          );
+          askCitationOpensSearch = await evaluate<boolean>(
+            chrome.cdp,
+            sessionId,
+            "location.hash === '#/search?q=parseSession' && document.title === 'Search · Code Analyzer'",
+          );
+        }
+      }
       if (entry.label === 'Dead Code') {
         // The panel reads `GET /api/v1/benchmarks/dead-code` on mount and draws the published record.
         await waitUntil(
@@ -941,6 +1065,11 @@ export async function runOverviewBrowserGate(
     checks['dead-code-record-live'] = deadCodeDocumented;
     checks['dead-code-language-filter-live'] = deadCodeFilterLive;
     checks['dead-code-language-in-url'] = deadCodeLanguageInUrl;
+    checks['ask-console-live'] = askDocumented;
+    checks['ask-question-in-url'] = askQuestionInUrl;
+    checks['ask-answer-live'] = askAnswerLive;
+    checks['ask-params-in-url'] = askParamsInUrl;
+    checks['ask-citation-opens-search'] = askCitationOpensSearch;
 
     // **The command palette**: Ctrl+K opens the shell's catalogue over the Overview (thirteen tabs, six quick
     // actions, three sample questions), a typed word narrows it, Enter opens the matching tab, and a sample
@@ -1173,6 +1302,7 @@ export async function runOverviewBrowserGate(
     let deepLinkDeadCodeLanguage = false;
     let deepLinkTelemetryName = false;
     let deepLinkPrReviewSeverity = false;
+    let deepLinkAskOptions = false;
     await chrome.cdp.send(
       'Page.navigate',
       { url: `${fixture.origin}/?deep=1#/dead-code` },
@@ -1312,6 +1442,26 @@ export async function runOverviewBrowserGate(
       sessionId,
       "location.hash === '#/pr-review?severity=high' && document.title === 'PR Review · Code Analyzer'",
     );
+    // **The Ask view is a link too**: a fresh document at `#/ask?q=…&scope=workspace&evidence=1` opens the
+    // console with the question written and both switches already on.
+    await chrome.cdp.send(
+      'Page.navigate',
+      {
+        url: `${fixture.origin}/?deep=7#/ask?q=How+is+the+session+token+parsed%3F&scope=workspace&evidence=1`,
+      },
+      sessionId,
+    );
+    await waitUntil(
+      chrome.cdp,
+      sessionId,
+      "document.querySelector('.tab-nav button.active')?.textContent === 'Ask' && document.querySelector('textarea[aria-label=\"Question\"]')?.value === 'How is the session token parsed?' && document.querySelectorAll('.ask-panel__toggle input')[0]?.checked === true && document.querySelectorAll('.ask-panel__toggle input')[1]?.checked === true",
+      'deep link opened Ask with the question and both switches',
+    );
+    deepLinkAskOptions = await evaluate<boolean>(
+      chrome.cdp,
+      sessionId,
+      "location.hash === '#/ask?q=How+is+the+session+token+parsed%3F&scope=workspace&evidence=1' && document.title === 'Ask · Code Analyzer'",
+    );
     await chrome.cdp.send('Page.navigate', { url: `${fixture.origin}/` }, sessionId);
     await waitUntil(
       chrome.cdp,
@@ -1328,6 +1478,7 @@ export async function runOverviewBrowserGate(
     checks['deep-link-dead-code-language'] = deepLinkDeadCodeLanguage;
     checks['deep-link-telemetry-name'] = deepLinkTelemetryName;
     checks['deep-link-pr-review-severity'] = deepLinkPrReviewSeverity;
+    checks['deep-link-ask-options'] = deepLinkAskOptions;
 
     // Phone width: the header wraps, the hero stacks in one column, the tiles stack, nothing overflows.
     await chrome.cdp.send(
