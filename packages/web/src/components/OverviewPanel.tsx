@@ -25,6 +25,8 @@ import { TAB_LABELS, type Tab } from '../tabs';
 export interface OverviewPanelProps {
   /** Open a tab. The panel does not own the active tab; the shell does. */
   onNavigate: (tab: Tab) => void;
+  /** Open the Graph scoped to one indexed repository. The shell owns the address bar. */
+  onOpenProject: (projectId: string) => void;
 }
 
 const STATUS_LABEL: Record<ServerState, string> = {
@@ -43,7 +45,7 @@ interface LiveTile {
   readonly hint: string;
 }
 
-const OverviewPanel: React.FC<OverviewPanelProps> = ({ onNavigate }) => {
+const OverviewPanel: React.FC<OverviewPanelProps> = ({ onNavigate, onOpenProject }) => {
   const health = useApiHealth(15_000);
   const stats = useGraphStats();
   const projects = useProjectList();
@@ -185,26 +187,33 @@ const OverviewPanel: React.FC<OverviewPanelProps> = ({ onNavigate }) => {
         ) : (
           <ul className="overview-projects" aria-label="Indexed repositories">
             {projectList.map((project) => (
-              <li key={project.id} className="overview-project">
-                <div className="overview-project__head">
-                  <span className="overview-project__name">{project.name}</span>
-                  <span className="overview-project__status">{project.status}</span>
-                </div>
-                <div
-                  className="overview-project__bar"
-                  role="img"
-                  aria-label={`${project.name}: ${formatCount(project.nodes)} nodes`}
+              <li key={project.id}>
+                <button
+                  type="button"
+                  className="overview-project"
+                  onClick={() => onOpenProject(project.id)}
                 >
+                  <span className="overview-project__head">
+                    <span className="overview-project__name">{project.name}</span>
+                    <span className="overview-project__status">{project.status}</span>
+                  </span>
                   <span
-                    className="overview-project__fill"
-                    style={{ width: `${String(project.share)}%` }}
-                  />
-                </div>
-                <div className="overview-project__counts">
-                  <span>{formatCount(project.nodes)} nodes</span>
-                  <span>{formatCount(project.edges)} call edges</span>
-                  <span>{formatCount(project.files)} files</span>
-                </div>
+                    className="overview-project__bar"
+                    role="img"
+                    aria-label={`${project.name}: ${formatCount(project.nodes)} nodes`}
+                  >
+                    <span
+                      className="overview-project__fill"
+                      style={{ width: `${String(project.share)}%` }}
+                    />
+                  </span>
+                  <span className="overview-project__counts">
+                    <span>{formatCount(project.nodes)} nodes</span>
+                    <span>{formatCount(project.edges)} call edges</span>
+                    <span>{formatCount(project.files)} files</span>
+                  </span>
+                  <span className="overview-project__door">Open in Graph &rarr;</span>
+                </button>
               </li>
             ))}
           </ul>

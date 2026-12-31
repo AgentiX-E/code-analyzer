@@ -38636,3 +38636,71 @@ four `PART` rows stay `PART` with §444.5; the docs repository's Documentation C
 steps on GitHub while its local verifiers pass.
 
 **6. Cost.** ¥0 — no LLM call, no tool call; the gate's fixture registry answers `list_projects` with one project.
+
+### 452 R-384 (2026-12-31): a repository row is a door — `project` in the route table, a scoped Graph that asks for that project only, and a deterministic ring layout
+
+**1. What was built.** _Route (`packages/web/src/routing.ts`)._ `graph` owns `project` in `TAB_PARAMS`, so
+`#/graph?project=landing` parses to `{ tab: 'graph', params: { project: 'landing' } }`, a blank value or a foreign key
+is dropped, and `formatRoute` writes it back. `parseRoute` and `formatRoute` still read the one table.
+
+_Shell (`packages/web/src/App.tsx`)._ `NavigateOptions` gains `project`; a navigation to Graph carries it through
+`buildParams('graph', { project })`. `openProject(projectId)` takes a repository row to
+`#/graph?project=<id>` (pushState, one history entry), and `setGraphProject(projectId)` rebuilds the hash with
+`replaceState` so widening back to the whole graph adds no entry. `GraphExplorer` receives
+`initialProject={route.params['project'] ?? null}` and `onProjectChange={setGraphProject}`.
+
+_First screen (`packages/web/src/components/OverviewPanel.tsx`)._ Every indexed repository row is now a
+`<button class="overview-project">` whose content is the same name, status pill, share bar (`role="img"` with its
+`aria-label`) and counts, plus an `Open in Graph →` hint; clicking it calls `onOpenProject(project.id)`. The button's
+accessible name is its own content, so the visible label and the announced name agree.
+
+_Graph (`packages/web/src/components/GraphExplorer.tsx`, `packages/web/src/styles.css`)._ The panel takes
+`initialProject` (default `null`) and `onProjectChange`. Its scope is `projectId ?? undefined`; `useGraphStats(scope)`
+asks `index_status` for that project when scoped and sums `list_projects` when not, and the graph fetch asks
+`search_graph('*', { limit: 50, projectId })` when scoped. A scoped view draws a `Scoped to <id>` chip beside a
+`Whole graph` button in the toolbar; the button clears the scope locally and reports `null` to the shell. A new
+`initialProject` replaces the scope (the link wins). The force layout seeds nodes on a ring instead of at random
+points and runs 300 iterations with a stronger repulsion/lower centring, so the same graph draws the same picture and a
+three-node scoped graph keeps readable spacing; edges keep their type colour at 0.35/0.9 opacity and a 1/1.6 width
+rather than a grey that vanished into the canvas.
+
+**2. Why a repository row is a door.** The first screen already listed what the graph holds, and the Graph tab already
+drew the whole graph; the two answered different questions and a reader who saw `landing` had no way to ask _what is
+inside that one_. Carrying the scope in the address bar turns the row into a place: the Graph asks only that project,
+says which one it is scoped to, and the scope is a link a colleague can open.
+
+**3. Cases.** 5 new tests (web suite **24 files / 436 tests**, 100 % statements, branches, functions and lines):
+`routing` 11 (graph `project` parse/blank/decode/build/format/round trip folded into the existing cases),
+`overview-panel` 25 from 24 (each repository row is a button named with its repository and an `Open in Graph` hint,
+clicking Alpha then Beta reports `alpha` then `beta`), `components` 42 from 40 (`GraphExplorer` scoped to `landing`
+calls `useGraphStats('landing')`, posts `search_graph` with `projectId: 'landing'`, draws the chip and the fixture's
+`OrderService`, and `Whole graph` reports `null` and clears the chip; a new `initialProject` replaces the scope and a
+reset without a shell clears it locally), `App` 35 from 33 (clicking the Overview row writes `#/graph?project=landing`,
+opens the Graph scoped to `landing`, and `Whole graph` rewrites `#/graph` with `replaceState`;
+`/#/graph?project=landing` opens the scoped Graph with title `Graph · Code Analyzer`). The landing browser gate
+(`scripts/overview-browser-gate.ts`) is now **65/65** checks with three new ones — `overview-project-opens-graph`
+(clicking the fixture's `landing` row writes `#/graph?project=landing`, the toolbar names `landing`, the badge reads
+`Live data — 12 nodes, 19 edges` and the fixture's `OrderService` is drawn), `graph-scope-resets-to-whole` (`Whole
+graph` writes `#/graph`, removes the chip and returns to Overview) and `deep-link-graph-scope`
+(`/?deep=9#/graph?project=landing` opens the scoped Graph with title `Graph · Code Analyzer`) — and a seventeenth
+screenshot `graph-project.png`, zero console errors, zero external requests. The E2E
+`the-landing-screen-holds-up-in-a-real-browser` asserts all three and the seventeen screenshots. The register gains
+**row 209** (story 4, `O`, `DONE (§452)`) and rows 198 / 203 / 207 / 208 carry the R-384 sentence and the current
+counts; §7 is recounted from the table (209 rows / 205 DONE / 4 PART / 186 O / 23 P / 0 C / 209 E2E / 209 unit);
+`docs/capability-register.html` is regenerated (209 capabilities, 385,004 bytes).
+
+**4. CI.** Triggered on this round's push: CI, Coverage Gate, CodeQL, OpenSSF Scorecard, Docker Build & Publish,
+Security Audit, Benchmark Regression, Performance Benchmarks, Evaluation, Documentation CI, Release Drafter (VS Code
+Extension CI is path-filtered out).
+
+**5. Deviations and open items.** The Overview's capability filter stays local (a transient narrowing of a map); the
+Graph's repository scope is a route parameter because it is a place — the scoped panel reports `null` so the shell
+owns the hash. The fixture's `search_graph` answers nodes only when `projectId` names `landing`, which is how the gate
+proves the request carries the scope; an unscoped search still answers empty and the panel draws its documented demo
+fallback. W8 (¥25 diagnostic draw, conditional on W3 failure counts that no committed artifact yet carries) and W9
+(host pilot, ≥ 40 distinct tasks per scope family, 4–6 weeks) stay open; the four `PART` rows stay `PART` with
+§444.5; the docs repository's Documentation CI still reports `runner_id 0` / zero steps on GitHub while its local
+verifiers pass.
+
+**6. Cost.** ¥0 — no LLM call, no tool call; the gate's fixture registry answers `list_projects`, `index_status` and
+`search_graph` in memory.

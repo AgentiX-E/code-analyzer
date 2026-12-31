@@ -120,13 +120,16 @@ beforeEach(() => {
   useToolListMock.mockReturnValue(TOOLS_OK);
 });
 
-function renderPanel(): { navigated: Tab[]; onNavigate: (tab: Tab) => void } {
+function renderPanel(): { navigated: Tab[]; opened: string[] } {
   const navigated: Tab[] = [];
-  const onNavigate = (tab: Tab): void => {
-    navigated.push(tab);
-  };
-  render(<OverviewPanel onNavigate={onNavigate} />);
-  return { navigated, onNavigate };
+  const opened: string[] = [];
+  render(
+    <OverviewPanel
+      onNavigate={(tab) => navigated.push(tab)}
+      onOpenProject={(projectId) => opened.push(projectId)}
+    />,
+  );
+  return { navigated, opened };
 }
 
 describe('the Overview first screen', () => {
@@ -236,7 +239,7 @@ describe('the Overview first screen', () => {
       error: null,
       refetch: vi.fn(),
     });
-    const { unmount } = render(<OverviewPanel onNavigate={vi.fn()} />);
+    const { unmount } = render(<OverviewPanel onNavigate={vi.fn()} onOpenProject={vi.fn()} />);
     expect(screen.getByText('Server degraded')).toBeInTheDocument();
     unmount();
 
@@ -246,7 +249,7 @@ describe('the Overview first screen', () => {
       error: 'fetch failed',
       refetch: vi.fn(),
     });
-    render(<OverviewPanel onNavigate={vi.fn()} />);
+    render(<OverviewPanel onNavigate={vi.fn()} onOpenProject={vi.fn()} />);
     // **A failed poll outranks the stale payload the hook still holds.**
     expect(screen.getByText('Server unreachable')).toBeInTheDocument();
     expect(screen.getByText('health unavailable')).toBeInTheDocument();
@@ -327,6 +330,18 @@ describe('the Overview first screen', () => {
     expect(screen.getByText('10 files')).toBeInTheDocument();
   });
 
+  it('opens a repository row as the Graph scoped to that project', () => {
+    const { opened } = renderPanel();
+    const doors = screen.getAllByRole('button', { name: /Open in Graph/u });
+    expect(doors).toHaveLength(2);
+    expect(doors[0]).toHaveTextContent('Alpha');
+    expect(doors[1]).toHaveTextContent('Beta');
+    fireEvent.click(doors[0]!);
+    expect(opened).toEqual(['alpha']);
+    fireEvent.click(doors[1]!);
+    expect(opened).toEqual(['alpha', 'beta']);
+  });
+
   it('says the project list is still reading, unavailable, or empty rather than drawing a zero', () => {
     useProjectListMock.mockReturnValue({
       data: [],
@@ -334,7 +349,7 @@ describe('the Overview first screen', () => {
       error: null,
       refetch: vi.fn(),
     });
-    const first = render(<OverviewPanel onNavigate={vi.fn()} />);
+    const first = render(<OverviewPanel onNavigate={vi.fn()} onOpenProject={vi.fn()} />);
     expect(screen.getByText('Reading the indexed projects…')).toBeInTheDocument();
     first.unmount();
 
@@ -344,7 +359,7 @@ describe('the Overview first screen', () => {
       error: 'list_projects failed',
       refetch: vi.fn(),
     });
-    const second = render(<OverviewPanel onNavigate={vi.fn()} />);
+    const second = render(<OverviewPanel onNavigate={vi.fn()} onOpenProject={vi.fn()} />);
     expect(screen.getByText('The project list is unavailable right now.')).toBeInTheDocument();
     second.unmount();
 
@@ -355,7 +370,7 @@ describe('the Overview first screen', () => {
       error: null,
       refetch: vi.fn(),
     });
-    render(<OverviewPanel onNavigate={(tab) => navigated.push(tab)} />);
+    render(<OverviewPanel onNavigate={(tab) => navigated.push(tab)} onOpenProject={vi.fn()} />);
     expect(screen.getByText('No repository is indexed yet.')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Open Dashboard →' }));
     expect(navigated).toEqual(['dashboard']);

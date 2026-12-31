@@ -42,7 +42,7 @@ const NODE_COLORS: Record<string, string> = {
 };
 
 const EDGE_COLORS: Record<string, string> = {
-  import: '#484f58',
+  import: '#6e7681',
   call: '#58a6ff',
   extends: '#3fb950',
   implements: '#a371f7',
@@ -52,11 +52,11 @@ const EDGE_COLORS: Record<string, string> = {
 /*  Force‑directed layout                                              */
 /* ------------------------------------------------------------------ */
 
-const CENTER_FORCE = 0.002;
-const REPULSION = 600;
+const CENTER_FORCE = 0.0008;
+const REPULSION = 2400;
 const ATTRACTION = 0.005;
 const DAMPING = 0.85;
-const ITERATIONS = 200;
+const ITERATIONS = 300;
 
 function simulate(nodes: GraphNode[], edges: GraphEdge[], width: number, height: number) {
   const cx = width / 2;
@@ -223,22 +223,43 @@ function buildFallbackData(): { nodes: GraphNode[]; edges: GraphEdge[] } {
 /*  Component                                                          */
 /* ------------------------------------------------------------------ */
 
-const GraphExplorer: React.FC = () => {
+interface GraphExplorerProps {
+  /** The repository the view is scoped to, from the address bar; `null` draws the whole graph. */
+  initialProject?: string | null;
+  /** Reports a scope change back to the shell, which owns the address bar. */
+  onProjectChange?: (project: string | null) => void;
+}
+
+const GraphExplorer: React.FC<GraphExplorerProps> = ({
+  initialProject = null,
+  onProjectChange,
+}) => {
   const svgRef = useRef<SVGSVGElement>(null);
   const wrapperRef = useRef<HTMLDivElement>(null);
 
+  // **The scope is a view, not a secret**: a link carries the repository, the panel reports a change back,
+  // and a new link replaces the scope it draws.
+  const [projectId, setProjectId] = useState<string | null>(initialProject);
+  useEffect(() => {
+    setProjectId(initialProject);
+  }, [initialProject]);
+
   // API data hooks
-  const { data: stats, loading: statsLoading, error: statsError } = useGraphStats();
+  const scope = projectId ?? undefined;
+  const { data: stats, loading: statsLoading, error: statsError } = useGraphStats(scope);
   const [apiGraphData, setApiGraphData] = useState<GraphData | null>(null);
   const [apiLoading, setApiLoading] = useState(false);
   const [apiError, setApiError] = useState<string | null>(null);
+  const nodes = stats?.nodes ?? 0;
 
-  // Fetch graph data from API when stats are available
+  // Fetch graph data from API when stats are available — scoped to the repository when one is named.
   useEffect(() => {
-    if (!stats || stats.nodes === 0) return;
+    if (nodes === 0) return;
     let cancelled = false;
     setApiLoading(true);
-    searchGraph('*', { limit: 50 })
+    const options: { limit: number; projectId?: string } = { limit: 50 };
+    if (scope !== undefined) options.projectId = scope;
+    searchGraph('*', options)
       .then((data) => {
         if (!cancelled) {
           setApiGraphData(data);
@@ -256,7 +277,7 @@ const GraphExplorer: React.FC = () => {
     return () => {
       cancelled = true;
     };
-  }, [stats?.nodes]);
+  }, [nodes, scope]);
 
   // Determine data source
   const useApiData = apiGraphData && apiGraphData.nodes.length > 0;
@@ -271,15 +292,24 @@ const GraphExplorer: React.FC = () => {
   const [panStart, setPanStart] = useState({ x: 0, y: 0 });
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
 
-  // Run force simulation when graph or dimensions change
+  // Run force simulation when graph or dimensions change. **Nodes start on a ring** rather than at random
+  // points: the same graph draws the same picture on every load, and a small scoped graph spreads out instead of
+  // stacking on the centre.
   useEffect(() => {
-    const nodes = converted.nodes.map((n) => ({
-      ...n,
-      x: Math.random() * dimensions.width,
-      y: Math.random() * dimensions.height,
-      vx: 0,
-      vy: 0,
-    }));
+    const centreX = dimensions.width / 2;
+    const centreY = dimensions.height / 2;
+    const ring = Math.min(dimensions.width, dimensions.height) * 0.28;
+    const count = Math.max(1, converted.nodes.length);
+    const nodes = converted.nodes.map((n, index) => {
+      const angle = (index / count) * Math.PI * 2;
+      return {
+        ...n,
+        x: centreX + Math.cos(angle) * ring,
+        y: centreY + Math.sin(angle) * ring,
+        vx: 0,
+        vy: 0,
+      };
+    });
     simulate(nodes, converted.edges, dimensions.width, dimensions.height);
     setGraph({ nodes, edges: converted.edges });
   }, [converted.nodes.length, converted.edges.length, dimensions.width, dimensions.height]);
@@ -376,6 +406,12 @@ const GraphExplorer: React.FC = () => {
     setCollapsed(new Set());
   }, []);
 
+  // **Widening back to the whole graph** clears the scope locally and tells the shell to drop the parameter.
+  const clearProject = useCallback(() => {
+    setProjectId(null);
+    onProjectChange?.(null);
+  }, [onProjectChange]);
+
   // Loading state
   const isLoading = statsLoading || apiLoading;
 
@@ -397,6 +433,16 @@ const GraphExplorer: React.FC = () => {
           <button className="btn" onClick={resetView}>
             Reset View
           </button>
+          {projectId !== null && (
+            <div className="graph-scope" role="group" aria-label="Graph scope">
+              <span className="graph-scope__label">
+                Scoped to <strong className="graph-scope__project">{projectId}</strong>
+              </span>
+              <button type="button" className="graph-scope__reset" onClick={clearProject}>
+                Whole graph
+              </button>
+            </div>
+          )}
           {useApiData && (
             <span
               className="graph-data-source"
@@ -452,8 +498,9 @@ const GraphExplorer: React.FC = () => {
                       y1={s.y}
                       x2={t.x}
                       y2={t.y}
-                      stroke={isSelected ? EDGE_COLORS[edge.type] : '#30363d'}
-                      strokeOpacity={isSelected ? 0.8 : 0.4}
+                      stroke={EDGE_COLORS[edge.type]}
+                      strokeOpacity={isSelected ? 0.9 : 0.35}
+                      strokeWidth={isSelected ? 1.6 : 1}
                     />
                   </g>
                 );

@@ -71,6 +71,10 @@ describe('parseRoute', () => {
       params: { tool: 'review_pr' },
     });
     expect(parseRoute('#/graph?q=order&lang=java&severity=high')).toEqual(at('graph'));
+    expect(parseRoute('#/graph?project=landing&q=order&tool=review_pr')).toEqual({
+      tab: 'graph',
+      params: { project: 'landing' },
+    });
   });
 
   it('treats a blank parameter as no parameter', () => {
@@ -107,6 +111,9 @@ describe('parseRoute', () => {
     expect(parseRoute('#/tools?tool=')).toEqual(at('tools'));
     expect(parseRoute('#/tools?tool=%20%20')).toEqual(at('tools'));
     expect(parseRoute('#/tools?q=review')).toEqual(at('tools'));
+    expect(parseRoute('#/graph?project=')).toEqual(at('graph'));
+    expect(parseRoute('#/graph?project=%20%20')).toEqual(at('graph'));
+    expect(parseRoute('#/graph?tool=review_pr')).toEqual(at('graph'));
   });
 
   it('decodes the question, query, filters and language a shared link carries', () => {
@@ -143,6 +150,10 @@ describe('parseRoute', () => {
       tab: 'tools',
       params: { tool: 'review/pr' },
     });
+    expect(parseRoute('#/graph?project=org%2Frepo')).toEqual({
+      tab: 'graph',
+      params: { project: 'org/repo' },
+    });
   });
 });
 
@@ -172,6 +183,10 @@ describe('buildParams', () => {
     });
     expect(buildParams('tools', { tool: '   ' })).toEqual({});
     expect(buildParams('graph', { q: 'order', lang: 'java' })).toEqual({});
+    expect(buildParams('graph', { project: 'landing', q: 'order' })).toEqual({
+      project: 'landing',
+    });
+    expect(buildParams('graph', { project: '   ' })).toEqual({});
   });
 
   it('drops a null, undefined or blank candidate', () => {
@@ -226,6 +241,10 @@ describe('formatRoute', () => {
     expect(formatRoute({ tab: 'tools', params: { tool: 'review_pr' } })).toBe(
       '#/tools?tool=review_pr',
     );
+    expect(formatRoute({ tab: 'graph', params: { project: 'landing', q: 'dropped' } })).toBe(
+      '#/graph?project=landing',
+    );
+    expect(formatRoute({ tab: 'graph', params: { project: '   ' } })).toBe('#/graph');
   });
 
   it('encodes every value so the URLSearchParams round trip survives', () => {
@@ -253,6 +272,8 @@ describe('formatRoute', () => {
       { tab: 'search', params: { q: 'only a query' } },
       { tab: 'search', params: { type: 'interface' } },
       { tab: 'dead-code', params: { lang: 'java' } },
+      { tab: 'graph', params: { project: 'landing' } },
+      { tab: 'graph', params: { project: 'org/repo' } },
       {
         tab: 'telemetry',
         params: { name: 'mcp.tool', attr: 'deployment.environment', value: 'a+b' },

@@ -157,26 +157,43 @@ async function startFixtureServer(): Promise<{
   );
   registry.register(
     'index_status',
-    'Fixture index status for the dashboard shell',
+    'Fixture index status for the dashboard shell and the scoped Graph',
     {},
-    async () =>
-      fixtureResult({
-        projectId: 'landing',
-        status: 'ready',
-        nodeCount: LANDING_PROJECT.nodeCount,
-        edgeCount: LANDING_PROJECT.edgeCount,
-        fileCount: LANDING_PROJECT.fileCount,
-        valid: true,
+    async (args) => {
+      const projectId = typeof args['projectId'] === 'string' ? args['projectId'] : 'landing';
+      const known = projectId === LANDING_PROJECT.projectId;
+      return fixtureResult({
+        projectId,
+        status: known ? 'ready' : 'missing',
+        nodeCount: known ? LANDING_PROJECT.nodeCount : 0,
+        edgeCount: known ? LANDING_PROJECT.edgeCount : 0,
+        fileCount: known ? LANDING_PROJECT.fileCount : 0,
+        valid: known,
         indexedAt: '2026-12-29T00:00:00Z',
-      }),
+      });
+    },
     'all',
     'read',
   );
   registry.register(
     'search_graph',
-    'Fixture empty graph search for the Graph tab',
+    'Fixture scoped graph search for the Graph tab',
     {},
-    async () => fixtureResult({ nodes: [], edges: [] }),
+    async (args) => {
+      if (args['projectId'] !== LANDING_PROJECT.projectId)
+        return fixtureResult({ nodes: [], edges: [] });
+      return fixtureResult({
+        nodes: [
+          { id: 'landing-order-service', label: 'OrderService', type: 'class' },
+          { id: 'landing-create-order', label: 'createOrder', type: 'function' },
+          { id: 'landing-order-repository', label: 'OrderRepository', type: 'class' },
+        ],
+        edges: [
+          { source: 'landing-order-service', target: 'landing-create-order', type: 'call' },
+          { source: 'landing-order-service', target: 'landing-order-repository', type: 'import' },
+        ],
+      });
+    },
     'all',
     'read',
   );
@@ -798,6 +815,61 @@ export async function runOverviewBrowserGate(
       overviewFilterCleared = false;
     }
     checks['overview-filter-empty-clears'] = overviewFilterCleared;
+
+    // **A repository row is a door**: the fixture's `landing` row opens the Graph scoped to that project — the
+    // address bar carries `?project=landing`, the toolbar names the scope, the graph draws the fixture's own
+    // scoped nodes, and `Whole graph` widens back to the unscoped graph in place.
+    let overviewProjectOpensGraph = false;
+    try {
+      await pointerClick(chrome.cdp, sessionId, '.overview-project');
+      await waitUntil(
+        chrome.cdp,
+        sessionId,
+        "location.hash === '#/graph?project=landing' && document.querySelector('.tab-nav button.active')?.textContent === 'Graph' && document.querySelector('.graph-scope__project')?.textContent === 'landing' && (document.querySelector('.graph-explorer')?.textContent ?? '').includes('Live data — 12 nodes, 19 edges')",
+        'repository row opened the Graph scoped to landing',
+      );
+      await waitUntil(
+        chrome.cdp,
+        sessionId,
+        "(document.querySelector('.graph-explorer svg')?.textContent ?? '').includes('OrderService')",
+        'scoped graph drew the fixture nodes',
+      );
+      overviewProjectOpensGraph = await evaluate<boolean>(
+        chrome.cdp,
+        sessionId,
+        "document.querySelector('.graph-scope__reset')?.textContent?.trim() === 'Whole graph'",
+      );
+      if (options.screenshotDir !== undefined) {
+        const file = join(options.screenshotDir, 'graph-project.png');
+        await captureScreenshot(chrome.cdp, sessionId, file);
+        screenshots.push(file);
+      }
+    } catch {
+      overviewProjectOpensGraph = false;
+    }
+    checks['overview-project-opens-graph'] = overviewProjectOpensGraph;
+
+    let graphScopeResetsToWhole = false;
+    try {
+      await pointerClick(chrome.cdp, sessionId, '.graph-scope__reset');
+      await waitUntil(
+        chrome.cdp,
+        sessionId,
+        "location.hash === '#/graph' && document.querySelector('.graph-scope') === null && document.querySelector('.tab-nav button.active')?.textContent === 'Graph'",
+        'Whole graph widened back to the unscoped graph',
+      );
+      graphScopeResetsToWhole = true;
+      await pointerClick(chrome.cdp, sessionId, '.tab-nav button:nth-of-type(1)');
+      await waitUntil(
+        chrome.cdp,
+        sessionId,
+        "document.querySelector('.tab-nav button.active')?.textContent === 'Overview' && Boolean(document.querySelector('.overview'))",
+        'Overview after the scoped Graph',
+      );
+    } catch {
+      graphScopeResetsToWhole = false;
+    }
+    checks['graph-scope-resets-to-whole'] = graphScopeResetsToWhole;
 
     // **One real pointer click to every tab and a landmark check for each panel**, then back to Overview.
     // The three panels wired in section 432 are driven, not merely drawn: the Cross-Repo search is typed and
@@ -1480,6 +1552,7 @@ export async function runOverviewBrowserGate(
     let deepLinkPrReviewSeverity = false;
     let deepLinkAskOptions = false;
     let deepLinkTool = false;
+    let deepLinkGraphProject = false;
     await chrome.cdp.send(
       'Page.navigate',
       { url: `${fixture.origin}/?deep=1#/dead-code` },
@@ -1657,6 +1730,24 @@ export async function runOverviewBrowserGate(
       sessionId,
       "location.hash === '#/tools?tool=review_pr' && document.title === 'Tools · Code Analyzer'",
     );
+    // **The scoped Graph is a link too**: a fresh document at `#/graph?project=landing` opens the Graph scoped to
+    // the fixture's repository, drawing its own scoped nodes.
+    await chrome.cdp.send(
+      'Page.navigate',
+      { url: `${fixture.origin}/?deep=9#/graph?project=landing` },
+      sessionId,
+    );
+    await waitUntil(
+      chrome.cdp,
+      sessionId,
+      "document.querySelector('.tab-nav button.active')?.textContent === 'Graph' && document.querySelector('.graph-scope__project')?.textContent === 'landing' && (document.querySelector('.graph-explorer')?.textContent ?? '').includes('Live data — 12 nodes, 19 edges')",
+      'deep link opened the Graph scoped to landing',
+    );
+    deepLinkGraphProject = await evaluate<boolean>(
+      chrome.cdp,
+      sessionId,
+      "location.hash === '#/graph?project=landing' && document.title === 'Graph · Code Analyzer'",
+    );
     await chrome.cdp.send('Page.navigate', { url: `${fixture.origin}/` }, sessionId);
     await waitUntil(
       chrome.cdp,
@@ -1675,6 +1766,7 @@ export async function runOverviewBrowserGate(
     checks['deep-link-pr-review-severity'] = deepLinkPrReviewSeverity;
     checks['deep-link-ask-options'] = deepLinkAskOptions;
     checks['deep-link-tool'] = deepLinkTool;
+    checks['deep-link-graph-scope'] = deepLinkGraphProject;
 
     // Phone width: the header wraps, the hero stacks in one column, the tiles stack, nothing overflows.
     await chrome.cdp.send(

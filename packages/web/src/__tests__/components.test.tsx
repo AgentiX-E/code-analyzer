@@ -238,6 +238,92 @@ describe('GraphExplorer', () => {
     });
   });
 
+  it('scopes the graph to a linked project and asks index_status and search_graph for it', async () => {
+    vi.mocked(useGraphStats).mockReturnValue({
+      data: { nodes: 12, edges: 19, files: 3 },
+      loading: false,
+      error: null,
+      refetch: vi.fn(),
+    });
+    mockFetch.mockResolvedValue({
+      ok: true,
+      json: () =>
+        Promise.resolve({
+          tool: 'search_graph',
+          success: true,
+          content: [
+            {
+              type: 'text',
+              text: JSON.stringify({
+                nodes: [
+                  { id: 'a', label: 'OrderService', type: 'class' },
+                  { id: 'b', label: 'createOrder', type: 'function' },
+                ],
+                edges: [{ source: 'a', target: 'b', type: 'call' }],
+              }),
+            },
+          ],
+        }),
+    });
+
+    const onProjectChange = vi.fn();
+    const { default: GraphExplorer } = await import('../components/GraphExplorer');
+    const { container } = render(
+      <GraphExplorer initialProject="landing" onProjectChange={onProjectChange} />,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText(/Live data/)).toBeInTheDocument();
+    });
+    expect(useGraphStats).toHaveBeenCalledWith('landing');
+    expect(container.querySelector('.graph-scope__project')?.textContent).toBe('landing');
+    const body = JSON.parse((mockFetch.mock.calls[0]?.[1] as RequestInit).body as string) as {
+      tool: string;
+      args: Record<string, unknown>;
+    };
+    expect(body.tool).toBe('search_graph');
+    expect(body.args['projectId']).toBe('landing');
+    await waitFor(() => {
+      expect(container.querySelector('svg')?.textContent).toContain('OrderService');
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Whole graph' }));
+    expect(onProjectChange).toHaveBeenCalledWith(null);
+    expect(container.querySelector('.graph-scope')).toBeNull();
+  });
+
+  it('follows a new linked project and clears the scope locally when no shell is listening', async () => {
+    vi.mocked(useGraphStats).mockReturnValue({
+      data: { nodes: 12, edges: 19, files: 3 },
+      loading: false,
+      error: null,
+      refetch: vi.fn(),
+    });
+    mockFetch.mockResolvedValue({
+      ok: true,
+      json: () =>
+        Promise.resolve({
+          tool: 'search_graph',
+          success: true,
+          content: [{ type: 'text', text: JSON.stringify({ nodes: [], edges: [] }) }],
+        }),
+    });
+
+    const { default: GraphExplorer } = await import('../components/GraphExplorer');
+    const { container, rerender } = render(<GraphExplorer initialProject="landing" />);
+    expect(container.querySelector('.graph-scope__project')?.textContent).toBe('landing');
+
+    rerender(<GraphExplorer initialProject="billing" />);
+    await waitFor(() => {
+      expect(container.querySelector('.graph-scope__project')?.textContent).toBe('billing');
+    });
+    expect(useGraphStats).toHaveBeenLastCalledWith('billing');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Whole graph' }));
+    expect(container.querySelector('.graph-scope')).toBeNull();
+    expect(useGraphStats).toHaveBeenLastCalledWith(undefined);
+  });
+
   it('should reset view on Reset View button click', async () => {
     vi.mocked(useGraphStats).mockReturnValue({
       data: { nodes: 0, edges: 0, files: 0 },

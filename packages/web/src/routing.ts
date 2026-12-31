@@ -3,7 +3,8 @@
 // **A view is a place, so the address bar carries it.** The shell reads its first tab — and the parameters that
 // narrow a view: the question and the two switches of Ask, the query and type filter of Search, the language
 // filter of the Dead Code record, the task selected on the HITL Review surface, the tool selected in the Tool
-// Workbench, the name/attribute/value row of Telemetry, the severity chips of PR Review — from
+// Workbench, the repository the Graph is scoped to, the name/attribute/value row of Telemetry, the severity
+// chips of PR Review — from
 // `window.location.hash`, writes every navigation back as a history entry, and a reload or a shared link opens
 // the same view narrowed the same way. The route is a hash, so one static bundle is served from any path without
 // a server rewrite, and Back/Forward move between visited views the way they move between pages.
@@ -26,7 +27,7 @@ export interface Route {
 /** The parameters each tab owns, in the order a hash writes them. The one declaration parse and format share. */
 export const TAB_PARAMS: Readonly<Record<Tab, readonly string[]>> = {
   overview: [],
-  graph: [],
+  graph: ['project'],
   search: ['q', 'type'],
   dashboard: [],
   architecture: [],
@@ -84,7 +85,8 @@ export function buildParams(
  * with extra segments — is the Overview. A tab reads only the keys `TAB_PARAMS` gives it: `q`, `scope` and
  * `evidence` on Ask are the question and its two switches, `q` and `type` on Search are the query and the type
  * filter, `lang` on Dead Code is the language,
- * `task` on HITL Review is the selected review task, `tool` on Tools is the selected tool, `name`/`attr`/`value`
+ * `project` on Graph is the repository the graph is scoped to, `task` on HITL Review is the selected review task,
+ * `tool` on Tools is the selected tool, `name`/`attr`/`value`
  * on Telemetry are the filter row, `severity` on PR Review is the severity chip; a blank value is no value and a key
  * belonging to another tab is dropped. `#/ask?q=…` and `#ask?q=…` parse the same.
  */

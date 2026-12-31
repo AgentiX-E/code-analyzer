@@ -29,16 +29,18 @@ const readRoute = (): Route => parseRoute(window.location.hash);
 const questionOf = (route: Route): string | null =>
   route.tab === 'ask' ? (route.params['q'] ?? null) : null;
 
-/** What a navigation can carry beside the tab: Ask takes a question, Search takes a query. */
+/** What a navigation can carry beside the tab: Ask takes a question, Search a query, Graph a repository scope. */
 interface NavigateOptions {
   readonly question?: string | null;
   readonly query?: string | null;
+  readonly project?: string | null;
 }
 
-/** The one parameter a navigation carries: Ask's question on Ask, Search's query on Search, nothing elsewhere. */
+/** The one parameter a navigation carries: Ask's question, Search's query, Graph's repository, nothing elsewhere. */
 function navigationParams(tab: Tab, options: NavigateOptions): Route['params'] {
   if (tab === 'ask') return buildParams('ask', { q: options.question ?? null });
   if (tab === 'search') return buildParams('search', { q: options.query ?? null });
+  if (tab === 'graph') return buildParams('graph', { project: options.project ?? null });
   return {};
 }
 
@@ -178,6 +180,23 @@ const App: React.FC = () => {
     [navigate],
   );
 
+  // **A repository row is a door**: opening one lands on Graph scoped to that project, and the row's link is
+  // shareable like any other view.
+  const openProject = useCallback(
+    (projectId: string): void => {
+      navigate('graph', { project: projectId });
+    },
+    [navigate],
+  );
+
+  // **The graph's scope is view state too**: widening back to the whole graph rewrites the address bar in place.
+  const setGraphProject = useCallback(
+    (projectId: string | null): void => {
+      applyParams('graph', { project: projectId });
+    },
+    [applyParams],
+  );
+
   const runCommand = (item: CommandItem): void => {
     setPaletteOpen(false);
     if (item.kind === 'search') {
@@ -219,8 +238,15 @@ const App: React.FC = () => {
         </nav>
       </header>
       <main className="app-main">
-        {activeTab === 'overview' && <OverviewPanel onNavigate={navigate} />}
-        {activeTab === 'graph' && <GraphExplorer />}
+        {activeTab === 'overview' && (
+          <OverviewPanel onNavigate={navigate} onOpenProject={openProject} />
+        )}
+        {activeTab === 'graph' && (
+          <GraphExplorer
+            initialProject={route.params['project'] ?? null}
+            onProjectChange={setGraphProject}
+          />
+        )}
         {activeTab === 'search' && (
           <SearchView
             initialQuery={route.params['q'] ?? ''}

@@ -724,8 +724,44 @@ body {
 
 .graph-toolbar {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   margin-bottom: 12px;
+}
+
+.graph-scope {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 6px 4px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--bg-secondary);
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+}
+
+.graph-scope__project {
+  color: var(--accent);
+  font-family: var(--font-mono);
+  font-weight: 600;
+}
+
+.graph-scope__reset {
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 0.7rem;
+  cursor: pointer;
+}
+
+.graph-scope__reset:hover,
+.graph-scope__reset:focus-visible {
+  color: var(--accent-hover);
+  border-color: var(--accent);
 }
 
 .graph-toolbar .btn {
@@ -3517,10 +3553,35 @@ body {
   display: flex;
   flex-direction: column;
   gap: 8px;
+  width: 100%;
   padding: 14px 16px;
   border-radius: var(--radius-lg);
   border: 1px solid var(--border);
   background: var(--bg-card);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 120ms ease,
+    background 120ms ease;
+}
+
+.overview-project:hover,
+.overview-project:focus-visible {
+  border-color: var(--accent);
+  background: var(--bg-secondary);
+}
+
+.overview-project__door {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.overview-project:hover .overview-project__door,
+.overview-project:focus-visible .overview-project__door {
+  color: var(--accent-hover);
 }
 
 .overview-project__head {

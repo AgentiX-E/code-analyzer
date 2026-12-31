@@ -44,7 +44,7 @@ vi.mock('../hooks', () => ({
   })),
 }));
 
-import { useApiHealth, useGraphStats, useToolList } from '../hooks';
+import { useApiHealth, useGraphStats, useProjectList, useToolList } from '../hooks';
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -834,5 +834,53 @@ describe('App Integration', () => {
         refetch: vi.fn(),
       });
     }
+  });
+  it('opens the Graph scoped to a repository from its Overview row and clears the scope in place', async () => {
+    vi.mocked(useProjectList).mockReturnValueOnce({
+      data: [
+        {
+          id: 'landing',
+          name: 'landing',
+          path: '/landing',
+          status: 'ready',
+          nodeCount: 12,
+          edgeCount: 19,
+          fileCount: 3,
+        },
+      ],
+      loading: false,
+      error: null,
+      refetch: vi.fn(),
+    });
+    const { default: App } = await import('../App');
+    const { container } = render(<App />);
+    const door = screen.getByRole('button', { name: /Open in Graph/u });
+    expect(door).toHaveTextContent('landing');
+    fireEvent.click(door);
+    expect(window.location.hash).toBe('#/graph?project=landing');
+    expect(container.querySelector('.tab-nav button.active')?.textContent).toBe('Graph');
+    expect(container.querySelector('.graph-scope__project')?.textContent).toBe('landing');
+    expect(vi.mocked(useGraphStats)).toHaveBeenLastCalledWith('landing');
+
+    const replace = vi.spyOn(window.history, 'replaceState');
+    try {
+      fireEvent.click(screen.getByRole('button', { name: 'Whole graph' }));
+      expect(window.location.hash).toBe('#/graph');
+      expect(container.querySelector('.graph-scope')).toBeNull();
+      expect(replace).toHaveBeenCalled();
+      expect(vi.mocked(useGraphStats)).toHaveBeenLastCalledWith(undefined);
+    } finally {
+      replace.mockRestore();
+    }
+  });
+
+  it('opens the Graph scoped to the repository its link names', async () => {
+    window.history.replaceState(null, '', '/#/graph?project=landing');
+    const { default: App } = await import('../App');
+    const { container } = render(<App />);
+    expect(container.querySelector('.tab-nav button.active')?.textContent).toBe('Graph');
+    expect(container.querySelector('.graph-scope__project')?.textContent).toBe('landing');
+    expect(vi.mocked(useGraphStats)).toHaveBeenCalledWith('landing');
+    expect(document.title).toBe('Graph · Code Analyzer');
   });
 });

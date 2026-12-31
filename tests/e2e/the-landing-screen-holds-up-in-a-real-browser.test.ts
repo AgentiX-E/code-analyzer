@@ -12,7 +12,9 @@
 // and a fresh document at that hash opens the same runner and marks the same row current. The first screen answers
 // back: the repository section draws the fixture's indexed project with its counts and share bar, the capability
 // filter narrows the six lanes to the promises that match (Kotlin leaves one lane and two promises), and the empty
-// state clears back to all six lanes.
+// state clears back to all six lanes. A repository row is a door: clicking it opens `#/graph?project=<id>` with the
+// scope named in the toolbar, the scoped graph drawn, and `Whole graph` widening back in place; a fresh document at
+// that link opens the same scoped graph.
 //
 // This drives the shipped browser gate against a real Chromium, the real server over a fixture registry and the
 // real same-origin auth proxy. A machine without Chromium reports skipped, never pass.
@@ -82,6 +84,8 @@ describe('the landing screen in a real browser', () => {
         'overview-indexed-projects',
         'overview-capability-filter',
         'overview-filter-empty-clears',
+        'overview-project-opens-graph',
+        'graph-scope-resets-to-whole',
         'click-through-every-tab',
         'tour-returns-to-overview',
         'cross-repo-panel-live',
@@ -121,6 +125,7 @@ describe('the landing screen in a real browser', () => {
         'tool-catalog-live',
         'tool-selection-in-url',
         'deep-link-tool',
+        'deep-link-graph-scope',
         'phone-viewport-width',
         'no-horizontal-overflow-phone',
         'phone-all-tabs-visible',
@@ -159,6 +164,7 @@ describe('the landing screen in a real browser', () => {
         'dead-code-filtered.png',
         'dead-code.png',
         'deep-link.png',
+        'graph-project.png',
         'landing-desktop.png',
         'landing-phone.png',
         'overview-filtered.png',
