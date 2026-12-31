@@ -503,4 +503,116 @@ describe('App Integration', () => {
       vi.unstubAllGlobals();
     }
   });
+
+  it('reads a telemetry filter row from a link and writes every change back in place', async () => {
+    const snapshot = {
+      enabled: true,
+      recording: true,
+      attributes: { tool: 'inspect_file' },
+      diagnostics: null,
+      limit: 500,
+      totals: { spans: 0, points: 0, events: 0 },
+      evicted: { spans: 0, points: 0, events: 0 },
+      spans: [],
+      points: [],
+      events: [],
+    };
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => ({ ok: true, json: async () => snapshot })),
+    );
+    try {
+      window.history.replaceState(null, '', '/#/telemetry?name=alpha&attr=tool&value=ok');
+      const replace = vi.spyOn(window.history, 'replaceState');
+      try {
+        const { default: App } = await import('../App');
+        render(<App />);
+        const nameInput = (await screen.findByLabelText('Filter by name')) as HTMLInputElement;
+        expect(nameInput.value).toBe('alpha');
+        expect(screen.getByLabelText('Attribute key')).toHaveValue('tool');
+        expect(screen.getByLabelText('Attribute value')).toHaveValue('ok');
+        fireEvent.change(nameInput, { target: { value: 'beta' } });
+        expect(window.location.hash).toBe('#/telemetry?name=beta&attr=tool&value=ok');
+        fireEvent.change(screen.getByLabelText('Attribute value'), { target: { value: '   ' } });
+        expect(window.location.hash).toBe('#/telemetry?name=beta&attr=tool');
+        fireEvent.change(screen.getByLabelText('Filter by name'), { target: { value: '' } });
+        expect(window.location.hash).toBe('#/telemetry?attr=tool');
+        expect(replace).toHaveBeenCalled();
+      } finally {
+        replace.mockRestore();
+      }
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('reads a PR Review severity from a link and writes a chip pick back in place', async () => {
+    const review = {
+      projectId: 'shop-api',
+      prNumber: 'N/A',
+      summary: {
+        overallScore: 55,
+        riskLevel: 'high',
+        totalFindings: 2,
+        criticalFindings: 0,
+        highFindings: 1,
+        mediumFindings: 1,
+        lowFindings: 0,
+        mergeRecommendation: 'approve',
+      },
+      findings: [
+        { title: 'High thing', description: 'a', filePath: 'a.ts', severity: 'high' },
+        { title: 'Medium thing', description: 'b', filePath: 'b.ts', severity: 'medium' },
+      ],
+      recommendations: [],
+      reviewMethod: 'Graph review',
+    };
+    const reply = (payload: unknown) => ({
+      ok: true,
+      json: async () => ({
+        tool: 'x',
+        success: true,
+        content: [{ type: 'text', text: JSON.stringify(payload) }],
+      }),
+    });
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (_url: unknown, init?: RequestInit) => {
+        const body = JSON.parse(String(init?.body ?? '{}')) as { tool?: string };
+        if (body.tool === 'list_projects') {
+          return reply({ items: [{ projectId: 'shop-api' }] });
+        }
+        if (body.tool === 'review_pr') return reply(review);
+        return { ok: false, status: 404, json: async () => ({}) };
+      }),
+    );
+    try {
+      window.history.replaceState(null, '', '/#/pr-review?severity=high');
+      const replace = vi.spyOn(window.history, 'replaceState');
+      const push = vi.spyOn(window.history, 'pushState');
+      try {
+        const { default: App } = await import('../App');
+        render(<App />);
+        expect(await screen.findByText('High thing')).toBeInTheDocument();
+        expect(screen.queryByText('Medium thing')).not.toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'High' }).className).toContain('active');
+        // Picking the chip the link already names rewrites nothing.
+        fireEvent.click(screen.getByRole('button', { name: 'High' }));
+        expect(replace).not.toHaveBeenCalled();
+        fireEvent.click(screen.getByRole('button', { name: 'Medium' }));
+        expect(window.location.hash).toBe('#/pr-review?severity=medium');
+        expect(screen.getByText('Medium thing')).toBeInTheDocument();
+        expect(screen.queryByText('High thing')).not.toBeInTheDocument();
+        fireEvent.click(screen.getByRole('button', { name: 'All' }));
+        expect(window.location.hash).toBe('#/pr-review');
+        expect(screen.getByText('High thing')).toBeInTheDocument();
+        expect(push).not.toHaveBeenCalled();
+      } finally {
+        replace.mockRestore();
+        push.mockRestore();
+      }
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
 });

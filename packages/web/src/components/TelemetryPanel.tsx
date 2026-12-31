@@ -187,13 +187,36 @@ export function groupTraces(spans: readonly TelemetrySpan[]): TraceSummary[] {
 
 const REFRESH_SNAPSHOT_LIMIT = 500;
 
-const TelemetryPanel: React.FC = () => {
+/** The filter row as one value: the shell writes it into the address bar when any field changes. */
+export interface TelemetryFilters {
+  readonly name: string;
+  readonly attribute: string;
+  readonly value: string;
+}
+
+export interface TelemetryPanelProps {
+  /** The name a link or the shell names; an empty string filters nothing. */
+  readonly initialName?: string;
+  /** The attribute key a link or the shell names; an empty string matches any key. */
+  readonly initialAttribute?: string;
+  /** The attribute value a link or the shell names; an empty string matches any value of the key. */
+  readonly initialValue?: string;
+  /** Reported when any field of the filter row changes, so the shell can write the view into the address bar. */
+  readonly onFiltersChange?: (filters: TelemetryFilters) => void;
+}
+
+const TelemetryPanel: React.FC<TelemetryPanelProps> = ({
+  initialName = '',
+  initialAttribute = '',
+  initialValue = '',
+  onFiltersChange,
+}) => {
   const [snapshot, setSnapshot] = useState<TelemetrySnapshot | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
-  const [nameFilter, setNameFilter] = useState<string>('');
-  const [attributeKey, setAttributeKey] = useState<string>('');
-  const [attributeFilterValue, setAttributeFilterValue] = useState<string>('');
+  const [nameFilter, setNameFilter] = useState<string>(initialName);
+  const [attributeKey, setAttributeKey] = useState<string>(initialAttribute);
+  const [attributeFilterValue, setAttributeFilterValue] = useState<string>(initialValue);
   const [selectedTraceId, setSelectedTraceId] = useState<string | null>(null);
 
   const load = useCallback(async (): Promise<void> => {
@@ -212,6 +235,32 @@ const TelemetryPanel: React.FC = () => {
   useEffect(() => {
     void load();
   }, [load]);
+
+  // **A new link (Back, Forward, a hand-edited hash) replaces the filter row.** The three fields follow the props
+  // the shell hands down, so the address bar and the panel can never hold two different filters.
+  useEffect(() => {
+    setNameFilter(initialName);
+  }, [initialName]);
+  useEffect(() => {
+    setAttributeKey(initialAttribute);
+  }, [initialAttribute]);
+  useEffect(() => {
+    setAttributeFilterValue(initialValue);
+  }, [initialValue]);
+
+  // A change to one field reports the whole row: name, key and value travel together as one link.
+  const changeName = (name: string): void => {
+    setNameFilter(name);
+    onFiltersChange?.({ name, attribute: attributeKey, value: attributeFilterValue });
+  };
+  const changeAttribute = (attribute: string): void => {
+    setAttributeKey(attribute);
+    onFiltersChange?.({ name: nameFilter, attribute, value: attributeFilterValue });
+  };
+  const changeValue = (value: string): void => {
+    setAttributeFilterValue(value);
+    onFiltersChange?.({ name: nameFilter, attribute: attributeKey, value });
+  };
 
   const records = snapshot !== null && snapshot.recording;
   const spans = snapshot?.spans ?? [];
@@ -362,7 +411,7 @@ const TelemetryPanel: React.FC = () => {
                 aria-label="Filter by name"
                 placeholder="span, metric or event"
                 value={nameFilter}
-                onChange={(event) => setNameFilter(event.target.value)}
+                onChange={(event) => changeName(event.target.value)}
               />
             </label>
             <label className="telemetry-panel__filter">
@@ -370,7 +419,7 @@ const TelemetryPanel: React.FC = () => {
               <select
                 aria-label="Attribute key"
                 value={attributeKey}
-                onChange={(event) => setAttributeKey(event.target.value)}
+                onChange={(event) => changeAttribute(event.target.value)}
               >
                 <option value="">Any attribute</option>
                 {attributeKeys.map((key) => (
@@ -386,7 +435,7 @@ const TelemetryPanel: React.FC = () => {
                 aria-label="Attribute value"
                 placeholder="any value"
                 value={attributeFilterValue}
-                onChange={(event) => setAttributeFilterValue(event.target.value)}
+                onChange={(event) => changeValue(event.target.value)}
               />
             </label>
           </section>

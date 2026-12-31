@@ -27,6 +27,19 @@ const RECOMMENDATION_COLORS: Record<string, string> = {
 
 const SEVERITIES = ['all', 'critical', 'high', 'medium', 'low'] as const;
 
+/** A severity as a link names it: a known chip, lower-cased, or `all` for anything else. */
+export function toSeverityFilter(value: string | null | undefined): string {
+  const lowered = (value ?? '').trim().toLowerCase();
+  return (SEVERITIES as readonly string[]).includes(lowered) ? lowered : 'all';
+}
+
+export interface PRReviewPanelProps {
+  /** The severity a link or the shell names; null means every finding. */
+  readonly initialSeverity?: string | null;
+  /** Reported when a chip is clicked, so the shell can write the severity into the address bar. */
+  readonly onSeverityChange?: (severity: string) => void;
+}
+
 // ---------------------------------------------------------------------------
 // PRReviewPanel Component
 // ---------------------------------------------------------------------------
@@ -34,16 +47,27 @@ const SEVERITIES = ['all', 'critical', 'high', 'medium', 'low'] as const;
 /**
  * **The panel asks the server what it knows.** It lists indexed projects, reviews the first one (or the one the
  * reader picks) with the graph-backed `review_pr` tool, and shows the findings the tool returned. A project with
- * no indexed graph, a refused call and an unanswered review each get their own stated state.
+ * no indexed graph, a refused call and an unanswered review each get their own stated state. The severity chips
+ * narrow the findings and report the pick to the shell, so a filtered view is a link and a link opens filtered.
  */
-const PRReviewPanel: React.FC = () => {
+const PRReviewPanel: React.FC<PRReviewPanelProps> = ({
+  initialSeverity = null,
+  onSeverityChange,
+}) => {
   const [projects, setProjects] = useState<string[]>([]);
   const [projectId, setProjectId] = useState<string | null>(null);
   const [report, setReport] = useState<PrReviewReport | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [selectedFinding, setSelectedFinding] = useState<string | null>(null);
-  const [severityFilter, setSeverityFilter] = useState<string>('all');
+  const [severityFilter, setSeverityFilter] = useState<string>(() =>
+    toSeverityFilter(initialSeverity),
+  );
+
+  // A new link (Back, Forward, a hand-edited hash) replaces the chip that is pressed.
+  useEffect(() => {
+    setSeverityFilter(toSeverityFilter(initialSeverity));
+  }, [initialSeverity]);
 
   const load = useCallback(async (requested?: string): Promise<void> => {
     setLoading(true);
@@ -67,7 +91,6 @@ const PRReviewPanel: React.FC = () => {
       }
       setReport(next);
       setSelectedFinding(null);
-      setSeverityFilter('all');
     } catch (err) {
       setError(describeError(err));
     } finally {
@@ -193,7 +216,10 @@ const PRReviewPanel: React.FC = () => {
                 key={severity}
                 type="button"
                 className={`filter-chip ${severityFilter === severity ? 'active' : ''}`}
-                onClick={() => setSeverityFilter(severity)}
+                onClick={() => {
+                  setSeverityFilter(severity);
+                  onSeverityChange?.(severity);
+                }}
               >
                 {severity === 'all' ? 'All' : severity.charAt(0).toUpperCase() + severity.slice(1)}
               </button>

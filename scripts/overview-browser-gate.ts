@@ -653,8 +653,10 @@ export async function runOverviewBrowserGate(
     let repoGroupCreated = false;
     let prReviewDocumented = false;
     let prReviewFilterLive = false;
+    let prReviewSeverityInUrl = false;
     let telemetryDocumented = false;
     let telemetryFilterLive = false;
+    let telemetryNameInUrl = false;
     let deadCodeDocumented = false;
     let deadCodeFilterLive = false;
     let deadCodeLanguageInUrl = false;
@@ -787,6 +789,16 @@ export async function runOverviewBrowserGate(
           "(() => { const text = document.querySelector('.pr-review-panel')?.textContent ?? ''; return text.includes('High complexity: landing') && !text.includes('Medium complexity: landing router'); })()",
           'PR Review panel filtered to High findings',
         );
+        const highSeverityInUrl = await evaluate<boolean>(
+          chrome.cdp,
+          sessionId,
+          "location.hash === '#/pr-review?severity=high'",
+        );
+        if (options.screenshotDir !== undefined) {
+          const file = join(options.screenshotDir, 'pr-review-filtered.png');
+          await captureScreenshot(chrome.cdp, sessionId, file);
+          screenshots.push(file);
+        }
         await pointerClick(
           chrome.cdp,
           sessionId,
@@ -798,7 +810,13 @@ export async function runOverviewBrowserGate(
           "(document.querySelector('.pr-review-panel')?.textContent ?? '').includes('Medium complexity: landing router')",
           'PR Review panel back to all findings',
         );
+        const allSeverityInUrl = await evaluate<boolean>(
+          chrome.cdp,
+          sessionId,
+          "location.hash === '#/pr-review'",
+        );
         prReviewFilterLive = true;
+        prReviewSeverityInUrl = highSeverityInUrl && allSeverityInUrl;
         if (options.screenshotDir !== undefined) {
           const file = join(options.screenshotDir, 'pr-review.png');
           await captureScreenshot(chrome.cdp, sessionId, file);
@@ -886,6 +904,11 @@ export async function runOverviewBrowserGate(
             'Telemetry panel filtered to no spans',
           );
           telemetryFilterLive = true;
+          telemetryNameInUrl = await evaluate<boolean>(
+            chrome.cdp,
+            sessionId,
+            "location.hash === '#/telemetry?name=nothing-matches-this'",
+          );
         }
         if (options.screenshotDir !== undefined) {
           const file = join(options.screenshotDir, 'telemetry-filtered.png');
@@ -911,8 +934,10 @@ export async function runOverviewBrowserGate(
     checks['cross-repo-search-live'] = crossRepoSearchLive;
     checks['repo-groups-create-live'] = repoGroupCreated;
     checks['pr-review-filter-live'] = prReviewFilterLive;
+    checks['pr-review-severity-in-url'] = prReviewSeverityInUrl;
     checks['telemetry-panel-live'] = telemetryDocumented;
     checks['telemetry-filter-live'] = telemetryFilterLive;
+    checks['telemetry-name-in-url'] = telemetryNameInUrl;
     checks['dead-code-record-live'] = deadCodeDocumented;
     checks['dead-code-language-filter-live'] = deadCodeFilterLive;
     checks['dead-code-language-in-url'] = deadCodeLanguageInUrl;
@@ -1146,6 +1171,8 @@ export async function runOverviewBrowserGate(
     let deepLinkPrefillsQuestion = false;
     let deepLinkSearchFilters = false;
     let deepLinkDeadCodeLanguage = false;
+    let deepLinkTelemetryName = false;
+    let deepLinkPrReviewSeverity = false;
     await chrome.cdp.send(
       'Page.navigate',
       { url: `${fixture.origin}/?deep=1#/dead-code` },
@@ -1250,6 +1277,41 @@ export async function runOverviewBrowserGate(
       sessionId,
       "location.hash === '#/dead-code?lang=java'",
     );
+    // **The two filter rows wired with the route are links too**: a fresh document at
+    // `#/telemetry?name=…` opens Telemetry already filtered by that name, and one at
+    // `#/pr-review?severity=high` opens PR Review with the High chip pressed and only its finding.
+    await chrome.cdp.send(
+      'Page.navigate',
+      { url: `${fixture.origin}/?deep=5#/telemetry?name=nothing-matches-this` },
+      sessionId,
+    );
+    await waitUntil(
+      chrome.cdp,
+      sessionId,
+      "document.querySelector('.tab-nav button.active')?.textContent === 'Telemetry' && document.querySelector('input[aria-label=\"Filter by name\"]')?.value === 'nothing-matches-this' && (document.querySelector('.telemetry-panel')?.textContent ?? '').includes('No span matches the filters.')",
+      'deep link opened Telemetry already filtered by name',
+    );
+    deepLinkTelemetryName = await evaluate<boolean>(
+      chrome.cdp,
+      sessionId,
+      "location.hash === '#/telemetry?name=nothing-matches-this' && document.title === 'Telemetry · Code Analyzer'",
+    );
+    await chrome.cdp.send(
+      'Page.navigate',
+      { url: `${fixture.origin}/?deep=6#/pr-review?severity=high` },
+      sessionId,
+    );
+    await waitUntil(
+      chrome.cdp,
+      sessionId,
+      "document.querySelector('.tab-nav button.active')?.textContent === 'PR Review' && (() => { const panel = document.querySelector('.pr-review-panel'); const text = panel?.textContent ?? ''; const high = [...panel.querySelectorAll('.filter-bar button')].find((button) => (button.textContent ?? '').trim() === 'High'); return text.includes('High complexity: landing') && !text.includes('Medium complexity: landing router') && high?.classList.contains('active') === true; })()",
+      'deep link opened PR Review already filtered to High',
+    );
+    deepLinkPrReviewSeverity = await evaluate<boolean>(
+      chrome.cdp,
+      sessionId,
+      "location.hash === '#/pr-review?severity=high' && document.title === 'PR Review · Code Analyzer'",
+    );
     await chrome.cdp.send('Page.navigate', { url: `${fixture.origin}/` }, sessionId);
     await waitUntil(
       chrome.cdp,
@@ -1264,6 +1326,8 @@ export async function runOverviewBrowserGate(
     checks['deep-link-prefills-question'] = deepLinkPrefillsQuestion;
     checks['deep-link-search-filters'] = deepLinkSearchFilters;
     checks['deep-link-dead-code-language'] = deepLinkDeadCodeLanguage;
+    checks['deep-link-telemetry-name'] = deepLinkTelemetryName;
+    checks['deep-link-pr-review-severity'] = deepLinkPrReviewSeverity;
 
     // Phone width: the header wraps, the hero stacks in one column, the tiles stack, nothing overflows.
     await chrome.cdp.send(

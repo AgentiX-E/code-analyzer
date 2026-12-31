@@ -29,31 +29,38 @@ the Ask tab with the question already written in the composer.
 
 The address bar names the open view — the tab and the parameters that narrow it. Each tab reads only its own keys:
 
-| Address                                      | Opens                                                   |
-| -------------------------------------------- | ------------------------------------------------------- |
-| `/` or `#/overview`                          | the Overview (an empty or unknown hash is the Overview) |
-| `#/dead-code`                                | the Dead Code tab (`#dead-code` parses the same)        |
-| `#/dead-code?lang=java`                      | the Dead Code record already narrowed to Java           |
-| `#/ask?q=How+is+the+session+token+parsed%3F` | the Ask tab with that question in the composer          |
-| `#/search?q=createOrder&type=function`       | Search with the box and the type filter already set     |
-| `#/search?q=order`                           | Search with the query typed and every type              |
+| Address                                                  | Opens                                                   |
+| -------------------------------------------------------- | ------------------------------------------------------- |
+| `/` or `#/overview`                                      | the Overview (an empty or unknown hash is the Overview) |
+| `#/dead-code`                                            | the Dead Code tab (`#dead-code` parses the same)        |
+| `#/dead-code?lang=java`                                  | the Dead Code record already narrowed to Java           |
+| `#/ask?q=How+is+the+session+token+parsed%3F`             | the Ask tab with that question in the composer          |
+| `#/search?q=createOrder&type=function`                   | Search with the box and the type filter already set     |
+| `#/search?q=order`                                       | Search with the query typed and every type              |
+| `#/telemetry?name=mcp.tool&attr=tool&value=inspect_file` | Telemetry with the filter row already filled            |
+| `#/pr-review?severity=high`                              | PR Review with the High chip pressed and its findings   |
 
-`routing.ts` holds the pure half — the route is `{tab, question, query, type, language}`; `parseRoute` reads a hash
-(Ask reads `q` as the question, Search reads `q` and `type`, Dead Code reads `lang`; a blank value is no value and a
-key belonging to another tab is dropped), `formatRoute` writes a hash (only the keys the tab honours, a blank one
-omitted, so `parseRoute(formatRoute(route))` is the route), and `routeTitle` names the browser tab
-(`Dead Code · Code Analyzer`). `App.tsx` reads its first view from the hash on mount, listens to `hashchange` and
-`popstate` for Back, Forward and a hand-edited URL, and writes one history entry per navigation — the same door for
-the navigation buttons, the Overview lanes and the command palette. A navigation whose hash is already current
-pushes no second entry, and the open tab carries `aria-current="page"`. A navigation from the palette may also carry
-a question (Ask) or a query (Search): typing text that matches no command leaves one row, `Search the codebase for
-“…”`, so the keyboard door never ends in a dead end.
+`routing.ts` holds the pure half. A route is `{tab, params}`: one tab from the thirteen and the parameters that tab
+owns. **`TAB_PARAMS` is the one table both directions read** — `ask: q`, `search: q, type`, `dead-code: lang`,
+`telemetry: name, attr, value`, `pr-review: severity`, every other tab none — so a tab cannot read a key the hash never
+writes or write a key it never reads. `parseRoute` reads a hash, keeps only the tab's own keys and drops a blank value;
+`buildParams` turns a shell change into the same shape in declared key order; `formatRoute` writes `#/<tab>` plus
+those keys, dropping anything blank, so `parseRoute(formatRoute(route))` is the route; and `routeTitle` names the
+browser tab (`Dead Code · Code Analyzer`). `App.tsx` reads its first view from the hash on mount, listens to
+`hashchange` and `popstate` for Back, Forward and a hand-edited URL, and writes one history entry per navigation —
+the same door for the navigation buttons, the Overview lanes and the command palette. A navigation whose hash is
+already current pushes no second entry, and the open tab carries `aria-current="page"`. A navigation from the palette
+may also carry a question (Ask) or a query (Search): typing text that matches no command leaves one row,
+`Search the codebase for “…”`, so the keyboard door never ends in a dead end.
 
-**Filter changes refine the open view in place.** `SearchView` and `DeadCodePanel` take their initial filter as a
-prop and report a change to the shell (`onParamsChange`, `onLanguageChange`); the shell merges the change into the
-hash with `replaceState`, so the address bar stays shareable and a linked view reopens with the same filter, while a
-typed keystroke adds no history entry and Back still walks between tabs. Picking the filter the link already names
-rewrites nothing.
+**Filter changes refine the open view in place.** `SearchView` (`onParamsChange`), `DeadCodePanel`
+(`onLanguageChange`), `TelemetryPanel` (`onFiltersChange`, the whole name/key/value row as one value) and
+`PRReviewPanel` (`onSeverityChange`, an unknown value normalising to `all`) take their initial filter as a prop and
+report a change to the shell; the shell rebuilds the tab's own parameters with `buildParams` and writes the hash with
+`replaceState`, so the address bar stays shareable and a linked view reopens with the same filter, while a typed
+keystroke adds no history entry and Back still walks between tabs. Picking the filter the link already names rewrites
+nothing. The PR Review severity is the view's state, so it survives a project reload; a link's unknown severity opens
+unfiltered.
 
 ### 1. Graph Explorer
 

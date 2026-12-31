@@ -3,9 +3,10 @@
 // tools in 3 categories), six quick actions, six capability lanes and seven answer stages fit the viewport at
 // desktop and phone widths, every one of the thirteen tabs survives a real pointer click and returns to the
 // Overview, and the three panels wired in section 432 are driven with real pointer events (a typed cross-repo
-// search, a created repo group, a severity filter on the PR review, a palette query run as a code search) and the
-// address bar carries each view — tab, question, query, type filter and dead-code language — as well as the whole
-// session raising zero console errors and zero external requests.
+// search, a created repo group, a severity filter on the PR review, a typed telemetry name, a palette query run as
+// a code search) and the address bar carries each view — tab, question, query, type filter, dead-code language,
+// telemetry filter row and PR review severity — as well as the whole session raising zero console errors and zero
+// external requests.
 //
 // This drives the shipped browser gate against a real Chromium, the real server over a fixture registry and the
 // real same-origin auth proxy. A machine without Chromium reports skipped, never pass.
@@ -98,6 +99,10 @@ describe('the landing screen in a real browser', () => {
         'deep-link-search-filters',
         'deep-link-dead-code-language',
         'dead-code-language-in-url',
+        'pr-review-severity-in-url',
+        'telemetry-name-in-url',
+        'deep-link-telemetry-name',
+        'deep-link-pr-review-severity',
         'phone-viewport-width',
         'no-horizontal-overflow-phone',
         'phone-all-tabs-visible',
@@ -137,6 +142,7 @@ describe('the landing screen in a real browser', () => {
         'deep-link.png',
         'landing-desktop.png',
         'landing-phone.png',
+        'pr-review-filtered.png',
         'pr-review.png',
         'repo-groups.png',
         'search.png',

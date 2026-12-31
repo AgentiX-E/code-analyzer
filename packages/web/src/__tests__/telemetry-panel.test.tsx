@@ -395,4 +395,61 @@ describe('the Telemetry panel', () => {
       expect(screen.getByRole('alert').textContent).toBe('The snapshot request failed'),
     );
   });
+
+  it('opens with the filter row a link names, reports every change and follows the link again', async () => {
+    mockFetch.mockResolvedValue(jsonResponse(SNAPSHOT));
+    const onFiltersChange = vi.fn();
+    const view = render(
+      <TelemetryPanel
+        initialName="mcp.tool"
+        initialAttribute="tool"
+        initialValue="inspect_file"
+        onFiltersChange={onFiltersChange}
+      />,
+    );
+    await waitFor(() => expect(screen.getByText('Runs')).toBeInTheDocument());
+
+    // The link's filters are the panel's first state: the name, the key and the value are already set and applied.
+    const nameInput = screen.getByLabelText('Filter by name');
+    const attributeSelect = screen.getByLabelText('Attribute key');
+    const valueInput = screen.getByLabelText('Attribute value');
+    expect(nameInput).toHaveValue('mcp.tool');
+    expect(attributeSelect).toHaveValue('tool');
+    expect(valueInput).toHaveValue('inspect_file');
+    expect(screen.getByText('1 of 2 traces · 1 spans shown')).toBeInTheDocument();
+
+    // Each field reports the whole row, so the shell writes one coherent link.
+    fireEvent.change(nameInput, { target: { value: 'mcp' } });
+    expect(onFiltersChange).toHaveBeenLastCalledWith({
+      name: 'mcp',
+      attribute: 'tool',
+      value: 'inspect_file',
+    });
+    fireEvent.change(attributeSelect, { target: { value: 'outcome' } });
+    expect(onFiltersChange).toHaveBeenLastCalledWith({
+      name: 'mcp',
+      attribute: 'outcome',
+      value: 'inspect_file',
+    });
+    fireEvent.change(valueInput, { target: { value: 'ok' } });
+    expect(onFiltersChange).toHaveBeenLastCalledWith({
+      name: 'mcp',
+      attribute: 'outcome',
+      value: 'ok',
+    });
+
+    // A new link (Back, Forward, a hand-edited hash) replaces the row instead of keeping the old text.
+    view.rerender(
+      <TelemetryPanel
+        initialName=""
+        initialAttribute=""
+        initialValue=""
+        onFiltersChange={onFiltersChange}
+      />,
+    );
+    expect(screen.getByLabelText('Filter by name')).toHaveValue('');
+    expect(screen.getByLabelText('Attribute key')).toHaveValue('');
+    expect(screen.getByLabelText('Attribute value')).toHaveValue('');
+    expect(screen.getByText('2 of 2 traces · 1 spans shown')).toBeInTheDocument();
+  });
 });

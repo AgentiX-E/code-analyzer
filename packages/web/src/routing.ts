@@ -1,34 +1,45 @@
-// @code-analyzer/web — the address bar as a view: the tab, the question, and the filters that narrow a view
+// @code-analyzer/web — the address bar as a view: the tab, and every filter that narrows what the tab shows
 //
 // **A view is a place, so the address bar carries it.** The shell reads its first tab — and the parameters that
 // narrow a view: the question written into the Ask composer, the query and type filter of Search, the language
-// filter of the Dead Code record — from `window.location.hash`, writes every navigation back as a history entry,
-// and a reload or a shared link opens the same view. The route is a hash, so one static bundle is served from any
-// path without a server rewrite, and Back/Forward move between visited views the way they move between pages.
-// Only the parameters a tab honours are read and written: a foreign key in a shared link is dropped rather than
-// carried into another tab.
+// filter of the Dead Code record, the name/attribute/value row of Telemetry, the severity chips of PR Review —
+// from `window.location.hash`, writes every navigation back as a history entry, and a reload or a shared link
+// opens the same view narrowed the same way. The route is a hash, so one static bundle is served from any path
+// without a server rewrite, and Back/Forward move between visited views the way they move between pages.
+//
+// **One table says which keys a tab owns.** `TAB_PARAMS` is read by both `parseRoute` and `formatRoute`, so a
+// tab cannot read a key the hash never writes or write a key it never reads; a foreign key in a shared link is
+// dropped rather than carried into another tab, and a blank value is no value.
 
 import { TAB_LABELS, type Tab } from './tabs';
 
+/** A tab's own parameters: the keys it honours, each present only when non-blank. */
+export type RouteParams = Readonly<Record<string, string>>;
+
 export interface Route {
   readonly tab: Tab;
-  /** Ask: the question a deep link writes into the composer; null on every other tab and when none was given. */
-  readonly question: string | null;
-  /** Search: the text typed into the search box; null on every other tab. */
-  readonly query: string | null;
-  /** Search: the selected type filter (`function`, `class`, …); null means every type. */
-  readonly type: string | null;
-  /** Dead Code: the selected language of the published record; null means every language. */
-  readonly language: string | null;
+  /** Only the parameters this tab honours; empty on a bare tab. */
+  readonly params: RouteParams;
 }
 
-export const DEFAULT_ROUTE: Route = {
-  tab: 'overview',
-  question: null,
-  query: null,
-  type: null,
-  language: null,
+/** The parameters each tab owns, in the order a hash writes them. The one declaration parse and format share. */
+export const TAB_PARAMS: Readonly<Record<Tab, readonly string[]>> = {
+  overview: [],
+  graph: [],
+  search: ['q', 'type'],
+  dashboard: [],
+  architecture: [],
+  'cross-repo': [],
+  'pr-review': ['severity'],
+  ask: ['q'],
+  'dead-code': ['lang'],
+  tools: [],
+  'repo-groups': [],
+  'hitl-review': [],
+  telemetry: ['name', 'attr', 'value'],
 };
+
+export const DEFAULT_ROUTE: Route = { tab: 'overview', params: {} };
 
 /** The one title an open tab gives both the browser tab and a history entry. */
 export function routeTitle(tab: Tab): string {
@@ -39,11 +50,6 @@ function isTab(value: string): value is Tab {
   return Object.prototype.hasOwnProperty.call(TAB_LABELS, value);
 }
 
-/** A route with no narrowing parameter set, for the tabs that carry none and for every fallback. */
-function bare(tab: Tab): Route {
-  return { tab, question: null, query: null, type: null, language: null };
-}
-
 /** One parameter as a route reads it: an absent or blank value is no value. */
 function readParam(params: URLSearchParams, key: string): string | null {
   const value = params.get(key);
@@ -51,30 +57,47 @@ function readParam(params: URLSearchParams, key: string): string | null {
   return value;
 }
 
-/** A route field as a hash writes it: a null or blank field is omitted so the round trip is exact. */
-function isWritten(value: string | null): value is string {
-  return value !== null && value.trim() !== '';
+/** A value as a hash writes it: null, undefined and blank are omitted, so the round trip is exact. */
+function isWritten(value: string | null | undefined): value is string {
+  return value !== null && value !== undefined && value.trim() !== '';
+}
+
+/**
+ * Keep one tab's own non-blank parameters from a map of candidates, in the tab's declared key order. The shell
+ * builds the parameters of a filter change through this, so a key the tab does not own is never written.
+ */
+export function buildParams(
+  tab: Tab,
+  values: Readonly<Record<string, string | null | undefined>>,
+): RouteParams {
+  const params: Record<string, string> = {};
+  for (const key of TAB_PARAMS[tab]) {
+    const value = values[key];
+    if (isWritten(value)) params[key] = value;
+  }
+  return params;
 }
 
 /**
  * Read a hash into a route. Anything that is not one of the thirteen tabs — an empty hash, an unknown name, a path
- * with extra segments — is the Overview. Each tab reads only its own parameters: `q` on Ask is the question, `q`
- * and `type` on Search are the query and the type filter, `lang` on Dead Code is the language; a blank value is
- * no value and a key belonging to another tab is dropped. `#/ask?q=…` and `#ask?q=…` parse the same.
+ * with extra segments — is the Overview. A tab reads only the keys `TAB_PARAMS` gives it: `q` on Ask is the
+ * question, `q` and `type` on Search are the query and the type filter, `lang` on Dead Code is the language,
+ * `name`/`attr`/`value` on Telemetry are the filter row, `severity` on PR Review is the severity chip; a blank
+ * value is no value and a key belonging to another tab is dropped. `#/ask?q=…` and `#ask?q=…` parse the same.
  */
 export function parseRoute(hash: string): Route {
   const raw = hash.startsWith('#') ? hash.slice(1) : hash;
   const queryAt = raw.indexOf('?');
   const path = (queryAt === -1 ? raw : raw.slice(0, queryAt)).replace(/^\/+|\/+$/gu, '');
   if (!isTab(path)) return DEFAULT_ROUTE;
-  if (queryAt === -1) return bare(path);
-  const params = new URLSearchParams(raw.slice(queryAt + 1));
-  if (path === 'ask') return { ...bare('ask'), question: readParam(params, 'q') };
-  if (path === 'search') {
-    return { ...bare('search'), query: readParam(params, 'q'), type: readParam(params, 'type') };
+  if (queryAt === -1) return { tab: path, params: {} };
+  const given = new URLSearchParams(raw.slice(queryAt + 1));
+  const params: Record<string, string> = {};
+  for (const key of TAB_PARAMS[path]) {
+    const value = readParam(given, key);
+    if (value !== null) params[key] = value;
   }
-  if (path === 'dead-code') return { ...bare('dead-code'), language: readParam(params, 'lang') };
-  return bare(path);
+  return { tab: path, params };
 }
 
 /**
@@ -83,13 +106,11 @@ export function parseRoute(hash: string): Route {
  */
 export function formatRoute(route: Route): string {
   const base = `#/${route.tab}`;
-  const params = new URLSearchParams();
-  if (route.tab === 'ask' && isWritten(route.question)) params.set('q', route.question);
-  if (route.tab === 'search') {
-    if (isWritten(route.query)) params.set('q', route.query);
-    if (isWritten(route.type)) params.set('type', route.type);
+  const query = new URLSearchParams();
+  for (const key of TAB_PARAMS[route.tab]) {
+    const value = route.params[key];
+    if (isWritten(value)) query.set(key, value);
   }
-  if (route.tab === 'dead-code' && isWritten(route.language)) params.set('lang', route.language);
-  const query = params.toString();
-  return query === '' ? base : `${base}?${query}`;
+  const serialized = query.toString();
+  return serialized === '' ? base : `${base}?${serialized}`;
 }

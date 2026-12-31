@@ -38337,3 +38337,64 @@ with §444.5; the docs repository's Documentation CI still reports `runner_id 0`
 local verifiers pass.
 
 **6. Cost.** ¥0 — no LLM call; every test is local and deterministic.
+
+### 447 R-379 (2026-12-31): every filter is a link — one declared parameter table behind the route, and the Telemetry filter row and PR Review severity chips in the address bar
+
+**1. What was built.** _Routing (`packages/web/src/routing.ts`)._ A route is now `{tab, params}`: `params` holds only
+the keys that tab owns, each present only when non-blank. **`TAB_PARAMS` is the single table both directions read** —
+`ask: ['q']`, `search: ['q', 'type']`, `dead-code: ['lang']`, `telemetry: ['name', 'attr', 'value']`,
+`pr-review: ['severity']`, every other tab `[]` — so a key a tab does not own cannot be read from a hash or written to
+one. `buildParams(tab, values)` copies a tab's own non-blank candidates in declared key order; `parseRoute` reads the
+tab's keys through `URLSearchParams`, drops a blank value and a foreign key; `formatRoute` writes `#/<tab>` plus the
+tab's own non-blank keys in declared order, so `parseRoute(formatRoute(route))` is the route; `DEFAULT_ROUTE` is
+`{tab: 'overview', params: {}}`; `routeTitle` is unchanged.
+
+_Panels and shell (`TelemetryPanel.tsx`, `PRReviewPanel.tsx`, `App.tsx`)._ `TelemetryPanel` takes `initialName`,
+`initialAttribute`, `initialValue` and `onFiltersChange(filters)` (the exported `TelemetryFilters` carries the whole
+name/key/value row as one value); three effects follow new props and the three inputs report the whole row, so the
+address bar and the panel cannot hold two different filter rows. `PRReviewPanel` takes `initialSeverity` and
+`onSeverityChange`; the exported `toSeverityFilter` lower-cases a chip name, trims it and answers `all` for anything
+unknown; a new effect follows a new link's severity, and the filter is no longer reset to `all` when a review loads —
+it is the view's state, so it survives a project reload and a deep link opens narrowed. `App.tsx` replaces the patch
+helper with `applyParams(tab, values)`: it rebuilds the tab's parameters through `buildParams`, sets the route and
+writes the hash with `replaceState` only when the hash differs. Four setters call it — Search's query/type, the Dead
+Code language, the Telemetry row and the PR Review severity (picking `all` drops the key). `navigate(tab, options)`
+goes through `navigationParams`, which carries Ask's question on Ask and Search's query on Search and nothing
+elsewhere; `questionOf(route)` reads Ask's `q` as the pending question.
+
+**2. Why a table instead of more nullable fields.** `Route` had grown one nullable field per filter (question, query,
+type, language) and two more surfaces would have made it nine fields with the same key list typed twice — once in
+`parseRoute` and once in `formatRoute`. One table read by both directions cannot drift, and a new filtered surface
+adds a key to `TAB_PARAMS`, not a field to the route.
+
+**3. Cases.** 6 new tests (web suite **24 files / 413 tests**, 100 % statements, branches, functions and lines):
+`routing` 11 from 9 (`{tab, params}` on every tab, per-tab keys, foreign and blank keys dropped, Telemetry and PR
+Review keys, `buildParams` order and dropping of null/undefined/blank, formatting, round trips with reserved
+characters), `telemetry-panel` 19 from 18 (the linked row seeds the inputs and applies, each field reports the whole
+row, new props replace the row), `pr-review-panel` 9 from 8 (`toSeverityFilter` on every input, a linked severity
+survives the review load and presses its chip, a click reports the pick and `all` reports `all`, new props replace the
+chip), `App` 29 from 27 (a telemetry row read from a link and rewritten in place, a PR Review severity read from a
+link and rewritten in place with no `pushState`). Browser gate: **50/50** checks with four new ones —
+`pr-review-severity-in-url` (the High chip writes `#/pr-review?severity=high`, All returns to `#/pr-review`),
+`telemetry-name-in-url` (the typed name writes `#/telemetry?name=nothing-matches-this`), `deep-link-telemetry-name`
+(`/?deep=5#/telemetry?name=nothing-matches-this` opens box and empty state) and `deep-link-pr-review-severity`
+(`/?deep=6#/pr-review?severity=high` opens the High chip pressed with the Medium finding hidden) — thirteen
+screenshots (new `pr-review-filtered.png`), 0 console errors, 0 external requests; the landing E2E asserts all four
+checks and the thirteen screenshots. No fixture changed: the gate reuses the two findings and the recorded snapshot
+it already had.
+
+**4. CI.** Triggered on this round's push: CI, Coverage Gate, CodeQL, OpenSSF Scorecard, Docker Build & Publish,
+Security Audit, Benchmark Regression, Performance Benchmarks, Evaluation, Documentation CI, Release Drafter and
+VS Code Extension CI.
+
+**5. Deviations and open items.** A link's severity is read literally by `parseRoute` and normalised only by the
+panel (`toSeverityFilter`), so a shared `?severity=bogus` opens unfiltered without rewriting the address bar until
+the next chip click; a linked Telemetry attribute key the server never stamped is applied as given and honestly
+matches nothing; the PR Review filter is no longer cleared when another project is reviewed, because it is now the
+view's state rather than a one-shot seed. `buildParams` keeps a tab's keys in the order `TAB_PARAMS` declares, so a
+hash's key order is canonical rather than the order a reader typed. W8 (¥25 diagnostic draw, conditional on W3
+failure counts, which no committed artifact yet carries) and W9 (host pilot, ≥ 40 distinct tasks per scope family,
+4–6 weeks) stay open; the four PART rows stay PART with §444.5; the docs repository's Documentation CI still
+reports `runner_id 0` / zero steps on GitHub while its local verifiers pass.
+
+**6. Cost.** ¥0 — no LLM call; every test is local and deterministic.

@@ -1,10 +1,18 @@
 // @code-analyzer/web — the address-bar route tests
 import { describe, expect, it } from 'vitest';
 
-import { DEFAULT_ROUTE, formatRoute, parseRoute, routeTitle, type Route } from '../routing';
+import {
+  DEFAULT_ROUTE,
+  TAB_PARAMS,
+  buildParams,
+  formatRoute,
+  parseRoute,
+  routeTitle,
+  type Route,
+} from '../routing';
 import { TAB_ORDER, type Tab } from '../tabs';
 
-const at = (tab: Tab): Route => ({ tab, question: null, query: null, type: null, language: null });
+const at = (tab: Tab): Route => ({ tab, params: {} });
 
 describe('parseRoute', () => {
   it('answers the Overview for an empty, bare or unknown hash', () => {
@@ -19,27 +27,36 @@ describe('parseRoute', () => {
 
   it('reads every tab name, with or without its leading slash', () => {
     for (const tab of TAB_ORDER) {
+      expect(TAB_PARAMS[tab]).toBeDefined();
       expect(parseRoute(`#/${tab}`)).toEqual(at(tab));
       expect(parseRoute(`#${tab}`)).toEqual(at(tab));
     }
   });
 
   it('reads only the parameters a tab honours and drops a key belonging to another tab', () => {
-    expect(parseRoute('#/ask?q=hello&type=function&lang=java')).toEqual({
-      ...at('ask'),
-      question: 'hello',
+    expect(parseRoute('#/ask?q=hello&type=function&lang=java&severity=high&name=x')).toEqual({
+      tab: 'ask',
+      params: { q: 'hello' },
     });
-    expect(parseRoute('#/search?q=order&type=function&lang=java')).toEqual({
-      ...at('search'),
-      query: 'order',
-      type: 'function',
+    expect(parseRoute('#/search?q=order&type=function&lang=java&name=x')).toEqual({
+      tab: 'search',
+      params: { q: 'order', type: 'function' },
     });
     expect(parseRoute('#/dead-code?lang=java&q=order&type=function')).toEqual({
-      ...at('dead-code'),
-      language: 'java',
+      tab: 'dead-code',
+      params: { lang: 'java' },
     });
-    expect(parseRoute('#/graph?q=order&lang=java')).toEqual(at('graph'));
-    expect(parseRoute('#/telemetry?x=1')).toEqual(at('telemetry'));
+    expect(
+      parseRoute('#/telemetry?name=mcp.tool&attr=deployment.environment&value=fixture'),
+    ).toEqual({
+      tab: 'telemetry',
+      params: { name: 'mcp.tool', attr: 'deployment.environment', value: 'fixture' },
+    });
+    expect(parseRoute('#/pr-review?severity=high&q=order&lang=java')).toEqual({
+      tab: 'pr-review',
+      params: { severity: 'high' },
+    });
+    expect(parseRoute('#/graph?q=order&lang=java&severity=high')).toEqual(at('graph'));
   });
 
   it('treats a blank parameter as no parameter', () => {
@@ -49,53 +66,109 @@ describe('parseRoute', () => {
     expect(parseRoute('#/ask?q=%20%20')).toEqual(at('ask'));
     expect(parseRoute('#/ask?x=1')).toEqual(at('ask'));
     expect(parseRoute('#/search?q=&type=%20')).toEqual(at('search'));
-    expect(parseRoute('#/search?q=%20&type=class')).toEqual({ ...at('search'), type: 'class' });
+    expect(parseRoute('#/search?q=%20&type=class')).toEqual({
+      tab: 'search',
+      params: { type: 'class' },
+    });
     expect(parseRoute('#/dead-code?lang=')).toEqual(at('dead-code'));
     expect(parseRoute('#/dead-code?lang=%09')).toEqual(at('dead-code'));
+    expect(parseRoute('#/telemetry?name=&attr=%20&value=%09')).toEqual(at('telemetry'));
+    expect(parseRoute('#/telemetry?name=span&value=7')).toEqual({
+      tab: 'telemetry',
+      params: { name: 'span', value: '7' },
+    });
+    expect(parseRoute('#/pr-review?severity=')).toEqual(at('pr-review'));
+    expect(parseRoute('#/pr-review?severity=%20%20')).toEqual(at('pr-review'));
   });
 
-  it('decodes the question, query and language a shared link carries', () => {
+  it('decodes the question, query, filters and language a shared link carries', () => {
     expect(parseRoute('#/ask?q=How+is+the+session+token+parsed%3F')).toEqual({
-      ...at('ask'),
-      question: 'How is the session token parsed?',
+      tab: 'ask',
+      params: { q: 'How is the session token parsed?' },
     });
-    expect(parseRoute('#/ask?x=1&q=a%2Bb')).toEqual({ ...at('ask'), question: 'a+b' });
+    expect(parseRoute('#/ask?x=1&q=a%2Bb')).toEqual({ tab: 'ask', params: { q: 'a+b' } });
     expect(parseRoute('#/search?q=create+order&type=function')).toEqual({
-      ...at('search'),
-      query: 'create order',
+      tab: 'search',
+      params: { q: 'create order', type: 'function' },
+    });
+    expect(parseRoute('#/dead-code?lang=java')).toEqual({
+      tab: 'dead-code',
+      params: { lang: 'java' },
+    });
+    expect(parseRoute('#/telemetry?name=code_analyzer.mcp.tool.calls')).toEqual({
+      tab: 'telemetry',
+      params: { name: 'code_analyzer.mcp.tool.calls' },
+    });
+    expect(parseRoute('#/pr-review?severity=critical')).toEqual({
+      tab: 'pr-review',
+      params: { severity: 'critical' },
+    });
+  });
+});
+
+describe('buildParams', () => {
+  it('keeps only the tab keys that are non-blank, in the declared order', () => {
+    expect(buildParams('search', { type: 'function', q: 'order', lang: 'java' })).toEqual({
+      q: 'order',
       type: 'function',
     });
-    expect(parseRoute('#/dead-code?lang=java')).toEqual({ ...at('dead-code'), language: 'java' });
+    expect(buildParams('telemetry', { value: '7', name: 'span', attr: 'env', q: 'x' })).toEqual({
+      name: 'span',
+      attr: 'env',
+      value: '7',
+    });
+    expect(buildParams('pr-review', { severity: 'high', q: 'x' })).toEqual({ severity: 'high' });
+    expect(buildParams('graph', { q: 'order', lang: 'java' })).toEqual({});
+  });
+
+  it('drops a null, undefined or blank candidate', () => {
+    expect(buildParams('search', { q: null, type: undefined })).toEqual({});
+    expect(buildParams('search', { q: '   ', type: '\t' })).toEqual({});
+    expect(buildParams('search', { q: 'order', type: null })).toEqual({ q: 'order' });
   });
 });
 
 describe('formatRoute', () => {
-  it('writes the tab and drops a parameter the tab does not honour or that is blank', () => {
+  it('writes the tab and drops a key the tab does not own or that is blank', () => {
     expect(formatRoute(at('overview'))).toBe('#/overview');
-    expect(formatRoute({ ...at('overview'), question: 'q', query: 'q', type: 'class' })).toBe(
-      '#/overview',
+    expect(formatRoute({ tab: 'overview', params: { q: 'q', type: 'class' } })).toBe('#/overview');
+    expect(formatRoute({ tab: 'dead-code', params: { question: 'dropped' } })).toBe('#/dead-code');
+    expect(formatRoute({ tab: 'dead-code', params: { lang: 'java' } })).toBe(
+      '#/dead-code?lang=java',
     );
-    expect(formatRoute({ ...at('dead-code'), question: 'dropped' })).toBe('#/dead-code');
-    expect(formatRoute({ ...at('dead-code'), language: 'java' })).toBe('#/dead-code?lang=java');
-    expect(formatRoute({ ...at('dead-code'), language: '   ' })).toBe('#/dead-code');
+    expect(formatRoute({ tab: 'dead-code', params: { lang: '   ' } })).toBe('#/dead-code');
     expect(formatRoute(at('ask'))).toBe('#/ask');
-    expect(formatRoute({ ...at('ask'), question: '' })).toBe('#/ask');
-    expect(formatRoute({ ...at('ask'), question: '   ' })).toBe('#/ask');
+    expect(formatRoute({ tab: 'ask', params: { q: '' } })).toBe('#/ask');
+    expect(formatRoute({ tab: 'ask', params: { q: '   ' } })).toBe('#/ask');
     expect(formatRoute(at('search'))).toBe('#/search');
-    expect(formatRoute({ ...at('search'), query: '   ', type: '' })).toBe('#/search');
-    expect(formatRoute({ ...at('search'), query: 'order' })).toBe('#/search?q=order');
-    expect(formatRoute({ ...at('search'), type: 'function' })).toBe('#/search?type=function');
-    expect(formatRoute({ ...at('search'), query: 'order', type: 'function' })).toBe(
+    expect(formatRoute({ tab: 'search', params: { q: '   ', type: '' } })).toBe('#/search');
+    expect(formatRoute({ tab: 'search', params: { q: 'order' } })).toBe('#/search?q=order');
+    expect(formatRoute({ tab: 'search', params: { type: 'function' } })).toBe(
+      '#/search?type=function',
+    );
+    expect(formatRoute({ tab: 'search', params: { q: 'order', type: 'function' } })).toBe(
       '#/search?q=order&type=function',
+    );
+    expect(
+      formatRoute({ tab: 'telemetry', params: { value: '7', name: 'span', attr: 'env' } }),
+    ).toBe('#/telemetry?name=span&attr=env&value=7');
+    expect(formatRoute({ tab: 'telemetry', params: { name: 'only' } })).toBe(
+      '#/telemetry?name=only',
+    );
+    expect(formatRoute({ tab: 'pr-review', params: { severity: 'high' } })).toBe(
+      '#/pr-review?severity=high',
     );
   });
 
-  it('encodes a question so the URLSearchParams round trip survives', () => {
-    expect(formatRoute({ ...at('ask'), question: 'How is the session token parsed?' })).toBe(
+  it('encodes every value so the URLSearchParams round trip survives', () => {
+    expect(formatRoute({ tab: 'ask', params: { q: 'How is the session token parsed?' } })).toBe(
       '#/ask?q=How+is+the+session+token+parsed%3F',
     );
-    expect(formatRoute({ ...at('search'), query: 'create order', type: 'class' })).toBe(
+    expect(formatRoute({ tab: 'search', params: { q: 'create order', type: 'class' } })).toBe(
       '#/search?q=create+order&type=class',
+    );
+    expect(formatRoute({ tab: 'telemetry', params: { name: 'a b', value: 'c&d=e' } })).toBe(
+      '#/telemetry?name=a+b&value=c%26d%3De',
     );
   });
 
@@ -105,11 +178,16 @@ describe('formatRoute', () => {
       expect(parseRoute(formatRoute(route))).toEqual(route);
     }
     const routes: Route[] = [
-      { ...at('ask'), question: 'a+b=c&d?e' },
-      { ...at('search'), query: 'a+b=c&d?e', type: 'function' },
-      { ...at('search'), query: 'only a query' },
-      { ...at('search'), type: 'interface' },
-      { ...at('dead-code'), language: 'java' },
+      { tab: 'ask', params: { q: 'a+b=c&d?e' } },
+      { tab: 'search', params: { q: 'a+b=c&d?e', type: 'function' } },
+      { tab: 'search', params: { q: 'only a query' } },
+      { tab: 'search', params: { type: 'interface' } },
+      { tab: 'dead-code', params: { lang: 'java' } },
+      {
+        tab: 'telemetry',
+        params: { name: 'mcp.tool', attr: 'deployment.environment', value: 'a+b' },
+      },
+      { tab: 'pr-review', params: { severity: 'critical' } },
     ];
     for (const route of routes) {
       expect(parseRoute(formatRoute(route))).toEqual(route);
@@ -123,5 +201,6 @@ describe('routeTitle', () => {
     expect(routeTitle('dead-code')).toBe('Dead Code · Code Analyzer');
     expect(routeTitle('ask')).toBe('Ask · Code Analyzer');
     expect(routeTitle('telemetry')).toBe('Telemetry · Code Analyzer');
+    expect(routeTitle('pr-review')).toBe('PR Review · Code Analyzer');
   });
 });

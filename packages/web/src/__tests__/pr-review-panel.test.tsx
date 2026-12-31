@@ -5,7 +5,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import PRReviewPanel from '../components/PRReviewPanel';
+import PRReviewPanel, { toSeverityFilter } from '../components/PRReviewPanel';
 
 const PROJECTS = {
   items: [
@@ -335,5 +335,41 @@ describe('the PR Review panel', () => {
     fireEvent.click(screen.getByText('Odd finding'));
     expect(screen.queryByText(/Category:/)).not.toBeInTheDocument();
     expect(document.querySelector('.issue-suggestion')?.textContent).toContain('gamma.ts');
+  });
+
+  it('normalises a severity a link names and opens with that chip already pressed', async () => {
+    expect(toSeverityFilter(undefined)).toBe('all');
+    expect(toSeverityFilter(null)).toBe('all');
+    expect(toSeverityFilter('')).toBe('all');
+    expect(toSeverityFilter('   ')).toBe('all');
+    expect(toSeverityFilter('all')).toBe('all');
+    expect(toSeverityFilter('High')).toBe('high');
+    expect(toSeverityFilter(' CRITICAL ')).toBe('critical');
+    expect(toSeverityFilter('bogus')).toBe('all');
+
+    stubFetch(defaultHandler());
+    const onSeverityChange = vi.fn();
+    const view = render(
+      <PRReviewPanel initialSeverity="high" onSeverityChange={onSeverityChange} />,
+    );
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { name: 'shop-api' })).toBeInTheDocument();
+    });
+    // The link's severity survived the review load: only the High finding is drawn and its chip is the active one.
+    expect(screen.getByText('High impact target: orders')).toBeInTheDocument();
+    expect(screen.queryByText('High complexity: monolith')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'High' }).className).toContain('active');
+
+    // A chip click reports the pick; All reports `all` so the shell can drop the key from the link.
+    fireEvent.click(screen.getByRole('button', { name: 'Critical' }));
+    expect(onSeverityChange).toHaveBeenLastCalledWith('critical');
+    fireEvent.click(screen.getByRole('button', { name: 'All' }));
+    expect(onSeverityChange).toHaveBeenLastCalledWith('all');
+
+    // A new link replaces the pressed chip.
+    view.rerender(<PRReviewPanel initialSeverity="critical" onSeverityChange={onSeverityChange} />);
+    expect(screen.getByRole('button', { name: 'Critical' }).className).toContain('active');
+    expect(screen.getByText('High complexity: monolith')).toBeInTheDocument();
+    expect(screen.queryByText('High impact target: orders')).not.toBeInTheDocument();
   });
 });

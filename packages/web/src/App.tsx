@@ -13,13 +13,17 @@ import OverviewPanel from './components/OverviewPanel';
 import PRReviewPanel from './components/PRReviewPanel';
 import RepoGroupManager from './components/RepoGroupManager';
 import SearchView from './components/SearchView';
-import TelemetryPanel from './components/TelemetryPanel';
+import TelemetryPanel, { type TelemetryFilters } from './components/TelemetryPanel';
 import ToolWorkbench from './components/ToolWorkbench';
-import { formatRoute, parseRoute, routeTitle, type Route } from './routing';
+import { buildParams, formatRoute, parseRoute, routeTitle, type Route } from './routing';
 import { TAB_LABELS, TAB_ORDER, type Tab } from './tabs';
 
 /** The view the address bar names; an empty or unknown hash is the Overview, the map, not one of the rooms. */
 const readRoute = (): Route => parseRoute(window.location.hash);
+
+/** What the Ask composer should hold for a route: the question a link or a palette row named, else nothing. */
+const questionOf = (route: Route): string | null =>
+  route.tab === 'ask' ? (route.params['q'] ?? null) : null;
 
 /** What a navigation can carry beside the tab: Ask takes a question, Search takes a query. */
 interface NavigateOptions {
@@ -27,13 +31,19 @@ interface NavigateOptions {
   readonly query?: string | null;
 }
 
-/** A blank field is no field, matching what `parseRoute` reads back from a hash. */
-const orNull = (value: string): string | null => (value.trim() === '' ? null : value);
+/** The one parameter a navigation carries: Ask's question on Ask, Search's query on Search, nothing elsewhere. */
+function navigationParams(tab: Tab, options: NavigateOptions): Route['params'] {
+  if (tab === 'ask') return buildParams('ask', { q: options.question ?? null });
+  if (tab === 'search') return buildParams('search', { q: options.query ?? null });
+  return {};
+}
 
 const App: React.FC = () => {
   const [route, setRoute] = useState<Route>(readRoute);
   const [paletteOpen, setPaletteOpen] = useState(false);
-  const [pendingQuestion, setPendingQuestion] = useState<string | null>(() => readRoute().question);
+  const [pendingQuestion, setPendingQuestion] = useState<string | null>(() =>
+    questionOf(readRoute()),
+  );
   const activeTab = route.tab;
 
   // **The address bar is the source of truth for a view.** A reload, a shared link, Back, Forward and a hand-edited
@@ -42,7 +52,7 @@ const App: React.FC = () => {
     const sync = (): void => {
       const next = readRoute();
       setRoute(next);
-      setPendingQuestion(next.question);
+      setPendingQuestion(questionOf(next));
     };
     window.addEventListener('hashchange', sync);
     window.addEventListener('popstate', sync);
@@ -72,43 +82,58 @@ const App: React.FC = () => {
   }, []);
 
   // **Every door writes the same route**: a nav button, an Overview lane, the command palette. A tab carries only
-  // its own parameter, and a route the address bar already names adds no history entry.
+  // its own parameters, and a route the address bar already names adds no history entry.
   const navigate = useCallback((tab: Tab, options: NavigateOptions = {}): void => {
-    const next: Route = {
-      tab,
-      question: tab === 'ask' ? (options.question ?? null) : null,
-      query: tab === 'search' ? (options.query ?? null) : null,
-      type: null,
-      language: null,
-    };
+    const next: Route = { tab, params: navigationParams(tab, options) };
     setRoute(next);
-    setPendingQuestion(next.question);
+    setPendingQuestion(questionOf(next));
     const hash = formatRoute(next);
     if (window.location.hash !== hash) window.history.pushState(null, '', hash);
   }, []);
 
-  // **A filter change refines the open view in place.** The hash is read back, merged with the change and written
-  // with `replaceState`, so typing in Search or picking a language in Dead Code keeps the address bar shareable
-  // without filling Back with one entry per keystroke.
-  const updateView = useCallback((patch: Partial<Omit<Route, 'tab'>>): void => {
-    const next: Route = { ...readRoute(), ...patch };
-    setRoute(next);
-    const hash = formatRoute(next);
-    if (window.location.hash !== hash) window.history.replaceState(null, '', hash);
-  }, []);
+  // **A filter change refines the open view in place.** The tab's own parameters are rebuilt from the change and
+  // written with `replaceState`, so typing in Search or Telemetry, or picking a language or a severity, keeps the
+  // address bar shareable without filling Back with one entry per keystroke.
+  const applyParams = useCallback(
+    (tab: Tab, values: Readonly<Record<string, string | null>>): void => {
+      const next: Route = { tab, params: buildParams(tab, values) };
+      setRoute(next);
+      const hash = formatRoute(next);
+      if (window.location.hash !== hash) window.history.replaceState(null, '', hash);
+    },
+    [],
+  );
 
   const setSearchParams = useCallback(
     (query: string, type: string): void => {
-      updateView({ query: orNull(query), type: type === 'all' ? null : type });
+      applyParams('search', { q: query, type: type === 'all' ? null : type });
     },
-    [updateView],
+    [applyParams],
   );
 
   const setDeadCodeLanguage = useCallback(
     (language: string): void => {
-      updateView({ language: language === 'all' ? null : language });
+      applyParams('dead-code', { lang: language === 'all' ? null : language });
     },
-    [updateView],
+    [applyParams],
+  );
+
+  const setTelemetryFilters = useCallback(
+    (filters: TelemetryFilters): void => {
+      applyParams('telemetry', {
+        name: filters.name,
+        attr: filters.attribute,
+        value: filters.value,
+      });
+    },
+    [applyParams],
+  );
+
+  const setReviewSeverity = useCallback(
+    (severity: string): void => {
+      applyParams('pr-review', { severity: severity === 'all' ? null : severity });
+    },
+    [applyParams],
   );
 
   const runCommand = (item: CommandItem): void => {
@@ -156,15 +181,20 @@ const App: React.FC = () => {
         {activeTab === 'graph' && <GraphExplorer />}
         {activeTab === 'search' && (
           <SearchView
-            initialQuery={route.query ?? ''}
-            initialType={route.type}
+            initialQuery={route.params['q'] ?? ''}
+            initialType={route.params['type'] ?? null}
             onParamsChange={setSearchParams}
           />
         )}
         {activeTab === 'dashboard' && <Dashboard />}
         {activeTab === 'architecture' && <ArchitecturePanel />}
         {activeTab === 'cross-repo' && <CrossRepoDashboard onNavigate={navigate} />}
-        {activeTab === 'pr-review' && <PRReviewPanel />}
+        {activeTab === 'pr-review' && (
+          <PRReviewPanel
+            initialSeverity={route.params['severity'] ?? null}
+            onSeverityChange={setReviewSeverity}
+          />
+        )}
         {activeTab === 'ask' && (
           <AskPanel
             initialQuestion={pendingQuestion}
@@ -172,12 +202,22 @@ const App: React.FC = () => {
           />
         )}
         {activeTab === 'dead-code' && (
-          <DeadCodePanel initialLanguage={route.language} onLanguageChange={setDeadCodeLanguage} />
+          <DeadCodePanel
+            initialLanguage={route.params['lang'] ?? null}
+            onLanguageChange={setDeadCodeLanguage}
+          />
         )}
         {activeTab === 'tools' && <ToolWorkbench />}
         {activeTab === 'repo-groups' && <RepoGroupManager onNavigate={navigate} />}
         {activeTab === 'hitl-review' && <HitlReviewPanel />}
-        {activeTab === 'telemetry' && <TelemetryPanel />}
+        {activeTab === 'telemetry' && (
+          <TelemetryPanel
+            initialName={route.params['name'] ?? ''}
+            initialAttribute={route.params['attr'] ?? ''}
+            initialValue={route.params['value'] ?? ''}
+            onFiltersChange={setTelemetryFilters}
+          />
+        )}
       </main>
       {paletteOpen && <CommandPalette onClose={() => setPaletteOpen(false)} onRun={runCommand} />}
     </div>
