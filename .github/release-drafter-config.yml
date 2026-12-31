@@ -2,47 +2,69 @@
 #
 # Automatically categorizes PRs based on labels and generates
 # structured release notes with changelog sections.
+#
+# **v8 config**: `change-template` accepts only the namespaced `$CHANGE_*` variables (the bare `$TITLE`,
+# `$NUMBER` and `$AUTHOR` were removed and fail validation), a category matches through its `when:` condition
+# (the `categories[*].labels` shorthand is deprecated), and the version comes from `semver-increment` on a
+# changelog category plus `type: 'version-resolver'` categories instead of the old `version-resolver:` block.
 
 name-template: 'v$RESOLVED_VERSION'
 tag-template: 'v$RESOLVED_VERSION'
 
 categories:
   - title: '🚀 Features'
-    labels:
-      - 'feat'
-      - 'feature'
-      - 'enhancement'
+    semver-increment: 'minor'
+    when:
+      labels:
+        - 'feat'
+        - 'feature'
+        - 'enhancement'
   - title: '🐛 Bug Fixes'
-    labels:
-      - 'fix'
-      - 'bug'
-      - 'bugfix'
+    when:
+      labels:
+        - 'fix'
+        - 'bug'
+        - 'bugfix'
   - title: '⚡ Performance'
-    labels:
-      - 'perf'
-      - 'performance'
-      - 'optimization'
+    when:
+      labels:
+        - 'perf'
+        - 'performance'
+        - 'optimization'
   - title: '🧪 Testing'
-    labels:
-      - 'test'
-      - 'testing'
-      - 'tests'
+    when:
+      labels:
+        - 'test'
+        - 'testing'
+        - 'tests'
   - title: '📝 Documentation'
-    labels:
-      - 'docs'
-      - 'documentation'
+    when:
+      labels:
+        - 'docs'
+        - 'documentation'
   - title: '🔧 Maintenance'
-    labels:
-      - 'chore'
-      - 'refactor'
-      - 'ci'
-      - 'build'
-      - 'dependencies'
+    when:
+      labels:
+        - 'chore'
+        - 'refactor'
+        - 'ci'
+        - 'build'
+        - 'dependencies'
   - title: '🔒 Security'
-    labels:
-      - 'security'
+    when:
+      labels:
+        - 'security'
+  - type: 'version-resolver'
+    semver-increment: 'major'
+    when:
+      labels:
+        - 'breaking'
+        - 'major'
+  # The fallback increment: a change that matches no version-resolver category is a patch.
+  - type: 'version-resolver'
+    semver-increment: 'patch'
 
-change-template: '- $TITLE (#$NUMBER) by @$AUTHOR'
+change-template: '- $CHANGE_TITLE ($CHANGE_REFERENCE) by $CHANGE_AUTHORS'
 
 template: |
   ## What's Changed
@@ -53,26 +75,3 @@ template: |
   $CONTRIBUTORS
 
   **Full Changelog:** https://github.com/$OWNER/$REPOSITORY/compare/$PREVIOUS_TAG...v$RESOLVED_VERSION
-
-version-resolver:
-  major:
-    labels:
-      - 'breaking'
-      - 'major'
-  minor:
-    labels:
-      - 'feat'
-      - 'feature'
-      - 'enhancement'
-  patch:
-    labels:
-      - 'fix'
-      - 'bug'
-      - 'bugfix'
-      - 'perf'
-      - 'docs'
-      - 'chore'
-      - 'refactor'
-      - 'test'
-      - 'security'
-  default: patch
