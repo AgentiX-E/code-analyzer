@@ -284,6 +284,85 @@ describe('ToolWorkbench', () => {
     expect(args).toHaveValue('{}');
   });
 
+  it('opens a linked recipe without running the tool and shows the recipe notice', () => {
+    render(
+      <ToolWorkbench
+        initialTool="search_code"
+        initialArgs='{"query":"order"}'
+        onArgsChange={vi.fn()}
+      />,
+    );
+    expect(screen.getByLabelText('Tool arguments (JSON)')).toHaveValue('{"query":"order"}');
+    expect(
+      screen.getByText(
+        'Recipe is in the address bar — sharing this link opens the tool and its arguments without running it.',
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByTestId('tool-result')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Run history')).not.toBeInTheDocument();
+    expect(callToolMock).not.toHaveBeenCalled();
+  });
+
+  it('reports every argument edit, drops blank recipes and never echoes its own change back', () => {
+    const onArgsChange = vi.fn();
+    const { rerender } = render(
+      <ToolWorkbench initialTool="search_code" onArgsChange={onArgsChange} />,
+    );
+    const args = screen.getByLabelText('Tool arguments (JSON)');
+    fireEvent.change(args, { target: { value: '{"query":"order"}' } });
+    expect(onArgsChange).toHaveBeenLastCalledWith('{"query":"order"}');
+    expect(args).toHaveValue('{"query":"order"}');
+
+    // The shell drops a blank recipe; the textarea must not snap back to `{}` mid-edit.
+    rerender(
+      <ToolWorkbench initialTool="search_code" initialArgs={null} onArgsChange={onArgsChange} />,
+    );
+    fireEvent.change(args, { target: { value: '   ' } });
+    expect(onArgsChange).toHaveBeenLastCalledWith(null);
+    expect(args).toHaveValue('   ');
+    expect(
+      screen.queryByText(
+        'Recipe is in the address bar — sharing this link opens the tool and its arguments without running it.',
+      ),
+    ).not.toBeInTheDocument();
+  });
+
+  it('follows a new linked recipe and clears the previous result', async () => {
+    const { rerender } = render(
+      <ToolWorkbench initialTool="search_code" initialArgs='{"query":"first"}' />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Run tool' }));
+    await waitFor(() => expect(screen.getByTestId('tool-result')).toBeInTheDocument());
+
+    rerender(<ToolWorkbench initialTool="search_code" initialArgs='{"query":"second"}' />);
+    expect(screen.getByLabelText('Tool arguments (JSON)')).toHaveValue('{"query":"second"}');
+    expect(screen.queryByTestId('tool-result')).not.toBeInTheDocument();
+  });
+
+  it('clears the recipe when the reader switches tools or resets arguments', () => {
+    const onArgsChange = vi.fn();
+    const onToolSelect = vi.fn();
+    render(
+      <ToolWorkbench
+        initialTool="search_code"
+        initialArgs='{"query":"order"}'
+        onToolSelect={onToolSelect}
+        onArgsChange={onArgsChange}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: /^trace_call_path/ }));
+    expect(onToolSelect).toHaveBeenCalledWith('trace_call_path');
+    expect(onArgsChange).not.toHaveBeenCalled();
+    expect(screen.getByLabelText('Tool arguments (JSON)')).toHaveValue('{}');
+
+    fireEvent.change(screen.getByLabelText('Tool arguments (JSON)'), {
+      target: { value: '{"depth":2}' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Reset arguments' }));
+    expect(onArgsChange).toHaveBeenLastCalledWith(null);
+    expect(screen.getByLabelText('Tool arguments (JSON)')).toHaveValue('{}');
+  });
+
   it('pretty-prints JSON replies and joins payloads, naming an empty reply', () => {
     expect(prettyText('{"a":1}')).toBe('{\n  "a": 1\n}');
     expect(prettyText('plain text')).toBe('plain text');

@@ -74,6 +74,14 @@ describe('parseRoute', () => {
       tab: 'tools',
       params: { tool: 'review_pr', filter: 'graph' },
     });
+    expect(
+      parseRoute(
+        '#/tools?args=%7B%22query%22%3A%22order%22%7D&tool=search_graph&filter=search&q=order',
+      ),
+    ).toEqual({
+      tab: 'tools',
+      params: { tool: 'search_graph', filter: 'search', args: '{"query":"order"}' },
+    });
     expect(parseRoute('#/overview?filter=kotlin&q=order&tool=review_pr')).toEqual({
       tab: 'overview',
       params: { filter: 'kotlin' },
@@ -141,6 +149,12 @@ describe('parseRoute', () => {
       tab: 'tools',
       params: { filter: 'graph' },
     });
+    expect(parseRoute('#/tools?args=')).toEqual(at('tools'));
+    expect(parseRoute('#/tools?args=%20%20')).toEqual(at('tools'));
+    expect(parseRoute('#/tools?tool=search_graph&args=%09')).toEqual({
+      tab: 'tools',
+      params: { tool: 'search_graph' },
+    });
     expect(parseRoute('#/overview?filter=')).toEqual(at('overview'));
     expect(parseRoute('#/overview?filter=%20%20')).toEqual(at('overview'));
     expect(parseRoute('#/overview?tool=review_pr')).toEqual(at('overview'));
@@ -200,6 +214,12 @@ describe('parseRoute', () => {
       tab: 'tools',
       params: { tool: 'review_pr', filter: 'create order' },
     });
+    expect(
+      parseRoute('#/tools?tool=search_graph&args=%7B%22query%22%3A%22create+order%22%7D'),
+    ).toEqual({
+      tab: 'tools',
+      params: { tool: 'search_graph', args: '{"query":"create order"}' },
+    });
     expect(parseRoute('#/overview?filter=Right+about+my+language')).toEqual({
       tab: 'overview',
       params: { filter: 'Right about my language' },
@@ -251,6 +271,22 @@ describe('buildParams', () => {
       tool: 'review_pr',
       filter: 'graph',
     });
+    expect(
+      buildParams('tools', {
+        args: '{"query":"order"}',
+        filter: 'graph',
+        tool: 'review_pr',
+        q: 'x',
+      }),
+    ).toEqual({
+      tool: 'review_pr',
+      filter: 'graph',
+      args: '{"query":"order"}',
+    });
+    expect(buildParams('tools', { args: '   ', tool: 'review_pr' })).toEqual({
+      tool: 'review_pr',
+    });
+    expect(buildParams('tools', { args: null, filter: 'graph' })).toEqual({ filter: 'graph' });
     expect(buildParams('tools', { tool: '   ', filter: 'graph' })).toEqual({ filter: 'graph' });
     expect(buildParams('overview', { filter: 'kotlin', q: 'x' })).toEqual({ filter: 'kotlin' });
     expect(buildParams('overview', { filter: '   ' })).toEqual({});
@@ -332,6 +368,13 @@ describe('formatRoute', () => {
     expect(formatRoute({ tab: 'tools', params: { tool: '   ', filter: 'graph' } })).toBe(
       '#/tools?filter=graph',
     );
+    expect(formatRoute({ tab: 'tools', params: { args: '   ' } })).toBe('#/tools');
+    expect(
+      formatRoute({
+        tab: 'tools',
+        params: { args: '{"query":"order"}', filter: 'search', tool: 'search_graph' },
+      }),
+    ).toBe('#/tools?tool=search_graph&filter=search&args=%7B%22query%22%3A%22order%22%7D');
     expect(formatRoute({ tab: 'overview', params: { filter: 'kotlin', q: 'dropped' } })).toBe(
       '#/overview?filter=kotlin',
     );
@@ -394,6 +437,14 @@ describe('formatRoute', () => {
       { tab: 'hitl-review', params: { task: 'review/queued?x=1' } },
       { tab: 'tools', params: { tool: 'review/pr?x=1' } },
       { tab: 'tools', params: { tool: 'review/pr?x=1', filter: 'a+b=c&d?e' } },
+      {
+        tab: 'tools',
+        params: {
+          tool: 'search_graph',
+          filter: 'search',
+          args: '{"query":"a+b=c&d?e","nested":{"x":1}}',
+        },
+      },
       { tab: 'overview', params: { filter: 'a+b=c&d?e' } },
       { tab: 'cross-repo', params: { q: 'a+b=c&d?e' } },
       { tab: 'repo-groups', params: { group: 'org/group?x=1' } },

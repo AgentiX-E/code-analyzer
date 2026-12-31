@@ -158,19 +158,39 @@ const App: React.FC = () => {
     [applyParams],
   );
 
-  // **The tool the workbench runs and the filter that narrows its catalog are both view state**: picking a tool
-  // row or typing a filter rewrites the address bar in place, each keeping the other key, so a reader can hand
-  // someone the exact tool, the exact filter, or both — and the hash never drops what the panel still holds.
+  // **A tool call recipe is view state too**: the selected tool, the catalog filter and the JSON arguments the
+  // runner holds are all written into the address bar in place. Picking another tool starts a fresh recipe, while
+  // typing a filter or editing the arguments keeps the other keys — so a shared link opens the exact tool with its
+  // exact arguments and runs nothing until the reader presses Run tool.
   const setTool = useCallback(
     (name: string): void => {
-      applyParams('tools', { tool: name, filter: route.params['filter'] ?? null });
+      applyParams('tools', {
+        tool: name,
+        filter: route.params['filter'] ?? null,
+        args: null,
+      });
     },
     [applyParams, route],
   );
 
   const setToolFilter = useCallback(
     (filter: string): void => {
-      applyParams('tools', { tool: route.params['tool'] ?? null, filter });
+      applyParams('tools', {
+        tool: route.params['tool'] ?? null,
+        filter,
+        args: route.params['args'] ?? null,
+      });
+    },
+    [applyParams, route],
+  );
+
+  const setToolArgs = useCallback(
+    (args: string | null): void => {
+      applyParams('tools', {
+        tool: route.params['tool'] ?? null,
+        filter: route.params['filter'] ?? null,
+        args,
+      });
     },
     [applyParams, route],
   );
@@ -348,8 +368,10 @@ const App: React.FC = () => {
           <ToolWorkbench
             initialTool={route.params['tool'] ?? null}
             initialFilter={route.params['filter'] ?? null}
+            initialArgs={route.params['args'] ?? null}
             onToolSelect={setTool}
             onFilterChange={setToolFilter}
+            onArgsChange={setToolArgs}
           />
         )}
         {activeTab === 'repo-groups' && (

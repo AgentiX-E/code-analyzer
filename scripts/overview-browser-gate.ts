@@ -988,6 +988,8 @@ export async function runOverviewBrowserGate(
     let toolsDocumented = false;
     let toolSelectionInUrl = false;
     let toolFilterInUrl = false;
+    let toolArgsInUrl = false;
+    let toolRecipeReset = false;
     for (let index = 0; index < TAB_LANDMARKS.length; index += 1) {
       const entry = TAB_LANDMARKS[index]!;
       const nth = `.tab-nav button:nth-of-type(${String(index + 1)})`;
@@ -1398,6 +1400,64 @@ export async function runOverviewBrowserGate(
             toolFilterInUrl = false;
           }
         }
+        // **The tool call recipe is a link too**: typing JSON arguments writes `args` beside the picked tool
+        // without running the tool, and Reset arguments drops `args` in place.
+        const typedArgs = await evaluate<boolean>(
+          chrome.cdp,
+          sessionId,
+          `(() => {
+            const box = document.querySelector('.tool-workbench__args');
+            const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')?.set;
+            if (!box || !setter) return false;
+            setter.call(box, '{"query":"landing"}');
+            box.dispatchEvent(new Event('input', { bubbles: true }));
+            return true;
+          })()`,
+        );
+        if (typedArgs) {
+          try {
+            await waitUntil(
+              chrome.cdp,
+              sessionId,
+              "location.hash === '#/tools?tool=cross_repo_search&args=%7B%22query%22%3A%22landing%22%7D' && Boolean(document.querySelector('.tool-workbench__recipe')) && document.querySelector('.tool-workbench__result') === null && document.querySelector('.tool-workbench__history') === null",
+              'the tool recipe in the address bar without running the tool',
+            );
+            toolArgsInUrl = true;
+            if (options.screenshotDir !== undefined) {
+              await evaluate<boolean>(
+                chrome.cdp,
+                sessionId,
+                "(() => { document.querySelector('.tool-workbench__recipe')?.scrollIntoView({ block: 'center' }); return true; })()",
+              );
+              const file = join(options.screenshotDir, 'tools-args-recipe.png');
+              await captureScreenshot(chrome.cdp, sessionId, file);
+              screenshots.push(file);
+            }
+            const reset = await evaluate<boolean>(
+              chrome.cdp,
+              sessionId,
+              `(() => {
+                const button = [...document.querySelectorAll('.tool-workbench__actions button')]
+                  .find((candidate) => candidate.textContent === 'Reset arguments');
+                if (!button) return false;
+                button.click();
+                return true;
+              })()`,
+            );
+            if (reset) {
+              await waitUntil(
+                chrome.cdp,
+                sessionId,
+                "location.hash === '#/tools?tool=cross_repo_search' && document.querySelector('.tool-workbench__recipe') === null && document.querySelector('.tool-workbench__args')?.value === '{}'",
+                'reset arguments dropped the recipe from the address bar',
+              );
+              toolRecipeReset = true;
+            }
+          } catch {
+            toolArgsInUrl = false;
+            toolRecipeReset = false;
+          }
+        }
       }
       if (entry.label === 'Telemetry') {
         // The panel reads `GET /api/v1/telemetry/snapshot` on mount and draws the server's recorded runs.
@@ -1476,6 +1536,8 @@ export async function runOverviewBrowserGate(
     checks['tool-catalog-live'] = toolsDocumented;
     checks['tool-selection-in-url'] = toolSelectionInUrl;
     checks['tool-filter-in-url'] = toolFilterInUrl;
+    checks['tool-args-in-url'] = toolArgsInUrl;
+    checks['tool-recipe-reset'] = toolRecipeReset;
     checks['ask-console-live'] = askDocumented;
     checks['ask-question-in-url'] = askQuestionInUrl;
     checks['ask-answer-live'] = askAnswerLive;
@@ -1721,6 +1783,7 @@ export async function runOverviewBrowserGate(
     let deepLinkOverviewFilter = false;
     let deepLinkToolFilter = false;
     let deepLinkGraphNode = false;
+    let deepLinkToolArgs = false;
     await chrome.cdp.send(
       'Page.navigate',
       { url: `${fixture.origin}/?deep=1#/dead-code` },
@@ -2040,6 +2103,37 @@ export async function runOverviewBrowserGate(
       sessionId,
       "location.hash === '#/graph?project=landing&node=landing-order-service' && document.title === 'Graph · Code Analyzer'",
     );
+    // **A tool call recipe is a link**: a fresh document at `#/tools?tool=search_graph&filter=search&args=...`
+    // opens the runner with the catalog narrowed, the JSON arguments written and no tool run — the reader
+    // presses Run tool.
+    await chrome.cdp.send(
+      'Page.navigate',
+      {
+        url: `${fixture.origin}/?deep=15#/tools?tool=search_graph&filter=search&args=%7B%22query%22%3A%22order%22%7D`,
+      },
+      sessionId,
+    );
+    await waitUntil(
+      chrome.cdp,
+      sessionId,
+      "document.querySelector('.tab-nav button.active')?.textContent === 'Tools' && document.querySelector('.tool-workbench__search')?.value === 'search' && document.querySelector('.tool-workbench__runner h3')?.textContent === 'search_graph' && document.querySelector('.tool-workbench__args')?.value === '{\"query\":\"order\"}' && Boolean(document.querySelector('.tool-workbench__recipe')) && document.querySelector('.tool-workbench__result') === null && document.querySelector('.tool-workbench__history') === null",
+      'deep link opened Tools with the linked recipe written without running a tool',
+    );
+    if (options.screenshotDir !== undefined) {
+      await evaluate<boolean>(
+        chrome.cdp,
+        sessionId,
+        "(() => { document.querySelector('.tool-workbench__recipe')?.scrollIntoView({ block: 'center' }); return true; })()",
+      );
+      const file = join(options.screenshotDir, 'tools-args-linked.png');
+      await captureScreenshot(chrome.cdp, sessionId, file);
+      screenshots.push(file);
+    }
+    deepLinkToolArgs = await evaluate<boolean>(
+      chrome.cdp,
+      sessionId,
+      "location.hash === '#/tools?tool=search_graph&filter=search&args=%7B%22query%22%3A%22order%22%7D' && document.title === 'Tools · Code Analyzer'",
+    );
     await chrome.cdp.send('Page.navigate', { url: `${fixture.origin}/` }, sessionId);
     await waitUntil(
       chrome.cdp,
@@ -2066,6 +2160,7 @@ export async function runOverviewBrowserGate(
     checks['graph-node-in-url'] = graphNodeInUrl;
     checks['graph-node-ask-door'] = graphNodeAskDoor;
     checks['deep-link-graph-node'] = deepLinkGraphNode;
+    checks['deep-link-tool-args'] = deepLinkToolArgs;
 
     // Phone width: the header wraps, the hero stacks in one column, the tiles stack, nothing overflows.
     await chrome.cdp.send(

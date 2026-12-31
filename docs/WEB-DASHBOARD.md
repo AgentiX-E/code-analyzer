@@ -29,29 +29,30 @@ the Ask tab with the question already written in the composer.
 
 The address bar names the open view — the tab and the parameters that narrow it. Each tab reads only its own keys:
 
-| Address                                                    | Opens                                                                                |
-| ---------------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| `/` or `#/overview`                                        | the Overview (an empty or unknown hash is the Overview)                              |
-| `#/overview?filter=kotlin`                                 | the Overview with the capability filter written and the map narrowed to the match    |
-| `#/dead-code`                                              | the Dead Code tab (`#dead-code` parses the same)                                     |
-| `#/dead-code?lang=java`                                    | the Dead Code record already narrowed to Java                                        |
-| `#/ask?q=How+is+the+session+token+parsed%3F`               | the Ask tab with that question in the composer                                       |
-| `#/ask?q=where+is+the+token%3F&scope=workspace&evidence=1` | Ask with the question written and both switches already on (a citation opens Search) |
-| `#/search?q=createOrder&type=function`                     | Search with the box and the type filter already set                                  |
-| `#/search?q=order`                                         | Search with the query typed and every type                                           |
-| `#/telemetry?name=mcp.tool&attr=tool&value=inspect_file`   | Telemetry with the filter row already filled                                         |
-| `#/pr-review?severity=high`                                | PR Review with the High chip pressed and its findings                                |
-| `#/hitl-review?task=hitl-queued`                           | HITL Review with that review task selected                                           |
-| `#/tools?tool=cross_repo_search`                           | the Tool Workbench with that tool selected in its runner                             |
-| `#/tools?filter=search`                                    | the Tool Workbench with the catalog filter written (no tool run)                     |
-| `#/graph?project=landing`                                  | the Graph scoped to that indexed repository (`Whole graph` widens back)              |
-| `#/graph?project=landing&node=landing-order-service`       | the Graph with that node inspected (the node stays drawn; no tool call is run)       |
-| `#/cross-repo?q=order`                                     | Cross-Repo with that question in the search box (the reader still presses Search)    |
-| `#/repo-groups?group=landing-group`                        | Repo Groups with that repository group selected                                      |
+| Address                                                                        | Opens                                                                                |
+| ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------ |
+| `/` or `#/overview`                                                            | the Overview (an empty or unknown hash is the Overview)                              |
+| `#/overview?filter=kotlin`                                                     | the Overview with the capability filter written and the map narrowed to the match    |
+| `#/dead-code`                                                                  | the Dead Code tab (`#dead-code` parses the same)                                     |
+| `#/dead-code?lang=java`                                                        | the Dead Code record already narrowed to Java                                        |
+| `#/ask?q=How+is+the+session+token+parsed%3F`                                   | the Ask tab with that question in the composer                                       |
+| `#/ask?q=where+is+the+token%3F&scope=workspace&evidence=1`                     | Ask with the question written and both switches already on (a citation opens Search) |
+| `#/search?q=createOrder&type=function`                                         | Search with the box and the type filter already set                                  |
+| `#/search?q=order`                                                             | Search with the query typed and every type                                           |
+| `#/telemetry?name=mcp.tool&attr=tool&value=inspect_file`                       | Telemetry with the filter row already filled                                         |
+| `#/pr-review?severity=high`                                                    | PR Review with the High chip pressed and its findings                                |
+| `#/hitl-review?task=hitl-queued`                                               | HITL Review with that review task selected                                           |
+| `#/tools?tool=cross_repo_search`                                               | the Tool Workbench with that tool selected in its runner                             |
+| `#/tools?filter=search`                                                        | the Tool Workbench with the catalog filter written (no tool run)                     |
+| `#/tools?tool=search_graph&filter=search&args=%7B%22query%22%3A%22order%22%7D` | the Tool Workbench with that tool, catalog filter and JSON recipe (no tool run)      |
+| `#/graph?project=landing`                                                      | the Graph scoped to that indexed repository (`Whole graph` widens back)              |
+| `#/graph?project=landing&node=landing-order-service`                           | the Graph with that node inspected (the node stays drawn; no tool call is run)       |
+| `#/cross-repo?q=order`                                                         | Cross-Repo with that question in the search box (the reader still presses Search)    |
+| `#/repo-groups?group=landing-group`                                            | Repo Groups with that repository group selected                                      |
 
 `routing.ts` holds the pure half. A route is `{tab, params}`: one tab from the thirteen and the parameters that tab
 owns. **`TAB_PARAMS` is the one table both directions read** — `ask: q, scope, evidence`, `search: q, type`,
-`graph: project, node`, `dead-code: lang`, `hitl-review: task`, `tools: tool, filter`, `overview: filter`, `cross-repo: q`,
+`graph: project, node`, `dead-code: lang`, `hitl-review: task`, `tools: tool, filter, args`, `overview: filter`, `cross-repo: q`,
 `repo-groups: group`, `telemetry: name, attr, value`, `pr-review: severity`, every other tab none — so
 a tab cannot read a key the hash never writes or write a key it never reads. `parseRoute` reads a hash, keeps only the
 tab's own keys and drops a blank value;
@@ -68,7 +69,7 @@ may also carry a question (Ask) or a query (Search): typing text that matches no
 `AskPanel` (`onParamsChange`: the question and its two switches, `scope=workspace` and `evidence=1`),
 `DeadCodePanel` (`onLanguageChange`), `TelemetryPanel` (`onFiltersChange`, the whole name/key/value row as one value),
 `PRReviewPanel` (`onSeverityChange`, an unknown value normalising to `all`), `HitlReviewPanel` (`onTaskSelect`),
-`ToolWorkbench` (`onToolSelect`, `onFilterChange`), `OverviewPanel` (`onFilterChange`), `GraphExplorer`
+`ToolWorkbench` (`onToolSelect`, `onFilterChange`, `onArgsChange`), `OverviewPanel` (`onFilterChange`), `GraphExplorer`
 (`onProjectChange`, `onNodeSelect`, `onAskNode`, `onSearchNode`), `CrossRepoDashboard` (`onQueryChange`) and
 `RepoGroupManager` (`onGroupSelect`) take their initial
 state as a prop and report a change to the shell; the shell rebuilds the tab's own parameters with
@@ -85,7 +86,10 @@ parameter in place. **The two filters are links too**: typing in the Overview's 
 `#/overview?filter=<text>` and clearing drops it back to `#/overview`; typing in the Tool Workbench's catalog filter
 writes `filter` beside the picked `tool` (`#/tools?tool=<name>&filter=<text>`), and picking a tool keeps the filter
 while clearing the filter keeps the picked tool. A link at either one opens the same narrowed map or catalog, and a
-linked catalog filter **never runs a tool** — the reader presses Run tool. **A repository row in the Overview is a
+linked catalog filter **never runs a tool** — the reader presses Run tool. **A tool call recipe is a link too**:
+editing the JSON arguments writes `args` beside `tool` and `filter` (`#/tools?tool=<name>&args=<json>`), resetting
+or switching tools drops `args` in place, and a linked recipe fills the runner and shows a recipe notice **without
+running a tool** — the reader presses Run tool. Run history and the tool's reply stay local session state. **A repository row in the Overview is a
 door**: clicking it navigates to the Graph with `project`
 carried in the hash (`#/graph?project=landing`), and the scoped panel's `Whole graph` button reports `null` so the
 shell drops the parameter in place (`#/graph`). A citation in an Ask answer is a door: its button reports the

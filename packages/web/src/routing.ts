@@ -6,7 +6,8 @@
 // selected in the Tool Workbench, the capability filter of the Overview, the repository the Graph is scoped to and
 // the node inspected in it, the name/attribute/value row of Telemetry, the severity chips of PR Review, the
 // cross-repository question and
-// the repository group selected in Repo Groups — from `window.location.hash`, writes every navigation back as a
+// the repository group selected in Repo Groups, and the JSON recipe of the tool selected in Tools — from
+// `window.location.hash`, writes every navigation back as a
 // history entry, and a reload or a shared link opens the same view narrowed the same way. The route is a hash, so
 // one static bundle is served from any path without a server rewrite, and Back/Forward move between visited views
 // the way they move between pages.
@@ -37,7 +38,7 @@ export const TAB_PARAMS: Readonly<Record<Tab, readonly string[]>> = {
   'pr-review': ['severity'],
   ask: ['q', 'scope', 'evidence'],
   'dead-code': ['lang'],
-  tools: ['tool', 'filter'],
+  tools: ['tool', 'filter', 'args'],
   'repo-groups': ['group'],
   'hitl-review': ['task'],
   telemetry: ['name', 'attr', 'value'],
@@ -89,10 +90,10 @@ export function buildParams(
  * filter, `lang` on Dead Code is the language,
  * `project` and `node` on Graph are the repository it is scoped to and the node inspected in it, `task` on HITL
  * Review is the selected review task,
- * `tool` and `filter` on Tools are the selected tool and the catalog filter, `filter` on Overview is the
- * capability filter, `q` on Cross-Repo is the question across repositories, `group` on Repo
- * Groups is the selected repository group, `name`/`attr`/`value` on Telemetry are the filter row, `severity` on
- * PR Review is the severity chip; a blank value is no value and a key
+ * `tool`, `filter` and `args` on Tools are the selected tool, the catalog filter and the JSON recipe that tool
+ * would be run with, `filter` on Overview is the capability filter, `q` on Cross-Repo is the question across
+ * repositories, `group` on Repo Groups is the selected repository group, `name`/`attr`/`value` on Telemetry are
+ * the filter row, `severity` on PR Review is the severity chip; a blank value is no value and a key
  * belonging to another tab is dropped. `#/ask?q=…` and `#ask?q=…` parse the same.
  */
 export function parseRoute(hash: string): Route {

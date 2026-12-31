@@ -2595,6 +2595,16 @@ body {
   letter-spacing: 0.05em;
 }
 
+.tool-workbench__recipe {
+  background: var(--accent-muted);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-sm);
+  color: var(--text-primary);
+  font-size: 0.76rem;
+  margin: 0.55rem 0;
+  padding: 0.4rem 0.6rem;
+}
+
 .tool-workbench__label {
   color: var(--text-secondary);
   font-size: 0.78rem;

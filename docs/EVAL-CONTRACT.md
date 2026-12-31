@@ -38891,3 +38891,56 @@ conditional on W3 failure counts that no committed artifact yet carries) and W9 
 scope family, 4–6 weeks) stay open; the four `PART` rows stay `PART` with §444.5.
 
 **6. Cost.** ¥0 — no LLM call, no model call; the gate's fixture registry answers `/api/v1/tools/call` in memory.
+
+### 456 R-388 (2027-01-01): a tool call recipe is a link — `args` on the Tools route
+
+**1. What was built.** The route table learns one key on an existing tab: `TAB_PARAMS['tools'] = ['tool', 'filter', 'args']`
+(`packages/web/src/routing.ts`), so `#/tools?tool=search_graph&filter=search&args=%7B%22query%22%3A%22order%22%7D`
+parses to its declared keys, a blank value or a foreign key is dropped, values decode, `buildParams` keeps the three
+keys in declared order and `formatRoute` writes them back — the round trip is exact. `App.tsx` rewrites the recipe in
+place through `setToolArgs`, which keeps `tool` and `filter`; `setTool` starts a fresh recipe (drops `args`) when a
+different tool is picked, and `setToolFilter` keeps `args`. `ToolWorkbench.tsx` takes `initialArgs` and
+`onArgsChange`, follows a new link into the textarea while clearing the previous reply, reports every edit to the
+shell with a blank recipe normalised to `null`, and shows a `.tool-workbench__recipe` notice while a non-default
+recipe is present (`styles.css`). **A linked recipe never runs a tool** — no effect calls `callTool`; the reader
+presses Run tool. A `lastLink` ref distinguishes an external link from the reader's own edits so typing (including
+clearing to blank, which the shell drops from the hash) never snaps the textarea back to `{}`.
+
+**2. Why the omission was revisited.** R-386 classified the workbench's argument text as "a draft, not a view", and
+R-387 closed the same kind of omission on the graph's selected node. That distinction did not hold: the pair
+`(tool, args)` is the reproducible recipe of a tool call — the unit an operator shares with a colleague to replay an
+investigation — while the five-entry run history and the server's reply are genuinely local session state. Giving
+`args` a key makes the last editable part of an investigation shareable, with the same guarantee as every other
+link in this series: it describes a view and never spends a tool or model call. Keeping `args` out of the address
+bar on tool switch is deliberate, because one tool's recipe is not another tool's recipe.
+
+**3. Cases.** 5 new tests (web suite **24 files / 459 tests**, 100 % statements, functions and lines, 99.8 % branches
+on the web package's aggregate report): `routing` 11 (parse / blank / foreign-key / decode / build / format /
+round-trip of `args` folded into the existing cases), `tool-workbench` 19 from 15 (a linked recipe opens without
+running a tool and shows the notice; every edit reports, a blank recipe reports `null` and never snaps back;
+a new linked recipe clears the previous result; picking a tool or resetting arguments clears the recipe), `App` 42
+from 41 (`/#/tools?tool=search_code&filter=search&args=...` opens with the recipe written and no result, an edit
+keeps `tool` and `filter`, clearing the filter keeps `args`, picking another tool or resetting arguments drops
+`args` in place with no `pushState`). The landing browser gate (`scripts/overview-browser-gate.ts`) is now
+**79/79** checks with three new ones — `tool-args-in-url` (typing JSON writes `args` beside `tool`, shows the
+recipe notice and runs no tool), `tool-recipe-reset` (Reset arguments drops `args` in place) and
+`deep-link-tool-args` (`/?deep=15#/tools?tool=search_graph&filter=search&args=...` opens the runner with the
+catalog narrowed, the arguments filled and no reply) — and two new screenshots `tools-args-recipe.png` and
+`tools-args-linked.png` (25 screenshots), zero console errors, zero external requests. The E2E
+`the-landing-screen-holds-up-in-a-real-browser` asserts all three and the twenty-five screenshots. The register
+gains **row 213** (story 4, `O`, `DONE (§456)`) and rows 198 / 203 / 207 / 209 / 212 carry the R-388 sentence
+and the current counts; §7 is recounted from the table (213 rows / 209 DONE / 4 PART / 190 O / 23 P / 0 C /
+213 E2E / 213 unit); `docs/capability-register.html` is regenerated (213 capabilities).
+
+**4. CI.** Triggered on this round's push: CI, Coverage Gate, CodeQL, OpenSSF Scorecard, Docker Build & Publish,
+Security Audit, Benchmark Regression, Performance Benchmarks, Evaluation, Documentation CI, Release Drafter (VS Code
+Extension CI is path-filtered out).
+
+**5. Deviations and open items.** The recipe is the arguments text verbatim, not a validated JSON schema preview;
+validation still happens when the reader presses Run tool, and an invalid recipe is shareable so a reader can see
+exactly what failed. The canvas's zoom and pan, run history and the server reply stay local; the repository rows
+still show no language column because `list_projects` reports none. W8 (¥25 diagnostic draw, conditional on W3
+failure counts that no committed artifact yet carries) and W9 (host pilot, ≥ 40 distinct tasks per scope family,
+4–6 weeks) stay open; the four `PART` rows stay `PART` with §444.5.
+
+**6. Cost.** ¥0 — no LLM call, no model call; the gate's fixture registry answers `/api/v1/tools/call` in memory.

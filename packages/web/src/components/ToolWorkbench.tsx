@@ -46,30 +46,50 @@ export interface ToolWorkbenchProps {
   onToolSelect?: (name: string) => void;
   /** Called when the reader changes the catalog filter, so the shell can write it into the address bar. */
   onFilterChange?: (filter: string) => void;
+  /** The JSON argument recipe a link names, or null for a bare or default recipe. */
+  initialArgs?: string | null;
+  /** Called when the reader edits or resets the arguments; null means the default empty recipe. */
+  onArgsChange?: (args: string | null) => void;
 }
 
 const ToolWorkbench: React.FC<ToolWorkbenchProps> = ({
   initialTool,
   initialFilter = null,
+  initialArgs = null,
   onToolSelect,
   onFilterChange,
+  onArgsChange,
 }) => {
   const { data: tools, loading, error, byCategory, refetch } = useToolList();
   const [query, setQuery] = useState(initialFilter ?? '');
   const [selectedName, setSelectedName] = useState<string | null>(initialTool ?? null);
-  const [argsText, setArgsText] = useState('{}');
+  const [argsText, setArgsText] = useState(initialArgs ?? '{}');
   const [running, setRunning] = useState(false);
   const [result, setResult] = useState<ToolCallResponse | null>(null);
   const [callError, setCallError] = useState<string | null>(null);
   const [history, setHistory] = useState<RunEntry[]>([]);
   const nextId = useRef(1);
+  // The last tool and recipe that came from a link or was reported to the shell. Comparing against it lets a new
+  // link replace the selection and textarea while the reader's own edits — including a blank recipe the shell
+  // drops — are never echoed back and never snap the text to `{}` mid-edit.
+  const lastLink = useRef<{ tool: string | null; args: string | null }>({
+    tool: initialTool ?? null,
+    args: initialArgs,
+  });
 
+  // **A link can carry a tool call recipe**: a new tool or `args` in the address bar selects the runner, fills
+  // the textarea and clears the previous reply. **A linked recipe never runs a tool** — no effect calls
+  // `callTool`; the reader presses Run tool.
   useEffect(() => {
-    setSelectedName(initialTool ?? null);
-    setArgsText('{}');
+    const tool = initialTool ?? null;
+    const args = initialArgs;
+    if (tool === lastLink.current.tool && args === lastLink.current.args) return;
+    lastLink.current = { tool, args };
+    setSelectedName(tool);
+    setArgsText(args ?? '{}');
     setResult(null);
     setCallError(null);
-  }, [initialTool]);
+  }, [initialTool, initialArgs]);
 
   // **A link can narrow the catalog too**: the box initialises from the filter a link names and follows a new
   // one; typing reports the text and the shell writes it back in place. **A linked filter narrows the catalog and
@@ -92,12 +112,27 @@ const ToolWorkbench: React.FC<ToolWorkbenchProps> = ({
   const visible = tools.filter((tool) => matches(tool.name, tool.description));
   const selected = visible.find((tool) => tool.name === selectedName) ?? visible[0] ?? null;
 
+  // **One tool, one recipe**: picking another tool starts from `{}` and its shell callback drops `args` from the
+  // link, so a tool's arguments are never silently reused by a different tool.
   const selectTool = (name: string) => {
     setSelectedName(name);
     setArgsText('{}');
     setResult(null);
     setCallError(null);
     onToolSelect?.(name);
+  };
+
+  const editArgs = (next: string) => {
+    setArgsText(next);
+    const reported = next.trim() === '' ? null : next;
+    lastLink.current = { ...lastLink.current, args: reported };
+    onArgsChange?.(reported);
+  };
+
+  const resetArgs = () => {
+    setArgsText('{}');
+    lastLink.current = { ...lastLink.current, args: null };
+    onArgsChange?.(null);
   };
 
   const record = (entry: Omit<RunEntry, 'id'>) => {
@@ -216,6 +251,12 @@ const ToolWorkbench: React.FC<ToolWorkbenchProps> = ({
                 <h3>{selected.name}</h3>
                 <p className="tool-workbench__desc">{selected.description}</p>
                 <p className="tool-workbench__meta">category: {selected.category}</p>
+                {argsText.trim() !== '' && argsText.trim() !== '{}' && (
+                  <p className="tool-workbench__recipe">
+                    Recipe is in the address bar — sharing this link opens the tool and its
+                    arguments without running it.
+                  </p>
+                )}
 
                 <label className="tool-workbench__label" htmlFor="tool-workbench-args">
                   Arguments (JSON object)
@@ -227,7 +268,7 @@ const ToolWorkbench: React.FC<ToolWorkbenchProps> = ({
                   rows={6}
                   spellCheck={false}
                   value={argsText}
-                  onChange={(event) => setArgsText(event.target.value)}
+                  onChange={(event) => editArgs(event.target.value)}
                 />
                 <div className="tool-workbench__actions">
                   <button
@@ -240,7 +281,7 @@ const ToolWorkbench: React.FC<ToolWorkbenchProps> = ({
                   >
                     {running ? 'Running…' : 'Run tool'}
                   </button>
-                  <button type="button" className="btn-secondary" onClick={() => setArgsText('{}')}>
+                  <button type="button" className="btn-secondary" onClick={resetArgs}>
                     Reset arguments
                   </button>
                 </div>

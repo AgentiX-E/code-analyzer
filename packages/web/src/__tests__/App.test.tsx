@@ -1071,6 +1071,73 @@ describe('App Integration', () => {
     }
   });
 
+  it('reads a linked tool recipe, keeps the other keys on every edit and writes in place', async () => {
+    const tools = [
+      { name: 'search_code', description: 'Search code', category: 'search' },
+      { name: 'trace_call_path', description: 'Trace calls', category: 'graph' },
+      { name: 'verify_fsm', description: 'Verify a machine', category: 'formal' },
+    ];
+    vi.mocked(useToolList).mockReturnValue({
+      data: tools,
+      loading: false,
+      error: null,
+      byCategory: { search: [tools[0]!], graph: [tools[1]!], formal: [tools[2]!] },
+      refetch: vi.fn(),
+    });
+    try {
+      window.history.replaceState(
+        null,
+        '',
+        '/#/tools?tool=search_code&filter=search&args=%7B%22query%22%3A%22order%22%7D',
+      );
+      const replace = vi.spyOn(window.history, 'replaceState');
+      const push = vi.spyOn(window.history, 'pushState');
+      try {
+        const { default: App } = await import('../App');
+        render(<App />);
+        const args = screen.getByLabelText('Tool arguments (JSON)');
+        expect(args).toHaveValue('{"query":"order"}');
+        expect(screen.getByRole('heading', { name: 'search_code' })).toBeInTheDocument();
+        expect(screen.getByLabelText('Search tools')).toHaveValue('search');
+        expect(screen.queryByTestId('tool-result')).not.toBeInTheDocument();
+
+        fireEvent.change(args, { target: { value: '{"query":"billing"}' } });
+        expect(window.location.hash).toBe(
+          '#/tools?tool=search_code&filter=search&args=%7B%22query%22%3A%22billing%22%7D',
+        );
+        expect(args).toHaveValue('{"query":"billing"}');
+
+        fireEvent.change(screen.getByLabelText('Search tools'), { target: { value: '' } });
+        expect(window.location.hash).toBe(
+          '#/tools?tool=search_code&args=%7B%22query%22%3A%22billing%22%7D',
+        );
+
+        fireEvent.click(screen.getByRole('button', { name: /^verify_fsm/ }));
+        expect(window.location.hash).toBe('#/tools?tool=verify_fsm');
+        expect(args).toHaveValue('{}');
+
+        fireEvent.change(args, { target: { value: '{"depth":2}' } });
+        expect(window.location.hash).toBe('#/tools?tool=verify_fsm&args=%7B%22depth%22%3A2%7D');
+        fireEvent.click(screen.getByRole('button', { name: 'Reset arguments' }));
+        expect(window.location.hash).toBe('#/tools?tool=verify_fsm');
+        expect(args).toHaveValue('{}');
+        expect(push).not.toHaveBeenCalled();
+        expect(replace).toHaveBeenCalledTimes(5);
+      } finally {
+        replace.mockRestore();
+        push.mockRestore();
+      }
+    } finally {
+      vi.mocked(useToolList).mockReturnValue({
+        data: [],
+        loading: false,
+        error: null,
+        byCategory: {},
+        refetch: vi.fn(),
+      });
+    }
+  });
+
   it('reads a linked graph node, keeps the scope when the selection changes and writes in place', async () => {
     vi.mocked(useGraphStats).mockReturnValue({
       data: { nodes: 0, edges: 0, files: 0 },
