@@ -1,0 +1,34 @@
+// @code-analyzer/core — telemetry semantic convention names
+//
+// Every span, metric and event name the library emits lives here, so the instrument that records a
+// signal and the test that pins it name the same constant. Metric names are unqualified: the port
+// applies the `code_analyzer.` prefix once, in `qualifyMetricName`.
+
+/** Span names. */
+export const SPAN_NAMES = Object.freeze({
+  pipelineRun: 'pipeline.run',
+  pipelinePhase: 'pipeline.phase',
+});
+
+/** Metric names, relative to the `code_analyzer.` namespace. */
+export const METRIC_NAMES = Object.freeze({
+  pipelineDuration: 'pipeline.duration',
+  pipelinePhaseDuration: 'pipeline.phase.duration',
+  pipelineGraphNodes: 'pipeline.graph.nodes',
+  pipelineGraphEdges: 'pipeline.graph.edges',
+  hooksInvocations: 'hooks.invocations',
+  hooksErrors: 'hooks.errors',
+  hooksDuration: 'hooks.duration',
+  llmValidationFailures: 'llm.validation.failures',
+  llmValidationRepairs: 'llm.validation.repairs',
+});
+
+/** Event (structured log) names. */
+export const EVENT_NAMES = Object.freeze({
+  pipelinePhaseFailed: 'pipeline.phase.failed',
+  hookFailed: 'hook.failed',
+  hookTimeout: 'hook.timeout',
+  hookSlow: 'hook.slow',
+  llmValidationFailed: 'llm.validation.failed',
+  llmValidationRepaired: 'llm.validation.repaired',
+});

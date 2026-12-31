@@ -1,6 +1,8 @@
 // @code-analyzer/shared — Public API
 
 export * from './types/graph.js';
+export * from './types/telemetry.js';
+export * from './types/pipeline-hooks.js';
 export * from './types/capture-tags.js';
 export * from './types/review-coordination.js';
 export * from './types/cross-repo-coordination.js';

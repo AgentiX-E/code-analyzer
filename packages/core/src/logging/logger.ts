@@ -36,6 +36,10 @@ export interface LoggerOptions {
   filters?: LogFilter[];
   /** Custom transports. */
   transports?: LogTransport[];
+  /** Correlation source read per emitted entry; absent means no `trace_id`/`span_id` fields. */
+  traceContext?: () => { traceId?: string; spanId?: string } | undefined;
+  /** Observer called for every accepted entry (e.g. a telemetry bridge forwarding structured logs). */
+  onEntry?: (entry: LogEntry) => void;
 }
 
 /**
@@ -115,6 +119,8 @@ export class LoggerImpl implements Logger {
   private formatFn: (entry: LogEntry) => string;
   private filters: LogFilter[];
   private transports: LogTransport[];
+  private readonly traceContext?: () => { traceId?: string; spanId?: string } | undefined;
+  private readonly onEntry?: (entry: LogEntry) => void;
   private closed = false;
 
   constructor(
@@ -127,6 +133,8 @@ export class LoggerImpl implements Logger {
     if (options.filters) {
       this.filters.push(...options.filters);
     }
+    this.traceContext = options.traceContext;
+    this.onEntry = options.onEntry;
 
     const format = options.format ?? 'pretty';
     this.formatFn = format === 'json' ? formatJson : formatPretty;
@@ -202,12 +210,26 @@ export class LoggerImpl implements Logger {
     const allowed = this.filters.every((f) => f(entry));
     if (!allowed) return;
 
+    if (this.traceContext) {
+      const context = this.traceContext();
+      if (context?.traceId !== undefined) entry.trace_id = context.traceId;
+      if (context?.spanId !== undefined) entry.span_id = context.spanId;
+    }
+
     const formatted = this.formatFn(entry);
     for (const transport of this.transports) {
       try {
         transport.write(formatted, entry);
       } catch {
         // Silently ignore transport errors to prevent cascading failures
+      }
+    }
+
+    if (this.onEntry) {
+      try {
+        this.onEntry(entry);
+      } catch {
+        // An observer must never break logging
       }
     }
   }

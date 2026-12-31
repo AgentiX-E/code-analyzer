@@ -2,6 +2,8 @@
 // These types form the foundation of the entire platform.
 // All other packages depend on these type definitions.
 
+import type { Telemetry, TelemetryConfig } from './telemetry.js';
+
 // ---------------------------------------------------------------------------
 // Node Labels — Every entity in the knowledge graph has exactly one label
 // ---------------------------------------------------------------------------
@@ -281,6 +283,8 @@ export interface PipelineContext {
   graph?: KnowledgeGraph;
   metadata?: ProjectMetadata;
   typeRegistry?: unknown;
+  /** Run-scoped telemetry set by the pipeline orchestrator; absent when telemetry is off. */
+  telemetry?: Telemetry;
 }
 
 // ---------------------------------------------------------------------------
@@ -803,6 +807,8 @@ export interface CodeAnalyzerConfig {
     keepTests: boolean;
     keepInternal: boolean;
   };
+  /** Opt-in observability configuration; defaults to off when absent. */
+  telemetry?: TelemetryConfig;
 }
 
 // ---------------------------------------------------------------------------

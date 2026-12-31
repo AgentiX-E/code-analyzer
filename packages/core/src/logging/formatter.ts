@@ -11,6 +11,10 @@ export interface LogEntry {
   level: LogLevel;
   component: string;
   message: string;
+  /** W3C trace id of the span that was active when the entry was written, when known. */
+  trace_id?: string;
+  /** Span id of the span that was active when the entry was written, when known. */
+  span_id?: string;
   data?: Record<string, unknown>;
   error?: {
     name: string;

@@ -364,7 +364,7 @@ describe('every module a package compiles is reachable from an entry its manifes
       // arithmetic over a `PipelineResult` and an `InMemoryGraphStore`, and it lived in the MCP tool that needed it
       // first - which meant the CLI could only index a checkout by depending on the server package, and its image
       // carried a graph server and a transport to answer one question about one directory.
-      analyzer: 93,
+      analyzer: 94,
       // **16 since §211 / R-205**, which added `commands/formal-annotate.ts`: the `formal annotate` CLI surface that
       // renders the R-203 delivery as GitHub Checks/PR annotations, the second runnable surface over the same bundle.
       // It is exported from the CLI entry because a command anyone can invoke is a product surface, not a test-only
@@ -383,7 +383,11 @@ describe('every module a package compiles is reachable from an entry its manifes
       // **22 since R-308**, which added `commands/hitl.ts`: the standalone `hitl open/annotate/feedback`
       // terminal client over the shared HITL HTTP client and the deterministic regeneration request.
       cli: 22,
-      core: 45,
+      // **56 since R-370**, which added the eleven modules of `telemetry/`: the vendor-neutral port,
+      // its attribute rules, Noop/Recording/Core implementations, the factory, env parsing, the semantic
+      // convention constants and the structural OTEL bridge. They are modules because the port must be
+      // testable without a host SDK and each rule (dimensions, caps, reserved prefixes) is enforced once.
+      core: 56,
       // **31 since iteration 177**, which added `cache/incremental-index-coordinator.ts`: the decision layer that makes
       // the three existing incremental engines reachable from the indexing lifecycle (capability #30). It is a module
       // rather than a branch inside the MCP tool because the decision is pure and must be testable without a pipeline —
@@ -683,7 +687,10 @@ describe('every module a package compiles is reachable from an entry its manifes
       // **16 since R-309**, which added `http/rate-limit.ts`: the shared `Retry-After` parser, bounded
       // exponential backoff with downward jitter, and request pacer used by the LLM transport and the
       // embedding client. (15 was R-308.)
-      shared: 16,
+      // **18 since R-370**, which added `types/telemetry.ts` and `types/pipeline-hooks.ts`: the port
+      // and observer contracts both `core` (plugin interface) and `analyzer` (orchestrator) name, in the
+      // shared layer because `core` may not import `analyzer`.
+      shared: 18,
       vscode: 16,
       // **24 since R-300**, which added `backends/process.ts`: the process-level external checker
       // adapter speaking `code-analyzer/backend-protocol/1` with timeout/refusal mapping. (23 was

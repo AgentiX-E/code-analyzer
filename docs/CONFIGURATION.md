@@ -169,34 +169,37 @@ belong to the MCP server, the review pipeline and the embedding backends; [confi
 
 All environment variables use the `CODE_ANALYZER_` prefix:
 
-| Variable                             | Type      | Config Path           | Description                                                                                                                             |
-| ------------------------------------ | --------- | --------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| `CODE_ANALYZER_PROJECT_ID`           | `string`  | `projectId`           | Project identifier                                                                                                                      |
-| `CODE_ANALYZER_ROOT_PATH`            | `string`  | `rootPath`            | Project root directory                                                                                                                  |
-| `CODE_ANALYZER_LANGUAGE`             | `string`  | `language`            | Primary programming language                                                                                                            |
-| `CODE_ANALYZER_MAX_FILE_SIZE`        | `number`  | `maxFileSize`         | Max file size in bytes                                                                                                                  |
-| `CODE_ANALYZER_MAX_FILES`            | `number`  | `maxFiles`            | Max files to process                                                                                                                    |
-| `CODE_ANALYZER_PARSE_WORKERS`        | `number`  | `parseWorkers`        | Worker thread count                                                                                                                     |
-| `CODE_ANALYZER_CACHE_DIR`            | `string`  | `cacheDir`            | Cache directory path                                                                                                                    |
-| `CODE_ANALYZER_MCP_NAME`             | `string`  | `mcp.name`            | MCP server name                                                                                                                         |
-| `CODE_ANALYZER_MCP_VERSION`          | `string`  | `mcp.version`         | MCP server version                                                                                                                      |
-| `CODE_ANALYZER_MCP_TOOL_PROFILE`     | `string`  | `mcp.toolProfile`     | Tool profile (`all`, `analysis`, `scout`)                                                                                               |
-| `CODE_ANALYZER_MCP_MAX_RESULTS`      | `number`  | `mcp.maxResults`      | Max results per tool call                                                                                                               |
-| `CODE_ANALYZER_MCP_ENABLE_STREAMING` | `boolean` | `mcp.enableStreaming` | Enable SSE streaming                                                                                                                    |
-| `CODE_ANALYZER_MCP_ENABLE_RESOURCES` | `boolean` | `mcp.enableResources` | Enable resources                                                                                                                        |
-| `CODE_ANALYZER_MCP_ENABLE_PROMPTS`   | `boolean` | `mcp.enablePrompts`   | Enable prompts                                                                                                                          |
-| `CODE_ANALYZER_REVIEW_ENABLED`       | `boolean` | `review.enabled`      | Enable review                                                                                                                           |
-| `CODE_ANALYZER_REVIEW_MAX_COMMENTS`  | `number`  | `review.maxComments`  | Max review comments                                                                                                                     |
-| `CODE_ANALYZER_REVIEW_TEMPERATURE`   | `number`  | —                     | `--agent` sampling temperature 0-2 (default 0.1; a malformed value is ignored)                                                          |
-| `CODE_ANALYZER_EMISSION_PROFILE`     | `string`  | —                     | `review pr` emission profile (`shipped`, `defects`, `focused`, `local`, `corroborated`); `--emission` wins; an unknown value is ignored |
-| `CODE_ANALYZER_EMISSION_BUDGET`      | `number`  | —                     | Budget within the chosen emission profile, a whole number 1-64; `--emission-budget` wins; an unreadable value is ignored                |
-| `CODE_ANALYZER_EMBED_ENABLED`        | `boolean` | `embed.enabled`       | Enable embeddings                                                                                                                       |
-| `CODE_ANALYZER_EMBED_MODEL`          | `string`  | `embed.model`         | Embedding model                                                                                                                         |
-| `CODE_ANALYZER_EMBED_BATCH_SIZE`     | `number`  | `embed.batchSize`     | Embedding batch size                                                                                                                    |
-| `CODE_ANALYZER_EMBED_DIMENSIONS`     | `number`  | `embed.dimensions`    | Embedding dimensions                                                                                                                    |
-| `CODE_ANALYZER_PRUNER_ENABLED`       | `boolean` | `pruner.enabled`      | Enable pruner                                                                                                                           |
-| `CODE_ANALYZER_PRUNER_KEEP_TESTS`    | `boolean` | `pruner.keepTests`    | Keep test symbols                                                                                                                       |
-| `CODE_ANALYZER_PRUNER_KEEP_INTERNAL` | `boolean` | `pruner.keepInternal` | Keep internal symbols                                                                                                                   |
+| Variable                                    | Type      | Config Path           | Description                                                                                                                             |
+| ------------------------------------------- | --------- | --------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `CODE_ANALYZER_PROJECT_ID`                  | `string`  | `projectId`           | Project identifier                                                                                                                      |
+| `CODE_ANALYZER_ROOT_PATH`                   | `string`  | `rootPath`            | Project root directory                                                                                                                  |
+| `CODE_ANALYZER_LANGUAGE`                    | `string`  | `language`            | Primary programming language                                                                                                            |
+| `CODE_ANALYZER_MAX_FILE_SIZE`               | `number`  | `maxFileSize`         | Max file size in bytes                                                                                                                  |
+| `CODE_ANALYZER_MAX_FILES`                   | `number`  | `maxFiles`            | Max files to process                                                                                                                    |
+| `CODE_ANALYZER_PARSE_WORKERS`               | `number`  | `parseWorkers`        | Worker thread count                                                                                                                     |
+| `CODE_ANALYZER_CACHE_DIR`                   | `string`  | `cacheDir`            | Cache directory path                                                                                                                    |
+| `CODE_ANALYZER_MCP_NAME`                    | `string`  | `mcp.name`            | MCP server name                                                                                                                         |
+| `CODE_ANALYZER_MCP_VERSION`                 | `string`  | `mcp.version`         | MCP server version                                                                                                                      |
+| `CODE_ANALYZER_MCP_TOOL_PROFILE`            | `string`  | `mcp.toolProfile`     | Tool profile (`all`, `analysis`, `scout`)                                                                                               |
+| `CODE_ANALYZER_MCP_MAX_RESULTS`             | `number`  | `mcp.maxResults`      | Max results per tool call                                                                                                               |
+| `CODE_ANALYZER_MCP_ENABLE_STREAMING`        | `boolean` | `mcp.enableStreaming` | Enable SSE streaming                                                                                                                    |
+| `CODE_ANALYZER_MCP_ENABLE_RESOURCES`        | `boolean` | `mcp.enableResources` | Enable resources                                                                                                                        |
+| `CODE_ANALYZER_MCP_ENABLE_PROMPTS`          | `boolean` | `mcp.enablePrompts`   | Enable prompts                                                                                                                          |
+| `CODE_ANALYZER_REVIEW_ENABLED`              | `boolean` | `review.enabled`      | Enable review                                                                                                                           |
+| `CODE_ANALYZER_REVIEW_MAX_COMMENTS`         | `number`  | `review.maxComments`  | Max review comments                                                                                                                     |
+| `CODE_ANALYZER_REVIEW_TEMPERATURE`          | `number`  | —                     | `--agent` sampling temperature 0-2 (default 0.1; a malformed value is ignored)                                                          |
+| `CODE_ANALYZER_EMISSION_PROFILE`            | `string`  | —                     | `review pr` emission profile (`shipped`, `defects`, `focused`, `local`, `corroborated`); `--emission` wins; an unknown value is ignored |
+| `CODE_ANALYZER_EMISSION_BUDGET`             | `number`  | —                     | Budget within the chosen emission profile, a whole number 1-64; `--emission-budget` wins; an unreadable value is ignored                |
+| `CODE_ANALYZER_EMBED_ENABLED`               | `boolean` | `embed.enabled`       | Enable embeddings                                                                                                                       |
+| `CODE_ANALYZER_EMBED_MODEL`                 | `string`  | `embed.model`         | Embedding model                                                                                                                         |
+| `CODE_ANALYZER_EMBED_BATCH_SIZE`            | `number`  | `embed.batchSize`     | Embedding batch size                                                                                                                    |
+| `CODE_ANALYZER_EMBED_DIMENSIONS`            | `number`  | `embed.dimensions`    | Embedding dimensions                                                                                                                    |
+| `CODE_ANALYZER_PRUNER_ENABLED`              | `boolean` | `pruner.enabled`      | Enable pruner                                                                                                                           |
+| `CODE_ANALYZER_PRUNER_KEEP_TESTS`           | `boolean` | `pruner.keepTests`    | Keep test symbols                                                                                                                       |
+| `CODE_ANALYZER_PRUNER_KEEP_INTERNAL`        | `boolean` | `pruner.keepInternal` | Keep internal symbols                                                                                                                   |
+| `CODE_ANALYZER_TELEMETRY`                   | `string`  | —                     | Telemetry signals: `off` (default), `metrics`, `traces`, `logs`, `all`; any other value is warned and ignored                           |
+| `CODE_ANALYZER_TELEMETRY_ATTRIBUTES`        | `string`  | —                     | JSON object of host dimensions (e.g. `{"tenant.id":"acme","env":"prod"}`); invalid values are warned and ignored                        |
+| `CODE_ANALYZER_TELEMETRY_METRIC_DIMENSIONS` | `string`  | —                     | Comma-separated host dimension keys allowed on metric points (e.g. `tenant.id,env`)                                                     |
 
 ### Provider Rate Limits and Retries
 
@@ -368,6 +371,61 @@ R 0.4624 / F1 0.3810, Core-158 78 TP at P 0.3158 / R 0.4937 / F1 0.3852, generat
 | `CODE_ANALYZER_IGNORE_PATHS`     | Comma-separated directory names to ignore |
 
 Boolean values accept `"true"` or `"false"` (case-sensitive). Numeric values are coerced from strings automatically.
+
+### Telemetry
+
+Telemetry is **off by default** and vendor-neutral: the library owns the span, metric and event names and the
+attribute rules, while the host owns the OpenTelemetry SDK, the exporter and the pipeline. No
+`@opentelemetry/*` package is a dependency of any published package; the OTEL bridge accepts the host's tracer,
+meter and logger structurally (`createOtelTelemetry`).
+
+| Variable                                    | Type            | Default | Meaning                                                                                                                           |
+| ------------------------------------------- | --------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `CODE_ANALYZER_TELEMETRY`                   | `string`        | `off`   | Signals to emit: `off`, `metrics`, `traces`, `logs`, `all`. Any other value is reported once to stderr and ignored.               |
+| `CODE_ANALYZER_TELEMETRY_ATTRIBUTES`        | JSON object     | `{}`    | Host dimensions attached to spans and logs (and to metrics only when also allowlisted), e.g. `{"tenant.id":"acme","env":"prod"}`. |
+| `CODE_ANALYZER_TELEMETRY_METRIC_DIMENSIONS` | comma-separated | empty   | Host dimension keys allowed on metric points, e.g. `tenant.id,env`.                                                               |
+
+Rules enforced by the port rather than by convention:
+
+- **Precedence:** call site > scoped child (`telemetry.child(...)`) > host defaults > resource.
+- **Key syntax and reserved prefixes:** keys match `^[a-z][a-z0-9_.-]{0,63}$`; host attributes may not claim
+  the reserved prefixes `code_analyzer.`, `gen_ai.`, `mcp.`, `http.`, `error.`.
+- **Caps:** values truncate at 128 characters on metrics and 1024 on spans; at most 20 attributes per metric
+  point and 64 per span; overflow is dropped and counted in `diagnostics()` — never thrown.
+- **Forbidden metric keys:** `trace.id`, `span.id`, `finding.id`, `file.path`, `pr.number`, `user.id`,
+  `prompt`, `completion`, `gen_ai.input.messages`, `gen_ai.output.messages` are refused on metric points even
+  if allowlisted. They remain available on spans.
+- **Content capture:** off by default; when enabled, `gen_ai.input.messages` / `gen_ai.output.messages` are
+  truncated to 8 KB each after an optional host `redact` callback.
+- **W3C context:** `traceparent` is accepted at boundaries; code-analyzer never injects it into outbound LLM
+  requests.
+- **Results independence:** a telemetry setting never changes a result, digest, ranking or exit code.
+
+Programmatic configuration is primary:
+
+```ts
+import { createOtelTelemetry } from '@code-analyzer/core';
+
+const telemetry = createOtelTelemetry(
+  {
+    tracer: trace.getTracer('code-analyzer'),
+    meter: metrics.getMeter('code-analyzer'),
+    logger: logs.getLogger('code-analyzer'),
+  },
+  {
+    mode: 'all',
+    attributes: { 'tenant.id': 'acme', env: 'prod' },
+    metricDimensions: ['tenant.id', 'env'],
+  },
+);
+```
+
+**Query contract.** Because every metric point carries the allowed host dimensions, any OTLP backend can filter
+and group by them, e.g. PromQL through the Prometheus exporter's default `.` → `_` translation:
+
+```promql
+sum by (tenant_id) (code_analyzer_llm_tokens_total{kind="output",model="deepseek-chat"})
+```
 
 ---
 

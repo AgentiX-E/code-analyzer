@@ -64,6 +64,7 @@
     "gate:permissions": "node scripts/workflow-permission-gate.js",
     "gate:corpus": "node scripts/corpus-provenance-gate.js",
     "gate:targets": "node scripts/target-gate.mjs",
+    "gate:telemetry-deps": "node scripts/telemetry-deps-gate.mjs",
     "lint:update": "node scripts/lint-per-file.js --update",
     "coverage:exclusions": "node scripts/coverage-exclusions-gate.js",
     "docs:numbers": "node scripts/numbers-gate.js",
