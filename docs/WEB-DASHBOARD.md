@@ -71,6 +71,22 @@ its bare hash. A citation in an Ask answer is a door: its button reports the
 cited symbol name to the shell, which navigates to Search with that name already in the box
 (`#/search?q=parseSession`).
 
+### Overview first screen
+
+The Overview is the first thing a reader sees: the hero reads the server's own health, version, environment and six live
+tiles (nodes, call edges, files, MCP tools, tool categories, uptime — a value that has not arrived reads `—` with its
+reason, never `0`), six quick actions, an `Indexed repositories` section, the six capability lanes and the seven answer
+stages.
+
+- **Indexed repositories** lists every project `list_projects` reports: its name (the server's `name`, or the
+  `projectId` when it sends none), its status pill, a bar that is its share of the largest index, and its node /
+  call-edge / file counts. While the list is still reading, unavailable, or empty the section says so; an empty graph
+  offers `Open Dashboard →` instead of drawing zeros.
+- **The six lanes are a filterable map.** The `Filter capabilities` box narrows the lanes to the promises that contain
+  the typed text (case-insensitively), carries only the matching lines and prints `n of 6 lanes · m of 24 promises`. A
+  query that matches nothing names the text and offers `Clear the filter`. The filter is the panel's own narrowing, not
+  a route: the address bar keeps naming the Overview and clearing the box restores all six lanes.
+
 ### 1. Graph Explorer
 
 Interactive force-directed visualization of the knowledge graph.
@@ -240,13 +256,14 @@ The client handles `NetworkError` and `ApiError` with typed error classes and pr
 
 ## Hooks
 
-| Hook            | Purpose                     | Type                   |
-| --------------- | --------------------------- | ---------------------- |
-| `useApiHealth`  | Monitor server health       | Polling (30s interval) |
-| `useToolList`   | List available MCP tools    | Fetch-on-mount         |
-| `useGraphStats` | Get graph index statistics  | Fetch-on-mount         |
-| `useSearch`     | Debounced code search       | Debounced (300ms)      |
-| `useAnalyze`    | Trigger repository analysis | On-demand action       |
+| Hook             | Purpose                                | Type                   |
+| ---------------- | -------------------------------------- | ---------------------- |
+| `useApiHealth`   | Monitor server health                  | Polling (30s interval) |
+| `useToolList`    | List available MCP tools               | Fetch-on-mount         |
+| `useGraphStats`  | Get graph index statistics             | Fetch-on-mount         |
+| `useProjectList` | List indexed projects and their counts | Fetch-on-mount         |
+| `useSearch`      | Debounced code search                  | Debounced (300ms)      |
+| `useAnalyze`     | Trigger repository analysis            | On-demand action       |
 
 ## Styling
 

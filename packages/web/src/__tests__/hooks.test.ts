@@ -686,3 +686,83 @@ describe('hook edge branches', () => {
     expect(mockFetch).not.toHaveBeenCalled();
   });
 });
+
+// ---------------------------------------------------------------------------
+// useProjectList
+// ---------------------------------------------------------------------------
+
+describe('useProjectList', () => {
+  it('reads the indexed projects from list_projects', async () => {
+    mockFetch.mockResolvedValueOnce({
+      ok: true,
+      json: () =>
+        Promise.resolve({
+          content: [
+            {
+              type: 'text',
+              text: JSON.stringify({
+                items: [
+                  {
+                    projectId: 'landing',
+                    nodeCount: 12,
+                    edgeCount: 19,
+                    fileCount: 3,
+                    status: 'ready',
+                  },
+                ],
+                total: 1,
+                returned: 1,
+                hasMore: false,
+              }),
+            },
+          ],
+        }),
+    });
+
+    const { useProjectList } = await import('../hooks/useProjectList.js');
+    const { result } = renderHook(() => useProjectList());
+
+    await waitFor(() => {
+      expect(result.current.loading).toBe(false);
+    });
+
+    expect(requestBody(0).tool).toBe('list_projects');
+    expect(result.current.data).toHaveLength(1);
+    expect(result.current.data[0]).toMatchObject({
+      id: 'landing',
+      name: 'landing',
+      nodeCount: 12,
+      edgeCount: 19,
+      fileCount: 3,
+      status: 'ready',
+    });
+    expect(result.current.error).toBeNull();
+  });
+
+  it('reports a failed project list and refetches on request', async () => {
+    mockFetch.mockRejectedValueOnce(new Error('Failed'));
+
+    const { useProjectList } = await import('../hooks/useProjectList.js');
+    const { result } = renderHook(() => useProjectList());
+
+    await waitFor(() => {
+      expect(result.current.loading).toBe(false);
+    });
+
+    expect(result.current.error).toBe('Failed');
+    expect(result.current.data).toEqual([]);
+
+    mockFetch.mockResolvedValueOnce({
+      ok: true,
+      json: () =>
+        Promise.resolve({ content: [{ type: 'text', text: JSON.stringify({ items: [] }) }] }),
+    });
+    act(() => {
+      result.current.refetch();
+    });
+    await waitFor(() => {
+      expect(result.current.error).toBeNull();
+    });
+    expect(result.current.data).toEqual([]);
+  });
+});

@@ -755,7 +755,10 @@ describe('every module a package compiles is reachable from an entry its manifes
       // **38 since R-377**, which added `routing.ts` (the address bar as a view: a hash parses to a tab and, on Ask,
       // a question; a route formats back; a tab names the browser title) on top of R-376's `commands.ts`,
       // `sample-questions.ts` and `components/CommandPalette.tsx`.
-      web: 38,
+      // **39 since R-383 / §451**, which added `hooks/useProjectList.ts`: the reader behind the Overview's Indexed
+      // repositories section, a module so `list_projects`'s fetch / error / refetch shape is testable without rendering
+      // the panel.
+      web: 39,
     });
   });
 

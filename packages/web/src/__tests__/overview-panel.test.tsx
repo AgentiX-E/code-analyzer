@@ -8,23 +8,35 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import OverviewPanel from '../components/OverviewPanel';
 import { CAPABILITY_LANES, PIPELINE_STAGES, QUICK_ACTIONS } from '../overview';
-import { formatCount, formatUptime, serverState, type ServerState } from '../overview';
+import {
+  filterCapabilityLanes,
+  formatCount,
+  formatUptime,
+  projectRows,
+  serverState,
+  type ServerState,
+} from '../overview';
 import { TAB_LABELS, TAB_ORDER, type Tab } from '../tabs';
 
-import type { HealthResponse, ToolInfo } from '../api/client';
+import type { HealthResponse, ProjectInfo, ToolInfo } from '../api/client';
 import type { UseApiHealthResult } from '../hooks/useApiHealth';
 import type { UseGraphStatsResult } from '../hooks/useGraphStats';
+import type { UseProjectListResult } from '../hooks/useProjectList';
 import type { UseToolListResult } from '../hooks/useToolList';
 
-const { useApiHealthMock, useGraphStatsMock, useToolListMock } = vi.hoisted(() => ({
-  useApiHealthMock: vi.fn(),
-  useGraphStatsMock: vi.fn(),
-  useToolListMock: vi.fn(),
-}));
+const { useApiHealthMock, useGraphStatsMock, useProjectListMock, useToolListMock } = vi.hoisted(
+  () => ({
+    useApiHealthMock: vi.fn(),
+    useGraphStatsMock: vi.fn(),
+    useProjectListMock: vi.fn(),
+    useToolListMock: vi.fn(),
+  }),
+);
 
 vi.mock('../hooks', () => ({
   useApiHealth: useApiHealthMock,
   useGraphStats: useGraphStatsMock,
+  useProjectList: useProjectListMock,
   useToolList: useToolListMock,
 }));
 
@@ -72,10 +84,39 @@ const TOOLS_OK: UseToolListResult = {
   refetch: vi.fn(),
 };
 
+const PROJECTS: ProjectInfo[] = [
+  {
+    id: 'alpha',
+    name: 'Alpha',
+    path: '/repos/alpha',
+    status: 'ready',
+    nodeCount: 300,
+    edgeCount: 450,
+    fileCount: 30,
+  },
+  {
+    id: 'beta',
+    name: 'Beta',
+    path: '/repos/beta',
+    status: 'ready',
+    nodeCount: 100,
+    edgeCount: 150,
+    fileCount: 10,
+  },
+];
+
+const PROJECTS_OK: UseProjectListResult = {
+  data: PROJECTS,
+  loading: false,
+  error: null,
+  refetch: vi.fn(),
+};
+
 beforeEach(() => {
   vi.clearAllMocks();
   useApiHealthMock.mockReturnValue(HEALTH_OK);
   useGraphStatsMock.mockReturnValue(STATS_OK);
+  useProjectListMock.mockReturnValue(PROJECTS_OK);
   useToolListMock.mockReturnValue(TOOLS_OK);
 });
 
@@ -232,6 +273,93 @@ describe('the Overview first screen', () => {
     // The lanes stay clickable when the server is not answering.
     expect(screen.getAllByRole('button').length).toBeGreaterThan(0);
   });
+
+  it('narrows the six lanes to the capabilities that match, and clears back to all six', () => {
+    renderPanel();
+    const input = screen.getByLabelText('Filter capabilities');
+    expect(screen.getByText('6 of 6 lanes · 24 of 24 promises')).toBeInTheDocument();
+
+    fireEvent.change(input, { target: { value: 'kotlin' } });
+    expect(screen.getByRole('heading', { name: 'Right about my language' })).toBeInTheDocument();
+    expect(
+      screen.queryByRole('heading', { name: 'Review a pull request' }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByText('A name in a type position is a dependency (Java, Python, Kotlin)'),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText('A Kotlin parameter type resolves the call across files'),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText('A Groovy property access or a GString interpolation is a real call edge'),
+    ).not.toBeInTheDocument();
+    expect(screen.getByText('1 of 6 lanes · 2 of 24 promises')).toBeInTheDocument();
+
+    fireEvent.change(input, { target: { value: '' } });
+    expect(screen.getAllByRole('heading', { level: 4 })).toHaveLength(6);
+    expect(screen.getByText('6 of 6 lanes · 24 of 24 promises')).toBeInTheDocument();
+  });
+
+  it('says when no capability matches and clears the filter from the empty state', () => {
+    renderPanel();
+    const input = screen.getByLabelText('Filter capabilities');
+    fireEvent.change(input, { target: { value: '  zzzz  ' } });
+    expect(screen.queryAllByRole('heading', { level: 4 })).toHaveLength(0);
+    expect(screen.getByText('No capability in the six lanes matches “zzzz”.')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Clear the filter' }));
+    expect(screen.getAllByRole('heading', { level: 4 })).toHaveLength(6);
+    expect(input).toHaveValue('');
+  });
+
+  it('lists the indexed repositories with counts and a bar that is their share of the largest index', () => {
+    renderPanel();
+    expect(screen.getByRole('heading', { name: 'Indexed repositories' })).toBeInTheDocument();
+    expect(screen.getByText('Alpha')).toBeInTheDocument();
+    expect(screen.getByText('Beta')).toBeInTheDocument();
+    const alphaBar = screen.getByRole('img', { name: 'Alpha: 300 nodes' });
+    const betaBar = screen.getByRole('img', { name: 'Beta: 100 nodes' });
+    expect((alphaBar.firstElementChild as HTMLElement).style.width).toBe('100%');
+    expect((betaBar.firstElementChild as HTMLElement).style.width).toBe('33%');
+    expect(screen.getByText('300 nodes')).toBeInTheDocument();
+    expect(screen.getByText('450 call edges')).toBeInTheDocument();
+    expect(screen.getByText('30 files')).toBeInTheDocument();
+    expect(screen.getByText('100 nodes')).toBeInTheDocument();
+    expect(screen.getByText('10 files')).toBeInTheDocument();
+  });
+
+  it('says the project list is still reading, unavailable, or empty rather than drawing a zero', () => {
+    useProjectListMock.mockReturnValue({
+      data: [],
+      loading: true,
+      error: null,
+      refetch: vi.fn(),
+    });
+    const first = render(<OverviewPanel onNavigate={vi.fn()} />);
+    expect(screen.getByText('Reading the indexed projects…')).toBeInTheDocument();
+    first.unmount();
+
+    useProjectListMock.mockReturnValue({
+      data: [],
+      loading: false,
+      error: 'list_projects failed',
+      refetch: vi.fn(),
+    });
+    const second = render(<OverviewPanel onNavigate={vi.fn()} />);
+    expect(screen.getByText('The project list is unavailable right now.')).toBeInTheDocument();
+    second.unmount();
+
+    const navigated: Tab[] = [];
+    useProjectListMock.mockReturnValue({
+      data: [],
+      loading: false,
+      error: null,
+      refetch: vi.fn(),
+    });
+    render(<OverviewPanel onNavigate={(tab) => navigated.push(tab)} />);
+    expect(screen.getByText('No repository is indexed yet.')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Open Dashboard →' }));
+    expect(navigated).toEqual(['dashboard']);
+  });
 });
 
 describe('the Overview helpers', () => {
@@ -265,6 +393,37 @@ describe('the Overview helpers', () => {
     ['no payload and not loading', null, false, null, 'offline'],
   ])('maps %s', (_name, data, loading, error, expected) => {
     expect(serverState(data, loading, error)).toBe(expected);
+  });
+
+  it('filters capability lanes by capability text, keeping declaration order', () => {
+    expect(filterCapabilityLanes('')).toHaveLength(6);
+    expect(filterCapabilityLanes('   ')).toHaveLength(6);
+    const kotlin = filterCapabilityLanes('KOTLIN');
+    expect(kotlin).toHaveLength(1);
+    expect(kotlin[0]?.lane.title).toBe('Right about my language');
+    expect(kotlin[0]?.capabilities).toHaveLength(2);
+    expect(filterCapabilityLanes('nothing-at-all')).toEqual([]);
+  });
+
+  it('sizes each project bar against the largest index and tolerates a project without counts', () => {
+    expect(projectRows([])).toEqual([]);
+    const rows = projectRows([
+      { id: 'a', name: 'A', path: '', status: 'ready', nodeCount: 300 },
+      { id: 'b', name: 'B', path: '', status: 'ready', nodeCount: 100 },
+      { id: 'c', name: 'C', path: '', status: 'ready' },
+    ]);
+    expect(rows.map((row) => row.share)).toEqual([100, 33, 0]);
+    expect(rows[2]).toEqual({
+      id: 'c',
+      name: 'C',
+      status: 'ready',
+      nodes: 0,
+      edges: 0,
+      files: 0,
+      share: 0,
+    });
+    // Nothing counted yet: no project claims a share of zero nodes.
+    expect(projectRows([{ id: 'z', name: 'Z', path: '', status: 'ready' }])[0]?.share).toBe(0);
   });
 
   it('keeps the tab table ordered from the first screen and labels every tab', () => {

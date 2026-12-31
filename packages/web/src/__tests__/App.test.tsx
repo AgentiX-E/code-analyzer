@@ -30,6 +30,12 @@ vi.mock('../hooks', () => ({
     error: null,
     refetch: vi.fn(),
   })),
+  useProjectList: vi.fn(() => ({
+    data: [],
+    loading: false,
+    error: null,
+    refetch: vi.fn(),
+  })),
   useAnalyze: vi.fn(() => ({
     data: null,
     loading: false,

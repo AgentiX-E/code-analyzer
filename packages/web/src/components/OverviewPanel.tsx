@@ -1,19 +1,22 @@
 // @code-analyzer/web — the Overview panel: the product's first screen
 //
-// Six lanes (the user stories the register is grouped by), the live numbers the server reports, the pipeline an
-// answer travels, and one click to every tab that does the work. **The numbers are the server's own**: health comes
-// from `/api/v1/health` through `useApiHealth`, counts from `index_status` / `list_projects` through `useGraphStats`,
-// and the tool count from `/api/v1/tools/list` through `useToolList`. A value that has not arrived renders as `—`
-// with its reason, never as `0`: zero is a number the store can report and "not read yet" is not that number.
-import React from 'react';
+// Six lanes (the user stories the register is grouped by), the repositories the graph is holding, the live numbers
+// the server reports, the pipeline an answer travels, and one click to every tab that does the work. **The numbers
+// are the server's own**: health comes from `/api/v1/health` through `useApiHealth`, counts from `index_status` /
+// `list_projects` through `useGraphStats`, the project list from `useProjectList`, and the tool count from
+// `/api/v1/tools/list` through `useToolList`. A value that has not arrived renders as `—` with its reason, never as
+// `0`: zero is a number the store can report and "not read yet" is not that number.
+import React, { useState } from 'react';
 
-import { useApiHealth, useGraphStats, useToolList } from '../hooks';
+import { useApiHealth, useGraphStats, useProjectList, useToolList } from '../hooks';
 import {
   CAPABILITY_LANES,
   PIPELINE_STAGES,
   QUICK_ACTIONS,
+  filterCapabilityLanes,
   formatCount,
   formatUptime,
+  projectRows,
   serverState,
   type ServerState,
 } from '../overview';
@@ -43,13 +46,26 @@ interface LiveTile {
 const OverviewPanel: React.FC<OverviewPanelProps> = ({ onNavigate }) => {
   const health = useApiHealth(15_000);
   const stats = useGraphStats();
+  const projects = useProjectList();
   const tools = useToolList();
+  const [filter, setFilter] = useState('');
 
   const state = serverState(health.data, health.loading, health.error);
   const healthData = health.data;
   const statsData = stats.data;
   const toolsData = tools.data;
   const categoryCount = Object.keys(tools.byCategory).length;
+
+  // **The filter is a narrowing of the map, not a destination**: the address bar still names the Overview, and
+  // clearing the box (or the empty state's button) puts all six lanes back.
+  const lanes = filterCapabilityLanes(filter);
+  const totalCapabilities = CAPABILITY_LANES.reduce(
+    (count, lane) => count + lane.capabilities.length,
+    0,
+  );
+  const matchedCapabilities = lanes.reduce((count, entry) => count + entry.capabilities.length, 0);
+  const projectList = projectRows(projects.data);
+  const trimmedFilter = filter.trim();
 
   const statsHint = stats.loading
     ? 'reading the index…'
@@ -146,45 +162,117 @@ const OverviewPanel: React.FC<OverviewPanelProps> = ({ onNavigate }) => {
         </dl>
       </section>
 
+      <section className="overview-section" aria-labelledby="overview-projects-title">
+        <header className="overview-section__header">
+          <h3 id="overview-projects-title">Indexed repositories</h3>
+          <p>Every project the graph is holding right now, and how much of it there is.</p>
+        </header>
+        {projects.error !== null ? (
+          <p className="overview-projects__note">The project list is unavailable right now.</p>
+        ) : projects.loading ? (
+          <p className="overview-projects__note">Reading the indexed projects…</p>
+        ) : projectList.length === 0 ? (
+          <p className="overview-projects__note">
+            <span>No repository is indexed yet.</span>{' '}
+            <button
+              type="button"
+              className="overview-projects__open"
+              onClick={() => onNavigate('dashboard')}
+            >
+              Open Dashboard &rarr;
+            </button>
+          </p>
+        ) : (
+          <ul className="overview-projects" aria-label="Indexed repositories">
+            {projectList.map((project) => (
+              <li key={project.id} className="overview-project">
+                <div className="overview-project__head">
+                  <span className="overview-project__name">{project.name}</span>
+                  <span className="overview-project__status">{project.status}</span>
+                </div>
+                <div
+                  className="overview-project__bar"
+                  role="img"
+                  aria-label={`${project.name}: ${formatCount(project.nodes)} nodes`}
+                >
+                  <span
+                    className="overview-project__fill"
+                    style={{ width: `${String(project.share)}%` }}
+                  />
+                </div>
+                <div className="overview-project__counts">
+                  <span>{formatCount(project.nodes)} nodes</span>
+                  <span>{formatCount(project.edges)} call edges</span>
+                  <span>{formatCount(project.files)} files</span>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
       <section className="overview-section" aria-labelledby="overview-lanes-title">
         <header className="overview-section__header">
           <h3 id="overview-lanes-title">Six things you can ask it to do</h3>
           <p>Every lane opens the tab that does the work.</p>
         </header>
-        <div className="overview-lanes">
-          {CAPABILITY_LANES.map((lane) => (
-            <article key={lane.id} className="overview-lane">
-              <p className="overview-lane__ask">{lane.ask}</p>
-              <h4 className="overview-lane__title">{lane.title}</h4>
-              <ul className="overview-lane__capabilities">
-                {lane.capabilities.map((capability) => (
-                  <li key={capability}>{capability}</li>
-                ))}
-              </ul>
-              <footer className="overview-lane__footer">
-                <button
-                  type="button"
-                  className="overview-lane__open"
-                  onClick={() => onNavigate(lane.tab)}
-                >
-                  {lane.action} &rarr;
-                </button>
-                <div className="overview-lane__related">
-                  {lane.related.map((tab) => (
-                    <button
-                      key={tab}
-                      type="button"
-                      className="overview-chip"
-                      onClick={() => onNavigate(tab)}
-                    >
-                      {TAB_LABELS[tab]} &nearr;
-                    </button>
-                  ))}
-                </div>
-              </footer>
-            </article>
-          ))}
+        <div className="overview-filter">
+          <input
+            type="search"
+            className="overview-filter__input"
+            aria-label="Filter capabilities"
+            placeholder="Filter what it can do — a language, a surface, a question…"
+            value={filter}
+            onChange={(event) => setFilter(event.target.value)}
+          />
+          <span className="overview-filter__count" aria-live="polite">
+            {lanes.length} of {CAPABILITY_LANES.length} lanes · {matchedCapabilities} of{' '}
+            {totalCapabilities} promises
+          </span>
         </div>
+        {lanes.length === 0 ? (
+          <p className="overview-lanes__empty">
+            <span>No capability in the six lanes matches “{trimmedFilter}”.</span>{' '}
+            <button type="button" className="overview-lanes__clear" onClick={() => setFilter('')}>
+              Clear the filter
+            </button>
+          </p>
+        ) : (
+          <div className="overview-lanes">
+            {lanes.map(({ lane, capabilities }) => (
+              <article key={lane.id} className="overview-lane">
+                <p className="overview-lane__ask">{lane.ask}</p>
+                <h4 className="overview-lane__title">{lane.title}</h4>
+                <ul className="overview-lane__capabilities">
+                  {capabilities.map((capability) => (
+                    <li key={capability}>{capability}</li>
+                  ))}
+                </ul>
+                <footer className="overview-lane__footer">
+                  <button
+                    type="button"
+                    className="overview-lane__open"
+                    onClick={() => onNavigate(lane.tab)}
+                  >
+                    {lane.action} &rarr;
+                  </button>
+                  <div className="overview-lane__related">
+                    {lane.related.map((tab) => (
+                      <button
+                        key={tab}
+                        type="button"
+                        className="overview-chip"
+                        onClick={() => onNavigate(tab)}
+                      >
+                        {TAB_LABELS[tab]} &nearr;
+                      </button>
+                    ))}
+                  </div>
+                </footer>
+              </article>
+            ))}
+          </div>
+        )}
       </section>
 
       <section className="overview-section" aria-labelledby="overview-flow-title">

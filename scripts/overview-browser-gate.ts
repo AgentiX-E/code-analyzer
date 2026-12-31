@@ -679,6 +679,126 @@ export async function runOverviewBrowserGate(
       screenshots.push(file);
     }
 
+    // **The first screen answers back.** The repository section draws the fixture's own `list_projects` row with its
+    // share bar, and the capability filter narrows the six lanes to what matches, says so when nothing does, and
+    // clears from the empty state back to all six lanes.
+    let overviewProjectsLive = false;
+    try {
+      await waitUntil(
+        chrome.cdp,
+        sessionId,
+        "document.querySelectorAll('.overview-project').length === 1 && document.querySelector('.overview-project__name')?.textContent === 'landing'",
+        'indexed repositories section',
+      );
+      const projects = await evaluate<{
+        names: string[];
+        counts: string[];
+        width: string;
+        label: string;
+      }>(
+        chrome.cdp,
+        sessionId,
+        `(() => {
+          const row = document.querySelector('.overview-project');
+          const fill = row?.querySelector('.overview-project__fill');
+          const bar = row?.querySelector('.overview-project__bar');
+          return {
+            names: [...document.querySelectorAll('.overview-project__name')].map((element) => (element.textContent ?? '').trim()),
+            counts: [...(row?.querySelectorAll('.overview-project__counts span') ?? [])].map((element) => (element.textContent ?? '').trim()),
+            width: fill instanceof HTMLElement ? fill.style.width : '',
+            label: bar?.getAttribute('aria-label') ?? '',
+          };
+        })()`,
+      );
+      overviewProjectsLive =
+        projects.names.length === 1 &&
+        projects.names[0] === 'landing' &&
+        projects.counts.join('|') === '12 nodes|19 call edges|3 files' &&
+        projects.width === '100%' &&
+        projects.label === 'landing: 12 nodes';
+    } catch {
+      overviewProjectsLive = false;
+    }
+    checks['overview-indexed-projects'] = overviewProjectsLive;
+
+    const typeFilter = async (value: string): Promise<boolean> =>
+      evaluate<boolean>(
+        chrome.cdp,
+        sessionId,
+        `(() => {
+          const input = document.querySelector('.overview-filter__input');
+          const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
+          if (!input || !setter) return false;
+          setter.call(input, ${JSON.stringify(value)});
+          input.dispatchEvent(new Event('input', { bubbles: true }));
+          return true;
+        })()`,
+      );
+
+    await typeFilter('kotlin');
+    let overviewFilterLive = false;
+    try {
+      await waitUntil(
+        chrome.cdp,
+        sessionId,
+        "document.querySelectorAll('.overview-lane').length === 1 && document.querySelectorAll('.overview-lane__capabilities li').length === 2",
+        'capability filter narrowed to Kotlin',
+      );
+      const filtered = await evaluate<{ title: string; count: string }>(
+        chrome.cdp,
+        sessionId,
+        `(() => ({
+          title: (document.querySelector('.overview-lane__title')?.textContent ?? '').trim(),
+          count: (document.querySelector('.overview-filter__count')?.textContent ?? '').trim(),
+        }))()`,
+      );
+      overviewFilterLive =
+        filtered.title === 'Right about my language' &&
+        filtered.count === '1 of 6 lanes · 2 of 24 promises';
+      if (options.screenshotDir !== undefined) {
+        const file = join(options.screenshotDir, 'overview-filtered.png');
+        await captureScreenshot(chrome.cdp, sessionId, file);
+        screenshots.push(file);
+      }
+    } catch {
+      overviewFilterLive = false;
+    }
+    checks['overview-capability-filter'] = overviewFilterLive;
+
+    await typeFilter('zzzz');
+    let overviewFilterCleared = false;
+    try {
+      await waitUntil(
+        chrome.cdp,
+        sessionId,
+        "Boolean(document.querySelector('.overview-lanes__empty')) && document.querySelectorAll('.overview-lane').length === 0",
+        'capability filter empty state',
+      );
+      const emptyText = await evaluate<string>(
+        chrome.cdp,
+        sessionId,
+        "(document.querySelector('.overview-lanes__empty span')?.textContent ?? '').trim()",
+      );
+      await pointerClick(chrome.cdp, sessionId, '.overview-lanes__clear');
+      await waitUntil(
+        chrome.cdp,
+        sessionId,
+        "document.querySelectorAll('.overview-lane').length === 6 && document.querySelector('.overview-filter__input')?.value === ''",
+        'capability filter cleared back to six lanes',
+      );
+      const restored = await evaluate<string>(
+        chrome.cdp,
+        sessionId,
+        "(document.querySelector('.overview-filter__count')?.textContent ?? '').trim()",
+      );
+      overviewFilterCleared =
+        emptyText === 'No capability in the six lanes matches “zzzz”.' &&
+        restored === '6 of 6 lanes · 24 of 24 promises';
+    } catch {
+      overviewFilterCleared = false;
+    }
+    checks['overview-filter-empty-clears'] = overviewFilterCleared;
+
     // **One real pointer click to every tab and a landmark check for each panel**, then back to Overview.
     // The three panels wired in section 432 are driven, not merely drawn: the Cross-Repo search is typed and
     // submitted, the Repo Groups create form is filled and submitted against the fixture's in-memory store, and

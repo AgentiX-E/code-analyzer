@@ -4,7 +4,7 @@
 // grouped by), the pipeline an answer travels, and the live numbers the server reports. The copy is the product's
 // own description of what it does; **no measurement, corpus or benchmark number lives here**, so the product can
 // ship without carrying the evaluation side's vocabulary.
-import type { HealthResponse } from './api/client';
+import type { HealthResponse, ProjectInfo } from './api/client';
 import type { Tab } from './tabs';
 
 export interface CapabilityLane {
@@ -225,4 +225,64 @@ export function formatCount(value: number): string {
   const sign = rounded < 0 ? '-' : '';
   const digits = String(Math.abs(rounded));
   return sign + digits.replace(/\B(?=(\d{3})+(?!\d))/gu, ',');
+}
+
+/** One lane as a filter leaves it: the lane and only the capabilities that matched, in declaration order. */
+export interface MatchedLane {
+  readonly lane: CapabilityLane;
+  readonly capabilities: readonly string[];
+}
+
+/**
+ * The six lanes narrowed by what the reader typed into the first screen's filter.
+ *
+ * **A blank query returns every lane whole**, and a non-blank one survives only when at least one of its
+ * capabilities contains the text, case-insensitively, carrying only the lines that matched. A lane with nothing
+ * to show is dropped rather than drawn empty, so the count above the grid is the number of lanes on screen.
+ */
+export function filterCapabilityLanes(query: string): readonly MatchedLane[] {
+  const needle = query.trim().toLowerCase();
+  if (needle === '')
+    return CAPABILITY_LANES.map((lane) => ({ lane, capabilities: lane.capabilities }));
+  const matched: MatchedLane[] = [];
+  for (const lane of CAPABILITY_LANES) {
+    const capabilities = lane.capabilities.filter((capability) =>
+      capability.toLowerCase().includes(needle),
+    );
+    if (capabilities.length > 0) matched.push({ lane, capabilities });
+  }
+  return matched;
+}
+
+/** One indexed project as the first screen draws it, with a bar that is its share of the largest index. */
+export interface ProjectRow {
+  readonly id: string;
+  readonly name: string;
+  readonly status: string;
+  readonly nodes: number;
+  readonly edges: number;
+  readonly files: number;
+  /** Node share in whole percent against the largest project, 0–100; every bar is 0 when nothing is counted. */
+  readonly share: number;
+}
+
+/**
+ * The projects `list_projects` reports, each with counts the screen can print and a bar measured against the
+ * largest index in the list. A project the server reported without a count reads `0` in that column — the server
+ * sent no number, and the bar only claims what the counts say.
+ */
+export function projectRows(projects: readonly ProjectInfo[]): readonly ProjectRow[] {
+  const largest = projects.reduce((max, project) => Math.max(max, project.nodeCount ?? 0), 0);
+  return projects.map((project) => {
+    const nodes = project.nodeCount ?? 0;
+    return {
+      id: project.id,
+      name: project.name,
+      status: project.status,
+      nodes,
+      edges: project.edgeCount ?? 0,
+      files: project.fileCount ?? 0,
+      share: largest > 0 ? Math.round((nodes / largest) * 100) : 0,
+    };
+  });
 }

@@ -9,7 +9,10 @@
 // external requests. The Ask console is driven too: a typed question and both switches are written to the address
 // bar, the answer draws its citation, and a citation opens Search with the cited symbol typed. The Tool Workbench
 // lists every registered tool and the picked tool is a link: clicking a catalog row writes `#/tools?tool=<name>`,
-// and a fresh document at that hash opens the same runner and marks the same row current.
+// and a fresh document at that hash opens the same runner and marks the same row current. The first screen answers
+// back: the repository section draws the fixture's indexed project with its counts and share bar, the capability
+// filter narrows the six lanes to the promises that match (Kotlin leaves one lane and two promises), and the empty
+// state clears back to all six lanes.
 //
 // This drives the shipped browser gate against a real Chromium, the real server over a fixture registry and the
 // real same-origin auth proxy. A machine without Chromium reports skipped, never pass.
@@ -76,6 +79,9 @@ describe('the landing screen in a real browser', () => {
         'desktop-all-tabs-visible',
         'desktop-hero-columns',
         'no-horizontal-overflow-desktop',
+        'overview-indexed-projects',
+        'overview-capability-filter',
+        'overview-filter-empty-clears',
         'click-through-every-tab',
         'tour-returns-to-overview',
         'cross-repo-panel-live',
@@ -155,6 +161,7 @@ describe('the landing screen in a real browser', () => {
         'deep-link.png',
         'landing-desktop.png',
         'landing-phone.png',
+        'overview-filtered.png',
         'pr-review-filtered.png',
         'pr-review.png',
         'repo-groups.png',

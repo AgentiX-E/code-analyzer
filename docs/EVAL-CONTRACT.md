@@ -38579,3 +38579,60 @@ reports `runner_id 0` / zero steps on GitHub while its local verifiers pass.
 
 **6. Cost.** ¥0 — no LLM call, no tool call; the gate's fixture registry answers `tools/list` and never runs a tool
 from the link path.
+
+### 451 R-383 (2026-12-31): the first screen answers back — a live capability filter over the six lanes, and the repositories the graph is holding
+
+**1. What was built.** _Pure helpers (`packages/web/src/overview.ts`)._ `filterCapabilityLanes(query)` returns the six
+lanes narrowed by what the reader typed: a blank query returns every lane whole, a non-blank one survives only when at
+least one of its capabilities contains the text case-insensitively and carries only the matching lines, in declaration
+order; a lane left with nothing is dropped, so the count above the grid is what is on screen. `projectRows(projects)`
+turns each `list_projects` row into its counts and a whole-percent `share` of the largest index (`0` when nothing is
+counted, and a project the server reported without a count reads `0` in that column rather than a guessed number).
+`useProjectList` reads `list_projects` through the existing client and returns the same `{ data, loading, error, refetch }`
+shape as the other hooks.
+
+_Panel (`packages/web/src/components/OverviewPanel.tsx`)._ The lanes section gains a filter input
+(`aria-label="Filter capabilities"`), a live count (`n of 6 lanes · m of 24 promises`), and an empty state that names
+the trimmed text and offers `Clear the filter`; the filter is the panel's own narrowing, not a route, so the address
+bar still names the Overview and clearing the box or the button puts all six lanes back. A new `Indexed repositories`
+section draws each project the server reports — name (the server's `name` when it sends one, the `projectId` when it
+does not), status pill, a bar whose width is its share of the largest index (`role="img"`,
+`aria-label="<name>: <n> nodes"`), and node / call-edge / file counts — and says the list is still reading, unavailable
+or empty rather than drawing a zero; the empty state's `Open Dashboard →` button opens Dashboard. Every string is
+product copy: no measurement, corpus or benchmark vocabulary enters the panel.
+
+**2. Why the first screen answers back.** The first screen already named every capability and read the server's live
+totals; the reader's next two questions — _which_ of these promises is the one I came for, and _what exactly_ is indexed
+— had no answer there. The filter turns the six lanes from a page into a map a reader can interrogate (`kotlin` leaves
+one lane and its two promises), and the repository section shows what the totals are made of. Both are drawn from the
+product's own declarations and the server's own payloads.
+
+**3. Cases.** 8 new tests (web suite **24 files / 431 tests**, 100 % statements, branches, functions and lines):
+`overview-panel` 24 from 18 (a query narrows to one lane and two promises and clears back to all six with the count
+following; the empty state names the text and clears from its own button; the repository rows draw counts and a 100 % /
+33 % bar; the loading, unavailable and empty states say so without drawing a zero and the empty state opens Dashboard;
+the two pure helpers, including zero-node and missing-count rows), `hooks` 27 from 25 (`useProjectList` reads
+`list_projects`, reports a failure and refetches). The landing browser gate (`scripts/overview-browser-gate.ts`) is now
+**62/62** checks with three new ones — `overview-indexed-projects` (the fixture's `landing` row draws 12 nodes / 19 call
+edges / 3 files and a 100 % bar), `overview-capability-filter` (typing `kotlin` leaves one lane, two promises and
+`1 of 6 lanes · 2 of 24 promises`) and `overview-filter-empty-clears` (typing `zzzz` draws the empty state naming the
+text and its button restores six lanes and an empty box) — and a sixteenth screenshot `overview-filtered.png`, zero
+console errors, zero external requests; the E2E `the-landing-screen-holds-up-in-a-real-browser` asserts all three and
+the sixteen screenshots. The register gains **row 208** for the repository breakdown (story 3, `O`, `DONE (§451)`) and
+rows 198 / 203 / 207 carry the R-383 sentence and the current counts; §7 is recounted from the table (208 rows / 204
+DONE / 4 PART / 185 O / 23 P / 0 C / 208 E2E / 208 unit); `docs/capability-register.html` is regenerated (208
+capabilities, 381,615 bytes).
+
+**4. CI.** Triggered on this round's push: CI, Coverage Gate, CodeQL, OpenSSF Scorecard, Docker Build & Publish,
+Security Audit, Benchmark Regression, Performance Benchmarks, Evaluation, Documentation CI, Release Drafter (VS Code
+Extension CI is path-filtered out).
+
+**5. Deviations and open items.** The filter stays local (a transient narrowing, like the Tool Workbench's catalogue
+filter; a link that carried it would put a search box's keystrokes in history); the repository section shows no
+language column because `list_projects` reports none; a project without counts reads `0` in that column rather than a
+dash because the server did answer about the project; W8 (¥25 diagnostic draw, conditional on W3 failure counts that no
+committed artifact yet carries) and W9 (host pilot, ≥ 40 distinct tasks per scope family, 4–6 weeks) stay open; the
+four `PART` rows stay `PART` with §444.5; the docs repository's Documentation CI still reports `runner_id 0` / zero
+steps on GitHub while its local verifiers pass.
+
+**6. Cost.** ¥0 — no LLM call, no tool call; the gate's fixture registry answers `list_projects` with one project.
