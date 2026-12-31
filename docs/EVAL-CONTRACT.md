@@ -38236,3 +38236,48 @@ evidence that does not exist and no device is promoted on the strength of an arm
 `tree-sitter-c-sharp` move is verified locally (C# suites, loader tests, full coverage run) and in CI.
 
 **6. Cost.** ¥0 — no LLM call; every test is local and deterministic.
+
+### 445 R-377 (2026-12-31): the address bar is a view — deep-linked tabs and questions, Back/Forward and the tab title
+
+**1. What was built.** _Routing (`packages/web/src/routing.ts`)._ A route is `{ tab, question }` with
+`DEFAULT_ROUTE = { tab: 'overview', question: null }`. `parseRoute(hash)` strips the leading `#`, splits at the first
+`?`, trims leading and trailing slashes and accepts only a tab name from `TAB_LABELS`; an empty hash, an unknown name
+or a path with extra segments is the Overview. On Ask it reads `q` through `URLSearchParams` and treats a blank one as
+no question; on every other tab a `q` parameter is ignored. `formatRoute(route)` writes `#/<tab>` and appends
+`?q=…` only on Ask with a non-blank question, so `parseRoute(formatRoute(route))` is the route that was written.
+`routeTitle(tab)` names the browser tab `<Label> · Code Analyzer`.
+
+_Shell (`packages/web/src/App.tsx`)._ The first tab and pending question are read from the hash on mount;
+`hashchange` and `popstate` both re-read the hash, so Back, Forward and a hand-edited URL move the shell without a
+click. Every door — a navigation button, an Overview lane, the command palette — goes through one
+`navigate(tab, question)` which sets the route and pushes one history entry only when the hash differs from the
+current one (the question travels only on Ask). The open tab carries `aria-current="page"`, and `document.title`
+follows the active tab. `AskPanel` writes a deep-linked question into the composer through the same `initialQuestion`
+handoff the command palette uses, and reports back so the shell clears it.
+
+**2. The measurement.** No prompt, default, flag, floor or ranking moved; no LLM call (¥0). Boards unchanged: AACR
+P 0.4930 / R 0.3481 / F1 0.4081 vs floor 0.3739 and same-LLM competitor 0.2144; Martian all-173 P 0.4070 / R 0.4046 /
+F1 0.4058 (Core-158 P 0.3895 / R 0.4241 / F1 0.4061) vs 0.2591; EMSE 0.9827 vs 0.8671.
+
+**3. Cases.** 13 new tests: `routing` (8: empty/bare/unknown hashes, every tab with and without its slash, `q` only
+on Ask and a blank one dropped, percent/plus decoding, formatting, the round trip over all thirteen tabs and a
+reserved-character question, and the title) and `App.test.tsx` (5: initial hash opens and titles its tab, a
+deep-linked question reaches the composer, a tab click writes the hash and `aria-current` and a repeated click pushes
+no entry, `popstate`/`hashchange` move the shell, and unmount removes both listeners). Web suite: 24 files / 395
+tests, 100 % statements, branches, functions and lines. Browser gate: 41/41 checks with five new ones —
+`deep-link-opens-tab`, `deep-link-page-title`, `hash-syncs-on-tab-click`, `history-back-restores-tab`,
+`deep-link-prefills-question` — eleven screenshots (new `deep-link.png`), 0 console errors, 0 external requests; the
+landing E2E asserts all five checks and the eleven screenshots.
+
+**4. CI.** Triggered on this round's push: CI, Coverage Gate, CodeQL, OpenSSF Scorecard, Release Drafter; the
+remaining workflows follow the push's path filters.
+
+**5. Deviations and open items.** Hash routes rather than server-rewritten paths: one static bundle is served from
+any path (the same-origin proxy maps `/` to `index.html`) with no server change. A deep-linked `q` stays in the
+address bar after the composer receives it — the URL is the shareable view and the composer is the panel's state.
+Back from the first in-document entry leaves the document, which is browser behaviour and not tested. W8 (¥25
+diagnostic draw, conditional on W3 failure counts) and W9 (host pilot, ≥ 40 distinct tasks per scope family) stay
+open; the four PART rows stay PART with §444.5; the docs repository's Documentation CI still reports `runner_id 0` /
+zero steps on GitHub while its local verifiers pass.
+
+**6. Cost.** ¥0 — no LLM call; every test is local and deterministic.

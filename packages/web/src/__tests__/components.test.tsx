@@ -45,6 +45,8 @@ import { useApiHealth, useGraphStats, useAnalyze, useSearch } from '../hooks';
 
 beforeEach(() => {
   vi.clearAllMocks();
+  // The shell reads the address bar on mount, and jsdom keeps one URL across the tests in this file.
+  window.history.replaceState(null, '', '/');
 });
 
 // ---------------------------------------------------------------------------

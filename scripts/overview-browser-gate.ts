@@ -1002,6 +1002,96 @@ export async function runOverviewBrowserGate(
     checks['command-palette-opens-tab'] = paletteOpensTab;
     checks['command-palette-asks-question'] = paletteAsksQuestion;
 
+    // **The address bar is a view.** A fresh document loaded at `/?deep=1#/dead-code` opens the Dead Code tab by
+    // itself and titles the browser tab; a clicked tab writes its hash; two pushed entries and Back walk to the
+    // previous tab without a click; and a link carrying `?q=` lands in Ask with the question already written.
+    let deepLinkOpensTab = false;
+    let deepLinkTitlesTab = false;
+    let hashSyncsOnTabClick = false;
+    let historyBackRestoresTab = false;
+    let deepLinkPrefillsQuestion = false;
+    await chrome.cdp.send(
+      'Page.navigate',
+      { url: `${fixture.origin}/?deep=1#/dead-code` },
+      sessionId,
+    );
+    await waitUntil(
+      chrome.cdp,
+      sessionId,
+      "document.querySelector('.tab-nav button.active')?.textContent === 'Dead Code' && Boolean(document.querySelector('.dead-code-panel'))",
+      'deep link opened the Dead Code tab',
+    );
+    deepLinkOpensTab = await evaluate<boolean>(
+      chrome.cdp,
+      sessionId,
+      "location.hash === '#/dead-code' && Boolean(document.querySelector('.dead-code-panel'))",
+    );
+    deepLinkTitlesTab = await evaluate<boolean>(
+      chrome.cdp,
+      sessionId,
+      "document.title === 'Dead Code · Code Analyzer'",
+    );
+    await pointerClick(chrome.cdp, sessionId, '.tab-nav button:nth-of-type(2)');
+    await waitUntil(
+      chrome.cdp,
+      sessionId,
+      "document.querySelector('.tab-nav button.active')?.textContent === 'Graph'",
+      'Graph tab after the deep-link load',
+    );
+    hashSyncsOnTabClick = await evaluate<boolean>(
+      chrome.cdp,
+      sessionId,
+      "location.hash === '#/graph' && document.title === 'Graph · Code Analyzer'",
+    );
+    await pointerClick(chrome.cdp, sessionId, '.tab-nav button:nth-of-type(3)');
+    await waitUntil(
+      chrome.cdp,
+      sessionId,
+      "document.querySelector('.tab-nav button.active')?.textContent === 'Search' && location.hash === '#/search'",
+      'Search tab pushed a second history entry',
+    );
+    await evaluate<boolean>(chrome.cdp, sessionId, '(() => { history.back(); return true; })()');
+    await waitUntil(
+      chrome.cdp,
+      sessionId,
+      "document.querySelector('.tab-nav button.active')?.textContent === 'Graph' && location.hash === '#/graph' && Boolean(document.querySelector('.graph-explorer'))",
+      'Back restored the Graph tab',
+    );
+    historyBackRestoresTab = true;
+    await chrome.cdp.send(
+      'Page.navigate',
+      { url: `${fixture.origin}/?deep=2#/ask?q=How+is+the+session+token+parsed%3F` },
+      sessionId,
+    );
+    await waitUntil(
+      chrome.cdp,
+      sessionId,
+      "document.querySelector('.tab-nav button.active')?.textContent === 'Ask' && document.querySelector('textarea[aria-label=\"Question\"]')?.value === 'How is the session token parsed?'",
+      'deep link wrote the question into the Ask composer',
+    );
+    deepLinkPrefillsQuestion = await evaluate<boolean>(
+      chrome.cdp,
+      sessionId,
+      "location.hash === '#/ask?q=How+is+the+session+token+parsed%3F' && document.title === 'Ask · Code Analyzer'",
+    );
+    if (options.screenshotDir !== undefined) {
+      const file = join(options.screenshotDir, 'deep-link.png');
+      await captureScreenshot(chrome.cdp, sessionId, file);
+      screenshots.push(file);
+    }
+    await chrome.cdp.send('Page.navigate', { url: `${fixture.origin}/` }, sessionId);
+    await waitUntil(
+      chrome.cdp,
+      sessionId,
+      "Boolean(document.querySelector('.overview'))",
+      'Overview after the deep-link round trip',
+    );
+    checks['deep-link-opens-tab'] = deepLinkOpensTab;
+    checks['deep-link-page-title'] = deepLinkTitlesTab;
+    checks['hash-syncs-on-tab-click'] = hashSyncsOnTabClick;
+    checks['history-back-restores-tab'] = historyBackRestoresTab;
+    checks['deep-link-prefills-question'] = deepLinkPrefillsQuestion;
+
     // Phone width: the header wraps, the hero stacks in one column, the tiles stack, nothing overflows.
     await chrome.cdp.send(
       'Emulation.setDeviceMetricsOverride',

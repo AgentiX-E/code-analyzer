@@ -25,6 +25,23 @@ Ctrl/⌘+K opens a searchable catalogue of every tab, the six Overview quick act
 move with wrapping, Enter opens the active row, Escape or a click on the backdrop closes it. A question row opens
 the Ask tab with the question already written in the composer.
 
+### Routes and history
+
+The address bar names the open view. A hash carries the tab, and on Ask the question to write into the composer:
+
+| Address                                      | Opens                                                   |
+| -------------------------------------------- | ------------------------------------------------------- |
+| `/` or `#/overview`                          | the Overview (an empty or unknown hash is the Overview) |
+| `#/dead-code`                                | the Dead Code tab (`#dead-code` parses the same)        |
+| `#/ask?q=How+is+the+session+token+parsed%3F` | the Ask tab with that question in the composer          |
+
+`routing.ts` holds the pure half — `parseRoute` reads a hash, `formatRoute` writes one (the question travels only on
+Ask and a blank one is dropped, so `parseRoute(formatRoute(route))` is the route), and `routeTitle` names the browser
+tab (`Dead Code · Code Analyzer`). `App.tsx` reads its first tab and question from the hash on mount, listens to
+`hashchange` and `popstate` for Back, Forward and a hand-edited URL, and writes one history entry per navigation —
+the same door for the navigation buttons, the Overview lanes and the command palette. A navigation whose hash is
+already current pushes no second entry, and the open tab carries `aria-current="page"`.
+
 ### 1. Graph Explorer
 
 Interactive force-directed visualization of the knowledge graph.

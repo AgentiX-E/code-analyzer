@@ -1,5 +1,5 @@
 // @code-analyzer/web — App Integration Tests
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { act, render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 
 // Mock hooks used by child components
@@ -42,6 +42,8 @@ import { useApiHealth, useGraphStats } from '../hooks';
 
 beforeEach(() => {
   vi.clearAllMocks();
+  // The shell reads the address bar on mount, and jsdom keeps one URL across the tests in this file.
+  window.history.replaceState(null, '', '/');
 });
 
 describe('App Integration', () => {
@@ -289,6 +291,82 @@ describe('App Integration', () => {
     unmount();
     fireEvent.keyDown(window, { key: 'k', ctrlKey: true });
     expect(screen.queryByRole('dialog', { name: 'Command palette' })).toBeNull();
+  });
+
+  it('opens the tab the address bar names and titles the browser tab with it', async () => {
+    window.history.replaceState(null, '', '/#/dead-code');
+    const { default: App } = await import('../App');
+    const { container } = render(<App />);
+    expect(container.querySelector('.tab-nav button.active')?.textContent).toBe('Dead Code');
+    expect(container.querySelector('.dead-code-panel')).not.toBeNull();
+    expect(document.title).toBe('Dead Code · Code Analyzer');
+  });
+
+  it('writes a deep-linked Ask question into the composer', async () => {
+    window.history.replaceState(null, '', '/#/ask?q=How+is+the+session+token+parsed%3F');
+    const { default: App } = await import('../App');
+    render(<App />);
+    expect(screen.getByLabelText('Question')).toHaveValue('How is the session token parsed?');
+  });
+
+  it('writes each tab click to the address bar, marks the open tab current and skips a repeated entry', async () => {
+    const { default: App } = await import('../App');
+    render(<App />);
+    expect(window.location.hash).toBe('');
+    fireEvent.click(screen.getByRole('button', { name: 'Dead Code' }));
+    expect(window.location.hash).toBe('#/dead-code');
+    expect(screen.getByRole('button', { name: 'Dead Code' }).getAttribute('aria-current')).toBe(
+      'page',
+    );
+    expect(
+      screen.getByRole('button', { name: 'Overview' }).getAttribute('aria-current'),
+    ).toBeNull();
+    const push = vi.spyOn(window.history, 'pushState');
+    try {
+      fireEvent.click(screen.getByRole('button', { name: 'Dead Code' }));
+      expect(push).not.toHaveBeenCalled();
+    } finally {
+      push.mockRestore();
+    }
+  });
+
+  it('follows Back and Forward through the address bar without a click', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => Promise.reject(new Error('offline'))),
+    );
+    try {
+      const { default: App } = await import('../App');
+      const { container } = render(<App />);
+      act(() => {
+        window.history.replaceState(null, '', '/#/search');
+        window.dispatchEvent(new Event('popstate'));
+      });
+      expect(container.querySelector('.tab-nav button.active')?.textContent).toBe('Search');
+      expect(screen.getByPlaceholderText('Search symbols, files, or types...')).toBeInTheDocument();
+      act(() => {
+        window.history.replaceState(null, '', '/#/ask?q=Back+to+the+question');
+        window.dispatchEvent(new Event('hashchange'));
+      });
+      expect(container.querySelector('.tab-nav button.active')?.textContent).toBe('Ask');
+      expect(screen.getByLabelText('Question')).toHaveValue('Back to the question');
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('removes its route listeners when the shell unmounts', async () => {
+    const remove = vi.spyOn(window, 'removeEventListener');
+    try {
+      const { default: App } = await import('../App');
+      const { unmount } = render(<App />);
+      unmount();
+      const removed = remove.mock.calls.map(([type]) => type);
+      expect(removed).toContain('hashchange');
+      expect(removed).toContain('popstate');
+    } finally {
+      remove.mockRestore();
+    }
   });
 
   it('opens the Telemetry panel from the shell', async () => {

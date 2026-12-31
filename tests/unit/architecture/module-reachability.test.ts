@@ -752,10 +752,10 @@ describe('every module a package compiles is reachable from an entry its manifes
       // content of the panel rather than helpers inside its JSX.
       // **34 since R-375**, which added `api/benchmarks.ts`: the published dead-code record client and its shape
       // guard, shared by the Dead Code panel's record section and asserted directly in the web suite.
-      // **37 since R-376**, which added `commands.ts` (the palette catalogue — every tab, the six quick actions and
-      // the sample questions — and its filter and selection helpers), `sample-questions.ts` (one list read by the
-      // Ask panel's samples and the palette) and `components/CommandPalette.tsx` (the Ctrl/⌘+K dialog itself).
-      web: 37,
+      // **38 since R-377**, which added `routing.ts` (the address bar as a view: a hash parses to a tab and, on Ask,
+      // a question; a route formats back; a tab names the browser title) on top of R-376's `commands.ts`,
+      // `sample-questions.ts` and `components/CommandPalette.tsx`.
+      web: 38,
     });
   });
 
