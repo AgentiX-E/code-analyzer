@@ -70,6 +70,15 @@ describe('parseRoute', () => {
       tab: 'tools',
       params: { tool: 'review_pr' },
     });
+    expect(parseRoute('#/tools?filter=graph&tool=review_pr&q=order&lang=java')).toEqual({
+      tab: 'tools',
+      params: { tool: 'review_pr', filter: 'graph' },
+    });
+    expect(parseRoute('#/overview?filter=kotlin&q=order&tool=review_pr')).toEqual({
+      tab: 'overview',
+      params: { filter: 'kotlin' },
+    });
+    expect(parseRoute('#/overview?q=order&lang=java')).toEqual(at('overview'));
     expect(parseRoute('#/graph?q=order&lang=java&severity=high')).toEqual(at('graph'));
     expect(parseRoute('#/graph?project=landing&q=order&tool=review_pr')).toEqual({
       tab: 'graph',
@@ -118,6 +127,15 @@ describe('parseRoute', () => {
     expect(parseRoute('#/hitl-review?task=%20')).toEqual(at('hitl-review'));
     expect(parseRoute('#/tools?tool=')).toEqual(at('tools'));
     expect(parseRoute('#/tools?tool=%20%20')).toEqual(at('tools'));
+    expect(parseRoute('#/tools?filter=')).toEqual(at('tools'));
+    expect(parseRoute('#/tools?filter=%09')).toEqual(at('tools'));
+    expect(parseRoute('#/tools?filter=graph&tool=%20')).toEqual({
+      tab: 'tools',
+      params: { filter: 'graph' },
+    });
+    expect(parseRoute('#/overview?filter=')).toEqual(at('overview'));
+    expect(parseRoute('#/overview?filter=%20%20')).toEqual(at('overview'));
+    expect(parseRoute('#/overview?tool=review_pr')).toEqual(at('overview'));
     expect(parseRoute('#/tools?q=review')).toEqual(at('tools'));
     expect(parseRoute('#/graph?project=')).toEqual(at('graph'));
     expect(parseRoute('#/graph?project=%20%20')).toEqual(at('graph'));
@@ -164,6 +182,14 @@ describe('parseRoute', () => {
       tab: 'tools',
       params: { tool: 'review/pr' },
     });
+    expect(parseRoute('#/tools?tool=review_pr&filter=create+order')).toEqual({
+      tab: 'tools',
+      params: { tool: 'review_pr', filter: 'create order' },
+    });
+    expect(parseRoute('#/overview?filter=Right+about+my+language')).toEqual({
+      tab: 'overview',
+      params: { filter: 'Right about my language' },
+    });
     expect(parseRoute('#/graph?project=org%2Frepo')).toEqual({
       tab: 'graph',
       params: { project: 'org/repo' },
@@ -203,6 +229,13 @@ describe('buildParams', () => {
     expect(buildParams('tools', { tool: 'review_pr', q: 'x', lang: 'java' })).toEqual({
       tool: 'review_pr',
     });
+    expect(buildParams('tools', { filter: 'graph', tool: 'review_pr', q: 'x' })).toEqual({
+      tool: 'review_pr',
+      filter: 'graph',
+    });
+    expect(buildParams('tools', { tool: '   ', filter: 'graph' })).toEqual({ filter: 'graph' });
+    expect(buildParams('overview', { filter: 'kotlin', q: 'x' })).toEqual({ filter: 'kotlin' });
+    expect(buildParams('overview', { filter: '   ' })).toEqual({});
     expect(buildParams('tools', { tool: '   ' })).toEqual({});
     expect(buildParams('graph', { q: 'order', lang: 'java' })).toEqual({});
     expect(buildParams('graph', { project: 'landing', q: 'order' })).toEqual({
@@ -269,6 +302,16 @@ describe('formatRoute', () => {
     expect(formatRoute({ tab: 'tools', params: { tool: 'review_pr' } })).toBe(
       '#/tools?tool=review_pr',
     );
+    expect(formatRoute({ tab: 'tools', params: { tool: 'review_pr', filter: 'graph' } })).toBe(
+      '#/tools?tool=review_pr&filter=graph',
+    );
+    expect(formatRoute({ tab: 'tools', params: { tool: '   ', filter: 'graph' } })).toBe(
+      '#/tools?filter=graph',
+    );
+    expect(formatRoute({ tab: 'overview', params: { filter: 'kotlin', q: 'dropped' } })).toBe(
+      '#/overview?filter=kotlin',
+    );
+    expect(formatRoute({ tab: 'overview', params: { filter: '   ' } })).toBe('#/overview');
     expect(formatRoute({ tab: 'graph', params: { project: 'landing', q: 'dropped' } })).toBe(
       '#/graph?project=landing',
     );
@@ -317,6 +360,8 @@ describe('formatRoute', () => {
       { tab: 'pr-review', params: { severity: 'critical' } },
       { tab: 'hitl-review', params: { task: 'review/queued?x=1' } },
       { tab: 'tools', params: { tool: 'review/pr?x=1' } },
+      { tab: 'tools', params: { tool: 'review/pr?x=1', filter: 'a+b=c&d?e' } },
+      { tab: 'overview', params: { filter: 'a+b=c&d?e' } },
       { tab: 'cross-repo', params: { q: 'a+b=c&d?e' } },
       { tab: 'repo-groups', params: { group: 'org/group?x=1' } },
     ];

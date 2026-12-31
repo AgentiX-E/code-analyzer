@@ -17,7 +17,11 @@
 // that link opens the same scoped graph. The workspace is a link: a typed cross-repo question writes
 // `#/cross-repo?q=<text>`, a created repository group writes `#/repo-groups?group=<id>`, and a fresh document at
 // either link opens the same box or the same selected group — the linked question waits for the reader to press
-// Search rather than running the tool by itself.
+// Search rather than running the tool by itself. The filters are links too: typing in the Overview's capability
+// filter writes `#/overview?filter=<text>` and clearing drops it back to `#/overview`, typing in the Tool
+// Workbench's catalog filter writes `filter` beside the picked `tool` and clearing keeps the picked tool, and a
+// fresh document at `#/overview?filter=kotlin` or `#/tools?filter=search` opens the same narrowed map or catalog —
+// the linked catalog filter runs no tool by itself.
 //
 // This drives the shipped browser gate against a real Chromium, the real server over a fixture registry and the
 // real same-origin auth proxy. A machine without Chromium reports skipped, never pass.
@@ -87,6 +91,7 @@ describe('the landing screen in a real browser', () => {
         'overview-indexed-projects',
         'overview-capability-filter',
         'overview-filter-empty-clears',
+        'overview-filter-in-url',
         'overview-project-opens-graph',
         'graph-scope-resets-to-whole',
         'click-through-every-tab',
@@ -129,10 +134,13 @@ describe('the landing screen in a real browser', () => {
         'deep-link-ask-options',
         'tool-catalog-live',
         'tool-selection-in-url',
+        'tool-filter-in-url',
         'deep-link-tool',
         'deep-link-graph-scope',
         'deep-link-cross-repo-query',
         'deep-link-repo-group',
+        'deep-link-overview-filter',
+        'deep-link-tool-filter',
         'phone-viewport-width',
         'no-horizontal-overflow-phone',
         'phone-all-tabs-visible',
@@ -175,6 +183,7 @@ describe('the landing screen in a real browser', () => {
         'graph-project.png',
         'landing-desktop.png',
         'landing-phone.png',
+        'overview-filter-linked.png',
         'overview-filtered.png',
         'pr-review-filtered.png',
         'pr-review.png',
@@ -183,6 +192,7 @@ describe('the landing screen in a real browser', () => {
         'search.png',
         'telemetry-filtered.png',
         'telemetry.png',
+        'tools-filter-linked.png',
         'tools.png',
       ]);
       for (const file of readdirSync(screenshotDir)) {

@@ -6,7 +6,7 @@
 // `list_projects` through `useGraphStats`, the project list from `useProjectList`, and the tool count from
 // `/api/v1/tools/list` through `useToolList`. A value that has not arrived renders as `—` with its reason, never as
 // `0`: zero is a number the store can report and "not read yet" is not that number.
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 
 import { useApiHealth, useGraphStats, useProjectList, useToolList } from '../hooks';
 import {
@@ -27,6 +27,10 @@ export interface OverviewPanelProps {
   onNavigate: (tab: Tab) => void;
   /** Open the Graph scoped to one indexed repository. The shell owns the address bar. */
   onOpenProject: (projectId: string) => void;
+  /** The capability filter a link names, or null for a bare tab. */
+  initialFilter?: string | null;
+  /** Called when the reader changes the capability filter, so the shell can write it into the address bar. */
+  onFilterChange?: (filter: string) => void;
 }
 
 const STATUS_LABEL: Record<ServerState, string> = {
@@ -45,12 +49,28 @@ interface LiveTile {
   readonly hint: string;
 }
 
-const OverviewPanel: React.FC<OverviewPanelProps> = ({ onNavigate, onOpenProject }) => {
+const OverviewPanel: React.FC<OverviewPanelProps> = ({
+  onNavigate,
+  onOpenProject,
+  initialFilter = null,
+  onFilterChange,
+}) => {
   const health = useApiHealth(15_000);
   const stats = useGraphStats();
   const projects = useProjectList();
   const tools = useToolList();
-  const [filter, setFilter] = useState('');
+  const [filter, setFilter] = useState(initialFilter ?? '');
+
+  // **A link can name the filter too**: the box initialises from it and follows a new one, so a shared URL
+  // opens the same narrowed map; typing reports the text and the shell writes it back in place.
+  useEffect(() => {
+    setFilter(initialFilter ?? '');
+  }, [initialFilter]);
+
+  const changeFilter = (next: string): void => {
+    setFilter(next);
+    onFilterChange?.(next);
+  };
 
   const state = serverState(health.data, health.loading, health.error);
   const healthData = health.data;
@@ -59,7 +79,8 @@ const OverviewPanel: React.FC<OverviewPanelProps> = ({ onNavigate, onOpenProject
   const categoryCount = Object.keys(tools.byCategory).length;
 
   // **The filter is a narrowing of the map, not a destination**: the address bar still names the Overview, and
-  // clearing the box (or the empty state's button) puts all six lanes back.
+  // carries what narrows it (`#/overview?filter=kotlin`); clearing the box (or the empty state's button) puts all
+  // six lanes back and drops the parameter.
   const lanes = filterCapabilityLanes(filter);
   const totalCapabilities = CAPABILITY_LANES.reduce(
     (count, lane) => count + lane.capabilities.length,
@@ -232,7 +253,7 @@ const OverviewPanel: React.FC<OverviewPanelProps> = ({ onNavigate, onOpenProject
             aria-label="Filter capabilities"
             placeholder="Filter what it can do — a language, a surface, a question…"
             value={filter}
-            onChange={(event) => setFilter(event.target.value)}
+            onChange={(event) => changeFilter(event.target.value)}
           />
           <span className="overview-filter__count" aria-live="polite">
             {lanes.length} of {CAPABILITY_LANES.length} lanes · {matchedCapabilities} of{' '}
@@ -242,7 +263,11 @@ const OverviewPanel: React.FC<OverviewPanelProps> = ({ onNavigate, onOpenProject
         {lanes.length === 0 ? (
           <p className="overview-lanes__empty">
             <span>No capability in the six lanes matches “{trimmedFilter}”.</span>{' '}
-            <button type="button" className="overview-lanes__clear" onClick={() => setFilter('')}>
+            <button
+              type="button"
+              className="overview-lanes__clear"
+              onClick={() => changeFilter('')}
+            >
               Clear the filter
             </button>
           </p>

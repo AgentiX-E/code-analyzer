@@ -32,6 +32,7 @@ The address bar names the open view — the tab and the parameters that narrow i
 | Address                                                    | Opens                                                                                |
 | ---------------------------------------------------------- | ------------------------------------------------------------------------------------ |
 | `/` or `#/overview`                                        | the Overview (an empty or unknown hash is the Overview)                              |
+| `#/overview?filter=kotlin`                                 | the Overview with the capability filter written and the map narrowed to the match    |
 | `#/dead-code`                                              | the Dead Code tab (`#dead-code` parses the same)                                     |
 | `#/dead-code?lang=java`                                    | the Dead Code record already narrowed to Java                                        |
 | `#/ask?q=How+is+the+session+token+parsed%3F`               | the Ask tab with that question in the composer                                       |
@@ -42,14 +43,15 @@ The address bar names the open view — the tab and the parameters that narrow i
 | `#/pr-review?severity=high`                                | PR Review with the High chip pressed and its findings                                |
 | `#/hitl-review?task=hitl-queued`                           | HITL Review with that review task selected                                           |
 | `#/tools?tool=cross_repo_search`                           | the Tool Workbench with that tool selected in its runner                             |
+| `#/tools?filter=search`                                    | the Tool Workbench with the catalog filter written (no tool run)                     |
 | `#/graph?project=landing`                                  | the Graph scoped to that indexed repository (`Whole graph` widens back)              |
 | `#/cross-repo?q=order`                                     | Cross-Repo with that question in the search box (the reader still presses Search)    |
 | `#/repo-groups?group=landing-group`                        | Repo Groups with that repository group selected                                      |
 
 `routing.ts` holds the pure half. A route is `{tab, params}`: one tab from the thirteen and the parameters that tab
 owns. **`TAB_PARAMS` is the one table both directions read** — `ask: q, scope, evidence`, `search: q, type`,
-`graph: project`, `dead-code: lang`, `hitl-review: task`, `tools: tool`, `cross-repo: q`, `repo-groups: group`,
-`telemetry: name, attr, value`, `pr-review: severity`, every other tab none — so
+`graph: project`, `dead-code: lang`, `hitl-review: task`, `tools: tool, filter`, `overview: filter`, `cross-repo: q`,
+`repo-groups: group`, `telemetry: name, attr, value`, `pr-review: severity`, every other tab none — so
 a tab cannot read a key the hash never writes or write a key it never reads. `parseRoute` reads a hash, keeps only the
 tab's own keys and drops a blank value;
 `buildParams` turns a shell change into the same shape in declared key order; `formatRoute` writes `#/<tab>` plus
@@ -65,9 +67,9 @@ may also carry a question (Ask) or a query (Search): typing text that matches no
 `AskPanel` (`onParamsChange`: the question and its two switches, `scope=workspace` and `evidence=1`),
 `DeadCodePanel` (`onLanguageChange`), `TelemetryPanel` (`onFiltersChange`, the whole name/key/value row as one value),
 `PRReviewPanel` (`onSeverityChange`, an unknown value normalising to `all`), `HitlReviewPanel` (`onTaskSelect`),
-`ToolWorkbench` (`onToolSelect`), `GraphExplorer` (`onProjectChange`), `CrossRepoDashboard` (`onQueryChange`) and
-`RepoGroupManager` (`onGroupSelect`) take their initial state as a prop and report a
-change to the shell; the shell rebuilds the tab's own parameters with
+`ToolWorkbench` (`onToolSelect`, `onFilterChange`), `OverviewPanel` (`onFilterChange`), `GraphExplorer`
+(`onProjectChange`), `CrossRepoDashboard` (`onQueryChange`) and `RepoGroupManager` (`onGroupSelect`) take their initial
+state as a prop and report a change to the shell; the shell rebuilds the tab's own parameters with
 `buildParams` and writes the hash with `replaceState`, so the address bar stays shareable and a linked view reopens
 with the same filter, while a typed keystroke adds no history entry and Back still walks between tabs. Picking the
 filter the link already names rewrites nothing. The PR Review severity, the selected HITL task and the selected tool are the view's
@@ -77,7 +79,12 @@ its bare hash. The cross-repository question and the selected repository group a
 cross-repo box writes `#/cross-repo?q=<text>` and a link writes the box without running the search by itself, while
 selecting a group (or creating one) writes `#/repo-groups?group=<id>`. A linked group the server does not hold leaves
 the selection empty rather than guessing another group, and deleting the selected group clears the panel and drops the
-parameter in place. **A repository row in the Overview is a door**: clicking it navigates to the Graph with `project`
+parameter in place. **The two filters are links too**: typing in the Overview's capability box writes
+`#/overview?filter=<text>` and clearing drops it back to `#/overview`; typing in the Tool Workbench's catalog filter
+writes `filter` beside the picked `tool` (`#/tools?tool=<name>&filter=<text>`), and picking a tool keeps the filter
+while clearing the filter keeps the picked tool. A link at either one opens the same narrowed map or catalog, and a
+linked catalog filter **never runs a tool** — the reader presses Run tool. **A repository row in the Overview is a
+door**: clicking it navigates to the Graph with `project`
 carried in the hash (`#/graph?project=landing`), and the scoped panel's `Whole graph` button reports `null` so the
 shell drops the parameter in place (`#/graph`). A citation in an Ask answer is a door: its button reports the
 cited symbol name to the shell, which navigates to Search with that name already in the box
@@ -97,8 +104,9 @@ stages.
   `Open Dashboard →` instead of drawing zeros.
 - **The six lanes are a filterable map.** The `Filter capabilities` box narrows the lanes to the promises that contain
   the typed text (case-insensitively), carries only the matching lines and prints `n of 6 lanes · m of 24 promises`. A
-  query that matches nothing names the text and offers `Clear the filter`. The filter is the panel's own narrowing, not
-  a route: the address bar keeps naming the Overview and clearing the box restores all six lanes.
+  query that matches nothing names the text and offers `Clear the filter`. The filter is a link to the same map:
+  typing writes `#/overview?filter=<text>` in place, a fresh document at that link opens the same narrowed map, and
+  clearing the box (or the empty state's button) restores all six lanes and drops the parameter back to `#/overview`.
 
 ### 1. Graph Explorer
 

@@ -314,6 +314,46 @@ describe('the Overview first screen', () => {
     expect(input).toHaveValue('');
   });
 
+  it('reads the filter a link names, reports every change and follows a new link', () => {
+    const onFilterChange = vi.fn();
+    const { rerender } = render(
+      <OverviewPanel
+        onNavigate={vi.fn()}
+        onOpenProject={vi.fn()}
+        initialFilter="kotlin"
+        onFilterChange={onFilterChange}
+      />,
+    );
+    const input = screen.getByLabelText('Filter capabilities');
+    expect(input).toHaveValue('kotlin');
+    expect(screen.getByRole('heading', { name: 'Right about my language' })).toBeInTheDocument();
+    expect(screen.getByText('1 of 6 lanes · 2 of 24 promises')).toBeInTheDocument();
+    expect(onFilterChange).not.toHaveBeenCalled();
+
+    fireEvent.change(input, { target: { value: 'groovy' } });
+    expect(onFilterChange).toHaveBeenCalledTimes(1);
+    expect(onFilterChange).toHaveBeenCalledWith('groovy');
+    expect(
+      screen.getByText('A Groovy property access or a GString interpolation is a real call edge'),
+    ).toBeInTheDocument();
+
+    rerender(
+      <OverviewPanel
+        onNavigate={vi.fn()}
+        onOpenProject={vi.fn()}
+        initialFilter="zzzz"
+        onFilterChange={onFilterChange}
+      />,
+    );
+    expect(input).toHaveValue('zzzz');
+    expect(screen.getByText('No capability in the six lanes matches “zzzz”.')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Clear the filter' }));
+    expect(onFilterChange).toHaveBeenCalledTimes(2);
+    expect(onFilterChange).toHaveBeenLastCalledWith('');
+    expect(input).toHaveValue('');
+    expect(screen.getAllByRole('heading', { level: 4 })).toHaveLength(6);
+  });
+
   it('lists the indexed repositories with counts and a bar that is their share of the largest index', () => {
     renderPanel();
     expect(screen.getByRole('heading', { name: 'Indexed repositories' })).toBeInTheDocument();

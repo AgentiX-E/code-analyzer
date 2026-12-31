@@ -38774,3 +38774,61 @@ reports `runner_id 0` / zero steps on GitHub while its local verifiers pass.
 
 **6. Cost.** ¥0 — no LLM call, no model call; the gate's fixture registry answers `manage_repo_group` and
 `cross_repo_search` in memory.
+
+### 454 R-386 (2027-01-01): the filters are links — the Overview capability filter and the Tools catalog filter in the address bar
+
+**1. What was built.** The route table learns two keys: `TAB_PARAMS['overview'] = ['filter']` and
+`TAB_PARAMS['tools'] = ['tool', 'filter']` (`packages/web/src/routing.ts`), so `#/overview?filter=kotlin`,
+`#/tools?filter=search` and `#/tools?tool=review_pr&filter=graph` parse to their declared keys, a blank value or a
+foreign key is dropped, values decode, `buildParams` keeps the tab's own non-blank keys in declared order and
+`formatRoute` writes them back — the round trip is exact. `App.tsx` writes the Overview filter with
+`setOverviewFilter` → `applyParams('overview', { filter })`, and writes the Tools view with `setTool(name)` and
+`setToolFilter(filter)`, each rebuilding both `tool` and `filter` and writing the hash with `replaceState` in place:
+picking a tool keeps the filter and typing a filter keeps the picked tool.
+
+_Overview (`packages/web/src/components/OverviewPanel.tsx`)._ The panel takes `initialFilter` (default `null`) and
+`onFilterChange`. The box initialises from the link, an effect follows a new `initialFilter` (a link wins), every
+keystroke reports the text, and the empty state's `Clear the filter` reports `''` so the shell drops the parameter.
+
+_Tools (`packages/web/src/components/ToolWorkbench.tsx`)._ The panel takes `initialFilter` (default `null`) and
+`onFilterChange`; the catalog box initialises from the link, an effect follows a new one, and every keystroke reports
+the text. **A linked catalog filter never runs a tool**: no effect calls `callTool`; the reader presses Run tool.
+
+**2. Why the filters are links.** The Overview capability filter and the Tools catalog filter were the last two filters
+that lived only in a component: a reader could narrow the map or the catalog and had no address to hand someone.
+Carrying both in the route table makes every filter in the product shareable while the rule that a link describes a
+view without executing anything is kept.
+
+**3. Cases.** 5 new tests (web suite **24 files / 449 tests**, 100 % statements, branches, functions and lines):
+`routing` 11 (`overview` `filter` and `tools` `filter` parse / blank / foreign-key / decode / build / format /
+round-trip cases folded into the existing cases), `overview-panel` 26 from 25 (a link prefills the box and narrows the
+map, a change reports once, a second link replaces the filter, the clear button reports `''`), `tool-workbench` 15 from
+13 (a link prefills the catalog filter, narrows the catalog, runs nothing and reports each change; a picked tool keeps
+the filter), `App` 39 from 37 (`/#/overview?filter=kotlin` opens the narrowed map and typing writes
+`#/overview?filter=java` with `replaceState` and no `pushState`, clearing drops the parameter;
+`/#/tools?tool=trace_call_path&filter=trace` opens both keys, typing a filter keeps `tool`, picking a tool keeps
+`filter`). The landing browser gate (`scripts/overview-browser-gate.ts`) is now **73/73** checks with four new ones —
+`overview-filter-in-url` (typing `kotlin` writes `#/overview?filter=kotlin`, clearing restores `#/overview`),
+`tool-filter-in-url` (typing `cross_repo` writes `#/tools?tool=cross_repo_search&filter=cross_repo`, clearing restores
+all eleven tools and keeps the picked tool), `deep-link-overview-filter` (`/?deep=12#/overview?filter=kotlin` opens
+one lane and two promises, title `Overview · Code Analyzer`) and `deep-link-tool-filter`
+(`/?deep=13#/tools?filter=search` opens three matching tools, draws no result or history, title
+`Tools · Code Analyzer`) — and two new screenshots `overview-filter-linked.png` and `tools-filter-linked.png`
+(21 screenshots), zero console errors, zero external requests. The E2E `the-landing-screen-holds-up-in-a-real-browser`
+asserts all four and the twenty-one screenshots. The register gains **row 211** (story 4, `O`, `DONE (§454)`) and rows
+198 / 203 / 207 carry the R-386 sentence and the current counts; §7 is recounted from the table (211 rows / 207 DONE /
+4 PART / 188 O / 23 P / 0 C / 211 E2E / 211 unit); `docs/capability-register.html` is regenerated (211 capabilities).
+
+**4. CI.** Triggered on this round's push: CI, Coverage Gate, CodeQL, OpenSSF Scorecard, Docker Build & Publish,
+Security Audit, Benchmark Regression, Performance Benchmarks, Evaluation, Documentation CI, Release Drafter (VS Code
+Extension CI is path-filtered out).
+
+**5. Deviations and open items.** A linked filter the catalog or map cannot match shows the existing empty state and
+never runs a tool; the Tools fallback to the first visible tool when the picked tool is filtered out is unchanged, and
+the route keeps the picked `tool` so clearing the filter restores it. The filter reports every keystroke with
+`replaceState` as Search and Telemetry do, and a blank-only value is dropped by `buildParams`, which resets the box to
+the bare tab. W8 (¥25 diagnostic draw, conditional on W3 failure counts that no committed artifact yet carries) and W9
+(host pilot, ≥ 40 distinct tasks per scope family, 4–6 weeks) stay open; the four `PART` rows stay `PART` with §444.5;
+the canvas's zoom / pan / selected node and the tool workbench's argument text and run history stay local view state.
+
+**6. Cost.** ¥0 — no LLM call, no model call; the gate's fixture registry answers `/api/v1/tools/list` in memory.

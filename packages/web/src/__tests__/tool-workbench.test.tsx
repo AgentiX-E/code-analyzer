@@ -132,6 +132,58 @@ describe('ToolWorkbench', () => {
     expect(screen.queryByTestId('tool-result')).not.toBeInTheDocument();
   });
 
+  it('reads the catalog filter a link names, reports each change and never runs a tool', () => {
+    const onFilterChange = vi.fn();
+    const onToolSelect = vi.fn();
+    const { rerender } = render(
+      <ToolWorkbench
+        initialFilter="state"
+        onFilterChange={onFilterChange}
+        onToolSelect={onToolSelect}
+      />,
+    );
+    const search = screen.getByLabelText('Search tools');
+    expect(search).toHaveValue('state');
+    expect(screen.getByRole('heading', { name: 'verify_fsm' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'search_code' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'trace_call_path' })).not.toBeInTheDocument();
+    expect(callToolMock).not.toHaveBeenCalled();
+    expect(screen.queryByTestId('tool-result')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Run history')).not.toBeInTheDocument();
+    expect(onFilterChange).not.toHaveBeenCalled();
+
+    fireEvent.change(search, { target: { value: 'trace' } });
+    expect(onFilterChange).toHaveBeenCalledTimes(1);
+    expect(onFilterChange).toHaveBeenCalledWith('trace');
+    expect(screen.getByRole('heading', { name: 'trace_call_path' })).toBeInTheDocument();
+    expect(callToolMock).not.toHaveBeenCalled();
+
+    rerender(
+      <ToolWorkbench
+        initialTool={null}
+        initialFilter="zzz"
+        onFilterChange={onFilterChange}
+        onToolSelect={onToolSelect}
+      />,
+    );
+    expect(search).toHaveValue('zzz');
+    expect(screen.getByText('No tools match “zzz”')).toBeInTheDocument();
+    expect(
+      screen.getByText('No tool matches the filter. Clear the search to choose one.'),
+    ).toBeInTheDocument();
+    expect(callToolMock).not.toHaveBeenCalled();
+  });
+
+  it('keeps the filter while a tool is picked and reports the picked tool', () => {
+    const onToolSelect = vi.fn();
+    render(<ToolWorkbench initialFilter="state" onToolSelect={onToolSelect} />);
+    fireEvent.click(screen.getByRole('button', { name: /^verify_fsm/ }));
+    expect(onToolSelect).toHaveBeenCalledTimes(1);
+    expect(onToolSelect).toHaveBeenCalledWith('verify_fsm');
+    expect(screen.getByLabelText('Search tools')).toHaveValue('state');
+    expect(screen.getByRole('heading', { name: 'verify_fsm' })).toBeInTheDocument();
+  });
+
   it('filters the catalog by name or description and says when nothing matches', () => {
     render(<ToolWorkbench />);
     const search = screen.getByLabelText('Search tools');

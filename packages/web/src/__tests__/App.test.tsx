@@ -992,4 +992,82 @@ describe('App Integration', () => {
       vi.unstubAllGlobals();
     }
   });
+
+  it('reads the Overview filter from a link and writes every change in place', async () => {
+    window.history.replaceState(null, '', '/#/overview?filter=kotlin');
+    const replace = vi.spyOn(window.history, 'replaceState');
+    const push = vi.spyOn(window.history, 'pushState');
+    try {
+      const { default: App } = await import('../App');
+      render(<App />);
+      const input = screen.getByLabelText('Filter capabilities');
+      expect(input).toHaveValue('kotlin');
+      expect(screen.getByRole('heading', { name: 'Right about my language' })).toBeInTheDocument();
+      expect(document.title).toBe('Overview · Code Analyzer');
+
+      fireEvent.change(input, { target: { value: 'java' } });
+      expect(window.location.hash).toBe('#/overview?filter=java');
+      expect(replace).toHaveBeenCalled();
+      expect(push).not.toHaveBeenCalled();
+
+      fireEvent.change(input, { target: { value: 'zzzz' } });
+      expect(window.location.hash).toBe('#/overview?filter=zzzz');
+      fireEvent.click(screen.getByRole('button', { name: 'Clear the filter' }));
+      expect(window.location.hash).toBe('#/overview');
+      expect(input).toHaveValue('');
+      expect(push).not.toHaveBeenCalled();
+    } finally {
+      replace.mockRestore();
+      push.mockRestore();
+    }
+  });
+
+  it('reads a Tools filter from a link and keeps both the picked tool and the filter', async () => {
+    const tools = [
+      { name: 'search_code', description: 'Search code', category: 'search' },
+      { name: 'trace_call_path', description: 'Trace calls', category: 'graph' },
+      { name: 'verify_fsm', description: 'Verify a machine', category: 'formal' },
+    ];
+    vi.mocked(useToolList).mockReturnValue({
+      data: tools,
+      loading: false,
+      error: null,
+      byCategory: { search: [tools[0]!], graph: [tools[1]!], formal: [tools[2]!] },
+      refetch: vi.fn(),
+    });
+    try {
+      window.history.replaceState(null, '', '/#/tools?tool=trace_call_path&filter=trace');
+      const replace = vi.spyOn(window.history, 'replaceState');
+      const push = vi.spyOn(window.history, 'pushState');
+      try {
+        const { default: App } = await import('../App');
+        render(<App />);
+        const search = screen.getByLabelText('Search tools');
+        expect(search).toHaveValue('trace');
+        expect(screen.getByRole('heading', { name: 'trace_call_path' })).toBeInTheDocument();
+        expect(screen.queryByRole('heading', { name: 'search_code' })).not.toBeInTheDocument();
+        expect(document.title).toBe('Tools · Code Analyzer');
+
+        fireEvent.change(search, { target: { value: 'verify' } });
+        expect(window.location.hash).toBe('#/tools?tool=trace_call_path&filter=verify');
+        expect(screen.getByRole('heading', { name: 'verify_fsm' })).toBeInTheDocument();
+
+        fireEvent.click(screen.getByRole('button', { name: /^verify_fsm/ }));
+        expect(window.location.hash).toBe('#/tools?tool=verify_fsm&filter=verify');
+        expect(replace).toHaveBeenCalledTimes(2);
+        expect(push).not.toHaveBeenCalled();
+      } finally {
+        replace.mockRestore();
+        push.mockRestore();
+      }
+    } finally {
+      vi.mocked(useToolList).mockReturnValue({
+        data: [],
+        loading: false,
+        error: null,
+        byCategory: {},
+        refetch: vi.fn(),
+      });
+    }
+  });
 });

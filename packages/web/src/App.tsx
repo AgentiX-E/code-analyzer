@@ -149,13 +149,30 @@ const App: React.FC = () => {
     [applyParams],
   );
 
-  // **The tool the workbench runs is view state too**: picking a tool row rewrites the address bar in place, so a
-  // reader can hand someone the exact tool and its runner.
-  const setTool = useCallback(
-    (name: string): void => {
-      applyParams('tools', { tool: name });
+  // **The Overview filter is view state too**: a typed capability filter rewrites the address bar in place, so a
+  // reader can share the narrowed map without turning it into a different tab.
+  const setOverviewFilter = useCallback(
+    (filter: string): void => {
+      applyParams('overview', { filter });
     },
     [applyParams],
+  );
+
+  // **The tool the workbench runs and the filter that narrows its catalog are both view state**: picking a tool
+  // row or typing a filter rewrites the address bar in place, each keeping the other key, so a reader can hand
+  // someone the exact tool, the exact filter, or both — and the hash never drops what the panel still holds.
+  const setTool = useCallback(
+    (name: string): void => {
+      applyParams('tools', { tool: name, filter: route.params['filter'] ?? null });
+    },
+    [applyParams, route],
+  );
+
+  const setToolFilter = useCallback(
+    (filter: string): void => {
+      applyParams('tools', { tool: route.params['tool'] ?? null, filter });
+    },
+    [applyParams, route],
   );
 
   // **The question and its two switches are view state too**: a typed question, `Search every repository` and
@@ -255,7 +272,12 @@ const App: React.FC = () => {
       </header>
       <main className="app-main">
         {activeTab === 'overview' && (
-          <OverviewPanel onNavigate={navigate} onOpenProject={openProject} />
+          <OverviewPanel
+            onNavigate={navigate}
+            onOpenProject={openProject}
+            initialFilter={route.params['filter'] ?? null}
+            onFilterChange={setOverviewFilter}
+          />
         )}
         {activeTab === 'graph' && (
           <GraphExplorer
@@ -302,7 +324,12 @@ const App: React.FC = () => {
           />
         )}
         {activeTab === 'tools' && (
-          <ToolWorkbench initialTool={route.params['tool'] ?? null} onToolSelect={setTool} />
+          <ToolWorkbench
+            initialTool={route.params['tool'] ?? null}
+            initialFilter={route.params['filter'] ?? null}
+            onToolSelect={setTool}
+            onFilterChange={setToolFilter}
+          />
         )}
         {activeTab === 'repo-groups' && (
           <RepoGroupManager

@@ -754,6 +754,7 @@ export async function runOverviewBrowserGate(
 
     await typeFilter('kotlin');
     let overviewFilterLive = false;
+    let overviewFilterInUrl = false;
     try {
       await waitUntil(
         chrome.cdp,
@@ -772,6 +773,11 @@ export async function runOverviewBrowserGate(
       overviewFilterLive =
         filtered.title === 'Right about my language' &&
         filtered.count === '1 of 6 lanes · 2 of 24 promises';
+      overviewFilterInUrl = await evaluate<boolean>(
+        chrome.cdp,
+        sessionId,
+        "location.hash === '#/overview?filter=kotlin' && document.querySelector('.tab-nav button.active')?.textContent === 'Overview'",
+      );
       if (options.screenshotDir !== undefined) {
         const file = join(options.screenshotDir, 'overview-filtered.png');
         await captureScreenshot(chrome.cdp, sessionId, file);
@@ -800,8 +806,8 @@ export async function runOverviewBrowserGate(
       await waitUntil(
         chrome.cdp,
         sessionId,
-        "document.querySelectorAll('.overview-lane').length === 6 && document.querySelector('.overview-filter__input')?.value === ''",
-        'capability filter cleared back to six lanes',
+        "document.querySelectorAll('.overview-lane').length === 6 && document.querySelector('.overview-filter__input')?.value === '' && location.hash === '#/overview'",
+        'capability filter cleared back to six lanes and a bare Overview hash',
       );
       const restored = await evaluate<string>(
         chrome.cdp,
@@ -811,10 +817,14 @@ export async function runOverviewBrowserGate(
       overviewFilterCleared =
         emptyText === 'No capability in the six lanes matches “zzzz”.' &&
         restored === '6 of 6 lanes · 24 of 24 promises';
+      overviewFilterInUrl =
+        overviewFilterInUrl &&
+        (await evaluate<boolean>(chrome.cdp, sessionId, "location.hash === '#/overview'"));
     } catch {
       overviewFilterCleared = false;
     }
     checks['overview-filter-empty-clears'] = overviewFilterCleared;
+    checks['overview-filter-in-url'] = overviewFilterInUrl;
 
     // **A repository row is a door**: the fixture's `landing` row opens the Graph scoped to that project — the
     // address bar carries `?project=landing`, the toolbar names the scope, the graph draws the fixture's own
@@ -899,6 +909,7 @@ export async function runOverviewBrowserGate(
     let deadCodeLanguageInUrl = false;
     let toolsDocumented = false;
     let toolSelectionInUrl = false;
+    let toolFilterInUrl = false;
     for (let index = 0; index < TAB_LANDMARKS.length; index += 1) {
       const entry = TAB_LANDMARKS[index]!;
       const nth = `.tab-nav button:nth-of-type(${String(index + 1)})`;
@@ -1262,6 +1273,53 @@ export async function runOverviewBrowserGate(
           await captureScreenshot(chrome.cdp, sessionId, file);
           screenshots.push(file);
         }
+        // **The catalog filter is a link too**: typing narrows the catalog and writes `filter` beside the picked
+        // `tool`, and clearing restores all eleven tools without dropping the picked tool.
+        const typedToolFilter = await evaluate<boolean>(
+          chrome.cdp,
+          sessionId,
+          `(() => {
+            const input = document.querySelector('.tool-workbench__search');
+            const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
+            if (!input || !setter) return false;
+            setter.call(input, 'cross_repo');
+            input.dispatchEvent(new Event('input', { bubbles: true }));
+            return true;
+          })()`,
+        );
+        if (typedToolFilter) {
+          try {
+            await waitUntil(
+              chrome.cdp,
+              sessionId,
+              "location.hash === '#/tools?tool=cross_repo_search&filter=cross_repo' && document.querySelectorAll('.tool-workbench__tool').length === 1 && document.querySelector('.tool-workbench__runner h3')?.textContent === 'cross_repo_search'",
+              'the tool catalog filter in the address bar with its single match',
+            );
+            const clearedToolFilter = await evaluate<boolean>(
+              chrome.cdp,
+              sessionId,
+              `(() => {
+                const input = document.querySelector('.tool-workbench__search');
+                const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
+                if (!input || !setter) return false;
+                setter.call(input, '');
+                input.dispatchEvent(new Event('input', { bubbles: true }));
+                return true;
+              })()`,
+            );
+            if (clearedToolFilter) {
+              await waitUntil(
+                chrome.cdp,
+                sessionId,
+                "location.hash === '#/tools?tool=cross_repo_search' && document.querySelectorAll('.tool-workbench__tool').length === 11",
+                'the cleared tool filter restored the catalog and kept the picked tool',
+              );
+              toolFilterInUrl = true;
+            }
+          } catch {
+            toolFilterInUrl = false;
+          }
+        }
       }
       if (entry.label === 'Telemetry') {
         // The panel reads `GET /api/v1/telemetry/snapshot` on mount and draws the server's recorded runs.
@@ -1339,6 +1397,7 @@ export async function runOverviewBrowserGate(
     checks['dead-code-language-in-url'] = deadCodeLanguageInUrl;
     checks['tool-catalog-live'] = toolsDocumented;
     checks['tool-selection-in-url'] = toolSelectionInUrl;
+    checks['tool-filter-in-url'] = toolFilterInUrl;
     checks['ask-console-live'] = askDocumented;
     checks['ask-question-in-url'] = askQuestionInUrl;
     checks['ask-answer-live'] = askAnswerLive;
@@ -1581,6 +1640,8 @@ export async function runOverviewBrowserGate(
     let deepLinkGraphProject = false;
     let deepLinkCrossRepoQuery = false;
     let deepLinkRepoGroup = false;
+    let deepLinkOverviewFilter = false;
+    let deepLinkToolFilter = false;
     await chrome.cdp.send(
       'Page.navigate',
       { url: `${fixture.origin}/?deep=1#/dead-code` },
@@ -1833,6 +1894,57 @@ export async function runOverviewBrowserGate(
       sessionId,
       "location.hash === '#/repo-groups?group=landing-group' && document.title === 'Repo Groups · Code Analyzer'",
     );
+    // **The filters are links too**: a fresh document at `#/overview?filter=kotlin` opens the first screen with the
+    // capability box written and the map narrowed to the one lane that matches; a fresh document at
+    // `#/tools?filter=search` opens the workbench with the catalog filter written, the catalog narrowed to the
+    // three tools that match, and no tool run — the reader presses Run tool.
+    await chrome.cdp.send(
+      'Page.navigate',
+      { url: `${fixture.origin}/?deep=12#/overview?filter=kotlin` },
+      sessionId,
+    );
+    await waitUntil(
+      chrome.cdp,
+      sessionId,
+      "document.querySelector('.tab-nav button.active')?.textContent === 'Overview' && document.querySelector('.overview-filter__input')?.value === 'kotlin' && document.querySelectorAll('.overview-lane').length === 1 && document.querySelector('.overview-lane__title')?.textContent === 'Right about my language' && (document.querySelector('.overview-filter__count')?.textContent ?? '').trim() === '1 of 6 lanes · 2 of 24 promises'",
+      'deep link opened the Overview already narrowed by the linked filter',
+    );
+    if (options.screenshotDir !== undefined) {
+      await evaluate<boolean>(
+        chrome.cdp,
+        sessionId,
+        "(() => { document.querySelector('.overview-filter')?.scrollIntoView({ block: 'center' }); return true; })()",
+      );
+      const file = join(options.screenshotDir, 'overview-filter-linked.png');
+      await captureScreenshot(chrome.cdp, sessionId, file);
+      screenshots.push(file);
+    }
+    deepLinkOverviewFilter = await evaluate<boolean>(
+      chrome.cdp,
+      sessionId,
+      "location.hash === '#/overview?filter=kotlin' && document.title === 'Overview · Code Analyzer'",
+    );
+    await chrome.cdp.send(
+      'Page.navigate',
+      { url: `${fixture.origin}/?deep=13#/tools?filter=search` },
+      sessionId,
+    );
+    await waitUntil(
+      chrome.cdp,
+      sessionId,
+      "document.querySelector('.tab-nav button.active')?.textContent === 'Tools' && document.querySelector('.tool-workbench__search')?.value === 'search' && document.querySelectorAll('.tool-workbench__tool').length === 3 && document.querySelector('.tool-workbench__runner h3')?.textContent === 'search_graph' && document.querySelector('.tool-workbench__result') === null && document.querySelector('.tool-workbench__history') === null",
+      'deep link opened Tools already narrowed by the linked filter without running a tool',
+    );
+    if (options.screenshotDir !== undefined) {
+      const file = join(options.screenshotDir, 'tools-filter-linked.png');
+      await captureScreenshot(chrome.cdp, sessionId, file);
+      screenshots.push(file);
+    }
+    deepLinkToolFilter = await evaluate<boolean>(
+      chrome.cdp,
+      sessionId,
+      "location.hash === '#/tools?filter=search' && document.title === 'Tools · Code Analyzer'",
+    );
     await chrome.cdp.send('Page.navigate', { url: `${fixture.origin}/` }, sessionId);
     await waitUntil(
       chrome.cdp,
@@ -1854,6 +1966,8 @@ export async function runOverviewBrowserGate(
     checks['deep-link-graph-scope'] = deepLinkGraphProject;
     checks['deep-link-cross-repo-query'] = deepLinkCrossRepoQuery;
     checks['deep-link-repo-group'] = deepLinkRepoGroup;
+    checks['deep-link-overview-filter'] = deepLinkOverviewFilter;
+    checks['deep-link-tool-filter'] = deepLinkToolFilter;
 
     // Phone width: the header wraps, the hero stacks in one column, the tiles stack, nothing overflows.
     await chrome.cdp.send(

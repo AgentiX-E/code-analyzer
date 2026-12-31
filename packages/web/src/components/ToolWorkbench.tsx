@@ -40,13 +40,22 @@ interface RunEntry {
 export interface ToolWorkbenchProps {
   /** The tool the shell's link names, or null for a bare tab (which selects the first visible tool). */
   initialTool?: string | null;
+  /** The catalog filter a link names, or null for a bare tab. */
+  initialFilter?: string | null;
   /** Called when the reader picks a tool row, so the shell can write the selected tool into the address bar. */
   onToolSelect?: (name: string) => void;
+  /** Called when the reader changes the catalog filter, so the shell can write it into the address bar. */
+  onFilterChange?: (filter: string) => void;
 }
 
-const ToolWorkbench: React.FC<ToolWorkbenchProps> = ({ initialTool, onToolSelect }) => {
+const ToolWorkbench: React.FC<ToolWorkbenchProps> = ({
+  initialTool,
+  initialFilter = null,
+  onToolSelect,
+  onFilterChange,
+}) => {
   const { data: tools, loading, error, byCategory, refetch } = useToolList();
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState(initialFilter ?? '');
   const [selectedName, setSelectedName] = useState<string | null>(initialTool ?? null);
   const [argsText, setArgsText] = useState('{}');
   const [running, setRunning] = useState(false);
@@ -61,6 +70,13 @@ const ToolWorkbench: React.FC<ToolWorkbenchProps> = ({ initialTool, onToolSelect
     setResult(null);
     setCallError(null);
   }, [initialTool]);
+
+  // **A link can narrow the catalog too**: the box initialises from the filter a link names and follows a new
+  // one; typing reports the text and the shell writes it back in place. **A linked filter narrows the catalog and
+  // never runs a tool** — no effect calls `callTool`; the reader presses Run tool.
+  useEffect(() => {
+    setQuery(initialFilter ?? '');
+  }, [initialFilter]);
 
   const needle = query.trim().toLowerCase();
   const matches = (name: string, description: string): boolean =>
@@ -140,7 +156,11 @@ const ToolWorkbench: React.FC<ToolWorkbenchProps> = ({ initialTool, onToolSelect
           aria-label="Search tools"
           placeholder="Filter tools by name or description"
           value={query}
-          onChange={(event) => setQuery(event.target.value)}
+          onChange={(event) => {
+            const next = event.target.value;
+            setQuery(next);
+            onFilterChange?.(next);
+          }}
         />
       </header>
 
